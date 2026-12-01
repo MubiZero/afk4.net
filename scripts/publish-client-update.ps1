@@ -76,7 +76,7 @@ if (Test-Path -LiteralPath $publishRoot) {
     Remove-Item -LiteralPath $publishRoot -Recurse -Force
 }
 
-# Программы на ПК собираются под .NET 10 и под .NET Framework 4.8 (Windows 7); этот путь — .NET 10, первая цель проекта.
+# Программы на ПК собираются под .NET 10 (Native AOT, Windows 7–11).
 $projectXml = [xml](Get-Content -LiteralPath $ProjectPath -Raw)
 $frameworks = @($projectXml.Project.PropertyGroup | ForEach-Object { $_.TargetFrameworks, $_.TargetFramework } | Where-Object { $_ })
 $framework = ($frameworks[0] -split ';')[0]

@@ -260,8 +260,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $setupWizardWebDist 'index.html'))) 
 # Every program is published self-contained: the .NET runtime sits in its own folder, so no PC needs
 # a .NET install and the installer never asks for one. Each MSI harvests the whole publish directory
 # (Files Include="...\**"), so the several hundred runtime files travel without being listed by hand.
-# The programs also target .NET Framework 4.8 for Windows 7 (docs/roadmap/windows7.md); this build is
-# the .NET 10 one, so the framework is named explicitly. Debug symbols stay out of the packages: the
+# Programs are .NET 10 Native AOT for Windows 7 to 11 (docs/roadmap/windows7.md), so the framework is named explicitly. Debug symbols stay out of the packages: the
 # Native AOT agent's .pdb alone is 65 MB, four times the program, and no club PC ever reads it.
 $projects = @(
     @{ Name = 'organization-admin'; Path = 'src/AFK4.OrganizationAdmin.App/AFK4.OrganizationAdmin.App.csproj'; Framework = 'net10.0-windows' },

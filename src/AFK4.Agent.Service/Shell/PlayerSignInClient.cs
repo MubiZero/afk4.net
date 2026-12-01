@@ -77,7 +77,7 @@ public sealed class HttpPlayerSignInClient(
             : PlayerSignInOutcome.Refused(errorCode);
     }
 
-    // 429 по имени есть только с .NET 5; программа на ПК собирается и под .NET Framework 4.8.
+    // 429 как число: имени TooManyRequests в старых целях не было, значение то же.
     private const HttpStatusCode TooManyRequests = (HttpStatusCode)429;
 
     private static async Task<string?> ReadErrorCodeAsync(HttpResponseMessage response, CancellationToken cancellationToken)
