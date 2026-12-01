@@ -4,7 +4,7 @@
 # из которых половина уходит на очередь и установку инструментов, уже стоящих здесь.
 #
 # Чего этот прогон НЕ доказывает (и о чём честно пишет в конце):
-#   • Windows-часть — WPF-оболочки, агент и их тесты собираются здесь, но не запускаются;
+#   • Windows-часть — Windows-программы, агент и их тесты собираются здесь, но не запускаются;
 #     `Build And Test Windows` в CI остаётся единственной их проверкой.
 #   • Версии инструментов здесь свои. CI прибит к bun 1.3.14 и flutter 3.47.8.
 #
@@ -128,7 +128,7 @@ EOF
 # ── Дорожки ─────────────────────────────────────────────────────────────────────────────────────
 lane_dotnet() {
   set -e
-  # EnableWindowsTargeting: WPF-проекты решения на macOS иначе не собираются вовсе, а собрать их
+  # EnableWindowsTargeting: Windows-проекты решения на macOS иначе не собираются вовсе, а собрать их
   # стоит — половина поломок видна уже на компиляции.
   dotnet build AFK4.sln --nologo -v q -p:EnableWindowsTargeting=true -p:NuGetAudit=false
 
@@ -144,7 +144,7 @@ lane_dotnet() {
   # тесты каналов агента; на Windows и в CI ничего не меняет.
   export TMPDIR=/tmp
 
-  # Всё, что запускается вне Windows. За бортом остаются только наборы WPF-оболочек: они и
+  # Всё, что запускается вне Windows. За бортом остаются только наборы Windows-программ: они и
   # собираются лишь под Windows. Тесты агента, зовущие powershell.exe и signtool.exe, помечены
   # WindowsOnly — здесь они сообщаются пропущенными, а в Windows-джобе CI идут по-настоящему.
   for project in \
@@ -189,7 +189,7 @@ lane_web() {
   done
 }
 
-# Единственное, чего на macOS нет вовсе: наборы WPF-оболочек и тесты, зовущие инструменты
+# Единственное, чего на macOS нет вовсе: наборы Windows-программ и тесты, зовущие инструменты
 # Windows. Два способа их увидеть, и выбирается тот, что доступен:
 #
 #   1. Своя машина — виртуалка или ПК в сети. Быстрее, работает без интернета:
@@ -211,7 +211,7 @@ lane_windows() {
   ssh "$host" "powershell -NoProfile -Command \"if (Test-Path '$dir') { Remove-Item -Recurse -Force '$dir' }; New-Item -ItemType Directory -Path '$dir' | Out-Null\""
   git archive --format=tar HEAD | ssh "$host" "tar -xf - -C $dir"
 
-  # Сборка решения целиком — там, где WPF собирается по-настоящему, а не с EnableWindowsTargeting.
+  # Сборка решения целиком — там, где Windows-проекты собираются по-настоящему, а не с EnableWindowsTargeting.
   ssh "$host" "powershell -NoProfile -Command \"cd '$dir'; dotnet build AFK4.sln -v minimal -p:NuGetAudit=false\""
 
   # Только то, чего нет на этой машине: оболочки и наборы с тестами, помеченными WindowsOnly.
@@ -347,7 +347,7 @@ if [ ${#failed[@]} -eq 0 ]; then
   if printf '%s\n' "${lanes[@]}" | grep -qx windows; then
     echo "Windows-часть прогнана ${AFK4_WINDOWS_HOST:+на $AFK4_WINDOWS_HOST}${AFK4_WINDOWS_HOST:-на раннере GitHub}. Не проверено нигде, кроме живого зала: само железо — ПК, мониторы, платёжный терминал."
   else
-    echo "Не проверено здесь: наборы WPF-оболочек (собираются, но не запускаются) и тесты, помеченные WindowsOnly."
+    echo "Не проверено здесь: наборы Windows-программ (собираются, но не запускаются) и тесты, помеченные WindowsOnly."
     echo "Прогнать их: scripts/verify.sh windows — на раннере GitHub, или со своей машиной в AFK4_WINDOWS_HOST."
   fi
   [ "$fast" = 1 ] && echo "Пропущено по --fast: сквозной сценарий приложения и сборка Flutter web."
