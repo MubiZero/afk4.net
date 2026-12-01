@@ -1,13 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net10.0;net48</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <!-- The locale catalogs are the single source of truth (locales/*.json at the repo
-       root, also consumed by the React surfaces). Embed them so the WPF apps carry the
+       root, also consumed by the React surfaces). Embed them so the desktop apps carry the
        same catalog without a second copy. LogicalName keeps the manifest name stable
        regardless of the on-disk path. -->
   <ItemGroup>

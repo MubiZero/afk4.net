@@ -341,7 +341,7 @@ public sealed class UpdateHelperScriptTests
 
         // Все четыре программы идут через один цикл публикации; флага «по проекту» нет, чтобы одну
         // из них нельзя было тихо вернуть на общий рантайм (его в пакетах больше нет). Публикуется
-        // вариант .NET 10: сборка под .NET Framework 4.8 — для Windows 7 (docs/roadmap/windows7.md).
+        // вариант .NET 10 (docs/roadmap/windows7.md).
         var projects = System.Text.RegularExpressions.Regex
             .Matches(script, @"@\{ Name = '(?<name>[^']+)'; Path = '[^']+'; Framework = 'net10\.0(-windows)?' \}")
             .Select(match => match.Groups["name"].Value)

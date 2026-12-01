@@ -86,7 +86,6 @@ jobs:
             "tests/AFK4.SetupWizard.Tests/",
             "tests/AFK4.OrganizationAdmin.App.Tests/",
             "tests/AFK4.Player.Shell.Tests/",
-            "tests/AFK4.NetFramework.Tests/",
             "tests/AFK4.Update.Publisher.Tests/"
           )
           # Публикация Native AOT (две разрядности, ~2,5 минуты на платном раннере) нужна, только если тронуты программы на AOT или то, из чего они собираются.
@@ -265,32 +264,56 @@ jobs:
             Write-Host "::endgroup::"
           }
 
-      # Программы на Native AOT (docs/roadmap/windows7.md). Компилятор AOT есть только на Windows, и его
-      # предупреждения сборка видит лишь при публикации: обе разрядности, предупреждение — провал. Мастер везёт
-      # рядом DLL Miniblink своей разрядности.
+  # Программы на Native AOT (docs/roadmap/windows7.md). Компилятор AOT есть только на Windows, и его
+  # предупреждения сборка видит лишь при публикации: предупреждение это провал. Мастер везёт рядом DLL Miniblink
+  # своей разрядности. Каждая разрядность идёт своей задачей параллельно с тестами и друг с другом: так
+  # публикация не удлиняет проверку на ~4 минуты.
+  publish-aot:
+    name: Publish Native AOT (${{ matrix.runtime }})
+    needs: changes
+    if: ${{ needs.changes.outputs.run_aot == 'true' }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [win-x64, win-x86]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
       - name: Publish Native AOT programs
-        if: ${{ needs.changes.outputs.run_aot == 'true' }}
         shell: pwsh
         run: |
           ./scripts/fetch-miniblink.ps1
+          $runtime = '${{ matrix.runtime }}'
           $programs = @{ 'agent' = @('src/AFK4.Agent.Service', 'net10.0'); 'setup-wizard' = @('src/AFK4.SetupWizard', 'net10.0-windows'); 'player-shell' = @('src/AFK4.Player.Shell', 'net10.0-windows'); 'organization-admin' = @('src/AFK4.OrganizationAdmin.App', 'net10.0-windows') }
-          foreach ($runtime in 'win-x64', 'win-x86') {
-            foreach ($program in $programs.GetEnumerator()) {
-              Write-Host "::group::publish $($program.Key) $runtime"
-              dotnet publish $program.Value[0] -f $program.Value[1] -r $runtime -c Release -o "artifacts/aot/$runtime/$($program.Key)" -p:DebugType=none -p:NuGetAudit=false -p:UseSharedCompilation=false -v minimal
-              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-              Get-ChildItem "artifacts/aot/$runtime/$($program.Key)" -File | ForEach-Object { "{0} {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
-              Write-Host "::endgroup::"
-            }
+          foreach ($program in $programs.GetEnumerator()) {
+            Write-Host "::group::publish $($program.Key) $runtime"
+            dotnet publish $program.Value[0] -f $program.Value[1] -r $runtime -c Release -o "artifacts/aot/$runtime/$($program.Key)" -p:DebugType=none -p:NuGetAudit=false -p:UseSharedCompilation=false -v minimal
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Get-ChildItem "artifacts/aot/$runtime/$($program.Key)" -File | ForEach-Object { "{0} {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
+            Write-Host "::endgroup::"
           }
 
-      # Программы для приёмки на стенде — отдельным маленьким архивом, а не в общем архиве пакетов на сотни МБ.
+      # Программы для приёмки на стенде: отдельным маленьким архивом, а не в общем архиве пакетов на сотни МБ.
       # Только exe: DLL Miniblink та же, что качает scripts/fetch-miniblink.ps1 (сверена по SHA-256), её не возим.
       - name: Upload Native AOT programs
-        if: ${{ needs.changes.outputs.run_aot == 'true' }}
         uses: actions/upload-artifact@v7
         with:
-          name: aot-programs
+          name: aot-programs-${{ matrix.runtime }}
           path: artifacts/aot/*/*/*.exe
           retention-days: 3
 
@@ -534,6 +557,7 @@ jobs:
     needs:
       - changes
       - build-test-windows
+      - publish-aot
       - test-postgres
       - build-test-web
       - build-test-flutter
@@ -549,6 +573,8 @@ jobs:
           $runWindows = "${{ needs.changes.outputs.run_windows }}"
           $runApi = "${{ needs.changes.outputs.run_api }}"
           $windowsResult = "${{ needs.build-test-windows.result }}"
+          $runAot = "${{ needs.changes.outputs.run_aot }}"
+          $aotResult = "${{ needs.publish-aot.result }}"
           $postgresResult = "${{ needs.test-postgres.result }}"
           $runWeb = "${{ needs.changes.outputs.run_web }}"
           $webResult = "${{ needs.build-test-web.result }}"
@@ -563,6 +589,10 @@ jobs:
 
           if ($runWindows -eq "true" -and $windowsResult -ne "success") {
             throw "Windows build/test gate did not pass. Result: $windowsResult"
+          }
+
+          if ($runAot -eq "true" -and $aotResult -ne "success") {
+            throw "Native AOT publish gate did not pass. Result: $aotResult"
           }
 
           if ($runApi -eq "true" -and $postgresResult -ne "success") {

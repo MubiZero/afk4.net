@@ -5,14 +5,12 @@ using AFK4.Agent.Service.Enforcement;
 using AFK4.Agent.Service.Games;
 using AFK4.Agent.Service.Logging;
 using AFK4.Agent.Service.Network;
-#if !NETFRAMEWORK
-using AFK4.Shared.Contracts.Net;
-#endif
 using AFK4.Agent.Service.Protection;
 using AFK4.Agent.Service.Shell;
 using AFK4.Agent.Service.Showcase;
 using AFK4.Agent.Service.Uninstall;
 using AFK4.Agent.Service.Updates;
+using AFK4.Shared.Contracts.Net;
 using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.Extensions.Options;
 
@@ -94,16 +92,6 @@ builder.Services.AddSingleton<TimeProvider>(provider => provider.GetRequiredServ
 // Канал к платформе на плохой сети клуба: просим сжатие (Cloudflare отдаёт Brotli/gzip только тем,
 // кто его заявил), HTTP/2 с откатом на 1.1, пинги живости для долгих соединений и пересоздание
 // пула, чтобы смена адреса за Cloudflare не держала мёртвые соединения.
-#if NETFRAMEWORK
-// .NET Framework 4.8 (Windows 7–11): HTTP/1.1 через SChannel.
-NetFrameworkCompat.UseTls12OnWindows7();
-
-builder.Services.AddHttpClient("platform")
-    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
-    {
-        AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Deflate
-    });
-#else
 builder.Services.AddHttpClient("platform", client =>
     {
         client.DefaultRequestVersion = System.Net.HttpVersion.Version20;
@@ -121,7 +109,6 @@ builder.Services.AddHttpClient("platform", client =>
 // Остальные клиенты (обновления, обложки, кеш игр) тоже ходят через Cloudflare.
 builder.Services.ConfigureHttpClientDefaults(client =>
     client.ConfigurePrimaryHttpMessageHandler(() => ClubTls.Apply(new SocketsHttpHandler())));
-#endif
 // Artifact downloads stream large MSIs: a whole-transfer timeout would abort slow but healthy
 // downloads, so the client has none and the downloader bounds silence instead (UpdateDownloadStallTimeout).
 builder.Services.AddHttpClient("updates", client => client.Timeout = Timeout.InfiniteTimeSpan);
