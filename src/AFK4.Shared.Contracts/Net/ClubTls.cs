@@ -1,4 +1,3 @@
-#if !NETFRAMEWORK
 using System.Security.Authentication;
 
 namespace AFK4.Shared.Contracts.Net;
@@ -33,4 +32,3 @@ public static class ClubTls
         return handler;
     }
 }
-#endif

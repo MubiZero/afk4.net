@@ -66,13 +66,9 @@ public sealed class DeviceRealtimeClient : IDeviceRealtimeClient
             commandResultOutbox,
             new SignalRDeviceHubConnection(
                 new HubConnectionBuilder()
-#if NETFRAMEWORK
-                    .WithUrl(new Uri(options.Value.PlatformBaseUrl, "/hubs/devices"))
-#else
                     .WithUrl(
                         new Uri(options.Value.PlatformBaseUrl, "/hubs/devices"),
                         connection => connection.HttpMessageHandlerFactory = AFK4.Shared.Contracts.Net.ClubTls.Apply)
-#endif
                     // Native AOT: полезная нагрузка хаба — через сгенерированный JSON, без отражения.
                     .AddJsonProtocol(protocol => protocol.PayloadSerializerOptions.TypeInfoResolverChain.Insert(0, AgentJson.Default))
                     .WithAutomaticReconnect(new RealtimeRetryPolicy())

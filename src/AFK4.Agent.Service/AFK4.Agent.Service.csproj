@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
 
   <PropertyGroup>
-    <TargetFrameworks>net10.0;net48</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>dotnet-AFK4.Agent.Service-bba71a9f-dd34-4bb8-9f4c-6785a235b934</UserSecretsId>
@@ -26,11 +26,6 @@
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.13" />
     <PackageReference Include="WmiLight" Version="7.3.0" />
     <PackageReference Include="TimeZoneConverter" Version="8.0.0" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
-    <Reference Include="System.ServiceProcess" />
-    <PackageReference Include="BrotliSharpLib" Version="0.3.3" />
   </ItemGroup>
 
   <ItemGroup>
