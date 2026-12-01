@@ -195,7 +195,7 @@ For staging:
 
 Миграция `RebaseBillingCurrencyToTjs` меняет код валюты существующих тарифов,
 подписок и счетов с `RUB` на `TJS` **без пересчёта сумм**: 2 900 рублей становятся
-2 900 сомони. Для staging это осознанное решение — продакшн ещё не развёрнут.
+2 900 сомони. Для staging это осознанное решение: продакшн ещё не развёрнут.
 Никакой конвертации по курсу не происходит, и читать её как конвертацию нельзя.
 
 If staging PostgreSQL is not externally reachable, use Coolify's terminal,
@@ -238,7 +238,7 @@ For normal app-only changes:
 4. The `Coolify Staging Deploy` workflow waits two minutes, then checks that its
    commit is still the head of `main`. A newer push in that window cancels the
    run (`concurrency: cancel-in-progress`), and a run whose commit is no longer
-   the head skips the deploy — so a batch of merges deploys once, from the last
+   the head skips the deploy: so a batch of merges deploys once, from the last
    commit. The Coolify queue is shared with other projects on the same server,
    and a GitHub cancellation does not remove a deployment Coolify has already
    queued: on 2026-09-23 twenty-two back-to-back merges queued twenty-two
@@ -286,8 +286,8 @@ Verify migration state from a trusted machine with PostgreSQL client access:
 psql $env:AFK4_STAGING_DATABASE_URL -c 'select "MigrationId" from "__EFMigrationsHistory" order by "MigrationId";'
 ```
 
-For a deeper staging smoke, adapt the authenticated flow from
-`docs/operations/local-postgres-smoke.md` using staging-only organization,
+For a deeper staging smoke, follow the enrollment and session flow in
+`docs/operations/real-device-windows-pc-smoke.md` using staging-only organization,
 branch, staff, and device data. Do not reuse local dev passwords or trust-auth
 database settings.
 
@@ -341,8 +341,7 @@ Database rollback is separate:
 - if a migration corrupts staging data, restore the pre-migration backup only
   after confirming the target database and preserving failure evidence;
 - record the restore command and post-restore smoke result in
-  `docs/progress/2026-05-12-vertical-slice-progress.md` when the rehearsal is
-  real project state.
+  `docs/roadmap/pilot-plan-2026-10.md` when the rehearsal is real project state.
 
 ## Diagnostics
 

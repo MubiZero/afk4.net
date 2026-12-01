@@ -13,7 +13,7 @@ update channel according to the enrolled device role.
 
 ## Preconditions
 
-- The PC runs Windows 10/11. Windows 7 is supported by the product, but the installer bundle still needs WebView2 and is not accepted for Windows 7 yet; the state is in `docs/roadmap/windows7.md`.
+- The PC runs Windows 7 to 11 (x86 or x64). The bundle needs no WebView2; acceptance state per OS is in `docs/roadmap/windows7.md`.
 - The branch exists in the AFK4 backend.
 - A branch staff account with enrollment access can sign in through the Setup
   Wizard by phone or email/login and password.
@@ -74,7 +74,7 @@ update channel according to the enrolled device role.
 
 ## Silent Install By Code (gaming PCs, a whole hall at once)
 
-For a hall installed from a deployment script — no wizard window, no staff
+For a hall installed from a deployment script: no wizard window, no staff
 sign-in on each PC (plan P5f-2):
 
 1. In the AFK4.NET Panel: **Сеть → Установка → Весь зал разом**. Pick the
@@ -96,10 +96,10 @@ sign-in on each PC (plan P5f-2):
    without a window. The wizard enrolls the PC as a `gaming_pc` by
    `POST /api/install/code/enroll`, writes the Agent bootstrap, installs the
    Player Shell (waiting out a busy Windows Installer, exit 1618), sets up the
-   kiosk account and starts the Agent — the same steps the wizard window runs.
+   kiosk account and starts the Agent: the same steps the wizard window runs.
 4. Seat: `AFK4_SEAT` names it; without it the seat is looked up by the PC's
    Windows name. A seat that is not found, not unique in the branch or held by
-   another PC is not a failure — the PC enrolls without a seat and is assigned
+   another PC is not a failure: the PC enrolls without a seat and is assigned
    under **Залы и ПК**. With manual approval on in the branch, new PCs wait in
    **Новые ПК** as usual.
 5. Restart the PC: the kiosk autologon starts the player screen.
@@ -108,9 +108,9 @@ The installer returns before the wizard finishes; the outcome is in
 `%ProgramData%\AFK4\logs\setup-wizard.log` and in the wizard's exit code:
 `0` installed, `1` no code on the command line, `2` not elevated, `3` refused by
 the platform (code unknown, expired, revoked or used up, or the plan's device
-limit — retrying will not help), `4` platform unreachable after about eight
+limit: retrying will not help), `4` platform unreachable after about eight
 minutes of retries, `5` enrolled but the configuration, shell or agent did not
-come up, `6` enrolled but without the kiosk — the PC is off the floor (the
+come up, `6` enrolled but without the kiosk: the PC is off the floor (the
 Panel marks it «Не игровое место: киоск снят») until the wizard is run again. If the silent run fails, the HKLM
 `RunOnce` entry stays and the wizard window opens at the next admin logon.
 

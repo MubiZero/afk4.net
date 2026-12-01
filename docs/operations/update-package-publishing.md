@@ -297,7 +297,7 @@ Release registration belongs to the platform, not to a club: a package is
 registered once for the whole network, and a rollout then targets
 organizations, branches, or individual devices. The token must therefore be a
 platform administrator session carrying
-`platform.updates.packages.manage` — a club staff token is rejected on these
+`platform.updates.packages.manage`: a club staff token is rejected on these
 routes.
 
 Platform administrator sign-in always clears two-factor authentication, so this
@@ -322,7 +322,7 @@ validate packages and create rollouts using
 `docs/operations/client-update-rollout.md`.
 
 For staging/internal smoke, the script can create a rollout immediately after
-registration. The target ids depend on the rollout kind — `-RolloutDeviceId`,
+registration. The target ids depend on the rollout kind: `-RolloutDeviceId`,
 `-RolloutBranchId` or `-RolloutOrganizationId`:
 
 ```powershell

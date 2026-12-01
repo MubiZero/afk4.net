@@ -83,8 +83,8 @@ The platform is designed to compete architecturally with systems such as Senet, 
 - The backend is a .NET ASP.NET Core modular monolith.
 - The database is PostgreSQL.
 - The Organization Admin is a native .NET Windows desktop shell with a
-  React/TypeScript operator UI. The window is WebView2 today and moves to
-  `AFK4.WebHost` (Win32 + Miniblink, decided 2026-11-04).
+  React/TypeScript operator UI. The window is `AFK4.WebHost` (Win32 + Miniblink,
+  Native AOT, decided 2026-11-04).
 - The gaming PC stack is split into Windows Agent Service and Player Shell UI.
 - Realtime device communication uses SignalR over WebSockets with fallback behavior.
 - Offline behavior is grace mode for already active sessions only.
@@ -121,7 +121,7 @@ or branch-scoped operator permissions.
 ### Organization Admin
 
 The Organization Admin is a native Windows desktop application built as a .NET host
-with a React/TypeScript UI in a WebView2 window (moving to `AFK4.WebHost`, see
+with a React/TypeScript UI in an `AFK4.WebHost` window (Win32 + Miniblink, see
 `docs/roadmap/windows7.md`). It is used by cashiers, operators,
 administrators, branch managers, technicians, accountants, and owners depending
 on permissions.
@@ -130,7 +130,7 @@ The main screen is the club floor map. Operators can see PC states, start and st
 
 The Organization Admin connects directly to the Cloud Backend through typed APIs and
 realtime subscriptions. It does not require or depend on a local server. The
-WebView2 surface is packaged and launched by the native desktop host; AFK4 does
+web surface is packaged and launched by the native desktop host; AFK4 does
 not use the Platform Control as the day-to-day club operations surface.
 
 ### Windows Agent Service
@@ -322,7 +322,7 @@ Primary screens:
 
 Technical rules:
 
-- Use a .NET Windows desktop host with WebView2.
+- Use a .NET Windows desktop host with an `AFK4.WebHost` window (Win32 + Miniblink, Native AOT).
 - Use React + TypeScript for the operator UI.
 - Keep generated/shared API DTOs aligned with `AFK4.Shared.Contracts`; the UI
   client may generate or hand-maintain TypeScript contracts, but backend
@@ -440,8 +440,8 @@ Allowed during temporary internet loss:
 - Continue an already active session within its signed lease. For a session with a fixed paid end the
   backend signs the lease up to that end (owner decision of 2026-09-30): without connectivity the PC
   stays open until the paid time runs out and then locks itself, exactly as the backend would lock it
-  online. A session without a fixed end (open tab) and a paused session keep a short lease — the
-  branch grace window — because there is no paid end to sign.
+  online. A session without a fixed end (open tab) and a paused session keep a short lease, the
+  branch grace window, because there is no paid end to sign.
 - Show remaining time based on the lease.
 - Keep enforcing lock and unlock based on the last valid session state.
 - Record local device/session events for later upload.
@@ -536,8 +536,8 @@ Update requirements:
 The MVP client packaging baseline is WiX-authored MSI packages.
 
 Organization Admin has its own WiX/MSI installer that packages the .NET desktop host,
-WebView2 bootstrap/runtime prerequisite handling, and built React/TypeScript
-web assets. Agent Service and Player Shell share one coordinated gaming-PC
+the Miniblink library for the target architecture (no browser runtime is chained
+or checked), and built React/TypeScript web assets. Agent Service and Player Shell share one coordinated gaming-PC
 WiX/MSI installer because the gaming-PC surface needs per-machine installation,
 Windows Service registration, controlled Shell deployment, recovery metadata,
 and silent install support. MSIX is deferred as a future optional Organization Admin
@@ -629,8 +629,8 @@ Quality gates:
 - backend endpoints get integration tests;
 - contract serialization gets tests before clients depend on DTOs;
 - Agent behavior gets unit tests around payloads, command handling, leases, and reconciliation;
-- Organization Admin host logic gets .NET unit tests independent of WebView2
-  rendering;
+- Organization Admin host logic gets .NET unit tests independent of the
+  browser engine;
 - Organization Admin React/TypeScript UI gets component, state, and API-client tests;
 - full solution build and test suite are required before claiming a slice is complete.
 
@@ -691,7 +691,7 @@ The first full MVP includes:
 - internal Platform Control for organization onboarding, owner invites,
   subscription/status controls, support notes, organization health, and suspension
 - staff users, predefined roles, and permission-based access
-- native WebView2 + React/TypeScript Organization Admin with floor map
+- native `AFK4.WebHost` + React/TypeScript Organization Admin with floor map
 - zones, seats, and Windows devices
 - Agent Service and Player Shell
 - SignalR realtime status and commands

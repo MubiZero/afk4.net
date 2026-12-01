@@ -60,4 +60,4 @@ the runtime is pinned in the packaging workflows, `AFK4_SHIPPED_DOTNET_SDK`).
   would restore MSI files. A later full MSI update still works as a major upgrade.
 - A crash between swap and restart leaves the agent's own folder mixed until the next start, where the journal
   rolls it back. If the new agent cannot start at all, Windows service recovery restarts it; the journal is read
-  by the new code — keep that code path dependency-light.
+  by the new code: keep that code path dependency-light.

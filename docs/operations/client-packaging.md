@@ -21,8 +21,8 @@ system.
 
 ## Packaging Decision
 
-AFK4 ships **one master installer** — `afk4-client-<version>-<channel>.exe`, a
-WiX Burn bundle — that operators run to provision any Windows client machine.
+AFK4 ships **one master installer**: `afk4-client-<version>-<channel>.exe`, a
+WiX Burn bundle: that operators run to provision any Windows client machine.
 
 The installer **carries everything a club PC needs**. Nothing is downloaded at
 install time and nobody is told to go and install something (owner decision of
@@ -91,7 +91,7 @@ also still produced as standalone artifacts for update-pipeline publishing and r
   Service restart so machine environment values written by MSIs are reloaded.
 - MSIX is deferred as a future optional Organization Admin distribution channel.
 
-The Setup Wizard installs the Player Shell — it is **not** a manual step. During
+The Setup Wizard installs the Player Shell: it is **not** a manual step. During
 enrollment, the operator signs in (phone or login) and selects the device role.
 For a **`gaming_pc`** role the wizard runs `msiexec /qn` on the bundled
 `AFK4.Player.Shell.msi`, then starts the Agent, which supervises the Shell. The

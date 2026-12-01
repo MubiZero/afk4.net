@@ -5,10 +5,10 @@ Bootstrapper Application (WixStdBA) used by the client bundle
 (`installers/bundle/Bundle.wxs`) and removes the two clicks a user would
 otherwise make:
 
-- **Auto-start install** — on `OnDetectComplete` it simulates a click on the
+- **Auto-start install**: on `OnDetectComplete` it simulates a click on the
   Install button, so the install begins on its own (UAC is still shown by
   Windows; that elevation prompt cannot be removed for a per-machine install).
-- **Auto-close** — on a successful `OnApplyComplete` with no pending reboot it
+- **Auto-close**: on a successful `OnApplyComplete` with no pending reboot it
   closes the window, so the "Installation Successfully Completed / Close" page
   never needs a click.
 
@@ -18,7 +18,7 @@ behave this way in WixStdBA and are skipped by guards.
 ## Why native + static CRT
 
 The bundle installs the .NET runtime, so the BA itself runs **before** any .NET
-exists on the machine — it must be native. It also links the CRT statically
+exists on the machine: it must be native. It also links the CRT statically
 (`/MT`) because a freshly-imaged machine has no VC++ redistributable.
 
 ## Vendored files (`wixsdk/`)
