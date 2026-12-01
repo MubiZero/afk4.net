@@ -14,19 +14,21 @@ PowerShell) are in git history before 2026-12. API behaviour is covered by the A
 - [Prerequisites](#prerequisites)
 - [Install And Enroll](#install-and-enroll)
 - [Kiosk](#kiosk)
-- [Evidence To Collect](#evidence-to-collect)
-- [Pass Criteria](#pass-criteria)
+- [Endpoint Checklist](#endpoint-checklist)
+- [Evidence to collect](#evidence-to-collect)
+- [Pass criteria](#pass-criteria)
 - [Fail Or Mark Partial](#fail-or-mark-partial)
 - [Cleanup](#cleanup)
 
 ## Scope
 
-Run on each target in turn: Windows 7 x86, Windows 7 x64, Windows 10 x64, Windows 11 x64 (a GPU PC, not only a VM).
+Run on each target in turn: Windows 7 x86, Windows 7 x64, and Windows 10/11 x64 (a GPU PC, not only a VM).
 Windows 11 ARM64 in UTM was the lab VM (`pilot-plan-2026-10.md` §6); it does not replace a real x64 PC.
 
 Included: staging health; staff sign-in in the Setup Wizard; install of the single `AFK4 Agent` MSI; device
 enrollment and credential; heartbeat and SignalR (`/hubs/devices`); session start, lease refresh, end, expiry;
-lock/unlock; kiosk and Player Shell state; installed apps; diagnostics; update check and rollout.
+lock/unlock; kiosk and Player Shell state; installed apps; diagnostics; update check and rollout. Lease refresh is the
+`refresh-session-lease` device command.
 
 Not included: production rollout automation, production signing and CDN, payment providers, non-Windows runtimes.
 
@@ -74,7 +76,31 @@ releases every machine policy (including `DisableTaskMgr`) and reports `KioskIns
 «Не игровое место: киоск снят» and refuses to seat or book it. Afterwards the administrator desktop must be plain
 Windows. Running the wizard again as **Gaming PC** brings the PC back on the next heartbeat.
 
-## Evidence To Collect
+## Endpoint Checklist
+
+The smoke exercises these API boundaries:
+
+| Area | Endpoint |
+| --- | --- |
+| Health | `GET /api/health` |
+| Staff auth | `POST /api/organizations/{organizationId}/auth/staff/sign-in` |
+| Staff auth | `POST /api/organizations/{organizationId}/auth/staff/sign-in-by-phone` |
+| Staff auth | `POST /api/organizations/{organizationId}/auth/staff/sign-in-by-login` |
+| Install discover | `POST /api/organizations/{organizationId}/install/discover` |
+| Install seat create | `POST /api/organizations/{organizationId}/install/seats` |
+| Install enroll | `POST /api/organizations/{organizationId}/install/enroll` |
+| Heartbeat | `POST /api/devices/{deviceId}/heartbeat` |
+| SignalR | `/hubs/devices` |
+| Installed apps | `POST /api/devices/{deviceId}/installed-apps/report` |
+| Device detail | `GET /api/devices/{deviceId}` |
+| Sessions | `POST /api/organizations/{organizationId}/branches/{branchId}/sessions/start` |
+| Session end | `POST /api/organizations/{organizationId}/sessions/{sessionId}/end` |
+| Reconciliation | `POST /api/devices/{deviceId}/session-reconciliation` |
+| Diagnostics | `GET /api/organizations/{organizationId}/branches/{branchId}/diagnostics` |
+| Updates | `POST /api/devices/{deviceId}/updates/check` |
+| Updates | `POST /api/devices/{deviceId}/updates/status` |
+
+## Evidence to collect
 
 Record exact build, PC, seat, session and timestamps. For each item keep a log line, a command output or a screenshot.
 
@@ -83,7 +109,7 @@ Record exact build, PC, seat, session and timestamps. For each item keep a log l
 | Service | `AFK4.Agent.Service` runs, restarts after reboot, no Setup Wizard rerun after an upgrade |
 | Heartbeat | Panel device detail `isOnline = true`, recent `lastHeartbeatAtUtc`; Agent log `Realtime device channel connected` |
 | Installed apps | `installedAppCount > 0`; if zero, check the service account can read the uninstall registry keys |
-| Session | start returns backend approval and an unlock command; the Agent accepts the signed lease; lease refresh seen or skipped on purpose; expiry seen with the network cut |
+| Session | start returns backend approval and an unlock command; the Agent accepts the signed lease; lease refresh seen or skipped on purpose; lease expiry seen with the network cut |
 | Lock | end creates a lock command; the Agent returns to `locked`; the backend session becomes `ended`; a second session starts on the same seat without SQL cleanup |
 | Player Shell | started by the Agent into the interactive session (never as a service-session process), visible state shown by screenshot or runtime log |
 | Offline | 10 to 20 minutes without network with a service restart and a reboot: the paid session holds to its paid end |
@@ -94,7 +120,7 @@ Record exact build, PC, seat, session and timestamps. For each item keep a log l
 Also capture the points the VM could not prove (`pilot-plan-2026-10.md` §6): Steam and game start, performance on a
 weak PC, a pulled power cord.
 
-## Pass Criteria
+## Pass criteria
 
 - staging `GET /api/health` returns `ok` without insecure TLS flags;
 - the single MSI installs on a clean PC of the target OS and architecture;
@@ -104,6 +130,9 @@ weak PC, a pulled power cord.
   concrete role-aware update blocker is recorded;
 - the session path above passes end to end, including lock evidence on the real desktop;
 - no secrets are written to the repository.
+
+Do not commit secrets, filled environment files, database URLs, staff passwords, device credential secrets, PEM files,
+MSI artifacts, or smoke transcripts that contain secrets.
 
 ## Fail Or Mark Partial
 
