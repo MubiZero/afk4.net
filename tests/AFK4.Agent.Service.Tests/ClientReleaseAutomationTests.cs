@@ -607,8 +607,13 @@ public sealed class ClientReleaseAutomationTests : IDisposable
         Assert.Contains("if: ${{ needs.changes.outputs.run_api == 'true' }}", workflow, StringComparison.Ordinal);
         Assert.Contains("\"src/AFK4.Platform.Api/\"", workflow, StringComparison.Ordinal);
         Assert.Contains("\"src/AFK4.WebHost/\"", workflow, StringComparison.Ordinal);
-        // Программы на AOT публикуются и грузятся артефактом только когда их тронули.
-        Assert.Equal(2, CountOccurrences(workflow, "if: ${{ needs.changes.outputs.run_aot == 'true' }}"));
+        // Программы на AOT публикуются отдельной задачей на каждую разрядность и только когда их тронули;
+        // итоговая проверка без этой задачи пропустила бы провал публикации.
+        Assert.Equal(1, CountOccurrences(workflow, "if: ${{ needs.changes.outputs.run_aot == 'true' }}"));
+        Assert.Contains("publish-aot:", workflow, StringComparison.Ordinal);
+        Assert.Contains("runtime: [win-x64, win-x86]", workflow, StringComparison.Ordinal);
+        Assert.Contains("- publish-aot", workflow, StringComparison.Ordinal);
+        Assert.Contains("Native AOT publish gate did not pass.", workflow, StringComparison.Ordinal);
         // Деплой-workflow только выкладывают, их правка не должна поднимать дорогие дорожки.
         Assert.Contains(".github/workflows/public-site.yml", workflow, StringComparison.Ordinal);
         Assert.Contains("build-site:", workflow, StringComparison.Ordinal);
