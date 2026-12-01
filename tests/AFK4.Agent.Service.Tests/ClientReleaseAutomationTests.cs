@@ -625,8 +625,9 @@ public sealed class ClientReleaseAutomationTests : IDisposable
         Assert.Contains("uses: actions/setup-dotnet@v6", workflow, StringComparison.Ordinal);
         Assert.Contains("global-json-file: global.json", workflow, StringComparison.Ordinal);
         Assert.Contains("dotnet tool restore", workflow, StringComparison.Ordinal);
-        Assert.Contains("dotnet restore AFK4.sln", workflow, StringComparison.Ordinal);
-        Assert.Contains("dotnet build AFK4.sln --no-restore -p:NuGetAudit=false -p:UseSharedCompilation=false -v minimal", workflow, StringComparison.Ordinal);
+        // Windows-задача собирает фильтр без Platform.Api: тот собирают задачи PostgreSQL.
+        Assert.Contains("dotnet restore AFK4.Windows.slnf", workflow, StringComparison.Ordinal);
+        Assert.Contains("dotnet build AFK4.Windows.slnf --no-restore -p:NuGetAudit=false -p:UseSharedCompilation=false -v minimal", workflow, StringComparison.Ordinal);
         // Набор API идёт только на Linux с PostgreSQL: на Windows он повторял бы тот же прогон
         // и съедал больше половины времени задачи.
         Assert.DoesNotContain("dotnet test AFK4.sln", workflow, StringComparison.Ordinal);
@@ -677,6 +678,33 @@ public sealed class ClientReleaseAutomationTests : IDisposable
         // for a connected device the runner does not have. Either omission silently drops the
         // only test that covers the whole journey.
         Assert.Contains("flutter test integration_test -d flutter-tester", workflow, StringComparison.Ordinal);
+        // Сквозной сценарий и сборка веба идут отдельной задачей; итоговая проверка обязана её ждать.
+        Assert.Contains("flutter-journey:", workflow, StringComparison.Ordinal);
+        Assert.Contains("- flutter-journey", workflow, StringComparison.Ordinal);
+        Assert.Contains("Flutter end-to-end gate did not pass.", workflow, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WindowsSolutionFilter_ListsEveryProjectExceptThePlatformApi()
+    {
+        // Windows-задача CI собирает AFK4.Windows.slnf. Проект, не попавший в фильтр, не соберётся и не
+        // протестируется, а тест без собранной сборки падает громко, но поздно: сверяем заранее.
+        static HashSet<string> Normalized(IEnumerable<string> paths) =>
+            paths.Select(path => path.Replace('\\', '/')).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var solutionProjects = Normalized(
+            System.Text.RegularExpressions.Regex
+                .Matches(File.ReadAllText(ScriptPath("AFK4.sln")), "\"([^\"]+\\.csproj)\"")
+                .Select(match => match.Groups[1].Value));
+        using var filter = System.Text.Json.JsonDocument.Parse(File.ReadAllText(ScriptPath("AFK4.Windows.slnf")));
+        var filterProjects = Normalized(
+            filter.RootElement.GetProperty("solution").GetProperty("projects").EnumerateArray().Select(project => project.GetString()!));
+
+        var expected = solutionProjects
+            .Where(path => !path.Contains("AFK4.Platform.", StringComparison.OrdinalIgnoreCase))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        Assert.Equal(expected.OrderBy(path => path), filterProjects.OrderBy(path => path));
     }
 
     [Fact]

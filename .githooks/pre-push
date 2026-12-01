@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Включается один раз на клон: git config core.hooksPath .githooks
+# Пропустить в крайнем случае: git push --no-verify
+exec "$(git rev-parse --show-toplevel)/scripts/pre-push-check.sh"

@@ -1,0 +1,23 @@
+{
+  "solution": {
+    "path": "AFK4.sln",
+    "projects": [
+      "src\\AFK4.Agent.Service\\AFK4.Agent.Service.csproj",
+      "src\\AFK4.Localization\\AFK4.Localization.csproj",
+      "src\\AFK4.OrganizationAdmin.App\\AFK4.OrganizationAdmin.App.csproj",
+      "src\\AFK4.Player.Shell\\AFK4.Player.Shell.csproj",
+      "src\\AFK4.SetupWizard.Core\\AFK4.SetupWizard.Core.csproj",
+      "src\\AFK4.SetupWizard\\AFK4.SetupWizard.csproj",
+      "src\\AFK4.Shared.Contracts\\AFK4.Shared.Contracts.csproj",
+      "src\\AFK4.Update.Publisher\\AFK4.Update.Publisher.csproj",
+      "src\\AFK4.WebHost\\AFK4.WebHost.csproj",
+      "tests\\AFK4.Agent.Service.Tests\\AFK4.Agent.Service.Tests.csproj",
+      "tests\\AFK4.Localization.Tests\\AFK4.Localization.Tests.csproj",
+      "tests\\AFK4.OrganizationAdmin.App.Tests\\AFK4.OrganizationAdmin.App.Tests.csproj",
+      "tests\\AFK4.Player.Shell.Tests\\AFK4.Player.Shell.Tests.csproj",
+      "tests\\AFK4.SetupWizard.Tests\\AFK4.SetupWizard.Tests.csproj",
+      "tests\\AFK4.Shared.Contracts.Tests\\AFK4.Shared.Contracts.Tests.csproj",
+      "tests\\AFK4.Update.Publisher.Tests\\AFK4.Update.Publisher.Tests.csproj"
+    ]
+  }
+}

@@ -241,11 +241,13 @@ jobs:
       - name: Restore tools
         run: dotnet tool restore
 
+      # Без Platform.Api: он вдвое больше всего остального и собирается задачей «Test Against PostgreSQL».
+      # Список проектов в AFK4.Windows.slnf сверяет тест, новый проект без записи туда не пройдёт.
       - name: Restore
-        run: dotnet restore AFK4.sln
+        run: dotnet restore AFK4.Windows.slnf
 
       - name: Build
-        run: dotnet build AFK4.sln --no-restore -p:NuGetAudit=false -p:UseSharedCompilation=false -v minimal
+        run: dotnet build AFK4.Windows.slnf --no-restore -p:NuGetAudit=false -p:UseSharedCompilation=false -v minimal
 
       # По одному проекту за раз: `dotnet test` принимает ровно один. Набор API сюда не входит:
       # он идёт на Linux с настоящим PostgreSQL (задача «Test Against PostgreSQL»), где его же
@@ -503,6 +505,25 @@ jobs:
           flutter analyze
           flutter test
 
+  # Сквозной сценарий и сборка веба идут отдельной задачей параллельно с анализом и тестами: вместе они
+  # занимали более двух минут из четырёх с половиной.
+  flutter-journey:
+    name: Flutter End-To-End And Web Build
+    needs: changes
+    if: ${{ needs.changes.outputs.run_flutter == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.8
+          channel: stable
+          cache: true
+
       # Сквозной сценарий поднимает приложение целиком и подменяет только сервер. Идёт на
       # flutter-tester: без `-d` инструмент ищет подключённое устройство, которого на раннере
       # нет, и `integration_test/` в обычный `flutter test` не попадает.
@@ -510,6 +531,7 @@ jobs:
         run: |
           set -e
           cd src/afk4_customer_app
+          flutter pub get
           flutter test integration_test -d flutter-tester
 
       - name: Build web
@@ -561,6 +583,7 @@ jobs:
       - test-postgres
       - build-test-web
       - build-test-flutter
+      - flutter-journey
       - build-site
     if: ${{ always() }}
     runs-on: ubuntu-latest
@@ -580,6 +603,7 @@ jobs:
           $webResult = "${{ needs.build-test-web.result }}"
           $runFlutter = "${{ needs.changes.outputs.run_flutter }}"
           $flutterResult = "${{ needs.build-test-flutter.result }}"
+          $flutterJourneyResult = "${{ needs.flutter-journey.result }}"
           $runSite = "${{ needs.changes.outputs.run_site }}"
           $siteResult = "${{ needs.build-site.result }}"
 
@@ -605,6 +629,10 @@ jobs:
 
           if ($runFlutter -eq "true" -and $flutterResult -ne "success") {
             throw "Flutter build/test gate did not pass. Result: $flutterResult"
+          }
+
+          if ($runFlutter -eq "true" -and $flutterJourneyResult -ne "success") {
+            throw "Flutter end-to-end gate did not pass. Result: $flutterJourneyResult"
           }
 
           if ($runSite -eq "true" -and $siteResult -ne "success") {
