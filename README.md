@@ -186,7 +186,6 @@ $env:AFK4_ORGANIZATION_ADMIN_PLATFORM_BASE_URL = 'https://api.afk4.net'
 - [PostgreSQL Backup And Restore](docs/operations/postgres-backup-restore.md)
 - [Pilot Branch Setup](docs/operations/pilot-branch-setup.md)
 - [Uptime Monitoring](docs/operations/uptime-monitoring.md)
-- [Platform/Organization Big-Bang Cutover](docs/operations/platform-organization-big-bang-cutover.md)
 
 ## Packaging Snapshot
 
