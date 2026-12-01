@@ -29,36 +29,36 @@ outside the current MVP implementation surface.
 
 ## Preferred Path: Organization Admin
 
-There is no longer a single `Pilot Setup` panel that does all of this at once —
+There is no longer a single `Pilot Setup` panel that does all of this at once,
 it was replaced by the `Управление` workspace, where each part of the setup has
 its own destination. A signed-in owner or branch manager with the permissions
 listed above sets a pilot branch up in this order:
 
-1. **Сотрудники добавляются по номеру, а не скриптом** (вход в два шага — с 25.09.2026).
+1. **Сотрудники добавляются по номеру, а не скриптом** (вход в два шага: с 25.09.2026).
    `Управление` -> `Сотрудники и роли` -> `+ Сотрудник`: **номер телефона**, имя
-   в смене и роли. Логин не спрашивается — им становятся цифры номера. Панель
+   в смене и роли. Логин не спрашивается: им становятся цифры номера. Панель
    сразу показывает шестизначный **код первого входа**; он живёт сутки. SMS с
    тем же кодом уходит на номер, но код надёжнее передать самому.
-   Сотрудник открывает Панель AFK4.NET, вводит свой номер — и Панель сама
+   Сотрудник открывает Панель AFK4.NET, вводит свой номер: и Панель сама
    спрашивает код первого входа, потом новый ПИН-код дважды, и пускает внутрь.
-   Дальше он входит так же: номер, потом ПИН-код. Три неверных кода гасят код —
+   Дальше он входит так же: номер, потом ПИН-код. Три неверных кода гасят код,
    руководитель добавляет сотрудника заново и видит новый.
    Код нужен потому, что номер не секрет: без него ПИН-код новому сотруднику
    назначил бы любой, кто знает его номер.
    Скрипт ниже остаётся для headless-установки и повторяемых прогонов.
-2. `Управление` -> `Залы и ПК` — one zone, then the seats in it.
-3. `Управление` -> `Тарифы и пакеты` — a tariff and its first version. Leave the
+2. `Управление` -> `Залы и ПК`: one zone, then the seats in it.
+3. `Управление` -> `Тарифы и пакеты`: a tariff and its first version. Leave the
    hours empty unless the pilot is meant to test off-peak pricing: empty means
    round the clock.
-4. `Управление` -> `Товары` — one POS category and one product.
-5. `Управление` -> `Залы и ПК` — assign an already enrolled device to a seat.
+4. `Управление` -> `Товары`: one POS category and one product.
+5. `Управление` -> `Залы и ПК`: assign an already enrolled device to a seat.
    Seats without an attached, approved gaming PC do not count as capacity, so a
    branch left at this step accepts unlimited online bookings.
 
 Unlike the removed panel, these steps are not one idempotent action: rerunning
 them means editing what is already there rather than re-submitting the same
 inputs. For headless setup, recovery, or a rerun that has to be repeatable, use
-the PowerShell script below — it is still idempotent by design.
+the PowerShell script below: it is still idempotent by design.
 
 See [`organization-admin-access.md`](organization-admin-access.md) for how to
 open Organization Admin against a deployed environment, including the browser
@@ -131,5 +131,5 @@ After setup:
 7. Confirm audit records exist for setup and operational actions.
 
 Record the exact branch, device, session, sale, and verification timestamps in
-`docs/progress/2026-05-12-vertical-slice-progress.md` when this is executed
+the pilot plan (`docs/roadmap/pilot-plan-2026-10.md`) when this is executed
 against staging or a pilot branch.

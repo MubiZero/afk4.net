@@ -35,7 +35,7 @@ jobs:
       - name: Restore
         run: dotnet restore AFK4.sln
 
-      # Собирается решение целиком: WPF здесь собирается по-настоящему, а не через
+      # Собирается решение целиком: Windows-проекты здесь собираются по-настоящему, а не через
       # EnableWindowsTargeting, которым обходятся на macOS.
       - name: Build
         run: dotnet build AFK4.sln --no-restore -p:NuGetAudit=false -p:UseSharedCompilation=false -v minimal

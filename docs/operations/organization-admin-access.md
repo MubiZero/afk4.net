@@ -3,7 +3,7 @@
 Organization Admin is **one application**, not two. Club operations and the
 owner-facing settings live in the same product; what a person sees is decided by
 their permissions, not by which app they open. There is no separate "owner
-cabinet" to install or navigate to — that phrasing has misled readers before, and
+cabinet" to install or navigate to: that phrasing has misled readers before, and
 the settings it refers to are the `Управление` workspace inside Organization
 Admin.
 
@@ -12,7 +12,7 @@ migration. The old name survives inside the code (`operatorHelpers.ts`, `op.*`
 message keys, `OperatorBackendContext`) and in archived plans; it is not a second
 product.
 
-`platform.api.afk4.net/admin` is **Platform Control** — the
+`platform.api.afk4.net/admin` is **Platform Control**: the
 platform-owner and support console. Tariffs, loyalty and club layout are not
 there.
 
@@ -32,7 +32,7 @@ Inside Organization Admin, workspace `Управление`:
 
 Each destination is gated on its own permissions (`managementNav.ts`), so a role
 holding only `organization.pos.catalog.manage` sees `Товары` and nothing else
-here — the navigation is derived from what the signed-in person can actually do.
+here: the navigation is derived from what the signed-in person can actually do.
 Sign in as the organization owner to see all of them.
 
 `Платежи и лояльность` is the exception worth knowing before you go looking for
@@ -42,7 +42,7 @@ the referral settings. The destination appears with either
 loyalty permission **and** the organization's `loyalty` feature flag
 (`PaymentsLoyaltyDestination.tsx`). With the flag off they are simply absent, and
 a role holding only the loyalty permission lands on an empty screen. So a missing
-section usually means the wrong login — but a missing *referral block* means the
+section usually means the wrong login: but a missing *referral block* means the
 feature is not enabled for the organization.
 
 ## Two ways to open it against a deployed environment
@@ -57,8 +57,8 @@ https://updates.afk4.net/afk4-updates-staging/organization-admin/internal/latest
 
 ### Browser, from a checkout
 
-Useful when there is no Windows machine at hand — for verification passes, for
-example. The React UI that the WPF shell hosts also builds as an ordinary
+Useful when there is no Windows machine at hand: for verification passes, for
+example. The React UI that the desktop shell hosts also builds as an ordinary
 browser application:
 
 ```bash
@@ -73,8 +73,8 @@ list is built by `CorsOrigins.Resolve`, which *concatenates* configured origins
 onto its built-in developer defaults rather than replacing them, and
 `http://127.0.0.1:4174`, `http://localhost:4174`, `http://127.0.0.1:5174` and
 `http://localhost:5174` are among those defaults. So this works against any
-non-production environment — staging included — without changing its
-configuration. From any other port the browser withholds the response — the
+non-production environment, staging included, without changing its
+configuration. From any other port the browser withholds the response: the
 preflight `OPTIONS` still reaches the API, since every request carries an
 `Authorization` header and is therefore non-simple; it is the browser that
 refuses to hand the answer back.
@@ -87,13 +87,13 @@ Sign-in is the ordinary staff sign-in in two steps: the phone number, then the
 six-digit PIN (or, for someone the manager has just added, the first sign-in
 code and a new PIN). The browser build knows no club, so it signs in through the
 network-wide routes under `/api/auth/staff/*` and the server finds the club from
-the number. Accounts without a number — an owner activated by email — use the
+the number. Accounts without a number, an owner activated by email, use the
 «login or email» link under the phone field.
 
 ### Production lists its own origins
 
-The developer defaults — the loopback ports and the `*.afk4.local` hosts-file
-names — are appended only when `ASPNETCORE_ENVIRONMENT` is anything other than
+The developer defaults: the loopback ports and the `*.afk4.local` hosts-file
+names: are appended only when `ASPNETCORE_ENVIRONMENT` is anything other than
 `Production`. Staging sets it to `Staging` (`deploy/coolify/staging.env.template`),
 so the browser route above keeps working there. A production deployment gets no
 defaults at all and must list its origins explicitly:
@@ -108,7 +108,7 @@ Organization Admin page (`https://operator.afk4.local`) and the Player Shell
 screen (`https://player.afk4.local`) are the Miniblink virtual hosts the apps load
 their own pages from, so the API allows them in every environment
 (`CorsOrigins.WithNativeApp`). They used to sit among the developer defaults,
-which would have refused every API call from both apps in Production — Staging
+which would have refused every API call from both apps in Production: Staging
 never showed it.
 
 Miss the browser origins and browser clients are refused outright; the API logs
@@ -116,12 +116,12 @@ a warning at startup saying so. That is the deliberate trade: a visible misconfi
 instead of a quietly open `localhost:4174` on every deployment.
 
 The exposure that was closed was narrow to begin with. The API has no cookie
-authentication at all — a grep for cookie usage in `src/AFK4.Platform.Api`
-returns nothing — and staff auth is a bearer token held in `sessionStorage`
+authentication at all: a grep for cookie usage in `src/AFK4.Platform.Api`
+returns nothing: and staff auth is a bearer token held in `sessionStorage`
 (`platformApi.ts`, `authClient`). `AllowCredentials` therefore granted no ambient
 authority: a page on `localhost:4174` carries no token unless it already has one,
 and cross-origin JavaScript cannot read another origin's `sessionStorage`. CORS
-is not a server-side authorization boundary either — any non-browser client
+is not a server-side authorization boundary either: any non-browser client
 reaches the API regardless. What remained was a malicious page served from the
 operator's own machine on that exact port reading API responses **if** it first
 obtained a token, for instance by phishing a sign-in on that origin. Never a CSRF

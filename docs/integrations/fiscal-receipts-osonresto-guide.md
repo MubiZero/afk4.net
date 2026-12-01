@@ -1,4 +1,4 @@
-<!-- Скопировано 27.10.2026 из руководства владельца по интеграции фискальных чеков в OsonResto (коммит resto 9a3c2dae). Пути — от корня /Users/mubidev/projects/resto. Источник для будущей интеграции ККМ в AFK4: см. docs/roadmap/pilot-plan-2026-10.md. -->
+<!-- Скопировано 27.10.2026 из руководства владельца по интеграции фискальных чеков в OsonResto (коммит resto 9a3c2dae). Пути: от корня /Users/mubidev/projects/resto. Источник для будущей интеграции ККМ в AFK4: см. docs/roadmap/pilot-plan-2026-10.md. -->
 
 # Как подключить фискальные чеки (фискальный аппарат / ККМ) к проекту
 
@@ -34,7 +34,7 @@
 `packages/core/lib/src/fiscal/fiscal_worker.dart:80-86`).
 
 Пример из жизни. Это похоже на журнал у кассы: продавец записал «стол 5 оплатил 120 сомони наличными», а помощник у
-аппарата печатает по журналу чек за чеком и ставит рядом номер. Кончилась бумага — записи ждут, продажи идут дальше.
+аппарата печатает по журналу чек за чеком и ставит рядом номер. Кончилась бумага: записи ждут, продажи идут дальше.
 
 ### Кто с кем говорит
 
@@ -131,9 +131,9 @@ JSON по HTTP в локальной сети: `http://<ip>:8002/api/<метод
 - Имена параметров **чувствительны к регистру**. Подделка отвергает незнакомые ключи, потому что стандартный декодер
   Go регистр не различает (`cmd/fiscatfake/main.go:101-109`, `fiscat.dart:9`).
 - Суммы передаются в **дирамах**, целым числом (`fiscat.dart:9`).
-- Строки ограничены **байтами UTF-8**, а не символами: кириллическая буква занимает 2 байта. Название позиции — до 128 байт,
-  кассир — до 64. Обрезка не режет букву пополам (`fiscat.dart:76-88`).
-- `externalId` — до 36 символов ASCII (`cmd/fiscatfake/main.go:335-345`). У нас это UUID оплаты или возврата.
+- Строки ограничены **байтами UTF-8**, а не символами: кириллическая буква занимает 2 байта. Название позиции: до 128 байт,
+  кассир: до 64. Обрезка не режет букву пополам (`fiscat.dart:76-88`).
+- `externalId`: до 36 символов ASCII (`cmd/fiscatfake/main.go:335-345`). У нас это UUID оплаты или возврата.
 
 Методы, которые есть в протоколе (по подделке), и то, что из них использует наш клиент:
 
@@ -174,10 +174,10 @@ JSON по HTTP в локальной сети: `http://<ip>:8002/api/<метод
 | `taxUnset` | не выбран налоговый режим (наш класс) | нет |
 | `refused` | всё остальное, например `INVALID_DOC` | нет |
 
-Тексты для кассира лежат в `apps/staff/lib/l10n/app_ru.arb:4031-4042`, для владельца в Telegram — в
+Тексты для кассира лежат в `apps/staff/lib/l10n/app_ru.arb:4031-4042`, для владельца в Telegram: в
 `internal/orders/fiscal.go:182-194`.
 
-**Различие «не дошло» и «ответ потерялся» — главное для идемпотентности** (`fiscat.dart:33-37,96-100`):
+**Различие «не дошло» и «ответ потерялся»: главное для идемпотентности** (`fiscat.dart:33-37,96-100`):
 - `UNREACHABLE`: Dio не смог подключиться (`connectionTimeout`, `connectionError`). Чек точно не создан.
 - `NO_ANSWER`: запрос ушёл, ответа нет. Чек **мог** напечататься.
 
@@ -229,7 +229,7 @@ JSON по HTTP в локальной сети: `http://<ip>:8002/api/<метод
   допечатывает долги. **Он не закрывает смену, пока есть чек без ответа аппарата**: после закрытия аппарат забыл бы
   `externalId`, и чек мог бы напечататься дважды (`fiscal_worker.dart:264-278`).
 - **Z вручную:** кнопка в карточке аппарата (`apps/staff/lib/fiscal/fiscal_settings.dart:74-86,187-193`).
-- **X-отчёт, внесение и изъятие в аппарате, сверка нашего Z с Z аппарата — не сделаны.** Сверка была в плане
+- **X-отчёт, внесение и изъятие в аппарате, сверка нашего Z с Z аппарата: не сделаны.** Сверка была в плане
   (`docs/strategy/fiscal.md:18`), но в коде её нет. Наличные кассы (`POST shifts/{id}/cash`) в аппарат не передаются.
 
 ### Чек продажи
@@ -254,7 +254,7 @@ JSON по HTTP в локальной сети: `http://<ip>:8002/api/<метод
   стоят с причиной «владелец не выбрал налоговый режим». Подделка отвергает чек с режимом, отличным от
   зарегистрированного (`cmd/fiscatfake/main.go:363-364`).
 - **Способ оплаты.** Наличные идут в `receiptCash`, карта и перевод в `receiptNonCash`
-  (`fiscal_receipt.dart:116-117`). Одна оплата — один чек. Смешанной оплаты в одном чеке нет: при раздельном счёте у
+  (`fiscal_receipt.dart:116-117`). Одна оплата: один чек. Смешанной оплаты в одном чеке нет: при раздельном счёте у
   каждой оплаты свой чек (`packages/core/test/fiscal_test.dart:264`).
 - **RRN карты.** `bankRRN` уходит, только если введено ровно 12 символов (`fiscal_receipt.dart:118`). При обязательном
   чеке поле RRN для карты сразу открыто в окне оплаты (`apps/staff/lib/screens/pos/pos_sheets.dart:693-712`). Если
@@ -275,7 +275,7 @@ JSON по HTTP в локальной сети: `http://<ip>:8002/api/<метод
 ### Чек возврата
 
 - Вызов `REVERT_INCOME`, в `externalId` идёт id возврата (`fiscal_receipt.dart:109`, `internal/orders/fiscal.go:131-141`).
-- Состав чека: снятая позиция, если возврат пришёл от отмены строки (`internal/orders/store.go:1440`). Иначе — состав
+- Состав чека: снятая позиция, если возврат пришёл от отмены строки (`internal/orders/store.go:1440`). Иначе: состав
   чека оплаты.
 - Сначала печатается чек оплаты (`internal/orders/fiscal.go:279-287`).
 - Отказ курьеру у двери тоже даёт чек возврата (`internal/orders/courier.go:526-536`).
@@ -344,11 +344,11 @@ JSON по HTTP в локальной сети: `http://<ip>:8002/api/<метод
 ### Что хранится о каждом чеке
 
 Таблица `fiscal_receipts` (`internal/db/migrations/00092_fiscal_receipts.sql`, `00124_fiscal_lines.sql`). **Строка
-есть только там, где чек должен быть. Нет строки — чек не нужен.**
+есть только там, где чек должен быть. Нет строки: чек не нужен.**
 
 | Поле | Смысл |
 |---|---|
-| `id` | id оплаты (income) или возврата (refund) — это и есть `externalId` на аппарате |
+| `id` | id оплаты (income) или возврата (refund): это и есть `externalId` на аппарате |
 | `kind` | `income` / `refund`; `check ((kind='refund') = (refund_id is not null))` |
 | `payment_id`, `refund_id` | связь с оплатой и возвратом, `on delete cascade` |
 | `amount` | сумма чека, `numeric(12,2)`, `> 0` |
@@ -365,7 +365,7 @@ JSON по HTTP в локальной сети: `http://<ip>:8002/api/<метод
 Индексы: открытые долги по заведению (`where status <> 'done'`) и по `payment_id`.
 
 К оплате в API добавлены вычисляемые поля `fiscal_status` (`not_needed|pending|done|failed`), `fiscal_error`,
-`fiscal_fd` и `refund_fiscal` — худший статус среди чеков возврата (`internal/orders/store.go:66-71`,
+`fiscal_fd` и `refund_fiscal`: худший статус среди чеков возврата (`internal/orders/store.go:66-71`,
 `internal/orders/model.go:138-143`).
 
 ### API
@@ -378,7 +378,7 @@ JSON по HTTP в локальной сети: `http://<ip>:8002/api/<метод
 
 ### Миграция-образец для нового проекта
 
-Это 00092 и 00124 одним файлом. `payments` и `refunds` замените таблицами своего проекта, `venue_id` — своим
+Это 00092 и 00124 одним файлом. `payments` и `refunds` замените таблицами своего проекта, `venue_id`: своим
 владельцем данных (`business_id` и т. п.).
 
 ```sql
@@ -446,30 +446,30 @@ drop table fiscal_receipts;
 **Go (модуль `oson`):**
 - `kit/fiscal/` (пакет `fiscal`): `TaxTypes`, `VatCodes`, `CheckSettings`, `Required(settings)`, тип `Line`, и SQL
   на `pgx.Tx`: `Owe(tx, id, ownerID, kind, paymentID, refundID, amount, lines)`, `Claim(tx, …)`, `Report(tx, …)` с
-  кодами 409. Источник — `internal/orders/fiscal.go`. Списки с join на заказы (номер заказа, способ оплаты) остаются у
+  кодами 409. Источник: `internal/orders/fiscal.go`. Списки с join на заказы (номер заказа, способ оплаты) остаются у
   продукта: у каждого они свои.
-- `kit/fiscal/bridge/` — `http.Handler` моста (сейчас `cmd/fiscalbridge/main.go:31-253`), без `main`.
-- `kit/fiscal/fiscatfake/` — подделка как `http.Handler` с опциями (`paperOut`, `offline`, `slow`, `failEvery`, `tax`).
+- `kit/fiscal/bridge/`: `http.Handler` моста (сейчас `cmd/fiscalbridge/main.go:31-253`), без `main`.
+- `kit/fiscal/fiscatfake/`: подделка как `http.Handler` с опциями (`paperOut`, `offline`, `slow`, `failEvery`, `tax`).
   Go-тесты продуктов поднимают её через `httptest` без отдельного процесса.
-- `kit/fiscal/cmd/fiscalbridge/`, `kit/fiscal/cmd/fiscatfake/` — тонкие `main`. Мост с origins всех продуктов по
+- `kit/fiscal/cmd/fiscalbridge/`, `kit/fiscal/cmd/fiscatfake/`: тонкие `main`. Мост с origins всех продуктов по
   умолчанию, текст «Oson: мост к фискальному принтеру», сборка через `make`/скрипт в корне oson.
   Модуль уже на `go 1.26.10` (`/Users/mubidev/projects/oson/go.mod`), так что грабли с GO-2026-6809 (п. 7) закрыты.
 
 **Flutter:**
-- `kit/flutter/oson_fiscal/` — отдельный пакет: он нужен только кассовым приложениям. Зависит от `dio` и `oson_core`
+- `kit/flutter/oson_fiscal/`: отдельный пакет: он нужен только кассовым приложениям. Зависит от `dio` и `oson_core`
   (`Money`, `json.dart`, `ApiError`). Содержит `fiscat.dart`, `fiscal_receipt.dart`, `fiscal_worker.dart` из
   `packages/core/lib/src/fiscal/`. Что нужно поменять при переносе:
   - `fiscalLines` / `fiscalReceiptBody` принимают готовые строки вместо `Order`. Запасной путь «собрать из заказа»
     (`fiscal_receipt.dart:33-42`) не переносить: в новом проекте сервер с первого дня хранит `lines`.
-  - `PaymentMethod` заменить на `bool cash`, `ApiException` — на `ApiError` из oson_core
+  - `PaymentMethod` заменить на `bool cash`, `ApiException`: на `ApiError` из oson_core
     (`/Users/mubidev/projects/oson/kit/flutter/oson_core/lib/src/api_client.dart:15,51`).
   - `FiscalWorker.order` убрать: после первого пункта он не нужен.
-- Поиск по сети (`privatePrefixes`, `scanSubnet`, `parseHostPort` из `apps/staff/lib/printing/network_scan.dart`) —
+- Поиск по сети (`privatePrefixes`, `scanSubnet`, `parseHostPort` из `apps/staff/lib/printing/network_scan.dart`),
   в `oson_core` или `oson_fiscal`, если чековые принтеры будут и в других продуктах.
-- Тестовая подделка `_Device implements HttpClientAdapter` (`apps/staff/test/fiscal_flow_test.dart:20-70`) — в
+- Тестовая подделка `_Device implements HttpClientAdapter` (`apps/staff/test/fiscal_flow_test.dart:20-70`): в
   `oson_fiscal/lib/testing.dart`.
 
-Первый вероятный потребитель — OsonHizmat: у него уже есть `internal/till` и `internal/payment`
+Первый вероятный потребитель: OsonHizmat: у него уже есть `internal/till` и `internal/payment`
 (`/Users/mubidev/projects/oson/products/hizmat/internal`). **Выносить в kit стоит, когда второй продукт действительно
 включает чеки.** До этого достаточно скопировать код и записать коммит-источник.
 
@@ -485,14 +485,14 @@ drop table fiscal_receipts;
    6. Сообщение владельцу о `failed` и `fiscal_duplicate` плюс журнал (`fiscal.go:380-421`).
    7. Добавить `fiscal_status` к оплате в ответе API (`store.go:66-71`).
 2. **Клиент.**
-   1. `FiscatClient` и `FiscalWorker` — только на устройстве-кассе с адресом аппарата (`fiscal.dart:42-80`).
+   1. `FiscatClient` и `FiscalWorker`: только на устройстве-кассе с адресом аппарата (`fiscal.dart:42-80`).
    2. Отчёт через офлайн-очередь с `Idempotency-Key`.
    3. `kickFiscal` после оплаты и возврата, таймер 20 с.
-   4. Открытие и закрытие смены аппарата вслед за своей сменой; закрытие — только после последней смены.
+   4. Открытие и закрытие смены аппарата вслед за своей сменой; закрытие: только после последней смены.
    5. UI: карточка аппарата (поиск, адрес вручную, мост в браузере, «Проверить», Z), статус под оплатой, «Пробить ещё
       раз» с RRN, список долгов, настройки владельца.
 3. **Платформы.** Android, iOS и macOS должны пускать обычный HTTP по локальной сети. В resto на iOS есть
-   `NSLocalNetworkUsageDescription` (`apps/staff/ios/Runner/Info.plist:5-6`), на macOS — `network.client`
+   `NSLocalNetworkUsageDescription` (`apps/staff/ios/Runner/Info.plist:5-6`), на macOS: `network.client`
    (`apps/staff/macos/Runner/Release.entitlements:7`). Явного `usesCleartextTraffic` в Android-манифесте нет.
    `FiscatClient` использует обычный `Dio()` с адаптером `dart:io` (`fiscat.dart:12-18`). Если в новом проекте поставить
    ему нативный адаптер (`native_dio_adapter`), включатся правила платформы для cleartext. Проверить на релизной сборке.
@@ -522,12 +522,12 @@ drop table fiscal_receipts;
 - [ ] Чем касса: Windows + браузер (мост), Android (напрямую) или iPad (стоп).
 - [ ] `deviceStatus` с ноутбука: зарегистрирован, онлайн, смена, бумага, `registrationInformation.taxCode`. Ответ
       сохранить целиком.
-- [ ] Печатает ли аппарат обычный текст (`nc <IP> 9100`). Если нет — нужен отдельный принтер для кухни.
+- [ ] Печатает ли аппарат обычный текст (`nc <IP> 9100`). Если нет: нужен отдельный принтер для кухни.
 - [ ] Мост: exe на кассовом ПК, автозапуск через `shell:startup`, `/health` → `reachable:true`.
 - [ ] В кассе: «Фискальный принтер» → найти → «Проверить».
 - [ ] Ответы бухгалтера: режим, НДС, чаевые и сервис как услуга, RRN.
 - [ ] **Пробный чек только с согласия бухгалтера.** На зарегистрированном аппарате любой чек настоящий:
-      продажа и возврат — это два фискальных документа (`fiscal-visit.md:33-40`).
+      продажа и возврат: это два фискальных документа (`fiscal-visit.md:33-40`).
 - [ ] Владелец меняет заводской пароль веб-интерфейса аппарата (`fiscal-visit.md:47-48`).
 - [ ] Только после этого включить «Фискальный чек обязателен». Если что-то пошло не так, выключить: продажи идут как
       раньше.
@@ -548,7 +548,7 @@ drop table fiscal_receipts;
 - Аппарат сам отправляет документы оператору, без связи копит их в очереди (`docs/strategy/fiscal.md:3-4`,
   `fiscat.dart:168-169,209-210`).
 - Коды налоговых режимов и НДС взяты из протокола аппарата (`internal/orders/fiscal.go:28-32`). Подписи с процентами
-  (упрощённый 6/13/18 %, со скидкой 50 % — 3/6,5/9 %, НДС 14/7/5/2,5/10 %) стоят в интерфейсе
+  (упрощённый 6/13/18 %, со скидкой 50 %: 3/6,5/9 %, НДС 14/7/5/2,5/10 %) стоят в интерфейсе
   (`apps/staff/lib/fiscal/fiscal_settings.dart:200-221`) и **бухгалтером не подтверждены**. «Для общепита 7 %» в коде и
   документах помечено «вероятно» (`docs/strategy/fiscal.md:21-22`, `fiscal-visit.md:43`).
 - Смена аппарата не может длиться больше 24 часов. Это правило аппарата (`SHIFT_TOO_LONG`), а не цитата закона

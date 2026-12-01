@@ -351,7 +351,7 @@ jobs:
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'global.json') }}
           restore-keys: nuget-${{ runner.os }}-
 
-      # Only the API test project: the solution also carries WPF projects, which do not build off Windows.
+      # Only the API test project: the solution also carries Windows-targeted projects, which do not build off Windows.
       - name: Build
         run: dotnet build tests/AFK4.Platform.Api.Tests -p:NuGetAudit=false -v minimal
 

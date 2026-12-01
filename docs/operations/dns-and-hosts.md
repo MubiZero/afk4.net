@@ -1,6 +1,6 @@
 # Домены и адреса AFK4
 
-Status: схема принята частично — заведено то, что работает сегодня. Последнее обновление
+Status: схема принята частично: заведено то, что работает сегодня. Последнее обновление
 2026-09-03.
 
 ## Правило, из которого всё следует
@@ -20,18 +20,18 @@ Status: схема принята частично — заведено то, ч
 | A | `platform.afk4.net` | `207.180.237.97` | нет |
 | A | `updates.afk4.net` | `207.180.237.97` | нет |
 | A | `updates-console.afk4.net` | `207.180.237.97` | нет |
-| MX | `afk4.net` | `mail.mubi.dev` (10) | — |
-| TXT | `afk4.net` | `v=spf1 mx -all` | — |
-| TXT | `_dmarc.afk4.net` | `v=DMARC1; p=none; …` | — |
-| TXT | `_smtp._tls.afk4.net` | `v=TLSRPTv1; …` | — |
-| CAA | `afk4.net` | `0 issue "letsencrypt.org"`, `0 iodef "mailto:postmaster@mubi.dev"` | — |
+| MX | `afk4.net` | `mail.mubi.dev` (10) | нет |
+| TXT | `afk4.net` | `v=spf1 mx -all` | нет |
+| TXT | `_dmarc.afk4.net` | `v=DMARC1; p=none; …` | нет |
+| TXT | `_smtp._tls.afk4.net` | `v=TLSRPTv1; …` | нет |
+| CAA | `afk4.net` | `0 issue "letsencrypt.org"`, `0 iodef "mailto:postmaster@mubi.dev"` | нет |
 
 К записи CAA Cloudflare автоматически дописывает свои удостоверяющие центры (`digicert.com`,
-`pki.goog`, `ssl.com`, `comodoca.com`) — они нужны для его собственных краевых сертификатов,
+`pki.goog`, `ssl.com`, `comodoca.com`): они нужны для его собственных краевых сертификатов,
 это штатное поведение, а не чужое вмешательство.
 
-Учётная запись ACME в CAA намеренно не указана. Сертификаты выпускают двое — Traefik в
-Coolify для приложений и Stalwart для почты, — у каждого своя учётная запись, и пиннинг
+Учётная запись ACME в CAA намеренно не указана. Сертификаты выпускают двое: Traefik в
+Coolify для приложений и Stalwart для почты,: у каждого своя учётная запись, и пиннинг
 одной сломал бы вторую. У `mubi.dev` пиннинг есть, потому что там выпускает только Stalwart.
 
 ### Что где живёт
@@ -54,17 +54,17 @@ Coolify сохранили суффикс `-staging`: переименовани
 (`no-reply@afk4.net`) от имени сервера не зависит.
 
 **Поддоменов на клуб нет.** Раньше клуб определялся по адресу (`клуб.afk4.net`); в приложении
-игрока от этого отказались — клуб выбирается внутри приложения из каталога
+игрока от этого отказались: клуб выбирается внутри приложения из каталога
 (`2026-08-11-customer-app-flutter-design.md`). Значит ни wildcard-записи, ни
 wildcard-сертификата не требуется.
 
 ### Ещё не заведено
 
-`status.afk4.net` — монитор доступности сейчас пишет в Telegram, показывать нечего.
+`status.afk4.net`: монитор доступности сейчас пишет в Telegram, показывать нечего.
 
 ### Публичный сайт (с 29.10.2026)
 
-`afk4.net` и `www.afk4.net` — CNAME на `afk4-site.pages.dev` через прокси Cloudflare, проект Cloudflare Pages
+`afk4.net` и `www.afk4.net`: CNAME на `afk4-site.pages.dev` через прокси Cloudflare, проект Cloudflare Pages
 `afk4-site` (docs/operations/public-site.md). Для его сертификата в CAA зоны рядом с `letsencrypt.org` добавлен
 `pki.goog`: Pages выпускает сертификат через Google Trust Services.
 
@@ -74,34 +74,34 @@ wildcard-сертификата не требуется.
 поменяны одновременно:
 
 - домены приложений в Coolify (оба адреса какое-то время жили рядом, чтобы ничего не
-  оборвалось на полпути) и конфигурация сервиса MinIO — `MINIO_SERVER_URL`,
+  оборвалось на полпути) и конфигурация сервиса MinIO: `MINIO_SERVER_URL`,
   `MINIO_BROWSER_REDIRECT_URL` и метки Traefik;
 - переменные Platform API: `AllowedHosts`, `Cors__PlatformWebOrigins__0`,
   `Install__ApiBaseUrl`, `DcGate__WebhookUrl`,
   `OrganizationAdminCompatibility__DownloadUrl`;
-- `VITE_PLATFORM_API_BASE_URL` у Platform Control — **переменная времени сборки**: без
+- `VITE_PLATFORM_API_BASE_URL` у Platform Control: **переменная времени сборки**: без
   пересборки панель продолжает ходить на старый адрес, даже когда открывается по новому;
 - переменные репозитория GitHub: `AFK4_STAGING_PLATFORM_BASE_URL`,
   `AFK4_ALLOWED_PLATFORM_BASE_URLS`, `AFK4_STAGING_MINIO_ENDPOINT`,
   `AFK4_STAGING_UPDATE_PUBLIC_BASE_URI`;
-- значения по умолчанию в клиентах: `SetupWizardApiClient`, `PlayerShellOptions` — мастер
+- значения по умолчанию в клиентах: `SetupWizardApiClient`, `PlayerShellOptions`: мастер
   установки и оболочка игрока зашивают адрес платформы как запасной;
 - рунбуки, шаблон переменных и монитор доступности.
 
 Чего переезд **не** трогает: адреса уже опубликованных пакетов обновлений. Они неизменяемы
 по замыслу и указывают на старый хост; пакеты перевыпускаются следующей сборкой. Устройств
 на момент переезда зарегистрировано не было, поэтому `Install__ApiBaseUrl` в машинных
-конфигурациях агентов никого не осиротил — при первой установке запишется новый адрес.
+конфигурациях агентов никого не осиротил: при первой установке запишется новый адрес.
 
 ## Прокси Cloudflare
 
-Почтовые записи — всегда без прокси (серое облако). Для будущего `api.afk4.net` включение
+Почтовые записи: всегда без прокси (серое облако). Для будущего `api.afk4.net` включение
 прокси нужно решать отдельно: через него идут постоянные соединения SignalR (карта зала,
 команды устройствам), и краевой прокси добавляет свои таймауты и разрывы. Staging сегодня
 работает напрямую, и это самый предсказуемый вариант для первого клуба.
 
 ## Связанное
 
-- `docs/operations/email-delivery.md` — почтовая часть зоны и её проверка.
-- `deploy/coolify/ingress.md` — метки Traefik и ограничение частоты запросов.
-- `docs/roadmap/production-readiness.md` — выбор production-хостинга там числится открытым.
+- `docs/operations/email-delivery.md`: почтовая часть зоны и её проверка.
+- `deploy/coolify/ingress.md`: метки Traefik и ограничение частоты запросов.
+- `docs/roadmap/production-readiness.md`: выбор production-хостинга там числится открытым.

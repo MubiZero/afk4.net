@@ -20,10 +20,10 @@ Read these files first in new sessions:
 
 - [MVP PRD](docs/product/AFK4-MVP-PRD.md) - product scope, users, journeys, and
   non-goals.
-- [Architecture Design](docs/superpowers/specs/2026-05-12-afk4-platform-architecture-design.md) -
+- [Architecture Design](docs/design/2026-05-12-afk4-platform-architecture-design.md) -
   platform decisions and module boundaries.
-- [Current Progress](docs/progress/2026-05-12-vertical-slice-progress.md) -
-  implemented capabilities, known gaps, and the last verification round (to 2026-09-30).
+- [Decisions](docs/product/decisions.md) - deliberate product edges that look like
+  defects, and decisions recorded nowhere else.
 - [Pilot Plan](docs/roadmap/pilot-plan-2026-10.md) - the current work order for
   the first clubs, with what is done and what waits for a live PC.
 - [Windows 7](docs/roadmap/windows7.md) - Native AOT + Miniblink, probes and state.
@@ -178,7 +178,7 @@ $env:AFK4_ORGANIZATION_ADMIN_PLATFORM_BASE_URL = 'https://api.afk4.net'
 
 - [Coolify Staging Deploy](docs/operations/coolify-staging-deploy.md)
 - [Real Device Windows PC Smoke](docs/operations/real-device-windows-pc-smoke.md)
-- [Local PostgreSQL And Device Smoke](docs/operations/local-postgres-smoke.md)
+- [Local Platform API](docs/operations/local-platform-api.md)
 - [Client Packaging](docs/operations/client-packaging.md)
 - [Update Package Publishing](docs/operations/update-package-publishing.md)
 - [Client Update Rollout](docs/operations/client-update-rollout.md)
@@ -186,7 +186,6 @@ $env:AFK4_ORGANIZATION_ADMIN_PLATFORM_BASE_URL = 'https://api.afk4.net'
 - [PostgreSQL Backup And Restore](docs/operations/postgres-backup-restore.md)
 - [Pilot Branch Setup](docs/operations/pilot-branch-setup.md)
 - [Uptime Monitoring](docs/operations/uptime-monitoring.md)
-- [Platform/Organization Big-Bang Cutover](docs/operations/platform-organization-big-bang-cutover.md)
 
 ## Packaging Snapshot
 
@@ -215,7 +214,7 @@ artifacts must stay outside source control or under ignored `artifacts/`.
 ## Documentation Hygiene
 
 Keep long historical logs out of required session context. Current status
-belongs in [Current Progress](docs/progress/2026-05-12-vertical-slice-progress.md).
+belongs in the [Pilot Plan](docs/roadmap/pilot-plan-2026-10.md).
 Production launch gaps belong in
 [Production Readiness Roadmap](docs/roadmap/production-readiness.md). Finished
 plans and old logs are deleted; git history keeps them.

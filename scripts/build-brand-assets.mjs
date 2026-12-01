@@ -26,7 +26,7 @@ writeFileSync(join(DIST, "pwa-192.png"), renderPng("afk4-icon.svg", 192));
 writeFileSync(join(DIST, "pwa-512.png"), renderPng("afk4-icon.svg", 512));
 writeFileSync(join(DIST, "pwa-maskable-512.png"), renderPng("afk4-icon-maskable.svg", 512));
 
-// Multi-resolution favicon .ico (16/32/48) for browsers + WPF/MSI consumption
+// Multi-resolution favicon .ico (16/32/48) for browsers + Windows/MSI consumption
 const ico = await pngToIco([
   join(DIST, "icon-16.png"),
   join(DIST, "icon-32.png"),
@@ -34,7 +34,7 @@ const ico = await pngToIco([
 ]);
 writeFileSync(join(DIST, "afk4.ico"), ico);
 
-// Светлый вариант (белый фон) — для тёмного таскбара нативных WPF-хостов
+// Светлый вариант (белый фон) — для тёмного таскбара нативных хостов
 // (Operator/SetupWizard); .ico из afk4-icon.svg там сливался в чёрное пятно.
 const LIGHT_ICON_SIZES = [16, 32, 48, 64, 128, 256];
 for (const size of LIGHT_ICON_SIZES) {

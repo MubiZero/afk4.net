@@ -135,7 +135,7 @@ Primary needs:
 - suspend or reactivate organizations safely;
 - inspect organization health, deployment state, and recent support-relevant errors;
 - perform and review audited support actions;
-- manage fellow platform staff — invite, assign role, disable access — without
+- manage fellow platform staff, invite, assign role, disable access, without
   editing the database directly;
 - reset a colleague's second factor when they lose their authenticator device.
 
@@ -248,8 +248,8 @@ operations through AFK4:
   onboarding, subscription/status controls, organization health, and support actions;
 - manage zones, seats, and Windows devices;
 - show a usable native Windows app Organization Admin floor map implemented through a
-  .NET desktop shell and React/TypeScript UI (the window is WebView2 today and
-  moves to `AFK4.WebHost`, see `docs/roadmap/windows7.md`);
+  .NET desktop shell and React/TypeScript UI (the window is `AFK4.WebHost`, Win32 +
+  Miniblink, see `docs/roadmap/windows7.md`);
 - run Agent Service and Player Shell on gaming PCs;
 - report device status and receive cloud-approved commands through realtime
   infrastructure;
@@ -673,9 +673,8 @@ Success criteria:
 - Organization Admin must remain the native Windows desktop application for
   day-to-day club operations; it must not become the Platform Control.
 - Organization Admin must use a .NET desktop shell hosting a React/TypeScript UI
-  for the operator experience. The window is WebView2 today; the owner decided
-  on 2026-11-04 to move programs on club PCs to Native AOT with a Miniblink
-  window (`AFK4.WebHost`), see `docs/roadmap/windows7.md`.
+  for the operator experience. The window is `AFK4.WebHost` (Win32 + Miniblink,
+  Native AOT, owner decision of 2026-11-04), see `docs/roadmap/windows7.md`.
 - The desktop shell owns Windows integration such as process lifetime,
   protected token storage, environment configuration, native packaging, and
   safe host-to-web bridges. Business state remains backend-authoritative.
@@ -952,7 +951,7 @@ the app but write access limited to a small allowed set of operational areas
 (branch settings, devices, staff, floor map, branch profile), is excluded from
 every money-related area, and has each action in the session written to the
 organization's own audit log alongside the platform admin's identity, the
-grant, and the stated reason — rather than platform admins holding standing
+grant, and the stated reason: rather than platform admins holding standing
 credentials inside customer organizations.
 
 ### Update Safety
@@ -969,10 +968,9 @@ close need focused UX design.
 ### Organization Admin UI Runtime Migration
 
 The Organization Admin runtime moved from WPF-rendered screens to a .NET desktop
-shell with a React/TypeScript UI; the WPF screens are gone. The next step is the
-window itself: WebView2 gives way to `AFK4.WebHost` (Win32 + Miniblink) so that
-one build runs on Windows 7 to 11 (`docs/roadmap/windows7.md`). Both steps
-must preserve the native Windows app boundary, protected token storage,
+shell with a React/TypeScript UI, and then from WebView2 to `AFK4.WebHost`
+(Win32 + Miniblink, Native AOT) so that one build runs on Windows 7 to 11
+(`docs/roadmap/windows7.md`). Both steps preserved the native Windows app boundary, protected token storage,
 packaging/update model, backend-authoritative critical actions, and staging
 smoke capability.
 
@@ -985,4 +983,4 @@ state flow. This needs a dedicated follow-up plan.
 ## 11. References
 
 - [Project README](../../README.md)
-- [Architecture spec](../superpowers/specs/2026-05-12-afk4-platform-architecture-design.md)
+- [Architecture spec](../design/2026-05-12-afk4-platform-architecture-design.md)

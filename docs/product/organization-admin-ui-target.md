@@ -116,7 +116,7 @@ The broader secondary-workspace target is based on the public SmartShell
 operator/admin structure: Dashboard, Gaming stations/Map, Booking, Shop,
 Payments, Clients, Logs, and Settings. AFK4 should borrow the workflow density
 and navigation model, while keeping AFK4-specific backend confirmation,
-multi-tenant permissions, and native desktop/WebView2 runtime boundaries.
+multi-tenant permissions, and native desktop runtime boundaries.
 
 ## Visual Direction
 

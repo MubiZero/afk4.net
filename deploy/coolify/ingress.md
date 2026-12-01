@@ -39,7 +39,7 @@ Shared Coolify settings:
 | Exposed port | `8080` |
 | Health path | `/healthz` |
 
-Traefik labels (set on the SPA application — these wire up the host route
+Traefik labels (set on the SPA application: these wire up the host route
 without disturbing the API container):
 
 For Slice 2.5 this label set belongs to the existing admin SPA host.
@@ -58,7 +58,7 @@ labels. Do not point `app.*` at this admin-only bundle.
 
 ## 2. Rate-limit the public Platform API endpoints
 
-Both endpoints below are public on purpose — the slug pair / setup code / invite
+Both endpoints below are public on purpose: the slug pair / setup code / invite
 code is the credential. 128 bits of entropy on the invite code makes a brute
 force impractical, but ingress-level rate-limiting is still the right defense
 against a misbehaving Organization Admin loop or a noisy scraper, and it caps the
@@ -129,7 +129,7 @@ Notes:
 - Replace `letsencrypt` with whatever cert resolver name your Coolify install
   registered if you customised it.
 - If you need to verify the limit is firing without producing real audit
-  spam, hit the `resolve` endpoint in a loop with `curl -i -d '{}'` — you
+  spam, hit the `resolve` endpoint in a loop with `curl -i -d '{}'`: you
   should see HTTP 429 once the burst is exhausted.
 
 ## Client address inside the API
@@ -140,13 +140,13 @@ so the API resolves the real client from `X-Forwarded-For` in
 `UseForwardedHeaders` (`Platform/Http/TrustedProxies.cs`) before any limiter
 runs:
 
-- the header is honoured only from a peer inside a trusted network — by default
+- the header is honoured only from a peer inside a trusted network: by default
   loopback and the private ranges Docker networks use (`10.0.0.0/8`,
   `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`, `fe80::/10`);
 - only one hop is trusted (`ForwardLimit = 1`): Traefik overwrites the header
   with the address it saw, so a chain sent by the client is ignored;
 - a request that reaches the container from a public address keeps that
-  address — a forged header cannot move it into someone else's bucket.
+  address: a forged header cannot move it into someone else's bucket.
 
 Narrow the trusted networks to the Coolify proxy network once you know it:
 

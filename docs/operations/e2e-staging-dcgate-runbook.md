@@ -1,4 +1,4 @@
-# E2E staging runbook — shared AFK4 Telegram app + dcgate online top-up
+# E2E staging runbook: shared AFK4 Telegram app + dcgate online top-up
 
 Живой прогон оплаты реальной картой на staging. Кабинет владельца организации
 живёт в Organization Admin, поэтому e2e можно выполнить через API/curl.
@@ -13,7 +13,7 @@ GATEWAY   = <smoke gateway UUID>
 PLAYER    = <smoke phone; PIN comes from the secret manager>
 ```
 
-Секреты (телефон Telegram-аккаунта, карта) НЕ хранить в этом файле — передаются по
+Секреты (телефон Telegram-аккаунта, карта) НЕ хранить в этом файле: передаются по
 месту и используются эфемерно. Общие `api_id`/`api_hash` приложения AFK4 живут в env
 самого dcgate (`TELEGRAM_API_ID` / `TELEGRAM_API_HASH`), afk4 их не передаёт.
 
@@ -33,7 +33,7 @@ curl.exe -s -X POST "$API/api/organizations/$ORGANIZATION_ID/auth/staff/sign-in-
 
 Передаём только телефон Telegram-аккаунта, который получает банковские уведомления по
 карте •1953. Логин в Telegram dcgate выполняет общим приложением AFK4 (`api_id`/`api_hash`
-из своего env) — отдельные ключи на владельца больше не нужны.
+из своего env): отдельные ключи на владельца больше не нужны.
 
 ```bash
 # start: передаём только телефон
@@ -73,7 +73,7 @@ curl.exe -s "$API/api/organizations/$ORGANIZATION_ID/payment-gateways" -H "Autho
 
 ## 2. Рестарт воркера dcgate
 
-Чтобы сессия поднялась online (см. dcgate-проект cmq50ockc на Coolify — restart application).
+Чтобы сессия поднялась online (см. dcgate-проект cmq50ockc на Coolify: restart application).
 
 ## 3. Player: top-up через dcgate → реальная оплата
 

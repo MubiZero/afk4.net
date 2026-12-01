@@ -8,7 +8,7 @@ outputs are generated.
 | File | Use |
 |------|-----|
 | `afk4-mark.svg` / `-light.svg` | command-grid mark only (dark / light surfaces) |
-| `afk4-icon.svg` | mark on rounded dark tile — favicon / app / tray |
+| `afk4-icon.svg` | mark on rounded dark tile: favicon / app / tray |
 | `afk4-icon-maskable.svg` | PWA maskable (safe-zone padded) |
 | `afk4-logo-horizontal.svg` / `-light.svg` | primary lockup (mark + wordmark) |
 | `afk4-logo-vertical.svg` / `-light.svg` | stacked lockup |
@@ -20,7 +20,7 @@ outputs are generated.
 - Inactive cell: `#173028` (dark) / `#D9E6E1` (light)
 - Icon background: `#0E2019`
 - Wordmark text: `#E2F1EC` (dark) / `#0B1F18` (light)
-- Active cells: diagonal — top-left, center, bottom-right
+- Active cells: diagonal: top-left, center, bottom-right
 - Wordmark is **always uppercase** `AFK4.NET`; `.NET` in the accent color.
 
 ## Regenerate raster assets
