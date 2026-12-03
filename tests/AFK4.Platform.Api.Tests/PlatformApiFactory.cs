@@ -31,8 +31,8 @@ namespace AFK4.Platform.Api.Tests;
 // `.Services` surface but routes the common case through ONE shared host. Per-test isolation comes
 // from a unique InMemory database name carried in an AsyncLocal: the DbContext options are resolved
 // per-scope and read the ambient name, and TestServer.PreserveExecutionContext lets that ambient
-// value flow into request handling. Tests that customise the host (real session billing or
-// extraServices) still get their own throwaway host — there are only a handful of those.
+// value flow into request handling. Tests that pass extraServices still get their own throwaway
+// host; real session billing has a second shared host.
 // A test that only needs its own clock passes `clock:` instead of replacing TimeProvider through
 // extraServices: the shared host resolves time through the same kind of ambient value, so such a
 // test no longer pays ~0.65s for a host of its own.
@@ -43,6 +43,7 @@ internal sealed class PlatformApiFactory : IAsyncDisposable, IDisposable
     private static readonly AsyncLocal<SharedAppHost?> CurrentHost = new();
     private static readonly AsyncLocal<TimeProvider?> CurrentClock = new();
     private static readonly SharedAppHost DefaultHost = new(useRealSessionBilling: false, extraServices: null);
+    private static readonly SharedAppHost RealBillingHost = new(useRealSessionBilling: true, extraServices: null);
     private static int clientIpCounter;
 
     private readonly string databaseName = Guid.NewGuid().ToString("N");
@@ -67,9 +68,11 @@ internal sealed class PlatformApiFactory : IAsyncDisposable, IDisposable
         TimeProvider? clock = null)
     {
         this.clock = clock;
-        if (!useRealSessionBilling && extraServices is null)
+        if (extraServices is null)
         {
-            host = DefaultHost;
+            // Real session billing differs from the default only in one registration, so it gets one
+            // shared host of its own instead of a throwaway host per test.
+            host = useRealSessionBilling ? RealBillingHost : DefaultHost;
             ownsHost = false;
         }
         else
