@@ -640,7 +640,7 @@ public sealed class ClientReleaseAutomationTests : IDisposable
         Assert.Contains("image: postgres:17", workflow, StringComparison.Ordinal);
         Assert.Contains("--health-cmd pg_isready", workflow, StringComparison.Ordinal);
         Assert.Contains("AFK4_REQUIRE_POSTGRES_TESTS: '1'", workflow, StringComparison.Ordinal);
-        Assert.Contains("scripts/test-shard.sh tests/AFK4.Platform.Api.Tests ${{ matrix.shard }} 3 -p:NuGetAudit=false -v minimal", workflow, StringComparison.Ordinal);
+        Assert.Contains("scripts/test-shard.sh tests/AFK4.Platform.Api.Tests ${{ matrix.shard }} 4 -p:NuGetAudit=false -v minimal", workflow, StringComparison.Ordinal);
         foreach (var variable in new[]
                  {
                      "AFK4_POS_POSTGRES_TEST_CONNECTION_STRING",
