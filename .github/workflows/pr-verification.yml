@@ -323,17 +323,17 @@ jobs:
   # Postgres-backed tests would skip themselves there — which is exactly what used to happen.
   # Linux is also where the API actually runs in production.
   test-postgres:
-    name: Test Against PostgreSQL (${{ matrix.shard }}/3)
+    name: Test Against PostgreSQL (${{ matrix.shard }}/4)
     needs: changes
     if: ${{ needs.changes.outputs.run_api == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Набор API — три четверти всего времени тестов, а раннер на две ядра: три части идут втрое
+    # Набор API — три четверти всего времени тестов, а раннер на две ядра: четыре части идут вчетверо
     # быстрее одной, и каждая со своей базой. Деление и сверка числа тестов — scripts/test-shard.sh.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     services:
       postgres:
         # Throwaway credentials for a container reachable only from this runner; the production
@@ -386,7 +386,7 @@ jobs:
         run: dotnet build src/AFK4.Platform.DevSeed -p:NuGetAudit=false -v minimal
 
       - name: Test
-        run: scripts/test-shard.sh tests/AFK4.Platform.Api.Tests ${{ matrix.shard }} 3 -p:NuGetAudit=false -v minimal
+        run: scripts/test-shard.sh tests/AFK4.Platform.Api.Tests ${{ matrix.shard }} 4 -p:NuGetAudit=false -v minimal
 
   build-test-web:
     name: Build And Test Web
