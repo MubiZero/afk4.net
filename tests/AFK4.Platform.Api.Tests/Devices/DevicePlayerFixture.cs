@@ -55,12 +55,9 @@ internal sealed class DevicePlayerFixture : IAsyncDisposable
     public static DevicePlayerFixture Create(Action<IServiceCollection>? extraServices = null)
     {
         var clock = new MovableTimeProvider(Start);
-        var factory = new PlatformApiFactory(extraServices: services =>
-        {
-            services.RemoveAll<TimeProvider>();
-            services.AddSingleton<TimeProvider>(clock);
-            extraServices?.Invoke(services);
-        });
+        // Часы идут через `clock:`, а не через extraServices: так тест остаётся на общем хосте и не
+        // платит ~0,65 с за свой. Свой хост нужен, только если вызывающему нужны свои сервисы.
+        var factory = new PlatformApiFactory(extraServices: extraServices, clock: clock);
         return new DevicePlayerFixture(factory, factory.CreateClient(), clock);
     }
 

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Security.Cryptography;
 using AFK4.Platform.Api.Billing;
@@ -17,6 +18,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -31,11 +33,15 @@ namespace AFK4.Platform.Api.Tests;
 // per-scope and read the ambient name, and TestServer.PreserveExecutionContext lets that ambient
 // value flow into request handling. Tests that customise the host (real session billing or
 // extraServices) still get their own throwaway host — there are only a handful of those.
+// A test that only needs its own clock passes `clock:` instead of replacing TimeProvider through
+// extraServices: the shared host resolves time through the same kind of ambient value, so such a
+// test no longer pays ~0.65s for a host of its own.
 internal sealed class PlatformApiFactory : IAsyncDisposable, IDisposable
 {
     private static readonly AsyncLocal<string?> CurrentDatabaseName = new();
     private static readonly AsyncLocal<IPAddress?> CurrentClientIp = new();
     private static readonly AsyncLocal<SharedAppHost?> CurrentHost = new();
+    private static readonly AsyncLocal<TimeProvider?> CurrentClock = new();
     private static readonly SharedAppHost DefaultHost = new(useRealSessionBilling: false, extraServices: null);
     private static int clientIpCounter;
 
@@ -43,6 +49,7 @@ internal sealed class PlatformApiFactory : IAsyncDisposable, IDisposable
     private readonly IPAddress clientIp = NextTestClientIp();
     private readonly SharedAppHost host;
     private readonly bool ownsHost;
+    private readonly TimeProvider? clock;
     private int seeded;
 
     // A unique private-range (10.x.x.x) IP per test. Unique so the IP-partitioned rate limiter and
@@ -54,8 +61,12 @@ internal sealed class PlatformApiFactory : IAsyncDisposable, IDisposable
         return new IPAddress([10, (byte)(n >> 16), (byte)(n >> 8), (byte)n]);
     }
 
-    public PlatformApiFactory(bool useRealSessionBilling = false, Action<IServiceCollection>? extraServices = null)
+    public PlatformApiFactory(
+        bool useRealSessionBilling = false,
+        Action<IServiceCollection>? extraServices = null,
+        TimeProvider? clock = null)
     {
+        this.clock = clock;
         if (!useRealSessionBilling && extraServices is null)
         {
             host = DefaultHost;
@@ -99,6 +110,7 @@ internal sealed class PlatformApiFactory : IAsyncDisposable, IDisposable
     {
         CurrentDatabaseName.Value = databaseName;
         CurrentClientIp.Value = clientIp;
+        CurrentClock.Value = clock;
         CurrentHost.Value = host;
         host.EnsureStarted();
         if (Interlocked.Exchange(ref seeded, 1) == 0)
@@ -119,6 +131,7 @@ internal sealed class PlatformApiFactory : IAsyncDisposable, IDisposable
 
     public async ValueTask DisposeAsync()
     {
+        SharedAppHost.ReleaseCache(databaseName);
         if (ownsHost)
         {
             await host.DisposeAsync();
@@ -127,6 +140,7 @@ internal sealed class PlatformApiFactory : IAsyncDisposable, IDisposable
 
     public void Dispose()
     {
+        SharedAppHost.ReleaseCache(databaseName);
         if (ownsHost)
         {
             host.Dispose();
@@ -136,6 +150,8 @@ internal sealed class PlatformApiFactory : IAsyncDisposable, IDisposable
     private sealed class SharedAppHost(bool useRealSessionBilling, Action<IServiceCollection>? extraServices)
         : WebApplicationFactory<Program>
     {
+        public static void ReleaseCache(string databaseName) => PerTestMemoryCache.Release(databaseName);
+
         private readonly object startGate = new();
         private bool started;
 
@@ -233,6 +249,18 @@ internal sealed class PlatformApiFactory : IAsyncDisposable, IDisposable
                 // a hosted service invoke it directly.
                 services.RemoveAll<IHostedService>();
 
+                // Time comes from the test's own clock when it passed one (see `clock:`), the system
+                // clock otherwise. Registered before extraServices so a test that still replaces
+                // TimeProvider itself wins, as before.
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton<TimeProvider, AmbientTimeProvider>();
+
+                // Tests share organisation ids (TestIds.OrganizationId), so one process-wide IMemoryCache
+                // would hand a test the cached answer of the previous one (feature flags, for one: a
+                // minute-long entry per organisation). One cache per test database removes the leak.
+                services.RemoveAll<IMemoryCache>();
+                services.AddSingleton<IMemoryCache, PerTestMemoryCache>();
+
                 // The rate limiter and install throttle partition by client IP, which is empty for all
                 // TestServer requests — on a shared host every test would land in one partition and trip
                 // the limit. Give each test its own synthetic IP (see NextTestClientIp) so the per-test
@@ -297,6 +325,48 @@ internal sealed class PlatformApiFactory : IAsyncDisposable, IDisposable
 
                 extraServices?.Invoke(services);
             });
+        }
+
+        private sealed class PerTestMemoryCache : IMemoryCache
+        {
+            private static readonly ConcurrentDictionary<string, MemoryCache> Caches = new();
+
+            private static MemoryCache Current =>
+                Caches.GetOrAdd(CurrentDatabaseName.Value ?? "uninitialized", _ => new MemoryCache(new MemoryCacheOptions()));
+
+            public static void Release(string databaseName)
+            {
+                if (Caches.TryRemove(databaseName, out var cache))
+                {
+                    cache.Dispose();
+                }
+            }
+
+            public ICacheEntry CreateEntry(object key) => Current.CreateEntry(key);
+
+            public void Remove(object key) => Current.Remove(key);
+
+            public bool TryGetValue(object key, out object? value) => Current.TryGetValue(key, out value);
+
+            public void Dispose()
+            {
+            }
+        }
+
+        private sealed class AmbientTimeProvider : TimeProvider
+        {
+            private static TimeProvider Current => CurrentClock.Value ?? System;
+
+            public override DateTimeOffset GetUtcNow() => Current.GetUtcNow();
+
+            public override TimeZoneInfo LocalTimeZone => Current.LocalTimeZone;
+
+            public override long TimestampFrequency => Current.TimestampFrequency;
+
+            public override long GetTimestamp() => Current.GetTimestamp();
+
+            public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
+                Current.CreateTimer(callback, state, dueTime, period);
         }
 
         // Runs first in the pipeline (before UseRateLimiter) and stamps a per-test client IP.

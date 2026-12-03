@@ -1,0 +1,128 @@
+name: Cache Warm
+
+# Кеш GitHub Actions виден только своей ветке и ветке, в которую идёт PR. PR Verification бежит только
+# на pull_request, поэтому кеши ложились в refs/pull/N/merge и следующему PR были недоступны: каждый
+# PR начинал с пустого NuGet (restore на Windows ~40 с, сборка на Linux с холодным restore) и сохранял
+# сотни мегабайт, которые никто не читал. Здесь кеши создаются на main с теми же ключами, что в
+# pr-verification.yml, и PR попадает в них точно, без сохранения.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/*.csproj"
+      - "Directory.Packages.props"
+      - "global.json"
+      - "src/afk4_customer_app/pubspec.lock"
+      - ".github/workflows/cache-warm.yml"
+  # Кеш без обращений живёт семь дней: дважды в неделю его освежаем.
+  schedule:
+    - cron: "17 3 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cache-warm
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  nuget-linux:
+    name: NuGet cache (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Runner size
+        run: |
+          nproc
+          free -m | head -2
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Ключ и путь дословно как в задаче «Test Against PostgreSQL».
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: |
+          dotnet restore tests/AFK4.Platform.Api.Tests -p:NuGetAudit=false
+          dotnet restore src/AFK4.Platform.DevSeed -p:NuGetAudit=false
+
+  nuget-windows:
+    name: NuGet cache (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Runner size
+        shell: pwsh
+        run: |
+          "cores: $env:NUMBER_OF_PROCESSORS"
+          "memory MB: $([math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1MB))"
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Ключ и путь дословно как в «Build And Test Windows» и «Publish Native AOT».
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # Пакеты Windows-дорожки и пакеты Native AOT (компилятор и рантайм каждой разрядности тянет только
+      # restore с указанным -r).
+      - name: Restore
+        shell: pwsh
+        run: |
+          dotnet restore AFK4.Windows.slnf -p:NuGetAudit=false
+          foreach ($runtime in 'win-x64', 'win-x86') {
+            foreach ($project in 'src/AFK4.Agent.Service', 'src/AFK4.SetupWizard', 'src/AFK4.Player.Shell', 'src/AFK4.OrganizationAdmin.App') {
+              dotnet restore $project -r $runtime -p:NuGetAudit=false
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            }
+          }
+
+  flutter:
+    name: Flutter cache
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Runner size
+        run: |
+          nproc
+          free -m | head -2
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Версия и кеш как в «Build And Test Flutter»: SDK (~1,7 ГБ) и пакеты pub.
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.8
+          channel: stable
+          cache: true
+
+      - name: Pub get
+        run: |
+          cd src/afk4_customer_app
+          flutter pub get
