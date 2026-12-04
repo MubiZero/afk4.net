@@ -1,51 +1,35 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:http/http.dart' as http;
 
 import '../api/contracts.dart';
 import 'demo_data.dart';
 
-/// Учебный сервер в памяти: приложение листается без живого API, деньги, брони и заказы
-/// меняются от действий человека, наружу не уходит ничего. Включается сборкой с
+/// Учебный сервер в памяти: приложение листается без живого API, деньги, брони, сессия и
+/// заказы меняются от действий человека, наружу не уходит ничего. Включается сборкой с
 /// `--dart-define=AFK4_DEMO=true` (см. `main.dart`).
 ///
 /// Ответы собираются из DTO контрактов (`toJson`), а не руками набранными картами: разойдись
 /// учебный ответ с контрактом, это поймает компилятор, а не экран в показе.
+///
+/// Чего учебный сервер не умеет, он отвечает `501 demo_unsupported` и пишет путь в консоль и в
+/// [unhandled]. Доменный 404 («такой брони нет») остаётся обычным ответом и дырой не считается.
 class DemoBackend extends http.BaseClient {
-  static const String smsCode = '1111';
-  static const String accessToken = 'demo-access';
-  static const String organizationId = DemoData.organizationId;
-  static const String rudakiBranchId = DemoData.rudakiBranchId;
-  static const String nightPackageId = DemoData.nightPackageId;
-
-  /// Пути, на которые не нашлось ответа: `'МЕТОД /путь'`. Тест обхода экранов требует пустоты.
-  final List<String> unhandled = [];
-
-  /// Задержка ответа. В показе без неё не видно скелетонов и спиннеров; тесты ставят ноль.
-  final Duration latency;
-
-  int walletBalance = 4500;
-  final List<PlayerReservationDto> _reservations = [];
-  final List<PlayerPackageDto> _packages = [];
-  final List<PlayerTopUpIntentDto> _topUps = [];
-  final List<ShopOrderDto> _orders = [];
-  final List<PlayerLedgerEntryDto> _ledger = [];
-  int _seq = 1;
-
-  DateTime get _now => DateTime.now().toUtc();
-
-  DemoBackend({this.latency = const Duration(milliseconds: 150)}) {
+  DemoBackend({this.latency = const Duration(milliseconds: 150), DateTime Function()? clock})
+      : _clock = clock ?? DateTime.now {
     final now = _now;
     final tomorrow = DateTime.utc(now.year, now.month, now.day + 1, 14);
-    _reservations.add(PlayerReservationDto(
+    _hold(PlayerReservationDto(
       reservationId: 'res-demo',
       seatId: '$rudakiBranchId-seat-7',
       seatName: 'ПК 07',
       startsAtUtc: tomorrow,
       endsAtUtc: tomorrow.add(const Duration(hours: 3)),
       state: 'confirmed',
+      tariffVersionId: 'tv-t1',
       tariffName: 'Общий зал',
-      estimatedCostMinorUnits: 2520,
+      estimatedCostMinorUnits: 3 * 60 * 14,
       currencyCode: DemoData.currency,
     ));
     _packages.add(PlayerPackageDto(
@@ -62,18 +46,58 @@ class DemoBackend extends http.BaseClient {
       expiresAtUtc: now.add(const Duration(days: 12)),
     ));
     _ledger.addAll([
-      _entry('top_up', 5000, now.subtract(const Duration(days: 2)), balanceAfter: 7000),
-      _entry('package_purchase', -2500, now.subtract(const Duration(days: 2)), balanceAfter: 4500),
+      _entry('top_up', 10000, now.subtract(const Duration(days: 2))),
+      _entry('package_purchase', -2500, now.subtract(const Duration(days: 2))),
     ]);
   }
+
+  static const String smsCode = '1111';
+  static const String accessToken = 'demo-access';
+  static const String organizationId = DemoData.organizationId;
+  static const String rudakiBranchId = DemoData.rudakiBranchId;
+  static const String nightPackageId = DemoData.nightPackageId;
+
+  /// Стойка «принимает» заявку на пополнение через столько: видно, как деньги приходят сами.
+  static const Duration counterAcceptsAfter = Duration(seconds: 5);
+  static const int maxActiveReservations = 3;
+
+  /// Задержка ответа. В показе без неё не видно скелетонов и спиннеров; тесты ставят ноль.
+  final Duration latency;
+  final DateTime Function() _clock;
+
+  /// Пути, которых учебный сервер не знает: `'МЕТОД /путь'`. Тест обхода экранов требует пустоты.
+  final List<String> unhandled = [];
+
+  /// Свободные деньги. Замороженное под брони лежит отдельно в [_held].
+  int walletBalance = 4500;
+  final Map<String, int> _held = {};
+  final List<PlayerReservationDto> _reservations = [];
+  final List<PlayerPackageDto> _packages = [];
+  final List<PlayerTopUpIntentDto> _topUps = [];
+  final List<ShopOrderDto> _orders = [];
+  final List<PlayerLedgerEntryDto> _ledger = [];
+  final Map<String, PlayerSignInClaimDto> _claims = {};
+  _DemoSession? _session;
+  String _displayName = DemoData.playerName;
+  String? _preferredLocale;
+  int _seq = 1;
+
+  DateTime get _now => _clock().toUtc();
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     final body = request is http.Request && request.body.isNotEmpty
         ? jsonDecode(request.body) as Map<String, dynamic>
         : const <String, dynamic>{};
-    final (payload, status) = _route(request.method, request.url.path, body);
-    if (status == 404) unhandled.add('${request.method} ${request.url.path}');
+    _settleCounterTopUps();
+    _expireSession();
+    var (payload, status) = _route(request.method, request.url.path, body);
+    if (status == 501) {
+      final route = '${request.method} ${request.url.path}';
+      unhandled.add(route);
+      debugPrint('Учебный режим не умеет: $route');
+      payload = {'error': 'demo_unsupported'};
+    }
     if (latency > Duration.zero) await Future<void>.delayed(latency);
     return http.StreamedResponse(
       Stream.value(utf8.encode(payload == null ? '' : jsonEncode(payload))),
@@ -84,37 +108,73 @@ class DemoBackend extends http.BaseClient {
 
   (Object?, int) _route(String method, String path, Map<String, dynamic> body) {
     final branch = RegExp(r'^/api/me/branches/([^/]+)/(.+)$').firstMatch(path);
-    if (branch != null) return _branchRoute(method, branch.group(1)!, branch.group(2)!, body);
+    if (branch != null) return _branchRoute(method, branch.group(1)!, branch.group(2)!);
 
-    final session = RegExp(r'^/api/me/sessions/([^/]+)/(.+)$').firstMatch(path);
-    if (session != null) return _sessionRoute(method, session.group(1)!, session.group(2)!);
+    final session = RegExp(r'^/api/me/sessions/([^/]+)/([a-z-]+)$').firstMatch(path);
+    if (session != null) return _sessionRoute(method, session.group(1)!, session.group(2)!, body);
+
+    final group = RegExp(r'^/api/me/reservations/group/([^/]+)$').firstMatch(path);
+    if (group != null && method == 'DELETE') return _cancelGroup(group.group(1)!);
 
     final reservation = RegExp(r'^/api/me/reservations/([^/]+)$').firstMatch(path);
-    if (reservation != null && method == 'DELETE') return _cancelReservation(reservation.group(1)!);
+    if (reservation != null && reservation.group(1) != 'quote' && reservation.group(1) != 'group') {
+      final id = reservation.group(1)!;
+      if (method == 'DELETE') return _cancelReservation(id);
+      if (method == 'PATCH') return _moveReservation(id, body);
+    }
+
+    final topUp = RegExp(r'^/api/me/wallet/top-up-intents/([^/]+)$').firstMatch(path);
+    if (topUp != null && method == 'DELETE') return _cancelTopUp(topUp.group(1)!);
+
+    final order = RegExp(r'^/api/me/shop/orders/([^/]+)/cancel$').firstMatch(path);
+    if (order != null && method == 'POST') return _cancelOrder(order.group(1)!);
+
+    final claim = RegExp(r'^/api/me/devices/sign-in-claims/([^/]+)$').firstMatch(path);
+    if (claim != null && method == 'GET') {
+      final found = _claims[claim.group(1)!];
+      return found == null ? (null, 404) : (found.toJson(), 200);
+    }
 
     final receipt = RegExp(r'^/api/me/visits/([^/]+)/receipt$').firstMatch(path);
-    if (receipt != null) return (_receipt(receipt.group(1)!), 200);
+    if (receipt != null) return (_receipt(receipt.group(1)!).toJson(), 200);
+
+    if (RegExp(r'^/api/public/organizations/[^/]+/reviews$').hasMatch(path)) return (_reviews.toJson(), 200);
 
     return switch ((method, path)) {
       ('GET', '/api/public/organizations') => ([DemoData.organization], 200),
       ('POST', '/api/public/register/start') =>
         (const PlayerCodeSignInStartedResponse(expiresInSeconds: 300, resendAfterSeconds: 60).toJson(), 200),
       ('POST', '/api/public/register/confirm') =>
-        body['code'] == smsCode ? (_session, 200) : ({'error': 'invalid_code'}, 400),
-      ('POST', '/api/public/player/refresh') => (_session, 200),
+        body['code'] == smsCode ? (_signedIn, 200) : ({'error': 'invalid_code'}, 400),
+      ('POST', '/api/public/player/refresh') => (_signedIn, 200),
       ('POST', '/api/public/player/sign-out') => (null, 204),
       ('GET', '/api/me') => (_me.toJson(), 200),
       ('GET', '/api/me/dashboard') => (_dashboard.toJson(), 200),
-      ('GET', '/api/me/features') => ({'features': ['online_booking', 'online_topup', 'shop']}, 200),
+      ('GET', '/api/me/features') => (
+          {
+            'features': [
+              PlatformFeatureNames.onlineBooking,
+              PlatformFeatureNames.onlineTopUp,
+              PlatformFeatureNames.playerShop,
+              PlatformFeatureNames.loyalty,
+            ]
+          },
+          200
+        ),
       ('GET', '/api/me/profile') => (_profile.toJson(), 200),
+      ('PATCH', '/api/me/profile') => _updateProfile(body),
+      ('PUT', '/api/me/pin') => (null, 204),
       ('GET', '/api/me/reservations') => ([for (final r in _reservations) r.toJson()], 200),
       ('POST', '/api/me/reservations') => _createReservation(body),
       ('POST', '/api/me/reservations/quote') => (_quote(body).toJson(), 200),
+      ('POST', '/api/me/reservations/group') => _createGroup(body),
       ('GET', '/api/me/visits') => (_page(DemoData.visits(_now).map((v) => v.toJson())), 200),
       ('GET', '/api/me/purchases') => (_page(const []), 200),
       ('GET', '/api/me/wallet/ledger') => (_page(_ledger.reversed.map((e) => e.toJson())), 200),
       ('GET', '/api/me/wallet/top-up-intents') => ([for (final t in _topUps) t.toJson()], 200),
-      ('GET', '/api/me/wallet/top-up-methods') => (const PlayerTopUpMethodsDto(counter: true, online: true).toJson(), 200),
+      // Пилот идёт на наличных (план пилота §0): онлайн-оплаты в показе нет, только стойка.
+      ('GET', '/api/me/wallet/top-up-methods') =>
+        (const PlayerTopUpMethodsDto(counter: true, online: false).toJson(), 200),
       ('POST', '/api/me/wallet/top-up-intent') => _topUp(body),
       ('GET', '/api/me/packages') => ([for (final p in _packages) p.toJson()], 200),
       ('GET', '/api/me/loyalty') => (_loyalty.toJson(), 200),
@@ -131,11 +191,13 @@ class DemoBackend extends http.BaseClient {
       ('GET', '/api/me/friends') =>
         (const FriendsDto(friends: [], incoming: [], outgoing: [], showsPresence: true).toJson(), 200),
       ('POST', '/api/me/devices') => (null, 204),
-      _ => (null, 404),
+      ('POST', '/api/me/devices/sign-in-claims') => _claimPc(),
+      ('POST', '/api/me/sessions/start') => _startSession(body),
+      _ => (null, 501),
     };
   }
 
-  (Object?, int) _branchRoute(String method, String branchId, String rest, Map<String, dynamic> body) {
+  (Object?, int) _branchRoute(String method, String branchId, String rest) {
     if (method == 'POST' && rest.startsWith('packages/') && rest.endsWith('/purchase')) {
       return _purchasePackage(rest.split('/')[1]);
     }
@@ -150,25 +212,400 @@ class DemoBackend extends http.BaseClient {
             acceptanceMode: 'auto',
             respondWithinMinutes: 15,
             prepaymentRequired: false,
-            activeReservations: _reservations.length,
-            maxActiveReservations: 3,
+            activeReservations: _activeReservations,
+            maxActiveReservations: maxActiveReservations,
             holdSeatAfterStartMinutes: 20,
           ).toJson(),
           200
         ),
-      _ => (null, 404),
+      _ => (null, 501),
     };
   }
 
-  (Object?, int) _sessionRoute(String method, String sessionId, String rest) => (null, 404);
+  // ---- Сессия за ПК ----
 
-  Map<String, dynamic> get _session => {
+  /// Вход на ПК по QR или коду с экрана: ПК «забирает» заявку сразу и садит гостя на два
+  /// часа общего зала. Это главный путь гостя (спека, срез 1), и в показе он должен проходить.
+  (Object?, int) _claimPc() {
+    if (_session == null) {
+      final (_, status) = _begin(_tariff('trv-t1'), 120, seatName: 'ПК 07');
+      if (status != 200) return ({'error': 'insufficient_funds'}, 409);
+    }
+    final claim = PlayerSignInClaimDto(
+      claimId: 'claim-${_seq++}',
+      status: PlayerSignInClaimStatusNames.redeemed,
+      expiresAtUtc: _now.add(const Duration(minutes: 2)),
+      seatLabel: _session!.seatName,
+    );
+    _claims[claim.claimId] = claim;
+    return (claim.toJson(), 200);
+  }
+
+  (Object?, int) _startSession(Map<String, dynamic> body) {
+    if (_session != null) return ({'error': 'session_already_active'}, 409);
+    final tariff = _tariff(body['tariffRuleVersionId'] as String?);
+    final minutes = (body['durationMinutes'] as num?)?.toInt() ?? 60;
+    return _begin(tariff, minutes, seatName: 'ПК 07');
+  }
+
+  (Object?, int) _begin(TariffOptionDto tariff, int minutes, {required String seatName}) {
+    final cost = minutes * tariff.pricePerMinuteMinorUnits;
+    if (cost > walletBalance) return ({'error': 'insufficient_funds'}, 409);
+    walletBalance -= cost;
+    _ledger.add(_entry('gameplay_charge', -cost, _now, seconds: minutes * 60));
+    final session = _DemoSession(
+      id: 'session-${_seq++}',
+      seatId: '$rudakiBranchId-seat-7',
+      seatName: seatName,
+      startedAt: _now,
+      endsAt: _now.add(Duration(minutes: minutes)),
+      tariff: tariff,
+    );
+    _session = session;
+    return ({'session': {'sessionId': session.id, 'seatId': session.seatId}}, 200);
+  }
+
+  (Object?, int) _sessionRoute(String method, String sessionId, String action, Map<String, dynamic> body) {
+    final session = _session;
+    if (session == null || session.id != sessionId) return ({'error': 'session_not_found'}, 404);
+    final perMinute = session.tariff.pricePerMinuteMinorUnits;
+    return switch ((method, action)) {
+      ('GET', 'extend-offers') => (
+          PlayerExtendOffersDto(
+            sessionId: session.id,
+            balance: DemoData.money(walletBalance),
+            options: [
+              for (final minutes in const [30, 60, 120])
+                PlayerDurationOfferDto(
+                  minutes: minutes,
+                  billableMinutes: minutes,
+                  endsAtUtc: session.endsAt.add(Duration(minutes: minutes)),
+                  amount: DemoData.money(minutes * perMinute),
+                  balanceAfter: DemoData.money(walletBalance - minutes * perMinute),
+                  affordable: minutes * perMinute <= walletBalance,
+                ),
+            ],
+          ).toJson(),
+          200
+        ),
+      ('POST', 'extend') => _extend(session, (body['additionalMinutes'] as num?)?.toInt() ?? 0),
+      ('GET', 'end-quote') => (_endQuote(session).toJson(), 200),
+      ('POST', 'end') => _end(session),
+      _ => (null, 501),
+    };
+  }
+
+  (Object?, int) _extend(_DemoSession session, int minutes) {
+    final cost = minutes * session.tariff.pricePerMinuteMinorUnits;
+    if (minutes <= 0) return ({'error': 'invalid_minutes'}, 400);
+    if (cost > walletBalance) return ({'error': 'insufficient_funds'}, 409);
+    walletBalance -= cost;
+    _ledger.add(_entry('gameplay_charge', -cost, _now, seconds: minutes * 60));
+    session.endsAt = session.endsAt.add(Duration(minutes: minutes));
+    return (null, 204);
+  }
+
+  PlayerEndQuoteDto _endQuote(_DemoSession session) {
+    final unused = session.endsAt.difference(_now).inMinutes;
+    return PlayerEndQuoteDto(
+      billedMinutes: _now.difference(session.startedAt).inMinutes,
+      refund: DemoData.money(unused * session.tariff.pricePerMinuteMinorUnits),
+      packageMinutesReturned: 0,
+    );
+  }
+
+  (Object?, int) _end(_DemoSession session) {
+    final quote = _endQuote(session);
+    walletBalance += quote.refund.minorUnits;
+    if (quote.refund.minorUnits > 0) _ledger.add(_entry('refund', quote.refund.minorUnits, _now));
+    _session = null;
+    return (
+      PlayerSelfEndSessionResponse(billedMinutes: quote.billedMinutes, refunded: quote.refund).toJson(),
+      200
+    );
+  }
+
+  void _expireSession() {
+    final session = _session;
+    if (session != null && !session.endsAt.isAfter(_now)) _session = null;
+  }
+
+  TariffOptionDto _tariff(String? id) => DemoData.tariffs(_now).firstWhere(
+        (t) => t.tariffRuleVersionId == id || t.tariffVersionId == id,
+        orElse: () => DemoData.tariffs(_now).first,
+      );
+
+  // ---- Брони: деньги замораживаются при создании и отпускаются отменой ----
+
+  int get _activeReservations => _reservations.where((r) => r.state == 'confirmed').length;
+
+  void _hold(PlayerReservationDto reservation) {
+    _reservations.add(reservation);
+    _held[reservation.reservationId] = reservation.estimatedCostMinorUnits ?? 0;
+  }
+
+  int _release(String reservationId) {
+    final amount = _held.remove(reservationId) ?? 0;
+    walletBalance += amount;
+    return amount;
+  }
+
+  ReservationQuoteDto _quote(Map<String, dynamic> body) {
+    final tariff = _tariff(body['tariffVersionId'] as String?);
+    final minutes = DateTime.parse(body['endsAtUtc'] as String)
+        .difference(DateTime.parse(body['startsAtUtc'] as String))
+        .inMinutes;
+    final seats = (body['seatCount'] as num?)?.toInt();
+    return ReservationQuoteDto(
+      tariffVersionId: tariff.tariffVersionId,
+      tariffName: tariff.name,
+      requestedMinutes: minutes,
+      billableMinutes: minutes,
+      amountMinorUnits: minutes * tariff.pricePerMinuteMinorUnits * (seats ?? 1),
+      currencyCode: DemoData.currency,
+      seatCount: seats,
+    );
+  }
+
+  (Object?, int) _createReservation(Map<String, dynamic> body, {String? groupId, int seatNumber = 11}) {
+    // Лимит считается на брони одного человека; компания (группа) идёт одним решением.
+    if (groupId == null && _activeReservations >= maxActiveReservations) {
+      return ({'error': 'reservation_limit_reached'}, 409);
+    }
+    final quote = _quote({...body}..remove('seatCount'));
+    if (quote.amountMinorUnits > walletBalance) return ({'error': 'insufficient_funds'}, 409);
+    walletBalance -= quote.amountMinorUnits;
+    final created = PlayerReservationDto(
+      reservationId: 'res-${_seq++}',
+      startsAtUtc: DateTime.parse(body['startsAtUtc'] as String),
+      endsAtUtc: DateTime.parse(body['endsAtUtc'] as String),
+      state: 'confirmed',
+      seatId: '$rudakiBranchId-seat-$seatNumber',
+      seatName: 'ПК $seatNumber',
+      tariffVersionId: quote.tariffVersionId,
+      tariffName: quote.tariffName,
+      estimatedCostMinorUnits: quote.amountMinorUnits,
+      currencyCode: DemoData.currency,
+      reservationGroupId: groupId,
+    );
+    _hold(created);
+    _ledger.add(_entry('reservation_hold', -quote.amountMinorUnits, _now));
+    return (created.toJson(), 200);
+  }
+
+  /// Бронь на компанию: места рядом, одна группа, деньги замораживаются за все места сразу.
+  (Object?, int) _createGroup(Map<String, dynamic> body) {
+    final seats = (body['seatCount'] as num?)?.toInt() ?? 1;
+    final total = _quote(body).amountMinorUnits;
+    if (total > walletBalance) return ({'error': 'insufficient_funds'}, 409);
+    final groupId = 'group-${_seq++}';
+    final created = [
+      for (var i = 0; i < seats; i++)
+        PlayerReservationDto.fromJson(
+            _createReservation(body, groupId: groupId, seatNumber: 12 + i).$1! as Map<String, dynamic>),
+    ];
+    return (
+      PlayerReservationGroupDto(
+        reservationGroupId: groupId,
+        reservations: created,
+        totalEstimatedCostMinorUnits: total,
+        currencyCode: DemoData.currency,
+      ).toJson(),
+      200
+    );
+  }
+
+  PlayerReservationDto _withState(PlayerReservationDto r, String state, {DateTime? startsAt}) {
+    final moved = startsAt == null ? Duration.zero : startsAt.difference(r.startsAtUtc);
+    return PlayerReservationDto(
+      reservationId: r.reservationId,
+      seatId: r.seatId,
+      seatName: r.seatName,
+      startsAtUtc: r.startsAtUtc.add(moved),
+      endsAtUtc: r.endsAtUtc.add(moved),
+      state: state,
+      tariffVersionId: r.tariffVersionId,
+      tariffName: r.tariffName,
+      estimatedCostMinorUnits: r.estimatedCostMinorUnits,
+      currencyCode: r.currencyCode,
+      reservationGroupId: r.reservationGroupId,
+    );
+  }
+
+  (Object?, int) _cancelReservation(String id) {
+    final index = _reservations.indexWhere((r) => r.reservationId == id);
+    if (index < 0) return ({'error': 'reservation_not_found'}, 404);
+    final cancelled = _withState(_reservations.removeAt(index), 'cancelled');
+    final released = _release(id);
+    if (released > 0) _ledger.add(_entry('refund', released, _now));
+    return (cancelled.toJson(), 200);
+  }
+
+  (Object?, int) _cancelGroup(String groupId) {
+    final ids = [for (final r in _reservations) if (r.reservationGroupId == groupId) r.reservationId];
+    if (ids.isEmpty) return ({'error': 'reservation_not_found'}, 404);
+    return ([for (final id in ids) _cancelReservation(id).$1], 200);
+  }
+
+  (Object?, int) _moveReservation(String id, Map<String, dynamic> body) {
+    final index = _reservations.indexWhere((r) => r.reservationId == id);
+    if (index < 0) return ({'error': 'reservation_not_found'}, 404);
+    final moved = _withState(_reservations[index], 'confirmed',
+        startsAt: DateTime.parse(body['startsAtUtc'] as String));
+    _reservations[index] = moved;
+    return (moved.toJson(), 200);
+  }
+
+  // ---- Деньги ----
+
+  /// Онлайн-оплаты в показе нет. Заявку «у стойки» администратор принимает через
+  /// [counterAcceptsAfter]: деньги приходят на баланс сами, как после оплаты в кассе.
+  (Object?, int) _topUp(Map<String, dynamic> body) {
+    final amount = (body['amountMinorUnits'] as num?)?.toInt() ?? 0;
+    if (amount <= 0) return ({'error': 'invalid_amount'}, 400);
+    if (body['method'] != 'counter') return ({'error': 'online_payment_unavailable'}, 409);
+    final intent = PlayerTopUpIntentDto(
+      paymentIntentId: 'pay-${_seq++}',
+      amountMinorUnits: amount,
+      currencyCode: DemoData.currency,
+      state: 'pending',
+      purpose: 'wallet_top_up',
+      method: 'counter',
+      createdAtUtc: _now,
+      isExpired: false,
+    );
+    _topUps.insert(0, intent);
+    return (intent.toJson(), 200);
+  }
+
+  void _settleCounterTopUps() {
+    for (var i = 0; i < _topUps.length; i++) {
+      final t = _topUps[i];
+      if (t.state != 'pending' || _now.difference(t.createdAtUtc) < counterAcceptsAfter) continue;
+      _topUps[i] = _intentWithState(t, 'fulfilled');
+      walletBalance += t.amountMinorUnits;
+      _ledger.add(_entry('top_up', t.amountMinorUnits, _now));
+    }
+  }
+
+  PlayerTopUpIntentDto _intentWithState(PlayerTopUpIntentDto t, String state) => PlayerTopUpIntentDto(
+        paymentIntentId: t.paymentIntentId,
+        amountMinorUnits: t.amountMinorUnits,
+        currencyCode: t.currencyCode,
+        state: state,
+        purpose: t.purpose,
+        method: t.method,
+        createdAtUtc: t.createdAtUtc,
+        fulfilledAtUtc: state == 'fulfilled' ? _now : null,
+        isExpired: false,
+      );
+
+  (Object?, int) _cancelTopUp(String id) {
+    final index = _topUps.indexWhere((t) => t.paymentIntentId == id);
+    if (index < 0) return ({'error': 'top_up_not_found'}, 404);
+    if (_topUps[index].state != 'pending') return ({'error': 'top_up_not_pending'}, 409);
+    _topUps[index] = _intentWithState(_topUps[index], 'cancelled');
+    return (_topUps[index].toJson(), 200);
+  }
+
+  (Object?, int) _purchasePackage(String definitionId) {
+    final offer = DemoData.packages.where((p) => p.packageDefinitionId == definitionId).firstOrNull;
+    if (offer == null) return ({'error': 'package_not_found'}, 404);
+    if (offer.priceMinorUnits > walletBalance) return ({'error': 'insufficient_funds'}, 409);
+    walletBalance -= offer.priceMinorUnits;
+    _ledger.add(_entry('package_purchase', -offer.priceMinorUnits, _now));
+    final bought = PlayerPackageDto(
+      playerPackageId: 'pkg-${_seq++}',
+      packageDefinitionId: definitionId,
+      playerAccountId: DemoData.playerAccountId,
+      name: offer.name,
+      purchasedPrice: DemoData.money(offer.priceMinorUnits),
+      includedSeconds: offer.includedSeconds,
+      bonusSeconds: offer.bonusSeconds,
+      remainingIncludedSeconds: offer.includedSeconds,
+      remainingBonusSeconds: offer.bonusSeconds,
+      purchasedAtUtc: _now,
+      expiresAtUtc: _now.add(Duration(days: offer.expiresAfterDays)),
+    );
+    _packages.add(bought);
+    return (bought.toJson(), 200);
+  }
+
+  // ---- Бар ----
+
+  (Object?, int) _placeOrder(Map<String, dynamic> body) {
+    final lines = [
+      for (final line in (body['lines'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
+        for (final item in DemoData.shop.where((i) => i.productId == line['productId']))
+          ShopOrderLineDto(
+            productId: item.productId,
+            name: item.name,
+            unitPrice: item.price,
+            quantity: (line['quantity'] as num).toInt(),
+            lineTotal: DemoData.money(item.price.minorUnits * (line['quantity'] as num).toInt()),
+          ),
+    ];
+    if (lines.isEmpty) return ({'error': 'empty_order'}, 400);
+    final total = lines.fold<int>(0, (sum, l) => sum + l.lineTotal.minorUnits);
+    if (total > walletBalance) return ({'error': 'insufficient_funds'}, 409);
+    walletBalance -= total;
+    _ledger.add(_entry('wallet_payment', -total, _now));
+    final order = ShopOrderDto(
+      id: 'order-${_seq++}',
+      branchId: rudakiBranchId,
+      seatId: '$rudakiBranchId-seat-7',
+      playerAccountId: DemoData.playerAccountId,
+      playerDisplayName: _displayName,
+      status: 'placed',
+      total: DemoData.money(total),
+      lines: lines,
+      placedAtUtc: _now,
+      version: 1,
+      seatName: 'ПК 07',
+    );
+    _orders.insert(0, order);
+    return (order.toJson(), 200);
+  }
+
+  (Object?, int) _cancelOrder(String id) {
+    final index = _orders.indexWhere((o) => o.id == id);
+    if (index < 0) return ({'error': 'order_not_found'}, 404);
+    final o = _orders[index];
+    if (o.status != 'placed') return ({'error': 'order_not_cancellable'}, 409);
+    walletBalance += o.total.minorUnits;
+    _ledger.add(_entry('refund', o.total.minorUnits, _now));
+    _orders[index] = ShopOrderDto(
+      id: o.id,
+      branchId: o.branchId,
+      seatId: o.seatId,
+      playerAccountId: o.playerAccountId,
+      playerDisplayName: o.playerDisplayName,
+      status: 'cancelled',
+      total: o.total,
+      lines: o.lines,
+      placedAtUtc: o.placedAtUtc,
+      cancelledAtUtc: _now,
+      version: o.version + 1,
+      seatName: o.seatName,
+    );
+    return (_orders[index].toJson(), 200);
+  }
+
+  // ---- Профиль и витрина ----
+
+  (Object?, int) _updateProfile(Map<String, dynamic> body) {
+    if (body.containsKey('preferredLocale')) _preferredLocale = body['preferredLocale'] as String?;
+    if (body['displayName'] is String) _displayName = body['displayName'] as String;
+    return (_profile.toJson(), 200);
+  }
+
+  Map<String, dynamic> get _signedIn => {
         'playerAccountId': DemoData.playerAccountId,
         'organizationId': organizationId,
         'platformPersonId': DemoData.platformPersonId,
-        'preferredLocale': null,
+        'preferredLocale': _preferredLocale,
         'profileCompleted': true,
-        'displayName': DemoData.playerName,
+        'displayName': _displayName,
         'phoneVerified': true,
         'accessToken': accessToken,
         'accessTokenExpiresAtUtc': '2099-01-01T00:00:00Z',
@@ -176,11 +613,14 @@ class DemoBackend extends http.BaseClient {
         'refreshTokenExpiresAtUtc': '2099-01-01T00:00:00Z',
       };
 
+  int get _heldTotal => _held.values.fold(0, (sum, v) => sum + v);
+
   MeDto get _me => MeDto(
-        person: const MePersonDto(
+        person: MePersonDto(
           platformPersonId: DemoData.platformPersonId,
           phoneNumber: DemoData.phone,
-          displayName: DemoData.playerName,
+          displayName: _displayName,
+          preferredLocale: _preferredLocale,
           phoneVerified: true,
           pinSet: true,
           networkBanned: false,
@@ -193,24 +633,42 @@ class DemoBackend extends http.BaseClient {
             homeBranchId: rudakiBranchId,
             currencyCode: DemoData.currency,
             walletBalanceMinorUnits: walletBalance,
-            heldMinorUnits: 0,
+            heldMinorUnits: _heldTotal,
             debtMinorUnits: 0,
             visitCount: 3,
           ),
         ],
       );
 
-  PlayerDashboardDto get _dashboard => PlayerDashboardDto(
-        walletBalance: DemoData.money(walletBalance),
-        heldBalance: DemoData.money(0),
-        debtBalance: DemoData.money(0),
-      );
+  PlayerDashboardDto get _dashboard {
+    final session = _session;
+    return PlayerDashboardDto(
+      walletBalance: DemoData.money(walletBalance),
+      heldBalance: DemoData.money(_heldTotal),
+      debtBalance: DemoData.money(0),
+      activeSession: session == null
+          ? null
+          : ActiveSessionDto(
+              sessionId: session.id,
+              seatId: session.seatId,
+              seatName: session.seatName,
+              startedAtUtc: session.startedAt,
+              durationMode: 'fixed',
+              remainingSeconds: session.endsAt.difference(_now).inSeconds,
+              currencyCode: DemoData.currency,
+              tariffName: session.tariff.name,
+              pricePerHourMinorUnits: session.tariff.pricePerMinuteMinorUnits * 60,
+              zoneName: 'Общий зал',
+            ),
+    );
+  }
 
-  PlayerProfileDto get _profile => const PlayerProfileDto(
+  PlayerProfileDto get _profile => PlayerProfileDto(
         playerAccountId: DemoData.playerAccountId,
-        displayName: DemoData.playerName,
+        displayName: _displayName,
         phoneNumber: DemoData.phone,
         phoneVerified: true,
+        preferredLocale: _preferredLocale,
         marketingOptIn: false,
         homeBranchId: rudakiBranchId,
         homeBranchName: 'Орбита на Рудаки',
@@ -233,6 +691,25 @@ class DemoBackend extends http.BaseClient {
         ],
       );
 
+  ClubReviewsPageDto get _reviews => ClubReviewsPageDto(
+        rating: 4.7,
+        reviewCount: 126,
+        items: [
+          for (final (i, (name, stars, text)) in const [
+            ('Сухроб', 5, 'Быстрые ПК, админ помог с аккаунтом Steam.'),
+            ('Мадина', 5, 'Чисто, тихо, хороший VIP.'),
+            ('Алишер', 4, 'Вечером бывает шумно, но играть удобно.'),
+          ].indexed)
+            ClubReviewDto(
+              reviewId: 'review-$i',
+              authorName: name,
+              rating: stars,
+              comment: text,
+              createdAtUtc: _now.subtract(Duration(days: 3 + i * 4)),
+            ),
+        ],
+      );
+
   PlayerAchievementsDto get _achievements =>
       const PlayerAchievementsDto(level: 2, visitCount: 3, playedMinutes: 600, minutesToNextLevel: 300, achievements: []);
 
@@ -251,145 +728,16 @@ class DemoBackend extends http.BaseClient {
 
   Map<String, dynamic> _page(Iterable<Object?> items) => {'items': items.toList(), 'nextCursor': null};
 
-  PlayerLedgerEntryDto _entry(String type, int amount, DateTime at, {required int balanceAfter}) => PlayerLedgerEntryDto(
+  /// Остаток после строки — тот, что есть на момент записи: строки пишутся сразу после
+  /// движения денег.
+  PlayerLedgerEntryDto _entry(String type, int amount, DateTime at, {int seconds = 0}) => PlayerLedgerEntryDto(
         ledgerEntryId: 'led-${_seq++}',
         entryType: type,
         amount: DemoData.money(amount),
-        quantitySeconds: 0,
+        quantitySeconds: seconds,
         createdAtUtc: at,
-        walletBalanceAfter: DemoData.money(balanceAfter),
+        walletBalanceAfter: DemoData.money(walletBalance),
       );
-
-  /// Онлайн-пополнение в учебном режиме проходит сразу: банка нет, ждать нечего. Пополнение
-  /// «у стойки» остаётся ожидающим, как в жизни, пока его не примет администратор.
-  (Object?, int) _topUp(Map<String, dynamic> body) {
-    final amount = (body['amountMinorUnits'] as num?)?.toInt() ?? 0;
-    if (amount <= 0) return ({'error': 'invalid_amount'}, 400);
-    final online = body['method'] == 'online';
-    final intent = PlayerTopUpIntentDto(
-      paymentIntentId: 'pay-${_seq++}',
-      amountMinorUnits: amount,
-      currencyCode: DemoData.currency,
-      state: online ? 'fulfilled' : 'pending',
-      purpose: 'wallet_top_up',
-      method: online ? 'online' : 'counter',
-      createdAtUtc: _now,
-      fulfilledAtUtc: online ? _now : null,
-      isExpired: false,
-    );
-    _topUps.insert(0, intent);
-    if (online) {
-      walletBalance += amount;
-      _ledger.add(_entry('top_up', amount, _now, balanceAfter: walletBalance));
-    }
-    return (intent.toJson(), 200);
-  }
-
-  (Object?, int) _purchasePackage(String definitionId) {
-    final offer = DemoData.packages.where((p) => p.packageDefinitionId == definitionId).firstOrNull;
-    if (offer == null) return (null, 404);
-    if (offer.priceMinorUnits > walletBalance) return ({'error': 'insufficient_funds'}, 409);
-    walletBalance -= offer.priceMinorUnits;
-    _ledger.add(_entry('package_purchase', -offer.priceMinorUnits, _now, balanceAfter: walletBalance));
-    final bought = PlayerPackageDto(
-      playerPackageId: 'pkg-${_seq++}',
-      packageDefinitionId: definitionId,
-      playerAccountId: DemoData.playerAccountId,
-      name: offer.name,
-      purchasedPrice: DemoData.money(offer.priceMinorUnits),
-      includedSeconds: offer.includedSeconds,
-      bonusSeconds: offer.bonusSeconds,
-      remainingIncludedSeconds: offer.includedSeconds,
-      remainingBonusSeconds: offer.bonusSeconds,
-      purchasedAtUtc: _now,
-      expiresAtUtc: _now.add(Duration(days: offer.expiresAfterDays)),
-    );
-    _packages.add(bought);
-    return (bought.toJson(), 200);
-  }
-
-  ReservationQuoteDto _quote(Map<String, dynamic> body) {
-    final starts = DateTime.parse(body['startsAtUtc'] as String);
-    final ends = DateTime.parse(body['endsAtUtc'] as String);
-    final minutes = ends.difference(starts).inMinutes;
-    return ReservationQuoteDto(
-      tariffVersionId: 'tv-t1',
-      tariffName: 'Общий зал',
-      requestedMinutes: minutes,
-      billableMinutes: minutes,
-      amountMinorUnits: minutes * 14,
-      currencyCode: DemoData.currency,
-      seatCount: (body['seatCount'] as num?)?.toInt(),
-    );
-  }
-
-  (Object?, int) _createReservation(Map<String, dynamic> body) {
-    final starts = DateTime.parse(body['startsAtUtc'] as String);
-    final ends = DateTime.parse(body['endsAtUtc'] as String);
-    final created = PlayerReservationDto(
-      reservationId: 'res-${_seq++}',
-      startsAtUtc: starts,
-      endsAtUtc: ends,
-      state: 'confirmed',
-      seatId: '$rudakiBranchId-seat-11',
-      seatName: 'ПК 11',
-      tariffName: 'Общий зал',
-      estimatedCostMinorUnits: ends.difference(starts).inMinutes * 14,
-      currencyCode: DemoData.currency,
-    );
-    _reservations.add(created);
-    return (created.toJson(), 200);
-  }
-
-  (Object?, int) _cancelReservation(String id) {
-    final index = _reservations.indexWhere((r) => r.reservationId == id);
-    if (index < 0) return (null, 404);
-    final r = _reservations.removeAt(index);
-    final cancelled = PlayerReservationDto(
-      reservationId: r.reservationId,
-      seatId: r.seatId,
-      seatName: r.seatName,
-      startsAtUtc: r.startsAtUtc,
-      endsAtUtc: r.endsAtUtc,
-      state: 'cancelled',
-      tariffName: r.tariffName,
-      currencyCode: r.currencyCode,
-    );
-    return (cancelled.toJson(), 200);
-  }
-
-  (Object?, int) _placeOrder(Map<String, dynamic> body) {
-    final lines = [
-      for (final line in (body['lines'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
-        for (final item in DemoData.shop.where((i) => i.productId == line['productId']))
-          ShopOrderLineDto(
-            productId: item.productId,
-            name: item.name,
-            unitPrice: item.price,
-            quantity: (line['quantity'] as num).toInt(),
-            lineTotal: DemoData.money(item.price.minorUnits * (line['quantity'] as num).toInt()),
-          ),
-    ];
-    final total = lines.fold<int>(0, (sum, l) => sum + l.lineTotal.minorUnits);
-    if (lines.isEmpty) return ({'error': 'empty_order'}, 400);
-    if (total > walletBalance) return ({'error': 'insufficient_funds'}, 409);
-    walletBalance -= total;
-    final order = ShopOrderDto(
-      id: 'order-${_seq++}',
-      branchId: rudakiBranchId,
-      seatId: '$rudakiBranchId-seat-7',
-      playerAccountId: DemoData.playerAccountId,
-      playerDisplayName: DemoData.playerName,
-      status: 'placed',
-      total: DemoData.money(total),
-      lines: lines,
-      placedAtUtc: _now,
-      version: 1,
-      seatName: 'ПК 07',
-    );
-    _orders.insert(0, order);
-    return (order.toJson(), 200);
-  }
 
   PlayerVisitReceiptDto _receipt(String sessionId) {
     final visit = DemoData.visits(_now).firstWhere((v) => v.sessionId == sessionId,
@@ -415,4 +763,22 @@ class DemoBackend extends http.BaseClient {
       currencyCode: visit.currencyCode,
     );
   }
+}
+
+class _DemoSession {
+  _DemoSession({
+    required this.id,
+    required this.seatId,
+    required this.seatName,
+    required this.startedAt,
+    required this.endsAt,
+    required this.tariff,
+  });
+
+  final String id;
+  final String seatId;
+  final String seatName;
+  final DateTime startedAt;
+  DateTime endsAt;
+  final TariffOptionDto tariff;
 }

@@ -13,7 +13,7 @@ void main() {
   });
 
   testWidgets('учебная сборка ходит в учебный сервер и говорит об этом', (tester) async {
-    final app = buildApp(demo: true, locale: const Locale('ru'));
+    final app = buildDemoApp(locale: const Locale('ru'));
     expect(app.pushTokens, isNull);
     await tester.pumpWidget(app);
     await tester.pump(const Duration(seconds: 1));
@@ -25,15 +25,21 @@ void main() {
   });
 
   testWidgets('на таджикском полоса тоже есть', (tester) async {
-    await tester.pumpWidget(buildApp(demo: true, locale: const Locale('tg')));
+    await tester.pumpWidget(buildDemoApp(locale: const Locale('tg')));
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.textContaining('Реҷаи омӯзишӣ'), findsOneWidget);
   });
 
-  test('боевая сборка учебного сервера не знает', () {
-    final app = buildApp(demo: false);
+  testWidgets('боевая сборка не отвечает учебным клубом', (tester) async {
+    final app = buildApp();
     expect(app.demo, isFalse);
     expect(app.pushTokens, isNotNull);
+    await tester.pumpWidget(app);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    // В тестах настоящая сеть отвечает 400 на всё: учебный клуб мог прийти только из DemoBackend.
+    expect(find.text(DemoData.clubName), findsNothing);
+    expect(find.textContaining('Учебный режим'), findsNothing);
   });
 }
