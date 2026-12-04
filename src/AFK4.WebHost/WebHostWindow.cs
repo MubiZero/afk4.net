@@ -15,6 +15,8 @@ namespace AFK4.WebHost;
 public sealed unsafe class WebHostWindow
 {
     private const string WindowClass = "AFK4WebHostWindow";
+    // Свой класс у окна-приёмника: поиск окон экрана по классу (FindWindow) не должен находить и закрывать его.
+    private const string DispatcherClass = "AFK4WebHostDispatcher";
     private static readonly string LineSeparator = ((char)0x2028).ToString();
     private static readonly string ParagraphSeparator = ((char)0x2029).ToString();
     private const int BridgeMessage = 0x4146;
@@ -170,7 +172,22 @@ public sealed unsafe class WebHostWindow
         // Только после mbInit: раньше движок падает. Без него страница рисуется в 100%, а нажатия уходят мимо.
         Miniblink.mbEnableHighDPISupport();
 
-        fixed (char* className = WindowClass)
+        RegisterClass(WindowClass);
+        RegisterClass(DispatcherClass);
+        dispatcher = Win32.CreateWindowEx(0, DispatcherClass, string.Empty, 0, 0, 0, 0, 0, Win32.HwndMessage, IntPtr.Zero,
+            Win32.GetModuleHandle(IntPtr.Zero), IntPtr.Zero);
+        if (dispatcher == IntPtr.Zero)
+        {
+            throw new InvalidOperationException($"CreateWindowEx (dispatcher) failed: {Marshal.GetLastPInvokeError()}");
+        }
+
+        SynchronizationContext.SetSynchronizationContext(new UiContext());
+        NativeCard.RegisterClass(scale);
+    }
+
+    private static void RegisterClass(string name)
+    {
+        fixed (char* className = name)
         {
             var windowClass = new Win32.WndClassEx
             {
@@ -186,16 +203,6 @@ public sealed unsafe class WebHostWindow
                 throw new InvalidOperationException($"RegisterClassEx failed: {Marshal.GetLastPInvokeError()}");
             }
         }
-
-        dispatcher = Win32.CreateWindowEx(0, WindowClass, string.Empty, 0, 0, 0, 0, 0, Win32.HwndMessage, IntPtr.Zero,
-            Win32.GetModuleHandle(IntPtr.Zero), IntPtr.Zero);
-        if (dispatcher == IntPtr.Zero)
-        {
-            throw new InvalidOperationException($"CreateWindowEx (dispatcher) failed: {Marshal.GetLastPInvokeError()}");
-        }
-
-        SynchronizationContext.SetSynchronizationContext(new UiContext());
-        NativeCard.RegisterClass(scale);
     }
 
     /// <summary>Масштаб Windows для окон программы (1 = 100%): размеры в точках умножаются на него.</summary>
