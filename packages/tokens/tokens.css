@@ -301,3 +301,22 @@
   --shadow-elevated: 0 1px 0 rgba(0, 0, 0, 0.40), 0 24px 56px rgba(0, 0, 0, 0.55);
   --shadow-press: 0 6px 14px var(--accent-glow);
 }
+
+/* Светлая тема приложения игрока на телефоне (оболочка ПК только тёмная). Неполный набор: только
+   то, что берёт Flutter-тема; Flutter получает эти цвета генерацией (scripts/generate-dart.ts).
+   --accent здесь тёмнее тёмной темы: им набраны надписи и залиты кнопки с белым текстом, и
+   #0B9E74 на белом давал 3,4:1. --danger темнее #DC2626, тот на подложках карточек падал до 4,2:1. */
+[data-theme="player-light"] {
+  color-scheme: light;
+
+  --surface-canvas: #f3f6f5;
+  --surface-elevated: #ffffff;
+  --surface-card: #ffffff;
+  --border-default: #dde5e2;
+  --border-control: #7f8f8a;
+  --text-primary: #0b1512;
+  --text-secondary: #5a6b66;
+  --text-on-accent: #ffffff;
+  --accent: #087a53;
+  --danger: #b91c1c;
+}
