@@ -193,6 +193,14 @@
   "customerDashboardSessionEnded": "Time is up",
   "customerDashboardSessionEndingSoon": "Time is running out",
   "customerDashboardSessionRemaining": "Remaining",
+  "customerDemoBanner": "Demo mode: the club and money are made up, sign-in code {code}",
+  "@customerDemoBanner": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "customerErrorFeatureOff": "The club turned this off",
   "customerErrorOffline": "No connection to the server. Check the internet.",
   "customerEventsCancel": "Not going",

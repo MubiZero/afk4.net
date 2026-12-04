@@ -245,6 +245,7 @@ export const en = {
   "customer.dashboard.sessionEnded": "Time is up",
   "customer.dashboard.sessionEndingSoon": "Time is running out",
   "customer.dashboard.sessionRemaining": "Remaining",
+  "customer.demo.banner": "Demo mode: the club and money are made up, sign-in code {code}",
   "customer.error.featureOff": "The club turned this off",
   "customer.error.offline": "No connection to the server. Check the internet.",
   "customer.events.cancel": "Not going",

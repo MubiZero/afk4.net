@@ -244,6 +244,7 @@
   "customer.dashboard.sessionEnded": "Вақт тамом шуд",
   "customer.dashboard.sessionEndingSoon": "Вақт ба охир мерасад",
   "customer.dashboard.sessionRemaining": "Боқӣ мондааст",
+  "customer.demo.banner": "Реҷаи омӯзишӣ: клуб ва пул сохта шудаанд, рамзи воридшавӣ {code}",
   "customer.error.featureOff": "Клуб ин имкониятро хомӯш кардааст",
   "customer.error.offline": "Бо сервер алоқа нест. Интернетро санҷед.",
   "customer.events.cancel": "Намеравам",

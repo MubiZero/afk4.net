@@ -10,6 +10,7 @@ import 'api/player_api_client.dart';
 import 'auth/player_session.dart';
 import 'auth/player_session_store.dart';
 import 'auth/sign_in_screen.dart';
+import 'demo/demo_banner.dart';
 import 'shell/app_shell.dart';
 import 'l10n/locale_preference_store.dart';
 import 'l10n/localization_setup.dart';
@@ -58,6 +59,7 @@ class CustomerApp extends StatefulWidget {
     this.themeStore = const ThemePreferenceStore(),
     this.pushTokens,
     this.pushMessages,
+    this.demo = false,
   });
 
   /// Жёстко задаётся только тестами: перебивает и выбор игрока, и язык устройства.
@@ -75,6 +77,9 @@ class CustomerApp extends StatefulWidget {
 
   /// Входящие уведомления. null — приходить нечему: веб или тест без подмены.
   final PushMessages? pushMessages;
+
+  /// Учебная сборка: над приложением полоса «Учебный режим» с кодом входа.
+  final bool demo;
 
   @override
   State<CustomerApp> createState() => _CustomerAppState();
@@ -148,7 +153,11 @@ class _CustomerAppState extends State<CustomerApp> {
       // которые открываются поверх навигатора.
       builder: (context, child) => MediaQuery.withClampedTextScaling(
         maxScaleFactor: maxTextScale,
-        child: AmbientBackground(child: child ?? const SizedBox.shrink()),
+        child: AmbientBackground(
+          child: widget.demo
+              ? Column(children: [const DemoBanner(), Expanded(child: child ?? const SizedBox.shrink())])
+              : child ?? const SizedBox.shrink(),
+        ),
       ),
       locale: widget.locale ?? _chosen,
       localizationsDelegates: appLocalizationsDelegates,

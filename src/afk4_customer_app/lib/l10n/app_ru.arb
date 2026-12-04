@@ -193,6 +193,14 @@
   "customerDashboardSessionEnded": "Время вышло",
   "customerDashboardSessionEndingSoon": "Время заканчивается",
   "customerDashboardSessionRemaining": "Осталось",
+  "customerDemoBanner": "Учебный режим: клуб и деньги выдуманы, код входа {code}",
+  "@customerDemoBanner": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "customerErrorFeatureOff": "Клуб отключил эту возможность",
   "customerErrorOffline": "Нет связи с сервером. Проверьте интернет.",
   "customerEventsCancel": "Не пойду",

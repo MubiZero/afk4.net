@@ -245,6 +245,7 @@ export const ru = {
   "customer.dashboard.sessionEnded": "Время вышло",
   "customer.dashboard.sessionEndingSoon": "Время заканчивается",
   "customer.dashboard.sessionRemaining": "Осталось",
+  "customer.demo.banner": "Учебный режим: клуб и деньги выдуманы, код входа {code}",
   "customer.error.featureOff": "Клуб отключил эту возможность",
   "customer.error.offline": "Нет связи с сервером. Проверьте интернет.",
   "customer.events.cancel": "Не пойду",
