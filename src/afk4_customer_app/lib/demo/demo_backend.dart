@@ -21,6 +21,9 @@ class DemoBackend extends http.BaseClient {
   /// Пути, на которые не нашлось ответа: `'МЕТОД /путь'`. Тест обхода экранов требует пустоты.
   final List<String> unhandled = [];
 
+  /// Задержка ответа. В показе без неё не видно скелетонов и спиннеров; тесты ставят ноль.
+  final Duration latency;
+
   int walletBalance = 4500;
   final List<PlayerReservationDto> _reservations = [];
   final List<PlayerPackageDto> _packages = [];
@@ -31,7 +34,7 @@ class DemoBackend extends http.BaseClient {
 
   DateTime get _now => DateTime.now().toUtc();
 
-  DemoBackend() {
+  DemoBackend({this.latency = const Duration(milliseconds: 150)}) {
     final now = _now;
     final tomorrow = DateTime.utc(now.year, now.month, now.day + 1, 14);
     _reservations.add(PlayerReservationDto(
@@ -71,8 +74,7 @@ class DemoBackend extends http.BaseClient {
         : const <String, dynamic>{};
     final (payload, status) = _route(request.method, request.url.path, body);
     if (status == 404) unhandled.add('${request.method} ${request.url.path}');
-    // Чуть-чуть задержки: без неё скелетоны и спиннеры в показе не видны вовсе.
-    await Future<void>.delayed(const Duration(milliseconds: 150));
+    if (latency > Duration.zero) await Future<void>.delayed(latency);
     return http.StreamedResponse(
       Stream.value(utf8.encode(payload == null ? '' : jsonEncode(payload))),
       status,
