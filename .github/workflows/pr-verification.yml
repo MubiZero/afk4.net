@@ -495,6 +495,14 @@ jobs:
           (cd packages/i18n && bun run gen)
           git diff --exit-code -- locales src/afk4_customer_app/lib/l10n packages/i18n/src
 
+      # Цвета темы приложения рождаются из packages/tokens/tokens.css: оболочка на ПК и телефон
+      # должны оставаться одним продуктом.
+      - name: Verify generated theme tokens are current
+        run: |
+          set -e
+          (cd packages/tokens && bun run gen:dart)
+          git diff --exit-code -- src/afk4_customer_app/lib/theme/tokens.g.dart
+
       # `flutter pub get` сам генерирует классы локализации из .arb (generate: true),
       # поэтому отдельного шага gen-l10n не нужно.
       - name: Analyze and test

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { cssBlockToDart } from './scripts/generate-dart';
+import { readFileSync } from 'node:fs';
+import { DART_OUTPUT, cssBlockToDart, generateDart } from './scripts/generate-dart';
 
 const css = `
 [data-theme="player"] {
@@ -40,4 +41,8 @@ describe('cssBlockToDart', () => {
   test('нет блока — ошибка, а не пустой класс', () => {
     expect(() => cssBlockToDart(css, '[data-theme="nope"]', 'X')).toThrow();
   });
+});
+
+test('tokens.g.dart во Flutter свежий (иначе: cd packages/tokens && bun run gen:dart)', () => {
+  expect(readFileSync(DART_OUTPUT, 'utf8')).toBe(generateDart());
 });
