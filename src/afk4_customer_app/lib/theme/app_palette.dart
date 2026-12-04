@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'tokens.g.dart';
+
 /// Цвета со смыслом, которых нет в `ColorScheme`.
 ///
 /// `ColorScheme` знает «акцент» и «ошибку», но не знает «всё в порядке», «деньги прибыли»,
@@ -49,8 +51,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
   static const Color _white = Color(0xFFFFFFFF);
 
   static const AppPalette dark = AppPalette(
-    success: Color(0xFF2CC592),
-    income: Color(0xFF2CC592),
+    success: PlayerTokensDark.accent,
+    income: PlayerTokensDark.accent,
     rating: Color(0xFFFFC53D),
     onMedia: _white,
     onMediaMuted: Color(0xB3FFFFFF),

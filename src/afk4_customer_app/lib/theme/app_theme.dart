@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_palette.dart';
 import 'space.dart';
+import 'tokens.g.dart';
 
 /// Тема клиентского приложения.
 ///
@@ -18,41 +19,41 @@ class AppTheme {
   const AppTheme._();
 
   /// Фирменный акцент. Совпадает с `--accent` тёмной темы токенов — один продукт.
-  static const Color emerald = Color(0xFF2CC592);
-  static const Color emeraldBright = Color(0xFF5FF0BE);
+  static const Color emerald = PlayerTokensDark.accent;
+  static const Color emeraldBright = PlayerTokensDark.focusOutline;
 
   /// Второй свет — им подсвечиваются игровые состояния (идущая сессия, бронь).
   static const Color violet = Color(0xFF7B5CFF);
 
   // Тёмная сторона: почти чёрный с зелёным уклоном, чтобы акцент не выглядел вклеенным.
-  static const Color _darkCanvas = Color(0xFF080C0B);
-  static const Color _darkSurface = Color(0xFF111917);
-  static const Color _darkCard = Color(0xFF161F1D);
-  static const Color _darkBorder = Color(0xFF25302D);
+  static const Color _darkCanvas = PlayerTokensDark.surfaceCanvas;
+  static const Color _darkSurface = PlayerTokensDark.surfaceElevated;
+  static const Color _darkCard = PlayerTokensDark.surfaceCard;
+  static const Color _darkBorder = PlayerTokensDark.borderDefault;
 
-  /// Рамка поля ввода. Общая рамка карточек (1,3:1) делила поле с фоном так слабо, что пустое
+  /// Рамка поля ввода (`--border-control` токенов). Общая рамка карточек (1,3:1) делила поле с фоном так слабо, что пустое
   /// поле на карточке не читалось полем вовсе; WCAG требует от границы элемента управления 3:1.
   /// Этот цвет держит 3,5:1 даже на карточке с подсветкой поля.
-  static const Color _darkControl = Color(0xFF6E807B);
-  static const Color _darkText = Color(0xFFF2FBF8);
-  static const Color _darkTextMuted = Color(0xB3EAFBF6);
-  static const Color _darkOnAccent = Color(0xFF04120D);
-  static const Color _darkDanger = Color(0xFFFF7A7A);
+  static const Color _darkControl = PlayerTokensDark.borderControl;
+  static const Color _darkText = PlayerTokensDark.textPrimary;
+  static const Color _darkTextMuted = PlayerTokensDark.textSecondary;
+  static const Color _darkOnAccent = PlayerTokensDark.textOnAccent;
+  static const Color _darkDanger = PlayerTokensDark.danger;
 
   // Светлая сторона: тот же строй форм, дневные поверхности.
-  static const Color _lightCanvas = Color(0xFFF3F6F5);
-  static const Color _lightSurface = Color(0xFFFFFFFF);
-  static const Color _lightCard = Color(0xFFFFFFFF);
-  static const Color _lightBorder = Color(0xFFDDE5E2);
-  static const Color _lightControl = Color(0xFF7F8F8A);
-  static const Color _lightText = Color(0xFF0B1512);
-  static const Color _lightTextMuted = Color(0xFF5A6B66);
+  static const Color _lightCanvas = PlayerTokensLight.surfaceCanvas;
+  static const Color _lightSurface = PlayerTokensLight.surfaceElevated;
+  static const Color _lightCard = PlayerTokensLight.surfaceCard;
+  static const Color _lightBorder = PlayerTokensLight.borderDefault;
+  static const Color _lightControl = PlayerTokensLight.borderControl;
+  static const Color _lightText = PlayerTokensLight.textPrimary;
+  static const Color _lightTextMuted = PlayerTokensLight.textSecondary;
   // `--accent-text` токенов, а не `--accent`: акцентом здесь набраны надписи и залиты кнопки
   // с белым текстом, и #0B9E74 на белом давал 3,4:1 — ниже порога для текста.
-  static const Color _lightAccent = Color(0xFF087A53);
-  static const Color _lightOnAccent = Color(0xFFFFFFFF);
+  static const Color _lightAccent = PlayerTokensLight.accent;
+  static const Color _lightOnAccent = PlayerTokensLight.textOnAccent;
   // Темнее `--danger` (#DC2626): тот на подкрашенных подложках карточек опускался до 4,2:1.
-  static const Color _lightDanger = Color(0xFFB91C1C);
+  static const Color _lightDanger = PlayerTokensLight.danger;
 
   /// Минимальная сторона зоны касания: 48 — минимум Material, он же с запасом покрывает 44 у
   /// Apple. Приложение держат одной рукой, между катками, в тёмном зале — прицеливаться там
