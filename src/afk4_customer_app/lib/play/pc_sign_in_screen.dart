@@ -14,6 +14,7 @@ import '../shell/group_header.dart';
 import '../theme/space.dart';
 import 'start_session_screen.dart';
 import '../shell/app_scaffold.dart';
+import '../shell/api_error_text.dart';
 
 /// Что прочитали с монитора: код посадки и, если QR его назвал, клуб этого ПК.
 class PcSignInLink {
@@ -217,19 +218,19 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
     });
   }
 
-  static String _problemText(L l, PlayerApiException error) => switch (error.message) {
-        _ when error.isOffline => l.customerErrorOffline,
-        SeatingCodeErrorCodeNames.invalid => l.customerPcSignInInvalid,
-        SeatingCodeErrorCodeNames.attemptsExceeded => l.customerPcSignInTooMany,
-        DevicePlayerSignInErrorCodeNames.sessionNotYours => l.customerPcSignInBusy,
-        SeatingCodeErrorCodeNames.platformAccountRequired => l.customerPcSignInNeedsAccount,
-        PlayerOfferErrorCodeNames.deviceNotAssigned => l.customerPcSignInNotReady,
-        SessionErrorCodeNames.deviceInMaintenance => l.customerPcSignInMaintenance,
+  static String _problemText(L l, PlayerApiException error) => error.describe(l,
+      codes: {
+        SeatingCodeErrorCodeNames.invalid: l.customerPcSignInInvalid,
+        SeatingCodeErrorCodeNames.attemptsExceeded: l.customerPcSignInTooMany,
+        DevicePlayerSignInErrorCodeNames.sessionNotYours: l.customerPcSignInBusy,
+        SeatingCodeErrorCodeNames.platformAccountRequired: l.customerPcSignInNeedsAccount,
+        PlayerOfferErrorCodeNames.deviceNotAssigned: l.customerPcSignInNotReady,
+        SessionErrorCodeNames.deviceInMaintenance: l.customerPcSignInMaintenance,
         // ПК сверх бесплатного тарифа клуба: место есть, а сессию на нём не начать — та же
         // фраза, что и на экране самостоятельной посадки.
-        PlanLimitNames.deviceOutsidePlanCode => l.customerPlayErrOutsidePlan,
-        _ => l.customerPcSignInFailed,
-      };
+        PlanLimitNames.deviceOutsidePlanCode: l.customerPlayErrOutsidePlan,
+      },
+      fallback: l.customerPcSignInFailed);
 
   void _submitTyped() {
     final link = parsePcSignInLink(_code.text, typed: true);

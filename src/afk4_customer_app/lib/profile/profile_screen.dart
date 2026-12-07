@@ -16,6 +16,7 @@ import '../shell/actions.dart';
 import '../shell/skeleton.dart';
 import '../theme/space.dart';
 import '../shell/group_header.dart';
+import '../shell/api_error_text.dart';
 
 /// Профиль: кто вошёл, чем садиться за ПК, на каком языке говорить, в каком оформлении
 /// показываться, и выходы — из аккаунта и из клуба.
@@ -117,12 +118,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       // Причина отказа приходит кодом, и каждая из них — разный следующий шаг человека: забрать
       // остаток, погасить долг или встать из-за ПК. Одна надпись «не удалось» не помогла бы ни в
       // одном из трёх случаев.
-      final message = switch (error.message) {
-        PlayerAccountDeletionBlockerNames.remainingBalance => l.customerProfileDeleteBlockedBalance,
-        PlayerAccountDeletionBlockerNames.outstandingDebt => l.customerProfileDeleteBlockedDebt,
-        PlayerAccountDeletionBlockerNames.activeSession => l.customerProfileDeleteBlockedSession,
-        _ => l.customerProfileDeleteError,
-      };
+      final message = error.describe(l,
+          codes: {
+            PlayerAccountDeletionBlockerNames.remainingBalance: l.customerProfileDeleteBlockedBalance,
+            PlayerAccountDeletionBlockerNames.outstandingDebt: l.customerProfileDeleteBlockedDebt,
+            PlayerAccountDeletionBlockerNames.activeSession: l.customerProfileDeleteBlockedSession,
+          },
+          fallback: l.customerProfileDeleteError);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
     } finally {
       if (mounted) setState(() => _deleting = false);
@@ -256,12 +258,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   /// Причина отказа словами: сервер отличает негодное имя от неподдержанного языка, и человеку
   /// от этого сразу видно, что именно поправить.
-  static String _saveProblem(L l, PlayerApiException error) => switch (error.message) {
-        _ when error.isOffline => l.customerErrorOffline,
-        PlayerProfileErrorCodeNames.invalidDisplayName => l.customerProfileErrName,
-        PlayerProfileErrorCodeNames.unsupportedLocale => l.customerProfileErrLocale,
-        _ => l.customerProfileSaveError,
-      };
+  static String _saveProblem(L l, PlayerApiException error) => error.describe(l,
+      codes: {
+        PlayerProfileErrorCodeNames.invalidDisplayName: l.customerProfileErrName,
+        PlayerProfileErrorCodeNames.unsupportedLocale: l.customerProfileErrLocale,
+      },
+      fallback: l.customerProfileSaveError);
 
   /// Смена номера — та же процедура, что и первое подтверждение: код приходит на НОВЫЙ номер,
   /// и владение им доказывается прежде, чем он станет основным.
@@ -320,11 +322,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (mounted) _say(l.customerProfileSaved);
     } on PlayerApiException catch (error) {
       if (!mounted) return;
-      _say(switch (error.message) {
-        _ when error.isOffline => l.customerErrorOffline,
-        PlayerProfileErrorCodeNames.invalidBirthDate => l.customerProfileBirthdayInvalid,
-        _ => l.customerProfileSaveError,
-      });
+      _say(error.describe(l,
+          codes: {PlayerProfileErrorCodeNames.invalidBirthDate: l.customerProfileBirthdayInvalid},
+          fallback: l.customerProfileSaveError));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

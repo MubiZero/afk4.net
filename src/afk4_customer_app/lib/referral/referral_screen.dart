@@ -14,6 +14,7 @@ import '../shell/skeleton.dart';
 import '../shell/actions.dart';
 import '../theme/space.dart';
 import '../shell/app_scaffold.dart';
+import '../shell/api_error_text.dart';
 
 /// «Приведи друга».
 ///
@@ -103,14 +104,15 @@ class _ReferralScreenState extends State<ReferralScreen> {
         _claiming = false;
         // Каждая причина названа своим словом: выход из «это ваш код» и из «окно закрылось»
         // разный, и общая «не получилось» отправляет игрока гадать.
-        _claimError = switch (error.message) {
-          ReferralErrorCodes.ownCode => l.customerReferralErrOwnCode,
-          ReferralErrorCodes.alreadyClaimed => l.customerReferralErrAlready,
-          ReferralErrorCodes.windowClosed => l.customerReferralErrWindow,
-          ReferralErrorCodes.unknownCode => l.customerReferralErrUnknown,
-          ReferralErrorCodes.disabled => l.customerReferralOff,
-          _ => l.customerReferralErrGeneric,
-        };
+        _claimError = error.describe(l,
+            codes: {
+              ReferralErrorCodes.ownCode: l.customerReferralErrOwnCode,
+              ReferralErrorCodes.alreadyClaimed: l.customerReferralErrAlready,
+              ReferralErrorCodes.windowClosed: l.customerReferralErrWindow,
+              ReferralErrorCodes.unknownCode: l.customerReferralErrUnknown,
+              ReferralErrorCodes.disabled: l.customerReferralOff,
+            },
+            fallback: l.customerReferralErrGeneric);
       });
     } catch (_) {
       if (!mounted) return;

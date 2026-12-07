@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../shell/actions.dart';
 import '../shell/app_sheet.dart';
 import '../theme/space.dart';
+import '../shell/api_error_text.dart';
 
 /// Подтверждение своего номера по SMS.
 ///
@@ -114,25 +115,27 @@ class _PhoneVerificationSheetState extends State<PhoneVerificationSheet> {
 
   /// Причина отказа словами. Общее «не удалось» здесь бесполезно: «подождите минуту» и
   /// «проверьте номер» требуют разных действий.
-  static String _startProblem(L l, PlayerApiException error) => switch (error.statusCode) {
-        400 => l.customerPhoneErrInvalidPhone,
-        429 => l.customerPhoneErrCooldown,
-        502 => l.customerPhoneErrSms,
-        _ => l.customerPhoneErrGeneric,
-      };
+  static String _startProblem(L l, PlayerApiException error) => error.describe(l,
+      statuses: {
+        400: l.customerPhoneErrInvalidPhone,
+        429: l.customerPhoneErrCooldown,
+        502: l.customerPhoneErrSms,
+      },
+      fallback: l.customerPhoneErrGeneric);
 
-  static String _confirmProblem(L l, PlayerApiException error) => switch (error.statusCode) {
+  static String _confirmProblem(L l, PlayerApiException error) => error.describe(l,
+      statuses: {
         // Сервер считает попытки и говорит, сколько осталось. Скрывать это значит оставлять
         // человека гадать, есть ли у него ещё право на ошибку.
-        400 => switch (error.detailAsInt('remainingAttempts')) {
-            final int left when left > 0 => l.customerPhoneErrCodeLeft(left),
-            _ => l.customerPhoneErrInvalidCode,
-          },
-        410 => l.customerPhoneErrExpired,
-        429 => l.customerPhoneErrTooManyAttempts,
-        409 => l.customerPhoneErrInUse,
-        _ => l.customerPhoneErrGeneric,
-      };
+        400: switch (error.attemptsLeft) {
+          final left? => l.customerPhoneErrCodeLeft(left),
+          null => l.customerPhoneErrInvalidCode,
+        },
+        410: l.customerPhoneErrExpired,
+        429: l.customerPhoneErrTooManyAttempts,
+        409: l.customerPhoneErrInUse,
+      },
+      fallback: l.customerPhoneErrGeneric);
 
   @override
   Widget build(BuildContext context) {

@@ -19,6 +19,7 @@ import '../shell/actions.dart';
 import '../shell/empty_state.dart';
 import '../theme/space.dart';
 import '../shell/app_scaffold.dart';
+import '../shell/api_error_text.dart';
 
 /// Часы пакета для показа. Секунды — единица сервера, человек считает часами, и «5 ч»
 /// читается там, где «18000 с» не значит ничего. Неполный час показывается с минутами,
@@ -122,12 +123,9 @@ class _PackagesScreenState extends State<PackagesScreen> {
       if (!mounted) return;
       setState(() {
         _buyingId = null;
-        _error = switch (error.message) {
-          _ when error.isOffline => l.customerErrorOffline,
-          BillingErrorCodeNames.insufficientFunds => l.customerPackagesErrFunds,
-          PlatformFeatureNames.disabledError => l.customerErrorFeatureOff,
-          _ => l.customerPackagesErrGeneric,
-        };
+        _error = error.describe(l,
+            codes: {BillingErrorCodeNames.insufficientFunds: l.customerPackagesErrFunds},
+            fallback: l.customerPackagesErrGeneric);
       });
     } catch (_) {
       // Любой другой сбой обязан вернуть кнопку в рабочее состояние: висящее «Покупаем…»

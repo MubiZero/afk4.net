@@ -25,6 +25,13 @@ class PlayerApiException implements Exception {
         _ => null,
       };
 
+  /// Сколько попыток ввести код из SMS осталось. null — сервер не сказал или попыток нет:
+  /// «осталось 0» человеку ничего не объясняет, ему нужен новый код.
+  int? get attemptsLeft => switch (detailAsInt('remainingAttempts')) {
+        final int left when left > 0 => left,
+        _ => null,
+      };
+
   /// Клуб выбран, а счёта в нём у человека ещё нет. Это не сбой: счёт открывается первым
   /// действием — бронью или пополнением, — и до него в клубе просто нечего показывать.
   bool get isNoAccountInClub => statusCode == 409 && message == PlayerAccessErrorCodeNames.clubNotSelected;

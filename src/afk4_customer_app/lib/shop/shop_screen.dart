@@ -20,6 +20,7 @@ import '../shell/skeleton.dart';
 import '../theme/space.dart';
 import '../shell/status_badge.dart';
 import '../shell/app_scaffold.dart';
+import '../shell/api_error_text.dart';
 
 /// Заказ еды и напитков за игровое место.
 ///
@@ -184,16 +185,16 @@ class _ShopScreenState extends State<ShopScreen> {
       if (!mounted) return;
       setState(() {
         _placing = false;
-        _error = switch (error.message) {
-          _ when error.isOffline => l.customerErrorOffline,
-          BillingErrorCodeNames.insufficientFunds => l.customerShopErrFunds,
-          PosErrorCodeNames.outOfStock => l.customerShopErrStock,
-          PosErrorCodeNames.productUnavailable => l.customerShopErrUnavailable,
-          // Оба кода про одно: сессии нет, нести заказ некуда.
-          ShopOrderErrorCodeNames.placementContextInvalid || ShopOrderErrorCodeNames.noActiveSession => l.customerShopErrNoSession,
-          PlatformFeatureNames.disabledError => l.customerErrorFeatureOff,
-          _ => l.customerShopErrGeneric,
-        };
+        _error = error.describe(l,
+            codes: {
+              BillingErrorCodeNames.insufficientFunds: l.customerShopErrFunds,
+              PosErrorCodeNames.outOfStock: l.customerShopErrStock,
+              PosErrorCodeNames.productUnavailable: l.customerShopErrUnavailable,
+              // Оба кода про одно: сессии нет, нести заказ некуда.
+              ShopOrderErrorCodeNames.placementContextInvalid: l.customerShopErrNoSession,
+              ShopOrderErrorCodeNames.noActiveSession: l.customerShopErrNoSession,
+            },
+            fallback: l.customerShopErrGeneric);
       });
     } catch (_) {
       // См. лист продления: любой другой сбой тоже обязан вернуть кнопку в рабочее состояние,
@@ -220,10 +221,9 @@ class _ShopScreenState extends State<ShopScreen> {
       // Заказ уже приняли на кухне — это не сбой отмены, а её невозможность: «не удалось
       // отменить, попробуйте ещё раз» звало бы жать кнопку, которая не сработает никогда.
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(switch (error.message) {
-          ShopOrderErrorCodeNames.invalidTransition => l.customerShopCancelErrStarted,
-          _ => l.customerShopCancelError,
-        }),
+        content: Text(error.describe(l,
+            codes: {ShopOrderErrorCodeNames.invalidTransition: l.customerShopCancelErrStarted},
+            fallback: l.customerShopCancelError)),
       ));
       // Состояние заказа на экране устарело — потому отмена и не прошла.
       await _refreshOrder();

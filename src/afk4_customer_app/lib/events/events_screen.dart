@@ -16,6 +16,7 @@ import '../shell/empty_state.dart';
 import '../shell/skeleton.dart';
 import '../theme/space.dart';
 import '../shell/app_scaffold.dart';
+import '../shell/api_error_text.dart';
 
 /// События клуба: турнир по пятницам, ночь игры, чемпионат зала.
 ///
@@ -156,19 +157,18 @@ class _EventsScreenState extends State<EventsScreen> {
       if (!mounted) return;
       setState(() {
         _busyId = null;
-        _error = switch (error.message) {
-          _ when error.isOffline => l.customerErrorOffline,
-          BillingErrorCodeNames.insufficientFunds => l.customerEventsErrFunds,
-          TournamentRefusalCodes.full => l.customerEventsErrFull,
-          TournamentRefusalCodes.alreadyStarted => l.customerEventsErrStarted,
-          TournamentRefusalCodes.cancelled => l.customerEventsErrCancelled,
-          // Взнос за это событие уже списан: «попробуйте ещё раз» звало бы заплатить второй раз.
-          TournamentRefusalCodes.alreadyRegistered => l.customerEventsErrAlreadyIn,
-          TournamentRefusalCodes.notRegistered => l.customerEventsErrNotIn,
-          TournamentRefusalCodes.notPublished => l.customerEventsErrUnpublished,
-          PlatformFeatureNames.disabledError => l.customerErrorFeatureOff,
-          _ => l.customerEventsErrGeneric,
-        };
+        _error = error.describe(l,
+            codes: {
+              BillingErrorCodeNames.insufficientFunds: l.customerEventsErrFunds,
+              TournamentRefusalCodes.full: l.customerEventsErrFull,
+              TournamentRefusalCodes.alreadyStarted: l.customerEventsErrStarted,
+              TournamentRefusalCodes.cancelled: l.customerEventsErrCancelled,
+              // Взнос за это событие уже списан: «попробуйте ещё раз» звало бы заплатить второй раз.
+              TournamentRefusalCodes.alreadyRegistered: l.customerEventsErrAlreadyIn,
+              TournamentRefusalCodes.notRegistered: l.customerEventsErrNotIn,
+              TournamentRefusalCodes.notPublished: l.customerEventsErrUnpublished,
+            },
+            fallback: l.customerEventsErrGeneric);
       });
       // Отказ почти всегда значит, что список устарел: мест не осталось или событие отменили.
       await _load();

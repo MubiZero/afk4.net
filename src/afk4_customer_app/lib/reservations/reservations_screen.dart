@@ -21,6 +21,7 @@ import '../shell/empty_state.dart';
 import '../shell/skeleton.dart';
 import '../theme/space.dart';
 import '../shell/status_badge.dart';
+import '../shell/api_error_text.dart';
 
 /// Что не так со временем — до отправки. Сервер проверяет то же самое, но отвечает общей
 /// ошибкой, а игроку нужно знать, какое из двух полей чинить. null — всё в порядке.
@@ -240,11 +241,9 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     } on PlayerApiException catch (error) {
       if (!mounted) return;
       // Бронь, которую уже отменили или чьё время началось, отменить нельзя — повторять нечего.
-      _say(switch (error.statusCode) {
-        _ when error.isOffline => l.customerErrorOffline,
-        404 || 400 => l.customerReservationsCancelErrGone,
-        _ => l.customerReservationsCancelError,
-      });
+      _say(error.describe(l,
+          statuses: {404: l.customerReservationsCancelErrGone, 400: l.customerReservationsCancelErrGone},
+          fallback: l.customerReservationsCancelError));
       await _refresh();
     } finally {
       if (mounted) setState(() => _busyId = null);
@@ -278,14 +277,17 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       // Занятый слот — не поломка, а «выберите другое время»: это разные надписи. Остальные
       // причины сервер тоже называет, и каждая требует своего: пополнить, взять другое время,
       // перестать переносить то, что уже нельзя.
-      _say(switch ((error.statusCode, error.message)) {
-        (_, _) when error.isOffline => l.customerErrorOffline,
-        (_, BillingErrorCodeNames.insufficientFunds) => l.customerReservationsNoFunds,
-        (_, TariffErrorCodeNames.outsideItsHours) => l.customerTariffOutsideHours,
-        (409, _) => l.customerReservationsMoveTaken,
-        (404, _) || (400, _) => l.customerReservationsMoveErrGone,
-        _ => l.customerReservationsMoveError,
-      });
+      _say(error.describe(l,
+          codes: {
+            BillingErrorCodeNames.insufficientFunds: l.customerReservationsNoFunds,
+            TariffErrorCodeNames.outsideItsHours: l.customerTariffOutsideHours,
+          },
+          statuses: {
+            409: l.customerReservationsMoveTaken,
+            404: l.customerReservationsMoveErrGone,
+            400: l.customerReservationsMoveErrGone,
+          },
+          fallback: l.customerReservationsMoveError));
     } finally {
       if (mounted) setState(() => _busyId = null);
     }

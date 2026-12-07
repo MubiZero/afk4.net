@@ -14,6 +14,7 @@ import '../shell/actions.dart';
 import '../shell/empty_state.dart';
 import '../theme/space.dart';
 import '../shell/app_scaffold.dart';
+import '../shell/api_error_text.dart';
 
 /// Друзья и «кто сейчас в зале».
 ///
@@ -83,13 +84,13 @@ class _FriendsScreenState extends State<FriendsScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = switch (error.message) {
-          _ when error.isOffline => l.customerErrorOffline,
-          FriendRefusalCodes.self => l.customerFriendsErrSelf,
-          // Заявку отозвали или на неё уже ответили с другого экрана — повтор ничего не изменит.
-          FriendRefusalCodes.noSuchRequest => l.customerFriendsErrRequestGone,
-          _ => l.customerFriendsErrGeneric,
-        };
+        _error = error.describe(l,
+            codes: {
+              FriendRefusalCodes.self: l.customerFriendsErrSelf,
+              // Заявку отозвали или на неё уже ответили с другого экрана — повтор ничего не изменит.
+              FriendRefusalCodes.noSuchRequest: l.customerFriendsErrRequestGone,
+            },
+            fallback: l.customerFriendsErrGeneric);
       });
     } catch (_) {
       if (!mounted) return;

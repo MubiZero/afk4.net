@@ -11,6 +11,7 @@ import 'top_up_sheet.dart';
 import '../shell/app_sheet.dart';
 import '../shell/actions.dart';
 import '../theme/space.dart';
+import '../shell/api_error_text.dart';
 
 /// Деньги игрока одним блоком: сколько на кошельке, есть ли долг и что с пополнением.
 ///
@@ -115,12 +116,12 @@ class _WalletCardState extends State<WalletCard> {
       // Сумма считается из показанных на экране остатков долга и кошелька; пока запрос летит,
       // оба могли уже измениться — сервер называет причину кодом, а не только «не удалось».
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(switch ((error.isOffline, error.message)) {
-          (true, _) => l.customerErrorOffline,
-          (_, BillingErrorCodeNames.insufficientFunds) => l.customerWalletDebtPayErrFunds,
-          (_, BillingErrorCodeNames.debtPaymentExceedsBalance) => l.customerWalletDebtPayErrExceeds,
-          _ => l.customerWalletDebtPayError,
-        }),
+        content: Text(error.describe(l,
+            codes: {
+              BillingErrorCodeNames.insufficientFunds: l.customerWalletDebtPayErrFunds,
+              BillingErrorCodeNames.debtPaymentExceedsBalance: l.customerWalletDebtPayErrExceeds,
+            },
+            fallback: l.customerWalletDebtPayError)),
       ));
     } finally {
       if (mounted) setState(() => _payingDebt = false);
@@ -138,10 +139,10 @@ class _WalletCardState extends State<WalletCard> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l.customerWalletPendingCancelled)),
       );
-    } on PlayerApiException {
+    } on PlayerApiException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.customerWalletPendingCancelError)),
+        SnackBar(content: Text(error.describe(l, fallback: l.customerWalletPendingCancelError))),
       );
     } finally {
       if (mounted) setState(() => _cancellingIntent = false);

@@ -14,6 +14,7 @@ import '../shell/app_sheet.dart';
 import '../shell/group_header.dart';
 import '../theme/space.dart';
 import '../shell/status_badge.dart';
+import '../shell/api_error_text.dart';
 
 /// Чем кончилось пополнение. Заявку на стойку ещё понесёт администратор, а онлайн-оплата
 /// закрывается уже зачисленными деньгами — и говорить о них одинаково значит отправить
@@ -172,16 +173,15 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
         setState(() => _pending = false);
         // Клуб закрыл счёт — это решение клуба, а не сбой отправки: «попробуйте ещё раз» звало бы
         // человека повторять то, что не выйдет ни с какого раза.
-        _say(switch (error.message) {
-          PlayerClubMembershipErrors.clubAccountClosed => l.customerClubErrClosed,
-          PlayerAccessErrorCodeNames.networkBanned => l.customerBanTitle,
-          // Клуб перестал принимать онлайн, пока лист был открыт: стойка при этом работает.
-          PaymentIntentErrorCodeNames.onlinePaymentUnavailable => l.customerWalletOnlineUnavailable,
-          // Касса банка занята — это ожидание, а не поломка: через минуту она освободится, а
-          // стойка принимает деньги прямо сейчас.
-          PaymentIntentErrorCodeNames.onlinePaymentBusy => l.customerWalletOnlineBusy,
-          _ => l.customerWalletSendError,
-        });
+        _say(error.describe(l,
+            codes: {
+              // Клуб перестал принимать онлайн, пока лист был открыт: стойка при этом работает.
+              PaymentIntentErrorCodeNames.onlinePaymentUnavailable: l.customerWalletOnlineUnavailable,
+              // Касса банка занята — это ожидание, а не поломка: через минуту она освободится, а
+              // стойка принимает деньги прямо сейчас.
+              PaymentIntentErrorCodeNames.onlinePaymentBusy: l.customerWalletOnlineBusy,
+            },
+            fallback: l.customerWalletSendError));
       }
     } catch (_) {
       // Любой другой сбой тоже обязан вернуть кнопки: незакрытое «Отправляем…» человек читает
