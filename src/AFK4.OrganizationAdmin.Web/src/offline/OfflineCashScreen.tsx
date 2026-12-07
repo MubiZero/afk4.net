@@ -1,8 +1,9 @@
+import { parseMoneyInput } from '@afk4/money';
 import { useState } from 'react';
 import { Minus, Plus, WifiOff } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
 import { Button, Money } from '@afk4/ui/react';
-import { formatTime, parseNonNegativeMoneyInputMinorUnits } from '../operatorHelpers';
+import { formatTime } from '../operatorHelpers';
 import { useToast } from '../operatorToast';
 import type { OfflineProduct } from './offlineCache';
 import { useOfflineDeskContext, type OfflineDesk } from './useOfflineDesk';
@@ -130,7 +131,7 @@ function OfflineShift({ desk }: { desk: OfflineDesk }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const minorUnits = parseNonNegativeMoneyInputMinorUnits(amount);
+  const minorUnits = parseMoneyInput(amount);
   const isOpen = desk.shiftId !== null;
 
   const submit = async () => {

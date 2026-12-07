@@ -51,3 +51,31 @@ export function formatMoney(minorUnits: number, currencyCode: string, locale = '
   // сумма не выглядит переносом строки.
   return `${formatted.replace('-', '\u2212')} ${currencySymbol(currencyCode)}`;
 }
+
+/**
+ * Сумма из поля ввода → целые дирамы, или `null`, если это не сумма. Одно правило для всех экранов:
+ * пробелы (в том числе неразрывные и тонкие) разделяют тысячи, десятичный разделитель запятая или
+ * точка, после него не больше двух цифр, остальное только цифры. Знак минус не принимается: его
+ * экраны задают сами (возврат, расход), а не поле, иначе опечатка стирает настоящий долг.
+ *
+ * Дирамы собираются из строк, а не `parseFloat(x) * 100`: «1,005» и «0,29» не плывут в двоичной дроби.
+ */
+export function parseMoneyInput(text: string): number | null {
+  const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(text.replace(/\s/g, ''));
+  if (match === null) return null;
+  const minorUnits = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
+  return Number.isSafeInteger(minorUnits) ? minorUnits : null;
+}
+
+/**
+ * Дирамы → значение для поля ввода: «12», «12,5», «12,05», «1250». Запятая, как в «12,5 с.» рядом с
+ * полем (точка в поле и запятая в тексте читались как две разные суммы), без разделителя тысяч и
+ * хвостовых нулей. Обратное для `parseMoneyInput`.
+ */
+export function formatMoneyInput(minorUnits: number): string {
+  const sign = minorUnits < 0 ? '-' : '';
+  const absolute = Math.abs(Math.round(minorUnits));
+  const whole = Math.floor(absolute / 100);
+  const fraction = String(absolute % 100).padStart(2, '0').replace(/0+$/, '');
+  return `${sign}${whole}${fraction === '' ? '' : `,${fraction}`}`;
+}

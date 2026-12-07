@@ -1129,6 +1129,8 @@ export const tg = {
   "op.cash.shift.cashier": "Кассир",
   "op.cash.shift.counted": "Ҳисобшуда",
   "op.cash.shift.difference": "Фарқият",
+  "op.cash.shift.elapsedHoursMinutes": "{hours} соат {minutes} дақ",
+  "op.cash.shift.elapsedMinutes": "{minutes} дақ",
   "op.cash.shift.empty": "Навбати кушода нест",
   "op.cash.shift.expected": "Интизор",
   "op.cash.shift.exportCashMovements": "Ҳаракати нақд (CSV)",

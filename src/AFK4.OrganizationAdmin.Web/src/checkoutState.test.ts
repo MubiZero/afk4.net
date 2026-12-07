@@ -5,26 +5,11 @@ import {
   formatBilledDuration,
   getAvailableCheckoutMethods,
   initialCheckoutDrafts,
-  parseCheckoutAmount,
   validateCheckoutPayments,
   type CheckoutPaymentDraft
 } from './checkoutState';
 
 const t = createTranslator('ru');
-
-describe('parseCheckoutAmount', () => {
-  it('parses major units to minor units and accepts a comma decimal', () => {
-    expect(parseCheckoutAmount('22.50')).toBe(2250);
-    expect(parseCheckoutAmount('22,50')).toBe(2250);
-    expect(parseCheckoutAmount(' 5 ')).toBe(500);
-  });
-
-  it('rejects blank or malformed input', () => {
-    expect(parseCheckoutAmount('')).toBeNull();
-    expect(parseCheckoutAmount('abc')).toBeNull();
-    expect(parseCheckoutAmount('1.234')).toBeNull();
-  });
-});
 
 describe('formatBilledDuration', () => {
   it('formats minutes-only and hours+minutes', () => {

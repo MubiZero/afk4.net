@@ -1129,6 +1129,8 @@ export const en = {
   "op.cash.shift.cashier": "Cashier",
   "op.cash.shift.counted": "Counted",
   "op.cash.shift.difference": "Difference",
+  "op.cash.shift.elapsedHoursMinutes": "{hours} h {minutes} min",
+  "op.cash.shift.elapsedMinutes": "{minutes} min",
   "op.cash.shift.empty": "No open shift",
   "op.cash.shift.expected": "Expected",
   "op.cash.shift.exportCashMovements": "Cash movements (CSV)",

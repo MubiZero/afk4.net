@@ -1129,6 +1129,8 @@ export const ru = {
   "op.cash.shift.cashier": "Кассир",
   "op.cash.shift.counted": "Посчитано",
   "op.cash.shift.difference": "Расхождение",
+  "op.cash.shift.elapsedHoursMinutes": "{hours} ч {minutes} мин",
+  "op.cash.shift.elapsedMinutes": "{minutes} мин",
   "op.cash.shift.empty": "Нет открытой смены",
   "op.cash.shift.expected": "Ожидается",
   "op.cash.shift.exportCashMovements": "Движение наличных (CSV)",

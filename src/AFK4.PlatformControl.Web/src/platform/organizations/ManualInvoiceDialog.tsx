@@ -9,8 +9,7 @@ import { useBlockedReason } from '@afk4/ui/react';
 import { describeApiError } from '@/api/describeApiError';
 import { useAttemptKey } from '@/api/useAttemptKey';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatMoney } from '@afk4/money';
-import { majorToMinor } from '@/lib/money';
+import { formatMoney, parseMoneyInput } from '@afk4/money';
 import type { InvoicesApi } from '@/api/platformClients/invoices';
 import type { Invoice } from '@/api/types';
 import { INVOICE_KIND_LABEL } from '@/platform/billing/billingModel';
@@ -39,13 +38,13 @@ export function ManualInvoiceDialog({ client, organizationId, currencyCode, onCl
   const [pending, setPending] = useState(false);
   const attempt = useAttemptKey();
 
-  const amountValue = Number.parseFloat(amount.replace(',', '.'));
-  const amountValid = Number.isFinite(amountValue) && amountValue > 0;
+  const amountMinor = parseMoneyInput(amount);
+  const amountValid = amountMinor !== null && amountMinor > 0;
   const descriptionValid = description.trim().length > 0;
   // Пустое поле видно и так, а «0» или «сто» выглядят заполненными — их и называем.
   const amountBlocked = useBlockedReason(amount.trim() !== '' && !amountValid ? t('platform.organization.invoiceDialog.blocked.amount') : null);
   const isCredit = kind === 'credit';
-  const formattedAmount = amountValid && currencyCode !== null ? formatMoney(majorToMinor(amountValue), currencyCode) : null;
+  const formattedAmount = amountValid && currencyCode !== null ? formatMoney(amountMinor, currencyCode) : null;
   const amountHint = isCredit
     ? [formattedAmount, t('platform.organization.invoiceDialog.amountCreditHint')].filter(part => part !== null).join(' · ')
     : formattedAmount ?? undefined;
@@ -56,7 +55,7 @@ export function ManualInvoiceDialog({ client, organizationId, currencyCode, onCl
     try {
       // Сумму всегда вводят положительной, а знак ставит вид счёта: минус в поле — верный способ
       // однажды стереть настоящий долг опечаткой.
-      const minorUnits = majorToMinor(amountValue) * (isCredit ? -1 : 1);
+      const minorUnits = amountMinor * (isCredit ? -1 : 1);
       const request = {
         kind,
         amountMinorUnits: minorUnits,

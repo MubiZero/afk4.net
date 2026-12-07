@@ -1,3 +1,4 @@
+import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import type { SaveState } from '../../ManagementScreen';
@@ -5,8 +6,6 @@ import { projectOperatorError, type OperatorErrorProjection } from '../../../api
 import {
   createAuthenticatedOperatorClients,
   emptyFeedback,
-  formatMoneyInputMinorUnits,
-  parseNonNegativeMoneyInputMinorUnits
 } from '../../../operatorHelpers';
 import { useFeedbackToasts } from '../../../useFeedbackToasts';
 import type { Feedback, OperatorBackendContext } from '../../../operatorTypes';
@@ -70,8 +69,8 @@ export function useLoyaltySettings(backend: OperatorBackendContext | null, enabl
     setShopPercent(String(settings.shopPercentBasisPoints / 100));
     setSessionEnabled(settings.sessionEnabled);
     setSessionPercent(String(settings.sessionPercentBasisPoints / 100));
-    setCashbackCap(formatMoneyInputMinorUnits(settings.cashbackCapMinorUnits));
-    setMinimumSource(formatMoneyInputMinorUnits(settings.minimumSourceMinorUnits));
+    setCashbackCap(formatMoneyInput(settings.cashbackCapMinorUnits));
+    setMinimumSource(formatMoneyInput(settings.minimumSourceMinorUnits));
   }, []);
 
   const load = useCallback(() => {
@@ -107,8 +106,8 @@ export function useLoyaltySettings(backend: OperatorBackendContext | null, enabl
       setFeedback({ label: t('op.loyalty.feedbackLabel'), state: 'failed', detail: t('op.loyalty.percentError') });
       return;
     }
-    const capMinor = parseNonNegativeMoneyInputMinorUnits(cashbackCap);
-    const minimumMinor = parseNonNegativeMoneyInputMinorUnits(minimumSource);
+    const capMinor = parseMoneyInput(cashbackCap);
+    const minimumMinor = parseMoneyInput(minimumSource);
     if (capMinor === null || minimumMinor === null) {
       setFeedback({ label: t('op.loyalty.feedbackLabel'), state: 'failed', detail: t('op.loyalty.limitError') });
       return;

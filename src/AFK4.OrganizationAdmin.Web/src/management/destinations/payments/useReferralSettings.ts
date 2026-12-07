@@ -1,3 +1,4 @@
+import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import type { SaveState } from '../../ManagementScreen';
@@ -5,8 +6,6 @@ import { projectOperatorError, type OperatorErrorProjection } from '../../../api
 import {
   createAuthenticatedOperatorClients,
   emptyFeedback,
-  formatMoneyInputMinorUnits,
-  parseNonNegativeMoneyInputMinorUnits
 } from '../../../operatorHelpers';
 import { useFeedbackToasts } from '../../../useFeedbackToasts';
 import type { Feedback, OperatorBackendContext } from '../../../operatorTypes';
@@ -60,9 +59,9 @@ export function useReferralSettings(
 
   const applySettings = useCallback((settings: ReferralSettingsDto) => {
     setOn(settings.enabled);
-    setReferrerBonus(formatMoneyInputMinorUnits(settings.referrerBonusMinorUnits));
-    setInviteeBonus(formatMoneyInputMinorUnits(settings.inviteeBonusMinorUnits));
-    setMinimumTopUp(formatMoneyInputMinorUnits(settings.minimumTopUpMinorUnits));
+    setReferrerBonus(formatMoneyInput(settings.referrerBonusMinorUnits));
+    setInviteeBonus(formatMoneyInput(settings.inviteeBonusMinorUnits));
+    setMinimumTopUp(formatMoneyInput(settings.minimumTopUpMinorUnits));
     setClaimWindowDays(String(settings.claimWindowDays));
     setMaxRewardedPerReferrer(String(settings.maxRewardedPerReferrer));
   }, []);
@@ -93,9 +92,9 @@ export function useReferralSettings(
 
   const save = async () => {
     if (backend === null) return;
-    const referrerMinor = parseNonNegativeMoneyInputMinorUnits(referrerBonus);
-    const inviteeMinor = parseNonNegativeMoneyInputMinorUnits(inviteeBonus);
-    const minimumMinor = parseNonNegativeMoneyInputMinorUnits(minimumTopUp);
+    const referrerMinor = parseMoneyInput(referrerBonus);
+    const inviteeMinor = parseMoneyInput(inviteeBonus);
+    const minimumMinor = parseMoneyInput(minimumTopUp);
     if (referrerMinor === null || inviteeMinor === null || minimumMinor === null) {
       setFeedback({ label: t('op.referral.feedbackLabel'), state: 'failed', detail: t('op.referral.amountError') });
       return;

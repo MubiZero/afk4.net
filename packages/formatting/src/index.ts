@@ -18,16 +18,6 @@ export function formatNumber(value: number, locale: string, options?: Intl.Numbe
   return new Intl.NumberFormat(numberLocale(locale), options).format(value);
 }
 
-/** Format a major-unit amount as a localised currency string (`style: 'currency'`,
- * no fractional digits — the project convention shared by the platform i18n provider). */
-export function formatCurrency(amount: number, currencyCode: string, locale: string): string {
-  return new Intl.NumberFormat(numberLocale(locale), {
-    style: 'currency',
-    currency: currencyCode,
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
 /** Format an ISO string or `Date` with the given locale and `Intl.DateTimeFormat`
  * options. Returns the formatter output; callers handle empty/invalid inputs.
  * Tajik (`tg`, `tg-TJ`) is formatted here, not by `Intl` — see {@link formatTajikDate}. */

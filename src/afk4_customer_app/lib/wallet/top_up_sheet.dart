@@ -22,7 +22,7 @@ enum TopUpOutcome { requested, paid }
 
 /// Потолок одной заявки. Нужен не против богатых, а против ввода вроде `1e308`: он
 /// превращается в бесконечность, а та уезжает на сервер как `null`.
-const double maxTopUpMajor = 1000000;
+const int maxTopUpMajor = 1000000;
 
 /// Суммы, которые набирают чаще всего. Набирать их пальцем на телефоне — лишнее трение
 /// там, где хватает одного касания.
@@ -138,8 +138,8 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
 
   Future<void> _submit({bool online = false}) async {
     final l = L.of(context);
-    final major = double.tryParse(_amount.text.trim().replaceAll(',', '.'));
-    if (major == null || !major.isFinite || major <= 0 || major > maxTopUpMajor) {
+    final minorUnits = parseMoneyInput(_amount.text);
+    if (minorUnits == null || minorUnits <= 0 || minorUnits > maxTopUpMajor * 100) {
       _say(l.customerWalletAmountError);
       return;
     }
@@ -149,7 +149,6 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
       _error = null;
     });
     try {
-      final minorUnits = majorToMinor(major);
       final intent = await widget.api.createTopUpIntent(
         amountMinorUnits: minorUnits,
         currencyCode: widget.currencyCode,

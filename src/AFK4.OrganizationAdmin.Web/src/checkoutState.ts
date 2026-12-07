@@ -1,4 +1,4 @@
-import { majorToMinor, minorToMajor } from '@afk4/money';
+import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
 import { type MessageKey } from '@afk4/i18n';
 import type { PaymentPartDto } from './operatorApiClients';
 
@@ -65,25 +65,6 @@ export interface CheckoutValidation {
   error: string | null;
 }
 
-/** Parse a major-unit money string (e.g. "22.50" or "22,50") to minor units.
- * Returns null for blank or malformed input. */
-export function parseCheckoutAmount(value: string): number | null {
-  const normalized = value.trim().replace(',', '.');
-  if (normalized === '') {
-    return null;
-  }
-  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) {
-    return null;
-  }
-  const major = Number(normalized);
-  return Number.isFinite(major) ? majorToMinor(major) : null;
-}
-
-/** Сумма для поля ввода — как её пишет человек и как её показывает <Money>: «54,5», а не «54.50». */
-export function formatCheckoutAmount(minorUnits: number): string {
-  return String(minorToMajor(minorUnits)).replace('.', ',');
-}
-
 /** "Наиграно" label from billed seconds, e.g. 5400 → "1ч 30м". */
 export function formatBilledDuration(billableSeconds: number, t: TFn): string {
   const totalMinutes = Math.max(0, Math.round(billableSeconds / 60));
@@ -116,7 +97,7 @@ export function validateCheckoutPayments(
       // can leave an unused method row in place.
       continue;
     }
-    const minorUnits = parseCheckoutAmount(trimmed);
+    const minorUnits = parseMoneyInput(trimmed);
     if (minorUnits === null || minorUnits <= 0) {
       hasInvalidAmount = true;
       continue;
@@ -158,9 +139,9 @@ export function validateCheckoutPayments(
   } else if (!walletWithinBalance) {
     error = t('op.checkout.error.walletExceeds');
   } else if (cardOverMinorUnits > 0) {
-    error = t('op.checkout.error.cardOver', { amount: formatCheckoutAmount(cardOverMinorUnits) });
+    error = t('op.checkout.error.cardOver', { amount: formatMoneyInput(cardOverMinorUnits) });
   } else if (remainingMinorUnits > 0) {
-    error = t('op.checkout.error.short', { amount: formatCheckoutAmount(remainingMinorUnits) });
+    error = t('op.checkout.error.short', { amount: formatMoneyInput(remainingMinorUnits) });
   }
 
   return {
@@ -192,7 +173,7 @@ export function buildCheckoutPayments(
   let nonCashMinorUnits = 0;
   let cashTenderedMinorUnits = 0;
   for (const draft of drafts) {
-    const minorUnits = parseCheckoutAmount(draft.amountText);
+    const minorUnits = parseMoneyInput(draft.amountText);
     if (minorUnits === null || minorUnits <= 0) {
       continue;
     }
@@ -214,5 +195,5 @@ export function buildCheckoutPayments(
 /** The initial split: a single cash row pre-filled with the whole grand total,
  * the common case. The operator can re-split or switch to deposit from there. */
 export function initialCheckoutDrafts(grandTotalMinorUnits: number): CheckoutPaymentDraft[] {
-  return [{ method: 'cash', amountText: grandTotalMinorUnits > 0 ? formatCheckoutAmount(grandTotalMinorUnits) : '' }];
+  return [{ method: 'cash', amountText: grandTotalMinorUnits > 0 ? formatMoneyInput(grandTotalMinorUnits) : '' }];
 }

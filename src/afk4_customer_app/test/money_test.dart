@@ -39,4 +39,19 @@ void main() {
     expect(numberLocale('tg'), 'ru');
     expect(numberLocale('en'), 'en');
   });
+
+  // Те же векторы, что у parseMoneyInput в packages/money/src/index.test.ts.
+  test('сумма из поля ввода разбирается по общим правилам', () {
+    const vectors = <String, int?>{
+      '12,50': 1250, '12.5': 1250, '12': 1200, '0': 0, '0,05': 5, '1,005': null,
+      '1 250': 125000, '1 250,75': 125075, '1\u00a0250': 125000, '1\u202f250': 125000,
+      '  7 ': 700, '0,29': 29,
+      '12abc': null, '1,2,3': null, '12,345': null, '12,': null, ',5': null,
+      '-5': null, '+5': null, '': null, '   ': null, 'abc': null, '12 с.': null,
+      '99999999999999999999': null,
+    };
+    vectors.forEach((text, expected) {
+      expect(parseMoneyInput(text), expected, reason: '«$text»');
+    });
+  });
 }

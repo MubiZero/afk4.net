@@ -1,5 +1,5 @@
 import { it, expect } from 'bun:test';
-import { minorToMajor, majorToMinor, currencySymbol, formatMoney, priceForMinutes } from './index';
+import { minorToMajor, majorToMinor, currencySymbol, formatMoney, priceForMinutes, parseMoneyInput, formatMoneyInput } from './index';
 
 it('converts minor units to major units', () => {
   expect(minorToMajor(12345)).toBe(123.45);
@@ -42,4 +42,28 @@ it('prices billable minutes from an hourly price in whole minor units, rounding 
   expect(priceForMinutes(1000, 7)).toBe(117);
   expect(priceForMinutes(3000, 1)).toBe(50);
   expect(priceForMinutes(1000, 0)).toBe(0);
+});
+
+// Те же векторы повторяет src/afk4_customer_app/test/money/money_input_test.dart.
+it('parses what a person types into the amount field', () => {
+  const vectors: Array<[string, number | null]> = [
+    ['12,50', 1250], ['12.5', 1250], ['12', 1200], ['0', 0], ['0,05', 5], ['1,005', null],
+    ['1 250', 125000], ['1 250,75', 125075], ['1 250', 125000], ['1 250', 125000],
+    ['  7 ', 700], ['0,29', 29],
+    ['12abc', null], ['1,2,3', null], ['12,345', null], ['12,', null], [',5', null],
+    ['-5', null], ['+5', null], ['', null], ['   ', null], ['abc', null], ['12 с.', null],
+    ['99999999999999999999', null]
+  ];
+  for (const [text, expected] of vectors) expect([text, parseMoneyInput(text)]).toEqual([text, expected]);
+});
+
+it('writes an amount into the field with a comma and no trailing zeros', () => {
+  const vectors: Array<[number, string]> = [
+    [1200, '12'], [1250, '12,5'], [1205, '12,05'], [125000, '1250'], [5, '0,05'], [0, '0'], [29, '0,29'], [-1250, '-12,5']
+  ];
+  for (const [minor, expected] of vectors) expect([minor, formatMoneyInput(minor)]).toEqual([minor, expected]);
+});
+
+it('reads back what it wrote', () => {
+  for (const minor of [0, 1, 5, 10, 99, 100, 1250, 125075]) expect(parseMoneyInput(formatMoneyInput(minor))).toBe(minor);
 });
