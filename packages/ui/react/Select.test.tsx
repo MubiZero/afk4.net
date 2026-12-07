@@ -1,0 +1,91 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, mock } from 'bun:test';
+import { useState } from 'react';
+import { Dialog } from './Dialog';
+import { Select, type SelectOption } from './Select';
+import { chooseOption } from './testing';
+
+const OPTIONS: SelectOption[] = [
+  { value: 'cash', label: 'Наличные' },
+  { value: 'card', label: 'Карта' },
+  { value: 'dc', label: 'Перевод', disabled: true },
+  { value: 'bonus', label: 'Бонусы' }
+];
+
+function Harness({ onChange = () => {} }: { onChange?: (value: string) => void }) {
+  const [value, setValue] = useState('cash');
+  return (
+    <>
+      <label htmlFor="method">Способ</label>
+      <Select id="method" value={value} options={OPTIONS} onChange={next => { setValue(next); onChange(next); }} />
+    </>
+  );
+}
+
+const combobox = () => screen.getByRole('combobox', { name: 'Способ' });
+const key = (target: Element, name: string) => fireEvent.keyDown(target, { key: name });
+
+describe('Select', () => {
+  it('is named by its <label> and shows the chosen label', () => {
+    render(<Harness />);
+    expect(combobox()).toHaveTextContent('Наличные');
+  });
+
+  it('chooses by click and returns focus to the button', () => {
+    const onChange = mock((_: string) => {});
+    render(<Harness onChange={onChange} />);
+    chooseOption(combobox(), 'Карта');
+    expect(onChange).toHaveBeenCalledWith('card');
+    expect(combobox()).toHaveTextContent('Карта');
+    expect(document.activeElement).toBe(combobox());
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('walks with arrows, skips a disabled option and commits on Enter', () => {
+    render(<Harness />);
+    key(combobox(), 'ArrowDown');
+    const list = screen.getByRole('listbox');
+    key(list, 'ArrowDown');
+    key(list, 'ArrowDown');
+    key(list, 'Enter');
+    expect(combobox()).toHaveTextContent('Бонусы');
+  });
+
+  // Формы оборачивают список в <label>: клик по пункту не должен «нажать» кнопку снова.
+  it('stays closed after a choice inside a <label>', () => {
+    render(<label>Способ<Select value="cash" options={OPTIONS} onChange={() => {}} /></label>);
+    chooseOption(screen.getByRole('combobox', { name: /Способ/ }), 'Карта');
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('ignores a click on a disabled option', () => {
+    const onChange = mock((_: string) => {});
+    render(<Harness onChange={onChange} />);
+    fireEvent.click(combobox());
+    fireEvent.click(screen.getByRole('option', { name: 'Перевод' }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('jumps to an option by its first letters', () => {
+    render(<Harness />);
+    key(combobox(), 'Enter');
+    const list = screen.getByRole('listbox');
+    key(list, 'б');
+    key(list, 'Enter');
+    expect(combobox()).toHaveTextContent('Бонусы');
+  });
+
+  it('closes only the list on Escape, not the dialog around it', () => {
+    const onClose = mock(() => {});
+    render(<Dialog title="Оплата" closeLabel="Закрыть" onClose={onClose}><Harness /></Dialog>);
+    key(combobox(), 'ArrowDown');
+    key(screen.getByRole('listbox'), 'Escape');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('shows the placeholder until something is chosen', () => {
+    render(<Select aria-label="Зал" placeholder="Выберите зал" value="" options={OPTIONS} onChange={() => {}} />);
+    expect(screen.getByRole('combobox', { name: 'Зал' })).toHaveTextContent('Выберите зал');
+  });
+});

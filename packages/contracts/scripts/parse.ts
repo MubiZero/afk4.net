@@ -40,6 +40,17 @@ export interface ContractNames {
   values: { name: string; value: string; doc: string[] }[];
 }
 
+/**
+ * Числовые правила: `public static class ReviewLimits { public const int ReplyMax = 1000; }`. Экраны
+ * проверяют то же самое до отправки, поэтому число должно приезжать отсюда, а не жить копией.
+ */
+export interface ContractConstants {
+  name: string;
+  file: string;
+  doc: string[];
+  values: { name: string; type: 'int' | 'long'; value: number | number[]; doc: string[] }[];
+}
+
 function sourceFiles(dir: string, found: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     if (entry === 'bin' || entry === 'obj') continue;
@@ -253,6 +264,49 @@ export function parseNames(contractsRoot: string): ContractNames[] {
     const other = byName.get(names.name);
     if (other !== undefined) throw new Error(`Словарь ${names.name} объявлен дважды: ${other} и ${names.file}.`);
     byName.set(names.name, names.file);
+  }
+  return found.sort((left, right) => left.name.localeCompare(right.name));
+}
+
+/** `24 * 60`, `100_000_000`, `2 * 1024 * 1024`: только числа, `_`, `+`, `*` и скобки. */
+function numericExpression(expression: string, where: string): number {
+  const text = expression.replace(/_/g, '').trim();
+  if (!/^[\d\s+*()]+$/.test(text)) throw new Error(`${where}: константа «${expression}» не число и не произведение чисел.`);
+  const value = Function(`"use strict"; return (${text});`)() as number;
+  if (!Number.isSafeInteger(value)) throw new Error(`${where}: «${expression}» выходит за точные целые JavaScript.`);
+  return value;
+}
+
+/**
+ * Классы `*Limits` и `*Format`: целые константы и списки целых (`IReadOnlyList<long> X = [1, 2]`).
+ * Остальное в таком классе (TimeSpan, проверки) — производное или серверное, на провод не идёт.
+ */
+export function parseConstants(contractsRoot: string): ContractConstants[] {
+  const found: ContractConstants[] = [];
+  for (const file of sourceFiles(contractsRoot)) {
+    const source = readFileSync(file, 'utf8');
+    const relative = file.slice(contractsRoot.length + 1).split(sep).join('/');
+    for (const match of source.matchAll(/public\s+static\s+class\s+([A-Za-z0-9_]+(?:Limits|Format))\s*\{/g)) {
+      const open = match.index! + match[0].length - 1;
+      const body = source.slice(open + 1, matching(source, open, '{', '}'));
+      const where = `${match[1]} (${relative})`;
+      const values: ContractConstants['values'] = [];
+      for (const constant of body.matchAll(/public\s+const\s+(int|long)\s+([A-Za-z0-9_]+)\s*=\s*([^;]+);/g)) {
+        values.push({ name: constant[2], type: constant[1] as 'int' | 'long', value: numericExpression(constant[3], where), doc: docAbove(body, constant.index!) });
+      }
+      for (const list of body.matchAll(/public\s+static\s+readonly\s+IReadOnlyList<(int|long)>\s+([A-Za-z0-9_]+)\s*=\s*\[([^\]]*)\]\s*;/g)) {
+        const items = list[3].split(',').map((item) => item.trim()).filter((item) => item.length > 0).map((item) => numericExpression(item, where));
+        values.push({ name: list[2], type: list[1] as 'int' | 'long', value: items, doc: docAbove(body, list.index!) });
+      }
+      if (values.length === 0) continue;
+      found.push({ name: match[1], file: relative, doc: docAbove(source, match.index!), values });
+    }
+  }
+  const byName = new Map<string, string>();
+  for (const constants of found) {
+    const other = byName.get(constants.name);
+    if (other !== undefined) throw new Error(`Класс ${constants.name} объявлен дважды: ${other} и ${constants.file}.`);
+    byName.set(constants.name, constants.file);
   }
   return found.sort((left, right) => left.name.localeCompare(right.name));
 }

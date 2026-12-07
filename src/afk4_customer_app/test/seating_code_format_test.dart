@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:afk4_customer_app/api/contracts.dart';
 import 'package:afk4_customer_app/api/seating_code_format.dart';
 
 void main() {
@@ -15,16 +16,16 @@ void main() {
 
   // Те же примеры, что в tests/AFK4.Shared.Contracts.Tests/SeatingCodeFormatTests.cs.
   test('чистит набранное так же, как сервер', () {
-    expect(SeatingCodeFormat.normalize('482913'), '482913');
-    expect(SeatingCodeFormat.normalize('482 913'), '482913');
-    expect(SeatingCodeFormat.normalize(' 482-913 '), '482913');
-    expect(SeatingCodeFormat.normalize('٤٨٢٩١٣'), '');
+    expect(SeatingCode.normalize('482913'), '482913');
+    expect(SeatingCode.normalize('482 913'), '482913');
+    expect(SeatingCode.normalize(' 482-913 '), '482913');
+    expect(SeatingCode.normalize('٤٨٢٩١٣'), '');
   });
 
   test('код — ровно шесть цифр после очистки', () {
-    expect(SeatingCodeFormat.parseTyped('123 456'), '123456');
-    expect(SeatingCodeFormat.parseTyped('12345'), isNull);
-    expect(SeatingCodeFormat.parseTyped('1234567'), isNull);
-    expect(SeatingCodeFormat.parseTyped(''), isNull);
+    expect(SeatingCode.parseTyped('123 456'), '123456');
+    expect(SeatingCode.parseTyped('12345'), isNull);
+    expect(SeatingCode.parseTyped('1234567'), isNull);
+    expect(SeatingCode.parseTyped(''), isNull);
   });
 }

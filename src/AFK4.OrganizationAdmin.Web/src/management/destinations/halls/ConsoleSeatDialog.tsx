@@ -1,4 +1,6 @@
+import { ConsoleSeatLimits } from '@afk4/contracts';
 import { useState } from 'react';
+import { Select } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { PanelModal } from '../../../PanelModal';
 
@@ -36,14 +38,12 @@ export function ConsoleSeatDialog({
         ) : (
           <div className="mgmt-form-grid">
             <label>{t('op.settings.devices.console.seat')}
-              <select value={seatId} disabled={busy} onChange={(event) => setSeatId(event.currentTarget.value)}>
-                {freeSeats.map((seat) => <option key={seat.seatId} value={seat.seatId}>{seat.label}</option>)}
-              </select>
+              <Select value={seatId} disabled={busy} onChange={setSeatId} options={freeSeats.map((seat) => ({ value: seat.seatId, label: seat.label }))} />
             </label>
             <label>{t('op.settings.devices.console.name')}
               <input
                 value={name}
-                maxLength={80}
+                maxLength={ConsoleSeatLimits.DisplayNameMax}
                 placeholder={t('op.settings.devices.console.namePlaceholder')}
                 disabled={busy}
                 onChange={(event) => setName(event.currentTarget.value)}

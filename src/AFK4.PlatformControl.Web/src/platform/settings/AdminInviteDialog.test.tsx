@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { chooseOption } from '@afk4/ui/react/testing';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { PlatformApiError } from '@/api/platformTransport';
 import { AdminInviteDialog } from './AdminInviteDialog';
@@ -36,7 +37,7 @@ describe('AdminInviteDialog', () => {
   it('отправляет выбранную роль и срок действия', async () => {
     const { client } = setup();
 
-    fireEvent.change(screen.getByLabelText('Роль'), { target: { value: 'platform_admin' } });
+    chooseOption(screen.getByRole('combobox', { name: /^Роль/ }), 'Полный доступ');
     fireEvent.change(screen.getByLabelText('Срок действия, часов'), { target: { value: '24' } });
     await createInvite(client);
 

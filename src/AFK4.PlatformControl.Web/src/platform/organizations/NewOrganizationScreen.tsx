@@ -4,9 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Page } from '@/components/layout/Page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
-import { useBlockedReason } from '@afk4/ui/react';
+import { Select, useBlockedReason } from '@afk4/ui/react';
 import { describeApiError } from '@/api/describeApiError';
 import { useAttemptKey } from '@/api/useAttemptKey';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -64,7 +63,7 @@ const REQUIRED_FIELDS: readonly (keyof FormState)[] = [
 
 export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrganizationScreenProps) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [form, setForm] = useState<FormState>(defaultState);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -105,14 +104,14 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
       };
       const response = await client.createOrganization(request, attempt.forSubject(request));
       attempt.done();
-      toast({ title: t('platform.newOrganization.created'), variant: 'success' });
+      toast.success(t('platform.newOrganization.created'));
       onCreated(response);
     } catch (cause) {
       // 409 здесь — это всегда занятый ключ, и это ровно та конкретика, которая помогает
       // исправить форму. Остальные коды не несут для пользователя ничего сверх «не вышло».
       const message = describeApiError(cause, t, { 409: 'platform.newOrganization.error.slugTaken' });
       setError(message);
-      toast({ title: t('platform.newOrganization.error'), variant: 'error' });
+      toast.error(t('platform.newOrganization.error'));
     } finally {
       setSubmitting(false);
     }
@@ -154,19 +153,27 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
         <CardContent>
           <label className="ui-field">
             <span>{t('platform.newOrganization.field.planCode')}</span>
-            <Select value={form.planCode} onChange={event => update('planCode', event.target.value)}>
-                <option value={OrganizationPlanCode.Free}>{t('platform.plan.free')}</option>
-                <option value={OrganizationPlanCode.PerPc}>{t('platform.plan.perPc')}</option>
-            </Select>
+            <Select
+              value={form.planCode}
+              onChange={value => update('planCode', value)}
+              options={[
+                { value: OrganizationPlanCode.Free, label: t('platform.plan.free') },
+                { value: OrganizationPlanCode.PerPc, label: t('platform.plan.perPc') }
+              ]}
+            />
           </label>
           <label className="ui-field">
             <span>{t('platform.newOrganization.field.subscriptionStatus')}</span>
-            <Select value={form.subscriptionStatus} onChange={event => update('subscriptionStatus', event.target.value)}>
-                <option value={SubscriptionStatus.Trial}>{t('platform.newOrganization.sub.trial')}</option>
-                <option value={SubscriptionStatus.Active}>{t('platform.newOrganization.sub.active')}</option>
-                <option value={SubscriptionStatus.PastDue}>{t('platform.newOrganization.sub.pastDue')}</option>
-                <option value={SubscriptionStatus.Cancelled}>{t('platform.newOrganization.sub.cancelled')}</option>
-            </Select>
+            <Select
+              value={form.subscriptionStatus}
+              onChange={value => update('subscriptionStatus', value)}
+              options={[
+                { value: SubscriptionStatus.Trial, label: t('platform.newOrganization.sub.trial') },
+                { value: SubscriptionStatus.Active, label: t('platform.newOrganization.sub.active') },
+                { value: SubscriptionStatus.PastDue, label: t('platform.newOrganization.sub.pastDue') },
+                { value: SubscriptionStatus.Cancelled, label: t('platform.newOrganization.sub.cancelled') }
+              ]}
+            />
           </label>
         </CardContent>
       </Card>

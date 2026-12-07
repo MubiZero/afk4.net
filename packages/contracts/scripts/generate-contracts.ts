@@ -13,7 +13,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseContracts, parseNames, type ContractField, type ContractNames, type ContractRecord } from './parse.ts';
+import { parseConstants, parseContracts, parseNames, type ContractConstants, type ContractField, type ContractNames, type ContractRecord } from './parse.ts';
 import { emitDart } from './emit-dart.ts';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
@@ -142,7 +142,16 @@ function emitNames(names: ContractNames): string {
     `export type ${valueTypeName(names.name)} = (typeof ${names.name})[keyof typeof ${names.name}];\n\n`;
 }
 
-function emitTypeScript(records: ContractRecord[], known: Set<string>, dictionaries: ContractNames[]): string {
+function emitConstants(constants: ContractConstants): string {
+  const doc = [...constants.doc, constants.doc.length > 0 ? '' : null, `Правило: ${constants.file}`]
+    .filter((line): line is string => line !== null);
+  const values = constants.values
+    .map((value) => `${docBlock(value.doc, '  ')}  ${value.name}: ${Array.isArray(value.value) ? `[${value.value.join(', ')}]` : value.value},\n`)
+    .join('');
+  return `${docBlock(doc, '')}export const ${constants.name} = {\n${values}} as const;\n\n`;
+}
+
+function emitTypeScript(records: ContractRecord[], known: Set<string>, dictionaries: ContractNames[], constants: ContractConstants[]): string {
   const parts: string[] = [
     '// Сгенерировано из src/AFK4.Shared.Contracts. Руками не править:\n',
     '// правка живёт в записи C#, а сюда приезжает через `bun run gen` в packages/contracts.\n',
@@ -154,6 +163,10 @@ function emitTypeScript(records: ContractRecord[], known: Set<string>, dictionar
   for (const names of dictionaries) {
     if (known.has(valueTypeName(names.name))) throw new Error(`Тип ${valueTypeName(names.name)} из словаря ${names.name} совпадает с именем записи.`);
     parts.push(emitNames(names));
+  }
+  for (const group of constants) {
+    if (known.has(group.name)) throw new Error(`Класс правил ${group.name} совпадает с именем записи.`);
+    parts.push(emitConstants(group));
   }
 
   for (const record of records) {
@@ -184,6 +197,7 @@ if (missing.length > 0) {
 const known = new Set(records.map((record) => record.name));
 mkdirSync(outDir, { recursive: true });
 const dictionaries = parseNames(contractsRoot);
-writeFileSync(join(outDir, 'contracts.ts'), emitTypeScript(records, known, dictionaries), 'utf8');
-writeFileSync(dartOut, emitDart(records, known, dictionaries), 'utf8');
-console.log(`сгенерировано ${records.length} типов из ${all.length} записей (${excluded.size} служебных пропущено) и ${dictionaries.length} словарей`);
+const constants = parseConstants(contractsRoot);
+writeFileSync(join(outDir, 'contracts.ts'), emitTypeScript(records, known, dictionaries, constants), 'utf8');
+writeFileSync(dartOut, emitDart(records, known, dictionaries, constants), 'utf8');
+console.log(`сгенерировано ${records.length} типов из ${all.length} записей (${excluded.size} служебных пропущено), ${dictionaries.length} словарей и ${constants.length} классов правил`);

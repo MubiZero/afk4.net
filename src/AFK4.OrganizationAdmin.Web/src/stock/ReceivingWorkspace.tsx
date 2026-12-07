@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Boxes, Check, Minus, Plus, Search, X } from 'lucide-react';
-import { useDeferredFlag } from '../useDeferredFlag';
+import { useDeferredFlag } from '@afk4/ui/react';
 import { EmptyState, Money } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { StockHero } from './StockHero';
 import { ScanSearchBar } from './ScanSearchBar';
 import { useBlockedReason } from '@afk4/ui/react';
-import { createAuthenticatedOperatorClients, readArray, readBoolean, readString, requireBackend } from '../operatorHelpers';
+import { createAuthenticatedOperatorClients, requireBackend } from '../operatorHelpers';
 import { projectOperatorError } from '../apiErrors';
 import { retryKeys } from '../unsettledKeys';
 import { hasPermission, permissionNames } from '../operatorPermissions';
@@ -69,7 +69,7 @@ export function ReceivingWorkspace({
   const postBlocked = useBlockedReason(lines.length === 0 ? t('op.stock.receiving.postNeedsLines') : null);
 
   // Только товары с учётом остатка — приходовать имеет смысл только их.
-  const trackedCatalog = useMemo(() => catalog.filter((p) => readBoolean(p, 'trackStock')), [catalog]);
+  const trackedCatalog = useMemo(() => catalog.filter((p) => p.trackStock), [catalog]);
 
   useEffect(() => {
     if (!canManage || clients === null || backend === null) { setLoading(false); return; }
@@ -78,7 +78,7 @@ export function ReceivingWorkspace({
     setLoadError(null);
     clients.pos.getCatalog(backend.branchId)
       .then((loaded) => {
-        if (alive) setCatalog((loaded as PosProductDto[]).map((p) => ({ ...p, barcodes: readArray<string>(p, 'barcodes') })));
+        if (alive) setCatalog((loaded as PosProductDto[]).map((p) => ({ ...p, barcodes: p.barcodes ?? [] })));
       })
       .catch((error) => { if (alive) setLoadError(projectOperatorError(error, t).detail); })
       .finally(() => { if (alive) setLoading(false); });
@@ -100,7 +100,7 @@ export function ReceivingWorkspace({
   // Преднабор товара (переход с Остатков по ＋). Срабатывает один раз, когда каталог загружен.
   useEffect(() => {
     if (!preload || loading) return;
-    const product = trackedCatalog.find((p) => readString(p, 'productId') === preload.productId);
+    const product = trackedCatalog.find((p) => p.productId === preload.productId);
     if (product) setLines((current) => addOrAccumulate(current, product));
     onConsumePreload();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -122,7 +122,7 @@ export function ReceivingWorkspace({
 
   const query = search.trim().toLowerCase();
   const results = query
-    ? trackedCatalog.filter((p) => readString(p, 'name').toLowerCase().includes(query) || readString(p, 'sku').toLowerCase().includes(query)).slice(0, 6)
+    ? trackedCatalog.filter((p) => p.name.toLowerCase().includes(query) || p.sku.toLowerCase().includes(query)).slice(0, 6)
     : [];
 
   const addProduct = (product: TrackedProduct) => {
@@ -191,11 +191,11 @@ export function ReceivingWorkspace({
             {results.length === 0
               ? <li className="recv-noresults">{t('op.stock.receiving.noResults')}</li>
               : results.map((product) => (
-                <li key={readString(product, 'productId')}>
+                <li key={product.productId}>
                   <button type="button" onClick={() => addProduct(product)}>
                     <Plus size={14} aria-hidden="true" />
-                    <strong>{readString(product, 'name')}</strong>
-                    <em>{readString(product, 'sku')}</em>
+                    <strong>{product.name}</strong>
+                    <em>{product.sku}</em>
                   </button>
                 </li>
               ))}

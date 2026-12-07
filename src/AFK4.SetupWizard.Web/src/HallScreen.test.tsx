@@ -1,6 +1,7 @@
 import { describe, it, expect, mock } from 'bun:test';
 import { HostBridgeRequestError } from './hostBridge';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { chooseOption } from '@afk4/ui/react/testing';
 import { I18nProvider } from '@afk4/i18n';
 import { pressEnter } from './test/pressEnter';
 import { HallScreen, type HallClient } from './HallScreen';
@@ -32,7 +33,7 @@ describe('HallScreen', () => {
     const createSeats = mock().mockResolvedValue({ names: ['ПК-1', 'ПК-2', 'ПК-3'] });
     renderScreen({ createSeats });
 
-    fireEvent.change(screen.getByLabelText('Зал'), { target: { value: 'z-2' } });
+    chooseOption(screen.getByRole('combobox', { name: 'Зал' }), 'VIP');
     fireEvent.change(screen.getByLabelText('Сколько мест'), { target: { value: '3' } });
     fireEvent.click(screen.getByRole('button', { name: 'Завести места' }));
 

@@ -1,3 +1,4 @@
+import { ReviewLimits } from '@afk4/contracts';
 import { useCallback, useEffect, useId, useState } from 'react';
 import type { PlayerShellStateDto, PlayerVisitReceiptDto } from '@afk4/contracts';
 import { formatDuration } from '@afk4/formatting';
@@ -14,7 +15,6 @@ import { TipPanel } from './summary/TipPanel';
 export const SUMMARY_SECONDS = 25;
 
 /** Предел комментария — тот же, что у сервера. */
-const COMMENT_MAX = 1000;
 
 interface SummaryScreenProps {
   state: PlayerShellStateDto;
@@ -149,7 +149,7 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
                       id={commentId}
                       className="field__input"
                       rows={2}
-                      maxLength={COMMENT_MAX}
+                      maxLength={ReviewLimits.CommentMax}
                       value={comment}
                       onChange={(event) => setComment(event.currentTarget.value)}
                     />

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@afk4/i18n';
+import { chooseOption } from '@afk4/ui/react/testing';
 import { ToastProvider } from '../../operatorToast';
 import { permissionNames } from '../../operatorPermissions';
 import type { PosProductDto } from '../../operatorApiClients';
@@ -300,7 +301,7 @@ describe('GoodsDestination', () => {
     wrap(<GoodsDestination backend={backend} session={session([permissionNames.managePosCatalog])} currencyCode="TJS" catalog={[cola]} />);
     fireEvent.click(screen.getByRole('button', { name: '+ Товар' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Существующая категория' }));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Категория' }), { target: { value: 'cat1' } });
+    chooseOption(screen.getByRole('combobox', { name: 'Категория' }), 'Категория cat1');
     fireEvent.change(screen.getByRole('textbox', { name: 'Товар' }), { target: { value: 'Water' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Артикул' }), { target: { value: 'WATER-01' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Цена' }), { target: { value: '3.00' } });
@@ -314,7 +315,7 @@ describe('GoodsDestination', () => {
     const snacks = { ...cola, productId: '22222222-2222-2222-2222-222222222222', categoryId: 'cat2', name: 'Chips' } as never;
     wrap(<GoodsDestination backend={backend} session={session([permissionNames.managePosCatalog])} currencyCode="TJS" catalog={[cola, snacks]} />);
     fireEvent.click(screen.getByText('Cola 0.5'));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Категория' }), { target: { value: 'cat2' } });
+    chooseOption(screen.getByRole('combobox', { name: 'Категория' }), 'Категория cat2');
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 
     await waitFor(() => expect(updateProduct).toHaveBeenCalledWith('b1', productId, expect.objectContaining({ categoryId: 'cat2' })));

@@ -31,7 +31,7 @@
   opacity: 0.55;
 }
 
-.start-select .panel-select-trigger {
+.start-select .ui-dropdown-trigger {
   height: 42px;
   border-radius: 9px;
   padding: 0 13px;

@@ -56,14 +56,14 @@ internal static class StaffOnboardingEndpoints
             {
                 ResetPasswordByEmailStatus.Success => Results.Ok(new { message = "Password updated." }),
                 ResetPasswordByEmailStatus.InvalidCode => Results.Json(
-                    new { error = "invalid_code", remainingAttempts = result.RemainingAttempts },
+                    new { error = PhoneVerificationErrorCodeNames.InvalidCode, remainingAttempts = result.RemainingAttempts },
                     statusCode: StatusCodes.Status400BadRequest),
                 ResetPasswordByEmailStatus.Expired => Results.Json(
-                    new { error = "code_expired" }, statusCode: StatusCodes.Status410Gone),
+                    new { error = PhoneVerificationErrorCodeNames.CodeExpired }, statusCode: StatusCodes.Status410Gone),
                 ResetPasswordByEmailStatus.NoActiveCode => Results.Json(
-                    new { error = "code_expired" }, statusCode: StatusCodes.Status410Gone),
+                    new { error = PhoneVerificationErrorCodeNames.CodeExpired }, statusCode: StatusCodes.Status410Gone),
                 ResetPasswordByEmailStatus.TooManyAttempts => Results.Json(
-                    new { error = "too_many_attempts" }, statusCode: StatusCodes.Status429TooManyRequests),
+                    new { error = PhoneVerificationErrorCodeNames.TooManyAttempts }, statusCode: StatusCodes.Status429TooManyRequests),
                 _ => Results.StatusCode(StatusCodes.Status500InternalServerError),
             };
         }).RequireRateLimiting("staff-reset");
@@ -312,14 +312,14 @@ internal static class StaffOnboardingEndpoints
             return result.Status switch
             {
                 StaffInviteAcceptStatus.InvalidCode => Results.Json(
-                    new { error = "invalid_code", remainingAttempts = result.RemainingAttempts },
+                    new { error = PhoneVerificationErrorCodeNames.InvalidCode, remainingAttempts = result.RemainingAttempts },
                     statusCode: StatusCodes.Status400BadRequest),
                 StaffInviteAcceptStatus.Expired => Results.Json(
-                    new { error = "code_expired" }, statusCode: StatusCodes.Status410Gone),
+                    new { error = PhoneVerificationErrorCodeNames.CodeExpired }, statusCode: StatusCodes.Status410Gone),
                 StaffInviteAcceptStatus.NoActiveInvite => Results.Json(
-                    new { error = "code_expired" }, statusCode: StatusCodes.Status410Gone),
+                    new { error = PhoneVerificationErrorCodeNames.CodeExpired }, statusCode: StatusCodes.Status410Gone),
                 StaffInviteAcceptStatus.TooManyAttempts => Results.Json(
-                    new { error = "too_many_attempts" }, statusCode: StatusCodes.Status429TooManyRequests),
+                    new { error = PhoneVerificationErrorCodeNames.TooManyAttempts }, statusCode: StatusCodes.Status429TooManyRequests),
                 _ => Results.BadRequest(new { error = result.Error }),
             };
         }

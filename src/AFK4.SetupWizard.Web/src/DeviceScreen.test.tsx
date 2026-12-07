@@ -1,5 +1,6 @@
 import { describe, it, expect, mock, beforeEach } from 'bun:test';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { chooseOption } from '@afk4/ui/react/testing';
 import { I18nProvider } from '@afk4/i18n';
 import type { WizardBranch, WizardEnrollResult, WizardSeat } from './wizardApi';
 import { DeviceScreen } from './DeviceScreen';
@@ -183,13 +184,13 @@ describe('выбор уже заведённого места', () => {
   it('по умолчанию предлагает место с именем машины', () => {
     renderScreen({ branch: BRANCH_WITH_SEATS, defaultDisplayName: 'ПК-7' });
 
-    expect((screen.getByLabelText(/какое это место/i) as HTMLSelectElement).value).toBe('s-7');
+    expect(screen.getByRole('combobox', { name: /какое это место/i })).toHaveTextContent('Main Hall · ПК-7');
   });
 
   it('позволяет всё-таки завести новое место', async () => {
     renderScreen({ branch: BRANCH_WITH_SEATS, defaultDisplayName: 'ПК-7' });
 
-    fireEvent.change(screen.getByLabelText(/какое это место/i), { target: { value: '__new__' } });
+    chooseOption(screen.getByRole('combobox', { name: /какое это место/i }), 'Завести новое место');
     submit();
 
     await waitFor(() => expect(createSeat).toHaveBeenCalled());
@@ -242,7 +243,7 @@ describe('место прежней записи этого ПК', () => {
   it('предлагает его по умолчанию и говорит, что прежняя запись заменится', async () => {
     renderScreen({ branch: BRANCH_AFTER_REINSTALL, defaultDisplayName: 'afk4-vm' });
 
-    expect((screen.getByLabelText(/какое это место/i) as HTMLSelectElement).value).toBe('s-5');
+    expect(screen.getByRole('combobox', { name: /какое это место/i })).toHaveTextContent('Main Hall · ПК-5 — здесь уже стоял этот ПК');
     expect(screen.getByText(/здесь уже стоял этот пк/i)).toBeInTheDocument();
     expect(screen.getByText(/заменит новая/i)).toBeInTheDocument();
 
@@ -258,7 +259,7 @@ describe('место прежней записи этого ПК', () => {
     const alive = { ...BRANCH_AFTER_REINSTALL, seats: [FREE, { ...OLD_SEAT, isOnline: true }] };
     renderScreen({ branch: alive, defaultDisplayName: 'afk4-vm' });
 
-    expect((screen.getByLabelText(/какое это место/i) as HTMLSelectElement).value).toBe('s-2');
+    expect(screen.getByRole('combobox', { name: /какое это место/i })).toHaveTextContent('Main Hall · ПК-2');
     expect(screen.queryByText(/здесь уже стоял этот пк/i)).toBeNull();
   });
 });

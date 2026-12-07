@@ -1,9 +1,8 @@
 import { Timer } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
-import { Button } from '@afk4/ui/react';
+import { Button, useClock } from '@afk4/ui/react';
 import { formatTime } from '../operatorHelpers';
 import { formatLocal } from '../phoneFormat';
-import { useSecondClock } from '../useSecondClock';
 import { respondCountdown, type BookingItem } from './bookingModel';
 
 // Порог «горит»: последняя минута обещания. Дальше карточка меняет тон, чтобы заявка не
@@ -24,7 +23,7 @@ export function BookingRequestsLane({
   const hasRequests = requests.length > 0;
   // Секундные часы заводим, только когда есть кому тикать.
   const hasDeadline = requests.some((request) => request.respondByMs !== null);
-  const nowMs = useSecondClock(hasDeadline, nowProvider);
+  const nowMs = useClock('second', { active: hasDeadline, now: nowProvider });
 
   // Нет заявок — нет и полосы: «Добавить бронь» живёт в шапке раздела, и пустая рамка над лентой
   // только отнимала высоту у ганта.

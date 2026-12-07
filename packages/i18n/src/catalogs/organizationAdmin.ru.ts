@@ -2736,7 +2736,6 @@ export const organizationAdminRu: Readonly<Record<string, string>> = {
   "op.settings.tariffs.error.fillUpdate": "Выберите тариф и заполните название, цену за час, минимум и округление.",
   "op.settings.tariffs.error.noPerm": "Нет прав на управление тарифами.",
   "op.settings.tariffs.error.schedule": "Укажите оба конца окна, и пусть они различаются",
-  "op.settings.tariffs.inactive": "снят",
   "op.settings.tariffs.minMinutes": "Минимум, мин",
   "op.settings.tariffs.name": "Название тарифа",
   "op.settings.tariffs.pricePerHour": "Цена за час",

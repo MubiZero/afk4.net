@@ -9,9 +9,9 @@ import {
   YAxis
 } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select } from '@/components/ui/select';
+import { Select } from '@afk4/ui/react';
 import { EmptyState, ErrorState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonChart, SkeletonRows, SkeletonTiles } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonChart, SkeletonRows, SkeletonTiles } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
 import { formatMoney, majorToMinor } from '@afk4/money';
 import type { BranchDynamicsApi } from '@/api/platformClients/branchDynamics';
@@ -48,21 +48,21 @@ export function OrganizationDynamicsTab({ client, organizationId, branches }: {
       {branches.length > 1 ? (
         <label className="ui-field">
           <span>{i18n.t('platform.dynamics.branch.label')}</span>
-          <Select value={branchId} onChange={event => setSelectedBranchId(event.target.value)}>
-            {branches.map(branch => (
-              <option key={branch.branchId} value={branch.branchId}>{branch.name}</option>
-            ))}
-          </Select>
+          <Select
+            value={branchId}
+            onChange={setSelectedBranchId}
+            options={branches.map(branch => ({ value: branch.branchId, label: branch.name }))}
+          />
         </label>
       ) : null}
 
       {state.status === 'loading' ? (
-        <Loading>
+        <DeferredSkeleton>
           <SkeletonTiles count={3} className="pc-analytics-summary" tileClassName="pc-analytics-tile" labelClassName="pc-analytics-tile-label" valueClassName="pc-analytics-tile-value" />
           <SkeletonRows rows={3} rowClassName="pc-kv" />
           <SkeletonCard><SkeletonChart height={DYNAMICS_CHART_HEIGHT} /></SkeletonCard>
           <SkeletonCard><SkeletonChart height={DYNAMICS_CHART_HEIGHT} /></SkeletonCard>
-        </Loading>
+        </DeferredSkeleton>
       ) : null}
       {state.status === 'error' ? (
         <ErrorState title={i18n.t('platform.dynamics.error')} message={state.message} retryLabel={state.canRetry ? i18n.t('platform.dynamics.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />

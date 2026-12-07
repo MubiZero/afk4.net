@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
+import { chooseOption } from '@afk4/ui/react/testing';
 import { ReportSchedules } from './ReportSchedules';
 
 const originalFetch = globalThis.fetch;
@@ -77,7 +78,7 @@ describe('ReportSchedules', () => {
     wrap();
 
     const select = await screen.findByRole('combobox', { name: 'Частота рассылки «Продажи»' });
-    fireEvent.change(select, { target: { value: 'weekly' } });
+    chooseOption(select, 'Каждую неделю');
 
     await waitFor(() => expect(patchCalls()).toHaveLength(1));
     expect(patchCalls()[0].body).toEqual({ organizationId: 'org-1', frequency: 'weekly' });

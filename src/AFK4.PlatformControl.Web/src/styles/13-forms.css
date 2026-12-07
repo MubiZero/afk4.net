@@ -272,7 +272,7 @@ label.ui-field,
 }
 
 /* Жирная — только подпись: значение в поле и подсказка под ним — обычным весом. */
-:is(.pc-field, label.ui-field, .pc-filters > label) :is(input, select, textarea, .mgmt-drawer-hint, .pc-error-text) {
+:is(.pc-field, label.ui-field, .pc-filters > label) :is(input, select, textarea, .ui-dropdown, .mgmt-drawer-hint, .pc-error-text) {
   font-weight: 400;
 }
 

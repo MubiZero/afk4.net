@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, mock } from 'bun:test';
+import { chooseOption } from '@afk4/ui/react/testing';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { ToastProvider } from '@/components/ui/toast';
 import { SubscriptionDialog } from './SubscriptionDialog';
@@ -75,7 +76,7 @@ describe('SubscriptionDialog', () => {
     const { updateSubscription, listPlans } = setup();
     await waitFor(() => expect(listPlans).toHaveBeenCalled());
 
-    fireEvent.change(await screen.findByLabelText('Тариф'), { target: { value: 'growth' } });
+    chooseOption(await screen.findByRole('combobox', { name: /^Тариф/ }), 'Рост');
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 
     await waitFor(() => expect(updateSubscription).toHaveBeenCalled());
@@ -102,7 +103,7 @@ describe('SubscriptionDialog', () => {
     const { updateSubscription, listPlans } = setup();
     await waitFor(() => expect(listPlans).toHaveBeenCalled());
 
-    fireEvent.change(screen.getByLabelText('Скидка'), { target: { value: 'percent' } });
+    chooseOption(screen.getByRole('combobox', { name: /^Скидка/ }), 'Процентом');
     fireEvent.change(screen.getByLabelText('Сколько процентов'), { target: { value: '15' } });
     fireEvent.change(screen.getByLabelText('За что скидка'), { target: { value: 'пилотный клуб' } });
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
@@ -119,7 +120,7 @@ describe('SubscriptionDialog', () => {
     const { updateSubscription, listPlans } = setup(subscription({ discountPercent: 20, discountReason: 'старт' }));
     await waitFor(() => expect(listPlans).toHaveBeenCalled());
 
-    fireEvent.change(screen.getByLabelText('Скидка'), { target: { value: 'none' } });
+    chooseOption(screen.getByRole('combobox', { name: /^Скидка/ }), 'Без скидки');
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 
     await waitFor(() => expect(updateSubscription).toHaveBeenCalled());
@@ -132,7 +133,7 @@ describe('SubscriptionDialog', () => {
     const { updateSubscription, listPlans } = setup();
     await waitFor(() => expect(listPlans).toHaveBeenCalled());
 
-    fireEvent.change(screen.getByLabelText('Скидка'), { target: { value: 'percent' } });
+    chooseOption(screen.getByRole('combobox', { name: /^Скидка/ }), 'Процентом');
     fireEvent.change(screen.getByLabelText('Сколько процентов'), { target: { value: '140' } });
 
     expect(screen.getByRole('alert').textContent).toContain('от 1 до 100');
@@ -168,8 +169,9 @@ describe('SubscriptionDialog', () => {
     );
 
     await waitFor(() => expect(listPlans).toHaveBeenCalled());
-    const select = screen.getByLabelText('Тариф') as HTMLSelectElement;
-    expect(select.value).toBe('starter');
-    expect(select.options).toHaveLength(1);
+    const select = screen.getByRole('combobox', { name: /^Тариф/ });
+    expect(select).toHaveTextContent('starter');
+    fireEvent.click(select);
+    expect(screen.getAllByRole('option')).toHaveLength(1);
   });
 });

@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@afk4/i18n';
+import { chooseOption } from '@afk4/ui/react/testing';
+import { optionLabels } from '@afk4/ui/react/testing';
 import { ToastProvider } from './operatorToast';
 import { playersSnapshotCache } from './players/playersSnapshot';
 
@@ -51,9 +53,12 @@ mock.module('./operatorHelpers', () => ({
   createAuthenticatedOperatorClients: () => ({
     players: {
       searchPlayers: mock(async () => [person]),
-      getWalletSummary: mock(async () => ({
+      getWalletSummary: mock(async (playerAccountId: string) => ({
+        playerAccountId,
         walletBalance: { currencyCode: 'TJS', minorUnits: 1000 },
-        debtBalance: { currencyCode: 'TJS', minorUnits: 0 }
+        heldBalance: { currencyCode: 'TJS', minorUnits: 0 },
+        debtBalance: { currencyCode: 'TJS', minorUnits: 0 },
+        recentEntries: []
       })),
       getPlayerPackages: mock(async () => []),
       purchasePackage
@@ -130,7 +135,7 @@ describe('BackendPlayersWorkspace · бронь из карточки клиен
 
     fireEvent.change(screen.getByLabelText('Старт'), { target: { value: '2026-09-20T18:30' } });
     fireEvent.change(screen.getByLabelText('Длительность'), { target: { value: '90' } });
-    fireEvent.change(screen.getByLabelText('Место'), { target: { value: 'seat-1' } });
+    chooseOption(screen.getByRole('combobox', { name: 'Место' }), 'PC-01');
     fireEvent.click(screen.getByRole('button', { name: 'Создать бронь' }));
 
     await waitFor(() => expect(createReservation).toHaveBeenCalledTimes(1));
@@ -149,9 +154,8 @@ describe('BackendPlayersWorkspace · бронь из карточки клиен
     await openBookingDialog();
     await waitFor(() => expect(getFloorMap).toHaveBeenCalled());
 
-    const seat = await screen.findByLabelText('Место');
-    const options = [...seat.querySelectorAll('option')].map((option) => option.textContent);
-    expect(options).toEqual(['Место выберем позже', 'PC-01', 'PC-02', 'PC-03', 'PC-04']);
+    const seat = await screen.findByRole('combobox', { name: 'Место' });
+    expect(optionLabels(seat)).toEqual(['Место выберем позже', 'PC-01', 'PC-02', 'PC-03', 'PC-04']);
   });
 });
 
@@ -197,9 +201,9 @@ describe('BackendPlayersWorkspace · посадить за ПК из карто�
     fireEvent.click(await screen.findByRole('button', { name: 'Посадить за ПК' }));
 
     await waitFor(() => expect(getFloorMap).toHaveBeenCalled());
-    const seat = await screen.findByLabelText('Место');
+    const seat = await screen.findByRole('combobox', { name: 'Место' });
     // Свободен ПК на экране блокировки («Locked») и открытый («Free»); занятый и без связи — нет.
-    expect([...seat.querySelectorAll('option')].map((option) => option.textContent)).toEqual(['Зал · PC-01', 'Зал · PC-04']);
+    expect(optionLabels(seat)).toEqual(['Зал · PC-01', 'Зал · PC-04']);
 
     // Кнопка оживает не сразу: форма ждёт список тарифов. Ждём именно его, а не отмеренную
     // секунду — на загруженном раннере секунды не хватало, и проверка падала на ровном месте.

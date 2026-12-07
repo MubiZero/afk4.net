@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ErrorState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonControl } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonControl } from '@/components/ui/skeletons';
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -24,14 +24,14 @@ export function BillingTermsCard({ client, canManage }: { client: Client; canMan
 
   if (state.status === 'loading') {
     return (
-      <Loading>
+      <DeferredSkeleton>
         <SkeletonCard description>
           <div className="mgmt-form-grid">
             <SkeletonControl /><SkeletonControl /><SkeletonControl />
           </div>
           {canManage ? <SkeletonControl width="10rem" /> : null}
         </SkeletonCard>
-      </Loading>
+      </DeferredSkeleton>
     );
   }
   if (state.status === 'error') {
@@ -59,7 +59,7 @@ function TermsForm({ client, terms, onSaved, canManage }: {
   canManage: boolean;
 }) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [draft, setDraft] = useState<Draft>(() => toDraft(terms));
   const [pending, setPending] = useState(false);
   const [invalid, setInvalid] = useState<Set<keyof Draft>>(new Set());
@@ -88,9 +88,9 @@ function TermsForm({ client, terms, onSaved, canManage }: {
         fallbackAfterOverdueDays: parsed.fallbackAfterOverdueDays!
       });
       onSaved(saved);
-      toast({ title: t('platform.billing.terms.saved'), variant: 'success' });
+      toast.success(t('platform.billing.terms.saved'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }

@@ -1,3 +1,4 @@
+import { Switch } from '@afk4/ui/react';
 import { useEffect, useMemo, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { LoadFailureState } from '../../../operatorPrimitives';
@@ -60,17 +61,7 @@ export function TipsSection({ backend, client: injected }: { backend: OperatorBa
     <>
       <div className={`payset-rule${enabled ? ' is-on' : ''}`}>
         <div className="payset-rule-top">
-          <label className="payset-switch">
-            <input
-              type="checkbox"
-              aria-label={t('op.tips.enabled')}
-              checked={enabled}
-              disabled={saving}
-              onChange={(event) => void toggle(event.currentTarget.checked)}
-            />
-            <span className="payset-track" />
-            <span className="payset-knob" />
-          </label>
+          <Switch aria-label={t('op.tips.enabled')} checked={enabled} disabled={saving} onCheckedChange={(value) => void toggle(value)} />
           <div className="payset-rule-text">
             <div className="payset-rule-name">{t('op.tips.enabled')}</div>
             <div className="payset-rule-hint">{t('op.tips.enabledHint')}</div>

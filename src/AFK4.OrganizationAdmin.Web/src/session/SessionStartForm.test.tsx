@@ -4,7 +4,7 @@ import { I18nProvider } from '@afk4/i18n';
 import { useState } from 'react';
 import { SessionStartForm, createSessionStartSelection } from './SessionStartForm';
 import { PlatformApiError } from '../platformApi';
-import type { TariffOptionDto } from '../operatorApiClients';
+import type { PlayerPackageDto, TariffOptionDto } from '../operatorApiClients';
 
 afterEach(cleanup);
 
@@ -87,7 +87,12 @@ describe('SessionStartForm', () => {
 
   it('locks a reservation client, supports wallet/package and validates comp reason', async () => {
     const loadTariffs = async () => tariffs;
-    const loadPackages = async () => [{ playerPackageId: 'pkg-1', name: 'Night 5h', remainingIncludedSeconds: 10800 }];
+    const nightPackage: PlayerPackageDto = {
+      playerPackageId: 'pkg-1', packageDefinitionId: 'def-1', playerAccountId: 'p1', name: 'Night 5h',
+      purchasedPrice: { currencyCode: 'TJS', minorUnits: 15000 }, includedSeconds: 18000, bonusSeconds: 0,
+      remainingIncludedSeconds: 10800, remainingBonusSeconds: 0, purchasedAtUtc: '2026-01-01T00:00:00Z', expiresAtUtc: null
+    };
+    const loadPackages = async () => [nightPackage];
     const onValidityChange = mock(() => {});
     function Harness() {
       const [value, setValue] = useState(createSessionStartSelection('prepaid_wallet'));

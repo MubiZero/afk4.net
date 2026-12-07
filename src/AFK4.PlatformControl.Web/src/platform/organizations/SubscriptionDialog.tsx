@@ -3,8 +3,8 @@ import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
-import { Select } from '@/components/ui/select';
+import { Switch } from '@afk4/ui/react';
+import { Select } from '@afk4/ui/react';
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { PartialFailure } from '@/components/ui/states';
@@ -41,7 +41,7 @@ interface Props {
 
 export function SubscriptionDialog({ client, plansClient, organizationId, subscription, onClose, onUpdated }: Props) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [form, setForm] = useState(() => subscriptionToForm(subscription));
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [plansFailed, setPlansFailed] = useState(false);
@@ -73,9 +73,9 @@ export function SubscriptionDialog({ client, plansClient, organizationId, subscr
     try {
       const next = await client.updateSubscription(organizationId, subscriptionFormToRequest(form, subscription));
       onUpdated(next);
-      toast({ title: t('platform.organization.subscriptionDialog.updated'), variant: 'success' });
+      toast.success(t('platform.organization.subscriptionDialog.updated'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }
@@ -98,12 +98,9 @@ export function SubscriptionDialog({ client, plansClient, organizationId, subscr
           <Select
             id="subscription-plan"
             value={form.planCode}
-            onChange={event => setForm(current => ({ ...current, planCode: event.target.value }))}
-          >
-            {planOptions.map(plan => (
-              <option key={plan.planCode} value={plan.planCode}>{plan.name}</option>
-            ))}
-          </Select>
+            onChange={planCode => setForm(current => ({ ...current, planCode }))}
+            options={planOptions.map(plan => ({ value: plan.planCode, label: plan.name }))}
+          />
         </Field>
         {/* Полоса вне поля намеренно: внутри <label> её текст стал бы частью подписи «Тариф», а
             кнопка «Повторить» — кликом по самому полю. */}
@@ -119,26 +116,21 @@ export function SubscriptionDialog({ client, plansClient, organizationId, subscr
           <Select
             id="subscription-interval"
             value={form.billingInterval}
-            onChange={event => setForm(current => ({ ...current, billingInterval: event.target.value }))}
-          >
-            {BILLING_INTERVAL_OPTIONS.map(option => (
-              <option key={option} value={option}>
-                {t(option === 'monthly' ? 'platform.billing.interval.monthly' : 'platform.billing.interval.yearly')}
-              </option>
-            ))}
-          </Select>
+            onChange={billingInterval => setForm(current => ({ ...current, billingInterval }))}
+            options={BILLING_INTERVAL_OPTIONS.map(option => ({
+              value: option,
+              label: t(option === 'monthly' ? 'platform.billing.interval.monthly' : 'platform.billing.interval.yearly')
+            }))}
+          />
         </Field>
 
         <Field label={t('platform.organization.subscriptionForm.status')} htmlFor="subscription-status">
           <Select
             id="subscription-status"
             value={form.status}
-            onChange={event => setForm(current => ({ ...current, status: event.target.value }))}
-          >
-            {SUBSCRIPTION_STATUS_OPTIONS.map(option => (
-              <option key={option} value={option}>{t(SUBSCRIPTION_STATUS_LABEL[option])}</option>
-            ))}
-          </Select>
+            onChange={status => setForm(current => ({ ...current, status }))}
+            options={SUBSCRIPTION_STATUS_OPTIONS.map(option => ({ value: option, label: t(SUBSCRIPTION_STATUS_LABEL[option]) }))}
+          />
         </Field>
 
         <label className="pc-check-row">
@@ -177,18 +169,16 @@ export function SubscriptionDialog({ client, plansClient, organizationId, subscr
           <Select
             id="subscription-discount-kind"
             value={form.discountKind}
-            onChange={event => setForm(current => ({ ...current, discountKind: event.target.value as DiscountKind }))}
-          >
-            {DISCOUNT_KINDS.map(kind => (
-              <option key={kind} value={kind}>
-                {t(kind === 'none'
-                  ? 'platform.organization.subscriptionForm.discount.none'
-                  : kind === 'percent'
-                    ? 'platform.organization.subscriptionForm.discount.percent'
-                    : 'platform.organization.subscriptionForm.discount.amount')}
-              </option>
-            ))}
-          </Select>
+            onChange={discountKind => setForm(current => ({ ...current, discountKind: discountKind as DiscountKind }))}
+            options={DISCOUNT_KINDS.map(kind => ({
+              value: kind,
+              label: t(kind === 'none'
+                ? 'platform.organization.subscriptionForm.discount.none'
+                : kind === 'percent'
+                  ? 'platform.organization.subscriptionForm.discount.percent'
+                  : 'platform.organization.subscriptionForm.discount.amount')
+            }))}
+          />
         </Field>
 
         {form.discountKind !== 'none' ? (

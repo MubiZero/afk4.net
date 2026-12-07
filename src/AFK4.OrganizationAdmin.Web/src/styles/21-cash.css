@@ -101,7 +101,7 @@
 .cash-shift-form { display: flex; flex-direction: column; gap: var(--space-2); }
 .cash-shift-form label { font-size: 12px; color: var(--text-secondary); }
 .cash-shift-form input,
-.cash-shift-form select {
+.cash-shift-form .ui-dropdown-trigger {
   min-height: var(--control-md);
   font: inherit;
   font-size: var(--text-sm);
@@ -321,7 +321,7 @@
   color: var(--text-primary);
 }
 .cash-ledger-search input:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
-.cash-ledger-search select {
+.cash-ledger-search .ui-dropdown-trigger {
   min-height: var(--control-md);
   font: inherit;
   font-size: var(--text-sm);
@@ -331,7 +331,7 @@
   background: var(--surface-sunken);
   color: var(--text-primary);
 }
-.cash-ledger-search select:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.cash-ledger-search .ui-dropdown-trigger:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
 .cash-ledger-result-count { flex: none; color: var(--text-tertiary); font-size: 11px; white-space: nowrap; }
 
 /* Список-обёртка: ряды теперь на общей .ui-ledger-* грамматике (02-ui-kit.css), тут только list-reset. */

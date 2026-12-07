@@ -3,7 +3,7 @@ import { act, cleanup, render, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { ToastProvider } from '@/components/ui/toast';
-import { Loading, SKELETON_DELAY_MS } from './skeletons';
+import { DeferredSkeleton, SKELETON_DELAY_MS } from './skeletons';
 import { PlansTab } from '@/platform/billing/PlansTab';
 import { InvoicesTab } from '@/platform/billing/InvoicesTab';
 import { PayableQueue } from '@/platform/billing/PayableQueue';
@@ -24,7 +24,7 @@ const renderRu = (ui: ReactNode) => render(<I18nProvider><ToastProvider>{ui}</To
 const columns = (root: ParentNode) => root.querySelectorAll('[data-skeleton="table"] thead th').length;
 const shape = (root: ParentNode, kind: string) => root.querySelector(`[data-skeleton="${kind}"]`);
 
-describe('Loading', () => {
+describe('DeferredSkeleton', () => {
   // Быстрый ответ не должен мигать ожиданием: пятая доля секунды — граница, за которой человек
   // замечает паузу, а до неё заглушка только дёргает экран. Число то же, что в Панели AFK4.NET.
   // Часы поддельные: на настоящих таймер «через 120 мс» под нагрузкой срабатывал через секунды,
@@ -33,7 +33,7 @@ describe('Loading', () => {
     expect(SKELETON_DELAY_MS).toBe(180);
     jest.useFakeTimers();
     try {
-      const { container } = render(<Loading><div data-skeleton="table" /></Loading>);
+      const { container } = render(<DeferredSkeleton><div data-skeleton="table" /></DeferredSkeleton>);
       expect(shape(container, 'table')).toBeNull();
       act(() => { jest.advanceTimersByTime(179); });
       expect(shape(container, 'table')).toBeNull();

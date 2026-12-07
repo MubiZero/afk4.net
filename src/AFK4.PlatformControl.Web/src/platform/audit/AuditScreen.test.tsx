@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { expect, it, mock } from 'bun:test';
+import { chooseOption } from '@afk4/ui/react/testing';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { AuditScreen } from './AuditScreen';
 
@@ -14,7 +15,7 @@ it('loads server-filtered audit and reports filters to the route owner', async (
   fireEvent.keyDown(screen.getByLabelText('Действие'), { key: 'Enter' });
   expect(onFiltersChange).toHaveBeenCalledWith(expect.objectContaining({ action: 'updates.rollout.create' }));
   // Выбор исхода применяется сразу.
-  fireEvent.change(screen.getByLabelText('Результат'), { target: { value: 'Denied' } });
+  chooseOption(screen.getByRole('combobox', { name: /^Результат/ }), 'Отказано');
   expect(onFiltersChange).toHaveBeenLastCalledWith(expect.objectContaining({ outcome: 'Denied' }));
   expect(screen.queryByRole('button', { name: 'Применить фильтры' })).toBeNull();
   expect(screen.getByText('Журнал пока пуст. Сюда сами попадают действия сотрудников платформы и клубов.')).toBeVisible();

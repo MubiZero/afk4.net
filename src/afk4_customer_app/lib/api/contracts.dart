@@ -844,6 +844,21 @@ abstract final class PaymentMethodNames {
   static const String wallet = 'wallet';
 }
 
+/// Причины отказа при проверке телефона кодом из SMS: вход, регистрация, сброс пароля, приглашение
+/// сотрудника. Клиенты подбирают по ним слова на своём языке; раньше каждый сравнивал строки сам.
+///
+/// Словарь: Identity/PhoneVerificationErrorCodeNames.cs
+abstract final class PhoneVerificationErrorCodeNames {
+  /// Номер не похож на телефон.
+  static const String invalidPhone = 'invalid_phone';
+  /// Код неверный; рядом в ответе приходит `remainingAttempts`.
+  static const String invalidCode = 'invalid_code';
+  /// Код истёк или не запрашивался: нужен новый.
+  static const String codeExpired = 'code_expired';
+  /// Попытки кончились: нужен новый код.
+  static const String tooManyAttempts = 'too_many_attempts';
+}
+
 /// Машинные имена лимитов тарифа и код отказа. Фразу для человека собирает клиент —
 /// сервер отдаёт только код и числа.
 ///
@@ -1731,6 +1746,159 @@ abstract final class UpdateStatusNames {
 abstract final class UpdateTargetKindNames {
   static const String branch = 'branch';
   static const String device = 'device';
+}
+
+/// Правило: Ads/ClubAdsContracts.cs
+abstract final class AdComplaintLimits {
+  static const int commentMax = 500;
+  static const int resolutionMax = 500;
+}
+
+/// Правило: Ads/AdContracts.cs
+abstract final class AdLimits {
+  static const int nameMax = 160;
+  static const int contactMax = 400;
+  static const int titleMax = 120;
+  static const int bodyMax = 280;
+  static const int imageUrlMax = 2048;
+  static const int maxCities = 50;
+  static const int maxOrganizations = 200;
+  static const int reasonMax = 400;
+  static const int legalNameMax = 200;
+  static const int addressMax = 300;
+  /// ИНН в Таджикистане — девять цифр, единый идентификационный номер — десять; запас на иностранных.
+  static const int taxIdMinDigits = 9;
+  static const int taxIdMaxDigits = 14;
+  static const int permitMax = 120;
+  /// Копия картинки, которую сервер хранит и отдаёт ПК вместо чужого адреса.
+  static const int imageMaxBytes = 2097152;
+  /// Больше в пачке с одного ПК за час не бывает: карточка стоит 9 секунд.
+  static const int maxBatchItems = 500;
+  static const int maxImpressionsPerItem = 10000;
+  static const int reportMaxDays = 92;
+}
+
+/// Правило: Platform/Billing/BillingTermsContracts.cs
+abstract final class BillingTermsLimits {
+  static const int maxTrialDays = 90;
+  static const int maxPromisedPaymentDays = 30;
+  static const int maxFallbackAfterOverdueDays = 60;
+}
+
+/// Правило: Ads/ClubAdsContracts.cs
+abstract final class ClubAdsLimits {
+  static const int windowDays = 30;
+}
+
+/// Значения по умолчанию; действующие условия платформа меняет в BillingTermsDto.
+///
+/// Правило: Platform/Billing/ClubPlanContracts.cs
+abstract final class ClubPlanLimits {
+  static const int trialDays = 30;
+  static const int promisedPaymentDays = 7;
+  /// Сколько дней после срока оплаты клуб живёт на своём тарифе, прежде чем уйти на бесплатный.
+  static const int fallbackAfterOverdueDays = 14;
+  static const int freeDevices = 10;
+  static const int pricePerDeviceMinorUnits = 1000;
+}
+
+/// Правило: Consoles/ConsoleSeatContracts.cs
+abstract final class ConsoleSeatLimits {
+  static const int displayNameMax = 80;
+}
+
+/// Правило: Games/GameLibraryContracts.cs
+abstract final class GameLibraryLimits {
+  static const int maxGamesPerBranch = 300;
+  static const int maxNameLength = 120;
+  static const int maxDescriptionLength = 2000;
+  static const int maxGenreLength = 60;
+  static const int maxLaunchTargetLength = 200;
+  static const int maxPathLength = 512;
+  static const int maxArgumentsLength = 512;
+  static const int maxCoverUrlLength = 1024;
+  static const int maxAge = 21;
+}
+
+/// Правило: Players/GuestImportContracts.cs
+abstract final class GuestImportLimits {
+  static const int maxRows = 5000;
+  static const int nameMax = 120;
+  static const int sourceMax = 60;
+  /// Больше миллиона сомони на карточке гостя — почти наверняка ошибка выгрузки.
+  static const int maxAmountMinorUnits = 100000000;
+}
+
+/// Правило: Install/InstallCodeContracts.cs
+abstract final class InstallCodeLimits {
+  static const int minLifetimeHours = 1;
+  /// Неделя: столько живёт образ диска, который раскатывают на зал.
+  static const int maxLifetimeHours = 168;
+  static const int minDevices = 1;
+  static const int maxDevices = 200;
+}
+
+/// Форма PIN — ровно шесть цифр, и это единственное правило входа во всей системе: им садится за
+/// ПК гость, им же входят сотрудник клуба, владелец и администратор платформы. Раньше у каждой
+/// двери было своё представление о длине, и совпадали они только на бумаге.
+/// Цифры именно ASCII: «٦٦٦٦٦٦» — тоже цифры, но набрать их второй раз на чужой раскладке человек
+/// не сможет, а `char.IsDigit` их пропускает.
+/// Живёт в контрактах, потому что то же правило показывают экраны, прежде чем звать сервер: два
+/// разных представления о длине разъехались бы на первой правке.
+///
+/// Правило: Identity/PinContracts.cs
+abstract final class PinFormat {
+  static const int length = 6;
+}
+
+/// Правило: Devices/ProtectionProfileContracts.cs
+abstract final class ProtectionProfileLimits {
+  static const int minIdleShutdownMinutes = 5;
+  static const int maxIdleShutdownMinutes = 720;
+  static const int maxClubRulesLength = 2000;
+  static const int minutesPerDay = 1440;
+}
+
+/// Правило: Reviews/ClubReviewDtos.cs
+abstract final class ReviewLimits {
+  static const int replyMax = 1000;
+  /// Отзыв игрока после визита.
+  static const int commentMax = 1000;
+}
+
+/// Как выглядит код посадки с монитора ПК и как его читают из набранного. Шесть цифр — столько
+/// человек удерживает в голове между экраном и телефоном. Набранное принимается как есть:
+/// пробелы и дефисы («123 456») к делу не относятся и отбрасываются.
+/// Живёт в контрактах, потому что то же правило применяют экраны, прежде чем звать сервер:
+/// приложение, которое требует «ровно шесть цифр подряд», отвергнет код, который сервер принял бы.
+///
+/// Правило: Devices/SeatingCodeFormat.cs
+abstract final class SeatingCodeFormat {
+  static const int length = 6;
+}
+
+/// Правило: Showcase/ShowcaseContracts.cs
+abstract final class ShowcaseLimits {
+  static const int maxCards = 14;
+  static const int maxNews = 6;
+  static const int maxTariffs = 3;
+  static const int maxProducts = 4;
+  static const int maxPackages = 4;
+  /// Экран крупный: длинная новость целиком не влезет, а на ПК её дочитают в приложении.
+  static const int maxBodyLength = 280;
+  static const int tournamentHorizonDays = 14;
+  static const int barHitWindowDays = 30;
+  /// Одна продажа за месяц — не хит, а случайность.
+  static const int barHitMinimumUnits = 3;
+  /// Реклама — после каждых двух карточек клуба; без карточек клуба — не больше трёх.
+  static const int clubCardsPerAd = 2;
+  static const int maxAdsWithoutClubCards = 3;
+}
+
+/// Правило: Tips/TipContracts.cs
+abstract final class TipLimits {
+  /// Суммы чаевых в минорных единицах валюты кошелька: 5, 10 и 20.
+  static const List<int> presetMinorUnits = <int>[500, 1000, 2000];
 }
 
 /// Контракт: Identity/AccountActivation/AcceptOrganizationOwnerInviteRequest.cs

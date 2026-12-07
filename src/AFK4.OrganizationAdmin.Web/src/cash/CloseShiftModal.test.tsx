@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
+import { optionLabels } from '@afk4/ui/react/testing';
 import { CloseShiftModal } from './CloseShiftModal';
 
 afterEach(cleanup);
@@ -86,10 +87,10 @@ describe('CloseShiftModal', () => {
 
     // Насчитали 150.00 — расхождение 3500, больше допуска.
     renderModal({ counted: '150.00' });
-    const picker = screen.getByLabelText('Кто подписывает');
+    const picker = screen.getByRole('combobox', { name: 'Кто подписывает' });
     expect(picker).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Закрыть смену/ })).toBeDisabled();
-    expect(screen.getByRole('option', { name: 'Мадина К.' })).toBeInTheDocument();
+    expect(optionLabels(picker)).toContain('Мадина К.');
   });
 
   it('с выбранным подписантом кнопка снова доступна', () => {

@@ -5,7 +5,7 @@ import { RowActions, type RowAction } from '@afk4/ui/react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { ErrorState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonRows } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonRows } from '@/components/ui/skeletons';
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useAttemptKey } from '@/api/useAttemptKey';
@@ -86,7 +86,7 @@ function DebtRowActions({ row, access, onAct, onGrace }: {
 
 export function DebtSection({ client, access }: { client: DebtSectionClients; access: DebtSectionAccess }) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const state = useDebt(client.debt);
   const [action, setAction] = useState<Action | null>(null);
   const [pending, setPending] = useState(false);
@@ -104,19 +104,19 @@ export function DebtSection({ client, access }: { client: DebtSectionClients; ac
           reason.length > 0 ? reason : null,
           attempt.forSubject({ invoiceId: action.row.oldestOverdueInvoiceId, reason }));
         attempt.done();
-        toast({ title: t('platform.billing.markPaid.done'), variant: 'success' });
+        toast.success(t('platform.billing.markPaid.done'));
       } else if (action.kind === 'toggleStatus') {
         const nextStatus = action.row.organizationStatus === 'active' ? 'suspended' : 'active';
         await client.organizations.updateStatus(action.row.organizationId, nextStatus, reason);
-        toast({ title: t('platform.organization.passport.statusUpdated'), variant: 'success' });
+        toast.success(t('platform.organization.passport.statusUpdated'));
       } else {
         await client.supportNotes.createSupportNote(action.row.organizationId, reason);
-        toast({ title: t('platform.debt.note.done'), variant: 'success' });
+        toast.success(t('platform.debt.note.done'));
       }
       setAction(null);
       if (state.status === 'ready') state.retry();
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }
@@ -125,11 +125,11 @@ export function DebtSection({ client, access }: { client: DebtSectionClients; ac
   if (state.status === 'loading') {
     const canActOnRows = access.canMarkPaid || access.canGrantGrace || access.canToggleStatus || access.canAddNote;
     return (
-      <Loading>
+      <DeferredSkeleton>
         <SkeletonCard description>
           <SkeletonRows as="ul" rows={3} className="pc-queue" rowClassName="pc-queue-row" trailing={canActOnRows} />
         </SkeletonCard>
-      </Loading>
+      </DeferredSkeleton>
     );
   }
   if (state.status === 'error') return <ErrorState message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />;

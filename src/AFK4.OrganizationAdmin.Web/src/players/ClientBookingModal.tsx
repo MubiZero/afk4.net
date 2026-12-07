@@ -1,5 +1,6 @@
 import { useI18n } from '@afk4/i18n';
 import { CalendarClock } from 'lucide-react';
+import { Select } from '@afk4/ui/react';
 import { PanelModal } from '../PanelModal';
 
 export interface ClientBookingDraft {
@@ -60,18 +61,18 @@ export function ClientBookingModal({ clientName, draft, seats, busy, onChange, o
           onChange={(event) => onChange({ ...draft, durationMinutes: Math.max(15, Number(event.currentTarget.value) || 60) })}
         />
         <label htmlFor="client-booking-seat">{t('op.booking.create.seat')}</label>
-        <select
+        <Select
           id="client-booking-seat"
-          className="ui-select"
           value={draft.seatId}
           disabled={busy}
-          onChange={(event) => onChange({ ...draft, seatId: event.currentTarget.value })}
-        >
-          {/* Место можно и не выбирать: телефонную заявку часто записывают «на любой свободный».
-              Но тогда это осознанный выбор, а не единственный вариант, как было раньше. */}
-          <option value="">{t('op.players.booking.seatLater')}</option>
-          {seats.map((seat) => <option key={seat.seatId} value={seat.seatId}>{seat.label}</option>)}
-        </select>
+          onChange={(seatId) => onChange({ ...draft, seatId })}
+          options={[
+            // Место можно и не выбирать: телефонную заявку часто записывают «на любой свободный».
+            // Но тогда это осознанный выбор, а не единственный вариант, как было раньше.
+            { value: '', label: t('op.players.booking.seatLater') },
+            ...seats.map((seat) => ({ value: seat.seatId, label: seat.label }))
+          ]}
+        />
         <div className="mgmt-form-actions">
           <button type="button" className="ui-btn" disabled={busy} onClick={onClose}>{t('common.cancel')}</button>
           <button type="submit" className="ui-btn ui-btn--primary" disabled={busy || draft.startsAt === ''}>

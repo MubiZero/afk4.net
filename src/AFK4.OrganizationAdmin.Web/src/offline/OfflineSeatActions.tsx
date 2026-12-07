@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { WifiOff } from 'lucide-react';
 import { formatDuration } from '@afk4/formatting';
 import { useI18n, type MessageKey } from '@afk4/i18n';
-import { Button, Money } from '@afk4/ui/react';
+import { Button, Money, Select } from '@afk4/ui/react';
 import type { SeatSummary } from '../operatorData';
 import { formatTime } from '../operatorHelpers';
 import { useOfflineDeskContext } from './useOfflineDesk';
@@ -87,9 +87,12 @@ export function OfflineSeatActions({ seat }: { seat: SeatSummary }) {
       {header}
       <label className="offline-seat-field">
         {t('op.offline.tariff')}
-        <select value={tariff.tariffRuleVersionId} disabled={busy} onChange={(event) => setTariffId(event.currentTarget.value)}>
-          {desk.tariffsNow.map((option) => <option key={option.tariffRuleVersionId} value={option.tariffRuleVersionId}>{option.name}</option>)}
-        </select>
+        <Select
+          value={tariff.tariffRuleVersionId}
+          disabled={busy}
+          onChange={setTariffId}
+          options={desk.tariffsNow.map((option) => ({ value: option.tariffRuleVersionId, label: option.name }))}
+        />
       </label>
       <div className="offline-seat-actions" role="group" aria-label={t('op.offline.duration')}>
         {DURATIONS.map((value) => (

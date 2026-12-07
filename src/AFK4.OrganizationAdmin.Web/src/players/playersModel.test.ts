@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { createTranslator } from '@afk4/i18n';
 import { fixturePlayers, playerStatusLabel, projectPlayerClient, ledgerTypeLabel, projectLedgerEntry, projectPlayerPackage, buildClientSegments, buildClientOverview, buildClientContext, buildClientContextMap, matchesSegment, withWallet, isNewClient, relativeVisitLabel, activePackageLabel, type ClientSegmentId } from './playersModel';
 import type { TFunc, PlayerClientItem } from '../operatorHelpers';
-import type { LedgerEntryDto, PlayerPackageDto, SessionTimelineItemDto } from '../operatorApiClients';
+import type { LedgerEntryDto, PlayerPackageDto, PlayerSearchResultDto, SessionTimelineItemDto } from '../operatorApiClients';
 import { aReservation } from '../test/reservationFixture';
 
 // Стаб переводчика: возвращает ключ, игнорируя параметры — тесты проверяют только
@@ -33,10 +33,15 @@ describe('fixturePlayers', () => {
   });
 });
 
+const playerRow = (over: Partial<PlayerSearchResultDto> & Pick<PlayerSearchResultDto, 'playerAccountId' | 'displayName'>): PlayerSearchResultDto => ({
+  phoneNumber: null, walletBalanceMinorUnits: 0, debtBalanceMinorUnits: 0, activePackageCount: 0, isActive: true,
+  createdAtUtc: '2026-06-01T00:00:00Z', lastActivityAtUtc: null, activePackageName: null, activePackageRemainingMinutes: 0, ...over
+});
+
 describe('projectPlayerClient', () => {
   it('derives status/tone from debt and active-state only (packages do not change status)', () => {
     const debtor = projectPlayerClient(
-      { playerAccountId: 'p1', displayName: 'Olim', walletBalanceMinorUnits: 0, debtBalanceMinorUnits: 3500, activePackageCount: 0, isActive: true },
+      playerRow({ playerAccountId: 'p1', displayName: 'Olim', walletBalanceMinorUnits: 0, debtBalanceMinorUnits: 3500, activePackageCount: 0, isActive: true }),
       t
     );
     expect(debtor.status).toBe('debt');
@@ -46,7 +51,7 @@ describe('projectPlayerClient', () => {
 
     // Активный клиент с пакетами, но без долга — обычный 'active' (пакеты не делают особый статус).
     const withPackages = projectPlayerClient(
-      { playerAccountId: 'p2', displayName: 'Madina', walletBalanceMinorUnits: 46000, debtBalanceMinorUnits: 0, activePackageCount: 2, isActive: true },
+      playerRow({ playerAccountId: 'p2', displayName: 'Madina', walletBalanceMinorUnits: 46000, debtBalanceMinorUnits: 0, activePackageCount: 2, isActive: true }),
       t
     );
     expect(withPackages.status).toBe('active');
@@ -54,14 +59,14 @@ describe('projectPlayerClient', () => {
     expect(withPackages.balanceMinorUnits).toBe(46000);
 
     const inactive = projectPlayerClient(
-      { playerAccountId: 'p3', displayName: 'Ghost', walletBalanceMinorUnits: 0, debtBalanceMinorUnits: 0, activePackageCount: 0, isActive: false },
+      playerRow({ playerAccountId: 'p3', displayName: 'Ghost', walletBalanceMinorUnits: 0, debtBalanceMinorUnits: 0, activePackageCount: 0, isActive: false }),
       t
     );
     expect(inactive.status).toBe('inactive');
     expect(inactive.isActive).toBe(false);
 
     const inactiveDebtor = projectPlayerClient(
-      { playerAccountId: 'p6', displayName: 'Inactive debtor', walletBalanceMinorUnits: 0, debtBalanceMinorUnits: 3500, activePackageCount: 0, isActive: false },
+      playerRow({ playerAccountId: 'p6', displayName: 'Inactive debtor', walletBalanceMinorUnits: 0, debtBalanceMinorUnits: 3500, activePackageCount: 0, isActive: false }),
       t
     );
     expect(inactiveDebtor).toMatchObject({ isActive: false, debtMinorUnits: 3500, status: 'inactive', tone: 'regular' });
@@ -69,11 +74,11 @@ describe('projectPlayerClient', () => {
 
   it('доносит личность в сети и то, что карточку завёл сам игрок', () => {
     const fromApp = projectPlayerClient(
-      {
+      playerRow({
         playerAccountId: 'p7', displayName: 'Фируз', walletBalanceMinorUnits: 0, debtBalanceMinorUnits: 0,
         activePackageCount: 0, isActive: true,
         platformPersonId: '11111111-1111-1111-1111-111111111111', createdFromApp: true
-      },
+      }),
       t
     );
     expect(fromApp.platformPersonId).toBe('11111111-1111-1111-1111-111111111111');
@@ -81,21 +86,21 @@ describe('projectPlayerClient', () => {
 
     // Карточка стойки времён до общего котла: личности у неё нет, и репутацию по ней не спросить.
     const deskCard = projectPlayerClient(
-      { playerAccountId: 'p8', displayName: 'Собир', walletBalanceMinorUnits: 0, debtBalanceMinorUnits: 0, activePackageCount: 0, isActive: true },
+      playerRow({ playerAccountId: 'p8', displayName: 'Собир', walletBalanceMinorUnits: 0, debtBalanceMinorUnits: 0, activePackageCount: 0, isActive: true }),
       t
     );
     expect(deskCard.platformPersonId).toBeNull();
     expect(deskCard.createdFromApp).toBe(false);
   });
 
-  it('projects createdAtUtc/lastActivityAtUtc/active package fields, falling back to null when absent', () => {
+  it('projects createdAtUtc/lastActivityAtUtc/active package fields, falling back to null when the server sends null', () => {
     const withPackage = projectPlayerClient(
-      {
+      playerRow({
         playerAccountId: 'p4', displayName: 'Zara', walletBalanceMinorUnits: 0, debtBalanceMinorUnits: 0,
         activePackageCount: 1, isActive: true,
         createdAtUtc: '2026-07-01T00:00:00Z', lastActivityAtUtc: '2026-07-05T00:00:00Z',
         activePackageName: 'Ночной 5ч', activePackageRemainingMinutes: 150, platformPersonId: null, createdFromApp: false
-      },
+      }),
       t
     );
     expect(withPackage.createdAtUtc).toBe('2026-07-01T00:00:00Z');
@@ -104,10 +109,10 @@ describe('projectPlayerClient', () => {
     expect(withPackage.activePackageRemainingMinutes).toBe(150);
 
     const withoutExtras = projectPlayerClient(
-      { playerAccountId: 'p5', displayName: 'Bare', walletBalanceMinorUnits: 0, debtBalanceMinorUnits: 0, activePackageCount: 0, isActive: true },
+      playerRow({ playerAccountId: 'p5', displayName: 'Bare', walletBalanceMinorUnits: 0, debtBalanceMinorUnits: 0, activePackageCount: 0, isActive: true }),
       t
     );
-    expect(withoutExtras.createdAtUtc).toBeNull();
+    expect(withoutExtras.createdAtUtc).toBe('2026-06-01T00:00:00Z');
     expect(withoutExtras.lastActivityAtUtc).toBeNull();
     expect(withoutExtras.activePackageName).toBeNull();
     expect(withoutExtras.activePackageRemainingMinutes).toBe(0);

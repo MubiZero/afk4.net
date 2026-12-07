@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Select } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { PanelModal } from '../PanelModal';
 import { SessionStartForm, SessionStartSkeleton, createSessionStartSelection, type SessionStartSelection } from '../session/SessionStartForm';
@@ -138,17 +139,13 @@ export function ClientSessionModal({ backend, player, currencyCode, onClose, onS
       ) : (
         <div className="clients-new-form">
           <label htmlFor="client-session-seat">{t('op.players.session.seatLabel')}</label>
-          <select
+          <Select
             id="client-session-seat"
-          className="ui-select"
             value={seatId}
             disabled={busy}
-            onChange={(event) => setSeatId(event.currentTarget.value)}
-          >
-            {seats.map((seat) => (
-              <option key={seat.seatId} value={seat.seatId}>{seat.zoneName} · {seat.seatName}</option>
-            ))}
-          </select>
+            onChange={setSeatId}
+            options={seats.map((seat) => ({ value: seat.seatId, label: `${seat.zoneName} · ${seat.seatName}` }))}
+          />
 
           <SessionStartForm
             seatName={selectedSeat?.seatName ?? ''}

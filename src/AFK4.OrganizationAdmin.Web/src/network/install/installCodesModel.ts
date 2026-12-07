@@ -1,3 +1,4 @@
+import { InstallCodeLimits } from '@afk4/contracts';
 import type { MessageKey } from '@afk4/i18n';
 
 export const INSTALL_CODE_LIFETIMES: { hours: number; labelKey: MessageKey }[] = [
@@ -7,7 +8,6 @@ export const INSTALL_CODE_LIFETIMES: { hours: number; labelKey: MessageKey }[] =
 ];
 
 export const DEFAULT_INSTALL_CODE_DEVICES = 30;
-export const MAX_INSTALL_CODE_DEVICES = 200;
 
 const FALLBACK_INSTALLER = 'afk4-client.exe';
 
@@ -30,5 +30,5 @@ export function silentInstallCommand(fileName: string, code: string): string {
 export function parseDeviceCount(value: string): number | null {
   if (!/^\d+$/.test(value.trim())) return null;
   const count = Number(value.trim());
-  return count >= 1 && count <= MAX_INSTALL_CODE_DEVICES ? count : null;
+  return count >= 1 && count <= InstallCodeLimits.MaxDevices ? count : null;
 }

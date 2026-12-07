@@ -26,6 +26,15 @@ export function formatDateParts(value: Date | string, locale: string, options: I
   return isTajikLocale(locale) ? formatTajikDate(date, options) : new Intl.DateTimeFormat(locale, options).format(date);
 }
 
+/**
+ * Время суток без даты: «13:05» в местном часовом поясе. Разряды двузначные, а 24 часа или AM/PM
+ * решает язык: ручной `padStart` знал только 24 часа. Непонятная дата здесь бросает RangeError
+ * (как у `Intl`): проверять её, пустую и «нет времени» должен вызывающий.
+ */
+export function formatClock(value: Date | string, locale: string): string {
+  return formatDateParts(value, locale, { hour: '2-digit', minute: '2-digit' });
+}
+
 export function isTajikLocale(locale: string): boolean {
   return locale === 'tg' || locale.startsWith('tg-');
 }
@@ -132,4 +141,27 @@ export function formatCountdown(seconds: number): string {
   const mm = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
   const ss = String(total % 60).padStart(2, '0');
   return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+/**
+ * Значение для `<input type="datetime-local">`: «2026-06-01T13:05» в местном времени читающего,
+ * без часового пояса, с точностью до минут — ровно так поле его принимает и отдаёт. Пусто и
+ * непонятная дата дают '' (пустое поле), а не «NaN-NaN»: так поле не ломается на пустой дате.
+ *
+ * Жило в пяти копиях (Панель: новости, события, тарифы, бронь; Control), и на мусоре они
+ * расходились: пустая строка, «NaN-NaN» и «сейчас».
+ */
+export function toDateTimeLocalValue(value: Date | string | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '';
+  const date = typeof value === 'string' ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** Обратное к `toDateTimeLocalValue`: значение поля (местное время) → ISO в UTC, или `null`, если поле пустое или дата непонятна. */
+export function fromDateTimeLocalValue(value: string): string | null {
+  if (value === '') return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
+import { Select } from '@afk4/ui/react';
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -20,7 +20,7 @@ interface Props {
 
 export function OrganizationUpdateChannelSection({ client, organization, onUpdated }: Props) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [channel, setChannel] = useState(organization.updateChannel);
   const [pinnedClientVersion, setPinnedClientVersion] = useState(organization.pinnedClientVersion ?? '');
   const [pending, setPending] = useState(false);
@@ -35,9 +35,9 @@ export function OrganizationUpdateChannelSection({ client, organization, onUpdat
         pinnedClientVersion: pinnedClientVersion.trim() === '' ? null : pinnedClientVersion.trim()
       });
       onUpdated(next);
-      toast({ title: t('platform.organization.updateChannelForm.updated'), variant: 'success' });
+      toast.success(t('platform.organization.updateChannelForm.updated'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }
@@ -49,9 +49,11 @@ export function OrganizationUpdateChannelSection({ client, organization, onUpdat
       <CardContent>
         <label className="ui-field">
           <span>{t('platform.organization.updateChannelForm.channel')}</span>
-          <Select value={channel} onChange={event => setChannel(event.target.value)}>
-              {UPDATE_CHANNELS.map(option => <option key={option.name} value={option.name}>{t(option.labelKey)}</option>)}
-          </Select>
+          <Select
+            value={channel}
+            onChange={setChannel}
+            options={UPDATE_CHANNELS.map(option => ({ value: option.name, label: t(option.labelKey) }))}
+          />
         </label>
         <label className="ui-field">
           <span>{t('platform.organization.updateChannelForm.pinnedVersion')}</span>

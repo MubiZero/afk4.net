@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Download, Search } from 'lucide-react';
-import { Button } from '@afk4/ui/react';
+import { Button, Select } from '@afk4/ui/react';
 import {
   cashOperationTypeLabel,
   cashReasonLabel,
@@ -118,11 +118,16 @@ export function CashOperationsLedger({
           <div className="cash-ledger-search">
             <Search size={14} aria-hidden="true" />
             <input value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder={t('op.cash.journal.searchPlaceholder')} aria-label={t('op.cash.journal.searchPlaceholder')} />
-            <select value={operationType} onChange={(event) => setOperationType(event.currentTarget.value)} aria-label={t('op.cash.journal.typeFilter')}>
-              <option value="all">{t('op.cash.journal.typeAll')}</option>
-              <option value="cash_in">{t('op.cash.journal.cashIn')}</option>
-              <option value="cash_out">{t('op.cash.journal.cashOut')}</option>
-            </select>
+            <Select
+              value={operationType}
+              onChange={setOperationType}
+              aria-label={t('op.cash.journal.typeFilter')}
+              options={[
+                { value: 'all', label: t('op.cash.journal.typeAll') },
+                { value: 'cash_in', label: t('op.cash.journal.cashIn') },
+                { value: 'cash_out', label: t('op.cash.journal.cashOut') }
+              ]}
+            />
             <span className="cash-ledger-result-count">{t('op.cash.journal.operationCount', { count: filtered.length })}</span>
             <Button size="sm" onClick={() => void exportCsv()}><Download size={14} aria-hidden="true" />{t('op.cash.journal.export')}</Button>
           </div>

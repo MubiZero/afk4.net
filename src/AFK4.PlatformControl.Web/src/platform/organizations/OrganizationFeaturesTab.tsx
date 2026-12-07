@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
+import { Switch } from '@afk4/ui/react';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { EmptyState, ErrorState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonControl, SkeletonLine, SkeletonRepeat } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonControl, SkeletonLine, SkeletonRepeat } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
 import { describeApiError } from '@/api/describeApiError';
 import type { FeaturesApi } from '@/api/platformClients/features';
@@ -25,7 +25,7 @@ export function OrganizationFeaturesTab({ client, organizationId, planCode, canM
   canManage: boolean;
 }) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const state = useLoadable(() => client.listFeatures(organizationId), [organizationId]);
 
   if (state.status === 'error') {
@@ -33,7 +33,7 @@ export function OrganizationFeaturesTab({ client, organizationId, planCode, canM
   }
   if (state.status === 'loading') {
     return (
-      <Loading>
+      <DeferredSkeleton>
         <div className="pc-analytics">
           <SkeletonRepeat count={3}>
             <SkeletonCard>
@@ -42,7 +42,7 @@ export function OrganizationFeaturesTab({ client, organizationId, planCode, canM
             </SkeletonCard>
           </SkeletonRepeat>
         </div>
-      </Loading>
+      </DeferredSkeleton>
     );
   }
   if (state.data.length === 0) return <EmptyState message={t('platform.organization.features.empty')} next="elsewhere" />;
@@ -55,9 +55,9 @@ export function OrganizationFeaturesTab({ client, organizationId, planCode, canM
     try {
       const next = await client.setOverride(organizationId, featureKey, request);
       apply(next);
-      toast({ title: t('platform.organization.features.updated'), variant: 'success' });
+      toast.success(t('platform.organization.features.updated'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
       throw cause;
     }
   }
@@ -66,9 +66,9 @@ export function OrganizationFeaturesTab({ client, organizationId, planCode, canM
     try {
       const next = await client.clearOverride(organizationId, featureKey);
       apply(next);
-      toast({ title: t('platform.organization.features.updated'), variant: 'success' });
+      toast.success(t('platform.organization.features.updated'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
       throw cause;
     }
   }

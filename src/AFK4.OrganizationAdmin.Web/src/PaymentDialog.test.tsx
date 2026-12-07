@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
 import { PaymentDialog } from './PaymentDialog';
+import { optionLabels } from '@afk4/ui/react/testing';
 
 afterEach(cleanup);
 
@@ -30,8 +31,8 @@ describe('PaymentDialog split method choices', () => {
 
     const selects = screen.getAllByRole('combobox', { name: 'Способ оплаты' });
     expect(selects).toHaveLength(3);
-    expect(selects.map((select) => (select as HTMLSelectElement).value)).toEqual(['cash', 'card_manual', 'wallet']);
+    expect(selects.map((select) => select.textContent)).toEqual(['Наличные', 'Карта', 'Баланс']);
     expect(add).toBeDisabled();
-    expect(Array.from((selects[0] as HTMLSelectElement).options).map((option) => option.value)).toEqual(['cash']);
+    expect(optionLabels(selects[0]!)).toEqual(['Наличные']);
   });
 });

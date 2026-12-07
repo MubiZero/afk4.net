@@ -8,7 +8,6 @@ import { hasPermission, permissionNames } from '../../../operatorPermissions';
 import { projectOperatorError } from '../../../apiErrors';
 import {
   createAuthenticatedOperatorClients,
-  readString,
   requireBackend
 } from '../../../operatorHelpers';
 import type { BranchSettingsDto } from '../../../api/clients/settings';
@@ -106,7 +105,7 @@ export function PendingDevicesSection({
         throw new Error(t('op.management.halls.pending.error.noPermDecide'));
       }
       const clients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
-      await clients.devices.approveDevice(readString(device, 'deviceId'), {
+      await clients.devices.approveDevice(device.deviceId, {
         organizationId: nextBackend.session.organizationId
       });
       await load();
@@ -133,7 +132,7 @@ export function PendingDevicesSection({
       }
       const clients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
       const reason = rejectReason.trim();
-      await clients.devices.rejectDevice(readString(device, 'deviceId'), {
+      await clients.devices.rejectDevice(device.deviceId, {
         organizationId: nextBackend.session.organizationId,
         reason: reason.length > 0 ? reason : null
       });
@@ -192,8 +191,8 @@ export function PendingDevicesSection({
       {queue.length > 0 && (
         <ul>
           {queue.map((device) => (
-            <li key={readString(device, 'deviceId')} className="mgmt-zone-row">
-              <span>{readString(device, 'machineName', t('op.settings.devices.deviceFallback'))}</span>
+            <li key={device.deviceId} className="mgmt-zone-row">
+              <span>{device.machineName || t('op.settings.devices.deviceFallback')}</span>
               {canApproveDevice && (
                 <span className="mgmt-status-pair">
                   <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" disabled={busy} onClick={() => void approve(device)}>
@@ -219,7 +218,7 @@ export function PendingDevicesSection({
       {rejectTarget !== null && (
         <CriticalActionConfirmation
           title={t('op.management.halls.pending.rejectConfirmTitle')}
-          detail={readString(rejectTarget, 'machineName', t('op.settings.devices.deviceFallback'))}
+          detail={rejectTarget.machineName || t('op.settings.devices.deviceFallback')}
           impact={t('op.management.halls.pending.rejectImpact')}
           confirmLabel={t('op.management.halls.pending.rejectConfirm')}
           onCancel={() => { setRejectTarget(null); setRejectReason(''); }}

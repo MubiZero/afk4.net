@@ -16,7 +16,8 @@ describe('useMinuteClock', () => {
     expect(result.current).toBe('11:02');
 
     now = new Date('2026-07-15T11:03:00');
-    act(() => jest.advanceTimersByTime(15_000));
+    // Часы срабатывают на 5 мс позже границы минуты, чтобы точно оказаться по ту сторону.
+    act(() => jest.advanceTimersByTime(15_005));
     expect(result.current).toBe('11:03');
 
     now = new Date('2026-07-15T11:17:10');

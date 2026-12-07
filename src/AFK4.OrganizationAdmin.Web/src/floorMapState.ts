@@ -1,5 +1,5 @@
 import { minorToMajor } from '@afk4/money';
-import { formatDuration, formatNumber as formatLocaleNumber } from '@afk4/formatting';
+import { formatClock, formatDuration, formatNumber as formatLocaleNumber } from '@afk4/formatting';
 import { activeLocaleTag } from '@afk4/i18n';
 import { formatMinorUnits } from './currencyFormat';
 import { type MessageKey } from '@afk4/i18n';
@@ -96,10 +96,7 @@ export function offlineBannerText(state: OperatorFloorMapState, t: TFn): string 
     return null;
   }
 
-  const at = new Date(state.cachedAtMs);
-  const hh = String(at.getHours()).padStart(2, '0');
-  const mm = String(at.getMinutes()).padStart(2, '0');
-  return t('op.floor.offlineBanner', { time: `${hh}:${mm}` });
+  return t('op.floor.offlineBanner', { time: formatClock(new Date(state.cachedAtMs), activeLocaleTag()) });
 }
 
 export function mapFloorMapSeats(nextSeats: SeatStatusDto[], t: TFn, loadedAtMs = Date.now()): SeatSummary[] {

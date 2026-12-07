@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
-import { AdComplaintReasonNames, type AdComplaintReasonName, type ClubAdDto, type ClubAdsDto } from '@afk4/contracts';
+import { AdComplaintReasonNames, type AdComplaintReasonName, type ClubAdDto, type ClubAdsDto, AdComplaintLimits } from '@afk4/contracts';
 import { PanelModal } from '../../PanelModal';
 import { projectOperatorError } from '../../apiErrors';
 
@@ -9,7 +9,6 @@ export interface ReportAdClient {
 }
 
 // Зеркало AdComplaintLimits.CommentMax: пределы кодогенерация в TS не переносит.
-const COMMENT_MAX = 500;
 const REASONS: readonly AdComplaintReasonName[] = Object.values(AdComplaintReasonNames);
 
 const REASON_KEY: Record<AdComplaintReasonName, MessageKey> = {
@@ -35,7 +34,7 @@ export function ReportAdModal({ ad, client, onReported, onClose }: {
   const [comment, setComment] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const tooLong = comment.trim().length > COMMENT_MAX;
+  const tooLong = comment.trim().length > AdComplaintLimits.CommentMax;
 
   const send = async () => {
     if (reason === null) return;
@@ -70,7 +69,7 @@ export function ReportAdModal({ ad, client, onReported, onClose }: {
           onChange={(event) => setComment(event.currentTarget.value)}
         />
       </label>
-      {tooLong ? <p className="ui-inline-error" role="alert">{t('op.ads.report.commentTooLong', { max: COMMENT_MAX })}</p> : null}
+      {tooLong ? <p className="ui-inline-error" role="alert">{t('op.ads.report.commentTooLong', { max: AdComplaintLimits.CommentMax })}</p> : null}
       {error ? <p className="ui-inline-error" role="alert">{error}</p> : null}
       <div className="mgmt-form-actions">
         <button type="button" className="ui-btn" disabled={sending} onClick={onClose}>{t('common.cancel')}</button>

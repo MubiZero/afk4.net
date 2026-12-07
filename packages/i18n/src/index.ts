@@ -3,3 +3,4 @@ export { I18nCatalogProvider, createCatalogTranslator, activeLocaleTag, readStor
 export { messages, type Locale, type MessageKey } from './messages';
 export { dictionaryLabel } from './dictionaryLabel';
 export { CLUB_AUDIT_ACTION_LABELS } from './auditActionLabels';
+export { describePasswordResetError } from './passwordResetError';

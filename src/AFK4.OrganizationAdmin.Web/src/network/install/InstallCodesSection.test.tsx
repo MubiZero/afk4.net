@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
+import { chooseOption } from '@afk4/ui/react/testing';
 import type { InstallCodeDto } from '../../api/clients/installCodes';
 import { InstallCodesSection } from './InstallCodesSection';
 
@@ -111,7 +112,7 @@ describe('InstallCodesSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Выдать код' }));
     await screen.findByText('7KQ2-M9XD-4TPV-HB3R');
 
-    fireEvent.change(screen.getByLabelText('Филиал'), { target: { value: 'b1' } });
+    chooseOption(screen.getByRole('combobox', { name: 'Филиал' }), 'Центр');
 
     await waitFor(() => expect(screen.queryByText('7KQ2-M9XD-4TPV-HB3R')).toBeNull());
   });

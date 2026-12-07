@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { copyText } from '@afk4/ui/react';
 import QRCode from 'qrcode';
 import { AlertTriangle, ArrowRight, Check, Copy, Loader2 } from 'lucide-react';
 import type { PlatformAdminSession } from '../auth/tokenStore';
@@ -110,17 +111,13 @@ export function TwoFactorSetup({ client, challengeToken, expiresAtUtc, onExpired
   // Clipboard access can fail silently for reasons the person never sees — no HTTPS, denied
   // permission, no clipboard API at all. Claiming "Copied" regardless would be a false all-clear:
   // they'd close this screen believing the codes are saved when they aren't. Only report success
-  // once the promise actually resolves; otherwise say so and point at manual selection instead.
+  // once the write actually succeeds; otherwise say so and point at manual selection instead.
   async function copyCodes(codes: string[]) {
-    try {
-      if (navigator.clipboard === undefined) {
-        throw new Error('Clipboard API unavailable');
-      }
-      await navigator.clipboard.writeText(codes.join('\n'));
+    if (await copyText(codes.join('\n'))) {
       setCopyFailed(false);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-    } catch {
+    } else {
       setCopied(false);
       setCopyFailed(true);
     }

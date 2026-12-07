@@ -8,7 +8,7 @@ import { readSession, type PlatformAdminSession } from './auth/tokenStore';
 import { SignIn } from './components/SignIn';
 import { AppShell } from './components/shell/AppShell';
 import { ForbiddenState } from './components/ui/states';
-import { Loading, SkeletonTable } from './components/ui/skeletons';
+import { DeferredSkeleton, SkeletonTable } from './components/ui/skeletons';
 import { TabBoundary as ScreenBoundary } from '@/components/shared/TabBoundary';
 import { Page } from './components/layout/Page';
 import { useI18n } from './i18n/I18nProvider';
@@ -131,7 +131,7 @@ function PlatformArea({ client, route, session, navigate, onSignOut }: {
       {/* Пока догружается код раздела, его формы ещё не знает никто: разделы рейла очень разные.
           Общая таблица здесь — осознанно; код почти всегда приходит быстрее 180 мс, и её не видно,
           а сам раздел затем покажет свою заглушку. */}
-      <Suspense fallback={<Loading><SkeletonTable columns={4} /></Loading>}>{route.kind === 'overview' ? <ClubsScreen
+      <Suspense fallback={<DeferredSkeleton><SkeletonTable columns={4} /></DeferredSkeleton>}>{route.kind === 'overview' ? <ClubsScreen
             client={client}
             view={route.view}
             onViewChange={view => navigate({ kind: 'overview', view })}

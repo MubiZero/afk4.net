@@ -5,7 +5,7 @@ import { useI18n } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
 import { wizardErrorMessage } from './wizardErrors';
 import type { WizardBrandingPreset } from './wizardApi';
-import { handleRadioGroupKeys, radioTabIndex } from './radioGroup';
+import { handleRadioGroupKeys, radioTabIndex } from '@afk4/ui/react';
 import { WizardStepLayout } from './WizardStepLayout';
 
 // Цвет клуба доезжает до приложения игрока и до оболочки игрового ПК. Палитра задана здесь, а не

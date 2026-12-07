@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
+import { chooseOption } from '@afk4/ui/react/testing';
 import { CashOperationsLedger } from './CashOperationsLedger';
 
 afterEach(cleanup);
@@ -54,7 +55,7 @@ describe('CashOperationsLedger', () => {
   it('фильтрует по типу и показывает число видимых операций', async () => {
     renderLedger(rows);
     await screen.findByText('Размен кассы');
-    fireEvent.change(screen.getByLabelText('Тип операции'), { target: { value: 'cash_out' } });
+    chooseOption(screen.getByRole('combobox', { name: 'Тип операции' }), 'Изъято');
     expect(screen.queryByText('Размен кассы')).toBeNull();
     expect(screen.getByText('1 операция')).toBeInTheDocument();
   });
@@ -63,7 +64,7 @@ describe('CashOperationsLedger', () => {
   it('пустой отбор снимается «Сбросить фильтр»: и поиск, и тип', async () => {
     renderLedger(rows);
     await screen.findByText('Размен кассы');
-    fireEvent.change(screen.getByLabelText('Тип операции'), { target: { value: 'cash_out' } });
+    chooseOption(screen.getByRole('combobox', { name: 'Тип операции' }), 'Изъято');
     fireEvent.change(screen.getByPlaceholderText('Поиск по причине или типу'), { target: { value: 'размен' } });
     expect(screen.getByText('Ничего не найдено')).toBeInTheDocument();
 

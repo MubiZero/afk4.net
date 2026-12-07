@@ -258,10 +258,9 @@ internal static class PlayerSelfServiceEndpoints
             PlayerContextAccessor playerContextAccessor,
             PlatformPersonContextAccessor personContextAccessor,
             EfPlayerClubMembershipService clubMembership,
-            AFK4.Platform.Api.Payments.Eskhata.IEskhataMerchantClientFactory eskhataClientFactory,
+            PlayerTopUpIntentService topUpIntentService,
             IOrganizationEntitlements entitlements,
             PlatformDbContext dbContext,
-            TimeProvider timeProvider,
             CancellationToken cancellationToken) =>
         {
             // Клуб известен до счёта. Порядок здесь важен: отказ клуба и кривая сумма не должны
@@ -280,17 +279,10 @@ internal static class PlayerSelfServiceEndpoints
                 return featureDenial;
             }
 
-            if (request.AmountMinorUnits <= 0)
+            var validationError = PlayerTopUpIntentService.Validate(request);
+            if (validationError is not null)
             {
-                return Results.BadRequest(new { Error = "Amount must be greater than zero." });
-            }
-
-            var method = string.IsNullOrWhiteSpace(request.Method)
-                ? "counter"
-                : request.Method.Trim().ToLowerInvariant();
-            if (method != "counter" && method != "eskhata")
-            {
-                return Results.BadRequest(new { Error = "Method must be 'counter' or 'eskhata'." });
+                return Results.BadRequest(new { Error = validationError });
             }
 
             var clubDenial = await OpenClubAccountIfNeededAsync(
@@ -314,110 +306,15 @@ internal static class PlayerSelfServiceEndpoints
                 return Results.Unauthorized();
             }
 
-            var currencyCode = string.IsNullOrWhiteSpace(request.CurrencyCode)
-                ? "TJS"
-                : request.CurrencyCode.Trim().ToUpperInvariant();
-
-            // Повтор той же попытки — не вторая заявка. Ответ мог потеряться уже после того, как
-            // заявка встала, а для онлайн-оплаты — после того, как банк завёл заказ: второе
-            // нажатие давало кассиру вторую ожидающую оплату, а игроку второй счёт в банке.
-            var attemptHash = string.IsNullOrWhiteSpace(request.IdempotencyKey)
-                ? null
-                : BillingCommandIdempotencyKeyHasher.Hash(request.IdempotencyKey);
-            if (attemptHash is not null)
+            var result = await topUpIntentService.CreateAsync(player, account, request, cancellationToken);
+            return result.Status switch
             {
-                var already = await dbContext.PaymentIntents
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(
-                        candidate => candidate.PlayerAccountId == player.PlayerAccountId &&
-                            candidate.IdempotencyKeyHash == attemptHash,
-                        cancellationToken);
-                if (already is not null)
-                {
-                    // Та же заявка и тем же возрастом: сутки спустя повтор попытки видит её
-                    // просроченной ровно так же, как её видит список кошелька.
-                    return Results.Ok(ToPlayerTopUpIntentDto(
-                        already,
-                        isExpired: already.State == PaymentIntentStateNames.Pending &&
-                            already.CreatedAtUtc < timeProvider.GetUtcNow().AddHours(-24)));
-                }
-            }
-
-            var now = timeProvider.GetUtcNow();
-            var intent = new PaymentIntentEntity
-            {
-                IdempotencyKeyHash = attemptHash,
-                PaymentIntentId = Guid.NewGuid(),
-                PlayerAccountId = player.PlayerAccountId,
-                OrganizationId = player.OrganizationId,
-                BranchId = account.HomeBranchId,
-                AmountMinorUnits = request.AmountMinorUnits,
-                CurrencyCode = currencyCode,
-                Purpose = "wallet_topup",
-                State = PaymentIntentStateNames.Pending,
-                Method = method,
-                FulfilledByLedgerEntryId = null,
-                CreatedAtUtc = now,
-                FulfilledAtUtc = null
+                PlayerTopUpIntentStatus.BadRequest => Results.BadRequest(new { result.Error }),
+                PlayerTopUpIntentStatus.Conflict => Results.Json(
+                    new { result.Error },
+                    statusCode: StatusCodes.Status409Conflict),
+                _ => Results.Ok(result.Intent)
             };
-
-            if (method == "eskhata")
-            {
-                var eskhataClient = await eskhataClientFactory.CreateForOrganizationAsync(
-                    intent.OrganizationId, cancellationToken);
-                if (eskhataClient is null)
-                {
-                    return Results.Json(
-                        new { Error = "online_payment_unavailable" },
-                        statusCode: StatusCodes.Status409Conflict);
-                }
-
-                var merchantId = await ResolveEskhataMerchantIdAsync(
-                    dbContext, intent.OrganizationId, cancellationToken);
-                if (merchantId is null)
-                {
-                    return Results.Json(
-                        new { Error = "online_payment_unavailable" },
-                        statusCode: StatusCodes.Status409Conflict);
-                }
-
-                AFK4.Platform.Api.Payments.Eskhata.EskhataCreateOrderResult order;
-                try
-                {
-                    order = await eskhataClient.CreateOrderAsync(
-                        intent.PaymentIntentId.ToString("N"),
-                        intent.AmountMinorUnits,
-                        intent.CurrencyCode == "TJS" ? "972" : intent.CurrencyCode,
-                        "AFK4 wallet top-up",
-                        merchantId.Value,
-                        cancellationToken);
-                }
-                catch (Exception exception) when (exception is HttpRequestException ||
-                    (exception is TaskCanceledException && !cancellationToken.IsCancellationRequested))
-                {
-                    // Банк отказал в заказе или не ответил за срок клиента (15 с). Самая частая причина при orderTypeId=3 — «отсутствует
-                    // свободная касса»: кассу выдаёт банк из своего пула, и пул бывает пуст
-                    // (проверено живой сверкой 24.08.2026, отпускает через полминуты). Это «занято,
-                    // подождите», а не «сломалось»: пятисотка звала бы человека повторять одно и то
-                    // же, вместо того чтобы подождать минуту или подойти к стойке.
-                    //
-                    // Заявка при этом не сохраняется: платить по ней нечем, а в списке кошелька она
-                    // выглядела бы как ожидающая оплата.
-                    return Results.Json(
-                        new { Error = "online_payment_busy" },
-                        statusCode: StatusCodes.Status409Conflict);
-                }
-
-                intent.GatewayPaymentId = order.OrderId;
-                intent.GatewayPayUrl = order.InvoiceUrl;
-                intent.GatewayQrPayload = order.Qr;
-                intent.GatewayPosId = order.PosId;
-            }
-
-            dbContext.PaymentIntents.Add(intent);
-            await dbContext.SaveChangesAsync(cancellationToken);
-
-            return Results.Ok(ToPlayerTopUpIntentDto(intent));
         }).RequireRateLimiting("player-me").OpensClubAccount();
 
         // Чем клуб принимает деньги. Спрашивается до того, как человек выбрал способ: кнопка,
@@ -442,7 +339,7 @@ internal static class PlayerSelfServiceEndpoints
             var online = planAllows
                 && await eskhataClientFactory.CreateForOrganizationAsync(
                     player.OrganizationId, cancellationToken) is not null
-                && await ResolveEskhataMerchantIdAsync(
+                && await PlayerTopUpIntentService.ResolveEskhataMerchantIdAsync(
                     dbContext, player.OrganizationId, cancellationToken) is not null;
 
             // Стойка есть всегда: это наличные в кассе, им не нужен ни банк, ни тариф.
@@ -521,7 +418,7 @@ internal static class PlayerSelfServiceEndpoints
                 .OrderByDescending(intent => intent.CreatedAtUtc)
                 .ToListAsync(cancellationToken);
 
-            var dtos = intents.Select(intent => ToPlayerTopUpIntentDto(
+            var dtos = intents.Select(intent => PlayerTopUpIntentService.ToDto(
                 intent,
                 isExpired: intent.State == PaymentIntentStateNames.Pending && intent.CreatedAtUtc < expiryCutoff))
                 .ToList();
@@ -577,7 +474,7 @@ internal static class PlayerSelfServiceEndpoints
 
             // Ответ несёт саму заявку, как отмена заказа и брони: экрану нужно новое состояние, а
             // не пустота, за которой пришлось бы идти вторым запросом.
-            return Results.Ok(ToPlayerTopUpIntentDto(intent));
+            return Results.Ok(PlayerTopUpIntentService.ToDto(intent));
         }).RequireRateLimiting("player-me");
 
         // Intentionally no online_topup feature gate on this route. The intent behind it was
@@ -1767,36 +1664,5 @@ internal static class PlayerSelfServiceEndpoints
             account.MarketingOptIn,
             homeBranchId,
             branchName);
-    }
-
-    /// <summary>
-    /// Заявка на пополнение так, как её видит игрок. Собирается в одном месте: тех же полей
-    /// ждут создание, повтор попытки и отмена, а три копии однажды разъедутся.
-    /// </summary>
-    private static PlayerTopUpIntentDto ToPlayerTopUpIntentDto(
-        PaymentIntentEntity intent,
-        bool isExpired = false) =>
-        new(
-            intent.PaymentIntentId,
-            intent.AmountMinorUnits,
-            intent.CurrencyCode,
-            intent.State,
-            intent.Purpose,
-            intent.Method,
-            intent.CreatedAtUtc,
-            intent.FulfilledAtUtc,
-            IsExpired: isExpired,
-            PayUrl: intent.GatewayPayUrl,
-            Comment: intent.GatewayComment,
-            GatewayExpiresAtUtc: intent.GatewayExpiresAtUtc,
-            Qr: intent.GatewayQrPayload,
-            DeepLink: AFK4.Platform.Api.Payments.Eskhata.EskhataDeepLink.FromInvoiceUrl(intent.GatewayPayUrl));
-
-    private static async Task<int?> ResolveEskhataMerchantIdAsync(
-        PlatformDbContext db, Guid organizationId, CancellationToken cancellationToken)
-    {
-        var config = await db.EskhataMerchantConfigs.AsNoTracking()
-            .SingleOrDefaultAsync(c => c.OrganizationId == organizationId && c.BranchId == null, cancellationToken);
-        return config?.MerchantId;
     }
 }

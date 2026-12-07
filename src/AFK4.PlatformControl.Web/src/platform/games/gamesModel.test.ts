@@ -1,10 +1,10 @@
+import { GameLibraryLimits } from '@afk4/contracts';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PlatformApiError } from '@/api/platformTransport';
 import type { CatalogGameDto } from '@/api/types';
 import {
-  GAME_LIMITS,
   LAUNCHER_TARGET_PATTERN,
   STEAM_APP_ID_PATTERN,
   WINDOWS_EXE_PATTERN,
@@ -83,9 +83,9 @@ describe('проверка формы игры', () => {
   });
 
   it('называет предел длины в тексте ошибки', () => {
-    const errors = validateGameForm(form({ name: 'x'.repeat(GAME_LIMITS.maxNameLength + 1), genre: 'x'.repeat(GAME_LIMITS.maxGenreLength + 1) }));
-    expect(errors.name).toEqual({ key: 'platform.games.error.nameTooLong', values: { max: GAME_LIMITS.maxNameLength } });
-    expect(errors.genre).toEqual({ key: 'platform.games.error.genreTooLong', values: { max: GAME_LIMITS.maxGenreLength } });
+    const errors = validateGameForm(form({ name: 'x'.repeat(GameLibraryLimits.MaxNameLength + 1), genre: 'x'.repeat(GameLibraryLimits.MaxGenreLength + 1) }));
+    expect(errors.name).toEqual({ key: 'platform.games.error.nameTooLong', values: { max: GameLibraryLimits.MaxNameLength } });
+    expect(errors.genre).toEqual({ key: 'platform.games.error.genreTooLong', values: { max: GameLibraryLimits.MaxGenreLength } });
   });
 });
 
@@ -151,24 +151,6 @@ describe('отказ сервера', () => {
 // Форма проверяет то же, что сервер, чтобы назвать поле до отправки. Разойдись правила — форма
 // либо пропустит то, что сервер отвергнет, либо не даст сохранить то, что он принял бы.
 describe('совпадение с сервером', () => {
-  it('пределы длины — те же, что GameLibraryLimits', () => {
-    const source = repoSource('AFK4.Shared.Contracts', 'Games', 'GameLibraryContracts.cs');
-    const limit = (name: string) => {
-      const match = source.match(new RegExp(`public const int ${name}\\s*=\\s*(\\d+);`));
-      expect(match).not.toBeNull();
-      return Number(match![1]);
-    };
-    expect({ ...GAME_LIMITS } as Record<string, number>).toEqual({
-      maxNameLength: limit('MaxNameLength'),
-      maxDescriptionLength: limit('MaxDescriptionLength'),
-      maxGenreLength: limit('MaxGenreLength'),
-      maxLaunchTargetLength: limit('MaxLaunchTargetLength'),
-      maxPathLength: limit('MaxPathLength'),
-      maxCoverUrlLength: limit('MaxCoverUrlLength'),
-      maxAge: limit('MaxAge')
-    });
-  });
-
   it('шаблоны целей запуска — те же, что в GameLibrary', () => {
     const source = repoSource('AFK4.Platform.Api', 'Games', 'GameLibrary.cs');
     const pattern = (method: string) => {

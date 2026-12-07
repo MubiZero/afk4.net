@@ -2,6 +2,7 @@ import { describe, expect, it, mock } from 'bun:test';
 import { useState } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { chooseOption } from '@afk4/ui/react/testing';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { ToastProvider } from '@/components/ui/toast';
 import { PlatformApiError } from '@/api/platformTransport';
@@ -217,9 +218,9 @@ describe('AdsScreen — кампании', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Новая кампания' }));
     const dialog = screen.getByRole('dialog', { name: 'Новая кампания' });
     // Рекламодатель один — он уже выбран.
-    expect(within(dialog).getByLabelText('Рекламодатель')).toHaveValue(ADVERTISER_ID);
+    expect(within(dialog).getByRole('combobox', { name: /^Рекламодатель/ })).toHaveTextContent('Техномир');
     await userEvent.type(within(dialog).getByLabelText(/^Название кампании/), '  Зима ');
-    await userEvent.selectOptions(within(dialog).getByLabelText(/^Категория/), 'telecom');
+    chooseOption(within(dialog).getByRole('combobox', { name: /^Категория/ }), 'Связь и интернет');
     await userEvent.type(within(dialog).getByLabelText(/^Города/), 'Душанбе, Худжанд');
     // Разрешение Минздрава нужно только «Здоровью и красоте» — у связи этого поля нет.
     expect(within(dialog).queryByLabelText(/^Номер разрешения Минздрава/)).not.toBeInTheDocument();
@@ -292,14 +293,16 @@ describe('AdsScreen — кампании', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Новая кампания' }));
     const dialog = screen.getByRole('dialog', { name: 'Новая кампания' });
-    const category = within(dialog).getByLabelText(/^Категория/);
-    expect(within(category).getByRole('option', { name: 'Здоровье и красота' })).toHaveValue('health_beauty');
-    expect(within(category).getByRole('option', { name: 'Финансы' })).toHaveValue('finance');
-    expect(within(category).getByRole('option', { name: 'Социальная реклама' })).toHaveValue('social');
+    const category = within(dialog).getByRole('combobox', { name: /^Категория/ });
+    fireEvent.click(category);
+    expect(screen.getByRole('option', { name: 'Здоровье и красота' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Финансы' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Социальная реклама' })).toBeInTheDocument();
+    fireEvent.click(category);
 
-    await userEvent.selectOptions(category, 'finance');
+    chooseOption(category, 'Финансы');
     expect(within(dialog).getByText(/без обещаний доходности/)).toBeInTheDocument();
-    await userEvent.selectOptions(category, 'social');
+    chooseOption(category, 'Социальная реклама');
     expect(within(dialog).getByText(/Без брендов и товарных знаков/)).toBeInTheDocument();
   });
 
@@ -312,7 +315,7 @@ describe('AdsScreen — кампании', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Новая кампания' }));
     const dialog = screen.getByRole('dialog', { name: 'Новая кампания' });
     await userEvent.type(within(dialog).getByLabelText(/^Название кампании/), 'Витамины');
-    await userEvent.selectOptions(within(dialog).getByLabelText(/^Категория/), 'health_beauty');
+    chooseOption(within(dialog).getByRole('combobox', { name: /^Категория/ }), 'Здоровье и красота');
     const permit = within(dialog).getByLabelText(/^Номер разрешения Минздрава/);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
 
@@ -528,10 +531,12 @@ describe('AdsScreen — отчёт', () => {
     });
     renderScreen(client, 'report');
     await screen.findByText('Центр');
-    await screen.findByRole('option', { name: 'Курсы программирования' });
+    const campaign = screen.getByRole('combobox', { name: /^Кампания/ });
 
+    // Кампании подгружаются отдельным запросом: список открыт, пока пункт не появится.
+    fireEvent.click(campaign);
     // Фильтр срабатывает сразу, без кнопки «Показать».
-    await userEvent.selectOptions(screen.getByLabelText('Кампания'), 'Курсы программирования');
+    fireEvent.click(await screen.findByRole('option', { name: 'Курсы программирования' }));
 
     expect(await screen.findByText('У этой кампании за эти дни показов нет.')).toBeInTheDocument();
     const lastCall = (client.report as ReturnType<typeof mock>).mock.calls.at(-1) as [Parameters<AdsClient['report']>[0]];
@@ -539,7 +544,7 @@ describe('AdsScreen — отчёт', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Сбросить фильтр' }));
     expect(await screen.findByText('Центр')).toBeInTheDocument();
-    expect(screen.getByLabelText('Кампания')).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: /^Кампания/ })).toHaveTextContent('Все кампании');
   });
 
   it('период длиннее 92 дней не отправляет и говорит почему', async () => {

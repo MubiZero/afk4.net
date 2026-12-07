@@ -62,7 +62,7 @@ export function SetupRuleSkeleton({ hint, percentLabel }: { hint: string; percen
   return (
     <div className="payset-rule" data-skeleton="form" aria-hidden="true">
       <div className="payset-rule-top">
-        <span className="payset-switch skeleton-block" />
+        <span className="ui-switch skeleton-block" />
         <div className="payset-rule-text">
           <div className="payset-rule-name"><SkeletonLine width="40%" /></div>
           <div className="payset-rule-hint">{hint}</div>

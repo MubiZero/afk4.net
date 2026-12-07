@@ -5,7 +5,7 @@ import { RowActions } from '@afk4/ui/react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { ErrorState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonRows } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonRows } from '@/components/ui/skeletons';
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useAttemptKey } from '@/api/useAttemptKey';
@@ -22,7 +22,7 @@ type Action = { kind: 'markPaid' | 'void'; invoice: InvoiceListItem };
 // подписок: он отвечал на вопрос «что вообще есть», а не на рабочий «кто не заплатил».
 export function PayableQueue({ client, canManage }: { client: InvoicesApi; canManage: boolean }) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const state = useInvoices(client);
   const [action, setAction] = useState<Action | null>(null);
   const [pending, setPending] = useState(false);
@@ -35,16 +35,16 @@ export function PayableQueue({ client, canManage }: { client: InvoicesApi; canMa
       const key = attempt.forSubject({ action: action.kind, invoiceId: action.invoice.invoiceId, reason });
       if (action.kind === 'markPaid') {
         await client.markInvoicePaid(action.invoice.invoiceId, reason.length > 0 ? reason : null, key);
-        toast({ title: t('platform.billing.markPaid.done'), variant: 'success' });
+        toast.success(t('platform.billing.markPaid.done'));
       } else {
         await client.voidInvoice(action.invoice.invoiceId, reason, key);
-        toast({ title: t('platform.billing.void.done'), variant: 'success' });
+        toast.success(t('platform.billing.void.done'));
       }
       attempt.done();
       setAction(null);
       if (state.status === 'ready') state.retry();
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }
@@ -52,11 +52,11 @@ export function PayableQueue({ client, canManage }: { client: InvoicesApi; canMa
 
   if (state.status === 'loading') {
     return (
-      <Loading>
+      <DeferredSkeleton>
         <SkeletonCard description>
           <SkeletonRows as="ul" rows={3} className="pc-queue" rowClassName="pc-queue-row" trailing={canManage} />
         </SkeletonCard>
-      </Loading>
+      </DeferredSkeleton>
     );
   }
   if (state.status === 'error') return <ErrorState message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />;

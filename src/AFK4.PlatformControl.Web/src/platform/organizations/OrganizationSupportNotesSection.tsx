@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonLine } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonLine } from '@/components/ui/skeletons';
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -17,7 +17,7 @@ type Client = Pick<SupportNotesApi, 'listSupportNotes' | 'createSupportNote' | '
 /// сотрудника обещала бы действие, на которое сервер ответит отказом.
 export function OrganizationSupportNotesSection({ client, organizationId, canWrite = true }: { client: Client; organizationId: string; canWrite?: boolean }) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const state = useLoadable(() => client.listSupportNotes(organizationId), [organizationId]);
   const [draft, setDraft] = useState('');
   const [creating, setCreating] = useState(false);
@@ -31,10 +31,10 @@ export function OrganizationSupportNotesSection({ client, organizationId, canWri
     try {
       await client.createSupportNote(organizationId, draft.trim());
       setDraft('');
-      toast({ title: t('platform.organization.notes.created'), variant: 'success' });
+      toast.success(t('platform.organization.notes.created'));
       state.retry();
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setCreating(false);
     }
@@ -51,10 +51,10 @@ export function OrganizationSupportNotesSection({ client, organizationId, canWri
     try {
       await client.updateSupportNote(organizationId, editingId, editingBody.trim());
       setEditingId(null); setEditingBody('');
-      toast({ title: t('platform.organization.notes.updated'), variant: 'success' });
+      toast.success(t('platform.organization.notes.updated'));
       state.retry();
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setSavingEdit(false);
     }
@@ -78,7 +78,7 @@ export function OrganizationSupportNotesSection({ client, organizationId, canWri
         {state.status === 'error' ? (
           <ErrorState message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />
         ) : state.status === 'loading' ? (
-          <Loading>
+          <DeferredSkeleton>
             <ul data-skeleton="list" aria-hidden="true">
               {[0, 1].map(note => (
                 <li key={note} className="pc-note">
@@ -87,7 +87,7 @@ export function OrganizationSupportNotesSection({ client, organizationId, canWri
                 </li>
               ))}
             </ul>
-          </Loading>
+          </DeferredSkeleton>
         ) : state.data.length === 0 ? (
           <EmptyState message={t('platform.organization.notes.empty')} next={canWrite ? 'formAbove' : 'calm'} />
         ) : (

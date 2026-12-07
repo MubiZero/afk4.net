@@ -4,7 +4,7 @@ import { Search, UserCheck, X } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
 import { displayPhone } from '@afk4/formatting';
 import type { PlayerClientItem } from '../operatorHelpers';
-import { useDeferredFlag } from '../useDeferredFlag';
+import { useDeferredFlag } from '@afk4/ui/react';
 
 export interface ClientPick {
   playerAccountId: string;

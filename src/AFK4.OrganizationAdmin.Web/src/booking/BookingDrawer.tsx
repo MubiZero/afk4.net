@@ -6,9 +6,8 @@ import type { SeatSummary } from '../operatorData';
 import { formatMinorUnits, formatTime, zoneLabel, type PlayerClientItem } from '../operatorHelpers';
 import { formatLocal, localPhoneDigits } from '../phoneFormat';
 import { Skeleton } from '../operatorPrimitives';
-import { Button, Inspector, StatusBadge, useBlockedReason, type Fact, type RowAction, type StatusTone } from '@afk4/ui/react';
-import { useDeferredFlag } from '../useDeferredFlag';
-import { PanelSelect } from '../PanelSelect';
+import { Button, copyText, Inspector, Select, StatusBadge, useBlockedReason, type Fact, type RowAction, type StatusTone } from '@afk4/ui/react';
+import { useDeferredFlag } from '@afk4/ui/react';
 import { ClientPicker } from './ClientPicker';
 import { DateTimePicker } from './DateTimePicker';
 import { bookingDetailActions, bookingStateLabelKey, type BookingItem } from './bookingModel';
@@ -94,9 +93,11 @@ function CopyablePhone({ phone }: { phone: string }) {
   const [copied, setCopied] = useState(false);
   const e164 = `+992${localPhoneDigits(phone)}`;
   const copy = () => {
-    void navigator.clipboard?.writeText(e164);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    void copyText(e164).then((ok) => {
+      if (!ok) return;
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
   };
   return (
     <button type="button" className="booking-phone-copy" onClick={copy} aria-label={t('op.booking.detail.copyPhone')}>
@@ -184,8 +185,8 @@ export function BookingDrawer(props: BookingDrawerProps) {
         ) : (
           <div className="booking-field">
             <span>{t('op.booking.create.seat')}</span>
-            <PanelSelect
-              ariaLabel={t('op.booking.create.seat')}
+            <Select
+              aria-label={t('op.booking.create.seat')}
               value={draft.seatId}
               placeholder={t('op.booking.create.seatNone')}
               disabled={busy || allSeats.length === 0}
@@ -399,8 +400,8 @@ export function BookingDrawer(props: BookingDrawerProps) {
       {canManage && (
         <div className="booking-field">
           <span>{t('op.booking.move.seat')}</span>
-          <PanelSelect
-            ariaLabel={t('op.booking.move.seat')}
+          <Select
+            aria-label={t('op.booking.move.seat')}
             value=""
             placeholder={movePlaceholder}
             disabled={busy || moveTargets.status !== 'ready' || moveTargets.seats.length === 0}

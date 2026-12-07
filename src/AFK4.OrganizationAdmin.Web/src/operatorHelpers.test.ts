@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '@afk4/i18n';
-import { billingLabel, initials, matchesLifecycleScope, matchesMapFilter, resolveReasonInput, serverBillingMode, shouldReloadFloorMapAfterDeviceStatus, shouldShowBillingBanner, tariffPriceForMinutes } from './operatorHelpers';
+import { initials, matchesLifecycleScope, matchesMapFilter, resolveReasonInput, serverBillingMode, shouldReloadFloorMapAfterDeviceStatus, shouldShowBillingBanner, tariffPriceForMinutes } from './operatorHelpers';
 import type { OrganizationBillingStatusDto } from './operatorApiClients';
 import type { OperatorAuthSession } from './authClient';
 import type { SeatSummary } from './operatorData';
 import type { SessionLifecycleChangedDto } from './operatorRealtime';
-
-const t = createTranslator('ru');
 
 describe('initials', () => {
   it('берёт первые буквы слов, пропуская кавычки и знаки', () => {
@@ -57,25 +55,6 @@ describe('shouldShowBillingBanner', () => {
 
   it('hides the banner while the status has not loaded yet', () => {
     expect(shouldShowBillingBanner(false, null)).toBe(false);
-  });
-});
-
-describe('billingLabel', () => {
-  // Every billing token the floor-map data layer can emit must localize to a real
-  // label — none may silently fall through to "not set".
-  it.each([
-    ['Wallet', 'Баланс'],
-    ['Package', 'Пакет'],
-    ['Постоплата', 'Постоплата'],
-    ['Fast guest', 'Гость'],
-    ['Открытый счёт', 'Открытый счёт'],
-    ['Cash', 'Наличные']
-  ])('maps the %s token to its label', (token, expected) => {
-    expect(billingLabel(token, t)).toBe(expected);
-  });
-
-  it('falls back to "not set" only for the explicit N/A token', () => {
-    expect(billingLabel('N/A', t)).toBe('Не задан');
   });
 });
 

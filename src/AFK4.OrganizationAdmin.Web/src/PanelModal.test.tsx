@@ -41,7 +41,7 @@ it('keeps Tab inside the modal', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Рассчитать' }));
   screen.getByRole('button', { name: 'Провести' }).focus();
   fireEvent.keyDown(document, { key: 'Tab' });
-  expect(focusedName()).toBe('Отмена');
+  expect(focusedName()).toBe('Закрыть');
 });
 
 // Без возврата фокус улетал в начало документа: после каждого окна кассир пробирался табом

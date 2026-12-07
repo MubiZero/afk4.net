@@ -12,7 +12,7 @@ import {
 } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonChart, SkeletonTiles } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonChart, SkeletonTiles } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
 import { formatMoney, majorToMinor } from '@afk4/money';
 import type { AnalyticsApi } from '@/api/platformClients/analytics';
@@ -39,7 +39,7 @@ export function AnalyticsTab({ client }: { client: Pick<AnalyticsApi, 'getOvervi
 
   if (state.status === 'loading') {
     return (
-      <Loading>
+      <DeferredSkeleton>
         <div className="pc-analytics">
           <SkeletonTiles count={4} className="pc-analytics-summary" tileClassName="pc-analytics-tile" labelClassName="pc-analytics-tile-label" valueClassName="pc-analytics-tile-value" />
           <SkeletonCard><SkeletonChart height={REVENUE_CHART_HEIGHT} /></SkeletonCard>
@@ -48,7 +48,7 @@ export function AnalyticsTab({ client }: { client: Pick<AnalyticsApi, 'getOvervi
             <p className="pc-analytics-footnote">{t('platform.analytics.movement.footnote')}</p>
           </SkeletonCard>
         </div>
-      </Loading>
+      </DeferredSkeleton>
     );
   }
   if (state.status === 'error') return <ErrorState message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />;

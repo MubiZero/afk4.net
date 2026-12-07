@@ -1,15 +1,15 @@
 import { CashMovementReasonNames } from '@afk4/contracts';
 import { parseMoneyInput, priceForMinutes } from '@afk4/money';
-import { formatDateParts, formatDuration } from '@afk4/formatting';
+import { formatClock, formatDateParts, formatDuration } from '@afk4/formatting';
 import { activeLocaleTag } from '@afk4/i18n';
 import { formatMinorUnits } from './currencyFormat';
 import { getOperatorConfig } from './operatorConfig';
 import { projectOperatorError } from './apiErrors';
 import { SEAT_TIME_LOW_SECONDS } from './seatTilePresentation';
-import { createOperatorApiClients, type AuditRecordDto, type BranchDiagnosticsDto, type DeviceCommandDto, type DeviceCommandStatusDto, type DeviceDetailDto, type OperatorDashboardSummaryDto, type OrganizationBillingStatusDto, type PlayerPackageDto, type PosSaleDto, type ReceiptDto, type SessionActionResponse, type ShiftDto, type TariffOptionDto } from './operatorApiClients';
+import { createOperatorApiClients, type AuditRecordDto, type BranchDiagnosticsDto, type DeviceCommandDto, type DeviceCommandStatusDto, type DeviceDetailDto, type OperatorDashboardSummaryDto, type OrganizationBillingStatusDto, type PlayerPackageDto, type PosSaleDto, type ReceiptDto, type PlayerSearchResultDto, type SalesReportRowDto, type SessionActionResponse, type ShiftDto, type TariffOptionDto } from './operatorApiClients';
 import { PlatformApiClient, PlatformApiError } from './platformApi';
 import { operatorAccessToken, renewOperatorAccessToken, signOutOperator, StaffAuthApiError, type OperatorAuthSession } from './authClient';
-import { mapFloorMapDtoToState, seatStatusLabel, isPendingSeatCommand, type FloorMapLoadStatus, type OperatorFloorMapState } from './floorMapState';
+import { mapFloorMapDtoToState, seatStatusLabel, isPendingSeatCommand, type OperatorFloorMapState } from './floorMapState';
 import { saveFloorMapCache } from './floorMapCache';
 import { hasPermission, permissionNames } from './operatorPermissions';
 import type { DeviceCommandResultDto, DeviceStatusChangedDto, OperatorRealtimeConnectionState, SessionLifecycleChangedDto, ReservationChangedDto } from './operatorRealtime';
@@ -24,7 +24,7 @@ import type {
   SessionBillingSelection
 } from './operatorTypes';
 import { CLUB_AUDIT_ACTION_LABELS, dictionaryLabel, type MessageKey } from '@afk4/i18n';
-import type { DeviceCommandTypeName } from '@afk4/contracts';
+import type { DeviceCommandTypeName, MoneyDto } from '@afk4/contracts';
 
 export type TFunc = (key: MessageKey, values?: Record<string, string | number>) => string;
 
@@ -33,12 +33,6 @@ export function toDateInputValue(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
-}
-
-export function toDateTimeInputValue(date: Date) {
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${toDateInputValue(date)}T${hours}:${minutes}`;
 }
 
 export function addDays(date: Date, days: number) {
@@ -52,26 +46,6 @@ export function addMinutes(date: Date, minutes: number) {
   next.setMinutes(next.getMinutes() + minutes);
   return next;
 }
-
-export function countPeriodDays(from: string, to: string) {
-  const fromDate = new Date(`${from}T00:00:00`);
-  const toDate = new Date(`${to}T00:00:00`);
-
-  if (Number.isNaN(fromDate.getTime()) || Number.isNaN(toDate.getTime()) || toDate < fromDate) {
-    return 1;
-  }
-
-  return Math.max(1, Math.round((toDate.getTime() - fromDate.getTime()) / 86_400_000) + 1);
-}
-
-export function formatCompactNumber(value: number) {
-  if (value >= 1000) {
-    return `${(value / 1000).toFixed(value >= 10000 ? 0 : 1)}k`;
-  }
-
-  return String(value);
-}
-
 
 export function triggerFeedback(
   setFeedback: (feedback: Feedback) => void,
@@ -183,10 +157,6 @@ export function toneLabel(tone: SeatTone, t: TFunc): string {
 
 export const emptyFeedback: Feedback = { label: '', state: 'idle' };
 
-export function countByTone(nextSeats: SeatSummary[], tone: SeatTone): number {
-  return nextSeats.filter((seat) => seat.tone === tone).length;
-}
-
 export function matchesMapFilter(seat: SeatSummary, filterId: MapFilterId): boolean {
   if (filterId === 'all') {
     return true;
@@ -228,68 +198,12 @@ export function countByMapFilter(nextSeats: SeatSummary[], filterId: MapFilterId
   return nextSeats.filter((seat) => matchesMapFilter(seat, filterId)).length;
 }
 
-export function zoneClass(zone: string): string {
-  if (zone.includes('VIP')) {
-    return 'zone-vip';
-  }
-
-  if (zone.includes('Bootcamp')) {
-    return 'zone-bootcamp';
-  }
-
-  if (zone.includes('C')) {
-    return 'zone-c';
-  }
-
-  if (zone.includes('B')) {
-    return 'zone-b';
-  }
-
-  return 'zone-a';
-}
-
-export function billingLabel(value: string, t: TFunc) {
-  const normalized = value.toLowerCase();
-
-  if (normalized.includes('wallet')) {
-    return t('op.helper.billing.deposit');
-  }
-
-  if (normalized.includes('package')) {
-    return t('op.helper.billing.package');
-  }
-
-  if (normalized.includes('postpaid') || normalized.includes('постоплата')) {
-    return t('op.helper.billing.postpaidLabel');
-  }
-
-  if (normalized.includes('guest')) {
-    return t('op.helper.billing.guestLabel');
-  }
-
-  if (normalized.includes('открытый') || normalized.includes('open')) {
-    return t('op.helper.billing.openTab');
-  }
-
-  if (normalized.includes('cash') || normalized.includes('наличн')) {
-    return t('op.helper.billing.cash');
-  }
-
-  return t('op.helper.billing.notSet');
-}
-
 export function zoneLabel(zone: string, t: TFunc): string {
   return zone
     .replace('Console Lounge', t('op.helper.zone.consoleLounge'))
     .replace('Main Hall', t('op.helper.zone.mainHall'))
     .replace('VIP Room', t('op.helper.zone.vipRoom'))
     .replace('Bootcamp', t('op.helper.zone.bootcamp'));
-}
-
-export function appVersionLabel(app: string, t: TFunc): string {
-  return app
-    .replaceAll('Agent', t('op.helper.appVer.agent'))
-    .replaceAll('Shell', t('op.helper.appVer.shell'));
 }
 
 export function operatorDisplayNameLabel(displayName: string | null | undefined, t: TFunc): string {
@@ -334,92 +248,6 @@ export function staffRoleLabel(roleName: string, t: TFunc): string {
   }
 }
 
-export function updateComponentLabel(component: string, t: TFunc): string {
-  switch (component) {
-    case 'organization-admin':
-      return t('op.helper.update.component.organizationAdmin');
-    case 'agent-service':
-      return t('op.helper.update.component.agentService');
-    case 'player-shell':
-      return t('op.helper.update.component.playerShell');
-    default:
-      return t('op.helper.update.component.fallback');
-  }
-}
-
-export function updateChannelLabel(channel: string, t: TFunc): string {
-  switch (channel) {
-    case 'internal':
-      return t('op.helper.update.channel.internal');
-    case 'beta':
-      return t('op.helper.update.channel.beta');
-    case 'stable':
-      return t('op.helper.update.channel.stable');
-    default:
-      return t('op.helper.update.channel.fallback');
-  }
-}
-
-export function updateTargetKindLabel(kind: string, t: TFunc): string {
-  switch (kind) {
-    case 'branch':
-      return t('op.helper.update.target.branch');
-    case 'device':
-      return t('op.helper.update.target.device');
-    default:
-      return t('op.helper.update.target.fallback');
-  }
-}
-
-export function updatePackageStateLabel(state: string, t: TFunc): string {
-  switch (state) {
-    case 'registered':
-      return t('op.helper.update.pkgState.registered');
-    case 'validated':
-      return t('op.helper.update.pkgState.validated');
-    case 'rejected':
-      return t('op.helper.update.pkgState.rejected');
-    case 'retired':
-      return t('op.helper.update.pkgState.retired');
-    default:
-      return t('op.helper.update.pkgState.fallback');
-  }
-}
-
-export function updateRolloutStateLabel(state: string, t: TFunc): string {
-  switch (state) {
-    case 'active':
-      return t('op.helper.update.rollout.active');
-    case 'paused':
-      return t('op.helper.update.rollout.paused');
-    case 'completed':
-      return t('op.helper.update.rollout.completed');
-    case 'rollback_requested':
-      return t('op.helper.update.rollout.rollbackRequested');
-    case 'rolled_back':
-      return t('op.helper.update.rollout.rolledBack');
-    case 'cancelled':
-      return t('op.helper.update.rollout.cancelled');
-    default:
-      return t('op.helper.update.rollout.fallback');
-  }
-}
-
-export function updateDeviceStatusLabel(status: string, t: TFunc): string {
-  switch (status) {
-    case 'installed':
-      return t('op.helper.update.deviceStatus.installed');
-    case 'target reached':
-      return t('op.helper.update.deviceStatus.reached');
-    case 'pending':
-      return t('op.helper.update.deviceStatus.pending');
-    case 'failed':
-      return t('op.helper.update.deviceStatus.failed');
-    default:
-      return t('op.helper.update.deviceStatus.unknown');
-  }
-}
-
 export function stockMovementTypeLabel(type: string, t: TFunc): string {
   switch (type) {
     case 'purchase':
@@ -435,18 +263,6 @@ export function stockMovementTypeLabel(type: string, t: TFunc): string {
     default:
       return t('op.helper.stock.fallback');
   }
-}
-
-export function updateDeviceMessageLabel(message: string, t: TFunc): string {
-  if (message === 'target reached') {
-    return t('op.helper.update.msg.targetReached');
-  }
-
-  if (message === 'installed') {
-    return t('op.helper.update.msg.installed');
-  }
-
-  return commandStatusMessageLabel(message, t);
 }
 
 export function commandLabel(command: string, t: TFunc) {
@@ -505,72 +321,6 @@ export function appVersionsLabel(app: string, t: TFunc): string {
     .replaceAll('Shell', t('op.helper.appVer.shell'));
 }
 
-export function deviceStatusLabel(device: string, t: TFunc) {
-  return device
-    .replace('Device unassigned', t('op.helper.deviceStatus.unassigned'))
-    .replace('Online', t('op.helper.deviceStatus.online'))
-    .replace('Offline', t('op.helper.deviceStatus.offline'))
-    .replaceAll('Agent', t('op.helper.appVer.agent'))
-    .replaceAll('Shell', t('op.helper.appVer.shell'))
-    .replace('unlocked', t('op.helper.deviceStatus.unlocked'))
-    .replace('locked state unknown', t('op.helper.deviceStatus.lockUnknown'))
-    .replace('locked', t('op.helper.deviceStatus.locked'));
-}
-
-export function mapSeatStatus(seat: SeatSummary, t: TFunc) {
-  if (seat.tone === 'active') {
-    return {
-      label: t('op.helper.map.sessionActive'),
-      value: seat.remaining
-    };
-  }
-
-  if (seat.tone === 'ready') {
-    return {
-      label: t('op.helper.map.ready'),
-      value: t('op.helper.map.readyValue')
-    };
-  }
-
-  if (seat.tone === 'pending') {
-    return {
-      label: t('op.helper.map.commandEnRoute'),
-      value: commandLabel(seat.command, t)
-    };
-  }
-
-  if (seat.tone === 'offline') {
-    return {
-      label: t('op.helper.map.noSignal'),
-      value: commandLabel(seat.command, t)
-    };
-  }
-
-  // blocking — нужно действие.
-  return {
-    label: t('op.helper.map.needsCheck'),
-    value: commandLabel(seat.command, t)
-  };
-}
-
-export function floorMapLoadLabel(status: FloorMapLoadStatus, source: OperatorFloorMapState['source'], error: string | null, t: TFunc) {
-  if (status === 'loading') {
-    return source === 'backend'
-      ? t('op.helper.shift.mapUpdating')
-      : t('op.helper.shift.mapLoading');
-  }
-
-  if (status === 'failed') {
-    return error
-      ? t('op.helper.shift.platformError', { error })
-      : t('op.helper.shift.platformErrorApi');
-  }
-
-  return source === 'backend'
-    ? t('op.helper.shift.platformConnected')
-    : t('op.helper.shift.localData');
-}
-
 export function workspaceLoadStatusLabel(status: LoadStatus, backendLabel: string, t: TFunc): string {
   if (status === 'backend') {
     return backendLabel;
@@ -593,22 +343,22 @@ export function dataSourceLabel(source: string, t: TFunc): string {
     : t('op.helper.shift.localData');
 }
 
-export function shellShiftLabel(
+function shellShiftLabel(
   shift: ShiftDto | null,
   summary: OperatorDashboardSummaryDto | null,
   status: LoadStatus,
   error: string | null,
   t: TFunc
 ): string {
-  const shiftSource = shift ?? readRecord(summary, 'shift');
+  const shiftSource = shift ?? summary?.shift ?? null;
   if (shiftSource !== null) {
-    const state = readString(shiftSource, 'state').toLowerCase();
+    const state = shiftSource.state.toLowerCase();
     if (state === 'open') {
-      return t('op.helper.shift.open', { time: formatTime(readString(shiftSource, 'openedAtUtc')) });
+      return t('op.helper.shift.open', { time: formatTime(shiftSource.openedAtUtc) });
     }
 
     if (state === 'closed') {
-      return t('op.helper.shift.closed', { time: formatTime(readString(shiftSource, 'closedAtUtc')) });
+      return t('op.helper.shift.closed', { time: formatTime('closedAtUtc' in shiftSource ? shiftSource.closedAtUtc : null) });
     }
 
     const stateStr = state || t('op.helper.shift.stateUnknown');
@@ -628,7 +378,7 @@ export function shellShiftLabel(
   return t('op.helper.shift.notOpen');
 }
 
-export type ShellShiftTone = 'open' | 'closed' | 'idle';
+type ShellShiftTone = 'open' | 'closed' | 'idle';
 
 export interface ShellShiftBadgeData {
   tone: ShellShiftTone;
@@ -647,14 +397,14 @@ export function shellShiftBadge(
   t: TFunc
 ): ShellShiftBadgeData {
   const full = shellShiftLabel(shift, summary, status, error, t);
-  const shiftSource = shift ?? readRecord(summary, 'shift');
+  const shiftSource = shift ?? summary?.shift ?? null;
   if (shiftSource !== null) {
-    const state = readString(shiftSource, 'state').toLowerCase();
+    const state = shiftSource.state.toLowerCase();
     if (state === 'open') {
-      return { tone: 'open', value: formatTime(readString(shiftSource, 'openedAtUtc')), full };
+      return { tone: 'open', value: formatTime(shiftSource.openedAtUtc), full };
     }
     if (state === 'closed') {
-      return { tone: 'closed', value: formatTime(readString(shiftSource, 'closedAtUtc')), full };
+      return { tone: 'closed', value: formatTime('closedAtUtc' in shiftSource ? shiftSource.closedAtUtc : null), full };
     }
     return { tone: 'idle', value: '—', full };
   }
@@ -669,44 +419,17 @@ export function shouldShowBillingBanner(hasActiveSupportSession: boolean, billin
   return !hasActiveSupportSession && billingStatus !== null && billingStatus.inArrears;
 }
 
-export function shellPosLabel(summary: OperatorDashboardSummaryDto | null, status: LoadStatus, t: TFunc): string {
-  if (summary !== null) {
-    const revenue = readRecord(summary, 'revenue');
-    const posChecks = readNumber(revenue, 'posCheckCount', 0);
-    return t('op.helper.shell.posChecks', { count: posChecks });
-  }
-
-  if (status === 'loading') {
-    return t('op.helper.shell.posLoading');
-  }
-
-  return t('op.helper.shell.posNoData');
-}
-
-export function shellModeLabel(mode: string, t: TFunc): string {
-  if (mode.includes('dev')) {
-    return t('op.helper.shell.modeDev');
-  }
-
-  if (mode.includes('dist')) {
-    return t('op.helper.shell.modeDist');
-  }
-
-  return mode;
-}
-
 export function describeTechModeResult(
   seat: SeatSummary,
   device: DeviceDetailDto,
   diagnostics: BranchDiagnosticsDto,
   t: TFunc
 ): string {
-  const commandSummary = isRecord(diagnostics) ? diagnostics.commandSummary : null;
-  const machineName = readString(device, 'machineName', seat.deviceName || seat.name);
-  const agentVersion = readString(device, 'agentVersion', 'unknown');
-  const shellVersion = readString(device, 'shellVersion', 'unknown');
-  const pendingCommands = readNumber(commandSummary, 'pendingCommands', 0);
-  const failedCommands = readNumber(commandSummary, 'failedCommands', 0);
+  const machineName = device.machineName || seat.deviceName || seat.name;
+  const agentVersion = device.agentVersion || 'unknown';
+  const shellVersion = device.shellVersion || 'unknown';
+  const pendingCommands = diagnostics.commandSummary.pendingCommands;
+  const failedCommands = diagnostics.commandSummary.failedCommands;
 
   return t('op.shell.techMode', {
     name: machineName,
@@ -759,7 +482,7 @@ export function projectOperatorFacingError(error: unknown, t: TFunc): string {
     .replace('Platform API returned 500 Internal Server Error:', serverError);
 }
 
-export function extractPlatformError(detail: string): string | null {
+function extractPlatformError(detail: string): string | null {
   const jsonStart = detail.indexOf('{');
   if (jsonStart < 0) {
     return null;
@@ -871,10 +594,6 @@ export function isUnauthorizedPlatformError(error: unknown): boolean {
   return error instanceof PlatformApiError && error.status === 401;
 }
 
-export function isUnauthorizedAuthError(error: unknown): boolean {
-  return error instanceof Error && error.message.includes('401 Unauthorized');
-}
-
 export async function clearStoredOperatorSession(): Promise<void> {
   try {
     await signOutOperator();
@@ -905,98 +624,10 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-export function readString(value: unknown, name: string, fallback = ''): string {
-  if (!isRecord(value)) {
-    return fallback;
-  }
-
-  const nextValue = value[name];
-  return typeof nextValue === 'string' && nextValue.length > 0 ? nextValue : fallback;
-}
-
-export function readNullableString(value: unknown, name: string): string | null {
-  if (!isRecord(value)) {
-    return null;
-  }
-
-  const nextValue = value[name];
-  return typeof nextValue === 'string' ? nextValue : null;
-}
-
-export function readNumber(value: unknown, name: string, fallback = 0): number {
-  if (!isRecord(value)) {
-    return fallback;
-  }
-
-  const nextValue = value[name];
-  return typeof nextValue === 'number' && Number.isFinite(nextValue) ? nextValue : fallback;
-}
-
-/**
- * Число, у которого отсутствие — это ответ, а не ноль: у часов тарифа <c>null</c> означает
- * «круглосуточно», и подстановка нуля превратила бы её в полночь.
- */
-export function readOptionalNumber(value: unknown, name: string): number | null {
-  if (!isRecord(value)) {
-    return null;
-  }
-
-  const nextValue = value[name];
-  return typeof nextValue === 'number' && Number.isFinite(nextValue) ? nextValue : null;
-}
-
-export function readBoolean(value: unknown, name: string, fallback = false): boolean {
-  if (!isRecord(value)) {
-    return fallback;
-  }
-
-  const nextValue = value[name];
-  return typeof nextValue === 'boolean' ? nextValue : fallback;
-}
-
-export function readArray<T = unknown>(value: unknown, name: string): T[] {
-  if (!isRecord(value)) {
-    return [];
-  }
-
-  const nextValue = value[name];
-  return Array.isArray(nextValue) ? nextValue as T[] : [];
-}
-
-export function readMoney(value: unknown, name: string): { currencyCode: string; minorUnits: number } | null {
-  if (!isRecord(value)) {
-    return null;
-  }
-
-  const money = value[name];
-  if (!isRecord(money)) {
-    return null;
-  }
-
-  const currencyCode = readString(money, 'currencyCode');
-  const minorUnits = readNumber(money, 'minorUnits', Number.NaN);
-  return currencyCode && Number.isFinite(minorUnits) ? { currencyCode, minorUnits } : null;
-}
-
-export function readRecord(value: unknown, name: string): Record<string, unknown> | null {
-  if (!isRecord(value)) {
-    return null;
-  }
-
-  const nextValue = value[name];
-  return isRecord(nextValue) ? nextValue : null;
-}
-
 export { formatMinorUnits } from './currencyFormat';
 
-export function formatMoney(value: unknown, fallbackCurrencyCode: string): string {
-  if (isRecord(value)) {
-    const currencyCode = readString(value, 'currencyCode', fallbackCurrencyCode);
-    const minorUnits = readNumber(value, 'minorUnits', 0);
-    return formatMinorUnits(minorUnits, currencyCode);
-  }
-
-  return formatMinorUnits(0, fallbackCurrencyCode);
+export function formatMoney(value: MoneyDto | null | undefined, fallbackCurrencyCode: string): string {
+  return formatMinorUnits(value?.minorUnits ?? 0, value?.currencyCode || fallbackCurrencyCode);
 }
 
 // Правило разбора одно на все окна (`parseMoneyInput`); здесь только «больше нуля».
@@ -1021,55 +652,6 @@ export function dashboardRangeQuery(from: string, to: string) {
   };
 }
 
-export function emptyDashboardSummary(currencyCode: string, from: string, to: string): OperatorDashboardSummaryDto {
-  const zeroMoney = { currencyCode, minorUnits: 0 };
-
-  return {
-    organizationId: '',
-    branchId: '',
-    fromUtc: `${from}T00:00:00.000Z`,
-    toUtc: `${to}T23:59:59.999Z`,
-    generatedAtUtc: new Date().toISOString(),
-    shift: {
-      shiftId: null,
-      state: 'none',
-      openedAtUtc: null,
-      openedByStaffUserId: null,
-      expectedCash: zeroMoney
-    },
-    revenue: {
-      posNetSales: zeroMoney,
-      gameplayRevenue: zeroMoney,
-      totalRevenue: zeroMoney,
-      posCheckCount: 0,
-      newPlayerCount: 0
-    },
-    utilization: {
-      totalSeats: 0,
-      activeSessions: 0,
-      endingSessions: 0,
-      onlineDevices: 0,
-      offlineDevices: 0,
-      sessionStarts: 0,
-      utilizationPercent: 0
-    },
-    alertPressure: {
-      pendingCommands: 0,
-      failedCommands: 0,
-      offlineDevices: 0,
-      endingSessions: 0,
-      totalAlerts: 0
-    },
-    reservations: {
-      activeReservations: 0,
-      availableSlots: 0,
-      source: 'none'
-    },
-    focusQueue: [],
-    recentPayments: []
-  };
-}
-
 export function formatTime(value: unknown): string {
   if (typeof value !== 'string' || value.length === 0) {
     return '—';
@@ -1080,10 +662,7 @@ export function formatTime(value: unknown): string {
     return value;
   }
 
-  return formatDateParts(date, activeLocaleTag(), {
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  return formatClock(date, activeLocaleTag());
 }
 
 /** Дата без времени: «27.10.2026». */
@@ -1133,16 +712,8 @@ export function safeReceiptFileName(value: string): string {
   return value.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'receipt';
 }
 
-export function downloadTextFile(fileName: string, contents: string, mimeType = 'text/plain;charset=utf-8') {
-  const url = window.URL.createObjectURL(new Blob([contents], { type: mimeType }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.URL.revokeObjectURL(url);
-}
+// Живёт в общем ките; здесь остаётся только имя, под которым его берут экраны Панели (и подменяют тесты).
+export { downloadTextFile } from '@afk4/ui/react';
 
 export function posSaleStateLabel(state: string, t: TFunc): string {
   switch (state.toLowerCase()) {
@@ -1181,27 +752,10 @@ export function posReceiptTypeLabel(type: string, t: TFunc): string {
   }
 }
 
-export function posSaleLineSummary(row: unknown, t: TFunc): string {
-  const lineCount = readNumber(row, 'lineCount', 0);
-  const itemQuantity = readNumber(row, 'itemQuantity', 0);
+export function posSaleLineSummary(row: SalesReportRowDto, t: TFunc): string {
+  const lineCount = row.lineCount;
+  const itemQuantity = row.itemQuantity;
   return t('op.helper.pos.lineSummary', { lines: lineCount, qty: itemQuantity });
-}
-
-export function shiftStateLabel(state: string, t: TFunc): string {
-  switch (state.toLowerCase()) {
-    case 'open':
-      return t('op.status.open');
-    case 'closed':
-      return t('op.status.closed');
-    case 'closing':
-      return t('op.status.closing');
-    case 'unknown':
-      return t('op.status.unknown');
-    case 'нет смены':
-      return t('op.status.none');
-    default:
-      return state ? t('op.status.unknown') : t('op.status.none');
-  }
 }
 
 /**
@@ -1254,24 +808,24 @@ export function paymentSourceLabel(source: string, t: TFunc): string {
   }
 }
 
-export function buildPosReceiptText(sale: PosSaleDto, receipt: ReceiptDto | null, currencyCode: string, t: TFunc): string {
-  const receiptNumber = readString(receipt, 'receiptNumber', t('op.pos.receipts.receiptFallback'));
-  const receiptType = posReceiptTypeLabel(readString(receipt, 'receiptType', readString(sale, 'state', 'sale')), t);
-  const createdAtUtc = readString(receipt, 'createdAtUtc', readString(sale, 'createdAtUtc'));
+export function buildPosReceiptText(sale: PosSaleDto, receipt: ReceiptDto | null, t: TFunc): string {
+  const receiptNumber = receipt?.receiptNumber || t('op.pos.receipts.receiptFallback');
+  const receiptType = posReceiptTypeLabel(receipt?.receiptType || sale.state || 'sale', t);
+  const createdAtUtc = receipt?.createdAtUtc || sale.createdAtUtc;
   const productFallback = t('op.helper.pos.productFallback');
   const unitSuffix = t('op.helper.pos.unitSuffix');
-  const lines = readArray(sale, 'lines').map((line) => [
-    readString(line, 'productName', productFallback),
-    `${readNumber(line, 'quantity', 0)} ${unitSuffix}`,
-    formatMoney(readMoney(line, 'unitPrice'), currencyCode),
-    formatMoney(readMoney(line, 'lineTotal'), currencyCode)
+  const lines = sale.lines.map((line) => [
+    line.productName || productFallback,
+    `${line.quantity} ${unitSuffix}`,
+    formatMinorUnits(line.unitPrice.minorUnits, line.unitPrice.currencyCode),
+    formatMinorUnits(line.lineTotal.minorUnits, line.lineTotal.currencyCode)
   ].join(' | '));
 
   const header = t('op.helper.pos.receiptHeader');
   const numLine = t('op.helper.pos.receiptNumber', { number: receiptNumber });
   const typeLine = t('op.helper.pos.receiptType', { type: receiptType });
   const createdLine = t('op.helper.pos.receiptCreated', { date: createdAtUtc || '—' });
-  const totalLine = t('op.helper.pos.receiptTotal', { total: formatMoney(readMoney(sale, 'total'), currencyCode) });
+  const totalLine = t('op.helper.pos.receiptTotal', { total: formatMinorUnits(sale.total.minorUnits, sale.total.currencyCode) });
 
   return [header, numLine, typeLine, createdLine, '', ...lines, '', totalLine].join('\n');
 }
@@ -1284,14 +838,10 @@ export function requireBackend(backend: OperatorBackendContext | null, t: TFunc)
   return backend;
 }
 
-export function billingModeLabel(mode: SessionBillingModeId, t: TFunc) {
-  return billingModeOptions(t).find((option) => option.id === mode)?.label ?? mode;
-}
-
 export function tariffOptionLabel(tariff: TariffOptionDto, currencyCode: string, t: TFunc) {
-  const name = readString(tariff, 'name', t('op.helper.player.tariffFallback'));
-  const price = readNumber(tariff, 'pricePerHourMinorUnits', 0);
-  const currency = readString(tariff, 'currencyCode', currencyCode);
+  const name = tariff.name || t('op.helper.player.tariffFallback');
+  const price = tariff.pricePerHourMinorUnits;
+  const currency = tariff.currencyCode || currencyCode;
   return t('op.helper.player.tariffPerHour', { name, price: formatMinorUnits(price, currency) });
 }
 
@@ -1301,17 +851,17 @@ export function playerPackageLabel(playerPackage: PlayerPackageDto, t: TFunc) {
   return t('op.helper.player.packageLabel', { name, duration: formatDuration(remainingSeconds / 60, t) });
 }
 
-export function describeDeviceCommandStatus(status: DeviceCommandStatusDto, t: TFunc) {
-  const type = readString(status, 'type', 'command');
-  const state = readString(status, 'status', 'pending');
-  const message = readString(status, 'message');
+function describeDeviceCommandStatus(status: DeviceCommandStatusDto, t: TFunc) {
+  const type = status.type || 'command';
+  const state = status.status || 'pending';
+  const message = status.message ?? '';
   const typeLabel = commandTypeLabel(type, t);
   const stateLabel = commandStatusLabel(state, t);
   const messageLabel = commandStatusMessageLabel(message, t);
   return messageLabel ? `${typeLabel}: ${stateLabel} · ${messageLabel}` : `${typeLabel}: ${stateLabel}`;
 }
 
-export function describeSessionCommandFallback(response: SessionActionResponse, t: TFunc) {
+function describeSessionCommandFallback(response: SessionActionResponse, t: TFunc) {
   const command = response.deviceCommands[0];
   if (command === undefined) {
     return t('op.helper.command.platformConfirmed');
@@ -1386,14 +936,6 @@ export function commandStatusMessageLabel(message: string, t: TFunc): string {
     .replace('Agent did not confirm lock.', t('op.helper.cmdMsg.notConfirmedLock'));
 }
 
-export function dashboardFocusTextLabel(text: string, t: TFunc): string {
-  return commandStatusMessageLabel(text, t)
-    .replace('lock Failed', t('op.shell.focus.lockFailed'))
-    .replace('unlock Failed', t('op.shell.focus.unlockFailed'))
-    .replace('Failed', t('op.shell.focus.failed'))
-    .replace('Agent', t('op.helper.appVer.agent'));
-}
-
 export async function describeSeatActionResult(
   clients: ReturnType<typeof createAuthenticatedOperatorClients>,
   session: OperatorAuthSession,
@@ -1429,10 +971,10 @@ export async function describeDispatchedDeviceCommand(
   command: DeviceCommandDto,
   t: TFunc
 ): Promise<string> {
-  const commandId = readString(command, 'commandId');
-  const deviceId = seat.deviceId || readString(command, 'deviceId');
+  const commandId = command.commandId;
+  const deviceId = seat.deviceId;
   const sentLabel = t('op.helper.command.sentToPc');
-  const fallback = `${commandTypeLabel(readString(command, 'type', 'command'), t)}: ${sentLabel}`;
+  const fallback = `${commandTypeLabel(command.type || 'command', t)}: ${sentLabel}`;
   if (!commandId || !deviceId || !hasPermission(session, permissionNames.viewDeviceCommandStatus)) {
     return fallback;
   }
@@ -1471,36 +1013,36 @@ export type PlayerClientItem = {
   birthDate?: string | null;
 };
 
-export function projectPlayerClient(player: unknown, t: TFunc): PlayerClientItem {
-  const debt = readNumber(player, 'debtBalanceMinorUnits', 0);
-  const packages = readNumber(player, 'activePackageCount', 0);
-  const isActive = isRecord(player) && player.isActive !== false;
-  const phone = readString(player, 'phoneNumber', t('op.helper.player.noPhone'));
+export function projectPlayerClient(player: PlayerSearchResultDto, t: TFunc): PlayerClientItem {
+  const debt = player.debtBalanceMinorUnits;
+  const packages = player.activePackageCount;
+  const isActive = player.isActive !== false;
+  const phone = player.phoneNumber || t('op.helper.player.noPhone');
   const lastLabel = packages > 0
     ? t('op.helper.player.packageCount', { count: packages })
     : t('op.helper.player.platform');
   const detail = t('op.helper.player.detail', { phone, packages });
   return {
-    playerAccountId: readString(player, 'playerAccountId') || undefined,
-    name: readString(player, 'displayName', t('op.helper.player.nameFallback')),
+    playerAccountId: player.playerAccountId || undefined,
+    name: player.displayName || t('op.helper.player.nameFallback'),
     // Stable visual status key — lifecycle decisions use isActive, never this projection.
     // Бейдж подсвечивает только отклонения (долг/деактивация); активный без долга — без подписи.
     isActive,
     status: !isActive ? 'inactive' : debt > 0 ? 'debt' : 'active',
-    balanceMinorUnits: readNumber(player, 'walletBalanceMinorUnits', 0),
+    balanceMinorUnits: player.walletBalanceMinorUnits,
     debtMinorUnits: debt,
     last: lastLabel,
     tone: !isActive ? 'regular' : debt > 0 ? 'debt' : 'active',
     detail,
-    phoneNumber: readString(player, 'phoneNumber', ''),
+    phoneNumber: player.phoneNumber ?? '',
     source: 'backend',
-    createdAtUtc: readString(player, 'createdAtUtc') || null,
-    lastActivityAtUtc: readString(player, 'lastActivityAtUtc') || null,
-    activePackageName: readString(player, 'activePackageName') || null,
-    activePackageRemainingMinutes: readNumber(player, 'activePackageRemainingMinutes', 0),
-    platformPersonId: readString(player, 'platformPersonId') || null,
-    createdFromApp: isRecord(player) && player.createdFromApp === true,
-    birthDate: readString(player, 'birthDate') || null
+    createdAtUtc: player.createdAtUtc || null,
+    lastActivityAtUtc: player.lastActivityAtUtc || null,
+    activePackageName: player.activePackageName || null,
+    activePackageRemainingMinutes: player.activePackageRemainingMinutes,
+    platformPersonId: player.platformPersonId || null,
+    createdFromApp: player.createdFromApp === true,
+    birthDate: player.birthDate || null
   };
 }
 

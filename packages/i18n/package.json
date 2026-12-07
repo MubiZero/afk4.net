@@ -44,6 +44,7 @@
     "gen": "bun scripts/generate-messages.ts"
   },
   "dependencies": {
+    "@afk4/contracts": "workspace:*",
     "@afk4/formatting": "workspace:*",
     "intl-messageformat": "^11.2.8"
   },

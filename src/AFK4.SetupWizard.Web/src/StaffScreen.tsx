@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, Loader2, UserPlus } from 'lucide-react';
-import { Button } from '@afk4/ui/react';
+import { Button, Select } from '@afk4/ui/react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import type { WizardStaffInvited } from './wizardApi';
 import { wizardErrorMessage } from './wizardErrors';
@@ -139,15 +139,12 @@ export function StaffScreen({
 
         <div className="ui-field">
           <label className="ui-field-label" htmlFor="staff-role">{t('setup.wizard.staff.role')}</label>
-          <select
+          <Select
             id="staff-role"
             value={roleName}
-            onChange={(event) => setRoleName(event.target.value)}
-          >
-            {ROLES.map((role) => (
-              <option key={role.name} value={role.name}>{t(role.labelKey)}</option>
-            ))}
-          </select>
+            onChange={setRoleName}
+            options={ROLES.map((role) => ({ value: role.name, label: t(role.labelKey) }))}
+          />
         </div>
 
         {/* Работа экрана — пригласить, а не уйти с него: пока никого нет, главное действие здесь. */}

@@ -1,3 +1,4 @@
+import { AdComplaintLimits } from '@afk4/contracts';
 import { useState } from 'react';
 import type { AdComplaintReasonName } from '@afk4/contracts';
 import type { MessageKey } from '@afk4/i18n';
@@ -8,10 +9,10 @@ import { RowActions } from '@afk4/ui/react';
 import { Dialog } from '@/components/ui/dialog';
 import { ErrorBanner, Field } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
-import { Switch } from '@/components/ui/switch';
+import { Switch } from '@afk4/ui/react';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonTable } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { AdsApi } from '@/api/platformClients/ads';
@@ -21,7 +22,6 @@ import { useLoadable } from '../useLoadable';
 export type ComplaintsClient = Pick<AdsApi, 'listComplaints' | 'resolveComplaint'>;
 
 // Зеркало AdComplaintLimits.ResolutionMax: пределы кодогенерация в TS не переносит.
-const RESOLUTION_MAX = 500;
 
 const REASON_KEY: Record<AdComplaintReasonName, MessageKey> = {
   banned_goods: 'platform.ads.complaints.reason.banned_goods',
@@ -59,7 +59,7 @@ export function ComplaintsTab({ client, onOpenCampaign }: {
         {complaints.status === 'error' ? (
           <ErrorState title={t('platform.ads.complaints.error.load')} message={complaints.message} retryLabel={complaints.canRetry ? t('state.retry') : undefined} onRetry={complaints.canRetry ? complaints.retry : undefined} />
         ) : complaints.status === 'loading' ? (
-          <Loading><SkeletonTable columns={6} rows={4} /></Loading>
+          <DeferredSkeleton><SkeletonTable columns={6} rows={4} /></DeferredSkeleton>
         ) : complaints.data.length === 0 ? (
           <EmptyState message={t(showClosed ? 'platform.ads.complaints.emptyAll' : 'platform.ads.complaints.empty')} next="calm" />
         ) : (
@@ -140,7 +140,7 @@ function ResolveDialog({ complaint, client, onDone, onClose }: {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const trimmed = resolution.trim();
-  const tooLong = trimmed.length > RESOLUTION_MAX;
+  const tooLong = trimmed.length > AdComplaintLimits.ResolutionMax;
 
   async function submit() {
     setPending(true);
@@ -172,7 +172,7 @@ function ResolveDialog({ complaint, client, onDone, onClose }: {
           {complaint.creativeArchived ? t('platform.ads.complaints.resolveHintArchived') : t('platform.ads.complaints.resolveHint')}
         </p>
         <Field label={t('platform.ads.complaints.resolution')} htmlFor="complaint-resolution"
-          error={tooLong ? t('platform.ads.complaints.resolutionTooLong', { max: RESOLUTION_MAX }) : undefined}>
+          error={tooLong ? t('platform.ads.complaints.resolutionTooLong', { max: AdComplaintLimits.ResolutionMax }) : undefined}>
           <Textarea id="complaint-resolution" rows={3} value={resolution} onChange={event => setResolution(event.target.value)} />
         </Field>
       </div>

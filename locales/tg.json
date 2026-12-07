@@ -3306,7 +3306,6 @@
   "op.settings.tariffs.error.fillUpdate": "Тарифро интихоб кунед ва ном, нарх, минимум ва гирдкуниро пур кунед.",
   "op.settings.tariffs.error.noPerm": "Ҳуқуқи идоракунии тарифҳо нест.",
   "op.settings.tariffs.error.schedule": "Ҳар ду канори тирезаро нишон диҳед ва бигзор онҳо фарқ кунанд",
-  "op.settings.tariffs.inactive": "ғайрифаъол",
   "op.settings.tariffs.minMinutes": "Минимум, дақ",
   "op.settings.tariffs.name": "Номи тариф",
   "op.settings.tariffs.pricePerHour": "Нарх дар як соат",

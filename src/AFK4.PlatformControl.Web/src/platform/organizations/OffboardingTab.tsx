@@ -3,10 +3,10 @@ import { Card, CardContent, CardToolbar } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ErrorState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonControl, SkeletonLine } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonControl, SkeletonLine } from '@/components/ui/skeletons';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useToast } from '@/components/ui/toast';
-import { useBlockedReason } from '@afk4/ui/react';
+import { downloadBlob, useBlockedReason } from '@afk4/ui/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { OffboardingApi } from '@/api/platformClients/offboarding';
 import { purgeBlockReasonKey } from './offboardingModel';
@@ -25,7 +25,7 @@ export function OffboardingTab({
   onPurged?: () => void;
 }) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const state = useLoadable(() => client.getOffboarding(organizationId), [organizationId]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -39,15 +39,10 @@ export function OffboardingTab({
     setPending(true);
     try {
       const blob = await client.downloadExport(organizationId);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${offboarding?.slug ?? organizationId}-export.zip`;
-      link.click();
-      URL.revokeObjectURL(url);
-      toast({ title: t('platform.offboarding.exported'), variant: 'success' });
+      downloadBlob(`${offboarding?.slug ?? organizationId}-export.zip`, blob);
+      toast.success(t('platform.offboarding.exported'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }
@@ -58,12 +53,12 @@ export function OffboardingTab({
     setPending(true);
     try {
       await client.purge(organizationId, typedSlug.trim());
-      toast({ title: t('platform.offboarding.purged'), variant: 'success' });
+      toast.success(t('platform.offboarding.purged'));
       setConfirmOpen(false);
       state.retry();
       onPurged?.();
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }
@@ -74,7 +69,7 @@ export function OffboardingTab({
   }
   if (offboarding === null) {
     return (
-      <Loading>
+      <DeferredSkeleton>
         <SkeletonCard>
           <p className="mgmt-drawer-hint">{t('platform.offboarding.description')}</p>
           <dl className="pc-kv-list" data-skeleton="list" aria-hidden="true">
@@ -82,7 +77,7 @@ export function OffboardingTab({
           </dl>
           <div className="pc-cell-actions"><SkeletonControl width="10rem" /><SkeletonControl width="10rem" /></div>
         </SkeletonCard>
-      </Loading>
+      </DeferredSkeleton>
     );
   }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it, mock } from 'bun:test';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import { chooseOption } from '@afk4/ui/react/testing';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { OrganizationDynamicsTab } from './OrganizationDynamicsTab';
 import type { BranchDynamics, BranchDynamicsDay, OrganizationBranch } from '@/api/types';
@@ -114,7 +115,7 @@ describe('OrganizationDynamicsTab', () => {
     await waitFor(() => expect(getBranchDynamics).toHaveBeenCalledWith('org-1', 'branch-a', 30));
 
     // Переключаемся на клуб Б до того, как первый запрос успел ответить.
-    fireEvent.change(screen.getByLabelText('Филиал'), { target: { value: 'branch-b' } });
+    chooseOption(screen.getByRole('combobox', { name: /^Филиал/ }), 'Клуб Б');
     await waitFor(() => expect(getBranchDynamics).toHaveBeenCalledWith('org-1', 'branch-b', 30));
 
     // Устаревший ответ по клубу А приходит ПОСЛЕ переключения — он не должен попасть на экран.

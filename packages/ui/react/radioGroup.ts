@@ -1,9 +1,24 @@
 import type { KeyboardEvent } from 'react';
 
 /**
+ * Куда уйти выбору по клавише в группе с «бегущим» фокусом (вкладки, сегменты, переключатели):
+ * стрелки по кругу, Home и End к краям; `vertical` добавляет стрелки вверх и вниз. null: клавиша не наша.
+ */
+export function rovingTarget(key: string, index: number, count: number, vertical = false): number | null {
+  const last = count - 1;
+  const forward = key === 'ArrowRight' || (vertical && key === 'ArrowDown');
+  const back = key === 'ArrowLeft' || (vertical && key === 'ArrowUp');
+  if (forward) return index >= last ? 0 : index + 1;
+  if (back) return index <= 0 ? last : index - 1;
+  if (key === 'Home') return 0;
+  if (key === 'End') return last;
+  return null;
+}
+
+/**
  * Клавиатура в группе переключателей.
  *
- * Три группы мастера объявляли себя `role="radiogroup"` и вели себя как набор обычных кнопок:
+ * Группы мастера установки объявляли себя `role="radiogroup"` и вели себя как набор обычных кнопок:
  * стрелки не работали, а Tab обходил каждую по очереди. Для экранного диктора это противоречие —
  * он объявляет «переключатель 1 из 2» и ждёт стрелок, — а для человека без мыши просто медленно.
  *
@@ -20,23 +35,7 @@ export function handleRadioGroupKeys(
   if (values.length === 0) return;
 
   const currentIndex = current === null ? -1 : values.indexOf(current);
-  const from = currentIndex < 0 ? 0 : currentIndex;
-  const next = ((): number | null => {
-    switch (event.key) {
-      case 'ArrowRight':
-      case 'ArrowDown':
-        return (from + 1) % values.length;
-      case 'ArrowLeft':
-      case 'ArrowUp':
-        return (from - 1 + values.length) % values.length;
-      case 'Home':
-        return 0;
-      case 'End':
-        return values.length - 1;
-      default:
-        return null;
-    }
-  })();
+  const next = rovingTarget(event.key, currentIndex < 0 ? 0 : currentIndex, values.length, true);
 
   if (next === null) return;
 

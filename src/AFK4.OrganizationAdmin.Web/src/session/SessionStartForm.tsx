@@ -1,22 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useBlockedReason } from '@afk4/ui/react';
+import { Select, useBlockedReason } from '@afk4/ui/react';
 import { formatDuration } from '@afk4/formatting';
 import { useI18n } from '@afk4/i18n';
-import type { TariffOptionDto } from '../operatorApiClients';
+import type { PlayerPackageDto, TariffOptionDto } from '../operatorApiClients';
 import type { SessionBillingModeId } from '../operatorTypes';
 import {
   billingModeOptions,
   defaultTariffRuleVersionId,
   formatMinorUnits,
-  readNumber,
-  readString,
   tariffOptionLabel,
   tariffPriceForMinutes,
   type PlayerClientItem
 } from '../operatorHelpers';
 import { formatDurationCompact } from '../floorMapState';
 import { ClientPicker } from '../booking/ClientPicker';
-import { PanelSelect } from '../PanelSelect';
 import { projectOperatorError } from '../apiErrors';
 import { PlatformApiError } from '../platformApi';
 import { SkeletonLine } from '../LoadingSkeleton';
@@ -66,7 +63,7 @@ export interface SessionStartFormProps {
   onSelectedClientChange?: (client: SessionStartClient | null) => void;
   searchClients?: (query: string) => Promise<PlayerClientItem[]>;
   loadTariffs: () => Promise<TariffOptionDto[]>;
-  loadPackages: (playerAccountId: string) => Promise<unknown[]>;
+  loadPackages: (playerAccountId: string) => Promise<PlayerPackageDto[]>;
   onValidityChange?: (valid: boolean, reason: string | null) => void;
   /**
    * Сколько гость отдаст наличными за выбранное время (по правилам тарифа), либо null, если денег
@@ -95,7 +92,7 @@ export function SessionStartForm({
   const [localClient, setLocalClient] = useState<SessionStartClient | null>(null);
   const [query, setQuery] = useState('');
   const [tariffs, setTariffs] = useState<TariffOptionDto[]>([]);
-  const [packages, setPackages] = useState<unknown[]>([]);
+  const [packages, setPackages] = useState<PlayerPackageDto[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const client = fixedClient === undefined ? (controlledClient ?? localClient) : fixedClient;
   const clientId = client?.playerAccountId ?? '';
@@ -118,12 +115,12 @@ export function SessionStartForm({
       if (disposed) return;
       setTariffs(items);
       const latest = valueRef.current;
-      const current = items.find((item) => readString(item, 'tariffVersionId') === latest.tariffVersionId) ?? items[0];
+      const current = items.find((item) => item.tariffVersionId === latest.tariffVersionId) ?? items[0];
       if (current && (latest.isComp || latest.billingMode !== 'package')) {
         onChange({
           ...latest,
-          tariffVersionId: readString(current, 'tariffVersionId') || null,
-          tariffRuleVersionId: readString(current, 'tariffRuleVersionId', defaultTariffRuleVersionId)
+          tariffVersionId: current.tariffVersionId || null,
+          tariffRuleVersionId: current.tariffRuleVersionId || defaultTariffRuleVersionId
         });
       }
     }).catch((error) => { if (!disposed) setLoadError(safeReferenceLoadError(error, t)); });
@@ -140,8 +137,8 @@ export function SessionStartForm({
       setPackages(items);
       const latest = valueRef.current;
       if (latest.billingMode === 'package') {
-        const current = items.find((item) => readString(item, 'playerPackageId') === latest.playerPackageId) ?? items[0];
-        onChange({ ...latest, playerPackageId: current ? readString(current, 'playerPackageId') || null : null });
+        const current = items.find((item) => item.playerPackageId === latest.playerPackageId) ?? items[0];
+        onChange({ ...latest, playerPackageId: current ? current.playerPackageId || null : null });
       }
     }).catch((error) => { if (request === requestRef.current) setLoadError(safeReferenceLoadError(error, t)); });
   }, [clientId, loadPackages, value.billingMode]);
@@ -157,8 +154,8 @@ export function SessionStartForm({
   // Бронь без аккаунта клиента (fixedClient === null) запускается только гостем: кошелька и пакетов
   // у неё нет. Серая вкладка «Клиент клуба» об этом молчала.
   const memberBlocked = useBlockedReason(fixedClient === null ? t('op.map.panel.startMemberBlockedNoAccount') : null);
-  const selectedTariff = tariffs.find((item) => readString(item, 'tariffVersionId') === value.tariffVersionId) ?? tariffs[0] ?? null;
-  const pricePerHour = selectedTariff ? readNumber(selectedTariff, 'pricePerHourMinorUnits', 0) : 0;
+  const selectedTariff = tariffs.find((item) => item.tariffVersionId === value.tariffVersionId) ?? tariffs[0] ?? null;
+  const pricePerHour = selectedTariff ? selectedTariff.pricePerHourMinorUnits : 0;
   const durationMinutes = value.durationMode === 'open' ? null : (value.durationMinutes ?? 60);
   const missing = value.isComp && (value.compReason?.trim().length ?? 0) < 8
     ? t('op.map.panel.compReasonRequired')
@@ -176,8 +173,8 @@ export function SessionStartForm({
   const estimate = durationMinutes != null && !value.isComp && mode !== 'package' && selectedTariff !== null && pricePerHour > 0
     ? tariffPriceForMinutes({
       pricePerHourMinorUnits: pricePerHour,
-      minimumBillableMinutes: readNumber(selectedTariff, 'minimumBillableMinutes', 0),
-      roundingIncrementMinutes: readNumber(selectedTariff, 'roundingIncrementMinutes', 0)
+      minimumBillableMinutes: selectedTariff.minimumBillableMinutes,
+      roundingIncrementMinutes: selectedTariff.roundingIncrementMinutes
     }, durationMinutes)
     : null;
   // Деньги у стойки: гость на фиксированное время платит вперёд. Открытый счёт — при расчёте.
@@ -205,9 +202,9 @@ export function SessionStartForm({
       billingMode: nextMode,
       durationMode: open ? value.durationMode : 'fixed',
       durationMinutes: open && value.durationMode === 'open' ? null : (value.durationMinutes ?? 60),
-      tariffVersionId: nextMode === 'package' ? null : (nextTariff ? readString(nextTariff, 'tariffVersionId') || null : null),
-      tariffRuleVersionId: nextTariff ? readString(nextTariff, 'tariffRuleVersionId', defaultTariffRuleVersionId) : defaultTariffRuleVersionId,
-      playerPackageId: nextMode === 'package' ? (readString(packages[0], 'playerPackageId') || null) : null
+      tariffVersionId: nextMode === 'package' ? null : (nextTariff ? nextTariff.tariffVersionId || null : null),
+      tariffRuleVersionId: nextTariff ? (nextTariff.tariffRuleVersionId || defaultTariffRuleVersionId) : defaultTariffRuleVersionId,
+      playerPackageId: nextMode === 'package' ? (packages[0]?.playerPackageId || null) : null
     });
   };
 
@@ -225,8 +222,8 @@ export function SessionStartForm({
   const plan = useMemo(() => {
     const who = isGuest ? t('op.helper.billing.guest') : (client?.name ?? '');
     const rate = mode === 'package'
-      ? readString(packages.find((item) => readString(item, 'playerPackageId') === value.playerPackageId) ?? packages[0], 'name')
-      : selectedTariff ? readString(selectedTariff, 'name') : '';
+      ? (packages.find((item) => item.playerPackageId === value.playerPackageId) ?? packages[0])?.name ?? ''
+      : selectedTariff ? selectedTariff.name : '';
     const duration = mode === 'package' ? '' : value.durationMode === 'open'
       ? t('op.map.panel.openTab')
       : formatDurationCompact((durationMinutes ?? 60) * 60, t);
@@ -269,26 +266,26 @@ export function SessionStartForm({
 
     {(value.isComp || mode !== 'package') && <>
       <div className="start-section-head">{t('op.map.panel.tariffLabel')}</div>
-      <PanelSelect className="start-select" ariaLabel={t('op.map.panel.tariffSession')}
+      <Select className="start-select" aria-label={t('op.map.panel.tariffSession')}
         value={value.tariffVersionId ?? ''} disabled={disabled || tariffs.length === 0}
         placeholder={t('op.map.panel.noTariffs')}
-        options={tariffs.map((item) => ({ value: readString(item, 'tariffVersionId'), label: tariffOptionLabel(item, currencyCode, t) }))}
+        options={tariffs.map((item) => ({ value: item.tariffVersionId, label: tariffOptionLabel(item, currencyCode, t) }))}
         onChange={(tariffVersionId) => {
-          const item = tariffs.find((candidate) => readString(candidate, 'tariffVersionId') === tariffVersionId);
-          onChange({ ...value, tariffVersionId, tariffRuleVersionId: item ? readString(item, 'tariffRuleVersionId', defaultTariffRuleVersionId) : defaultTariffRuleVersionId });
+          const item = tariffs.find((candidate) => candidate.tariffVersionId === tariffVersionId);
+          onChange({ ...value, tariffVersionId, tariffRuleVersionId: item ? (item.tariffRuleVersionId || defaultTariffRuleVersionId) : defaultTariffRuleVersionId });
         }} />
       {tariffs.length === 0 && <p className="ui-blocked-reason" role="status">{t('op.map.panel.noTariffsHint')}</p>}
     </>}
     {mode === 'package' && <>
       <div className="start-section-head">{t('op.map.panel.packageLabel')}</div>
-      <PanelSelect className="start-select" ariaLabel={t('op.map.panel.packageSession')}
+      <Select className="start-select" aria-label={t('op.map.panel.packageSession')}
         value={value.playerPackageId ?? ''} disabled={disabled || packages.length === 0}
         placeholder={t('op.map.panel.noPackages')}
         options={packages.map((item) => ({
-          value: readString(item, 'playerPackageId'),
+          value: item.playerPackageId,
           label: t('op.helper.player.packageLabel', {
-            name: readString(item, 'name', t('op.helper.player.packageFallback')),
-            duration: formatDuration((readNumber(item, 'remainingIncludedSeconds') + readNumber(item, 'remainingBonusSeconds')) / 60, t)
+            name: item.name || t('op.helper.player.packageFallback'),
+            duration: formatDuration((item.remainingIncludedSeconds + item.remainingBonusSeconds) / 60, t)
           })
         }))}
         onChange={(playerPackageId) => onChange({ ...value, playerPackageId })} />
@@ -332,8 +329,8 @@ export function SessionStartForm({
           billingMode: 'guest',
           durationMode: 'fixed',
           durationMinutes: value.durationMinutes ?? 60,
-          tariffVersionId: tariff ? readString(tariff, 'tariffVersionId') || null : null,
-          tariffRuleVersionId: tariff ? readString(tariff, 'tariffRuleVersionId', defaultTariffRuleVersionId) : defaultTariffRuleVersionId,
+          tariffVersionId: tariff ? tariff.tariffVersionId || null : null,
+          tariffRuleVersionId: tariff ? (tariff.tariffRuleVersionId || defaultTariffRuleVersionId) : defaultTariffRuleVersionId,
           playerPackageId: null
         });
       }} />
@@ -371,7 +368,7 @@ export function SessionStartSkeleton() {
       <div className="start-section-head">{t('op.map.panel.startChargeHead')}</div>
       <div className="start-segment three">{choice(3)}</div>
       <div className="start-section-head">{t('op.map.panel.tariffLabel')}</div>
-      <div className="panel-select start-select"><button type="button" className="panel-select-trigger" tabIndex={-1}><SkeletonLine width="12em" /></button></div>
+      <div className="ui-dropdown start-select"><button type="button" className="ui-select ui-dropdown-trigger" tabIndex={-1}><SkeletonLine width="12em" /></button></div>
       <div className="start-section-head">{t('op.map.panel.startTimeHead')}</div>
       <div className="start-duration-chips">{choice(START_DURATIONS.length + 1)}</div>
       <div className="start-comp-toggle"><SkeletonLine width="12em" /></div>

@@ -1,5 +1,5 @@
 import type { PosProductDto, StockMovementDto } from '../operatorApiClients';
-import { readMoney, readNumber, readString, toDateInputValue } from '../operatorHelpers';
+import { toDateInputValue } from '../operatorHelpers';
 
 export type MovementType = 'purchase' | 'sale' | 'refund' | 'adjustment';
 export type JournalTypeFilter = 'all' | MovementType;
@@ -22,24 +22,24 @@ export interface JournalRow {
 const DAY_MS = 86_400_000;
 
 export function mapMovementsToRows(movements: StockMovementDto[], catalog: PosProductDto[]): JournalRow[] {
-  const byId = new Map(catalog.map((product) => [readString(product, 'productId'), product]));
+  const byId = new Map(catalog.map((product) => [product.productId, product]));
   return movements.map((movement) => {
-    const productId = readString(movement, 'productId');
+    const productId = movement.productId;
     const product = byId.get(productId);
-    const quantityDelta = readNumber(movement, 'quantityDelta', 0);
-    const unitCostMinorUnits = readMoney(movement, 'unitCost')?.minorUnits ?? 0;
+    const quantityDelta = movement.quantityDelta;
+    const unitCostMinorUnits = movement.unitCost.minorUnits;
     return {
-      id: readString(movement, 'stockMovementId'),
+      id: movement.stockMovementId,
       productId,
-      name: product ? readString(product, 'name', productId) : productId,
-      sku: product ? readString(product, 'sku') : '',
-      type: readString(movement, 'movementType'),
+      name: product ? (product.name || productId) : productId,
+      sku: product ? product.sku : '',
+      type: movement.movementType,
       quantityDelta,
       unitCostMinorUnits,
       sumMinorUnits: Math.abs(quantityDelta) * unitCostMinorUnits,
-      reason: readString(movement, 'reason'),
-      who: readString(movement, 'createdByDisplayName'),
-      createdAtUtc: readString(movement, 'createdAtUtc'),
+      reason: movement.reason,
+      who: movement.createdByDisplayName ?? '',
+      createdAtUtc: movement.createdAtUtc,
     };
   });
 }

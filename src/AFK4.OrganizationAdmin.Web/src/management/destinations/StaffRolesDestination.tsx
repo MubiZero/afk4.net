@@ -14,9 +14,6 @@ import {
   createAuthenticatedOperatorClients,
   isGuid,
   operatorDisplayNameLabel,
-  readArray,
-  readBoolean,
-  readString,
   requireBackend,
   staffRoleLabel
 } from '../../operatorHelpers';
@@ -93,21 +90,21 @@ export function StaffRolesDestination({
   // Если выбранный сотрудник пропал из выборки (мёрж после reload) — закрыть drawer, а не
   // показывать устаревшую запись.
   useEffect(() => {
-    setSelectedStaffUserId((current) => (current && staffRows.some((user) => readString(user, 'staffUserId') === current) ? current : null));
+    setSelectedStaffUserId((current) => (current && staffRows.some((user) => user.staffUserId === current) ? current : null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [staffRows]);
 
-  const selectedStaffUser = staffRows.find((user) => readString(user, 'staffUserId') === selectedStaffUserId) ?? null;
-  const selectedStaffIsActive = readBoolean(selectedStaffUser, 'isActive', true);
+  const selectedStaffUser = staffRows.find((user) => user.staffUserId === selectedStaffUserId) ?? null;
+  const selectedStaffIsActive = selectedStaffUser?.isActive ?? true;
   const selectedStaffIsSelf = selectedStaffUserId !== null
     && session?.staffUserId?.toLowerCase() === selectedStaffUserId.toLowerCase();
 
   // Засев формы drawer'а из выбранного сотрудника.
   useEffect(() => {
     if (!selectedStaffUser) return;
-    setProfileUserName(readString(selectedStaffUser, 'userName'));
-    setProfileDisplayName(operatorDisplayNameLabel(readString(selectedStaffUser, 'displayName'), t));
-    const currentRoles = readArray<string>(selectedStaffUser, 'roleNames')
+    setProfileUserName(selectedStaffUser.userName);
+    setProfileDisplayName(operatorDisplayNameLabel(selectedStaffUser.displayName, t));
+    const currentRoles = selectedStaffUser.roleNames
       .filter((role) => staffRoleOptions.includes(role as (typeof staffRoleOptions)[number]));
     setRoleNames(currentRoles);
     setNewPassword('');
@@ -124,7 +121,7 @@ export function StaffRolesDestination({
   // Добавить из сети и снять с филиала — это выдача и снятие ролей, то есть право владельца. Под
   // поддержкой платформы роли не меняются вовсе (сервер не пускает туда грант поддержки).
   const canMoveStaff = canManageRoles && !session?.isSupportSession;
-  const selectedStaffIsOwner = readArray<string>(selectedStaffUser, 'roleNames').includes(ownerRoleName);
+  const selectedStaffIsOwner = selectedStaffUser?.roleNames.includes(ownerRoleName) ?? false;
   const canResetStaffPassword = canManageBranchStaff && !session?.isSupportSession;
   // Поле ПИН-кода и кнопка гасли без объяснения — ни у сотрудника без права, ни у поддержки
   // платформы, которой менять чужие ПИН-коды нельзя по построению.
@@ -137,8 +134,8 @@ export function StaffRolesDestination({
   );
 
   const mergeStaffUser = (staffUser: StaffUser) => {
-    const staffUserId = readString(staffUser, 'staffUserId');
-    onStaffUsersChange?.(staffRows.map((item) => (readString(item, 'staffUserId') === staffUserId ? staffUser : item)));
+    const staffUserId = staffUser.staffUserId;
+    onStaffUsersChange?.(staffRows.map((item) => (item.staffUserId === staffUserId ? staffUser : item)));
   };
 
   const openInvite = () => {
@@ -205,7 +202,7 @@ export function StaffRolesDestination({
         throw new Error(t('op.settings.staff.error.noPerm'));
       }
 
-      const staffUserId = readString(selectedStaffUser, 'staffUserId');
+      const staffUserId = selectedStaffUser.staffUserId;
       const userName = profileUserName.trim();
       const displayName = profileDisplayName.trim();
       if (!isGuid(staffUserId) || !userName || !displayName) {
@@ -238,7 +235,7 @@ export function StaffRolesDestination({
         throw new Error(t('op.settings.staff.error.noPermRoles'));
       }
 
-      const staffUserId = readString(selectedStaffUser, 'staffUserId');
+      const staffUserId = selectedStaffUser.staffUserId;
       if (!isGuid(staffUserId) || roleNames.length === 0 || roleNames.some((role) => !staffRoleOptions.includes(role as (typeof staffRoleOptions)[number]))) {
         throw new Error(t('op.settings.staff.error.selectStaffAndRole'));
       }
@@ -287,9 +284,9 @@ export function StaffRolesDestination({
   // Включение доступа безобидно (обратимо в один клик) — идёт сразу. Отключение — через
   // CriticalActionConfirmation, т.к. блокирует вход сотруднику (усиление против оригинала).
   const toggleAccess = (staffUser: StaffUser) => {
-    const staffUserId = readString(staffUser, 'staffUserId');
-    const name = operatorDisplayNameLabel(readString(staffUser, 'displayName'), t);
-    if (readBoolean(staffUser, 'isActive', true)) {
+    const staffUserId = staffUser.staffUserId;
+    const name = operatorDisplayNameLabel(staffUser.displayName, t);
+    if (staffUser.isActive) {
       setCriticalAction({ kind: 'disable', staffUserId, name });
     } else {
       void submitEnable(staffUserId);
@@ -300,7 +297,7 @@ export function StaffRolesDestination({
   // ПИН-кода, который сервер точно примет.
   const requestResetPassword = () => {
     if (!selectedStaffUser) return;
-    const staffUserId = readString(selectedStaffUser, 'staffUserId');
+    const staffUserId = selectedStaffUser.staffUserId;
     const trimmedPassword = newPassword.trim();
     if (!isGuid(staffUserId) || !isWellFormedPin(trimmedPassword)) {
       onFeedback?.({ label: t('op.settings.action.resetPassword'), state: 'failed', detail: t('op.settings.staff.error.passwordTooShort') });
@@ -310,7 +307,7 @@ export function StaffRolesDestination({
     setCriticalAction({
       kind: 'reset-password',
       staffUserId,
-      name: operatorDisplayNameLabel(readString(selectedStaffUser, 'displayName'), t),
+      name: operatorDisplayNameLabel(selectedStaffUser.displayName, t),
       newPassword: trimmedPassword
     });
   };
@@ -327,7 +324,7 @@ export function StaffRolesDestination({
         const nextBackend = requireBackend(backend, t);
         const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
         await apiClients.settings.removeStaffFromBranch(nextBackend.branchId, action.staffUserId);
-        onStaffUsersChange?.(staffRows.filter((item) => readString(item, 'staffUserId') !== action.staffUserId));
+        onStaffUsersChange?.(staffRows.filter((item) => item.staffUserId !== action.staffUserId));
         setSelectedStaffUserId(null);
         onFeedback?.({ label, state: 'confirmed' });
       } catch (error) {
@@ -377,14 +374,14 @@ export function StaffRolesDestination({
 
   const rowActions = canManageBranchStaff
     ? (staffUser: StaffUser): RowAction[] => {
-      const isActive = readBoolean(staffUser, 'isActive', true);
-      const isSelf = readString(staffUser, 'staffUserId').toLowerCase() === session?.staffUserId?.toLowerCase();
+      const isActive = staffUser.isActive;
+      const isSelf = staffUser.staffUserId.toLowerCase() === session?.staffUserId?.toLowerCase();
       return [
         {
           id: 'edit',
           label: t('op.management.staff.editCta'),
           icon: <Pencil size={14} aria-hidden="true" />,
-          onSelect: () => setSelectedStaffUserId(readString(staffUser, 'staffUserId'))
+          onSelect: () => setSelectedStaffUserId(staffUser.staffUserId)
         },
         ...(!isSelf ? [{
           id: 'toggle-access',
@@ -397,7 +394,7 @@ export function StaffRolesDestination({
           id: 'reset-password',
           label: t('op.settings.action.resetPassword'),
           icon: <KeyRound size={14} aria-hidden="true" />,
-          onSelect: () => setSelectedStaffUserId(readString(staffUser, 'staffUserId'))
+          onSelect: () => setSelectedStaffUserId(staffUser.staffUserId)
         }
       ];
     }
@@ -420,24 +417,24 @@ export function StaffRolesDestination({
       <div className="mgmt-master-detail">
         <MgmtTable<StaffUser>
           columns={[
-            { key: 'name', header: t('op.management.staff.col.name'), render: (staffUser) => operatorDisplayNameLabel(readString(staffUser, 'displayName'), t) },
-            { key: 'login', header: t('op.management.staff.col.login'), render: (staffUser) => readString(staffUser, 'userName', t('op.settings.staff.userFallback')) },
+            { key: 'name', header: t('op.management.staff.col.name'), render: (staffUser) => operatorDisplayNameLabel(staffUser.displayName, t) },
+            { key: 'login', header: t('op.management.staff.col.login'), render: (staffUser) => staffUser.userName || t('op.settings.staff.userFallback') },
             {
               key: 'role',
               header: t('op.management.staff.col.role'),
-              render: (staffUser) => readArray<string>(staffUser, 'roleNames').map((role) => staffRoleLabel(role, t)).join(', ') || t('op.settings.staff.roleEmpty')
+              render: (staffUser) => staffUser.roleNames.map((role) => staffRoleLabel(role, t)).join(', ') || t('op.settings.staff.roleEmpty')
             },
             {
               key: 'status',
               header: t('op.management.staff.col.status'),
-              render: (staffUser) => readBoolean(staffUser, 'isActive', true) ? t('op.settings.staff.active') : t('op.settings.staff.inactive')
+              render: (staffUser) => staffUser.isActive ? t('op.settings.staff.active') : t('op.settings.staff.inactive')
             }
           ]}
           rows={staffRows}
-          rowKey={(staffUser) => readString(staffUser, 'staffUserId')}
+          rowKey={(staffUser) => staffUser.staffUserId}
           gridTemplate={STAFF_GRID}
           selectedKey={selectedStaffUserId}
-          onSelectRow={(staffUser) => setSelectedStaffUserId(readString(staffUser, 'staffUserId'))}
+          onSelectRow={(staffUser) => setSelectedStaffUserId(staffUser.staffUserId)}
           rowActions={rowActions}
           empty={{
             icon: <Users size={22} aria-hidden="true" />,
@@ -459,7 +456,7 @@ export function StaffRolesDestination({
 
         {selectedStaffUser && (
           <Inspector
-            title={operatorDisplayNameLabel(readString(selectedStaffUser, 'displayName'), t)}
+            title={operatorDisplayNameLabel(selectedStaffUser.displayName, t)}
             subtitle={selectedStaffIsActive ? t('op.settings.staff.active') : t('op.settings.staff.inactive')}
             close={{ label: t('common.close'), onClose: () => setSelectedStaffUserId(null) }}
           >
@@ -559,8 +556,8 @@ export function StaffRolesDestination({
                       disabled={busy}
                       onClick={() => setCriticalAction({
                         kind: 'remove-from-branch',
-                        staffUserId: readString(selectedStaffUser, 'staffUserId'),
-                        name: operatorDisplayNameLabel(readString(selectedStaffUser, 'displayName'), t)
+                        staffUserId: selectedStaffUser.staffUserId,
+                        name: operatorDisplayNameLabel(selectedStaffUser.displayName, t)
                       })}
                     >
                       <UserMinus size={14} aria-hidden="true" />
@@ -631,7 +628,7 @@ export function StaffRolesDestination({
           backend={backend}
           onClose={() => setNetworkOpen(false)}
           onAdded={(staffUser) => {
-            onStaffUsersChange?.([...staffRows.filter((item) => readString(item, 'staffUserId') !== staffUser.staffUserId), staffUser]);
+            onStaffUsersChange?.([...staffRows.filter((item) => item.staffUserId !== staffUser.staffUserId), staffUser]);
             setNetworkOpen(false);
             onFeedback?.({ label: t('op.management.staff.network.submit'), state: 'confirmed' });
           }}
