@@ -17,5 +17,6 @@ export { Select, type SelectOption } from './Select';
 export { Switch, type SwitchProps } from './Switch';
 export { downloadBlob, downloadTextFile } from './download';
 export { copyText } from './clipboard';
+export { useDismiss } from './useDismiss';
 export { useClock } from './useClock';
 export { handleRadioGroupKeys, radioTabIndex, rovingTarget } from './radioGroup';

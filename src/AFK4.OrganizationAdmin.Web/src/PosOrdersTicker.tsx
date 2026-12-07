@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
+import { useDismiss } from '@afk4/ui/react';
 import { Check, ChevronRight, Clock, HandPlatter } from 'lucide-react';
 import { createAuthenticatedOperatorClients, formatMinorUnits } from './operatorHelpers';
 import { operatorAccessToken } from './authClient';
@@ -158,20 +159,7 @@ export function PosOrdersTicker({ backend, canCancel, openOrder }: {
   }, [popover, closing, popoverOrder]);
 
   // Клик вне поповера / Escape — закрыть.
-  useEffect(() => {
-    if (popover === null) return undefined;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!popoverRef.current?.contains(event.target as Node | null)) requestClose();
-    };
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') requestClose(); };
-    document.addEventListener('pointerdown', onPointerDown, true);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown, true);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [popover]);
+  useDismiss(popover !== null, requestClose, [popoverRef]);
 
   // Кламп поповера в видимую область — не вылезает за край экрана.
   useLayoutEffect(() => {

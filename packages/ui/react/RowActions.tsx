@@ -1,8 +1,9 @@
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { IconButton } from './Button';
 import { cx } from './cx';
+import { useDismiss } from './useDismiss';
 
 // Одно действие в меню «⋯». `danger` рисует пункт красным и, если перед ним есть обычные,
 // отбивает разделителем: опасное не должно стоять вплотную к рутинному.
@@ -36,26 +37,11 @@ export function RowActions({ actions, label, size = 'md' }: { actions: RowAction
     if (open) itemRefs.current[0]?.focus();
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close();
-    };
-    const onPointerDown = (event: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) close();
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('pointerdown', onPointerDown, true);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('pointerdown', onPointerDown, true);
-    };
-  }, [open]);
-
   const close = () => {
     setOpen(false);
     triggerRef.current?.focus();
   };
+  useDismiss(open, close, [rootRef]);
 
   const select = (action: RowAction) => {
     if (action.disabled) return;

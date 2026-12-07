@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { cx } from './cx';
+import { useDismiss } from './useDismiss';
 
 export interface SelectOption {
   value: string;
@@ -53,14 +54,7 @@ export function Select({
   const enabled = (index: number) => options[index] !== undefined && options[index].disabled !== true;
   const canOpen = !disabled && options.some(option => option.disabled !== true);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [open]);
+  useDismiss(open, () => setOpen(false), [rootRef], { escape: false });
 
   // На открытии подсвечен уже выбранный пункт, и он прокручен в середину списка.
   useEffect(() => {
