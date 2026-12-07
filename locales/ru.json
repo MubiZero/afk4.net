@@ -3379,6 +3379,7 @@
   "op.shell.themeToLight": "Светлая тема",
   "op.shell.window": "Окно",
   "op.shell.workspaceError": "Не удалось открыть этот раздел. Откройте другой или обновите приложение.",
+  "op.shell.workspaceLoading": "Загружаем раздел…",
   "op.shell.workspaces": "Рабочие места",
   "op.shiftGate.cashInvalid": "Введите сумму от 0 и выше.",
   "op.shiftGate.checking": "Проверяем текущую смену…",

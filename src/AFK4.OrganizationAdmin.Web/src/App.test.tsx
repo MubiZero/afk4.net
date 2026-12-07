@@ -1058,7 +1058,8 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
     gotoWorkspace('Сводка');
-    expect(screen.getByRole('tab', { name: 'Сводка' })).toHaveAttribute('aria-selected', 'true');
+    // Раздел подгружается отдельным чанком: первый кадр — заглушка, поэтому ждём.
+    expect(await screen.findByRole('tab', { name: 'Сводка' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Смены и касса' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Выручка' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Применить' })).toBeInTheDocument();
@@ -1066,7 +1067,7 @@ describe('App', () => {
     expect(screen.queryByText('Журнал филиала')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTitle('Брони'));
-    const bookingHead = screen.getByRole('heading', { name: 'Брони' }).closest('.ui-section-header');
+    const bookingHead = (await screen.findByRole('heading', { name: 'Брони' })).closest('.ui-section-header');
     expect(bookingHead).toBeInTheDocument();
     // Дата-нав нового дизайна: кнопки «‹»/«›» + метка текущей даты (не вкладки «Завтра»/«Неделя»).
     expect(bookingHead).not.toHaveTextContent('Завтра');
@@ -1084,6 +1085,7 @@ describe('App', () => {
     gotoWorkspace('Продажи');
     // Вкладка «Продажи»: POS встроен (section.pos-embed, без собственной screen-head) + лента
     // входящих заказов сверху (section.pos-orders-ticker). Сегментов-переключателей больше нет.
+    expect(await screen.findByText('Каталог')).toBeInTheDocument();
     expect(document.querySelector('section.pos-orders-ticker')).not.toBeNull();
     expect(screen.queryByRole('tab', { name: 'Заказы' })).toBeNull();
     expect(document.querySelector('section.pos-embed')).not.toBeNull();

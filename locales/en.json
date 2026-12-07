@@ -3379,6 +3379,7 @@
   "op.shell.themeToLight": "Light theme",
   "op.shell.window": "Window",
   "op.shell.workspaceError": "This section failed to open. Try another one or reload the app.",
+  "op.shell.workspaceLoading": "Loading section…",
   "op.shell.workspaces": "Workspaces",
   "op.shiftGate.cashInvalid": "Enter an amount of 0 or more.",
   "op.shiftGate.checking": "Checking the current shift…",
