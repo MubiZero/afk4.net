@@ -1,7 +1,7 @@
 import { minorToMajor } from '@afk4/money';
 import { formatClock, formatDuration, formatNumber as formatLocaleNumber } from '@afk4/formatting';
 import { activeLocaleTag } from '@afk4/i18n';
-import { formatMinorUnits } from './currencyFormat';
+import { formatMinorUnits } from '@afk4/i18n';
 import { type MessageKey } from '@afk4/i18n';
 import type { FloorMapCacheEntry } from './floorMapCache';
 import type { FloorMapDto, FloorMapZoneDto, SeatStatusDto } from './operatorApiClients';

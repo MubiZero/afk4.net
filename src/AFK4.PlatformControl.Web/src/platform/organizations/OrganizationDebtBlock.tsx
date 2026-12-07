@@ -1,6 +1,6 @@
+import { formatMinorUnits } from '@afk4/i18n';
 import { Badge } from '@/components/ui/badge';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatMoney } from '@afk4/money';
 import type { DebtRow } from '@/api/types';
 import { dunningStageLabelKey } from '@/platform/billing/debtModel';
 
@@ -38,7 +38,7 @@ export function OrganizationDebtBlock({ row, status = 'ready' }: { row: DebtRow 
     <div className="pc-passport-debt" data-testid="passport-debt">
       <div className="pc-passport-debt-top">
         <span className="pc-passport-debt-amount ui-money">
-          {formatMoney(row.outstandingMinorUnits, row.currencyCode)}
+          {formatMinorUnits(row.outstandingMinorUnits, row.currencyCode)}
         </span>
         <Badge data-testid="passport-debt-stage" variant={row.graceUntilUtc !== null ? 'secondary' : 'destructive'}>
           {t(dunningStageLabelKey(row.dunningStage))}

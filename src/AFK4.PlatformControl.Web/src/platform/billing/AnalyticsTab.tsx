@@ -1,3 +1,4 @@
+import { formatMinorUnits } from '@afk4/i18n';
 import {
   Bar,
   BarChart,
@@ -14,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonCard, SkeletonChart, SkeletonTiles } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatMoney, majorToMinor } from '@afk4/money';
+import { majorToMinor } from '@afk4/money';
 import type { AnalyticsApi } from '@/api/platformClients/analytics';
 import type { MessageKey } from '@/i18n/messages';
 import { isEmpty, toRevenueSeries } from './analyticsModel';
@@ -69,7 +70,7 @@ export function AnalyticsTab({ client }: { client: Pick<AnalyticsApi, 'getOvervi
       <div className="pc-analytics-summary">
         <SummaryTile
           label={t('platform.analytics.summary.mrr')}
-          value={formatMoney(overview.currentMrrMinorUnits, overview.currencyCode)}
+          value={formatMinorUnits(overview.currentMrrMinorUnits, overview.currencyCode)}
         />
         <SummaryTile
           label={t('platform.analytics.summary.clubsLabel')}
@@ -77,11 +78,11 @@ export function AnalyticsTab({ client }: { client: Pick<AnalyticsApi, 'getOvervi
         />
         <SummaryTile
           label={t('platform.analytics.summary.average')}
-          value={formatMoney(overview.averageRevenuePerClubMinorUnits, overview.currencyCode)}
+          value={formatMinorUnits(overview.averageRevenuePerClubMinorUnits, overview.currencyCode)}
         />
         <SummaryTile
           label={t('platform.analytics.summary.outstanding')}
-          value={formatMoney(overview.outstandingMinorUnits, overview.currencyCode)}
+          value={formatMinorUnits(overview.outstandingMinorUnits, overview.currencyCode)}
         />
       </div>
 
@@ -108,7 +109,7 @@ export function AnalyticsTab({ client }: { client: Pick<AnalyticsApi, 'getOvervi
                     <XAxis dataKey="label" stroke="var(--text-tertiary)" fontSize={12} />
                     <YAxis stroke="var(--text-tertiary)" fontSize={12} />
                     <Tooltip
-                      formatter={value => formatMoney(majorToMinor(Number(value)), overview.currencyCode)}
+                      formatter={value => formatMinorUnits(majorToMinor(Number(value)), overview.currencyCode)}
                       contentStyle={{ background: 'var(--surface-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)' }}
                     />
                     <Legend />

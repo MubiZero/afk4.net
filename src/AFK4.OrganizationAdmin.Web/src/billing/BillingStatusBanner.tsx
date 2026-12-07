@@ -1,6 +1,6 @@
 import { useI18n } from '@afk4/i18n';
 import type { OrganizationBillingStatusDto } from '../operatorApiClients';
-import { formatMinorUnits } from '../currencyFormat';
+import { formatMinorUnits } from '@afk4/i18n';
 
 // Non-dismissible strip in the same shell slot as SupportModeBanner (App.tsx wires the two as
 // mutually exclusive — a support session already puts the same arrears in front of the platform

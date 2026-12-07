@@ -1,3 +1,4 @@
+import { formatMinorUnits } from '@afk4/i18n';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -11,7 +12,6 @@ import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useAttemptKey } from '@/api/useAttemptKey';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatMoney } from '@afk4/money';
 import type { InvoicesApi } from '@/api/platformClients/invoices';
 import type { InvoiceListItem } from '@/api/types';
 import { useInvoices } from './useInvoices';
@@ -108,7 +108,7 @@ export function InvoicesTab({ client, canManage = true }: { client: InvoicesApi;
                 <TableCell className="ui-num">#{invoice.number}</TableCell>
                 <TableCell>{invoice.organizationName}</TableCell>
                 <TableCell>{INVOICE_KIND_LABEL[invoice.kind] !== undefined ? t(INVOICE_KIND_LABEL[invoice.kind]) : invoice.kind}</TableCell>
-                <TableCell className="ui-num">{formatMoney(invoice.amountMinorUnits, invoice.currencyCode)}</TableCell>
+                <TableCell className="ui-num">{formatMinorUnits(invoice.amountMinorUnits, invoice.currencyCode)}</TableCell>
                 <TableCell>
                   <Badge variant={INVOICE_STATUS_VARIANT[invoice.status] ?? 'outline'}>
                     {INVOICE_STATUS_LABEL[invoice.status] !== undefined ? t(INVOICE_STATUS_LABEL[invoice.status]) : invoice.status}

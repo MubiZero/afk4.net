@@ -1,8 +1,8 @@
+import { formatMinorUnits } from '@afk4/i18n';
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatMoney } from '@afk4/money';
 import { PLAN_LABEL } from '@/platform/organizations/organizationsModel';
 import type { PulseAlert, PulseClub, PulseOrganization } from '@/api/types';
 import { ALERT_BADGE, aggregateOccupancy, alertDetailText, alertLabel, summarizeClubAlerts } from './pulseModel';
@@ -52,7 +52,7 @@ export function OrganizationPulseRow({ organization, defaultExpanded, onOpen }: 
           <span className="pulse-chips">
             {organization.outstandingMinorUnits > 0 ? (
               <Badge variant="warning">
-                {t('platform.clubs.row.debtLabel')} {formatMoney(organization.outstandingMinorUnits, organization.currencyCode)}
+                {t('platform.clubs.row.debtLabel')} {formatMinorUnits(organization.outstandingMinorUnits, organization.currencyCode)}
               </Badge>
             ) : null}
             {organization.alerts.map(alert => <AlertChip key={alert.kind} alert={alert} />)}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '@afk4/i18n';
-import { initials, matchesLifecycleScope, matchesMapFilter, resolveReasonInput, serverBillingMode, shouldReloadFloorMapAfterDeviceStatus, shouldShowBillingBanner, tariffPriceForMinutes } from './operatorHelpers';
+import { formatMoney, initials, matchesLifecycleScope, matchesMapFilter, resolveReasonInput, serverBillingMode, shouldReloadFloorMapAfterDeviceStatus, shouldShowBillingBanner, tariffPriceForMinutes } from './operatorHelpers';
 import type { OrganizationBillingStatusDto } from './operatorApiClients';
 import type { OperatorAuthSession } from './authClient';
 import type { SeatSummary } from './operatorData';
@@ -202,4 +202,9 @@ describe('shouldReloadFloorMapAfterDeviceStatus', () => {
     expect(shouldReloadFloorMapAfterDeviceStatus({ ...seat, isKioskAbsent: true }, status)).toBe(true);
     expect(shouldReloadFloorMapAfterDeviceStatus({ ...seat, isKioskAbsent: true }, { ...status, isKioskAbsent: true })).toBe(false);
   });
+});
+
+it('formatMoney treats null/missing as zero in the fallback currency', () => {
+  expect(formatMoney(null, 'TJS')).toBe('0 с.');
+  expect(formatMoney({ currencyCode: 'TJS', minorUnits: 1200 }, 'USD')).toBe('12 с.');
 });
