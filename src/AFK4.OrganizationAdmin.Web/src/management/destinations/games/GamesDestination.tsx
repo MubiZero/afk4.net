@@ -111,7 +111,7 @@ export function GamesDestination({ backend, session, onDirtyChange }: Destinatio
     if (client === null || branchId === null || backend === null) return;
     const problem = validateGame(form);
     if (problem !== null) {
-      setFormError(t(problem));
+      setFormError(t(problem.key, problem.values));
       return;
     }
 
@@ -346,7 +346,7 @@ export function GamesDestination({ backend, session, onDirtyChange }: Destinatio
                       onChange={(minAge) => setForm({ ...form, minAge })}
                       options={[
                         { value: '', label: t('op.games.age.none') },
-                        ...[0, 6, 12, 16, 18].map((age) => ({ value: String(age), label: t('op.games.age', { age }) }))
+                        ...GameLibraryLimits.AgeMarks.map((age) => ({ value: String(age), label: t('op.games.age', { age }) }))
                       ]}
                     />
                   </label>

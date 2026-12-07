@@ -1,4 +1,4 @@
-import { GameLaunchKindNames } from '@afk4/contracts';
+import { GameLaunchKindNames, GameLibraryLimits, GameLibraryPatterns } from '@afk4/contracts';
 import type { MessageKey } from '@afk4/i18n';
 import type { BranchGameDto, CatalogGameDto, UpsertBranchGameRequest } from '../../../api/clients/games';
 
@@ -98,24 +98,31 @@ function asKind(kind: string): LaunchKind {
   return (launchKinds as readonly string[]).includes(kind) ? (kind as LaunchKind) : GameLaunchKindNames.Executable;
 }
 
-const launcherTarget = /^[A-Za-z0-9_.:-]{1,200}$/;
-const steamAppId = /^[0-9]{1,10}$/;
-const windowsExe = /^[A-Za-z]:\\[^"<>|?*\r\n]+\.exe$/i;
+export interface GameProblem {
+  key: MessageKey;
+  values?: Record<string, number>;
+}
+
+function isAgeMark(value: string): boolean {
+  if (!/^\d+$/.test(value)) return false;
+  const age = Number(value);
+  return age >= 0 && age <= GameLibraryLimits.MaxAge;
+}
 
 /** Та же проверка, что на сервере, — чтобы человек узнал об ошибке у поля, а не отказом после. */
-export function validateGame(form: GameForm): MessageKey | null {
-  if (!form.name.trim()) return 'op.games.error.name';
-  if (form.minAge !== '' && !/^\d{1,2}$/.test(form.minAge)) return 'op.games.error.age';
+export function validateGame(form: GameForm): GameProblem | null {
+  if (!form.name.trim()) return { key: 'op.games.error.name' };
+  if (form.minAge !== '' && !isAgeMark(form.minAge)) return { key: 'op.games.error.age', values: { max: GameLibraryLimits.MaxAge } };
   const path = form.executablePath.trim();
-  if (path && !windowsExe.test(path)) return 'op.games.error.path';
+  if (path && !GameLibraryPatterns.WindowsExe.test(path)) return { key: 'op.games.error.path' };
   if (form.launchKind === GameLaunchKindNames.Executable) {
-    return path ? null : 'op.games.error.pathRequired';
+    return path ? null : { key: 'op.games.error.pathRequired' };
   }
 
   if (path) return null;
   const target = form.launchTarget.trim();
-  if (form.launchKind === GameLaunchKindNames.Steam) return steamAppId.test(target) ? null : 'op.games.error.steam';
-  return launcherTarget.test(target) ? null : 'op.games.error.target';
+  if (form.launchKind === GameLaunchKindNames.Steam) return GameLibraryPatterns.SteamAppId.test(target) ? null : { key: 'op.games.error.steam' };
+  return GameLibraryPatterns.LauncherTarget.test(target) ? null : { key: 'op.games.error.target' };
 }
 
 export function buildGameRequest(organizationId: string, form: GameForm): UpsertBranchGameRequest {
