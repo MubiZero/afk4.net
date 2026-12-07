@@ -1322,8 +1322,7 @@ internal static class DeviceEndpoints
             IStaffContextAccessor staffContextAccessor,
             StaffAuthorizationService authorizationService,
             IAuditRecordWriter auditRecordWriter,
-            EfDeviceBoundPlayerTokens deviceTokens,
-            TimeProvider timeProvider,
+            DeviceSeatAssignmentService seatAssignmentService,
             CancellationToken cancellationToken) =>
         {
             if (staffContextAccessor.Current is null)
@@ -1378,104 +1377,27 @@ internal static class DeviceEndpoints
                 return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization and device." });
             }
 
-            if (request.SeatId == Guid.Empty)
+            var result = await seatAssignmentService.AssignAsync(device, request.SeatId, cancellationToken);
+            switch (result.Status)
             {
-                return Results.BadRequest(new { Error = "SeatId is required." });
+                case DeviceSeatAssignmentStatus.BadRequest:
+                    return Results.BadRequest(new { result.Error });
+
+                case DeviceSeatAssignmentStatus.NotFound:
+                    return Results.NotFound();
+
+                case DeviceSeatAssignmentStatus.Conflict:
+                    return Results.Conflict(new { result.Error });
             }
 
-            var seat = await dbContext.Seats
-                .SingleOrDefaultAsync(
-                    candidate =>
-                        candidate.SeatId == request.SeatId &&
-                        candidate.OrganizationId == request.OrganizationId &&
-                        candidate.BranchId == branchId,
-                    cancellationToken);
-
-            if (seat is null)
-            {
-                return Results.NotFound();
-            }
-
-            var hasActiveSession = await dbContext.Sessions
-                .AsNoTracking()
-                .AnyAsync(
-                    candidate =>
-                        candidate.OrganizationId == request.OrganizationId &&
-                        candidate.BranchId == branchId &&
-                        (candidate.SeatId == request.SeatId || candidate.DeviceId == deviceId) &&
-                        (candidate.State == SessionStateNames.Active ||
-                         candidate.State == SessionStateNames.Paused ||
-                         candidate.State == SessionStateNames.Ending),
-                    cancellationToken);
-
-            if (hasActiveSession)
-            {
-                return Results.Conflict(new { Error = "Seat or device has an active, paused, or ending session." });
-            }
-
-            var now = timeProvider.GetUtcNow();
-            var activeAssignments = await dbContext.DeviceSeatAssignments
-                .Where(
-                    candidate =>
-                        candidate.OrganizationId == request.OrganizationId &&
-                        candidate.BranchId == branchId &&
-                        candidate.DetachedAtUtc == null &&
-                        (candidate.SeatId == request.SeatId || candidate.DeviceId == deviceId))
-                .OrderByDescending(candidate => candidate.AttachedAtUtc)
-                .ThenByDescending(candidate => candidate.DeviceSeatAssignmentId)
-                .ToListAsync(cancellationToken);
-
-            var currentAssignment = activeAssignments.FirstOrDefault(
-                candidate => candidate.SeatId == request.SeatId && candidate.DeviceId == deviceId);
-
-            if (currentAssignment is not null)
-            {
-                foreach (var assignment in activeAssignments.Where(candidate => candidate.DeviceSeatAssignmentId != currentAssignment.DeviceSeatAssignmentId))
-                {
-                    assignment.DetachedAtUtc = now;
-                }
-            }
-            else
-            {
-                foreach (var assignment in activeAssignments)
-                {
-                    assignment.DetachedAtUtc = now;
-                }
-
-                currentAssignment = new DeviceSeatAssignmentEntity
-                {
-                    DeviceSeatAssignmentId = Guid.NewGuid(),
-                    OrganizationId = request.OrganizationId,
-                    BranchId = branchId,
-                    SeatId = request.SeatId,
-                    DeviceId = deviceId,
-                    AttachedAtUtc = now
-                };
-                dbContext.DeviceSeatAssignments.Add(currentAssignment);
-            }
-
-            // Машина переехала на другое место (или место отдали другой машине): вход игрока,
-            // сделанный у прежнего места, к новому не переезжает.
-            var movedDeviceIds = activeAssignments
-                .Where(assignment => assignment.DetachedAtUtc == now)
-                .Select(assignment => assignment.DeviceId)
-                .Append(currentAssignment.AttachedAtUtc == now ? deviceId : Guid.Empty)
-                .Where(candidate => candidate != Guid.Empty)
-                .Distinct();
-            foreach (var movedDeviceId in movedDeviceIds)
-            {
-                await deviceTokens.RevokeForDeviceAsync(movedDeviceId, cancellationToken);
-            }
-
-            await dbContext.SaveChangesAsync(cancellationToken);
-
+            var assignment = result.Assignment!;
             await auditRecordWriter.WriteAsync(new AuditRecordWriteRequest(
                 OrganizationId: request.OrganizationId,
                 BranchId: branchId,
                 ActorStaffUserId: authorization.StaffContext.StaffUserId,
                 Action: AuditActionNames.AssignDeviceSeat,
                 TargetType: "DeviceSeatAssignment",
-                TargetId: currentAssignment.DeviceSeatAssignmentId.ToString("D"),
+                TargetId: assignment.DeviceSeatAssignmentId.ToString("D"),
                 Outcome: AuditOutcome.Succeeded,
                 SourceApp: "PlatformApi",
                 DetailsJson: JsonSerializer.Serialize(new
@@ -1485,7 +1407,7 @@ internal static class DeviceEndpoints
                 })),
                 cancellationToken);
 
-            return Results.Ok(ToDeviceSeatAssignmentDto(currentAssignment));
+            return Results.Ok(assignment);
         })
             .AllowPlatformSupportAccess(OrganizationPermissionNames.AssignDeviceSeat);
 
