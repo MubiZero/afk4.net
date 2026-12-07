@@ -16,13 +16,9 @@ import { hasPermission, permissionNames } from '../../operatorPermissions';
 import {
   createAuthenticatedOperatorClients,
   isGuid,
-  readBoolean,
-  readMoney,
-  readNumber,
-  readString,
   requireBackend
 } from '../../operatorHelpers';
-import type { PosProductDto } from '../../operatorApiClients';
+import type { PosProductCategoryDto, PosProductDto } from '../../operatorApiClients';
 import { managementScreenState, type DestinationProps } from './types';
 import { deriveCategoryOptions, type CategoryOption } from './goods/categoryModel';
 import { CategoriesPanel, categoriesGrid } from './goods/CategoriesPanel';
@@ -79,7 +75,7 @@ export function GoodsDestination({
   const [categoryMode, setCategoryMode] = useState<'existing' | 'new'>('new');
   const [selectedCategoryId, setSelectedCategoryId] = useState('');
   const [sessionCategories, setSessionCategories] = useState<CategoryOption[]>([]);
-  const [categories, setCategories] = useState<unknown[]>([]);
+  const [categories, setCategories] = useState<PosProductCategoryDto[]>([]);
   const [name, setName] = useState('');
   const [sku, setSku] = useState('');
   const [price, setPrice] = useState('0,00');
@@ -108,12 +104,12 @@ export function GoodsDestination({
   // Если выбранный товар пропал из выборки (снят/reload) — закрыть drawer, а не показывать
   // устаревшую запись.
   useEffect(() => {
-    setSelectedProductId((current) => (current && catalogRows.some((product) => readString(product, 'productId') === current) ? current : null));
+    setSelectedProductId((current) => (current && catalogRows.some((product) => product.productId === current) ? current : null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalogRows]);
 
-  const selectedProduct = catalogRows.find((product) => readString(product, 'productId') === selectedProductId) ?? null;
-  const selectedProductIsActive = readBoolean(selectedProduct, 'isActive', true);
+  const selectedProduct = catalogRows.find((product) => product.productId === selectedProductId) ?? null;
+  const selectedProductIsActive = selectedProduct?.isActive ?? true;
   const categoryOptions = deriveCategoryOptions(categories, catalogRows, sessionCategories, t('op.management.goods.categoryUnknown'));
   // Справочник — только то, что на сервере действительно есть. Категория, известная лишь по
   // товару, в выбор попадает (иначе товар останется без подписи), а сюда — нет: переименовать её
@@ -123,16 +119,16 @@ export function GoodsDestination({
   // Засев формы drawer'а из выбранного товара.
   useEffect(() => {
     if (!selectedProduct) return;
-    setName(readString(selectedProduct, 'name'));
-    setSku(readString(selectedProduct, 'sku'));
-    setPrice(formatMoneyInput(readMoney(selectedProduct, 'price')?.minorUnits ?? 0));
-    setTrackStock(readBoolean(selectedProduct, 'trackStock', true));
-    setAllowNegativeStock(readBoolean(selectedProduct, 'allowNegativeStock'));
-    setAvailableInShell(readBoolean(selectedProduct, 'availableInShell'));
-    setFeaturedOnPcs(readBoolean(selectedProduct, 'featuredOnPcs'));
+    setName(selectedProduct.name);
+    setSku(selectedProduct.sku);
+    setPrice(formatMoneyInput(selectedProduct.price.minorUnits));
+    setTrackStock(selectedProduct.trackStock);
+    setAllowNegativeStock(selectedProduct.allowNegativeStock);
+    setAvailableInShell(selectedProduct.availableInShell ?? false);
+    setFeaturedOnPcs(selectedProduct.featuredOnPcs ?? false);
     setImageUrl(selectedProduct.imageUrl ?? null);
-    setReorderThreshold(String(readNumber(selectedProduct, 'reorderThreshold', 0)));
-    setSelectedCategoryId(readString(selectedProduct, 'categoryId'));
+    setReorderThreshold(String(selectedProduct.reorderThreshold ?? 0));
+    setSelectedCategoryId(selectedProduct.categoryId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedProductId]);
 
@@ -177,7 +173,7 @@ export function GoodsDestination({
         const newCategory = { organizationId: nextBackend.session.organizationId, name: trimmedCategoryName };
         const category = await retryKeys.send('pos-category-create', [nextBackend.branchId, newCategory], (idempotencyKey) =>
           apiClients.settings.createProductCategory(nextBackend.branchId, { ...newCategory, idempotencyKey }));
-        categoryId = readString(category, 'categoryId');
+        categoryId = category.categoryId;
         // Только что заведённая категория всегда видимая: скрытие — отдельное решение владельца.
         if (categoryId) setSessionCategories((categories) => [...categories, { categoryId, label: trimmedCategoryName, isActive: true }]);
       }
@@ -203,7 +199,7 @@ export function GoodsDestination({
       const product = await retryKeys.send('pos-product-create', [nextBackend.branchId, newProduct], (idempotencyKey) =>
         apiClients.settings.createProduct(nextBackend.branchId, { ...newProduct, idempotencyKey }));
       onCatalogChange?.([...catalogRows, product]);
-      setSelectedProductId(readString(product, 'productId'));
+      setSelectedProductId(product.productId);
       setCreateOpen(false);
       onFeedback?.({ label, state: 'confirmed' });
     } catch (error) {
@@ -224,7 +220,7 @@ export function GoodsDestination({
         throw new Error(t('op.settings.pos.error.noPerm'));
       }
 
-      const productId = readString(selectedProduct, 'productId');
+      const productId = selectedProduct.productId;
       const trimmedName = name.trim();
       const trimmedSku = sku.trim();
       const priceMinorUnits = parseMoneyInput(price);
@@ -247,7 +243,7 @@ export function GoodsDestination({
         reorderThreshold: Number(reorderThreshold) || 0,
         // Сохраняем текущее состояние «в продаже/снят» — редактирование карточки не должно
         // втихую возвращать в продажу товар, снятый через отдельное действие «Снять с продажи».
-        isActive: readBoolean(selectedProduct, 'isActive', true)
+        isActive: selectedProduct.isActive
       });
       await onReload?.(nextBackend);
       onFeedback?.({ label, state: 'confirmed' });
@@ -271,26 +267,25 @@ export function GoodsDestination({
         throw new Error(t('op.settings.pos.error.noPerm'));
       }
 
-      const product = catalogRows.find((item) => readString(item, 'productId') === productId);
+      const product = catalogRows.find((item) => item.productId === productId);
       if (!product) {
         throw new Error(t('op.settings.pos.error.fillUpdate'));
       }
 
-      const productPrice = readMoney(product, 'price');
-      const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
+            const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
       await apiClients.settings.updateProduct(nextBackend.branchId, productId, {
         organizationId: nextBackend.session.organizationId,
-        categoryId: readString(product, 'categoryId'),
-        name: readString(product, 'name'),
-        sku: readString(product, 'sku'),
-        price: { currencyCode: productPrice?.currencyCode ?? currencyCode, minorUnits: productPrice?.minorUnits ?? 0 },
-        trackStock: readBoolean(product, 'trackStock', true),
-        allowNegativeStock: readBoolean(product, 'allowNegativeStock'),
-        availableInShell: readBoolean(product, 'availableInShell'),
+        categoryId: product.categoryId,
+        name: product.name,
+        sku: product.sku,
+        price: { currencyCode: product.price.currencyCode, minorUnits: product.price.minorUnits },
+        trackStock: product.trackStock,
+        allowNegativeStock: product.allowNegativeStock,
+        availableInShell: product.availableInShell ?? false,
         // Тело товара уходит целиком: без этих полей снятие с продажи стирало бы фото и отметку.
-        featuredOnPcs: readBoolean(product, 'featuredOnPcs'),
+        featuredOnPcs: product.featuredOnPcs ?? false,
         imageUrl: product.imageUrl ?? null,
-        reorderThreshold: readNumber(product, 'reorderThreshold', 0),
+        reorderThreshold: product.reorderThreshold ?? 0,
         isActive
       });
       if (!isActive) {
@@ -314,9 +309,9 @@ export function GoodsDestination({
 
   const rowActions = canManagePosCatalog
     ? (product: Product): RowAction[] => {
-      const isActive = readBoolean(product, 'isActive', true);
-      const productId = readString(product, 'productId');
-      const name = readString(product, 'name', t('op.settings.pos.productFallback'));
+      const isActive = product.isActive;
+      const productId = product.productId;
+      const name = product.name || t('op.settings.pos.productFallback');
       return [
         {
           id: 'edit',
@@ -350,13 +345,13 @@ export function GoodsDestination({
           label: t('op.settings.action.delistProduct'),
           icon: <Archive size={14} aria-hidden="true" />,
           danger: true,
-          onSelect: () => setDelistAction({ productId: readString(selectedProduct, 'productId'), name: readString(selectedProduct, 'name', t('op.settings.pos.productFallback')) })
+          onSelect: () => setDelistAction({ productId: selectedProduct.productId, name: selectedProduct.name || t('op.settings.pos.productFallback') })
         }
         : {
           id: 'relist',
           label: t('op.settings.action.relistProduct'),
           icon: <ArchiveRestore size={14} aria-hidden="true" />,
-          onSelect: () => void submitRelist(readString(selectedProduct, 'productId'))
+          onSelect: () => void submitRelist(selectedProduct.productId)
         }
     ]
     : [];
@@ -394,41 +389,38 @@ export function GoodsDestination({
               header: t('op.management.goods.col.name'),
               render: (product) => (
                 <span className="mgmt-inline-tags">
-                  {readString(product, 'name', t('op.settings.pos.productFallback'))}
-                  {readBoolean(product, 'featuredOnPcs')
+                  {product.name || t('op.settings.pos.productFallback')}
+                  {product.featuredOnPcs
                     ? <span className="ui-chip ui-chip--xs is-neutral">{t('op.news.onPcsTag')}</span>
                     : null}
                 </span>
               )
             },
-            { key: 'category', header: t('op.settings.pos.category'), render: (product) => categoryOptions.find((option) => option.categoryId === readString(product, 'categoryId'))?.label ?? '—' },
-            { key: 'sku', header: t('op.management.goods.col.sku'), render: (product) => readString(product, 'sku', '—') },
+            { key: 'category', header: t('op.settings.pos.category'), render: (product) => categoryOptions.find((option) => option.categoryId === product.categoryId)?.label ?? '—' },
+            { key: 'sku', header: t('op.management.goods.col.sku'), render: (product) => product.sku || '—' },
             {
               key: 'price',
               header: t('op.management.goods.col.price'),
               align: 'end',
-              render: (product) => {
-                const money = readMoney(product, 'price');
-                return <Money minorUnits={money?.minorUnits ?? 0} currencyCode={money?.currencyCode ?? currencyCode} />;
-              }
+              render: (product) => <Money minorUnits={product.price.minorUnits} currencyCode={product.price.currencyCode} />
             },
             {
               key: 'stock',
               header: t('op.management.goods.col.stock'),
               align: 'end',
-              render: (product) => (readBoolean(product, 'trackStock', true) ? String(readNumber(product, 'stockOnHand', 0)) : '—')
+              render: (product) => (product.trackStock ? String(product.stockOnHand) : '—')
             },
             {
               key: 'status',
               header: t('op.management.goods.col.status'),
-              render: (product) => (readBoolean(product, 'isActive', true) ? t('op.management.goods.statusActive') : t('op.management.goods.statusDelisted'))
+              render: (product) => (product.isActive ? t('op.management.goods.statusActive') : t('op.management.goods.statusDelisted'))
             }
           ]}
           rows={catalogRows}
-          rowKey={(product) => readString(product, 'productId')}
+          rowKey={(product) => product.productId}
           gridTemplate={GOODS_GRID}
           selectedKey={selectedProductId}
-          onSelectRow={(product) => setSelectedProductId(readString(product, 'productId'))}
+          onSelectRow={(product) => setSelectedProductId(product.productId)}
           rowActions={rowActions}
           toolbar={{ title: t('op.settings.pos.title') }}
           empty={{
@@ -448,7 +440,7 @@ export function GoodsDestination({
 
         {selectedProduct && (
           <Inspector
-            title={readString(selectedProduct, 'name', t('op.settings.pos.productFallback'))}
+            title={selectedProduct.name || t('op.settings.pos.productFallback')}
             subtitle={selectedProductIsActive ? t('op.management.goods.statusActive') : t('op.management.goods.statusDelisted')}
             menu={drawerActions.length > 0 ? { label: t('op.management.crud.rowMenu'), actions: drawerActions } : undefined}
             close={{ label: t('common.close'), onClose: () => setSelectedProductId(null) }}
@@ -531,7 +523,7 @@ export function GoodsDestination({
 
             <div className="mgmt-drawer-section">
               <ProductBarcodesSection
-                productId={readString(selectedProduct, 'productId')}
+                productId={selectedProduct.productId}
                 backend={backend}
                 organizationId={backend?.session.organizationId ?? ''}
                 canManage={canManageInventoryStock}
