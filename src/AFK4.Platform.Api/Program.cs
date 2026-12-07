@@ -168,6 +168,8 @@ builder.Services.AddScoped<EfDeviceCredentialLifecycleService>();
 builder.Services.AddScoped<IDeviceCommandStore, EfDeviceCommandStore>();
 builder.Services.AddSingleton<InMemoryDeviceConnectionRegistry>();
 builder.Services.AddScoped<IDeviceCommandDispatchService, DeviceCommandDispatchService>();
+builder.Services.AddScoped<DeviceCommandService>();
+builder.Services.AddScoped<DeviceSeatAssignmentService>();
 builder.Services.AddScoped<DeviceHeartbeatService>();
 builder.Services.AddScoped<EfFloorMapReadService>();
 builder.Services.AddScoped<EfSessionTimelineReadService>();

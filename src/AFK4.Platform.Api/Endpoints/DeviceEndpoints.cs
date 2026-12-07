@@ -29,6 +29,10 @@ internal static class DeviceEndpoints
         return new DeviceOnlineWindow(timeProvider.GetUtcNow(), diagnosticsOptions.Value.StaleHeartbeatSeconds);
     }
 
+    /// <summary>Тело отказа команды ПК: код только там, где он есть, как было до выноса в службу.</summary>
+    private static object DeviceCommandError(DeviceCommandResult result) =>
+        result.Code is null ? new { result.Error } : new { result.Error, result.Code };
+
     public static void MapDeviceEndpoints(
         this WebApplication app,
         IEndpointRouteBuilder organizations)
@@ -1318,8 +1322,7 @@ internal static class DeviceEndpoints
             IStaffContextAccessor staffContextAccessor,
             StaffAuthorizationService authorizationService,
             IAuditRecordWriter auditRecordWriter,
-            EfDeviceBoundPlayerTokens deviceTokens,
-            TimeProvider timeProvider,
+            DeviceSeatAssignmentService seatAssignmentService,
             CancellationToken cancellationToken) =>
         {
             if (staffContextAccessor.Current is null)
@@ -1374,104 +1377,27 @@ internal static class DeviceEndpoints
                 return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization and device." });
             }
 
-            if (request.SeatId == Guid.Empty)
+            var result = await seatAssignmentService.AssignAsync(device, request.SeatId, cancellationToken);
+            switch (result.Status)
             {
-                return Results.BadRequest(new { Error = "SeatId is required." });
+                case DeviceSeatAssignmentStatus.BadRequest:
+                    return Results.BadRequest(new { result.Error });
+
+                case DeviceSeatAssignmentStatus.NotFound:
+                    return Results.NotFound();
+
+                case DeviceSeatAssignmentStatus.Conflict:
+                    return Results.Conflict(new { result.Error });
             }
 
-            var seat = await dbContext.Seats
-                .SingleOrDefaultAsync(
-                    candidate =>
-                        candidate.SeatId == request.SeatId &&
-                        candidate.OrganizationId == request.OrganizationId &&
-                        candidate.BranchId == branchId,
-                    cancellationToken);
-
-            if (seat is null)
-            {
-                return Results.NotFound();
-            }
-
-            var hasActiveSession = await dbContext.Sessions
-                .AsNoTracking()
-                .AnyAsync(
-                    candidate =>
-                        candidate.OrganizationId == request.OrganizationId &&
-                        candidate.BranchId == branchId &&
-                        (candidate.SeatId == request.SeatId || candidate.DeviceId == deviceId) &&
-                        (candidate.State == SessionStateNames.Active ||
-                         candidate.State == SessionStateNames.Paused ||
-                         candidate.State == SessionStateNames.Ending),
-                    cancellationToken);
-
-            if (hasActiveSession)
-            {
-                return Results.Conflict(new { Error = "Seat or device has an active, paused, or ending session." });
-            }
-
-            var now = timeProvider.GetUtcNow();
-            var activeAssignments = await dbContext.DeviceSeatAssignments
-                .Where(
-                    candidate =>
-                        candidate.OrganizationId == request.OrganizationId &&
-                        candidate.BranchId == branchId &&
-                        candidate.DetachedAtUtc == null &&
-                        (candidate.SeatId == request.SeatId || candidate.DeviceId == deviceId))
-                .OrderByDescending(candidate => candidate.AttachedAtUtc)
-                .ThenByDescending(candidate => candidate.DeviceSeatAssignmentId)
-                .ToListAsync(cancellationToken);
-
-            var currentAssignment = activeAssignments.FirstOrDefault(
-                candidate => candidate.SeatId == request.SeatId && candidate.DeviceId == deviceId);
-
-            if (currentAssignment is not null)
-            {
-                foreach (var assignment in activeAssignments.Where(candidate => candidate.DeviceSeatAssignmentId != currentAssignment.DeviceSeatAssignmentId))
-                {
-                    assignment.DetachedAtUtc = now;
-                }
-            }
-            else
-            {
-                foreach (var assignment in activeAssignments)
-                {
-                    assignment.DetachedAtUtc = now;
-                }
-
-                currentAssignment = new DeviceSeatAssignmentEntity
-                {
-                    DeviceSeatAssignmentId = Guid.NewGuid(),
-                    OrganizationId = request.OrganizationId,
-                    BranchId = branchId,
-                    SeatId = request.SeatId,
-                    DeviceId = deviceId,
-                    AttachedAtUtc = now
-                };
-                dbContext.DeviceSeatAssignments.Add(currentAssignment);
-            }
-
-            // Машина переехала на другое место (или место отдали другой машине): вход игрока,
-            // сделанный у прежнего места, к новому не переезжает.
-            var movedDeviceIds = activeAssignments
-                .Where(assignment => assignment.DetachedAtUtc == now)
-                .Select(assignment => assignment.DeviceId)
-                .Append(currentAssignment.AttachedAtUtc == now ? deviceId : Guid.Empty)
-                .Where(candidate => candidate != Guid.Empty)
-                .Distinct();
-            foreach (var movedDeviceId in movedDeviceIds)
-            {
-                await deviceTokens.RevokeForDeviceAsync(movedDeviceId, cancellationToken);
-            }
-
-            await dbContext.SaveChangesAsync(cancellationToken);
-
+            var assignment = result.Assignment!;
             await auditRecordWriter.WriteAsync(new AuditRecordWriteRequest(
                 OrganizationId: request.OrganizationId,
                 BranchId: branchId,
                 ActorStaffUserId: authorization.StaffContext.StaffUserId,
                 Action: AuditActionNames.AssignDeviceSeat,
                 TargetType: "DeviceSeatAssignment",
-                TargetId: currentAssignment.DeviceSeatAssignmentId.ToString("D"),
+                TargetId: assignment.DeviceSeatAssignmentId.ToString("D"),
                 Outcome: AuditOutcome.Succeeded,
                 SourceApp: "PlatformApi",
                 DetailsJson: JsonSerializer.Serialize(new
@@ -1481,7 +1407,7 @@ internal static class DeviceEndpoints
                 })),
                 cancellationToken);
 
-            return Results.Ok(ToDeviceSeatAssignmentDto(currentAssignment));
+            return Results.Ok(assignment);
         })
             .AllowPlatformSupportAccess(OrganizationPermissionNames.AssignDeviceSeat);
 
@@ -1492,11 +1418,7 @@ internal static class DeviceEndpoints
             IStaffContextAccessor staffContextAccessor,
             StaffAuthorizationService authorizationService,
             IAuditRecordWriter auditRecordWriter,
-            IDeviceCommandDispatchService commandDispatchService,
-            IDeviceCommandStore commandStore,
-            IHeartbeatSessionCommandPlanner sessionPlanner,
-            EfDeviceBoundPlayerTokens deviceTokens,
-            TimeProvider timeProvider,
+            DeviceCommandService deviceCommandService,
             CancellationToken cancellationToken) =>
         {
             if (staffContextAccessor.Current is null)
@@ -1540,160 +1462,45 @@ internal static class DeviceEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
-            if (string.IsNullOrWhiteSpace(request.Type))
+            var staff = authorization.StaffContext!;
+            var result = await deviceCommandService.SendAsync(device, request, staff, cancellationToken);
+            switch (result.Status)
             {
-                return Results.BadRequest(new { Error = "Command type is required." });
+                case DeviceCommandStatus.Replayed:
+                    return Results.Ok(result.Command);
+
+                case DeviceCommandStatus.BadRequest:
+                    return Results.BadRequest(DeviceCommandError(result));
+
+                case DeviceCommandStatus.Conflict:
+                    return Results.Conflict(DeviceCommandError(result));
+
+                case DeviceCommandStatus.NotApproved:
+                    await auditRecordWriter.WriteAsync(new AuditRecordWriteRequest(
+                        OrganizationId: staff.OrganizationId,
+                        BranchId: device.BranchId,
+                        ActorStaffUserId: staff.StaffUserId,
+                        Action: AuditActionNames.DispatchDeviceCommand,
+                        TargetType: "Device",
+                        TargetId: deviceId.ToString("D"),
+                        Outcome: AuditOutcome.Denied,
+                        SourceApp: "PlatformApi",
+                        DetailsJson: JsonSerializer.Serialize(new
+                        {
+                            request.Type,
+                            device.EnrollmentState,
+                            Reason = result.Error
+                        })),
+                        cancellationToken);
+
+                    return Results.Conflict(DeviceCommandError(result));
             }
 
-            if (request.Payload is null)
-            {
-                return Results.BadRequest(new { Error = "Command payload is required." });
-            }
-
-            // Опечатка в типе раньше доезжала до агента и возвращалась «не умею» — в журнале
-            // команда висела отправленной.
-            if (!DeviceCommandPolicy.IsStaffCommand(request.Type))
-            {
-                return Results.BadRequest(new
-                {
-                    Error = $"Unknown device command type '{request.Type}'.",
-                    Code = DeviceCommandErrorCodeNames.UnknownType
-                });
-            }
-
-            var payloadError = DeviceCommandPolicy.ValidatePayload(request.Type, request.Payload);
-            if (payloadError is not null)
-            {
-                return Results.BadRequest(new { Error = payloadError, Code = DeviceCommandErrorCodeNames.InvalidPayload });
-            }
-
-            var clientKey = string.IsNullOrWhiteSpace(request.IdempotencyKey) ? null : request.IdempotencyKey.Trim();
-            if (clientKey is { Length: > DeviceCommandIdempotency.MaxClientKeyLength })
-            {
-                return Results.BadRequest(new { Error = "Idempotency key is too long.", Code = DeviceCommandErrorCodeNames.InvalidPayload });
-            }
-
-            var idempotencyKey = clientKey is null ? null : DeviceCommandIdempotency.Scope(deviceId, clientKey);
-            if (idempotencyKey is not null
-                && await commandStore.FindByIdempotencyKeyAsync(idempotencyKey, cancellationToken) is { } recorded)
-            {
-                // Повтор нажатия: команда уже записана и, возможно, уже исполнена. Ни обслуживание,
-                // ни выход, ни журнал второй раз не трогаем — отдаём ту же команду.
-                var expectedType = request.Type == DeviceCommandTypeNames.Wake
-                    ? DeviceCommandTypeNames.WakeNeighbor
-                    : request.Type;
-                return recorded.Type == expectedType
-                    ? Results.Ok(recorded)
-                    : Results.Conflict(new
-                    {
-                        Error = "The idempotency key was already used for another command.",
-                        Code = DeviceCommandErrorCodeNames.IdempotencyConflict
-                    });
-            }
-
-            if (device.EnrollmentState != DeviceEnrollmentStateNames.Approved)
-            {
-                await auditRecordWriter.WriteAsync(new AuditRecordWriteRequest(
-                    OrganizationId: authorization.StaffContext!.OrganizationId,
-                    BranchId: device.BranchId,
-                    ActorStaffUserId: authorization.StaffContext.StaffUserId,
-                    Action: AuditActionNames.DispatchDeviceCommand,
-                    TargetType: "Device",
-                    TargetId: deviceId.ToString("D"),
-                    Outcome: AuditOutcome.Denied,
-                    SourceApp: "PlatformApi",
-                    DetailsJson: JsonSerializer.Serialize(new
-                    {
-                        request.Type,
-                        device.EnrollmentState,
-                        Reason = "Device enrollment is not approved."
-                    })),
-                    cancellationToken);
-
-                return Results.Conflict(new { Error = "Device enrollment is not approved." });
-            }
-
-            // Чужую игру не выключают, не перезагружают и не уводят в обслуживание: сначала
-            // закончить сессию, потом трогать машину.
-            if (DeviceCommandPolicy.RequiresFreeDevice(request.Type)
-                && await HasActiveDeviceSessionAsync(dbContext, device, cancellationToken))
-            {
-                return Results.Conflict(new
-                {
-                    Error = "Device has an active, paused, or ending session.",
-                    Code = DeviceCommandErrorCodeNames.ActiveSession
-                });
-            }
-
-            // ПК без киоска — не игровое место: блокировать, писать игроку и уводить в обслуживание
-            // некого и незачем. Питание и профиль защиты ему по-прежнему можно слать.
-            if (device.KioskAbsentSinceUtc is not null && DeviceCommandPolicy.RequiresKiosk(request.Type))
-            {
-                return Results.Conflict(new
-                {
-                    Error = "The kiosk is removed from this PC; it is not a gaming place.",
-                    Code = DeviceCommandErrorCodeNames.KioskRemoved
-                });
-            }
-
-            var targetDeviceId = deviceId;
-            var commandRequest = request with { IdempotencyKey = idempotencyKey };
-            if (request.Type == DeviceCommandTypeNames.Unlock)
-            {
-                commandRequest = commandRequest with
-                {
-                    Payload = await sessionPlanner.WithSessionLeaseAsync(deviceId, request.Payload, cancellationToken)
-                };
-            }
-
-            if (request.Type == DeviceCommandTypeNames.Wake)
-            {
-                // Спящему ПК команду не отдать: будит сосед по подсети волшебным пакетом.
-                var wake = await DeviceWake.PlanAsync(dbContext, device, timeProvider, cancellationToken);
-                if (wake.Error is not null)
-                {
-                    return Results.Conflict(new { Error = wake.Error.Value.Message, Code = wake.Error.Value.Code });
-                }
-
-                targetDeviceId = wake.HelperDeviceId;
-                commandRequest = wake.Command! with { IdempotencyKey = idempotencyKey };
-            }
-
-            // Обслуживание запоминает сервер: по нему стойка не начнёт сессию, карта покажет машину
-            // закрытой, а агент, пропустивший команду, догонит по сердцебиению.
-            if (request.Type == DeviceCommandTypeNames.MaintenanceOn && device.MaintenanceSinceUtc is null)
-            {
-                // Повторное «на обслуживание» не переписывает, кто и когда: полоса на ПК и восемь
-                // часов до автоснятия считаются от первого нажатия.
-                var staff = authorization.StaffContext!;
-                device.MaintenanceSinceUtc = timeProvider.GetUtcNow();
-                device.MaintenanceByStaffUserId = staff.StaffUserId == Guid.Empty ? null : staff.StaffUserId;
-                device.MaintenanceByName = staff.DisplayName;
-                await dbContext.SaveChangesAsync(cancellationToken);
-            }
-            else if (request.Type == DeviceCommandTypeNames.MaintenanceOff)
-            {
-                DeviceMaintenance.Clear(device);
-                await dbContext.SaveChangesAsync(cancellationToken);
-            }
-
-            // Выход игрока гарантирует сервер, а не хост: погасшие токены не откроют аккаунт, даже
-            // если хост команду не получил или её проигнорировал.
-            if (request.Type == DeviceCommandTypeNames.SignOut)
-            {
-                await deviceTokens.RevokeForDeviceAsync(deviceId, cancellationToken);
-            }
-
-            // Неповторяемые команды едут только сердцебиением: оно же помечает их отданными. Через
-            // SignalR и сердцебиение сразу агент получил бы перезагрузку дважды.
-            var command = DeviceCommandPolicy.IsOneShot(commandRequest.Type)
-                ? await commandDispatchService.EnqueueAsync(targetDeviceId, commandRequest, cancellationToken)
-                : await commandDispatchService.DispatchAsync(targetDeviceId, commandRequest, cancellationToken);
-
+            var command = result.Command!;
             await auditRecordWriter.WriteAsync(new AuditRecordWriteRequest(
-                OrganizationId: authorization.StaffContext!.OrganizationId,
+                OrganizationId: staff.OrganizationId,
                 BranchId: device.BranchId,
-                ActorStaffUserId: authorization.StaffContext.StaffUserId,
+                ActorStaffUserId: staff.StaffUserId,
                 Action: AuditActionNames.DispatchDeviceCommand,
                 TargetType: "DeviceCommand",
                 TargetId: command.CommandId.ToString("D"),
@@ -1704,7 +1511,7 @@ internal static class DeviceEndpoints
                     DeviceId = deviceId,
                     command.Type,
                     // У пробуждения команду исполняет сосед — в журнале видно, кто именно.
-                    ExecutedByDeviceId = targetDeviceId == deviceId ? (Guid?)null : targetDeviceId
+                    result.ExecutedByDeviceId
                 })),
                 cancellationToken);
 
