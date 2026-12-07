@@ -16,7 +16,6 @@ public sealed class EfHeartbeatSessionCommandPlanner(
 {
     private const string HeartbeatLeaseEventType = "session-lease-refreshed-by-heartbeat";
     private const string SessionEndedEventType = "session-ended";
-    private static readonly string[] AcceptedTerminalStatuses = ["Accepted", "Completed"];
     private static readonly string[] PlanningSessionStates =
     [
         SessionStateNames.Active,
@@ -31,9 +30,9 @@ public sealed class EfHeartbeatSessionCommandPlanner(
     ];
     private static readonly string[] InFlightOrAcceptedLockStatuses =
     [
-        "Pending",
-        "Accepted",
-        "Completed"
+        DeviceCommandStatusNames.Pending,
+        DeviceCommandStatusNames.Accepted,
+        DeviceCommandStatusNames.Completed
     ];
 
     public async Task<IReadOnlyList<HeartbeatSessionCommandPlan>> PlanAsync(
@@ -219,7 +218,7 @@ public sealed class EfHeartbeatSessionCommandPlanner(
             .AsNoTracking()
             .Where(command =>
                 command.DeviceId == deviceId &&
-                command.Status == "Pending" &&
+                command.Status == DeviceCommandStatusNames.Pending &&
                 SessionCommandTypes.Contains(command.Type))
             .Select(command => command.PayloadJson)
             .ToListAsync(cancellationToken);
@@ -253,7 +252,7 @@ public sealed class EfHeartbeatSessionCommandPlanner(
             .Where(command =>
                 command.DeviceId == session.DeviceId &&
                 command.Type == DeviceCommandTypeNames.Lock &&
-                AcceptedTerminalStatuses.Contains(command.Status))
+                DeviceCommandStatusNames.AcceptedOrCompleted.Contains(command.Status))
             .OrderByDescending(command => command.UpdatedAtUtc)
             .ToListAsync(cancellationToken);
 

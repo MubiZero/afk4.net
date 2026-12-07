@@ -884,7 +884,7 @@ public sealed class EfSessionCommandService(
             .ToListAsync(cancellationToken);
 
         return commands
-            .Where(command => string.Equals(command.Status, "pending", StringComparison.OrdinalIgnoreCase))
+            .Where(command => string.Equals(command.Status, DeviceCommandStatusNames.Pending, StringComparison.OrdinalIgnoreCase))
             .Select(ToDeviceCommandDto)
             .Where(command => command.Payload.TryGetValue("sessionId", out var sessionId) &&
                 string.Equals(sessionId, session.SessionId.ToString("D"), StringComparison.OrdinalIgnoreCase))

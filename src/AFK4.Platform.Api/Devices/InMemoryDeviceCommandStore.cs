@@ -27,7 +27,7 @@ public sealed class InMemoryDeviceCommandStore : IDeviceCommandStore
             DeviceId: deviceId,
             CommandId: command.CommandId,
             Type: command.Type,
-            Status: "Pending",
+            Status: DeviceCommandStatusNames.Pending,
             Message: null,
             CreatedAtUtc: command.CreatedAtUtc,
             UpdatedAtUtc: command.CreatedAtUtc);

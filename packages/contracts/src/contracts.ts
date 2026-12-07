@@ -1587,6 +1587,20 @@ export const SessionPauseReasonNames = {
 } as const;
 export type SessionPauseReasonName = (typeof SessionPauseReasonNames)[keyof typeof SessionPauseReasonNames];
 
+/**
+ * Что сервер велит ПК после сверки сессии. Запереть и отпереть совпадают с типами команд
+ * (`DeviceCommandTypeNames`): сервер тут же отправляет ПК команду того же типа.
+ *
+ * Словарь: Sessions/SessionReconciliationActionNames.cs
+ */
+export const SessionReconciliationActionNames = {
+  Lock: 'lock',
+  Unlock: 'unlock',
+  /** ПК прав, менять нечего. */
+  Continue: 'continue',
+} as const;
+export type SessionReconciliationActionName = (typeof SessionReconciliationActionNames)[keyof typeof SessionReconciliationActionNames];
+
 /** Словарь: Sessions/SessionStateNames.cs */
 export const SessionStateNames = {
   Requested: 'requested',

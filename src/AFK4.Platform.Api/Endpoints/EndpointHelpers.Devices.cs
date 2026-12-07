@@ -127,7 +127,7 @@ internal static partial class EndpointHelpers
             .ToDictionaryAsync(group => group.DeviceId, group => group.Count, cancellationToken);
         var pendingCommandCounts = await dbContext.DeviceCommands
             .AsNoTracking()
-            .Where(command => deviceIds.Contains(command.DeviceId) && command.Status == "Pending")
+            .Where(command => deviceIds.Contains(command.DeviceId) && command.Status == DeviceCommandStatusNames.Pending)
             .GroupBy(command => command.DeviceId)
             .Select(group => new { DeviceId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(group => group.DeviceId, group => group.Count, cancellationToken);
@@ -139,7 +139,7 @@ internal static partial class EndpointHelpers
             .ToListAsync(cancellationToken);
         var failedCommandCounts = await dbContext.DeviceCommands
             .AsNoTracking()
-            .Where(command => deviceIds.Contains(command.DeviceId) && (command.Status == "Failed" || command.Status == "Rejected"))
+            .Where(command => deviceIds.Contains(command.DeviceId) && (command.Status == DeviceCommandStatusNames.Failed || command.Status == DeviceCommandStatusNames.Rejected))
             .GroupBy(command => command.DeviceId)
             .Select(group => new { DeviceId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(group => group.DeviceId, group => group.Count, cancellationToken);

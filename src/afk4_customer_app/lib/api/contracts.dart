@@ -1314,6 +1314,17 @@ abstract final class SessionPauseReasonNames {
   static const String power = 'power';
 }
 
+/// Что сервер велит ПК после сверки сессии. Запереть и отпереть совпадают с типами команд
+/// (`DeviceCommandTypeNames`): сервер тут же отправляет ПК команду того же типа.
+///
+/// Словарь: Sessions/SessionReconciliationActionNames.cs
+abstract final class SessionReconciliationActionNames {
+  static const String lock = 'lock';
+  static const String unlock = 'unlock';
+  /// ПК прав, менять нечего.
+  static const String continue_ = 'continue';
+}
+
 /// Словарь: Sessions/SessionStateNames.cs
 abstract final class SessionStateNames {
   static const String requested = 'requested';
