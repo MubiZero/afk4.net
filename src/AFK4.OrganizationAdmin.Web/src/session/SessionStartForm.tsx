@@ -157,7 +157,7 @@ export function SessionStartForm({
   // у неё нет. Серая вкладка «Клиент клуба» об этом молчала.
   const memberBlocked = useBlockedReason(fixedClient === null ? t('op.map.panel.startMemberBlockedNoAccount') : null);
   const selectedTariff = tariffs.find((item) => readString(item, 'tariffVersionId') === value.tariffVersionId) ?? tariffs[0] ?? null;
-  const pricePerMinute = selectedTariff ? readNumber(selectedTariff, 'pricePerMinuteMinorUnits', 0) : 0;
+  const pricePerHour = selectedTariff ? readNumber(selectedTariff, 'pricePerHourMinorUnits', 0) : 0;
   const durationMinutes = value.durationMode === 'open' ? null : (value.durationMinutes ?? 60);
   const missing = value.isComp && (value.compReason?.trim().length ?? 0) < 8
     ? t('op.map.panel.compReasonRequired')
@@ -172,17 +172,17 @@ export function SessionStartForm({
           : null;
   const valid = missing === null;
   // Цена по правилам тарифа — с минимумом и округлением, как её посчитает сервер.
-  const estimate = durationMinutes != null && !value.isComp && mode !== 'package' && selectedTariff !== null && pricePerMinute > 0
+  const estimate = durationMinutes != null && !value.isComp && mode !== 'package' && selectedTariff !== null && pricePerHour > 0
     ? tariffPriceForMinutes({
-      pricePerMinuteMinorUnits: pricePerMinute,
+      pricePerHourMinorUnits: pricePerHour,
       minimumBillableMinutes: readNumber(selectedTariff, 'minimumBillableMinutes', 0),
       roundingIncrementMinutes: readNumber(selectedTariff, 'roundingIncrementMinutes', 0)
     }, durationMinutes)
     : null;
   // Деньги у стойки: гость на фиксированное время платит вперёд. Открытый счёт — при расчёте.
   const cashDue = isGuest && !value.isComp && value.durationMode === 'fixed' ? estimate : null;
-  const coverage = mode === 'prepaid_wallet' && client?.balanceMinorUnits != null && pricePerMinute > 0
-    ? Math.floor(client.balanceMinorUnits / pricePerMinute)
+  const coverage = mode === 'prepaid_wallet' && client?.balanceMinorUnits != null && pricePerHour > 0
+    ? Math.floor(client.balanceMinorUnits * 60 / pricePerHour)
     : null;
 
   // Сообщаем родителю, когда меняется смысл — годна ли форма и чего не хватает, — а не когда

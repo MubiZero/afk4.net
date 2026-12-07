@@ -59,7 +59,7 @@ public sealed class EfReservationBillingChoiceTests
         db.TariffVersions.Add(new TariffVersionEntity
         {
             TariffVersionId = TariffVersionId, TariffId = TariffId, OrganizationId = OrgId, BranchId = tariffBranchId,
-            VersionNumber = 1, CurrencyCode = "TJS", PricePerMinuteMinorUnits = 25,
+            VersionNumber = 1, CurrencyCode = "TJS", PricePerHourMinorUnits = 1500,
             MinimumBillableMinutes = minimumBillableMinutes, RoundingIncrementMinutes = roundingIncrementMinutes,
             EffectiveFromUtc = Start.AddYears(-1), RetiredAtUtc = retiredAtUtc
         });
@@ -163,7 +163,7 @@ public sealed class EfReservationBillingChoiceTests
         {
             var version = await db.TariffVersions.SingleAsync(v => v.TariffVersionId == TariffVersionId);
             version.RetiredAtUtc = Start;
-            version.PricePerMinuteMinorUnits = 99;
+            version.PricePerHourMinorUnits = 5940;
             await db.SaveChangesAsync();
         }
 

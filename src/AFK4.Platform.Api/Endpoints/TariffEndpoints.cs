@@ -289,7 +289,7 @@ internal static class TariffEndpoints
                 {
                     tariffId,
                     result.Response!.VersionNumber,
-                    result.Response.PricePerMinuteMinorUnits,
+                    result.Response.PricePerHourMinorUnits,
                     result.Response.RetiredAtUtc
                 },
                 cancellationToken);

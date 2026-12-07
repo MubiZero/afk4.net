@@ -114,7 +114,7 @@ public sealed class OperatorReferenceDataEndpointTests
         Assert.Equal("Standard", option.Name);
         Assert.Equal(activeVersion.TariffVersionId.ToString("D"), option.TariffRuleVersionId);
         Assert.Equal(2, option.VersionNumber);
-        Assert.Equal(50, option.PricePerMinuteMinorUnits);
+        Assert.Equal(3000, option.PricePerHourMinorUnits);
     }
 
     [Fact]
@@ -383,7 +383,7 @@ public sealed class OperatorReferenceDataEndpointTests
             BranchId = TestIds.BranchId,
             VersionNumber = 2,
             CurrencyCode = "TJS",
-            PricePerMinuteMinorUnits = 50,
+            PricePerHourMinorUnits = 3000,
             MinimumBillableMinutes = 30,
             RoundingIncrementMinutes = 15,
             EffectiveFromUtc = DateTimeOffset.UtcNow.AddMinutes(-30),
@@ -418,7 +418,7 @@ public sealed class OperatorReferenceDataEndpointTests
                 BranchId = TestIds.BranchId,
                 VersionNumber = 1,
                 CurrencyCode = "TJS",
-                PricePerMinuteMinorUnits = 40,
+                PricePerHourMinorUnits = 2400,
                 MinimumBillableMinutes = 30,
                 RoundingIncrementMinutes = 15,
                 EffectiveFromUtc = DateTimeOffset.UtcNow.AddHours(-2),
@@ -434,7 +434,7 @@ public sealed class OperatorReferenceDataEndpointTests
                 BranchId = TestIds.BranchId,
                 VersionNumber = 1,
                 CurrencyCode = "TJS",
-                PricePerMinuteMinorUnits = 25,
+                PricePerHourMinorUnits = 1500,
                 MinimumBillableMinutes = 30,
                 RoundingIncrementMinutes = 15,
                 EffectiveFromUtc = DateTimeOffset.UtcNow.AddMinutes(-30),

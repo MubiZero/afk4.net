@@ -71,7 +71,7 @@ public sealed class DeviceShowcase(
                 $"tariff:{option.TariffId:N}",
                 ShowcaseCardKindNames.Tariff,
                 option.Name,
-                Price: new MoneyDto(option.CurrencyCode, option.PricePerMinuteMinorUnits * 60),
+                Price: new MoneyDto(option.CurrencyCode, option.PricePerHourMinorUnits),
                 TimeWindow: TimeWindow(option.AppliesFromMinuteOfDay, option.AppliesToMinuteOfDay))));
 
         var featuredProducts = await db.PosProducts.AsNoTracking()

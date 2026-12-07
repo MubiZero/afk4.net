@@ -397,9 +397,9 @@ internal sealed class LocalDevSeed(PlatformDbContext dbContext, string operatorP
             Tariff(nightTariffId, "Ночной", true));
 
         dbContext.TariffVersions.AddRange(
-            TariffVersion(standardVersionId, standardTariffId, 1, 100, 10, 5),
-            TariffVersion(StableGuid(8102), vipTariffId, 1, 160, 10, 5),
-            TariffVersion(StableGuid(8103), nightTariffId, 1, 70, 60, 15));
+            TariffVersion(standardVersionId, standardTariffId, 1, 6000, 10, 5),
+            TariffVersion(StableGuid(8102), vipTariffId, 1, 9600, 10, 5),
+            TariffVersion(StableGuid(8103), nightTariffId, 1, 4200, 60, 15));
 
         dbContext.PackageDefinitions.AddRange(
             Package(StableGuid(8201), "3 часа", 28000, 3 * 3600, 15 * 60, 14),
@@ -419,7 +419,7 @@ internal sealed class LocalDevSeed(PlatformDbContext dbContext, string operatorP
         CreatedAtUtc = now.AddDays(-6)
     };
 
-    private TariffVersionEntity TariffVersion(Guid versionId, Guid tariffId, int version, long pricePerMinute, int minimumMinutes, int roundingMinutes) => new()
+    private TariffVersionEntity TariffVersion(Guid versionId, Guid tariffId, int version, long pricePerHour, int minimumMinutes, int roundingMinutes) => new()
     {
         TariffVersionId = versionId,
         TariffId = tariffId,
@@ -427,7 +427,7 @@ internal sealed class LocalDevSeed(PlatformDbContext dbContext, string operatorP
         BranchId = BranchId,
         VersionNumber = version,
         CurrencyCode = CurrencyCode,
-        PricePerMinuteMinorUnits = pricePerMinute,
+        PricePerHourMinorUnits = pricePerHour,
         MinimumBillableMinutes = minimumMinutes,
         RoundingIncrementMinutes = roundingMinutes,
         EffectiveFromUtc = now.AddDays(-5),

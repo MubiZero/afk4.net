@@ -3419,7 +3419,7 @@ export interface CreateTariffVersionRequest {
   organizationId: Guid;
   tariffId: Guid;
   currencyCode: string;
-  pricePerMinuteMinorUnits: number;
+  pricePerHourMinorUnits: number;
   minimumBillableMinutes: number;
   roundingIncrementMinutes: number;
   effectiveFromUtc: IsoDateTime;
@@ -8837,7 +8837,7 @@ export interface TariffOptionDto {
   tariffRuleVersionId: string;
   versionNumber: number;
   currencyCode: string;
-  pricePerMinuteMinorUnits: number;
+  pricePerHourMinorUnits: number;
   minimumBillableMinutes: number;
   roundingIncrementMinutes: number;
   effectiveFromUtc: IsoDateTime;
@@ -8878,7 +8878,7 @@ export interface TariffVersionDto {
   tariffId: Guid;
   versionNumber: number;
   currencyCode: string;
-  pricePerMinuteMinorUnits: number;
+  pricePerHourMinorUnits: number;
   minimumBillableMinutes: number;
   roundingIncrementMinutes: number;
   effectiveFromUtc: IsoDateTime;
@@ -9489,7 +9489,7 @@ export interface UpdateTariffRequest {
 export interface UpdateTariffVersionRequest {
   organizationId: Guid;
   currencyCode: string;
-  pricePerMinuteMinorUnits: number;
+  pricePerHourMinorUnits: number;
   minimumBillableMinutes: number;
   roundingIncrementMinutes: number;
   effectiveFromUtc: IsoDateTime;

@@ -28,11 +28,11 @@ public static class PlayerOffers
         TimeZoneInfo zone)
     {
         var pricing = new TariffPricing(
-            tariff.PricePerMinuteMinorUnits,
+            tariff.PricePerHourMinorUnits,
             tariff.MinimumBillableMinutes,
             tariff.RoundingIncrementMinutes,
             tariff.CurrencyCode);
-        var pricePerHour = new MoneyDto(tariff.CurrencyCode, tariff.PricePerMinuteMinorUnits * 60);
+        var pricePerHour = new MoneyDto(tariff.CurrencyCode, tariff.PricePerHourMinorUnits);
 
         if (!tariff.AppliesNow)
         {

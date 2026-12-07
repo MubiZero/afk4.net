@@ -82,7 +82,7 @@ public class TariffScheduleGateTests
         {
             TariffVersionId = versionId, TariffId = tariffId, OrganizationId = TestIds.OrganizationId,
             BranchId = TestIds.BranchId, VersionNumber = 1, CurrencyCode = "TJS",
-            PricePerMinuteMinorUnits = 10, MinimumBillableMinutes = 0, RoundingIncrementMinutes = 1,
+            PricePerHourMinorUnits = 600, MinimumBillableMinutes = 0, RoundingIncrementMinutes = 1,
             EffectiveFromUtc = MondayMorning.AddYears(-1)
         });
         await db.SaveChangesAsync();

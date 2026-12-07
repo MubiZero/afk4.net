@@ -16,7 +16,7 @@ const tariffs: TariffOptionDto[] = [{
   tariffId: 't1',
   tariffVersionId: 'tv1',
   name: 'Стандарт',
-  pricePerMinuteMinorUnits: 150,
+  pricePerHourMinorUnits: 9000,
   minimumBillableMinutes: 15,
   roundingIncrementMinutes: 5,
   isActive: true,
@@ -66,7 +66,7 @@ describe('TariffsPackagesDestination', () => {
     expect(screen.queryByText('Ночной пакет')).toBeNull();
     const priceEl = container.querySelector('.ui-money');
     expect(priceEl).toBeTruthy();
-    expect(priceEl!.textContent).toContain('90'); // 150/min * 60 -> 90.00/hour
+    expect(priceEl!.textContent).toContain('90'); // 9000 дирамов в час -> 90.00
     expect(priceEl!.className).toBe('ui-money');
   });
 

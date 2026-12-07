@@ -75,7 +75,7 @@ public class PlayerCatalogEndpointTests
             BranchId = branchId,
             VersionNumber = 1,
             CurrencyCode = "TJS",
-            PricePerMinuteMinorUnits = 50,
+            PricePerHourMinorUnits = 3000,
             MinimumBillableMinutes = 30,
             RoundingIncrementMinutes = 15,
             EffectiveFromUtc = DateTimeOffset.UtcNow.AddMinutes(-5),

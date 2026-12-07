@@ -1116,7 +1116,7 @@ internal static class PlayerSelfServiceEndpoints
                 if (version is null) return Results.BadRequest(new { error = "invalid_tariff" });
 
                 var pricing = new TariffPricing(
-                    version.PricePerMinuteMinorUnits, version.MinimumBillableMinutes,
+                    version.PricePerHourMinorUnits, version.MinimumBillableMinutes,
                     version.RoundingIncrementMinutes, version.CurrencyCode);
                 charge = TariffBilling.ComputeForMinutes(request.DurationMinutes, pricing);
                 if (charge is null) return Results.BadRequest(new { error = "invalid_duration" });
@@ -1227,7 +1227,7 @@ internal static class PlayerSelfServiceEndpoints
             if (version is null) return Results.BadRequest(new { error = "invalid_tariff" });
 
             var pricing = new TariffPricing(
-                version.PricePerMinuteMinorUnits, version.MinimumBillableMinutes,
+                version.PricePerHourMinorUnits, version.MinimumBillableMinutes,
                 version.RoundingIncrementMinutes, version.CurrencyCode);
             return Results.Ok(new PlayerExtendOffersDto(
                 sessionId,
@@ -1399,7 +1399,7 @@ internal static class PlayerSelfServiceEndpoints
             if (version is null) return Results.BadRequest(new { error = "invalid_tariff" });
 
             var pricing = new TariffPricing(
-                version.PricePerMinuteMinorUnits, version.MinimumBillableMinutes,
+                version.PricePerHourMinorUnits, version.MinimumBillableMinutes,
                 version.RoundingIncrementMinutes, version.CurrencyCode);
             var charge = TariffBilling.ComputeForExtension(request.AdditionalMinutes, pricing);
             if (charge is null) return Results.BadRequest(new { error = "invalid_duration" });

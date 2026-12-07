@@ -203,7 +203,7 @@ Object? _route(String path, {required bool session}) => switch (path) {
               'tariffRuleVersionId': 'r$id',
               'versionNumber': 1,
               'currencyCode': 'TJS',
-              'pricePerMinuteMinorUnits': 25,
+              'pricePerHourMinorUnits': 1500,
               'minimumBillableMinutes': 30,
               'roundingIncrementMinutes': 5,
               'effectiveFromUtc': '2026-01-01T00:00:00Z',

@@ -172,7 +172,7 @@ public sealed class ThisPcStartEndpointTests
             BranchId = TestIds.BranchId,
             VersionNumber = 1,
             CurrencyCode = "TJS",
-            PricePerMinuteMinorUnits = 1000,
+            PricePerHourMinorUnits = 60000,
             MinimumBillableMinutes = 1,
             RoundingIncrementMinutes = 1,
             EffectiveFromUtc = start.AddYears(-1),

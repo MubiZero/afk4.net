@@ -256,17 +256,13 @@ public sealed class SetupWizardApiClient(HttpClient httpClient) : ISetupWizardAp
             accessToken,
             cancellationToken);
 
-        // Цена в системе живёт за минуту, а называют её за час — как и в панели управляющего.
-        // Минимум в одну минорную единицу: бесплатный тариф заводится снятием с продажи, а не нулём.
-        var pricePerMinute = Math.Max(1, (long)Math.Round(pricePerHourMinorUnits / 60d));
-
         await SendAsync<CreateTariffVersionRequest, TariffVersionDto>(
             TariffRoutes.Versions(organizationId, branchId, tariff.TariffId),
             new CreateTariffVersionRequest(
                 organizationId,
                 tariff.TariffId,
                 CurrencyCode: "TJS",
-                PricePerMinuteMinorUnits: pricePerMinute,
+                PricePerHourMinorUnits: pricePerHourMinorUnits,
                 MinimumBillableMinutes: 1,
                 RoundingIncrementMinutes: 1,
                 EffectiveFromUtc: DateTimeOffset.UtcNow,

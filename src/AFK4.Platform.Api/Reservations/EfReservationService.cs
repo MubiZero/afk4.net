@@ -1590,7 +1590,7 @@ public sealed class EfReservationService(
         var estimate = TariffBilling.ComputeForMinutes(
             durationMinutes,
             new TariffPricing(
-                tariffVersion.PricePerMinuteMinorUnits,
+                tariffVersion.PricePerHourMinorUnits,
                 tariffVersion.MinimumBillableMinutes,
                 tariffVersion.RoundingIncrementMinutes,
                 tariffVersion.CurrencyCode));

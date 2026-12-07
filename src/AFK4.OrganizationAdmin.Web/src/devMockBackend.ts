@@ -6,6 +6,7 @@
 // Fixtures mirror the shapes the test suite already exercises. Unmapped endpoints fall back to an
 // empty list, so secondary screens render their (themed) empty/error states rather than crashing.
 import { permissionNames } from './operatorPermissions';
+import { priceForMinutes } from '@afk4/money';
 import { previewDeviceCommandResultEventName } from './operatorRealtime';
 import type { BranchGameDto, BranchReviewDto, CatalogGameDto, ReviewHideReasonName } from '@afk4/contracts';
 
@@ -642,7 +643,7 @@ function previewTariffPrice(tariffVersionId: unknown, minutes: number, extension
   if (tariff === undefined || !(minutes > 0)) return null;
   let billable = Math.max(minutes, extension ? 0 : tariff.minimumBillableMinutes);
   if (tariff.roundingIncrementMinutes > 1) billable = Math.ceil(billable / tariff.roundingIncrementMinutes) * tariff.roundingIncrementMinutes;
-  return billable * tariff.pricePerMinuteMinorUnits;
+  return priceForMinutes(tariff.pricePerHourMinorUnits, billable);
 }
 
 // Тариф, по которому идёт гостевая сессия учебного клуба, и как она оплачена.
@@ -671,9 +672,9 @@ function checkoutResult(init?: RequestInit) {
 // форме той же строки (список и форма подставляли разный резерв на отсутствующее поле).
 function tariffOptions() {
   return [
-    { tariffId: 't-hourly', tariffVersionId: 'tv-hourly', tariffRuleVersionId: 'rule-hourly', versionNumber: 1, name: 'Почасовой', pricePerMinuteMinorUnits: 80, minimumBillableMinutes: 15, roundingIncrementMinutes: 5, effectiveFromUtc: minutesAgoUtc(60 * 24 * 30), currencyCode: 'TJS' },
-    { tariffId: 't-vip', tariffVersionId: 'tv-vip', tariffRuleVersionId: 'rule-vip', versionNumber: 1, name: 'VIP час', pricePerMinuteMinorUnits: 150, minimumBillableMinutes: 30, roundingIncrementMinutes: 10, effectiveFromUtc: minutesAgoUtc(60 * 24 * 30), currencyCode: 'TJS' },
-    { tariffId: 't-night', tariffVersionId: 'tv-night', tariffRuleVersionId: 'rule-night', versionNumber: 1, name: 'Ночной', pricePerMinuteMinorUnits: 50, minimumBillableMinutes: 60, roundingIncrementMinutes: 15, effectiveFromUtc: minutesAgoUtc(60 * 24 * 30), currencyCode: 'TJS' }
+    { tariffId: 't-hourly', tariffVersionId: 'tv-hourly', tariffRuleVersionId: 'rule-hourly', versionNumber: 1, name: 'Почасовой', pricePerHourMinorUnits: 4800, minimumBillableMinutes: 15, roundingIncrementMinutes: 5, effectiveFromUtc: minutesAgoUtc(60 * 24 * 30), currencyCode: 'TJS' },
+    { tariffId: 't-vip', tariffVersionId: 'tv-vip', tariffRuleVersionId: 'rule-vip', versionNumber: 1, name: 'VIP час', pricePerHourMinorUnits: 9000, minimumBillableMinutes: 30, roundingIncrementMinutes: 10, effectiveFromUtc: minutesAgoUtc(60 * 24 * 30), currencyCode: 'TJS' },
+    { tariffId: 't-night', tariffVersionId: 'tv-night', tariffRuleVersionId: 'rule-night', versionNumber: 1, name: 'Ночной', pricePerHourMinorUnits: 3000, minimumBillableMinutes: 60, roundingIncrementMinutes: 15, effectiveFromUtc: minutesAgoUtc(60 * 24 * 30), currencyCode: 'TJS' }
   ];
 }
 

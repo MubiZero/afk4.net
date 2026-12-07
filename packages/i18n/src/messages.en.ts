@@ -1857,7 +1857,7 @@ export const en = {
   "op.helper.player.packageLabel": "{name} · {minutes} min",
   "op.helper.player.platform": "server",
   "op.helper.player.tariffFallback": "Tariff",
-  "op.helper.player.tariffPerMin": "{name} · {price}/min",
+  "op.helper.player.tariffPerHour": "{name} · {price}/h",
   "op.helper.pos.lineSummary": "{lines, plural, one {# line} other {# lines}} · {qty} pcs",
   "op.helper.pos.productFallback": "Product",
   "op.helper.pos.receiptCreated": "Created: {date}",
@@ -5252,7 +5252,7 @@ export const en = {
   "support.access.error.title": "Link is no longer valid",
   "tariffs.col.minMinutes": "Min. minutes",
   "tariffs.col.name": "Name",
-  "tariffs.col.price": "Price per minute",
+  "tariffs.col.price": "Price per hour",
   "tariffs.col.rounding": "Rounding, min",
   "toast.region": "Notifications",
   "venue.title": "Floor & PCs"

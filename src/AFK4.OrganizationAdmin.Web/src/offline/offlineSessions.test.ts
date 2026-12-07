@@ -5,7 +5,7 @@ import { currentOfflineShift, extensionPrice, foldOfflineSessions, liveOfflineSe
 const tariff = {
   tariffRuleVersionId: 'tariff-v1',
   name: 'Дневной',
-  pricePerMinuteMinorUnits: 200,
+  pricePerHourMinorUnits: 12000,
   minimumBillableMinutes: 60,
   roundingIncrementMinutes: 15,
   appliesOnDaysMask: 0,

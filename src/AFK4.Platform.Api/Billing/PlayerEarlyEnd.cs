@@ -197,7 +197,7 @@ public static class PlayerEarlyEnd
         }
 
         var pricing = new TariffPricing(
-            version.PricePerMinuteMinorUnits,
+            version.PricePerHourMinorUnits,
             version.MinimumBillableMinutes,
             version.RoundingIncrementMinutes,
             version.CurrencyCode);

@@ -93,7 +93,7 @@ function playerPackage(playerAccountId: string, playerPackageId: string, name: s
 function tariffOptions() {
   return [{
     tariffId: 'tariff-1', tariffVersionId: 'tariff-version-1', tariffRuleVersionId: 'standard-v1',
-    name: 'Standard', currencyCode: 'TJS', pricePerMinuteMinorUnits: 50,
+    name: 'Standard', currencyCode: 'TJS', pricePerHourMinorUnits: 3000,
     minimumBillableMinutes: 15, roundingIncrementMinutes: 5
   }];
 }
@@ -222,7 +222,7 @@ describe('MapSidePanel new session client picker', () => {
       if (url.pathname.endsWith('/tariffs/options')) {
         return json([{
           tariffId: 'tariff-1', tariffVersionId: 'tariff-version-1', tariffRuleVersionId: 'standard-v1',
-          name: 'Standard', currencyCode: 'TJS', pricePerMinuteMinorUnits: 50,
+          name: 'Standard', currencyCode: 'TJS', pricePerHourMinorUnits: 3000,
           minimumBillableMinutes: 15, roundingIncrementMinutes: 5
         }]);
       }

@@ -125,9 +125,9 @@ public sealed class EfTariffService(
             return idempotency;
         }
 
-        if (request.PricePerMinuteMinorUnits <= 0)
+        if (request.PricePerHourMinorUnits <= 0)
         {
-            return BillingCommandServiceResult<TariffVersionDto>.Invalid("Price per minute must be positive.");
+            return BillingCommandServiceResult<TariffVersionDto>.Invalid("Price per hour must be positive.");
         }
 
         if (request.MinimumBillableMinutes <= 0)
@@ -202,7 +202,7 @@ public sealed class EfTariffService(
                 BranchId = branchId,
                 VersionNumber = nextVersionNumber,
                 CurrencyCode = request.CurrencyCode.Trim().ToUpperInvariant(),
-                PricePerMinuteMinorUnits = request.PricePerMinuteMinorUnits,
+                PricePerHourMinorUnits = request.PricePerHourMinorUnits,
                 MinimumBillableMinutes = request.MinimumBillableMinutes,
                 RoundingIncrementMinutes = request.RoundingIncrementMinutes,
                 EffectiveFromUtc = request.EffectiveFromUtc,
@@ -329,9 +329,9 @@ public sealed class EfTariffService(
             return BillingCommandServiceResult<TariffVersionDto>.Invalid("Organization id is required.");
         }
 
-        if (request.PricePerMinuteMinorUnits <= 0)
+        if (request.PricePerHourMinorUnits <= 0)
         {
-            return BillingCommandServiceResult<TariffVersionDto>.Invalid("Price per minute must be positive.");
+            return BillingCommandServiceResult<TariffVersionDto>.Invalid("Price per hour must be positive.");
         }
 
         if (request.MinimumBillableMinutes <= 0)
@@ -374,7 +374,7 @@ public sealed class EfTariffService(
         var normalizedCurrencyCode = request.CurrencyCode.Trim().ToUpperInvariant();
         var materialChange =
             !string.Equals(version.CurrencyCode, normalizedCurrencyCode, StringComparison.Ordinal) ||
-            version.PricePerMinuteMinorUnits != request.PricePerMinuteMinorUnits ||
+            version.PricePerHourMinorUnits != request.PricePerHourMinorUnits ||
             version.MinimumBillableMinutes != request.MinimumBillableMinutes ||
             version.RoundingIncrementMinutes != request.RoundingIncrementMinutes ||
             version.EffectiveFromUtc != request.EffectiveFromUtc;
@@ -416,7 +416,7 @@ public sealed class EfTariffService(
         }
 
         version.CurrencyCode = normalizedCurrencyCode;
-        version.PricePerMinuteMinorUnits = request.PricePerMinuteMinorUnits;
+        version.PricePerHourMinorUnits = request.PricePerHourMinorUnits;
         version.MinimumBillableMinutes = request.MinimumBillableMinutes;
         version.RoundingIncrementMinutes = request.RoundingIncrementMinutes;
         version.EffectiveFromUtc = request.EffectiveFromUtc;
@@ -475,7 +475,7 @@ public sealed class EfTariffService(
     private static TariffPricing ToPricing(TariffVersionEntity version)
     {
         return new TariffPricing(
-            version.PricePerMinuteMinorUnits,
+            version.PricePerHourMinorUnits,
             version.MinimumBillableMinutes,
             version.RoundingIncrementMinutes,
             version.CurrencyCode);
@@ -655,7 +655,7 @@ public sealed class EfTariffService(
             version.TariffId,
             version.VersionNumber,
             version.CurrencyCode,
-            version.PricePerMinuteMinorUnits,
+            version.PricePerHourMinorUnits,
             version.MinimumBillableMinutes,
             version.RoundingIncrementMinutes,
             version.EffectiveFromUtc,

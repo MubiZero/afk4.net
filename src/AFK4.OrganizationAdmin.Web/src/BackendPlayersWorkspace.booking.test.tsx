@@ -28,7 +28,7 @@ const getPackageOptions = mock(async () => [
 const getCurrentShift = mock(async () => ({ shiftId: 'shift-1' }));
 const startGuestSession = mock(async (_branchId: string, _request: Record<string, unknown>) => ({ sessionId: 's1' }));
 const getTariffOptions = mock(async () => [
-  { tariffRuleVersionId: 'rule-1', tariffVersionId: 'ver-1', tariffId: 't1', name: 'Дневной', pricePerMinuteMinorUnits: 50, currencyCode: 'TJS', zoneId: null, zoneName: null }
+  { tariffRuleVersionId: 'rule-1', tariffVersionId: 'ver-1', tariffId: 't1', name: 'Дневной', pricePerHourMinorUnits: 3000, currencyCode: 'TJS', zoneId: null, zoneName: null }
 ]);
 const getFloorMap = mock(async () => ({
   branchId: 'b1',

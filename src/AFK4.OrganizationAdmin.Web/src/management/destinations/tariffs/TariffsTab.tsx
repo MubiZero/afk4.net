@@ -124,12 +124,11 @@ export function TariffsTab({
 
   const selectedTariff = tariffs.find((tariff) => readString(tariff, 'tariffVersionId') === selectedTariffVersionId) ?? null;
 
-  // Засев формы drawer'а из выбранной версии — цена показывается за ЧАС (×60), хранится за
-  // минуту.
+  // Засев формы drawer'а из выбранной версии — цена и показывается, и хранится за ЧАС.
   useEffect(() => {
     if (!selectedTariff) return;
     setName(readString(selectedTariff, 'name'));
-    setPricePerHour(formatMoneyInputMinorUnits(readNumber(selectedTariff, 'pricePerMinuteMinorUnits', 0) * 60));
+    setPricePerHour(formatMoneyInputMinorUnits(readNumber(selectedTariff, 'pricePerHourMinorUnits', 0)));
     setMinimumMinutes(String(readNumber(selectedTariff, 'minimumBillableMinutes', FALLBACK_MINIMUM_MINUTES)));
     setRoundingMinutes(String(readNumber(selectedTariff, 'roundingIncrementMinutes', FALLBACK_ROUNDING_MINUTES)));
     setEffectiveFromUtc(readString(selectedTariff, 'effectiveFromUtc', new Date().toISOString()));
@@ -164,7 +163,7 @@ export function TariffsTab({
       const pricePerHourMinorUnits = parseMoneyInputMinorUnits(pricePerHour);
       const minimumBillableMinutes = Number(minimumMinutes);
       const roundingIncrementMinutes = Number(roundingMinutes);
-      if (!trimmedName || pricePerHourMinorUnits === null
+      if (!trimmedName || pricePerHourMinorUnits === null || pricePerHourMinorUnits <= 0
         || !Number.isInteger(minimumBillableMinutes) || minimumBillableMinutes <= 0
         || !Number.isInteger(roundingIncrementMinutes) || roundingIncrementMinutes <= 0) {
         throw new Error(t('op.settings.tariffs.error.fillCreate'));
@@ -186,7 +185,7 @@ export function TariffsTab({
           organizationId: nextBackend.session.organizationId,
           tariffId,
           currencyCode,
-          pricePerMinuteMinorUnits: Math.max(1, Math.round(pricePerHourMinorUnits / 60)),
+          pricePerHourMinorUnits: pricePerHourMinorUnits,
           minimumBillableMinutes,
           roundingIncrementMinutes
         };
@@ -226,7 +225,7 @@ export function TariffsTab({
       const pricePerHourMinorUnits = parseMoneyInputMinorUnits(pricePerHour);
       const minimumBillableMinutes = Number(minimumMinutes);
       const roundingIncrementMinutes = Number(roundingMinutes);
-      if (!isGuid(tariffId) || !isGuid(tariffVersionId) || !trimmedName || pricePerHourMinorUnits === null
+      if (!isGuid(tariffId) || !isGuid(tariffVersionId) || !trimmedName || pricePerHourMinorUnits === null || pricePerHourMinorUnits <= 0
         || !Number.isInteger(minimumBillableMinutes) || minimumBillableMinutes <= 0
         || !Number.isInteger(roundingIncrementMinutes) || roundingIncrementMinutes <= 0) {
         throw new Error(t('op.settings.tariffs.error.fillUpdate'));
@@ -248,7 +247,7 @@ export function TariffsTab({
       await apiClients.settings.updateTariffVersion(nextBackend.branchId, tariffId, tariffVersionId, {
         organizationId: nextBackend.session.organizationId,
         currencyCode,
-        pricePerMinuteMinorUnits: Math.max(1, Math.round(pricePerHourMinorUnits / 60)),
+        pricePerHourMinorUnits: pricePerHourMinorUnits,
         minimumBillableMinutes,
         roundingIncrementMinutes,
         effectiveFromUtc,
@@ -287,7 +286,7 @@ export function TariffsTab({
       await apiClients.settings.updateTariffVersion(nextBackend.branchId, tariffId, tariffVersionId, {
         organizationId: nextBackend.session.organizationId,
         currencyCode: readString(tariffOption, 'currencyCode', currencyCode),
-        pricePerMinuteMinorUnits: readNumber(tariffOption, 'pricePerMinuteMinorUnits', 0),
+        pricePerHourMinorUnits: readNumber(tariffOption, 'pricePerHourMinorUnits', 0),
         minimumBillableMinutes: readNumber(tariffOption, 'minimumBillableMinutes', 1),
         roundingIncrementMinutes: readNumber(tariffOption, 'roundingIncrementMinutes', 1),
         effectiveFromUtc: readString(tariffOption, 'effectiveFromUtc', new Date().toISOString()),
@@ -361,7 +360,7 @@ export function TariffsTab({
               key: 'price',
               header: t('op.management.tariffs.col.pricePerHour'),
               align: 'end',
-              render: (tariff) => <Money minorUnits={readNumber(tariff, 'pricePerMinuteMinorUnits', 0) * 60} currencyCode={readString(tariff, 'currencyCode', currencyCode)} />
+              render: (tariff) => <Money minorUnits={readNumber(tariff, 'pricePerHourMinorUnits', 0)} currencyCode={readString(tariff, 'currencyCode', currencyCode)} />
             },
             // «Мин. минуты 15» и «Округление 5» — голые числа без единиц: «минимум 15 мин» и
             // «по 5 мин» читаются без расшифровки.
