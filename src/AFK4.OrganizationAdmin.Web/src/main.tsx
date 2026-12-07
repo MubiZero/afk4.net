@@ -1,8 +1,10 @@
 import { StrictMode, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PanelI18nProvider } from './PanelI18nProvider';
+import { loadPanelLocale } from './panelCatalog';
 import { App } from './App';
 import { loadIntlPolyfills } from '@afk4/formatting/intl-polyfills';
+import { readStoredLocale } from '@afk4/i18n';
 import { OperatorThemeProvider } from './operatorTheme';
 import { getOperatorConfig } from './operatorConfig';
 import { redeemSupportTicket, writeSupportSession } from './support/supportSession';
@@ -60,7 +62,8 @@ async function acceptSupportTicketIfPresent(): Promise<boolean> {
 }
 
 async function start(): Promise<void> {
-  await loadIntlPolyfills();
+  // Строки активного языка ждём до первого кадра, как полифилы: экран не должен мигать ключами.
+  await Promise.all([loadIntlPolyfills(), loadPanelLocale(readStoredLocale()).catch(() => undefined)]);
   const ticketAccepted = await acceptSupportTicketIfPresent();
   if (!ticketAccepted) {
     mount(<SupportAccessErrorScreen />);
