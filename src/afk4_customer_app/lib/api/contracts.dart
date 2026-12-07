@@ -5750,7 +5750,7 @@ class CreateTariffVersionRequest {
     required this.organizationId,
     required this.tariffId,
     required this.currencyCode,
-    required this.pricePerMinuteMinorUnits,
+    required this.pricePerHourMinorUnits,
     required this.minimumBillableMinutes,
     required this.roundingIncrementMinutes,
     required this.effectiveFromUtc,
@@ -5760,7 +5760,7 @@ class CreateTariffVersionRequest {
   final String organizationId;
   final String tariffId;
   final String currencyCode;
-  final int pricePerMinuteMinorUnits;
+  final int pricePerHourMinorUnits;
   final int minimumBillableMinutes;
   final int roundingIncrementMinutes;
   final DateTime effectiveFromUtc;
@@ -5770,7 +5770,7 @@ class CreateTariffVersionRequest {
         organizationId: json['organizationId'] as String,
         tariffId: json['tariffId'] as String,
         currencyCode: json['currencyCode'] as String,
-        pricePerMinuteMinorUnits: (json['pricePerMinuteMinorUnits'] as num).toInt(),
+        pricePerHourMinorUnits: (json['pricePerHourMinorUnits'] as num).toInt(),
         minimumBillableMinutes: (json['minimumBillableMinutes'] as num).toInt(),
         roundingIncrementMinutes: (json['roundingIncrementMinutes'] as num).toInt(),
         effectiveFromUtc: DateTime.parse(json['effectiveFromUtc'] as String),
@@ -5781,7 +5781,7 @@ class CreateTariffVersionRequest {
         'organizationId': organizationId,
         'tariffId': tariffId,
         'currencyCode': currencyCode,
-        'pricePerMinuteMinorUnits': pricePerMinuteMinorUnits,
+        'pricePerHourMinorUnits': pricePerHourMinorUnits,
         'minimumBillableMinutes': minimumBillableMinutes,
         'roundingIncrementMinutes': roundingIncrementMinutes,
         'effectiveFromUtc': effectiveFromUtc.toIso8601String(),
@@ -21338,7 +21338,7 @@ class TariffOptionDto {
     required this.tariffRuleVersionId,
     required this.versionNumber,
     required this.currencyCode,
-    required this.pricePerMinuteMinorUnits,
+    required this.pricePerHourMinorUnits,
     required this.minimumBillableMinutes,
     required this.roundingIncrementMinutes,
     required this.effectiveFromUtc,
@@ -21355,7 +21355,7 @@ class TariffOptionDto {
   final String tariffRuleVersionId;
   final int versionNumber;
   final String currencyCode;
-  final int pricePerMinuteMinorUnits;
+  final int pricePerHourMinorUnits;
   final int minimumBillableMinutes;
   final int roundingIncrementMinutes;
   final DateTime effectiveFromUtc;
@@ -21379,7 +21379,7 @@ class TariffOptionDto {
         tariffRuleVersionId: json['tariffRuleVersionId'] as String,
         versionNumber: (json['versionNumber'] as num).toInt(),
         currencyCode: json['currencyCode'] as String,
-        pricePerMinuteMinorUnits: (json['pricePerMinuteMinorUnits'] as num).toInt(),
+        pricePerHourMinorUnits: (json['pricePerHourMinorUnits'] as num).toInt(),
         minimumBillableMinutes: (json['minimumBillableMinutes'] as num).toInt(),
         roundingIncrementMinutes: (json['roundingIncrementMinutes'] as num).toInt(),
         effectiveFromUtc: DateTime.parse(json['effectiveFromUtc'] as String),
@@ -21397,7 +21397,7 @@ class TariffOptionDto {
         'tariffRuleVersionId': tariffRuleVersionId,
         'versionNumber': versionNumber,
         'currencyCode': currencyCode,
-        'pricePerMinuteMinorUnits': pricePerMinuteMinorUnits,
+        'pricePerHourMinorUnits': pricePerHourMinorUnits,
         'minimumBillableMinutes': minimumBillableMinutes,
         'roundingIncrementMinutes': roundingIncrementMinutes,
         'effectiveFromUtc': effectiveFromUtc.toIso8601String(),
@@ -21450,7 +21450,7 @@ class TariffVersionDto {
     required this.tariffId,
     required this.versionNumber,
     required this.currencyCode,
-    required this.pricePerMinuteMinorUnits,
+    required this.pricePerHourMinorUnits,
     required this.minimumBillableMinutes,
     required this.roundingIncrementMinutes,
     required this.effectiveFromUtc,
@@ -21462,7 +21462,7 @@ class TariffVersionDto {
   final String tariffId;
   final int versionNumber;
   final String currencyCode;
-  final int pricePerMinuteMinorUnits;
+  final int pricePerHourMinorUnits;
   final int minimumBillableMinutes;
   final int roundingIncrementMinutes;
   final DateTime effectiveFromUtc;
@@ -21474,7 +21474,7 @@ class TariffVersionDto {
         tariffId: json['tariffId'] as String,
         versionNumber: (json['versionNumber'] as num).toInt(),
         currencyCode: json['currencyCode'] as String,
-        pricePerMinuteMinorUnits: (json['pricePerMinuteMinorUnits'] as num).toInt(),
+        pricePerHourMinorUnits: (json['pricePerHourMinorUnits'] as num).toInt(),
         minimumBillableMinutes: (json['minimumBillableMinutes'] as num).toInt(),
         roundingIncrementMinutes: (json['roundingIncrementMinutes'] as num).toInt(),
         effectiveFromUtc: DateTime.parse(json['effectiveFromUtc'] as String),
@@ -21487,7 +21487,7 @@ class TariffVersionDto {
         'tariffId': tariffId,
         'versionNumber': versionNumber,
         'currencyCode': currencyCode,
-        'pricePerMinuteMinorUnits': pricePerMinuteMinorUnits,
+        'pricePerHourMinorUnits': pricePerHourMinorUnits,
         'minimumBillableMinutes': minimumBillableMinutes,
         'roundingIncrementMinutes': roundingIncrementMinutes,
         'effectiveFromUtc': effectiveFromUtc.toIso8601String(),
@@ -23407,7 +23407,7 @@ class UpdateTariffVersionRequest {
   const UpdateTariffVersionRequest({
     required this.organizationId,
     required this.currencyCode,
-    required this.pricePerMinuteMinorUnits,
+    required this.pricePerHourMinorUnits,
     required this.minimumBillableMinutes,
     required this.roundingIncrementMinutes,
     required this.effectiveFromUtc,
@@ -23416,7 +23416,7 @@ class UpdateTariffVersionRequest {
 
   final String organizationId;
   final String currencyCode;
-  final int pricePerMinuteMinorUnits;
+  final int pricePerHourMinorUnits;
   final int minimumBillableMinutes;
   final int roundingIncrementMinutes;
   final DateTime effectiveFromUtc;
@@ -23425,7 +23425,7 @@ class UpdateTariffVersionRequest {
   factory UpdateTariffVersionRequest.fromJson(Map<String, dynamic> json) => UpdateTariffVersionRequest(
         organizationId: json['organizationId'] as String,
         currencyCode: json['currencyCode'] as String,
-        pricePerMinuteMinorUnits: (json['pricePerMinuteMinorUnits'] as num).toInt(),
+        pricePerHourMinorUnits: (json['pricePerHourMinorUnits'] as num).toInt(),
         minimumBillableMinutes: (json['minimumBillableMinutes'] as num).toInt(),
         roundingIncrementMinutes: (json['roundingIncrementMinutes'] as num).toInt(),
         effectiveFromUtc: DateTime.parse(json['effectiveFromUtc'] as String),
@@ -23435,7 +23435,7 @@ class UpdateTariffVersionRequest {
   Map<String, dynamic> toJson() => {
         'organizationId': organizationId,
         'currencyCode': currencyCode,
-        'pricePerMinuteMinorUnits': pricePerMinuteMinorUnits,
+        'pricePerHourMinorUnits': pricePerHourMinorUnits,
         'minimumBillableMinutes': minimumBillableMinutes,
         'roundingIncrementMinutes': roundingIncrementMinutes,
         'effectiveFromUtc': effectiveFromUtc.toIso8601String(),

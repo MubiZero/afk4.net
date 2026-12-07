@@ -100,7 +100,7 @@ public class PortalReadsEndpointTests
     {
         await using var factory = new PlatformApiFactory();
         var p = await SeedPlayerAsync(factory, "1234");
-        await SeedActiveOpenSessionAsync(factory, p, pricePerMinute: 50, startedMinutesAgo: 40);
+        await SeedActiveOpenSessionAsync(factory, p, pricePerHour: 3000, startedMinutesAgo: 40);
         using var client = factory.CreateClient();
         await AuthenticateAsync(client, p.OrgId, "+992900000001", "1234");
 
@@ -128,7 +128,7 @@ public class PortalReadsEndpointTests
         await using var factory = new PlatformApiFactory();
         var p = await SeedPlayerAsync(factory, "1234");
         await SeedActiveOpenSessionAsync(
-            factory, p, pricePerMinute: 50, startedMinutesAgo: 10, fixedMinutes: 60);
+            factory, p, pricePerHour: 3000, startedMinutesAgo: 10, fixedMinutes: 60);
         using var client = factory.CreateClient();
         await AuthenticateAsync(client, p.OrgId, "+992900000001", "1234");
 
@@ -422,7 +422,7 @@ public class PortalReadsEndpointTests
     private static async Task SeedActiveOpenSessionAsync(
         PlatformApiFactory factory,
         SeededPlayer p,
-        long pricePerMinute,
+        long pricePerHour,
         int startedMinutesAgo,
         int? fixedMinutes = null)
     {
@@ -468,7 +468,7 @@ public class PortalReadsEndpointTests
             BranchId = p.BranchId,
             VersionNumber = 1,
             CurrencyCode = "TJS",
-            PricePerMinuteMinorUnits = pricePerMinute,
+            PricePerHourMinorUnits = pricePerHour,
             MinimumBillableMinutes = 1,
             RoundingIncrementMinutes = 1,
             EffectiveFromUtc = Now.AddYears(-1),

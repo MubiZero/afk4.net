@@ -1857,7 +1857,7 @@ export const ru = {
   "op.helper.player.packageLabel": "{name} · {minutes} мин",
   "op.helper.player.platform": "сервер",
   "op.helper.player.tariffFallback": "Тариф",
-  "op.helper.player.tariffPerMin": "{name} · {price}/мин",
+  "op.helper.player.tariffPerHour": "{name} · {price}/ч",
   "op.helper.pos.lineSummary": "{lines, plural, one {# строка} few {# строки} many {# строк} other {# строк}} · {qty} шт.",
   "op.helper.pos.productFallback": "Товар",
   "op.helper.pos.receiptCreated": "Создан: {date}",
@@ -5252,7 +5252,7 @@ export const ru = {
   "support.access.error.title": "Ссылка недействительна",
   "tariffs.col.minMinutes": "Мин. минут",
   "tariffs.col.name": "Название",
-  "tariffs.col.price": "Цена за минуту",
+  "tariffs.col.price": "Цена за час",
   "tariffs.col.rounding": "Округление, мин",
   "toast.region": "Уведомления",
   "venue.title": "Зал и ПК"

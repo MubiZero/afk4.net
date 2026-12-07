@@ -44,7 +44,7 @@ public sealed class OperatorReferenceContractSerializationTests
             TariffRuleVersionId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
             VersionNumber: 2,
             CurrencyCode: "TJS",
-            PricePerMinuteMinorUnits: 50,
+            PricePerHourMinorUnits: 3000,
             MinimumBillableMinutes: 30,
             RoundingIncrementMinutes: 15,
             EffectiveFromUtc: DateTimeOffset.Parse("2026-05-13T09:00:00Z"));
@@ -55,7 +55,7 @@ public sealed class OperatorReferenceContractSerializationTests
         Assert.NotNull(copy);
         Assert.Equal("Standard", copy.Name);
         Assert.Equal(option.TariffRuleVersionId, copy.TariffRuleVersionId);
-        Assert.Equal(50, copy.PricePerMinuteMinorUnits);
+        Assert.Equal(3000, copy.PricePerHourMinorUnits);
         Assert.Equal(option.EffectiveFromUtc, copy.EffectiveFromUtc);
     }
 

@@ -307,7 +307,7 @@ public sealed class EfOperatorReferenceDataService(
                 row.Version.TariffVersionId.ToString("D"),
                 row.Version.VersionNumber,
                 row.Version.CurrencyCode,
-                row.Version.PricePerMinuteMinorUnits,
+                row.Version.PricePerHourMinorUnits,
                 row.Version.MinimumBillableMinutes,
                 row.Version.RoundingIncrementMinutes,
                 row.Version.EffectiveFromUtc,

@@ -1,5 +1,5 @@
 import { CashMovementReasonNames } from '@afk4/contracts';
-import { minorToMajor, majorToMinor } from '@afk4/money';
+import { minorToMajor, majorToMinor, priceForMinutes } from '@afk4/money';
 import { formatDateParts } from '@afk4/formatting';
 import { activeLocaleTag } from '@afk4/i18n';
 import { formatMinorUnits } from './currencyFormat';
@@ -152,14 +152,14 @@ export function serverBillingMode(mode: SessionBillingModeId, durationMode: stri
  * взять у гостя не те деньги (сервер в этом случае отказывает, см. price_changed).
  */
 export function tariffPriceForMinutes(
-  tariff: Pick<TariffOptionDto, 'pricePerMinuteMinorUnits' | 'minimumBillableMinutes' | 'roundingIncrementMinutes'>,
+  tariff: Pick<TariffOptionDto, 'pricePerHourMinorUnits' | 'minimumBillableMinutes' | 'roundingIncrementMinutes'>,
   minutes: number
 ): number {
   if (!(minutes > 0)) return 0;
   let billable = Math.max(minutes, tariff.minimumBillableMinutes);
   const step = tariff.roundingIncrementMinutes;
   if (step > 1) billable = Math.ceil(billable / step) * step;
-  return billable * tariff.pricePerMinuteMinorUnits;
+  return priceForMinutes(tariff.pricePerHourMinorUnits, billable);
 }
 
 export function billingModeOptions(t: TFunc): Array<{ id: SessionBillingModeId; label: string; detail: string }> {
@@ -1316,9 +1316,9 @@ export function billingModeLabel(mode: SessionBillingModeId, t: TFunc) {
 
 export function tariffOptionLabel(tariff: TariffOptionDto, currencyCode: string, t: TFunc) {
   const name = readString(tariff, 'name', t('op.helper.player.tariffFallback'));
-  const price = readNumber(tariff, 'pricePerMinuteMinorUnits', 0);
+  const price = readNumber(tariff, 'pricePerHourMinorUnits', 0);
   const currency = readString(tariff, 'currencyCode', currencyCode);
-  return t('op.helper.player.tariffPerMin', { name, price: formatMinorUnits(price, currency) });
+  return t('op.helper.player.tariffPerHour', { name, price: formatMinorUnits(price, currency) });
 }
 
 export function playerPackageLabel(playerPackage: PlayerPackageDto, t: TFunc) {

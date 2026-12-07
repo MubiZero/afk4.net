@@ -518,7 +518,7 @@ public sealed class BillingEndpointTests
                 TestIds.OrganizationId,
                 tariff.TariffId,
                 "TJS",
-                50,
+                3000,
                 30,
                 15,
                 Now,
@@ -576,7 +576,7 @@ public sealed class BillingEndpointTests
             new UpdateTariffVersionRequest(
                 TestIds.OrganizationId,
                 "TJS",
-                75,
+                4500,
                 20,
                 10,
                 Now,
@@ -585,7 +585,7 @@ public sealed class BillingEndpointTests
 
         Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
         Assert.NotNull(updated);
-        Assert.Equal(75, updated.PricePerMinuteMinorUnits);
+        Assert.Equal(4500, updated.PricePerHourMinorUnits);
         Assert.Null(updated.RetiredAtUtc);
 
         var retireResponse = await client.PatchAsJsonAsync(
@@ -593,7 +593,7 @@ public sealed class BillingEndpointTests
             new UpdateTariffVersionRequest(
                 TestIds.OrganizationId,
                 "TJS",
-                75,
+                4500,
                 20,
                 10,
                 Now,
@@ -865,7 +865,7 @@ public sealed class BillingEndpointTests
             BranchId = TestIds.BranchId,
             VersionNumber = 1,
             CurrencyCode = "TJS",
-            PricePerMinuteMinorUnits = 50,
+            PricePerHourMinorUnits = 3000,
             MinimumBillableMinutes = 30,
             RoundingIncrementMinutes = 15,
             EffectiveFromUtc = Now.AddMinutes(-1),

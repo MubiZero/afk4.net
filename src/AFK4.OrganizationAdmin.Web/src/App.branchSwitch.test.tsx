@@ -331,7 +331,7 @@ describe('App — branch switch (Task 11)', () => {
       if (pathname.endsWith('/tariffs/options')) {
         return Promise.resolve(jsonResponse([{
           tariffId: 'tariff-def-1', tariffVersionId: 'tariff-1', name: 'Standard', tariffRuleVersionId: 'rule-1',
-          versionNumber: 1, currencyCode: 'TJS', pricePerMinuteMinorUnits: 50, minimumBillableMinutes: 15,
+          versionNumber: 1, currencyCode: 'TJS', pricePerHourMinorUnits: 3000, minimumBillableMinutes: 15,
           roundingIncrementMinutes: 5, effectiveFromUtc: '2026-01-01T00:00:00Z'
         }]));
       }

@@ -1857,7 +1857,7 @@ export const tg = {
   "op.helper.player.packageLabel": "{name} · {minutes} дақ",
   "op.helper.player.platform": "сервер",
   "op.helper.player.tariffFallback": "Тариф",
-  "op.helper.player.tariffPerMin": "{name} · {price}/дақ",
+  "op.helper.player.tariffPerHour": "{name} · {price}/соат",
   "op.helper.pos.lineSummary": "{lines, plural, other {# сатр}} · {qty} дона",
   "op.helper.pos.productFallback": "Молнавис",
   "op.helper.pos.receiptCreated": "Сохта шуд: {date}",
@@ -5252,7 +5252,7 @@ export const tg = {
   "support.access.error.title": "Пайванд эътибор надорад",
   "tariffs.col.minMinutes": "Ҳадди ақали дақ",
   "tariffs.col.name": "Ном",
-  "tariffs.col.price": "Нарх барои як дақиқа",
+  "tariffs.col.price": "Нарх барои як соат",
   "tariffs.col.rounding": "Гирдкунӣ, дақ",
   "toast.region": "Огоҳиномаҳо",
   "venue.title": "Толор ва ПК"

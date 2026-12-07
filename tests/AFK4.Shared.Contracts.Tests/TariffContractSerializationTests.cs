@@ -49,7 +49,7 @@ public sealed class TariffContractSerializationTests
         var request = new UpdateTariffVersionRequest(
             OrganizationId: Guid.Parse("0c04d6c0-bfa8-4e26-9263-fc0d307d0f08"),
             CurrencyCode: "TJS",
-            PricePerMinuteMinorUnits: 75,
+            PricePerHourMinorUnits: 4500,
             MinimumBillableMinutes: 20,
             RoundingIncrementMinutes: 5,
             EffectiveFromUtc: DateTimeOffset.Parse("2026-05-22T10:00:00Z"),
@@ -59,7 +59,7 @@ public sealed class TariffContractSerializationTests
         var copy = JsonSerializer.Deserialize<UpdateTariffVersionRequest>(json);
 
         Assert.NotNull(copy);
-        Assert.Equal(request.PricePerMinuteMinorUnits, copy.PricePerMinuteMinorUnits);
+        Assert.Equal(request.PricePerHourMinorUnits, copy.PricePerHourMinorUnits);
         Assert.Equal(request.EffectiveFromUtc, copy.EffectiveFromUtc);
         Assert.Equal(request.IsActive, copy.IsActive);
     }

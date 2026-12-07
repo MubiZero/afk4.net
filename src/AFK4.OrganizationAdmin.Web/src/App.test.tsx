@@ -3806,7 +3806,7 @@ function createTariffs() {
       tariffRuleVersionId: 'standard-v1',
       versionNumber: 1,
       currencyCode: 'TJS',
-      pricePerMinuteMinorUnits: 50,
+      pricePerHourMinorUnits: 3000,
       minimumBillableMinutes: 15,
       roundingIncrementMinutes: 5,
       effectiveFromUtc: '2026-05-21T12:20:00Z'
@@ -3834,7 +3834,7 @@ function createTariffVersion(overrides: Record<string, unknown> = {}) {
     branchId: 'acfc0212-967f-4d84-94be-9003387b09c2',
     versionNumber: 2,
     currencyCode: 'TJS',
-    pricePerMinuteMinorUnits: 160,
+    pricePerHourMinorUnits: 9600,
     minimumBillableMinutes: 20,
     roundingIncrementMinutes: 10,
     effectiveFromUtc: '2026-05-21T12:20:00Z',

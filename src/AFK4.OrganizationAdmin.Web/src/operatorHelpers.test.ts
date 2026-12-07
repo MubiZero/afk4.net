@@ -188,7 +188,7 @@ describe('подписи команд ПК', () => {
 // Гостю называют сумму и берут её из кассы, поэтому цена в Панели обязана совпадать с серверной
 // (TariffBilling.ComputeForMinutes). Правила те же, что проверены на сервере в TariffBillingTests.
 describe('tariffPriceForMinutes', () => {
-  const tariff = { pricePerMinuteMinorUnits: 50, minimumBillableMinutes: 30, roundingIncrementMinutes: 15 };
+  const tariff = { pricePerHourMinorUnits: 3000, minimumBillableMinutes: 30, roundingIncrementMinutes: 15 };
 
   it('applies the minimum first and the rounding step after', () => {
     expect(tariffPriceForMinutes(tariff, 60)).toBe(3000);

@@ -1,5 +1,5 @@
 import { it, expect } from 'bun:test';
-import { minorToMajor, majorToMinor, currencySymbol, formatMoney } from './index';
+import { minorToMajor, majorToMinor, currencySymbol, formatMoney, priceForMinutes } from './index';
 
 it('converts minor units to major units', () => {
   expect(minorToMajor(12345)).toBe(123.45);
@@ -34,4 +34,12 @@ it('formats money the way a person reads it: short sign, no fraction on whole am
 it('сумма на таджикском интерфейсе пишется как по-русски, на английском — по-английски', () => {
   expect(formatMoney(120050, 'TJS', 'tg-TJ')).toBe(formatMoney(120050, 'TJS', 'ru-RU'));
   expect(formatMoney(120050, 'TJS', 'en-US')).toBe('1,200.5 с.');
+});
+
+it('prices billable minutes from an hourly price in whole minor units, rounding half up', () => {
+  expect(priceForMinutes(1000, 60)).toBe(1000);
+  expect(priceForMinutes(1000, 15)).toBe(250);
+  expect(priceForMinutes(1000, 7)).toBe(117);
+  expect(priceForMinutes(3000, 1)).toBe(50);
+  expect(priceForMinutes(1000, 0)).toBe(0);
 });

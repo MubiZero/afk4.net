@@ -86,8 +86,8 @@ public static class PlayerDashboardProjector
             }
         }
 
-        // Цена за час, а не за минуту: клуб продаёт часы, и в них же человек считает.
-        var pricePerHour = version is null ? (long?)null : version.PricePerMinuteMinorUnits * 60;
+        // Цена показывается за час: клуб продаёт часы, и в них же человек считает.
+        var pricePerHour = version?.PricePerHourMinorUnits;
 
         // Fixed session: expose remaining time, no accrued cost.
         if (session.EndsAtUtc is not null)
@@ -104,7 +104,7 @@ public static class PlayerDashboardProjector
         if (version is not null)
         {
             var pricing = new TariffPricing(
-                version.PricePerMinuteMinorUnits,
+                version.PricePerHourMinorUnits,
                 version.MinimumBillableMinutes,
                 version.RoundingIncrementMinutes,
                 version.CurrencyCode);

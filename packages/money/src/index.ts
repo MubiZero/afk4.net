@@ -6,6 +6,14 @@ export function minorToMajor(minorUnits: number): number {
   return minorUnits / 100;
 }
 
+/**
+ * Сумма за оплачиваемые минуты из цены за час: целые дирамы, половина округляется вверх.
+ * Единственное место на клиенте; на сервере то же считает TariffBilling.AmountForMinutes.
+ */
+export function priceForMinutes(pricePerHourMinorUnits: number, billableMinutes: number): number {
+  return Math.floor((billableMinutes * pricePerHourMinorUnits + 30) / 60);
+}
+
 export function majorToMinor(major: number): number {
   // Round on a value nudged by a tiny epsilon so that values like 1.005 — which
   // are stored as 1.00499999… in IEEE-754 — round up as a human expects.

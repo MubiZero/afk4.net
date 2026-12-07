@@ -116,7 +116,7 @@ public class PlayerBookingCapacityTests
         db.TariffVersions.Add(new TariffVersionEntity
         {
             TariffVersionId = tariffVersionId, TariffId = tariffId, OrganizationId = org, BranchId = branch,
-            VersionNumber = 1, CurrencyCode = "TJS", PricePerMinuteMinorUnits = 25,
+            VersionNumber = 1, CurrencyCode = "TJS", PricePerHourMinorUnits = 1500,
             MinimumBillableMinutes = 0, RoundingIncrementMinutes = 1, EffectiveFromUtc = Now.AddYears(-1)
         });
 

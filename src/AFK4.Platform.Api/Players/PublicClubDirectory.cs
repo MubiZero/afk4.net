@@ -206,7 +206,7 @@ public static class PublicClubDirectory
             {
                 group.Key.OrganizationId,
                 group.Key.CurrencyCode,
-                PricePerMinuteMinorUnits = group.Min(v => v.PricePerMinuteMinorUnits)
+                PricePerHourMinorUnits = group.Min(v => v.PricePerHourMinorUnits)
             })
             .ToListAsync(cancellationToken);
 
@@ -229,7 +229,7 @@ public static class PublicClubDirectory
             var rating = ratings.FirstOrDefault(r => r.OrganizationId == o.OrganizationId);
             var cheapest = prices
                 .Where(p => p.OrganizationId == o.OrganizationId)
-                .OrderBy(p => p.PricePerMinuteMinorUnits)
+                .OrderBy(p => p.PricePerHourMinorUnits)
                 .FirstOrDefault();
 
             return new OrganizationDirectoryEntryDto(
@@ -241,7 +241,7 @@ public static class PublicClubDirectory
                 places.Where(p => p.OrganizationId == o.OrganizationId)
                     .Select(p => p.Place)
                     .ToList(),
-                cheapest is null ? null : cheapest.PricePerMinuteMinorUnits * 60,
+                cheapest is null ? null : cheapest.PricePerHourMinorUnits,
                 cheapest?.CurrencyCode,
                 seatsByOrganization.GetValueOrDefault(o.OrganizationId),
                 rating is null ? null : Math.Round(rating.Average, 1),

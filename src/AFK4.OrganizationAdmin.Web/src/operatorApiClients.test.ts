@@ -350,7 +350,7 @@ describe('operator API clients', () => {
       {
         organizationId,
         currencyCode: 'TJS',
-        pricePerMinuteMinorUnits: 75,
+        pricePerHourMinorUnits: 4500,
         minimumBillableMinutes: 20,
         roundingIncrementMinutes: 10,
         effectiveFromUtc: '2026-05-22T10:00:00.000Z',
@@ -518,7 +518,7 @@ describe('operator API clients', () => {
     expect(bodyOf(calls, `PATCH /api/organizations/organization-id/branches/${branchId}/layout/zones/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb`)).toEqual({ organizationId, name: 'VIP', sortOrder: 30 });
     expect(bodyOf(calls, `PATCH /api/organizations/organization-id/branches/${branchId}/layout/seats/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa`)).toEqual({ organizationId, zoneId: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', name: 'VIP-01', sortOrder: 40 });
     expect(bodyOf(calls, `PATCH /api/organizations/organization-id/branches/${branchId}/tariffs/11111111-1111-1111-1111-111111111111`)).toEqual({ organizationId, name: 'Standard Plus', isActive: false });
-    expect(bodyOf(calls, `PATCH /api/organizations/organization-id/branches/${branchId}/tariffs/11111111-1111-1111-1111-111111111111/versions/22222222-2222-2222-2222-222222222222`)).toMatchObject({ organizationId, pricePerMinuteMinorUnits: 75, isActive: false });
+    expect(bodyOf(calls, `PATCH /api/organizations/organization-id/branches/${branchId}/tariffs/11111111-1111-1111-1111-111111111111/versions/22222222-2222-2222-2222-222222222222`)).toMatchObject({ organizationId, pricePerHourMinorUnits: 4500, isActive: false });
     expect(bodyOf(calls, `PUT /api/organizations/organization-id/branches/${branchId}/updates/preferences`)).toEqual({
       organizationId,
       maintenanceWindowStart: '03:00:00',

@@ -190,7 +190,7 @@ public sealed class DeviceShowcaseTests
             db.TariffVersions.Add(new TariffVersionEntity
             {
                 TariffVersionId = Guid.NewGuid(), TariffId = tariffId, OrganizationId = organizationId, BranchId = branchId,
-                VersionNumber = 1, CurrencyCode = "TJS", PricePerMinuteMinorUnits = 10, MinimumBillableMinutes = 30,
+                VersionNumber = 1, CurrencyCode = "TJS", PricePerHourMinorUnits = 600, MinimumBillableMinutes = 30,
                 RoundingIncrementMinutes = 15, EffectiveFromUtc = now.AddDays(-1), CreatedAtUtc = now
             });
         }

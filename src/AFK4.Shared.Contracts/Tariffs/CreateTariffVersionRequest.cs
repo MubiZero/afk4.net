@@ -4,7 +4,7 @@ public sealed record CreateTariffVersionRequest(
     Guid OrganizationId,
     Guid TariffId,
     string CurrencyCode,
-    long PricePerMinuteMinorUnits,
+    long PricePerHourMinorUnits,
     int MinimumBillableMinutes,
     int RoundingIncrementMinutes,
     DateTimeOffset EffectiveFromUtc,

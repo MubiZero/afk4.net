@@ -286,7 +286,7 @@ internal static class PlayerCatalogEndpoints
             var charge = TariffBilling.ComputeForMinutes(
                 requestedMinutes,
                 new TariffPricing(
-                    row.Version.PricePerMinuteMinorUnits,
+                    row.Version.PricePerHourMinorUnits,
                     row.Version.MinimumBillableMinutes,
                     row.Version.RoundingIncrementMinutes,
                     row.Version.CurrencyCode));

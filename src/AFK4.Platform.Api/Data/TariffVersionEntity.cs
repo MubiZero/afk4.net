@@ -14,7 +14,7 @@ public sealed class TariffVersionEntity
 
     public string CurrencyCode { get; set; } = "TJS";
 
-    public long PricePerMinuteMinorUnits { get; set; }
+    public long PricePerHourMinorUnits { get; set; }
 
     public int MinimumBillableMinutes { get; set; }
 

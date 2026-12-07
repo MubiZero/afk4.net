@@ -396,7 +396,7 @@ public sealed class ReservationNoShowRetentionTests
         db.TariffVersions.Add(new TariffVersionEntity
         {
             TariffVersionId = TariffVersionId, TariffId = TariffId, OrganizationId = OrgId, BranchId = BranchId,
-            VersionNumber = 1, CurrencyCode = "TJS", PricePerMinuteMinorUnits = 25,
+            VersionNumber = 1, CurrencyCode = "TJS", PricePerHourMinorUnits = 1500,
             MinimumBillableMinutes = 0, RoundingIncrementMinutes = 1, EffectiveFromUtc = Start.AddYears(-1)
         });
 

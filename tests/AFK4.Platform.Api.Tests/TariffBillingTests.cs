@@ -5,10 +5,21 @@ namespace AFK4.Platform.Api.Tests;
 public sealed class TariffBillingTests
 {
     private static readonly TariffPricing Pricing = new(
-        PricePerMinuteMinorUnits: 50,
+        PricePerHourMinorUnits: 3000,
         MinimumBillableMinutes: 15,
         RoundingIncrementMinutes: 5,
         CurrencyCode: "TJS");
+
+    [Theory]
+    [InlineData(60, 1000)]
+    [InlineData(15, 250)]
+    [InlineData(7, 117)]
+    public void ComputeForMinutes_PricesHourlyRateInWholeMinorUnits_RoundingHalfUp(int minutes, long expected)
+    {
+        var hourly = new TariffPricing(1000, 0, 1, "TJS");
+
+        Assert.Equal(expected, TariffBilling.ComputeForMinutes(minutes, hourly)!.AmountMinorUnits);
+    }
 
     [Fact]
     public void ComputeForMinutes_AppliesMinimumBillableFloor()
@@ -63,7 +74,7 @@ public sealed class TariffBillingTests
     [Fact]
     public void ComputeForMinutes_OverflowReturnsNull()
     {
-        var pricing = Pricing with { PricePerMinuteMinorUnits = long.MaxValue };
+        var pricing = Pricing with { PricePerHourMinorUnits = long.MaxValue };
 
         Assert.Null(TariffBilling.ComputeForMinutes(15, pricing));
     }

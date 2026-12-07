@@ -255,7 +255,7 @@ public sealed class ReservationRequestExpiryRunnerTests
         db.TariffVersions.Add(new TariffVersionEntity
         {
             TariffVersionId = TariffVersionId, TariffId = TariffId, OrganizationId = OrgId, BranchId = BranchId,
-            VersionNumber = 1, CurrencyCode = "TJS", PricePerMinuteMinorUnits = 10,
+            VersionNumber = 1, CurrencyCode = "TJS", PricePerHourMinorUnits = 600,
             MinimumBillableMinutes = 0, RoundingIncrementMinutes = 1, EffectiveFromUtc = Now.AddYears(-1)
         });
         db.LedgerEntries.Add(new LedgerEntryEntity

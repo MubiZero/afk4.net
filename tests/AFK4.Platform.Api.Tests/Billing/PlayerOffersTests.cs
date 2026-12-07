@@ -14,26 +14,26 @@ public sealed class PlayerOffersTests
     [Fact]
     public void ATariffThatAppliesNow_OffersHoursPricedLikeTheCharge()
     {
-        // 5 сомони в час: 500 дирамов / 60 минут не делится, поэтому цена в минуту — 9 дирамов.
-        var tariff = Tariff(pricePerMinute: 9, minimumMinutes: 1, roundingMinutes: 1, appliesNow: true);
+        // 5 сомони в час: 500 дирамов на 60 минут не делятся, но час стоит ровно 5 сомони.
+        var tariff = Tariff(pricePerHour: 500, minimumMinutes: 1, roundingMinutes: 1, appliesNow: true);
 
         var offer = PlayerOffers.ForTariff(tariff, balanceMinorUnits: 1_500, Now, TimeZoneInfo.Utc);
 
         Assert.True(offer.AppliesNow);
         Assert.Equal([60, 120, 180, 300], offer.Options.Select(option => option.Minutes));
         var hour = offer.Options[0];
-        Assert.Equal(TariffBilling.ComputeForMinutes(60, new TariffPricing(9, 1, 1, "TJS"))!.AmountMinorUnits, hour.Amount.MinorUnits);
+        Assert.Equal(500, hour.Amount.MinorUnits);
         Assert.Equal(Now.AddMinutes(60), hour.EndsAtUtc);
-        Assert.Equal(1_500 - 540, hour.BalanceAfter.MinorUnits);
+        Assert.Equal(1_500 - 500, hour.BalanceAfter.MinorUnits);
         Assert.True(hour.Affordable);
-        // Пять часов — 2 700, денег полторы тысячи: вариант показан, но честно помечен.
+        // Пять часов — 2 500, денег полторы тысячи: вариант показан, но честно помечен.
         Assert.False(offer.Options[3].Affordable);
     }
 
     [Fact]
     public void RoundingOfTheTariff_ShowsInTheBillableMinutes()
     {
-        var tariff = Tariff(pricePerMinute: 10, minimumMinutes: 90, roundingMinutes: 30, appliesNow: true);
+        var tariff = Tariff(pricePerHour: 600, minimumMinutes: 90, roundingMinutes: 30, appliesNow: true);
 
         var offer = PlayerOffers.ForTariff(tariff, balanceMinorUnits: 100_000, Now, TimeZoneInfo.Utc);
 
@@ -45,7 +45,7 @@ public sealed class PlayerOffersTests
     [Fact]
     public void ATariffThatIsClosedNow_SaysWhenItOpens_AndOffersNothingYet()
     {
-        var morning = Tariff(pricePerMinute: 5, minimumMinutes: 1, roundingMinutes: 1, appliesNow: false) with
+        var morning = Tariff(pricePerHour: 300, minimumMinutes: 1, roundingMinutes: 1, appliesNow: false) with
         {
             AppliesFromMinuteOfDay = 8 * 60,
             AppliesToMinuteOfDay = 12 * 60
@@ -63,7 +63,7 @@ public sealed class PlayerOffersTests
     {
         var currentEnd = Now.AddMinutes(40);
 
-        var options = PlayerOffers.ForExtension(new TariffPricing(10, 1, 1, "TJS"), 10_000, currentEnd);
+        var options = PlayerOffers.ForExtension(new TariffPricing(600, 1, 1, "TJS"), 10_000, currentEnd);
 
         Assert.Equal([30, 60, 120, 180], options.Select(option => option.Minutes));
         Assert.Equal(currentEnd.AddMinutes(30), options[0].EndsAtUtc);
@@ -73,13 +73,13 @@ public sealed class PlayerOffersTests
     public void ExtensionOnATariffWithAMinimum_CostsOnlyTheAddedMinutes()
     {
         // Минимум в час сессия уже оплатила на старте: полчаса продления — это полчаса, а не час.
-        var options = PlayerOffers.ForExtension(new TariffPricing(10, 60, 15, "TJS"), 10_000, Now);
+        var options = PlayerOffers.ForExtension(new TariffPricing(600, 60, 15, "TJS"), 10_000, Now);
 
         Assert.Equal(30, options[0].BillableMinutes);
         Assert.Equal(300, options[0].Amount.MinorUnits);
     }
 
-    private static TariffOptionDto Tariff(long pricePerMinute, int minimumMinutes, int roundingMinutes, bool appliesNow) =>
+    private static TariffOptionDto Tariff(long pricePerHour, int minimumMinutes, int roundingMinutes, bool appliesNow) =>
         new(
             TariffId: Guid.NewGuid(),
             TariffVersionId: Guid.NewGuid(),
@@ -87,7 +87,7 @@ public sealed class PlayerOffersTests
             TariffRuleVersionId: Guid.NewGuid().ToString("D"),
             VersionNumber: 1,
             CurrencyCode: "TJS",
-            PricePerMinuteMinorUnits: pricePerMinute,
+            PricePerHourMinorUnits: pricePerHour,
             MinimumBillableMinutes: minimumMinutes,
             RoundingIncrementMinutes: roundingMinutes,
             EffectiveFromUtc: Now.AddDays(-1),

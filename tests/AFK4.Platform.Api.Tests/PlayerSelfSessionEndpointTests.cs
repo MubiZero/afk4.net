@@ -138,7 +138,7 @@ public class PlayerSelfSessionEndpointTests
             BranchId = branchId,
             VersionNumber = 1,
             CurrencyCode = "TJS",
-            PricePerMinuteMinorUnits = 1000,
+            PricePerHourMinorUnits = 60000,
             MinimumBillableMinutes = minimumBillableMinutes,
             RoundingIncrementMinutes = 1,
             EffectiveFromUtc = Now.AddYears(-1),

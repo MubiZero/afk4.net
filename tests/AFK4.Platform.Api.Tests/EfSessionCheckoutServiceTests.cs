@@ -931,7 +931,7 @@ public sealed class EfSessionCheckoutServiceTests
             BranchId = TestIds.BranchId,
             VersionNumber = 1,
             CurrencyCode = "TJS",
-            PricePerMinuteMinorUnits = 50,
+            PricePerHourMinorUnits = 3000,
             MinimumBillableMinutes = 30,
             RoundingIncrementMinutes = 15,
             EffectiveFromUtc = Now.AddDays(-1),
