@@ -645,11 +645,17 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
         const createdClient = projectPlayerClient({
           playerAccountId: created.playerAccountId,
           displayName: created.displayName || t('op.players.newClient'),
-          phoneNumber: created.phoneNumber ?? '',
+          phoneNumber: created.phoneNumber,
           walletBalanceMinorUnits: 0,
           debtBalanceMinorUnits: 0,
           activePackageCount: 0,
-          isActive: true
+          isActive: true,
+          createdAtUtc: created.createdAtUtc,
+          lastActivityAtUtc: null,
+          activePackageName: null,
+          activePackageRemainingMinutes: 0,
+          platformPersonId: created.platformPersonId,
+          createdFromApp: created.createdFromApp
         }, t);
         setClients((items) => [createdClient, ...items]);
         setSummaryNonce((n) => n + 1);
