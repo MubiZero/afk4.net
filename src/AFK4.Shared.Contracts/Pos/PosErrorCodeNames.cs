@@ -15,4 +15,27 @@ public static class PosErrorCodeNames
 
     /// <summary>Категорию товара скрыли, пока чек уже собирали, — продать его нельзя.</summary>
     public const string CategoryHidden = "product_category_hidden";
+
+    public const string InvalidPaymentSplit = "invalid_payment_split";
+
+    public const string MixedCurrency = "mixed_currency";
+
+    public const string PlayerRequiredForWallet = "player_required_for_wallet";
+
+    public const string OutOfStock = "out_of_stock";
+
+    /// <summary>Внутренний отказ склада; наружу уходит как OutOfStock.</summary>
+    public const string InsufficientStock = "insufficient_stock";
+
+    public const string SaleNotPayable = "sale_not_payable";
+
+    public const string SaleNotFound = "sale_not_found";
+
+    public const string ProductUnavailable = "product_unavailable";
+
+    public const string SettlementFailed = "settlement_failed";
+
+    public const string PaymentSnapshotInvalid = "payment_snapshot_invalid";
+
+    public const string SaleSnapshotInvalid = "sale_snapshot_invalid";
 }

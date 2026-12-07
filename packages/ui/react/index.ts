@@ -1,7 +1,7 @@
 // @afk4/ui/react — общие компоненты обеих админок поверх классов кита (kit.css, screen.css).
 // Строк внутри нет: каждая подпись приходит пропсом, поэтому кит не зависит от @afk4/i18n и
 // одинаково служит Панели и Platform Control.
-export { Button, CloseButton, IconButton, type ButtonProps, type ButtonSize, type ButtonVariant, type IconButtonProps } from './Button';
+export { Button, CloseButton, Spinner, IconButton, type ButtonProps, type ButtonSize, type ButtonVariant, type IconButtonProps } from './Button';
 export { RowActions, type RowAction } from './RowActions';
 export { Segmented, Tabs, type SegmentOption, type TabItem } from './Tabs';
 export { CountChip, FilterChip, StatusBadge, type CountChipProps, type StatusTone } from './chips';
@@ -15,7 +15,9 @@ export { ToastProvider, useToast, type ToastAction, type ToastApi, type ToastLab
 export { DeferredSkeleton, SKELETON_DELAY_MS, SkeletonControl, SkeletonLine, SkeletonTabs, SkeletonTiles, skeletonLineWidth, useDeferredFlag } from './Skeleton';
 export { Select, type SelectOption } from './Select';
 export { Switch, type SwitchProps } from './Switch';
+export { BRAND_COLORS, BRAND_COLOR_LABEL_KEYS } from './brandColors';
 export { downloadBlob, downloadTextFile } from './download';
 export { copyText } from './clipboard';
+export { useDismiss } from './useDismiss';
 export { useClock } from './useClock';
 export { handleRadioGroupKeys, radioTabIndex, rovingTarget } from './radioGroup';

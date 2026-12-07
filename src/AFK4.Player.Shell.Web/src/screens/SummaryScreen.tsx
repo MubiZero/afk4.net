@@ -1,4 +1,4 @@
-import { ReviewLimits } from '@afk4/contracts';
+import { ClubReviewErrorCodeNames, ReviewLimits } from '@afk4/contracts';
 import { useCallback, useEffect, useId, useState } from 'react';
 import type { PlayerShellStateDto, PlayerVisitReceiptDto } from '@afk4/contracts';
 import { formatDuration } from '@afk4/formatting';
@@ -84,7 +84,7 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
       setRatingState('sent');
     } catch (reason) {
       // Оценка за этот визит уже есть — например, с телефона: для человека это то же «спасибо».
-      setRatingState(reason instanceof PlayerApiError && reason.code === 'already_reviewed' ? 'sent' : 'failed');
+      setRatingState(reason instanceof PlayerApiError && reason.code === ClubReviewErrorCodeNames.AlreadyReviewed ? 'sent' : 'failed');
     }
   };
 

@@ -1,7 +1,9 @@
 import {
+  BillingErrorCodeNames,
   DeviceSessionOwnerKindNames,
   PlayerOfferUnavailableReasonNames,
   type PlayerShellStateDto,
+  SessionErrorCodeNames,
   type ShellAuthStateDto
 } from '@afk4/contracts';
 import type { MessageKey } from '@afk4/i18n';
@@ -44,9 +46,9 @@ export function extendUnavailableKey(reason: string | null | undefined): Message
 export function sessionActionErrorKey(reason: unknown): MessageKey {
   if (!(reason instanceof PlayerApiError)) return 'playerShell.chooseTime.error.offline';
   switch (reason.code) {
-    case 'insufficient_balance':
+    case BillingErrorCodeNames.InsufficientBalance:
       return 'playerShell.chooseTime.error.insufficient';
-    case 'stale_version':
+    case SessionErrorCodeNames.StaleVersion:
       return 'playerShell.session.error.changed';
     default:
       return reason.status === 404 ? 'playerShell.session.error.gone' : 'playerShell.session.error.generic';

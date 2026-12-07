@@ -121,7 +121,7 @@
 
 .pc-account-perms summary {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
   cursor: pointer;
 }
@@ -207,7 +207,7 @@
 
 .pc-mono {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 /* Тело секции внутри .management-panel: вертикальный ритм, как у форм оператора. */

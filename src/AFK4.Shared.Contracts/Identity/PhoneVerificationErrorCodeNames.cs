@@ -17,4 +17,19 @@ public static class PhoneVerificationErrorCodeNames
 
     /// <summary>Попытки кончились: нужен новый код.</summary>
     public const string TooManyAttempts = "too_many_attempts";
+
+    /// <summary>Активного кода нет: его не запрашивали или он уже использован.</summary>
+    public const string NoActiveCode = "no_active_code";
+
+    /// <summary>Новый код просят слишком рано; рядом в ответе `resendAfterSeconds`.</summary>
+    public const string CooldownActive = "cooldown_active";
+
+    /// <summary>Слишком много запросов кода с этого номера.</summary>
+    public const string RateLimited = "rate_limited";
+
+    /// <summary>SMS сейчас не уходят.</summary>
+    public const string SmsUnavailable = "sms_unavailable";
+
+    /// <summary>Номер уже привязан к другому аккаунту.</summary>
+    public const string PhoneAlreadyInUse = "phone_already_in_use";
 }

@@ -57,7 +57,7 @@
   position: relative;
   padding-left: 12px;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
   letter-spacing: 0.04em;
 }

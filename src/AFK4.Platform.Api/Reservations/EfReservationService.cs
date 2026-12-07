@@ -2,8 +2,10 @@
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Branches;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Shifts;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Reservations;
 using AFK4.Shared.Contracts.Sessions;
@@ -811,7 +813,7 @@ public sealed class EfReservationService(
     private static ReservationServiceResult<ReservationDto> VersionConflict(int currentVersion) =>
         ReservationServiceResult<ReservationDto>.RequestConflict(
             "Reservation changed since it was loaded.",
-            "version_conflict",
+            CommonErrorCodeNames.VersionConflict,
             currentVersion);
 
     private async Task<string?> ValidateReservationShapeAsync(
@@ -1493,7 +1495,7 @@ public sealed class EfReservationService(
     private static string? IdempotencyHash(string? idempotencyKey) =>
         string.IsNullOrWhiteSpace(idempotencyKey)
             ? null
-            : BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey);
+            : IdempotencyRules.HashKey(idempotencyKey);
 
     private async Task<T> ExecuteBookingAsync<T>(
         Func<Task<T>> action,

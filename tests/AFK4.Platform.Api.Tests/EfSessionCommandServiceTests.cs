@@ -6,6 +6,7 @@ using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace AFK4.Platform.Api.Tests;
 
@@ -423,6 +424,52 @@ public sealed class EfSessionCommandServiceTests
         Assert.Equal("unlock", dispatcher.Calls[1].Request.Type);
         Assert.Equal(session.SessionId.ToString("D"), dispatcher.Calls[1].Request.Payload["sessionId"]);
         Assert.False(string.IsNullOrWhiteSpace(dispatcher.Calls[1].Request.Payload["sessionLease"]));
+    }
+
+    // Аренду открытого счёта подписывают старт, перенос и сердцебиение. Раньше старт и команды
+    // брали плоские 15 минут, а сердцебиение окно клуба: клуб с окном 40 минут получал разный срок
+    // в зависимости от того, какая команда выдала аренду последней.
+    [Fact]
+    public async Task OpenTabLeases_FromStartAndTransfer_UseTheBranchGraceWindow()
+    {
+        await using var db = CreateDbContext();
+        await SeedLayoutAsync(db, includeTargetSeat: true);
+        (await db.Branches.SingleAsync()).GraceLeaseMinutes = 40;
+        await db.SaveChangesAsync();
+        var service = CreateService(db, new RecordingCommandDispatchService());
+
+        var start = await service.StartGuestSessionAsync(
+            TestIds.BranchId,
+            ActorStaffUserId,
+            new StartGuestSessionRequest(TestIds.OrganizationId, SeatId, "manual-v1", "start-open", SessionDurationModes.Open),
+            SessionOriginNames.Operator,
+            CancellationToken.None);
+        Assert.Equal(Now.AddMinutes(40), start.Response!.Session.CurrentLease!.ExpiresAtUtc);
+
+        var transfer = await service.TransferSessionAsync(
+            start.Response.Session.SessionId,
+            ActorStaffUserId,
+            new TransferSessionRequest(TargetSeatId, "transfer-open"),
+            CancellationToken.None);
+        Assert.Equal(Now.AddMinutes(40), transfer.Response!.Session.CurrentLease!.ExpiresAtUtc);
+    }
+
+    // Без своей настройки у филиала действует общая из конфигурации, а не зашитые 15 минут.
+    [Fact]
+    public async Task OpenTabLease_WithoutBranchOverride_UsesTheConfiguredDefault()
+    {
+        await using var db = CreateDbContext();
+        await SeedLayoutAsync(db, includeTargetSeat: false);
+        var service = CreateService(db, new RecordingCommandDispatchService(), leaseOptions: new SessionLeaseOptions { LeaseMinutes = 25 });
+
+        var start = await service.StartGuestSessionAsync(
+            TestIds.BranchId,
+            ActorStaffUserId,
+            new StartGuestSessionRequest(TestIds.OrganizationId, SeatId, "manual-v1", "start-open", SessionDurationModes.Open),
+            SessionOriginNames.Operator,
+            CancellationToken.None);
+
+        Assert.Equal(Now.AddMinutes(25), start.Response!.Session.CurrentLease!.ExpiresAtUtc);
     }
 
     [Fact]
@@ -980,9 +1027,11 @@ public sealed class EfSessionCommandServiceTests
         RecordingCommandDispatchService dispatcher,
         FakeSessionBillingService? billing = null,
         RecordingSessionLifecycleNotifier? lifecycleNotifier = null,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        SessionLeaseOptions? leaseOptions = null)
     {
         var leaseSigner = new FakeSessionLeaseSigner();
+        var options = Options.Create(leaseOptions ?? new SessionLeaseOptions());
         var timeProvider = clock ?? new FixedTimeProvider(Now);
         var billingService = billing ?? new FakeSessionBillingService();
         var notifier = lifecycleNotifier ?? new RecordingSessionLifecycleNotifier();
@@ -994,7 +1043,8 @@ public sealed class EfSessionCommandServiceTests
             billingService,
             notifier,
             new EfSessionStartWorkflow(db, dispatcher, leaseSigner, timeProvider, billingService, notifier,
-            new EfPlanLimitGuard(db)));
+                new EfPlanLimitGuard(db), options),
+            leaseOptions: options);
     }
 
     private static async Task SeedLayoutAsync(PlatformDbContext db, bool includeTargetSeat)

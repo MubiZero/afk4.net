@@ -19,7 +19,7 @@ namespace AFK4.Platform.Api.Reservations;
 internal static class BranchCapacity
 {
     /// <summary>Машинный код отказа: свободных ПК на это время не осталось.</summary>
-    public const string NoSeatsAvailableCode = "no_seats_available";
+    public const string NoSeatsAvailableCode = PlayerBookingErrorCodeNames.NoSeatsAvailable;
 
     /// <summary>
     /// Состояния брони, которые занимают машину.

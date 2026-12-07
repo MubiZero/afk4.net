@@ -17,7 +17,7 @@ public sealed record SessionCheckoutResult(
     public static SessionCheckoutResult RequestConflict(string error, string? code = null) => new(false, true, false, error, null, code);
 
     public static SessionCheckoutResult StaleVersion(int currentVersion) =>
-        new(false, true, false, "This session changed since you last loaded it; refresh and try again.", null, "stale_version", currentVersion);
+        new(false, true, false, "This session changed since you last loaded it; refresh and try again.", null, SessionErrorCodeNames.StaleVersion, currentVersion);
 
     public static SessionCheckoutResult Missing(string error) => new(false, false, true, error, null);
 

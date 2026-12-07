@@ -1,3 +1,4 @@
+import { formatMinorUnits } from '@afk4/i18n';
 import { useState } from 'react';
 import { Card, CardContent, CardToolbar } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,6 @@ import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useAttemptKey } from '@/api/useAttemptKey';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatMoney } from '@afk4/money';
 import type { InvoicesApi } from '@/api/platformClients/invoices';
 import type { Invoice } from '@/api/types';
 import { INVOICE_STATUS_VARIANT, INVOICE_STATUS_LABEL } from '@/platform/billing/billingModel';
@@ -105,7 +105,7 @@ export function OrganizationInvoicesSection({ client, organizationId, canManage 
             <div key={inv.invoiceId} className="pc-list-row">
               <span className="ui-num">#{inv.number} · {formatDate(inv.issuedAtUtc)}</span>
               <span className="pc-cell-actions">
-                <span className="ui-num">{formatMoney(inv.amountMinorUnits, inv.currencyCode)}</span>
+                <span className="ui-num">{formatMinorUnits(inv.amountMinorUnits, inv.currencyCode)}</span>
                 <Badge variant={INVOICE_STATUS_VARIANT[inv.status] ?? 'outline'}>{INVOICE_STATUS_LABEL[inv.status] ? t(INVOICE_STATUS_LABEL[inv.status]) : inv.status}</Badge>
                 {canManageInvoices && actionable(inv.status) ? (
                   <>

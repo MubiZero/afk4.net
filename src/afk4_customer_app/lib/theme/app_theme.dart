@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_palette.dart';
 import 'space.dart';
+import 'tokens.g.dart';
 
 /// Тема клиентского приложения.
 ///
@@ -18,41 +19,41 @@ class AppTheme {
   const AppTheme._();
 
   /// Фирменный акцент. Совпадает с `--accent` тёмной темы токенов — один продукт.
-  static const Color emerald = Color(0xFF2CC592);
-  static const Color emeraldBright = Color(0xFF5FF0BE);
+  static const Color emerald = PlayerTokensDark.accent;
+  static const Color emeraldBright = PlayerTokensDark.focusOutline;
 
   /// Второй свет — им подсвечиваются игровые состояния (идущая сессия, бронь).
-  static const Color violet = Color(0xFF7B5CFF);
+  static const Color violet = PlayerTokensDark.accentSecondary;
 
   // Тёмная сторона: почти чёрный с зелёным уклоном, чтобы акцент не выглядел вклеенным.
-  static const Color _darkCanvas = Color(0xFF080C0B);
-  static const Color _darkSurface = Color(0xFF111917);
-  static const Color _darkCard = Color(0xFF161F1D);
-  static const Color _darkBorder = Color(0xFF25302D);
+  static const Color _darkCanvas = PlayerTokensDark.surfaceCanvas;
+  static const Color _darkSurface = PlayerTokensDark.surfaceElevated;
+  static const Color _darkCard = PlayerTokensDark.surfaceCard;
+  static const Color _darkBorder = PlayerTokensDark.borderDefault;
 
-  /// Рамка поля ввода. Общая рамка карточек (1,3:1) делила поле с фоном так слабо, что пустое
+  /// Рамка поля ввода (`--border-control` токенов). Общая рамка карточек (1,3:1) делила поле с фоном так слабо, что пустое
   /// поле на карточке не читалось полем вовсе; WCAG требует от границы элемента управления 3:1.
   /// Этот цвет держит 3,5:1 даже на карточке с подсветкой поля.
-  static const Color _darkControl = Color(0xFF6E807B);
-  static const Color _darkText = Color(0xFFF2FBF8);
-  static const Color _darkTextMuted = Color(0xB3EAFBF6);
-  static const Color _darkOnAccent = Color(0xFF04120D);
-  static const Color _darkDanger = Color(0xFFFF7A7A);
+  static const Color _darkControl = PlayerTokensDark.borderControl;
+  static const Color _darkText = PlayerTokensDark.textPrimary;
+  static const Color _darkTextMuted = PlayerTokensDark.textSecondary;
+  static const Color _darkOnAccent = PlayerTokensDark.textOnAccent;
+  static const Color _darkDanger = PlayerTokensDark.danger;
 
   // Светлая сторона: тот же строй форм, дневные поверхности.
-  static const Color _lightCanvas = Color(0xFFF3F6F5);
-  static const Color _lightSurface = Color(0xFFFFFFFF);
-  static const Color _lightCard = Color(0xFFFFFFFF);
-  static const Color _lightBorder = Color(0xFFDDE5E2);
-  static const Color _lightControl = Color(0xFF7F8F8A);
-  static const Color _lightText = Color(0xFF0B1512);
-  static const Color _lightTextMuted = Color(0xFF5A6B66);
+  static const Color _lightCanvas = PlayerTokensLight.surfaceCanvas;
+  static const Color _lightSurface = PlayerTokensLight.surfaceElevated;
+  static const Color _lightCard = PlayerTokensLight.surfaceCard;
+  static const Color _lightBorder = PlayerTokensLight.borderDefault;
+  static const Color _lightControl = PlayerTokensLight.borderControl;
+  static const Color _lightText = PlayerTokensLight.textPrimary;
+  static const Color _lightTextMuted = PlayerTokensLight.textSecondary;
   // `--accent-text` токенов, а не `--accent`: акцентом здесь набраны надписи и залиты кнопки
   // с белым текстом, и #0B9E74 на белом давал 3,4:1 — ниже порога для текста.
-  static const Color _lightAccent = Color(0xFF087A53);
-  static const Color _lightOnAccent = Color(0xFFFFFFFF);
+  static const Color _lightAccent = PlayerTokensLight.accent;
+  static const Color _lightOnAccent = PlayerTokensLight.textOnAccent;
   // Темнее `--danger` (#DC2626): тот на подкрашенных подложках карточек опускался до 4,2:1.
-  static const Color _lightDanger = Color(0xFFB91C1C);
+  static const Color _lightDanger = PlayerTokensLight.danger;
 
   /// Минимальная сторона зоны касания: 48 — минимум Material, он же с запасом покрывает 44 у
   /// Apple. Приложение держат одной рукой, между катками, в тёмном зале — прицеливаться там
@@ -66,6 +67,22 @@ class AppTheme {
   /// Скругления. Одно значение на карточки и листы, второе — на кнопки и поля.
   static const double radiusCard = 24;
   static const double radiusControl = 16;
+
+  /// Скругление «таблеткой»: бейджи и плашки поверх фото закругляются целиком, какой бы
+  /// высоты ни вышел текст.
+  static const double radiusPill = 999;
+
+  /// Подложка цветом под значком, бейджем или выбранной строкой: цвет узнаётся, а текст
+  /// поверх читается как на обычном фоне.
+  static const double softTintAlpha = 0.12;
+
+  /// Отклик наведения: поверхность чуть светлеет, не меняя цвета.
+  static const double hoverAlpha = 0.04;
+
+  /// Белый налёт на тёмных контролах: кнопка-контур, сегменты и поле ввода чуть светлее фона,
+  /// иначе на почти чёрном они не отличимы от него.
+  static final Color _darkControlWash = Colors.white.withValues(alpha: hoverAlpha);
+  static final Color _darkFieldWash = Colors.white.withValues(alpha: 0.05);
 
   /// Свет под акцентными поверхностями — то, чем тёмный интерфейс отличается от чёрного.
   static List<BoxShadow> accentGlow(Color color) => [
@@ -88,7 +105,7 @@ class AppTheme {
       _ => null,
     };
     final parsed = normalized == null ? null : int.tryParse(normalized, radix: 16);
-    return parsed == null ? null : Color(0xFF000000 | parsed);
+    return parsed == null ? null : Color(parsed).withValues(alpha: 1);
   }
 
   /// Порог WCAG для текста. Акцентом набраны ссылки, текстовые кнопки и подписи выбранных
@@ -114,7 +131,7 @@ class AppTheme {
       backgroundsFor: (accent) => [
         dark ? _darkCanvas : _lightCanvas,
         ...sheets,
-        for (final sheet in sheets) Color.alphaBlend(accent.withValues(alpha: 0.12), sheet),
+        for (final sheet in sheets) Color.alphaBlend(accent.withValues(alpha: softTintAlpha), sheet),
       ],
     );
   }
@@ -148,9 +165,9 @@ class AppTheme {
   /// И не порог по яркости: равный контраст у этой пары при яркости около 0,19, и на чистом
   /// красном (0,21) порог 0,42 выбирал белую надпись с 4:1 вместо тёмной с 4,7:1.
   static Color onAccentFor(Color accent) =>
-      _contrast(_darkOnAccent, accent) >= _contrast(Colors.white, accent)
+      _contrast(_darkOnAccent, accent) >= _contrast(_lightOnAccent, accent)
           ? _darkOnAccent
-          : Colors.white;
+          : _lightOnAccent;
 
   /// [clubColor] — акцент из брендинга клуба; `null` оставляет фирменный emerald.
   static ThemeData dark({Color? clubColor}) {
@@ -226,11 +243,11 @@ class AppTheme {
       primary: accent,
       onPrimary: onAccent,
       secondary: violet,
-      onSecondary: Colors.white,
+      onSecondary: _lightOnAccent,
       secondaryContainer: secondaryContainer,
       onSecondaryContainer: onSecondaryContainer,
       error: danger,
-      onError: brightness == Brightness.dark ? _darkOnAccent : Colors.white,
+      onError: brightness == Brightness.dark ? _darkOnAccent : _lightOnAccent,
       surface: surface,
       onSurface: text,
       onSurfaceVariant: textMuted,
@@ -314,7 +331,7 @@ class AppTheme {
           minimumSize: const Size(0, minTouchTarget),
           foregroundColor: text,
           backgroundColor: brightness == Brightness.dark
-              ? Colors.white.withValues(alpha: 0.04)
+              ? _darkControlWash
               : Colors.transparent,
           side: BorderSide(color: border),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
@@ -340,7 +357,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.05) : surface,
+        fillColor: brightness == Brightness.dark ? _darkFieldWash : surface,
         constraints: const BoxConstraints(minHeight: primaryButtonHeight),
         contentPadding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s4),
         labelStyle: TextStyle(color: textMuted),
@@ -366,7 +383,7 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: brightness == Brightness.dark
-            ? const Color(0xFF0C1211).withValues(alpha: 0.92)
+            ? PlayerTokensDark.surfaceNav.withValues(alpha: 0.92)
             : surface,
         indicatorColor: accent.withValues(alpha: 0.22),
         surfaceTintColor: Colors.transparent,
@@ -395,7 +412,7 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusCard)),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: brightness == Brightness.dark ? const Color(0xFF1C2624) : _lightText,
+        backgroundColor: brightness == Brightness.dark ? PlayerTokensDark.surfaceToast : _lightText,
         contentTextStyle: const TextStyle(color: _darkText, fontWeight: FontWeight.w500),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusControl)),
@@ -403,7 +420,7 @@ class AppTheme {
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
           backgroundColor: brightness == Brightness.dark
-              ? Colors.white.withValues(alpha: 0.04)
+              ? _darkControlWash
               : surface,
           selectedBackgroundColor: accent,
           selectedForegroundColor: onAccent,

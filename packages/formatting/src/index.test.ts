@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'bun:test';
-import { displayPhone, type DurationRounding, formatClock, formatCountdown, formatDateParts, formatDuration, formatLocal, formatNumber, fromDateTimeLocalValue, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale, toDateTimeLocalValue } from './index';
+import { displayPhone, formatMinuteOfDay, e164Phone, formatLocalWithPrefix, PHONE_PREFIX, type DurationRounding, formatClock, formatCountdown, formatDateParts, formatDuration, formatLocal, formatNumber, fromDateTimeLocalValue, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale, toDateTimeLocalValue } from './index';
 
 it('formats numbers with locale grouping and options', () => {
   // ru-RU groups thousands with a non-breaking space (U+00A0); normalise any
@@ -51,10 +51,24 @@ describe('телефон Таджикистана', () => {
   it('на сервер уходит код страны и девять цифр', () => {
     expect(fullPhoneDigits('93 738 00 70')).toBe('992937380070');
     expect(fullPhoneDigits('+992937380070')).toBe('992937380070');
+    expect(e164Phone('93 738 00 70')).toBe('+992937380070');
+  });
+
+  it('локальный номер для чтения идёт с префиксом страны', () => {
+    expect(PHONE_PREFIX).toBe('+992');
+    expect(formatLocalWithPrefix('937380070')).toBe('+992 93 738 00 70');
   });
 });
 
 // Браузеры не знают таджикского (tg-TJ → en-US): месяцы шли по-английски, время — с AM/PM.
+describe('минута суток', () => {
+  it('пишется как ЧЧ:ММ с ведущими нулями', () => {
+    expect(formatMinuteOfDay(0)).toBe('00:00');
+    expect(formatMinuteOfDay(570)).toBe('09:30');
+    expect(formatMinuteOfDay(23 * 60 + 59)).toBe('23:59');
+  });
+});
+
 describe('таджикские даты', () => {
   const at = new Date('2026-10-31T09:05:00.000Z');
 

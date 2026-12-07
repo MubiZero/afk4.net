@@ -46,7 +46,7 @@
 
 .pc-queue-id span {
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .pc-queue-amount {
@@ -91,7 +91,7 @@
 
 .pc-analytics-tile-label {
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .pc-analytics-tile-value {
@@ -114,7 +114,7 @@
 .pc-analytics-footnote {
   margin: 8px 0 0;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 /* Тарифы и условия оплаты — одна вкладка, две карточки друг под другом. */

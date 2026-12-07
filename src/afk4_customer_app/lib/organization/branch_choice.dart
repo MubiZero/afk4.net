@@ -98,7 +98,7 @@ class _HallOption extends StatelessWidget {
       selected: selected,
       child: Material(
         color: selected
-            ? theme.colorScheme.primary.withValues(alpha: 0.12)
+            ? theme.colorScheme.primary.withValues(alpha: AppTheme.softTintAlpha)
             : Colors.transparent,
         borderRadius: radius,
         child: InkWell(
@@ -119,7 +119,7 @@ class _HallOption extends StatelessWidget {
               children: [
                 Icon(
                   selected ? Icons.check_circle : Icons.circle_outlined,
-                  size: 20,
+                  size: IconSize.lg,
                   color: selected
                       ? theme.colorScheme.primary
                       : theme.colorScheme.onSurfaceVariant,

@@ -18,8 +18,6 @@ namespace AFK4.Platform.Api.Endpoints;
 /// </summary>
 internal static class DeviceHardwareEndpoints
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     public static void MapDeviceHardwareEndpoints(this WebApplication app, IEndpointRouteBuilder organizations)
     {
         app.MapPost("/api/devices/{deviceId:guid}/hardware/report", async (
@@ -50,7 +48,7 @@ internal static class DeviceHardwareEndpoints
             }
 
             var now = timeProvider.GetUtcNow();
-            var json = JsonSerializer.Serialize(request.Snapshot, Json);
+            var json = JsonSerializer.Serialize(request.Snapshot, JsonSerializerOptions.Web);
             var fingerprint = DeviceHardware.Fingerprint(request.Snapshot);
             var entity = await dbContext.DeviceHardware.SingleOrDefaultAsync(row => row.DeviceId == deviceId, cancellationToken);
             if (entity is null)
@@ -82,7 +80,7 @@ internal static class DeviceHardwareEndpoints
                     var norm = DeviceHardware.WithKnownParts(accepted, request.Snapshot);
                     if (norm.PhysicalDisks != accepted.PhysicalDisks || norm.Monitors != accepted.Monitors)
                     {
-                        entity.AcceptedJson = JsonSerializer.Serialize(norm, Json);
+                        entity.AcceptedJson = JsonSerializer.Serialize(norm, JsonSerializerOptions.Web);
                     }
 
                     entity.AcceptedFingerprint = DeviceHardware.Fingerprint(norm);
@@ -132,7 +130,7 @@ internal static class DeviceHardwareEndpoints
             }
 
             device.HealthIssue = issue;
-            device.HealthJson = JsonSerializer.Serialize(request.Health, Json);
+            device.HealthJson = JsonSerializer.Serialize(request.Health, JsonSerializerOptions.Web);
             device.HealthReportedAtUtc = now;
             await dbContext.SaveChangesAsync(cancellationToken);
 
@@ -213,7 +211,7 @@ internal static class DeviceHardwareEndpoints
                 // Принимают то, что видно; не прочитавшиеся в последней описи мониторы и накопители
                 // остаются прежними, а не стираются из нормы.
                 var norm = DeviceHardware.WithKnownParts(current, previous);
-                entity.AcceptedJson = JsonSerializer.Serialize(norm, Json);
+                entity.AcceptedJson = JsonSerializer.Serialize(norm, JsonSerializerOptions.Web);
                 entity.AcceptedFingerprint = entity.CurrentFingerprint = DeviceHardware.Fingerprint(norm);
             }
             else
@@ -256,7 +254,7 @@ internal static class DeviceHardwareEndpoints
     {
         try
         {
-            return json is null ? null : JsonSerializer.Deserialize<DeviceHealthDto>(json, Json);
+            return json is null ? null : JsonSerializer.Deserialize<DeviceHealthDto>(json, JsonSerializerOptions.Web);
         }
         catch (JsonException)
         {
@@ -268,7 +266,7 @@ internal static class DeviceHardwareEndpoints
     {
         try
         {
-            return string.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize<HardwareSnapshotDto>(json, Json);
+            return string.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize<HardwareSnapshotDto>(json, JsonSerializerOptions.Web);
         }
         catch (JsonException)
         {

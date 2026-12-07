@@ -1,3 +1,4 @@
+import { formatMinorUnits } from '@afk4/i18n';
 import { useEffect, useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
@@ -9,7 +10,7 @@ import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { PartialFailure } from '@/components/ui/states';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatMoney, parseMoneyInput } from '@afk4/money';
+import { parseMoneyInput } from '@afk4/money';
 import type { PlansApi } from '@/api/platformClients/plans';
 import type { SubscriptionsApi } from '@/api/platformClients/subscriptions';
 import type { OrganizationSubscription, SubscriptionPlan } from '@/api/types';
@@ -144,7 +145,7 @@ export function SubscriptionDialog({ client, plansClient, organizationId, subscr
         <Field
           label={t('platform.organization.subscriptionDialog.amount')}
           htmlFor="subscription-amount"
-          hint={problem === null ? formatMoney(parseMoneyInput(form.amount) ?? 0, subscription.currencyCode) : undefined}
+          hint={problem === null ? formatMinorUnits(parseMoneyInput(form.amount) ?? 0, subscription.currencyCode) : undefined}
         >
           <Input
             id="subscription-amount"
@@ -221,7 +222,7 @@ export function SubscriptionDialog({ client, plansClient, organizationId, subscr
             {t('platform.organization.subscriptionForm.discountCurrent', {
               value: subscription.discountPercent !== null
                 ? `${subscription.discountPercent}%`
-                : formatMoney(subscription.discountAmountMinorUnits ?? 0, subscription.currencyCode)
+                : formatMinorUnits(subscription.discountAmountMinorUnits ?? 0, subscription.currencyCode)
             })}
           </p>
         ) : null}

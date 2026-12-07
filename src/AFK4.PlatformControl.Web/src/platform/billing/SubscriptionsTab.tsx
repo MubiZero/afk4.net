@@ -1,3 +1,4 @@
+import { formatMinorUnits } from '@afk4/i18n';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -6,7 +7,6 @@ import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@
 import { ErrorState, EmptyState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatMoney } from '@afk4/money';
 import type { SubscriptionsApi } from '@/api/platformClients/subscriptions';
 import { useSubscriptions } from './useSubscriptions';
 import {
@@ -77,7 +77,7 @@ export function SubscriptionsTab({ client }: { client: SubscriptionsApi }) {
                     {SUBSCRIPTION_STATUS_LABEL[subscription.status] !== undefined ? t(SUBSCRIPTION_STATUS_LABEL[subscription.status]) : subscription.status}
                   </Badge>
                 </TableCell>
-                <TableCell className="ui-num">{formatMoney(subscription.amountMinorUnits, subscription.currencyCode)}</TableCell>
+                <TableCell className="ui-num">{formatMinorUnits(subscription.amountMinorUnits, subscription.currencyCode)}</TableCell>
                 <TableCell>{INTERVAL_LABEL[subscription.billingInterval] !== undefined ? t(INTERVAL_LABEL[subscription.billingInterval]) : subscription.billingInterval}</TableCell>
                 <TableCell>{formatDate(subscription.currentPeriodEndUtc)}</TableCell>
               </TableRow>

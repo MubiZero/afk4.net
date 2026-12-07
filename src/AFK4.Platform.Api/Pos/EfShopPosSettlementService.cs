@@ -42,7 +42,7 @@ public sealed class EfShopPosSettlementService(
             .ToListAsync(cancellationToken);
         if (openShifts.Count == 0)
         {
-            return ShopPosSettlementResult.Reject("open_shift_required");
+            return ShopPosSettlementResult.Reject(ShiftErrorCodeNames.OpenShiftRequired);
         }
 
         if (openShifts.Count > 1)
@@ -62,22 +62,22 @@ public sealed class EfShopPosSettlementService(
         if (products.Count != productIds.Count ||
             products.Values.Any(product => !product.IsActive || !product.AvailableInShell))
         {
-            return ShopPosSettlementResult.Reject("product_unavailable");
+            return ShopPosSettlementResult.Reject(PosErrorCodeNames.ProductUnavailable);
         }
 
         var currencies = products.Values
-            .Select(product => product.CurrencyCode.Trim().ToUpperInvariant())
+            .Select(product => CurrencyCodes.Normalize(product.CurrencyCode))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
         if (currencies.Count != 1)
         {
-            return ShopPosSettlementResult.Reject("mixed_currency");
+            return ShopPosSettlementResult.Reject(PosErrorCodeNames.MixedCurrency);
         }
 
         var currencyCode = currencies[0];
         if (!string.Equals(shift.CurrencyCode, currencyCode, StringComparison.OrdinalIgnoreCase))
         {
-            return ShopPosSettlementResult.Reject("mixed_currency");
+            return ShopPosSettlementResult.Reject(PosErrorCodeNames.MixedCurrency);
         }
 
         Dictionary<Guid, long> stockByProduct;
@@ -126,7 +126,7 @@ public sealed class EfShopPosSettlementService(
                 !product.AllowNegativeStock &&
                 stockByProduct.GetValueOrDefault(productId) < quantity)
             {
-                return ShopPosSettlementResult.Reject("out_of_stock");
+                return ShopPosSettlementResult.Reject(PosErrorCodeNames.OutOfStock);
             }
         }
 
@@ -271,7 +271,7 @@ public sealed class EfShopPosSettlementService(
             .SingleOrDefaultAsync(candidate => candidate.PosSaleId == request.PosSaleId, cancellationToken);
         if (sale is null)
         {
-            return ShopPosSettlementResult.Reject("sale_not_found");
+            return ShopPosSettlementResult.Reject(PosErrorCodeNames.SaleNotFound);
         }
 
         var lines = await dbContext.PosSaleLines
@@ -321,7 +321,7 @@ public sealed class EfShopPosSettlementService(
                 line.Quantity <= 0 ||
                 !string.Equals(line.CurrencyCode, sale.CurrencyCode, StringComparison.OrdinalIgnoreCase)))
         {
-            return ShopPosSettlementResult.Reject("sale_snapshot_invalid");
+            return ShopPosSettlementResult.Reject(PosErrorCodeNames.SaleSnapshotInvalid);
         }
 
         long lineTotal;
@@ -329,19 +329,19 @@ public sealed class EfShopPosSettlementService(
         {
             if (lines.Any(line => line.LineTotalMinorUnits != checked(line.UnitPriceMinorUnits * line.Quantity)))
             {
-                return ShopPosSettlementResult.Reject("sale_snapshot_invalid");
+                return ShopPosSettlementResult.Reject(PosErrorCodeNames.SaleSnapshotInvalid);
             }
 
             lineTotal = checked(lines.Sum(line => line.LineTotalMinorUnits));
         }
         catch (OverflowException)
         {
-            return ShopPosSettlementResult.Reject("sale_snapshot_invalid");
+            return ShopPosSettlementResult.Reject(PosErrorCodeNames.SaleSnapshotInvalid);
         }
 
         if (lineTotal != sale.TotalMinorUnits || sale.TotalMinorUnits <= 0)
         {
-            return ShopPosSettlementResult.Reject("sale_snapshot_invalid");
+            return ShopPosSettlementResult.Reject(PosErrorCodeNames.SaleSnapshotInvalid);
         }
 
         var trackedGroups = lines
@@ -366,7 +366,7 @@ public sealed class EfShopPosSettlementService(
         }
         catch (OverflowException)
         {
-            return ShopPosSettlementResult.Reject("sale_snapshot_invalid");
+            return ShopPosSettlementResult.Reject(PosErrorCodeNames.SaleSnapshotInvalid);
         }
 
         var trackedProductIds = inventoryPlans.Select(plan => plan.ProductId).ToList();
@@ -379,7 +379,7 @@ public sealed class EfShopPosSettlementService(
             .ToDictionaryAsync(product => product.ProductId, cancellationToken);
         if (trackedProducts.Count != trackedProductIds.Count)
         {
-            return ShopPosSettlementResult.Reject("product_unavailable");
+            return ShopPosSettlementResult.Reject(PosErrorCodeNames.ProductUnavailable);
         }
 
         if (inventoryPlans.Any(plan =>
@@ -388,7 +388,7 @@ public sealed class EfShopPosSettlementService(
                     lines.First(line => line.ProductId == plan.ProductId).CurrencyCode.Trim(),
                     StringComparison.OrdinalIgnoreCase)))
         {
-            return ShopPosSettlementResult.Reject("inventory_currency_mismatch");
+            return ShopPosSettlementResult.Reject(InventoryErrorCodeNames.CurrencyMismatch);
         }
 
         var receiptNumber = await receiptNumberGenerator.GenerateAsync(
@@ -516,7 +516,7 @@ public sealed class EfShopPosSettlementService(
             ProductId = product.ProductId,
             ProductName = product.Name,
             Quantity = quantity,
-            CurrencyCode = product.CurrencyCode.Trim().ToUpperInvariant(),
+            CurrencyCode = CurrencyCodes.Normalize(product.CurrencyCode),
             UnitPriceMinorUnits = product.PriceMinorUnits,
             UnitCostMinorUnits = product.TrackStock ? product.AvgCostMinorUnits : 0,
             LineTotalMinorUnits = lineTotal,

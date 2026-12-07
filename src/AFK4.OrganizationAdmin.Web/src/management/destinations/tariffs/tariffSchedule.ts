@@ -4,6 +4,8 @@
 // всех тарифов, заведённых до расписаний, поэтому клуб, который ничего не настраивал, ничего и
 // не замечает.
 
+import { formatMinuteOfDay } from '@afk4/formatting';
+
 export const EVERY_DAY_MASK = 0;
 
 export const ALL_DAYS_MASK = 0b111_1111;
@@ -32,7 +34,7 @@ export const ALL_HOURS: TariffScheduleForm = { daysMask: EVERY_DAY_MASK, from: '
 
 export function minutesToTimeInput(minutes: number | null): string {
   if (minutes === null || !Number.isInteger(minutes) || minutes < 0 || minutes >= 24 * 60) return '';
-  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  return formatMinuteOfDay(minutes);
 }
 
 export function timeInputToMinutes(value: string): number | null {

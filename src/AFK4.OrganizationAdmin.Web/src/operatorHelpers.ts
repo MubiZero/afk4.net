@@ -2,7 +2,7 @@ import { CashMovementReasonNames } from '@afk4/contracts';
 import { parseMoneyInput, priceForMinutes } from '@afk4/money';
 import { formatClock, formatDateParts, formatDuration } from '@afk4/formatting';
 import { activeLocaleTag } from '@afk4/i18n';
-import { formatMinorUnits } from './currencyFormat';
+import { formatMinorUnits } from '@afk4/i18n';
 import { getOperatorConfig } from './operatorConfig';
 import { projectOperatorError } from './apiErrors';
 import { SEAT_TIME_LOW_SECONDS } from './seatTilePresentation';
@@ -624,7 +624,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-export { formatMinorUnits } from './currencyFormat';
+export { formatMinorUnits } from '@afk4/i18n';
 
 export function formatMoney(value: MoneyDto | null | undefined, fallbackCurrencyCode: string): string {
   return formatMinorUnits(value?.minorUnits ?? 0, value?.currencyCode || fallbackCurrencyCode);

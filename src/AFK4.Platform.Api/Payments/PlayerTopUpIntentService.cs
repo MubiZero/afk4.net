@@ -1,7 +1,9 @@
-using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Payments.Eskhata;
+using AFK4.Platform.Api.Platform.Idempotency;
+using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Payments;
 using AFK4.Shared.Contracts.Players;
 using Microsoft.EntityFrameworkCore;
 
@@ -64,16 +66,14 @@ public sealed class PlayerTopUpIntentService(
         }
 
         var method = NormalizeMethod(request.Method);
-        var currencyCode = string.IsNullOrWhiteSpace(request.CurrencyCode)
-            ? "TJS"
-            : request.CurrencyCode.Trim().ToUpperInvariant();
+        var currencyCode = CurrencyCodes.NormalizeOrDefault(request.CurrencyCode);
 
         // Повтор той же попытки — не вторая заявка. Ответ мог потеряться уже после того, как
         // заявка встала, а для онлайн-оплаты — после того, как банк завёл заказ: второе
         // нажатие давало кассиру вторую ожидающую оплату, а игроку второй счёт в банке.
         var attemptHash = string.IsNullOrWhiteSpace(request.IdempotencyKey)
             ? null
-            : BillingCommandIdempotencyKeyHasher.Hash(request.IdempotencyKey);
+            : IdempotencyRules.HashKey(request.IdempotencyKey);
         if (attemptHash is not null)
         {
             var already = await dbContext.PaymentIntents
@@ -90,8 +90,7 @@ public sealed class PlayerTopUpIntentService(
                     PlayerTopUpIntentStatus.Replayed,
                     ToDto(
                         already,
-                        isExpired: already.State == PaymentIntentStateNames.Pending &&
-                            already.CreatedAtUtc < timeProvider.GetUtcNow().AddHours(-24)));
+                        isExpired: PaymentIntentPolicy.IsExpired(already, timeProvider.GetUtcNow())));
             }
         }
 
@@ -118,14 +117,14 @@ public sealed class PlayerTopUpIntentService(
                 intent.OrganizationId, cancellationToken);
             if (eskhataClient is null)
             {
-                return Conflict("online_payment_unavailable");
+                return Conflict(PaymentIntentErrorCodeNames.OnlinePaymentUnavailable);
             }
 
             var merchantId = await ResolveEskhataMerchantIdAsync(
                 dbContext, intent.OrganizationId, cancellationToken);
             if (merchantId is null)
             {
-                return Conflict("online_payment_unavailable");
+                return Conflict(PaymentIntentErrorCodeNames.OnlinePaymentUnavailable);
             }
 
             EskhataCreateOrderResult order;
@@ -134,7 +133,7 @@ public sealed class PlayerTopUpIntentService(
                 order = await eskhataClient.CreateOrderAsync(
                     intent.PaymentIntentId.ToString("N"),
                     intent.AmountMinorUnits,
-                    intent.CurrencyCode == "TJS" ? "972" : intent.CurrencyCode,
+                    EskhataSettlement.BankCurrency(intent.CurrencyCode),
                     "AFK4 wallet top-up",
                     merchantId.Value,
                     cancellationToken);
@@ -150,7 +149,7 @@ public sealed class PlayerTopUpIntentService(
                 //
                 // Заявка при этом не сохраняется: платить по ней нечем, а в списке кошелька она
                 // выглядела бы как ожидающая оплата.
-                return Conflict("online_payment_busy");
+                return Conflict(PaymentIntentErrorCodeNames.OnlinePaymentBusy);
             }
 
             intent.GatewayPaymentId = order.OrderId;

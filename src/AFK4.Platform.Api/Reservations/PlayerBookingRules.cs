@@ -17,13 +17,13 @@ namespace AFK4.Platform.Api.Reservations;
 internal static class PlayerBookingRules
 {
     /// <summary>Филиал не принимает брони из приложения.</summary>
-    public const string BookingDisabledCode = "booking_disabled";
+    public const string BookingDisabledCode = PlayerBookingErrorCodeNames.BookingDisabled;
 
     /// <summary>Клуб просит незнакомого гостя выбрать тариф и заморозить деньги.</summary>
-    public const string PrepaymentRequiredCode = "prepayment_required";
+    public const string PrepaymentRequiredCode = PlayerBookingErrorCodeNames.PrepaymentRequired;
 
     /// <summary>У новичка уже есть столько активных броней, сколько клуб ему позволяет.</summary>
-    public const string ActiveReservationLimitCode = "active_reservation_limit";
+    public const string ActiveReservationLimitCode = PlayerBookingErrorCodeNames.ActiveReservationLimit;
 
     /// <summary>
     /// Отказ по решению клуба, а не по кривому запросу: такие приложение показывает словами

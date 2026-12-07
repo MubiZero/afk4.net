@@ -3,8 +3,10 @@ using System.Text.Json;
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Loyalty;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Shifts;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Players;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,7 +29,6 @@ public sealed class EfBillingCommandService(
     // Своя операция идемпотентности: у стойки и у игрока разные источники денег, и ключ одного
     // не должен молча возвращать результат другого.
     private const string WalletDebtPaymentOperation = "wallet-debt-payment";
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<BillingCommandServiceResult<PlayerAccountDto>> CreatePlayerAccountAsync(
         Guid branchId,
@@ -820,8 +821,8 @@ public sealed class EfBillingCommandService(
             return BillingCommandServiceResult<TResponse>.Invalid("Idempotency key is required.");
         }
 
-        var requestHash = HashRequest(request);
-        var idempotencyKeyHash = BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey);
+        var requestHash = IdempotencyRules.HashRequest(request);
+        var idempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey);
         var existing = await dbContext.BillingCommandIdempotency
             .AsNoTracking()
             .SingleOrDefaultAsync(
@@ -841,10 +842,10 @@ public sealed class EfBillingCommandService(
         {
             return BillingCommandServiceResult<TResponse>.RequestConflict(
                 "Idempotency key was already used for a different request.",
-                "idempotency_conflict");
+                CommonErrorCodeNames.IdempotencyConflict);
         }
 
-        var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonSerializerOptions.Web);
 
         return response is null
             ? BillingCommandServiceResult<TResponse>.Invalid("Stored idempotent response could not be read.")
@@ -882,11 +883,11 @@ public sealed class EfBillingCommandService(
             OrganizationId = organizationId,
             BranchId = branchId,
             Operation = operation,
-            IdempotencyKeyHash = BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey),
-            RequestHash = HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
+            RequestHash = IdempotencyRules.HashRequest(request),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
-            ExpiresAtUtc = now.AddDays(1)
+            ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });
     }
 
@@ -997,11 +998,6 @@ public sealed class EfBillingCommandService(
         return accountType is
             LedgerAccountTypeNames.Wallet or
             LedgerAccountTypeNames.Debt;
-    }
-
-    private static string HashRequest<TRequest>(TRequest request)
-    {
-        return BillingCommandIdempotencyKeyHasher.Hash(JsonSerializer.Serialize(request, JsonOptions));
     }
 
     private static object PlayerScopedRequest<TRequest>(Guid playerAccountId, TRequest request)

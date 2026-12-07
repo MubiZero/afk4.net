@@ -4,8 +4,10 @@ using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Inventory;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Pos;
 using AFK4.Platform.Api.Shop;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Shop;
 using Microsoft.EntityFrameworkCore;
@@ -27,7 +29,6 @@ public sealed class EfShopCommerceCoordinator(
     private const string PlaceOperation = "shop-order-place";
     private const string RefundOperation = "pos-sale-refund";
     private const int MaxSerializationAttempts = 3;
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<ShopOrderActionResult> PlaceAsync(
         Guid playerAccountId,
@@ -36,7 +37,7 @@ public sealed class EfShopCommerceCoordinator(
     {
         if (string.IsNullOrWhiteSpace(request.IdempotencyKey))
         {
-            return ShopOrderActionResult.Business("idempotency_key_required");
+            return ShopOrderActionResult.Business(CommonErrorCodeNames.IdempotencyKeyRequired);
         }
 
         var canonicalLines = CanonicalizeLines(request.Lines);
@@ -45,7 +46,7 @@ public sealed class EfShopCommerceCoordinator(
             return ShopOrderActionResult.Business("invalid_lines");
         }
 
-        var requestHash = HashRequest(new { PlayerAccountId = playerAccountId, Lines = canonicalLines });
+        var requestHash = IdempotencyRules.HashRequest(new { PlayerAccountId = playerAccountId, Lines = canonicalLines });
         var durableReplay = await GetPlayerShopOrderReplayAsync(
             playerAccountId,
             request.IdempotencyKey,
@@ -127,14 +128,14 @@ public sealed class EfShopCommerceCoordinator(
     {
         if (string.IsNullOrWhiteSpace(request.IdempotencyKey))
         {
-            return BillingCommandServiceResult<PosSaleDto>.Invalid("idempotency_key_required");
+            return BillingCommandServiceResult<PosSaleDto>.Invalid(CommonErrorCodeNames.IdempotencyKeyRequired);
         }
 
         var linkedOrder = await workflow.ResolveLinkedSaleAsync(saleId, cancellationToken);
         if (!linkedOrder.Succeeded || linkedOrder.Order is null)
         {
             return posService is null
-                ? BillingCommandServiceResult<PosSaleDto>.Missing("sale_not_found")
+                ? BillingCommandServiceResult<PosSaleDto>.Missing(PosErrorCodeNames.SaleNotFound)
                 : await posService.RefundSaleAsync(saleId, staffUserId, request, cancellationToken, auditOnCommit);
         }
         dbContext.Entry(linkedOrder.Order).State = EntityState.Detached;
@@ -148,7 +149,7 @@ public sealed class EfShopCommerceCoordinator(
             if (!linked.Succeeded || linked.Order is null)
             {
                 return UnitResult<BillingCommandServiceResult<PosSaleDto>>.Uncommitted(
-                    BillingCommandServiceResult<PosSaleDto>.Missing("sale_not_found"));
+                    BillingCommandServiceResult<PosSaleDto>.Missing(PosErrorCodeNames.SaleNotFound));
             }
 
             var order = linked.Order;
@@ -158,7 +159,7 @@ public sealed class EfShopCommerceCoordinator(
                 order.BranchId,
                 RefundOperation,
                 request.IdempotencyKey,
-                HashRequest(requestHashInput),
+                IdempotencyRules.HashRequest(requestHashInput),
                 cancellationToken);
             if (replay is not null)
             {
@@ -168,7 +169,7 @@ public sealed class EfShopCommerceCoordinator(
             if (request.OrganizationId != order.OrganizationId)
             {
                 return UnitResult<BillingCommandServiceResult<PosSaleDto>>.Uncommitted(
-                    BillingCommandServiceResult<PosSaleDto>.Invalid("organization_mismatch"));
+                    BillingCommandServiceResult<PosSaleDto>.Invalid(CommonErrorCodeNames.OrganizationMismatch));
             }
 
             var now = timeProvider.GetUtcNow();
@@ -204,7 +205,7 @@ public sealed class EfShopCommerceCoordinator(
                 order.BranchId,
                 RefundOperation,
                 request.IdempotencyKey,
-                HashRequest(requestHashInput),
+                IdempotencyRules.HashRequest(requestHashInput),
                 response,
                 now);
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -220,7 +221,7 @@ public sealed class EfShopCommerceCoordinator(
                 linked.Order.BranchId,
                 RefundOperation,
                 request.IdempotencyKey,
-                HashRequest(new { PosSaleId = saleId, Request = request }),
+                IdempotencyRules.HashRequest(new { PosSaleId = saleId, Request = request }),
                 cancellationToken);
         }), cancellationToken),
             async () =>
@@ -228,7 +229,7 @@ public sealed class EfShopCommerceCoordinator(
                 notification = null;
                 return (await workflow.ResolveLinkedSaleAsync(saleId, cancellationToken)).Order?.Version;
             },
-            _ => BillingCommandServiceResult<PosSaleDto>.RequestConflict("version_conflict"));
+            _ => BillingCommandServiceResult<PosSaleDto>.RequestConflict(CommonErrorCodeNames.VersionConflict));
 
         if (notification is not null)
         {
@@ -250,11 +251,11 @@ public sealed class EfShopCommerceCoordinator(
             if (!placement.Succeeded || placement.Context is null)
             {
                 return UnitResult<PlacementOutcome>.Uncommitted(
-                    new PlacementOutcome(ShopOrderActionResult.Business(placement.ErrorCode ?? "placement_context_invalid"), false));
+                    new PlacementOutcome(ShopOrderActionResult.Business(placement.ErrorCode ?? ShopOrderErrorCodeNames.PlacementContextInvalid), false));
             }
 
             var context = placement.Context;
-            var requestHash = HashRequest(new { PlayerAccountId = playerAccountId, Lines = canonicalLines });
+            var requestHash = IdempotencyRules.HashRequest(new { PlayerAccountId = playerAccountId, Lines = canonicalLines });
             var replay = await GetShopOrderReplayAsync(
                 context.OrganizationId,
                 context.BranchId,
@@ -275,14 +276,14 @@ public sealed class EfShopCommerceCoordinator(
                     context.SessionId,
                     SystemActorIds.PlayerShop,
                     canonicalLines,
-                    $"shop-order-place:{BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey)}",
+                    $"shop-order-place:{IdempotencyRules.HashKey(idempotencyKey)}",
                     now),
                 cancellationToken);
             if (!settlement.Succeeded)
             {
                 ClearStagedChanges();
                 return UnitResult<PlacementOutcome>.Uncommitted(
-                    new PlacementOutcome(ShopOrderActionResult.Business(settlement.ErrorCode ?? "settlement_failed"), false));
+                    new PlacementOutcome(ShopOrderActionResult.Business(settlement.ErrorCode ?? PosErrorCodeNames.SettlementFailed), false));
             }
 
             var order = await workflow.CreatePlacedAsync(context, settlement, now, cancellationToken);
@@ -306,7 +307,7 @@ public sealed class EfShopCommerceCoordinator(
         {
             var placement = await workflow.ResolvePlacementContextAsync(playerAccountId, cancellationToken);
             if (!placement.Succeeded || placement.Context is null) return null;
-            var requestHash = HashRequest(new { PlayerAccountId = playerAccountId, Lines = canonicalLines });
+            var requestHash = IdempotencyRules.HashRequest(new { PlayerAccountId = playerAccountId, Lines = canonicalLines });
             var recovered = await GetShopOrderReplayAsync(
                 placement.Context.OrganizationId,
                 placement.Context.BranchId,
@@ -499,7 +500,7 @@ public sealed class EfShopCommerceCoordinator(
         var placement = await workflow.ResolvePlacementContextAsync(playerAccountId, cancellationToken);
         if (!placement.Succeeded || placement.Context is null)
         {
-            return ShopOrderActionResult.Business(placement.ErrorCode ?? "placement_context_invalid");
+            return ShopOrderActionResult.Business(placement.ErrorCode ?? ShopOrderErrorCodeNames.PlacementContextInvalid);
         }
 
         var context = placement.Context;
@@ -507,7 +508,7 @@ public sealed class EfShopCommerceCoordinator(
             context.OrganizationId,
             context.BranchId,
             idempotencyKey,
-            HashRequest(new { PlayerAccountId = playerAccountId, Lines = canonicalLines }),
+            IdempotencyRules.HashRequest(new { PlayerAccountId = playerAccountId, Lines = canonicalLines }),
             cancellationToken);
         if (replay is not null) return replay;
 
@@ -519,13 +520,13 @@ public sealed class EfShopCommerceCoordinator(
                 context.SessionId,
                 SystemActorIds.PlayerShop,
                 canonicalLines,
-                $"shop-order-place:{BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey)}",
+                $"shop-order-place:{IdempotencyRules.HashKey(idempotencyKey)}",
                 timeProvider.GetUtcNow()),
             cancellationToken);
         ClearStagedChanges();
         return settlement.Succeeded
             ? null
-            : ShopOrderActionResult.Business(settlement.ErrorCode ?? "settlement_failed");
+            : ShopOrderActionResult.Business(settlement.ErrorCode ?? PosErrorCodeNames.SettlementFailed);
     }
 
     private async Task<ShopOrderActionResult?> GetShopOrderReplayAsync(
@@ -540,15 +541,15 @@ public sealed class EfShopCommerceCoordinator(
                 candidate.OrganizationId == organizationId &&
                 candidate.BranchId == branchId &&
                 candidate.Operation == PlaceOperation &&
-                candidate.IdempotencyKeyHash == BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey),
+                candidate.IdempotencyKeyHash == IdempotencyRules.HashKey(idempotencyKey),
                 cancellationToken);
         if (existing is null) return null;
         if (existing.RequestHash != requestHash)
         {
-            return ShopOrderActionResult.VersionConflict(null) with { ErrorCode = "idempotency_conflict" };
+            return ShopOrderActionResult.VersionConflict(null) with { ErrorCode = CommonErrorCodeNames.IdempotencyConflict };
         }
 
-        var response = JsonSerializer.Deserialize<ShopOrderDto>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<ShopOrderDto>(existing.ResponseJson, JsonSerializerOptions.Web);
         return response is null
             ? ShopOrderActionResult.Business("idempotency_response_invalid")
             : ShopOrderActionResult.Ok(response);
@@ -563,15 +564,15 @@ public sealed class EfShopCommerceCoordinator(
         var candidates = await dbContext.BillingCommandIdempotency.AsNoTracking()
             .Where(candidate =>
                 candidate.Operation == PlaceOperation &&
-                candidate.IdempotencyKeyHash == BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey))
+                candidate.IdempotencyKeyHash == IdempotencyRules.HashKey(idempotencyKey))
             .ToListAsync(cancellationToken);
         foreach (var candidate in candidates)
         {
-            var response = JsonSerializer.Deserialize<ShopOrderDto>(candidate.ResponseJson, JsonOptions);
+            var response = JsonSerializer.Deserialize<ShopOrderDto>(candidate.ResponseJson, JsonSerializerOptions.Web);
             if (response?.PlayerAccountId != playerAccountId) continue;
             if (candidate.RequestHash != requestHash)
             {
-                return ShopOrderActionResult.VersionConflict(null) with { ErrorCode = "idempotency_conflict" };
+                return ShopOrderActionResult.VersionConflict(null) with { ErrorCode = CommonErrorCodeNames.IdempotencyConflict };
             }
 
             return ShopOrderActionResult.Ok(response);
@@ -593,15 +594,15 @@ public sealed class EfShopCommerceCoordinator(
                 candidate.OrganizationId == organizationId &&
                 candidate.BranchId == branchId &&
                 candidate.Operation == operation &&
-                candidate.IdempotencyKeyHash == BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey),
+                candidate.IdempotencyKeyHash == IdempotencyRules.HashKey(idempotencyKey),
                 cancellationToken);
         if (existing is null) return null;
         if (existing.RequestHash != requestHash)
         {
-            return BillingCommandServiceResult<T>.RequestConflict("idempotency_conflict");
+            return BillingCommandServiceResult<T>.RequestConflict(CommonErrorCodeNames.IdempotencyConflict);
         }
 
-        var response = JsonSerializer.Deserialize<T>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<T>(existing.ResponseJson, JsonSerializerOptions.Web);
         return response is null
             ? BillingCommandServiceResult<T>.Invalid("idempotency_response_invalid")
             : BillingCommandServiceResult<T>.Ok(response);
@@ -622,11 +623,11 @@ public sealed class EfShopCommerceCoordinator(
             OrganizationId = organizationId,
             BranchId = branchId,
             Operation = operation,
-            IdempotencyKeyHash = BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey),
+            IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
             RequestHash = requestHash,
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
-            ExpiresAtUtc = now.AddDays(1)
+            ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });
     }
 
@@ -686,9 +687,6 @@ public sealed class EfShopCommerceCoordinator(
     private static bool IsSerializationFailure(Exception exception) =>
         exception is PostgresException { SqlState: PostgresErrorCodes.SerializationFailure } ||
         exception.InnerException is not null && IsSerializationFailure(exception.InnerException);
-
-    private static string HashRequest<T>(T request) =>
-        BillingCommandIdempotencyKeyHasher.Hash(JsonSerializer.Serialize(request, JsonOptions));
 
     private sealed record PlacementOutcome(
         ShopOrderActionResult Result,

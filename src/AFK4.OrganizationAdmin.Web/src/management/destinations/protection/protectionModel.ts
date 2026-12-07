@@ -1,3 +1,4 @@
+import { formatMinuteOfDay } from '@afk4/formatting';
 import { SessionTraceNames } from '@afk4/contracts';
 import type {
   BlockedWindowRuleDto,
@@ -44,7 +45,7 @@ export interface ProtectionForm {
 /** «09:30» ↔ минута дня: так время хранит сервер, а человек видит часы. */
 export function minuteToTime(minute: number | null | undefined): string {
   if (minute === null || minute === undefined) return '';
-  return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+  return formatMinuteOfDay(minute);
 }
 
 export function timeToMinute(time: string): number | null {

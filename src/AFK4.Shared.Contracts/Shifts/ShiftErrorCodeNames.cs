@@ -27,4 +27,7 @@ public static class ShiftErrorCodeNames
 
     /// <summary>Внесение и изъятие наличных возможны только при открытой смене.</summary>
     public const string CashMovementNeedsOpenShift = "cash_movement_needs_open_shift";
+
+    /// <summary>Операция с наличными без открытой смены.</summary>
+    public const string OpenShiftRequired = "open_shift_required";
 }

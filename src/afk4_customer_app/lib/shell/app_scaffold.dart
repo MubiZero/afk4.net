@@ -213,7 +213,7 @@ class _PlaceMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final fallback = Icon(Icons.place_outlined, size: 14, color: theme.colorScheme.primary);
+    final fallback = Icon(Icons.place_outlined, size: IconSize.xs, color: theme.colorScheme.primary);
     final url = logoUrl;
     if (url == null || url.isEmpty) return fallback;
 

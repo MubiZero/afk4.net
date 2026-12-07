@@ -1,4 +1,4 @@
-import { formatCountdown } from '@afk4/formatting';
+import { formatCountdown, formatMinuteOfDay } from '@afk4/formatting';
 import type { ReservationDto } from '@afk4/contracts';
 import type { SeatSummary } from '../operatorData';
 
@@ -210,7 +210,7 @@ function buildTicks(startMs: number, endMs: number): TimelineAxis['ticks'] {
   for (let ms = first.getTime(); ms <= endMs; ms += HOUR_MS) {
     const d = new Date(ms);
     const hours = d.getHours();
-    ticks.push({ ms, label: `${String(hours).padStart(2, '0')}:00`, major: hours % LABEL_STEP_HOURS === 0 });
+    ticks.push({ ms, label: formatMinuteOfDay(hours * 60), major: hours % LABEL_STEP_HOURS === 0 });
   }
   return ticks;
 }

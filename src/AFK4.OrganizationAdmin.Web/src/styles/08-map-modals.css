@@ -4,33 +4,6 @@
   gap: 10px;
 }
 
-/* Поле игрока и дропдауны старта — одна рамка, лейбл живёт отдельным оверлайном сверху
-   (никаких «рамок в рамке»). */
-.start-field {
-  width: 100%;
-  height: 42px;
-  border: 1px solid var(--border-default);
-  border-radius: 9px;
-  padding: 0 13px;
-  background: var(--surface-sunken);
-  color: var(--text-primary);
-  font-size: 15px;
-}
-
-.start-field::placeholder {
-  color: var(--text-placeholder);
-}
-
-.start-field:focus-visible {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: var(--focus-ring);
-}
-
-.start-field:disabled {
-  opacity: 0.55;
-}
-
 .start-select .ui-dropdown-trigger {
   height: 42px;
   border-radius: 9px;
@@ -65,62 +38,13 @@
   }
 }
 
-.action-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 7px;
-}
-
-.action-grid button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  height: 32px;
-  border: 1px solid var(--accent);
-  border-radius: 5px;
-  background: var(--accent);
-  color: var(--text-on-accent);
-  font-size: 12px;
-  font-weight: 700;
-  transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
-}
-
-.action-grid button:hover,
-.action-grid button:focus-visible {
-  border-color: var(--accent-text);
-  background: var(--accent-hover);
-  transform: translateY(-1px);
-}
-
-.action-grid button.danger {
-  border-color: var(--danger-strong);
-  background: var(--danger-strong);
-}
-
-.action-grid button.danger:hover,
-.action-grid button.danger:focus-visible {
-  border-color: var(--danger);
-  background: var(--danger);
-}
-
-.action-grid button:disabled,
-.action-grid button:disabled:hover,
-.action-grid button:disabled:focus-visible {
-  cursor: not-allowed;
-  border-color: var(--border-default);
-  background: var(--surface-muted);
-  color: var(--text-quaternary);
-  transform: none;
-}
-
 /* Заголовок шага в окне запуска: «Кто играет», «Игрок», «Время» — спокойный оверлайн над группой.
    Доп. отступ сверху (складывается с grid-gap 10px) даёт «воздух» между группами, при этом сам
    заголовок остаётся близко к своему контролу (между ними только базовый gap). */
 .start-section-head {
   margin-top: 8px;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -142,7 +66,7 @@
 
 .start-plan > span {
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -181,7 +105,7 @@
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease;
+  transition: background var(--duration-fast) ease, color var(--duration-fast) ease;
 }
 
 .start-segment button:hover:not(:disabled),
@@ -217,7 +141,7 @@
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  transition: border-color 120ms ease, background 120ms ease;
+  transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease;
 }
 
 .start-duration-chips button:last-child {
@@ -255,12 +179,4 @@
   color: var(--text-secondary);
   font-size: 13px;
   font-weight: 600;
-}
-
-.smart-grid {
-  display: grid;
-  gap: 10px;
-  height: calc(100vh - 46px - 26px - var(--shell-tabstrip, 0px) - 20px - 35px);
-  min-height: 626px;
-  overflow: hidden;
 }

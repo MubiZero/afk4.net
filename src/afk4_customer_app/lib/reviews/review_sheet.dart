@@ -7,6 +7,7 @@ import '../theme/app_palette.dart';
 import '../shell/actions.dart';
 import '../shell/app_sheet.dart';
 import '../theme/space.dart';
+import '../shell/api_error_text.dart';
 
 /// Оценка визита: пять звёзд и необязательный комментарий.
 ///
@@ -56,13 +57,10 @@ class _ReviewSheetState extends State<ReviewSheet> {
       setState(() {
         // Ни один из этих отказов не лечится повтором: про вечер уже написано, текст длиннее
         // разрешённого, визита нет. Общее «не удалось отправить» звало бы жать кнопку зря.
-        _error = switch ((error.statusCode, error.message)) {
-          (_, _) when error.isOffline => l.customerErrorOffline,
-          (409, _) => l.customerReviewDuplicate,
-          (400, 'comment_too_long') => l.customerReviewErrTooLong,
-          (404, _) => l.customerReviewErrVisitGone,
-          _ => l.customerReviewError,
-        };
+        _error = error.describe(l,
+            codes: {ClubReviewErrorCodeNames.commentTooLong: l.customerReviewErrTooLong},
+            statuses: {409: l.customerReviewDuplicate, 404: l.customerReviewErrVisitGone},
+            fallback: l.customerReviewError);
         _sending = false;
       });
     }

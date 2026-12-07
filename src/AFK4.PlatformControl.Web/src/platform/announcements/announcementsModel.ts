@@ -1,3 +1,4 @@
+import { AnnouncementErrorCodes } from '@afk4/contracts';
 import type { MessageKey } from '@afk4/i18n';
 import { PlatformApiError } from '@/api/platformTransport';
 import { describeApiError } from '@/api/describeApiError';
@@ -13,13 +14,13 @@ export type Severity = (typeof SEVERITIES)[number];
 // Каждый машинный код отказа получает свою фразу. Общее «не удалось сохранить» на все случаи —
 // это потеря конкретики, которая уже пришла с сервера.
 const ERROR_CODE_KEY: Record<string, MessageKey> = {
-  invalid_announcement: 'platform.announcements.error.invalid',
-  unknown_plan: 'platform.announcements.error.unknownPlan',
-  unknown_organization: 'platform.announcements.error.unknownOrganization',
-  published_audience_locked: 'platform.announcements.error.audienceLocked',
-  withdrawn_announcement: 'platform.announcements.error.withdrawn',
-  invalid_transition: 'platform.announcements.error.invalidTransition',
-  conflict: 'platform.announcements.error.conflict'
+  [AnnouncementErrorCodes.InvalidAnnouncement]: 'platform.announcements.error.invalid',
+  [AnnouncementErrorCodes.UnknownPlan]: 'platform.announcements.error.unknownPlan',
+  [AnnouncementErrorCodes.UnknownOrganization]: 'platform.announcements.error.unknownOrganization',
+  [AnnouncementErrorCodes.PublishedAudienceLocked]: 'platform.announcements.error.audienceLocked',
+  [AnnouncementErrorCodes.WithdrawnAnnouncement]: 'platform.announcements.error.withdrawn',
+  [AnnouncementErrorCodes.InvalidTransition]: 'platform.announcements.error.invalidTransition',
+  [AnnouncementErrorCodes.Conflict]: 'platform.announcements.error.conflict'
 };
 
 export function describeAnnouncementError(cause: unknown, t: Translate): string {

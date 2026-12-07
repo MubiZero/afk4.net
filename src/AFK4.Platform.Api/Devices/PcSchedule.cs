@@ -60,7 +60,7 @@ public sealed class PcSchedule(
 
     private async Task<int> WakeAsync(Guid branchId, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var silentSince = now.AddMinutes(-2);
+        var silentSince = now - DeviceLiveness.AsleepAfter;
         var sleeping = await GamingPcs(branchId)
             .Where(device => device.LastHeartbeatAtUtc == null || device.LastHeartbeatAtUtc < silentSince)
             .ToListAsync(cancellationToken);
@@ -80,7 +80,7 @@ public sealed class PcSchedule(
 
     private async Task<int> ShutDownFreeAsync(Guid branchId, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var aliveSince = now.AddMinutes(-1);
+        var aliveSince = now - DeviceLiveness.AwakeWithin;
         var recently = now.AddMinutes(-ShutdownWindowMinutes);
         var free = await GamingPcs(branchId)
             .Where(device => device.LastHeartbeatAtUtc >= aliveSince

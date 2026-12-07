@@ -20,6 +20,8 @@ import '../shell/skeleton.dart';
 import '../theme/space.dart';
 import '../shell/status_badge.dart';
 import '../shell/app_scaffold.dart';
+import '../shell/api_error_text.dart';
+import '../shell/poll.dart';
 
 /// Заказ еды и напитков за игровое место.
 ///
@@ -53,7 +55,7 @@ class ShopScreen extends StatefulWidget {
 class _ShopScreenState extends State<ShopScreen> {
   /// Как часто перечитывается судьба заказа. Оператор принимает и несёт заказ за минуты,
   /// и игрок смотрит на этот экран, пока ждёт.
-  static const Duration _pollEvery = Duration(seconds: 5);
+  final Poll _poll = Poll(every: const Duration(seconds: 5));
 
   List<ShopCatalogItemDto>? _catalog;
   bool _loadFailed = false;
@@ -75,7 +77,6 @@ class _ShopScreenState extends State<ShopScreen> {
 
   /// Закрытые заказы — принесённые и отменённые, новые сверху.
   List<ShopOrderDto> _pastOrders = const [];
-  Timer? _poll;
   bool _placing = false;
   String? _error;
 
@@ -87,7 +88,7 @@ class _ShopScreenState extends State<ShopScreen> {
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll.stop();
     super.dispose();
   }
 
@@ -115,8 +116,7 @@ class _ShopScreenState extends State<ShopScreen> {
   }
 
   void _startPolling() {
-    _poll?.cancel();
-    _poll = Timer.periodic(_pollEvery, (_) => _refreshOrder());
+    _poll.start(_refreshOrder);
   }
 
   Future<void> _refreshOrder() async {
@@ -128,7 +128,7 @@ class _ShopScreenState extends State<ShopScreen> {
       final mine = orders.where((order) => order.id == current.id).firstOrNull;
       if (mine == null) return;
       setState(() => _order = mine);
-      if (!mine.isOpen) _poll?.cancel();
+      if (!mine.isOpen) _poll.stop();
     } on PlayerApiException {
       // Статус — справка. Пропавшая на секунду сеть не повод заменять заказ ошибкой.
     }
@@ -144,7 +144,7 @@ class _ShopScreenState extends State<ShopScreen> {
   }
 
   String get _currencyCode =>
-      _catalog?.firstOrNull?.price.currencyCode ?? _order?.total.currencyCode ?? 'TJS';
+      _catalog?.firstOrNull?.price.currencyCode ?? _order?.total.currencyCode ?? defaultCurrencyCode;
 
   void _changeQuantity(ShopCatalogItemDto product, int delta) {
     final next = (_cart[product.productId] ?? 0) + delta;
@@ -184,16 +184,16 @@ class _ShopScreenState extends State<ShopScreen> {
       if (!mounted) return;
       setState(() {
         _placing = false;
-        _error = switch (error.message) {
-          _ when error.isOffline => l.customerErrorOffline,
-          'insufficient_funds' => l.customerShopErrFunds,
-          'out_of_stock' => l.customerShopErrStock,
-          'product_unavailable' => l.customerShopErrUnavailable,
-          // Оба кода про одно: сессии нет, нести заказ некуда.
-          'placement_context_invalid' || 'no_active_session' => l.customerShopErrNoSession,
-          'FeatureDisabled' => l.customerErrorFeatureOff,
-          _ => l.customerShopErrGeneric,
-        };
+        _error = error.describe(l,
+            codes: {
+              BillingErrorCodeNames.insufficientFunds: l.customerShopErrFunds,
+              PosErrorCodeNames.outOfStock: l.customerShopErrStock,
+              PosErrorCodeNames.productUnavailable: l.customerShopErrUnavailable,
+              // Оба кода про одно: сессии нет, нести заказ некуда.
+              ShopOrderErrorCodeNames.placementContextInvalid: l.customerShopErrNoSession,
+              ShopOrderErrorCodeNames.noActiveSession: l.customerShopErrNoSession,
+            },
+            fallback: l.customerShopErrGeneric);
       });
     } catch (_) {
       // См. лист продления: любой другой сбой тоже обязан вернуть кнопку в рабочее состояние,
@@ -214,17 +214,14 @@ class _ShopScreenState extends State<ShopScreen> {
       final cancelled = await widget.api.cancelShopOrder(current.id);
       if (!mounted) return;
       setState(() => _order = cancelled);
-      _poll?.cancel();
+      _poll.stop();
     } on PlayerApiException catch (error) {
       if (!mounted) return;
       // Заказ уже приняли на кухне — это не сбой отмены, а её невозможность: «не удалось
       // отменить, попробуйте ещё раз» звало бы жать кнопку, которая не сработает никогда.
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(switch (error.message) {
-          'invalid_transition' => l.customerShopCancelErrStarted,
-          _ => l.customerShopCancelError,
-        }),
-      ));
+      showToast(context, error.describe(l,
+            codes: {ShopOrderErrorCodeNames.invalidTransition: l.customerShopCancelErrStarted},
+            fallback: l.customerShopCancelError));
       // Состояние заказа на экране устарело — потому отмена и не прошла.
       await _refreshOrder();
     }
@@ -277,7 +274,7 @@ class _ShopScreenState extends State<ShopScreen> {
                 ),
                 StatusBadge(
                   label: _pastStatus(l, order.status),
-                  tone: order.status == 'delivered' ? StatusTone.positive : StatusTone.neutral,
+                  tone: order.status == ShopOrderStatusNames.delivered ? StatusTone.positive : StatusTone.neutral,
                 ),
               ],
             ),
@@ -287,7 +284,7 @@ class _ShopScreenState extends State<ShopScreen> {
   }
 
   String _pastStatus(L l, String status) => switch (status) {
-        'delivered' => l.customerShopStatusDelivered,
+        ShopOrderStatusNames.delivered => l.customerShopStatusDelivered,
         _ => l.customerShopStatusCancelled,
       };
 
@@ -430,9 +427,9 @@ class _OrderCard extends StatelessWidget {
   final VoidCallback onBackToMenu;
 
   String _status(L l) => switch (order.status) {
-        'placed' => l.customerShopStatusPlaced,
-        'accepted' => l.customerShopStatusAccepted,
-        'delivered' => l.customerShopStatusDelivered,
+        ShopOrderStatusNames.placed => l.customerShopStatusPlaced,
+        ShopOrderStatusNames.accepted => l.customerShopStatusAccepted,
+        ShopOrderStatusNames.delivered => l.customerShopStatusDelivered,
         _ => l.customerShopStatusCancelled,
       };
 

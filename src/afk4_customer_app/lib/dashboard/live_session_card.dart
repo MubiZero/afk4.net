@@ -127,7 +127,7 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
                   padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s1),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusPill),
                   ),
                   child: Text(session.seatName, style: theme.textTheme.labelLarge),
                 ),

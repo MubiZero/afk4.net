@@ -208,7 +208,9 @@ public sealed class DeviceHeartbeatService(
             })
             .FirstOrDefaultAsync(cancellationToken);
 
-        var branchGraceMinutes = branchInfo?.GraceLeaseMinutes ?? 0;
+        // null — у филиала нет своей настройки, действует общая. Ноль здесь превращался в минимальное
+        // окно в одну минуту: ПК филиала без своей настройки запирался через минуту без связи.
+        int? branchGraceMinutes = branchInfo?.GraceLeaseMinutes;
 
         // Код показывает только свободная машина: звать человека к занятой незачем, а показать
         // код поверх чужой игры значит позвать к ней постороннего.

@@ -1,9 +1,8 @@
 import type { JSX, ReactNode } from 'react';
-import { Loader2 } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
 import type { ReportDateRange } from './reportRange';
 import { DeferredSkeleton, SkeletonTiles } from '../LoadingSkeleton';
-import { useDeferredFlag } from '@afk4/ui/react';
+import { Spinner, useDeferredFlag } from '@afk4/ui/react';
 import { projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
 import { LoadFailureState } from '../operatorPrimitives';
 
@@ -54,7 +53,7 @@ export function ReportRangeControls({ range, onChange, onRefresh, onExport, expo
       {onExport ? <button type="button" className="ui-btn" disabled={exporting} onClick={onExport}>{t('op.reports.export')}</button> : null}
       {showRefreshing ? (
         <span className="reports-refreshing" role="status">
-          <Loader2 size={14} className="ui-spinner" aria-hidden="true" />
+          <Spinner size={14} />
           {t('op.reports.refreshing')}
         </span>
       ) : null}

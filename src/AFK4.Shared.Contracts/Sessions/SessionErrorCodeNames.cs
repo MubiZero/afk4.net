@@ -36,4 +36,17 @@ public static class SessionErrorCodeNames
 
     /// <summary>На этом месте или ПК уже идёт сессия: перенос и посадка по брони некуда.</summary>
     public const string SeatUnavailable = "seat_unavailable";
+
+    /// <summary>Сессию изменили с тех пор, как экран её прочитал.</summary>
+    public const string StaleVersion = "stale_version";
+
+    /// <summary>На месте или ПК уже идёт сессия.</summary>
+    public const string SeatOccupied = "seat_occupied";
+
+    public const string StartInvalid = "session_start_invalid";
+
+    public const string StartConflict = "session_start_conflict";
+
+    /// <summary>Клуб закрыл ПК этого места на обслуживание.</summary>
+    public const string DeviceInMaintenance = "device_in_maintenance";
 }

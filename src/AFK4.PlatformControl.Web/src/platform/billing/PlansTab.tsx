@@ -1,3 +1,4 @@
+import { formatMinorUnits } from '@afk4/i18n';
 import { useState } from 'react';
 import { Card, CardContent, CardToolbar } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,7 +9,6 @@ import { DeferredSkeleton, SkeletonCard, SkeletonTable } from '@/components/ui/s
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatMoney } from '@afk4/money';
 import type { PlansApi } from '@/api/platformClients/plans';
 import type { SubscriptionPlan } from '@/api/types';
 import { usePlans } from './usePlans';
@@ -85,11 +85,11 @@ export function PlansTab({ client, canManage = true }: { client: PlansApi; canMa
                 <TableRow key={plan.planCode}>
                   {/* Код тарифа — служебный ключ; он виден в форме тарифа, где его и сверяют. */}
                   <TableCell><strong>{plan.name}</strong></TableCell>
-                  <TableCell className="ui-num">{formatMoney(plan.priceMinorUnits, plan.currencyCode)}</TableCell>
+                  <TableCell className="ui-num">{formatMinorUnits(plan.priceMinorUnits, plan.currencyCode)}</TableCell>
                   <TableCell className="ui-num">
                     {(plan.pricePerDeviceMinorUnits ?? 0) > 0
                       ? t('platform.billing.plans.perDevice', {
-                          price: formatMoney(plan.pricePerDeviceMinorUnits ?? 0, plan.currencyCode),
+                          price: formatMinorUnits(plan.pricePerDeviceMinorUnits ?? 0, plan.currencyCode),
                           included: plan.includedDevices ?? 0
                         })
                       : '—'}

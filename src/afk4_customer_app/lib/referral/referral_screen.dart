@@ -14,6 +14,7 @@ import '../shell/skeleton.dart';
 import '../shell/actions.dart';
 import '../theme/space.dart';
 import '../shell/app_scaffold.dart';
+import '../shell/api_error_text.dart';
 
 /// «Приведи друга».
 ///
@@ -70,9 +71,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
     await Clipboard.setData(ClipboardData(text: code));
     if (!mounted) return;
     unawaited(HapticFeedback.lightImpact());
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l.customerReferralCopied)),
-    );
+    showToast(context, l.customerReferralCopied);
   }
 
   Future<void> _claim() async {
@@ -91,11 +90,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
       unawaited(HapticFeedback.lightImpact());
       setState(() => _claiming = false);
       _codeController.clear();
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(name == null || name.isEmpty
+      showToast(context, name == null || name.isEmpty
             ? l.customerReferralClaimedPlain
-            : l.customerReferralClaimed(name)),
-      ));
+            : l.customerReferralClaimed(name));
       await _load();
     } on PlayerApiException catch (error) {
       if (!mounted) return;
@@ -103,14 +100,15 @@ class _ReferralScreenState extends State<ReferralScreen> {
         _claiming = false;
         // Каждая причина названа своим словом: выход из «это ваш код» и из «окно закрылось»
         // разный, и общая «не получилось» отправляет игрока гадать.
-        _claimError = switch (error.message) {
-          'referral_own_code' => l.customerReferralErrOwnCode,
-          'referral_already_claimed' => l.customerReferralErrAlready,
-          'referral_window_closed' => l.customerReferralErrWindow,
-          'referral_unknown_code' => l.customerReferralErrUnknown,
-          'referral_disabled' => l.customerReferralOff,
-          _ => l.customerReferralErrGeneric,
-        };
+        _claimError = error.describe(l,
+            codes: {
+              ReferralErrorCodes.ownCode: l.customerReferralErrOwnCode,
+              ReferralErrorCodes.alreadyClaimed: l.customerReferralErrAlready,
+              ReferralErrorCodes.windowClosed: l.customerReferralErrWindow,
+              ReferralErrorCodes.unknownCode: l.customerReferralErrUnknown,
+              ReferralErrorCodes.disabled: l.customerReferralOff,
+            },
+            fallback: l.customerReferralErrGeneric);
       });
     } catch (_) {
       if (!mounted) return;

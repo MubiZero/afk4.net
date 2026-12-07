@@ -141,12 +141,12 @@ internal static class PlatformOrganizationEndpoints
             }
 
             var idempotencyKey = httpContext.Request.Headers["Idempotency-Key"].FirstOrDefault();
-            var requestHash = IdempotencyKeyHelper.HashRequest(request);
+            var requestHash = IdempotencyRules.HashRequest(request);
             if (!string.IsNullOrWhiteSpace(idempotencyKey))
             {
-                if (idempotencyKey.Length > 128)
+                if (idempotencyKey.Length > IdempotencyRules.MaxKeyLength)
                 {
-                    return Results.BadRequest(new { Error = "Idempotency-Key must be at most 128 characters." });
+                    return Results.BadRequest(new { Error = $"Idempotency-Key must be at most {IdempotencyRules.MaxKeyLength} characters." });
                 }
 
                 var prior = await idempotencyStore.TryReadAsync(
@@ -214,7 +214,7 @@ internal static class PlatformOrganizationEndpoints
 
             if (!string.IsNullOrWhiteSpace(idempotencyKey))
             {
-                var responseBody = JsonSerializer.Serialize(created, IdempotencyKeyHelper.JsonOptions);
+                var responseBody = JsonSerializer.Serialize(created, JsonSerializerOptions.Web);
                 await idempotencyStore.WriteAsync(
                     scope: "platform.organizations.create",
                     idempotencyKey: idempotencyKey,
@@ -222,7 +222,6 @@ internal static class PlatformOrganizationEndpoints
                     platformAdminUserId: authorization.PlatformAdminContext.PlatformAdminUserId,
                     statusCode: StatusCodes.Status200OK,
                     responseBody: responseBody,
-                    retention: TimeSpan.FromHours(24),
                     cancellationToken);
             }
 

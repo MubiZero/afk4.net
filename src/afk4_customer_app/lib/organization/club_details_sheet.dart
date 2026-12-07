@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../api/contracts.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
 import '../theme/app_theme.dart';
@@ -82,7 +83,7 @@ class ClubDetailsSheet extends StatelessWidget {
                       icon: Icons.payments_outlined,
                       text: l.customerClubPickerPriceFrom(formatMoney(
                         club.pricePerHourFromMinorUnits!,
-                        club.currencyCode ?? 'TJS',
+                        club.currencyCode ?? defaultCurrencyCode,
                         locale: locale,
                       )),
                       accent: true,
@@ -253,7 +254,7 @@ class _Line extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: color),
+          Icon(icon, size: IconSize.sm, color: color),
           const SizedBox(width: Space.s2),
           Expanded(child: Text(text, style: theme.textTheme.bodyMedium?.copyWith(color: color))),
         ],
@@ -267,7 +268,7 @@ class _Line extends StatelessWidget {
 class _ZoneRow extends StatelessWidget {
   const _ZoneRow({required this.zone, this.showFree = false});
 
-  final ClubZone zone;
+  final ClubZoneDto zone;
 
   /// Показывать ли, сколько мест зоны свободно. У закрытого зала свободны все — это правда,
   /// которая вводит в заблуждение.
@@ -318,7 +319,7 @@ class _ZoneRow extends StatelessWidget {
 class _Schedule extends StatelessWidget {
   const _Schedule({required this.days});
 
-  final List<OpeningDay> days;
+  final List<BranchWorkingHoursDayDto> days;
 
   @override
   Widget build(BuildContext context) {

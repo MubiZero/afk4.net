@@ -1,6 +1,6 @@
 import type { MessageKey } from '@afk4/i18n';
 import { PlatformApiError } from '../platformApi';
-import { localPhoneDigits } from '../phoneFormat';
+import { e164Phone, localPhoneDigits } from '@afk4/formatting';
 
 /**
  * Точный номер для спроса у сети, или null — если номера как такового нет.
@@ -10,7 +10,7 @@ import { localPhoneDigits } from '../phoneFormat';
  */
 export function reputationLookupPhone(raw: string): string | null {
   const local = localPhoneDigits(raw);
-  return local.length === 9 ? `+992${local}` : null;
+  return local.length === 9 ? e164Phone(raw) : null;
 }
 
 /**

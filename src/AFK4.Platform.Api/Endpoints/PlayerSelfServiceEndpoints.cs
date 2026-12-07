@@ -7,11 +7,14 @@ using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Payments;
 using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Platform.Api.Platform.Entitlements;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Reservations;
 using AFK4.Platform.Api.Players;
 using AFK4.Platform.Api.Sessions;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Devices;
+using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Shared.Contracts.Platform.Features;
@@ -116,14 +119,14 @@ internal static class PlayerSelfServiceEndpoints
             {
                 PhoneVerificationStartStatus.Sent => Results.Ok(
                     new PlayerPhoneVerificationStartedResponse(result.ExpiresInSeconds, result.ResendAfterSeconds)),
-                PhoneVerificationStartStatus.InvalidPhone => Results.BadRequest(new { error = "invalid_phone" }),
+                PhoneVerificationStartStatus.InvalidPhone => Results.BadRequest(new { error = PhoneVerificationErrorCodeNames.InvalidPhone }),
                 PhoneVerificationStartStatus.CooldownActive => Results.Json(
-                    new { error = "cooldown_active", resendAfterSeconds = result.ResendAfterSeconds },
+                    new { error = PhoneVerificationErrorCodeNames.CooldownActive, resendAfterSeconds = result.ResendAfterSeconds },
                     statusCode: StatusCodes.Status429TooManyRequests),
                 PhoneVerificationStartStatus.RateLimited => Results.Json(
-                    new { error = "rate_limited" }, statusCode: StatusCodes.Status429TooManyRequests),
+                    new { error = PhoneVerificationErrorCodeNames.RateLimited }, statusCode: StatusCodes.Status429TooManyRequests),
                 PhoneVerificationStartStatus.SmsFailed => Results.Json(
-                    new { error = "sms_unavailable" }, statusCode: StatusCodes.Status502BadGateway),
+                    new { error = PhoneVerificationErrorCodeNames.SmsUnavailable }, statusCode: StatusCodes.Status502BadGateway),
                 _ => Results.StatusCode(StatusCodes.Status500InternalServerError),
             };
         }).RequireRateLimiting("player-me");
@@ -147,16 +150,16 @@ internal static class PlayerSelfServiceEndpoints
             {
                 PhoneConfirmStatus.Confirmed => Results.Ok(new PlayerPhoneConfirmedResponse(result.VerifiedPhone!)),
                 PhoneConfirmStatus.InvalidCode => Results.Json(
-                    new { error = "invalid_code", remainingAttempts = result.RemainingAttempts },
+                    new { error = PhoneVerificationErrorCodeNames.InvalidCode, remainingAttempts = result.RemainingAttempts },
                     statusCode: StatusCodes.Status400BadRequest),
                 PhoneConfirmStatus.Expired => Results.Json(
-                    new { error = "code_expired" }, statusCode: StatusCodes.Status410Gone),
+                    new { error = PhoneVerificationErrorCodeNames.CodeExpired }, statusCode: StatusCodes.Status410Gone),
                 PhoneConfirmStatus.NoActiveCode => Results.Json(
-                    new { error = "no_active_code" }, statusCode: StatusCodes.Status410Gone),
+                    new { error = PhoneVerificationErrorCodeNames.NoActiveCode }, statusCode: StatusCodes.Status410Gone),
                 PhoneConfirmStatus.TooManyAttempts => Results.Json(
-                    new { error = "too_many_attempts" }, statusCode: StatusCodes.Status429TooManyRequests),
+                    new { error = PhoneVerificationErrorCodeNames.TooManyAttempts }, statusCode: StatusCodes.Status429TooManyRequests),
                 PhoneConfirmStatus.PhoneAlreadyInUse => Results.Json(
-                    new { error = "phone_already_in_use" }, statusCode: StatusCodes.Status409Conflict),
+                    new { error = PhoneVerificationErrorCodeNames.PhoneAlreadyInUse }, statusCode: StatusCodes.Status409Conflict),
                 _ => Results.StatusCode(StatusCodes.Status500InternalServerError),
             };
         }).RequireRateLimiting("player-me");
@@ -410,7 +413,6 @@ internal static class PlayerSelfServiceEndpoints
             }
 
             var now = timeProvider.GetUtcNow();
-            var expiryCutoff = now.AddHours(-24);
 
             var intents = await dbContext.PaymentIntents
                 .AsNoTracking()
@@ -420,7 +422,7 @@ internal static class PlayerSelfServiceEndpoints
 
             var dtos = intents.Select(intent => PlayerTopUpIntentService.ToDto(
                 intent,
-                isExpired: intent.State == PaymentIntentStateNames.Pending && intent.CreatedAtUtc < expiryCutoff))
+                isExpired: PaymentIntentPolicy.IsExpired(intent, now)))
                 .ToList();
 
             return Results.Ok(dtos);
@@ -989,7 +991,7 @@ internal static class PlayerSelfServiceEndpoints
                       d.EnrollmentState == DeviceEnrollmentStateNames.Approved
                 orderby a.AttachedAtUtc descending
                 select a).FirstOrDefaultAsync(cancellationToken);
-            if (assignment is null) return Results.NotFound(new { error = "device_not_assigned" });
+            if (assignment is null) return Results.NotFound(new { error = PlayerOfferErrorCodeNames.DeviceNotAssigned });
 
             // По пакету тариф не нужен: у пакета своя цена, уже заплаченная, а минуты и остаток
             // проверяет тот же путь списания, что у стойки.
@@ -998,25 +1000,25 @@ internal static class PlayerSelfServiceEndpoints
             TariffComputation? charge = null;
             if (byPackage)
             {
-                if (request.DurationMinutes <= 0) return Results.BadRequest(new { error = "invalid_duration" });
+                if (request.DurationMinutes <= 0) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidDuration });
             }
             else
             {
                 if (!Guid.TryParse(request.TariffRuleVersionId, out var parsedTariffVersionId))
-                    return Results.BadRequest(new { error = "invalid_tariff" });
+                    return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidTariff });
                 tariffVersionId = parsedTariffVersionId;
 
                 var version = await dbContext.TariffVersions.AsNoTracking().SingleOrDefaultAsync(
                     v => v.OrganizationId == organizationId &&
                          v.BranchId == assignment.BranchId &&
                          v.TariffVersionId == parsedTariffVersionId, cancellationToken);
-                if (version is null) return Results.BadRequest(new { error = "invalid_tariff" });
+                if (version is null) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidTariff });
 
                 var pricing = new TariffPricing(
                     version.PricePerHourMinorUnits, version.MinimumBillableMinutes,
                     version.RoundingIncrementMinutes, version.CurrencyCode);
                 charge = TariffBilling.ComputeForMinutes(request.DurationMinutes, pricing);
-                if (charge is null) return Results.BadRequest(new { error = "invalid_duration" });
+                if (charge is null) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidDuration });
             }
 
             // Счёт открывается последним шагом перед делом, и филиал берётся из привязки машины,
@@ -1101,7 +1103,7 @@ internal static class PlayerSelfServiceEndpoints
             }
 
             var wallet = await LedgerBalanceProjector.GetWalletSummaryAsync(dbContext, player.PlayerAccountId, cancellationToken);
-            var balance = wallet?.WalletBalance ?? new MoneyDto("TJS", 0);
+            var balance = wallet?.WalletBalance ?? new MoneyDto(CurrencyCodes.Default, 0);
 
             if (session.TariffRuleVersionId.StartsWith("package:", StringComparison.Ordinal))
             {
@@ -1121,7 +1123,7 @@ internal static class PlayerSelfServiceEndpoints
                      && v.BranchId == session.BranchId
                      && v.TariffVersionId == tariffVersionId,
                 cancellationToken);
-            if (version is null) return Results.BadRequest(new { error = "invalid_tariff" });
+            if (version is null) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidTariff });
 
             var pricing = new TariffPricing(
                 version.PricePerHourMinorUnits, version.MinimumBillableMinutes,
@@ -1153,7 +1155,7 @@ internal static class PlayerSelfServiceEndpoints
 
             if (string.IsNullOrWhiteSpace(request.IdempotencyKey))
             {
-                return Results.BadRequest(new { error = "idempotency_key_required" });
+                return Results.BadRequest(new { error = CommonErrorCodeNames.IdempotencyKeyRequired });
             }
 
             // Токены на ПК выдаются личности, а у старого клубного входа её нет.
@@ -1195,7 +1197,7 @@ internal static class PlayerSelfServiceEndpoints
                       d.EnrollmentState == DeviceEnrollmentStateNames.Approved
                 orderby a.AttachedAtUtc descending
                 select a).FirstOrDefaultAsync(cancellationToken);
-            if (assignment is null) return Results.NotFound(new { error = "device_not_assigned" });
+            if (assignment is null) return Results.NotFound(new { error = PlayerOfferErrorCodeNames.DeviceNotAssigned });
 
             var clubDenial = await OpenClubAccountIfNeededAsync(
                 playerContextAccessor, personContextAccessor, clubMembership,
@@ -1287,19 +1289,19 @@ internal static class PlayerSelfServiceEndpoints
             if (replay is not null && replay.Session.SessionId == sessionId) return Results.Ok(replay);
 
             if (!Guid.TryParse(session.TariffRuleVersionId, out var tariffVersionId))
-                return Results.BadRequest(new { error = "invalid_tariff" });
+                return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidTariff });
 
             var version = await dbContext.TariffVersions.AsNoTracking().SingleOrDefaultAsync(
                 v => v.OrganizationId == session.OrganizationId &&
                      v.BranchId == session.BranchId &&
                      v.TariffVersionId == tariffVersionId, cancellationToken);
-            if (version is null) return Results.BadRequest(new { error = "invalid_tariff" });
+            if (version is null) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidTariff });
 
             var pricing = new TariffPricing(
                 version.PricePerHourMinorUnits, version.MinimumBillableMinutes,
                 version.RoundingIncrementMinutes, version.CurrencyCode);
             var charge = TariffBilling.ComputeForExtension(request.AdditionalMinutes, pricing);
-            if (charge is null) return Results.BadRequest(new { error = "invalid_duration" });
+            if (charge is null) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidDuration });
 
             var wallet = await LedgerBalanceProjector.GetWalletSummaryAsync(
                 dbContext, player.PlayerAccountId, cancellationToken);
@@ -1343,7 +1345,7 @@ internal static class PlayerSelfServiceEndpoints
 
             if (string.IsNullOrWhiteSpace(request.IdempotencyKey))
             {
-                return Results.BadRequest(new { error = "idempotency_key_required" });
+                return Results.BadRequest(new { error = CommonErrorCodeNames.IdempotencyKeyRequired });
             }
 
             var session = await dbContext.Sessions.AsNoTracking().SingleOrDefaultAsync(
@@ -1369,7 +1371,7 @@ internal static class PlayerSelfServiceEndpoints
             if (endResult.Conflict) return Results.Conflict(new { error = endResult.Error });
             if (!endResult.Succeeded) return Results.BadRequest(new { error = endResult.Error });
 
-            var quote = endResult.EarlyEnd ?? PlayerEarlyEndQuote.Nothing("TJS");
+            var quote = endResult.EarlyEnd ?? PlayerEarlyEndQuote.Nothing(CurrencyCodes.Default);
             return Results.Ok(new PlayerSelfEndSessionResponse(
                 quote.BilledMinutes,
                 new MoneyDto(quote.CurrencyCode, quote.Money.RefundMinorUnits),
@@ -1443,7 +1445,7 @@ internal static class PlayerSelfServiceEndpoints
                 Label = seatRow.Name,
                 ZoneName = dbContext.Zones.Where(zone => zone.ZoneId == seatRow.ZoneId).Select(zone => zone.Name).FirstOrDefault()
             }).FirstOrDefaultAsync(cancellationToken);
-        if (seat is null) return Results.NotFound(new { error = "device_not_assigned" });
+        if (seat is null) return Results.NotFound(new { error = PlayerOfferErrorCodeNames.DeviceNotAssigned });
 
         var now = timeProvider.GetUtcNow();
         var timeZoneId = await dbContext.Branches.AsNoTracking()
@@ -1459,7 +1461,7 @@ internal static class PlayerSelfServiceEndpoints
             ? null
             : await LedgerBalanceProjector.GetWalletSummaryAsync(dbContext, player.PlayerAccountId, cancellationToken);
         var tariffs = await referenceData.GetTariffOptionsAsync(organizationId.Value, seat.BranchId, cancellationToken);
-        var currency = wallet?.WalletBalance.CurrencyCode ?? tariffs.FirstOrDefault()?.CurrencyCode ?? "TJS";
+        var currency = wallet?.WalletBalance.CurrencyCode ?? tariffs.FirstOrDefault()?.CurrencyCode ?? CurrencyCodes.Default;
         var balance = wallet?.WalletBalance.MinorUnits ?? 0;
 
         var packages = new List<PlayerPackageOfferDto>();
@@ -1576,7 +1578,7 @@ internal static class PlayerSelfServiceEndpoints
             return null;
         }
 
-        var keyHash = SessionCommandIdempotencyKeyHasher.Hash(idempotencyKey);
+        var keyHash = IdempotencyRules.HashKey(idempotencyKey);
         var now = timeProvider.GetUtcNow();
         var stored = await dbContext.SessionCommandIdempotency
             .AsNoTracking()
@@ -1592,7 +1594,7 @@ internal static class PlayerSelfServiceEndpoints
             return null;
         }
 
-        var response = JsonSerializer.Deserialize<SessionCommandResponse>(stored, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var response = JsonSerializer.Deserialize<SessionCommandResponse>(stored, JsonSerializerOptions.Web);
         if (response is null)
         {
             return null;

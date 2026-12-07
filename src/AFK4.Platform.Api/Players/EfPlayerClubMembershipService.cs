@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Data;
+using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
 

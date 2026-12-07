@@ -46,7 +46,7 @@
   --field-label-font: var(--text-xs);
   --alert-min-h: 38px;
   --alert-pad: var(--space-2) var(--space-3);
-  --alert-font: 12px;
+  --alert-font: var(--text-caption);
   --control-gap: var(--space-1);
   --field-gap: var(--space-1);
   --field-hint-min-h: 15px;
@@ -55,6 +55,16 @@
      приложения: их было пять (292/300/304/372/380), и глаз, переходя из раздела в раздел, каждый
      раз искал край заново. */
   --inspector-w: 360px;
+
+  /* Слои поверх страницы. Мелкие значения 1–6 внутри компонента (липкая шапка таблицы, линия «сейчас»
+     на ленте) остаются локальными: они не выходят за свой контейнер. Порядок: меню < окно < тост <
+     палитра команд < рамка окна. Раньше окно кита сидело на 50, меню места на 60, панель аккаунта на
+     1000, и поповер заказа вылезал поверх окна. */
+  --z-menu: 40;
+  --z-modal: 100;
+  --z-toast: 110;
+  --z-palette: 120;
+  --z-window-chrome: 200;
 
   /* Motion */
   --duration-fast: 120ms;
@@ -75,6 +85,8 @@
 
   /* Type scale */
   --text-xs: 11px;
+  /* Подписи и вторичные строки плотных экранов: 12px — самый частый размер между 11 и 13. */
+  --text-caption: 12px;
   --text-sm: 13px;
   --text-base: 14px;
   --text-md: 16px;
@@ -160,10 +172,10 @@
   --warning-text: #fcd34d;
   --warning-soft-bg: #2a1f0a;
   --warning-soft-border: #5a3f18;
-  --success: #4ade80;
-  --success-text: #86efac;
-  --success-soft-bg: #15311f;
-  --success-soft-border: #1f5135;
+  --success: #2cc592;
+  --success-text: #6ee7b7;
+  --success-soft-bg: #0f2e24;
+  --success-soft-border: #1a5240;
   /* Места «нет связи» и «на обслуживании»: спокойный серый, а не тревога. Жил литералом #64748b в
      пяти правилах карты и броней. */
   --status-offline: #64748b;
@@ -227,10 +239,10 @@
   --warning-text: #92400e;
   --warning-soft-bg: #fffbeb;
   --warning-soft-border: #fde68a;
-  --success: #16a34a;
-  --success-text: #166534;
-  --success-soft-bg: #ecfdf3;
-  --success-soft-border: #bbf7d0;
+  --success: #067a59;
+  --success-text: #065f46;
+  --success-soft-bg: #ecfdf5;
+  --success-soft-border: #a7f3d0;
   --status-offline: #64748b;
 
   --shadow-card: 0 1px 0 rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.08);
@@ -247,6 +259,10 @@
 
   --brand-mark-active: #2DD4A7;
   --brand-mark-quiet: #173028;
+  /* Плитка под знаком и слово «AFK4» на тёмном: те же числа, что в brand/afk4-mark.svg и
+     afk4-logo-horizontal.svg. Нужны Flutter-знаку приложения, который рисует их сам. */
+  --brand-mark-tile: #0E2019;
+  --brand-mark-wordmark: #E2F1EC;
 
   --surface-canvas: #080c0b;
   --surface-elevated: #111917;
@@ -255,6 +271,11 @@
   --surface-sunken: #060908;
   --surface-hover: #1b2522;
   --surface-accent-soft: #10251f;
+  /* Нижняя панель вкладок (в приложении ей добавляется прозрачность 0.92) и всплывающая
+     подсказка. Оба цвета чуть светлее холста и темнее карточки: панель и подсказка лежат
+     поверх содержимого, а не внутри него. */
+  --surface-nav: #0c1211;
+  --surface-toast: #1c2624;
 
   --border-soft: #1c2522;
   --border-default: #25302d;
@@ -281,6 +302,8 @@
   --accent-text: #4dd6a6;
   --accent-on-soft: #c2f0df;
   --accent-bright: #effbf6;
+  /* Второй свет приложения: им подсвечиваются игровые состояния (идущая сессия, бронь). */
+  --accent-secondary: #7b5cff;
 
   --danger: #ff7a7a;
   --danger-strong: #c4261d;
@@ -291,13 +314,49 @@
   --warning-text: #ffc873;
   --warning-soft-bg: #2a2010;
   --warning-soft-border: #5a4418;
-  --success: #4ade80;
-  --success-text: #86efac;
-  --success-soft-bg: #13301f;
-  --success-soft-border: #1f5135;
+  --success: #2cc592;
+  --success-text: #6ee7b7;
+  --success-soft-bg: #0f2e24;
+  --success-soft-border: #1a5240;
   --status-offline: #64748b;
+
+  /* Звезда рейтинга в приложении игрока. «Всё в порядке» и «деньги пришли» берут --success. */
+  --rating: #ffc53d;
+  /* Подпись и звезда поверх фото зала: кадр одинаков в обеих темах, поэтому и цвета одни. */
+  --on-media: #ffffff;
+  --on-media-muted: rgba(255, 255, 255, 0.70);
+  --media-scrim: rgba(0, 0, 0, 0.80);
+  --rating-on-media: #ffc53d;
 
   --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.45);
   --shadow-elevated: 0 1px 0 rgba(0, 0, 0, 0.40), 0 24px 56px rgba(0, 0, 0, 0.55);
   --shadow-press: 0 6px 14px var(--accent-glow);
+}
+
+/* Светлая тема приложения игрока на телефоне (оболочка ПК только тёмная). Неполный набор: только
+   то, что берёт Flutter-тема; Flutter получает эти цвета генерацией (scripts/generate-dart.ts).
+   --accent здесь тёмнее тёмной темы: им набраны надписи и залиты кнопки с белым текстом, и
+   #0B9E74 на белом давал 3,4:1. --danger темнее #DC2626, тот на подложках карточек падал до 4,2:1. */
+[data-theme="player-light"] {
+  color-scheme: light;
+
+  --brand-mark-active: #0b9e74;
+  --brand-mark-wordmark: #0b1f18;
+
+  --surface-canvas: #f3f6f5;
+  --surface-elevated: #ffffff;
+  --surface-card: #ffffff;
+  --border-default: #dde5e2;
+  --border-control: #7f8f8a;
+  --text-primary: #0b1512;
+  --text-secondary: #5a6b66;
+  --text-on-accent: #ffffff;
+  --accent: #087a53;
+  --danger: #b91c1c;
+  --success: #067a59;
+  --rating: #b7791f;
+  --on-media: #ffffff;
+  --on-media-muted: rgba(255, 255, 255, 0.70);
+  --media-scrim: rgba(0, 0, 0, 0.80);
+  --rating-on-media: #ffc53d;
 }

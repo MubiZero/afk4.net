@@ -121,6 +121,6 @@ internal static class PlayerReferralEndpoints
             where account.PlayerAccountId == playerAccountId
             select tariff.CurrencyCode).FirstOrDefaultAsync(ct);
 
-        return string.IsNullOrWhiteSpace(branchCurrency) ? "TJS" : branchCurrency;
+        return string.IsNullOrWhiteSpace(branchCurrency) ? CurrencyCodes.Default : branchCurrency;
     }
 }

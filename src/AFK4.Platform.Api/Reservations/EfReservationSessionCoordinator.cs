@@ -2,10 +2,14 @@ using System.Data;
 using System.Text.Json;
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Sessions;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
+using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Reservations;
 using AFK4.Shared.Contracts.Sessions;
+using AFK4.Shared.Contracts.Shifts;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -18,7 +22,6 @@ public sealed class EfReservationSessionCoordinator(
     TimeProvider timeProvider) : IReservationSessionCoordinator
 {
     private const int MaxAttempts = 3;
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<ReservationSessionStartResult> StartAsync(
         Guid reservationId,
@@ -30,7 +33,7 @@ public sealed class EfReservationSessionCoordinator(
         if (string.IsNullOrWhiteSpace(request.IdempotencyKey))
         {
             return ReservationSessionStartResult.Invalid(
-                "idempotency_key_required",
+                CommonErrorCodeNames.IdempotencyKeyRequired,
                 "Idempotency key is required.");
         }
 
@@ -162,7 +165,7 @@ public sealed class EfReservationSessionCoordinator(
         if (reservation.Version != request.ExpectedVersion)
         {
             return ReservationSessionStartResult.RequestConflict(
-                "version_conflict",
+                CommonErrorCodeNames.VersionConflict,
                 "Reservation changed since it was loaded.",
                 reservation.Version);
         }
@@ -182,7 +185,7 @@ public sealed class EfReservationSessionCoordinator(
         if (now >= reservation.EndsAtUtc)
         {
             return ReservationSessionStartResult.RequestConflict(
-                "reservation_expired",
+                ReservationErrorCodeNames.Expired,
                 "Reservation has expired.",
                 reservation.Version);
         }
@@ -198,14 +201,14 @@ public sealed class EfReservationSessionCoordinator(
         if (reservation.PlayerAccountId is null && RequiresPlayer(request))
         {
             return ReservationSessionStartResult.Invalid(
-                "player_required_for_wallet",
+                PosErrorCodeNames.PlayerRequiredForWallet,
                 "The selected billing mode requires a linked player.");
         }
 
         if (InvalidLinkedPlayerBillingChoice(reservation, request) is { } billingChoiceError)
         {
             return ReservationSessionStartResult.Invalid(
-                "session_start_invalid",
+                SessionErrorCodeNames.StartInvalid,
                 billingChoiceError);
         }
 
@@ -282,7 +285,7 @@ public sealed class EfReservationSessionCoordinator(
         CancellationToken cancellationToken)
     {
         var sessionRequest = CreateSessionRequest(reservation, request);
-        var keyHash = SessionCommandIdempotencyKeyHasher.Hash(sessionRequest.IdempotencyKey);
+        var keyHash = IdempotencyRules.HashKey(sessionRequest.IdempotencyKey);
         var existing = await dbContext.SessionCommandIdempotency
             .AsNoTracking()
             .SingleOrDefaultAsync(
@@ -300,19 +303,19 @@ public sealed class EfReservationSessionCoordinator(
         if (!string.Equals(existing.RequestHash, requestHash, StringComparison.Ordinal))
         {
             return ReservationSessionStartResult.RequestConflict(
-                "idempotency_conflict",
+                CommonErrorCodeNames.IdempotencyConflict,
                 "Idempotency key was already used for a different request.",
                 reservation.Version);
         }
 
         var sessionResponse = JsonSerializer.Deserialize<SessionCommandResponse>(
             existing.ResponseJson,
-            JsonOptions);
+            JsonSerializerOptions.Web);
         if (sessionResponse is null ||
             reservation.StartedSessionId != sessionResponse.Session.SessionId)
         {
             return ReservationSessionStartResult.RequestConflict(
-                "idempotency_conflict",
+                CommonErrorCodeNames.IdempotencyConflict,
                 "Stored idempotent response does not match this reservation.",
                 reservation.Version);
         }
@@ -327,7 +330,7 @@ public sealed class EfReservationSessionCoordinator(
         StartGuestSessionRequest sessionRequest,
         StartReservationSessionRequest request)
     {
-        var keyHash = SessionCommandIdempotencyKeyHasher.Hash(sessionRequest.IdempotencyKey);
+        var keyHash = IdempotencyRules.HashKey(sessionRequest.IdempotencyKey);
         var record = dbContext.SessionCommandIdempotency.Local.SingleOrDefault(
             candidate => candidate.OrganizationId == reservation.OrganizationId &&
                 candidate.BranchId == reservation.BranchId &&
@@ -345,9 +348,7 @@ public sealed class EfReservationSessionCoordinator(
     private static string HashCoordinatorRequest(
         Guid reservationId,
         StartReservationSessionRequest request) =>
-        SessionCommandIdempotencyKeyHasher.Hash(JsonSerializer.Serialize(
-            new ReservationSessionCommandIdentity(reservationId, request),
-            JsonOptions));
+        IdempotencyRules.HashRequest(new ReservationSessionCommandIdentity(reservationId, request));
 
     private static StartGuestSessionRequest CreateSessionRequest(
         ReservationEntity reservation,
@@ -416,7 +417,7 @@ public sealed class EfReservationSessionCoordinator(
 
         if (error.Contains("open shift", StringComparison.OrdinalIgnoreCase))
         {
-            return ReservationSessionStartResult.Invalid("open_shift_required", error);
+            return ReservationSessionStartResult.Invalid(ShiftErrorCodeNames.OpenShiftRequired, error);
         }
 
         if (error.Contains("insufficient", StringComparison.OrdinalIgnoreCase))
@@ -426,17 +427,17 @@ public sealed class EfReservationSessionCoordinator(
 
         if (error.Contains("player account", StringComparison.OrdinalIgnoreCase))
         {
-            return ReservationSessionStartResult.Invalid("player_required_for_wallet", error);
+            return ReservationSessionStartResult.Invalid(PosErrorCodeNames.PlayerRequiredForWallet, error);
         }
 
         return failure.Conflict
             ? ReservationSessionStartResult.RequestConflict(
-                failure.Code ?? "session_start_conflict",
+                failure.Code ?? SessionErrorCodeNames.StartConflict,
                 error,
                 failure.CurrentVersion ?? currentVersion,
                 failure.PlanLimit)
             : ReservationSessionStartResult.Invalid(
-                failure.Code ?? "session_start_invalid",
+                failure.Code ?? SessionErrorCodeNames.StartInvalid,
                 error);
     }
 
@@ -458,7 +459,7 @@ public sealed class EfReservationSessionCoordinator(
         return version is null
             ? ReservationSessionStartResult.Missing(ReservationErrorCodeNames.NotFound, "Reservation was not found.")
             : ReservationSessionStartResult.RequestConflict(
-                "version_conflict",
+                CommonErrorCodeNames.VersionConflict,
                 "Reservation changed since it was loaded.",
                 version);
     }

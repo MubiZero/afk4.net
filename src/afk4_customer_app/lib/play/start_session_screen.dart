@@ -19,6 +19,7 @@ import '../shell/group_header.dart';
 import '../shell/skeleton.dart';
 import '../theme/space.dart';
 import '../shell/app_scaffold.dart';
+import '../shell/api_error_text.dart';
 
 /// Чем кончился шаг выбора времени.
 sealed class SitDownOutcome {
@@ -182,31 +183,26 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
       if (!mounted) return;
       setState(() {
         _starting = false;
-        _error = switch ((error.statusCode, error.message)) {
-          // Платформа закрыла человеку сеть: «попробуйте ещё раз» звало бы повторять то, что не
-          // выйдет ни с какого раза. Подробности — в полосе поверх разделов.
-          (_, _) when error.isOffline => l.customerErrorOffline,
-          (_, 'network_banned') => l.customerBanTitle,
-          (_, 'seating_code_invalid') => l.customerPlayErrCode,
-          (_, 'insufficient_balance') => l.customerPlayErrFunds,
-          // ПК показывает код, но к платформе не привязан: сам игрок этого не исправит, а
-          // «попробуйте ещё раз» отправило бы его набирать те же цифры до бесконечности.
-          (_, 'device_not_assigned') => l.customerPlayErrDeviceGone,
-          // ПК сверх бесплатного тарифа клуба: место свободно, но сессию на нём не начать.
-          (_, 'device_outside_plan') => l.customerPlayErrOutsidePlan,
-          // Клуб сам закрыл этот ПК: «место заняли» звало бы выбрать другое в спешке, а тут
-          // спешить некуда — ПК вернут в зал, когда закончат.
-          (_, 'device_in_maintenance') => l.customerPlayErrMaintenance,
-          (_, 'invalid_tariff') => l.customerTariffGone,
-          (_, 'tariff_outside_its_hours') => l.customerTariffOutsideHours,
-          (_, 'invalid_duration') => l.customerSessionErrDuration,
-          (_, 'club_account_closed') => l.customerClubErrClosed,
-          (_, 'branch_required') => l.customerBranchErrRequired,
-          (_, 'branch_not_found') => l.customerBranchErrGone,
-          (_, 'FeatureDisabled') => l.customerErrorFeatureOff,
-          (409, _) => l.customerPlayErrTaken,
-          _ => l.customerPlayErrGeneric,
-        };
+        _error = error.describe(l,
+            codes: {
+              SeatingCodeErrorCodeNames.invalid: l.customerPlayErrCode,
+              BillingErrorCodeNames.insufficientBalance: l.customerPlayErrFunds,
+              // ПК показывает код, но к платформе не привязан: сам игрок этого не исправит, а
+              // «попробуйте ещё раз» отправило бы его набирать те же цифры до бесконечности.
+              PlayerOfferErrorCodeNames.deviceNotAssigned: l.customerPlayErrDeviceGone,
+              // ПК сверх бесплатного тарифа клуба: место свободно, но сессию на нём не начать.
+              PlanLimitNames.deviceOutsidePlanCode: l.customerPlayErrOutsidePlan,
+              // Клуб сам закрыл этот ПК: «место заняли» звало бы выбрать другое в спешке, а тут
+              // спешить некуда — ПК вернут в зал, когда закончат.
+              SessionErrorCodeNames.deviceInMaintenance: l.customerPlayErrMaintenance,
+              PlayerOfferErrorCodeNames.invalidTariff: l.customerTariffGone,
+              TariffErrorCodeNames.outsideItsHours: l.customerTariffOutsideHours,
+              PlayerOfferErrorCodeNames.invalidDuration: l.customerSessionErrDuration,
+              PlayerClubMembershipErrors.branchRequired: l.customerBranchErrRequired,
+              PlayerClubMembershipErrors.branchNotFound: l.customerBranchErrGone,
+            },
+            statuses: {409: l.customerPlayErrTaken},
+            fallback: l.customerPlayErrGeneric);
       });
       // Место могли занять за те секунды, что игрок выбирал: список перечитывается, чтобы он
       // выбирал из действительно свободного.
@@ -249,8 +245,8 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
     if (seats == null) {
       return _loadFailed
           ? LoadFailure(message: switch (_loadError) {
-                'seating_code_invalid' => l.customerPlayErrCode,
-                'device_not_assigned' => l.customerPlayErrDeviceGone,
+                SeatingCodeErrorCodeNames.invalid => l.customerPlayErrCode,
+                PlayerOfferErrorCodeNames.deviceNotAssigned => l.customerPlayErrDeviceGone,
                 _ => l.customerPlayLoadError,
               }, onRetry: _load)
           : ListSkeleton(label: l.customerCommonLoading);

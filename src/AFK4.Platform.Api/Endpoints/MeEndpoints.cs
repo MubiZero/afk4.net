@@ -2,6 +2,7 @@ using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Players;
+using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Localization;
 using AFK4.Shared.Contracts.Notifications;
@@ -226,7 +227,7 @@ internal static class MeEndpoints
                     && liveStates.Contains(session.State),
                 cancellationToken))
             {
-                return Results.Conflict(new { Error = "active_session" });
+                return Results.Conflict(new { Error = PlayerAccountDeletionBlockerNames.ActiveSession });
             }
 
             foreach (var accountId in accountIds)
@@ -235,14 +236,14 @@ internal static class MeEndpoints
                     dbContext, accountId, cancellationToken);
                 if (balances.DebtMinorUnits > 0)
                 {
-                    return Results.Conflict(new { Error = "outstanding_debt" });
+                    return Results.Conflict(new { Error = PlayerAccountDeletionBlockerNames.OutstandingDebt });
                 }
 
                 // Придержанное под брони — тоже деньги человека, просто обещанные клубу. Остаток
                 // ноль при замороженной тысяче не значит «денег нет».
                 if (balances.WalletMinorUnits + balances.HeldMinorUnits > 0)
                 {
-                    return Results.Conflict(new { Error = "remaining_balance" });
+                    return Results.Conflict(new { Error = PlayerAccountDeletionBlockerNames.RemainingBalance });
                 }
             }
 
@@ -296,7 +297,7 @@ internal static class MeEndpoints
             var displayName = request.DisplayName?.Trim() ?? string.Empty;
             if (displayName.Length is 0 or > MaxDisplayNameLength)
             {
-                return Results.BadRequest(new { error = "invalid_display_name" });
+                return Results.BadRequest(new { error = PlayerProfileErrorCodeNames.InvalidDisplayName });
             }
 
             // Язык, которого у нас нет, тихо превратился бы в русский — а человек думал бы, что
@@ -306,7 +307,7 @@ internal static class MeEndpoints
                 : request.PreferredLocale.Trim();
             if (preferredLocale is not null && !SupportedLocales.IsSupported(preferredLocale))
             {
-                return Results.BadRequest(new { error = "unsupported_locale" });
+                return Results.BadRequest(new { error = PlayerProfileErrorCodeNames.UnsupportedLocale });
             }
 
             var person = await dbContext.PlatformPersons.SingleOrDefaultAsync(
@@ -388,7 +389,7 @@ internal static class MeEndpoints
             return status switch
             {
                 SetPinStatus.Updated => Results.NoContent(),
-                SetPinStatus.InvalidPin => Results.BadRequest(new { error = "invalid_pin" }),
+                SetPinStatus.InvalidPin => Results.BadRequest(new { error = PlayerProfileErrorCodeNames.InvalidPin }),
                 _ => Results.Unauthorized(),
             };
         }).RequireRateLimiting("player-me");
@@ -452,6 +453,6 @@ internal static class MeEndpoints
                 $"Cannot show club balances for player account '{playerAccountId}' because ledger entries contain multiple currencies.");
         }
 
-        return currencyCodes.SingleOrDefault() ?? "TJS";
+        return currencyCodes.SingleOrDefault() ?? CurrencyCodes.Default;
     }
 }

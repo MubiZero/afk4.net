@@ -13,7 +13,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseConstants, parseContracts, parseNames, type ContractConstants, type ContractField, type ContractNames, type ContractRecord } from './parse.ts';
+import { parseConstants, parseContracts, parseNames, parsePatterns, type ContractConstants, type ContractField, type ContractNames, type ContractPatterns, type ContractRecord } from './parse.ts';
 import { emitDart } from './emit-dart.ts';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
@@ -110,8 +110,17 @@ function docBlock(lines: string[], indent: string): string {
   return `${indent}/**\n${body}\n${indent} */\n`;
 }
 
-/** `SeatStateNames` → `SeatStateName`: тип одного значения из словаря. */
-const valueTypeName = (names: string) => names.replace(/Names$/, 'Name');
+/**
+ * Тип одного значения из словаря: `SeatStateNames` → `SeatStateName`, `SupportedLocales` →
+ * `SupportedLocale`, `LocalUpdateCoordinationStatuses` → `LocalUpdateCoordinationStatus`.
+ */
+function valueTypeName(names: string): string {
+  if (names.endsWith('Names')) return names.slice(0, -1);
+  if (names.endsWith('uses')) return names.slice(0, -2);
+  if (names.endsWith('ies')) return `${names.slice(0, -3)}y`;
+  if (names.endsWith('s')) return names.slice(0, -1);
+  return `${names}Value`;
+}
 
 /**
  * Строковое поле, в комментарии к которому назван словарь (`// Одно из SeatStateNames.`),
@@ -151,7 +160,34 @@ function emitConstants(constants: ContractConstants): string {
   return `${docBlock(doc, '')}export const ${constants.name} = {\n${values}} as const;\n\n`;
 }
 
-function emitTypeScript(records: ContractRecord[], known: Set<string>, dictionaries: ContractNames[], constants: ContractConstants[]): string {
+/** Тело шаблона в литерал JS: косая черта — разделитель литерала, поэтому экранируется. */
+function regexLiteral(source: string, ignoreCase: boolean): string {
+  let escaped = '';
+  let inClass = false;
+  for (let index = 0; index < source.length; index += 1) {
+    const character = source[index];
+    if (character === '\\') {
+      escaped += character + (source[index + 1] ?? '');
+      index += 1;
+      continue;
+    }
+    if (character === '[') inClass = true;
+    if (character === ']') inClass = false;
+    escaped += character === '/' && !inClass ? '\\/' : character;
+  }
+  return `/${escaped}/${ignoreCase ? 'i' : ''}`;
+}
+
+function emitPatterns(patterns: ContractPatterns): string {
+  const doc = [...patterns.doc, patterns.doc.length > 0 ? '' : null, `Шаблоны: ${patterns.file}`]
+    .filter((line): line is string => line !== null);
+  const values = patterns.values
+    .map((value) => `${docBlock(value.doc, '  ')}  ${value.name}: ${regexLiteral(value.source, value.ignoreCase)},\n`)
+    .join('');
+  return `${docBlock(doc, '')}export const ${patterns.name} = {\n${values}} as const;\n\n`;
+}
+
+function emitTypeScript(records: ContractRecord[], known: Set<string>, dictionaries: ContractNames[], constants: ContractConstants[], patterns: ContractPatterns[]): string {
   const parts: string[] = [
     '// Сгенерировано из src/AFK4.Shared.Contracts. Руками не править:\n',
     '// правка живёт в записи C#, а сюда приезжает через `bun run gen` в packages/contracts.\n',
@@ -161,12 +197,17 @@ function emitTypeScript(records: ContractRecord[], known: Set<string>, dictionar
   ];
   const dictionaryNames = new Set(dictionaries.map((names) => names.name));
   for (const names of dictionaries) {
+    if (known.has(names.name)) throw new Error(`Словарь ${names.name} совпадает с именем записи.`);
     if (known.has(valueTypeName(names.name))) throw new Error(`Тип ${valueTypeName(names.name)} из словаря ${names.name} совпадает с именем записи.`);
     parts.push(emitNames(names));
   }
   for (const group of constants) {
     if (known.has(group.name)) throw new Error(`Класс правил ${group.name} совпадает с именем записи.`);
     parts.push(emitConstants(group));
+  }
+  for (const group of patterns) {
+    if (known.has(group.name)) throw new Error(`Класс шаблонов ${group.name} совпадает с именем записи.`);
+    parts.push(emitPatterns(group));
   }
 
   for (const record of records) {
@@ -198,6 +239,7 @@ const known = new Set(records.map((record) => record.name));
 mkdirSync(outDir, { recursive: true });
 const dictionaries = parseNames(contractsRoot);
 const constants = parseConstants(contractsRoot);
-writeFileSync(join(outDir, 'contracts.ts'), emitTypeScript(records, known, dictionaries, constants), 'utf8');
-writeFileSync(dartOut, emitDart(records, known, dictionaries, constants), 'utf8');
-console.log(`сгенерировано ${records.length} типов из ${all.length} записей (${excluded.size} служебных пропущено), ${dictionaries.length} словарей и ${constants.length} классов правил`);
+const patterns = parsePatterns(contractsRoot);
+writeFileSync(join(outDir, 'contracts.ts'), emitTypeScript(records, known, dictionaries, constants, patterns), 'utf8');
+writeFileSync(dartOut, emitDart(records, known, dictionaries, constants, patterns), 'utf8');
+console.log(`сгенерировано ${records.length} типов из ${all.length} записей (${excluded.size} служебных пропущено), ${dictionaries.length} словарей, ${constants.length} классов правил и ${patterns.length} классов шаблонов`);

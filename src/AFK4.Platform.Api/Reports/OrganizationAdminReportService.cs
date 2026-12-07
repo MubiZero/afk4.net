@@ -40,7 +40,7 @@ public sealed class OrganizationAdminReportService(
         var failedMoneyAttention = failedMoneyRecords.Select(row => new OrganizationAdminReportAttentionDto(
                 "money_operation_failed", "Money operation needs review", row.Action,
                 row.TargetId == null ? null : Guid.TryParse(row.TargetId, out var targetId) ? targetId : null,
-                row.AmountMinorUnits == null ? null : new MoneyDto("TJS", row.AmountMinorUnits.Value)))
+                row.AmountMinorUnits == null ? null : new MoneyDto(CurrencyCodes.Default, row.AmountMinorUnits.Value)))
             .ToList();
         var attention = failedMoneyAttention.Concat(discrepancyAttention).ToList();
         var activeShift = await dbContext.Shifts.AsNoTracking()

@@ -1524,7 +1524,7 @@
   "op.games.col.status": "Дар ПК",
   "op.games.empty": "Китобхона холӣ аст",
   "op.games.emptyDescription": "То ин ҷо холӣ аст, ПК-ҳо бозиҳоро аз танзимоти худ нишон медиҳанд, агар бошанд.",
-  "op.games.error.age": "Синну сол — рақам аз 0 то 21.",
+  "op.games.error.age": "Синну сол — рақам аз 0 то {max}.",
   "op.games.error.name": "Бозиро ном гузоред.",
   "op.games.error.path": "Роҳ — роҳи пурра ба .exe, масалан C:\\Games\\Game\\game.exe.",
   "op.games.error.pathRequired": "Роҳ ба exe-ро нишон диҳед.",

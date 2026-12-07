@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Billing;
+
 namespace AFK4.Platform.Api.Platform.Analytics;
 
 /// <summary>Филиал в том объёме, в каком свёртке нужно знать о нём.</summary>
@@ -128,7 +130,7 @@ public static class BranchDailySnapshotBuilder
         IReadOnlyList<BranchSnapshotMoney> ledger) =>
         goods.FirstOrDefault()?.CurrencyCode
         ?? ledger.FirstOrDefault()?.CurrencyCode
-        ?? BranchRevenue.DefaultCurrencyCode;
+        ?? CurrencyCodes.Default;
 
     private static Dictionary<DateOnly, int> GroupEvents(IEnumerable<BranchSnapshotEvent> events, TimeZoneInfo zone) =>
         events

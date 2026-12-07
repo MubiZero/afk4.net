@@ -4,6 +4,7 @@
 // единый импорт. Players-эксклюзивные чистые функции живут здесь.
 import { formatMinorUnits, formatTime, type PlayerClientItem, type TFunc } from '../operatorHelpers';
 import type { LedgerEntryDto, PlayerPackageDto, ReservationDto, SessionTimelineItemDto } from '../operatorApiClients';
+import type { LedgerEntryTypeName } from '@afk4/contracts';
 import type { MessageKey } from '@afk4/i18n';
 import { formatDateParts, formatDuration } from '@afk4/formatting';
 
@@ -33,8 +34,8 @@ export function playerStatusLabel(status: string, t: TFunc): string {
 }
 
 // Карта entryType → существующий каталожный ключ ledger.type.* (ru/en/tg уже заполнены).
-// Значения entryType — из AFK4.Shared.Contracts/Billing/LedgerEntryTypeNames.
-const LEDGER_TYPE_KEYS: Record<string, MessageKey> = {
+// Таблица полная по типу: тип, который сервер завёл, а стойка не назвала, не соберётся.
+const LEDGER_TYPE_KEYS: Record<LedgerEntryTypeName, MessageKey> = {
   top_up: 'ledger.type.top_up',
   gameplay_charge: 'ledger.type.gameplay_charge',
   package_purchase: 'ledger.type.package_purchase',
@@ -61,8 +62,9 @@ const LEDGER_TYPE_KEYS: Record<string, MessageKey> = {
 };
 
 export function ledgerTypeLabel(entryType: string, t: TFunc): string {
-  const key = LEDGER_TYPE_KEYS[entryType];
-  return key ? t(key) : t('op.players.ledger.type.fallback');
+  return Object.hasOwn(LEDGER_TYPE_KEYS, entryType)
+    ? t(LEDGER_TYPE_KEYS[entryType as LedgerEntryTypeName])
+    : t('op.players.ledger.type.fallback');
 }
 
 export interface LedgerEntryView {

@@ -3,6 +3,7 @@ using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Receipts;
 using AFK4.Platform.Api.Shifts;
+using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Inventory;
 using AFK4.Shared.Contracts.Payments;
@@ -55,7 +56,7 @@ public sealed class OfflineCashRecords(
             return shift.Refusal;
         }
 
-        var currencyCode = record.CurrencyCode.Trim().ToUpperInvariant();
+        var currencyCode = CurrencyCodes.Normalize(record.CurrencyCode);
         if (!string.Equals(shift.Entity!.CurrencyCode, currencyCode, StringComparison.OrdinalIgnoreCase))
         {
             return OfflineJournalRejectionNames.Invalid;
@@ -243,7 +244,7 @@ public sealed class OfflineCashRecords(
             BranchId = branchId,
             OpenedByStaffUserId = staffUserId,
             State = ShiftStateNames.Open,
-            CurrencyCode = record.CurrencyCode.Trim().ToUpperInvariant(),
+            CurrencyCode = CurrencyCodes.Normalize(record.CurrencyCode),
             StartingCashMinorUnits = record.CashMinorUnits,
             OpeningNote = (record.Note ?? string.Empty).Trim(),
             ClosingNote = string.Empty,

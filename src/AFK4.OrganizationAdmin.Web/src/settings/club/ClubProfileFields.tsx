@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Select } from '@afk4/ui/react';
+import { BRAND_COLORS, BRAND_COLOR_LABEL_KEYS, Select } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
 import { MediaPurposeNames } from '@afk4/contracts';
@@ -9,21 +9,6 @@ import type { OperatorBackendContext } from '../../operatorTypes';
 import type { BranchWorkingHoursDay } from '../../api/clients/settings';
 import { WorkingHoursEditor } from './WorkingHoursEditor';
 import { SkeletonControl, SkeletonLine } from '../../LoadingSkeleton';
-
-// Та же палитра, что в мастере установки: цвет выбирают один раз при установке, а меняют — здесь,
-// и два разных набора образцов означали бы, что выбранное при установке тут не найти.
-const BRAND_COLORS = ['#C8FF00', '#FF3B30', '#FF9F0A', '#30D158', '#0A84FF', '#BF5AF2', '#FF375F', '#64D2FF'];
-
-const BRAND_COLOR_LABEL_KEYS: Record<string, MessageKey> = {
-  '#C8FF00': 'setup.wizard.branding.color.lime',
-  '#FF3B30': 'setup.wizard.branding.color.red',
-  '#FF9F0A': 'setup.wizard.branding.color.orange',
-  '#30D158': 'setup.wizard.branding.color.green',
-  '#0A84FF': 'setup.wizard.branding.color.blue',
-  '#BF5AF2': 'setup.wizard.branding.color.purple',
-  '#FF375F': 'setup.wizard.branding.color.pink',
-  '#64D2FF': 'setup.wizard.branding.color.sky'
-};
 
 export interface ClubProfileForm {
   name: string;

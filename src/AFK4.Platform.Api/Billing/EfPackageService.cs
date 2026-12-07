@@ -2,8 +2,10 @@ using System.Data;
 using System.Text.Json;
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Shifts;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Packages;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,7 +20,6 @@ public sealed class EfPackageService(
     private const string PackageCreateOperation = "package-create";
     private const string PackagePurchaseOperation = "package-purchase";
     private const string PackageConsumeOperation = "package-consume";
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<BillingCommandServiceResult<PackageDefinitionDto>> CreatePackageDefinitionAsync(
         Guid branchId,
@@ -98,7 +99,7 @@ public sealed class EfPackageService(
                 OrganizationId = request.OrganizationId,
                 BranchId = branchId,
                 Name = normalizedName,
-                CurrencyCode = request.Price.CurrencyCode.Trim().ToUpperInvariant(),
+                CurrencyCode = CurrencyCodes.Normalize(request.Price.CurrencyCode),
                 PriceMinorUnits = request.Price.MinorUnits,
                 IncludedSeconds = request.IncludedSeconds,
                 BonusSeconds = request.BonusSeconds,
@@ -173,7 +174,7 @@ public sealed class EfPackageService(
         }
 
         package.Name = normalizedName;
-        package.CurrencyCode = request.Price.CurrencyCode.Trim().ToUpperInvariant();
+        package.CurrencyCode = CurrencyCodes.Normalize(request.Price.CurrencyCode);
         package.PriceMinorUnits = request.Price.MinorUnits;
         package.IncludedSeconds = request.IncludedSeconds;
         package.BonusSeconds = request.BonusSeconds;
@@ -601,8 +602,8 @@ public sealed class EfPackageService(
             return BillingCommandServiceResult<TResponse>.Invalid("Idempotency key is required.");
         }
 
-        var requestHash = HashRequest(request);
-        var idempotencyKeyHash = BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey);
+        var requestHash = IdempotencyRules.HashRequest(request);
+        var idempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey);
         var query = dbContext.BillingCommandIdempotency
             .AsNoTracking()
             .Where(candidate =>
@@ -621,10 +622,10 @@ public sealed class EfPackageService(
         {
             return BillingCommandServiceResult<TResponse>.RequestConflict(
                 "Idempotency key was already used for a different request.",
-                "idempotency_conflict");
+                CommonErrorCodeNames.IdempotencyConflict);
         }
 
-        var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonSerializerOptions.Web);
 
         return response is null
             ? BillingCommandServiceResult<TResponse>.Invalid("Stored idempotent response could not be read.")
@@ -671,11 +672,11 @@ public sealed class EfPackageService(
             OrganizationId = organizationId,
             BranchId = branchId,
             Operation = operation,
-            IdempotencyKeyHash = BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey),
-            RequestHash = HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
+            RequestHash = IdempotencyRules.HashRequest(request),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
-            ExpiresAtUtc = now.AddDays(1)
+            ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });
     }
 
@@ -804,7 +805,7 @@ public sealed class EfPackageService(
         string requestedCurrencyCode,
         CancellationToken cancellationToken)
     {
-        var normalizedRequestedCurrency = requestedCurrencyCode.Trim().ToUpperInvariant();
+        var normalizedRequestedCurrency = CurrencyCodes.Normalize(requestedCurrencyCode);
         var rawCurrencies = await dbContext.LedgerEntries
             .AsNoTracking()
             .Where(entry => entry.PlayerAccountId == playerAccountId)
@@ -902,11 +903,6 @@ public sealed class EfPackageService(
             trimmed.All(character =>
                 (character >= 'A' && character <= 'Z') ||
                 (character >= 'a' && character <= 'z'));
-    }
-
-    private static string HashRequest<TRequest>(TRequest request)
-    {
-        return BillingCommandIdempotencyKeyHasher.Hash(JsonSerializer.Serialize(request, JsonOptions));
     }
 
     private static string NormalizePackageName(string name)

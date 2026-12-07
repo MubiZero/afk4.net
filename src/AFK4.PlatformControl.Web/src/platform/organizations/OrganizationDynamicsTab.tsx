@@ -1,3 +1,4 @@
+import { formatMinorUnits } from '@afk4/i18n';
 import { useState } from 'react';
 import {
   CartesianGrid,
@@ -13,7 +14,7 @@ import { Select } from '@afk4/ui/react';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonCard, SkeletonChart, SkeletonRows, SkeletonTiles } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatMoney, majorToMinor } from '@afk4/money';
+import { majorToMinor } from '@afk4/money';
 import type { BranchDynamicsApi } from '@/api/platformClients/branchDynamics';
 import type { BranchDynamics, OrganizationBranch } from '@/api/types';
 import { countAliveDays, toDynamicsSeries } from './dynamicsModel';
@@ -91,7 +92,7 @@ function DynamicsContent({ i18n, data }: { i18n: ReturnType<typeof useI18n>; dat
       <div className="pc-analytics-summary">
         <SummaryTile
           label={t('platform.dynamics.summary.revenue')}
-          value={formatMoney(data.totalRevenue.minorUnits, data.totalRevenue.currencyCode)}
+          value={formatMinorUnits(data.totalRevenue.minorUnits, data.totalRevenue.currencyCode)}
         />
         <SummaryTile
           label={t('platform.dynamics.summary.sessions')}
@@ -127,7 +128,7 @@ function DynamicsContent({ i18n, data }: { i18n: ReturnType<typeof useI18n>; dat
                 <XAxis dataKey="date" stroke="var(--text-tertiary)" fontSize={12} />
                 <YAxis stroke="var(--text-tertiary)" fontSize={12} />
                 <Tooltip
-                  formatter={value => formatMoney(majorToMinor(Number(value)), data.totalRevenue.currencyCode)}
+                  formatter={value => formatMinorUnits(majorToMinor(Number(value)), data.totalRevenue.currencyCode)}
                   contentStyle={{ background: 'var(--surface-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)' }}
                 />
                 <Line type="monotone" dataKey="revenue" stroke="var(--accent)" name={t('platform.dynamics.series.revenue')} />

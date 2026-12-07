@@ -21,8 +21,6 @@ import { useLoadable } from '../useLoadable';
 
 export type ComplaintsClient = Pick<AdsApi, 'listComplaints' | 'resolveComplaint'>;
 
-// Зеркало AdComplaintLimits.ResolutionMax: пределы кодогенерация в TS не переносит.
-
 const REASON_KEY: Record<AdComplaintReasonName, MessageKey> = {
   banned_goods: 'platform.ads.complaints.reason.banned_goods',
   minors: 'platform.ads.complaints.reason.minors',

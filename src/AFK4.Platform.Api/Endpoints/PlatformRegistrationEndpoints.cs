@@ -45,7 +45,7 @@ internal static class PlatformRegistrationEndpoints
                 PlatformRegistrationConfirmStatus.Expired => Results.Json(
                     new { error = PhoneVerificationErrorCodeNames.CodeExpired }, statusCode: StatusCodes.Status410Gone),
                 PlatformRegistrationConfirmStatus.NoActiveCode => Results.Json(
-                    new { error = "no_active_code" }, statusCode: StatusCodes.Status410Gone),
+                    new { error = PhoneVerificationErrorCodeNames.NoActiveCode }, statusCode: StatusCodes.Status410Gone),
                 PlatformRegistrationConfirmStatus.TooManyAttempts => Results.Json(
                     new { error = PhoneVerificationErrorCodeNames.TooManyAttempts }, statusCode: StatusCodes.Status429TooManyRequests),
                 // Здесь ответ уже можно давать честный: код из SMS доказал, что номер этот.

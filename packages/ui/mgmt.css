@@ -201,7 +201,7 @@
 
 .mgmt-drawer-subtitle {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .mgmt-drawer-body {
@@ -255,7 +255,7 @@
   flex-direction: column;
   gap: 4px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -277,7 +277,7 @@
 .mgmt-form fieldset.mgmt-role-set legend {
   margin-bottom: 8px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -298,7 +298,7 @@
 .mgmt-form fieldset.staff-network-list legend {
   margin-bottom: 8px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -351,7 +351,7 @@
 .mgmt-form fieldset.mgmt-schedule-set legend {
   margin-bottom: 8px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -510,7 +510,7 @@
 .mgmt-drawer-hint {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 /* Inline status pair in a table cell (напр. онлайн/офлайн · заблокирован/разблокирован). */
@@ -545,7 +545,7 @@
 }
 .mgmt-meta-label {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 .mgmt-meta-value {
@@ -595,7 +595,7 @@
 .staff-pending-state {
   overflow: hidden;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

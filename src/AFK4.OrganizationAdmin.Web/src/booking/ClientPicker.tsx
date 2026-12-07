@@ -4,7 +4,7 @@ import { Search, UserCheck, X } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
 import { displayPhone } from '@afk4/formatting';
 import type { PlayerClientItem } from '../operatorHelpers';
-import { useDeferredFlag } from '@afk4/ui/react';
+import { useDeferredFlag, useDismiss } from '@afk4/ui/react';
 
 export interface ClientPick {
   playerAccountId: string;
@@ -98,16 +98,7 @@ export function ClientPicker({
   }, [open, query, search]);
 
   // Клик вне поля закрывает список.
-  useEffect(() => {
-    if (!open) return undefined;
-    function onPointerDown(event: PointerEvent) {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [open]);
+  useDismiss(open, () => setOpen(false), [rootRef], { closeOnEscape: false });
 
   function pick(client: PlayerClientItem) {
     onPick({

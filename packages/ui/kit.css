@@ -293,7 +293,7 @@
 .ui-blocked-reason {
   margin: var(--space-1) 0 0;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   line-height: 1.4;
 }
 
@@ -667,7 +667,7 @@
 
 .ui-dropdown-list {
   position: absolute;
-  z-index: 40;
+  z-index: var(--z-menu);
   top: calc(100% + 4px);
   left: 0;
   right: 0;
@@ -963,7 +963,7 @@
   position: absolute;
   top: calc(100% + var(--space-1));
   right: 0;
-  z-index: 20;
+  z-index: var(--z-menu);
   display: flex;
   flex-direction: column;
   min-width: 208px;

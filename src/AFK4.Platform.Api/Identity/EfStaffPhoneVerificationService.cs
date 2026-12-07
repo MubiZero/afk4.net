@@ -80,7 +80,7 @@ public sealed class EfStaffPhoneVerificationService(
             Category: NotificationCategory.Transactional,
             Recipient: new NotificationRecipient(
                 Locale: notificationOptions.DefaultLocale,
-                PhoneNumber: "+" + normalizedPhone,
+                PhoneNumber: PhoneNumberNormalizer.ToE164(normalizedPhone),
                 StaffUserId: staffUserId),
             Tokens: new Dictionary<string, string>
             {
@@ -157,7 +157,7 @@ public sealed class EfStaffPhoneVerificationService(
             return new PhoneConfirmResult(PhoneConfirmStatus.NoActiveCode, 0, null);
         }
 
-        staff.Phone = "+" + otp.Phone;
+        staff.Phone = PhoneNumberNormalizer.ToE164(otp.Phone);
         staff.NormalizedPhone = otp.Phone;
         staff.PhoneVerifiedAtUtc = now;
         otp.ConsumedAtUtc = now;

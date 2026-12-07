@@ -179,7 +179,7 @@ class _AchievementTile extends StatelessWidget {
               shape: BoxShape.circle,
               color: accent.withValues(alpha: unlocked ? 0.18 : 0.08),
             ),
-            child: Icon(_iconFor(achievement.code), size: 20, color: accent),
+            child: Icon(_iconFor(achievement.code), size: IconSize.lg, color: accent),
           ),
           const SizedBox(width: Space.s3),
           Expanded(
@@ -214,32 +214,32 @@ class _AchievementTile extends StatelessWidget {
   /// Незнакомый код (сервер новее приложения) показывается своим кодом, а не прячется:
   /// пропавшее достижение выглядело бы как потерянное.
   static String _titleFor(L l, String code) => switch (code) {
-        'first_visit' => l.customerAchievementFirstVisit,
-        'regular' => l.customerAchievementRegular,
-        'veteran' => l.customerAchievementVeteran,
-        'night_owl' => l.customerAchievementNightOwl,
-        'marathon' => l.customerAchievementMarathon,
-        'reviewer' => l.customerAchievementReviewer,
+        PlayerAchievementCodes.firstVisit => l.customerAchievementFirstVisit,
+        PlayerAchievementCodes.regular => l.customerAchievementRegular,
+        PlayerAchievementCodes.veteran => l.customerAchievementVeteran,
+        PlayerAchievementCodes.nightOwl => l.customerAchievementNightOwl,
+        PlayerAchievementCodes.marathon => l.customerAchievementMarathon,
+        PlayerAchievementCodes.reviewer => l.customerAchievementReviewer,
         _ => code,
       };
 
   static String _hintFor(L l, String code) => switch (code) {
-        'first_visit' => l.customerAchievementFirstVisitHint,
-        'regular' => l.customerAchievementRegularHint,
-        'veteran' => l.customerAchievementVeteranHint,
-        'night_owl' => l.customerAchievementNightOwlHint,
-        'marathon' => l.customerAchievementMarathonHint,
-        'reviewer' => l.customerAchievementReviewerHint,
+        PlayerAchievementCodes.firstVisit => l.customerAchievementFirstVisitHint,
+        PlayerAchievementCodes.regular => l.customerAchievementRegularHint,
+        PlayerAchievementCodes.veteran => l.customerAchievementVeteranHint,
+        PlayerAchievementCodes.nightOwl => l.customerAchievementNightOwlHint,
+        PlayerAchievementCodes.marathon => l.customerAchievementMarathonHint,
+        PlayerAchievementCodes.reviewer => l.customerAchievementReviewerHint,
         _ => '',
       };
 
   static IconData _iconFor(String code) => switch (code) {
-        'first_visit' => Icons.flag_outlined,
-        'regular' => Icons.repeat_rounded,
-        'veteran' => Icons.workspace_premium_outlined,
-        'night_owl' => Icons.nightlight_outlined,
-        'marathon' => Icons.timer_outlined,
-        'reviewer' => Icons.rate_review_outlined,
+        PlayerAchievementCodes.firstVisit => Icons.flag_outlined,
+        PlayerAchievementCodes.regular => Icons.repeat_rounded,
+        PlayerAchievementCodes.veteran => Icons.workspace_premium_outlined,
+        PlayerAchievementCodes.nightOwl => Icons.nightlight_outlined,
+        PlayerAchievementCodes.marathon => Icons.timer_outlined,
+        PlayerAchievementCodes.reviewer => Icons.rate_review_outlined,
         _ => Icons.emoji_events_outlined,
       };
 }

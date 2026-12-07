@@ -49,7 +49,7 @@ public static class PlayerEarlyEnd
     {
         if (session.StartedAtUtc is not { } startedAt)
         {
-            return PlayerEarlyEndQuote.Nothing("TJS");
+            return PlayerEarlyEndQuote.Nothing(CurrencyCodes.Default);
         }
 
         var played = SessionPause.BillableElapsed(session, startedAt, nowUtc);
@@ -68,7 +68,7 @@ public static class PlayerEarlyEnd
 
         // Постоплата и так выставляется по факту на закрытии, гостевой и комплиментарной
         // возвращать нечего.
-        return PlayerEarlyEndQuote.Nothing("TJS");
+        return PlayerEarlyEndQuote.Nothing(CurrencyCodes.Default);
     }
 
     /// <summary>
@@ -193,7 +193,7 @@ public static class PlayerEarlyEnd
             cancellationToken);
         if (version is null)
         {
-            return PlayerEarlyEndQuote.Nothing("TJS");
+            return PlayerEarlyEndQuote.Nothing(CurrencyCodes.Default);
         }
 
         var pricing = new TariffPricing(
@@ -266,7 +266,7 @@ public static class PlayerEarlyEnd
 
         return new PlayerEarlyEndQuote(
             playedMinutes,
-            consumption.FirstOrDefault()?.CurrencyCode ?? "TJS",
+            consumption.FirstOrDefault()?.CurrencyCode ?? CurrencyCodes.Default,
             new PrepaidEarlyEndSettlement(0, 0),
             null,
             null,

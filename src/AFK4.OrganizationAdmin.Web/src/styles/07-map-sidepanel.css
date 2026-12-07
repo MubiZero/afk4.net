@@ -99,7 +99,7 @@
   color: var(--text-on-accent);
   font-size: 13px;
   font-weight: 700;
-  transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
+  transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease, transform var(--duration-fast) ease;
 }
 
 .cta-primary:hover:not(:disabled) {

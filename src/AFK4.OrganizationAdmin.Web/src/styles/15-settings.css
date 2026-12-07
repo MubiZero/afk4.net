@@ -25,7 +25,7 @@
 
 .settings-device-detail-grid b {
   color: var(--text-strong);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 500;
 }
 
@@ -144,7 +144,7 @@
   font-size: var(--text-sm);
   font-weight: 500;
   text-align: left;
-  transition: background 120ms ease, color 120ms ease;
+  transition: background var(--duration-fast) ease, color var(--duration-fast) ease;
 }
 
 .management-nav button svg {
@@ -243,7 +243,7 @@
   background: var(--surface-card);
 }
 
-.settings-device-commands b { color: var(--text-strong); font-size: 12px; font-weight: 500; }
+.settings-device-commands b { color: var(--text-strong); font-size: var(--text-caption); font-weight: 500; }
 .settings-device-commands small { color: var(--text-tertiary); font-size: 11px; }
 .settings-device-commands em { grid-column: 1 / -1; color: var(--text-tertiary); font-size: 11px; font-style: normal; }
 
@@ -262,7 +262,7 @@
 .device-protection-behind {
   margin: 0;
   color: var(--warning-text);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .device-protection-items {
@@ -281,7 +281,7 @@
   border: 1px solid var(--border-default);
   border-radius: 6px;
   background: var(--surface-card);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .device-protection-items b {
@@ -398,7 +398,7 @@
 
 .games-catalog-text span {
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 /* Управление → Отзывы: итог с разбивкой по звёздам (полоса — отбор) и список. */
@@ -429,7 +429,7 @@
 
 .reviews-average span {
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .reviews-bars {
@@ -451,7 +451,7 @@
   border-radius: 6px;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   cursor: pointer;
 }
 
@@ -515,7 +515,7 @@
 .reviews-item time {
   margin-left: auto;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .reviews-item p {
@@ -557,7 +557,7 @@
   align-items: center;
   gap: 6px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .reviews-reply {
@@ -573,7 +573,7 @@
   align-items: baseline;
   gap: 8px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -596,7 +596,7 @@
 .reviews-editor label,
 .reviews-editor legend {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -630,7 +630,7 @@
 .reviews-item .reviews-editor-hint {
   margin: 0;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .reviews-reasons {
@@ -652,7 +652,7 @@
 
 .reviews-item .reviews-error {
   color: var(--danger);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 /* «Убрать ответ?» — переспрос прямо в карточке отзыва. */

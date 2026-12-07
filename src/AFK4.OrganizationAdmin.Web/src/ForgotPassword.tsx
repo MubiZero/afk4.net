@@ -4,7 +4,7 @@ import { useI18n, type MessageKey, describePasswordResetError } from '@afk4/i18n
 import { PIN_LENGTH, isWellFormedPin, keepPinDigits } from '@afk4/contracts';
 import { forgotPasswordByEmail, forgotPasswordByPhone, resetPasswordByEmail, resetPasswordByPhone, StaffAuthApiError } from './authClient';
 import { AuthFrame } from './AuthFrame';
-import { localPhoneDigits, formatLocal, fullPhoneDigits } from './phoneFormat';
+import { formatLocal, fullPhoneDigits, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
 import { isRecord } from './operatorHelpers';
 
 type Channel = 'email' | 'phone';
@@ -133,7 +133,7 @@ export function ForgotPassword({ onBackToSignIn, initialPhone = null }: { onBack
             <label className="ui-field">
               <span className="ui-field-label">{t('auth.forgot.phone.field')}</span>
               <div className="ui-phone-field">
-                <span className="ui-phone-prefix" aria-hidden>+992</span>
+                <span className="ui-phone-prefix" aria-hidden>{PHONE_PREFIX}</span>
                 <input
                   className="ui-phone-input"
                   type="tel"

@@ -17,7 +17,7 @@
   `--all` все, `--fast` без медленного хвоста. Дорожка `windows` идёт на своём Windows-хосте или на раннере GitHub.
 - Перед пушем сам идёт `scripts/pre-push-check.sh` (секунды: сборка, наборы, что закрепляют workflow и доки, линтер).
   Включается один раз на клон: `git config core.hooksPath .githooks`. Тесты читают workflow и доки дословно:
-  правишь их, гони `dotnet test --project tests/AFK4.Agent.Service.Tests`.
+  правишь их, гони `scripts/run-dotnet-tests.sh tests/AFK4.Agent.Service.Tests`.
 - Windows-тесты и всё, что на ПК, проверяются только в CI и на стенде. .NET 10 JIT на Windows 7 не запускается:
   проверять AOT-сборки из CI.
 

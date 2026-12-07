@@ -61,6 +61,21 @@ String formatTimeRange(L l, DateTime start, DateTime end, String locale, {DateTi
   return '$from — $to';
 }
 
+/// Минута суток строкой «HH:mm»: 600 → «10:00». Так сервер пишет окна тарифов и часы работы.
+String formatMinuteOfDay(int minuteOfDay) =>
+    '${(minuteOfDay ~/ 60).toString().padLeft(2, '0')}:${(minuteOfDay % 60).toString().padLeft(2, '0')}';
+
+/// Обратно: «HH:mm» → минута суток. null — строки нет или она не в этом формате.
+int? parseMinuteOfDay(String? time) {
+  if (time == null) return null;
+  final parts = time.split(':');
+  if (parts.length != 2) return null;
+  final hours = int.tryParse(parts[0]);
+  final minutes = int.tryParse(parts[1]);
+  if (hours == null || minutes == null) return null;
+  return hours * 60 + minutes;
+}
+
 DateTime _dayOnly(DateTime value) => DateTime(value.year, value.month, value.day);
 
 /// `intl` не знает таджикского и на нём падает — для времени откат на русский (часы и минуты —

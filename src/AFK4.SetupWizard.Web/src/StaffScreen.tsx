@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Loader2, UserPlus } from 'lucide-react';
+import { ArrowRight, UserPlus } from 'lucide-react';
 import { Button, Select } from '@afk4/ui/react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import type { WizardStaffInvited } from './wizardApi';
 import { wizardErrorMessage } from './wizardErrors';
 import { WizardStepLayout } from './WizardStepLayout';
-import { localPhoneDigits, formatLocal, fullPhoneDigits, groupCode } from '@afk4/formatting';
+import { formatLocal, fullPhoneDigits, groupCode, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
 
 // Владельца в списке нет: он и так есть — это тот, кто сейчас ставит клуб.
 const ROLES: { name: string; labelKey: MessageKey }[] = [
@@ -121,7 +121,7 @@ export function StaffScreen({
         <div className="ui-field">
           <label className="ui-field-label" htmlFor="staff-phone">{t('setup.wizard.staff.phone')}</label>
           <div className="ui-phone-field">
-            <span className="ui-phone-prefix" aria-hidden>+992</span>
+            <span className="ui-phone-prefix" aria-hidden>{PHONE_PREFIX}</span>
             <input
               id="staff-phone"
               className="ui-phone-input"
@@ -148,14 +148,10 @@ export function StaffScreen({
         </div>
 
         {/* Работа экрана — пригласить, а не уйти с него: пока никого нет, главное действие здесь. */}
-        <button
-          type="submit"
-          className={invited.length > 0 ? 'ui-btn' : 'ui-btn ui-btn--primary'}
-          disabled={!canSend}
-        >
-          {sending ? <Loader2 size={16} className="ui-spinner" aria-hidden /> : <UserPlus size={16} aria-hidden />}
+        <Button type="submit" variant={invited.length > 0 ? 'secondary' : 'primary'} busy={sending} disabled={!canSend}>
+          {sending ? null : <UserPlus size={16} aria-hidden />}
           {t('setup.wizard.staff.add')}
-        </button>
+        </Button>
       </form>
 
       {failure === null ? null : <p className="ui-alert" role="alert">{failure}</p>}

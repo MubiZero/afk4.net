@@ -1,4 +1,5 @@
-import { AlertTriangle, ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Button, Spinner } from '@afk4/ui/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { PIN_LENGTH, StaffSignInStepNames, type StaffSignInStepName } from '@afk4/contracts';
@@ -9,7 +10,7 @@ import { isGuid } from './operatorHelpers';
 import { AuthFrame } from './AuthFrame';
 import { PinBoxes } from './auth/PinBoxes';
 import { projectFirstSignInError, projectPinSignInError, projectNextStepError } from './auth/signInErrors';
-import { localPhoneDigits, formatLocal, fullPhoneDigits } from './phoneFormat';
+import { formatLocal, formatLocalWithPrefix, fullPhoneDigits, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
 
 /**
  * Вход в два шага: сначала номер, потом шесть клеток.
@@ -261,7 +262,7 @@ export function SignInScreen({
           <label className="ui-field">
             <span className="ui-field-label">{byPhone ? t('op.auth.field.phone') : t('op.auth.field.credentials')}</span>
             <div className={byPhone ? 'ui-phone-field' : undefined}>
-              {byPhone && <span className="ui-phone-prefix" aria-hidden>+992</span>}
+              {byPhone && <span className="ui-phone-prefix" aria-hidden>{PHONE_PREFIX}</span>}
               <input
                 // key пересоздаёт поле на смене способа — сбрасывает автозаполнение и маску.
                 key={step.kind}
@@ -292,11 +293,10 @@ export function SignInScreen({
 
           <ErrorAlert message={error} />
 
-          <button type="submit" className="ui-btn ui-btn--primary ui-btn--block" disabled={isBusy || isChecking}>
-            {isBusy ? <Loader2 className="ui-spinner" size={18} aria-hidden /> : null}
+          <Button type="submit" variant="primary" block busy={isBusy} disabled={isChecking}>
             <span>{t('op.auth.next')}</span>
             {isBusy ? null : <ArrowRight size={18} aria-hidden />}
-          </button>
+          </Button>
 
           {/* Запасной путь — тихая ссылка, а не вторая кнопка: основной вход по номеру. */}
           <button
@@ -315,7 +315,7 @@ export function SignInScreen({
     );
   }
 
-  const identityLabel = step.kind === 'pin' && step.via === 'login' ? trimmedLogin : `+992 ${formatLocal(phone)}`;
+  const identityLabel = step.kind === 'pin' && step.via === 'login' ? trimmedLogin : formatLocalWithPrefix(phone);
   const screen = digitStepCopy(step, t);
   const errorId = 'operator-pin-error';
 
@@ -356,7 +356,7 @@ export function SignInScreen({
         <p className="auth-pin-status" aria-live="polite">
           {isBusy && (
             <>
-              <Loader2 className="ui-spinner" size={16} aria-hidden />
+              <Spinner />
               <span>{screen.busyLabel}</span>
             </>
           )}

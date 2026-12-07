@@ -11,11 +11,9 @@ public sealed class EfSessionCommandResultProcessor(
     PlatformDbContext dbContext,
     TimeProvider timeProvider)
 {
-    private static readonly string[] AcceptedTerminalStatuses = ["Accepted", "Completed"];
-
     public async Task ProcessAsync(DeviceCommandResultDto result, CancellationToken cancellationToken)
     {
-        if (!AcceptedTerminalStatuses.Contains(result.Status, StringComparer.OrdinalIgnoreCase))
+        if (!DeviceCommandStatusNames.AcceptedOrCompleted.Contains(result.Status, StringComparer.OrdinalIgnoreCase))
         {
             return;
         }
@@ -78,7 +76,7 @@ public sealed class EfSessionCommandResultProcessor(
                 result.Status,
                 result.Message,
                 result.ObservedAtUtc
-            }, new JsonSerializerOptions(JsonSerializerDefaults.Web))
+            }, JsonSerializerOptions.Web)
         });
 
         await dbContext.SaveChangesAsync(cancellationToken);

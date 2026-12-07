@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { LockKeyhole, LogOut, MessageSquare, Plus, Power, RotateCw, Sunrise, TimerReset, UnlockKeyhole, Wrench } from 'lucide-react';
 import type { ComponentType, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useI18n } from '@afk4/i18n';
+import { useDismiss } from '@afk4/ui/react';
 import type { SeatSummary } from './operatorData';
 import type { SeatMenuItem, SeatMenuSection } from './seatMenu';
 
@@ -95,25 +96,8 @@ export function SeatContextMenu({
     itemRefs.current[0]?.focus();
   }, []);
 
-  useEffect(() => {
-    const onPointerDown = (event: PointerEvent) => {
-      if (!menuRef.current?.contains(event.target as Node | null)) {
-        onClose();
-      }
-    };
-    // Esc — и тогда, когда все пункты закрыты и фокусу в меню встать не на что: обработчик на
-    // пунктах такого нажатия не слышит.
-    // Внутри меню Esc уже ловит обработчик пункта — второй раз закрывать незачем.
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !menuRef.current?.contains(event.target as Node | null)) onClose();
-    };
-    document.addEventListener('pointerdown', onPointerDown, true);
-    document.addEventListener('keydown', onEscape);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown, true);
-      document.removeEventListener('keydown', onEscape);
-    };
-  }, [onClose]);
+  // Esc слышен и тогда, когда все пункты закрыты и фокусу в меню встать не на что.
+  useDismiss(true, onClose, [menuRef]);
 
   const moveFocus = (delta: number, current: number) => {
     if (focusable.length === 0) {
@@ -125,7 +109,7 @@ export function SeatContextMenu({
   };
 
   const onKeyDown = (event: ReactKeyboardEvent, index: number) => {
-    if (event.key === 'Escape' || event.key === 'Tab') {
+    if (event.key === 'Tab') {
       event.preventDefault();
       onClose();
     } else if (event.key === 'ArrowDown') {

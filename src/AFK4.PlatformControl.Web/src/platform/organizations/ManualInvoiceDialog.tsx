@@ -1,3 +1,4 @@
+import { formatMinorUnits } from '@afk4/i18n';
 import { useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
@@ -8,7 +9,7 @@ import { Select, useBlockedReason } from '@afk4/ui/react';
 import { describeApiError } from '@/api/describeApiError';
 import { useAttemptKey } from '@/api/useAttemptKey';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatMoney, parseMoneyInput } from '@afk4/money';
+import { parseMoneyInput } from '@afk4/money';
 import type { InvoicesApi } from '@/api/platformClients/invoices';
 import type { Invoice } from '@/api/types';
 import { INVOICE_KIND_LABEL } from '@/platform/billing/billingModel';
@@ -43,7 +44,7 @@ export function ManualInvoiceDialog({ client, organizationId, currencyCode, onCl
   // Пустое поле видно и так, а «0» или «сто» выглядят заполненными — их и называем.
   const amountBlocked = useBlockedReason(amount.trim() !== '' && !amountValid ? t('platform.organization.invoiceDialog.blocked.amount') : null);
   const isCredit = kind === 'credit';
-  const formattedAmount = amountValid && currencyCode !== null ? formatMoney(amountMinor, currencyCode) : null;
+  const formattedAmount = amountValid && currencyCode !== null ? formatMinorUnits(amountMinor, currencyCode) : null;
   const amountHint = isCredit
     ? [formattedAmount, t('platform.organization.invoiceDialog.amountCreditHint')].filter(part => part !== null).join(' · ')
     : formattedAmount ?? undefined;

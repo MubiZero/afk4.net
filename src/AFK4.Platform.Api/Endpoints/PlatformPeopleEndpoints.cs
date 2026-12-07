@@ -43,7 +43,7 @@ public static class PlatformPeopleEndpoints
                 return Results.BadRequest(new { error = PhoneVerificationErrorCodeNames.InvalidPhone });
             }
 
-            var phoneNumber = "+" + normalized;
+            var phoneNumber = PhoneNumberNormalizer.ToE164(normalized);
             var person = await dbContext.PlatformPersons
                 .AsNoTracking()
                 .SingleOrDefaultAsync(candidate => candidate.PhoneNumber == phoneNumber, cancellationToken);

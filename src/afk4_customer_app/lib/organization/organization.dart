@@ -1,3 +1,4 @@
+import '../api/contracts.dart';
 import 'opening_hours.dart';
 
 /// Клуб, каким его видит игрок в выборе: достаточно, чтобы выбрать, и ничего о делах бизнеса.
@@ -69,36 +70,39 @@ class Organization {
     return const [];
   }
 
-  factory Organization.fromJson(Map<String, dynamic> json) => Organization(
-        organizationId: json['organizationId'] as String,
-        slug: json['slug'] as String,
-        name: json['name'] as String,
-        logoUrl: json['logoUrl'] as String?,
-        accentColor: json['accentColor'] as String?,
-        places: (json['places'] as List<dynamic>? ?? const [])
-            .map((entry) => ClubPlace.fromJson(entry as Map<String, dynamic>))
-            .toList(growable: false),
-        pricePerHourFromMinorUnits: (json['pricePerHourFromMinorUnits'] as num?)?.toInt(),
-        currencyCode: json['currencyCode'] as String?,
-        seatCount: (json['seatCount'] as num?)?.toInt() ?? 0,
-        rating: (json['rating'] as num?)?.toDouble(),
-        reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
+  /// Разбор и запись идут через сгенерированный контракт: ключи JSON живут в одном месте.
+  /// Этот класс добавляет к нему то, чего у контракта нет: пустые списки и нули вместо null,
+  /// равенство по тому, что видно на экране, и ответы на вопросы карточки.
+  factory Organization.fromJson(Map<String, dynamic> json) =>
+      Organization.fromDto(OrganizationDirectoryEntryDto.fromJson(json));
+
+  factory Organization.fromDto(OrganizationDirectoryEntryDto dto) => Organization(
+        organizationId: dto.organizationId,
+        slug: dto.slug,
+        name: dto.name,
+        logoUrl: dto.logoUrl,
+        accentColor: dto.accentColor,
+        places: [for (final place in dto.places ?? const <ClubPlaceDto>[]) ClubPlace.fromDto(place)],
+        pricePerHourFromMinorUnits: dto.pricePerHourFromMinorUnits,
+        currencyCode: dto.currencyCode,
+        seatCount: dto.seatCount ?? 0,
+        rating: dto.rating,
+        reviewCount: dto.reviewCount ?? 0,
       );
 
-  Map<String, dynamic> toJson() => {
-        'organizationId': organizationId,
-        'slug': slug,
-        'name': name,
-        if (logoUrl != null) 'logoUrl': logoUrl,
-        if (accentColor != null) 'accentColor': accentColor,
-        if (places.isNotEmpty) 'places': places.map((place) => place.toJson()).toList(),
-        if (pricePerHourFromMinorUnits != null)
-          'pricePerHourFromMinorUnits': pricePerHourFromMinorUnits,
-        if (currencyCode != null) 'currencyCode': currencyCode,
-        if (seatCount != 0) 'seatCount': seatCount,
-        if (rating != null) 'rating': rating,
-        if (reviewCount != 0) 'reviewCount': reviewCount,
-      };
+  Map<String, dynamic> toJson() => OrganizationDirectoryEntryDto(
+        organizationId: organizationId,
+        slug: slug,
+        name: name,
+        logoUrl: logoUrl,
+        accentColor: accentColor,
+        places: [for (final place in places) place.toDto()],
+        pricePerHourFromMinorUnits: pricePerHourFromMinorUnits,
+        currencyCode: currencyCode,
+        seatCount: seatCount,
+        rating: rating,
+        reviewCount: reviewCount,
+      ).toJson();
 
   @override
   bool operator ==(Object other) =>
@@ -147,10 +151,10 @@ class ClubPlace {
   final double? longitude;
 
   /// Расписание клуба. Пусто — расписание не задано, и врать «открыто» об этом нельзя.
-  final List<OpeningDay> workingHours;
+  final List<BranchWorkingHoursDayDto> workingHours;
 
   /// Залы этого клуба: сколько мест и на чём играют.
-  final List<ClubZone> zones;
+  final List<ClubZoneDto> zones;
 
   /// Всего мест в зале и сколько из них не занято прямо сейчас. Сервер считает занятость
   /// по сессиям и чужим броням, но про часы работы не спрашивает: закрытый зал свободен
@@ -181,75 +185,35 @@ class ClubPlace {
   /// Адрес под названием зала. Город не повторяется, когда он и есть название.
   String get addressUnderName => name.isNotEmpty ? fullAddress : (address ?? '');
 
-  factory ClubPlace.fromJson(Map<String, dynamic> json) => ClubPlace(
-        branchId: json['branchId'] as String,
-        name: json['name'] as String,
-        city: json['city'] as String? ?? '',
-        address: json['address'] as String?,
-        description: json['description'] as String?,
-        coverImageUrl: json['coverImageUrl'] as String?,
-        photoUrls: (json['photoUrls'] as List<dynamic>? ?? const [])
-            .map((entry) => entry as String)
-            .toList(growable: false),
-        latitude: (json['latitude'] as num?)?.toDouble(),
-        longitude: (json['longitude'] as num?)?.toDouble(),
-        workingHours: (json['workingHours'] as List<dynamic>? ?? const [])
-            .map((entry) => OpeningDay.fromJson(entry as Map<String, dynamic>))
-            .toList(growable: false),
-        zones: (json['zones'] as List<dynamic>? ?? const [])
-            .map((entry) => ClubZone.fromJson(entry as Map<String, dynamic>))
-            .toList(growable: false),
-        seatCount: (json['seatCount'] as num?)?.toInt() ?? 0,
-        freeSeatCount: (json['freeSeatCount'] as num?)?.toInt(),
+  factory ClubPlace.fromDto(ClubPlaceDto dto) => ClubPlace(
+        branchId: dto.branchId,
+        name: dto.name,
+        city: dto.city,
+        address: dto.address,
+        description: dto.description,
+        coverImageUrl: dto.coverImageUrl,
+        photoUrls: dto.photoUrls ?? const [],
+        latitude: dto.latitude,
+        longitude: dto.longitude,
+        workingHours: dto.workingHours ?? const [],
+        zones: dto.zones ?? const [],
+        seatCount: dto.seatCount ?? 0,
+        freeSeatCount: dto.freeSeatCount,
       );
 
-  Map<String, dynamic> toJson() => {
-        'branchId': branchId,
-        'name': name,
-        'city': city,
-        if (address != null) 'address': address,
-        if (description != null) 'description': description,
-        if (coverImageUrl != null) 'coverImageUrl': coverImageUrl,
-        if (photoUrls.isNotEmpty) 'photoUrls': photoUrls,
-        if (latitude != null) 'latitude': latitude,
-        if (longitude != null) 'longitude': longitude,
-        if (workingHours.isNotEmpty)
-          'workingHours': workingHours.map((day) => day.toJson()).toList(),
-        if (zones.isNotEmpty) 'zones': zones.map((zone) => zone.toJson()).toList(),
-        if (seatCount != 0) 'seatCount': seatCount,
-        if (freeSeatCount != null) 'freeSeatCount': freeSeatCount,
-      };
-}
-
-/// Зал клуба: название, сколько в нём мест и чем оснащён.
-class ClubZone {
-  const ClubZone({
-    required this.name,
-    this.seatCount = 0,
-    this.hardwareSummary,
-    this.freeSeatCount,
-  });
-
-  final String name;
-  final int seatCount;
-
-  /// Сколько мест зоны не занято прямо сейчас. null — сервер про занятость не сказал.
-  final int? freeSeatCount;
-
-  /// Железо словами владельца. null — не указано, и выдумывать за него нечего.
-  final String? hardwareSummary;
-
-  factory ClubZone.fromJson(Map<String, dynamic> json) => ClubZone(
-        name: json['name'] as String? ?? '',
-        seatCount: (json['seatCount'] as num?)?.toInt() ?? 0,
-        hardwareSummary: json['hardwareSummary'] as String?,
-        freeSeatCount: (json['freeSeatCount'] as num?)?.toInt(),
+  ClubPlaceDto toDto() => ClubPlaceDto(
+        branchId: branchId,
+        name: name,
+        city: city,
+        address: address,
+        description: description,
+        coverImageUrl: coverImageUrl,
+        photoUrls: photoUrls,
+        latitude: latitude,
+        longitude: longitude,
+        workingHours: workingHours,
+        zones: zones,
+        seatCount: seatCount,
+        freeSeatCount: freeSeatCount,
       );
-
-  Map<String, dynamic> toJson() => {
-        'name': name,
-        'seatCount': seatCount,
-        if (hardwareSummary != null) 'hardwareSummary': hardwareSummary,
-        if (freeSeatCount != null) 'freeSeatCount': freeSeatCount,
-      };
 }

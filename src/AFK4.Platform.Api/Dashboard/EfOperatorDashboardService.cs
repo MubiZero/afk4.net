@@ -1,5 +1,7 @@
+using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Devices;
 using AFK4.Platform.Api.Diagnostics;
 using AFK4.Platform.Api.Endpoints;
 using AFK4.Platform.Api.Platform.Analytics;
@@ -21,7 +23,6 @@ public sealed class EfOperatorDashboardService(
     TimeProvider timeProvider,
     IOptions<BranchDiagnosticsOptions> diagnosticsOptions)
 {
-    private const string DefaultCurrencyCode = "TJS";
     private const int DefaultLimit = 8;
     private const int MaxLimit = 20;
 
@@ -117,10 +118,10 @@ public sealed class EfOperatorDashboardService(
         // «На связи» — это свежее сердцебиение, а не залипший флаг в базе: иначе сводка считала
         // живыми машины, которые выключили неделю назад.
         var onlineWindow = new DeviceOnlineWindow(timeProvider.GetUtcNow(), diagnosticsOptions.Value.StaleHeartbeatSeconds);
-        var onlineDevices = devices.Count(device => IsDeviceOnline(device, onlineWindow.NowUtc, onlineWindow.StaleHeartbeatSeconds));
+        var onlineDevices = devices.Count(device => DeviceLiveness.IsOnline(device, onlineWindow.NowUtc, onlineWindow.StaleHeartbeatSeconds));
         var offlineDevices = devices.Count - onlineDevices;
-        var pendingCommands = commands.Count(command => IsStatus(command.Status, "Pending"));
-        var failedCommands = commands.Count(command => IsStatus(command.Status, "Failed") || IsStatus(command.Status, "Rejected"));
+        var pendingCommands = commands.Count(command => IsStatus(command.Status, DeviceCommandStatusNames.Pending));
+        var failedCommands = commands.Count(command => IsStatus(command.Status, DeviceCommandStatusNames.Failed) || IsStatus(command.Status, DeviceCommandStatusNames.Rejected));
         var totalAlerts = pendingCommands + failedCommands + offlineDevices + endingSessionCount;
         var currencyCode = ResolveCurrencyCode(currentShift, payments, ledgerEntries);
         // Ожидаемая наличность открытой смены не хранится в колонке (её пишет только закрытие) —
@@ -235,16 +236,16 @@ public sealed class EfOperatorDashboardService(
         var seatById = seats.ToDictionary(seat => seat.SeatId);
 
         foreach (var command in commands.Where(command =>
-            IsStatus(command.Status, "Failed") ||
-            IsStatus(command.Status, "Rejected") ||
-            IsStatus(command.Status, "Pending")))
+            IsStatus(command.Status, DeviceCommandStatusNames.Failed) ||
+            IsStatus(command.Status, DeviceCommandStatusNames.Rejected) ||
+            IsStatus(command.Status, DeviceCommandStatusNames.Pending)))
         {
             deviceById.TryGetValue(command.DeviceId, out var device);
             var seatId = assignmentByDeviceId.TryGetValue(command.DeviceId, out var assignment)
                 ? assignment.SeatId
                 : (Guid?)null;
             var target = device?.MachineName ?? command.DeviceId.ToString("N")[..8];
-            var title = IsStatus(command.Status, "Pending")
+            var title = IsStatus(command.Status, DeviceCommandStatusNames.Pending)
                 ? $"{command.Type} pending"
                 : $"{command.Type} {command.Status}";
             var detail = string.IsNullOrWhiteSpace(command.Message)
@@ -252,7 +253,7 @@ public sealed class EfOperatorDashboardService(
                 : command.Message;
 
             queue.Add(new OperatorDashboardQueueItemDto(
-                IsStatus(command.Status, "Pending") ? "pending" : "blocking",
+                IsStatus(command.Status, DeviceCommandStatusNames.Pending) ? "pending" : "blocking",
                 target,
                 title,
                 detail,
@@ -267,7 +268,7 @@ public sealed class EfOperatorDashboardService(
         }
 
         foreach (var device in devices
-            .Where(device => !IsDeviceOnline(device, onlineWindow.NowUtc, onlineWindow.StaleHeartbeatSeconds))
+            .Where(device => !DeviceLiveness.IsOnline(device, onlineWindow.NowUtc, onlineWindow.StaleHeartbeatSeconds))
             .OrderBy(device => device.MachineName))
         {
             var seatId = assignmentByDeviceId.TryGetValue(device.DeviceId, out var assignment)
@@ -358,7 +359,7 @@ public sealed class EfOperatorDashboardService(
         return currentShift?.CurrencyCode
             ?? payments.FirstOrDefault()?.CurrencyCode
             ?? ledgerEntries.FirstOrDefault()?.CurrencyCode
-            ?? DefaultCurrencyCode;
+            ?? CurrencyCodes.Default;
     }
 
     private static MoneyDto Money(string currencyCode, long minorUnits)

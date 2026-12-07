@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { Check, Clock, Copy, TriangleAlert, Wallet, X } from 'lucide-react';
-import { formatDuration } from '@afk4/formatting';
+import { e164Phone, formatDuration, formatLocal, formatLocalWithPrefix, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
 import { useI18n } from '@afk4/i18n';
 import type { SeatSummary } from '../operatorData';
 import { formatMinorUnits, formatTime, zoneLabel, type PlayerClientItem } from '../operatorHelpers';
-import { formatLocal, localPhoneDigits } from '../phoneFormat';
 import { Skeleton } from '../operatorPrimitives';
 import { Button, copyText, Inspector, Select, StatusBadge, useBlockedReason, type Fact, type RowAction, type StatusTone } from '@afk4/ui/react';
 import { useDeferredFlag } from '@afk4/ui/react';
@@ -91,7 +90,7 @@ function groupSeatsByZone(seats: SeatSummary[]): SeatSummary[] {
 function CopyablePhone({ phone }: { phone: string }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
-  const e164 = `+992${localPhoneDigits(phone)}`;
+  const e164 = e164Phone(phone);
   const copy = () => {
     void copyText(e164).then((ok) => {
       if (!ok) return;
@@ -101,7 +100,7 @@ function CopyablePhone({ phone }: { phone: string }) {
   };
   return (
     <button type="button" className="booking-phone-copy" onClick={copy} aria-label={t('op.booking.detail.copyPhone')}>
-      <span className="ui-num">+992 {formatLocal(phone)}</span>
+      <span className="ui-num">{formatLocalWithPrefix(phone)}</span>
       {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
     </button>
   );
@@ -221,7 +220,7 @@ export function BookingDrawer(props: BookingDrawerProps) {
         <div className="booking-field">
           <span>{t('clients.field.phone')}</span>
           <div className="booking-phone-field">
-            <span className="booking-phone-prefix" aria-hidden="true">+992</span>
+            <span className="booking-phone-prefix" aria-hidden="true">{PHONE_PREFIX}</span>
             <input
               type="tel"
               inputMode="tel"

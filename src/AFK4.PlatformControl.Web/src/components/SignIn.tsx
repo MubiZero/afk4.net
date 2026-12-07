@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { AlertTriangle, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { PIN_LENGTH, keepPinDigits } from '@afk4/contracts';
 import { PlatformApiClient } from '../api/platformApi';
 import { describeApiError } from '../api/describeApiError';
@@ -176,11 +177,10 @@ export function SignIn({ client, onSignedIn }: SignInProps) {
               </div>
             </div>
 
-            <button type="submit" className="ui-btn ui-btn--primary ui-btn--block" disabled={isSubmitting}>
-              {isSubmitting ? <Loader2 className="ui-spinner" aria-hidden="true" /> : null}
+            <Button type="submit" block busy={isSubmitting}>
               {isSubmitting ? t('auth.action.signingIn') : t('auth.action.signIn')}
               {isSubmitting ? null : <ArrowRight aria-hidden="true" />}
-            </button>
+            </Button>
           </form>
         </section>
       </main>

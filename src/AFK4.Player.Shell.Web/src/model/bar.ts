@@ -1,4 +1,4 @@
-import { ShopOrderStatusNames, type ShopCatalogItemDto, type ShopOrderDto } from '@afk4/contracts';
+import { BillingErrorCodeNames, PosErrorCodeNames, ShiftErrorCodeNames, type ShopCatalogItemDto, type ShopOrderDto, ShopOrderErrorCodeNames, ShopOrderStatusNames } from '@afk4/contracts';
 import type { MessageKey } from '@afk4/i18n';
 import { PlayerApiError } from '../api/playerApi';
 
@@ -47,16 +47,16 @@ export const ORDER_STATUS_KEYS: Record<string, MessageKey> = {
 export function barErrorKey(reason: unknown): MessageKey {
   if (!(reason instanceof PlayerApiError)) return 'playerShell.chooseTime.error.offline';
   switch (reason.code) {
-    case 'insufficient_funds':
+    case BillingErrorCodeNames.InsufficientFunds:
       return 'playerShell.bar.error.funds';
-    case 'out_of_stock':
+    case PosErrorCodeNames.OutOfStock:
       return 'playerShell.bar.error.stock';
-    case 'product_unavailable':
+    case PosErrorCodeNames.ProductUnavailable:
       return 'playerShell.bar.error.unavailable';
-    case 'placement_context_invalid':
-    case 'no_active_session':
+    case ShopOrderErrorCodeNames.PlacementContextInvalid:
+    case ShopOrderErrorCodeNames.NoActiveSession:
       return 'playerShell.bar.error.noSession';
-    case 'open_shift_required':
+    case ShiftErrorCodeNames.OpenShiftRequired:
       return 'playerShell.bar.error.counterClosed';
     default:
       return 'playerShell.bar.error.generic';

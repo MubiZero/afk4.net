@@ -145,7 +145,7 @@ class _Tile extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: theme.colorScheme.primary.withValues(alpha: 0.14),
               ),
-              child: Icon(action.icon, size: 20, color: theme.colorScheme.primary),
+              child: Icon(action.icon, size: IconSize.lg, color: theme.colorScheme.primary),
             ),
             const SizedBox(height: Space.s3),
             Text(

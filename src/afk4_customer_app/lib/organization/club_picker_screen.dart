@@ -265,15 +265,9 @@ class _ClubPickerScreenState extends State<ClubPickerScreen> {
     });
 
     if (result.point != null) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          result.outcome == NearbyOutcome.denied
-              ? l.customerClubPickerNearbyDenied
-              : l.customerClubPickerNearbyUnavailable,
-        ),
-      ),
-    );
+    showToast(context, result.outcome == NearbyOutcome.denied
+            ? l.customerClubPickerNearbyDenied
+            : l.customerClubPickerNearbyUnavailable);
   }
 
   /// Клубы выбранного города. Сеть считается «в городе», если там есть хотя бы один её зал.
@@ -350,7 +344,7 @@ class _ClubPickerScreenState extends State<ClubPickerScreen> {
                           height: 14,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.near_me_outlined, size: 18),
+                      : const Icon(Icons.near_me_outlined, size: IconSize.md),
                   label: Text(l.customerClubPickerNearby),
                   selected: _here != null,
                   onSelected: _locating ? null : (_) => unawaited(_findMe(l)),

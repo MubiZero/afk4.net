@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:afk4_customer_app/api/contracts.dart';
 import 'package:afk4_customer_app/l10n/localization_setup.dart';
 import 'package:afk4_customer_app/organization/club_details_sheet.dart';
-import 'package:afk4_customer_app/organization/opening_hours.dart';
 import 'package:afk4_customer_app/organization/organization.dart';
 
 const _rudaki = ClubPlace(
@@ -13,17 +13,17 @@ const _rudaki = ClubPlace(
   address: 'пр. Рудаки, 25',
   description: 'Сорок машин и две PlayStation',
   zones: [
-    ClubZone(name: 'Основной зал', seatCount: 30, hardwareSummary: 'RTX 4060 · 27" 165 Гц'),
-    ClubZone(name: 'VIP', seatCount: 10),
+    ClubZoneDto(name: 'Основной зал', seatCount: 30, hardwareSummary: 'RTX 4060 · 27" 165 Гц'),
+    ClubZoneDto(name: 'VIP', seatCount: 10),
   ],
   workingHours: [
-    OpeningDay(dayOfWeek: 1, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-    OpeningDay(dayOfWeek: 2, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-    OpeningDay(dayOfWeek: 3, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-    OpeningDay(dayOfWeek: 4, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-    OpeningDay(dayOfWeek: 5, isClosed: false, openTime: '10:00', closeTime: '02:00'),
-    OpeningDay(dayOfWeek: 6, isClosed: false, openTime: '10:00', closeTime: '02:00'),
-    OpeningDay(dayOfWeek: 7, isClosed: true),
+    BranchWorkingHoursDayDto(dayOfWeek: 1, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+    BranchWorkingHoursDayDto(dayOfWeek: 2, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+    BranchWorkingHoursDayDto(dayOfWeek: 3, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+    BranchWorkingHoursDayDto(dayOfWeek: 4, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+    BranchWorkingHoursDayDto(dayOfWeek: 5, isClosed: false, openTime: '10:00', closeTime: '02:00'),
+    BranchWorkingHoursDayDto(dayOfWeek: 6, isClosed: false, openTime: '10:00', closeTime: '02:00'),
+    BranchWorkingHoursDayDto(dayOfWeek: 7, isClosed: true),
   ],
 );
 
@@ -35,15 +35,15 @@ const _sino = ClubPlace(
   city: 'Худжанд',
   address: 'ул. Сино, 4',
   description: 'Ночной зал у вокзала',
-  zones: [ClubZone(name: 'Буткемп', seatCount: 12, hardwareSummary: 'RTX 4070 · 240 Гц')],
+  zones: [ClubZoneDto(name: 'Буткемп', seatCount: 12, hardwareSummary: 'RTX 4070 · 240 Гц')],
   workingHours: [
-    OpeningDay(dayOfWeek: 1, isClosed: false, openTime: '12:00', closeTime: '06:00'),
-    OpeningDay(dayOfWeek: 2, isClosed: false, openTime: '12:00', closeTime: '06:00'),
-    OpeningDay(dayOfWeek: 3, isClosed: false, openTime: '12:00', closeTime: '06:00'),
-    OpeningDay(dayOfWeek: 4, isClosed: false, openTime: '12:00', closeTime: '06:00'),
-    OpeningDay(dayOfWeek: 5, isClosed: false, openTime: '12:00', closeTime: '06:00'),
-    OpeningDay(dayOfWeek: 6, isClosed: false, openTime: '12:00', closeTime: '06:00'),
-    OpeningDay(dayOfWeek: 7, isClosed: false, openTime: '12:00', closeTime: '06:00'),
+    BranchWorkingHoursDayDto(dayOfWeek: 1, isClosed: false, openTime: '12:00', closeTime: '06:00'),
+    BranchWorkingHoursDayDto(dayOfWeek: 2, isClosed: false, openTime: '12:00', closeTime: '06:00'),
+    BranchWorkingHoursDayDto(dayOfWeek: 3, isClosed: false, openTime: '12:00', closeTime: '06:00'),
+    BranchWorkingHoursDayDto(dayOfWeek: 4, isClosed: false, openTime: '12:00', closeTime: '06:00'),
+    BranchWorkingHoursDayDto(dayOfWeek: 5, isClosed: false, openTime: '12:00', closeTime: '06:00'),
+    BranchWorkingHoursDayDto(dayOfWeek: 6, isClosed: false, openTime: '12:00', closeTime: '06:00'),
+    BranchWorkingHoursDayDto(dayOfWeek: 7, isClosed: false, openTime: '12:00', closeTime: '06:00'),
   ],
 );
 
@@ -125,11 +125,11 @@ void main() {
       name: 'На Рудаки',
       city: 'Душанбе',
       zones: [
-        ClubZone(name: 'Основной зал', seatCount: 30, freeSeatCount: 7),
-        ClubZone(name: 'VIP', seatCount: 10, freeSeatCount: 0),
+        ClubZoneDto(name: 'Основной зал', seatCount: 30, freeSeatCount: 7),
+        ClubZoneDto(name: 'VIP', seatCount: 10, freeSeatCount: 0),
       ],
       workingHours: [
-        OpeningDay(dayOfWeek: 1, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+        BranchWorkingHoursDayDto(dayOfWeek: 1, isClosed: false, openTime: '10:00', closeTime: '23:00'),
       ],
     );
     const club = Organization(
@@ -152,9 +152,9 @@ void main() {
       branchId: 'b1',
       name: 'На Рудаки',
       city: 'Душанбе',
-      zones: [ClubZone(name: 'Основной зал', seatCount: 30, freeSeatCount: 30)],
+      zones: [ClubZoneDto(name: 'Основной зал', seatCount: 30, freeSeatCount: 30)],
       workingHours: [
-        OpeningDay(dayOfWeek: 1, isClosed: false, openTime: '12:00', closeTime: '23:00'),
+        BranchWorkingHoursDayDto(dayOfWeek: 1, isClosed: false, openTime: '12:00', closeTime: '23:00'),
       ],
     );
     const club = Organization(

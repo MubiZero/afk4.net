@@ -30,7 +30,7 @@ public sealed record SessionCommandServiceResult(
         new(false, true, false, error, null, code);
 
     public static SessionCommandServiceResult StaleVersion(int currentVersion) =>
-        new(false, true, false, "This session changed since you last loaded it; refresh and try again.", null, "stale_version", currentVersion);
+        new(false, true, false, "This session changed since you last loaded it; refresh and try again.", null, SessionErrorCodeNames.StaleVersion, currentVersion);
 
     public static SessionCommandServiceResult Missing(string error) => new(false, false, true, error, null);
 

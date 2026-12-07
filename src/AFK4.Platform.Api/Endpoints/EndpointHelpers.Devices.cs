@@ -13,21 +13,6 @@ namespace AFK4.Platform.Api.Endpoints;
 
 internal static partial class EndpointHelpers
 {
-    /// <summary>
-    /// На связи ли машина прямо сейчас.
-    ///
-    /// Флаг <c>IsOnline</c> в базе залипает: его ставит каждое сердцебиение, а снимают только
-    /// руками при удалении устройства. Машина, у которой выдернули сеть или питание, оставалась
-    /// «в сети» навсегда — и список устройств показывал зелёный значок связи у мёртвого ПК.
-    /// Правда — во времени последнего сердцебиения; ровно так уже считает карта зала.
-    /// </summary>
-    public static bool IsDeviceOnline(DeviceEntity device, DateTimeOffset now, int staleHeartbeatSeconds)
-    {
-        return device.IsOnline
-            && device.LastHeartbeatAtUtc is { } lastHeartbeatAtUtc
-            && lastHeartbeatAtUtc >= now - TimeSpan.FromSeconds(staleHeartbeatSeconds);
-    }
-
     public static async Task<IReadOnlyList<DeviceInventoryItemDto>> LoadBranchDeviceInventoryAsync(
         PlatformDbContext dbContext,
         Guid organizationId,
@@ -127,7 +112,7 @@ internal static partial class EndpointHelpers
             .ToDictionaryAsync(group => group.DeviceId, group => group.Count, cancellationToken);
         var pendingCommandCounts = await dbContext.DeviceCommands
             .AsNoTracking()
-            .Where(command => deviceIds.Contains(command.DeviceId) && command.Status == "Pending")
+            .Where(command => deviceIds.Contains(command.DeviceId) && command.Status == DeviceCommandStatusNames.Pending)
             .GroupBy(command => command.DeviceId)
             .Select(group => new { DeviceId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(group => group.DeviceId, group => group.Count, cancellationToken);
@@ -139,7 +124,7 @@ internal static partial class EndpointHelpers
             .ToListAsync(cancellationToken);
         var failedCommandCounts = await dbContext.DeviceCommands
             .AsNoTracking()
-            .Where(command => deviceIds.Contains(command.DeviceId) && (command.Status == "Failed" || command.Status == "Rejected"))
+            .Where(command => deviceIds.Contains(command.DeviceId) && (command.Status == DeviceCommandStatusNames.Failed || command.Status == DeviceCommandStatusNames.Rejected))
             .GroupBy(command => command.DeviceId)
             .Select(group => new { DeviceId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(group => group.DeviceId, group => group.Count, cancellationToken);
@@ -164,7 +149,7 @@ internal static partial class EndpointHelpers
                 ShellVersion: device.ShellVersion,
                 EnrolledAtUtc: device.EnrolledAtUtc,
                 LastHeartbeatAtUtc: device.LastHeartbeatAtUtc,
-                IsOnline: IsDeviceOnline(device, onlineWindow.NowUtc, onlineWindow.StaleHeartbeatSeconds),
+                IsOnline: DeviceLiveness.IsOnline(device, onlineWindow.NowUtc, onlineWindow.StaleHeartbeatSeconds),
                 IsLocked: device.IsLocked,
                 SeatId: seat?.SeatId,
                 SeatName: seat?.Name,

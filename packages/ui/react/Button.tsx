@@ -1,6 +1,11 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { cx } from './cx';
+
+// Крутилка «идёт работа». Одна на все приложения: скорость и вид задаёт `.ui-spinner` в ките.
+export function Spinner({ size = 16 }: { size?: number }) {
+  return <Loader2 className="ui-spinner" size={size} aria-hidden="true" />;
+}
 
 // Кнопка — атом .ui-btn. Вариантов четыре, и каждый — роль, а не цвет:
 //   primary   — одна главная на экран или карточку, следующий шаг;
@@ -30,10 +35,23 @@ export interface ButtonProps extends ComponentProps<'button'> {
   size?: ButtonSize;
   /** Во всю ширину родителя — главная кнопка инспектора. */
   block?: boolean;
+  /** Идёт работа: перед подписью крутилка, кнопка не нажимается, читалка экрана слышит «занято». */
+  busy?: boolean;
 }
 
-export function Button({ variant = 'secondary', size = 'md', block = false, className, type = 'button', ...props }: ButtonProps) {
-  return <button type={type} className={cx('ui-btn', VARIANT[variant], SIZE[size], block && 'ui-btn--block', className)} {...props} />;
+export function Button({ variant = 'secondary', size = 'md', block = false, busy = false, className, type = 'button', disabled, children, ...props }: ButtonProps) {
+  return (
+    <button
+      type={type}
+      className={cx('ui-btn', VARIANT[variant], SIZE[size], block && 'ui-btn--block', className)}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
+      {...props}
+    >
+      {busy && <Spinner />}
+      {children}
+    </button>
+  );
 }
 
 // Кнопка под одну иконку. Подпись обязательна: у кнопки без текста доступное имя — только

@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Billing;
+
 namespace AFK4.Platform.Api.Data;
 
 /// <summary>
@@ -24,7 +26,7 @@ public sealed class BranchDailySnapshotEntity
 
     public long RevenueMinorUnits { get; set; }
 
-    public string CurrencyCode { get; set; } = "TJS";
+    public string CurrencyCode { get; set; } = CurrencyCodes.Default;
 
     public int ShiftOpenedCount { get; set; }
 

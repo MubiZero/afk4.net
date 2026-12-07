@@ -94,7 +94,7 @@ public sealed class EfFriendService(PlatformDbContext dbContext, TimeProvider ti
         {
             return FriendActionResult.Ok();
         }
-        var normalized = "+" + digits;
+        var normalized = PhoneNumberNormalizer.ToE164(digits);
 
         var me = await dbContext.PlatformPersons.AsNoTracking()
             .Where(person => person.PlatformPersonId == personId)

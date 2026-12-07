@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace AFK4.Shared.Contracts.Games;
 
@@ -129,6 +130,34 @@ public static class GameLibraryLimits
     public const int MaxArgumentsLength = 512;
     public const int MaxCoverUrlLength = 1024;
     public const int MaxAge = 21;
+
+    /// <summary>
+    /// Возрастные отметки, которые формы предлагают на выбор. Отметка только видна игроку — даты
+    /// рождения у него нет, — поэтому мелкая сетка не нужна. Сервер принимает любое число от 0 до
+    /// <see cref="MaxAge"/>: значение вне списка, заведённое раньше, форма показывает как есть.
+    /// </summary>
+    public static readonly IReadOnlyList<int> AgeMarks = [0, 6, 12, 16, 18];
+}
+
+/// <summary>
+/// Шаблоны цели запуска. Из этих строк сервер строит свои проверки, а экраны получают их
+/// генератором: форма называет ошибку у поля, а не отказом после «Сохранить».
+/// </summary>
+public static class GameLibraryPatterns
+{
+    /// <summary>
+    /// Что подставится в командную строку лаунчера. Только буквы, цифры и немногие знаки: из
+    /// Панели не должен приехать аргумент, который сломает строку запуска на всём зале.
+    /// </summary>
+    public const string LauncherTarget = @"^[A-Za-z0-9_.:-]{1,200}$";
+
+    /// <summary>AppID игры в Steam: только цифры.</summary>
+    public const string SteamAppId = @"^[0-9]{1,10}$";
+
+    /// <summary>Полный путь Windows к exe: <c>C:\Games\Game\game.exe</c>.</summary>
+    public const string WindowsExe = @"^[A-Za-z]:\\[^""<>|?*\r\n]+\.exe$";
+
+    public const RegexOptions WindowsExeOptions = RegexOptions.IgnoreCase;
 }
 
 public static class GameLibraryRoutes

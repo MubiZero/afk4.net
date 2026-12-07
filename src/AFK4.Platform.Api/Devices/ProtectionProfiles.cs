@@ -13,8 +13,6 @@ public static class ProtectionProfiles
     public const int MaxBlockedWindows = 100;
     public const int MaxWindowPatternLength = 256;
 
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     public static ProtectionProfileDto For(BranchProtectionProfileEntity? entity) =>
         entity is null
             ? ProtectionProfileDefaults.Initial
@@ -25,9 +23,9 @@ public static class ProtectionProfiles
                 entity.BlockBrowserIncognito,
                 entity.DisableRunDialog,
                 entity.HiddenDrives.Select(letter => letter.ToString()).ToList(),
-                JsonSerializer.Deserialize<List<string>>(entity.UrlBlocklistJson, Json) ?? [],
-                JsonSerializer.Deserialize<List<BlockedWindowRuleDto>>(entity.BlockedWindowsJson, Json) ?? [],
-                JsonSerializer.Deserialize<List<string>>(entity.ClearAfterSessionJson, Json) ?? [],
+                JsonSerializer.Deserialize<List<string>>(entity.UrlBlocklistJson, JsonSerializerOptions.Web) ?? [],
+                JsonSerializer.Deserialize<List<BlockedWindowRuleDto>>(entity.BlockedWindowsJson, JsonSerializerOptions.Web) ?? [],
+                JsonSerializer.Deserialize<List<string>>(entity.ClearAfterSessionJson, JsonSerializerOptions.Web) ?? [],
                 entity.IdleShutdownMinutes,
                 entity.ClubRules,
                 entity.WakeAtMinuteOfDay,
@@ -144,16 +142,16 @@ public static class ProtectionProfiles
             .Order()
             .ToArray());
         entity.UrlBlocklistJson = JsonSerializer.Serialize(
-            request.UrlBlocklist.Select(url => url.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList(), Json);
+            request.UrlBlocklist.Select(url => url.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList(), JsonSerializerOptions.Web);
         entity.BlockedWindowsJson = JsonSerializer.Serialize(
             request.BlockedWindows
                 .Select(rule => new BlockedWindowRuleDto(Blank(rule.TitleContains), Blank(rule.ClassName)))
                 .Distinct()
                 .ToList(),
-            Json);
+            JsonSerializerOptions.Web);
         // В порядке каталога: порядок галочек в Панели не должен давать новую версию.
         entity.ClearAfterSessionJson = JsonSerializer.Serialize(
-            SessionTraceNames.All.Where(request.ClearAfterSession.Contains).ToList(), Json);
+            SessionTraceNames.All.Where(request.ClearAfterSession.Contains).ToList(), JsonSerializerOptions.Web);
         entity.IdleShutdownMinutes = request.IdleShutdownMinutes;
         entity.ClubRules = Blank(request.ClubRules);
         entity.WakeAtMinuteOfDay = request.WakeAtMinuteOfDay;

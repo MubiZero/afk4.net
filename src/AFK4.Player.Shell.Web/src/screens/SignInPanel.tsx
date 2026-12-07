@@ -9,7 +9,7 @@ import {
   type PlayerShellStateDto
 } from '@afk4/contracts';
 import { useI18n, type MessageKey } from '@afk4/i18n';
-import { formatLocal, fullPhoneDigits, localPhoneDigits } from '@afk4/formatting';
+import { groupCode, formatLocal, fullPhoneDigits, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
 import { requestHost } from '../host/shellHost';
 import { AssistButton } from '../ui/AssistButton';
 import { QrCode } from '../ui/QrCode';
@@ -85,7 +85,7 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
         <div className="field">
           <label className="field__label" htmlFor={phoneId}>{t('playerShell.signIn.phone')}</label>
           <span className="field__phone">
-            <span className="field__prefix mono" aria-hidden="true">+992</span>
+            <span className="field__prefix mono" aria-hidden="true">{PHONE_PREFIX}</span>
             <input
               id={phoneId}
               ref={phoneField}
@@ -123,7 +123,7 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
             {/* Клуб — в самом QR: у игрока в приложении может быть открыт другой клуб сети, а код
                 посадки сервер ищет внутри клуба. */}
             <QrCode value={pcSignInUrl(code, state.organizationId)} label={t('playerShell.signIn.qrTitle')} />
-            <p>{t('playerShell.signIn.qrHint', { code: formatSeatingCode(code) })}</p>
+            <p>{t('playerShell.signIn.qrHint', { code: groupCode(code) })}</p>
           </div>
         ) : null}
         <AssistButton />
@@ -145,11 +145,6 @@ function ClubRules({ text }: { text: string }) {
       <p className="sign-in__rules-text">{text}</p>
     </details>
   );
-}
-
-/** «418 207» — две тройки читаются и набираются легче шести цифр подряд. */
-export function formatSeatingCode(code: string): string {
-  return code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
 }
 
 export function signInErrorKey(reason: unknown): MessageKey {

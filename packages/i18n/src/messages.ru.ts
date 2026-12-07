@@ -1525,7 +1525,7 @@ export const ru = {
   "op.games.col.status": "На ПК",
   "op.games.empty": "Библиотека пуста",
   "op.games.emptyDescription": "Пока здесь пусто, ПК показывают игры из своих настроек, если они там заданы.",
-  "op.games.error.age": "Возраст — число от 0 до 21.",
+  "op.games.error.age": "Возраст — число от 0 до {max}.",
   "op.games.error.name": "Назовите игру.",
   "op.games.error.path": "Путь — полный путь к .exe, например C:\\Games\\Game\\game.exe.",
   "op.games.error.pathRequired": "Укажите путь к exe.",

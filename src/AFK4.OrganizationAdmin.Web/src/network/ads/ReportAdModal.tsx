@@ -8,7 +8,6 @@ export interface ReportAdClient {
   reportPlatformAd(creativeId: string, reason: AdComplaintReasonName, comment: string | null): Promise<ClubAdsDto>;
 }
 
-// Зеркало AdComplaintLimits.CommentMax: пределы кодогенерация в TS не переносит.
 const REASONS: readonly AdComplaintReasonName[] = Object.values(AdComplaintReasonNames);
 
 const REASON_KEY: Record<AdComplaintReasonName, MessageKey> = {

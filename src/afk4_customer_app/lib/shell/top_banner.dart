@@ -35,7 +35,7 @@ class TopBanner extends StatelessWidget {
           child: Row(
             crossAxisAlignment: crossAxisAlignment,
             children: [
-              Icon(icon, size: 18, color: foreground),
+              Icon(icon, size: IconSize.md, color: foreground),
               const SizedBox(width: Space.s2),
               Expanded(child: content),
               ...actions,

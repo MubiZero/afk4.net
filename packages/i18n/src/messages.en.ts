@@ -1525,7 +1525,7 @@ export const en = {
   "op.games.col.status": "On PCs",
   "op.games.empty": "The library is empty",
   "op.games.emptyDescription": "While this is empty, PCs show the games from their own settings, if any.",
-  "op.games.error.age": "The age rating is a number from 0 to 21.",
+  "op.games.error.age": "The age rating is a number from 0 to {max}.",
   "op.games.error.name": "Name the game.",
   "op.games.error.path": "The path is a full path to an .exe, like C:\\Games\\Game\\game.exe.",
   "op.games.error.pathRequired": "Enter the path to the exe.",

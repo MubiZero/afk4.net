@@ -51,4 +51,6 @@ public static class ReservationErrorCodeNames
 
     /// <summary>Посадить можно только подтверждённую бронь.</summary>
     public const string ConfirmationRequired = "reservation_confirmation_required";
+
+    public const string Expired = "reservation_expired";
 }

@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../shell/actions.dart';
 import '../shell/app_sheet.dart';
 import '../theme/space.dart';
+import '../shell/api_error_text.dart';
 
 /// PIN, которым игрок садится за ПК.
 ///
@@ -69,9 +70,8 @@ class _PinSheetState extends State<PinSheet> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = error.statusCode == 400
-            ? l.customerPinErrFormat('${PinPolicy.length}')
-            : l.customerPinErrSave;
+        _error = error.describe(l,
+            statuses: {400: l.customerPinErrFormat('${PinPolicy.length}')}, fallback: l.customerPinErrSave);
       });
     }
   }

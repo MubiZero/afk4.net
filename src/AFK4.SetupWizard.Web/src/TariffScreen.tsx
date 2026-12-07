@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Check, Loader2 } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { Button } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { parseMoneyInput } from '@afk4/money';
@@ -119,14 +119,10 @@ export function TariffScreen({
 
         {/* Работа экрана — назначить цену часа, а не уйти с него: пока тарифа нет, главное
             действие здесь. */}
-        <button
-          type="submit"
-          className={created === null ? 'ui-btn ui-btn--primary' : 'ui-btn'}
-          disabled={!canCreate}
-        >
-          {saving ? <Loader2 size={16} className="ui-spinner" aria-hidden /> : <Check size={16} aria-hidden />}
+        <Button type="submit" variant={created === null ? 'primary' : 'secondary'} busy={saving} disabled={!canCreate}>
+          {saving ? null : <Check size={16} aria-hidden />}
           {t('setup.wizard.tariff.create')}
-        </button>
+        </Button>
       </form>
 
       {failure === null ? null : <p className="ui-alert" role="alert">{failure}</p>}
