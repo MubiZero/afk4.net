@@ -4,7 +4,7 @@ namespace AFK4.Agent.Service;
 
 /// <summary>
 /// Decides how long to wait before the next heartbeat (spec §6.2). Normally the backend-provided
-/// interval. But when the cached lease is within <see cref="RefreshThreshold"/> of expiry (or already
+/// interval. But when the cached lease is within <see cref="SessionLeaseLimits.RefreshThreshold"/> of expiry (or already
 /// past it, i.e. inside the offline grace window) AND the last heartbeat failed, it escalates to a
 /// tight, jittered retry — maximising the chance of catching a brief connectivity window to refresh the
 /// lease before the customer is ever locked out. Jitter avoids a thundering herd of agents hammering a
@@ -12,8 +12,6 @@ namespace AFK4.Agent.Service;
 /// </summary>
 public static class HeartbeatCadence
 {
-    public static readonly TimeSpan RefreshThreshold = TimeSpan.FromMinutes(5);
-
     /// <summary>
     /// Насколько растягивается обычный интервал. Ровный интервал у всего парка означает, что
     /// после общего перезапуска — грозы, скачка питания, перезагрузки коммутатора — все машины
@@ -45,5 +43,5 @@ public static class HeartbeatCadence
     private static TimeSpan Scale(TimeSpan span, double factor) => TimeSpan.FromTicks((long)(span.Ticks * factor));
 
     private static bool IsLeaseNearOrPastExpiry(SessionLeaseDto? lease, DateTimeOffset nowUtc) =>
-        lease is not null && lease.ExpiresAtUtc - nowUtc <= RefreshThreshold;
+        lease is not null && lease.ExpiresAtUtc - nowUtc <= SessionLeaseLimits.RefreshThreshold;
 }

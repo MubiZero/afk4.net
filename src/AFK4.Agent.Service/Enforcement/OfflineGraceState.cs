@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using AFK4.Shared.Contracts.Sessions;
 using Microsoft.Extensions.Options;
 
 namespace AFK4.Agent.Service.Enforcement;
@@ -29,12 +30,11 @@ public interface IOfflineGraceState
 public sealed class OfflineGraceState : IOfflineGraceState
 {
     public const string StateFileName = "offline-grace.json";
-    private const int DefaultGraceMinutes = 15;
 
     private readonly object syncRoot = new();
     private readonly string? stateFilePath;
     private DateTimeOffset? lastSuccessfulContactUtc;
-    private int effectiveGraceMinutes = DefaultGraceMinutes;
+    private int effectiveGraceMinutes = SessionLeaseLimits.DefaultGraceMinutes;
 
     /// <summary>Без каталога состояние живёт только в памяти — так его создают тесты.</summary>
     public OfflineGraceState()

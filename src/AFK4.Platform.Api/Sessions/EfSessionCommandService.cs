@@ -8,6 +8,7 @@ using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace AFK4.Platform.Api.Sessions;
 
@@ -19,10 +20,9 @@ public sealed class EfSessionCommandService(
     ISessionBillingService sessionBillingService,
     ISessionLifecycleNotifier lifecycleNotifier,
     ISessionStartWorkflow sessionStartWorkflow,
-    AFK4.Platform.Api.Platform.Entitlements.EfPlanLimitGuard? planLimitGuard = null) : ISessionCommandService
+    AFK4.Platform.Api.Platform.Entitlements.EfPlanLimitGuard? planLimitGuard = null,
+    IOptions<SessionLeaseOptions>? leaseOptions = null) : ISessionCommandService
 {
-    private const int LeaseMinutes = 15;
-
     // Столько же попыток, сколько у старта по брони: гонка за место разрешается за один-два
     // повтора, а больше значило бы держать кассира в ожидании вместо честного «место занято».
     private const int MaxStartAttempts = 3;
@@ -984,6 +984,8 @@ public sealed class EfSessionCommandService(
             .Where(lease => lease.SessionId == session.SessionId)
             .Select(lease => (int?)lease.Sequence)
             .MaxAsync(cancellationToken) ?? 0;
+        var graceMinutes = await GraceLeasePolicy.ResolveForBranchAsync(
+            dbContext, session.BranchId, leaseOptions?.Value, cancellationToken);
         var lease = leaseSigner.Sign(
             session.SessionId,
             session.OrganizationId,
@@ -993,7 +995,7 @@ public sealed class EfSessionCommandService(
             session.State,
             previousSequence + 1,
             now,
-            GraceLeasePolicy.ExpiresAt(session.State, session.EndsAtUtc, now, LeaseMinutes));
+            GraceLeasePolicy.ExpiresAt(session.State, session.EndsAtUtc, now, graceMinutes));
         var leaseEntity = CreateLeaseEntity(lease);
         session.CurrentLeaseId = leaseEntity.SessionLeaseId;
         dbContext.SessionLeases.Add(leaseEntity);

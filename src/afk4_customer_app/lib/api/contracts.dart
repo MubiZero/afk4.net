@@ -1877,6 +1877,21 @@ abstract final class SeatingCodeFormat {
   static const int length = 6;
 }
 
+/// Сроки офлайн-аренды, о которых договариваются сервер и агент на ПК.
+///
+/// Правило: Sessions/SessionLeaseLimits.cs
+abstract final class SessionLeaseLimits {
+  /// Окно офлайна в минутах, пока ни клуб, ни сервер не сказали иного.
+  static const int defaultGraceMinutes = 15;
+  /// Нижняя граница окна офлайна: меньше минуты ПК запирался бы при любой заминке сети.
+  static const int minGraceMinutes = 1;
+  /// Верхняя граница окна офлайна: без связи ПК не работает бесплатно дольше двух часов.
+  static const int maxGraceMinutes = 120;
+  /// За сколько секунд до конца аренды сервер выдаёт новую, а агент при сбое сердцебиения
+  /// начинает стучаться чаще.
+  static const int refreshThresholdSeconds = 300;
+}
+
 /// Правило: Showcase/ShowcaseContracts.cs
 abstract final class ShowcaseLimits {
   static const int maxCards = 14;

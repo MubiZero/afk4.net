@@ -16,7 +16,6 @@ public sealed class EfHeartbeatSessionCommandPlanner(
 {
     private const string HeartbeatLeaseEventType = "session-lease-refreshed-by-heartbeat";
     private const string SessionEndedEventType = "session-ended";
-    private static readonly TimeSpan RefreshThreshold = TimeSpan.FromMinutes(5);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly string[] AcceptedTerminalStatuses = ["Accepted", "Completed"];
     private static readonly string[] PlanningSessionStates =
@@ -133,7 +132,7 @@ public sealed class EfHeartbeatSessionCommandPlanner(
         // каждые десять минут значило бы писать новую строку на каждое сердцебиение у самого конца.
         var paidEndUtc = GraceLeasePolicy.PaidEnd(session.State, session.EndsAtUtc, now);
         var leaseIsNearExpiry = heartbeat.ActiveSessionLeaseExpiresAtUtc is not { } leaseExpiresAtUtc ||
-            (leaseExpiresAtUtc <= now.Add(RefreshThreshold) && (paidEndUtc is null || leaseExpiresAtUtc < paidEndUtc));
+            (leaseExpiresAtUtc <= now.Add(SessionLeaseLimits.RefreshThreshold) && (paidEndUtc is null || leaseExpiresAtUtc < paidEndUtc));
         var leaseIsMissingOrStale = latestLeaseSequence == 0 ||
             heartbeat.ActiveSessionLeaseSequence is null ||
             heartbeat.ActiveSessionLeaseSequence.Value < latestLeaseSequence;
@@ -341,12 +340,8 @@ public sealed class EfHeartbeatSessionCommandPlanner(
         CancellationToken cancellationToken)
     {
         var previousSequence = await LoadLatestLeaseSequenceAsync(session.SessionId, cancellationToken);
-        var branchGraceMinutes = await dbContext.Branches
-            .AsNoTracking()
-            .Where(branch => branch.BranchId == session.BranchId)
-            .Select(branch => branch.GraceLeaseMinutes)
-            .FirstOrDefaultAsync(cancellationToken);
-        var effectiveGraceMinutes = GraceLeasePolicy.Resolve(branchGraceMinutes, leaseOptions.Value.LeaseMinutes);
+        var effectiveGraceMinutes = await GraceLeasePolicy.ResolveForBranchAsync(
+            dbContext, session.BranchId, leaseOptions.Value, cancellationToken);
         var lease = leaseSigner.Sign(
             session.SessionId,
             session.OrganizationId,

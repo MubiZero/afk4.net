@@ -9,6 +9,7 @@ using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace AFK4.Platform.Api.Sessions;
 
@@ -19,9 +20,9 @@ public sealed class EfSessionStartWorkflow(
     TimeProvider timeProvider,
     ISessionBillingService sessionBillingService,
     ISessionLifecycleNotifier lifecycleNotifier,
-    EfPlanLimitGuard planLimitGuard) : ISessionStartWorkflow
+    EfPlanLimitGuard planLimitGuard,
+    IOptions<SessionLeaseOptions>? leaseOptions = null) : ISessionStartWorkflow
 {
-    private const int LeaseMinutes = 15;
     private const int CompReasonMinLength = 8;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly string[] BlockingStates =
@@ -217,6 +218,8 @@ public sealed class EfSessionStartWorkflow(
         var now = timeProvider.GetUtcNow();
         var sessionId = Guid.NewGuid();
         DateTimeOffset? endsAtUtc = isFixed ? now.AddMinutes(request.DurationMinutes!.Value) : null;
+        var graceMinutes = await GraceLeasePolicy.ResolveForBranchAsync(
+            dbContext, branchId, leaseOptions?.Value, cancellationToken);
         var lease = leaseSigner.Sign(
             sessionId,
             request.OrganizationId,
@@ -226,7 +229,7 @@ public sealed class EfSessionStartWorkflow(
             SessionStateNames.Active,
             Sequence: 1,
             IssuedAtUtc: now,
-            ExpiresAtUtc: GraceLeasePolicy.ExpiresAt(SessionStateNames.Active, endsAtUtc, now, LeaseMinutes));
+            ExpiresAtUtc: GraceLeasePolicy.ExpiresAt(SessionStateNames.Active, endsAtUtc, now, graceMinutes));
         var leaseEntity = CreateLeaseEntity(lease);
         var session = new SessionEntity
         {
