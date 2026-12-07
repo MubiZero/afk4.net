@@ -1,5 +1,5 @@
 import { CashMovementReasonNames } from '@afk4/contracts';
-import { minorToMajor, majorToMinor, priceForMinutes } from '@afk4/money';
+import { parseMoneyInput, priceForMinutes } from '@afk4/money';
 import { formatDateParts } from '@afk4/formatting';
 import { activeLocaleTag } from '@afk4/i18n';
 import { formatMinorUnits } from './currencyFormat';
@@ -72,11 +72,6 @@ export function formatCompactNumber(value: number) {
   return String(value);
 }
 
-
-export function parseMoney(value: string) {
-  const parsed = Number(value.replace(/[^\d-]/g, ''));
-  return Number.isFinite(parsed) ? parsed : 0;
-}
 
 export function triggerFeedback(
   setFeedback: (feedback: Feedback) => void,
@@ -1004,31 +999,10 @@ export function formatMoney(value: unknown, fallbackCurrencyCode: string): strin
   return formatMinorUnits(0, fallbackCurrencyCode);
 }
 
+// Правило разбора одно на все окна (`parseMoneyInput`); здесь только «больше нуля».
 export function parseMoneyInputMinorUnits(value: string): number | null {
-  const normalized = value.trim().replace(',', '.');
-  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) {
-    return null;
-  }
-
-  const majorUnits = Number(normalized);
-  return Number.isFinite(majorUnits) && majorUnits > 0 ? majorToMinor(majorUnits) : null;
-}
-
-export function parseNonNegativeMoneyInputMinorUnits(value: string): number | null {
-  const normalized = value.trim().replace(',', '.');
-  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) {
-    return null;
-  }
-
-  const majorUnits = Number(normalized);
-  return Number.isFinite(majorUnits) && majorUnits >= 0 ? majorToMinor(majorUnits) : null;
-}
-
-// Сумма в поле ввода — тем же знаком дроби, что и в тексте рядом («54,5 с.»), без хвостовых нулей.
-// Было «54.50»: точка в поле и запятая в строке под ним читались как две разные суммы. Разбор
-// (`parseMoneyInputMinorUnits`) принимает и запятую, и точку.
-export function formatMoneyInputMinorUnits(minorUnits: number): string {
-  return String(minorToMajor(minorUnits)).replace('.', ',');
+  const minorUnits = parseMoneyInput(value);
+  return minorUnits !== null && minorUnits > 0 ? minorUnits : null;
 }
 
 // Reason inputs render empty with a placeholder (§7.5) so a quick top-up/debt-payment

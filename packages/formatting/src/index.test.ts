@@ -1,20 +1,11 @@
 import { describe, it, expect } from 'bun:test';
-import { displayPhone, formatCurrency, formatDateParts, formatLocal, formatNumber, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale } from './index';
+import { displayPhone, formatDateParts, formatLocal, formatNumber, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale } from './index';
 
 it('formats numbers with locale grouping and options', () => {
   // ru-RU groups thousands with a non-breaking space (U+00A0); normalise any
   // whitespace to a regular space so the assertion does not hinge on the glyph.
   expect(formatNumber(1234.5, 'ru-RU', { maximumFractionDigits: 0 }).replace(/\s/g, ' ')).toBe('1 235');
   expect(formatNumber(1234.5, 'en-US', { maximumFractionDigits: 1 })).toBe('1,234.5');
-});
-
-it('formats currency with no fractional digits', () => {
-  // ru-RU currency formatting uses a non-breaking space and a trailing code/symbol;
-  // assert on stable substrings rather than exact glyphs.
-  const out = formatCurrency(4250, 'TJS', 'ru-RU');
-  expect(out).toContain('4');
-  expect(out).toContain('250');
-  expect(out).not.toContain(',00');
 });
 
 it('formats date parts from an ISO string', () => {

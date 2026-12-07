@@ -35,17 +35,25 @@ describe('TariffScreen', () => {
     expect(screen.getByText(/Тариф «Дневной» создан/)).toBeTruthy();
   });
 
-  // Свой `Math.round(x * 100)` округлял 1.005 вниз: в двоичной дроби это 1.00499999…, и мастер
-  // расходился с остальными экранами на дирам. Общий перевод из @afk4/money округляет как человек.
-  it('округляет цену так же, как остальные экраны', async () => {
+  it('принимает цену так же, как остальные экраны: «1 250,5» это 1250 с 50 дирамами', async () => {
     const createTariff = mock().mockResolvedValue({ name: 'Дневной' });
     renderScreen({ createTariff });
 
     fireEvent.change(screen.getByLabelText('Название тарифа'), { target: { value: 'Дневной' } });
-    fireEvent.change(screen.getByLabelText('Цена за час, сомони'), { target: { value: '1.005' } });
+    fireEvent.change(screen.getByLabelText('Цена за час, сомони'), { target: { value: '1 250,5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Создать тариф' }));
 
-    await waitFor(() => expect(createTariff).toHaveBeenCalledWith('Дневной', 101));
+    await waitFor(() => expect(createTariff).toHaveBeenCalledWith('Дневной', 125050));
+  });
+
+  it.each(['12abc', '1,005', '-5'])('не создаёт тариф с ценой «%s»', (price) => {
+    const createTariff = mock();
+    renderScreen({ createTariff });
+
+    fireEvent.change(screen.getByLabelText('Цена за час, сомони'), { target: { value: price } });
+    fireEvent.click(screen.getByRole('button', { name: 'Создать тариф' }));
+
+    expect(createTariff).not.toHaveBeenCalled();
   });
 
   it('does not create a tariff without a price', () => {

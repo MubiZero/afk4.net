@@ -1,8 +1,9 @@
+import { parseMoneyInput } from '@afk4/money';
 import { useI18n } from '@afk4/i18n';
 import { Lock } from 'lucide-react';
 import { Button } from '@afk4/ui/react';
 import { PanelModal } from '../PanelModal';
-import { formatMoney, parseNonNegativeMoneyInputMinorUnits } from '../operatorHelpers';
+import { formatMoney } from '../operatorHelpers';
 import { Money } from '../operatorPrimitives';
 
 /**
@@ -57,7 +58,7 @@ export function CloseShiftModal({
   busy: boolean;
 }) {
   const { t } = useI18n();
-  const countedMinor = parseNonNegativeMoneyInputMinorUnits(counted);
+  const countedMinor = parseMoneyInput(counted);
   const difference =
     countedMinor === null || expectedCash === null
       ? null

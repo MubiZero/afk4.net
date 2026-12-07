@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AlertTriangle, LoaderCircle, LogOut, RefreshCw, Unlock } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
 import { AuthFrame } from './AuthFrame';
-import { parseNonNegativeMoneyInputMinorUnits } from './operatorHelpers';
+import { parseMoneyInput } from '@afk4/money';
 import { usePrefillStartingCash, type ClosedShiftHistoryReader } from './cash/useLastClosingCash';
 import type { OperatorBackendContext } from './operatorTypes';
 import type { PostAuthShiftGateController } from './usePostAuthShiftGate';
@@ -39,7 +39,7 @@ export function PostAuthShiftGate({
 
   const submit = () => {
     if (opening) return;
-    const minorUnits = parseNonNegativeMoneyInputMinorUnits(startingCash);
+    const minorUnits = parseMoneyInput(startingCash);
     if (minorUnits === null) {
       setLocalError(t('op.shiftGate.cashInvalid'));
       return;

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ArrowRight, Check, Loader2 } from 'lucide-react';
 import { Button } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
-import { majorToMinor } from '@afk4/money';
+import { parseMoneyInput } from '@afk4/money';
 import { wizardErrorMessage } from './wizardErrors';
 import { WizardStepLayout } from './WizardStepLayout';
 
@@ -46,13 +46,13 @@ export function TariffScreen({
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
-  const parsedPrice = Number.parseFloat(pricePerHour.replace(',', '.'));
+  const priceMinorUnits = parseMoneyInput(pricePerHour);
   // Шаг заводит первый тариф клуба, и только его: он показывается, пока тарифов нет, а поправить
   // созданный мастер не умеет — только создать ещё один. Повторное нажатие получало отказ сервера
   // на то же имя, а смена одной цены — тот же отказ, хотя человек хотел поправить опечатку.
   // Остальные тарифы и расписание живут в Панели AFK4.NET, и это сказано рядом с кнопкой.
   const done = created !== null;
-  const canCreate = name.trim() !== '' && Number.isFinite(parsedPrice) && parsedPrice > 0 && !saving && !done;
+  const canCreate = name.trim() !== '' && priceMinorUnits !== null && priceMinorUnits > 0 && !saving && !done;
   const draft: TariffDraft = { name, pricePerHour, created };
 
   async function create(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -61,11 +61,9 @@ export function TariffScreen({
     setSaving(true);
     setFailure(null);
     try {
-      // Цена вводится в сомони, а хранится в дирамах: копейки считаются целыми, иначе округление
-      // однажды съест или подарит минуту игры. Перевод — общий на весь проект: свой
-      // `Math.round(x * 100)` округлял 1.005 вниз, потому что в двоичной дроби это 1.00499999…,
-      // и мастер расходился с остальными экранами на дирам.
-      const result = await client.createTariff(name.trim(), majorToMinor(parsedPrice));
+      // Цена вводится в сомони, а хранится в дирамах: разбор общий на весь проект (`parseMoneyInput`),
+      // он не прощает «12abc» и не плывёт в двоичной дроби.
+      const result = await client.createTariff(name.trim(), priceMinorUnits);
       setCreated(result.name);
     } catch (error) {
       setFailure(wizardErrorMessage(error, t, 'setup.wizard.tariff.failed'));

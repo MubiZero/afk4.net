@@ -1,3 +1,4 @@
+import { formatMoneyInput } from '@afk4/money';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { projectOperatorError, requiresManagerApproval } from './apiErrors';
@@ -8,7 +9,6 @@ import {
   createAuthenticatedOperatorClients,
   emptyFeedback,
   formatMinorUnits,
-  formatMoneyInputMinorUnits,
   parseMoneyInputMinorUnits,
   readArray,
   readMoney,
@@ -460,7 +460,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
 
     setDebtPaymentAmount((current) => {
       const parsed = parseMoneyInputMinorUnits(current);
-      return parsed !== null && parsed > 0 && parsed <= debt ? current : formatMoneyInputMinorUnits(debt);
+      return parsed !== null && parsed > 0 && parsed <= debt ? current : formatMoneyInput(debt);
     });
   }, [debt, selectedClient?.playerAccountId]);
 

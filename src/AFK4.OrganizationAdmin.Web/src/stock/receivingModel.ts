@@ -1,5 +1,6 @@
+import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
 import type { PosProductDto } from '../operatorApiClients';
-import { formatMoneyInputMinorUnits, parseNonNegativeMoneyInputMinorUnits, readNumber, readString } from '../operatorHelpers';
+import { readNumber, readString } from '../operatorHelpers';
 
 // Строка документа прихода. Себестоимость — сырой текст (свободный ввод без переформатирования
 // на keystroke; minor-значение парсится по требованию). fresh — только что добавлена/инкрементирована.
@@ -14,12 +15,12 @@ export interface ReceiptLine {
 
 // Преподстановка себестоимости = средневзвешенная закупочная товара (S0, плоское число) как текст.
 export function prefillUnitCostText(product: PosProductDto): string {
-  return formatMoneyInputMinorUnits(Math.max(readNumber(product, 'avgCostMinorUnits', 0), 0));
+  return formatMoneyInput(Math.max(readNumber(product, 'avgCostMinorUnits', 0), 0));
 }
 
 // Себестоимость строки в minor units (невалидный/пустой текст → 0).
 export function lineUnitCostMinorUnits(line: ReceiptLine): number {
-  return Math.max(parseNonNegativeMoneyInputMinorUnits(line.unitCostText) ?? 0, 0);
+  return Math.max(parseMoneyInput(line.unitCostText) ?? 0, 0);
 }
 
 // Добавить товар в накладную: уже есть строкой → +1 к количеству (накопление, как сканер),

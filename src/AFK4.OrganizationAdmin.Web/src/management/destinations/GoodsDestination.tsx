@@ -1,3 +1,4 @@
+import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { MediaPurposeNames } from '@afk4/contracts';
@@ -14,9 +15,7 @@ import { retryKeys } from '../../unsettledKeys';
 import { hasPermission, permissionNames } from '../../operatorPermissions';
 import {
   createAuthenticatedOperatorClients,
-  formatMoneyInputMinorUnits,
   isGuid,
-  parseNonNegativeMoneyInputMinorUnits,
   readBoolean,
   readMoney,
   readNumber,
@@ -126,7 +125,7 @@ export function GoodsDestination({
     if (!selectedProduct) return;
     setName(readString(selectedProduct, 'name'));
     setSku(readString(selectedProduct, 'sku'));
-    setPrice(formatMoneyInputMinorUnits(readMoney(selectedProduct, 'price')?.minorUnits ?? 0));
+    setPrice(formatMoneyInput(readMoney(selectedProduct, 'price')?.minorUnits ?? 0));
     setTrackStock(readBoolean(selectedProduct, 'trackStock', true));
     setAllowNegativeStock(readBoolean(selectedProduct, 'allowNegativeStock'));
     setAvailableInShell(readBoolean(selectedProduct, 'availableInShell'));
@@ -167,7 +166,7 @@ export function GoodsDestination({
       const trimmedCategoryName = categoryName.trim();
       const trimmedName = name.trim();
       const trimmedSku = sku.trim();
-      const priceMinorUnits = parseNonNegativeMoneyInputMinorUnits(price);
+      const priceMinorUnits = parseMoneyInput(price);
       if ((categoryMode === 'new' ? !trimmedCategoryName : !selectedCategoryId) || !trimmedName || !trimmedSku || priceMinorUnits === null) {
         throw new Error(t('op.settings.pos.error.fillCreate'));
       }
@@ -228,7 +227,7 @@ export function GoodsDestination({
       const productId = readString(selectedProduct, 'productId');
       const trimmedName = name.trim();
       const trimmedSku = sku.trim();
-      const priceMinorUnits = parseNonNegativeMoneyInputMinorUnits(price);
+      const priceMinorUnits = parseMoneyInput(price);
       if (!isGuid(productId) || !trimmedName || !trimmedSku || priceMinorUnits === null) {
         throw new Error(t('op.settings.pos.error.fillUpdate'));
       }

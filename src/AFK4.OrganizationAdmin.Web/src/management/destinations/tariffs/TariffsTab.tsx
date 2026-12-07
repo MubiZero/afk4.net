@@ -1,3 +1,4 @@
+import { formatMoneyInput } from '@afk4/money';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Button, Inspector } from '@afk4/ui/react';
@@ -13,7 +14,6 @@ import { retryKeys } from '../../../unsettledKeys';
 import { hasPermission, permissionNames } from '../../../operatorPermissions';
 import {
   createAuthenticatedOperatorClients,
-  formatMoneyInputMinorUnits,
   isGuid,
   parseMoneyInputMinorUnits,
   readBoolean,
@@ -128,7 +128,7 @@ export function TariffsTab({
   useEffect(() => {
     if (!selectedTariff) return;
     setName(readString(selectedTariff, 'name'));
-    setPricePerHour(formatMoneyInputMinorUnits(readNumber(selectedTariff, 'pricePerHourMinorUnits', 0)));
+    setPricePerHour(formatMoneyInput(readNumber(selectedTariff, 'pricePerHourMinorUnits', 0)));
     setMinimumMinutes(String(readNumber(selectedTariff, 'minimumBillableMinutes', FALLBACK_MINIMUM_MINUTES)));
     setRoundingMinutes(String(readNumber(selectedTariff, 'roundingIncrementMinutes', FALLBACK_ROUNDING_MINUTES)));
     setEffectiveFromUtc(readString(selectedTariff, 'effectiveFromUtc', new Date().toISOString()));

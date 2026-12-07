@@ -1,4 +1,5 @@
 import type { GuestImportRowDto } from '@afk4/contracts';
+import { parseMoneyInput } from '@afk4/money';
 
 /**
  * Выгрузка гостей из прежней программы: номер, имя, баланс, бонусы (бонусов может не быть).
@@ -101,10 +102,7 @@ function splitLine(line: string, delimiter: string): string[] {
   return result.map((cell) => cell.trim());
 }
 
-// «1 250,50» → 125050. null — не сумма.
+// «1 250,50 с.» → 125050. null — не сумма.
 function money(raw: string): number | null {
-  const cleaned = raw.replace(/[\s ]/g, '').replace(/(с\.|сомони|TJS)$/i, '');
-  if (!/^\d+([.,]\d{1,2})?$/.test(cleaned)) return null;
-  const [whole, fraction = ''] = cleaned.replace(',', '.').split('.');
-  return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+  return parseMoneyInput(raw.replace(/(с\.|сомони|TJS)\s*$/i, ''));
 }

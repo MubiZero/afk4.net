@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { formatNumber as fmtNumber, formatCurrency as fmtCurrency, formatDateParts } from '@afk4/formatting';
+import { formatNumber as fmtNumber, formatDateParts } from '@afk4/formatting';
 import { IntlMessageFormat } from 'intl-messageformat';
 import type { Locale, MessageKey } from './messages';
 
@@ -14,7 +14,6 @@ interface I18nContextValue {
   setLocale: (l: Locale) => void;
   t: (key: MessageKey, values?: Record<string, string | number>) => string;
   formatNumber: (n: number) => string;
-  formatCurrency: (amount: number, currencyCode: string) => string;
   formatDate: (iso: string) => string;
 }
 const I18nContext = createContext<I18nContextValue | null>(null);
@@ -125,18 +124,14 @@ export function I18nCatalogProvider({
   const t = useMemo(() => createCatalogTranslator(catalog, locale), [catalog, locale]);
 
   const formatNumber = useCallback((n: number) => fmtNumber(n, LOCALE_TAG[locale]), [locale]);
-  const formatCurrency = useCallback(
-    (amount: number, currencyCode: string) => fmtCurrency(amount, currencyCode, LOCALE_TAG[locale]),
-    [locale]
-  );
   const formatDate = useCallback(
     (iso: string) => formatDateParts(iso, LOCALE_TAG[locale], { dateStyle: 'medium', timeStyle: 'short' }),
     [locale]
   );
 
   const value = useMemo(
-    () => ({ locale, setLocale, t, formatNumber, formatCurrency, formatDate }),
-    [locale, setLocale, t, formatNumber, formatCurrency, formatDate]
+    () => ({ locale, setLocale, t, formatNumber, formatDate }),
+    [locale, setLocale, t, formatNumber, formatDate]
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

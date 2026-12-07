@@ -19,13 +19,13 @@ interface ShiftCockpitClient {
   history(branchId: string, limit?: number): Promise<{ shifts: ShiftRevenueDto[]; limit: number }>;
 }
 
-function formatElapsed(openedAtUtc: string): string {
+function formatElapsed(openedAtUtc: string, t: ReturnType<typeof useI18n>['t']): string {
   const openedAt = Date.parse(openedAtUtc);
   if (!Number.isFinite(openedAt)) return '—';
   const totalMinutes = Math.max(0, Math.floor((Date.now() - openedAt) / 60_000));
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  return hours > 0 ? `${hours} ч ${minutes} мин` : `${minutes} мин`;
+  return hours > 0 ? t('op.cash.shift.elapsedHoursMinutes', { hours, minutes }) : t('op.cash.shift.elapsedMinutes', { minutes });
 }
 
 function formatOpenedAt(openedAtUtc: string, todayLabel: string): string {
@@ -154,7 +154,7 @@ export function CashShiftWorkspace({
             <div className="cash-shift-status-block cash-shift-status-lead">
               <Clock3 size={25} aria-hidden="true" />
               <span>{t('op.cash.shift.openStatus')}</span>
-              <strong>{formatElapsed(current.openedAtUtc)}</strong>
+              <strong>{formatElapsed(current.openedAtUtc, t)}</strong>
             </div>
             <div className="cash-shift-status-block"><span>{t('op.cash.shift.cashier')}</span><strong>{operatorName}</strong></div>
             <div className="cash-shift-status-block"><span>{t('op.cash.shift.opened')}</span><strong>{formatOpenedAt(current.openedAtUtc, t('op.cash.shift.today'))}</strong></div>

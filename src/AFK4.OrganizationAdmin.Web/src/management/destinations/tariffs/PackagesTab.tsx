@@ -1,3 +1,4 @@
+import { formatMoneyInput } from '@afk4/money';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Button, Inspector } from '@afk4/ui/react';
@@ -13,7 +14,6 @@ import { retryKeys } from '../../../unsettledKeys';
 import { hasPermission, permissionNames } from '../../../operatorPermissions';
 import {
   createAuthenticatedOperatorClients,
-  formatMoneyInputMinorUnits,
   isGuid,
   parseMoneyInputMinorUnits,
   readBoolean,
@@ -83,7 +83,7 @@ export function PackagesTab({
   useEffect(() => {
     if (!selectedPackage) return;
     setName(readString(selectedPackage, 'name'));
-    setPrice(formatMoneyInputMinorUnits(readNumber(selectedPackage, 'priceMinorUnits', 0)));
+    setPrice(formatMoneyInput(readNumber(selectedPackage, 'priceMinorUnits', 0)));
     setMinutes(String(Math.round(readNumber(selectedPackage, 'includedSeconds', 0) / 60)));
     setBonusMinutes(String(Math.round(readNumber(selectedPackage, 'bonusSeconds', 0) / 60)));
     setExpiresDays(String(readNumber(selectedPackage, 'expiresAfterDays', 30)));

@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { Banknote, CircleDollarSign, Plus, ReceiptText, X } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
+import { formatMoneyInput } from '@afk4/money';
 import {
   buildCheckoutPayments,
   checkoutMethodLabel,
   checkoutMethods,
-  formatCheckoutAmount,
   getAvailableCheckoutMethods,
   initialCheckoutDrafts,
   validateCheckoutPayments,
@@ -85,7 +85,7 @@ export function PaymentDialog({
   const [payMode, setPayMode] = useState<PayMode>('cash');
   // Касса наличными: «получено» от клиента. Пусто = ровно по счёту (частый случай — ноль кликов).
   const [cashReceivedText, setCashReceivedText] = useState(() =>
-    grandTotalMinorUnits > 0 ? formatCheckoutAmount(grandTotalMinorUnits) : '');
+    grandTotalMinorUnits > 0 ? formatMoneyInput(grandTotalMinorUnits) : '');
   // Сплит (вкладка «Смешанно») — отдельный редактируемый набор строк.
   const [splitDrafts, setSplitDrafts] = useState<CheckoutPaymentDraft[]>(() => initialCheckoutDrafts(grandTotalMinorUnits));
 
@@ -101,14 +101,14 @@ export function PaymentDialog({
   const depositCover = hasWallet ? Math.min(walletBalance ?? 0, grandTotalMinorUnits) : 0;
   const depositRemainder = grandTotalMinorUnits - depositCover;
   const depositDrafts: CheckoutPaymentDraft[] = depositRemainder > 0
-    ? [{ method: 'wallet', amountText: formatCheckoutAmount(depositCover) }, { method: 'cash', amountText: formatCheckoutAmount(depositRemainder) }]
-    : [{ method: 'wallet', amountText: formatCheckoutAmount(grandTotalMinorUnits) }];
+    ? [{ method: 'wallet', amountText: formatMoneyInput(depositCover) }, { method: 'cash', amountText: formatMoneyInput(depositRemainder) }]
+    : [{ method: 'wallet', amountText: formatMoneyInput(grandTotalMinorUnits) }];
 
   // Платёжные строки, которые реально уходят на бэк, зависят от выбранной вкладки.
   const drafts: CheckoutPaymentDraft[] = payMode === 'cash'
-    ? [{ method: 'cash', amountText: cashReceivedText !== '' ? cashReceivedText : (grandTotalMinorUnits > 0 ? formatCheckoutAmount(grandTotalMinorUnits) : '') }]
+    ? [{ method: 'cash', amountText: cashReceivedText !== '' ? cashReceivedText : (grandTotalMinorUnits > 0 ? formatMoneyInput(grandTotalMinorUnits) : '') }]
     : payMode === 'card'
-      ? [{ method: 'card_manual', amountText: formatCheckoutAmount(grandTotalMinorUnits) }]
+      ? [{ method: 'card_manual', amountText: formatMoneyInput(grandTotalMinorUnits) }]
       : payMode === 'deposit'
         ? depositDrafts
         : splitDrafts;
@@ -117,7 +117,7 @@ export function PaymentDialog({
   const canConfirm = !disabled && validation.canSubmit;
   const editingDisabled = disabled || draftDisabled;
 
-  const setReceivedMinor = (minorUnits: number) => setCashReceivedText(formatCheckoutAmount(minorUnits));
+  const setReceivedMinor = (minorUnits: number) => setCashReceivedText(formatMoneyInput(minorUnits));
   const updateSplitDraft = (index: number, patch: Partial<CheckoutPaymentDraft>) => {
     setSplitDrafts((current) => current.map((draft, position) => (position === index ? { ...draft, ...patch } : draft)));
   };
@@ -186,7 +186,7 @@ export function PaymentDialog({
                   inputMode="decimal"
                   value={cashReceivedText}
                   disabled={editingDisabled}
-                  placeholder={formatCheckoutAmount(grandTotalMinorUnits)}
+                  placeholder={formatMoneyInput(grandTotalMinorUnits)}
                   onChange={(event) => setCashReceivedText(event.currentTarget.value)}
                 />
               </label>

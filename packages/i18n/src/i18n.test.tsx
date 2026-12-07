@@ -4,12 +4,11 @@ import { I18nProvider, useI18n } from './I18nProvider';
 import { activeLocaleTag } from './core';
 
 function Probe() {
-  const { t, locale, setLocale, formatCurrency } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   return (
     <div>
       <span>nav:{t('nav.overview')}</span>
       <span>loc:{locale}</span>
-      <span>money:{formatCurrency(4250, 'TJS')}</span>
       <button onClick={() => setLocale('en')}>en</button>
     </div>
   );
