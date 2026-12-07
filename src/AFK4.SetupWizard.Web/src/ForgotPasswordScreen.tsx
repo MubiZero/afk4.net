@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@afk4/ui/react';
-import { useI18n, type MessageKey } from '@afk4/i18n';
+import { useI18n, type MessageKey, describePasswordResetError } from '@afk4/i18n';
 import { PIN_LENGTH, isWellFormedPin, keepPinDigits } from '@afk4/contracts';
 import {
   forgotPasswordByEmail,
@@ -282,20 +282,7 @@ function projectResetError(cause: unknown, t: (key: MessageKey) => string): stri
     return t('setup.wizard.phoneLogin.error.bridgeMissing');
   }
   if (cause instanceof HostBridgeRequestError) {
-    switch (cause.code) {
-      case 'invalid_phone':
-        return t('auth.forgot.phone.error.invalidPhone');
-      case 'invalid_code':
-        return cause.remainingAttempts === null
-          ? t('auth.forgot.phone.error.invalidCode')
-          : `${t('auth.forgot.phone.error.invalidCode')} ${t('auth.forgot.phone.error.remaining')}: ${cause.remainingAttempts}`;
-      case 'code_expired':
-        return t('auth.forgot.phone.error.expired');
-      case 'too_many_attempts':
-        return t('auth.forgot.phone.error.tooMany');
-      default:
-        return t('auth.forgot.phone.error.generic');
-    }
+    return describePasswordResetError(cause.code, cause.remainingAttempts, t);
   }
   return t('auth.forgot.phone.error.generic');
 }

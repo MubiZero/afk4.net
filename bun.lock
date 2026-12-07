@@ -42,6 +42,7 @@
       "name": "@afk4/i18n",
       "version": "0.1.0",
       "dependencies": {
+        "@afk4/contracts": "workspace:*",
         "@afk4/formatting": "workspace:*",
         "intl-messageformat": "^11.2.8",
       },

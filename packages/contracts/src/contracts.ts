@@ -1028,6 +1028,24 @@ export const PaymentMethodNames = {
 export type PaymentMethodName = (typeof PaymentMethodNames)[keyof typeof PaymentMethodNames];
 
 /**
+ * Причины отказа при проверке телефона кодом из SMS: вход, регистрация, сброс пароля, приглашение
+ * сотрудника. Клиенты подбирают по ним слова на своём языке; раньше каждый сравнивал строки сам.
+ *
+ * Словарь: Identity/PhoneVerificationErrorCodeNames.cs
+ */
+export const PhoneVerificationErrorCodeNames = {
+  /** Номер не похож на телефон. */
+  InvalidPhone: 'invalid_phone',
+  /** Код неверный; рядом в ответе приходит `remainingAttempts`. */
+  InvalidCode: 'invalid_code',
+  /** Код истёк или не запрашивался: нужен новый. */
+  CodeExpired: 'code_expired',
+  /** Попытки кончились: нужен новый код. */
+  TooManyAttempts: 'too_many_attempts',
+} as const;
+export type PhoneVerificationErrorCodeName = (typeof PhoneVerificationErrorCodeNames)[keyof typeof PhoneVerificationErrorCodeNames];
+
+/**
  * Машинные имена лимитов тарифа и код отказа. Фразу для человека собирает клиент —
  * сервер отдаёт только код и числа.
  *

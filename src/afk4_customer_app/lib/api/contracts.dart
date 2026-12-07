@@ -844,6 +844,21 @@ abstract final class PaymentMethodNames {
   static const String wallet = 'wallet';
 }
 
+/// Причины отказа при проверке телефона кодом из SMS: вход, регистрация, сброс пароля, приглашение
+/// сотрудника. Клиенты подбирают по ним слова на своём языке; раньше каждый сравнивал строки сам.
+///
+/// Словарь: Identity/PhoneVerificationErrorCodeNames.cs
+abstract final class PhoneVerificationErrorCodeNames {
+  /// Номер не похож на телефон.
+  static const String invalidPhone = 'invalid_phone';
+  /// Код неверный; рядом в ответе приходит `remainingAttempts`.
+  static const String invalidCode = 'invalid_code';
+  /// Код истёк или не запрашивался: нужен новый.
+  static const String codeExpired = 'code_expired';
+  /// Попытки кончились: нужен новый код.
+  static const String tooManyAttempts = 'too_many_attempts';
+}
+
 /// Машинные имена лимитов тарифа и код отказа. Фразу для человека собирает клиент —
 /// сервер отдаёт только код и числа.
 ///
