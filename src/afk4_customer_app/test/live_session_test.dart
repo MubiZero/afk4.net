@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afk4_customer_app/dashboard/live_session.dart';
@@ -41,10 +44,13 @@ void main() {
     expect(remainingUrgency(0), RemainingUrgency.ended);
   });
 
-  test('часы показываются как ЧЧ:ММ:СС', () {
-    expect(formatClock(0), '00:00:00');
-    expect(formatClock(59), '00:00:59');
-    expect(formatClock(3661), '01:01:01');
-    expect(formatClock(360000), '100:00:00');
+  // Общие примеры с `formatCountdown` из `@afk4/formatting`: те же читает `bun test`.
+  test('остаток и прошедшее время пишутся как в вебе: «05:09», с часа «1:05:09»', () {
+    final vectors = jsonDecode(File('../../packages/formatting/test-vectors.json').readAsStringSync()) as Map<String, dynamic>;
+    for (final v in (vectors['countdown'] as List).cast<Map<String, dynamic>>()) {
+      // Дробные секунды в вебе округляются вниз сами; в Dart секунды целые, как у сервера.
+      final seconds = (v['seconds'] as num).floor();
+      expect(formatCountdown(seconds), v['expected'], reason: '${v['seconds']}');
+    }
   });
 }

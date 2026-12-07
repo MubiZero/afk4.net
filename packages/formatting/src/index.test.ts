@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'bun:test';
-import { displayPhone, formatDateParts, formatDuration, formatLocal, formatNumber, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale, type DurationRounding } from './index';
+import { displayPhone, formatCountdown, formatDateParts, formatDuration, formatLocal, formatNumber, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale, type DurationRounding } from './index';
 
 it('formats numbers with locale grouping and options', () => {
   // ru-RU groups thousands with a non-breaking space (U+00A0); normalise any
@@ -90,6 +91,21 @@ it('числа и суммы для таджикского — как по-ру�
   expect(numberLocale('en-US')).toBe('en-US');
   expect(formatNumber(1234.5, 'tg-TJ')).toBe(formatNumber(1234.5, 'ru-RU'));
   expect(formatNumber(1234.5, 'en-US')).toBe('1,234.5');
+});
+
+// Общие примеры с Flutter-портом (lib/dashboard/live_session.dart): читает и `flutter test`.
+const vectors = JSON.parse(readFileSync(new URL('../test-vectors.json', import.meta.url), 'utf8')) as {
+  countdown: Array<{ seconds: number; expected: string }>;
+};
+
+describe('обратный отсчёт', () => {
+  it('«05:09», с часа «1:05:09», не меньше нуля', () => {
+    for (const { seconds, expected } of vectors.countdown) expect([seconds, formatCountdown(seconds)]).toEqual([seconds, expected]);
+  });
+
+  it('не число считает нулём', () => {
+    expect(formatCountdown(Number.NaN)).toBe('00:00');
+  });
 });
 
 describe('длительность', () => {

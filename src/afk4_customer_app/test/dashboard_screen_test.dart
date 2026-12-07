@@ -243,7 +243,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('PC-07'), findsOneWidget);
-    expect(find.text('00:30:00'), findsOneWidget);
+    expect(find.text('30:00'), findsOneWidget);
     expect(find.textContaining('45'), findsOneWidget);
     await unmount(tester);
   });
@@ -256,7 +256,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text('01:00:00'), findsOneWidget);
+    expect(find.text('1:00:00'), findsOneWidget);
     expect(find.text('Время заканчивается'), findsNothing);
     await unmount(tester);
   });
@@ -392,7 +392,7 @@ void main() {
     expect(find.text('Сессия продлена на 1 час'), findsOneWidget);
     // Экран перечитан: остаток на часах уже новый, а не тот, с которым игрок нажимал кнопку.
     expect(http.paths.where((path) => path == '/api/me/dashboard').length, greaterThan(1));
-    expect(find.text('01:10:00'), findsOneWidget);
+    expect(find.text('1:10:00'), findsOneWidget);
     await unmount(tester);
   });
 

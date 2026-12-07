@@ -121,3 +121,15 @@ export function formatDuration(minutes: number, t: DurationTranslate, rounding: 
   const total = Number.isFinite(minutes) ? Math.max(0, Math[rounding](minutes)) : 0;
   return t('common.duration', { hours: Math.floor(total / 60), minutes: total % 60 });
 }
+
+/**
+ * Обратный отсчёт и «прошло»: «05:09», а с часа — «1:05:09». Часы без ведущего нуля, минуты и секунды
+ * всегда двумя цифрами. Секунды дробные и отрицательные сводятся к целому не меньше нуля.
+ */
+export function formatCountdown(seconds: number): string {
+  const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  const hours = Math.floor(total / 3600);
+  const mm = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+  const ss = String(total % 60).padStart(2, '0');
+  return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
+}
