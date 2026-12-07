@@ -24,7 +24,7 @@ import type {
   SessionBillingSelection
 } from './operatorTypes';
 import { CLUB_AUDIT_ACTION_LABELS, dictionaryLabel, type MessageKey } from '@afk4/i18n';
-import type { DeviceCommandTypeName } from '@afk4/contracts';
+import type { DeviceCommandTypeName, MoneyDto } from '@afk4/contracts';
 
 export type TFunc = (key: MessageKey, values?: Record<string, string | number>) => string;
 
@@ -624,89 +624,10 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-export function readString(value: unknown, name: string, fallback = ''): string {
-  if (!isRecord(value)) {
-    return fallback;
-  }
-
-  const nextValue = value[name];
-  return typeof nextValue === 'string' && nextValue.length > 0 ? nextValue : fallback;
-}
-
-export function readNumber(value: unknown, name: string, fallback = 0): number {
-  if (!isRecord(value)) {
-    return fallback;
-  }
-
-  const nextValue = value[name];
-  return typeof nextValue === 'number' && Number.isFinite(nextValue) ? nextValue : fallback;
-}
-
-/**
- * Число, у которого отсутствие — это ответ, а не ноль: у часов тарифа <c>null</c> означает
- * «круглосуточно», и подстановка нуля превратила бы её в полночь.
- */
-export function readOptionalNumber(value: unknown, name: string): number | null {
-  if (!isRecord(value)) {
-    return null;
-  }
-
-  const nextValue = value[name];
-  return typeof nextValue === 'number' && Number.isFinite(nextValue) ? nextValue : null;
-}
-
-export function readBoolean(value: unknown, name: string, fallback = false): boolean {
-  if (!isRecord(value)) {
-    return fallback;
-  }
-
-  const nextValue = value[name];
-  return typeof nextValue === 'boolean' ? nextValue : fallback;
-}
-
-export function readArray<T = unknown>(value: unknown, name: string): T[] {
-  if (!isRecord(value)) {
-    return [];
-  }
-
-  const nextValue = value[name];
-  return Array.isArray(nextValue) ? nextValue as T[] : [];
-}
-
-export function readMoney(value: unknown, name: string): { currencyCode: string; minorUnits: number } | null {
-  if (!isRecord(value)) {
-    return null;
-  }
-
-  const money = value[name];
-  if (!isRecord(money)) {
-    return null;
-  }
-
-  const currencyCode = readString(money, 'currencyCode');
-  const minorUnits = readNumber(money, 'minorUnits', Number.NaN);
-  return currencyCode && Number.isFinite(minorUnits) ? { currencyCode, minorUnits } : null;
-}
-
-function readRecord(value: unknown, name: string): Record<string, unknown> | null {
-  if (!isRecord(value)) {
-    return null;
-  }
-
-  const nextValue = value[name];
-  return isRecord(nextValue) ? nextValue : null;
-}
-
 export { formatMinorUnits } from './currencyFormat';
 
-export function formatMoney(value: unknown, fallbackCurrencyCode: string): string {
-  if (isRecord(value)) {
-    const currencyCode = readString(value, 'currencyCode', fallbackCurrencyCode);
-    const minorUnits = readNumber(value, 'minorUnits', 0);
-    return formatMinorUnits(minorUnits, currencyCode);
-  }
-
-  return formatMinorUnits(0, fallbackCurrencyCode);
+export function formatMoney(value: MoneyDto | null | undefined, fallbackCurrencyCode: string): string {
+  return formatMinorUnits(value?.minorUnits ?? 0, value?.currencyCode || fallbackCurrencyCode);
 }
 
 // Правило разбора одно на все окна (`parseMoneyInput`); здесь только «больше нуля».
@@ -887,7 +808,7 @@ export function paymentSourceLabel(source: string, t: TFunc): string {
   }
 }
 
-export function buildPosReceiptText(sale: PosSaleDto, receipt: ReceiptDto | null, currencyCode: string, t: TFunc): string {
+export function buildPosReceiptText(sale: PosSaleDto, receipt: ReceiptDto | null, t: TFunc): string {
   const receiptNumber = receipt?.receiptNumber || t('op.pos.receipts.receiptFallback');
   const receiptType = posReceiptTypeLabel(receipt?.receiptType || sale.state || 'sale', t);
   const createdAtUtc = receipt?.createdAtUtc || sale.createdAtUtc;

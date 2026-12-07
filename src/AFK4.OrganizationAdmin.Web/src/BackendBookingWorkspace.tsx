@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { projectOperatorError } from './apiErrors';
-import { createOperatorApiClients, type ReservationDto, type ReservationSearchResultDto, type SessionTimelineResult } from './operatorApiClients';
+import { createOperatorApiClients, type ReservationSearchResultDto, type SessionTimelineResult } from './operatorApiClients';
 import type { StartReservationSessionRequest } from './api/clients/reservations';
 import { PlatformApiError } from './platformApi';
 import { isOutcomeUnknown, retryKeys } from './unsettledKeys';
@@ -14,7 +14,6 @@ import {
   createAuthenticatedOperatorClients,
   emptyFeedback,
   formatMinorUnits,
-  isRecord,
   projectPlayerClient,
   formatTime,
   requireBackend,
@@ -46,7 +45,6 @@ import {
   onlineRequestCount,
   moveTargetSeats,
   sessionClashesWithWindow,
-  type SessionDtoLike
 } from './booking/bookingModel';
 import type { BookingDraft, MoveTargets } from './booking/BookingDrawer';
 import { BookingDrawer } from './booking/BookingDrawer';
@@ -258,14 +256,14 @@ export function BackendBookingWorkspace({
   const reservationBusy = feedback.state === 'pending';
   const canManageReservations = backend !== null && hasPermission(backend.session, permissionNames.manageReservations);
 
-  const runReservationAction = async (
+  const runReservationAction = async <TResult,>(
     label: string,
-    operation: (clients: ReturnType<typeof createOperatorApiClients>) => Promise<unknown>,
+    operation: (clients: ReturnType<typeof createOperatorApiClients>) => Promise<TResult>,
     afterSuccess?: () => void,
     // Что сказать об успехе, когда у ответа есть что сказать. Пустой успех — норма для большинства
     // действий, но неявка возвращает удержанную сумму, и прятать её незачем: оператор всё равно
     // спросит, сколько ушло клубу.
-    successDetail?: (result: unknown) => string | undefined
+    successDetail?: (result: TResult) => string | undefined
   ) => {
     setFeedback({ label, state: 'pending' });
     try {
@@ -469,7 +467,7 @@ export function BackendBookingWorkspace({
     },
     undefined,
     (result) => {
-      const retained = isRecord(result) ? result.retainedAmountMinorUnits : null;
+      const retained = result.retainedAmountMinorUnits;
       // Пустое поле — это «не удерживали вовсе», а ноль читался бы как «удержали нисколько».
       return typeof retained === 'number'
         ? t('op.booking.noShow.retained', { amount: formatMinorUnits(retained, currencyCode) })

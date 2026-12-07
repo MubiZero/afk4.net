@@ -262,7 +262,7 @@ export function CashReceiptsLedger({
     setFeedback({ label: t('op.pos.feedback.print'), state: 'pending' });
     try {
       if (saleDetail === null) throw new Error(t('op.pos.error.openReceiptFirst'));
-      const receiptText = buildPosReceiptText(saleDetail, selectedReceiptRecord, currencyCode, t);
+      const receiptText = buildPosReceiptText(saleDetail, selectedReceiptRecord, t);
       const printWindow = window.open('', '_blank', 'width=360,height=640');
       if (printWindow === null) throw new Error(t('op.pos.error.printWindowFailed'));
       printWindow.document.write(`<pre style="font: 13px/1.45 monospace; white-space: pre-wrap;">${escapeHtml(receiptText)}</pre>`);
@@ -279,7 +279,7 @@ export function CashReceiptsLedger({
     setFeedback({ label: t('op.pos.feedback.export'), state: 'pending' });
     try {
       if (saleDetail === null) throw new Error(t('op.pos.error.openReceiptFirstExport'));
-      const receiptText = buildPosReceiptText(saleDetail, selectedReceiptRecord, currencyCode, t);
+      const receiptText = buildPosReceiptText(saleDetail, selectedReceiptRecord, t);
       const receiptNumber = selectedReceiptRecord?.receiptNumber || 'receipt';
       downloadTextFile(`${safeReceiptFileName(receiptNumber)}.txt`, receiptText);
       setFeedback({ label: t('op.pos.feedback.export'), state: 'confirmed' });

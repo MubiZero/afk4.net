@@ -16,7 +16,6 @@ import {
   createAuthenticatedOperatorClients,
   isGuid,
   parseMoneyInputMinorUnits,
-  readBoolean,
   requireBackend
 } from '../../../operatorHelpers';
 import type { PackageOptionDto } from '../../../operatorApiClients';
@@ -25,8 +24,8 @@ import type { Feedback, OperatorBackendContext } from '../../../operatorTypes';
 type PackageOption = PackageOptionDto;
 
 // PackageOptionDto не несёт `isActive`: поля нет в ответе сервера, и до его появления в контракте
-// строка считается действующей. Единственное чтение по имени в этом файле.
-const isPackageActive = (option: PackageOption) => readBoolean(option, 'isActive', true);
+// строка считается действующей.
+const isPackageActive = (option: PackageOption) => (option as PackageOption & { isActive?: boolean }).isActive !== false;
 
 const PACKAGES_GRID = '1.4fr 1fr 0.7fr 0.7fr 0.8fr 0.8fr';
 

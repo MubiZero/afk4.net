@@ -18,7 +18,6 @@ import {
   createAuthenticatedOperatorClients,
   isGuid,
   parseMoneyInputMinorUnits,
-  readBoolean,
   requireBackend
 } from '../../../operatorHelpers';
 import type { TariffOptionDto } from '../../../operatorApiClients';
@@ -30,8 +29,8 @@ type Tariff = TariffOptionDto;
 const TARIFFS_GRID = '1.3fr 0.9fr 0.8fr 0.8fr 1.1fr 0.7fr';
 
 // TariffOptionDto не несёт `isActive`: в ответ сервера поле не входит, и до появления его в контракте
-// строка считается действующей. Единственное чтение по имени в этом файле.
-const isTariffActive = (tariff: Tariff) => readBoolean(tariff, 'isActive', true);
+// строка считается действующей.
+const isTariffActive = (tariff: Tariff) => (tariff as Tariff & { isActive?: boolean }).isActive !== false;
 
 export function TariffsTabSkeleton({ canManageTariffs }: { canManageTariffs: boolean }) {
   return (

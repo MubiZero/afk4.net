@@ -3,7 +3,7 @@ import { toDateTimeLocalValue } from '@afk4/formatting';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { projectOperatorError, requiresManagerApproval } from './apiErrors';
-import type { LedgerEntryDto, PlayerPackageDto, PlayersSummaryDto, SessionTimelineItemDto, WalletSummaryDto, ReservationDto } from './operatorApiClients';
+import type { LedgerEntryDto, PlayerPackageDto, PlayersSummaryDto, WalletSummaryDto, } from './operatorApiClients';
 import type { Feedback, LoadStatus, OperatorBackendContext } from './operatorTypes';
 import { hasPermission, permissionNames } from './operatorPermissions';
 import {
