@@ -82,27 +82,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// а деньги и долг остаются вопросом к клубу, а не к кнопке.
   Future<void> _confirmDelete() async {
     final l = L.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l.customerProfileDeleteTitle),
-        content: Text(l.customerProfileDeleteBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l.customerCommonCancel),
-          ),
-          // Восстановить учётную запись нельзя — единственное по-настоящему необратимое действие
-          // в приложении, и подтверждение у него красное и залитое, а не тихая ссылка.
-          FilledButton(
-            style: irreversibleConfirmStyle(dialogContext),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l.customerProfileDeleteConfirm),
-          ),
-        ],
-      ),
+    final confirmed = await confirmAction(
+      context,
+      title: l.customerProfileDeleteTitle,
+      body: l.customerProfileDeleteBody,
+      cancelLabel: l.customerCommonCancel,
+      confirmLabel: l.customerProfileDeleteConfirm,
+      // Восстановить учётную запись нельзя — единственное по-настоящему необратимое действие
+      // в приложении, и подтверждение у него красное и залитое, а не тихая ссылка.
+      irreversible: true,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     await _delete();
   }
 
@@ -125,7 +115,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             PlayerAccountDeletionBlockerNames.activeSession: l.customerProfileDeleteBlockedSession,
           },
           fallback: l.customerProfileDeleteError);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      showToast(context, message);
     } finally {
       if (mounted) setState(() => _deleting = false);
     }
@@ -230,9 +220,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       await widget.api.updateMe(displayName: person.displayName, preferredLocale: code);
       await widget.onPersonChanged?.call();
-      if (mounted) _say(l.customerProfileSaved);
+      if (mounted) showToast(context, l.customerProfileSaved);
     } on PlayerApiException catch (error) {
-      if (mounted) _say(_saveProblem(l, error));
+      if (mounted) showToast(context, _saveProblem(l, error));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -248,9 +238,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       if (!mounted) return;
       setState(() => _profile = updated);
-      _say(l.customerProfileSaved);
+      showToast(context, l.customerProfileSaved);
     } on PlayerApiException catch (error) {
-      if (mounted) _say(_saveProblem(l, error));
+      if (mounted) showToast(context, _saveProblem(l, error));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -275,7 +265,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     if (confirmed != true || !mounted) return;
 
-    _say(l.customerPhoneDone);
+    showToast(context, l.customerPhoneDone);
     widget.onPhoneVerified?.call();
     await widget.onPersonChanged?.call();
     if (mounted) await _load();
@@ -290,7 +280,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     if (saved != true || !mounted) return;
 
-    _say(l.customerPinDone);
+    showToast(context, l.customerPinDone);
     await widget.onPersonChanged?.call();
   }
 
@@ -319,10 +309,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       await widget.api.setBirthDate(birthDate);
       await widget.onPersonChanged?.call();
-      if (mounted) _say(l.customerProfileSaved);
+      if (mounted) showToast(context, l.customerProfileSaved);
     } on PlayerApiException catch (error) {
       if (!mounted) return;
-      _say(error.describe(l,
+      showToast(context, error.describe(l,
           codes: {PlayerProfileErrorCodeNames.invalidBirthDate: l.customerProfileBirthdayInvalid},
           fallback: l.customerProfileSaveError));
     } finally {
@@ -330,9 +320,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  void _say(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-  }
 
   @override
   Widget build(BuildContext context) {

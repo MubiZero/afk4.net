@@ -108,21 +108,17 @@ class _WalletCardState extends State<WalletCard> {
       if (!mounted) return;
       await widget.onToppedUp?.call();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.customerWalletDebtPaid)),
-      );
+      showToast(context, l.customerWalletDebtPaid);
     } on PlayerApiException catch (error) {
       if (!mounted) return;
       // Сумма считается из показанных на экране остатков долга и кошелька; пока запрос летит,
       // оба могли уже измениться — сервер называет причину кодом, а не только «не удалось».
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(error.describe(l,
+      showToast(context, error.describe(l,
             codes: {
               BillingErrorCodeNames.insufficientFunds: l.customerWalletDebtPayErrFunds,
               BillingErrorCodeNames.debtPaymentExceedsBalance: l.customerWalletDebtPayErrExceeds,
             },
-            fallback: l.customerWalletDebtPayError)),
-      ));
+            fallback: l.customerWalletDebtPayError));
     } finally {
       if (mounted) setState(() => _payingDebt = false);
     }
@@ -136,14 +132,10 @@ class _WalletCardState extends State<WalletCard> {
       if (!mounted) return;
       await _refreshIntents();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.customerWalletPendingCancelled)),
-      );
+      showToast(context, l.customerWalletPendingCancelled);
     } on PlayerApiException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.describe(l, fallback: l.customerWalletPendingCancelError))),
-      );
+      showToast(context, error.describe(l, fallback: l.customerWalletPendingCancelError));
     } finally {
       if (mounted) setState(() => _cancellingIntent = false);
     }
@@ -170,9 +162,7 @@ class _WalletCardState extends State<WalletCard> {
     );
     if (outcome == null || !mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(outcome == TopUpOutcome.paid ? l.customerWalletPaid : l.customerWalletSent),
-    ));
+    showToast(context, topUpOutcomeText(l, outcome));
     await widget.onToppedUp?.call();
     await _refreshIntents();
   }

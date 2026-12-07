@@ -400,7 +400,7 @@ class _RatingBadge extends StatelessWidget {
             Text(
               rating == null
                   ? l.customerClubPickerNoRating
-                  : rating.toStringAsFixed(1).replaceAll('.', ','),
+                  : formatDecimal(rating, Localizations.localeOf(context).languageCode),
               style: theme.textTheme.labelMedium?.copyWith(color: palette.onMedia),
             ),
             if (rating != null && club.reviewCount > 0) ...[
@@ -460,7 +460,7 @@ class _AddressLine extends StatelessWidget {
     final distance = distanceMeters == null
         ? null
         : l.customerClubPickerDistanceKm(
-            (distanceMeters! / 1000).toStringAsFixed(1).replaceAll('.', ','),
+            formatDecimal(distanceMeters! / 1000, Localizations.localeOf(context).languageCode),
           );
 
     return Row(

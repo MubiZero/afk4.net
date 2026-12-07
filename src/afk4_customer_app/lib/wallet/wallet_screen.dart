@@ -135,9 +135,7 @@ class _WalletScreenState extends State<WalletScreen> {
     );
     if (outcome == null || !mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(outcome == TopUpOutcome.paid ? l.customerWalletPaid : l.customerWalletSent),
-    ));
+    showToast(context, topUpOutcomeText(l, outcome));
     // Заявкой счёт и открылся — оболочке пора перечитать клубы, иначе раздел останется
     // пустым при уже существующем кошельке.
     await widget.onAccountOpened?.call();

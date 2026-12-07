@@ -189,7 +189,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     );
     if (created != true || !mounted) return;
 
-    _say(l.customerReservationsCreated);
+    showToast(context, l.customerReservationsCreated);
     // Первая бронь в незнакомом клубе открывает счёт — оболочка узнаёт об этом только так.
     await widget.onAccountOpened?.call();
     if (!mounted) return;
@@ -200,31 +200,17 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     final l = L.of(context);
     final locale = Localizations.localeOf(context).languageCode;
     final reservation = entry.first;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      // Обе кнопки называют своё действие целиком. Пара «Отменить» / «Назад» читалась как
-      // два способа закрыть диалог, и промах стоил игроку брони.
-      builder: (context) => AlertDialog(
-        title: Text(l.customerReservationsCancelConfirm),
-        // Какую именно бронь отменяем: при двух бронях безымянный вопрос ничего не значит.
-        content: Text(
-          '${entry.isCompany ? l.customerReservationsCompanySeats(entry.seatCount) : reservation.seatName ?? l.customerReservationsNoSeat}\n'
+    final confirmed = await confirmAction(
+      context,
+      title: l.customerReservationsCancelConfirm,
+      // Какую именно бронь отменяем: при двух бронях безымянный вопрос ничего не значит.
+      body: '${entry.isCompany ? l.customerReservationsCompanySeats(entry.seatCount) : reservation.seatName ?? l.customerReservationsNoSeat}\n'
           '${formatTimeRange(l, reservation.startsAtUtc, reservation.endsAtUtc, locale, now: widget.clock())}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l.customerReservationsCancelKeep),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: irreversibleConfirmStyle(context),
-            child: Text(l.customerReservationsCancelAction),
-          ),
-        ],
-      ),
+      cancelLabel: l.customerReservationsCancelKeep,
+      confirmLabel: l.customerReservationsCancelAction,
+      irreversible: true,
     );
-    if (confirmed != true || !mounted || _busyId != null) return;
+    if (!confirmed || !mounted || _busyId != null) return;
     setState(() => _busyId = reservation.reservationId);
 
     try {
@@ -236,12 +222,12 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         await widget.api.cancelReservation(reservation.reservationId);
       }
       if (!mounted) return;
-      _say(l.customerReservationsCancelled);
+      showToast(context, l.customerReservationsCancelled);
       await _refresh();
     } on PlayerApiException catch (error) {
       if (!mounted) return;
       // Бронь, которую уже отменили или чьё время началось, отменить нельзя — повторять нечего.
-      _say(error.describe(l,
+      showToast(context, error.describe(l,
           statuses: {404: l.customerReservationsCancelErrGone, 400: l.customerReservationsCancelErrGone},
           fallback: l.customerReservationsCancelError));
       await _refresh();
@@ -270,14 +256,14 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       // перенос не тронет, потому что переносить можно только живую.
       await widget.api.moveReservation(reservation.reservationId, startsAtUtc: chosen);
       if (!mounted) return;
-      _say(l.customerReservationsMoved);
+      showToast(context, l.customerReservationsMoved);
       await _refresh();
     } on PlayerApiException catch (error) {
       if (!mounted) return;
       // Занятый слот — не поломка, а «выберите другое время»: это разные надписи. Остальные
       // причины сервер тоже называет, и каждая требует своего: пополнить, взять другое время,
       // перестать переносить то, что уже нельзя.
-      _say(error.describe(l,
+      showToast(context, error.describe(l,
           codes: {
             BillingErrorCodeNames.insufficientFunds: l.customerReservationsNoFunds,
             TariffErrorCodeNames.outsideItsHours: l.customerTariffOutsideHours,
@@ -293,9 +279,6 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     }
   }
 
-  void _say(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -408,7 +391,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     );
     if (confirmed != true || !mounted) return;
 
-    _say(l.customerPhoneDone);
+    showToast(context, l.customerPhoneDone);
     widget.onPhoneVerified?.call();
   }
 }

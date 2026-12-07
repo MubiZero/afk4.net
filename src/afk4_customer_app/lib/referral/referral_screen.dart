@@ -71,9 +71,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
     await Clipboard.setData(ClipboardData(text: code));
     if (!mounted) return;
     unawaited(HapticFeedback.lightImpact());
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l.customerReferralCopied)),
-    );
+    showToast(context, l.customerReferralCopied);
   }
 
   Future<void> _claim() async {
@@ -92,11 +90,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
       unawaited(HapticFeedback.lightImpact());
       setState(() => _claiming = false);
       _codeController.clear();
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(name == null || name.isEmpty
+      showToast(context, name == null || name.isEmpty
             ? l.customerReferralClaimedPlain
-            : l.customerReferralClaimed(name)),
-      ));
+            : l.customerReferralClaimed(name));
       await _load();
     } on PlayerApiException catch (error) {
       if (!mounted) return;

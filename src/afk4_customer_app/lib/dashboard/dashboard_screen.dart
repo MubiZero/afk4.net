@@ -302,7 +302,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     setState(() => _pendingReview = null);
     if (sent == true) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.customerReviewDone)));
+      showToast(context, l.customerReviewDone);
     }
   }
 
@@ -349,9 +349,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (!mounted) return;
     // Куда садиться — единственное, что игроку сейчас нужно знать: он стоит посреди зала.
     if (seatName != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.customerPlayStarted(seatName))),
-      );
+      showToast(context, l.customerPlayStarted(seatName));
     }
     await _refresh();
   }
@@ -450,9 +448,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (minutes == null || !mounted) return;
 
     unawaited(HapticFeedback.lightImpact());
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(l.customerSessionExtendDone(formatDurationMinutes(l, minutes))),
-    ));
+    showToast(context, l.customerSessionExtendDone(formatDurationMinutes(l, minutes)));
     await _refresh();
   }
 
@@ -470,9 +466,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       (_) => TopUpSheet(api: widget.api, currencyCode: currencyCode, intents: const []),
     );
     if (outcome == null || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(outcome == TopUpOutcome.paid ? l.customerWalletPaid : l.customerWalletSent),
-    ));
+    showToast(context, topUpOutcomeText(l, outcome));
     await _refresh();
   }
 
@@ -501,24 +495,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
         l.customerSessionEndQuotePackage(formatDurationMinutes(l, packageMinutesReturned)),
       _ => l.customerSessionEndQuoteNothing,
     };
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l.customerSessionEndTitle),
-        content: Text(quoteLine == null ? l.customerSessionEndBody : '${l.customerSessionEndBody}\n\n$quoteLine'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l.customerSessionEndCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l.customerSessionEndConfirm),
-          ),
-        ],
-      ),
+    final confirmed = await confirmAction(
+      context,
+      title: l.customerSessionEndTitle,
+      body: quoteLine == null ? l.customerSessionEndBody : '${l.customerSessionEndBody}\n\n$quoteLine',
+      cancelLabel: l.customerSessionEndCancel,
+      confirmLabel: l.customerSessionEndConfirm,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     try {
       final ended = await widget.api.endSession(
@@ -528,15 +512,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _endAttempt.done();
       if (!mounted) return;
       unawaited(HapticFeedback.lightImpact());
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(ended.refunded.minorUnits > 0
+      showToast(context, ended.refunded.minorUnits > 0
             ? l.customerSessionEndRefunded(
                 formatMoney(ended.refunded.minorUnits, ended.refunded.currencyCode, locale: locale))
-            : l.customerSessionEndNoRefund),
-      ));
+            : l.customerSessionEndNoRefund);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.customerSessionEndFailed)));
+      showToast(context, l.customerSessionEndFailed);
     }
     await _refresh();
   }

@@ -38,9 +38,48 @@ class AppAction {
 /// удалить друга, отменить бронь или участие. Красная заливка — та же, что у
 /// [AppAction.irreversible]: раньше одно такое подтверждение было зелёным, другое — текстом, и
 /// «Удалить» выглядело так же, как «Сохранить».
-ButtonStyle irreversibleConfirmStyle(BuildContext context) {
+ButtonStyle _irreversibleConfirmStyle(BuildContext context) {
   final scheme = Theme.of(context).colorScheme;
   return FilledButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError);
+}
+
+/// Короткий ответ на действие внизу экрана: «Бронь отменена», «Нет связи с сервером».
+void showToast(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+/// Вопрос «точно?» перед действием. true — человек подтвердил; закрыть диалог мимо кнопок
+/// значит отказаться.
+///
+/// Обе кнопки называют своё действие целиком: пара «Отменить» / «Назад» читалась как два
+/// способа закрыть диалог, и промах стоил игроку брони. [irreversible] красит подтверждение
+/// красным: то, что нельзя вернуть, не должно выглядеть как «Сохранить».
+Future<bool> confirmAction(
+  BuildContext context, {
+  required String title,
+  String? body,
+  required String cancelLabel,
+  required String confirmLabel,
+  bool irreversible = false,
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(title),
+      content: body == null ? null : Text(body),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(cancelLabel),
+        ),
+        FilledButton(
+          style: irreversible ? _irreversibleConfirmStyle(dialogContext) : null,
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(confirmLabel),
+        ),
+      ],
+    ),
+  );
+  return confirmed == true;
 }
 
 /// Главная кнопка: заливка во всю ширину.

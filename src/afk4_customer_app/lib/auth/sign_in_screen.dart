@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
+import '../phone/resend_countdown.dart';
 import '../organization/organization.dart';
 import '../theme/brand_mark.dart';
 import '../shell/group_header.dart';
@@ -60,18 +61,7 @@ class _SignInScreenState extends State<SignInScreen> {
   /// Сколько секунд сервер просит подождать до следующего кода. Без отсчёта кнопка «прислать
   /// заново» ловила 429 на ровном месте — в отличие от такого же листа подтверждения номера,
   /// где отсчёт есть с самого начала.
-  int _resendIn = 0;
-  Timer? _countdown;
-
-  void _startCountdown(int seconds) {
-    _countdown?.cancel();
-    setState(() => _resendIn = seconds);
-    _countdown = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return timer.cancel();
-      setState(() => _resendIn -= 1);
-      if (_resendIn <= 0) timer.cancel();
-    });
-  }
+  late final ResendCountdown _resend = ResendCountdown(() => setState(() {}));
 
   @override
   void initState() {
@@ -82,7 +72,7 @@ class _SignInScreenState extends State<SignInScreen> {
 
   @override
   void dispose() {
-    _countdown?.cancel();
+    _resend.dispose();
     _phone.dispose();
     _code.dispose();
     _name.dispose();
@@ -135,7 +125,7 @@ class _SignInScreenState extends State<SignInScreen> {
           _step = _Step.code;
           _notice = L.of(context).customerSigninCodeSentAny(phone);
         });
-        _startCountdown(started.resendAfterSeconds);
+        _resend.start(started.resendAfterSeconds);
       });
 
   Future<void> _submitCode() => _run(() async {
@@ -321,10 +311,8 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
             const SizedBox(height: Space.s2),
             TextButton(
-              onPressed: _busy || _resendIn > 0 ? null : _requestCode,
-              child: Text(
-                _resendIn > 0 ? l.customerPhoneResendIn('$_resendIn') : l.customerPhoneResend,
-              ),
+              onPressed: _busy || _resend.waiting ? null : _requestCode,
+              child: Text(_resend.label(l)),
             ),
           ],
         _Step.profile => [

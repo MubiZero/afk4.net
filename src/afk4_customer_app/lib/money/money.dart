@@ -50,3 +50,8 @@ String formatMoney(int minorUnits, String currencyCode, {String locale = 'ru'}) 
 /// Без этого приложение роняло бы каждую сумму, показанную на таджикском.
 String numberLocale(String locale) =>
     Intl.verifiedLocale(locale, NumberFormat.localeExists, onFailure: (_) => 'ru')!;
+
+/// Дробное число для показа по языку интерфейса: «4,5», на английском «4.5». [pattern] — шаблон
+/// `intl`: '0.0' держит один знак всегда, '0.#' показывает дробь, только когда она есть.
+String formatDecimal(num value, String locale, {String pattern = '0.0'}) =>
+    NumberFormat(pattern, numberLocale(locale)).format(value);

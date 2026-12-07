@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
+import 'resend_countdown.dart';
 import '../shell/actions.dart';
 import '../shell/app_sheet.dart';
 import '../theme/space.dart';
@@ -38,27 +39,14 @@ class _PhoneVerificationSheetState extends State<PhoneVerificationSheet> {
   bool _pending = false;
   String? _problem;
 
-  /// Сколько секунд осталось до следующей попытки. Молчаливо заблокированная кнопка
-  /// выглядит как поломка, поэтому обратный отсчёт виден.
-  int _resendIn = 0;
-  Timer? _countdown;
+  late final ResendCountdown _resend = ResendCountdown(() => setState(() {}));
 
   @override
   void dispose() {
-    _countdown?.cancel();
+    _resend.dispose();
     _phone.dispose();
     _code.dispose();
     super.dispose();
-  }
-
-  void _startCountdown(int seconds) {
-    _countdown?.cancel();
-    setState(() => _resendIn = seconds);
-    _countdown = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return timer.cancel();
-      setState(() => _resendIn -= 1);
-      if (_resendIn <= 0) timer.cancel();
-    });
   }
 
   Future<void> _send() async {
@@ -74,7 +62,7 @@ class _PhoneVerificationSheetState extends State<PhoneVerificationSheet> {
         _step = _Step.code;
         _pending = false;
       });
-      _startCountdown(started.resendAfterSeconds);
+      _resend.start(started.resendAfterSeconds);
     } on PlayerApiException catch (error) {
       if (!mounted) return;
       setState(() {
@@ -87,7 +75,7 @@ class _PhoneVerificationSheetState extends State<PhoneVerificationSheet> {
       final wait = error.detailAsInt('resendAfterSeconds');
       if (wait != null && wait > 0) {
         setState(() => _step = _Step.code);
-        _startCountdown(wait);
+        _resend.start(wait);
       }
     }
   }
@@ -187,8 +175,8 @@ class _PhoneVerificationSheetState extends State<PhoneVerificationSheet> {
         tertiary: phoneStep
             ? null
             : AppAction(
-                _resendIn > 0 ? l.customerPhoneResendIn('$_resendIn') : l.customerPhoneResend,
-                _resendIn > 0 || _pending ? null : _send,
+                _resend.label(l),
+                _resend.waiting || _pending ? null : _send,
               ),
       ),
     );

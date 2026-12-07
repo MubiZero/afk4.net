@@ -4,6 +4,7 @@
 /// стоит дороже самого расписания: семь строк «10:00–23:00» на карточке никто не читает.
 library;
 
+import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 
 /// Один день расписания. День недели по ISO-8601: 1 = понедельник … 7 = воскресенье.
@@ -64,8 +65,8 @@ OpeningStatus openingStatusAt(List<OpeningDay> schedule, DateTime now) {
   // Вчерашняя ночная смена может ещё идти: в три часа ночи клуб открыт по вчерашней строке
   // расписания, а не по сегодняшней.
   if (yesterday != null && !yesterday.isClosed) {
-    final open = _minutes(yesterday.openTime);
-    final close = _minutes(yesterday.closeTime);
+    final open = parseMinuteOfDay(yesterday.openTime);
+    final close = parseMinuteOfDay(yesterday.closeTime);
     if (open != null && close != null && close < open && minutesNow < close) {
       return OpeningStatus(OpeningStatusKind.openUntil, yesterday.closeTime);
     }
@@ -74,8 +75,8 @@ OpeningStatus openingStatusAt(List<OpeningDay> schedule, DateTime now) {
   if (today == null) return const OpeningStatus(OpeningStatusKind.unknown);
   if (today.isClosed) return const OpeningStatus(OpeningStatusKind.closedToday);
 
-  final open = _minutes(today.openTime);
-  final close = _minutes(today.closeTime);
+  final open = parseMinuteOfDay(today.openTime);
+  final close = parseMinuteOfDay(today.closeTime);
   if (open == null || close == null) return const OpeningStatus(OpeningStatusKind.unknown);
 
   // Круглые сутки: «00:00–23:59» и подобное. Называем это своими словами — «до 23:59»
@@ -102,16 +103,6 @@ OpeningDay? _dayFor(List<OpeningDay> schedule, int weekday) {
     if (day.dayOfWeek == weekday) return day;
   }
   return null;
-}
-
-int? _minutes(String? time) {
-  if (time == null) return null;
-  final parts = time.split(':');
-  if (parts.length != 2) return null;
-  final hours = int.tryParse(parts[0]);
-  final minutes = int.tryParse(parts[1]);
-  if (hours == null || minutes == null) return null;
-  return hours * 60 + minutes;
 }
 
 /// Что сказать про часы зала прямо сейчас: одна фраза и открыт ли он.

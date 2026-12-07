@@ -16,13 +16,8 @@ import '../shell/app_scaffold.dart';
 
 /// Проценты приходят в базисных пунктах: 500 — это 5%. Дробную часть показываем, только
 /// когда она есть, иначе «5,0%» выглядит как ошибка расчёта.
-String formatBasisPoints(int basisPoints, {required String locale}) {
-  final percent = basisPoints / 100;
-  final text = percent == percent.roundToDouble()
-      ? percent.round().toString()
-      : percent.toStringAsFixed(1);
-  return '${locale == 'en' ? text : text.replaceAll('.', ',')}%';
-}
+String formatBasisPoints(int basisPoints, {required String locale}) =>
+    '${formatDecimal(basisPoints / 100, locale, pattern: '0.#')}%';
 
 /// Кешбэк: сколько уже накоплено, за что начисляют и что с ним делать.
 ///

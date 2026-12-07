@@ -77,27 +77,17 @@ class _EventsScreenState extends State<EventsScreen> {
   Future<void> _register(PlayerTournamentDto event) async {
     final l = L.of(context);
     final locale = Localizations.localeOf(context).languageCode;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l.customerEventsConfirmTitle(event.title)),
-        content: Text(event.isFree
-            ? l.customerEventsConfirmFree
-            : l.customerEventsConfirmPaid(
-                formatMoney(event.entryFee.minorUnits, event.entryFee.currencyCode, locale: locale))),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l.customerEventsDismiss),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l.customerEventsRegister),
-          ),
-        ],
-      ),
+    final confirmed = await confirmAction(
+      context,
+      title: l.customerEventsConfirmTitle(event.title),
+      body: event.isFree
+          ? l.customerEventsConfirmFree
+          : l.customerEventsConfirmPaid(
+              formatMoney(event.entryFee.minorUnits, event.entryFee.currencyCode, locale: locale)),
+      cancelLabel: l.customerEventsDismiss,
+      confirmLabel: l.customerEventsRegister,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     await _run(event, () => widget.api.registerForEvent(event.tournamentId),
         toast: l.customerEventsRegisteredToast(event.title));
@@ -106,29 +96,19 @@ class _EventsScreenState extends State<EventsScreen> {
   Future<void> _cancel(PlayerTournamentDto event) async {
     final l = L.of(context);
     final locale = Localizations.localeOf(context).languageCode;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l.customerEventsCancelConfirmTitle),
-        content: Text(event.isFree
-            ? l.customerEventsCancelConfirmFree
-            : l.customerEventsCancelConfirmPaid(
-                formatMoney(event.entryFee.minorUnits, event.entryFee.currencyCode, locale: locale))),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l.customerEventsDismiss),
-          ),
-          // Место могут занять сразу после отмены: вернуть его не получится.
-          FilledButton(
-            style: irreversibleConfirmStyle(dialogContext),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l.customerEventsCancel),
-          ),
-        ],
-      ),
+    final confirmed = await confirmAction(
+      context,
+      title: l.customerEventsCancelConfirmTitle,
+      body: event.isFree
+          ? l.customerEventsCancelConfirmFree
+          : l.customerEventsCancelConfirmPaid(
+              formatMoney(event.entryFee.minorUnits, event.entryFee.currencyCode, locale: locale)),
+      cancelLabel: l.customerEventsDismiss,
+      confirmLabel: l.customerEventsCancel,
+      // Место могут занять сразу после отмены: вернуть его не получится.
+      irreversible: true,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     await _run(event, () => widget.api.cancelEventRegistration(event.tournamentId),
         toast: l.customerEventsCancelledToast(event.title));
@@ -151,7 +131,7 @@ class _EventsScreenState extends State<EventsScreen> {
         _busyId = null;
         _walletChanged = _walletChanged || !event.isFree;
       });
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(toast)));
+      showToast(context, toast);
       await _load();
     } on PlayerApiException catch (error) {
       if (!mounted) return;

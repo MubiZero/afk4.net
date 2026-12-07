@@ -91,11 +91,20 @@ class _PackagesScreenState extends State<PackagesScreen> {
 
   Future<void> _buy(PackageOptionDto offer) async {
     final l = L.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => _ConfirmDialog(offer: offer),
+    final locale = Localizations.localeOf(context).languageCode;
+    final confirmed = await confirmAction(
+      context,
+      title: offer.name,
+      // Сумма и время в вопросе, а не только в карточке: подтверждают то, что видят в
+      // подтверждении.
+      body: l.customerPackagesConfirm(
+        formatMoney(offer.priceMinorUnits, offer.currencyCode, locale: locale),
+        formatPackageDuration(l, offer.totalSeconds),
+      ),
+      cancelLabel: l.customerPackagesCancel,
+      confirmLabel: l.customerPackagesBuy,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     setState(() {
       _buyingId = offer.packageDefinitionId;
@@ -115,9 +124,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
         _buyingId = null;
         _walletChanged = true;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.customerPackagesBought(offer.name))),
-      );
+      showToast(context, l.customerPackagesBought(offer.name));
       await _load();
     } on PlayerApiException catch (error) {
       if (!mounted) return;
@@ -210,38 +217,6 @@ class _PackagesScreenState extends State<PackagesScreen> {
               child: _MinePackageCard(package: package, locale: locale, clock: widget.clock),
             ),
         ],
-      ],
-    );
-  }
-}
-
-class _ConfirmDialog extends StatelessWidget {
-  const _ConfirmDialog({required this.offer});
-
-  final PackageOptionDto offer;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = L.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
-
-    return AlertDialog(
-      title: Text(offer.name),
-      // Сумма и время в вопросе, а не только в карточке: подтверждают то, что видят в
-      // подтверждении.
-      content: Text(l.customerPackagesConfirm(
-        formatMoney(offer.priceMinorUnits, offer.currencyCode, locale: locale),
-        formatPackageDuration(l, offer.totalSeconds),
-      )),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l.customerPackagesCancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l.customerPackagesBuy),
-        ),
       ],
     );
   }
