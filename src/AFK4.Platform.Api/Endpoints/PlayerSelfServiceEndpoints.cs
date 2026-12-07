@@ -837,7 +837,7 @@ internal static class PlayerSelfServiceEndpoints
 
                 // Отказ по деньгам, по числу мест и по решению клуба — машинные коды, интерфейсы
                 // их переводят.
-                return result.Error is "insufficient_funds" or PlayerReservationGroupLimits.InvalidSeatCountCode
+                return result.Error is BillingErrorCodeNames.InsufficientFunds or PlayerReservationGroupLimits.InvalidSeatCountCode
                     || PlayerBookingRules.IsClubRuleRefusal(result.Error)
                     ? Results.Conflict(new { Error = result.Error })
                     : Results.BadRequest(new { Error = result.Error });
@@ -1139,7 +1139,7 @@ internal static class PlayerSelfServiceEndpoints
                     dbContext, player.PlayerAccountId, cancellationToken);
                 var walletBalance = wallet?.WalletBalance.MinorUnits ?? 0;
                 if (walletBalance < charge.AmountMinorUnits)
-                    return Results.Conflict(new { error = "insufficient_balance" });
+                    return Results.Conflict(new { error = BillingErrorCodeNames.InsufficientBalance });
             }
 
             var startRequest = new StartGuestSessionRequest(
@@ -1407,7 +1407,7 @@ internal static class PlayerSelfServiceEndpoints
             var wallet = await LedgerBalanceProjector.GetWalletSummaryAsync(
                 dbContext, player.PlayerAccountId, cancellationToken);
             if ((wallet?.WalletBalance.MinorUnits ?? 0) < charge.AmountMinorUnits)
-                return Results.Conflict(new { error = "insufficient_balance" });
+                return Results.Conflict(new { error = BillingErrorCodeNames.InsufficientBalance });
 
             var extendRequest = new ExtendSessionRequest(
                 AdditionalMinutes: request.AdditionalMinutes,

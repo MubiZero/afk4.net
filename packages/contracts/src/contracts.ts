@@ -138,6 +138,15 @@ export const BillingErrorCodeNames = {
   CorrectionReasonTooShort: 'correction_reason_too_short',
   /** Долг уже меньше суммы платежа — кто-то погасил его первым. */
   DebtPaymentExceedsBalance: 'debt_payment_exceeds_balance',
+  /** На кошельке не хватает денег: заказ в баре, пакет, бронь, расчёт и гашение долга. */
+  InsufficientFunds: 'insufficient_funds',
+  /**
+   * То же «не хватает денег», но так отвечают старт и продление сессии из приложения игрока и
+   * оболочки. Имя другое по давней привычке клиентов; одно из двух придётся выбрать отдельно.
+   */
+  InsufficientBalance: 'insufficient_balance',
+  /** В пакете игрока осталось меньше минут, чем нужно для сессии. */
+  InsufficientPackageTime: 'insufficient_package_time',
 } as const;
 export type BillingErrorCodeName = (typeof BillingErrorCodeNames)[keyof typeof BillingErrorCodeNames];
 
@@ -1388,6 +1397,12 @@ export const ReservationErrorCodeNames = {
   NoShowNotAllowed: 'reservation_no_show_not_allowed',
   /** На это время место уже занято другой активной бронью. */
   SeatBooked: 'reservation_seat_booked',
+  /** Брони с таким номером нет: её успели удалить или номер чужой. */
+  NotFound: 'reservation_not_found',
+  /** По брони уже начата сессия: второй раз посадить нельзя. */
+  AlreadyStarted: 'reservation_already_started',
+  /** Посадить можно только подтверждённую бронь. */
+  ConfirmationRequired: 'reservation_confirmation_required',
 } as const;
 export type ReservationErrorCodeName = (typeof ReservationErrorCodeNames)[keyof typeof ReservationErrorCodeNames];
 
@@ -1509,6 +1524,8 @@ export const SessionErrorCodeNames = {
   PriceChanged: 'price_changed',
   /** Наличными платит гость без аккаунта; клиенту клуба этот режим не подходит. */
   CashBillingGuestOnly: 'cash_billing_guest_only',
+  /** На этом месте или ПК уже идёт сессия: перенос и посадка по брони некуда. */
+  SeatUnavailable: 'seat_unavailable',
 } as const;
 export type SessionErrorCodeName = (typeof SessionErrorCodeNames)[keyof typeof SessionErrorCodeNames];
 
@@ -1794,6 +1811,21 @@ export const ShiftStateNames = {
 } as const;
 export type ShiftStateName = (typeof ShiftStateNames)[keyof typeof ShiftStateNames];
 
+/**
+ * Машинные имена отказов по заказам бара. Английская фраза сервера в интерфейс не попадает: игрок
+ * читает текст на своём языке, выбранный по этому коду.
+ *
+ * Словарь: Shop/ShopOrderErrorCodeNames.cs
+ */
+export const ShopOrderErrorCodeNames = {
+  /**
+   * Заказ уже не в том состоянии, из которого можно сделать это действие: его принял бар или
+   * отменили раньше. Игрок отменяет только то, что бар ещё не взял в работу.
+   */
+  InvalidTransition: 'invalid_transition',
+} as const;
+export type ShopOrderErrorCodeName = (typeof ShopOrderErrorCodeNames)[keyof typeof ShopOrderErrorCodeNames];
+
 /** Словарь: Shop/ShopOrderStatusNames.cs */
 export const ShopOrderStatusNames = {
   Placed: 'placed',
@@ -1917,6 +1949,8 @@ export const TariffErrorCodeNames = {
   VersionInUse: 'tariff_version_in_use',
   /** Выбранный тариф сняли с публикации или он принадлежит другому филиалу. */
   NotAvailable: 'tariff_not_available',
+  /** Тариф существует, но на это время не действует: окно «с» и «по» закрыто. */
+  OutsideItsHours: 'tariff_outside_its_hours',
 } as const;
 export type TariffErrorCodeName = (typeof TariffErrorCodeNames)[keyof typeof TariffErrorCodeNames];
 

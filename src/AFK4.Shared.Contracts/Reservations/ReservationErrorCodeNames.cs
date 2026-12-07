@@ -42,4 +42,13 @@ public static class ReservationErrorCodeNames
 
     /// <summary>На это время место уже занято другой активной бронью.</summary>
     public const string SeatBooked = "reservation_seat_booked";
+
+    /// <summary>Брони с таким номером нет: её успели удалить или номер чужой.</summary>
+    public const string NotFound = "reservation_not_found";
+
+    /// <summary>По брони уже начата сессия: второй раз посадить нельзя.</summary>
+    public const string AlreadyStarted = "reservation_already_started";
+
+    /// <summary>Посадить можно только подтверждённую бронь.</summary>
+    public const string ConfirmationRequired = "reservation_confirmation_required";
 }

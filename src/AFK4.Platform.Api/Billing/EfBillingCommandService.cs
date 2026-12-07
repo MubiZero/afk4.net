@@ -692,7 +692,7 @@ public sealed class EfBillingCommandService(
         {
             // Машинный код, а не фраза: этот же отказ уже называется так в магазине, брони и
             // старте сессии, и интерфейсы умеют его переводить.
-            return BillingCommandServiceResult<WalletSummaryDto>.Invalid("Wallet balance is not enough to pay this debt.", "insufficient_funds");
+            return BillingCommandServiceResult<WalletSummaryDto>.Invalid("Wallet balance is not enough to pay this debt.", BillingErrorCodeNames.InsufficientFunds);
         }
 
         var now = timeProvider.GetUtcNow();

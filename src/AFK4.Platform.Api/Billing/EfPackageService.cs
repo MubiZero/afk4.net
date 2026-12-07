@@ -281,7 +281,7 @@ public sealed class EfPackageService(
             {
                 // Машинный код, а не фраза: этот же отказ уже называется так в магазине, брони и
                 // старте сессии, и интерфейсы умеют его переводить.
-                return BillingCommandServiceResult<PlayerPackageDto>.Invalid("insufficient_funds");
+                return BillingCommandServiceResult<PlayerPackageDto>.Invalid(BillingErrorCodeNames.InsufficientFunds);
             }
 
             // Самостоятельная покупка всё равно попадает в открытую смену, если она есть, — клуб

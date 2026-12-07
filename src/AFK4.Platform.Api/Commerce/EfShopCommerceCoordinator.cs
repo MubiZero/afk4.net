@@ -334,7 +334,7 @@ public sealed class EfShopCommerceCoordinator(
                     ? ShopOrderActionResult.Missing()
                     : cancellation.Conflict
                         ? ShopOrderActionResult.VersionConflict(cancellation.CurrentVersion)
-                        : ShopOrderActionResult.Business(cancellation.ErrorCode ?? "invalid_transition");
+                        : ShopOrderActionResult.Business(cancellation.ErrorCode ?? ShopOrderErrorCodeNames.InvalidTransition);
                 return UnitResult<ShopOrderActionResult>.Uncommitted(rejected);
             }
 
