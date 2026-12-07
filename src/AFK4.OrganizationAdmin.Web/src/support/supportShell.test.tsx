@@ -44,6 +44,10 @@ async function supportShellFetch(input: RequestInfo | URL): Promise<Response> {
   if (pathname.endsWith('/floor-map')) {
     return jsonResponse({ branchId: 'b1', branchName: branchNamesById.b1, seats: [], zones: [] });
   }
+  // Смены и сводки нет: пустой массив из общего ответа ниже не ShiftDto и не сводка (у массива есть `shift`, но это метод).
+  if (pathname.endsWith('/shifts/current') || pathname.endsWith('/dashboard/summary')) {
+    return jsonResponse(null);
+  }
   const profileMatch = pathname.match(/\/branches\/([^/]+)\/profile$/);
   if (profileMatch) {
     return jsonResponse({ name: branchNamesById[profileMatch[1]] ?? '' });
