@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
+import { fromDateTimeLocalValue, toDateTimeLocalValue } from '@afk4/formatting';
 import { Newspaper } from 'lucide-react';
 import { MediaPurposeNames } from '@afk4/contracts';
 import { MgmtTable } from './management/kit/MgmtTable';
@@ -37,18 +38,6 @@ const EMPTY = {
   expiresAt: '',
   showOnPcs: false
 };
-
-function toIsoOrNull(localValue: string): string | null {
-  if (!localValue) return null;
-  return new Date(localValue).toISOString();
-}
-
-function toLocalInput(iso: string | null): string {
-  if (!iso) return '';
-  const date = new Date(iso);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
 
 export function NewsWorkspace({
   backend,
@@ -151,8 +140,8 @@ export function NewsWorkspace({
       body: item.body,
       imageUrl: item.imageUrl ?? '',
       isPublished: item.isPublished,
-      publishAt: toLocalInput(item.publishAtUtc),
-      expiresAt: toLocalInput(item.expiresAtUtc),
+      publishAt: toDateTimeLocalValue(item.publishAtUtc),
+      expiresAt: toDateTimeLocalValue(item.expiresAtUtc),
       showOnPcs: item.showOnPcs ?? false
     });
     setSelectedId(item.id);
@@ -171,8 +160,8 @@ export function NewsWorkspace({
       setError(t('op.news.errorRequired'));
       return;
     }
-    const publishAtUtc = toIsoOrNull(form.publishAt);
-    const expiresAtUtc = toIsoOrNull(form.expiresAt);
+    const publishAtUtc = fromDateTimeLocalValue(form.publishAt);
+    const expiresAtUtc = fromDateTimeLocalValue(form.expiresAt);
     if (publishAtUtc !== null && expiresAtUtc !== null && publishAtUtc >= expiresAtUtc) {
       setError(t('op.news.errorWindow'));
       return;

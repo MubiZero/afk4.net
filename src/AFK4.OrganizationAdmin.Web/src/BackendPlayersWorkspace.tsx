@@ -1,4 +1,5 @@
 import { formatMoneyInput } from '@afk4/money';
+import { toDateTimeLocalValue } from '@afk4/formatting';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { projectOperatorError, requiresManagerApproval } from './apiErrors';
@@ -14,8 +15,7 @@ import {
   readMoney,
   readString,
   requireBackend,
-  resolveReasonInput,
-  toDateTimeInputValue
+  resolveReasonInput
 } from './operatorHelpers';
 import { fixturePlayers, projectPlayerClient, buildClientSegments, buildClientOverview, buildClientContextMap, matchesSegment, withWallet, type PlayerClientItem, type ClientSegmentId, type ClientLiveContext } from './players/playersModel';
 import { fetchPlayersData, playersSnapshotCache } from './players/playersSnapshot';
@@ -830,7 +830,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
   const nextQuarterHour = () => {
     const at = new Date(Date.now() + 15 * 60_000);
     at.setMinutes(Math.ceil(at.getMinutes() / 15) * 15, 0, 0);
-    return toDateTimeInputValue(at);
+    return toDateTimeLocalValue(at);
   };
 
   const openBookingModal = () => {

@@ -6,7 +6,7 @@ import type { SeatSummary } from '../operatorData';
 import { formatMinorUnits, formatTime, zoneLabel, type PlayerClientItem } from '../operatorHelpers';
 import { formatLocal, localPhoneDigits } from '../phoneFormat';
 import { Skeleton } from '../operatorPrimitives';
-import { Button, Inspector, Select, StatusBadge, useBlockedReason, type Fact, type RowAction, type StatusTone } from '@afk4/ui/react';
+import { Button, copyText, Inspector, Select, StatusBadge, useBlockedReason, type Fact, type RowAction, type StatusTone } from '@afk4/ui/react';
 import { useDeferredFlag } from '@afk4/ui/react';
 import { ClientPicker } from './ClientPicker';
 import { DateTimePicker } from './DateTimePicker';
@@ -93,9 +93,11 @@ function CopyablePhone({ phone }: { phone: string }) {
   const [copied, setCopied] = useState(false);
   const e164 = `+992${localPhoneDigits(phone)}`;
   const copy = () => {
-    void navigator.clipboard?.writeText(e164);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    void copyText(e164).then((ok) => {
+      if (!ok) return;
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
   };
   return (
     <button type="button" className="booking-phone-copy" onClick={copy} aria-label={t('op.booking.detail.copyPhone')}>

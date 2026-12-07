@@ -12,7 +12,7 @@ import {
 import { PlatformApiError } from '@/api/platformTransport';
 import { describeApiError } from '@/api/describeApiError';
 import type { BadgeVariant } from '@/components/ui/badge';
-import { fromLocalInput, toLocalInput } from '@/lib/localDateTime';
+import { fromDateTimeLocalValue, toDateTimeLocalValue } from '@afk4/formatting';
 import type { FieldError } from '../useFieldErrors';
 import type {
   AdCampaignComplianceDto,
@@ -333,8 +333,8 @@ export function emptyCampaignForm(now: Date, advertiserId: string): CampaignForm
     advertiserId,
     name: '',
     category: AdCategoryNames.Other,
-    startsAt: toLocalInput(now.toISOString()),
-    endsAt: toLocalInput(new Date(now.getTime() + 30 * DAY_MS).toISOString()),
+    startsAt: toDateTimeLocalValue(now.toISOString()),
+    endsAt: toDateTimeLocalValue(new Date(now.getTime() + 30 * DAY_MS).toISOString()),
     cities: '',
     organizationIds: [],
     permitNumber: '',
@@ -352,8 +352,8 @@ export function formFromCampaign(campaign: AdCampaignDto): CampaignForm {
     // Как есть, без подмены: неизвестная категория, подменённая на «другое», молча переписалась бы
     // при сохранении. Сервер такую не примет, и форма скажет об этом до отправки.
     category: campaign.category,
-    startsAt: toLocalInput(campaign.startsAtUtc),
-    endsAt: toLocalInput(campaign.endsAtUtc),
+    startsAt: toDateTimeLocalValue(campaign.startsAtUtc),
+    endsAt: toDateTimeLocalValue(campaign.endsAtUtc),
     cities: campaign.cities.join(', '),
     organizationIds: campaign.organizationIds,
     permitNumber: compliance.permitNumber ?? '',
@@ -392,8 +392,8 @@ export function validateCampaignForm(form: CampaignForm): Errors<CampaignFormFie
   else if (name.length > AdLimits.NameMax) errors.name = { key: 'platform.ads.error.nameTooLong', values: { max: AdLimits.NameMax } };
   if (!(AD_CATEGORIES as readonly string[]).includes(form.category)) errors.category = { key: 'platform.ads.error.category' };
 
-  const startsAt = fromLocalInput(form.startsAt);
-  const endsAt = fromLocalInput(form.endsAt);
+  const startsAt = fromDateTimeLocalValue(form.startsAt);
+  const endsAt = fromDateTimeLocalValue(form.endsAt);
   if (startsAt === null) errors.startsAt = { key: 'platform.ads.error.dateRequired' };
   if (endsAt === null) errors.endsAt = { key: 'platform.ads.error.dateRequired' };
   else if (startsAt !== null && new Date(endsAt).getTime() <= new Date(startsAt).getTime()) {
@@ -421,8 +421,8 @@ export function requestFromCampaignForm(form: CampaignForm): UpsertAdCampaignReq
     advertiserId: form.advertiserId,
     name: form.name.trim(),
     category: form.category,
-    startsAtUtc: fromLocalInput(form.startsAt) ?? '',
-    endsAtUtc: fromLocalInput(form.endsAt) ?? '',
+    startsAtUtc: fromDateTimeLocalValue(form.startsAt) ?? '',
+    endsAtUtc: fromDateTimeLocalValue(form.endsAt) ?? '',
     cities: parseCities(form.cities),
     organizationIds: form.organizationIds,
     compliance: {

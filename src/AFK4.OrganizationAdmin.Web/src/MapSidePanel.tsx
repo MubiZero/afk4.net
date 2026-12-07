@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { BellRing, Check, Loader2, Plus, TriangleAlert, Wifi, WifiOff } from 'lucide-react';
-import { formatDuration } from '@afk4/formatting';
-import { useI18n, type MessageKey } from '@afk4/i18n';
+import { formatClock, formatDuration } from '@afk4/formatting';
+import { activeLocaleTag, type MessageKey, useI18n } from '@afk4/i18n';
 import { healthIssueKey } from './management/destinations/halls/DeviceHealthReadings';
 import { Button, Inspector, Money, Select, StatusBadge, useBlockedReason, type Fact, type RowAction, type StatusTone } from '@afk4/ui/react';
 import { projectOperatorError } from './apiErrors';
@@ -56,7 +56,7 @@ function formatSessionClock(iso: string | null | undefined): string | null {
     return null;
   }
 
-  return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+  return formatClock(at, activeLocaleTag());
 }
 
 /**

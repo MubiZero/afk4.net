@@ -22,7 +22,7 @@ import {
   severityLabelKey,
   statusLabelKey
 } from './announcementsModel';
-import { fromLocalInput, toLocalInput } from '@/lib/localDateTime';
+import { fromDateTimeLocalValue, toDateTimeLocalValue } from '@afk4/formatting';
 import { useLoadable } from '../useLoadable';
 
 type Client = Pick<AnnouncementsApi,
@@ -47,8 +47,8 @@ function emptyDraft(): Draft {
     title: '',
     body: '',
     severity: 'info',
-    showFrom: toLocalInput(now.toISOString()),
-    showUntil: toLocalInput(week.toISOString()),
+    showFrom: toDateTimeLocalValue(now.toISOString()),
+    showUntil: toDateTimeLocalValue(week.toISOString()),
     audienceKind: 'all',
     planCodes: ''
   };
@@ -60,8 +60,8 @@ function draftFrom(announcement: PlatformAnnouncement): Draft {
     title: announcement.title,
     body: announcement.body,
     severity: announcement.severity,
-    showFrom: toLocalInput(announcement.showFromUtc),
-    showUntil: toLocalInput(announcement.showUntilUtc),
+    showFrom: toDateTimeLocalValue(announcement.showFromUtc),
+    showUntil: toDateTimeLocalValue(announcement.showUntilUtc),
     audienceKind: announcement.audienceKind,
     planCodes: announcement.audiencePlanCodes.join(', ')
   };
@@ -94,8 +94,8 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
 
   async function save() {
     if (draft === null || pending) return;
-    const showFromUtc = fromLocalInput(draft.showFrom);
-    const showUntilUtc = fromLocalInput(draft.showUntil);
+    const showFromUtc = fromDateTimeLocalValue(draft.showFrom);
+    const showUntilUtc = fromDateTimeLocalValue(draft.showUntil);
     if (showFromUtc === null || showUntilUtc === null) {
       toast.error(t('platform.announcements.error.invalid'));
       return;

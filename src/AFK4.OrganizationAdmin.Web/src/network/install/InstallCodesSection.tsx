@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { JSX } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Check, Copy } from 'lucide-react';
-import { Select } from '@afk4/ui/react';
+import { copyText, Select } from '@afk4/ui/react';
 import { CriticalActionConfirmation, EmptyState, PartialLoadFailure, Skeleton } from '../../operatorPrimitives';
 import { projectOperatorError } from '../../apiErrors';
 import type { InstallCodeDto } from '../../api/clients/installCodes';
@@ -103,13 +103,11 @@ export function InstallCodesSection({
 
   const copy = (what: 'code' | 'command', text: string) => {
     // Буфер обмена бывает закрыт — тогда текст остаётся выделяемым, и его копируют руками.
-    navigator.clipboard?.writeText(text).then(
-      () => {
-        setCopied(what);
-        setTimeout(() => setCopied(null), 1500);
-      },
-      () => undefined
-    );
+    void copyText(text).then((ok) => {
+      if (!ok) return;
+      setCopied(what);
+      setTimeout(() => setCopied(null), 1500);
+    });
   };
 
   const selectBranch = (next: string) => {

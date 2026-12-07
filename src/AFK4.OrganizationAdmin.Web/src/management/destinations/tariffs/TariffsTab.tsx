@@ -1,4 +1,5 @@
 import { formatMoneyInput } from '@afk4/money';
+import { fromDateTimeLocalValue, toDateTimeLocalValue } from '@afk4/formatting';
 import { useEffect, useState } from 'react';
 import { formatDuration } from '@afk4/formatting';
 import { useI18n } from '@afk4/i18n';
@@ -53,17 +54,10 @@ interface RetireTariffAction {
   name: string;
 }
 
-// datetime-local <-> ISO helpers (same shape as NewsWorkspace's toLocalInput/toIsoOrNull) —
-// "Действует с" is edited as a local wall-clock value but stored/sent as UTC ISO.
-function isoToLocalInput(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
+// «Действует с» правят местным временем, а хранится и уходит на сервер ISO в UTC. Очищенное поле
+// не должно оставлять дату пустой, поэтому вместо null берём «сейчас».
 function localInputToIso(localValue: string): string {
-  const parsed = new Date(localValue);
-  return Number.isNaN(parsed.getTime()) ? new Date().toISOString() : parsed.toISOString();
+  return fromDateTimeLocalValue(localValue) ?? new Date().toISOString();
 }
 
 import { TariffScheduleFields } from './TariffScheduleFields';
@@ -436,7 +430,7 @@ export function TariffsTab({
                 <label className="mgmt-form-wide">{t('op.management.tariffs.effectiveFrom')}
                   <input
                     type="datetime-local"
-                    value={isoToLocalInput(effectiveFromUtc)}
+                    value={toDateTimeLocalValue(effectiveFromUtc)}
                     disabled={!canManageTariffs || busy}
                     onChange={(event) => setEffectiveFromUtc(localInputToIso(event.currentTarget.value))}
                   />

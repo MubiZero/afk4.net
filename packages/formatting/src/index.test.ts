@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'bun:test';
-import { displayPhone, formatCountdown, formatDateParts, formatDuration, formatLocal, formatNumber, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale, type DurationRounding } from './index';
+import { displayPhone, type DurationRounding, formatClock, formatCountdown, formatDateParts, formatDuration, formatLocal, formatNumber, fromDateTimeLocalValue, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale, toDateTimeLocalValue } from './index';
 
 it('formats numbers with locale grouping and options', () => {
   // ru-RU groups thousands with a non-breaking space (U+00A0); normalise any
@@ -17,6 +17,12 @@ it('formats date parts from an ISO string', () => {
 it('accepts a Date instance', () => {
   const out = formatDateParts(new Date('2026-06-01T00:00:00.000Z'), 'ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
   expect(out).toBe('01.06.2026');
+});
+
+it('formats a clock time as two-digit hours and minutes', () => {
+  expect(formatClock(new Date(2026, 5, 1, 3, 5), 'ru-RU')).toBe('03:05');
+  expect(formatClock(new Date(2026, 5, 1, 0, 7).toISOString(), 'ru-RU')).toBe('00:07');
+  expect(formatClock(new Date(2026, 5, 1, 13, 5), 'tg-TJ')).toBe('13:05');
 });
 
 // Маска телефона переехала сюда из двух приложений сразу: у админки клуба и у мастера установки
@@ -130,5 +136,36 @@ describe('длительность', () => {
   it('отрицательное и не число — ноль', () => {
     expect(split(-3)).toBe('0:0');
     expect(split(Number.NaN)).toBe('0:0');
+  });
+});
+
+// Часовой пояс машины не важен: поле datetime-local говорит на местном времени, и Date строим из местных частей.
+describe('значение поля datetime-local', () => {
+  it('пишет местное время до минут, с нулями слева', () => {
+    expect(toDateTimeLocalValue(new Date(2026, 0, 5, 3, 7, 59))).toBe('2026-01-05T03:07');
+  });
+
+  it('читает ISO-строку так же, как Date', () => {
+    const iso = new Date(2026, 5, 1, 13, 5).toISOString();
+    expect(toDateTimeLocalValue(iso)).toBe('2026-06-01T13:05');
+  });
+
+  it('пустое и непонятное превращает в пустое поле', () => {
+    expect(toDateTimeLocalValue('')).toBe('');
+    expect(toDateTimeLocalValue(null)).toBe('');
+    expect(toDateTimeLocalValue(undefined)).toBe('');
+    expect(toDateTimeLocalValue('не дата')).toBe('');
+    expect(toDateTimeLocalValue(new Date(Number.NaN))).toBe('');
+  });
+
+  it('значение поля превращает в ISO того же момента, а пустое и непонятное в null', () => {
+    expect(fromDateTimeLocalValue('2026-06-01T13:05')).toBe(new Date(2026, 5, 1, 13, 5).toISOString());
+    expect(fromDateTimeLocalValue('')).toBeNull();
+    expect(fromDateTimeLocalValue('не дата')).toBeNull();
+  });
+
+  it('туда и обратно возвращает то же значение', () => {
+    const value = '2026-12-31T23:59';
+    expect(toDateTimeLocalValue(fromDateTimeLocalValue(value))).toBe(value);
   });
 });

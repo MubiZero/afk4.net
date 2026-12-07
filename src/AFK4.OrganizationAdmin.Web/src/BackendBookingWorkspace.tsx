@@ -23,7 +23,6 @@ import {
   requireBackend,
   serverBillingMode,
   toDateInputValue,
-  toDateTimeInputValue,
   type PlayerClientItem
 } from './operatorHelpers';
 import { localPhoneDigits } from './phoneFormat';
@@ -58,7 +57,7 @@ import { BookingTimeline } from './booking/BookingTimeline';
 import { BookingRequestsLane } from './booking/BookingRequestsLane';
 import { useReputation } from './players/useReputation';
 import type { SeatSummary } from './operatorData';
-import { formatDateParts } from '@afk4/formatting';
+import { formatDateParts, toDateTimeLocalValue } from '@afk4/formatting';
 import { PanelModal } from './PanelModal';
 import { Button, Num, SectionHeader, useBlockedReason } from '@afk4/ui/react';
 import { Plus } from 'lucide-react';
@@ -127,7 +126,7 @@ export function BackendBookingWorkspace({
     playerAccountId: '',
     clientBalanceMinorUnits: null,
     clientDebtMinorUnits: null,
-    startsAt: toDateTimeInputValue(roundToQuarter(addMinutes(new Date(), 15))),
+    startsAt: toDateTimeLocalValue(roundToQuarter(addMinutes(new Date(), 15))),
     durationMinutes: 60,
     seatId: '',
     seatIds: []
@@ -505,7 +504,7 @@ export function BackendBookingWorkspace({
       playerAccountId: '',
       clientBalanceMinorUnits: null,
       clientDebtMinorUnits: null,
-      startsAt: toDateTimeInputValue(roundToQuarter(addMinutes(new Date(), 15))),
+      startsAt: toDateTimeLocalValue(roundToQuarter(addMinutes(new Date(), 15))),
       durationMinutes: 60,
       seatId: readySeats[0]?.id ?? '',
       seatIds: []
@@ -522,7 +521,7 @@ export function BackendBookingWorkspace({
       playerAccountId: '',
       clientBalanceMinorUnits: null,
       clientDebtMinorUnits: null,
-      startsAt: toDateTimeInputValue(new Date(startMs)),
+      startsAt: toDateTimeLocalValue(new Date(startMs)),
       durationMinutes,
       seatId: seat.id,
       seatIds: []
@@ -540,7 +539,7 @@ export function BackendBookingWorkspace({
       playerAccountId: '',
       clientBalanceMinorUnits: null,
       clientDebtMinorUnits: null,
-      startsAt: toDateTimeInputValue(new Date(startMs)),
+      startsAt: toDateTimeLocalValue(new Date(startMs)),
       durationMinutes,
       seatId: '',
       seatIds: seats.map((seat) => seat.id)
@@ -564,7 +563,7 @@ export function BackendBookingWorkspace({
           playerAccountId: '',
           clientBalanceMinorUnits: null,
           clientDebtMinorUnits: null,
-          startsAt: toDateTimeInputValue(new Date(startMs)),
+          startsAt: toDateTimeLocalValue(new Date(startMs)),
           durationMinutes: 60,
           seatId: '',
           seatIds: [seat.id]
@@ -576,7 +575,7 @@ export function BackendBookingWorkspace({
         ...current,
         seatId: '',
         seatIds,
-        startsAt: basis.length === 0 ? toDateTimeInputValue(new Date(startMs)) : current.startsAt
+        startsAt: basis.length === 0 ? toDateTimeLocalValue(new Date(startMs)) : current.startsAt
       };
     });
   };
