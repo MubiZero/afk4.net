@@ -28,10 +28,6 @@ type Tariff = TariffOptionDto;
 
 const TARIFFS_GRID = '1.3fr 0.9fr 0.8fr 0.8fr 1.1fr 0.7fr';
 
-// TariffOptionDto не несёт `isActive`: в ответ сервера поле не входит, и до появления его в контракте
-// строка считается действующей.
-const isTariffActive = (tariff: Tariff) => (tariff as Tariff & { isActive?: boolean }).isActive !== false;
-
 export function TariffsTabSkeleton({ canManageTariffs }: { canManageTariffs: boolean }) {
   return (
     <div className="mgmt-master-detail">
@@ -299,7 +295,6 @@ export function TariffsTab({
         label: t('op.settings.action.retireTariff'),
         icon: <Archive size={14} aria-hidden="true" />,
         danger: true,
-        disabled: !isTariffActive(tariff),
         onSelect: () => setRetireAction({
           tariffId: tariff.tariffId,
           tariffVersionId: tariff.tariffVersionId,
@@ -309,7 +304,7 @@ export function TariffsTab({
     ]
     : undefined;
 
-  const drawerActions: RowAction[] = selectedTariff && canManageTariffs && isTariffActive(selectedTariff)
+  const drawerActions: RowAction[] = selectedTariff && canManageTariffs
     ? [
       {
         id: 'retire',
@@ -366,7 +361,7 @@ export function TariffsTab({
             {
               key: 'status',
               header: t('op.management.tariffs.col.status'),
-              render: (tariff) => isTariffActive(tariff) ? t('op.settings.tariffs.active') : t('op.settings.tariffs.inactive')
+              render: () => t('op.settings.tariffs.active')
             }
           ]}
           rows={tariffs}
@@ -391,7 +386,7 @@ export function TariffsTab({
         {selectedTariff && (
           <Inspector
             title={selectedTariff.name || t('op.settings.tariffs.tariffFallback')}
-            subtitle={isTariffActive(selectedTariff) ? t('op.settings.tariffs.active') : t('op.settings.tariffs.inactive')}
+            subtitle={t('op.settings.tariffs.active')}
             menu={drawerActions.length > 0 ? { label: t('op.management.crud.rowMenu'), actions: drawerActions } : undefined}
             close={{ label: t('common.close'), onClose: () => setSelectedTariffVersionId(null) }}
             footer={

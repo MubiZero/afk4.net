@@ -3307,7 +3307,6 @@ export const en = {
   "op.settings.tariffs.error.fillUpdate": "Select a tariff and fill in the name, price per hour, minimum and rounding.",
   "op.settings.tariffs.error.noPerm": "No permission to manage tariffs.",
   "op.settings.tariffs.error.schedule": "Set both ends of the window, and make them different",
-  "op.settings.tariffs.inactive": "retired",
   "op.settings.tariffs.minMinutes": "Minimum, min",
   "op.settings.tariffs.name": "Tariff name",
   "op.settings.tariffs.pricePerHour": "Price per hour",

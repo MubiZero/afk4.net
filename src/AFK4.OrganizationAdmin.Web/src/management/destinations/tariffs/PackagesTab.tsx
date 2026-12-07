@@ -23,10 +23,6 @@ import type { Feedback, OperatorBackendContext } from '../../../operatorTypes';
 
 type PackageOption = PackageOptionDto;
 
-// PackageOptionDto не несёт `isActive`: поля нет в ответе сервера, и до его появления в контракте
-// строка считается действующей.
-const isPackageActive = (option: PackageOption) => (option as PackageOption & { isActive?: boolean }).isActive !== false;
-
 const PACKAGES_GRID = '1.4fr 1fr 0.7fr 0.7fr 0.8fr 0.8fr';
 
 export function PackagesTabSkeleton({ canManagePackages }: { canManagePackages: boolean }) {
@@ -228,7 +224,6 @@ export function PackagesTab({
         label: t('op.settings.action.retirePackage'),
         icon: <Archive size={14} aria-hidden="true" />,
         danger: true,
-        disabled: !isPackageActive(option),
         onSelect: () => setRetireAction({
           packageDefinitionId: option.packageDefinitionId,
           name: option.name || t('op.settings.packages.packageFallback')
@@ -237,7 +232,7 @@ export function PackagesTab({
     ]
     : undefined;
 
-  const drawerActions: RowAction[] = selectedPackage && canManagePackages && isPackageActive(selectedPackage)
+  const drawerActions: RowAction[] = selectedPackage && canManagePackages
     ? [
       {
         id: 'retire',
@@ -270,7 +265,7 @@ export function PackagesTab({
             {
               key: 'status',
               header: t('op.management.tariffs.col.status'),
-              render: (option) => isPackageActive(option) ? t('op.settings.tariffs.active') : t('op.settings.tariffs.inactive')
+              render: () => t('op.settings.tariffs.active')
             }
           ]}
           rows={packageOptions}
@@ -295,7 +290,7 @@ export function PackagesTab({
         {selectedPackage && (
           <Inspector
             title={selectedPackage.name || t('op.settings.packages.packageFallback')}
-            subtitle={isPackageActive(selectedPackage) ? t('op.settings.tariffs.active') : t('op.settings.tariffs.inactive')}
+            subtitle={t('op.settings.tariffs.active')}
             menu={drawerActions.length > 0 ? { label: t('op.management.crud.rowMenu'), actions: drawerActions } : undefined}
             close={{ label: t('common.close'), onClose: () => setSelectedPackageDefinitionId(null) }}
             footer={
