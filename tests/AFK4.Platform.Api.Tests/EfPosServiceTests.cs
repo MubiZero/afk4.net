@@ -8,6 +8,7 @@ using AFK4.Platform.Api.Receipts;
 using AFK4.Platform.Api.Tests.Billing;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Inventory;
+using AFK4.Shared.Contracts.Notifications;
 using AFK4.Shared.Contracts.Payments;
 using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Sessions;

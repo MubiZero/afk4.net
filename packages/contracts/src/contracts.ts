@@ -922,6 +922,84 @@ export const MediaPurposeNames = {
 } as const;
 export type MediaPurposeName = (typeof MediaPurposeNames)[keyof typeof MediaPurposeNames];
 
+/**
+ * The closed registry of notification template keys. Callers reference these constants rather
+ * than literal strings so a typo is a compile error, and the server's EmbeddedTemplateProvider
+ * validates All at startup so a missing template file is a startup error rather
+ * than a silent runtime drop. Trigger integrations (§7 of the spec) add their keys here.
+ * Лежит в контрактах, потому что ключ ходит по сети: приложение игрока по
+ * PlayerNotificationDto.TemplateKey и по пушу выбирает значок и экран.
+ *
+ * Словарь: Notifications/NotificationTemplateKeys.cs
+ */
+export const NotificationTemplateKeys = {
+  /** Trivial end-to-end probe template shipped with the core backbone (Stage 1). */
+  Test: 'notification.test',
+  /** Self-service password reset for a staff/owner account (Stage 3). */
+  StaffPasswordReset: 'staff.password_reset',
+  /** SMS phone verification code for staff registration (Phase B). */
+  StaffPhoneVerification: 'staff.phone_verification',
+  /** SMS phone verification code for a player confirming their own number. */
+  PlayerPhoneVerification: 'player.phone_verification',
+  /** SMS sign-in code for a player entering without a PIN. */
+  PlayerSignInCode: 'player.sign_in_code',
+  /** SMS password-reset code for a staff/owner account (Phase D). */
+  StaffPasswordResetSms: 'staff.password_reset_sms',
+  /** Owner invite email carrying the invite code/link (Stage 3). */
+  OrganizationOwnerInvite: 'owner.invite',
+  /** Staff invite email carrying the invite code; invitee sets their own password on accept (Stage 3, additive). */
+  StaffInvite: 'staff.invite',
+  /** Приглашение сотрудника коротким кодом. Основной путь: почта есть не у каждого. */
+  StaffInviteSms: 'staff.invite_sms',
+  /** Invoice issued to the organization owner (Stage 4 billing trigger). */
+  InvoiceIssued: 'invoice.issued',
+  /** Invoice payment receipt to the organization owner (Stage 4 billing trigger). */
+  InvoicePaid: 'invoice.paid',
+  /** Invoice overdue dunning notice to the organization owner (Stage 4 billing trigger). */
+  InvoiceOverdue: 'invoice.overdue',
+  /** Pre-due reminder sent ahead of the invoice due date (Stage 4 billing trigger). */
+  InvoiceDueSoon: 'invoice.due_soon',
+  /** Shift cash-variance alert to the organization owner (Stage 5 operational trigger). */
+  ShiftDiscrepancy: 'shift.discrepancy',
+  /** Low-stock alert to the organization owner when stock-on-hand reaches the reorder threshold (Stage 5 operational trigger). */
+  LowStock: 'inventory.low_stock',
+  /** Daily owner summary digest — revenue, shifts and cash discrepancies for the prior day (Stage 5 digest trigger). */
+  OwnerDailySummary: 'owner.daily_summary',
+  /** Ответы бота AFK4.NET в Telegram: чат привязан, отвязан, ссылка не подошла. */
+  TelegramLinked: 'telegram.linked',
+  TelegramUnlinked: 'telegram.unlinked',
+  TelegramLinkExpired: 'telegram.link_expired',
+  /** Итоги закрытой смены и сводка филиала за вчера — в Telegram тем, кто подключил отчёты. */
+  ShiftClosed: 'shift.closed',
+  BranchDailySummary: 'branch.daily_summary',
+  /** В клубе отключали свет: ПК выключились разом, гостям вернули время (Telegram). */
+  PowerOutage: 'branch.power_outage',
+  /** ПК критично болен (docs/operations/pc-health.md): диск отказывает или видеокарта перегревается. */
+  DeviceDiskFailing: 'device.disk_failing',
+  DeviceGpuOverheating: 'device.gpu_overheating',
+  /** Platform announcement (severity warning or above) delivered to the organization owner (Wave D §3). */
+  PlatformAnnouncement: 'platform.announcement',
+  /** Scheduled report digest — a recurring CSV report delivered to the owner as an attachment (Stage 5 digest trigger). */
+  ScheduledReport: 'report.scheduled',
+  /** Пуш игроку: до конца оплаченного времени осталось немного, ещё можно продлить. */
+  PlayerSessionEnding: 'player.session_ending',
+  /** Пуш игроку: до брони остался час. */
+  PlayerReservationSoon: 'player.reservation_soon',
+  /** Пуш игроку: заявку на пополнение подтвердили, деньги на балансе. */
+  PlayerBalanceToppedUp: 'player.balance_topped_up',
+  /** Пуш игроку: заказ из бара собран и его несут за место. */
+  PlayerOrderReady: 'player.order_ready',
+  /** Пуш игроку: клуб подтвердил заявку на бронь. */
+  PlayerReservationConfirmed: 'player.reservation_confirmed',
+  /** Пуш игроку: клуб отказал в брони, деньги разморожены. */
+  PlayerReservationRejected: 'player.reservation_rejected',
+  /** Пуш игроку: клуб подарил деньги на день рождения. */
+  PlayerBirthdayGift: 'player.birthday_gift',
+  /** Пуш игроку: клуб впервые ответил на его отзыв. */
+  PlayerReviewReplied: 'player.review_replied',
+} as const;
+export type NotificationTemplateKey = (typeof NotificationTemplateKeys)[keyof typeof NotificationTemplateKeys];
+
 /** Словарь: Platform/Organizations/OffboardingContracts.cs */
 export const OffboardingErrorCodes = {
   NotDeletionPending: 'not_deletion_pending',

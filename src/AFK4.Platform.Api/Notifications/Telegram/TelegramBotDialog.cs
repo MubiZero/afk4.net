@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Notifications;
+
 namespace AFK4.Platform.Api.Notifications.Telegram;
 
 /// <summary>Что бот отвечает человеку. Тексты — из тех же шаблонов уведомлений, на языке его Telegram.</summary>

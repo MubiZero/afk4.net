@@ -9,6 +9,7 @@ using AFK4.Platform.Api.Platform.Entitlements;
 using AFK4.Platform.Api.Tests.Identity;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Loyalty;
+using AFK4.Shared.Contracts.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;

@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Notifications;
+using AFK4.Shared.Contracts.Notifications;
 
 namespace AFK4.Platform.Api.Tests.Notifications;
 

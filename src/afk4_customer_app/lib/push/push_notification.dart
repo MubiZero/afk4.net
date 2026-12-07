@@ -1,3 +1,5 @@
+import '../api/contracts.dart';
+
 /// Уведомление, пришедшее на телефон.
 ///
 /// Сервер кладёт в него не только текст, но и `template` — имя события. По нему приложение
@@ -46,22 +48,23 @@ enum PushDestination { home, reservations, wallet, shop, notifications }
 /// открывает приложение, ничего не подменяя. Молча вести не туда хуже, чем не вести никуда.
 PushDestination? pushDestinationFor(String? template) => switch (template) {
       // Продлить можно с главной, там же живая сессия с обратным отсчётом.
-      'player.session_ending' => PushDestination.home,
-      'player.reservation_soon' => PushDestination.reservations,
+      NotificationTemplateKeys.playerSessionEnding => PushDestination.home,
+      NotificationTemplateKeys.playerReservationSoon => PushDestination.reservations,
       // Ответ клуба на заявку: и подтверждение, и отказ ведут в тот же раздел, где заявка
       // ждала ответа и где видно, что стало с замороженными деньгами.
-      'player.reservation_confirmed' || 'player.reservation_rejected' =>
+      NotificationTemplateKeys.playerReservationConfirmed ||
+      NotificationTemplateKeys.playerReservationRejected =>
         PushDestination.reservations,
-      'player.balance_topped_up' => PushDestination.wallet,
+      NotificationTemplateKeys.playerBalanceToppedUp => PushDestination.wallet,
       // Подарок на день рождения лёг на баланс — там его и видно.
-      'player.birthday_gift' => PushDestination.wallet,
+      NotificationTemplateKeys.playerBirthdayGift => PushDestination.wallet,
       // Заказ живёт в магазине: там его состояние и отмена.
-      'player.order_ready' => PushDestination.shop,
+      NotificationTemplateKeys.playerOrderReady => PushDestination.shop,
       // Ответ клуба на отзыв. Отзывы клуба открываются только из каталога клубов, и им нужен
       // клуб, а в пуше есть лишь филиал. Список уведомлений — место внутри приложения, где
       // этот ответ лежит: начало ответа и клуб, который его написал.
-      'player.review_replied' => PushDestination.notifications,
+      NotificationTemplateKeys.playerReviewReplied => PushDestination.notifications,
       // Объявление клуба или платформы читается на главной, в ленте новостей.
-      'platform.announcement' => PushDestination.home,
+      NotificationTemplateKeys.platformAnnouncement => PushDestination.home,
       _ => null,
     };

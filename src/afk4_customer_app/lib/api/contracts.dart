@@ -757,6 +757,81 @@ abstract final class MediaPurposeNames {
   static const String productImage = 'product-image';
 }
 
+/// The closed registry of notification template keys. Callers reference these constants rather
+/// than literal strings so a typo is a compile error, and the server's EmbeddedTemplateProvider
+/// validates All at startup so a missing template file is a startup error rather
+/// than a silent runtime drop. Trigger integrations (§7 of the spec) add their keys here.
+/// Лежит в контрактах, потому что ключ ходит по сети: приложение игрока по
+/// PlayerNotificationDto.TemplateKey и по пушу выбирает значок и экран.
+///
+/// Словарь: Notifications/NotificationTemplateKeys.cs
+abstract final class NotificationTemplateKeys {
+  /// Trivial end-to-end probe template shipped with the core backbone (Stage 1).
+  static const String test = 'notification.test';
+  /// Self-service password reset for a staff/owner account (Stage 3).
+  static const String staffPasswordReset = 'staff.password_reset';
+  /// SMS phone verification code for staff registration (Phase B).
+  static const String staffPhoneVerification = 'staff.phone_verification';
+  /// SMS phone verification code for a player confirming their own number.
+  static const String playerPhoneVerification = 'player.phone_verification';
+  /// SMS sign-in code for a player entering without a PIN.
+  static const String playerSignInCode = 'player.sign_in_code';
+  /// SMS password-reset code for a staff/owner account (Phase D).
+  static const String staffPasswordResetSms = 'staff.password_reset_sms';
+  /// Owner invite email carrying the invite code/link (Stage 3).
+  static const String organizationOwnerInvite = 'owner.invite';
+  /// Staff invite email carrying the invite code; invitee sets their own password on accept (Stage 3, additive).
+  static const String staffInvite = 'staff.invite';
+  /// Приглашение сотрудника коротким кодом. Основной путь: почта есть не у каждого.
+  static const String staffInviteSms = 'staff.invite_sms';
+  /// Invoice issued to the organization owner (Stage 4 billing trigger).
+  static const String invoiceIssued = 'invoice.issued';
+  /// Invoice payment receipt to the organization owner (Stage 4 billing trigger).
+  static const String invoicePaid = 'invoice.paid';
+  /// Invoice overdue dunning notice to the organization owner (Stage 4 billing trigger).
+  static const String invoiceOverdue = 'invoice.overdue';
+  /// Pre-due reminder sent ahead of the invoice due date (Stage 4 billing trigger).
+  static const String invoiceDueSoon = 'invoice.due_soon';
+  /// Shift cash-variance alert to the organization owner (Stage 5 operational trigger).
+  static const String shiftDiscrepancy = 'shift.discrepancy';
+  /// Low-stock alert to the organization owner when stock-on-hand reaches the reorder threshold (Stage 5 operational trigger).
+  static const String lowStock = 'inventory.low_stock';
+  /// Daily owner summary digest — revenue, shifts and cash discrepancies for the prior day (Stage 5 digest trigger).
+  static const String ownerDailySummary = 'owner.daily_summary';
+  /// Ответы бота AFK4.NET в Telegram: чат привязан, отвязан, ссылка не подошла.
+  static const String telegramLinked = 'telegram.linked';
+  static const String telegramUnlinked = 'telegram.unlinked';
+  static const String telegramLinkExpired = 'telegram.link_expired';
+  /// Итоги закрытой смены и сводка филиала за вчера — в Telegram тем, кто подключил отчёты.
+  static const String shiftClosed = 'shift.closed';
+  static const String branchDailySummary = 'branch.daily_summary';
+  /// В клубе отключали свет: ПК выключились разом, гостям вернули время (Telegram).
+  static const String powerOutage = 'branch.power_outage';
+  /// ПК критично болен (docs/operations/pc-health.md): диск отказывает или видеокарта перегревается.
+  static const String deviceDiskFailing = 'device.disk_failing';
+  static const String deviceGpuOverheating = 'device.gpu_overheating';
+  /// Platform announcement (severity warning or above) delivered to the organization owner (Wave D §3).
+  static const String platformAnnouncement = 'platform.announcement';
+  /// Scheduled report digest — a recurring CSV report delivered to the owner as an attachment (Stage 5 digest trigger).
+  static const String scheduledReport = 'report.scheduled';
+  /// Пуш игроку: до конца оплаченного времени осталось немного, ещё можно продлить.
+  static const String playerSessionEnding = 'player.session_ending';
+  /// Пуш игроку: до брони остался час.
+  static const String playerReservationSoon = 'player.reservation_soon';
+  /// Пуш игроку: заявку на пополнение подтвердили, деньги на балансе.
+  static const String playerBalanceToppedUp = 'player.balance_topped_up';
+  /// Пуш игроку: заказ из бара собран и его несут за место.
+  static const String playerOrderReady = 'player.order_ready';
+  /// Пуш игроку: клуб подтвердил заявку на бронь.
+  static const String playerReservationConfirmed = 'player.reservation_confirmed';
+  /// Пуш игроку: клуб отказал в брони, деньги разморожены.
+  static const String playerReservationRejected = 'player.reservation_rejected';
+  /// Пуш игроку: клуб подарил деньги на день рождения.
+  static const String playerBirthdayGift = 'player.birthday_gift';
+  /// Пуш игроку: клуб впервые ответил на его отзыв.
+  static const String playerReviewReplied = 'player.review_replied';
+}
+
 /// Словарь: Platform/Organizations/OffboardingContracts.cs
 abstract final class OffboardingErrorCodes {
   static const String notDeletionPending = 'not_deletion_pending';

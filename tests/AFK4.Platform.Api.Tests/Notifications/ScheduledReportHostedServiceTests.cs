@@ -3,6 +3,7 @@ using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Notifications;
 using AFK4.Platform.Api.Reports;
 using AFK4.Platform.Api.Tests.Billing;
+using AFK4.Shared.Contracts.Notifications;
 using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Reports;
 using Microsoft.EntityFrameworkCore;
