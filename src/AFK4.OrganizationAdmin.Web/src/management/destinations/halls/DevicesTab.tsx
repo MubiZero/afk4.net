@@ -21,9 +21,6 @@ import {
   formatDateTime,
   formatTime,
   isGuid,
-  readBoolean,
-  readNumber,
-  readString,
   requireBackend
 } from '../../../operatorHelpers';
 import type {
@@ -143,7 +140,7 @@ export function DevicesTab({
     }
   };
 
-  const selectedDevice = deviceInventory.find((device) => readString(device, 'deviceId') === selectedDeviceId) ?? null;
+  const selectedDevice = deviceInventory.find((device) => device.deviceId === selectedDeviceId) ?? null;
   // Один набор клиентов на сессию: раздел «Железо» грузится заново только при смене ПК.
   const hardwareClients = useMemo(
     () => (backend ? createAuthenticatedOperatorClients(backend.config, backend.session) : null),
@@ -197,13 +194,13 @@ export function DevicesTab({
   // с сервером; офлайн/без права drawer всё равно открывается, просто без карточки.
   useEffect(() => {
     if (!selectedDeviceId) return;
-    const currentSeatId = readString(selectedDevice, 'seatId');
+    const currentSeatId = selectedDevice?.seatId ?? '';
     setAssignSeatId(isGuid(currentSeatId) ? currentSeatId : (layoutSeatOptions[0]?.seatId ?? ''));
     setDeviceDetail(null);
     setCommands(null);
     setRotatedCredential(null);
     setCredentialIdToRevoke('');
-    setDisplayName(readString(selectedDevice, 'machineName'));
+    setDisplayName(selectedDevice?.machineName ?? '');
     setRemoveReason('');
     if (canViewDeviceDetail && backend !== null) {
       void loadDeviceCard(selectedDeviceId);
@@ -265,7 +262,7 @@ export function DevicesTab({
       const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
       const rotated = await apiClients.devices.rotateDeviceCredential(deviceId);
       setRotatedCredential(rotated);
-      setCredentialIdToRevoke(readString(rotated, 'credentialId'));
+      setCredentialIdToRevoke(rotated.credentialId);
       if (hasPermission(nextBackend.session, permissionNames.viewDeviceDetail)) {
         onDeviceInventoryChange(await apiClients.devices.listDevices(nextBackend.branchId).catch(() => deviceInventory));
       }
@@ -377,7 +374,7 @@ export function DevicesTab({
     }
   };
 
-  const selectedDeviceName = readString(selectedDevice, 'machineName', t('op.settings.devices.deviceFallback'));
+  const selectedDeviceName = selectedDevice?.machineName || t('op.settings.devices.deviceFallback');
   const rotatedCredentialLabel = isGuid(credentialIdToRevoke)
     ? t('op.settings.devices.credentialRotated', { deviceName: selectedDeviceName })
     : t('op.settings.devices.credentialEmpty');
@@ -395,7 +392,7 @@ export function DevicesTab({
       <div className="mgmt-master-detail">
         <MgmtTable<Device>
           columns={[
-            { key: 'device', header: t('op.settings.devices.device'), render: (device) => readString(device, 'machineName', t('op.settings.devices.deviceFallback')) },
+            { key: 'device', header: t('op.settings.devices.device'), render: (device) => device.machineName || t('op.settings.devices.deviceFallback') },
             {
               key: 'status',
               header: t('op.settings.devices.detail.status'),
@@ -403,8 +400,8 @@ export function DevicesTab({
                 if (device.role === 'console') {
                   return <span className="mgmt-status-pair">{t('op.settings.devices.console')} · {t('op.settings.devices.console.noAgent')}</span>;
                 }
-                const online = readBoolean(device, 'isOnline');
-                const locked = readBoolean(device, 'isLocked');
+                const online = device.isOnline;
+                const locked = device.isLocked;
                 return (
                   <span className="mgmt-status-pair">
                     {online ? <Wifi size={13} aria-hidden="true" /> : <WifiOff size={13} aria-hidden="true" />}
@@ -420,7 +417,7 @@ export function DevicesTab({
             {
               key: 'location',
               header: t('op.management.halls.col.location'),
-              render: (device) => `${readString(device, 'zoneName', t('op.settings.devices.zoneFallback'))} · ${readString(device, 'seatName', t('op.settings.devices.seatFallback'))}`
+              render: (device) => `${device.zoneName || t('op.settings.devices.zoneFallback')} · ${device.seatName || t('op.settings.devices.seatFallback')}`
             },
             {
               key: 'health',
@@ -431,11 +428,11 @@ export function DevicesTab({
               // одной строкой обрезались на «в работе 0 · ошибо…» и прятали как раз ошибки.
               render: (device) => {
                 if (device.role === 'console') return '—';
-                const pending = readNumber(device, 'pendingCommandCount', 0);
-                const failed = readNumber(device, 'failedCommandCount', 0);
+                const pending = device.pendingCommandCount;
+                const failed = device.failedCommandCount;
                 return (
                   <span className="mgmt-status-pair">
-                    <span className="ui-num">{formatTime(readString(device, 'lastHeartbeatAtUtc'))}</span>
+                    <span className="ui-num">{formatTime(device.lastHeartbeatAtUtc ?? '')}</span>
                     {pending > 0 && <span className="ui-chip ui-chip--status ui-chip--xs is-neutral">{t('op.management.halls.health.pending', { count: pending })}</span>}
                     {failed > 0 && <span className="ui-chip ui-chip--status ui-chip--xs is-danger">{t('op.management.halls.health.failed', { count: failed })}</span>}
                   </span>
@@ -444,10 +441,10 @@ export function DevicesTab({
             }
           ]}
           rows={deviceInventory}
-          rowKey={(device) => readString(device, 'deviceId')}
+          rowKey={(device) => device.deviceId}
           gridTemplate={DEVICES_GRID}
           selectedKey={selectedDeviceId}
-          onSelectRow={(device) => setSelectedDeviceId(readString(device, 'deviceId'))}
+          onSelectRow={(device) => setSelectedDeviceId(device.deviceId)}
           empty={{
             icon: <MonitorSmartphone size={22} aria-hidden="true" />,
             title: t('op.management.halls.devicesEmpty.title'),
@@ -464,7 +461,7 @@ export function DevicesTab({
         {selectedDevice && (
           <MgmtDrawer
             title={selectedDeviceName}
-            subtitle={`${readString(selectedDevice, 'zoneName', t('op.settings.devices.zoneFallback'))} · ${readString(selectedDevice, 'seatName', t('op.settings.devices.seatFallback'))}`}
+            subtitle={`${selectedDevice.zoneName || t('op.settings.devices.zoneFallback')} · ${selectedDevice.seatName || t('op.settings.devices.seatFallback')}`}
             onClose={() => setSelectedDeviceId(null)}
           >
             <div className="mgmt-drawer-section">
@@ -473,12 +470,12 @@ export function DevicesTab({
                 <Skeleton variant="text" lines={4} />
               ) : deviceDetail ? (
                 <div className="settings-device-detail-grid">
-                  <span><strong>{t('op.settings.devices.detail.status')}</strong><b>{readBoolean(deviceDetail, 'isOnline') ? t('op.settings.devices.online') : t('op.settings.devices.offline')} · {readBoolean(deviceDetail, 'isLocked') ? t('op.settings.devices.locked') : t('op.settings.devices.unlocked')}</b></span>
-                  <span><strong>{t('op.settings.devices.detail.heartbeat')}</strong><b>{formatTime(readString(deviceDetail, 'lastHeartbeatAtUtc'))}</b></span>
-                  <span><strong>{t('op.settings.devices.detail.agent')}</strong><b>{readString(deviceDetail, 'agentVersion', '—')}</b></span>
-                  <span><strong>{t('op.settings.devices.detail.shell')}</strong><b>{readString(deviceDetail, 'shellVersion', '—')}</b></span>
-                  <span><strong>{t('op.settings.devices.detail.credentials')}</strong><b>{readNumber(deviceDetail, 'activeCredentialCount', 0)}</b></span>
-                  <span><strong>{t('op.settings.devices.detail.apps')}</strong><b>{readNumber(deviceDetail, 'installedAppCount', 0)}</b></span>
+                  <span><strong>{t('op.settings.devices.detail.status')}</strong><b>{deviceDetail.isOnline ? t('op.settings.devices.online') : t('op.settings.devices.offline')} · {deviceDetail.isLocked ? t('op.settings.devices.locked') : t('op.settings.devices.unlocked')}</b></span>
+                  <span><strong>{t('op.settings.devices.detail.heartbeat')}</strong><b>{formatTime(deviceDetail.lastHeartbeatAtUtc ?? '')}</b></span>
+                  <span><strong>{t('op.settings.devices.detail.agent')}</strong><b>{deviceDetail.agentVersion || '—'}</b></span>
+                  <span><strong>{t('op.settings.devices.detail.shell')}</strong><b>{deviceDetail.shellVersion || '—'}</b></span>
+                  <span><strong>{t('op.settings.devices.detail.credentials')}</strong><b>{deviceDetail.activeCredentialCount}</b></span>
+                  <span><strong>{t('op.settings.devices.detail.apps')}</strong><b>{deviceDetail.installedAppCount}</b></span>
                 </div>
               ) : (
                 <p className="mgmt-drawer-hint">{t('op.settings.devices.deviceCardNotOpen')}</p>
@@ -497,7 +494,7 @@ export function DevicesTab({
                 <div className="mgmt-section-title"><span>{t('op.hardware.title')}</span></div>
                 <DeviceHardwareSection
                   clients={hardwareClients}
-                  deviceId={readString(selectedDevice, 'deviceId')}
+                  deviceId={selectedDevice.deviceId}
                   canAccept={hasPermission(backend?.session ?? null, permissionNames.acceptDeviceHardware)}
                   onAccepted={() => { if (backend) void onReload(backend); }}
                 />
@@ -577,7 +574,7 @@ export function DevicesTab({
                   </label>
                   {rotatedCredential && (
                     <label className="mgmt-form-wide">{t('op.management.halls.deviceDrawer.credentialSecret')}
-                      <input readOnly value={readString(rotatedCredential, 'credentialSecret', '—')} />
+                      <input readOnly value={rotatedCredential.credentialSecret || '—'} />
                     </label>
                   )}
                   <div className="mgmt-form-actions">

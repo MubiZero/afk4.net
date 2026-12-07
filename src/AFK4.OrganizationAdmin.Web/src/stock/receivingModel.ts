@@ -1,6 +1,5 @@
 import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
 import type { PosProductDto } from '../operatorApiClients';
-import { readNumber, readString } from '../operatorHelpers';
 
 // Строка документа прихода. Себестоимость — сырой текст (свободный ввод без переформатирования
 // на keystroke; minor-значение парсится по требованию). fresh — только что добавлена/инкрементирована.
@@ -15,7 +14,7 @@ export interface ReceiptLine {
 
 // Преподстановка себестоимости = средневзвешенная закупочная товара (S0, плоское число) как текст.
 export function prefillUnitCostText(product: PosProductDto): string {
-  return formatMoneyInput(Math.max(readNumber(product, 'avgCostMinorUnits', 0), 0));
+  return formatMoneyInput(Math.max(product.avgCostMinorUnits ?? 0, 0));
 }
 
 // Себестоимость строки в minor units (невалидный/пустой текст → 0).
@@ -26,7 +25,7 @@ export function lineUnitCostMinorUnits(line: ReceiptLine): number {
 // Добавить товар в накладную: уже есть строкой → +1 к количеству (накопление, как сканер),
 // иначе новая строка qty=1 с преподставленной себестоимостью. Возвращает НОВЫЙ массив.
 export function addOrAccumulate(lines: ReceiptLine[], product: PosProductDto): ReceiptLine[] {
-  const productId = readString(product, 'productId');
+  const productId = product.productId;
   if (lines.some((line) => line.productId === productId)) {
     return lines.map((line) =>
       line.productId === productId
@@ -35,8 +34,8 @@ export function addOrAccumulate(lines: ReceiptLine[], product: PosProductDto): R
   }
   const line: ReceiptLine = {
     productId,
-    name: readString(product, 'name'),
-    sku: readString(product, 'sku'),
+    name: product.name,
+    sku: product.sku,
     quantity: 1,
     unitCostText: prefillUnitCostText(product),
     fresh: true,

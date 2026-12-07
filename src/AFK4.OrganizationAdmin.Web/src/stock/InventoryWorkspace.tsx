@@ -7,7 +7,7 @@ import { StockSkeleton } from './StockSkeleton';
 import { StockHero } from './StockHero';
 import { ScanSearchBar } from './ScanSearchBar';
 import { signedCount } from './stockModel';
-import { createAuthenticatedOperatorClients, readArray, readBoolean, readString, requireBackend } from '../operatorHelpers';
+import { createAuthenticatedOperatorClients, requireBackend } from '../operatorHelpers';
 import { projectOperatorError } from '../apiErrors';
 import { retryKeys } from '../unsettledKeys';
 import { hasPermission, permissionNames } from '../operatorPermissions';
@@ -60,7 +60,7 @@ export function InventoryWorkspace({
   const [reloadNonce, setReloadNonce] = useState(0);
   const inputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
 
-  const trackedCatalog = useMemo(() => catalog.filter((p) => readBoolean(p, 'trackStock')), [catalog]);
+  const trackedCatalog = useMemo(() => catalog.filter((p) => p.trackStock), [catalog]);
 
   useEffect(() => {
     if (!canManage || clients === null || backend === null) { setLoading(false); return; }
@@ -70,7 +70,7 @@ export function InventoryWorkspace({
     clients.pos.getCatalog(backend.branchId)
       .then((loaded) => {
         if (!alive) return;
-        const projected = (loaded as PosProductDto[]).map((p) => ({ ...p, barcodes: readArray<string>(p, 'barcodes') }));
+        const projected = (loaded as PosProductDto[]).map((p) => ({ ...p, barcodes: p.barcodes ?? [] }));
         setCatalog(projected);
         setLines(mapCatalogToCountLines(projected));
         setPost({ kind: 'idle' });
@@ -84,7 +84,7 @@ export function InventoryWorkspace({
   const onScan = useCallback((code: string) => {
     const found = matchByBarcode(trackedCatalog, code);
     if (!found) { toast.info(t('op.pos.scan.unknown')); return; }
-    const productId = readString(found, 'productId');
+    const productId = found.productId;
     setLines((cur) => markFresh(cur, productId));
     setSearch(''); // снять фильтр, чтобы отсканированная строка точно была видна и подсвечена
     const el = inputRefs.current.get(productId);
