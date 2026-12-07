@@ -1,29 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
-import { Button } from '@afk4/ui/react';
+import { BRAND_COLORS, BRAND_COLOR_LABEL_KEYS, Button } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
-import type { MessageKey } from '@afk4/i18n';
 import { wizardErrorMessage } from './wizardErrors';
 import type { WizardBrandingPreset } from './wizardApi';
 import { handleRadioGroupKeys, radioTabIndex } from '@afk4/ui/react';
 import { WizardStepLayout } from './WizardStepLayout';
-
-// Цвет клуба доезжает до приложения игрока и до оболочки игрового ПК. Палитра задана здесь, а не
-// свободным вводом: на первом шаге важнее быстро выбрать читаемый цвет, чем подобрать оттенок.
-const COLORS = ['#C8FF00', '#FF3B30', '#FF9F0A', '#30D158', '#0A84FF', '#BF5AF2', '#FF375F', '#64D2FF'];
-
-// Названия цветов для тех, кто не видит образцы. Диктор читал сам код — «решётка це восемь эф эф
-// ноль ноль», — и выбрать по нему было невозможно.
-const COLOR_LABEL_KEYS: Record<string, MessageKey> = {
-  '#C8FF00': 'setup.wizard.branding.color.lime',
-  '#FF3B30': 'setup.wizard.branding.color.red',
-  '#FF9F0A': 'setup.wizard.branding.color.orange',
-  '#30D158': 'setup.wizard.branding.color.green',
-  '#0A84FF': 'setup.wizard.branding.color.blue',
-  '#BF5AF2': 'setup.wizard.branding.color.purple',
-  '#FF375F': 'setup.wizard.branding.color.pink',
-  '#64D2FF': 'setup.wizard.branding.color.sky'
-};
 
 // Клиент приходит пропсом, как у DeviceScreen: экран не знает про мост, а тест не подменяет модуль.
 export interface BrandingClient {
@@ -67,7 +49,7 @@ export function BrandingScreen({
   // интернете раздел читался как сломанный.
   const [presets, setPresets] = useState<WizardBrandingPreset[] | null>(null);
   const [logoUrl, setLogoUrl] = useState<string | null>(initialDraft?.logoUrl ?? null);
-  const [accentColor, setAccentColor] = useState<string>(initialDraft?.accentColor ?? COLORS[0]);
+  const [accentColor, setAccentColor] = useState<string>(initialDraft?.accentColor ?? BRAND_COLORS[0]);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -200,17 +182,17 @@ export function BrandingScreen({
           className="wizard-color-row"
           role="radiogroup"
           aria-label={t('setup.wizard.branding.color')}
-          onKeyDown={(event) => handleRadioGroupKeys(event, COLORS, accentColor, setAccentColor)}
+          onKeyDown={(event) => handleRadioGroupKeys(event, BRAND_COLORS, accentColor, setAccentColor)}
         >
-          {COLORS.map((color, index) => (
+          {BRAND_COLORS.map((color, index) => (
             <button
               key={color}
               type="button"
               role="radio"
               aria-checked={accentColor === color}
-              tabIndex={radioTabIndex(index, COLORS.indexOf(accentColor))}
+              tabIndex={radioTabIndex(index, BRAND_COLORS.indexOf(accentColor))}
               // Не сам код цвета: диктор читал «решётка це восемь эф эф ноль ноль».
-              aria-label={t(COLOR_LABEL_KEYS[color] ?? 'setup.wizard.branding.color')}
+              aria-label={t(BRAND_COLOR_LABEL_KEYS[color] ?? 'setup.wizard.branding.color')}
               className={accentColor === color ? 'wizard-color is-selected' : 'wizard-color'}
               style={{ background: color }}
               onClick={() => setAccentColor(color)}
