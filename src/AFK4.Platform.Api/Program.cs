@@ -171,6 +171,7 @@ builder.Services.AddScoped<IDeviceCommandDispatchService, DeviceCommandDispatchS
 builder.Services.AddScoped<DeviceCommandService>();
 builder.Services.AddScoped<DeviceSeatAssignmentService>();
 builder.Services.AddScoped<DeviceSessionReconciliationService>();
+builder.Services.AddScoped<PlayerTopUpIntentService>();
 builder.Services.AddScoped<DeviceHeartbeatService>();
 builder.Services.AddScoped<EfFloorMapReadService>();
 builder.Services.AddScoped<EfSessionTimelineReadService>();
