@@ -174,7 +174,7 @@ void main() {
     // Своей арифметики и отдельного расчёта цены в приложении нет.
     expect(http.paths, isNot(contains('/api/me/reservations/quote')));
     expect(find.textContaining('Начать за'), findsOneWidget);
-    expect(find.textContaining('15,00'), findsOneWidget);
+    expect(find.textContaining('15'), findsOneWidget);
   });
 
   // Варианты времени назначает сервер: приложение раньше держало свои три и не знало про пять часов.
@@ -189,7 +189,7 @@ void main() {
     await tester.tap(find.text('5 часов'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('75,00'), findsOneWidget);
+    expect(find.textContaining('75'), findsOneWidget);
   });
 
   testWidgets('сервер сузил набор времени, и лишнего на экране нет', (tester) async {

@@ -92,7 +92,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Кола'), findsOneWidget);
-    expect(find.textContaining('12,00'), findsOneWidget);
+    expect(find.textContaining('12'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -123,7 +123,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Заказать за'), findsOneWidget);
-    expect(find.textContaining('12,00'), findsWidgets);
+    expect(find.textContaining('12'), findsWidgets);
     await unmount(tester);
   });
 

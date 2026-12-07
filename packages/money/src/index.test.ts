@@ -1,5 +1,17 @@
+import { readFileSync } from 'node:fs';
 import { it, expect } from 'bun:test';
 import { minorToMajor, majorToMinor, currencySymbol, formatMoney, priceForMinutes, parseMoneyInput, formatMoneyInput } from './index';
+
+// Общие примеры с Flutter-портом (src/afk4_customer_app/lib/money/money.dart): читает и `flutter test`.
+const vectors = JSON.parse(readFileSync(new URL('../test-vectors.json', import.meta.url), 'utf8')) as {
+  formatMoney: Array<{ minor: number; currency: string; locale: string; expected: string }>;
+  parseMoneyInput: Array<{ text: string; expected: number | null }>;
+  formatMoneyInput: Array<{ minor: number; expected: string }>;
+  majorToMinor: Array<{ major: number; expected: number }>;
+};
+// Intl ставит между разрядами неразрывный или узкий пробел; в векторах обычный.
+const spaced = (value: string) => value.replace(/\s/g, ' ');
+const intlTag: Record<string, string> = { ru: 'ru-RU', en: 'en-US', tg: 'tg-TJ' };
 
 it('converts minor units to major units', () => {
   expect(minorToMajor(12345)).toBe(123.45);
@@ -12,6 +24,7 @@ it('converts major units to minor units, rounding to the nearest minor unit', ()
   expect(majorToMinor(2.5)).toBe(250);
   expect(majorToMinor(0)).toBe(0);
   expect(majorToMinor(1.005)).toBe(101);
+  for (const { major, expected } of vectors.majorToMinor) expect([major, majorToMinor(major)]).toEqual([major, expected]);
 });
 
 it('maps known currency codes to short UI signs', () => {
@@ -23,17 +36,10 @@ it('falls back to the ISO code for unknown currencies', () => {
   expect(currencySymbol('GBP')).toBe('GBP');
 });
 
-it('formats money the way a person reads it: short sign, no fraction on whole amounts', () => {
-  const nbsp = /\u00a0|\u202f/g;
-  expect(formatMoney(1200, 'TJS').replace(nbsp, ' ')).toBe('12 с.');
-  expect(formatMoney(1250, 'TJS').replace(nbsp, ' ')).toBe('12,5 с.');
-  expect(formatMoney(120000, 'TJS').replace(nbsp, ' ')).toBe('1 200 с.');
-  expect(formatMoney(-500, 'TJS').replace(nbsp, ' ')).toBe('\u22125 с.');
-});
-
-it('сумма на таджикском интерфейсе пишется как по-русски, на английском — по-английски', () => {
-  expect(formatMoney(120050, 'TJS', 'tg-TJ')).toBe(formatMoney(120050, 'TJS', 'ru-RU'));
-  expect(formatMoney(120050, 'TJS', 'en-US')).toBe('1,200.5 с.');
+it('formats money the way a person reads it: short sign, no fraction on whole amounts, real minus', () => {
+  for (const { minor, currency, locale, expected } of vectors.formatMoney) {
+    expect([minor, currency, locale, spaced(formatMoney(minor, currency, intlTag[locale]))]).toEqual([minor, currency, locale, expected]);
+  }
 });
 
 it('prices billable minutes from an hourly price in whole minor units, rounding half up', () => {
@@ -44,24 +50,12 @@ it('prices billable minutes from an hourly price in whole minor units, rounding 
   expect(priceForMinutes(1000, 0)).toBe(0);
 });
 
-// Те же векторы повторяет src/afk4_customer_app/test/money/money_input_test.dart.
 it('parses what a person types into the amount field', () => {
-  const vectors: Array<[string, number | null]> = [
-    ['12,50', 1250], ['12.5', 1250], ['12', 1200], ['0', 0], ['0,05', 5], ['1,005', null],
-    ['1 250', 125000], ['1 250,75', 125075], ['1 250', 125000], ['1 250', 125000],
-    ['  7 ', 700], ['0,29', 29],
-    ['12abc', null], ['1,2,3', null], ['12,345', null], ['12,', null], [',5', null],
-    ['-5', null], ['+5', null], ['', null], ['   ', null], ['abc', null], ['12 с.', null],
-    ['99999999999999999999', null]
-  ];
-  for (const [text, expected] of vectors) expect([text, parseMoneyInput(text)]).toEqual([text, expected]);
+  for (const { text, expected } of vectors.parseMoneyInput) expect([text, parseMoneyInput(text)]).toEqual([text, expected]);
 });
 
 it('writes an amount into the field with a comma and no trailing zeros', () => {
-  const vectors: Array<[number, string]> = [
-    [1200, '12'], [1250, '12,5'], [1205, '12,05'], [125000, '1250'], [5, '0,05'], [0, '0'], [29, '0,29'], [-1250, '-12,5']
-  ];
-  for (const [minor, expected] of vectors) expect([minor, formatMoneyInput(minor)]).toEqual([minor, expected]);
+  for (const { minor, expected } of vectors.formatMoneyInput) expect([minor, formatMoneyInput(minor)]).toEqual([minor, expected]);
 });
 
 it('reads back what it wrote', () => {

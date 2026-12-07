@@ -325,7 +325,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Душанбе, пр. Рудаки, 1'), findsOneWidget);
-    expect(find.text('от 15,00 с. в час'), findsOneWidget);
+    expect(find.text('от 15 с. в час'), findsOneWidget);
     expect(find.text('40 мест'), findsOneWidget);
     expect(find.text('4,6'), findsOneWidget);
   });
@@ -566,7 +566,7 @@ void main() {
 
     expect(find.text('Ваши клубы'), findsOneWidget);
     expect(find.text('Все клубы'), findsOneWidget);
-    expect(find.textContaining('120,00 с.'), findsOneWidget);
+    expect(find.textContaining('120 с.'), findsOneWidget);
     expect(find.textContaining('Удержано под бронь'), findsOneWidget);
   });
 
