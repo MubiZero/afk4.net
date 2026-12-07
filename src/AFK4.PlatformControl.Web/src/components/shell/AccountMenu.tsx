@@ -1,12 +1,11 @@
 import { useRef, useState } from 'react';
 import { useDismiss } from '@afk4/ui/react';
 import { LogOut, Moon, Sun, Languages } from 'lucide-react';
-import { useI18n } from '@/i18n/I18nProvider';
+import { SUPPORTED_LOCALES, useI18n } from '@/i18n/I18nProvider';
 import type { Locale } from '@/i18n/messages';
 import { useTheme } from '@/theme/ThemeProvider';
 import { describePermission } from '@/platform/settings/rolesModel';
 
-const LOCALE_ORDER: Locale[] = ['ru', 'en', 'tg'];
 const LOCALE_LABEL: Record<Locale, string> = { ru: 'Русский', en: 'English', tg: 'Тоҷикӣ' };
 
 // Аккаунт живёт в подвале рейла, как в Organization Admin: имя, роль, тема, язык и выход.
@@ -25,7 +24,7 @@ export function AccountMenu({ displayName, roleLabel, permissions, onSignOut }: 
 
   useDismiss(open, () => setOpen(false), [container]);
 
-  const nextLocale = LOCALE_ORDER[(LOCALE_ORDER.indexOf(locale) + 1) % LOCALE_ORDER.length];
+  const nextLocale = SUPPORTED_LOCALES[(SUPPORTED_LOCALES.indexOf(locale) + 1) % SUPPORTED_LOCALES.length];
 
   return (
     <div className="rail-account" ref={container}>

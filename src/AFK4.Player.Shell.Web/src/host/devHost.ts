@@ -6,6 +6,7 @@ import {
   PaymentIntentStateNames,
   PlatformFeatureNames,
   PlayerShellStateNames,
+  SessionLeaseLimits,
   ShellBridgeEventTypeNames,
   ShellBridgeRequestTypeNames,
   ShopOrderErrorCodeNames,
@@ -125,9 +126,9 @@ export function devScenarioState(scenario: DevScenario, nowMs = Date.now(), rema
     ...base,
     state,
     sessionId: '00000000-0000-4000-8000-000000000010',
-    // Аренда — 15 минут, как у сервера; отсчёт идёт от конца сессии. Раньше практика клала конец
+    // Аренда — как у сервера по умолчанию; отсчёт идёт от конца сессии. Раньше практика клала конец
     // сессии в срок аренды — и баг отсчёта от аренды в браузере был не виден.
-    leaseExpiresAtUtc: minutes(Math.min(15, untilMinutes)),
+    leaseExpiresAtUtc: minutes(Math.min(SessionLeaseLimits.DefaultGraceMinutes, untilMinutes)),
     remainingSeconds: Math.round(untilMinutes * 60),
     sessionStartedAtUtc: minutes(-40),
     sessionEndsAtUtc: minutes(untilMinutes),

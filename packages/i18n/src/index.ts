@@ -1,5 +1,5 @@
 export { I18nProvider, useI18n, isLocale, createTranslator } from './I18nProvider';
-export { I18nCatalogProvider, createCatalogTranslator, activeLocaleTag, readStoredLocale, type Catalog } from './core';
+export { I18nCatalogProvider, createCatalogTranslator, activeLocaleTag, readStoredLocale, SUPPORTED_LOCALES, type Catalog } from './core';
 export { messages, type Locale, type MessageKey } from './messages';
 export { dictionaryLabel } from './dictionaryLabel';
 export { CLUB_AUDIT_ACTION_LABELS } from './auditActionLabels';

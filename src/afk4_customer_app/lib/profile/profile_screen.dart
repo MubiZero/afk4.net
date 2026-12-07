@@ -469,9 +469,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           // аудитории.
           SegmentedButton<String>(
             segments: [
-              ButtonSegment(value: 'ru', label: Text(l.customerProfileLangRu)),
-              ButtonSegment(value: 'tg', label: Text(l.customerProfileLangTg)),
-              ButtonSegment(value: 'en', label: Text(l.customerProfileLangEn)),
+              ButtonSegment(value: SupportedLocales.russian, label: Text(l.customerProfileLangRu)),
+              ButtonSegment(value: SupportedLocales.tajik, label: Text(l.customerProfileLangTg)),
+              ButtonSegment(value: SupportedLocales.english, label: Text(l.customerProfileLangEn)),
             ],
             selected: {current},
             onSelectionChanged: _saving ? null : (selection) => _chooseLanguage(selection.first),

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { BRAND_COLORS, BRAND_COLOR_LABEL_KEYS, Select } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
-import { MediaPurposeNames } from '@afk4/contracts';
+import { MediaPurposeNames, SupportedLocales } from '@afk4/contracts';
 import { MediaUpload } from '../../components/MediaUpload';
 import { GalleryUpload, type GalleryPhoto } from '../../components/GalleryUpload';
 import type { OperatorBackendContext } from '../../operatorTypes';
@@ -45,9 +45,9 @@ export interface ClubBrandForm {
 
 const TIME_ZONES = ['Asia/Dushanbe', 'Asia/Tashkent', 'Asia/Almaty', 'Asia/Bishkek', 'Europe/Moscow', 'Asia/Yekaterinburg'];
 const LOCALES: Array<{ value: string; key: MessageKey }> = [
-  { value: 'ru', key: 'op.club.locale.ru' },
-  { value: 'tg', key: 'op.club.locale.tg' },
-  { value: 'en', key: 'op.club.locale.en' }
+  { value: SupportedLocales.Russian, key: 'op.club.locale.ru' },
+  { value: SupportedLocales.Tajik, key: 'op.club.locale.tg' },
+  { value: SupportedLocales.English, key: 'op.club.locale.en' }
 ];
 
 interface ClubProfileFieldsProps {
