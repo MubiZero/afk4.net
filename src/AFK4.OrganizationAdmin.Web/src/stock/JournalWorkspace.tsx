@@ -8,7 +8,7 @@ import { EmptyState, Money, PartialLoadFailure } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { StockHero } from './StockHero';
 import { signedCount } from './stockModel';
-import { Button } from '@afk4/ui/react';
+import { Button, downloadTextFile } from '@afk4/ui/react';
 import { createAuthenticatedOperatorClients, stockMovementTypeLabel } from '../operatorHelpers';
 import { projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
 import { hasAnyPermission, permissionNames } from '../operatorPermissions';
@@ -147,13 +147,7 @@ export function JournalWorkspace({
       formatMoney: (minor) => minorToMajor(minor).toFixed(2),
       formatDateTime: (iso) => new Date(iso).toISOString().replace('T', ' ').slice(0, 16),
     });
-    const blob = new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `stock-journal-${new Date(nowMs).toISOString().slice(0, 10)}.csv`;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    downloadTextFile(`stock-journal-${new Date(nowMs).toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8');
   };
 
   const capReached = movements.length >= MOVEMENT_LIMIT;

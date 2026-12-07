@@ -792,16 +792,8 @@ export function safeReceiptFileName(value: string): string {
   return value.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'receipt';
 }
 
-export function downloadTextFile(fileName: string, contents: string, mimeType = 'text/plain;charset=utf-8') {
-  const url = window.URL.createObjectURL(new Blob([contents], { type: mimeType }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.URL.revokeObjectURL(url);
-}
+// Живёт в общем ките; здесь остаётся только имя, под которым его берут экраны Панели (и подменяют тесты).
+export { downloadTextFile } from '@afk4/ui/react';
 
 export function posSaleStateLabel(state: string, t: TFunc): string {
   switch (state.toLowerCase()) {

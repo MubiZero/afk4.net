@@ -6,7 +6,7 @@ import { ErrorState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonCard, SkeletonControl, SkeletonLine } from '@/components/ui/skeletons';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useToast } from '@/components/ui/toast';
-import { useBlockedReason } from '@afk4/ui/react';
+import { downloadBlob, useBlockedReason } from '@afk4/ui/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { OffboardingApi } from '@/api/platformClients/offboarding';
 import { purgeBlockReasonKey } from './offboardingModel';
@@ -39,12 +39,7 @@ export function OffboardingTab({
     setPending(true);
     try {
       const blob = await client.downloadExport(organizationId);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${offboarding?.slug ?? organizationId}-export.zip`;
-      link.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(`${offboarding?.slug ?? organizationId}-export.zip`, blob);
       toast.success(t('platform.offboarding.exported'));
     } catch (cause) {
       toast.error(describeApiError(cause, t));
