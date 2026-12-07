@@ -75,7 +75,7 @@ internal static class WalletEndpoints
             }
 
             // Idempotency guard: already fulfilled → return current state, no second credit.
-            if (intent.State == "fulfilled")
+            if (intent.State == PaymentIntentStateNames.Fulfilled)
             {
                 return Results.Ok(new PlayerTopUpIntentDto(
                     intent.PaymentIntentId,
@@ -90,14 +90,14 @@ internal static class WalletEndpoints
             }
 
             // Expiry guard: pending but >24h old → 409 Conflict.
-            if (intent.State == "pending" && intent.CreatedAtUtc < timeProvider.GetUtcNow().AddHours(-24))
+            if (intent.State == PaymentIntentStateNames.Pending && intent.CreatedAtUtc < timeProvider.GetUtcNow().AddHours(-24))
             {
                 return Results.Conflict(new { Error = "Payment intent has expired." });
             }
 
             // Only a still-pending intent may be credited. Any other state (e.g. "cancelled",
             // set by DcTopUpEndpoints' cancel action) must be rejected here, not silently credited.
-            if (intent.State != "pending")
+            if (intent.State != PaymentIntentStateNames.Pending)
             {
                 return Results.Conflict(new { Error = "Payment intent is not pending." });
             }
@@ -206,7 +206,7 @@ internal static class WalletEndpoints
             }
 
             var organizationId = authorization.StaffContext!.OrganizationId;
-            var stateFilter = string.IsNullOrWhiteSpace(status) ? "pending" : status;
+            var stateFilter = string.IsNullOrWhiteSpace(status) ? PaymentIntentStateNames.Pending : status;
 
             var intents = await dbContext.PaymentIntents
                 .AsNoTracking()

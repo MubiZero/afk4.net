@@ -725,6 +725,7 @@ export const en = {
   "customer.wallet.requesting": "Sending…",
   "customer.wallet.sendError": "Couldn't send the request",
   "customer.wallet.sent": "Top-up request sent",
+  "customer.wallet.stateCancelled": "Cancelled",
   "customer.wallet.stateExpired": "Expired",
   "customer.wallet.stateFulfilled": "Credited",
   "customer.wallet.statePending": "Pending",

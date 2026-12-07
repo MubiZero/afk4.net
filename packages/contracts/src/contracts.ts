@@ -989,6 +989,27 @@ export const PackageErrorCodeNames = {
 } as const;
 export type PackageErrorCodeName = (typeof PackageErrorCodeNames)[keyof typeof PackageErrorCodeNames];
 
+/**
+ * Состояния заявки на пополнение.
+ *
+ * Словарь: Players/PlayerTopUpIntentDto.cs
+ */
+export const PaymentIntentStateNames = {
+  /** Ждёт денег: оплаты в банке или внесения на стойке. */
+  Pending: 'pending',
+  /** Деньги зачислены на кошелёк. */
+  Fulfilled: 'fulfilled',
+  /** Заявку отменил игрок или стойка; деньги по ней не зачисляются. */
+  Cancelled: 'cancelled',
+  /**
+   * Срок вышел. Сегодня сервер состояние не пишет: просроченная заявка остаётся
+   * Pending, а срок отдаёт полем IsExpired. Значение понимают оба конца, чтобы
+   * явная запись такого состояния не превратилась у клиента в «ждём».
+   */
+  Expired: 'expired',
+} as const;
+export type PaymentIntentStateName = (typeof PaymentIntentStateNames)[keyof typeof PaymentIntentStateNames];
+
 /** Словарь: Payments/PaymentMethodNames.cs */
 export const PaymentMethodNames = {
   Cash: 'cash',
@@ -6851,7 +6872,11 @@ export interface PlayerTopUpIntentDto {
   paymentIntentId: Guid;
   amountMinorUnits: number;
   currencyCode: string;
-  state: string;
+  /**
+   * Одно из PaymentIntentStateNames. Клиент обязан понимать все: незнакомое состояние нельзя
+   * показывать как «ждём».
+   */
+  state: PaymentIntentStateName;
   purpose: string;
   /** `counter` — деньги вносят на стойке, `eskhata` — платят из приложения банка. */
   method: string;

@@ -1169,6 +1169,7 @@
   "customerWalletRequesting": "Отправка…",
   "customerWalletSendError": "Не удалось отправить заявку",
   "customerWalletSent": "Заявка на пополнение отправлена",
+  "customerWalletStateCancelled": "Отменена",
   "customerWalletStateExpired": "Истекло",
   "customerWalletStateFulfilled": "Зачислено",
   "customerWalletStatePending": "Ожидает",

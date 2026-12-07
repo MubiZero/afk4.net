@@ -1169,6 +1169,7 @@
   "customerWalletRequesting": "Фиристода истодаем…",
   "customerWalletSendError": "Дархостро фиристодан муяссар нашуд",
   "customerWalletSent": "Дархости пуркунӣ фиристода шуд",
+  "customerWalletStateCancelled": "Бекоршуда",
   "customerWalletStateExpired": "Мӯҳлат гузашт",
   "customerWalletStateFulfilled": "Ворид шуд",
   "customerWalletStatePending": "Дар интизор",

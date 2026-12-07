@@ -725,6 +725,7 @@ export const ru = {
   "customer.wallet.requesting": "Отправка…",
   "customer.wallet.sendError": "Не удалось отправить заявку",
   "customer.wallet.sent": "Заявка на пополнение отправлена",
+  "customer.wallet.stateCancelled": "Отменена",
   "customer.wallet.stateExpired": "Истекло",
   "customer.wallet.stateFulfilled": "Зачислено",
   "customer.wallet.statePending": "Ожидает",

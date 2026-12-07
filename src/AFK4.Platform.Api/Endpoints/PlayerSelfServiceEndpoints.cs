@@ -338,7 +338,7 @@ internal static class PlayerSelfServiceEndpoints
                     // просроченной ровно так же, как её видит список кошелька.
                     return Results.Ok(ToPlayerTopUpIntentDto(
                         already,
-                        isExpired: already.State == "pending" &&
+                        isExpired: already.State == PaymentIntentStateNames.Pending &&
                             already.CreatedAtUtc < timeProvider.GetUtcNow().AddHours(-24)));
                 }
             }
@@ -354,7 +354,7 @@ internal static class PlayerSelfServiceEndpoints
                 AmountMinorUnits = request.AmountMinorUnits,
                 CurrencyCode = currencyCode,
                 Purpose = "wallet_topup",
-                State = "pending",
+                State = PaymentIntentStateNames.Pending,
                 Method = method,
                 FulfilledByLedgerEntryId = null,
                 CreatedAtUtc = now,
@@ -523,7 +523,7 @@ internal static class PlayerSelfServiceEndpoints
 
             var dtos = intents.Select(intent => ToPlayerTopUpIntentDto(
                 intent,
-                isExpired: intent.State == "pending" && intent.CreatedAtUtc < expiryCutoff))
+                isExpired: intent.State == PaymentIntentStateNames.Pending && intent.CreatedAtUtc < expiryCutoff))
                 .ToList();
 
             return Results.Ok(dtos);
@@ -559,7 +559,7 @@ internal static class PlayerSelfServiceEndpoints
                 return Results.NotFound(new { Error = "Top-up request was not found." });
             }
 
-            if (intent.State != "pending" && intent.State != "cancelled")
+            if (intent.State != PaymentIntentStateNames.Pending && intent.State != PaymentIntentStateNames.Cancelled)
             {
                 return Results.Conflict(new { Error = "Only a pending top-up request can be cancelled." });
             }
@@ -568,7 +568,7 @@ internal static class PlayerSelfServiceEndpoints
             //
             // А вот завершение, успевшее между чтением выше и этой записью, — ошибка: игрок увидел
             // бы отменённую заявку при пополненном кошельке. Условие живёт внутри самой записи.
-            if (intent.State == "pending"
+            if (intent.State == PaymentIntentStateNames.Pending
                 && !await PaymentIntentClaim.TryMoveFromPendingAsync(
                     dbContext, intent, PaymentIntentClaim.Cancelled, null, cancellationToken))
             {
@@ -612,11 +612,11 @@ internal static class PlayerSelfServiceEndpoints
                 return Results.NotFound();
             }
 
-            if (intent.State == "fulfilled")
+            if (intent.State == PaymentIntentStateNames.Fulfilled)
             {
                 return Results.Ok(new { payment = "paid" });
             }
-            if (intent.State is "cancelled" or "expired")
+            if (intent.State is PaymentIntentStateNames.Cancelled or PaymentIntentStateNames.Expired)
             {
                 return Results.Ok(new { payment = "failed" });
             }

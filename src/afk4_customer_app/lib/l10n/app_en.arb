@@ -1169,6 +1169,7 @@
   "customerWalletRequesting": "Sending…",
   "customerWalletSendError": "Couldn't send the request",
   "customerWalletSent": "Top-up request sent",
+  "customerWalletStateCancelled": "Cancelled",
   "customerWalletStateExpired": "Expired",
   "customerWalletStateFulfilled": "Credited",
   "customerWalletStatePending": "Pending",

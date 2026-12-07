@@ -725,6 +725,7 @@ export const tg = {
   "customer.wallet.requesting": "Фиристода истодаем…",
   "customer.wallet.sendError": "Дархостро фиристодан муяссар нашуд",
   "customer.wallet.sent": "Дархости пуркунӣ фиристода шуд",
+  "customer.wallet.stateCancelled": "Бекоршуда",
   "customer.wallet.stateExpired": "Мӯҳлат гузашт",
   "customer.wallet.stateFulfilled": "Ворид шуд",
   "customer.wallet.statePending": "Дар интизор",

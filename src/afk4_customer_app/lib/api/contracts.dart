@@ -814,6 +814,22 @@ abstract final class PackageErrorCodeNames {
   static const String nameTaken = 'package_name_taken';
 }
 
+/// Состояния заявки на пополнение.
+///
+/// Словарь: Players/PlayerTopUpIntentDto.cs
+abstract final class PaymentIntentStateNames {
+  /// Ждёт денег: оплаты в банке или внесения на стойке.
+  static const String pending = 'pending';
+  /// Деньги зачислены на кошелёк.
+  static const String fulfilled = 'fulfilled';
+  /// Заявку отменил игрок или стойка; деньги по ней не зачисляются.
+  static const String cancelled = 'cancelled';
+  /// Срок вышел. Сегодня сервер состояние не пишет: просроченная заявка остаётся
+  /// Pending, а срок отдаёт полем IsExpired. Значение понимают оба конца, чтобы
+  /// явная запись такого состояния не превратилась у клиента в «ждём».
+  static const String expired = 'expired';
+}
+
 /// Словарь: Payments/PaymentMethodNames.cs
 abstract final class PaymentMethodNames {
   static const String cash = 'cash';
@@ -15689,6 +15705,9 @@ class PlayerTopUpIntentDto {
   final String paymentIntentId;
   final int amountMinorUnits;
   final String currencyCode;
+
+  /// Одно из PaymentIntentStateNames. Клиент обязан понимать все: незнакомое состояние нельзя
+  /// показывать как «ждём».
   final String state;
   final String purpose;
 

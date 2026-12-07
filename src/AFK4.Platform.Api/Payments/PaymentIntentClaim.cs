@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Data;
+using AFK4.Shared.Contracts.Players;
 using Microsoft.EntityFrameworkCore;
 
 namespace AFK4.Platform.Api.Payments;
@@ -25,9 +26,9 @@ namespace AFK4.Platform.Api.Payments;
 /// </summary>
 internal static class PaymentIntentClaim
 {
-    public const string Pending = "pending";
-    public const string Fulfilled = "fulfilled";
-    public const string Cancelled = "cancelled";
+    public const string Pending = PaymentIntentStateNames.Pending;
+    public const string Fulfilled = PaymentIntentStateNames.Fulfilled;
+    public const string Cancelled = PaymentIntentStateNames.Cancelled;
 
     /// <summary>
     /// Переводит заявку из <see cref="Pending"/> в <paramref name="nextState"/>. Возвращает
