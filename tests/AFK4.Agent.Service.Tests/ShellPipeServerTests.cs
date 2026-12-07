@@ -209,13 +209,24 @@ public sealed class ShellPipeServerTests
         /// Подключиться так, как это делает хост: канал закрылся до первого кадра — переподключиться.
         /// На Unix новый клиент может успеть встать в очередь старого слушателя, который закроется
         /// вместе с прошлым соединением; на Windows клиент просто ждёт, пока агент откроет канал снова.
+        /// Та же гонка под нагрузкой приходит не концом потока, а сбросом соединения: это тоже повод
+        /// переподключиться.
         /// </summary>
         public async Task<ShellPipeMessage> ReadFirstFrameOfANewHostAsync()
         {
             for (var attempt = 1; ; attempt++)
             {
                 await using var host = await ConnectAsync();
-                var frame = await host.ReadOrEndAsync();
+                ShellPipeMessage? frame;
+                try
+                {
+                    frame = await host.ReadOrEndAsync();
+                }
+                catch (IOException) when (attempt < 5)
+                {
+                    frame = null;
+                }
+
                 if (frame is not null || attempt == 5)
                 {
                     return frame ?? throw new EndOfStreamException("The agent never served a new host.");
