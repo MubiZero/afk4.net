@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { onHostMessage } from '@afk4/host-bridge';
 import {
   PlatformFeatureNames,
+  PlayerShellWarningKinds,
   ShellBridgeEventTypeNames,
   ShellBridgeRequestTypeNames,
   type LauncherAppDto,
@@ -48,10 +49,9 @@ const signedOut: ShellAuthStateDto = { signedIn: false, displayName: null, playe
  * Идёт оплаченная сессия (кадр 03): игры клуба и колонка «время и деньги» — продлить, встать
  * раньше. Вкладки бара и пополнения — срез P4c-3.
  */
-/** Ключи — зеркало `PlayerShellWarningKinds` (C#): кодоген переносит только классы `*Names`. */
 const WARNING_KEY: Partial<Record<string, MessageKey>> = {
-  low_balance: 'playerShell.warning.lowBalance',
-  credit_limit: 'playerShell.warning.creditLimit'
+  [PlayerShellWarningKinds.LowBalance]: 'playerShell.warning.lowBalance',
+  [PlayerShellWarningKinds.CreditLimit]: 'playerShell.warning.creditLimit'
 };
 
 export function SessionScreen({

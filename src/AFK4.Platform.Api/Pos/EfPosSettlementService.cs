@@ -6,6 +6,7 @@ using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Inventory;
 using AFK4.Platform.Api.Receipts;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Inventory;
 using AFK4.Shared.Contracts.Payments;
 using AFK4.Shared.Contracts.Pos;
@@ -53,24 +54,24 @@ public sealed class EfPosSettlementService(
 
         if (string.IsNullOrWhiteSpace(request.IdempotencyKey))
         {
-            return BillingCommandServiceResult<PosSaleDto>.Invalid("invalid_payment_split");
+            return BillingCommandServiceResult<PosSaleDto>.Invalid(PosErrorCodeNames.InvalidPaymentSplit);
         }
 
         var normalizedRequest = NormalizeRequest(request);
         if (normalizedRequest is null || normalizedRequest.OrganizationId != saleScope.OrganizationId)
         {
-            return BillingCommandServiceResult<PosSaleDto>.Invalid("invalid_payment_split");
+            return BillingCommandServiceResult<PosSaleDto>.Invalid(PosErrorCodeNames.InvalidPaymentSplit);
         }
 
         if (normalizedRequest.Payments.Any(part =>
                 !CurrencyEquals(part.Amount.CurrencyCode, saleScope.CurrencyCode)))
         {
-            return BillingCommandServiceResult<PosSaleDto>.Invalid("mixed_currency");
+            return BillingCommandServiceResult<PosSaleDto>.Invalid(PosErrorCodeNames.MixedCurrency);
         }
 
         if (!TryValidateSplit(normalizedRequest.Payments, saleScope.CurrencyCode, saleScope.TotalMinorUnits))
         {
-            return BillingCommandServiceResult<PosSaleDto>.Invalid("invalid_payment_split");
+            return BillingCommandServiceResult<PosSaleDto>.Invalid(PosErrorCodeNames.InvalidPaymentSplit);
         }
 
         var requestHashInput = new
@@ -103,7 +104,7 @@ public sealed class EfPosSettlementService(
                 .SingleAsync(candidate => candidate.PosSaleId == posSaleId, cancellationToken);
             if (sale.State is not PosSaleStateNames.Draft and not PosSaleStateNames.PendingPayment)
             {
-                return BillingCommandServiceResult<PosSaleDto>.Invalid("sale_not_payable");
+                return BillingCommandServiceResult<PosSaleDto>.Invalid(PosErrorCodeNames.SaleNotPayable);
             }
 
             var shift = await dbContext.Shifts
@@ -116,7 +117,7 @@ public sealed class EfPosSettlementService(
                     cancellationToken);
             if (shift is null || !CurrencyEquals(shift.CurrencyCode, sale.CurrencyCode))
             {
-                return BillingCommandServiceResult<PosSaleDto>.Invalid("open_shift_required");
+                return BillingCommandServiceResult<PosSaleDto>.Invalid(ShiftErrorCodeNames.OpenShiftRequired);
             }
 
             var lines = await dbContext.PosSaleLines
@@ -403,13 +404,13 @@ public sealed class EfPosSettlementService(
                 .ToDictionaryAsync(product => product.ProductId, cancellationToken);
             if (trackedProducts.Count != trackedProductIds.Count)
             {
-                return BillingCommandServiceResult<PosSaleDto>.Invalid("product_unavailable");
+                return BillingCommandServiceResult<PosSaleDto>.Invalid(PosErrorCodeNames.ProductUnavailable);
             }
 
             if (trackedProductLines.Any(group =>
                     !CurrencyEquals(trackedProducts[group.Key].CurrencyCode, group.First().CurrencyCode)))
             {
-                return BillingCommandServiceResult<PosSaleDto>.Invalid("inventory_currency_mismatch");
+                return BillingCommandServiceResult<PosSaleDto>.Invalid(InventoryErrorCodeNames.CurrencyMismatch);
             }
 
             var inventoryQuantities = new Dictionary<Guid, int>();
@@ -424,7 +425,7 @@ public sealed class EfPosSettlementService(
             }
             catch (OverflowException)
             {
-                return BillingCommandServiceResult<PosSaleDto>.Invalid("sale_snapshot_invalid");
+                return BillingCommandServiceResult<PosSaleDto>.Invalid(PosErrorCodeNames.SaleSnapshotInvalid);
             }
 
             var now = timeProvider.GetUtcNow();
@@ -612,7 +613,7 @@ public sealed class EfPosSettlementService(
             }
             catch (OverflowException)
             {
-                return "insufficient_stock";
+                return PosErrorCodeNames.InsufficientStock;
             }
 
             var stockOnHand = await dbContext.StockMovements
@@ -623,7 +624,7 @@ public sealed class EfPosSettlementService(
                 .SumAsync(movement => (int?)movement.QuantityDelta, cancellationToken) ?? 0;
             if (stockOnHand - quantity < 0)
             {
-                return "insufficient_stock";
+                return PosErrorCodeNames.InsufficientStock;
             }
         }
 
@@ -652,7 +653,7 @@ public sealed class EfPosSettlementService(
 
         if (!string.Equals(existing.RequestHash, HashRequest(request), StringComparison.Ordinal))
         {
-            return BillingCommandServiceResult<PosSaleDto>.RequestConflict("idempotency_conflict");
+            return BillingCommandServiceResult<PosSaleDto>.RequestConflict(CommonErrorCodeNames.IdempotencyConflict);
         }
 
         var response = JsonSerializer.Deserialize<PosSaleDto>(existing.ResponseJson, JsonOptions);
@@ -667,7 +668,7 @@ public sealed class EfPosSettlementService(
                 line.Quantity <= 0 ||
                 !CurrencyEquals(line.CurrencyCode, sale.CurrencyCode)))
         {
-            return "sale_snapshot_invalid";
+            return PosErrorCodeNames.SaleSnapshotInvalid;
         }
 
         try
@@ -675,12 +676,12 @@ public sealed class EfPosSettlementService(
             if (lines.Any(line => line.LineTotalMinorUnits != checked(line.UnitPriceMinorUnits * line.Quantity)) ||
                 checked(lines.Sum(line => line.LineTotalMinorUnits)) != sale.TotalMinorUnits)
             {
-                return "sale_snapshot_invalid";
+                return PosErrorCodeNames.SaleSnapshotInvalid;
             }
         }
         catch (OverflowException)
         {
-            return "sale_snapshot_invalid";
+            return PosErrorCodeNames.SaleSnapshotInvalid;
         }
 
         return null;
@@ -705,18 +706,18 @@ public sealed class EfPosSettlementService(
                     ? payment.LedgerEntryId is null || payment.Provider != "wallet"
                     : payment.LedgerEntryId is not null || payment.Provider != "manual")))
         {
-            return "payment_snapshot_invalid";
+            return PosErrorCodeNames.PaymentSnapshotInvalid;
         }
 
         try
         {
             return checked(payments.Sum(payment => payment.AmountMinorUnits)) == sale.TotalMinorUnits
                 ? null
-                : "payment_snapshot_invalid";
+                : PosErrorCodeNames.PaymentSnapshotInvalid;
         }
         catch (OverflowException)
         {
-            return "payment_snapshot_invalid";
+            return PosErrorCodeNames.PaymentSnapshotInvalid;
         }
     }
 
@@ -814,7 +815,7 @@ public sealed class EfPosSettlementService(
 
         if (!string.Equals(existing.RequestHash, HashRequest(request), StringComparison.Ordinal))
         {
-            return BillingCommandServiceResult<PosSaleDto>.RequestConflict("version_conflict");
+            return BillingCommandServiceResult<PosSaleDto>.RequestConflict(CommonErrorCodeNames.VersionConflict);
         }
 
         var response = JsonSerializer.Deserialize<PosSaleDto>(existing.ResponseJson, JsonOptions);
@@ -922,7 +923,7 @@ public sealed class EfPosSettlementService(
         {
             await RelationalFailureClassifier.RollbackIfActiveAsync(transaction, cancellationToken);
             dbContext.ChangeTracker.Clear();
-            return BillingCommandServiceResult<PosSaleDto>.RequestConflict("version_conflict");
+            return BillingCommandServiceResult<PosSaleDto>.RequestConflict(CommonErrorCodeNames.VersionConflict);
         }
         catch (DbUpdateException)
         {

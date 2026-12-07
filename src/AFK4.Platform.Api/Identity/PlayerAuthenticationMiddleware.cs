@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Players;
+
 namespace AFK4.Platform.Api.Identity;
 
 /// <summary>
@@ -69,7 +71,7 @@ public sealed class PlayerAuthenticationMiddleware(RequestDelegate next)
         {
             httpContext.Response.StatusCode = StatusCodes.Status403Forbidden;
             await httpContext.Response.WriteAsJsonAsync(
-                new { error = "network_banned" }, httpContext.RequestAborted);
+                new { error = PlayerAccessErrorCodeNames.NetworkBanned }, httpContext.RequestAborted);
             return;
         }
 
@@ -110,7 +112,7 @@ public sealed class PlayerAuthenticationMiddleware(RequestDelegate next)
             // человек читает до первого действия и который счёта не открывает вовсе.
             httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
             await httpContext.Response.WriteAsJsonAsync(
-                new { error = "club_not_selected" }, httpContext.RequestAborted);
+                new { error = PlayerAccessErrorCodeNames.ClubNotSelected }, httpContext.RequestAborted);
             return;
         }
 

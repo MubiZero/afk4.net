@@ -4,6 +4,7 @@ using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Platform.Entitlements;
 using AFK4.Platform.Api.Reservations;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Shared.Contracts.Packages;
 using AFK4.Shared.Contracts.Players;
@@ -59,7 +60,7 @@ internal static class PlayerCatalogEndpoints
             if (player is null) return Results.Unauthorized();
             if (string.IsNullOrWhiteSpace(request.IdempotencyKey))
             {
-                return Results.BadRequest(new { error = "idempotency_key_required" });
+                return Results.BadRequest(new { error = CommonErrorCodeNames.IdempotencyKeyRequired });
             }
 
             if (!await BranchInOrgAsync(dbContext, branchId, player.OrganizationId, ct)) return Results.NotFound();
@@ -256,12 +257,12 @@ internal static class PlayerCatalogEndpoints
 
             if (request.StartsAtUtc >= request.EndsAtUtc)
             {
-                return Results.BadRequest(new { error = "invalid_duration" });
+                return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidDuration });
             }
 
             if (!PlayerReservationGroupLimits.IsAllowedSeatCount(request.SeatCount))
             {
-                return Results.BadRequest(new { error = "invalid_seat_count" });
+                return Results.BadRequest(new { error = PlayerBookingErrorCodeNames.InvalidSeatCount });
             }
 
             var now = timeProvider.GetUtcNow();
@@ -280,7 +281,7 @@ internal static class PlayerCatalogEndpoints
 
             // Снятая с публикации или чужая версия — не повод посчитать по «похожему» тарифу:
             // приложение должно перечитать прайс, а не показать цену, которой уже нет.
-            if (row is null) return Results.NotFound(new { error = "invalid_tariff" });
+            if (row is null) return Results.NotFound(new { error = PlayerOfferErrorCodeNames.InvalidTariff });
 
             var requestedMinutes = (int)Math.Round((request.EndsAtUtc - request.StartsAtUtc).TotalMinutes);
             var charge = TariffBilling.ComputeForMinutes(
@@ -290,7 +291,7 @@ internal static class PlayerCatalogEndpoints
                     row.Version.MinimumBillableMinutes,
                     row.Version.RoundingIncrementMinutes,
                     row.Version.CurrencyCode));
-            if (charge is null) return Results.BadRequest(new { error = "invalid_duration" });
+            if (charge is null) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidDuration });
 
             return Results.Ok(new ReservationQuoteDto(
                 row.Version.TariffVersionId,

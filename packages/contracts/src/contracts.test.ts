@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseContracts } from '../scripts/parse.ts';
+import { parseContracts, parseNames, parsePatterns } from '../scripts/parse.ts';
+import { GameLibraryPatterns, SupportedLocales } from './contracts';
 
 /**
  * Генератор умеет ошибаться молча: пустой разбор даст пустой файл, а промах в комментарии —
@@ -11,6 +12,7 @@ import { parseContracts } from '../scripts/parse.ts';
 const repoRoot = join(import.meta.dir, '..', '..', '..');
 const contracts = parseContracts(join(repoRoot, 'src', 'AFK4.Shared.Contracts'));
 const generated = readFileSync(join(import.meta.dir, 'contracts.ts'), 'utf8');
+const dart = readFileSync(join(repoRoot, 'src', 'afk4_customer_app', 'lib', 'api', 'contracts.dart'), 'utf8');
 
 describe('разбор контрактов', () => {
   it('находит записи, а не пустоту', () => {
@@ -87,7 +89,6 @@ describe('сгенерированный файл', () => {
   // В Dart у языка нет объединений строк, поэтому словарь — класс констант: приложение игрока
   // сравнивает с ReservationStateNames.pending, и опечатка в имени — ошибка компиляции.
   it('выпускает словари кодов и в Dart — классом констант', () => {
-    const dart = readFileSync(join(import.meta.dir, '..', '..', '..', 'src', 'afk4_customer_app', 'lib', 'api', 'contracts.dart'), 'utf8');
     expect(dart).toContain("abstract final class SeatStateNames {\n  static const String free = 'Free';");
     expect(dart).toContain("static const String noShow = 'no_show';");
     // Зарезервированное слово Dart получает подчёркивание.
@@ -106,5 +107,68 @@ describe('сгенерированный файл', () => {
 
   it('называет файл контракта, чтобы из типа был путь к источнику', () => {
     expect(generated).toContain('Контракт: Billing/MoneyDto.cs');
+  });
+});
+
+/**
+ * Словарём считался только класс `*Names`, и остальные строковые константы контрактов (`SupportedLocales`,
+ * `AdRoutes`, коды отказов) клиенты держали копиями руками. Теперь словарь — любой статический
+ * класс, все константы которого строки; класс, где строка соседствует с числом, — описание
+ * протокола, а не словарь.
+ */
+describe('словари не только *Names', () => {
+  const names = parseNames(join(repoRoot, 'src', 'AFK4.Shared.Contracts'));
+  const byName = (name: string) => names.find((entry) => entry.name === name);
+
+  it('берёт класс, все константы которого строки, даже рядом со списком и проверкой', () => {
+    expect(byName('SupportedLocales')?.values.map((value) => value.value)).toEqual(['ru', 'en', 'tg']);
+    expect(byName('PlayerShellWarningKinds')).toBeDefined();
+  });
+
+  it('не берёт класс, где строка соседствует с числом', () => {
+    expect(byName('ShellPipeProtocol')).toBeUndefined();
+    expect(byName('OfflineLeaseSigning')).toBeUndefined();
+  });
+
+  it('читает nameof как строку с тем же именем', () => {
+    expect(byName('DeviceRealtimeMethods')?.values).toContainEqual(expect.objectContaining({ name: 'RegisterDeviceAsync', value: 'RegisterDeviceAsync' }));
+  });
+
+  it('не путает фигурные скобки в строке маршрута с телом метода', () => {
+    expect(byName('AdRoutes')?.values.map((value) => value.name)).toContain('Campaigns');
+  });
+
+  it('выпускает тип значения с именем в единственном числе', () => {
+    expect(generated).toContain('export type SupportedLocale = (typeof SupportedLocales)[keyof typeof SupportedLocales];');
+    expect(generated).toContain('export type LocalUpdateCoordinationStatus = ');
+    expect(Object.values(SupportedLocales)).toEqual(['ru', 'en', 'tg']);
+    expect(dart).toContain("abstract final class SupportedLocales {\n  static const String russian = 'ru';");
+  });
+});
+
+/**
+ * Шаблон ввода живёт строкой в C#: сервер строит из неё `[GeneratedRegex]`, экраны получают
+ * `RegExp`. Дословная строка C# удваивает кавычку, а флаг пишется соседней константой
+ * `XOptions` — обе особенности генератор переносит, а не теряет.
+ */
+describe('шаблоны *Patterns', () => {
+  const patterns = parsePatterns(join(repoRoot, 'src', 'AFK4.Shared.Contracts'));
+
+  it('снимает удвоенную кавычку дословной строки и читает флаг', () => {
+    const exe = patterns.find((group) => group.name === 'GameLibraryPatterns')!.values.find((value) => value.name === 'WindowsExe')!;
+    expect(exe.source).toContain('[^"<>');
+    expect(exe.ignoreCase).toBe(true);
+  });
+
+  it('в TS шаблон ведёт себя как на сервере', () => {
+    expect(GameLibraryPatterns.WindowsExe.test('C:\\Games\\Dota\\DOTA2.EXE')).toBe(true);
+    expect(GameLibraryPatterns.WindowsExe.test('C:\\Games\\"bad".exe')).toBe(false);
+    expect(GameLibraryPatterns.SteamAppId.test('730')).toBe(true);
+    expect(GameLibraryPatterns.SteamAppId.test('cs2')).toBe(false);
+    expect(GameLibraryPatterns.LauncherTarget.flags).toBe('');
+  });
+
+  it('в Dart шаблон — сырая строка с тем же флагом', () => {
+    expect(dart).toContain(`static final RegExp windowsExe = RegExp(r'^[A-Za-z]:\\\\[^"<>|?*\\r\\n]+\\.exe$', caseSensitive: false);`);
   });
 });

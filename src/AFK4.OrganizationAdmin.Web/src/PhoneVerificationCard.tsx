@@ -1,3 +1,4 @@
+import { PhoneVerificationErrorCodeNames } from '@afk4/contracts';
 import { useEffect, useMemo, useState } from 'react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { PlatformApiError } from './platformApi';
@@ -15,15 +16,15 @@ export interface PhoneVerificationBackend {
 type Phase = 'loading' | 'idle' | 'code' | 'verified' | 'load_error';
 
 const ERROR_KEYS: Record<string, MessageKey> = {
-  invalid_phone: 'account.phone.err.invalid_phone',
-  cooldown_active: 'account.phone.err.cooldown',
-  rate_limited: 'account.phone.err.rate_limited',
-  sms_unavailable: 'account.phone.err.sms_unavailable',
-  invalid_code: 'account.phone.err.invalid_code',
-  code_expired: 'account.phone.err.expired',
-  no_active_code: 'account.phone.err.expired',
-  too_many_attempts: 'account.phone.err.too_many',
-  phone_already_in_use: 'account.phone.err.in_use'
+  [PhoneVerificationErrorCodeNames.InvalidPhone]: 'account.phone.err.invalid_phone',
+  [PhoneVerificationErrorCodeNames.CooldownActive]: 'account.phone.err.cooldown',
+  [PhoneVerificationErrorCodeNames.RateLimited]: 'account.phone.err.rate_limited',
+  [PhoneVerificationErrorCodeNames.SmsUnavailable]: 'account.phone.err.sms_unavailable',
+  [PhoneVerificationErrorCodeNames.InvalidCode]: 'account.phone.err.invalid_code',
+  [PhoneVerificationErrorCodeNames.CodeExpired]: 'account.phone.err.expired',
+  [PhoneVerificationErrorCodeNames.NoActiveCode]: 'account.phone.err.expired',
+  [PhoneVerificationErrorCodeNames.TooManyAttempts]: 'account.phone.err.too_many',
+  [PhoneVerificationErrorCodeNames.PhoneAlreadyInUse]: 'account.phone.err.in_use'
 };
 
 // PlatformApiError.body is the raw response text, so parse it for the error code
@@ -32,7 +33,7 @@ function describeError(err: unknown, t: (k: MessageKey) => string): string {
   if (err instanceof PlatformApiError) {
     try {
       const body = JSON.parse(err.body) as { error?: string; remainingAttempts?: number };
-      if (body.error === 'invalid_code' && typeof body.remainingAttempts === 'number') {
+      if (body.error === PhoneVerificationErrorCodeNames.InvalidCode && typeof body.remainingAttempts === 'number') {
         return `${t('account.phone.invalidCodeAttempts')} ${body.remainingAttempts}`;
       }
       if (typeof body.error === 'string' && body.error in ERROR_KEYS) {

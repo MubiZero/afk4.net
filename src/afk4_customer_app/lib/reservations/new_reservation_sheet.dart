@@ -250,38 +250,38 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
         // кошелёк.
         _problem = switch ((error.statusCode, error.message)) {
           (_, _) when error.isOffline => l.customerErrorOffline,
-          (_, 'FeatureDisabled') => l.customerErrorFeatureOff,
+          (_, PlatformFeatureNames.disabledError) => l.customerErrorFeatureOff,
           // Причина важнее кода: «нет денег на всю компанию» — это другой ответ, чем «время занято».
-          (_, 'insufficient_funds') => _seats > 1
+          (_, BillingErrorCodeNames.insufficientFunds) => _seats > 1
               ? l.customerReservationsGroupNoFunds
               : l.customerReservationsNoFunds,
-          (_, 'invalid_seat_count') => l.customerReservationsGroupTooMany('$_maxSeats'),
+          (_, PlayerBookingErrorCodeNames.invalidSeatCount) => l.customerReservationsGroupTooMany('$_maxSeats'),
           // «Мест нет» — это не «время занято»: время свободно, кончились машины. Компании
           // добавляется выход, которого у одиночной брони нет, — взять меньше мест.
-          (_, 'no_seats_available') => _seats > 1
+          (_, PlayerBookingErrorCodeNames.noSeatsAvailable) => _seats > 1
               ? l.customerReservationsGroupNoSeats
               : l.customerReservationsNoSeats,
           // Тариф с расписанием на выбранный час не действует. Выход отсюда — другой тариф или
           // другое время, и общая «не удалось» не подсказывает ни того, ни другого.
-          (_, 'tariff_outside_its_hours') => l.customerTariffOutsideHours,
+          (_, TariffErrorCodeNames.outsideItsHours) => l.customerTariffOutsideHours,
           // Тариф сняли с публикации между тем, как игрок открыл лист брони, и нажатием
           // «Забронировать» — тот же случай, что и «тариф пропал» при обновлении цены.
-          (_, 'tariff_not_available') => l.customerTariffGone,
+          (_, TariffErrorCodeNames.notAvailable) => l.customerTariffGone,
           // Решения клуба, а не сбои: у каждого свой выход — позвонить, пополнить,
           // дождаться своей брони.
-          (_, 'booking_disabled') => l.customerReservationsErrDisabled,
-          (_, 'prepayment_required') => l.customerReservationsErrPrepay,
-          (_, 'active_reservation_limit') => l.customerReservationsErrLimit,
+          (_, PlayerBookingErrorCodeNames.bookingDisabled) => l.customerReservationsErrDisabled,
+          (_, PlayerBookingErrorCodeNames.prepaymentRequired) => l.customerReservationsErrPrepay,
+          (_, PlayerBookingErrorCodeNames.activeReservationLimit) => l.customerReservationsErrLimit,
           // Зал не назван или его в сети уже нет. Оба ответа с выходом: назвать зал в форме
           // выше — он тут же, над временем.
-          (_, 'branch_required') => l.customerBranchErrRequired,
-          (_, 'branch_not_found') => l.customerBranchErrGone,
+          (_, PlayerClubMembershipErrors.branchRequired) => l.customerBranchErrRequired,
+          (_, PlayerClubMembershipErrors.branchNotFound) => l.customerBranchErrGone,
           // Клуб закрыл счёт: это не «время занято» и не сбой. Общий ответ здесь врал бы про
           // причину и звал попробовать другое время, которого не хватит.
-          (_, 'club_account_closed') => l.customerClubErrClosed,
+          (_, PlayerClubMembershipErrors.clubAccountClosed) => l.customerClubErrClosed,
           // Запрет платформы — не решение этого клуба и не сбой: другое время и другой клуб
           // тут не помогут.
-          (_, 'network_banned') => l.customerBanTitle,
+          (_, PlayerAccessErrorCodeNames.networkBanned) => l.customerBanTitle,
           (409, _) => l.customerReservationsConflict,
           _ => l.customerReservationsCreateError,
         };

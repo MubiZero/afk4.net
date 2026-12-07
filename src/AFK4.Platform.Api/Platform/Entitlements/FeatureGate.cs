@@ -24,7 +24,7 @@ public static class FeatureGate
         }
 
         return Results.Json(
-            new { Error = "FeatureDisabled", Code = PlatformFeatureNames.DisabledCode, FeatureKey = featureKey },
+            new { Error = PlatformFeatureNames.DisabledError, Code = PlatformFeatureNames.DisabledCode, FeatureKey = featureKey },
             statusCode: StatusCodes.Status403Forbidden);
     }
 }

@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Reservations;
+
 namespace AFK4.Platform.Api.Reservations;
 
 /// <summary>
@@ -15,7 +17,7 @@ internal static class PlayerReservationGroupLimits
     public const int MaxSeats = 8;
 
     /// <summary>Код отказа для интерфейсов: они переводят его сами.</summary>
-    public const string InvalidSeatCountCode = "invalid_seat_count";
+    public const string InvalidSeatCountCode = PlayerBookingErrorCodeNames.InvalidSeatCount;
 
     public static bool IsAllowedSeatCount(int seatCount) =>
         seatCount is >= MinSeats and <= MaxSeats;

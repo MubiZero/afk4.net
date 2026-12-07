@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { AD_ROUTES, AdsApi } from './ads';
+import { AdsApi } from './ads';
 import type { PlatformTransport } from '../platformTransport';
 
 interface Call { method: string; path: string; body?: unknown }
@@ -59,22 +57,5 @@ describe('AdsApi', () => {
       '/api/platform/ads/report?from=2026-09-01&to=2026-09-30',
       `/api/platform/ads/report?from=2026-09-01&to=2026-09-30&campaignId=${CAMPAIGN}`
     ]);
-  });
-
-  // Генератор контрактов не переносит статические классы с адресами, поэтому здесь их зеркало.
-  it('адреса — те же, что AdRoutes', () => {
-    const source = readFileSync(
-      join(import.meta.dir, '..', '..', '..', '..', 'AFK4.Shared.Contracts', 'Ads', 'AdContracts.cs'), 'utf8');
-    const route = (name: string) => {
-      const match = source.match(new RegExp(`public const string ${name}\\s*=\\s*"([^"]+)";`));
-      expect(match).not.toBeNull();
-      return match![1];
-    };
-    expect({ ...AD_ROUTES } as Record<string, string>).toEqual({
-      advertisers: route('Advertisers'),
-      campaigns: route('Campaigns'),
-      report: route('Report'),
-      complaints: route('Complaints')
-    });
   });
 });

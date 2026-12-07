@@ -117,8 +117,8 @@ class _WalletCardState extends State<WalletCard> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(switch ((error.isOffline, error.message)) {
           (true, _) => l.customerErrorOffline,
-          (_, 'insufficient_funds') => l.customerWalletDebtPayErrFunds,
-          (_, 'debt_payment_exceeds_balance') => l.customerWalletDebtPayErrExceeds,
+          (_, BillingErrorCodeNames.insufficientFunds) => l.customerWalletDebtPayErrFunds,
+          (_, BillingErrorCodeNames.debtPaymentExceedsBalance) => l.customerWalletDebtPayErrExceeds,
           _ => l.customerWalletDebtPayError,
         }),
       ));

@@ -3,6 +3,7 @@ using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Notifications;
 using AFK4.Platform.Api.Reservations;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Reservations;
 using static AFK4.Platform.Api.Endpoints.EndpointHelpers;
@@ -383,7 +384,7 @@ internal static class ReservationEndpoints
                 return Results.BadRequest(new
                 {
                     Error = "OrganizationId must match the authenticated staff organization.",
-                    Code = "organization_mismatch",
+                    Code = CommonErrorCodeNames.OrganizationMismatch,
                     CurrentVersion = (int?)null
                 });
             }

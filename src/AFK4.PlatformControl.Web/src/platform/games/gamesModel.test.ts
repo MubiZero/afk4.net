@@ -1,13 +1,8 @@
 import { GameLibraryLimits } from '@afk4/contracts';
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { PlatformApiError } from '@/api/platformTransport';
 import type { CatalogGameDto } from '@/api/types';
 import {
-  LAUNCHER_TARGET_PATTERN,
-  STEAM_APP_ID_PATTERN,
-  WINDOWS_EXE_PATTERN,
   ageOptions,
   describeGameError,
   emptyGameForm,
@@ -39,9 +34,6 @@ function game(overrides: Partial<CatalogGameDto> = {}): CatalogGameDto {
     ...overrides
   };
 }
-
-const repoSource = (...path: string[]) =>
-  readFileSync(join(import.meta.dir, '..', '..', '..', '..', '..', 'src', ...path), 'utf8');
 
 describe('проверка формы игры', () => {
   it('пропускает правильную игру Steam', () => {
@@ -145,23 +137,5 @@ describe('отказ сервера', () => {
 
   it('нехватку прав отдаёт общему разбору', () => {
     expect(describeGameError(new PlatformApiError(403, 'Forbidden', null), t)).toBe('state.error.forbidden');
-  });
-});
-
-// Форма проверяет то же, что сервер, чтобы назвать поле до отправки. Разойдись правила — форма
-// либо пропустит то, что сервер отвергнет, либо не даст сохранить то, что он принял бы.
-describe('совпадение с сервером', () => {
-  it('шаблоны целей запуска — те же, что в GameLibrary', () => {
-    const source = repoSource('AFK4.Platform.Api', 'Games', 'GameLibrary.cs');
-    const pattern = (method: string) => {
-      const match = source.match(new RegExp(`\\[GeneratedRegex\\((@?)"((?:[^"]|"")*)"[^\\]]*\\]\\s*private static partial Regex ${method}\\(`));
-      expect(match).not.toBeNull();
-      // В дословной строке C# (@"...") кавычка удваивается — в регулярке JS она одна.
-      return match![1] === '@' ? match![2].replace(/""/g, '"') : match![2];
-    };
-    expect(STEAM_APP_ID_PATTERN.source).toBe(pattern('SteamAppIdPattern'));
-    expect(LAUNCHER_TARGET_PATTERN.source).toBe(pattern('LauncherTargetPattern'));
-    expect(WINDOWS_EXE_PATTERN.source).toBe(pattern('WindowsExePattern'));
-    expect(WINDOWS_EXE_PATTERN.flags).toContain('i');
   });
 });

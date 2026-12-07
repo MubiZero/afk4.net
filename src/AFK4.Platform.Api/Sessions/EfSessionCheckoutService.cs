@@ -9,6 +9,7 @@ using AFK4.Platform.Api.Loyalty;
 using AFK4.Platform.Api.Outbox;
 using AFK4.Platform.Api.Receipts;
 using AFK4.Platform.Api.Shifts;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Shifts;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Devices;
@@ -202,7 +203,7 @@ public sealed class EfSessionCheckoutService(
                         .SumAsync(movement => (int?)movement.QuantityDelta, cancellationToken) ?? 0;
                     if (stockOnHand - line.Quantity < 0)
                     {
-                        return SessionCheckoutResult.Invalid("Insufficient stock for tracked product.", "out_of_stock");
+                        return SessionCheckoutResult.Invalid("Insufficient stock for tracked product.", PosErrorCodeNames.OutOfStock);
                     }
                 }
             }
@@ -748,7 +749,7 @@ public sealed class EfSessionCheckoutService(
         {
             return SessionCheckoutResult.RequestConflict(
                 "Idempotency key was already used for a different checkout.",
-                "idempotency_conflict");
+                CommonErrorCodeNames.IdempotencyConflict);
         }
 
         var response = JsonSerializer.Deserialize<SessionCheckoutResponse>(existing.ResponseJson, JsonOptions);
@@ -824,7 +825,7 @@ public sealed class EfSessionCheckoutService(
         {
             await RelationalFailureClassifier.RollbackIfActiveAsync(transaction, cancellationToken);
             dbContext.ChangeTracker.Clear();
-            return SessionCheckoutResult.RequestConflict("version_conflict");
+            return SessionCheckoutResult.RequestConflict(CommonErrorCodeNames.VersionConflict);
         }
         catch (DbUpdateException)
         {

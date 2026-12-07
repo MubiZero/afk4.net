@@ -1,6 +1,11 @@
+import { BranchBookingAcceptanceModes } from '@afk4/contracts';
 import type { BranchBookingSettingsDto, UpdateBranchBookingSettingsRequest } from '../../../api/clients/settings';
 
-export const bookingAcceptanceModes = ['off', 'manual', 'auto'] as const;
+export const bookingAcceptanceModes = [
+  BranchBookingAcceptanceModes.Off,
+  BranchBookingAcceptanceModes.Manual,
+  BranchBookingAcceptanceModes.Auto
+] as const;
 export type BookingAcceptanceMode = (typeof bookingAcceptanceModes)[number];
 
 // Границы те же, что проверяет сервер (BranchBookingSettingsDefaults.Validate). Держим их здесь,

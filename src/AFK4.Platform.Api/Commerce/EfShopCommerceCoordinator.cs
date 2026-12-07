@@ -6,6 +6,7 @@ using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Inventory;
 using AFK4.Platform.Api.Pos;
 using AFK4.Platform.Api.Shop;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Shop;
 using Microsoft.EntityFrameworkCore;
@@ -36,7 +37,7 @@ public sealed class EfShopCommerceCoordinator(
     {
         if (string.IsNullOrWhiteSpace(request.IdempotencyKey))
         {
-            return ShopOrderActionResult.Business("idempotency_key_required");
+            return ShopOrderActionResult.Business(CommonErrorCodeNames.IdempotencyKeyRequired);
         }
 
         var canonicalLines = CanonicalizeLines(request.Lines);
@@ -127,14 +128,14 @@ public sealed class EfShopCommerceCoordinator(
     {
         if (string.IsNullOrWhiteSpace(request.IdempotencyKey))
         {
-            return BillingCommandServiceResult<PosSaleDto>.Invalid("idempotency_key_required");
+            return BillingCommandServiceResult<PosSaleDto>.Invalid(CommonErrorCodeNames.IdempotencyKeyRequired);
         }
 
         var linkedOrder = await workflow.ResolveLinkedSaleAsync(saleId, cancellationToken);
         if (!linkedOrder.Succeeded || linkedOrder.Order is null)
         {
             return posService is null
-                ? BillingCommandServiceResult<PosSaleDto>.Missing("sale_not_found")
+                ? BillingCommandServiceResult<PosSaleDto>.Missing(PosErrorCodeNames.SaleNotFound)
                 : await posService.RefundSaleAsync(saleId, staffUserId, request, cancellationToken, auditOnCommit);
         }
         dbContext.Entry(linkedOrder.Order).State = EntityState.Detached;
@@ -148,7 +149,7 @@ public sealed class EfShopCommerceCoordinator(
             if (!linked.Succeeded || linked.Order is null)
             {
                 return UnitResult<BillingCommandServiceResult<PosSaleDto>>.Uncommitted(
-                    BillingCommandServiceResult<PosSaleDto>.Missing("sale_not_found"));
+                    BillingCommandServiceResult<PosSaleDto>.Missing(PosErrorCodeNames.SaleNotFound));
             }
 
             var order = linked.Order;
@@ -168,7 +169,7 @@ public sealed class EfShopCommerceCoordinator(
             if (request.OrganizationId != order.OrganizationId)
             {
                 return UnitResult<BillingCommandServiceResult<PosSaleDto>>.Uncommitted(
-                    BillingCommandServiceResult<PosSaleDto>.Invalid("organization_mismatch"));
+                    BillingCommandServiceResult<PosSaleDto>.Invalid(CommonErrorCodeNames.OrganizationMismatch));
             }
 
             var now = timeProvider.GetUtcNow();
@@ -228,7 +229,7 @@ public sealed class EfShopCommerceCoordinator(
                 notification = null;
                 return (await workflow.ResolveLinkedSaleAsync(saleId, cancellationToken)).Order?.Version;
             },
-            _ => BillingCommandServiceResult<PosSaleDto>.RequestConflict("version_conflict"));
+            _ => BillingCommandServiceResult<PosSaleDto>.RequestConflict(CommonErrorCodeNames.VersionConflict));
 
         if (notification is not null)
         {
@@ -250,7 +251,7 @@ public sealed class EfShopCommerceCoordinator(
             if (!placement.Succeeded || placement.Context is null)
             {
                 return UnitResult<PlacementOutcome>.Uncommitted(
-                    new PlacementOutcome(ShopOrderActionResult.Business(placement.ErrorCode ?? "placement_context_invalid"), false));
+                    new PlacementOutcome(ShopOrderActionResult.Business(placement.ErrorCode ?? ShopOrderErrorCodeNames.PlacementContextInvalid), false));
             }
 
             var context = placement.Context;
@@ -282,7 +283,7 @@ public sealed class EfShopCommerceCoordinator(
             {
                 ClearStagedChanges();
                 return UnitResult<PlacementOutcome>.Uncommitted(
-                    new PlacementOutcome(ShopOrderActionResult.Business(settlement.ErrorCode ?? "settlement_failed"), false));
+                    new PlacementOutcome(ShopOrderActionResult.Business(settlement.ErrorCode ?? PosErrorCodeNames.SettlementFailed), false));
             }
 
             var order = await workflow.CreatePlacedAsync(context, settlement, now, cancellationToken);
@@ -499,7 +500,7 @@ public sealed class EfShopCommerceCoordinator(
         var placement = await workflow.ResolvePlacementContextAsync(playerAccountId, cancellationToken);
         if (!placement.Succeeded || placement.Context is null)
         {
-            return ShopOrderActionResult.Business(placement.ErrorCode ?? "placement_context_invalid");
+            return ShopOrderActionResult.Business(placement.ErrorCode ?? ShopOrderErrorCodeNames.PlacementContextInvalid);
         }
 
         var context = placement.Context;
@@ -525,7 +526,7 @@ public sealed class EfShopCommerceCoordinator(
         ClearStagedChanges();
         return settlement.Succeeded
             ? null
-            : ShopOrderActionResult.Business(settlement.ErrorCode ?? "settlement_failed");
+            : ShopOrderActionResult.Business(settlement.ErrorCode ?? PosErrorCodeNames.SettlementFailed);
     }
 
     private async Task<ShopOrderActionResult?> GetShopOrderReplayAsync(
@@ -545,7 +546,7 @@ public sealed class EfShopCommerceCoordinator(
         if (existing is null) return null;
         if (existing.RequestHash != requestHash)
         {
-            return ShopOrderActionResult.VersionConflict(null) with { ErrorCode = "idempotency_conflict" };
+            return ShopOrderActionResult.VersionConflict(null) with { ErrorCode = CommonErrorCodeNames.IdempotencyConflict };
         }
 
         var response = JsonSerializer.Deserialize<ShopOrderDto>(existing.ResponseJson, JsonOptions);
@@ -571,7 +572,7 @@ public sealed class EfShopCommerceCoordinator(
             if (response?.PlayerAccountId != playerAccountId) continue;
             if (candidate.RequestHash != requestHash)
             {
-                return ShopOrderActionResult.VersionConflict(null) with { ErrorCode = "idempotency_conflict" };
+                return ShopOrderActionResult.VersionConflict(null) with { ErrorCode = CommonErrorCodeNames.IdempotencyConflict };
             }
 
             return ShopOrderActionResult.Ok(response);
@@ -598,7 +599,7 @@ public sealed class EfShopCommerceCoordinator(
         if (existing is null) return null;
         if (existing.RequestHash != requestHash)
         {
-            return BillingCommandServiceResult<T>.RequestConflict("idempotency_conflict");
+            return BillingCommandServiceResult<T>.RequestConflict(CommonErrorCodeNames.IdempotencyConflict);
         }
 
         var response = JsonSerializer.Deserialize<T>(existing.ResponseJson, JsonOptions);

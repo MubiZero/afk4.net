@@ -5,8 +5,6 @@ import { useI18n, type MessageKey } from '@afk4/i18n';
 import { projectOperatorError } from '../../../apiErrors';
 import type { BranchReviewDto, ReviewHideReasonName } from '../../../api/clients/reviews';
 
-/** Предел ответа — зеркало `ReviewLimits.ReplyMax` (статические пределы кодоген не переносит). */
-
 const REASON_KEY: Record<ReviewHideReasonName, MessageKey> = {
   [ReviewHideReasonNames.Insult]: 'op.reviews.hide.reason.insult',
   [ReviewHideReasonNames.PersonalData]: 'op.reviews.hide.reason.personal_data',

@@ -59,7 +59,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
         _error = switch ((error.statusCode, error.message)) {
           (_, _) when error.isOffline => l.customerErrorOffline,
           (409, _) => l.customerReviewDuplicate,
-          (400, 'comment_too_long') => l.customerReviewErrTooLong,
+          (400, ClubReviewErrorCodeNames.commentTooLong) => l.customerReviewErrTooLong,
           (404, _) => l.customerReviewErrVisitGone,
           _ => l.customerReviewError,
         };

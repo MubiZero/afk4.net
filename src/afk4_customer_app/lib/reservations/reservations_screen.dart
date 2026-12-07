@@ -280,8 +280,8 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       // перестать переносить то, что уже нельзя.
       _say(switch ((error.statusCode, error.message)) {
         (_, _) when error.isOffline => l.customerErrorOffline,
-        (_, 'insufficient_funds') => l.customerReservationsNoFunds,
-        (_, 'tariff_outside_its_hours') => l.customerTariffOutsideHours,
+        (_, BillingErrorCodeNames.insufficientFunds) => l.customerReservationsNoFunds,
+        (_, TariffErrorCodeNames.outsideItsHours) => l.customerTariffOutsideHours,
         (409, _) => l.customerReservationsMoveTaken,
         (404, _) || (400, _) => l.customerReservationsMoveErrGone,
         _ => l.customerReservationsMoveError,
@@ -510,19 +510,19 @@ class _ReservationCard extends StatelessWidget {
   /// Состояние словами. Незнакомое приходит с сервера как есть — лучше сырой код, чем
   /// уверенное враньё про «подтверждена».
   String _stateLabel(L l) => switch (entry.state) {
-        'pending' => l.customerReservationsStatePending,
-        'confirmed' => l.customerReservationsStateConfirmed,
-        'seated' => l.customerReservationsStateSeated,
-        'cancelled' => l.customerReservationsStateCancelled,
-        'no_show' => l.customerReservationsStateNoShow,
-        'rejected' => l.customerReservationsStateRejected,
+        ReservationStateNames.pending => l.customerReservationsStatePending,
+        ReservationStateNames.confirmed => l.customerReservationsStateConfirmed,
+        ReservationStateNames.seated => l.customerReservationsStateSeated,
+        ReservationStateNames.cancelled => l.customerReservationsStateCancelled,
+        ReservationStateNames.noShow => l.customerReservationsStateNoShow,
+        ReservationStateNames.rejected => l.customerReservationsStateRejected,
         _ => reservation.state,
       };
 
   StatusTone get _stateTone => switch (entry.state) {
-        'pending' => StatusTone.waiting,
-        'confirmed' || 'seated' => StatusTone.positive,
-        'rejected' || 'no_show' => StatusTone.negative,
+        ReservationStateNames.pending => StatusTone.waiting,
+        ReservationStateNames.confirmed || ReservationStateNames.seated => StatusTone.positive,
+        ReservationStateNames.rejected || ReservationStateNames.noShow => StatusTone.negative,
         _ => StatusTone.neutral,
       };
 
@@ -532,10 +532,10 @@ class _ReservationCard extends StatelessWidget {
   List<Widget> _rejection(L l, ThemeData theme) {
     if (entry.state != ReservationStateNames.rejected) return const [];
     final reason = switch (reservation.rejectReasonCode) {
-      'no_seats' => l.bookingRejectNoSeats,
-      'maintenance' => l.bookingRejectMaintenance,
-      'event' => l.bookingRejectEvent,
-      'other' => null,
+      RejectReasonCodes.noSeats => l.bookingRejectNoSeats,
+      RejectReasonCodes.maintenance => l.bookingRejectMaintenance,
+      RejectReasonCodes.event => l.bookingRejectEvent,
+      RejectReasonCodes.other => null,
       _ => null,
     };
     final note = reservation.rejectReasonNote?.trim();

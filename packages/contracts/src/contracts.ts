@@ -124,6 +124,47 @@ export const AdModerationNames = {
 } as const;
 export type AdModerationName = (typeof AdModerationNames)[keyof typeof AdModerationNames];
 
+/** Словарь: Ads/AdContracts.cs */
+export const AdRoutes = {
+  Advertisers: '/api/platform/ads/advertisers',
+  Campaigns: '/api/platform/ads/campaigns',
+  Report: '/api/platform/ads/report',
+  Complaints: '/api/platform/ads/complaints',
+} as const;
+export type AdRoute = (typeof AdRoutes)[keyof typeof AdRoutes];
+
+/**
+ * Отметка «агент прочитал настройку и взялся за работу». Агент кладёт файл в свой каталог
+ * состояния, как только убедился, что настройка пригодна; мастер установки перед запуском службы
+ * файл стирает и ждёт, пока он появится.
+ * Запущенная служба — ещё не принятая настройка: агент с негодной настройкой (адрес без https,
+ * нет ключа устройства) тихо простаивает и не выходит на связь, а `sc start` при этом
+ * отвечает успехом. Без отметки мастер говорил «ПК подключён» про машину, которая молчит.
+ *
+ * Словарь: Install/AgentReadyMarker.cs
+ */
+export const AgentReadyMarker = {
+  FileName: 'agent-ready',
+} as const;
+export type AgentReadyMarkerValue = (typeof AgentReadyMarker)[keyof typeof AgentReadyMarker];
+
+/**
+ * Машинные коды отказа. Прозу собирает клиент: конкретная причина, доехавшая до экрана, — это
+ * разница между «поправь окно показа» и «что-то пошло не так».
+ *
+ * Словарь: Platform/Announcements/AnnouncementContracts.cs
+ */
+export const AnnouncementErrorCodes = {
+  InvalidAnnouncement: 'invalid_announcement',
+  UnknownPlan: 'unknown_plan',
+  UnknownOrganization: 'unknown_organization',
+  PublishedAudienceLocked: 'published_audience_locked',
+  WithdrawnAnnouncement: 'withdrawn_announcement',
+  InvalidTransition: 'invalid_transition',
+  Conflict: 'conflict',
+} as const;
+export type AnnouncementErrorCode = (typeof AnnouncementErrorCodes)[keyof typeof AnnouncementErrorCodes];
+
 /**
  * Машинные имена отказов по деньгам игрока (возврат, ручная коррекция, гашение долга). См.
  * Tariffs.TariffErrorCodeNames — та же причина: касса и приложение игрока работают
@@ -172,6 +213,29 @@ export const BillingModeNames = {
   PrepaidCash: 'prepaid_cash',
 } as const;
 export type BillingModeName = (typeof BillingModeNames)[keyof typeof BillingModeNames];
+
+/** Словарь: Platform/Billing/BillingTermsContracts.cs */
+export const BillingTermsRoutes = {
+  Terms: '/api/platform/billing/terms',
+} as const;
+export type BillingTermsRoute = (typeof BillingTermsRoutes)[keyof typeof BillingTermsRoutes];
+
+/**
+ * Как филиал принимает брони из приложения. Решение клуба, а не платформы: платформенный
+ * рубильник онлайн-броней — это право организации на функцию целиком, а здесь филиал говорит,
+ * что он делает с заявками, которые до него дошли.
+ *
+ * Словарь: Branches/BranchBookingAcceptanceModes.cs
+ */
+export const BranchBookingAcceptanceModes = {
+  /** Клуб подтверждает брони сам, без администратора. */
+  Auto: 'auto',
+  /** Каждую заявку смотрит администратор. */
+  Manual: 'manual',
+  /** Брони из приложения филиал не принимает вовсе. */
+  Off: 'off',
+} as const;
+export type BranchBookingAcceptanceMode = (typeof BranchBookingAcceptanceModes)[keyof typeof BranchBookingAcceptanceModes];
 
 /**
  * Что оператор может найти одной строкой из палитры. Строки, а не enum: контракт переживает
@@ -242,6 +306,35 @@ export const ClubPlanKindNames = {
   Legacy: 'legacy',
 } as const;
 export type ClubPlanKindName = (typeof ClubPlanKindNames)[keyof typeof ClubPlanKindNames];
+
+/**
+ * Отказы в отзыве о клубе.
+ *
+ * Словарь: Reviews/ClubReviewErrorCodeNames.cs
+ */
+export const ClubReviewErrorCodeNames = {
+  AlreadyReviewed: 'already_reviewed',
+  CommentTooLong: 'comment_too_long',
+} as const;
+export type ClubReviewErrorCodeName = (typeof ClubReviewErrorCodeNames)[keyof typeof ClubReviewErrorCodeNames];
+
+/**
+ * Коды отказа, общие для многих команд: повтор запроса, гонка версий, чужая организация.
+ * Живут здесь, а не в каждом сервисе строкой: экраны переводят их по этим константам.
+ *
+ * Словарь: Common/CommonErrorCodeNames.cs
+ */
+export const CommonErrorCodeNames = {
+  /** Тот же ключ повтора пришёл с другим запросом. */
+  IdempotencyConflict: 'idempotency_conflict',
+  /** Команда с деньгами пришла без ключа повтора. */
+  IdempotencyKeyRequired: 'idempotency_key_required',
+  /** Запись изменили с тех пор, как экран её прочитал. */
+  VersionConflict: 'version_conflict',
+  /** Ссылка ведёт в другую организацию. */
+  OrganizationMismatch: 'organization_mismatch',
+} as const;
+export type CommonErrorCodeName = (typeof CommonErrorCodeNames)[keyof typeof CommonErrorCodeNames];
 
 /** Словарь: Consoles/ConsoleSeatContracts.cs */
 export const ConsoleSeatErrorCodeNames = {
@@ -410,6 +503,12 @@ export const DeviceCommandTypeNames = {
 } as const;
 export type DeviceCommandTypeName = (typeof DeviceCommandTypeNames)[keyof typeof DeviceCommandTypeNames];
 
+/** Словарь: Devices/DeviceCredentialHeaders.cs */
+export const DeviceCredentialHeaders = {
+  CredentialSecret: 'X-AFK4-Device-Credential',
+} as const;
+export type DeviceCredentialHeader = (typeof DeviceCredentialHeaders)[keyof typeof DeviceCredentialHeaders];
+
 /** Словарь: Install/DeviceEnrollmentStateNames.cs */
 export const DeviceEnrollmentStateNames = {
   Approved: 'approved',
@@ -466,6 +565,28 @@ export const DevicePlayerSignInErrorCodeNames = {
 } as const;
 export type DevicePlayerSignInErrorCodeName = (typeof DevicePlayerSignInErrorCodeNames)[keyof typeof DevicePlayerSignInErrorCodeNames];
 
+/** Словарь: Devices/DeviceRealtimeEvents.cs */
+export const DeviceRealtimeEvents = {
+  DeviceStatusChanged: 'deviceStatusChanged',
+  DeviceCommand: 'deviceCommand',
+  DeviceCommandResult: 'deviceCommandResult',
+  DeviceRegistered: 'deviceRegistered',
+  SessionLifecycleChanged: 'sessionLifecycleChanged',
+  ReservationChanged: 'reservationChanged',
+  ShopOrderCreated: 'shopOrderCreated',
+  ShopOrderUpdated: 'shopOrderUpdated',
+  /** Устройству: человек отсканировал QR с монитора, забери заявку на вход. */
+  PlayerSignInClaimed: 'playerSignInClaimed',
+} as const;
+export type DeviceRealtimeEvent = (typeof DeviceRealtimeEvents)[keyof typeof DeviceRealtimeEvents];
+
+/** Словарь: Devices/DeviceRealtimeMethods.cs */
+export const DeviceRealtimeMethods = {
+  RegisterDeviceAsync: 'RegisterDeviceAsync',
+  ReportCommandResultAsync: 'ReportCommandResultAsync',
+} as const;
+export type DeviceRealtimeMethod = (typeof DeviceRealtimeMethods)[keyof typeof DeviceRealtimeMethods];
+
 /** Словарь: Install/DeviceRoleNames.cs */
 export const DeviceRoleNames = {
   GamingPc: 'gaming_pc',
@@ -512,6 +633,32 @@ export const DiskHealthNames = {
   Unhealthy: 'unhealthy',
 } as const;
 export type DiskHealthName = (typeof DiskHealthNames)[keyof typeof DiskHealthNames];
+
+/**
+ * Ступень лестницы, на которой принято решение о фиче.
+ *
+ * Словарь: Platform/Features/FeatureContracts.cs
+ */
+export const FeatureDecisionLevels = {
+  Override: 'override',
+  Plan: 'plan',
+  Default: 'default',
+} as const;
+export type FeatureDecisionLevel = (typeof FeatureDecisionLevels)[keyof typeof FeatureDecisionLevels];
+
+/**
+ * Коды отказов. Ответ на заявку по чужому номеру намеренно одинаков всегда — по нему нельзя
+ * узнать, зарегистрирован ли номер в сети.
+ *
+ * Словарь: Friends/FriendDtos.cs
+ */
+export const FriendRefusalCodes = {
+  Self: 'friend_self',
+  AlreadyFriends: 'friend_already',
+  RequestExists: 'friend_request_exists',
+  NoSuchRequest: 'friend_request_unknown',
+} as const;
+export type FriendRefusalCode = (typeof FriendRefusalCodes)[keyof typeof FriendRefusalCodes];
 
 /**
  * Что с дружбой прямо сейчас.
@@ -613,6 +760,22 @@ export const InstallErrorCodeNames = {
 export type InstallErrorCodeName = (typeof InstallErrorCodeNames)[keyof typeof InstallErrorCodeNames];
 
 /**
+ * Пути установочного потока, общие для мастера и сервера. Один источник правды намеренно: пока
+ * путь жил строкой в двух местах, мастер слал на `/api/install/auth/*`, сервер отвечал только
+ * под `/api/organizations/{id}/install/auth/*`, и обе стороны были покрыты зелёными тестами —
+ * каждая проверяла себя, а не стык. На живом API это было 404.
+ * Организацию эндпоинты берут из токена, но в пути она обязательна: в этом проекте у всех
+ * организационных маршрутов канонический префикс, и он стережётся архитектурным тестом.
+ *
+ * Словарь: Install/InstallRoutes.cs
+ */
+export const InstallRoutes = {
+  /** Тихая установка по коду: организации в пути нет — её называет сам код. */
+  CodeEnroll: '/api/install/code/enroll',
+} as const;
+export type InstallRoute = (typeof InstallRoutes)[keyof typeof InstallRoutes];
+
+/**
  * Машинные имена отказов по каталогу склада: категории, товары, штрихкоды. См.
  * Pos.PosErrorCodeNames — та же причина: имя или код уже заняты соседней записью,
  * и форма не проверяет это заранее.
@@ -626,6 +789,7 @@ export const InventoryErrorCodeNames = {
   SkuTaken: 'product_sku_taken',
   /** Этот штрихкод уже привязан к другому товару. */
   BarcodeAlreadyBound: 'barcode_already_bound',
+  CurrencyMismatch: 'inventory_currency_mismatch',
 } as const;
 export type InventoryErrorCodeName = (typeof InventoryErrorCodeNames)[keyof typeof InventoryErrorCodeNames];
 
@@ -710,6 +874,23 @@ export const LedgerEntryTypeNames = {
 } as const;
 export type LedgerEntryTypeName = (typeof LedgerEntryTypeNames)[keyof typeof LedgerEntryTypeNames];
 
+/** Словарь: Updates/LocalUpdateCoordinationMessage.cs */
+export const LocalUpdateCoordinationOperations = {
+  QueryState: 'query-state',
+  RequestShutdown: 'request-shutdown',
+} as const;
+export type LocalUpdateCoordinationOperation = (typeof LocalUpdateCoordinationOperations)[keyof typeof LocalUpdateCoordinationOperations];
+
+/** Словарь: Updates/LocalUpdateCoordinationMessage.cs */
+export const LocalUpdateCoordinationStatuses = {
+  NotRunning: 'not-running',
+  Idle: 'idle',
+  CriticalCommandActive: 'critical-command-active',
+  ShutdownAcknowledged: 'shutdown-acknowledged',
+  Rejected: 'rejected',
+} as const;
+export type LocalUpdateCoordinationStatus = (typeof LocalUpdateCoordinationStatuses)[keyof typeof LocalUpdateCoordinationStatuses];
+
 /** Словарь: Media/MediaPurposeNames.cs */
 export const MediaPurposeNames = {
   BranchLogo: 'branch-logo',
@@ -728,6 +909,15 @@ export const MediaPurposeNames = {
   ProductImage: 'product-image',
 } as const;
 export type MediaPurposeName = (typeof MediaPurposeNames)[keyof typeof MediaPurposeNames];
+
+/** Словарь: Platform/Organizations/OffboardingContracts.cs */
+export const OffboardingErrorCodes = {
+  NotDeletionPending: 'not_deletion_pending',
+  PurgeNotDue: 'purge_not_due',
+  SlugMismatch: 'slug_mismatch',
+  OrganizationPurged: 'organization_purged',
+} as const;
+export type OffboardingErrorCode = (typeof OffboardingErrorCodes)[keyof typeof OffboardingErrorCodes];
 
 /** Словарь: Sessions/OfflineJournalContracts.cs */
 export const OfflineJournalKindNames = {
@@ -801,6 +991,13 @@ export const OperatorConnectionErrorCodeNames = {
   SetupCodeNotUsable: 'setup_code_not_usable',
 } as const;
 export type OperatorConnectionErrorCodeName = (typeof OperatorConnectionErrorCodeNames)[keyof typeof OperatorConnectionErrorCodeNames];
+
+/** Словарь: Platform/Operator/ResolveOperatorConnectionResponse.cs */
+export const OperatorConnectionResolutionSources = {
+  Slug: 'slug',
+  SetupCode: 'setup_code',
+} as const;
+export type OperatorConnectionResolutionSource = (typeof OperatorConnectionResolutionSources)[keyof typeof OperatorConnectionResolutionSources];
 
 /** Словарь: Identity/AccountActivation/OrganizationOwnerInviteStatusNames.cs */
 export const OrganizationOwnerInviteStatusNames = {
@@ -999,6 +1196,17 @@ export const PackageErrorCodeNames = {
 export type PackageErrorCodeName = (typeof PackageErrorCodeNames)[keyof typeof PackageErrorCodeNames];
 
 /**
+ * Отказы онлайн-пополнения.
+ *
+ * Словарь: Payments/PaymentIntentErrorCodeNames.cs
+ */
+export const PaymentIntentErrorCodeNames = {
+  OnlinePaymentUnavailable: 'online_payment_unavailable',
+  OnlinePaymentBusy: 'online_payment_busy',
+} as const;
+export type PaymentIntentErrorCodeName = (typeof PaymentIntentErrorCodeNames)[keyof typeof PaymentIntentErrorCodeNames];
+
+/**
  * Состояния заявки на пополнение.
  *
  * Словарь: Players/PlayerTopUpIntentDto.cs
@@ -1042,6 +1250,16 @@ export const PhoneVerificationErrorCodeNames = {
   CodeExpired: 'code_expired',
   /** Попытки кончились: нужен новый код. */
   TooManyAttempts: 'too_many_attempts',
+  /** Активного кода нет: его не запрашивали или он уже использован. */
+  NoActiveCode: 'no_active_code',
+  /** Новый код просят слишком рано; рядом в ответе `resendAfterSeconds`. */
+  CooldownActive: 'cooldown_active',
+  /** Слишком много запросов кода с этого номера. */
+  RateLimited: 'rate_limited',
+  /** SMS сейчас не уходят. */
+  SmsUnavailable: 'sms_unavailable',
+  /** Номер уже привязан к другому аккаунту. */
+  PhoneAlreadyInUse: 'phone_already_in_use',
 } as const;
 export type PhoneVerificationErrorCodeName = (typeof PhoneVerificationErrorCodeNames)[keyof typeof PhoneVerificationErrorCodeNames];
 
@@ -1066,6 +1284,25 @@ export const PlanLimitNames = {
   StaffUsersPerBranch: 'staff_users_per_branch',
 } as const;
 export type PlanLimitName = (typeof PlanLimitNames)[keyof typeof PlanLimitNames];
+
+/**
+ * Отказы управления сотрудниками платформы и активации их учёток.
+ *
+ * Словарь: Platform/Auth/PlatformAdminDirectoryErrorCodeNames.cs
+ */
+export const PlatformAdminDirectoryErrorCodeNames = {
+  NotFound: 'not_found',
+  UnknownRole: 'unknown_role',
+  InvalidInvitationLifetime: 'invalid_invitation_lifetime',
+  /** На платформе должен остаться хотя бы один полный администратор. */
+  LastFullAdmin: 'last_full_admin',
+  SelfDemotion: 'self_demotion',
+  /** Запись успели изменить параллельно: повторить действие. */
+  Conflict: 'conflict',
+  /** Данные учётки не прошли проверку. Без подробностей: ответ не должен ничего говорить о коде. */
+  InvalidDetails: 'invalid_details',
+} as const;
+export type PlatformAdminDirectoryErrorCodeName = (typeof PlatformAdminDirectoryErrorCodeNames)[keyof typeof PlatformAdminDirectoryErrorCodeNames];
 
 /** Словарь: Platform/Auth/PlatformAdminPermissionNames.cs */
 export const PlatformAdminPermissionNames = {
@@ -1132,6 +1369,21 @@ export const PlatformAdminRoleNames = {
 export type PlatformAdminRoleName = (typeof PlatformAdminRoleNames)[keyof typeof PlatformAdminRoleNames];
 
 /**
+ * Отказы шага 2FA сотрудника платформы. Раньше все три были голым 401/429, и экран не мог
+ * сказать, начинать ли вход заново или просто ввести код ещё раз.
+ *
+ * Словарь: Platform/Auth/PlatformAdminTwoFactorErrorCodeNames.cs
+ */
+export const PlatformAdminTwoFactorErrorCodeNames = {
+  /** Сессия входа истекла: начать с пароля. */
+  ChallengeExpired: 'two_factor_challenge_expired',
+  CodeInvalid: 'two_factor_code_invalid',
+  /** Попытки кончились; рядом в ответе `lockedUntilUtc`. */
+  Locked: 'two_factor_locked',
+} as const;
+export type PlatformAdminTwoFactorErrorCodeName = (typeof PlatformAdminTwoFactorErrorCodeNames)[keyof typeof PlatformAdminTwoFactorErrorCodeNames];
+
+/**
  * Машинные имена отказов платформенного контура.
  * Причина та же, по которой они появились у офбординга (<see
  * cref="Organizations.OffboardingErrorCodes"/>): текст отказа сервер пишет по-английски и
@@ -1187,6 +1439,11 @@ export type PlatformErrorCodeName = (typeof PlatformErrorCodeNames)[keyof typeof
 export const PlatformFeatureNames = {
   /** Код отказа, когда фича выключена. Фразу собирает клиент. */
   DisabledCode: 'feature_disabled',
+  /**
+   * Тот же отказ в поле `error`: его читает приложение игрока, где сообщение отказа — это
+   * поле, а DisabledCode едет рядом в `code`.
+   */
+  DisabledError: 'FeatureDisabled',
   OnlineBooking: 'online_booking',
   Loyalty: 'loyalty',
   OnlineTopUp: 'online_topup',
@@ -1225,12 +1482,37 @@ export const PlatformMediaPurposeNames = {
 } as const;
 export type PlatformMediaPurposeName = (typeof PlatformMediaPurposeNames)[keyof typeof PlatformMediaPurposeNames];
 
+/** Словарь: Media/MediaPurposeNames.cs */
+export const PlatformMediaRoutes = {
+  Upload: '/api/platform/media',
+  SteamCover: '/api/platform/games/steam-cover',
+} as const;
+export type PlatformMediaRoute = (typeof PlatformMediaRoutes)[keyof typeof PlatformMediaRoutes];
+
 /** Словарь: Platform/Health/PlatformHealthContracts.cs */
 export const PlatformQueueNames = {
   Notifications: 'notifications',
   BillingOutbox: 'billing_outbox',
 } as const;
 export type PlatformQueueName = (typeof PlatformQueueNames)[keyof typeof PlatformQueueNames];
+
+/**
+ * Машинные коды отказа. Фразу для человека собирает панель: конкретная причина, доехавшая до
+ * экрана, — это разница между «почини вот это» и «что-то пошло не так».
+ *
+ * Словарь: Platform/Auth/PlatformRoleContracts.cs
+ */
+export const PlatformRoleErrorCodes = {
+  RoleNameTaken: 'role_name_taken',
+  UnknownPermission: 'unknown_permission',
+  PermissionNotHeldByActor: 'permission_not_held_by_actor',
+  SelfLockout: 'self_lockout',
+  BuiltInRole: 'built_in_role',
+  RoleInUse: 'role_in_use',
+  Conflict: 'conflict',
+  InvalidRole: 'invalid_role',
+} as const;
+export type PlatformRoleErrorCode = (typeof PlatformRoleErrorCodes)[keyof typeof PlatformRoleErrorCodes];
 
 /** Словарь: Platform/Updates/PlatformUpdateContracts.cs */
 export const PlatformUpdateTargetKindNames = {
@@ -1240,6 +1522,99 @@ export const PlatformUpdateTargetKindNames = {
 } as const;
 export type PlatformUpdateTargetKindName = (typeof PlatformUpdateTargetKindNames)[keyof typeof PlatformUpdateTargetKindNames];
 
+/**
+ * Отказы входа игрока в клуб: запрос не дошёл до ручки.
+ *
+ * Словарь: Players/PlayerAccessErrorCodeNames.cs
+ */
+export const PlayerAccessErrorCodeNames = {
+  /** У игрока нет карточки в этом клубе. */
+  ClubNotSelected: 'club_not_selected',
+  /** Сеть клубов закрыла игроку вход. */
+  NetworkBanned: 'network_banned',
+} as const;
+export type PlayerAccessErrorCodeName = (typeof PlayerAccessErrorCodeNames)[keyof typeof PlayerAccessErrorCodeNames];
+
+/**
+ * Почему игрок пока не может удалить аккаунт.
+ *
+ * Словарь: Players/PlayerAccountDeletionBlockerNames.cs
+ */
+export const PlayerAccountDeletionBlockerNames = {
+  ActiveSession: 'active_session',
+  OutstandingDebt: 'outstanding_debt',
+  RemainingBalance: 'remaining_balance',
+} as const;
+export type PlayerAccountDeletionBlockerName = (typeof PlayerAccountDeletionBlockerNames)[keyof typeof PlayerAccountDeletionBlockerNames];
+
+/** Словарь: Players/PlayerAchievementsDto.cs */
+export const PlayerAchievementCodes = {
+  FirstVisit: 'first_visit',
+  Regular: 'regular',
+  Veteran: 'veteran',
+  NightOwl: 'night_owl',
+  Marathon: 'marathon',
+  Reviewer: 'reviewer',
+} as const;
+export type PlayerAchievementCode = (typeof PlayerAchievementCodes)[keyof typeof PlayerAchievementCodes];
+
+/**
+ * Отказы игроку в брони из приложения.
+ *
+ * Словарь: Reservations/PlayerBookingErrorCodeNames.cs
+ */
+export const PlayerBookingErrorCodeNames = {
+  /** Филиал не принимает брони из приложения. */
+  BookingDisabled: 'booking_disabled',
+  /** Клуб просит незнакомого гостя выбрать тариф и заморозить деньги. */
+  PrepaymentRequired: 'prepayment_required',
+  /** У новичка уже есть столько активных броней, сколько клуб ему позволяет. */
+  ActiveReservationLimit: 'active_reservation_limit',
+  InvalidSeatCount: 'invalid_seat_count',
+  /** Свободных ПК на это время не осталось. */
+  NoSeatsAvailable: 'no_seats_available',
+} as const;
+export type PlayerBookingErrorCodeName = (typeof PlayerBookingErrorCodeNames)[keyof typeof PlayerBookingErrorCodeNames];
+
+/** Словарь: Players/PlayerClubMembershipErrors.cs */
+export const PlayerClubMembershipErrors = {
+  PersonNotFound: 'person_not_found',
+  OrganizationNotFound: 'organization_not_found',
+  BranchRequired: 'branch_required',
+  BranchNotFound: 'branch_not_found',
+  /**
+   * Клуб закрыл человеку карточку. Оператору при деактивации обещано, что денежные операции и
+   * вход на место станут недоступны, — значит ни первое действие, ни PIN у ПК не имеют права
+   * открыть эту дверь заново.
+   */
+  ClubAccountClosed: 'club_account_closed',
+} as const;
+export type PlayerClubMembershipError = (typeof PlayerClubMembershipErrors)[keyof typeof PlayerClubMembershipErrors];
+
+/**
+ * Отборы справочника клиентов; пустой отбор — все, включая неактивных.
+ *
+ * Словарь: Operator/PlayerDirectorySegments.cs
+ */
+export const PlayerDirectorySegments = {
+  Debt: 'debt',
+  Inactive: 'inactive',
+} as const;
+export type PlayerDirectorySegment = (typeof PlayerDirectorySegments)[keyof typeof PlayerDirectorySegments];
+
+/**
+ * Отказы игроку на старт, продление и расчёт цены.
+ *
+ * Словарь: Players/PlayerOfferErrorCodeNames.cs
+ */
+export const PlayerOfferErrorCodeNames = {
+  InvalidTariff: 'invalid_tariff',
+  InvalidDuration: 'invalid_duration',
+  /** ПК не привязан к месту. */
+  DeviceNotAssigned: 'device_not_assigned',
+} as const;
+export type PlayerOfferErrorCodeName = (typeof PlayerOfferErrorCodeNames)[keyof typeof PlayerOfferErrorCodeNames];
+
 /** Словарь: Players/PlayerOfferContracts.cs */
 export const PlayerOfferUnavailableReasonNames = {
   /** Сессия начата по пакету: её продлевают новым стартом по пакету, а не деньгами. */
@@ -1248,6 +1623,35 @@ export const PlayerOfferUnavailableReasonNames = {
   NotPrepaid: 'not_prepaid',
 } as const;
 export type PlayerOfferUnavailableReasonName = (typeof PlayerOfferUnavailableReasonNames)[keyof typeof PlayerOfferUnavailableReasonNames];
+
+/**
+ * Отказы правки профиля игрока.
+ *
+ * Словарь: Players/PlayerProfileErrorCodeNames.cs
+ */
+export const PlayerProfileErrorCodeNames = {
+  InvalidDisplayName: 'invalid_display_name',
+  UnsupportedLocale: 'unsupported_locale',
+  InvalidBirthDate: 'invalid_birth_date',
+  InvalidPin: 'invalid_pin',
+} as const;
+export type PlayerProfileErrorCodeName = (typeof PlayerProfileErrorCodeNames)[keyof typeof PlayerProfileErrorCodeNames];
+
+/**
+ * Почему за место нельзя сесть. Значения уходят в приложение как есть.
+ *
+ * Словарь: Players/PlayerSeatDto.cs
+ */
+export const PlayerSeatUnavailableReasons = {
+  Session: 'session',
+  Reservation: 'reservation',
+  Offline: 'offline',
+  /** ПК на обслуживании: техник его открыл, сесть за него нельзя. */
+  Maintenance: 'maintenance',
+  /** ПК сверх предела бесплатного тарифа: новые сессии на нём не запускаются. */
+  OutsidePlan: 'outside_plan',
+} as const;
+export type PlayerSeatUnavailableReason = (typeof PlayerSeatUnavailableReasons)[keyof typeof PlayerSeatUnavailableReasons];
 
 /** Словарь: Shell/PlayerShellStateNames.cs */
 export const PlayerShellStateNames = {
@@ -1260,6 +1664,16 @@ export const PlayerShellStateNames = {
   Error: 'error',
 } as const;
 export type PlayerShellStateName = (typeof PlayerShellStateNames)[keyof typeof PlayerShellStateNames];
+
+/** Словарь: Shell/PlayerShellWarningKinds.cs */
+export const PlayerShellWarningKinds = {
+  None: 'none',
+  LowTime: 'low_time',
+  LowBalance: 'low_balance',
+  CreditLimit: 'credit_limit',
+  Connectivity: 'connectivity',
+} as const;
+export type PlayerShellWarningKind = (typeof PlayerShellWarningKinds)[keyof typeof PlayerShellWarningKinds];
 
 /** Словарь: Devices/PlayerSignInClaimDeviceContracts.cs */
 export const PlayerSignInClaimErrorCodeNames = {
@@ -1299,6 +1713,18 @@ export const PosErrorCodeNames = {
   NotRefundable: 'pos_sale_not_refundable',
   /** Категорию товара скрыли, пока чек уже собирали, — продать его нельзя. */
   CategoryHidden: 'product_category_hidden',
+  InvalidPaymentSplit: 'invalid_payment_split',
+  MixedCurrency: 'mixed_currency',
+  PlayerRequiredForWallet: 'player_required_for_wallet',
+  OutOfStock: 'out_of_stock',
+  /** Внутренний отказ склада; наружу уходит как OutOfStock. */
+  InsufficientStock: 'insufficient_stock',
+  SaleNotPayable: 'sale_not_payable',
+  SaleNotFound: 'sale_not_found',
+  ProductUnavailable: 'product_unavailable',
+  SettlementFailed: 'settlement_failed',
+  PaymentSnapshotInvalid: 'payment_snapshot_invalid',
+  SaleSnapshotInvalid: 'sale_snapshot_invalid',
 } as const;
 export type PosErrorCodeName = (typeof PosErrorCodeNames)[keyof typeof PosErrorCodeNames];
 
@@ -1372,6 +1798,41 @@ export const PulseAlertLevelNames = {
 export type PulseAlertLevelName = (typeof PulseAlertLevelNames)[keyof typeof PulseAlertLevelNames];
 
 /**
+ * Коды отказа. Машинные: их переводят интерфейсы, а не сервер.
+ *
+ * Словарь: Loyalty/ReferralErrorCodes.cs
+ */
+export const ReferralErrorCodes = {
+  Disabled: 'referral_disabled',
+  UnknownCode: 'referral_unknown_code',
+  OwnCode: 'referral_own_code',
+  AlreadyClaimed: 'referral_already_claimed',
+  WindowClosed: 'referral_window_closed',
+} as const;
+export type ReferralErrorCode = (typeof ReferralErrorCodes)[keyof typeof ReferralErrorCodes];
+
+/**
+ * Почему клуб отказал в заявке. Код, а не свободный текст: его читает игрок на своём языке, и
+ * по нему же видно, отказывает ли филиал по одной и той же причине третий вечер подряд.
+ * Причин намеренно мало и они про вечер, а не про человека. «Клиент нам не нужен» здесь нет и не
+ * будет: локальный запрет игроку — отдельная работа и отдельный разговор, и смешивать его с
+ * отказом в конкретной заявке значит прятать запрет за словом «нет мест».
+ *
+ * Словарь: Reservations/RejectReasonCodes.cs
+ */
+export const RejectReasonCodes = {
+  /** Мест на это время не осталось. */
+  NoSeats: 'no_seats',
+  /** Зал закрыт: техработы, уборка, ремонт. */
+  Maintenance: 'maintenance',
+  /** В это время в зале закрытое мероприятие. */
+  Event: 'event',
+  /** Причина своими словами. Без слов бессмысленна — их требует и сервер. */
+  Other: 'other',
+} as const;
+export type RejectReasonCode = (typeof RejectReasonCodes)[keyof typeof RejectReasonCodes];
+
+/**
  * How often a report schedule fires and the size of the window each run covers.
  *
  * Словарь: Reports/ReportScheduleNames.cs
@@ -1382,6 +1843,24 @@ export const ReportScheduleFrequencyNames = {
   Monthly: 'monthly',
 } as const;
 export type ReportScheduleFrequencyName = (typeof ReportScheduleFrequencyNames)[keyof typeof ReportScheduleFrequencyNames];
+
+/**
+ * Почему бронь изменилась. Отдельно от состояния: «отменена» бывает решением игрока и молчанием
+ * клуба, и полоса на экране показывает их по-разному.
+ *
+ * Словарь: Reservations/ReservationChangedDto.cs
+ */
+export const ReservationChangeKinds = {
+  Created: 'created',
+  Confirmed: 'confirmed',
+  Rejected: 'rejected',
+  Cancelled: 'cancelled',
+  Seated: 'seated',
+  NoShow: 'no_show',
+  /** Клуб не ответил в обещанный срок — решение принял таймер, а не человек. */
+  Expired: 'expired',
+} as const;
+export type ReservationChangeKind = (typeof ReservationChangeKinds)[keyof typeof ReservationChangeKinds];
 
 /**
  * Машинные имена отказов по броням. См. Shifts.ShiftErrorCodeNames — та же причина:
@@ -1421,8 +1900,31 @@ export const ReservationErrorCodeNames = {
   AlreadyStarted: 'reservation_already_started',
   /** Посадить можно только подтверждённую бронь. */
   ConfirmationRequired: 'reservation_confirmation_required',
+  Expired: 'reservation_expired',
 } as const;
 export type ReservationErrorCodeName = (typeof ReservationErrorCodeNames)[keyof typeof ReservationErrorCodeNames];
+
+/**
+ * Почему холд сняли. Пишется в журнал, чтобы деньги можно было объяснить без догадок.
+ *
+ * Словарь: Reservations/ReservationHoldCauses.cs
+ */
+export const ReservationHoldCauses = {
+  Cancelled: 'cancelled',
+  Seated: 'seated',
+  NoShow: 'no_show',
+  /** Клуб не ответил на заявку в обещанный срок. Возврат всегда полный. */
+  RequestExpired: 'request_expired',
+  /** Клуб отказал в заявке. Возврат тоже всегда полный: игрок ничего не нарушал. */
+  Rejected: 'rejected',
+  /**
+   * Бронь перенесли, и её цена пересчитана. Старая заморозка снимается целиком, новая ставится
+   * на новую сумму: держать заморозку под вчерашнюю цену значит однажды посадить человека за
+   * ПК, за который заморожено меньше, чем он стоит.
+   */
+  Moved: 'moved',
+} as const;
+export type ReservationHoldCaus = (typeof ReservationHoldCauses)[keyof typeof ReservationHoldCauses];
 
 /** Словарь: Reservations/ReservationSourceNames.cs */
 export const ReservationSourceNames = {
@@ -1517,6 +2019,19 @@ export const SeatStateNames = {
 export type SeatStateName = (typeof SeatStateNames)[keyof typeof SeatStateNames];
 
 /**
+ * How a session's billable time is bounded. Open is an open tab
+ * (postpaid's natural mode) with no end boundary; Fixed reserves a
+ * known duration up front and ends at `StartedAtUtc + DurationMinutes`.
+ *
+ * Словарь: Sessions/SessionDurationModes.cs
+ */
+export const SessionDurationModes = {
+  Open: 'open',
+  Fixed: 'fixed',
+} as const;
+export type SessionDurationMode = (typeof SessionDurationModes)[keyof typeof SessionDurationModes];
+
+/**
  * Машинные имена отказов по управлению сессией. См. Reservations.ReservationErrorCodeNames
  * — та же причина: карта пола обновляется по SignalR, но между тем, что видит стойка, и тем, что
  * уже случилось на сервере, всегда есть зазор в доли секунды, и отказ в него нужно назвать.
@@ -1544,8 +2059,28 @@ export const SessionErrorCodeNames = {
   CashBillingGuestOnly: 'cash_billing_guest_only',
   /** На этом месте или ПК уже идёт сессия: перенос и посадка по брони некуда. */
   SeatUnavailable: 'seat_unavailable',
+  /** Сессию изменили с тех пор, как экран её прочитал. */
+  StaleVersion: 'stale_version',
+  /** На месте или ПК уже идёт сессия. */
+  SeatOccupied: 'seat_occupied',
+  StartInvalid: 'session_start_invalid',
+  StartConflict: 'session_start_conflict',
+  /** Клуб закрыл ПК этого места на обслуживание. */
+  DeviceInMaintenance: 'device_in_maintenance',
 } as const;
 export type SessionErrorCodeName = (typeof SessionErrorCodeNames)[keyof typeof SessionErrorCodeNames];
+
+/** Словарь: Sessions/SessionLifecycleChangedDto.cs */
+export const SessionLifecycleKinds = {
+  Started: 'started',
+  Extended: 'extended',
+  Transferred: 'transferred',
+  Ended: 'ended',
+  Paused: 'paused',
+  Resumed: 'resumed',
+  Checkout: 'checkout',
+} as const;
+export type SessionLifecycleKind = (typeof SessionLifecycleKinds)[keyof typeof SessionLifecycleKinds];
 
 /**
  * С чего началась сессия. Раньше на этот вопрос отвечали догадкой по косвенным признакам —
@@ -1798,6 +2333,20 @@ export const ShellPipeRequestTypeNames = {
 export type ShellPipeRequestTypeName = (typeof ShellPipeRequestTypeNames)[keyof typeof ShellPipeRequestTypeNames];
 
 /**
+ * Картинки для экрана игрока — обложки игр и витрина. Агент кладёт их в общую папку ПК,
+ * хост отдаёт её странице отдельным виртуальным хостом, только на чтение: без сети экран
+ * показывает то, что уже скачано.
+ *
+ * Словарь: Shell/ShellShowcaseAssets.cs
+ */
+export const ShellShowcaseAssets = {
+  VirtualHost: 'showcase.afk4.local',
+  CoversFolder: 'covers',
+  CardsFolder: 'cards',
+} as const;
+export type ShellShowcaseAsset = (typeof ShellShowcaseAssets)[keyof typeof ShellShowcaseAssets];
+
+/**
  * Машинные имена отказов по сменам и кассе. См. Tariffs.TariffErrorCodeNames — та же
  * причина: у кассы эти отказы самые частые, а без кода до кассира доезжала английская фраза
  * сервера вместе с сырым телом ответа.
@@ -1819,6 +2368,8 @@ export const ShiftErrorCodeNames = {
   SignOffNotAuthorized: 'shift_sign_off_not_authorized',
   /** Внесение и изъятие наличных возможны только при открытой смене. */
   CashMovementNeedsOpenShift: 'cash_movement_needs_open_shift',
+  /** Операция с наличными без открытой смены. */
+  OpenShiftRequired: 'open_shift_required',
 } as const;
 export type ShiftErrorCodeName = (typeof ShiftErrorCodeNames)[keyof typeof ShiftErrorCodeNames];
 
@@ -1841,6 +2392,8 @@ export const ShopOrderErrorCodeNames = {
    * отменили раньше. Игрок отменяет только то, что бар ещё не взял в работу.
    */
   InvalidTransition: 'invalid_transition',
+  PlacementContextInvalid: 'placement_context_invalid',
+  NoActiveSession: 'no_active_session',
 } as const;
 export type ShopOrderErrorCodeName = (typeof ShopOrderErrorCodeNames)[keyof typeof ShopOrderErrorCodeNames];
 
@@ -1880,6 +2433,47 @@ export const StaffAuthErrorCodeNames = {
   TooManyPasswordAttempts: 'too_many_password_attempts',
 } as const;
 export type StaffAuthErrorCodeName = (typeof StaffAuthErrorCodeNames)[keyof typeof StaffAuthErrorCodeNames];
+
+/**
+ * Пути входа сотрудника **до** того, как известна организация. По той же причине, что
+ * Install.InstallRoutes и StaffRoutes: строка, живущая в двух
+ * местах, однажды уже развела мастер и сервер.
+ * Здесь она разводила их прямо сейчас: мастер слал на эти корневые адреса, а сервер отвечал
+ * только под `/api/organizations/{id}/auth/staff/*`. Обе стороны были покрыты зелёными
+ * тестами — каждая проверяла себя, — а на живом API мастер получал 404 на первом же экране.
+ * Почему корень, а не канонический префикс организации: мастер ставит первый ПК в клубе и
+ * узнаёт организацию **из ответа на вход**. Требовать её в пути — значит требовать знать
+ * ответ до вопроса. Тот же довод уже принят для сброса пароля
+ * (`/api/auth/staff/forgot-password*`), который живёт в корне с самого начала.
+ * Организационные копии этих маршрутов остаются: их знают установленные в поле сборки
+ * Organization Admin, которые организацию как раз знают — она записана на машине.
+ *
+ * Словарь: Identity/StaffAuthRoutes.cs
+ */
+export const StaffAuthRoutes = {
+  /** Вход в названную организацию: она приходит в теле запроса. */
+  SignIn: '/api/auth/staff/sign-in',
+  /**
+   * Вход по логину или почте без организации. Один ответ — токен; несколько — 409 со списком
+   * клубов, из которого человек выбирает и возвращается сюда через SignIn.
+   */
+  SignInByLogin: '/api/auth/staff/sign-in-by-login',
+  /**
+   * Вход по подтверждённому телефону. Номер уникален по сети, поэтому организация выводится
+   * из него самого и в пути не нужна.
+   */
+  SignInByPhone: '/api/auth/staff/sign-in-by-phone',
+  /**
+   * Первый шаг входа по номеру: что спросить дальше — ПИН или код первого входа. Номер уникален
+   * по сети, поэтому организация не нужна и здесь.
+   */
+  NextStep: '/api/auth/staff/next-step',
+  /** Проверить код первого входа, не принимая приглашение. */
+  CheckInvite: '/api/staff/invites/check',
+  /** Принять приглашение: код первого входа и новый ПИН. Ответ сразу несёт вход. */
+  AcceptInvite: '/api/staff/invites/accept',
+} as const;
+export type StaffAuthRoute = (typeof StaffAuthRoutes)[keyof typeof StaffAuthRoutes];
 
 /**
  * Машинные имена отказов при приглашении сотрудника. См.
@@ -1955,6 +2549,19 @@ export const SubscriptionStatusNames = {
 export type SubscriptionStatusName = (typeof SubscriptionStatusNames)[keyof typeof SubscriptionStatusNames];
 
 /**
+ * Языки, на которых система разговаривает с человеком. Список один на весь продукт: язык, который
+ * можно выбрать в профиле, но нельзя отрендерить в SMS, — это молчаливая подмена выбора на русский.
+ *
+ * Словарь: Localization/SupportedLocales.cs
+ */
+export const SupportedLocales = {
+  Russian: 'ru',
+  English: 'en',
+  Tajik: 'tg',
+} as const;
+export type SupportedLocale = (typeof SupportedLocales)[keyof typeof SupportedLocales];
+
+/**
  * Машинные имена отказов по тарифам. См. Install.InstallErrorCodeNames — та же
  * причина: отказ нужно назвать на языке того, кто его читает.
  *
@@ -1998,6 +2605,23 @@ export const TipUnavailableReasonNames = {
   InvalidAmount: 'invalid_amount',
 } as const;
 export type TipUnavailableReasonName = (typeof TipUnavailableReasonNames)[keyof typeof TipUnavailableReasonNames];
+
+/**
+ * Коды отказов, по которым клиент собирает фразу. Текст отказа — дело клиента, а код — общий
+ * язык сервера и приложения.
+ *
+ * Словарь: Tournaments/TournamentStateNames.cs
+ */
+export const TournamentRefusalCodes = {
+  NotPublished: 'tournament_not_published',
+  AlreadyStarted: 'tournament_already_started',
+  Full: 'tournament_full',
+  AlreadyRegistered: 'tournament_already_registered',
+  NotRegistered: 'tournament_not_registered',
+  InsufficientFunds: 'insufficient_funds',
+  Cancelled: 'tournament_cancelled',
+} as const;
+export type TournamentRefusalCode = (typeof TournamentRefusalCodes)[keyof typeof TournamentRefusalCodes];
 
 /**
  * Что с записью игрока на событие.
@@ -2172,6 +2796,12 @@ export const GameLibraryLimits = {
   MaxArgumentsLength: 512,
   MaxCoverUrlLength: 1024,
   MaxAge: 21,
+  /**
+   * Возрастные отметки, которые формы предлагают на выбор. Отметка только видна игроку — даты
+   * рождения у него нет, — поэтому мелкая сетка не нужна. Сервер принимает любое число от 0 до
+   * MaxAge: значение вне списка, заведённое раньше, форма показывает как есть.
+   */
+  AgeMarks: [0, 6, 12, 16, 18],
 } as const;
 
 /** Правило: Players/GuestImportContracts.cs */
@@ -2257,6 +2887,24 @@ export const ShowcaseLimits = {
 export const TipLimits = {
   /** Суммы чаевых в минорных единицах валюты кошелька: 5, 10 и 20. */
   PresetMinorUnits: [500, 1000, 2000],
+} as const;
+
+/**
+ * Шаблоны цели запуска. Из этих строк сервер строит свои проверки, а экраны получают их
+ * генератором: форма называет ошибку у поля, а не отказом после «Сохранить».
+ *
+ * Шаблоны: Games/GameLibraryContracts.cs
+ */
+export const GameLibraryPatterns = {
+  /**
+   * Что подставится в командную строку лаунчера. Только буквы, цифры и немногие знаки: из
+   * Панели не должен приехать аргумент, который сломает строку запуска на всём зале.
+   */
+  LauncherTarget: /^[A-Za-z0-9_.:-]{1,200}$/,
+  /** AppID игры в Steam: только цифры. */
+  SteamAppId: /^[0-9]{1,10}$/,
+  /** Полный путь Windows к exe: `C:\Games\Game\game.exe`. */
+  WindowsExe: /^[A-Za-z]:\\[^"<>|?*\r\n]+\.exe$/i,
 } as const;
 
 /** Контракт: Identity/AccountActivation/AcceptOrganizationOwnerInviteRequest.cs */

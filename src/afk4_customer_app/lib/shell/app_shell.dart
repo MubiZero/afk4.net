@@ -253,7 +253,7 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final booking = _enabled('online_booking');
+    final booking = _enabled(PlatformFeatureNames.onlineBooking);
     final place = _placeName ?? widget.organization.name;
 
     final sections = <(AppSection, Widget screen, NavigationDestination tab)>[

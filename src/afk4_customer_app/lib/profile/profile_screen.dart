@@ -118,9 +118,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       // остаток, погасить долг или встать из-за ПК. Одна надпись «не удалось» не помогла бы ни в
       // одном из трёх случаев.
       final message = switch (error.message) {
-        'remaining_balance' => l.customerProfileDeleteBlockedBalance,
-        'outstanding_debt' => l.customerProfileDeleteBlockedDebt,
-        'active_session' => l.customerProfileDeleteBlockedSession,
+        PlayerAccountDeletionBlockerNames.remainingBalance => l.customerProfileDeleteBlockedBalance,
+        PlayerAccountDeletionBlockerNames.outstandingDebt => l.customerProfileDeleteBlockedDebt,
+        PlayerAccountDeletionBlockerNames.activeSession => l.customerProfileDeleteBlockedSession,
         _ => l.customerProfileDeleteError,
       };
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
@@ -258,8 +258,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// от этого сразу видно, что именно поправить.
   static String _saveProblem(L l, PlayerApiException error) => switch (error.message) {
         _ when error.isOffline => l.customerErrorOffline,
-        'invalid_display_name' => l.customerProfileErrName,
-        'unsupported_locale' => l.customerProfileErrLocale,
+        PlayerProfileErrorCodeNames.invalidDisplayName => l.customerProfileErrName,
+        PlayerProfileErrorCodeNames.unsupportedLocale => l.customerProfileErrLocale,
         _ => l.customerProfileSaveError,
       };
 
@@ -322,7 +322,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
       _say(switch (error.message) {
         _ when error.isOffline => l.customerErrorOffline,
-        'invalid_birth_date' => l.customerProfileBirthdayInvalid,
+        PlayerProfileErrorCodeNames.invalidBirthDate => l.customerProfileBirthdayInvalid,
         _ => l.customerProfileSaveError,
       });
     } finally {

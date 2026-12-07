@@ -4,7 +4,7 @@
  * Зачем отдельный вывод, а не общий с TypeScript: Dart не читает TS, а держать третью рукописную
  * копию контрактов — верный способ развести их. Источник остаётся один, как у каталога строк.
  */
-import type { ContractConstants, ContractField, ContractNames, ContractRecord } from './parse.ts';
+import type { ContractConstants, ContractField, ContractNames, ContractPatterns, ContractRecord } from './parse.ts';
 
 const PRIMITIVES = new Map<string, { type: string; read: (expression: string) => string; write: (expression: string) => string }>([
   ['string', { type: 'String', read: (value) => `${value} as String`, write: (value) => value }],
@@ -143,7 +143,25 @@ function emitDartConstants(constants: ContractConstants): string {
   return `${doc(docLines, '')}abstract final class ${constants.name} {\n${values}}\n\n`;
 }
 
-export function emitDart(records: ContractRecord[], known: Set<string>, dictionaries: ContractNames[] = [], constants: ContractConstants[] = []): string {
+/**
+ * Шаблоны → `static final RegExp`. Строка сырая (`r'...'`), чтобы обратная косая черта значила
+ * то же, что в C#; кавычку, которой нет в шаблоне, и берём ограничителем.
+ */
+function emitDartPatterns(patterns: ContractPatterns): string {
+  const docLines = [...patterns.doc, patterns.doc.length > 0 ? '' : null, `Шаблоны: ${patterns.file}`]
+    .filter((line): line is string => line !== null);
+  const values = patterns.values
+    .map((value) => {
+      const quote = value.source.includes("'") ? '"' : "'";
+      if (value.source.includes(quote)) throw new Error(`Шаблон ${patterns.name}.${value.name} содержит обе кавычки — сырой строкой Dart его не записать.`);
+      const flags = value.ignoreCase ? ', caseSensitive: false' : '';
+      return `${value.doc.length > 0 ? doc(value.doc, '  ') : ''}  static final RegExp ${constantName(value.name)} = RegExp(r${quote}${value.source}${quote}${flags});\n`;
+    })
+    .join('');
+  return `${doc(docLines, '')}abstract final class ${patterns.name} {\n${values}}\n\n`;
+}
+
+export function emitDart(records: ContractRecord[], known: Set<string>, dictionaries: ContractNames[] = [], constants: ContractConstants[] = [], patterns: ContractPatterns[] = []): string {
   const parts: string[] = [
     '// Сгенерировано из src/AFK4.Shared.Contracts. Руками не править:\n',
     '// правка живёт в записи C#, а сюда приезжает через `bun run gen` в packages/contracts.\n',
@@ -154,6 +172,7 @@ export function emitDart(records: ContractRecord[], known: Set<string>, dictiona
 
   for (const names of dictionaries) parts.push(emitDartNames(names));
   for (const group of constants) parts.push(emitDartConstants(group));
+  for (const group of patterns) parts.push(emitDartPatterns(group));
 
   for (const record of records) {
     const scoped = new Set([...known, ...record.typeParameters]);

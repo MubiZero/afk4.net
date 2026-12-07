@@ -11,17 +11,13 @@ namespace AFK4.Platform.Api.Games;
 /// </summary>
 public static partial class GameLibrary
 {
-    /// <summary>
-    /// Что подставится в командную строку лаунчера. Только буквы, цифры и немногие знаки: из
-    /// Панели не должен приехать аргумент, который сломает строку запуска на всём зале.
-    /// </summary>
-    [GeneratedRegex("^[A-Za-z0-9_.:-]{1,200}$")]
+    [GeneratedRegex(GameLibraryPatterns.LauncherTarget)]
     private static partial Regex LauncherTargetPattern();
 
-    [GeneratedRegex("^[0-9]{1,10}$")]
+    [GeneratedRegex(GameLibraryPatterns.SteamAppId)]
     private static partial Regex SteamAppIdPattern();
 
-    [GeneratedRegex(@"^[A-Za-z]:\\[^""<>|?*\r\n]+\.exe$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(GameLibraryPatterns.WindowsExe, GameLibraryPatterns.WindowsExeOptions)]
     private static partial Regex WindowsExePattern();
 
     public static string? Validate(UpsertCatalogGameRequest request) =>

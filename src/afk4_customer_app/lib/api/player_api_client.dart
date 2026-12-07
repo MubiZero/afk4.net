@@ -27,7 +27,7 @@ class PlayerApiException implements Exception {
 
   /// Клуб выбран, а счёта в нём у человека ещё нет. Это не сбой: счёт открывается первым
   /// действием — бронью или пополнением, — и до него в клубе просто нечего показывать.
-  bool get isNoAccountInClub => statusCode == 409 && message == 'club_not_selected';
+  bool get isNoAccountInClub => statusCode == 409 && message == PlayerAccessErrorCodeNames.clubNotSelected;
 
   /// Запрос не дошёл до сервера: связи нет, она оборвалась или ответа не дождались. Отличать
   /// это от отказа обязательно — «попробуйте ещё раз» уместно только здесь.

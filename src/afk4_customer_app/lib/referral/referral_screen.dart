@@ -104,11 +104,11 @@ class _ReferralScreenState extends State<ReferralScreen> {
         // Каждая причина названа своим словом: выход из «это ваш код» и из «окно закрылось»
         // разный, и общая «не получилось» отправляет игрока гадать.
         _claimError = switch (error.message) {
-          'referral_own_code' => l.customerReferralErrOwnCode,
-          'referral_already_claimed' => l.customerReferralErrAlready,
-          'referral_window_closed' => l.customerReferralErrWindow,
-          'referral_unknown_code' => l.customerReferralErrUnknown,
-          'referral_disabled' => l.customerReferralOff,
+          ReferralErrorCodes.ownCode => l.customerReferralErrOwnCode,
+          ReferralErrorCodes.alreadyClaimed => l.customerReferralErrAlready,
+          ReferralErrorCodes.windowClosed => l.customerReferralErrWindow,
+          ReferralErrorCodes.unknownCode => l.customerReferralErrUnknown,
+          ReferralErrorCodes.disabled => l.customerReferralOff,
           _ => l.customerReferralErrGeneric,
         };
       });
