@@ -8325,8 +8325,8 @@ export interface ShopOrderDto {
   playerAccountId: Guid;
   playerDisplayName: string;
   /**
-   * `placed` и `accepted` — заказ ещё в работе, за ним есть смысл следить и его ещё можно
-   * отменить. После «принесли» отменять нечего. Одно из ShopOrderStatusNames.
+   * `placed` и `accepted` — заказ ещё в работе, за ним есть смысл следить. После «принесли»
+   * следить не за чем. Одно из ShopOrderStatusNames.
    */
   status: ShopOrderStatusName;
   total: MoneyDto;
@@ -8346,6 +8346,11 @@ export interface ShopOrderDto {
    * только идентификатор места, который вслух никто не произносит.
    */
   seatName?: string | null;
+  /**
+   * Может ли сам игрок отменить заказ сейчас. Правило считает сервер, клиент его не угадывает:
+   * кнопку «Отменить» показывают только при true.
+   */
+  canCancel?: boolean;
 }
 
 /**

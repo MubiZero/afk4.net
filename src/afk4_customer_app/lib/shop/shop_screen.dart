@@ -491,7 +491,7 @@ class _OrderCard extends StatelessWidget {
         const SizedBox(height: Space.s4),
         // Отмена разрушает заказ, но не насовсем — можно заказать заново: красная обводка, не
         // заливка.
-        if (order.isCancellable)
+        if (order.canCancel == true)
           SecondaryButton(action: AppAction(l.customerShopCancel, onCancel, danger: true))
         else
           PrimaryButton(action: AppAction(l.customerShopNewOrder, onBackToMenu)),

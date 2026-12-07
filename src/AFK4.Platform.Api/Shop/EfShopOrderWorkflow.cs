@@ -137,7 +137,7 @@ public sealed class EfShopOrderWorkflow(
             return new(false, true, false, null, null, null);
         }
 
-        return order.Status is ShopOrderStatusNames.Placed or ShopOrderStatusNames.Cancelled
+        return ShopOrderProjection.PlayerCanCancel(order.Status) || order.Status == ShopOrderStatusNames.Cancelled
             ? new(true, false, false, null, null, order)
             : new(false, false, false, "invalid_transition", null, order);
     }

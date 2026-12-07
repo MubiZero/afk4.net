@@ -19829,6 +19829,7 @@ class ShopOrderDto {
     required this.version,
     this.posSaleId,
     this.seatName,
+    this.canCancel,
   });
 
   final String id;
@@ -19837,8 +19838,8 @@ class ShopOrderDto {
   final String playerAccountId;
   final String playerDisplayName;
 
-  /// `placed` и `accepted` — заказ ещё в работе, за ним есть смысл следить и его ещё можно
-  /// отменить. После «принесли» отменять нечего. Одно из ShopOrderStatusNames.
+  /// `placed` и `accepted` — заказ ещё в работе, за ним есть смысл следить. После «принесли»
+  /// следить не за чем. Одно из ShopOrderStatusNames.
   final String status;
   final MoneyDto total;
   final List<ShopOrderLineDto> lines;
@@ -19856,6 +19857,10 @@ class ShopOrderDto {
   /// только идентификатор места, который вслух никто не произносит.
   final String? seatName;
 
+  /// Может ли сам игрок отменить заказ сейчас. Правило считает сервер, клиент его не угадывает:
+  /// кнопку «Отменить» показывают только при true.
+  final bool? canCancel;
+
   factory ShopOrderDto.fromJson(Map<String, dynamic> json) => ShopOrderDto(
         id: json['id'] as String,
         branchId: json['branchId'] as String,
@@ -19872,6 +19877,7 @@ class ShopOrderDto {
         version: (json['version'] as num).toInt(),
         posSaleId: json['posSaleId'] == null ? null : json['posSaleId'] as String,
         seatName: json['seatName'] == null ? null : json['seatName'] as String,
+        canCancel: json['canCancel'] == null ? null : json['canCancel'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
@@ -19890,6 +19896,7 @@ class ShopOrderDto {
         'version': version,
         'posSaleId': posSaleId,
         'seatName': seatName,
+        'canCancel': canCancel,
       };
 }
 
