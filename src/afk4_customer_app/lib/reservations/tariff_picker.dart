@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
+import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../shell/group_header.dart';
 import '../money/money.dart';
@@ -130,7 +131,7 @@ class TariffPicker extends StatelessWidget {
           if (quote!.hasMinimum)
             Text(
               l.customerReservationsPriceMinimum(
-                l.customerReservationsPriceMinutes(quote!.billableMinutes),
+                formatDurationMinutes(l, quote!.billableMinutes),
               ),
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),

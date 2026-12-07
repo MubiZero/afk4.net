@@ -11,8 +11,8 @@ const readArb = (loc: string) => JSON.parse(readFileSync(join(arbDir, `app_${loc
 
 const LOCALES = ['ru', 'en', 'tg'] as const;
 // Те же префиксы, что в ARB_TARGETS генератора: строки приложения, общие подписи для экранных
-// читалок и общие с операторской частью названия исходов брони.
-const PREFIXES = ['customer.', 'a11y.', 'booking.', 'ledger.'];
+// читалок, общие с операторской частью названия исходов брони и общая «1 ч 30 мин».
+const PREFIXES = ['customer.', 'a11y.', 'booking.', 'ledger.', 'common.duration'];
 const appKeys = Object.keys(messages.ru).filter((key) => PREFIXES.some((p) => key.startsWith(p))).sort();
 
 // Точки и подчёркивания в ключе — не идентификатор Dart, поэтому ARB получает camelCase-имена.
@@ -58,10 +58,16 @@ it('строка с подстановками объявляет их в @кл�
 
 it('обычная подстановка объявлена строкой', () => {
   const arb = readArb('ru') as unknown as Record<string, { placeholders?: Record<string, { type: string }> }>;
-  expect(arb['@customerHistoryDurationHoursMinutes']?.placeholders).toEqual({
-    hours: { type: 'String' },
-    minutes: { type: 'String' },
+  expect(arb['@customerPackagesConfirm']?.placeholders).toEqual({
+    price: { type: 'String' },
+    duration: { type: 'String' },
   });
+});
+
+// Часы и минуты в `common.duration` идут в плюрал, поэтому для Flutter это числа, а не строки.
+it('часы и минуты общей длительности объявлены числами', () => {
+  const arb = readArb('ru') as unknown as Record<string, { placeholders?: Record<string, { type: string }> }>;
+  expect(arb['@commonDuration']?.placeholders).toEqual({ hours: { type: 'num' }, minutes: { type: 'num' } });
 });
 
 it('преобразование имени не схлопывает разные ключи в одно имя', () => {

@@ -68,20 +68,26 @@ DateTime _dayOnly(DateTime value) => DateTime(value.year, value.month, value.day
 String dateLocale(String locale) =>
     Intl.verifiedLocale(locale, DateFormat.localeExists, onFailure: (_) => 'ru')!;
 
-/// Сколько длился визит, с точностью до минуты. Незакрытый визит считается по текущий момент.
-/// Единицы берутся из каталога строк: «ч» и «мин» на английском интерфейсе выглядят так же
-/// нелепо, как «h» и «min» на русском.
+/// Сколько длился визит, с точностью до минуты вниз. Незакрытый визит считается по текущий момент.
 String formatVisitDuration(L l, DateTime start, DateTime? end, {DateTime? now}) {
   final finish = end ?? now ?? DateTime.now();
   return formatDurationMinutes(l, finish.difference(start).inMinutes);
 }
 
-/// Длительность словами — часы и минуты. Отдельно от визита: столько же времени бывает и в
-/// движении по кошельку, а «1 ч 30 мин» человек читает одинаково в обоих местах.
-String formatDurationMinutes(L l, int minutes) {
-  final total = minutes < 0 ? 0 : minutes;
-  final hours = total ~/ 60;
-  return hours > 0
-      ? l.customerHistoryDurationHoursMinutes('$hours', '${total % 60}')
-      : l.customerHistoryDurationMinutes('$total');
+/// Как округлять дробные минуты. «Осталось» округляют вверх, «прошло» вниз, счёт к оплате к
+/// ближайшей: вызов называет способ явно, а не получает его по умолчанию тихо.
+enum DurationRounding { floor, ceil, round }
+
+/// Длительность словами: «45 мин», «2 ч», «1 ч 30 мин». Порт `formatDuration` из `@afk4/formatting`
+/// (общие примеры в `packages/formatting/test-vectors.json`): одна строка на телефоне, на ПК игрока
+/// и у стойки. Единицы берутся из каталога: «ч» и «мин» на английском интерфейсе выглядят так же
+/// нелепо, как «h» и «min» на русском.
+String formatDurationMinutes(L l, num minutes, {DurationRounding rounding = DurationRounding.floor}) {
+  final rounded = switch (rounding) {
+    DurationRounding.floor => minutes.floor(),
+    DurationRounding.ceil => minutes.ceil(),
+    DurationRounding.round => minutes.round(),
+  };
+  final total = rounded < 0 ? 0 : rounded;
+  return l.commonDuration(total ~/ 60, total % 60);
 }

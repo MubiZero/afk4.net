@@ -8,6 +8,20 @@ namespace AFK4.Platform.Api.Tests.Shop;
 
 public sealed class ShopOrderProjectionTests
 {
+    [Theory]
+    [InlineData(ShopOrderStatusNames.Placed, true)]
+    [InlineData(ShopOrderStatusNames.Accepted, false)]
+    [InlineData(ShopOrderStatusNames.Delivered, false)]
+    [InlineData(ShopOrderStatusNames.Cancelled, false)]
+    public void ToDto_CanCancelOnlyWhilePlaced(string status, bool expected)
+    {
+        var order = new ShopOrderEntity { ShopOrderId = Guid.NewGuid(), Status = status, CurrencyCode = "TJS" };
+
+        var dto = ShopOrderProjection.ToDto(order, [], playerDisplayName: "Alex");
+
+        Assert.Equal(expected, dto.CanCancel);
+    }
+
     [Fact]
     public void ToDto_MapsOrderAndLines()
     {

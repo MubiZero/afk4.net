@@ -3,6 +3,7 @@ using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Payments.Eskhata;
 using Microsoft.EntityFrameworkCore;
+using AFK4.Shared.Contracts.Players;
 
 namespace AFK4.Platform.Api.Endpoints;
 
@@ -66,7 +67,7 @@ internal static class EskhataPaymentEndpoints
             {
                 return Results.Ok(); // не совпал заказ → игнор
             }
-            if (intent.State == "fulfilled")
+            if (intent.State == PaymentIntentStateNames.Fulfilled)
             {
                 return Results.Ok(); // идемпотентность
             }

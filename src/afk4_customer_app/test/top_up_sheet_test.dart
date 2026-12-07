@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:afk4_customer_app/api/contracts.dart';
 import 'package:afk4_customer_app/api/player_api_client.dart';
 import 'package:afk4_customer_app/l10n/localization_setup.dart';
 import 'package:afk4_customer_app/wallet/top_up_sheet.dart';
@@ -232,5 +233,58 @@ void main() {
 
     expect(polls, greaterThanOrEqualTo(2));
     expect(find.byType(TopUpSheet), findsNothing);
+  });
+
+  // Сервер знает четыре состояния заявки. Приложение раньше различало только «зачислено», и
+  // отменённая на стойке заявка показывалась как «Ожидает».
+  group('состояния заявок', () {
+    Map<String, dynamic> intent(String state, {bool expired = false}) => {
+          'paymentIntentId': 'i-$state',
+          'amountMinorUnits': 10000,
+          'currencyCode': 'TJS',
+          'state': state,
+          'purpose': 'wallet_topup',
+          'method': 'counter',
+          'createdAtUtc': '2026-08-24T10:00:00Z',
+          'isExpired': expired,
+        };
+
+    Future<void> show(WidgetTester tester, List<Map<String, dynamic>> intents) async {
+      final api = _client(FakeHttpClient((_) => (_methods(online: false), 200)));
+      await tester.pumpWidget(MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: Scaffold(
+          body: TopUpSheet(
+            api: api,
+            currencyCode: 'TJS',
+            intents: [for (final item in intents) PlayerTopUpIntentDto.fromJson(item)],
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('отменённая заявка названа отменённой, а не ожидающей', (tester) async {
+      await show(tester, [intent('cancelled')]);
+
+      expect(find.text('Отменена'), findsOneWidget);
+      expect(find.text('Ожидает'), findsNothing);
+    });
+
+    testWidgets('истёкшая заявка названа истёкшей, и по состоянию, и по сроку', (tester) async {
+      await show(tester, [intent('expired'), intent('pending', expired: true)]);
+
+      expect(find.text('Истекло'), findsNWidgets(2));
+      expect(find.text('Ожидает'), findsNothing);
+    });
+
+    testWidgets('ждущая и зачисленная заявки называются как прежде', (tester) async {
+      await show(tester, [intent('pending'), intent('fulfilled')]);
+
+      expect(find.text('Ожидает'), findsOneWidget);
+      expect(find.text('Зачислено'), findsOneWidget);
+    });
   });
 }

@@ -28,10 +28,13 @@ RemainingUrgency remainingUrgency(int remainingSeconds) {
   return RemainingUrgency.calm;
 }
 
-String formatClock(int totalSeconds) {
+/// Остаток или прошедшее время: «05:09», а с часа «1:05:09». Порт `formatCountdown` из
+/// `@afk4/formatting` (общие примеры в `packages/formatting/test-vectors.json`): на телефоне, на ПК
+/// игрока и у стойки одна сессия пишется одинаково.
+String formatCountdown(int totalSeconds) {
   final s = totalSeconds < 0 ? 0 : totalSeconds;
-  final hh = (s ~/ 3600).toString().padLeft(2, '0');
+  final hours = s ~/ 3600;
   final mm = ((s % 3600) ~/ 60).toString().padLeft(2, '0');
   final ss = (s % 60).toString().padLeft(2, '0');
-  return '$hh:$mm:$ss';
+  return hours > 0 ? '$hours:$mm:$ss' : '$mm:$ss';
 }

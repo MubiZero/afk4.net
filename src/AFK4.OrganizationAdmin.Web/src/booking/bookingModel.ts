@@ -1,3 +1,4 @@
+import { formatCountdown } from '@afk4/formatting';
 import type { ReservationDto } from '@afk4/contracts';
 import type { SeatSummary } from '../operatorData';
 
@@ -81,7 +82,7 @@ function readTimestamp(raw: string | null | undefined): number | null {
 }
 
 /**
- * Сколько осталось на ответ, в виде «4:12» (мм:сс) или «1:04:12» (ч:мм:сс) для длинных сроков.
+ * Сколько осталось на ответ, в виде «04:12» (мм:сс) или «1:04:12» (ч:мм:сс) для длинных сроков.
  *
  * Срок показываем только заявке, которая действительно ждёт ответа: у подтверждённой брони
  * `respondByUtc` уже ничего не значит, и обратный отсчёт рядом с ней врал бы.
@@ -94,16 +95,9 @@ export function respondCountdown(
   if (item.state !== 'pending' || item.respondByMs === null) return null;
 
   const remainingSeconds = Math.floor((item.respondByMs - nowMs) / 1000);
-  if (remainingSeconds <= 0) return { label: '0:00', overdue: true };
+  if (remainingSeconds <= 0) return { label: formatCountdown(0), overdue: true };
 
-  const hours = Math.floor(remainingSeconds / 3600);
-  const minutes = Math.floor((remainingSeconds % 3600) / 60);
-  const seconds = remainingSeconds % 60;
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return {
-    label: hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`,
-    overdue: false
-  };
+  return { label: formatCountdown(remainingSeconds), overdue: false };
 }
 
 function bookingTone(state: string, source: string): BookingTone {

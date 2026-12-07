@@ -23,17 +23,7 @@ import '../shell/app_scaffold.dart';
 /// Часы пакета для показа. Секунды — единица сервера, человек считает часами, и «5 ч»
 /// читается там, где «18000 с» не значит ничего. Неполный час показывается с минутами,
 /// потому что пакет на 90 минут — обычное дело.
-///
-/// Единицы берутся из тех же строк, что и длительность визита в истории: два разных «мин»
-/// в одном приложении — это два места, где перевод разъедется.
-String formatPackageDuration(L l, int seconds) {
-  final totalMinutes = seconds ~/ 60;
-  final hours = totalMinutes ~/ 60;
-  final minutes = totalMinutes % 60;
-  if (hours == 0) return l.customerHistoryDurationMinutes('$minutes');
-  if (minutes == 0) return l.customerPackagesHours('$hours');
-  return l.customerHistoryDurationHoursMinutes('$hours', '$minutes');
-}
+String formatPackageDuration(L l, int seconds) => formatDurationMinutes(l, seconds ~/ 60);
 
 /// Пакеты часов: предоплата вперёд, час дешевле поминутного тарифа.
 ///

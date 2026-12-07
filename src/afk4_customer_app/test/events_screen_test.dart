@@ -73,11 +73,11 @@ void main() {
 
     expect(find.text('Ночь Counter-Strike'), findsOneWidget);
     expect(find.text('Counter-Strike'), findsOneWidget);
-    expect(find.textContaining('20,00'), findsOneWidget);
+    expect(find.textContaining('20'), findsOneWidget);
     expect(find.text('осталось 7 мест'), findsOneWidget);
   });
 
-  // Бесплатный вечер — обычный случай, и «Взнос 0,00 с.» выглядел бы как ошибка.
+  // Бесплатный вечер — обычный случай, и «Взнос 0 с.» выглядел бы как ошибка.
   testWidgets('бесплатное событие так и называется', (tester) async {
     await tester.pumpWidget(harness(clientWith(_serve(events: [_event(fee: 0)]))));
     await tester.pumpAndSettle();
@@ -111,7 +111,7 @@ void main() {
     await tester.tap(find.text('Записаться').first);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('20,00'), findsWidgets);
+    expect(find.textContaining('20'), findsWidgets);
     expect(find.textContaining('деньги вернутся'), findsOneWidget);
   });
 

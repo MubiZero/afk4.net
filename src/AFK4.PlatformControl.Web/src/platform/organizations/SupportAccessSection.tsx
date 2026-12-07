@@ -1,3 +1,4 @@
+import { formatDuration } from '@afk4/formatting';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -117,7 +118,7 @@ export function SupportAccessSection({ client, organizationId, openUrl = default
             onChange={e => setLifetimeMinutes(Number(e.target.value))}
           >
             {LIFETIME_OPTIONS.map(minutes => (
-              <option key={minutes} value={minutes}>{t('platform.supportAccess.lifetimeOption', { minutes })}</option>
+              <option key={minutes} value={minutes}>{formatDuration(minutes, t)}</option>
             ))}
           </Select>
         </label>

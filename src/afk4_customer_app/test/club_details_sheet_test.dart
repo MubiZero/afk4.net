@@ -93,7 +93,7 @@ void main() {
     expect(find.text('CyberX'), findsOneWidget);
     expect(find.text('Душанбе, пр. Рудаки, 25'), findsOneWidget);
     expect(find.text('Сорок машин и две PlayStation'), findsOneWidget);
-    expect(find.text('от 15,00 с. в час'), findsOneWidget);
+    expect(find.text('от 15 с. в час'), findsOneWidget);
   });
 
   // По железу клубы и сравнивают: «сорок мест» ничего не говорит о том, пойдёт ли на них игра.

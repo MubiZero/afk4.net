@@ -14,4 +14,7 @@ public static class TariffErrorCodeNames
 
     /// <summary>Выбранный тариф сняли с публикации или он принадлежит другому филиалу.</summary>
     public const string NotAvailable = "tariff_not_available";
+
+    /// <summary>Тариф существует, но на это время не действует: окно «с» и «по» закрыто.</summary>
+    public const string OutsideItsHours = "tariff_outside_its_hours";
 }

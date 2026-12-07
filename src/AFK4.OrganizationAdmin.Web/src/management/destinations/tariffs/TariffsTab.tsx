@@ -1,5 +1,6 @@
 import { formatMoneyInput } from '@afk4/money';
 import { useEffect, useState } from 'react';
+import { formatDuration } from '@afk4/formatting';
 import { useI18n } from '@afk4/i18n';
 import { Button, Inspector } from '@afk4/ui/react';
 import { ScreenAction } from '../../ManagementScreen';
@@ -364,8 +365,8 @@ export function TariffsTab({
             },
             // «Мин. минуты 15» и «Округление 5» — голые числа без единиц: «минимум 15 мин» и
             // «по 5 мин» читаются без расшифровки.
-            { key: 'min', header: t('op.management.tariffs.col.minMinutes'), align: 'end', render: (tariff) => t('op.management.tariffs.minutesValue', { minutes: readNumber(tariff, 'minimumBillableMinutes', FALLBACK_MINIMUM_MINUTES) }) },
-            { key: 'rounding', header: t('op.management.tariffs.col.rounding'), align: 'end', render: (tariff) => t('op.management.tariffs.roundingValue', { minutes: readNumber(tariff, 'roundingIncrementMinutes', FALLBACK_ROUNDING_MINUTES) }) },
+            { key: 'min', header: t('op.management.tariffs.col.minMinutes'), align: 'end', render: (tariff) => formatDuration(readNumber(tariff, 'minimumBillableMinutes', FALLBACK_MINIMUM_MINUTES), t) },
+            { key: 'rounding', header: t('op.management.tariffs.col.rounding'), align: 'end', render: (tariff) => t('op.management.tariffs.roundingValue', { duration: formatDuration(readNumber(tariff, 'roundingIncrementMinutes', FALLBACK_ROUNDING_MINUTES), t) }) },
             {
               key: 'schedule',
               header: t('op.management.tariffs.col.schedule'),

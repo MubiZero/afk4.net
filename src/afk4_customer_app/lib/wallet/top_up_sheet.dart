@@ -284,11 +284,16 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
   /// закрывал: человек видел, что кнопка снова нажимается, и не видел почему.
   void _say(String message) => setState(() => _error = message);
 
-  String _stateLabel(L l, PlayerTopUpIntentDto intent) {
-    if (intent.state == 'fulfilled') return l.customerWalletStateFulfilled;
-    if (intent.isExpired) return l.customerWalletStateExpired;
-    return l.customerWalletStatePending;
-  }
+  /// Состояние заявки словами и цветом. «Ждём» остаётся только тому, что и правда ждёт денег:
+  /// отменённая и истёкшая заявки раньше показывались как ожидающие.
+  (String, StatusTone) _stateView(L l, PlayerTopUpIntentDto intent) =>
+      switch (intent.state) {
+        PaymentIntentStateNames.fulfilled => (l.customerWalletStateFulfilled, StatusTone.positive),
+        PaymentIntentStateNames.cancelled => (l.customerWalletStateCancelled, StatusTone.neutral),
+        PaymentIntentStateNames.expired => (l.customerWalletStateExpired, StatusTone.neutral),
+        _ when intent.isExpired => (l.customerWalletStateExpired, StatusTone.neutral),
+        _ => (l.customerWalletStatePending, StatusTone.waiting),
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -341,7 +346,7 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
           for (final intent in widget.intents)
             Padding(
               padding: const EdgeInsets.only(bottom: Space.s2),
-              child: _IntentRow(intent: intent, stateLabel: _stateLabel(l, intent)),
+              child: _IntentRow(intent: intent, state: _stateView(l, intent)),
             ),
         ],
       ],
@@ -379,10 +384,10 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
 }
 
 class _IntentRow extends StatelessWidget {
-  const _IntentRow({required this.intent, required this.stateLabel});
+  const _IntentRow({required this.intent, required this.state});
 
   final PlayerTopUpIntentDto intent;
-  final String stateLabel;
+  final (String, StatusTone) state;
 
   @override
   Widget build(BuildContext context) {
@@ -391,14 +396,7 @@ class _IntentRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(child: Text(formatMoney(intent.amountMinorUnits, intent.currencyCode, locale: locale))),
-        StatusBadge(
-          label: stateLabel,
-          tone: switch (intent) {
-            PlayerTopUpIntentDto(state: 'fulfilled') => StatusTone.positive,
-            PlayerTopUpIntentDto(isExpired: true) => StatusTone.neutral,
-            _ => StatusTone.waiting,
-          },
-        ),
+        StatusBadge(label: state.$1, tone: state.$2),
       ],
     );
   }

@@ -582,7 +582,7 @@ class _ReservationCard extends StatelessWidget {
     final minutes = left.inMinutes;
     final remaining = minutes < 1
         ? l.customerReservationsRespondSoon
-        : l.customerReservationsRespondLeft(minutes);
+        : l.customerReservationsRespondLeft(formatDurationMinutes(l, minutes));
     final at = DateFormat.Hm(dateLocale(locale)).format(respondBy.toLocal());
 
     return [

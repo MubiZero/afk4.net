@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { clockOffsetMs, formatDuration, secondsUntil } from './clock';
+import { clockOffsetMs, secondsUntil } from './clock';
 
 describe('часы платформы', () => {
   it('поправка — разница между временем платформы и часами ПК в момент получения', () => {
@@ -16,11 +16,5 @@ describe('часы платформы', () => {
     expect(secondsUntil('2026-09-24T20:11:30Z', pcNow, offset)).toBe(600);
     expect(secondsUntil('2026-09-24T19:00:00Z', pcNow, offset)).toBe(0);
     expect(secondsUntil(null, pcNow, offset)).toBeNull();
-  });
-
-  it('часы появляются, только когда они есть', () => {
-    expect(formatDuration(0)).toBe('00:00');
-    expect(formatDuration(59)).toBe('00:59');
-    expect(formatDuration(3_909)).toBe('1:05:09');
   });
 });

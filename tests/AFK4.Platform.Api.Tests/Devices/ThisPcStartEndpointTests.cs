@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Devices;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Shifts;
@@ -59,6 +60,32 @@ public sealed class ThisPcStartEndpointTests
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains(SeatingCodeErrorCodeNames.Invalid, await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Телефон берёт варианты времени и суммы у сервера по коду с монитора, как оболочка по токену
+    /// ПК: набор («5 часов» тоже) и цена не живут в приложении. Просмотр код не гасит.
+    /// </summary>
+    [Fact]
+    public async Task APhone_WithTheCode_SeesTheServerOffers_AndKeepsTheCode()
+    {
+        await using var fixture = DevicePlayerFixture.Create();
+        await fixture.SeedAsync();
+        await SeedTariffAsync(fixture, walletMinorUnits: 100_000);
+        using var phone = await fixture.PhoneClientAsync();
+        await using var scope = fixture.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var codes = new EfSeatingCodeService(db, TimeProvider.System);
+        var code = (await codes.IssueAsync(TestIds.OrganizationId, fixture.Device.DeviceId, CancellationToken.None))!.Code;
+
+        var response = await phone.GetAsync($"/api/me/this-pc/start-offers?seatingCode={code}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var offers = await response.Content.ReadFromJsonAsync<PlayerStartOffersDto>();
+        var tariff = Assert.Single(offers!.Tariffs);
+        Assert.Equal(new[] { 60, 120, 180, 300 }, tariff.Options.Select(option => option.Minutes));
+        Assert.Equal(60_000, tariff.Options.Single(option => option.Minutes == 60).Amount.MinorUnits);
+        Assert.Equal(fixture.Device.DeviceId, await codes.FindDeviceAsync(TestIds.OrganizationId, code, CancellationToken.None));
     }
 
     [Fact]

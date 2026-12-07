@@ -110,6 +110,8 @@ const TG_IDENTICAL_TO_RU_ALLOWED = new Set<string>([
     'setup.wizard.finished.summary.branch', 'setup.wizard.stepper.branch', 'platform.organization.tab.history', 'platform.settings.column.twoFactor',
     // Чистый шаблон склейки «{day}, {time}» — переводить в нём нечего.
     'customer.common.dayAtTime',
+    // Чистая склейка «{name} · {duration}»: длительность подставляется из общего `common.duration`.
+    'op.players.package.timeBank', 'op.helper.player.packageLabel',
     // «ПК» — канон термина, и таджикский каталог уже пользуется им как есть («Номи ПК»).
     // В английском это 'PC', то есть совпадение с ru здесь — перевод, а не копия ради паритета.
     'setup.wizard.hall.prefixDefault',

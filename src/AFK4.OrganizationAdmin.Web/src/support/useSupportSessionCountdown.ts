@@ -64,16 +64,3 @@ export function useSupportSessionCountdown(expiresAtUtc: string, onExpired: () =
 
   return displayMs;
 }
-
-// mm:ss for under an hour (the common case), h:mm:ss once a grant runs an hour or longer.
-export function formatSupportCountdown(remainingMs: number): string {
-  const totalSeconds = Math.floor(remainingMs / 1000);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  const pad = (value: number) => String(value).padStart(2, '0');
-
-  return hours > 0
-    ? `${hours}:${pad(minutes)}:${pad(seconds)}`
-    : `${pad(minutes)}:${pad(seconds)}`;
-}

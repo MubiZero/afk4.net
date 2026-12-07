@@ -19,17 +19,6 @@ export function secondsUntil(targetUtc: string | null | undefined, nowMs: number
   return Math.max(0, Math.floor((target - (nowMs + offsetMs)) / 1000));
 }
 
-/** «1:05:09» или «05:09» — часы появляются, только когда они есть. */
-export function formatDuration(totalSeconds: number): string {
-  const seconds = Math.max(0, Math.floor(totalSeconds));
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = seconds % 60;
-  const mm = String(m).padStart(2, '0');
-  const ss = String(s).padStart(2, '0');
-  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
-}
-
 /** Сколько целых секунд прошло с момента по времени платформы; null — момента нет. */
 export function secondsSince(sinceUtc: string | null | undefined, nowMs: number, offsetMs: number): number | null {
   if (!sinceUtc) return null;

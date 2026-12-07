@@ -17,8 +17,8 @@ describe('PackagesSection', () => {
   it('renders package name, included and bonus minutes, expiry and active state', () => {
     render(<I18nProvider initialLocale="ru"><PackagesSection packages={[pkg]} loading={false} /></I18nProvider>);
     expect(screen.getByText('Ночной 5ч')).toBeInTheDocument();
-    expect(screen.getByText(/90 мин/)).toBeInTheDocument();
-    expect(screen.getByText(/30 бонус/)).toBeInTheDocument();
+    expect(screen.getByText(/1 ч 30 мин/)).toBeInTheDocument();
+    expect(screen.getByText(/30 мин бонусом/)).toBeInTheDocument();
     expect(screen.getByText('Активен')).toBeInTheDocument();
   });
 

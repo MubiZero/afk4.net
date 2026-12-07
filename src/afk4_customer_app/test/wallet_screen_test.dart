@@ -92,9 +92,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Доступно'), findsOneWidget);
-    expect(find.textContaining('200,50'), findsOneWidget);
+    expect(find.textContaining('200,5'), findsOneWidget);
     expect(
-      tester.getTopLeft(find.textContaining('200,50')).dy,
+      tester.getTopLeft(find.textContaining('200,5')).dy,
       lessThan(tester.getTopLeft(find.text('PC-07')).dy),
     );
   });
@@ -121,13 +121,13 @@ void main() {
 
     await tester.pumpWidget(harness(api, active: false));
     await tester.pumpAndSettle();
-    expect(find.textContaining('200,50'), findsOneWidget);
+    expect(find.textContaining('200,5'), findsOneWidget);
 
     balance = 200000;
     await tester.pumpWidget(harness(api, active: true));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('000,00'), findsOneWidget);
+    expect(find.textContaining('000 с.'), findsOneWidget);
   });
 
   // Раздел денег на общем каркасе: потянуть вниз список трат — перечитать и остаток над ним.
@@ -141,13 +141,13 @@ void main() {
         });
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
-    expect(find.textContaining('200,50'), findsOneWidget);
+    expect(find.textContaining('200,5'), findsOneWidget);
 
     balance = 200000;
     await tester.fling(find.text('PC-07'), const Offset(0, 400), 1000);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('000,00'), findsOneWidget);
+    expect(find.textContaining('000 с.'), findsOneWidget);
   });
 
   testWidgets('не загрузившийся остаток не ломает списки', (tester) async {
@@ -169,7 +169,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('PC-07'), findsOneWidget);
-    expect(find.textContaining('45,00'), findsOneWidget);
+    expect(find.textContaining('45'), findsOneWidget);
     expect(find.textContaining('2 ч 30 мин'), findsOneWidget);
   });
 
@@ -198,9 +198,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Пополнение'), findsOneWidget);
-    expect(find.textContaining('+200,00'), findsOneWidget);
+    expect(find.textContaining('+200'), findsOneWidget);
     expect(find.text('Удержано за неявку'), findsOneWidget);
-    expect(find.textContaining('−15,00'), findsOneWidget);
+    expect(find.textContaining('−15'), findsOneWidget);
   });
 
   testWidgets('пустая история говорит об этом словами', (tester) async {
@@ -302,7 +302,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Кола × 2'), findsOneWidget);
-    expect(find.textContaining('15,00'), findsOneWidget);
+    expect(find.textContaining('15'), findsOneWidget);
   });
 
   testWidgets('чек открывается из визита и показывает итог', (tester) async {
@@ -336,7 +336,7 @@ void main() {
 
     expect(find.text('Ч-000123'), findsOneWidget);
     expect(find.text('Кола × 1'), findsOneWidget);
-    expect(find.textContaining('45,00'), findsOneWidget);
+    expect(find.textContaining('45'), findsOneWidget);
   });
 
   // «Чека нет» и «не смогли загрузить» — разные новости: первое окончательно, второе нет.
@@ -531,8 +531,8 @@ void main() {
     expect(find.text('Придержано под бронь'), findsOneWidget);
     expect(find.text('Бронь отменена — деньги вернулись'), findsOneWidget);
     expect(find.text('Отмена операции'), findsNothing);
-    expect(find.textContaining('Остаток 200,00'), findsOneWidget);
-    expect(find.textContaining('Остаток 185,00'), findsOneWidget);
+    expect(find.textContaining('Остаток 200'), findsOneWidget);
+    expect(find.textContaining('Остаток 185'), findsOneWidget);
     // Строка про время кошелёк не двигает — остатка у неё нет.
     expect(find.textContaining('Остаток'), findsNWidgets(2));
   });

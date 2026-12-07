@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import type { PlayerShellStateDto, PlayerVisitReceiptDto } from '@afk4/contracts';
+import { formatDuration } from '@afk4/formatting';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { formatMoney } from '@afk4/money';
 import { CheckCircle2, Star } from 'lucide-react';
 import { PlayerApiError, getJson, postJson } from '../api/playerApi';
-import { INTL_LOCALES, durationKey } from '../model/offers';
+import { INTL_LOCALES } from '../model/offers';
 import { SUMMARY_TOKEN_WINDOW_MS, playedMinutes, type EndedVisit } from '../model/visit';
 import { SeatBadge } from '../ui/SeatBadge';
 import { TipPanel } from './summary/TipPanel';
@@ -68,10 +69,7 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
 
   const currency = receipt?.currencyCode ?? visit.selfEnd?.refunded.currencyCode ?? 'TJS';
   const money = (minorUnits: number, code = currency) => formatMoney(minorUnits, code, INTL_LOCALES[locale]);
-  const duration = (minutes: number) => {
-    const { key, values } = durationKey(minutes);
-    return t(key, values);
-  };
+  const duration = (minutes: number) => formatDuration(minutes, t);
 
   const played = playedMinutes(receipt, visit);
   const billed = visit.selfEnd?.billedMinutes ?? null;

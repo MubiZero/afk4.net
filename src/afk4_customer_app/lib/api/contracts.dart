@@ -109,6 +109,13 @@ abstract final class BillingErrorCodeNames {
   static const String correctionReasonTooShort = 'correction_reason_too_short';
   /// Долг уже меньше суммы платежа — кто-то погасил его первым.
   static const String debtPaymentExceedsBalance = 'debt_payment_exceeds_balance';
+  /// На кошельке не хватает денег: заказ в баре, пакет, бронь, расчёт и гашение долга.
+  static const String insufficientFunds = 'insufficient_funds';
+  /// То же «не хватает денег», но так отвечают старт и продление сессии из приложения игрока и
+  /// оболочки. Имя другое по давней привычке клиентов; одно из двух придётся выбрать отдельно.
+  static const String insufficientBalance = 'insufficient_balance';
+  /// В пакете игрока осталось меньше минут, чем нужно для сессии.
+  static const String insufficientPackageTime = 'insufficient_package_time';
 }
 
 /// Словарь: Platform/Billing/BillingIntervalNames.cs
@@ -814,6 +821,22 @@ abstract final class PackageErrorCodeNames {
   static const String nameTaken = 'package_name_taken';
 }
 
+/// Состояния заявки на пополнение.
+///
+/// Словарь: Players/PlayerTopUpIntentDto.cs
+abstract final class PaymentIntentStateNames {
+  /// Ждёт денег: оплаты в банке или внесения на стойке.
+  static const String pending = 'pending';
+  /// Деньги зачислены на кошелёк.
+  static const String fulfilled = 'fulfilled';
+  /// Заявку отменил игрок или стойка; деньги по ней не зачисляются.
+  static const String cancelled = 'cancelled';
+  /// Срок вышел. Сегодня сервер состояние не пишет: просроченная заявка остаётся
+  /// Pending, а срок отдаёт полем IsExpired. Значение понимают оба конца, чтобы
+  /// явная запись такого состояния не превратилась у клиента в «ждём».
+  static const String expired = 'expired';
+}
+
 /// Словарь: Payments/PaymentMethodNames.cs
 abstract final class PaymentMethodNames {
   static const String cash = 'cash';
@@ -1138,6 +1161,12 @@ abstract final class ReservationErrorCodeNames {
   static const String noShowNotAllowed = 'reservation_no_show_not_allowed';
   /// На это время место уже занято другой активной бронью.
   static const String seatBooked = 'reservation_seat_booked';
+  /// Брони с таким номером нет: её успели удалить или номер чужой.
+  static const String notFound = 'reservation_not_found';
+  /// По брони уже начата сессия: второй раз посадить нельзя.
+  static const String alreadyStarted = 'reservation_already_started';
+  /// Посадить можно только подтверждённую бронь.
+  static const String confirmationRequired = 'reservation_confirmation_required';
 }
 
 /// Словарь: Reservations/ReservationSourceNames.cs
@@ -1238,6 +1267,8 @@ abstract final class SessionErrorCodeNames {
   static const String priceChanged = 'price_changed';
   /// Наличными платит гость без аккаунта; клиенту клуба этот режим не подходит.
   static const String cashBillingGuestOnly = 'cash_billing_guest_only';
+  /// На этом месте или ПК уже идёт сессия: перенос и посадка по брони некуда.
+  static const String seatUnavailable = 'seat_unavailable';
 }
 
 /// С чего началась сессия. Раньше на этот вопрос отвечали догадкой по косвенным признакам —
@@ -1473,6 +1504,16 @@ abstract final class ShiftStateNames {
   static const String closed = 'closed';
 }
 
+/// Машинные имена отказов по заказам бара. Английская фраза сервера в интерфейс не попадает: игрок
+/// читает текст на своём языке, выбранный по этому коду.
+///
+/// Словарь: Shop/ShopOrderErrorCodeNames.cs
+abstract final class ShopOrderErrorCodeNames {
+  /// Заказ уже не в том состоянии, из которого можно сделать это действие: его принял бар или
+  /// отменили раньше. Игрок отменяет только то, что бар ещё не взял в работу.
+  static const String invalidTransition = 'invalid_transition';
+}
+
 /// Словарь: Shop/ShopOrderStatusNames.cs
 abstract final class ShopOrderStatusNames {
   static const String placed = 'placed';
@@ -1577,6 +1618,8 @@ abstract final class TariffErrorCodeNames {
   static const String versionInUse = 'tariff_version_in_use';
   /// Выбранный тариф сняли с публикации или он принадлежит другому филиалу.
   static const String notAvailable = 'tariff_not_available';
+  /// Тариф существует, но на это время не действует: окно «с» и «по» закрыто.
+  static const String outsideItsHours = 'tariff_outside_its_hours';
 }
 
 /// Словарь: Tips/TipContracts.cs
@@ -15689,6 +15732,9 @@ class PlayerTopUpIntentDto {
   final String paymentIntentId;
   final int amountMinorUnits;
   final String currencyCode;
+
+  /// Одно из PaymentIntentStateNames. Клиент обязан понимать все: незнакомое состояние нельзя
+  /// показывать как «ждём».
   final String state;
   final String purpose;
 
@@ -19829,6 +19875,7 @@ class ShopOrderDto {
     required this.version,
     this.posSaleId,
     this.seatName,
+    this.canCancel,
   });
 
   final String id;
@@ -19837,8 +19884,8 @@ class ShopOrderDto {
   final String playerAccountId;
   final String playerDisplayName;
 
-  /// `placed` и `accepted` — заказ ещё в работе, за ним есть смысл следить и его ещё можно
-  /// отменить. После «принесли» отменять нечего. Одно из ShopOrderStatusNames.
+  /// `placed` и `accepted` — заказ ещё в работе, за ним есть смысл следить. После «принесли»
+  /// следить не за чем. Одно из ShopOrderStatusNames.
   final String status;
   final MoneyDto total;
   final List<ShopOrderLineDto> lines;
@@ -19856,6 +19903,10 @@ class ShopOrderDto {
   /// только идентификатор места, который вслух никто не произносит.
   final String? seatName;
 
+  /// Может ли сам игрок отменить заказ сейчас. Правило считает сервер, клиент его не угадывает:
+  /// кнопку «Отменить» показывают только при true.
+  final bool? canCancel;
+
   factory ShopOrderDto.fromJson(Map<String, dynamic> json) => ShopOrderDto(
         id: json['id'] as String,
         branchId: json['branchId'] as String,
@@ -19872,6 +19923,7 @@ class ShopOrderDto {
         version: (json['version'] as num).toInt(),
         posSaleId: json['posSaleId'] == null ? null : json['posSaleId'] as String,
         seatName: json['seatName'] == null ? null : json['seatName'] as String,
+        canCancel: json['canCancel'] == null ? null : json['canCancel'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
@@ -19890,6 +19942,7 @@ class ShopOrderDto {
         'version': version,
         'posSaleId': posSaleId,
         'seatName': seatName,
+        'canCancel': canCancel,
       };
 }
 

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
 import '../api/player_api_client.dart';
+import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../organization/branch_choice.dart';
 import '../api/idempotency.dart';
@@ -297,7 +298,7 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
     final notes = <String>[
       if (rules.bookingOff) l.customerReservationsRuleOff,
       if (rules.reviewedByStaff)
-        l.customerReservationsRuleManual('${rules.respondWithinMinutes}'),
+        l.customerReservationsRuleManual(formatDurationMinutes(l, rules.respondWithinMinutes)),
       if (rules.prepaymentRequired) l.customerReservationsRulePrepay,
     ];
     if (notes.isEmpty) return const [];
@@ -353,7 +354,7 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
           children: [
             for (final minutes in bookingDurationsMinutes)
               ChoiceChip(
-                label: Text(l.customerSessionExtendHours(minutes ~/ 60)),
+                label: Text(formatDurationMinutes(l, minutes)),
                 selected: minutes == _minutes,
                 onSelected: (_) {
                   setState(() {

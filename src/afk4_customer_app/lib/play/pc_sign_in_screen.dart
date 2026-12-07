@@ -7,6 +7,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../api/contracts.dart';
 import '../api/idempotency.dart';
 import '../api/player_api_client.dart';
+import '../api/seating_code_format.dart';
 import '../l10n/app_localizations.dart';
 import '../shell/actions.dart';
 import '../shell/group_header.dart';
@@ -22,22 +23,28 @@ class PcSignInLink {
   final String? organizationId;
 }
 
-/// Код посадки — шесть цифр (SeatingCodePolicy на сервере).
-final RegExp _seatingCode = RegExp(r'^\d{6}$');
-
 /// QR на ПК несёт `https://afk4.net/s/{код}?o={клуб}` (спека оболочки, §5.4). Годится и голый код —
 /// его игрок набирает руками, если камера не справилась. null — это не наш QR.
-PcSignInLink? parsePcSignInLink(String raw) {
+///
+/// [typed] — текст набран или вставлен человеком: он чистится, как на сервере («123 456» тоже код).
+/// С камеры берётся только ровно шесть цифр: иначе чужой QR с шестью цифрами пароля стал бы заявкой.
+PcSignInLink? parsePcSignInLink(String raw, {bool typed = false}) {
   final text = raw.trim();
-  if (_seatingCode.hasMatch(text)) return PcSignInLink(text);
+  // Ссылку чистить нельзя: в ней есть цифры клуба.
+  if (!text.contains('/')) {
+    final code = typed ? SeatingCodeFormat.parseTyped(text) : _bareCode(text);
+    return code == null ? null : PcSignInLink(code);
+  }
 
   final uri = Uri.tryParse(text.contains('://') ? text : 'https://$text');
   if (uri == null || !uri.host.endsWith('afk4.net')) return null;
   final segments = uri.pathSegments.where((segment) => segment.isNotEmpty).toList();
-  if (segments.length != 2 || segments[0] != 's' || !_seatingCode.hasMatch(segments[1])) return null;
+  if (segments.length != 2 || segments[0] != 's' || SeatingCodeFormat.parseTyped(segments[1]) != segments[1]) return null;
   final club = uri.queryParameters['o'];
   return PcSignInLink(segments[1], organizationId: club == null || club.isEmpty ? null : club);
 }
+
+String? _bareCode(String text) => SeatingCodeFormat.parseTyped(text) == text ? text : null;
 
 /// «Сесть за ПК» — одна дверь вместо двух.
 ///
@@ -225,7 +232,7 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
       };
 
   void _submitTyped() {
-    final link = parsePcSignInLink(_code.text);
+    final link = parsePcSignInLink(_code.text, typed: true);
     if (link == null) {
       setState(() => _problem = L.of(context).customerPcSignInInvalid);
       return;

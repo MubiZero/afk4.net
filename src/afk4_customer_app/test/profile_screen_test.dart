@@ -71,7 +71,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Подтверждение номера'), findsOneWidget);
-    expect(find.text('+992900000000'), findsWidgets);
+    expect(find.text('+992 90 000 00 00'), findsWidgets);
   });
 
   testWidgets('показывает имя и телефон игрока', (tester) async {
@@ -79,7 +79,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Иван'), findsOneWidget);
-    expect(find.text('+992900000000'), findsOneWidget);
+    expect(find.text('+992 90 000 00 00'), findsOneWidget);
   });
 
   // Веб оставлял вечный скелет: непонятно, грузится или сломалось.

@@ -6,6 +6,9 @@ namespace AFK4.Platform.Api.Shop;
 
 public static class ShopOrderProjection
 {
+    /// <summary>Игрок отменяет сам, пока заказ не принят в работу; дальше только стойка.</summary>
+    public static bool PlayerCanCancel(string status) => status == ShopOrderStatusNames.Placed;
+
     public static ShopOrderDto ToDto(
         ShopOrderEntity order,
         IReadOnlyCollection<ShopOrderLineEntity> lines,
@@ -36,6 +39,7 @@ public static class ShopOrderProjection
             order.CancelledAtUtc,
             order.Version,
             order.PosSaleId,
-            seatName);
+            seatName,
+            PlayerCanCancel(order.Status));
     }
 }

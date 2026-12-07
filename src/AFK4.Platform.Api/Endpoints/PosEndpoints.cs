@@ -6,6 +6,7 @@ using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Inventory;
 using AFK4.Platform.Api.Pos;
 using AFK4.Platform.Api.Shifts;
+using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Inventory;
 using AFK4.Shared.Contracts.Payments;
@@ -1069,13 +1070,13 @@ internal static class PosEndpoints
             "invalid_payment_split" => "invalid_payment_split",
             "open_shift_required" => "open_shift_required",
             "sale_not_payable" => "sale_not_payable",
-            "insufficient_funds" => "insufficient_funds",
+            BillingErrorCodeNames.InsufficientFunds => BillingErrorCodeNames.InsufficientFunds,
             "product_unavailable" => "product_unavailable",
             _ => "settlement_failed"
         };
 
         return error is "version_conflict" or "idempotency_conflict" or "open_shift_required" or "sale_not_payable" or
-            "insufficient_funds" or "out_of_stock" or "product_unavailable"
+            BillingErrorCodeNames.InsufficientFunds or "out_of_stock" or "product_unavailable"
             ? Results.Conflict(new { Error = error })
             : Results.BadRequest(new { Error = error });
     }

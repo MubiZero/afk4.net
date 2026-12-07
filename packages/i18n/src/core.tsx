@@ -78,7 +78,8 @@ export function isLocale(value: unknown): value is Locale {
   return value === 'ru' || value === 'en' || value === 'tg';
 }
 
-function readStoredLocale(): Locale {
+/** Язык, выбранный в прошлый раз (или `ru`): провайдеру с отложенной загрузкой каталога он нужен до первого показа. */
+export function readStoredLocale(): Locale {
   try {
     const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
     return isLocale(stored) ? stored : DEFAULT_LOCALE; // clamp unknown/stale values to ru
@@ -98,19 +99,33 @@ function writeStoredLocale(locale: Locale): void {
 export function I18nCatalogProvider({
   catalog,
   children,
-  initialLocale
+  initialLocale,
+  beforeLocaleChange
 }: {
   catalog: Catalog;
   children: ReactNode;
   initialLocale?: Locale;
+  /**
+   * Для каталога, который подгружает языки по требованию: язык меняется, когда это обещание
+   * выполнено (и `catalog` уже обновлён), а не раньше, иначе на кадр мелькнули бы сырые ключи.
+   * Сбой загрузки язык не блокирует: строки упадут на запасной язык или ключ, а не зависнут.
+   */
+  beforeLocaleChange?: (locale: Locale) => Promise<void>;
 }) {
   // Explicit prop wins (tests, server-seeded value); otherwise the persisted choice, else ru.
   const [locale, setLocaleState] = useState<Locale>(() => initialLocale ?? readStoredLocale());
 
-  const setLocale = useCallback((l: Locale) => {
-    setLocaleState(l);
-    writeStoredLocale(l);
-  }, []);
+  const setLocale = useCallback(
+    (l: Locale) => {
+      const apply = () => {
+        setLocaleState(l);
+        writeStoredLocale(l);
+      };
+      if (beforeLocaleChange === undefined) apply();
+      else void beforeLocaleChange(l).then(apply, apply);
+    },
+    [beforeLocaleChange]
+  );
 
   // Читалка выбирает голос и правила чтения по атрибуту lang, а не по тексту на экране: без
   // этого русский интерфейс панели зачитывался английским голосом (в разметке стояло lang="en"),

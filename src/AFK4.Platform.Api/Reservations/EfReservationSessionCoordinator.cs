@@ -135,7 +135,7 @@ public sealed class EfReservationSessionCoordinator(
         if (reservation is null)
         {
             return ReservationSessionStartResult.Missing(
-                "reservation_not_found",
+                ReservationErrorCodeNames.NotFound,
                 "Reservation was not found.");
         }
 
@@ -154,7 +154,7 @@ public sealed class EfReservationSessionCoordinator(
         if (reservation.StartedSessionId is not null)
         {
             return ReservationSessionStartResult.RequestConflict(
-                "reservation_already_started",
+                ReservationErrorCodeNames.AlreadyStarted,
                 "Reservation already started a session.",
                 reservation.Version);
         }
@@ -173,7 +173,7 @@ public sealed class EfReservationSessionCoordinator(
             reservation.State != ReservationStateNames.Seated)
         {
             return ReservationSessionStartResult.RequestConflict(
-                "reservation_confirmation_required",
+                ReservationErrorCodeNames.ConfirmationRequired,
                 "Reservation must be confirmed before a session can start.",
                 reservation.Version);
         }
@@ -190,7 +190,7 @@ public sealed class EfReservationSessionCoordinator(
         if (reservation.SeatId is null)
         {
             return ReservationSessionStartResult.RequestConflict(
-                "seat_unavailable",
+                SessionErrorCodeNames.SeatUnavailable,
                 "Reservation has no assigned seat.",
                 reservation.Version);
         }
@@ -409,7 +409,7 @@ public sealed class EfReservationSessionCoordinator(
             error.Contains("device", StringComparison.OrdinalIgnoreCase))
         {
             return ReservationSessionStartResult.RequestConflict(
-                "seat_unavailable",
+                SessionErrorCodeNames.SeatUnavailable,
                 error,
                 currentVersion);
         }
@@ -421,7 +421,7 @@ public sealed class EfReservationSessionCoordinator(
 
         if (error.Contains("insufficient", StringComparison.OrdinalIgnoreCase))
         {
-            return ReservationSessionStartResult.Invalid("insufficient_funds", error);
+            return ReservationSessionStartResult.Invalid(BillingErrorCodeNames.InsufficientFunds, error);
         }
 
         if (error.Contains("player account", StringComparison.OrdinalIgnoreCase))
@@ -456,7 +456,7 @@ public sealed class EfReservationSessionCoordinator(
             .Select(candidate => (int?)candidate.Version)
             .SingleOrDefaultAsync(cancellationToken);
         return version is null
-            ? ReservationSessionStartResult.Missing("reservation_not_found", "Reservation was not found.")
+            ? ReservationSessionStartResult.Missing(ReservationErrorCodeNames.NotFound, "Reservation was not found.")
             : ReservationSessionStartResult.RequestConflict(
                 "version_conflict",
                 "Reservation changed since it was loaded.",
@@ -475,18 +475,18 @@ public sealed class EfReservationSessionCoordinator(
         if (reservation is null)
         {
             return ReservationSessionStartResult.Missing(
-                "reservation_not_found",
+                ReservationErrorCodeNames.NotFound,
                 "Reservation was not found.");
         }
 
         var replay = await TryReplayAsync(reservation, request, cancellationToken);
         return replay ?? (reservation.StartedSessionId is not null
             ? ReservationSessionStartResult.RequestConflict(
-                "reservation_already_started",
+                ReservationErrorCodeNames.AlreadyStarted,
                 "Reservation already started a session.",
                 reservation.Version)
             : ReservationSessionStartResult.RequestConflict(
-                "seat_unavailable",
+                SessionErrorCodeNames.SeatUnavailable,
                 "Seat already has an active session.",
                 reservation.Version));
     }

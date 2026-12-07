@@ -8,7 +8,27 @@
 import { permissionNames } from './operatorPermissions';
 import { priceForMinutes } from '@afk4/money';
 import { previewDeviceCommandResultEventName } from './operatorRealtime';
-import type { BranchGameDto, BranchReviewDto, CatalogGameDto, ReviewHideReasonName } from '@afk4/contracts';
+import {
+  BillingModeNames,
+  ClubPlanErrorCodeNames,
+  DeviceCommandErrorCodeNames,
+  DeviceCommandTypeNames,
+  ProtectionProfileErrorCodeNames,
+  ReservationErrorCodeNames,
+  ReservationStateNames,
+  SeatStateNames,
+  SessionErrorCodeNames,
+  SessionStateNames,
+  StaffAuthErrorCodeNames,
+  type BranchGameDto,
+  type BranchReviewDto,
+  type CatalogGameDto,
+  type ReviewHideReasonName
+} from '@afk4/contracts';
+
+// Значения словаря, но строкой, а не литералом: превью меняет состояние мест, и тип по фикстуре
+// («это место всегда Free») запретил бы сам переход.
+const seatStates: Record<keyof typeof SeatStateNames, string> = SeatStateNames;
 
 const ORG = '0c04d6c0-bfa8-4e26-9263-fc0d307d0f08';
 const BRANCH = 'acfc0212-967f-4d84-94be-9003387b09c2';
@@ -179,20 +199,20 @@ function floorMap() {
     branchName: 'AFK4 Dushanbe',
     seats: [
       // Зал A — рабочий зал: смесь живых сессий, свободных и одного «ПК офлайн» (сессия идёт, связь потеряна).
-      { seatId: 'a1', seatName: 'PC-01', zoneId: 'z-a', zoneName: 'Зал A', sortOrder: 10, state: 'Active', deviceId: deviceGuid(1), deviceName: 'PC-01', isDeviceOnline: true, isDeviceLocked: false, lastHeartbeatAtUtc: '2026-05-21T10:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: 's1', remainingSeconds: 2580, playerDisplayName: 'Амир К.', tariffName: 'Стандарт', sessionStartedAtUtc: minutesAgoUtc(75) },
-      { seatId: 'a2', seatName: 'PC-02', zoneId: 'z-a', zoneName: 'Зал A', sortOrder: 20, state: 'Free', deviceId: deviceGuid(2), deviceName: 'PC-02', isDeviceOnline: true, isDeviceLocked: true, lastHeartbeatAtUtc: '2026-05-21T10:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: null, remainingSeconds: null },
-      { seatId: 'a3', seatName: 'PC-03', zoneId: 'z-a', zoneName: 'Зал A', sortOrder: 30, state: 'Active', deviceId: deviceGuid(3), deviceName: 'PC-03', isDeviceOnline: true, isDeviceLocked: false, lastHeartbeatAtUtc: '2026-05-21T10:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: 's3', remainingSeconds: null, accruedCostMinorUnits: 5400, currencyCode: 'TJS', playerDisplayName: 'Юсуф А.', tariffName: 'Почасовой', sessionStartedAtUtc: minutesAgoUtc(110) },
-      { seatId: 'a4', seatName: 'PC-04', zoneId: 'z-a', zoneName: 'Зал A', sortOrder: 40, state: 'Active', deviceId: deviceGuid(4), deviceName: 'PC-04', isDeviceOnline: false, isDeviceLocked: true, lastHeartbeatAtUtc: '2026-05-21T09:50:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: 's4', remainingSeconds: 1200 },
-      { seatId: 'a5', seatName: 'PC-05', zoneId: 'z-a', zoneName: 'Зал A', sortOrder: 50, state: 'Requested', deviceId: deviceGuid(7), deviceName: 'PC-05', isDeviceOnline: true, isDeviceLocked: true, lastHeartbeatAtUtc: '2026-05-21T10:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: null, remainingSeconds: null },
-      { seatId: 'a6', seatName: 'PC-06', zoneId: 'z-a', zoneName: 'Зал A', sortOrder: 60, state: 'Free', deviceId: deviceGuid(8), deviceName: 'PC-06', isKioskAbsent: true, isDeviceOnline: true, isDeviceLocked: true, lastHeartbeatAtUtc: '2026-05-21T10:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: null, remainingSeconds: null },
+      { seatId: 'a1', seatName: 'PC-01', zoneId: 'z-a', zoneName: 'Зал A', sortOrder: 10, state: seatStates.Active, deviceId: deviceGuid(1), deviceName: 'PC-01', isDeviceOnline: true, isDeviceLocked: false, lastHeartbeatAtUtc: '2026-05-21T10:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: 's1', remainingSeconds: 2580, playerDisplayName: 'Амир К.', tariffName: 'Стандарт', sessionStartedAtUtc: minutesAgoUtc(75) },
+      { seatId: 'a2', seatName: 'PC-02', zoneId: 'z-a', zoneName: 'Зал A', sortOrder: 20, state: seatStates.Free, deviceId: deviceGuid(2), deviceName: 'PC-02', isDeviceOnline: true, isDeviceLocked: true, lastHeartbeatAtUtc: '2026-05-21T10:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: null, remainingSeconds: null },
+      { seatId: 'a3', seatName: 'PC-03', zoneId: 'z-a', zoneName: 'Зал A', sortOrder: 30, state: seatStates.Active, deviceId: deviceGuid(3), deviceName: 'PC-03', isDeviceOnline: true, isDeviceLocked: false, lastHeartbeatAtUtc: '2026-05-21T10:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: 's3', remainingSeconds: null, accruedCostMinorUnits: 5400, currencyCode: 'TJS', playerDisplayName: 'Юсуф А.', tariffName: 'Почасовой', sessionStartedAtUtc: minutesAgoUtc(110) },
+      { seatId: 'a4', seatName: 'PC-04', zoneId: 'z-a', zoneName: 'Зал A', sortOrder: 40, state: seatStates.Active, deviceId: deviceGuid(4), deviceName: 'PC-04', isDeviceOnline: false, isDeviceLocked: true, lastHeartbeatAtUtc: '2026-05-21T09:50:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: 's4', remainingSeconds: 1200 },
+      { seatId: 'a5', seatName: 'PC-05', zoneId: 'z-a', zoneName: 'Зал A', sortOrder: 50, state: seatStates.Locked, deviceId: deviceGuid(7), deviceName: 'PC-05', isDeviceOnline: true, isDeviceLocked: true, lastHeartbeatAtUtc: '2026-05-21T10:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: null, remainingSeconds: null },
+      { seatId: 'a6', seatName: 'PC-06', zoneId: 'z-a', zoneName: 'Зал A', sortOrder: 60, state: seatStates.Free, deviceId: deviceGuid(8), deviceName: 'PC-06', isKioskAbsent: true, isDeviceOnline: true, isDeviceLocked: true, lastHeartbeatAtUtc: '2026-05-21T10:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: null, remainingSeconds: null },
       // VIP — поменьше, с одним местом на обслуживании.
-      { seatId: 'b1', seatName: 'VIP-01', zoneId: 'z-vip', zoneName: 'VIP', sortOrder: 10, state: 'Active', deviceId: deviceGuid(5), deviceName: 'VIP-01', isDeviceOnline: true, isDeviceLocked: false, lastHeartbeatAtUtc: '2026-05-21T10:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: 's5', remainingSeconds: 5400, playerDisplayName: 'Мадина С.', tariffName: 'VIP час', sessionStartedAtUtc: minutesAgoUtc(50) },
-      { seatId: 'b2', seatName: 'VIP-02', zoneId: 'z-vip', zoneName: 'VIP', sortOrder: 20, state: 'Maintenance', deviceId: deviceGuid(6), deviceName: 'VIP-02', isDeviceOnline: false, isDeviceLocked: false, lastHeartbeatAtUtc: '2026-05-21T08:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: null, remainingSeconds: null, maintenanceSinceUtc: minutesAgoUtc(90) },
-      { seatId: 'b3', seatName: 'VIP-03', zoneId: 'z-vip', zoneName: 'VIP', sortOrder: 30, state: 'Free', deviceId: deviceGuid(9), deviceName: 'VIP-03', isDeviceOnline: true, isDeviceLocked: true, lastHeartbeatAtUtc: '2026-05-21T10:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: null, remainingSeconds: null },
+      { seatId: 'b1', seatName: 'VIP-01', zoneId: 'z-vip', zoneName: 'VIP', sortOrder: 10, state: seatStates.Active, deviceId: deviceGuid(5), deviceName: 'VIP-01', isDeviceOnline: true, isDeviceLocked: false, lastHeartbeatAtUtc: '2026-05-21T10:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: 's5', remainingSeconds: 5400, playerDisplayName: 'Мадина С.', tariffName: 'VIP час', sessionStartedAtUtc: minutesAgoUtc(50) },
+      { seatId: 'b2', seatName: 'VIP-02', zoneId: 'z-vip', zoneName: 'VIP', sortOrder: 20, state: seatStates.Maintenance, deviceId: deviceGuid(6), deviceName: 'VIP-02', isDeviceOnline: false, isDeviceLocked: false, lastHeartbeatAtUtc: '2026-05-21T08:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: null, remainingSeconds: null, maintenanceSinceUtc: minutesAgoUtc(90) },
+      { seatId: 'b3', seatName: 'VIP-03', zoneId: 'z-vip', zoneName: 'VIP', sortOrder: 30, state: seatStates.Free, deviceId: deviceGuid(9), deviceName: 'VIP-03', isDeviceOnline: true, isDeviceLocked: true, lastHeartbeatAtUtc: '2026-05-21T10:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: null, remainingSeconds: null },
       // Зал B — две проблемы (ошибка команды + нет связи) и одна сессия.
-      { seatId: 'c1', seatName: 'PC-07', zoneId: 'z-b', zoneName: 'Зал B', sortOrder: 10, state: 'Free', deviceId: deviceGuid(10), deviceName: 'PC-07', isDeviceOnline: true, isDeviceLocked: false, lastHeartbeatAtUtc: '2026-05-21T10:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: null, remainingSeconds: null, lastFailedCommandType: 'reboot' },
-      { seatId: 'c2', seatName: 'PC-08', zoneId: 'z-b', zoneName: 'Зал B', sortOrder: 20, state: 'Offline', deviceId: deviceGuid(11), deviceName: 'PC-08', isDeviceOnline: false, isDeviceLocked: true, lastHeartbeatAtUtc: '2026-05-21T07:30:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: null, remainingSeconds: null },
-      { seatId: 'c3', seatName: 'PC-09', zoneId: 'z-b', zoneName: 'Зал B', sortOrder: 30, state: 'Active', deviceId: deviceGuid(12), deviceName: 'PC-09', isDeviceOnline: true, isDeviceLocked: false, lastHeartbeatAtUtc: '2026-05-21T10:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: 's9', remainingSeconds: 900, assistanceRequestedAtUtc: minutesAgoUtc(3) }
+      { seatId: 'c1', seatName: 'PC-07', zoneId: 'z-b', zoneName: 'Зал B', sortOrder: 10, state: seatStates.Free, deviceId: deviceGuid(10), deviceName: 'PC-07', isDeviceOnline: true, isDeviceLocked: false, lastHeartbeatAtUtc: '2026-05-21T10:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: null, remainingSeconds: null, lastFailedCommandType: 'reboot' },
+      { seatId: 'c2', seatName: 'PC-08', zoneId: 'z-b', zoneName: 'Зал B', sortOrder: 20, state: seatStates.Offline, deviceId: deviceGuid(11), deviceName: 'PC-08', isDeviceOnline: false, isDeviceLocked: true, lastHeartbeatAtUtc: '2026-05-21T07:30:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: null, remainingSeconds: null },
+      { seatId: 'c3', seatName: 'PC-09', zoneId: 'z-b', zoneName: 'Зал B', sortOrder: 30, state: seatStates.Active, deviceId: deviceGuid(12), deviceName: 'PC-09', isDeviceOnline: true, isDeviceLocked: false, lastHeartbeatAtUtc: '2026-05-21T10:00:00Z', agentVersion: '0.4', shellVersion: '0.4', activeSessionId: 's9', remainingSeconds: 900, assistanceRequestedAtUtc: minutesAgoUtc(3) }
     ]
   };
 }
@@ -202,6 +222,16 @@ function floorMap() {
 // module is re-evaluated; production data never reaches this store.
 let previewFloorMap: ReturnType<typeof floorMap> | null = null;
 let previewSessionSequence = 1;
+
+// Что сервер отвечает, когда действие просят над сессией, которой на карте уже нет.
+const endedSessionCodes = {
+  end: SessionErrorCodeNames.NotEndable,
+  extend: SessionErrorCodeNames.NotExtendable,
+  transfer: SessionErrorCodeNames.NotTransferable,
+  checkout: SessionErrorCodeNames.NotCheckoutable,
+  pause: SessionErrorCodeNames.NotPausable,
+  resume: SessionErrorCodeNames.NotResumable
+};
 let previewReservations: ReturnType<typeof reservations> | null = null;
 const previewReservationStarts = new Map<string, { identity: string; response: unknown }>();
 
@@ -661,7 +691,7 @@ function checkoutResult(init?: RequestInit) {
     grandTotal: money(5450),
     payments: Array.isArray(req.payments) ? req.payments : [],
     receipt: {},
-    session: { sessionId: 's-preview', state: 'Ending' },
+    session: { sessionId: 's-preview', state: seatStates.Ending },
     deviceCommands: []
   };
 }
@@ -1158,7 +1188,7 @@ function previewSignIn(pathname: string, method: string, init?: RequestInit): Re
   }
   if (pathname.endsWith('/auth/staff/sign-in-by-phone') || pathname.endsWith('/auth/staff/sign-in-by-login')) {
     if (req.password === '000000') return new Response(null, { status: 401 });
-    if (req.password === '999999') return jsonError(429, 'too_many_password_attempts', 'Too many failed password attempts.');
+    if (req.password === '999999') return jsonError(429, StaffAuthErrorCodeNames.TooManyPasswordAttempts, 'Too many failed password attempts.');
     return json(createMockSession({ withoutBranch: PREVIEW_WITHOUT_BRANCH }));
   }
   return null;
@@ -1180,28 +1210,27 @@ let previewInvites = [
 // отвечают сразу — команда меняет место на карте и сообщает «выполнена».
 const previewCommandTypes = new Map<string, string>();
 function applyPreviewDeviceCommand(seat: ReturnType<typeof floorMap>['seats'][number], type: string): void {
-  const hasSession = Boolean(seat.activeSessionId);
   switch (type) {
-    case 'lock':
+    case DeviceCommandTypeNames.Lock:
       Object.assign(seat, { isDeviceLocked: true });
       break;
-    case 'unlock':
+    case DeviceCommandTypeNames.Unlock:
       Object.assign(seat, { isDeviceLocked: false });
       break;
-    case 'wake':
-      Object.assign(seat, { isDeviceOnline: true, lastHeartbeatAtUtc: new Date().toISOString(), ...(seat.state === 'Offline' ? { state: 'Free' } : {}) });
+    case DeviceCommandTypeNames.Wake:
+      Object.assign(seat, { isDeviceOnline: true, lastHeartbeatAtUtc: new Date().toISOString(), ...(seat.state === seatStates.Offline ? { state: seatStates.Free } : {}) });
       break;
-    case 'reboot':
+    case DeviceCommandTypeNames.Reboot:
       Object.assign(seat, { lastFailedCommandType: undefined });
       break;
-    case 'shutdown':
-      Object.assign(seat, { isDeviceOnline: false, ...(hasSession ? {} : { state: 'Offline' }) });
+    case DeviceCommandTypeNames.Shutdown:
+      Object.assign(seat, { isDeviceOnline: false, state: seatStates.Offline });
       break;
-    case 'maintenance-on':
-      Object.assign(seat, { state: 'Maintenance', maintenanceSinceUtc: new Date().toISOString(), isDeviceLocked: false });
+    case DeviceCommandTypeNames.MaintenanceOn:
+      Object.assign(seat, { state: seatStates.Maintenance, maintenanceSinceUtc: new Date().toISOString(), isDeviceLocked: false });
       break;
-    case 'maintenance-off':
-      Object.assign(seat, { state: 'Free', maintenanceSinceUtc: undefined, isDeviceOnline: true, isDeviceLocked: true, lastHeartbeatAtUtc: new Date().toISOString() });
+    case DeviceCommandTypeNames.MaintenanceOff:
+      Object.assign(seat, { state: seatStates.Free, maintenanceSinceUtc: undefined, isDeviceOnline: true, isDeviceLocked: true, lastHeartbeatAtUtc: new Date().toISOString() });
       break;
     default:
       break;
@@ -1257,6 +1286,11 @@ function previewExtras(url: URL, method: string, init?: RequestInit): Response |
     const type = request.type ?? 'command';
     const seat = currentPreviewFloorMap().seats.find((item) => item.deviceId === deviceCommand[1]);
     if (!seat) return jsonError(404, 'device_not_found', 'Device was not found.');
+    // Чужую игру не выключают, не перезагружают и не уводят в обслуживание (DeviceCommandPolicy.NeedsFreeDevice).
+    const needsFreeDevice: string[] = [DeviceCommandTypeNames.Reboot, DeviceCommandTypeNames.Shutdown, DeviceCommandTypeNames.MaintenanceOn];
+    if (needsFreeDevice.includes(type) && seat.activeSessionId) {
+      return jsonError(409, DeviceCommandErrorCodeNames.ActiveSession, 'Device has an active, paused, or ending session.');
+    }
     applyPreviewDeviceCommand(seat, type);
     const commandId = crypto.randomUUID();
     previewCommandTypes.set(commandId, type);
@@ -1402,7 +1436,7 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
     const reservationId = decodeURIComponent(reservationStartMatch[1]);
     const reservation = currentPreviewReservations().find((item) => item.reservationId === reservationId);
     if (reservation === undefined) {
-      return jsonError(404, 'reservation_not_found', 'Reservation was not found.');
+      return jsonError(404, ReservationErrorCodeNames.NotFound, 'Reservation was not found.');
     }
 
     const currentVersion = reservation.version;
@@ -1433,27 +1467,27 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
     if (replay !== undefined) {
       return replay.identity === identity
         ? json(structuredClone(replay.response))
-        : jsonError(409, 'idempotency_conflict', 'Idempotency key was used for another request.', currentVersion);
+        : jsonError(409, DeviceCommandErrorCodeNames.IdempotencyConflict, 'Idempotency key was used for another request.', currentVersion);
     }
 
     if (request.expectedVersion !== currentVersion) {
       return jsonError(409, 'version_conflict', 'Reservation changed since it was loaded.', currentVersion);
     }
-    if (reservation.startedSessionId !== null || reservation.state === 'seated') {
-      return jsonError(409, 'reservation_already_started', 'Reservation already started a session.', currentVersion);
+    if (reservation.startedSessionId !== null || reservation.state === ReservationStateNames.Seated) {
+      return jsonError(409, ReservationErrorCodeNames.AlreadyStarted, 'Reservation already started a session.', currentVersion);
     }
-    if (reservation.state !== 'confirmed') {
-      return jsonError(409, 'reservation_confirmation_required', 'Reservation must be confirmed.', currentVersion);
+    if (reservation.state !== ReservationStateNames.Confirmed) {
+      return jsonError(409, ReservationErrorCodeNames.ConfirmationRequired, 'Reservation must be confirmed.', currentVersion);
     }
 
     const seat = currentPreviewFloorMap().seats.find((item) => item.seatId === reservation.seatId);
-    if (seat === undefined || seat.state !== 'Free') {
-      return jsonError(409, 'seat_unavailable', 'Reserved seat is not ready.', currentVersion);
+    if (seat === undefined || seat.state !== seatStates.Free) {
+      return jsonError(409, SessionErrorCodeNames.SeatUnavailable, 'Reserved seat is not ready.', currentVersion);
     }
 
     const sessionId = `preview-reservation-session-${previewSessionSequence++}`;
     const isOpenTab = request.durationMode === 'open';
-    seat.state = 'Active';
+    seat.state = seatStates.Active;
     seat.activeSessionId = sessionId;
     seat.sessionStartedAtUtc = new Date().toISOString();
     seat.playerDisplayName = reservation.customerName;
@@ -1462,7 +1496,7 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
     seat.accruedCostMinorUnits = isOpenTab ? 0 : undefined;
     seat.isDeviceLocked = false;
 
-    reservation.state = 'seated';
+    reservation.state = ReservationStateNames.Seated;
     reservation.startedSessionId = sessionId;
     reservation.version += 1;
     reservation.updatedAtUtc = new Date().toISOString();
@@ -1470,7 +1504,7 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
       reservation: structuredClone(reservation),
       session: {
         idempotencyKey,
-        session: { sessionId, state: 'Active' },
+        session: { sessionId, state: SessionStateNames.Active },
         deviceCommands: []
       }
     };
@@ -1482,7 +1516,7 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
     try { request = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>; } catch { request = {}; }
     const seatId = typeof request.seatId === 'string' ? request.seatId : '';
     const seat = currentPreviewFloorMap().seats.find((item) => item.seatId === seatId);
-    if (seat === undefined || seat.state !== 'Free') {
+    if (seat === undefined || seat.state !== seatStates.Free) {
       return new Response(JSON.stringify({ message: 'Preview seat is not ready.' }), { status: 409, headers: { 'Content-Type': 'application/json' } });
     }
 
@@ -1492,24 +1526,24 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
     const billingMode = typeof request.billingMode === 'string' ? request.billingMode : '';
     const tariffVersionId = typeof request.tariffVersionId === 'string' ? request.tariffVersionId : null;
     const tariffName = tariffVersionId === null ? undefined : tariffOptions().find((item) => item.tariffVersionId === tariffVersionId)?.name;
-    if (billingMode === 'prepaid_cash') {
+    if (billingMode === BillingModeNames.PrepaidCash) {
       if (request.playerAccountId) {
-        return jsonError(400, 'cash_billing_guest_only', 'Cash billing is for a guest without an account.');
+        return jsonError(400, SessionErrorCodeNames.CashBillingGuestOnly, 'Cash billing is for a guest without an account.');
       }
       const price = previewTariffPrice(tariffVersionId, Number(request.durationMinutes ?? 0));
       if (price === null) {
         return jsonError(400, '', 'Tariff version id is required for tariff billing.');
       }
       if (typeof request.expectedChargeMinorUnits === 'number' && request.expectedChargeMinorUnits !== price) {
-        return jsonError(409, 'price_changed', 'The price changed since it was quoted; quote it again.');
+        return jsonError(409, SessionErrorCodeNames.PriceChanged, 'The price changed since it was quoted; quote it again.');
       }
     }
     const sessionId = `preview-session-${previewSessionSequence++}`;
-    if (tariffVersionId !== null && (billingMode === 'prepaid_cash' || (billingMode === '' && tariffName !== undefined))) {
+    if (tariffVersionId !== null && (billingMode === BillingModeNames.PrepaidCash || (billingMode === '' && tariffName !== undefined))) {
       previewSessionTariffs.set(sessionId, { tariffVersionId, billingMode });
     }
     Object.assign(seat, { sessionBillingMode: billingMode === '' ? null : billingMode });
-    seat.state = 'Active';
+    seat.state = seatStates.Active;
     seat.activeSessionId = sessionId;
     seat.sessionStartedAtUtc = new Date().toISOString();
     seat.playerDisplayName = undefined;
@@ -1520,7 +1554,7 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
 
     return json({
       idempotencyKey: typeof request.idempotencyKey === 'string' ? request.idempotencyKey : 'preview-session-start',
-      session: { sessionId, state: 'Active' },
+      session: { sessionId, state: SessionStateNames.Active },
       deviceCommands: []
     });
   }
@@ -1536,7 +1570,7 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
     if (seat === undefined) {
       // Расчёт сессии не с карты (например, из истории) превью всегда принимало — так и оставлено.
       if (action === 'checkout') return json(checkoutResult(init));
-      return jsonError(409, 'session_not_active', 'The session has already ended.');
+      return jsonError(409, endedSessionCodes[action as keyof typeof endedSessionCodes], 'The session has already ended.');
     }
     const acknowledged = (state: string) => json({
       idempotencyKey: typeof request.idempotencyKey === 'string' ? request.idempotencyKey : `preview-session-${action}`,
@@ -1547,28 +1581,32 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
     if (action === 'pause' || action === 'resume') {
       // Пауза запирает ПК и останавливает счётчик; снятие — отпирает. Время на паузе не тикает.
       const paused = action === 'pause';
-      Object.assign(seat, { state: paused ? 'Paused' : 'Active', isDeviceLocked: paused });
-      return acknowledged(paused ? 'Paused' : 'Active');
+      // Как на сервере: ставят на паузу только идущую сессию, снимают только стоящую на паузе.
+      if (seat.state !== (paused ? seatStates.Active : seatStates.Paused)) {
+        return jsonError(409, paused ? SessionErrorCodeNames.NotPausable : SessionErrorCodeNames.NotResumable, 'The session is not in the right state.');
+      }
+      Object.assign(seat, { state: paused ? seatStates.Paused : seatStates.Active, isDeviceLocked: paused });
+      return acknowledged(paused ? SessionStateNames.Paused : SessionStateNames.Active);
     }
     if (action === 'extend') {
       // Гость, заплативший наличными, доплачивает по тарифу своей сессии; названная сумма должна
       // совпасть с расчётом (как на сервере — иначе price_changed).
       const paidTariff = previewSessionTariffs.get(sessionId);
-      if (paidTariff?.billingMode === 'prepaid_cash' && typeof request.expectedChargeMinorUnits === 'number') {
+      if (paidTariff?.billingMode === BillingModeNames.PrepaidCash && typeof request.expectedChargeMinorUnits === 'number') {
         const price = previewTariffPrice(paidTariff.tariffVersionId, Number(request.additionalMinutes ?? 0), true);
         if (price !== request.expectedChargeMinorUnits) {
-          return jsonError(409, 'price_changed', 'The price changed since it was quoted; quote it again.');
+          return jsonError(409, SessionErrorCodeNames.PriceChanged, 'The price changed since it was quoted; quote it again.');
         }
       }
       if (seat.remainingSeconds !== null) {
         seat.remainingSeconds += Number(request.additionalMinutes ?? 0) * 60;
       }
-      return acknowledged('Active');
+      return acknowledged(SessionStateNames.Active);
     }
     if (action === 'transfer') {
       const target = seats.find((item) => item.seatId === request.targetSeatId);
-      if (target === undefined || target.state !== 'Free') {
-        return jsonError(409, 'target_seat_busy', 'The target seat is not free.');
+      if (target === undefined || target.state !== seatStates.Free) {
+        return jsonError(409, SessionErrorCodeNames.SeatUnavailable, 'The target seat is not free.');
       }
       Object.assign(target, {
         state: seat.state,
@@ -1584,7 +1622,7 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
       });
     }
     Object.assign(seat, {
-      state: 'Free',
+      state: seatStates.Free,
       activeSessionId: null,
       remainingSeconds: null,
       playerDisplayName: undefined,
@@ -1594,13 +1632,13 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
       sessionBillingMode: null,
       isDeviceLocked: true
     });
-    return action === 'checkout' ? json(checkoutResult(init)) : acknowledged(action === 'transfer' ? 'Active' : 'Ended');
+    return action === 'checkout' ? json(checkoutResult(init)) : acknowledged(action === 'transfer' ? SessionStateNames.Active : SessionStateNames.Ended);
   }
   // Защита ПК в превью: помнит сохранённое и растит версию, как сервер; чужая версия — 409.
   if (url.pathname.endsWith('/settings/protection') && method === 'PUT') {
     const request = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown> & { expectedVersion?: number };
     if (request.expectedVersion !== previewProtection.profile.version) {
-      return jsonError(409, 'protection_profile_version_conflict', 'The protection profile was saved by someone else.');
+      return jsonError(409, ProtectionProfileErrorCodeNames.VersionConflict, 'The protection profile was saved by someone else.');
     }
     const { organizationId: _organization, expectedVersion: _expected, ...profile } = request;
     previewProtection = {
@@ -1660,7 +1698,7 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
   if (removeDeviceMatch && method === 'POST') {
     const removed = previewDevices().find((device) => device.deviceId === removeDeviceMatch[1]) ?? {};
     const emptied = currentPreviewFloorMap().seats.find((seat) => seat.deviceId === removeDeviceMatch[1]);
-    if (emptied) Object.assign(emptied, { deviceId: null, deviceName: null, state: 'Offline', isDeviceOnline: false, isDeviceLocked: true, isKioskAbsent: false });
+    if (emptied) Object.assign(emptied, { deviceId: null, deviceName: null, state: seatStates.Offline, isDeviceOnline: false, isDeviceLocked: true, isKioskAbsent: false });
     return json(removed);
   }
   // Пополнение ложится в журнал, как на сервере, и строка клиента в списке получает тот же баланс,
@@ -1781,7 +1819,7 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
   }
   if (url.pathname.endsWith('/plan/devices') && method === 'PUT') {
     const ids = (JSON.parse(String(init?.body ?? '{}')) as { deviceIds?: string[] }).deviceIds ?? [];
-    if (ids.length > 10) return jsonError(409, 'plan_devices_too_many', 'Too many PCs for the free plan.');
+    if (ids.length > 10) return jsonError(409, ClubPlanErrorCodeNames.TooManyDevices, 'Too many PCs for the free plan.');
     mockKeptDevices = ids;
     return json(mockPlanDevices());
   }

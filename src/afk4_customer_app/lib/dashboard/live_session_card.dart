@@ -77,7 +77,7 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
     final remaining = fixed
         ? projectRemainingSeconds(session.remainingSeconds ?? 0, widget.fetchedAt, now: now)
         : null;
-    final clock = formatClock(remaining ?? elapsedSeconds(session.startedAtUtc, now: now));
+    final clock = formatCountdown(remaining ?? elapsedSeconds(session.startedAtUtc, now: now));
     final urgency = remaining == null ? RemainingUrgency.calm : remainingUrgency(remaining);
     final alarming = urgency != RemainingUrgency.calm;
 

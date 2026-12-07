@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
 import '../api/player_api_client.dart';
+import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../shell/app_scaffold.dart';
 import '../shell/load_failure.dart';
@@ -98,7 +99,6 @@ class LevelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final hours = (data.playedMinutes / 60).floor();
     final toNext = data.minutesToNextLevel;
 
     return Container(
@@ -130,7 +130,7 @@ class LevelCard extends StatelessWidget {
           ),
           const SizedBox(height: Space.s2),
           Text(
-            l.customerProgressHours('$hours', data.visitCount),
+            l.customerProgressHours(formatDurationMinutes(l, data.playedMinutes), data.visitCount),
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: Space.s1),
@@ -139,7 +139,7 @@ class LevelCard extends StatelessWidget {
             // подсчёт, который вот-вот сорвётся.
             toNext == null
                 ? l.customerProgressMaxLevel
-                : l.customerProgressToNext('${((toNext + 59) / 60).floor()}'),
+                : l.customerProgressToNext(formatDurationMinutes(l, toNext, rounding: DurationRounding.ceil)),
             style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
           ),
         ],
