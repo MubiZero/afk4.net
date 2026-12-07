@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Billing;
+
 namespace AFK4.Platform.Api.Data;
 
 public sealed class InvoiceEntity
@@ -18,7 +20,7 @@ public sealed class InvoiceEntity
     /// </summary>
     public DateTimeOffset? FallbackAtUtc { get; set; }
     public long AmountMinorUnits { get; set; }
-    public string CurrencyCode { get; set; } = "TJS";
+    public string CurrencyCode { get; set; } = CurrencyCodes.Default;
     public string Status { get; set; } = "issued";
     public DateTimeOffset? PaidAtUtc { get; set; }
     public DateTimeOffset? VoidedAtUtc { get; set; }

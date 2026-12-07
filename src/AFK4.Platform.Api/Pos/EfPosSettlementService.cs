@@ -4,6 +4,7 @@ using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Inventory;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Receipts;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Common;
@@ -31,7 +32,6 @@ public sealed class EfPosSettlementService(
     private const string RefundOperation = "pos-sale-refund";
     private const string SaleReceiptType = "sale";
     private const string RefundReceiptType = "refund";
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<BillingCommandServiceResult<PosSaleDto>> SettleAsync(
         Guid posSaleId,
@@ -560,7 +560,7 @@ public sealed class EfPosSettlementService(
             .Select(part => new PaymentPartDto(
                 part.PaymentMethod?.Trim().ToLowerInvariant() ?? string.Empty,
                 new MoneyDto(
-                    part.Amount.CurrencyCode?.Trim().ToUpperInvariant() ?? string.Empty,
+                    CurrencyCodes.Normalize(part.Amount.CurrencyCode ?? string.Empty),
                     part.Amount.MinorUnits)))
             .OrderBy(part => part.PaymentMethod, StringComparer.Ordinal)
             .ToList();
@@ -644,19 +644,19 @@ public sealed class EfPosSettlementService(
                 candidate.OrganizationId == organizationId &&
                 candidate.BranchId == branchId &&
                 candidate.Operation == SettlementOperation &&
-                candidate.IdempotencyKeyHash == BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey),
+                candidate.IdempotencyKeyHash == IdempotencyRules.HashKey(idempotencyKey),
                 cancellationToken);
         if (existing is null)
         {
             return null;
         }
 
-        if (!string.Equals(existing.RequestHash, HashRequest(request), StringComparison.Ordinal))
+        if (!string.Equals(existing.RequestHash, IdempotencyRules.HashRequest(request), StringComparison.Ordinal))
         {
             return BillingCommandServiceResult<PosSaleDto>.RequestConflict(CommonErrorCodeNames.IdempotencyConflict);
         }
 
-        var response = JsonSerializer.Deserialize<PosSaleDto>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<PosSaleDto>(existing.ResponseJson, JsonSerializerOptions.Web);
         return response is null
             ? BillingCommandServiceResult<PosSaleDto>.Invalid("Stored idempotent response could not be read.")
             : BillingCommandServiceResult<PosSaleDto>.Ok(response);
@@ -806,19 +806,19 @@ public sealed class EfPosSettlementService(
                 candidate.OrganizationId == organizationId &&
                 candidate.BranchId == branchId &&
                 candidate.Operation == RefundOperation &&
-                candidate.IdempotencyKeyHash == BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey),
+                candidate.IdempotencyKeyHash == IdempotencyRules.HashKey(idempotencyKey),
                 cancellationToken);
         if (existing is null)
         {
             return null;
         }
 
-        if (!string.Equals(existing.RequestHash, HashRequest(request), StringComparison.Ordinal))
+        if (!string.Equals(existing.RequestHash, IdempotencyRules.HashRequest(request), StringComparison.Ordinal))
         {
             return BillingCommandServiceResult<PosSaleDto>.RequestConflict(CommonErrorCodeNames.VersionConflict);
         }
 
-        var response = JsonSerializer.Deserialize<PosSaleDto>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<PosSaleDto>(existing.ResponseJson, JsonSerializerOptions.Web);
         return response is null
             ? BillingCommandServiceResult<PosSaleDto>.Invalid("Stored idempotent response could not be read.")
             : BillingCommandServiceResult<PosSaleDto>.Ok(response);
@@ -838,11 +838,11 @@ public sealed class EfPosSettlementService(
             OrganizationId = organizationId,
             BranchId = branchId,
             Operation = RefundOperation,
-            IdempotencyKeyHash = BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey),
-            RequestHash = HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
+            RequestHash = IdempotencyRules.HashRequest(request),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
-            ExpiresAtUtc = now.AddDays(1)
+            ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });
     }
 
@@ -860,11 +860,11 @@ public sealed class EfPosSettlementService(
             OrganizationId = organizationId,
             BranchId = branchId,
             Operation = SettlementOperation,
-            IdempotencyKeyHash = BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey),
-            RequestHash = HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
+            RequestHash = IdempotencyRules.HashRequest(request),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
-            ExpiresAtUtc = now.AddDays(1)
+            ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });
     }
 
@@ -944,9 +944,6 @@ public sealed class EfPosSettlementService(
             throw;
         }
     }
-
-    private static string HashRequest<TRequest>(TRequest request) =>
-        BillingCommandIdempotencyKeyHasher.Hash(JsonSerializer.Serialize(request, JsonOptions));
 
     private static bool CurrencyEquals(string left, string right) =>
         string.Equals(left.Trim(), right.Trim(), StringComparison.OrdinalIgnoreCase);

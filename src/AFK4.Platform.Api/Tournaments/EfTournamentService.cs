@@ -491,7 +491,7 @@ public sealed class EfTournamentService(PlatformDbContext dbContext, TimeProvide
             .Where(version => version.BranchId == branchId)
             .Select(version => version.CurrencyCode)
             .FirstOrDefaultAsync(ct);
-        return string.IsNullOrWhiteSpace(fromTariff) ? "TJS" : fromTariff;
+        return string.IsNullOrWhiteSpace(fromTariff) ? CurrencyCodes.Default : fromTariff;
     }
 
     private static string? Validate(string title, DateTimeOffset startsAtUtc, long entryFee, int capacity)

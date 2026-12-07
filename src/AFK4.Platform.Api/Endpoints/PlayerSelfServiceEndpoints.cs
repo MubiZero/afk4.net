@@ -7,6 +7,7 @@ using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Payments;
 using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Platform.Api.Platform.Entitlements;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Reservations;
 using AFK4.Platform.Api.Players;
 using AFK4.Platform.Api.Sessions;
@@ -412,7 +413,6 @@ internal static class PlayerSelfServiceEndpoints
             }
 
             var now = timeProvider.GetUtcNow();
-            var expiryCutoff = now.AddHours(-24);
 
             var intents = await dbContext.PaymentIntents
                 .AsNoTracking()
@@ -422,7 +422,7 @@ internal static class PlayerSelfServiceEndpoints
 
             var dtos = intents.Select(intent => PlayerTopUpIntentService.ToDto(
                 intent,
-                isExpired: intent.State == PaymentIntentStateNames.Pending && intent.CreatedAtUtc < expiryCutoff))
+                isExpired: PaymentIntentPolicy.IsExpired(intent, now)))
                 .ToList();
 
             return Results.Ok(dtos);
@@ -1103,7 +1103,7 @@ internal static class PlayerSelfServiceEndpoints
             }
 
             var wallet = await LedgerBalanceProjector.GetWalletSummaryAsync(dbContext, player.PlayerAccountId, cancellationToken);
-            var balance = wallet?.WalletBalance ?? new MoneyDto("TJS", 0);
+            var balance = wallet?.WalletBalance ?? new MoneyDto(CurrencyCodes.Default, 0);
 
             if (session.TariffRuleVersionId.StartsWith("package:", StringComparison.Ordinal))
             {
@@ -1371,7 +1371,7 @@ internal static class PlayerSelfServiceEndpoints
             if (endResult.Conflict) return Results.Conflict(new { error = endResult.Error });
             if (!endResult.Succeeded) return Results.BadRequest(new { error = endResult.Error });
 
-            var quote = endResult.EarlyEnd ?? PlayerEarlyEndQuote.Nothing("TJS");
+            var quote = endResult.EarlyEnd ?? PlayerEarlyEndQuote.Nothing(CurrencyCodes.Default);
             return Results.Ok(new PlayerSelfEndSessionResponse(
                 quote.BilledMinutes,
                 new MoneyDto(quote.CurrencyCode, quote.Money.RefundMinorUnits),
@@ -1461,7 +1461,7 @@ internal static class PlayerSelfServiceEndpoints
             ? null
             : await LedgerBalanceProjector.GetWalletSummaryAsync(dbContext, player.PlayerAccountId, cancellationToken);
         var tariffs = await referenceData.GetTariffOptionsAsync(organizationId.Value, seat.BranchId, cancellationToken);
-        var currency = wallet?.WalletBalance.CurrencyCode ?? tariffs.FirstOrDefault()?.CurrencyCode ?? "TJS";
+        var currency = wallet?.WalletBalance.CurrencyCode ?? tariffs.FirstOrDefault()?.CurrencyCode ?? CurrencyCodes.Default;
         var balance = wallet?.WalletBalance.MinorUnits ?? 0;
 
         var packages = new List<PlayerPackageOfferDto>();
@@ -1578,7 +1578,7 @@ internal static class PlayerSelfServiceEndpoints
             return null;
         }
 
-        var keyHash = SessionCommandIdempotencyKeyHasher.Hash(idempotencyKey);
+        var keyHash = IdempotencyRules.HashKey(idempotencyKey);
         var now = timeProvider.GetUtcNow();
         var stored = await dbContext.SessionCommandIdempotency
             .AsNoTracking()
@@ -1594,7 +1594,7 @@ internal static class PlayerSelfServiceEndpoints
             return null;
         }
 
-        var response = JsonSerializer.Deserialize<SessionCommandResponse>(stored, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var response = JsonSerializer.Deserialize<SessionCommandResponse>(stored, JsonSerializerOptions.Web);
         if (response is null)
         {
             return null;

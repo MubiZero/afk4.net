@@ -103,11 +103,9 @@ public sealed class DeviceHub(
             return null;
         }
 
-        const string bearerPrefix = "Bearer ";
-        var authorization = httpContext.Request.Headers.Authorization.ToString();
-        if (authorization.StartsWith(bearerPrefix, StringComparison.OrdinalIgnoreCase))
+        if (BearerToken.Read(httpContext) is { } bearer)
         {
-            return authorization[bearerPrefix.Length..].Trim();
+            return bearer;
         }
 
         var accessToken = httpContext.Request.Query["access_token"].ToString();

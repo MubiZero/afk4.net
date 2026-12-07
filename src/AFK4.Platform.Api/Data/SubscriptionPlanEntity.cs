@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Billing;
+
 namespace AFK4.Platform.Api.Data;
 
 public sealed class SubscriptionPlanEntity
@@ -5,7 +7,7 @@ public sealed class SubscriptionPlanEntity
     public string PlanCode { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public long PriceMinorUnits { get; set; }
-    public string CurrencyCode { get; set; } = "TJS";
+    public string CurrencyCode { get; set; } = CurrencyCodes.Default;
     public string BillingInterval { get; set; } = "monthly";
     public int? MaxBranches { get; set; }
     public int? MaxDevicesPerBranch { get; set; }

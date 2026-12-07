@@ -4,11 +4,13 @@ using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Devices;
 using AFK4.Platform.Api.Platform.Entitlements;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace AFK4.Platform.Api.Sessions;
 
@@ -19,11 +21,10 @@ public sealed class EfSessionStartWorkflow(
     TimeProvider timeProvider,
     ISessionBillingService sessionBillingService,
     ISessionLifecycleNotifier lifecycleNotifier,
-    EfPlanLimitGuard planLimitGuard) : ISessionStartWorkflow
+    EfPlanLimitGuard planLimitGuard,
+    IOptions<SessionLeaseOptions>? leaseOptions = null) : ISessionStartWorkflow
 {
-    private const int LeaseMinutes = 15;
     private const int CompReasonMinLength = 8;
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly string[] BlockingStates =
     [
         SessionStateNames.Active,
@@ -217,6 +218,8 @@ public sealed class EfSessionStartWorkflow(
         var now = timeProvider.GetUtcNow();
         var sessionId = Guid.NewGuid();
         DateTimeOffset? endsAtUtc = isFixed ? now.AddMinutes(request.DurationMinutes!.Value) : null;
+        var graceMinutes = await GraceLeasePolicy.ResolveForBranchAsync(
+            dbContext, branchId, leaseOptions?.Value, cancellationToken);
         var lease = leaseSigner.Sign(
             sessionId,
             request.OrganizationId,
@@ -226,7 +229,7 @@ public sealed class EfSessionStartWorkflow(
             SessionStateNames.Active,
             Sequence: 1,
             IssuedAtUtc: now,
-            ExpiresAtUtc: GraceLeasePolicy.ExpiresAt(SessionStateNames.Active, endsAtUtc, now, LeaseMinutes));
+            ExpiresAtUtc: GraceLeasePolicy.ExpiresAt(SessionStateNames.Active, endsAtUtc, now, graceMinutes));
         var leaseEntity = CreateLeaseEntity(lease);
         var session = new SessionEntity
         {
@@ -277,7 +280,7 @@ public sealed class EfSessionStartWorkflow(
                 Payload: new Dictionary<string, string>
                 {
                     ["sessionId"] = sessionId.ToString("D"),
-                    ["sessionLease"] = JsonSerializer.Serialize(lease, JsonOptions),
+                    ["sessionLease"] = JsonSerializer.Serialize(lease, JsonSerializerOptions.Web),
                     ["reason"] = "session-start"
                 }),
             cancellationToken);
@@ -385,7 +388,7 @@ public sealed class EfSessionStartWorkflow(
         ExpiresAtUtc = lease.ExpiresAtUtc,
         SignatureAlgorithm = lease.SignatureAlgorithm,
         Signature = lease.Signature,
-        PayloadJson = JsonSerializer.Serialize(lease, JsonOptions)
+        PayloadJson = JsonSerializer.Serialize(lease, JsonSerializerOptions.Web)
     };
 
     private void AddEvent(SessionEntity session, Guid actorStaffUserId, Guid deviceId, DateTimeOffset now) =>
@@ -412,12 +415,12 @@ public sealed class EfSessionStartWorkflow(
             SessionCommandIdempotencyId = Guid.NewGuid(),
             OrganizationId = request.OrganizationId,
             BranchId = branchId,
-            IdempotencyKeyHash = SessionCommandIdempotencyKeyHasher.Hash(request.IdempotencyKey),
+            IdempotencyKeyHash = IdempotencyRules.HashKey(request.IdempotencyKey),
             Operation = "start",
-            RequestHash = SessionCommandIdempotencyKeyHasher.Hash(JsonSerializer.Serialize(request, JsonOptions)),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            RequestHash = IdempotencyRules.HashRequest(request),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
-            ExpiresAtUtc = now.AddDays(1)
+            ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });
 
     private static SessionCommandResponse CreateResponse(

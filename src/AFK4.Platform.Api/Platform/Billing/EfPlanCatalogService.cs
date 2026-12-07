@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Data;
+using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Platform.Billing;
 using AFK4.Shared.Contracts.Platform.Features;
 using AFK4.Shared.Contracts.Platform.Organizations;
@@ -70,7 +71,7 @@ public sealed class EfPlanCatalogService(
             PlanCode = planCode,
             Name = request.Name.Trim(),
             PriceMinorUnits = request.PriceMinorUnits,
-            CurrencyCode = request.CurrencyCode.Trim().ToUpperInvariant(),
+            CurrencyCode = CurrencyCodes.Normalize(request.CurrencyCode),
             BillingInterval = request.BillingInterval.Trim(),
             MaxBranches = request.MaxBranches,
             MaxDevicesPerBranch = request.MaxDevicesPerBranch,
@@ -118,7 +119,7 @@ public sealed class EfPlanCatalogService(
 
         entity.Name = request.Name.Trim();
         entity.PriceMinorUnits = request.PriceMinorUnits;
-        entity.CurrencyCode = request.CurrencyCode.Trim().ToUpperInvariant();
+        entity.CurrencyCode = CurrencyCodes.Normalize(request.CurrencyCode);
         entity.BillingInterval = request.BillingInterval.Trim();
         entity.MaxBranches = request.MaxBranches;
         entity.MaxDevicesPerBranch = request.MaxDevicesPerBranch;

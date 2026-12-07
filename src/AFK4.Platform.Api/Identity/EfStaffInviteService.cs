@@ -109,7 +109,7 @@ public sealed class EfStaffInviteService(
             UserName = userName.Trim(),
             NormalizedUserName = normalizedUserName,
             DisplayName = displayName.Trim(),
-            PhoneNumber = "+" + normalizedPhone,
+            PhoneNumber = PhoneNumberNormalizer.ToE164(normalizedPhone),
             NormalizedPhone = normalizedPhone,
             Email = trimmedEmail,
             RoleNamesCsv = string.Join(',', roles),
@@ -130,7 +130,7 @@ public sealed class EfStaffInviteService(
                 TemplateKey: NotificationTemplateKeys.StaffInviteSms,
                 Category: NotificationCategory.Transactional,
                 Recipient: new NotificationRecipient(
-                    Locale: options.DefaultLocale, PhoneNumber: "+" + normalizedPhone),
+                    Locale: options.DefaultLocale, PhoneNumber: PhoneNumberNormalizer.ToE164(normalizedPhone)),
                 Tokens: tokens,
                 IdempotencyKey: $"staff-invite-sms:{inviteId:N}",
                 OrganizationId: organizationId,

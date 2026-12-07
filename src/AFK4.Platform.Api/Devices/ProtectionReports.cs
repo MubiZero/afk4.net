@@ -11,8 +11,6 @@ public static class ProtectionReports
 
     private const int MaxDetailLength = 500;
 
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     public static string Write(DeviceProtectionReportDto report) =>
         JsonSerializer.Serialize(report with
         {
@@ -21,7 +19,7 @@ public static class ProtectionReports
             Items = report.Items
                 .Select(item => item with { Detail = item.Detail is { Length: > MaxDetailLength } ? item.Detail[..MaxDetailLength] : item.Detail })
                 .ToList()
-        }, Json);
+        }, JsonSerializerOptions.Web);
 
     public static DeviceProtectionReportDto? Read(string? json)
     {
@@ -32,7 +30,7 @@ public static class ProtectionReports
 
         try
         {
-            return JsonSerializer.Deserialize<DeviceProtectionReportDto>(json, Json);
+            return JsonSerializer.Deserialize<DeviceProtectionReportDto>(json, JsonSerializerOptions.Web);
         }
         catch (JsonException)
         {

@@ -3,6 +3,7 @@ using System.Text.Json;
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Media;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Inventory;
@@ -20,7 +21,6 @@ public sealed class EfInventoryService(
     private const string CategoryCreateOperation = "pos-category-create";
     private const string ProductCreateOperation = "pos-product-create";
     private const string StockMovementCreateOperation = "stock-movement-create";
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<IReadOnlyList<PosProductCategoryDto>> ListCategoriesAsync(
         Guid organizationId,
@@ -299,7 +299,7 @@ public sealed class EfInventoryService(
                 CategoryId = request.CategoryId,
                 Name = request.Name.Trim(),
                 Sku = normalizedSku,
-                CurrencyCode = request.Price.CurrencyCode.Trim().ToUpperInvariant(),
+                CurrencyCode = CurrencyCodes.Normalize(request.Price.CurrencyCode),
                 PriceMinorUnits = request.Price.MinorUnits,
                 TrackStock = request.TrackStock,
                 AllowNegativeStock = request.AllowNegativeStock,
@@ -368,7 +368,7 @@ public sealed class EfInventoryService(
                 return BillingCommandServiceResult<PosProductDto>.Missing("Product was not found.");
             }
 
-            var requestedCurrency = request.Price.CurrencyCode.Trim().ToUpperInvariant();
+            var requestedCurrency = CurrencyCodes.Normalize(request.Price.CurrencyCode);
             if (!string.Equals(product.CurrencyCode, requestedCurrency, StringComparison.OrdinalIgnoreCase))
             {
                 var hasInventoryOrFinancialHistory = await dbContext.StockMovements
@@ -517,7 +517,7 @@ public sealed class EfInventoryService(
                 ProductId = product.ProductId,
                 MovementType = request.MovementType.Trim(),
                 QuantityDelta = request.QuantityDelta,
-                CurrencyCode = request.UnitCost.CurrencyCode.Trim().ToUpperInvariant(),
+                CurrencyCode = CurrencyCodes.Normalize(request.UnitCost.CurrencyCode),
                 UnitCostMinorUnits = request.UnitCost.MinorUnits,
                 Reason = request.Reason.Trim(),
                 CreatedByStaffUserId = actorStaffUserId,
@@ -904,8 +904,8 @@ public sealed class EfInventoryService(
             return BillingCommandServiceResult<TResponse>.Invalid("Idempotency key is required.");
         }
 
-        var requestHash = HashRequest(request);
-        var idempotencyKeyHash = BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey);
+        var requestHash = IdempotencyRules.HashRequest(request);
+        var idempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey);
         var existing = await dbContext.BillingCommandIdempotency
             .AsNoTracking()
             .SingleOrDefaultAsync(
@@ -928,7 +928,7 @@ public sealed class EfInventoryService(
                 CommonErrorCodeNames.IdempotencyConflict);
         }
 
-        var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonSerializerOptions.Web);
 
         return response is null
             ? BillingCommandServiceResult<TResponse>.Invalid("Stored idempotent response could not be read.")
@@ -950,11 +950,11 @@ public sealed class EfInventoryService(
             OrganizationId = organizationId,
             BranchId = branchId,
             Operation = operation,
-            IdempotencyKeyHash = BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey),
-            RequestHash = HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
+            RequestHash = IdempotencyRules.HashRequest(request),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
-            ExpiresAtUtc = now.AddDays(1)
+            ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });
     }
 
@@ -1016,11 +1016,6 @@ public sealed class EfInventoryService(
             dbContext.ChangeTracker.Clear();
             throw;
         }
-    }
-
-    private static string HashRequest<TRequest>(TRequest request)
-    {
-        return BillingCommandIdempotencyKeyHasher.Hash(JsonSerializer.Serialize(request, JsonOptions));
     }
 
     private static string NormalizeName(string name)

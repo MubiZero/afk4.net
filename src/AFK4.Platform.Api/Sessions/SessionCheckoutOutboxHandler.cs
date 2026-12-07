@@ -14,8 +14,6 @@ namespace AFK4.Platform.Api.Sessions;
 /// </summary>
 public sealed class SessionCheckoutOutboxHandler(IDeviceCommandDispatchService dispatch) : IOutboxMessageHandler
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-
     public string Type => OutboxMessageTypes.SessionCheckout;
 
     public async Task<OutboxHandlerResult> HandleAsync(OutboxMessageEntity message, CancellationToken cancellationToken)
@@ -23,7 +21,7 @@ public sealed class SessionCheckoutOutboxHandler(IDeviceCommandDispatchService d
         SessionCheckoutNotifyPayload? payload;
         try
         {
-            payload = JsonSerializer.Deserialize<SessionCheckoutNotifyPayload>(message.PayloadJson, JsonOptions);
+            payload = JsonSerializer.Deserialize<SessionCheckoutNotifyPayload>(message.PayloadJson, JsonSerializerOptions.Web);
         }
         catch (JsonException exception)
         {

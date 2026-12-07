@@ -75,8 +75,12 @@ public sealed class DeviceHeartbeatServicePersistenceTests
         }
     }
 
-    [Fact]
-    public async Task RecordHeartbeatAsync_ReturnsEffectiveGraceMinutesFromBranchOverride()
+    // Без своей настройки у филиала агент получает общее окно (15 в CreateService), а не одну
+    // минуту: так было, пока отсутствие настройки превращалось в ноль и упиралось в нижнюю границу.
+    [Theory]
+    [InlineData(45, 45)]
+    [InlineData(null, 15)]
+    public async Task RecordHeartbeatAsync_ReturnsEffectiveGraceMinutesOfTheBranch(int? branchOverride, int expected)
     {
         var options = new DbContextOptionsBuilder<PlatformDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
@@ -91,7 +95,7 @@ public sealed class DeviceHeartbeatServicePersistenceTests
             BranchId = branchId,
             OrganizationId = organizationId,
             Name = "Demo",
-            GraceLeaseMinutes = 45,
+            GraceLeaseMinutes = branchOverride,
             CreatedAtUtc = DateTimeOffset.Parse("2026-05-12T00:00:00Z")
         });
         db.Devices.Add(new DeviceEntity
@@ -124,7 +128,7 @@ public sealed class DeviceHeartbeatServicePersistenceTests
             allowOperationalCommands: true,
             CancellationToken.None);
 
-        Assert.Equal(45, response.EffectiveGraceMinutes);
+        Assert.Equal(expected, response.EffectiveGraceMinutes);
     }
 
     [Fact]

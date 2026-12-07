@@ -279,6 +279,15 @@ abstract final class ConsoleSeatErrorCodeNames {
   static const String seatNotFound = 'console_seat_not_found';
 }
 
+/// Валюта денег клуба. Сегодня все клубы считают в сомони, и запись без своей валюты (новый
+/// кошелёк, пустой отчёт, заявка без кода) получает её отсюда.
+///
+/// Словарь: Billing/CurrencyCodes.cs
+abstract final class CurrencyCodes {
+  /// Сомони.
+  static const String default_ = 'TJS';
+}
+
 /// Почему сервер не принял команду администратора.
 ///
 /// Словарь: Devices/DeviceCommandErrorCodeNames.cs
@@ -1757,6 +1766,17 @@ abstract final class SessionPauseReasonNames {
   static const String power = 'power';
 }
 
+/// Что сервер велит ПК после сверки сессии. Запереть и отпереть совпадают с типами команд
+/// (`DeviceCommandTypeNames`): сервер тут же отправляет ПК команду того же типа.
+///
+/// Словарь: Sessions/SessionReconciliationActionNames.cs
+abstract final class SessionReconciliationActionNames {
+  static const String lock = 'lock';
+  static const String unlock = 'unlock';
+  /// ПК прав, менять нечего.
+  static const String continue_ = 'continue';
+}
+
 /// Словарь: Sessions/SessionStateNames.cs
 abstract final class SessionStateNames {
   static const String requested = 'requested';
@@ -2321,6 +2341,18 @@ abstract final class ConsoleSeatLimits {
   static const int displayNameMax = 80;
 }
 
+/// Блокировка после неверных попыток: пароль сотрудника и администратора платформы, PIN игрока,
+/// второй фактор. Одно правило, чтобы подсказка «попробуйте через 15 минут» была верна везде.
+/// Порог не про подбор, а про человека, промахнувшегося раскладкой: исправиться он успевает.
+///
+/// Правило: Identity/CredentialLockoutLimits.cs
+abstract final class CredentialLockoutLimits {
+  /// Сколько неверных попыток подряд до блокировки.
+  static const int maxFailedAttempts = 5;
+  /// На сколько минут вход закрывается после последней неверной попытки.
+  static const int lockoutMinutes = 15;
+}
+
 /// Правило: Games/GameLibraryContracts.cs
 abstract final class GameLibraryLimits {
   static const int maxGamesPerBranch = 300;
@@ -2393,6 +2425,21 @@ abstract final class ReviewLimits {
 /// Правило: Devices/SeatingCodeFormat.cs
 abstract final class SeatingCodeFormat {
   static const int length = 6;
+}
+
+/// Сроки офлайн-аренды, о которых договариваются сервер и агент на ПК.
+///
+/// Правило: Sessions/SessionLeaseLimits.cs
+abstract final class SessionLeaseLimits {
+  /// Окно офлайна в минутах, пока ни клуб, ни сервер не сказали иного.
+  static const int defaultGraceMinutes = 15;
+  /// Нижняя граница окна офлайна: меньше минуты ПК запирался бы при любой заминке сети.
+  static const int minGraceMinutes = 1;
+  /// Верхняя граница окна офлайна: без связи ПК не работает бесплатно дольше двух часов.
+  static const int maxGraceMinutes = 120;
+  /// За сколько секунд до конца аренды сервер выдаёт новую, а агент при сбое сердцебиения
+  /// начинает стучаться чаще.
+  static const int refreshThresholdSeconds = 300;
 }
 
 /// Правило: Showcase/ShowcaseContracts.cs

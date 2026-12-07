@@ -2,6 +2,7 @@
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Branches;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Shifts;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Common;
@@ -1494,7 +1495,7 @@ public sealed class EfReservationService(
     private static string? IdempotencyHash(string? idempotencyKey) =>
         string.IsNullOrWhiteSpace(idempotencyKey)
             ? null
-            : BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey);
+            : IdempotencyRules.HashKey(idempotencyKey);
 
     private async Task<T> ExecuteBookingAsync<T>(
         Func<Task<T>> action,

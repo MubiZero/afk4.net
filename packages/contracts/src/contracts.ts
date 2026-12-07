@@ -345,6 +345,18 @@ export const ConsoleSeatErrorCodeNames = {
 export type ConsoleSeatErrorCodeName = (typeof ConsoleSeatErrorCodeNames)[keyof typeof ConsoleSeatErrorCodeNames];
 
 /**
+ * Валюта денег клуба. Сегодня все клубы считают в сомони, и запись без своей валюты (новый
+ * кошелёк, пустой отчёт, заявка без кода) получает её отсюда.
+ *
+ * Словарь: Billing/CurrencyCodes.cs
+ */
+export const CurrencyCodes = {
+  /** Сомони. */
+  Default: 'TJS',
+} as const;
+export type CurrencyCode = (typeof CurrencyCodes)[keyof typeof CurrencyCodes];
+
+/**
  * Почему сервер не принял команду администратора.
  *
  * Словарь: Devices/DeviceCommandErrorCodeNames.cs
@@ -2122,6 +2134,20 @@ export const SessionPauseReasonNames = {
 } as const;
 export type SessionPauseReasonName = (typeof SessionPauseReasonNames)[keyof typeof SessionPauseReasonNames];
 
+/**
+ * Что сервер велит ПК после сверки сессии. Запереть и отпереть совпадают с типами команд
+ * (`DeviceCommandTypeNames`): сервер тут же отправляет ПК команду того же типа.
+ *
+ * Словарь: Sessions/SessionReconciliationActionNames.cs
+ */
+export const SessionReconciliationActionNames = {
+  Lock: 'lock',
+  Unlock: 'unlock',
+  /** ПК прав, менять нечего. */
+  Continue: 'continue',
+} as const;
+export type SessionReconciliationActionName = (typeof SessionReconciliationActionNames)[keyof typeof SessionReconciliationActionNames];
+
 /** Словарь: Sessions/SessionStateNames.cs */
 export const SessionStateNames = {
   Requested: 'requested',
@@ -2785,6 +2811,20 @@ export const ConsoleSeatLimits = {
   DisplayNameMax: 80,
 } as const;
 
+/**
+ * Блокировка после неверных попыток: пароль сотрудника и администратора платформы, PIN игрока,
+ * второй фактор. Одно правило, чтобы подсказка «попробуйте через 15 минут» была верна везде.
+ * Порог не про подбор, а про человека, промахнувшегося раскладкой: исправиться он успевает.
+ *
+ * Правило: Identity/CredentialLockoutLimits.cs
+ */
+export const CredentialLockoutLimits = {
+  /** Сколько неверных попыток подряд до блокировки. */
+  MaxFailedAttempts: 5,
+  /** На сколько минут вход закрывается после последней неверной попытки. */
+  LockoutMinutes: 15,
+} as const;
+
 /** Правило: Games/GameLibraryContracts.cs */
 export const GameLibraryLimits = {
   MaxGamesPerBranch: 300,
@@ -2863,6 +2903,25 @@ export const ReviewLimits = {
  */
 export const SeatingCodeFormat = {
   Length: 6,
+} as const;
+
+/**
+ * Сроки офлайн-аренды, о которых договариваются сервер и агент на ПК.
+ *
+ * Правило: Sessions/SessionLeaseLimits.cs
+ */
+export const SessionLeaseLimits = {
+  /** Окно офлайна в минутах, пока ни клуб, ни сервер не сказали иного. */
+  DefaultGraceMinutes: 15,
+  /** Нижняя граница окна офлайна: меньше минуты ПК запирался бы при любой заминке сети. */
+  MinGraceMinutes: 1,
+  /** Верхняя граница окна офлайна: без связи ПК не работает бесплатно дольше двух часов. */
+  MaxGraceMinutes: 120,
+  /**
+   * За сколько секунд до конца аренды сервер выдаёт новую, а агент при сбое сердцебиения
+   * начинает стучаться чаще.
+   */
+  RefreshThresholdSeconds: 300,
 } as const;
 
 /** Правило: Showcase/ShowcaseContracts.cs */

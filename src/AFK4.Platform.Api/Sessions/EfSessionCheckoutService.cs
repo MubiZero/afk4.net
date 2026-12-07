@@ -7,6 +7,7 @@ using AFK4.Platform.Api.Devices;
 using AFK4.Platform.Api.Inventory;
 using AFK4.Platform.Api.Loyalty;
 using AFK4.Platform.Api.Outbox;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Receipts;
 using AFK4.Platform.Api.Shifts;
 using AFK4.Shared.Contracts.Common;
@@ -43,7 +44,6 @@ public sealed class EfSessionCheckoutService(
 {
     private const string CheckoutOperation = "session-checkout";
     private const string SessionCheckoutReceiptType = "session_checkout";
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly string[] CheckoutableStates =
     [
         SessionStateNames.Active,
@@ -416,7 +416,7 @@ public sealed class EfSessionCheckoutService(
                 Type = OutboxMessageTypes.SessionCheckout,
                 PayloadJson = JsonSerializer.Serialize(
                     new SessionCheckoutNotifyPayload(trackedSession.DeviceId, command),
-                    JsonOptions),
+                    JsonSerializerOptions.Web),
                 Status = OutboxMessageStatus.Pending,
                 AvailableAtUtc = now,
                 CreatedAtUtc = now,
@@ -728,8 +728,8 @@ public sealed class EfSessionCheckoutService(
             return SessionCheckoutResult.Invalid("Idempotency key is required.");
         }
 
-        var requestHash = HashRequest(request);
-        var idempotencyKeyHash = BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey);
+        var requestHash = IdempotencyRules.HashRequest(request);
+        var idempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey);
         var existing = await dbContext.BillingCommandIdempotency
             .AsNoTracking()
             .SingleOrDefaultAsync(
@@ -752,7 +752,7 @@ public sealed class EfSessionCheckoutService(
                 CommonErrorCodeNames.IdempotencyConflict);
         }
 
-        var response = JsonSerializer.Deserialize<SessionCheckoutResponse>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<SessionCheckoutResponse>(existing.ResponseJson, JsonSerializerOptions.Web);
         return response is null
             ? SessionCheckoutResult.Invalid("Stored idempotent response could not be read.")
             : SessionCheckoutResult.Ok(response);
@@ -772,11 +772,11 @@ public sealed class EfSessionCheckoutService(
             OrganizationId = organizationId,
             BranchId = branchId,
             Operation = CheckoutOperation,
-            IdempotencyKeyHash = BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey),
-            RequestHash = HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
+            RequestHash = IdempotencyRules.HashRequest(request),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
-            ExpiresAtUtc = now.AddDays(1)
+            ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });
     }
 
@@ -846,7 +846,4 @@ public sealed class EfSessionCheckoutService(
             throw;
         }
     }
-
-    private static string HashRequest(object request) =>
-        BillingCommandIdempotencyKeyHasher.Hash(JsonSerializer.Serialize(request, JsonOptions));
 }

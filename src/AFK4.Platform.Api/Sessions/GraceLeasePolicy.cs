@@ -1,4 +1,6 @@
+using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Sessions;
+using Microsoft.EntityFrameworkCore;
 
 namespace AFK4.Platform.Api.Sessions;
 
@@ -10,11 +12,27 @@ namespace AFK4.Platform.Api.Sessions;
 /// </summary>
 public static class GraceLeasePolicy
 {
-    public const int MinGraceMinutes = 1;
-    public const int MaxGraceMinutes = 120;
-
     public static int Resolve(int? branchOverrideMinutes, int globalDefaultMinutes) =>
-        Math.Clamp(branchOverrideMinutes ?? globalDefaultMinutes, MinGraceMinutes, MaxGraceMinutes);
+        Math.Clamp(branchOverrideMinutes ?? globalDefaultMinutes, SessionLeaseLimits.MinGraceMinutes, SessionLeaseLimits.MaxGraceMinutes);
+
+    /// <summary>
+    /// Окно офлайна филиала из базы. Через него идут все пути, что подписывают аренду (старт,
+    /// продление, пауза, сердцебиение): иначе ПК получал бы разный срок в зависимости от того,
+    /// какая команда выдала аренду последней.
+    /// </summary>
+    public static async Task<int> ResolveForBranchAsync(
+        PlatformDbContext dbContext,
+        Guid branchId,
+        SessionLeaseOptions? options,
+        CancellationToken cancellationToken)
+    {
+        var branchOverrideMinutes = await dbContext.Branches
+            .AsNoTracking()
+            .Where(branch => branch.BranchId == branchId)
+            .Select(branch => branch.GraceLeaseMinutes)
+            .FirstOrDefaultAsync(cancellationToken);
+        return Resolve(branchOverrideMinutes, options?.LeaseMinutes ?? SessionLeaseLimits.DefaultGraceMinutes);
+    }
 
     /// <summary>
     /// Конец оплаченного времени, который аренда может покрыть: только у идущей сессии с

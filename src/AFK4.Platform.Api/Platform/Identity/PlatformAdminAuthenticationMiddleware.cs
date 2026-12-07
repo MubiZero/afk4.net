@@ -1,3 +1,5 @@
+using AFK4.Platform.Api.Identity;
+
 namespace AFK4.Platform.Api.Platform.Identity;
 
 public sealed class PlatformAdminAuthenticationMiddleware(RequestDelegate next)
@@ -7,12 +9,8 @@ public sealed class PlatformAdminAuthenticationMiddleware(RequestDelegate next)
         OpaquePlatformAdminTokenService tokenService,
         PlatformAdminContextAccessor contextAccessor)
     {
-        var authorization = httpContext.Request.Headers.Authorization.ToString();
-        const string bearerPrefix = "Bearer ";
-
-        if (authorization.StartsWith(bearerPrefix, StringComparison.OrdinalIgnoreCase))
+        if (BearerToken.Read(httpContext) is { } token)
         {
-            var token = authorization[bearerPrefix.Length..].Trim();
             contextAccessor.Current = await tokenService.ValidateAsync(token, httpContext.RequestAborted);
         }
 

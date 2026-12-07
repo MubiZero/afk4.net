@@ -3,6 +3,7 @@ using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Payments;
 using AFK4.Platform.Api.Payments.Dc;
 using AFK4.Platform.Api.Security;
+using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Payments;
 using Microsoft.EntityFrameworkCore;
@@ -43,8 +44,7 @@ internal static class DcTopUpEndpoints
                 .SingleOrDefaultAsync(p => p.PlayerAccountId == request.PlayerAccountId && p.OrganizationId == orgId, ct);
             if (player is null) return Results.NotFound(new { Error = "Player was not found." });
 
-            var currencyCode = string.IsNullOrWhiteSpace(request.CurrencyCode)
-                ? "TJS" : request.CurrencyCode.Trim().ToUpperInvariant();
+            var currencyCode = CurrencyCodes.NormalizeOrDefault(request.CurrencyCode);
 
             var intentId = Guid.NewGuid();
             var reference = intentId.ToString("N")[..8];

@@ -43,7 +43,7 @@ public sealed class EfBranchDynamicsService(PlatformDbContext dbContext, TimePro
             .OrderBy(snapshot => snapshot.SnapshotDate)
             .ToListAsync(cancellationToken);
 
-        var currencyCode = snapshots.FirstOrDefault()?.CurrencyCode ?? BranchRevenue.DefaultCurrencyCode;
+        var currencyCode = snapshots.FirstOrDefault()?.CurrencyCode ?? CurrencyCodes.Default;
 
         // BranchDailySnapshotBuilder никогда не создаёт снимки раньше рождения филиала (в его же
         // местных сутках) — сутки окна до этой даты не «пропущены», их не было вовсе. Считать их

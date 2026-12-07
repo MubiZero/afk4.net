@@ -3,12 +3,14 @@ using System.Text.Json;
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Devices;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace AFK4.Platform.Api.Sessions;
 
@@ -20,14 +22,12 @@ public sealed class EfSessionCommandService(
     ISessionBillingService sessionBillingService,
     ISessionLifecycleNotifier lifecycleNotifier,
     ISessionStartWorkflow sessionStartWorkflow,
-    AFK4.Platform.Api.Platform.Entitlements.EfPlanLimitGuard? planLimitGuard = null) : ISessionCommandService
+    AFK4.Platform.Api.Platform.Entitlements.EfPlanLimitGuard? planLimitGuard = null,
+    IOptions<SessionLeaseOptions>? leaseOptions = null) : ISessionCommandService
 {
-    private const int LeaseMinutes = 15;
-
     // Столько же попыток, сколько у старта по брони: гонка за место разрешается за один-два
     // повтора, а больше значило бы держать кассира в ожидании вместо честного «место занято».
     private const int MaxStartAttempts = 3;
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly string[] BlockingStates =
     [
         SessionStateNames.Active,
@@ -885,7 +885,7 @@ public sealed class EfSessionCommandService(
             .ToListAsync(cancellationToken);
 
         return commands
-            .Where(command => string.Equals(command.Status, "pending", StringComparison.OrdinalIgnoreCase))
+            .Where(command => string.Equals(command.Status, DeviceCommandStatusNames.Pending, StringComparison.OrdinalIgnoreCase))
             .Select(ToDeviceCommandDto)
             .Where(command => command.Payload.TryGetValue("sessionId", out var sessionId) &&
                 string.Equals(sessionId, session.SessionId.ToString("D"), StringComparison.OrdinalIgnoreCase))
@@ -905,8 +905,8 @@ public sealed class EfSessionCommandService(
             return SessionCommandServiceResult.Invalid("Idempotency key is required.");
         }
 
-        var requestHash = HashRequest(request);
-        var idempotencyKeyHash = SessionCommandIdempotencyKeyHasher.Hash(idempotencyKey);
+        var requestHash = IdempotencyRules.HashRequest(request);
+        var idempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey);
         var existing = await dbContext.SessionCommandIdempotency
             .AsNoTracking()
             .SingleOrDefaultAsync(
@@ -929,7 +929,7 @@ public sealed class EfSessionCommandService(
                 CommonErrorCodeNames.IdempotencyConflict);
         }
 
-        var response = JsonSerializer.Deserialize<SessionCommandResponse>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<SessionCommandResponse>(existing.ResponseJson, JsonSerializerOptions.Web);
 
         return response is null
             ? SessionCommandServiceResult.Invalid("Stored idempotent response could not be read.")
@@ -985,6 +985,8 @@ public sealed class EfSessionCommandService(
             .Where(lease => lease.SessionId == session.SessionId)
             .Select(lease => (int?)lease.Sequence)
             .MaxAsync(cancellationToken) ?? 0;
+        var graceMinutes = await GraceLeasePolicy.ResolveForBranchAsync(
+            dbContext, session.BranchId, leaseOptions?.Value, cancellationToken);
         var lease = leaseSigner.Sign(
             session.SessionId,
             session.OrganizationId,
@@ -994,7 +996,7 @@ public sealed class EfSessionCommandService(
             session.State,
             previousSequence + 1,
             now,
-            GraceLeasePolicy.ExpiresAt(session.State, session.EndsAtUtc, now, LeaseMinutes));
+            GraceLeasePolicy.ExpiresAt(session.State, session.EndsAtUtc, now, graceMinutes));
         var leaseEntity = CreateLeaseEntity(lease);
         session.CurrentLeaseId = leaseEntity.SessionLeaseId;
         dbContext.SessionLeases.Add(leaseEntity);
@@ -1018,7 +1020,7 @@ public sealed class EfSessionCommandService(
             ExpiresAtUtc = lease.ExpiresAtUtc,
             SignatureAlgorithm = lease.SignatureAlgorithm,
             Signature = lease.Signature,
-            PayloadJson = JsonSerializer.Serialize(lease, JsonOptions)
+            PayloadJson = JsonSerializer.Serialize(lease, JsonSerializerOptions.Web)
         };
     }
 
@@ -1057,12 +1059,12 @@ public sealed class EfSessionCommandService(
             SessionCommandIdempotencyId = Guid.NewGuid(),
             OrganizationId = organizationId,
             BranchId = branchId,
-            IdempotencyKeyHash = SessionCommandIdempotencyKeyHasher.Hash(idempotencyKey),
+            IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
             Operation = operation,
-            RequestHash = HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            RequestHash = IdempotencyRules.HashRequest(request),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
-            ExpiresAtUtc = now.AddDays(1)
+            ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });
     }
 
@@ -1108,7 +1110,7 @@ public sealed class EfSessionCommandService(
     {
         try
         {
-            return JsonSerializer.Deserialize<Dictionary<string, string>>(payloadJson, JsonOptions)
+            return JsonSerializer.Deserialize<Dictionary<string, string>>(payloadJson, JsonSerializerOptions.Web)
                 ?? new Dictionary<string, string>();
         }
         catch (JsonException)
@@ -1122,14 +1124,9 @@ public sealed class EfSessionCommandService(
         return new Dictionary<string, string>
         {
             ["sessionId"] = sessionId.ToString("D"),
-            ["sessionLease"] = JsonSerializer.Serialize(lease, JsonOptions),
+            ["sessionLease"] = JsonSerializer.Serialize(lease, JsonSerializerOptions.Web),
             ["reason"] = reason
         };
-    }
-
-    private static string HashRequest<TRequest>(TRequest request)
-    {
-        return SessionCommandIdempotencyKeyHasher.Hash(JsonSerializer.Serialize(request, JsonOptions));
     }
 
     // Runs a session mutation and converts a lost optimistic-concurrency race (the DB concurrency

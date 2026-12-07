@@ -473,7 +473,7 @@ builder.Services.AddRateLimiter(options =>
     // Пределы на адрес = пределы на весь клуб за одним NAT: см. PublicRateLimits.
     options.AddPolicy("player-public", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            partitionKey: GetSourceIp(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = PublicRateLimits.SignInPerMinute,
@@ -482,7 +482,7 @@ builder.Services.AddRateLimiter(options =>
 
     options.AddPolicy("player-session", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            partitionKey: GetSourceIp(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = PublicRateLimits.PlayerSessionPerMinute,
@@ -491,7 +491,7 @@ builder.Services.AddRateLimiter(options =>
 
     options.AddPolicy("contact-public", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            partitionKey: GetSourceIp(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = PublicRateLimits.ContactPerTenMinutes,
@@ -500,7 +500,7 @@ builder.Services.AddRateLimiter(options =>
 
     options.AddPolicy("payment-webhook", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            partitionKey: GetSourceIp(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = PublicRateLimits.PaymentWebhookPerMinute,
@@ -511,7 +511,7 @@ builder.Services.AddRateLimiter(options =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: httpContext.Request.Headers.Authorization.ToString() is { Length: > 0 } auth
                 ? auth
-                : httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                : GetSourceIp(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 60,
@@ -523,7 +523,7 @@ builder.Services.AddRateLimiter(options =>
     // край игрока.
     options.AddPolicy("register-public", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            partitionKey: GetSourceIp(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = PublicRateLimits.RegistrationPerMinute,
@@ -537,7 +537,7 @@ builder.Services.AddRateLimiter(options =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: httpContext.Request.Headers.Authorization.ToString() is { Length: > 0 } actor
                 ? actor
-                : httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                : GetSourceIp(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 20,
@@ -550,7 +550,7 @@ builder.Services.AddRateLimiter(options =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: httpContext.Request.Headers.Authorization.ToString() is { Length: > 0 } actor
                 ? actor
-                : httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                : GetSourceIp(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 5,
@@ -562,7 +562,7 @@ builder.Services.AddRateLimiter(options =>
     // прикрутить перебор надо уметь, не запирая заодно восстановление пароля.
     options.AddPolicy("staff-sign-in", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            partitionKey: GetSourceIp(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 10,
@@ -573,7 +573,7 @@ builder.Services.AddRateLimiter(options =>
     // в одну минуту — потолок под это, а не под перебор: код в 80 бит перебором не взять.
     options.AddPolicy("install-code", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            partitionKey: GetSourceIp(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 60,
@@ -584,7 +584,7 @@ builder.Services.AddRateLimiter(options =>
     // пор она была единственной во всей системе без ограничения частоты.
     options.AddPolicy("platform-sign-in", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            partitionKey: GetSourceIp(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 10,
@@ -593,7 +593,7 @@ builder.Services.AddRateLimiter(options =>
 
     options.AddPolicy("staff-reset", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            partitionKey: GetSourceIp(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 10,

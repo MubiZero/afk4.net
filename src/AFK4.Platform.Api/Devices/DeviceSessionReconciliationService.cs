@@ -53,7 +53,7 @@ public sealed class DeviceSessionReconciliationService(
             {
                 return await CompleteAsync(
                     request,
-                    action: "lock",
+                    action: SessionReconciliationActionNames.Lock,
                     reason: "cloud-session-ending",
                     cloudSession,
                     lease: null,
@@ -67,7 +67,7 @@ public sealed class DeviceSessionReconciliationService(
             {
                 return await CompleteAsync(
                     request,
-                    action: "continue",
+                    action: SessionReconciliationActionNames.Continue,
                     reason: "local-lease-current",
                     cloudSession,
                     lease: null,
@@ -84,7 +84,7 @@ public sealed class DeviceSessionReconciliationService(
             {
                 return await CompleteAsync(
                     request,
-                    action: "continue",
+                    action: SessionReconciliationActionNames.Continue,
                     reason: onPause ? "cloud-session-paused" : "lock-held",
                     cloudSession,
                     lease: null,
@@ -102,7 +102,7 @@ public sealed class DeviceSessionReconciliationService(
 
             return await CompleteAsync(
                 request,
-                action: "unlock",
+                action: SessionReconciliationActionNames.Unlock,
                 reason: "cloud-session-active",
                 cloudSession,
                 lease: currentLease,
@@ -119,7 +119,7 @@ public sealed class DeviceSessionReconciliationService(
 
             return await CompleteAsync(
                 request,
-                action: "lock",
+                action: SessionReconciliationActionNames.Lock,
                 reason: localSession is null ? "unknown-local-session" : "cloud-session-not-active",
                 localSession,
                 lease: null,
@@ -129,7 +129,7 @@ public sealed class DeviceSessionReconciliationService(
         }
 
         return Reconciled(new SessionReconciliationResponse(
-            Action: "continue",
+            Action: SessionReconciliationActionNames.Continue,
             Reason: "no-active-session",
             SessionId: null,
             Lease: null));
@@ -151,7 +151,7 @@ public sealed class DeviceSessionReconciliationService(
         var sessionId = session?.SessionId ?? request.ActiveSessionId ?? request.ActiveLease?.SessionId;
 
         var shouldDispatchCommand = dispatchCommand &&
-            (action != "lock" ||
+            (action != SessionReconciliationActionNames.Lock ||
                 sessionId is null ||
                 !await HasInFlightOrAcceptedLockCommandAsync(request.DeviceId, sessionId.Value, cancellationToken));
 
@@ -205,9 +205,9 @@ public sealed class DeviceSessionReconciliationService(
             .Where(command =>
                 command.DeviceId == deviceId &&
                 command.Type == DeviceCommandTypeNames.Lock &&
-                (command.Status == "Pending" ||
-                    command.Status == "Accepted" ||
-                    command.Status == "Completed"))
+                (command.Status == DeviceCommandStatusNames.Pending ||
+                    command.Status == DeviceCommandStatusNames.Accepted ||
+                    command.Status == DeviceCommandStatusNames.Completed))
             .Select(command => command.PayloadJson)
             .ToListAsync(cancellationToken);
 
@@ -247,9 +247,9 @@ public sealed class DeviceSessionReconciliationService(
             payload["sessionId"] = sessionId.Value.ToString("D");
         }
 
-        if (action == "unlock" && lease is not null)
+        if (action == SessionReconciliationActionNames.Unlock && lease is not null)
         {
-            payload["sessionLease"] = JsonSerializer.Serialize(lease, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            payload["sessionLease"] = JsonSerializer.Serialize(lease, JsonSerializerOptions.Web);
         }
 
         return payload;
@@ -294,7 +294,7 @@ public sealed class DeviceSessionReconciliationService(
 
         var lease = JsonSerializer.Deserialize<SessionLeaseDto>(
             leaseEntity.PayloadJson,
-            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            JsonSerializerOptions.Web);
 
         return lease ?? new SessionLeaseDto(
             SessionId: leaseEntity.SessionId,

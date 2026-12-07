@@ -404,7 +404,7 @@ internal static class PlayerManagementEndpoints
                 new
                 {
                     Lookup = "exact_phone",
-                    Phone = "+" + PhoneNumberNormalizer.Normalize(request.PhoneNumber)
+                    Phone = PhoneNumberNormalizer.ToE164(PhoneNumberNormalizer.Normalize(request.PhoneNumber))
                 },
                 cancellationToken);
 

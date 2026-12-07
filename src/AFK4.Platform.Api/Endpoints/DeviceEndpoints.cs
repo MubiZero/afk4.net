@@ -865,7 +865,7 @@ internal static class DeviceEndpoints
                 ShellVersion: device.ShellVersion,
                 EnrolledAtUtc: device.EnrolledAtUtc,
                 LastHeartbeatAtUtc: device.LastHeartbeatAtUtc,
-                IsOnline: IsDeviceOnline(device, timeProvider.GetUtcNow(), diagnosticsOptions.Value.StaleHeartbeatSeconds),
+                IsOnline: DeviceLiveness.IsOnline(device, timeProvider.GetUtcNow(), diagnosticsOptions.Value.StaleHeartbeatSeconds),
                 IsLocked: device.IsLocked,
                 SeatId: seat?.SeatId,
                 SeatName: seat?.Name,

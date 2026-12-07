@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Billing;
+
 namespace AFK4.Platform.Api.Data;
 
 public sealed class PlayerPackageEntity
@@ -14,7 +16,7 @@ public sealed class PlayerPackageEntity
 
     public string Name { get; set; } = string.Empty;
 
-    public string CurrencyCode { get; set; } = "TJS";
+    public string CurrencyCode { get; set; } = CurrencyCodes.Default;
 
     public long PurchasedPriceMinorUnits { get; set; }
 
