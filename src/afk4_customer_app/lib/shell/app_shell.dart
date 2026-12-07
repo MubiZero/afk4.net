@@ -16,6 +16,7 @@ import '../push/push_service.dart';
 import '../profile/profile_screen.dart';
 import '../reservations/reservations_screen.dart';
 import '../wallet/wallet_screen.dart';
+import '../money/money.dart';
 import 'network_ban_note.dart';
 import 'push_note.dart';
 
@@ -316,7 +317,7 @@ class _AppShellState extends State<AppShell> {
           features: _features,
           accountOpen: _accountOpen,
           branch: _branch,
-          currencyCode: widget.organization.currencyCode ?? 'TJS',
+          currencyCode: widget.organization.currencyCode ?? defaultCurrencyCode,
           onPhoneVerified: () => setState(() => _phoneVerifiedNow = true),
           onAccountOpened: widget.onAccountOpened,
           active: _section == AppSection.wallet,

@@ -17,6 +17,7 @@ import '../shell/app_sheet.dart';
 import '../shell/actions.dart';
 import '../theme/space.dart';
 import '../shell/load_failure.dart';
+import '../money/money.dart';
 
 /// Раздел денег: сколько есть, как пополнить и куда ушло.
 ///
@@ -32,7 +33,7 @@ class WalletScreen extends StatefulWidget {
     required this.features,
     this.accountOpen = true,
     this.branch = const BranchChoice(),
-    this.currencyCode = 'TJS',
+    this.currencyCode = defaultCurrencyCode,
     this.onPhoneVerified,
     this.onAccountOpened,
     this.active = true,

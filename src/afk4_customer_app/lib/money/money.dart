@@ -24,6 +24,10 @@ int? parseMoneyInput(String text) {
   return whole * 100 + int.parse((match.group(2) ?? '').padRight(2, '0'));
 }
 
+/// Валюта, когда клуб её не назвал. Та же, что подставляет сервер (`PlayerTopUpIntentRequest`:
+/// CurrencyCode по умолчанию TJS): клубы платформы в Таджикистане.
+const String defaultCurrencyCode = 'TJS';
+
 /// Короткие знаки валют вместо ISO-кодов: «120 с.» читается, «120 TJS» — это жаргон.
 /// Незнакомая валюта показывается своим кодом.
 const Map<String, String> currencySymbols = {

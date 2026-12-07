@@ -144,7 +144,7 @@ class _ShopScreenState extends State<ShopScreen> {
   }
 
   String get _currencyCode =>
-      _catalog?.firstOrNull?.price.currencyCode ?? _order?.total.currencyCode ?? 'TJS';
+      _catalog?.firstOrNull?.price.currencyCode ?? _order?.total.currencyCode ?? defaultCurrencyCode;
 
   void _changeQuantity(ShopCatalogItemDto product, int delta) {
     final next = (_cart[product.productId] ?? 0) + delta;

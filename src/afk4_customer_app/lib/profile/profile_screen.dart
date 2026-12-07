@@ -17,6 +17,7 @@ import '../shell/skeleton.dart';
 import '../theme/space.dart';
 import '../shell/group_header.dart';
 import '../shell/api_error_text.dart';
+import '../api/server_rules.dart';
 
 /// Профиль: кто вошёл, чем садиться за ПК, на каком языке говорить, в каком оформлении
 /// показываться, и выходы — из аккаунта и из клуба.
@@ -291,9 +292,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
+      // Календарь открывается на взрослом годе: игроки клуба чаще всего взрослые, и листать от
+      // сегодняшнего дня назад два десятка лет никому не нужно.
       initialDate: current != null ? DateTime.parse(current) : DateTime(now.year - 18, now.month, now.day),
-      firstDate: DateTime(now.year - 110),
-      lastDate: DateTime(now.year - 5, now.month, now.day),
+      firstDate: DateTime(now.year - PlayerBirthDateRules.maxAge),
+      lastDate: DateTime(now.year - PlayerBirthDateRules.minAge, now.month, now.day),
       initialDatePickerMode: DatePickerMode.year,
       helpText: l.customerProfileBirthdayTitle,
     );

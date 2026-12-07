@@ -621,13 +621,13 @@ class _ReservationCard extends StatelessWidget {
             if (entry.totalMinorUnits case final held? when entry.holdsMoney)
               Text(
                 l.customerReservationsHeld(
-                  formatMoney(held, entry.currencyCode ?? 'TJS', locale: locale),
+                  formatMoney(held, entry.currencyCode ?? defaultCurrencyCode, locale: locale),
                 ),
                 style: theme.textTheme.bodyMedium,
               )
             else if (entry.totalMinorUnits case final total?)
               Text(
-                formatMoney(total, entry.currencyCode ?? 'TJS', locale: locale),
+                formatMoney(total, entry.currencyCode ?? defaultCurrencyCode, locale: locale),
                 style: theme.textTheme.bodyMedium,
               ),
             if (entry.isCancellable)

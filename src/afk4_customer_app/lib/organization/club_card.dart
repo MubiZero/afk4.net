@@ -89,7 +89,7 @@ class ClubCard extends StatelessWidget {
                             : l.customerClubPickerPriceFrom(
                                 formatMoney(
                                   club.pricePerHourFromMinorUnits!,
-                                  club.currencyCode ?? 'TJS',
+                                  club.currencyCode ?? defaultCurrencyCode,
                                   locale: Localizations.localeOf(
                                     context,
                                   ).languageCode,

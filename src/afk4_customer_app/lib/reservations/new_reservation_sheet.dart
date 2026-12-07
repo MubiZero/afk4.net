@@ -18,6 +18,7 @@ import '../shell/group_header.dart';
 import '../shell/quantity_stepper.dart';
 import '../theme/space.dart';
 import '../shell/api_error_text.dart';
+import '../api/server_rules.dart';
 
 /// Новая бронь: когда игрок хочет прийти.
 ///
@@ -79,9 +80,7 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
   String get _attemptSubject =>
       '${_startsAt?.toUtc().toIso8601String()}:${_endsAt?.toUtc().toIso8601String()}:$_seats:$_tariffId';
 
-  /// Столько же, сколько разрешает сервер: больше восьми человек в клубе договариваются
-  /// голосом, а не через форму.
-  static const int _maxSeats = 8;
+  static const int _maxSeats = PlayerReservationGroupRules.maxSeats;
 
   List<TariffOptionDto> _tariffs = const [];
 

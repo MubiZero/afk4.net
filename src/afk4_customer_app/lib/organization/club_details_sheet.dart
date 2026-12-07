@@ -82,7 +82,7 @@ class ClubDetailsSheet extends StatelessWidget {
                       icon: Icons.payments_outlined,
                       text: l.customerClubPickerPriceFrom(formatMoney(
                         club.pricePerHourFromMinorUnits!,
-                        club.currencyCode ?? 'TJS',
+                        club.currencyCode ?? defaultCurrencyCode,
                         locale: locale,
                       )),
                       accent: true,
