@@ -3,7 +3,7 @@ import { toDateTimeLocalValue } from '@afk4/formatting';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { projectOperatorError, requiresManagerApproval } from './apiErrors';
-import type { LedgerEntryDto, PlayerPackageDto, PlayersSummaryDto, SessionTimelineItemDto, WalletSummaryDto, ReservationDto } from './operatorApiClients';
+import type { LedgerEntryDto, PlayerPackageDto, PlayersSummaryDto, WalletSummaryDto, } from './operatorApiClients';
 import type { Feedback, LoadStatus, OperatorBackendContext } from './operatorTypes';
 import { hasPermission, permissionNames } from './operatorPermissions';
 import {
@@ -11,9 +11,6 @@ import {
   emptyFeedback,
   formatMinorUnits,
   parseMoneyInputMinorUnits,
-  readArray,
-  readMoney,
-  readString,
   requireBackend,
   resolveReasonInput
 } from './operatorHelpers';
@@ -311,11 +308,8 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
   // «Посадить за ПК» держали старые 208.
   useEffect(() => {
     if (walletSummary === null) return;
-    const balanceMinorUnits = readMoney(walletSummary, 'walletBalance')?.minorUnits;
-    const debtMinorUnits = readMoney(walletSummary, 'debtBalance')?.minorUnits;
-    if (balanceMinorUnits === undefined || debtMinorUnits === undefined) return;
     setClients((items) => items.map((item) => item.playerAccountId === walletSummary.playerAccountId
-      ? withWallet(item, balanceMinorUnits, debtMinorUnits)
+      ? withWallet(item, walletSummary.walletBalance.minorUnits, walletSummary.debtBalance.minorUnits)
       : item));
   }, [walletSummary]);
 
@@ -413,8 +407,8 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
         return;
       }
 
-      const sessions = readArray<SessionTimelineItemDto>(sessionsResult, 'sessions');
-      const reservations = readArray<ReservationDto>(reservationsResult, 'reservations');
+      const sessions = sessionsResult?.sessions ?? [];
+      const reservations = reservationsResult?.reservations ?? [];
       setLiveContextByClient(buildClientContextMap(sessions, reservations, backendClients));
     };
 
@@ -446,11 +440,11 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
     : backend === null ? buildClientOverview(clients) : null;
   const visibleClients = clients.filter((client) => matchesSegment(client, activeSegment));
 
-  const balance = readMoney(walletSummary, 'walletBalance')?.minorUnits ?? selectedClient?.balanceMinorUnits ?? 0;
-  const debt = readMoney(walletSummary, 'debtBalance')?.minorUnits ?? selectedClient?.debtMinorUnits ?? 0;
+  const balance = walletSummary?.walletBalance.minorUnits ?? selectedClient?.balanceMinorUnits ?? 0;
+  const debt = walletSummary?.debtBalance.minorUnits ?? selectedClient?.debtMinorUnits ?? 0;
   // Заморожено под брони. Ноль до загрузки сводки — в строке поиска этого числа нет, и
   // придумывать его из остатка нельзя: холд из остатка уже вычтен.
-  const held = readMoney(walletSummary, 'heldBalance')?.minorUnits ?? 0;
+  const held = walletSummary?.heldBalance.minorUnits ?? 0;
 
   useEffect(() => {
     if (debt <= 0) {
@@ -633,11 +627,11 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
         if (phone.length > 0) {
           const digits = fullPhoneDigits(phone);
           const sameNumber = (await apiClients.players.searchPlayers(nextBackend.branchId, phone, 5))
-            .find((candidate) => fullPhoneDigits(readString(candidate, 'phoneNumber')) === digits);
+            .find((candidate) => fullPhoneDigits(candidate.phoneNumber ?? '') === digits);
           if (sameNumber) {
             setNewClientOpen(false);
-            handleSelectClient(readString(sameNumber, 'playerAccountId'));
-            throw new Error(t('op.players.error.phoneTaken', { name: readString(sameNumber, 'displayName') }));
+            handleSelectClient(sameNumber.playerAccountId);
+            throw new Error(t('op.players.error.phoneTaken', { name: sameNumber.displayName }));
           }
         }
 
@@ -649,13 +643,19 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
         const created = await retryKeys.send('player-create', [nextBackend.branchId, newPlayer], (idempotencyKey) =>
           apiClients.players.createPlayer(nextBackend.branchId, { ...newPlayer, idempotencyKey }));
         const createdClient = projectPlayerClient({
-          playerAccountId: readString(created, 'playerAccountId'),
-          displayName: readString(created, 'displayName', t('op.players.newClient')),
-          phoneNumber: readString(created, 'phoneNumber'),
+          playerAccountId: created.playerAccountId,
+          displayName: created.displayName || t('op.players.newClient'),
+          phoneNumber: created.phoneNumber,
           walletBalanceMinorUnits: 0,
           debtBalanceMinorUnits: 0,
           activePackageCount: 0,
-          isActive: true
+          isActive: true,
+          createdAtUtc: created.createdAtUtc,
+          lastActivityAtUtc: null,
+          activePackageName: null,
+          activePackageRemainingMinutes: 0,
+          platformPersonId: created.platformPersonId,
+          createdFromApp: created.createdFromApp
         }, t);
         setClients((items) => [createdClient, ...items]);
         setSummaryNonce((n) => n + 1);

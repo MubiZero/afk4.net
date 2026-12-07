@@ -1,5 +1,4 @@
 import type { PosProductDto } from '../operatorApiClients';
-import { readString, readNumber, readBoolean, readArray } from '../operatorHelpers';
 
 // Строка пересчёта: один отслеживаемый товар. countedText — сырой ввод факта (пусто = не пересчитано),
 // fresh — только что отсканировано (для подсветки/фокуса).
@@ -44,14 +43,14 @@ export function lineDiffSumMinorUnits(line: CountLine): number {
 
 export function mapCatalogToCountLines(catalog: PosProductDto[]): CountLine[] {
   return catalog
-    .filter((product) => readBoolean(product, 'trackStock'))
+    .filter((product) => product.trackStock)
     .map((product) => ({
-      productId: readString(product, 'productId'),
-      name: readString(product, 'name'),
-      sku: readString(product, 'sku', ''),
-      barcodes: readArray<string>(product, 'barcodes'),
-      systemQty: readNumber(product, 'stockOnHand', 0),
-      avgCostMinorUnits: readNumber(product, 'avgCostMinorUnits', 0),
+      productId: product.productId,
+      name: product.name,
+      sku: product.sku,
+      barcodes: product.barcodes ?? [],
+      systemQty: product.stockOnHand,
+      avgCostMinorUnits: product.avgCostMinorUnits ?? 0,
       countedText: '',
       fresh: false,
     }));

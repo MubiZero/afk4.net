@@ -3373,6 +3373,7 @@ function createWalletSummary(overrides: Record<string, unknown> = {}) {
   return {
     playerAccountId: '12121212-1212-1212-1212-121212121212',
     walletBalance: { currencyCode: 'TJS', minorUnits: 46000 },
+    heldBalance: { currencyCode: 'TJS', minorUnits: 0 },
     debtBalance: { currencyCode: 'TJS', minorUnits: 0 },
     recentEntries: [
       {

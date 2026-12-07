@@ -16,15 +16,16 @@ import {
   createAuthenticatedOperatorClients,
   isGuid,
   parseMoneyInputMinorUnits,
-  readBoolean,
-  readNumber,
-  readString,
   requireBackend
 } from '../../../operatorHelpers';
 import type { PackageOptionDto } from '../../../operatorApiClients';
 import type { Feedback, OperatorBackendContext } from '../../../operatorTypes';
 
 type PackageOption = PackageOptionDto;
+
+// PackageOptionDto не несёт `isActive`: поля нет в ответе сервера, и до его появления в контракте
+// строка считается действующей.
+const isPackageActive = (option: PackageOption) => (option as PackageOption & { isActive?: boolean }).isActive !== false;
 
 const PACKAGES_GRID = '1.4fr 1fr 0.7fr 0.7fr 0.8fr 0.8fr';
 
@@ -75,18 +76,18 @@ export function PackagesTab({
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setSelectedPackageDefinitionId((current) => (current && packageOptions.some((option) => readString(option, 'packageDefinitionId') === current) ? current : null));
+    setSelectedPackageDefinitionId((current) => (current && packageOptions.some((option) => option.packageDefinitionId === current) ? current : null));
   }, [packageOptions]);
 
-  const selectedPackage = packageOptions.find((option) => readString(option, 'packageDefinitionId') === selectedPackageDefinitionId) ?? null;
+  const selectedPackage = packageOptions.find((option) => option.packageDefinitionId === selectedPackageDefinitionId) ?? null;
 
   useEffect(() => {
     if (!selectedPackage) return;
-    setName(readString(selectedPackage, 'name'));
-    setPrice(formatMoneyInput(readNumber(selectedPackage, 'priceMinorUnits', 0)));
-    setMinutes(String(Math.round(readNumber(selectedPackage, 'includedSeconds', 0) / 60)));
-    setBonusMinutes(String(Math.round(readNumber(selectedPackage, 'bonusSeconds', 0) / 60)));
-    setExpiresDays(String(readNumber(selectedPackage, 'expiresAfterDays', 30)));
+    setName(selectedPackage.name);
+    setPrice(formatMoneyInput(selectedPackage.priceMinorUnits));
+    setMinutes(String(Math.round(selectedPackage.includedSeconds / 60)));
+    setBonusMinutes(String(Math.round(selectedPackage.bonusSeconds / 60)));
+    setExpiresDays(String(selectedPackage.expiresAfterDays));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPackageDefinitionId]);
 
@@ -152,7 +153,7 @@ export function PackagesTab({
         throw new Error(t('op.settings.packages.error.noPerm'));
       }
 
-      const packageDefinitionId = readString(selectedPackage, 'packageDefinitionId');
+      const packageDefinitionId = selectedPackage.packageDefinitionId;
       const trimmedName = name.trim();
       const priceMinorUnits = parseMoneyInputMinorUnits(price);
       const includedMinutes = Number(minutes);
@@ -195,15 +196,15 @@ export function PackagesTab({
         throw new Error(t('op.settings.packages.error.noPerm'));
       }
 
-      const packageOption = packageOptions.find((option) => readString(option, 'packageDefinitionId') === packageDefinitionId);
+      const packageOption = packageOptions.find((option) => option.packageDefinitionId === packageDefinitionId);
       const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
       await apiClients.settings.updatePackageDefinition(nextBackend.branchId, packageDefinitionId, {
         organizationId: nextBackend.session.organizationId,
-        name: readString(packageOption, 'name', name),
-        price: { currencyCode: readString(packageOption, 'currencyCode', currencyCode), minorUnits: readNumber(packageOption, 'priceMinorUnits', 0) },
-        includedSeconds: readNumber(packageOption, 'includedSeconds', 0),
-        bonusSeconds: readNumber(packageOption, 'bonusSeconds', 0),
-        expiresAfterDays: readNumber(packageOption, 'expiresAfterDays', 1),
+        name: packageOption?.name ?? name,
+        price: { currencyCode: packageOption?.currencyCode ?? currencyCode, minorUnits: packageOption?.priceMinorUnits ?? 0 },
+        includedSeconds: packageOption?.includedSeconds ?? 0,
+        bonusSeconds: packageOption?.bonusSeconds ?? 0,
+        expiresAfterDays: packageOption?.expiresAfterDays ?? 1,
         isActive: false
       });
       setSelectedPackageDefinitionId((current) => (current === packageDefinitionId ? null : current));
@@ -220,23 +221,23 @@ export function PackagesTab({
         id: 'edit',
         label: t('op.settings.action.updatePackage'),
         icon: <Pencil size={14} aria-hidden="true" />,
-        onSelect: () => setSelectedPackageDefinitionId(readString(option, 'packageDefinitionId'))
+        onSelect: () => setSelectedPackageDefinitionId(option.packageDefinitionId)
       },
       {
         id: 'retire',
         label: t('op.settings.action.retirePackage'),
         icon: <Archive size={14} aria-hidden="true" />,
         danger: true,
-        disabled: !readBoolean(option, 'isActive', true),
+        disabled: !isPackageActive(option),
         onSelect: () => setRetireAction({
-          packageDefinitionId: readString(option, 'packageDefinitionId'),
-          name: readString(option, 'name', t('op.settings.packages.packageFallback'))
+          packageDefinitionId: option.packageDefinitionId,
+          name: option.name || t('op.settings.packages.packageFallback')
         })
       }
     ]
     : undefined;
 
-  const drawerActions: RowAction[] = selectedPackage && canManagePackages && readBoolean(selectedPackage, 'isActive', true)
+  const drawerActions: RowAction[] = selectedPackage && canManagePackages && isPackageActive(selectedPackage)
     ? [
       {
         id: 'retire',
@@ -244,8 +245,8 @@ export function PackagesTab({
         icon: <Archive size={14} aria-hidden="true" />,
         danger: true,
         onSelect: () => setRetireAction({
-          packageDefinitionId: readString(selectedPackage, 'packageDefinitionId'),
-          name: readString(selectedPackage, 'name', t('op.settings.packages.packageFallback'))
+          packageDefinitionId: selectedPackage.packageDefinitionId,
+          name: selectedPackage.name || t('op.settings.packages.packageFallback')
         })
       }
     ]
@@ -256,27 +257,27 @@ export function PackagesTab({
       <div className="mgmt-master-detail">
         <MgmtTable<PackageOption>
           columns={[
-            { key: 'name', header: t('op.management.tariffs.col.name'), render: (option) => readString(option, 'name', t('op.settings.packages.packageFallback')) },
+            { key: 'name', header: t('op.management.tariffs.col.name'), render: (option) => option.name || t('op.settings.packages.packageFallback') },
             {
               key: 'price',
               header: t('op.management.tariffs.col.price'),
               align: 'end',
-              render: (option) => <Money minorUnits={readNumber(option, 'priceMinorUnits', 0)} currencyCode={readString(option, 'currencyCode', currencyCode)} />
+              render: (option) => <Money minorUnits={option.priceMinorUnits} currencyCode={option.currencyCode} />
             },
-            { key: 'minutes', header: t('op.management.tariffs.col.minutes'), align: 'end', render: (option) => String(Math.round(readNumber(option, 'includedSeconds', 0) / 60)) },
-            { key: 'bonus', header: t('op.management.tariffs.col.bonus'), align: 'end', render: (option) => String(Math.round(readNumber(option, 'bonusSeconds', 0) / 60)) },
-            { key: 'expires', header: t('op.management.tariffs.col.expiresDays'), align: 'end', render: (option) => String(readNumber(option, 'expiresAfterDays', 0)) },
+            { key: 'minutes', header: t('op.management.tariffs.col.minutes'), align: 'end', render: (option) => String(Math.round(option.includedSeconds / 60)) },
+            { key: 'bonus', header: t('op.management.tariffs.col.bonus'), align: 'end', render: (option) => String(Math.round(option.bonusSeconds / 60)) },
+            { key: 'expires', header: t('op.management.tariffs.col.expiresDays'), align: 'end', render: (option) => String(option.expiresAfterDays) },
             {
               key: 'status',
               header: t('op.management.tariffs.col.status'),
-              render: (option) => readBoolean(option, 'isActive', true) ? t('op.settings.tariffs.active') : t('op.settings.tariffs.inactive')
+              render: (option) => isPackageActive(option) ? t('op.settings.tariffs.active') : t('op.settings.tariffs.inactive')
             }
           ]}
           rows={packageOptions}
-          rowKey={(option) => readString(option, 'packageDefinitionId')}
+          rowKey={(option) => option.packageDefinitionId}
           gridTemplate={PACKAGES_GRID}
           selectedKey={selectedPackageDefinitionId}
-          onSelectRow={(option) => setSelectedPackageDefinitionId(readString(option, 'packageDefinitionId'))}
+          onSelectRow={(option) => setSelectedPackageDefinitionId(option.packageDefinitionId)}
           rowActions={rowActions}
           empty={{
             icon: <PackageIcon size={22} aria-hidden="true" />,
@@ -293,8 +294,8 @@ export function PackagesTab({
 
         {selectedPackage && (
           <Inspector
-            title={readString(selectedPackage, 'name', t('op.settings.packages.packageFallback'))}
-            subtitle={readBoolean(selectedPackage, 'isActive', true) ? t('op.settings.tariffs.active') : t('op.settings.tariffs.inactive')}
+            title={selectedPackage.name || t('op.settings.packages.packageFallback')}
+            subtitle={isPackageActive(selectedPackage) ? t('op.settings.tariffs.active') : t('op.settings.tariffs.inactive')}
             menu={drawerActions.length > 0 ? { label: t('op.management.crud.rowMenu'), actions: drawerActions } : undefined}
             close={{ label: t('common.close'), onClose: () => setSelectedPackageDefinitionId(null) }}
             footer={

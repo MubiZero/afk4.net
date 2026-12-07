@@ -1,4 +1,4 @@
-import { readBoolean, readString } from '../../../operatorHelpers';
+import type { PosProductCategoryDto, PosProductDto } from '@afk4/contracts';
 
 export interface CategoryOption {
   categoryId: string;
@@ -19,24 +19,24 @@ export interface CategoryOption {
  * единого товара пропадала после перезагрузки, а имя показывалось как «категория 3f2a91c4».
  */
 export function deriveCategoryOptions(
-  categories: readonly unknown[],
-  products: readonly unknown[],
+  categories: readonly Pick<PosProductCategoryDto, 'categoryId' | 'name' | 'isActive'>[],
+  products: readonly Pick<PosProductDto, 'categoryId'>[],
   sessionCategories: readonly CategoryOption[],
   unknownPrefix: string
 ): CategoryOption[] {
   const options = new Map<string, CategoryOption>();
   // Справочник приходит уже в своём порядке (sortOrder на сервере), и пересортировка здесь его бы потеряла.
   for (const category of categories) {
-    const categoryId = readString(category, 'categoryId');
+    const { categoryId } = category;
     if (!categoryId) continue;
     options.set(categoryId, {
       categoryId,
-      label: readString(category, 'name') || `${unknownPrefix} ${categoryId.slice(0, 8)}`,
-      isActive: readBoolean(category, 'isActive')
+      label: category.name || `${unknownPrefix} ${categoryId.slice(0, 8)}`,
+      isActive: category.isActive
     });
   }
   for (const product of products) {
-    const categoryId = readString(product, 'categoryId');
+    const { categoryId } = product;
     if (!categoryId || options.has(categoryId)) continue;
     // Категория, известная только по товару, считается видимой: скрыть её за отсутствие в
     // справочнике значило бы придумать решение, которого никто не принимал.

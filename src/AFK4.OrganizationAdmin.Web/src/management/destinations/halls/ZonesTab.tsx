@@ -13,9 +13,6 @@ import { projectOperatorError } from '../../../apiErrors';
 import { hasPermission, permissionNames } from '../../../operatorPermissions';
 import {
   createAuthenticatedOperatorClients,
-  readArray,
-  readNumber,
-  readString,
   requireBackend
 } from '../../../operatorHelpers';
 import type { SeatDto, ZoneDto } from '../../../operatorApiClients';
@@ -106,15 +103,15 @@ export function ZonesTab({
   // иначе панель пустовала бы до ручного клика.
   useEffect(() => {
     setSelectedZoneId((current) => {
-      if (current && zones.some((zone) => readString(zone, 'zoneId') === current)) {
+      if (current && zones.some((zone) => zone.zoneId === current)) {
         return current;
       }
-      return zones[0] ? readString(zones[0], 'zoneId') : null;
+      return zones[0] ? zones[0].zoneId : null;
     });
   }, [zones]);
 
-  const selectedZone = zones.find((zone) => readString(zone, 'zoneId') === selectedZoneId) ?? null;
-  const selectedZoneSeats = selectedZone ? readArray<Seat>(selectedZone, 'seats') : [];
+  const selectedZone = zones.find((zone) => zone.zoneId === selectedZoneId) ?? null;
+  const selectedZoneSeats = selectedZone ? selectedZone.seats : [];
 
   const openCreateZone = () => {
     setZoneName(t('op.settings.prefill.zoneName'));
@@ -123,21 +120,21 @@ export function ZonesTab({
     setZoneModal({ mode: 'create-zone' });
   };
   const openEditZone = (zone: Zone) => {
-    setZoneName(readString(zone, 'name'));
-    setZoneSortOrder(String(readNumber(zone, 'sortOrder', 0)));
-    setZoneHardware(readString(zone, 'hardwareSummary'));
-    setZoneModal({ mode: 'edit-zone', zoneId: readString(zone, 'zoneId') });
+    setZoneName(zone.name);
+    setZoneSortOrder(String(zone.sortOrder));
+    setZoneHardware(zone.hardwareSummary ?? '');
+    setZoneModal({ mode: 'edit-zone', zoneId: zone.zoneId });
   };
   const openCreateSeat = (zoneId: string) => {
-    const seatCountAcrossZones = zones.reduce((sum, zone) => sum + readArray(zone, 'seats').length, 0);
+    const seatCountAcrossZones = zones.reduce((sum, zone) => sum + zone.seats.length, 0);
     setSeatName(`PC-${String(seatCountAcrossZones + 1).padStart(2, '0')}`);
     setSeatSortOrder('10');
     setSeatModal({ mode: 'create-seat', zoneId });
   };
   const openEditSeat = (zoneId: string, seat: Seat) => {
-    setSeatName(readString(seat, 'name'));
-    setSeatSortOrder(String(readNumber(seat, 'sortOrder', 0)));
-    setSeatModal({ mode: 'edit-seat', zoneId, seatId: readString(seat, 'seatId') });
+    setSeatName(seat.name);
+    setSeatSortOrder(String(seat.sortOrder));
+    setSeatModal({ mode: 'edit-seat', zoneId, seatId: seat.seatId });
   };
 
   const submitZone = async () => {
@@ -173,7 +170,7 @@ export function ZonesTab({
           sortOrder,
           hardwareSummary: hardware
         });
-      setSelectedZoneId(readString(zone, 'zoneId', zoneModal.mode === 'edit-zone' ? zoneModal.zoneId : ''));
+      setSelectedZoneId(zone.zoneId || (zoneModal.mode === 'edit-zone' ? zoneModal.zoneId : ''));
       setZoneModal(null);
       await onReload(nextBackend);
       onFeedback({ label, state: 'confirmed' });
@@ -271,9 +268,9 @@ export function ZonesTab({
         danger: true,
         onSelect: () => setCriticalAction({
           kind: 'delete-zone',
-          zoneId: readString(zone, 'zoneId'),
-          zoneName: readString(zone, 'name', t('op.settings.layout.zoneFallback')),
-          seatCount: readArray(zone, 'seats').length
+          zoneId: zone.zoneId,
+          zoneName: zone.name || t('op.settings.layout.zoneFallback'),
+          seatCount: zone.seats.length
         })
       }
     ]
@@ -295,8 +292,8 @@ export function ZonesTab({
         onSelect: () => setCriticalAction({
           kind: 'delete-seat',
           zoneId,
-          seatId: readString(seat, 'seatId'),
-          seatName: readString(seat, 'name', t('op.settings.layout.seatFallback'))
+          seatId: seat.seatId,
+          seatName: seat.name || t('op.settings.layout.seatFallback')
         })
       }
     ]
@@ -323,9 +320,9 @@ export function ZonesTab({
         danger: true,
         onSelect: () => setCriticalAction({
           kind: 'delete-zone',
-          zoneId: readString(selectedZone, 'zoneId'),
-          zoneName: readString(selectedZone, 'name', t('op.settings.layout.zoneFallback')),
-          seatCount: readArray(selectedZone, 'seats').length
+          zoneId: selectedZone.zoneId,
+          zoneName: selectedZone.name || t('op.settings.layout.zoneFallback'),
+          seatCount: selectedZone.seats.length
         })
       }
     ]
@@ -341,17 +338,17 @@ export function ZonesTab({
               header: '',
               render: (zone) => (
                 <span className="mgmt-zone-row">
-                  <span>{readString(zone, 'name', t('op.settings.layout.zoneFallback'))}</span>
-                  <span className="mgmt-count-badge">{t('op.settings.layout.seatCount', { count: readArray(zone, 'seats').length })}</span>
+                  <span>{zone.name || t('op.settings.layout.zoneFallback')}</span>
+                  <span className="mgmt-count-badge">{t('op.settings.layout.seatCount', { count: zone.seats.length })}</span>
                 </span>
               )
             }
           ]}
           rows={zones}
-          rowKey={(zone) => readString(zone, 'zoneId')}
+          rowKey={(zone) => zone.zoneId}
           gridTemplate={ZONES_GRID}
           selectedKey={selectedZoneId}
-          onSelectRow={(zone) => setSelectedZoneId(readString(zone, 'zoneId'))}
+          onSelectRow={(zone) => setSelectedZoneId(zone.zoneId)}
           rowActions={zoneRowActions}
           toolbar={{ title: t('op.management.halls.zonesTable.title') }}
           empty={{
@@ -370,7 +367,7 @@ export function ZonesTab({
 
         {selectedZone ? (
           <MgmtDrawer
-            title={readString(selectedZone, 'name', t('op.settings.layout.zoneFallback'))}
+            title={selectedZone.name || t('op.settings.layout.zoneFallback')}
             subtitle={t('op.settings.layout.seatCount', { count: selectedZoneSeats.length })}
             actions={drawerActions}
           >
@@ -381,22 +378,22 @@ export function ZonesTab({
               <MgmtTable<Seat>
                 bare
                 columns={[
-                  { key: 'name', header: '', render: (seat) => readString(seat, 'name', t('op.settings.layout.seatFallback')) }
+                  { key: 'name', header: '', render: (seat) => seat.name || t('op.settings.layout.seatFallback') }
                 ]}
                 rows={selectedZoneSeats}
-                rowKey={(seat) => readString(seat, 'seatId')}
+                rowKey={(seat) => seat.seatId}
                 gridTemplate={SEATS_GRID}
-                rowActions={seatRowActions(readString(selectedZone, 'zoneId'))}
+                rowActions={seatRowActions(selectedZone.zoneId)}
                 toolbar={{
                   title: t('op.management.halls.seatsSection.title'),
                   primary: canManageLayout
-                    ? { label: t('op.management.halls.addSeatCta'), onClick: () => openCreateSeat(readString(selectedZone, 'zoneId')) }
+                    ? { label: t('op.management.halls.addSeatCta'), onClick: () => openCreateSeat(selectedZone.zoneId) }
                     : undefined
                 }}
                 empty={{
                   title: t('op.management.halls.seatsEmpty.title'),
                   description: t('op.management.halls.seatsEmpty.description'),
-                  next: layoutNext(t('op.management.halls.addSeatCta'), () => openCreateSeat(readString(selectedZone, 'zoneId')))
+                  next: layoutNext(t('op.management.halls.addSeatCta'), () => openCreateSeat(selectedZone.zoneId))
                 }}
               />
             </div>

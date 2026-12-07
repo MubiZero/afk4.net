@@ -19,11 +19,6 @@ import {
   emptyFeedback,
   formatMinorUnits,
   projectPlayerClient,
-  readArray,
-  readBoolean,
-  readMoney,
-  readNumber,
-  readString,
   requireBackend,
   type PlayerClientItem,
   workspaceLoadStatusLabel
@@ -121,16 +116,15 @@ function projectPosProduct(
   t: ReturnType<typeof useI18n>['t'],
   directory: PosCategoryDirectory
 ): PosCatalogItem {
-  const price = readMoney(product, 'price');
-  const sku = readString(product, 'sku', 'SKU');
-  const stockOnHand = readNumber(product, 'stockOnHand', 0);
-  const reorderThreshold = readNumber(product, 'reorderThreshold', 0);
-  const categoryId = readString(product, 'categoryId');
-  const trackStock = readBoolean(product, 'trackStock');
+  const sku = product.sku || 'SKU';
+  const stockOnHand = product.stockOnHand;
+  const reorderThreshold = product.reorderThreshold ?? 0;
+  const categoryId = product.categoryId;
+  const trackStock = product.trackStock;
   return {
-    productId: readString(product, 'productId') || undefined,
-    name: readString(product, 'name', t('op.pos.catalog.productFallback')),
-    priceMinorUnits: price?.minorUnits ?? 0,
+    productId: product.productId || undefined,
+    name: product.name || t('op.pos.catalog.productFallback'),
+    priceMinorUnits: product.price.minorUnits,
     categoryId: categoryId || undefined,
     category: directory.get(categoryId)?.name || t('op.pos.catalog.categoryFallback'),
     // Остаток — только у товара со складским учётом: «0 шт.» у гостевого часа читалось как «кончился».
@@ -138,7 +132,7 @@ function projectPosProduct(
     trackStock,
     stockOnHand,
     reorderThreshold,
-    barcodes: readArray<string>(product, 'barcodes'),
+    barcodes: product.barcodes ?? [],
     // projectPosProduct обрабатывает только реальные бэкенд-продукты (фикстуры идут через
     // makeFixtureProducts с source:'fixture'), поэтому источник всегда 'backend'.
     source: 'backend'
@@ -213,7 +207,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
       const products = (Array.isArray(nextCatalog) ? nextCatalog : [])
         // Товары скрытой категории на стойке не показываются: сервер их всё равно не продаст,
         // а плитка, которая отказывает при нажатии, — обещание, которое нечем выполнить.
-        .filter((product) => directory.get(readString(product, 'categoryId'))?.isActive !== false)
+        .filter((product) => directory.get(product.categoryId)?.isActive !== false)
         .map((product) => projectPosProduct(product, t, directory));
 
       // Порядок чипсов идёт за порядком справочника: ниже они собираются через Set по первому
@@ -316,7 +310,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
   const playerSearchQuery = playerSearch.trim();
   const cartTotalMinorUnits = cartItems.reduce((sum, item) => sum + item.priceMinorUnits * item.quantity, 0);
   const lowStockCount = catalog.filter(isLowStock).length;
-  const shiftId = readString(currentShift, 'shiftId');
+  const shiftId = currentShift?.shiftId ?? '';
 
   useEffect(() => {
     let disposed = false;
@@ -352,13 +346,11 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
     if (backend === null || selectedPosPlayerId === null) return;
     const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
     const wallet = await clients.players.getWalletSummary(selectedPosPlayerId);
-    const walletBalance = readMoney(wallet, 'walletBalance');
-    const debtBalance = readMoney(wallet, 'debtBalance');
     setPosPlayers((players) => players.map((player) => player.playerAccountId === selectedPosPlayerId
       ? {
           ...player,
-          balanceMinorUnits: walletBalance?.minorUnits ?? player.balanceMinorUnits,
-          debtMinorUnits: debtBalance?.minorUnits ?? player.debtMinorUnits
+          balanceMinorUnits: wallet.walletBalance.minorUnits,
+          debtMinorUnits: wallet.debtBalance.minorUnits
         }
       : player));
   };
@@ -448,7 +440,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
     try {
       const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
       const sale = await clients.pos.getSale(attempt.saleId);
-      const state = readString(sale, 'state');
+      const state = sale.state;
       if (state === 'paid') {
         paymentAttemptRef.current = null;
         setPaymentCloseLocked(false);
@@ -501,7 +493,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
         };
         const sale = await retryKeys.send('pos-sale', [branchId, draft], (idempotencyKey) =>
           clients.pos.createSale(branchId, { ...draft, idempotencyKey }));
-        attempt.saleId = readString(sale, 'posSaleId');
+        attempt.saleId = sale.posSaleId;
         if (!attempt.saleId) {
           throw new Error(t('op.pos.error.receiptNotConfirmed'));
         }
@@ -548,7 +540,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
         try {
           const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
           const authoritativeSale = await clients.pos.getSale(attempt.saleId);
-          const authoritativeState = readString(authoritativeSale, 'state');
+          const authoritativeState = authoritativeSale.state;
           if (authoritativeState === 'paid') {
             paymentAttemptRef.current = null;
             setPaymentCloseLocked(false);

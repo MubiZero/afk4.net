@@ -6,7 +6,7 @@ import { formatMinorUnits } from './currencyFormat';
 import { getOperatorConfig } from './operatorConfig';
 import { projectOperatorError } from './apiErrors';
 import { SEAT_TIME_LOW_SECONDS } from './seatTilePresentation';
-import { createOperatorApiClients, type AuditRecordDto, type BranchDiagnosticsDto, type DeviceCommandDto, type DeviceCommandStatusDto, type DeviceDetailDto, type OperatorDashboardSummaryDto, type OrganizationBillingStatusDto, type PlayerPackageDto, type PosSaleDto, type ReceiptDto, type SessionActionResponse, type ShiftDto, type TariffOptionDto } from './operatorApiClients';
+import { createOperatorApiClients, type AuditRecordDto, type BranchDiagnosticsDto, type DeviceCommandDto, type DeviceCommandStatusDto, type DeviceDetailDto, type OperatorDashboardSummaryDto, type OrganizationBillingStatusDto, type PlayerPackageDto, type PosSaleDto, type ReceiptDto, type PlayerSearchResultDto, type SalesReportRowDto, type SessionActionResponse, type ShiftDto, type TariffOptionDto } from './operatorApiClients';
 import { PlatformApiClient, PlatformApiError } from './platformApi';
 import { operatorAccessToken, renewOperatorAccessToken, signOutOperator, StaffAuthApiError, type OperatorAuthSession } from './authClient';
 import { mapFloorMapDtoToState, seatStatusLabel, isPendingSeatCommand, type OperatorFloorMapState } from './floorMapState';
@@ -24,7 +24,7 @@ import type {
   SessionBillingSelection
 } from './operatorTypes';
 import { CLUB_AUDIT_ACTION_LABELS, dictionaryLabel, type MessageKey } from '@afk4/i18n';
-import type { DeviceCommandTypeName } from '@afk4/contracts';
+import type { DeviceCommandTypeName, MoneyDto } from '@afk4/contracts';
 
 export type TFunc = (key: MessageKey, values?: Record<string, string | number>) => string;
 
@@ -350,15 +350,15 @@ function shellShiftLabel(
   error: string | null,
   t: TFunc
 ): string {
-  const shiftSource = shift ?? readRecord(summary, 'shift');
+  const shiftSource = shift ?? summary?.shift ?? null;
   if (shiftSource !== null) {
-    const state = readString(shiftSource, 'state').toLowerCase();
+    const state = shiftSource.state.toLowerCase();
     if (state === 'open') {
-      return t('op.helper.shift.open', { time: formatTime(readString(shiftSource, 'openedAtUtc')) });
+      return t('op.helper.shift.open', { time: formatTime(shiftSource.openedAtUtc) });
     }
 
     if (state === 'closed') {
-      return t('op.helper.shift.closed', { time: formatTime(readString(shiftSource, 'closedAtUtc')) });
+      return t('op.helper.shift.closed', { time: formatTime('closedAtUtc' in shiftSource ? shiftSource.closedAtUtc : null) });
     }
 
     const stateStr = state || t('op.helper.shift.stateUnknown');
@@ -397,14 +397,14 @@ export function shellShiftBadge(
   t: TFunc
 ): ShellShiftBadgeData {
   const full = shellShiftLabel(shift, summary, status, error, t);
-  const shiftSource = shift ?? readRecord(summary, 'shift');
+  const shiftSource = shift ?? summary?.shift ?? null;
   if (shiftSource !== null) {
-    const state = readString(shiftSource, 'state').toLowerCase();
+    const state = shiftSource.state.toLowerCase();
     if (state === 'open') {
-      return { tone: 'open', value: formatTime(readString(shiftSource, 'openedAtUtc')), full };
+      return { tone: 'open', value: formatTime(shiftSource.openedAtUtc), full };
     }
     if (state === 'closed') {
-      return { tone: 'closed', value: formatTime(readString(shiftSource, 'closedAtUtc')), full };
+      return { tone: 'closed', value: formatTime('closedAtUtc' in shiftSource ? shiftSource.closedAtUtc : null), full };
     }
     return { tone: 'idle', value: '—', full };
   }
@@ -425,12 +425,11 @@ export function describeTechModeResult(
   diagnostics: BranchDiagnosticsDto,
   t: TFunc
 ): string {
-  const commandSummary = isRecord(diagnostics) ? diagnostics.commandSummary : null;
-  const machineName = readString(device, 'machineName', seat.deviceName || seat.name);
-  const agentVersion = readString(device, 'agentVersion', 'unknown');
-  const shellVersion = readString(device, 'shellVersion', 'unknown');
-  const pendingCommands = readNumber(commandSummary, 'pendingCommands', 0);
-  const failedCommands = readNumber(commandSummary, 'failedCommands', 0);
+  const machineName = device.machineName || seat.deviceName || seat.name;
+  const agentVersion = device.agentVersion || 'unknown';
+  const shellVersion = device.shellVersion || 'unknown';
+  const pendingCommands = diagnostics.commandSummary.pendingCommands;
+  const failedCommands = diagnostics.commandSummary.failedCommands;
 
   return t('op.shell.techMode', {
     name: machineName,
@@ -625,89 +624,10 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-export function readString(value: unknown, name: string, fallback = ''): string {
-  if (!isRecord(value)) {
-    return fallback;
-  }
-
-  const nextValue = value[name];
-  return typeof nextValue === 'string' && nextValue.length > 0 ? nextValue : fallback;
-}
-
-export function readNumber(value: unknown, name: string, fallback = 0): number {
-  if (!isRecord(value)) {
-    return fallback;
-  }
-
-  const nextValue = value[name];
-  return typeof nextValue === 'number' && Number.isFinite(nextValue) ? nextValue : fallback;
-}
-
-/**
- * Число, у которого отсутствие — это ответ, а не ноль: у часов тарифа <c>null</c> означает
- * «круглосуточно», и подстановка нуля превратила бы её в полночь.
- */
-export function readOptionalNumber(value: unknown, name: string): number | null {
-  if (!isRecord(value)) {
-    return null;
-  }
-
-  const nextValue = value[name];
-  return typeof nextValue === 'number' && Number.isFinite(nextValue) ? nextValue : null;
-}
-
-export function readBoolean(value: unknown, name: string, fallback = false): boolean {
-  if (!isRecord(value)) {
-    return fallback;
-  }
-
-  const nextValue = value[name];
-  return typeof nextValue === 'boolean' ? nextValue : fallback;
-}
-
-export function readArray<T = unknown>(value: unknown, name: string): T[] {
-  if (!isRecord(value)) {
-    return [];
-  }
-
-  const nextValue = value[name];
-  return Array.isArray(nextValue) ? nextValue as T[] : [];
-}
-
-export function readMoney(value: unknown, name: string): { currencyCode: string; minorUnits: number } | null {
-  if (!isRecord(value)) {
-    return null;
-  }
-
-  const money = value[name];
-  if (!isRecord(money)) {
-    return null;
-  }
-
-  const currencyCode = readString(money, 'currencyCode');
-  const minorUnits = readNumber(money, 'minorUnits', Number.NaN);
-  return currencyCode && Number.isFinite(minorUnits) ? { currencyCode, minorUnits } : null;
-}
-
-function readRecord(value: unknown, name: string): Record<string, unknown> | null {
-  if (!isRecord(value)) {
-    return null;
-  }
-
-  const nextValue = value[name];
-  return isRecord(nextValue) ? nextValue : null;
-}
-
 export { formatMinorUnits } from './currencyFormat';
 
-export function formatMoney(value: unknown, fallbackCurrencyCode: string): string {
-  if (isRecord(value)) {
-    const currencyCode = readString(value, 'currencyCode', fallbackCurrencyCode);
-    const minorUnits = readNumber(value, 'minorUnits', 0);
-    return formatMinorUnits(minorUnits, currencyCode);
-  }
-
-  return formatMinorUnits(0, fallbackCurrencyCode);
+export function formatMoney(value: MoneyDto | null | undefined, fallbackCurrencyCode: string): string {
+  return formatMinorUnits(value?.minorUnits ?? 0, value?.currencyCode || fallbackCurrencyCode);
 }
 
 // Правило разбора одно на все окна (`parseMoneyInput`); здесь только «больше нуля».
@@ -832,9 +752,9 @@ export function posReceiptTypeLabel(type: string, t: TFunc): string {
   }
 }
 
-export function posSaleLineSummary(row: unknown, t: TFunc): string {
-  const lineCount = readNumber(row, 'lineCount', 0);
-  const itemQuantity = readNumber(row, 'itemQuantity', 0);
+export function posSaleLineSummary(row: SalesReportRowDto, t: TFunc): string {
+  const lineCount = row.lineCount;
+  const itemQuantity = row.itemQuantity;
   return t('op.helper.pos.lineSummary', { lines: lineCount, qty: itemQuantity });
 }
 
@@ -888,24 +808,24 @@ export function paymentSourceLabel(source: string, t: TFunc): string {
   }
 }
 
-export function buildPosReceiptText(sale: PosSaleDto, receipt: ReceiptDto | null, currencyCode: string, t: TFunc): string {
-  const receiptNumber = readString(receipt, 'receiptNumber', t('op.pos.receipts.receiptFallback'));
-  const receiptType = posReceiptTypeLabel(readString(receipt, 'receiptType', readString(sale, 'state', 'sale')), t);
-  const createdAtUtc = readString(receipt, 'createdAtUtc', readString(sale, 'createdAtUtc'));
+export function buildPosReceiptText(sale: PosSaleDto, receipt: ReceiptDto | null, t: TFunc): string {
+  const receiptNumber = receipt?.receiptNumber || t('op.pos.receipts.receiptFallback');
+  const receiptType = posReceiptTypeLabel(receipt?.receiptType || sale.state || 'sale', t);
+  const createdAtUtc = receipt?.createdAtUtc || sale.createdAtUtc;
   const productFallback = t('op.helper.pos.productFallback');
   const unitSuffix = t('op.helper.pos.unitSuffix');
-  const lines = readArray(sale, 'lines').map((line) => [
-    readString(line, 'productName', productFallback),
-    `${readNumber(line, 'quantity', 0)} ${unitSuffix}`,
-    formatMoney(readMoney(line, 'unitPrice'), currencyCode),
-    formatMoney(readMoney(line, 'lineTotal'), currencyCode)
+  const lines = sale.lines.map((line) => [
+    line.productName || productFallback,
+    `${line.quantity} ${unitSuffix}`,
+    formatMinorUnits(line.unitPrice.minorUnits, line.unitPrice.currencyCode),
+    formatMinorUnits(line.lineTotal.minorUnits, line.lineTotal.currencyCode)
   ].join(' | '));
 
   const header = t('op.helper.pos.receiptHeader');
   const numLine = t('op.helper.pos.receiptNumber', { number: receiptNumber });
   const typeLine = t('op.helper.pos.receiptType', { type: receiptType });
   const createdLine = t('op.helper.pos.receiptCreated', { date: createdAtUtc || '—' });
-  const totalLine = t('op.helper.pos.receiptTotal', { total: formatMoney(readMoney(sale, 'total'), currencyCode) });
+  const totalLine = t('op.helper.pos.receiptTotal', { total: formatMinorUnits(sale.total.minorUnits, sale.total.currencyCode) });
 
   return [header, numLine, typeLine, createdLine, '', ...lines, '', totalLine].join('\n');
 }
@@ -919,9 +839,9 @@ export function requireBackend(backend: OperatorBackendContext | null, t: TFunc)
 }
 
 export function tariffOptionLabel(tariff: TariffOptionDto, currencyCode: string, t: TFunc) {
-  const name = readString(tariff, 'name', t('op.helper.player.tariffFallback'));
-  const price = readNumber(tariff, 'pricePerHourMinorUnits', 0);
-  const currency = readString(tariff, 'currencyCode', currencyCode);
+  const name = tariff.name || t('op.helper.player.tariffFallback');
+  const price = tariff.pricePerHourMinorUnits;
+  const currency = tariff.currencyCode || currencyCode;
   return t('op.helper.player.tariffPerHour', { name, price: formatMinorUnits(price, currency) });
 }
 
@@ -932,9 +852,9 @@ export function playerPackageLabel(playerPackage: PlayerPackageDto, t: TFunc) {
 }
 
 function describeDeviceCommandStatus(status: DeviceCommandStatusDto, t: TFunc) {
-  const type = readString(status, 'type', 'command');
-  const state = readString(status, 'status', 'pending');
-  const message = readString(status, 'message');
+  const type = status.type || 'command';
+  const state = status.status || 'pending';
+  const message = status.message ?? '';
   const typeLabel = commandTypeLabel(type, t);
   const stateLabel = commandStatusLabel(state, t);
   const messageLabel = commandStatusMessageLabel(message, t);
@@ -1051,10 +971,10 @@ export async function describeDispatchedDeviceCommand(
   command: DeviceCommandDto,
   t: TFunc
 ): Promise<string> {
-  const commandId = readString(command, 'commandId');
-  const deviceId = seat.deviceId || readString(command, 'deviceId');
+  const commandId = command.commandId;
+  const deviceId = seat.deviceId;
   const sentLabel = t('op.helper.command.sentToPc');
-  const fallback = `${commandTypeLabel(readString(command, 'type', 'command'), t)}: ${sentLabel}`;
+  const fallback = `${commandTypeLabel(command.type || 'command', t)}: ${sentLabel}`;
   if (!commandId || !deviceId || !hasPermission(session, permissionNames.viewDeviceCommandStatus)) {
     return fallback;
   }
@@ -1093,36 +1013,36 @@ export type PlayerClientItem = {
   birthDate?: string | null;
 };
 
-export function projectPlayerClient(player: unknown, t: TFunc): PlayerClientItem {
-  const debt = readNumber(player, 'debtBalanceMinorUnits', 0);
-  const packages = readNumber(player, 'activePackageCount', 0);
-  const isActive = isRecord(player) && player.isActive !== false;
-  const phone = readString(player, 'phoneNumber', t('op.helper.player.noPhone'));
+export function projectPlayerClient(player: PlayerSearchResultDto, t: TFunc): PlayerClientItem {
+  const debt = player.debtBalanceMinorUnits;
+  const packages = player.activePackageCount;
+  const isActive = player.isActive !== false;
+  const phone = player.phoneNumber || t('op.helper.player.noPhone');
   const lastLabel = packages > 0
     ? t('op.helper.player.packageCount', { count: packages })
     : t('op.helper.player.platform');
   const detail = t('op.helper.player.detail', { phone, packages });
   return {
-    playerAccountId: readString(player, 'playerAccountId') || undefined,
-    name: readString(player, 'displayName', t('op.helper.player.nameFallback')),
+    playerAccountId: player.playerAccountId || undefined,
+    name: player.displayName || t('op.helper.player.nameFallback'),
     // Stable visual status key — lifecycle decisions use isActive, never this projection.
     // Бейдж подсвечивает только отклонения (долг/деактивация); активный без долга — без подписи.
     isActive,
     status: !isActive ? 'inactive' : debt > 0 ? 'debt' : 'active',
-    balanceMinorUnits: readNumber(player, 'walletBalanceMinorUnits', 0),
+    balanceMinorUnits: player.walletBalanceMinorUnits,
     debtMinorUnits: debt,
     last: lastLabel,
     tone: !isActive ? 'regular' : debt > 0 ? 'debt' : 'active',
     detail,
-    phoneNumber: readString(player, 'phoneNumber', ''),
+    phoneNumber: player.phoneNumber ?? '',
     source: 'backend',
-    createdAtUtc: readString(player, 'createdAtUtc') || null,
-    lastActivityAtUtc: readString(player, 'lastActivityAtUtc') || null,
-    activePackageName: readString(player, 'activePackageName') || null,
-    activePackageRemainingMinutes: readNumber(player, 'activePackageRemainingMinutes', 0),
-    platformPersonId: readString(player, 'platformPersonId') || null,
-    createdFromApp: isRecord(player) && player.createdFromApp === true,
-    birthDate: readString(player, 'birthDate') || null
+    createdAtUtc: player.createdAtUtc || null,
+    lastActivityAtUtc: player.lastActivityAtUtc || null,
+    activePackageName: player.activePackageName || null,
+    activePackageRemainingMinutes: player.activePackageRemainingMinutes,
+    platformPersonId: player.platformPersonId || null,
+    createdFromApp: player.createdFromApp === true,
+    birthDate: player.birthDate || null
   };
 }
 

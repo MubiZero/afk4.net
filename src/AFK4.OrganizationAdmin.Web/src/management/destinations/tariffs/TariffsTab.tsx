@@ -18,10 +18,6 @@ import {
   createAuthenticatedOperatorClients,
   isGuid,
   parseMoneyInputMinorUnits,
-  readBoolean,
-  readNumber,
-  readOptionalNumber,
-  readString,
   requireBackend
 } from '../../../operatorHelpers';
 import type { TariffOptionDto } from '../../../operatorApiClients';
@@ -32,13 +28,9 @@ type Tariff = TariffOptionDto;
 
 const TARIFFS_GRID = '1.3fr 0.9fr 0.8fr 0.8fr 1.1fr 0.7fr';
 
-// Контракт делает оба поля обязательными (сервер всегда шлёт реальное значение — TariffOptionDto.cs),
-// но readNumber — защитный доступ на случай устаревшего кэша или неполных данных превью. Резерв на
-// этот случай один и тот же в списке и в форме: иначе список показывал 0 (значение, которое сервер
-// никогда не примет — оба поля обязаны быть больше нуля), а открытая форма той же строки — 15/5, и
-// «Сохранить» без единой правки тихо подменяло одно на другое.
-const FALLBACK_MINIMUM_MINUTES = 15;
-const FALLBACK_ROUNDING_MINUTES = 5;
+// TariffOptionDto не несёт `isActive`: в ответ сервера поле не входит, и до появления его в контракте
+// строка считается действующей.
+const isTariffActive = (tariff: Tariff) => (tariff as Tariff & { isActive?: boolean }).isActive !== false;
 
 export function TariffsTabSkeleton({ canManageTariffs }: { canManageTariffs: boolean }) {
   return (
@@ -109,7 +101,7 @@ export function TariffsTab({
   // Если выбранная версия пропала из выборки (снята с продажи/reload) — закрыть drawer, а не
   // показывать устаревшую запись.
   useEffect(() => {
-    setSelectedTariffVersionId((current) => (current && tariffs.some((tariff) => readString(tariff, 'tariffVersionId') === current) ? current : null));
+    setSelectedTariffVersionId((current) => (current && tariffs.some((tariff) => tariff.tariffVersionId === current) ? current : null));
   }, [tariffs]);
 
   const scheduleLabels = {
@@ -117,21 +109,21 @@ export function TariffsTab({
     always: t('op.management.tariffs.schedule.always')
   };
 
-  const selectedTariff = tariffs.find((tariff) => readString(tariff, 'tariffVersionId') === selectedTariffVersionId) ?? null;
+  const selectedTariff = tariffs.find((tariff) => tariff.tariffVersionId === selectedTariffVersionId) ?? null;
 
   // Засев формы drawer'а из выбранной версии — цена и показывается, и хранится за ЧАС.
   useEffect(() => {
     if (!selectedTariff) return;
-    setName(readString(selectedTariff, 'name'));
-    setPricePerHour(formatMoneyInput(readNumber(selectedTariff, 'pricePerHourMinorUnits', 0)));
-    setMinimumMinutes(String(readNumber(selectedTariff, 'minimumBillableMinutes', FALLBACK_MINIMUM_MINUTES)));
-    setRoundingMinutes(String(readNumber(selectedTariff, 'roundingIncrementMinutes', FALLBACK_ROUNDING_MINUTES)));
-    setEffectiveFromUtc(readString(selectedTariff, 'effectiveFromUtc', new Date().toISOString()));
+    setName(selectedTariff.name);
+    setPricePerHour(formatMoneyInput(selectedTariff.pricePerHourMinorUnits));
+    setMinimumMinutes(String(selectedTariff.minimumBillableMinutes));
+    setRoundingMinutes(String(selectedTariff.roundingIncrementMinutes));
+    setEffectiveFromUtc(selectedTariff.effectiveFromUtc);
     setSchedule(scheduleFromOption(
-      readNumber(selectedTariff, 'appliesOnDaysMask', 0),
-      readOptionalNumber(selectedTariff, 'appliesFromMinuteOfDay'),
-      readOptionalNumber(selectedTariff, 'appliesToMinuteOfDay')));
-    setFeaturedOnPcs(readBoolean(selectedTariff, 'featuredOnPcs', false));
+      selectedTariff.appliesOnDaysMask ?? 0,
+      selectedTariff.appliesFromMinuteOfDay ?? null,
+      selectedTariff.appliesToMinuteOfDay ?? null));
+    setFeaturedOnPcs(selectedTariff.featuredOnPcs ?? false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedTariffVersionId]);
 
@@ -174,7 +166,7 @@ export function TariffsTab({
       // Повтор после обрыва вернёт уже заведённый тариф, а не второй с тем же именем.
       const tariff = await retryKeys.send('tariff-create', [nextBackend.branchId, newTariff], (idempotencyKey) =>
         apiClients.settings.createTariff(nextBackend.branchId, { ...newTariff, idempotencyKey }));
-      const tariffId = readString(tariff, 'tariffId');
+      const tariffId = tariff.tariffId;
       if (tariffId) {
         const price = {
           organizationId: nextBackend.session.organizationId,
@@ -214,8 +206,7 @@ export function TariffsTab({
         throw new Error(t('op.settings.tariffs.error.noPerm'));
       }
 
-      const tariffId = readString(selectedTariff, 'tariffId');
-      const tariffVersionId = readString(selectedTariff, 'tariffVersionId');
+      const { tariffId, tariffVersionId } = selectedTariff;
       const trimmedName = name.trim();
       const pricePerHourMinorUnits = parseMoneyInputMinorUnits(pricePerHour);
       const minimumBillableMinutes = Number(minimumMinutes);
@@ -269,22 +260,22 @@ export function TariffsTab({
         throw new Error(t('op.settings.tariffs.error.noPerm'));
       }
 
-      const tariffOption = tariffs.find((tariff) => readString(tariff, 'tariffVersionId') === tariffVersionId);
+      const tariffOption = tariffs.find((tariff) => tariff.tariffVersionId === tariffVersionId);
       const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
       await apiClients.settings.updateTariff(nextBackend.branchId, tariffId, {
         organizationId: nextBackend.session.organizationId,
-        name: readString(tariffOption, 'name', name),
+        name: tariffOption?.name ?? name,
         isActive: false
         // Расписание не передаётся вовсе: снятие с продажи — про доступность, а не про часы, и
         // сервер оставляет их как есть.
       });
       await apiClients.settings.updateTariffVersion(nextBackend.branchId, tariffId, tariffVersionId, {
         organizationId: nextBackend.session.organizationId,
-        currencyCode: readString(tariffOption, 'currencyCode', currencyCode),
-        pricePerHourMinorUnits: readNumber(tariffOption, 'pricePerHourMinorUnits', 0),
-        minimumBillableMinutes: readNumber(tariffOption, 'minimumBillableMinutes', 1),
-        roundingIncrementMinutes: readNumber(tariffOption, 'roundingIncrementMinutes', 1),
-        effectiveFromUtc: readString(tariffOption, 'effectiveFromUtc', new Date().toISOString()),
+        currencyCode: tariffOption?.currencyCode ?? currencyCode,
+        pricePerHourMinorUnits: tariffOption?.pricePerHourMinorUnits ?? 0,
+        minimumBillableMinutes: tariffOption?.minimumBillableMinutes ?? 1,
+        roundingIncrementMinutes: tariffOption?.roundingIncrementMinutes ?? 1,
+        effectiveFromUtc: tariffOption?.effectiveFromUtc ?? new Date().toISOString(),
         isActive: false
       });
       setSelectedTariffVersionId((current) => (current === tariffVersionId ? null : current));
@@ -301,24 +292,24 @@ export function TariffsTab({
         id: 'edit',
         label: t('op.settings.action.updateTariff'),
         icon: <Pencil size={14} aria-hidden="true" />,
-        onSelect: () => setSelectedTariffVersionId(readString(tariff, 'tariffVersionId'))
+        onSelect: () => setSelectedTariffVersionId(tariff.tariffVersionId)
       },
       {
         id: 'retire',
         label: t('op.settings.action.retireTariff'),
         icon: <Archive size={14} aria-hidden="true" />,
         danger: true,
-        disabled: !readBoolean(tariff, 'isActive', true),
+        disabled: !isTariffActive(tariff),
         onSelect: () => setRetireAction({
-          tariffId: readString(tariff, 'tariffId'),
-          tariffVersionId: readString(tariff, 'tariffVersionId'),
-          name: readString(tariff, 'name', t('op.settings.tariffs.tariffFallback'))
+          tariffId: tariff.tariffId,
+          tariffVersionId: tariff.tariffVersionId,
+          name: tariff.name || t('op.settings.tariffs.tariffFallback')
         })
       }
     ]
     : undefined;
 
-  const drawerActions: RowAction[] = selectedTariff && canManageTariffs && readBoolean(selectedTariff, 'isActive', true)
+  const drawerActions: RowAction[] = selectedTariff && canManageTariffs && isTariffActive(selectedTariff)
     ? [
       {
         id: 'retire',
@@ -326,9 +317,9 @@ export function TariffsTab({
         icon: <Archive size={14} aria-hidden="true" />,
         danger: true,
         onSelect: () => setRetireAction({
-          tariffId: readString(selectedTariff, 'tariffId'),
-          tariffVersionId: readString(selectedTariff, 'tariffVersionId'),
-          name: readString(selectedTariff, 'name', t('op.settings.tariffs.tariffFallback'))
+          tariffId: selectedTariff.tariffId,
+          tariffVersionId: selectedTariff.tariffVersionId,
+          name: selectedTariff.name || t('op.settings.tariffs.tariffFallback')
         })
       }
     ]
@@ -344,8 +335,8 @@ export function TariffsTab({
               header: t('op.management.tariffs.col.name'),
               render: (tariff) => (
                 <span className="mgmt-inline-tags">
-                  {readString(tariff, 'name', t('op.settings.tariffs.tariffFallback'))}
-                  {readBoolean(tariff, 'featuredOnPcs', false)
+                  {tariff.name || t('op.settings.tariffs.tariffFallback')}
+                  {tariff.featuredOnPcs
                     ? <span className="ui-chip ui-chip--xs is-neutral">{t('op.news.onPcsTag')}</span>
                     : null}
                 </span>
@@ -355,34 +346,34 @@ export function TariffsTab({
               key: 'price',
               header: t('op.management.tariffs.col.pricePerHour'),
               align: 'end',
-              render: (tariff) => <Money minorUnits={readNumber(tariff, 'pricePerHourMinorUnits', 0)} currencyCode={readString(tariff, 'currencyCode', currencyCode)} />
+              render: (tariff) => <Money minorUnits={tariff.pricePerHourMinorUnits} currencyCode={tariff.currencyCode} />
             },
             // «Мин. минуты 15» и «Округление 5» — голые числа без единиц: «минимум 15 мин» и
             // «по 5 мин» читаются без расшифровки.
-            { key: 'min', header: t('op.management.tariffs.col.minMinutes'), align: 'end', render: (tariff) => formatDuration(readNumber(tariff, 'minimumBillableMinutes', FALLBACK_MINIMUM_MINUTES), t) },
-            { key: 'rounding', header: t('op.management.tariffs.col.rounding'), align: 'end', render: (tariff) => t('op.management.tariffs.roundingValue', { duration: formatDuration(readNumber(tariff, 'roundingIncrementMinutes', FALLBACK_ROUNDING_MINUTES), t) }) },
+            { key: 'min', header: t('op.management.tariffs.col.minMinutes'), align: 'end', render: (tariff) => formatDuration(tariff.minimumBillableMinutes, t) },
+            { key: 'rounding', header: t('op.management.tariffs.col.rounding'), align: 'end', render: (tariff) => t('op.management.tariffs.roundingValue', { duration: formatDuration(tariff.roundingIncrementMinutes, t) }) },
             {
               key: 'schedule',
               header: t('op.management.tariffs.col.schedule'),
               // Часы стоят в таблице, а не только в карточке: владелец, у которого утренний и
               // вечерний тарифы называются похоже, различает их по времени, а не по имени.
               render: (tariff) => describeSchedule(
-                readNumber(tariff, 'appliesOnDaysMask', 0),
-                readOptionalNumber(tariff, 'appliesFromMinuteOfDay'),
-                readOptionalNumber(tariff, 'appliesToMinuteOfDay'),
+                tariff.appliesOnDaysMask ?? 0,
+                tariff.appliesFromMinuteOfDay ?? null,
+                tariff.appliesToMinuteOfDay ?? null,
                 scheduleLabels)
             },
             {
               key: 'status',
               header: t('op.management.tariffs.col.status'),
-              render: (tariff) => readBoolean(tariff, 'isActive', true) ? t('op.settings.tariffs.active') : t('op.settings.tariffs.inactive')
+              render: (tariff) => isTariffActive(tariff) ? t('op.settings.tariffs.active') : t('op.settings.tariffs.inactive')
             }
           ]}
           rows={tariffs}
-          rowKey={(tariff) => readString(tariff, 'tariffVersionId')}
+          rowKey={(tariff) => tariff.tariffVersionId}
           gridTemplate={TARIFFS_GRID}
           selectedKey={selectedTariffVersionId}
-          onSelectRow={(tariff) => setSelectedTariffVersionId(readString(tariff, 'tariffVersionId'))}
+          onSelectRow={(tariff) => setSelectedTariffVersionId(tariff.tariffVersionId)}
           rowActions={rowActions}
           empty={{
             icon: <Tag size={22} aria-hidden="true" />,
@@ -399,8 +390,8 @@ export function TariffsTab({
 
         {selectedTariff && (
           <Inspector
-            title={readString(selectedTariff, 'name', t('op.settings.tariffs.tariffFallback'))}
-            subtitle={readBoolean(selectedTariff, 'isActive', true) ? t('op.settings.tariffs.active') : t('op.settings.tariffs.inactive')}
+            title={selectedTariff.name || t('op.settings.tariffs.tariffFallback')}
+            subtitle={isTariffActive(selectedTariff) ? t('op.settings.tariffs.active') : t('op.settings.tariffs.inactive')}
             menu={drawerActions.length > 0 ? { label: t('op.management.crud.rowMenu'), actions: drawerActions } : undefined}
             close={{ label: t('common.close'), onClose: () => setSelectedTariffVersionId(null) }}
             footer={
