@@ -102,6 +102,13 @@ internal static class WalletEndpoints
                 return Results.Conflict(new { Error = "Payment intent is not pending." });
             }
 
+            // Eskhata и dcgate зачисляет шлюз по оплате; подтвердить их на стойке значило бы
+            // зачислить деньги, которых может и не быть.
+            if (intent.Method is not ("counter" or "dc"))
+            {
+                return Results.Conflict(new { Error = "This payment intent is credited by its payment gateway.", Code = "intent_paid_online" });
+            }
+
             var player = await LoadPlayerForStaffAsync(
                 dbContext,
                 intent.PlayerAccountId,
@@ -132,21 +139,20 @@ internal static class WalletEndpoints
                 TopUpIntentCreditReason,
                 intent.PaymentIntentId.ToString("N"));
 
-            var billingResult = await billingCommandService.TopUpWalletAsync(
-                intent.PlayerAccountId,
+            AuditOnCommit<WalletSummaryDto> fulfilAudit = _ => [StaffAudit(
+                staffContext.OrganizationId,
                 intent.BranchId,
                 staffContext.StaffUserId,
-                topUpRequest,
-                cancellationToken,
-                auditOnCommit: _ => [StaffAudit(
-                    staffContext.OrganizationId,
-                    intent.BranchId,
-                    staffContext.StaffUserId,
-                    AuditActionNames.FulfilPaymentIntent,
-                    "PaymentIntent",
-                    intentId.ToString("D"),
-                    AuditOutcome.Succeeded,
-                    new { intent.AmountMinorUnits, intent.CurrencyCode })]);
+                AuditActionNames.FulfilPaymentIntent,
+                "PaymentIntent",
+                intentId.ToString("D"),
+                AuditOutcome.Succeeded,
+                new { intent.AmountMinorUnits, intent.CurrencyCode })];
+            var billingResult = intent.Method == "dc"
+                ? await billingCommandService.CreditCardTransferTopUpAsync(
+                    intent.PlayerAccountId, intent.BranchId, staffContext.StaffUserId, topUpRequest, cancellationToken, fulfilAudit)
+                : await billingCommandService.TopUpWalletAsync(
+                    intent.PlayerAccountId, intent.BranchId, staffContext.StaffUserId, topUpRequest, cancellationToken, fulfilAudit);
 
             if (!billingResult.Succeeded)
             {
