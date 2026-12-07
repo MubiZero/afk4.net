@@ -456,14 +456,14 @@ describe('App — карта сама возвращается после обр
 
     render(<App />);
 
-    await screen.findByText(/Офлайн — данные от/);
+    await screen.findByText(/Офлайн: данные от/);
 
     online = true;
     act(() => {
       window.dispatchEvent(new Event('online'));
     });
 
-    await waitFor(() => expect(screen.queryByText(/Офлайн — данные от/)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/Офлайн: данные от/)).not.toBeInTheDocument());
     await waitFor(() => expect(dispatched).toHaveLength(1));
     expect(dispatched[0]).toContain('queued-lock-1');
     await waitFor(() => expect(loadActionOutbox()).toHaveLength(0));

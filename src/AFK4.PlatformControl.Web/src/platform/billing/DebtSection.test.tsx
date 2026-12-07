@@ -57,7 +57,7 @@ describe('DebtSection', () => {
     render(
       <I18nProvider><ToastProvider><DebtSection client={fakeClient([])} access={fullAccess} /></ToastProvider></I18nProvider>
     );
-    await waitFor(() => expect(screen.getByText('Никто не должен, все клубы включены — хорошая новость.')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Никто не должен, все клубы включены. Хорошая новость.')).toBeInTheDocument());
   });
 
   it('marks a row under active grace as calm, not alarming', async () => {

@@ -74,7 +74,7 @@ describe('InstallCodesSection', () => {
     fireEvent.change(screen.getByLabelText('Сколько ПК'), { target: { value: '500' } });
 
     expect(screen.getByRole('button', { name: 'Выдать код' })).toBeDisabled();
-    expect(screen.getByText('Число ПК — от 1 до 200.')).toBeInTheDocument();
+    expect(screen.getByText('Число ПК: от 1 до 200.')).toBeInTheDocument();
     expect(issue).not.toHaveBeenCalled();
   });
 

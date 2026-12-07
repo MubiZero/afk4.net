@@ -164,7 +164,7 @@ void main() {
     await tester.tap(find.text('Продлить на 1 ч'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Этот тариф больше не действует — выберите другой'), findsOneWidget);
+    expect(find.text('Этот тариф больше не действует, выберите другой'), findsOneWidget);
     expect(find.textContaining('не хватает денег'), findsNothing);
   });
 

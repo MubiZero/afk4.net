@@ -101,7 +101,7 @@ it('shows the name, plan, price, next invoice, owner and update channel', async 
 
 it('shows the club’s own code and says plainly when none was issued yet', () => {
   setup(fullAccess, { referral: { code: null, referredByOrganizationId: null, referredByOrganizationName: null, rewardedAtUtc: null, referred: [] } });
-  expect(screen.getByText('не выдан — клуб ещё не открывал свой тариф')).toBeVisible();
+  expect(screen.getByText('не выдан: клуб ещё не открывал свой тариф')).toBeVisible();
 });
 
 it('shows who referred this club and whether the reward was credited', async () => {
@@ -306,16 +306,16 @@ it('несостоявшуюся загрузку сведений видно с
   const edit = screen.getByRole('button', { name: 'Изменить подписку' });
   expect(edit).toBeDisabled();
   // Полоса сверху говорит «что-то не загрузилось», а какая из кнопок из-за этого серая — нет.
-  expect(edit.getAttribute('aria-describedby')).toBe(screen.getByText('Подписка не загрузилась — нажмите «Повторить» выше.').id);
+  expect(edit.getAttribute('aria-describedby')).toBe(screen.getByText('Подписка не загрузилась. Нажмите «Повторить» выше.').id);
 });
 
 it('пока подписка загружается или уже пришла, причину у кнопки не пишет', async () => {
   setup();
   // В пути — это запрос, о нём говорит скелетон цены, а не подпись у кнопки.
-  expect(screen.queryByText('Подписка не загрузилась — нажмите «Повторить» выше.')).toBeNull();
+  expect(screen.queryByText('Подписка не загрузилась. Нажмите «Повторить» выше.')).toBeNull();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Изменить подписку' })).toBeEnabled());
   expect(screen.getByRole('button', { name: 'Изменить подписку' }).getAttribute('aria-describedby')).toBeNull();
-  expect(screen.queryByText('Подписка не загрузилась — нажмите «Повторить» выше.')).toBeNull();
+  expect(screen.queryByText('Подписка не загрузилась. Нажмите «Повторить» выше.')).toBeNull();
 });
 
 it('владелец, которого не удалось узнать, не выдаётся за отсутствующего', async () => {

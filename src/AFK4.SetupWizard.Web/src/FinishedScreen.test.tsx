@@ -62,7 +62,7 @@ describe('FinishedScreen', () => {
   it('после киоска просит перезагрузить ПК и перезагружает по кнопке', async () => {
     const { reboot } = renderFinished('gaming_pc', { ...installed, kiosk: { status: 'ready', message: null } });
 
-    expect(screen.getByText(/Перезагрузите ПК — Windows сама войдёт в учётку игрока/)).toBeInTheDocument();
+    expect(screen.getByText(/Перезагрузите ПК, и Windows сама войдёт в учётку игрока/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Перезагрузить сейчас' }));
 
     await waitFor(() => expect(reboot).toHaveBeenCalledTimes(1));

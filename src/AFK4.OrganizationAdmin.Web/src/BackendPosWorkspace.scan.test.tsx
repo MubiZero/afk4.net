@@ -100,7 +100,7 @@ describe('BackendPosWorkspace — barcode scanner', () => {
     scan('111');
 
     // Тост подтверждения
-    await waitFor(() => screen.getByText('Cola — в чек'));
+    await waitFor(() => screen.getByText('Добавлено в чек: Cola'));
     // Cola присутствует как в каталоге, так и в корзине
     expect(screen.getAllByText('Cola').length).toBeGreaterThanOrEqual(2);
   });

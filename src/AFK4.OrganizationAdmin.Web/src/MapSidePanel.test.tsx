@@ -490,7 +490,7 @@ describe('MapSidePanel: одна главная кнопка по положен
   it('пауза после отключения света — причина названа, снимается той же кнопкой', async () => {
     const onSeatAction = mock(async (_request: SeatActionRequest) => ({}));
     renderWith(seat({ sessionState: 'Paused', sessionPauseReason: 'power', remainingSeconds: 1800 }), { onSeatAction });
-    expect(screen.getByText('Пауза: отключали свет — время гостя сохранено')).toBeInTheDocument();
+    expect(screen.getByText('Пауза: отключали свет, время гостя сохранено')).toBeInTheDocument();
     fireEvent.click(primaryButton()!);
     await waitFor(() => expect(onSeatAction.mock.calls[0]?.[0]).toMatchObject({ type: 'resume' }));
   });

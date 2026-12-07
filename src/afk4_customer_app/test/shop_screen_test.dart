@@ -219,7 +219,7 @@ void main() {
     await tester.tap(find.text('Отменить заказ'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Заказ уже готовят — отменить его нельзя'), findsOneWidget);
+    expect(find.text('Заказ уже готовят, отменить его нельзя'), findsOneWidget);
     await unmount(tester);
   });
 

@@ -189,7 +189,7 @@ describe('GamesScreen', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
 
     expect(client.createGame).not.toHaveBeenCalled();
-    expect(within(dialog).getByText('AppID Steam — число до 10 цифр, например 730.')).toBeInTheDocument();
+    expect(within(dialog).getByText('AppID Steam: число до 10 цифр, например 730.')).toBeInTheDocument();
     expect(target).toHaveAttribute('aria-invalid', 'true');
     expect(target).toHaveFocus();
   });

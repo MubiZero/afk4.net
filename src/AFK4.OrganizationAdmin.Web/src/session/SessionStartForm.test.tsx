@@ -113,7 +113,7 @@ describe('SessionStartForm', () => {
     await waitFor(() => expect(onValidityChange).toHaveBeenLastCalledWith(true, null));
     expect(screen.getByRole('button', { name: 'Открытый счёт' })).toBeDisabled();
     // Почему — видно словами, а не во всплывающей подсказке, которой на неактивной кнопке нет.
-    const openReason = screen.getByText(/Открытый счёт — только для гостя или в долг/);
+    const openReason = screen.getByText(/Открытый счёт бывает только для гостя или в долг/);
     expect(screen.getByRole('button', { name: 'Открытый счёт' }).getAttribute('aria-describedby')).toBe(openReason.id);
 
     fireEvent.click(screen.getByRole('tab', { name: 'Постоплата' }));
@@ -144,9 +144,9 @@ describe('SessionStartForm', () => {
     }
     render(<I18nProvider><Harness /></I18nProvider>);
 
-    expect(await screen.findByText(/нет тарифов — их заводят в «Управление → Тарифы и пакеты»/)).toBeInTheDocument();
+    expect(await screen.findByText(/нет тарифов. Их заводят в «Управление → Тарифы и пакеты»/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Пакет' }));
-    expect(await screen.findByText(/нет активных пакетов — пакет продаётся в кассе/)).toBeInTheDocument();
+    expect(await screen.findByText(/нет активных пакетов. Пакет продаётся в кассе/)).toBeInTheDocument();
   });
 
   it('disables every interactive field while submitting', () => {

@@ -107,7 +107,7 @@ void main() {
 
     expect(find.text('Ответ клуба'), findsOneWidget);
     expect(find.text('Поменяли мышь, приходите.'), findsOneWidget);
-    expect(find.text('Клуб скрыл текст отзыва — оценка осталась.'), findsOneWidget);
+    expect(find.text('Клуб скрыл текст отзыва, оценка осталась.'), findsOneWidget);
   });
 
   // Пустой список отзывов — приглашение написать первый, а не сообщение о поломке.
@@ -116,7 +116,7 @@ void main() {
     await tester.pumpWidget(harness(_directory(http)));
     await tester.pumpAndSettle();
 
-    expect(find.text('Отзывов пока нет — ваш будет первым'), findsOneWidget);
+    expect(find.text('Отзывов пока нет, ваш будет первым'), findsOneWidget);
   });
 
   // «Не смогли спросить» и «отзывов нет» — разные вещи: из первого есть выход, повтор.
@@ -127,7 +127,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Не удалось загрузить отзывы'), findsOneWidget);
-    expect(find.text('Отзывов пока нет — ваш будет первым'), findsNothing);
+    expect(find.text('Отзывов пока нет, ваш будет первым'), findsNothing);
 
     await tester.tap(find.text('Повторить'));
     await tester.pumpAndSettle();

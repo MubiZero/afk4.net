@@ -366,7 +366,7 @@ describe('StaffRolesDestination', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Сотрудник из сети' }));
 
     expect(await screen.findByText('Работает: Филиал Север')).toBeTruthy();
-    expect(screen.getByText('Без филиала — войти ему некуда')).toBeTruthy();
+    expect(screen.getByText('Без филиала: войти ему некуда')).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: /Рустам Назаров/ }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Администратор' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Техник' }));

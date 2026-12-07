@@ -47,7 +47,7 @@ describe('BillingTermsCard', () => {
     fireEvent.change(screen.getByLabelText('Обещанный платёж, дней'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить условия' }));
 
-    expect(screen.getAllByText('Дни — целое число, не меньше нуля.')).toHaveLength(2);
+    expect(screen.getAllByText('Дни: целое число, не меньше нуля.')).toHaveLength(2);
     expect(client.updateTerms).not.toHaveBeenCalled();
   });
 });

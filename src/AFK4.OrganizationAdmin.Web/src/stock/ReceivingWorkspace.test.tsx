@@ -145,7 +145,7 @@ describe('ReceivingWorkspace', () => {
 
   it('пустая накладная говорит, откуда берутся строки', async () => {
     view();
-    expect(await screen.findByText('Найдите товар в поиске выше — он встанет строкой накладной.')).toBeInTheDocument();
+    expect(await screen.findByText('Найдите товар в поиске выше, он встанет строкой накладной.')).toBeInTheDocument();
   });
 
   it('бейдж «Сканер активен» отображается в полосе добавления товара', async () => {
