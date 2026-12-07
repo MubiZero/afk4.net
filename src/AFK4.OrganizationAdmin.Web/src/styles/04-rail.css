@@ -28,20 +28,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* «с» перед часами начала смены — тише и мельче. Вынесен из потока влево от цифр, чтобы
-   само время оставалось ровно по центру под словом «Смена», а префикс висел слева. */
-.rail-shift-prefix {
-  position: absolute;
-  right: 100%;
-  top: 50%;
-  transform: translateY(-50%);
-  margin-right: 2px;
-  color: var(--text-tertiary);
-  font-size: 9px;
-  font-weight: 600;
-}
-
 .rail-shift.tone-open .rail-shift-value {
   color: var(--text-primary);
 }
-

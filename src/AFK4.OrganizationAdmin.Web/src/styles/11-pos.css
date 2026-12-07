@@ -582,9 +582,7 @@
   white-space: nowrap;
 }
 
-.pos-cart-row > span,
-.pos-receipt-row > span,
-.pos-receipt-row > em {
+.pos-cart-row > span {
   overflow: hidden;
   color: var(--text-secondary);
   font-size: var(--text-xs);
@@ -593,8 +591,7 @@
   white-space: nowrap;
 }
 
-.pos-cart-row strong,
-.pos-receipt-row strong {
+.pos-cart-row strong {
   overflow: hidden;
   color: var(--text-primary);
   font-size: var(--text-sm);
@@ -814,96 +811,6 @@
 }
 
 /* ── Последние чеки ── */
-.pos-receipt-list {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4) var(--space-4);
-  overflow: auto;
-}
-
-.pos-receipt-row {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) 92px auto;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 30px;
-  border-bottom: 1px solid var(--border-soft);
-  background: transparent;
-  color: inherit;
-  text-align: left;
-}
-
-.pos-receipt-row > span {
-  font-variant-numeric: tabular-nums;
-  color: var(--text-tertiary);
-}
-
-.pos-receipt-row b {
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-sm);
-  text-align: right;
-  white-space: nowrap;
-}
-
-.pos-receipt-row:not(:disabled):hover,
-.pos-receipt-row:not(:disabled):focus-visible,
-.pos-receipt-row.selected {
-  border-bottom-color: var(--border-accent);
-  color: var(--text-primary);
-  outline: none;
-}
-
-.pos-receipt-row.selected {
-  background: rgba(var(--accent-rgb), 0.08);
-}
-
-.pos-sale-detail {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0 var(--space-4) var(--space-4);
-  padding: var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--surface-card);
-}
-
-.pos-sale-detail div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-1) var(--space-2);
-}
-
-.pos-sale-detail span,
-.pos-sale-detail p {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-}
-
-.pos-sale-detail strong {
-  overflow: hidden;
-  color: var(--text-primary);
-  font-size: var(--text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pos-sale-detail b {
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-sm);
-  grid-row: span 2;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.pos-sale-detail .pos-receipt-actions {
-  display: flex;
-  grid-template-columns: none;
-  gap: var(--space-2);
-  min-width: 0;
-}
 
 .pos-receipt-actions button {
   display: inline-flex;

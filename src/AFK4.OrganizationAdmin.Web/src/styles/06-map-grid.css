@@ -18,9 +18,7 @@
   line-height: 1.15;
 }
 
-.filter-row,
-.screen-actions,
-.billing-mode {
+.screen-actions {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -48,64 +46,7 @@
   color: var(--danger-text);
 }
 
-.dashboard-period-filter {
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  max-width: 690px;
-}
-
-.period-segment,
-.date-range-control {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.date-range-control {
-  height: 27px;
-  border: 1px solid var(--border-default);
-  border-radius: 5px;
-  padding: 0 6px;
-  background: var(--surface-card);
-}
-
-.date-range-control.active {
-  border-color: var(--accent);
-  background: var(--surface-accent-soft);
-}
-
-.date-range-control label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.date-range-control span {
-  color: var(--text-secondary);
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.date-range-control input {
-  width: 104px;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--accent-bright);
-  color-scheme: dark;
-  font-size: 11px;
-}
-
-.date-range-days {
-  min-width: 36px;
-  border-left: 1px solid var(--border-default);
-  padding-left: 7px;
-  color: var(--accent-on-soft);
-  text-align: right;
-}
-
-.screen-actions button,
-.billing-mode button {
+.screen-actions button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -118,30 +59,7 @@
   font-size: 12px;
 }
 
-.billing-mode button.active {
-  border-color: var(--accent);
-  background: var(--surface-accent-soft);
-  color: var(--accent-bright);
-}
-
-.dashboard-period-filter .export-button {
-  margin-left: 6px;
-  border-color: var(--border-accent);
-  background: var(--surface-hover);
-  color: var(--accent-bright);
-  font-weight: 600;
-}
-
-.dashboard-period-filter .export-button:hover,
-.dashboard-period-filter .export-button:focus-visible {
-  border-color: var(--border-accent);
-  background: var(--surface-accent-soft);
-}
-
-.screen-actions button:focus-visible,
-.billing-mode button:focus-visible,
-.action-grid button:focus-visible,
-.dashboard-control-card:focus-visible {
+.screen-actions button:focus-visible {
   outline: 2px solid rgba(var(--accent-rgb), 0.82);
   outline-offset: 2px;
 }
@@ -470,44 +388,11 @@
   }
 }
 
-.checkout-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 34px;
-  border: 1px solid var(--success-soft-border);
-  border-radius: 7px;
-  padding: 0 12px;
-  background: var(--success-soft-bg);
-  color: var(--success-text);
-  font-weight: 600;
-}
-
-.checkout-action:hover:not(:disabled),
-.checkout-action:focus-visible:not(:disabled) {
-  border-color: var(--success);
-  background: var(--success-soft-bg);
-}
-
-.checkout-action:disabled {
-  opacity: 0.5;
-}
-
 .checkout-subtitle {
   margin: 0;
   color: var(--text-secondary);
   font-size: 14px;
   line-height: 1.45;
-}
-
-.checkout-dialog .checkout-loading,
-.checkout-dialog .checkout-error,
-.checkout-dialog .checkout-balanced {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.35;
 }
 
 .checkout-error {
@@ -944,12 +829,6 @@
   font-weight: 600;
 }
 
-.map-board.plan-mode {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
 .seat-tile {
   /* Один цвет состояния на плитку: кант + точка + ободок (hover/focus/selected). Настроен на
      читаемость на тёмном — серый «в сессии» видимый, янтарь/красный приглушены, не кричат. */
@@ -1266,15 +1145,6 @@
   font-size: 22px;
   font-weight: 400;
   line-height: 1;
-}
-
-/* Имя игрока (или «Гость»/«Нет игрока») — главная строка под названием ПК. */
-.seat-player {
-  overflow: hidden;
-  color: var(--text-primary);
-  font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Режим оплаты сессии — человеческий ярлык, не технический. */

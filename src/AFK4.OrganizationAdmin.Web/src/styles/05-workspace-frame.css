@@ -13,33 +13,6 @@
   animation-delay: 0.24s;
 }
 
-.dashboard-skeleton-now {
-  grid-area: now;
-}
-
-.dashboard-skeleton-queue {
-  grid-area: queue;
-  animation-delay: 0.12s;
-}
-
-.dashboard-skeleton-control {
-  grid-area: control;
-  animation-delay: 0.24s;
-}
-
-.dashboard-skeleton-pulse {
-  grid-area: pulse;
-  animation-delay: 0.36s;
-}
-
-.dashboard-skeleton-now,
-.dashboard-skeleton-queue,
-.dashboard-skeleton-control,
-.dashboard-skeleton-pulse {
-  border-radius: 7px;
-}
-
-
 /* Заглушка, пока подгружается код раздела (WorkspaceLoading). */
 .workspace-loading {
   display: flex;

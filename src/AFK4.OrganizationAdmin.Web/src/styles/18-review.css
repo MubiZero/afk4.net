@@ -7,22 +7,6 @@
   max-width: 960px;
 }
 
-/* Заявка на одобрение — карточка действия: решают, видя сумму и причину. */
-.review-request-row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: var(--space-3);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  background: var(--surface-elevated);
-  box-shadow: var(--shadow-card);
-}
-.review-request-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
-.review-request-head strong { color: var(--text-primary); font-weight: 600; }
-.review-request-head b { color: var(--text-primary); font-variant-numeric: tabular-nums; font-size: var(--text-base); }
-.review-request-row em { color: var(--text-secondary); font-style: normal; }
-.review-request-meta { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: 12px; color: var(--text-tertiary); }
 .review-request-actions { display: flex; gap: var(--space-2); }
 
 .review-reject-form { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -63,23 +47,6 @@
 .review-audit-row b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
 
 .review-empty { color: var(--text-secondary); font-size: 13px; padding: var(--space-2) 0; }
-
-.review-expiry-badge {
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.review-expiry-badge.soon {
-  background: var(--warning-soft-bg);
-  color: var(--warning-text);
-}
-
-.review-expiry-badge.overdue {
-  background: var(--danger-soft-border);
-  color: var(--danger-text);
-}
 
 /* Согласования: плотный реестр риска с решением в стабильном инспекторе. */
 .review-embed { min-height: 0; }

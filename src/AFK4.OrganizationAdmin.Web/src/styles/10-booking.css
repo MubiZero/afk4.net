@@ -42,57 +42,6 @@
   border-top: 1px solid var(--border-soft);
 }
 
-/* ── Навигатор дат ────────────────────────────────────────────────────────── */
-.booking-date-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: 0;
-  height: 27px;
-  border: 1px solid var(--border-default);
-  border-radius: 5px;
-  background: var(--surface-card);
-  overflow: hidden;
-}
-
-.booking-date-nav button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 100%;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 16px;
-  transition: background 100ms ease, color 100ms ease;
-}
-
-.booking-date-nav button:hover {
-  background: var(--surface-hover);
-  color: var(--text-strong);
-}
-
-.booking-date-nav button:focus-visible {
-  outline: 2px solid rgba(var(--accent-rgb), 0.82);
-  outline-offset: -2px;
-}
-
-.booking-date-nav button:active {
-  background: var(--surface-sunken);
-  transform: scale(0.96);
-}
-
-.booking-date-nav strong {
-  padding: 0 10px;
-  border-left: 1px solid var(--border-default);
-  border-right: 1px solid var(--border-default);
-  color: var(--text-primary);
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
 /* Кнопка «+ Бронь» в шапке — переопределяет generic screen-actions button.
    Уже объявлена в 06-map-grid.css; дублировать не нужно. */
 
@@ -1466,10 +1415,9 @@
     animation: none;
   }
   .booking-block,
-  .booking-date-nav button,
-  .booking-duration-quick button,
-  .booking-dtp-date button,
-  .booking-row-track {
+.booking-duration-quick button,
+.booking-dtp-date button,
+.booking-row-track {
     transition: none;
   }
 }

@@ -92,14 +92,6 @@
   background: var(--surface-sunken);
 }
 
-/* Пояснительная строка под подзаголовком (напр. про способ DushanbeCity) — вторичный текст. */
-.payset-note {
-  margin: -6px 0 12px;
-  color: var(--text-secondary);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
 /* ── Способ приёма — блок метода (напр. Eskhata), свёрнут, «Настроить» раскрывает форму ──── */
 .payset-method {
   display: flex;
