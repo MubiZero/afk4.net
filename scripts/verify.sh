@@ -156,7 +156,7 @@ lane_dotnet() {
     tests/AFK4.Localization.Tests tests/AFK4.SetupWizard.Tests \
     tests/AFK4.Update.Publisher.Tests; do
     echo "── $project"
-    dotnet test --project "$project" --no-build --nologo -v q -p:NuGetAudit=false
+    scripts/run-dotnet-tests.sh "$project"
   done
 }
 
