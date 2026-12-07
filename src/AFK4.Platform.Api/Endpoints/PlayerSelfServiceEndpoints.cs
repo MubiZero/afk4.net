@@ -506,25 +506,25 @@ internal static class PlayerSelfServiceEndpoints
             var intent = await dbContext.PaymentIntents.SingleOrDefaultAsync(
                 x => x.PaymentIntentId == intentId && x.PlayerAccountId == player.PlayerAccountId,
                 cancellationToken);
-            if (intent is null || intent.Method != "eskhata")
+            if (intent is null || intent.Method != TopUpMethodNames.Eskhata)
             {
                 return Results.NotFound();
             }
 
             if (intent.State == PaymentIntentStateNames.Fulfilled)
             {
-                return Results.Ok(new { payment = "paid" });
+                return Results.Ok(new BankPaymentStatusDto(BankPaymentStatusNames.Paid));
             }
             if (intent.State is PaymentIntentStateNames.Cancelled or PaymentIntentStateNames.Expired)
             {
-                return Results.Ok(new { payment = "failed" });
+                return Results.Ok(new BankPaymentStatusDto(BankPaymentStatusNames.Failed));
             }
 
             var eskhataClient = await eskhataClientFactory.CreateForOrganizationAsync(
                 intent.OrganizationId, cancellationToken);
             if (eskhataClient is null)
             {
-                return Results.Ok(new { payment = "pending" });
+                return Results.Ok(new BankPaymentStatusDto(BankPaymentStatusNames.Pending));
             }
 
             var status = await AFK4.Platform.Api.Payments.Eskhata.EskhataSettlement.FetchStatusAsync(
@@ -536,16 +536,16 @@ internal static class PlayerSelfServiceEndpoints
                 return await AFK4.Platform.Api.Payments.Eskhata.EskhataSettlement.SettleConfirmedAsync(
                         billingCommandService, dbContext, intent, timeProvider.GetUtcNow(),
                         loggerFactory.CreateLogger(AFK4.Platform.Api.Payments.Eskhata.EskhataSettlement.LogCategory))
-                    ? Results.Ok(new { payment = "paid" })
-                    : Results.Ok(new { payment = "pending" });
+                    ? Results.Ok(new BankPaymentStatusDto(BankPaymentStatusNames.Paid))
+                    : Results.Ok(new BankPaymentStatusDto(BankPaymentStatusNames.Pending));
             }
 
             if (status is "CANCELED" or "REFUNDED")
             {
-                return Results.Ok(new { payment = "failed" });
+                return Results.Ok(new BankPaymentStatusDto(BankPaymentStatusNames.Failed));
             }
 
-            return Results.Ok(new { payment = "pending" });
+            return Results.Ok(new BankPaymentStatusDto(BankPaymentStatusNames.Pending));
         }).RequireRateLimiting("player-me");
 
         app.MapPost("/api/me/reservations", async (

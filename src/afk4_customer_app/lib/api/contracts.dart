@@ -131,6 +131,18 @@ abstract final class AnnouncementErrorCodes {
   static const String conflict = 'conflict';
 }
 
+/// Что банк думает об онлайн-оплате заявки.
+///
+/// Словарь: Players/PlayerTopUpIntentDto.cs
+abstract final class BankPaymentStatusNames {
+  /// Оплачено, и деньги уже на кошельке: раньше зачисления этот ответ не приходит.
+  static const String paid = 'paid';
+  /// Оплата не состоялась: банк отменил или вернул деньги, либо заявку закрыли.
+  static const String failed = 'failed';
+  /// Пока неизвестно: спросить ещё раз через несколько секунд.
+  static const String pending = 'pending';
+}
+
 /// Машинные имена отказов по деньгам игрока (возврат, ручная коррекция, гашение долга). См.
 /// Tariffs.TariffErrorCodeNames — та же причина: касса и приложение игрока работают
 /// на трёх языках, а английская фраза сервера в интерфейс попадать не должна.
@@ -2257,6 +2269,18 @@ abstract final class TipUnavailableReasonNames {
   static const String invalidAmount = 'invalid_amount';
 }
 
+/// Чем платят по заявке на пополнение.
+///
+/// Словарь: Players/PlayerTopUpIntentDto.cs
+abstract final class TopUpMethodNames {
+  /// Деньги вносят на стойке, заявку подтверждает кассир. Способ по умолчанию.
+  static const String counter = 'counter';
+  /// Платят из приложения банка Эсхата; деньги зачисляет подтверждение банка.
+  static const String eskhata = 'eskhata';
+  /// Перевод по ссылке DC, которую заводит кассир; подтверждает он же на стойке.
+  static const String dc = 'dc';
+}
+
 /// Коды отказов, по которым клиент собирает фразу. Текст отказа — дело клиента, а код — общий
 /// язык сервера и приложения.
 ///
@@ -3424,6 +3448,27 @@ class AuthenticatedInstallEnrollRequest {
         'displayName': displayName,
         'machineName': machineName,
         'devicePublicKey': devicePublicKey,
+      };
+}
+
+/// Ответ на вопрос «что с оплатой в банке».
+///
+/// Контракт: Players/PlayerTopUpIntentDto.cs
+class BankPaymentStatusDto {
+  const BankPaymentStatusDto({
+    required this.payment,
+  });
+
+
+  /// Одно из BankPaymentStatusNames.
+  final String payment;
+
+  factory BankPaymentStatusDto.fromJson(Map<String, dynamic> json) => BankPaymentStatusDto(
+        payment: json['payment'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'payment': payment,
       };
 }
 
@@ -11956,6 +12001,8 @@ class OperatorTopUpIntentDto {
   final int amountMinorUnits;
   final String currencyCode;
   final String state;
+
+  /// Одно из TopUpMethodNames.
   final String method;
   final DateTime createdAtUtc;
   final String? seatName;
@@ -16560,7 +16607,7 @@ class PlayerTopUpIntentDto {
   final String state;
   final String purpose;
 
-  /// `counter` — деньги вносят на стойке, `eskhata` — платят из приложения банка.
+  /// Одно из TopUpMethodNames.
   final String method;
   final DateTime createdAtUtc;
   final DateTime? fulfilledAtUtc;
@@ -16612,7 +16659,7 @@ class PlayerTopUpIntentDto {
 
 /// Player requests a wallet top-up.
 /// CurrencyCode defaults to "TJS" when null or blank.
-/// Method ∈ { "counter", "dcgate", "eskhata" }; null/blank → "counter" (operator-confirmed at the desk).
+/// Method — TopUpMethodNames.Counter или TopUpMethodNames.Eskhata; null/blank → Counter (operator-confirmed at the desk).
 /// BranchId — филиал, в который человек придёт. Он нужен только в первом действии в клубе, где
 /// счёта ещё нет: у сети с несколькими филиалами сервер не гадает, куда записать счёт. Поле
 /// необязательное — клуб с одним филиалом называть нечего, а у человека со счётом филиал уже

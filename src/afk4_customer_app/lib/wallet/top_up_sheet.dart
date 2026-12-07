@@ -146,6 +146,7 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
       _say(l.customerWalletAmountError);
       return;
     }
+    final method = online ? TopUpMethodNames.eskhata : TopUpMethodNames.counter;
 
     setState(() {
       _pending = true;
@@ -156,10 +157,10 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
         amountMinorUnits: minorUnits,
         currencyCode: widget.currencyCode,
         branchId: _branchId,
-        method: online ? 'eskhata' : 'counter',
+        method: method,
         // Повтор после обрыва несёт тот же ключ: иначе у кассира будет вторая заявка на те же
         // деньги, а в банке — второй заказ. Другая сумма или другой способ — другая попытка.
-        idempotencyKey: _attempt.forSubject('$minorUnits:${online ? 'eskhata' : 'counter'}'),
+        idempotencyKey: _attempt.forSubject('$minorUnits:$method'),
       );
       if (!mounted) return;
       if (online) {
@@ -251,13 +252,13 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
     if (!mounted) return;
 
     final l = L.of(context);
-    if (payment == 'paid') {
+    if (payment == BankPaymentStatusNames.paid) {
       _stopWaiting();
       _attempt.done();
       Navigator.of(context).pop(TopUpOutcome.paid);
       return;
     }
-    if (payment == 'failed') {
+    if (payment == BankPaymentStatusNames.failed) {
       _stopWaiting();
       setState(() => _pending = false);
       _say(l.customerWalletOnlineFailed);

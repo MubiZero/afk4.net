@@ -63,7 +63,7 @@ internal static class DcTopUpEndpoints
                 CurrencyCode = currencyCode,
                 Purpose = "wallet_topup",
                 State = PaymentIntentStateNames.Pending,
-                Method = "dc",
+                Method = TopUpMethodNames.Dc,
                 GatewayPayUrl = payUrl,
                 GatewayComment = comment,
                 CreatedAtUtc = now
@@ -90,7 +90,7 @@ internal static class DcTopUpEndpoints
             var orgId = authorization.StaffContext!.OrganizationId;
             var intent = await db.PaymentIntents.SingleOrDefaultAsync(
                 i => i.PaymentIntentId == intentId && i.OrganizationId == orgId && i.BranchId == branchId, ct);
-            if (intent is null || intent.Method != "dc")
+            if (intent is null || intent.Method != TopUpMethodNames.Dc)
                 return Results.NotFound(new { Error = "DC top-up was not found." });
             // Условие «всё ещё ожидает» — часть самой записи: отдельная проверка перед ней оставляла
             // зазор, в который помещалось завершение со стойки.

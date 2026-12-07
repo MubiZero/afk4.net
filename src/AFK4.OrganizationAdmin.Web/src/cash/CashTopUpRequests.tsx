@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { TopUpMethodNames } from '@afk4/contracts';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { createAuthenticatedOperatorClients, formatTime } from '../operatorHelpers';
 import { projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
@@ -14,14 +15,14 @@ interface TopUpQueueClient {
 }
 
 const METHOD_LABELS: Record<string, MessageKey> = {
-  counter: 'op.cash.topups.method.counter',
-  dc: 'op.cash.topups.method.dc',
-  eskhata: 'op.cash.topups.method.eskhata'
+  [TopUpMethodNames.Counter]: 'op.cash.topups.method.counter',
+  [TopUpMethodNames.Dc]: 'op.cash.topups.method.dc',
+  [TopUpMethodNames.Eskhata]: 'op.cash.topups.method.eskhata'
 };
 
 // Онлайн-оплату подтверждает банк своим колбэком. Кнопка «принять оплату» рядом с такой заявкой
 // зачислила бы деньги, которых клуб не получил, — поэтому её там нет вовсе.
-const BANK_CONFIRMED_METHODS = new Set(['eskhata']);
+const BANK_CONFIRMED_METHODS = new Set<string>([TopUpMethodNames.Eskhata]);
 
 /**
  * Очередь заявок на пополнение: игрок просит из приложения, кассир видит здесь и принимает деньги.

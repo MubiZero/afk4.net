@@ -166,6 +166,21 @@ export const AnnouncementErrorCodes = {
 export type AnnouncementErrorCode = (typeof AnnouncementErrorCodes)[keyof typeof AnnouncementErrorCodes];
 
 /**
+ * Что банк думает об онлайн-оплате заявки.
+ *
+ * Словарь: Players/PlayerTopUpIntentDto.cs
+ */
+export const BankPaymentStatusNames = {
+  /** Оплачено, и деньги уже на кошельке: раньше зачисления этот ответ не приходит. */
+  Paid: 'paid',
+  /** Оплата не состоялась: банк отменил или вернул деньги, либо заявку закрыли. */
+  Failed: 'failed',
+  /** Пока неизвестно: спросить ещё раз через несколько секунд. */
+  Pending: 'pending',
+} as const;
+export type BankPaymentStatusName = (typeof BankPaymentStatusNames)[keyof typeof BankPaymentStatusNames];
+
+/**
  * Машинные имена отказов по деньгам игрока (возврат, ручная коррекция, гашение долга). См.
  * Tariffs.TariffErrorCodeNames — та же причина: касса и приложение игрока работают
  * на трёх языках, а английская фраза сервера в интерфейс попадать не должна.
@@ -2711,6 +2726,21 @@ export const TipUnavailableReasonNames = {
 export type TipUnavailableReasonName = (typeof TipUnavailableReasonNames)[keyof typeof TipUnavailableReasonNames];
 
 /**
+ * Чем платят по заявке на пополнение.
+ *
+ * Словарь: Players/PlayerTopUpIntentDto.cs
+ */
+export const TopUpMethodNames = {
+  /** Деньги вносят на стойке, заявку подтверждает кассир. Способ по умолчанию. */
+  Counter: 'counter',
+  /** Платят из приложения банка Эсхата; деньги зачисляет подтверждение банка. */
+  Eskhata: 'eskhata',
+  /** Перевод по ссылке DC, которую заводит кассир; подтверждает он же на стойке. */
+  Dc: 'dc',
+} as const;
+export type TopUpMethodName = (typeof TopUpMethodNames)[keyof typeof TopUpMethodNames];
+
+/**
  * Коды отказов, по которым клиент собирает фразу. Текст отказа — дело клиента, а код — общий
  * язык сервера и приложения.
  *
@@ -3344,6 +3374,16 @@ export interface AuthenticatedInstallEnrollRequest {
   displayName: string;
   machineName: string;
   devicePublicKey: string;
+}
+
+/**
+ * Ответ на вопрос «что с оплатой в банке».
+ *
+ * Контракт: Players/PlayerTopUpIntentDto.cs
+ */
+export interface BankPaymentStatusDto {
+  /** Одно из BankPaymentStatusNames. */
+  payment: BankPaymentStatusName;
 }
 
 /**
@@ -6251,7 +6291,8 @@ export interface OperatorTopUpIntentDto {
   amountMinorUnits: number;
   currencyCode: string;
   state: string;
-  method: string;
+  /** Одно из TopUpMethodNames. */
+  method: TopUpMethodName;
   createdAtUtc: IsoDateTime;
   seatName: string | null;
 }
@@ -7874,8 +7915,8 @@ export interface PlayerTopUpIntentDto {
    */
   state: PaymentIntentStateName;
   purpose: string;
-  /** `counter` — деньги вносят на стойке, `eskhata` — платят из приложения банка. */
-  method: string;
+  /** Одно из TopUpMethodNames. */
+  method: TopUpMethodName;
   createdAtUtc: IsoDateTime;
   fulfilledAtUtc: IsoDateTime | null;
   isExpired: boolean;
@@ -7891,7 +7932,7 @@ export interface PlayerTopUpIntentDto {
 /**
  * Player requests a wallet top-up.
  * CurrencyCode defaults to "TJS" when null or blank.
- * Method ∈ { "counter", "dcgate", "eskhata" }; null/blank → "counter" (operator-confirmed at the desk).
+ * Method — TopUpMethodNames.Counter или TopUpMethodNames.Eskhata; null/blank → Counter (operator-confirmed at the desk).
  * BranchId — филиал, в который человек придёт. Он нужен только в первом действии в клубе, где
  * счёта ещё нет: у сети с несколькими филиалами сервер не гадает, куда записать счёт. Поле
  * необязательное — клуб с одним филиалом называть нечего, а у человека со счётом филиал уже

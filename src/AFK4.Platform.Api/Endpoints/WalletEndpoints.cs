@@ -103,7 +103,7 @@ internal static class WalletEndpoints
 
             // Eskhata и dcgate зачисляет шлюз по оплате; подтвердить их на стойке значило бы
             // зачислить деньги, которых может и не быть.
-            if (intent.Method is not ("counter" or "dc"))
+            if (intent.Method is not (TopUpMethodNames.Counter or TopUpMethodNames.Dc))
             {
                 return Results.Conflict(new { Error = "This payment intent is credited by its payment gateway.", Code = "intent_paid_online" });
             }
@@ -147,7 +147,7 @@ internal static class WalletEndpoints
                 intentId.ToString("D"),
                 AuditOutcome.Succeeded,
                 new { intent.AmountMinorUnits, intent.CurrencyCode })];
-            var billingResult = intent.Method == "dc"
+            var billingResult = intent.Method == TopUpMethodNames.Dc
                 ? await billingCommandService.CreditCardTransferTopUpAsync(
                     intent.PlayerAccountId, intent.BranchId, staffContext.StaffUserId, topUpRequest, cancellationToken, fulfilAudit)
                 : await billingCommandService.TopUpWalletAsync(
