@@ -23,20 +23,20 @@ describe('TipsSection', () => {
   it('включает чаевые одним щелчком — и стоит на ответе сервера', async () => {
     const client = renderSection((request) => Promise.resolve({ enabled: request.enabled }));
 
-    const toggle = await screen.findByRole('checkbox', { name: 'Чаевые на экране ПК' });
+    const toggle = await screen.findByRole('switch', { name: 'Чаевые на экране ПК' });
     expect((toggle as HTMLInputElement).checked).toBe(false);
     fireEvent.click(toggle);
 
     await waitFor(() => expect(client.updateSettings).toHaveBeenCalledWith({ enabled: true }));
-    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Чаевые на экране ПК' }) as HTMLInputElement).checked).toBe(true));
+    await waitFor(() => expect((screen.getByRole('switch', { name: 'Чаевые на экране ПК' }) as HTMLInputElement).checked).toBe(true));
   });
 
   it('отказ сервера не двигает переключатель и называет причину', async () => {
     renderSection(() => Promise.reject(new Error('Нет связи')));
 
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Чаевые на экране ПК' }));
+    fireEvent.click(await screen.findByRole('switch', { name: 'Чаевые на экране ПК' }));
 
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect((screen.getByRole('checkbox', { name: 'Чаевые на экране ПК' }) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole('switch', { name: 'Чаевые на экране ПК' }) as HTMLInputElement).checked).toBe(false);
   });
 });

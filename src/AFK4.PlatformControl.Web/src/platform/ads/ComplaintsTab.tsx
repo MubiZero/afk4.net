@@ -8,7 +8,7 @@ import { RowActions } from '@afk4/ui/react';
 import { Dialog } from '@/components/ui/dialog';
 import { ErrorBanner, Field } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
-import { Switch } from '@/components/ui/switch';
+import { Switch } from '@afk4/ui/react';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { ErrorState, EmptyState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';

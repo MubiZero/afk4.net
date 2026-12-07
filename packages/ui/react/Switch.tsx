@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { cx } from './cx';
 
 // Тумблер — это перерисованный нативный чекбокс (.ui-switch), а не отдельный виджет: форма,
 // клавиатура и screen reader работают без обвязки.
@@ -11,7 +12,7 @@ export function Switch({ className, onCheckedChange, ...props }: SwitchProps) {
     <input
       type="checkbox"
       role="switch"
-      className={['ui-switch', className].filter(Boolean).join(' ')}
+      className={cx('ui-switch', className)}
       onChange={event => onCheckedChange?.(event.currentTarget.checked)}
       {...props}
     />

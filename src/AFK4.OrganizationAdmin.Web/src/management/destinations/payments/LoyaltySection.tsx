@@ -1,3 +1,4 @@
+import { Switch } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { currencySymbol } from '@afk4/money';
 import { LoadFailureState, Money } from '../../../operatorPrimitives';
@@ -35,17 +36,7 @@ function RuleCard({
   return (
     <div className={`payset-rule${enabled ? ' is-on' : ''}`}>
       <div className="payset-rule-top">
-        <label className="payset-switch">
-          <input
-            type="checkbox"
-            aria-label={name}
-            checked={enabled}
-            disabled={disabled}
-            onChange={(event) => onToggle(event.currentTarget.checked)}
-          />
-          <span className="payset-track" />
-          <span className="payset-knob" />
-        </label>
+        <Switch aria-label={name} checked={enabled} disabled={disabled} onCheckedChange={onToggle} />
         <div className="payset-rule-text">
           <div className="payset-rule-name">{name}</div>
           <div className="payset-rule-hint">{hint}</div>

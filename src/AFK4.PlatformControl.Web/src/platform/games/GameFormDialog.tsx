@@ -4,7 +4,7 @@ import { ErrorBanner, Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select } from '@afk4/ui/react';
-import { Switch } from '@/components/ui/switch';
+import { Switch } from '@afk4/ui/react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useFieldErrors } from '../useFieldErrors';

@@ -1,7 +1,6 @@
-// src/components/ui/switch.test.tsx
 import { render, screen, fireEvent } from '@testing-library/react';
 import { it, expect, mock } from 'bun:test';
-import { Switch } from './switch';
+import { Switch } from './Switch';
 
 it('toggles via onCheckedChange when clicked', () => {
   const onCheckedChange = mock();

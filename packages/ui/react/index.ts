@@ -14,3 +14,4 @@ export { Dialog, useDialogFocus, useEscapeToClose } from './Dialog';
 export { ToastProvider, useToast, type ToastAction, type ToastApi, type ToastLabels, type ToastOptions, type ToastTone } from './Toast';
 export { DeferredSkeleton, SKELETON_DELAY_MS, SkeletonControl, SkeletonLine, SkeletonTabs, SkeletonTiles, skeletonLineWidth, useDeferredFlag } from './Skeleton';
 export { Select, type SelectOption } from './Select';
+export { Switch, type SwitchProps } from './Switch';
