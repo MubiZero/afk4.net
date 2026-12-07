@@ -7,6 +7,7 @@ using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Shifts;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Common;
+using AFK4.Shared.Contracts.Loyalty;
 using AFK4.Shared.Contracts.Players;
 using Microsoft.EntityFrameworkCore;
 
@@ -272,7 +273,7 @@ public sealed class EfBillingCommandService(
             sessionId: null,
             request.Amount.MinorUnits,
             currencyValidation.CurrencyCode,
-            reason: "cashback:topup",
+            reason: CashbackSourceNames.Reason(CashbackSourceNames.TopUp),
             timeProvider.GetUtcNow(),
             cancellationToken);
 

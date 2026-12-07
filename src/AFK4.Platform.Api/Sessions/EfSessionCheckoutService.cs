@@ -11,6 +11,7 @@ using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Receipts;
 using AFK4.Platform.Api.Shifts;
 using AFK4.Shared.Contracts.Common;
+using AFK4.Shared.Contracts.Loyalty;
 using AFK4.Shared.Contracts.Shifts;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Devices;
@@ -247,7 +248,7 @@ public sealed class EfSessionCheckoutService(
                     sessionId,
                     timeCharge.AmountMinorUnits,
                     currency,
-                    $"cashback:session:{sessionId:D}",
+                    CashbackSourceNames.Reason(CashbackSourceNames.Session, sessionId),
                     now,
                     cancellationToken);
                 if (sessionCashback is not null)

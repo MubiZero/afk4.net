@@ -5,6 +5,7 @@ using AFK4.Platform.Api.Pos;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Inventory;
+using AFK4.Shared.Contracts.Loyalty;
 using AFK4.Shared.Contracts.Sessions;
 using AFK4.Shared.Contracts.Shop;
 using Microsoft.EntityFrameworkCore;
@@ -304,7 +305,7 @@ public sealed class EfShopOrderWorkflow(
                 order.SessionId,
                 order.TotalMinorUnits,
                 order.CurrencyCode,
-                $"cashback:shop:{order.ShopOrderId:D}",
+                CashbackSourceNames.Reason(CashbackSourceNames.Shop, order.ShopOrderId),
                 now,
                 cancellationToken);
             if (cashback is not null) dbContext.LedgerEntries.Add(cashback);

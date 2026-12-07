@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import type { PlayerDashboardDto, PlayerTopUpIntentDto, PlayerTopUpMethodsDto } from '@afk4/contracts';
+import { TopUpMethodNames, type BankPaymentStatusDto, type BankPaymentStatusName, type PlayerDashboardDto, type PlayerTopUpIntentDto, type PlayerTopUpMethodsDto } from '@afk4/contracts';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { formatMoney, majorToMinor } from '@afk4/money';
 import { CheckCircle2 } from 'lucide-react';
 import { getJson, postJson } from '../../api/playerApi';
 import { INTL_LOCALES } from '../../model/offers';
-import { BANK_POLL_MS, TOP_UP_PRESETS_MAJOR, outcomeOf, parseMajorAmount, type BankPayment } from '../../model/topUp';
+import { BANK_POLL_MS, TOP_UP_PRESETS_MAJOR, outcomeOf, parseMajorAmount } from '../../model/topUp';
 import { topUpQrPayload } from '../../topUpQrPayload';
 import { AssistButton } from '../../ui/AssistButton';
 import { QrCode } from '../../ui/QrCode';
@@ -72,9 +72,9 @@ export function TopUpPanel({
   useEffect(() => {
     if (!waiting) return;
     const timer = window.setInterval(async () => {
-      let payment: BankPayment;
+      let payment: BankPaymentStatusName;
       try {
-        payment = (await postJson<{ payment: BankPayment }>(
+        payment = (await postJson<BankPaymentStatusDto>(
           baseUrl, `/api/me/wallet/top-up-intents/${waiting.intent.paymentIntentId}/eskhata-status`, {})).payment;
       } catch {
         // Обрыв связи — «пока не знаем»: следующий вопрос через несколько секунд.
@@ -104,7 +104,7 @@ export function TopUpPanel({
       const intent = await postJson<PlayerTopUpIntentDto>(baseUrl, '/api/me/wallet/top-up-intent', {
         amountMinorUnits: amountMinor,
         currencyCode: null,
-        method: 'eskhata',
+        method: TopUpMethodNames.Eskhata,
         idempotencyKey: idempotencyKey.current
       });
       const qr = topUpQrPayload(intent);

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
 import '../phone/resend_countdown.dart';
@@ -53,7 +54,7 @@ class _SignInScreenState extends State<SignInScreen> {
   final _name = TextEditingController();
 
   _Step _step = _Step.phone;
-  String _locale = 'ru';
+  String _locale = SupportedLocales.russian;
   bool _busy = false;
   String? _error;
   String? _notice;
@@ -67,7 +68,9 @@ class _SignInScreenState extends State<SignInScreen> {
   void initState() {
     super.initState();
     _locale = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
-    if (!const ['ru', 'tg', 'en'].contains(_locale)) _locale = 'ru';
+    if (!const [SupportedLocales.russian, SupportedLocales.tajik, SupportedLocales.english].contains(_locale)) {
+      _locale = SupportedLocales.russian;
+    }
   }
 
   @override
@@ -228,9 +231,9 @@ class _SignInScreenState extends State<SignInScreen> {
         GroupHeader(l.customerSigninLangTitle),
         SegmentedButton<String>(
           segments: [
-            ButtonSegment(value: 'ru', label: Text(l.customerProfileLangRu)),
-            ButtonSegment(value: 'tg', label: Text(l.customerProfileLangTg)),
-            ButtonSegment(value: 'en', label: Text(l.customerProfileLangEn)),
+            ButtonSegment(value: SupportedLocales.russian, label: Text(l.customerProfileLangRu)),
+            ButtonSegment(value: SupportedLocales.tajik, label: Text(l.customerProfileLangTg)),
+            ButtonSegment(value: SupportedLocales.english, label: Text(l.customerProfileLangEn)),
           ],
           selected: {_locale},
           onSelectionChanged: _busy

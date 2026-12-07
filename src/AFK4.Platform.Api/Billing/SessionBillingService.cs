@@ -2,6 +2,7 @@ using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Loyalty;
 using AFK4.Platform.Api.Sessions;
 using AFK4.Platform.Api.Shifts;
+using AFK4.Shared.Contracts.Loyalty;
 using AFK4.Shared.Contracts.Shifts;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Payments;
@@ -555,7 +556,7 @@ public sealed class SessionBillingService(
             sessionId,
             validation.AmountMinorUnits,
             validation.CurrencyCode,
-            $"cashback:session:{sessionId:D}",
+            CashbackSourceNames.Reason(CashbackSourceNames.Session, sessionId),
             now,
             cancellationToken);
         if (cashback is not null)

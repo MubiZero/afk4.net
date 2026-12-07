@@ -692,7 +692,7 @@ class PlayerApiClient {
     required String currencyCode,
     required String idempotencyKey,
     String? branchId,
-    String method = 'counter',
+    String method = TopUpMethodNames.counter,
   }) async {
     final body = await sendJson('POST', '/api/me/wallet/top-up-intent', {
       'amountMinorUnits': amountMinorUnits,
@@ -712,12 +712,12 @@ class PlayerApiClient {
     return _parse(await sendJson('GET', '/api/me/wallet/top-up-methods'), PlayerTopUpMethodsDto.fromJson);
   }
 
-  /// Что банк думает о заявке: `paid`, `failed` или `pending`. Ответ «оплачено» приходит
+  /// Что банк думает о заявке: одно из [BankPaymentStatusNames]. Ответ «оплачено» приходит
   /// только после того, как деньги зачислены в кошелёк.
   Future<String> eskhataPaymentStatus(String paymentIntentId) async {
     final body = await sendJson(
         'POST', '/api/me/wallet/top-up-intents/$paymentIntentId/eskhata-status');
-    return body['payment'] as String? ?? 'pending';
+    return body['payment'] as String? ?? BankPaymentStatusNames.pending;
   }
 
   /// Сообщить серверу, куда слать пуши. Ответ пустой — проверяем только, что он не отказ:

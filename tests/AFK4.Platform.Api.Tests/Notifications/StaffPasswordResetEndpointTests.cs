@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Notifications;
 using AFK4.Shared.Contracts.Identity;
+using AFK4.Shared.Contracts.Notifications;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

@@ -21,8 +21,8 @@ public sealed class PaymentIntentEntity
     // Одно из PaymentIntentStateNames.
     public string State { get; set; } = AFK4.Shared.Contracts.Players.PaymentIntentStateNames.Pending;
 
-    // counter | eskhata | dc
-    public string Method { get; set; } = "counter";
+    // Одно из TopUpMethodNames.
+    public string Method { get; set; } = AFK4.Shared.Contracts.Players.TopUpMethodNames.Counter;
 
     // FulfilledByLedgerEntryId is left null (v1): TopUpWalletAsync returns
     // WalletSummaryDto, not the created ledger entry id. Double-credit is guarded by

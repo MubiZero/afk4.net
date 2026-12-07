@@ -13,7 +13,7 @@ public sealed record PlayerTopUpIntentDto(
     // показывать как «ждём».
     string State,
     string Purpose,
-    // `counter` — деньги вносят на стойке, `eskhata` — платят из приложения банка.
+    // Одно из TopUpMethodNames.
     string Method,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? FulfilledAtUtc,
@@ -52,3 +52,34 @@ public static class PaymentIntentStateNames
     /// </summary>
     public const string Expired = "expired";
 }
+
+/// <summary>Чем платят по заявке на пополнение.</summary>
+public static class TopUpMethodNames
+{
+    /// <summary>Деньги вносят на стойке, заявку подтверждает кассир. Способ по умолчанию.</summary>
+    public const string Counter = "counter";
+
+    /// <summary>Платят из приложения банка Эсхата; деньги зачисляет подтверждение банка.</summary>
+    public const string Eskhata = "eskhata";
+
+    /// <summary>Перевод по ссылке DC, которую заводит кассир; подтверждает он же на стойке.</summary>
+    public const string Dc = "dc";
+}
+
+/// <summary>Что банк думает об онлайн-оплате заявки.</summary>
+public static class BankPaymentStatusNames
+{
+    /// <summary>Оплачено, и деньги уже на кошельке: раньше зачисления этот ответ не приходит.</summary>
+    public const string Paid = "paid";
+
+    /// <summary>Оплата не состоялась: банк отменил или вернул деньги, либо заявку закрыли.</summary>
+    public const string Failed = "failed";
+
+    /// <summary>Пока неизвестно: спросить ещё раз через несколько секунд.</summary>
+    public const string Pending = "pending";
+}
+
+/// <summary>Ответ на вопрос «что с оплатой в банке».</summary>
+public sealed record BankPaymentStatusDto(
+    // Одно из BankPaymentStatusNames.
+    string Payment);

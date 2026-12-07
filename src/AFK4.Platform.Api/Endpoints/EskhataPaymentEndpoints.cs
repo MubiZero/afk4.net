@@ -59,7 +59,7 @@ internal static class EskhataPaymentEndpoints
             }
 
             var intent = await db.PaymentIntents.SingleOrDefaultAsync(x => x.PaymentIntentId == intentId, ct);
-            if (intent is null || intent.Method != "eskhata")
+            if (intent is null || intent.Method != TopUpMethodNames.Eskhata)
             {
                 return Results.Ok();
             }

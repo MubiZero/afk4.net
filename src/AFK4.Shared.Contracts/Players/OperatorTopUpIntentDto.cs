@@ -7,6 +7,7 @@ public sealed record OperatorTopUpIntentDto(
     long AmountMinorUnits,
     string CurrencyCode,
     string State,
+    // Одно из TopUpMethodNames.
     string Method,
     DateTimeOffset CreatedAtUtc,
     string? SeatName);

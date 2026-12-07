@@ -1,9 +1,8 @@
 import { Moon, Sun } from 'lucide-react';
-import { useI18n, type Locale } from '@afk4/i18n';
+import { SUPPORTED_LOCALES, useI18n, type Locale } from '@afk4/i18n';
 import { useOperatorTheme } from './operatorTheme';
 
-// Order the language toggle cycles through; the visible code shows the current locale.
-const LOCALE_CYCLE: Locale[] = ['ru', 'en', 'tg'];
+// The toggle cycles through SUPPORTED_LOCALES; the visible code shows the current locale.
 const LOCALE_CODE: Record<Locale, string> = { ru: 'RU', en: 'EN', tg: 'TJ' };
 
 // Language + theme toggles shared by the auth titlebar and the signed-in console header, so both
@@ -13,7 +12,7 @@ export function TitlebarControls() {
   const { theme, toggleTheme } = useOperatorTheme();
 
   const cycleLanguage = () => {
-    setLocale(LOCALE_CYCLE[(LOCALE_CYCLE.indexOf(locale) + 1) % LOCALE_CYCLE.length]);
+    setLocale(SUPPORTED_LOCALES[(SUPPORTED_LOCALES.indexOf(locale) + 1) % SUPPORTED_LOCALES.length]);
   };
   const themeLabel = theme === 'dark' ? t('op.shell.themeToLight') : t('op.shell.themeToDark');
 

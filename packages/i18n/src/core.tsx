@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { SupportedLocales } from '@afk4/contracts';
 import { formatNumber as fmtNumber, formatDateParts } from '@afk4/formatting';
 import { IntlMessageFormat } from 'intl-messageformat';
 import type { Locale, MessageKey } from './messages';
@@ -21,7 +22,10 @@ const LOCALE_TAG: Record<Locale, string> = { ru: 'ru-RU', en: 'en-US', tg: 'tg-T
 // Locale fallback (decision P6): tg → ru → key, en → key, ru → key. ru is this
 // market's lingua franca, so an untranslated tg string degrades to ru, never EN.
 const LOCALE_FALLBACK: Record<Locale, readonly Locale[]> = { ru: [], en: [], tg: ['ru'] };
-const DEFAULT_LOCALE: Locale = 'ru';
+const DEFAULT_LOCALE: Locale = SupportedLocales.Russian;
+
+/** Языки интерфейса в порядке переключателя: тот же список, на котором сервер шлёт SMS и пуши. */
+export const SUPPORTED_LOCALES: readonly Locale[] = Object.values(SupportedLocales);
 
 // Язык интерфейса для форматирования вне React: суммы и время в помощниках Панели вызываются из
 // сотни мест, и протаскивать в каждое язык из useI18n — шум без пользы. Язык один на приложение;
@@ -75,7 +79,7 @@ export function createCatalogTranslator(catalog: Catalog, locale: Locale) {
 const STORAGE_KEY = 'afk4.locale';
 
 export function isLocale(value: unknown): value is Locale {
-  return value === 'ru' || value === 'en' || value === 'tg';
+  return (SUPPORTED_LOCALES as readonly unknown[]).includes(value);
 }
 
 /** Язык, выбранный в прошлый раз (или `ru`): провайдеру с отложенной загрузкой каталога он нужен до первого показа. */

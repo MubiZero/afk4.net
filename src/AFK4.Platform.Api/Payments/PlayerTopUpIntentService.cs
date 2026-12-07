@@ -48,7 +48,7 @@ public sealed class PlayerTopUpIntentService(
         }
 
         var method = NormalizeMethod(request.Method);
-        return method != "counter" && method != "eskhata"
+        return method != TopUpMethodNames.Counter && method != TopUpMethodNames.Eskhata
             ? "Method must be 'counter' or 'eskhata'."
             : null;
     }
@@ -111,7 +111,7 @@ public sealed class PlayerTopUpIntentService(
             FulfilledAtUtc = null
         };
 
-        if (method == "eskhata")
+        if (method == TopUpMethodNames.Eskhata)
         {
             var eskhataClient = await eskhataClientFactory.CreateForOrganizationAsync(
                 intent.OrganizationId, cancellationToken);
@@ -196,7 +196,7 @@ public sealed class PlayerTopUpIntentService(
     }
 
     private static string NormalizeMethod(string? method) =>
-        string.IsNullOrWhiteSpace(method) ? "counter" : method.Trim().ToLowerInvariant();
+        string.IsNullOrWhiteSpace(method) ? TopUpMethodNames.Counter : method.Trim().ToLowerInvariant();
 
     private static PlayerTopUpIntentResult Conflict(string error) =>
         new(PlayerTopUpIntentStatus.Conflict, Error: error);

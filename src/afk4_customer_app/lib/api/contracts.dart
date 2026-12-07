@@ -131,6 +131,18 @@ abstract final class AnnouncementErrorCodes {
   static const String conflict = 'conflict';
 }
 
+/// Что банк думает об онлайн-оплате заявки.
+///
+/// Словарь: Players/PlayerTopUpIntentDto.cs
+abstract final class BankPaymentStatusNames {
+  /// Оплачено, и деньги уже на кошельке: раньше зачисления этот ответ не приходит.
+  static const String paid = 'paid';
+  /// Оплата не состоялась: банк отменил или вернул деньги, либо заявку закрыли.
+  static const String failed = 'failed';
+  /// Пока неизвестно: спросить ещё раз через несколько секунд.
+  static const String pending = 'pending';
+}
+
 /// Машинные имена отказов по деньгам игрока (возврат, ручная коррекция, гашение долга). См.
 /// Tariffs.TariffErrorCodeNames — та же причина: касса и приложение игрока работают
 /// на трёх языках, а английская фраза сервера в интерфейс попадать не должна.
@@ -200,6 +212,20 @@ abstract final class BranchSearchKindNames {
   static const String reservation = 'reservation';
   static const String receipt = 'receipt';
   static const String order = 'order';
+}
+
+/// За что начислен кешбэк. Причина записи журнала (CashbackEntryDto.Reason) собирается как
+/// `cashback:{источник}` или `cashback:{источник}:{id}`: первая часть — LedgerEntryTypeNames.Cashback,
+/// вторая — одно из этих значений. Приложение по нему подписывает начисление.
+///
+/// Словарь: Loyalty/CashbackSourceNames.cs
+abstract final class CashbackSourceNames {
+  /// За пополнение кошелька.
+  static const String topUp = 'topup';
+  /// За заказ в баре.
+  static const String shop = 'shop';
+  /// За оплаченное время сессии.
+  static const String session = 'session';
 }
 
 /// Причины движений кассы, которые пишет сам сервер, — кодом, а не русской фразой: Панель
@@ -755,6 +781,81 @@ abstract final class MediaPurposeNames {
   static const String newsImage = 'news-image';
   /// Фото товара бара — для витрины ПК и меню бара.
   static const String productImage = 'product-image';
+}
+
+/// The closed registry of notification template keys. Callers reference these constants rather
+/// than literal strings so a typo is a compile error, and the server's EmbeddedTemplateProvider
+/// validates All at startup so a missing template file is a startup error rather
+/// than a silent runtime drop. Trigger integrations (§7 of the spec) add their keys here.
+/// Лежит в контрактах, потому что ключ ходит по сети: приложение игрока по
+/// PlayerNotificationDto.TemplateKey и по пушу выбирает значок и экран.
+///
+/// Словарь: Notifications/NotificationTemplateKeys.cs
+abstract final class NotificationTemplateKeys {
+  /// Trivial end-to-end probe template shipped with the core backbone (Stage 1).
+  static const String test = 'notification.test';
+  /// Self-service password reset for a staff/owner account (Stage 3).
+  static const String staffPasswordReset = 'staff.password_reset';
+  /// SMS phone verification code for staff registration (Phase B).
+  static const String staffPhoneVerification = 'staff.phone_verification';
+  /// SMS phone verification code for a player confirming their own number.
+  static const String playerPhoneVerification = 'player.phone_verification';
+  /// SMS sign-in code for a player entering without a PIN.
+  static const String playerSignInCode = 'player.sign_in_code';
+  /// SMS password-reset code for a staff/owner account (Phase D).
+  static const String staffPasswordResetSms = 'staff.password_reset_sms';
+  /// Owner invite email carrying the invite code/link (Stage 3).
+  static const String organizationOwnerInvite = 'owner.invite';
+  /// Staff invite email carrying the invite code; invitee sets their own password on accept (Stage 3, additive).
+  static const String staffInvite = 'staff.invite';
+  /// Приглашение сотрудника коротким кодом. Основной путь: почта есть не у каждого.
+  static const String staffInviteSms = 'staff.invite_sms';
+  /// Invoice issued to the organization owner (Stage 4 billing trigger).
+  static const String invoiceIssued = 'invoice.issued';
+  /// Invoice payment receipt to the organization owner (Stage 4 billing trigger).
+  static const String invoicePaid = 'invoice.paid';
+  /// Invoice overdue dunning notice to the organization owner (Stage 4 billing trigger).
+  static const String invoiceOverdue = 'invoice.overdue';
+  /// Pre-due reminder sent ahead of the invoice due date (Stage 4 billing trigger).
+  static const String invoiceDueSoon = 'invoice.due_soon';
+  /// Shift cash-variance alert to the organization owner (Stage 5 operational trigger).
+  static const String shiftDiscrepancy = 'shift.discrepancy';
+  /// Low-stock alert to the organization owner when stock-on-hand reaches the reorder threshold (Stage 5 operational trigger).
+  static const String lowStock = 'inventory.low_stock';
+  /// Daily owner summary digest — revenue, shifts and cash discrepancies for the prior day (Stage 5 digest trigger).
+  static const String ownerDailySummary = 'owner.daily_summary';
+  /// Ответы бота AFK4.NET в Telegram: чат привязан, отвязан, ссылка не подошла.
+  static const String telegramLinked = 'telegram.linked';
+  static const String telegramUnlinked = 'telegram.unlinked';
+  static const String telegramLinkExpired = 'telegram.link_expired';
+  /// Итоги закрытой смены и сводка филиала за вчера — в Telegram тем, кто подключил отчёты.
+  static const String shiftClosed = 'shift.closed';
+  static const String branchDailySummary = 'branch.daily_summary';
+  /// В клубе отключали свет: ПК выключились разом, гостям вернули время (Telegram).
+  static const String powerOutage = 'branch.power_outage';
+  /// ПК критично болен (docs/operations/pc-health.md): диск отказывает или видеокарта перегревается.
+  static const String deviceDiskFailing = 'device.disk_failing';
+  static const String deviceGpuOverheating = 'device.gpu_overheating';
+  /// Platform announcement (severity warning or above) delivered to the organization owner (Wave D §3).
+  static const String platformAnnouncement = 'platform.announcement';
+  /// Scheduled report digest — a recurring CSV report delivered to the owner as an attachment (Stage 5 digest trigger).
+  static const String scheduledReport = 'report.scheduled';
+  /// Пуш игроку: до конца оплаченного времени осталось немного, ещё можно продлить.
+  static const String playerSessionEnding = 'player.session_ending';
+  /// Пуш игроку: до брони остался час.
+  static const String playerReservationSoon = 'player.reservation_soon';
+  /// Пуш игроку: заявку на пополнение подтвердили, деньги на балансе.
+  static const String playerBalanceToppedUp = 'player.balance_topped_up';
+  /// Пуш игроку: заказ из бара собран и его несут за место.
+  static const String playerOrderReady = 'player.order_ready';
+  /// Пуш игроку: клуб подтвердил заявку на бронь.
+  static const String playerReservationConfirmed = 'player.reservation_confirmed';
+  /// Пуш игроку: клуб отказал в брони, деньги разморожены.
+  static const String playerReservationRejected = 'player.reservation_rejected';
+  /// Пуш игроку: клуб подарил деньги на день рождения.
+  static const String playerBirthdayGift = 'player.birthday_gift';
+  /// Пуш игроку: клуб впервые ответил на его отзыв.
+  static const String playerReviewReplied = 'player.review_replied';
 }
 
 /// Словарь: Platform/Organizations/OffboardingContracts.cs
@@ -2182,6 +2283,18 @@ abstract final class TipUnavailableReasonNames {
   static const String invalidAmount = 'invalid_amount';
 }
 
+/// Чем платят по заявке на пополнение.
+///
+/// Словарь: Players/PlayerTopUpIntentDto.cs
+abstract final class TopUpMethodNames {
+  /// Деньги вносят на стойке, заявку подтверждает кассир. Способ по умолчанию.
+  static const String counter = 'counter';
+  /// Платят из приложения банка Эсхата; деньги зачисляет подтверждение банка.
+  static const String eskhata = 'eskhata';
+  /// Перевод по ссылке DC, которую заводит кассир; подтверждает он же на стойке.
+  static const String dc = 'dc';
+}
+
 /// Коды отказов, по которым клиент собирает фразу. Текст отказа — дело клиента, а код — общий
 /// язык сервера и приложения.
 ///
@@ -2399,6 +2512,28 @@ abstract final class InstallCodeLimits {
 /// Правило: Identity/PinContracts.cs
 abstract final class PinFormat {
   static const int length = 6;
+}
+
+/// Возраст по дню рождения, который сервер принимает. Младше — это ошибка ввода, а не игрок клуба;
+/// старше — тоже. Календарь в приложении не даёт выбрать то, что сервер отвергнет как
+/// PlayerProfileErrorCodeNames.InvalidBirthDate.
+///
+/// Правило: Players/PlayerBirthDateLimits.cs
+abstract final class PlayerBirthDateLimits {
+  static const int minAge = 5;
+  static const int maxAge = 110;
+}
+
+/// Границы брони на компанию.
+/// Верхняя граница не про вместимость клуба — её проверяет не эта величина, — а про то, что каждое
+/// место группы замораживает деньги отдельной записью журнала. Без потолка одна кнопка в приложении
+/// умеет разом заморозить весь кошелёк и наплодить строк, а компания больше восьми человек в
+/// киберклубе договаривается голосом, а не через форму.
+///
+/// Правило: Reservations/PlayerReservationGroupLimits.cs
+abstract final class PlayerReservationGroupLimits {
+  static const int minSeats = 1;
+  static const int maxSeats = 8;
 }
 
 /// Правило: Devices/ProtectionProfileContracts.cs
@@ -3352,6 +3487,27 @@ class AuthenticatedInstallEnrollRequest {
       };
 }
 
+/// Ответ на вопрос «что с оплатой в банке».
+///
+/// Контракт: Players/PlayerTopUpIntentDto.cs
+class BankPaymentStatusDto {
+  const BankPaymentStatusDto({
+    required this.payment,
+  });
+
+
+  /// Одно из BankPaymentStatusNames.
+  final String payment;
+
+  factory BankPaymentStatusDto.fromJson(Map<String, dynamic> json) => BankPaymentStatusDto(
+        payment: json['payment'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'payment': payment,
+      };
+}
+
 /// Условия оплаты для клубов (спека тарифов клуба, §3–§5): сколько длится пробный период,
 /// обещанный платёж и льгота после срока счёта до перехода на бесплатный тариф. Задаёт платформа.
 ///
@@ -4269,7 +4425,8 @@ class CashbackEntryDto {
   final int amountMinorUnits;
   final String currencyCode;
 
-  /// Служебная причина вида `cashback:topup` или `cashback:shop:{id}`. Разбирается на экране в
+  /// Служебная причина вида `cashback:topup` или `cashback:shop:{id}`; вторая часть — источник
+  /// начисления, словарь источников лежит рядом. Разбирается на экране в
   /// человеческую подпись: показывать игроку внутреннее имя события незачем.
   final String reason;
   final DateTime createdAtUtc;
@@ -11881,6 +12038,8 @@ class OperatorTopUpIntentDto {
   final int amountMinorUnits;
   final String currencyCode;
   final String state;
+
+  /// Одно из TopUpMethodNames.
   final String method;
   final DateTime createdAtUtc;
   final String? seatName;
@@ -16485,7 +16644,7 @@ class PlayerTopUpIntentDto {
   final String state;
   final String purpose;
 
-  /// `counter` — деньги вносят на стойке, `eskhata` — платят из приложения банка.
+  /// Одно из TopUpMethodNames.
   final String method;
   final DateTime createdAtUtc;
   final DateTime? fulfilledAtUtc;
@@ -16537,7 +16696,7 @@ class PlayerTopUpIntentDto {
 
 /// Player requests a wallet top-up.
 /// CurrencyCode defaults to "TJS" when null or blank.
-/// Method ∈ { "counter", "dcgate", "eskhata" }; null/blank → "counter" (operator-confirmed at the desk).
+/// Method — TopUpMethodNames.Counter или TopUpMethodNames.Eskhata; null/blank → Counter (operator-confirmed at the desk).
 /// BranchId — филиал, в который человек придёт. Он нужен только в первом действии в клубе, где
 /// счёта ещё нет: у сети с несколькими филиалами сервер не гадает, куда записать счёт. Поле
 /// необязательное — клуб с одним филиалом называть нечего, а у человека со счётом филиал уже
