@@ -173,13 +173,13 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
         // Клуб закрыл счёт — это решение клуба, а не сбой отправки: «попробуйте ещё раз» звало бы
         // человека повторять то, что не выйдет ни с какого раза.
         _say(switch (error.message) {
-          'club_account_closed' => l.customerClubErrClosed,
-          'network_banned' => l.customerBanTitle,
+          PlayerClubMembershipErrors.clubAccountClosed => l.customerClubErrClosed,
+          PlayerAccessErrorCodeNames.networkBanned => l.customerBanTitle,
           // Клуб перестал принимать онлайн, пока лист был открыт: стойка при этом работает.
-          'online_payment_unavailable' => l.customerWalletOnlineUnavailable,
+          PaymentIntentErrorCodeNames.onlinePaymentUnavailable => l.customerWalletOnlineUnavailable,
           // Касса банка занята — это ожидание, а не поломка: через минуту она освободится, а
           // стойка принимает деньги прямо сейчас.
-          'online_payment_busy' => l.customerWalletOnlineBusy,
+          PaymentIntentErrorCodeNames.onlinePaymentBusy => l.customerWalletOnlineBusy,
           _ => l.customerWalletSendError,
         });
       }

@@ -186,12 +186,12 @@ class _ShopScreenState extends State<ShopScreen> {
         _placing = false;
         _error = switch (error.message) {
           _ when error.isOffline => l.customerErrorOffline,
-          'insufficient_funds' => l.customerShopErrFunds,
-          'out_of_stock' => l.customerShopErrStock,
-          'product_unavailable' => l.customerShopErrUnavailable,
+          BillingErrorCodeNames.insufficientFunds => l.customerShopErrFunds,
+          PosErrorCodeNames.outOfStock => l.customerShopErrStock,
+          PosErrorCodeNames.productUnavailable => l.customerShopErrUnavailable,
           // Оба кода про одно: сессии нет, нести заказ некуда.
-          'placement_context_invalid' || 'no_active_session' => l.customerShopErrNoSession,
-          'FeatureDisabled' => l.customerErrorFeatureOff,
+          ShopOrderErrorCodeNames.placementContextInvalid || ShopOrderErrorCodeNames.noActiveSession => l.customerShopErrNoSession,
+          PlatformFeatureNames.disabledError => l.customerErrorFeatureOff,
           _ => l.customerShopErrGeneric,
         };
       });
@@ -221,7 +221,7 @@ class _ShopScreenState extends State<ShopScreen> {
       // отменить, попробуйте ещё раз» звало бы жать кнопку, которая не сработает никогда.
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(switch (error.message) {
-          'invalid_transition' => l.customerShopCancelErrStarted,
+          ShopOrderErrorCodeNames.invalidTransition => l.customerShopCancelErrStarted,
           _ => l.customerShopCancelError,
         }),
       ));
@@ -277,7 +277,7 @@ class _ShopScreenState extends State<ShopScreen> {
                 ),
                 StatusBadge(
                   label: _pastStatus(l, order.status),
-                  tone: order.status == 'delivered' ? StatusTone.positive : StatusTone.neutral,
+                  tone: order.status == ShopOrderStatusNames.delivered ? StatusTone.positive : StatusTone.neutral,
                 ),
               ],
             ),
@@ -287,7 +287,7 @@ class _ShopScreenState extends State<ShopScreen> {
   }
 
   String _pastStatus(L l, String status) => switch (status) {
-        'delivered' => l.customerShopStatusDelivered,
+        ShopOrderStatusNames.delivered => l.customerShopStatusDelivered,
         _ => l.customerShopStatusCancelled,
       };
 
@@ -430,9 +430,9 @@ class _OrderCard extends StatelessWidget {
   final VoidCallback onBackToMenu;
 
   String _status(L l) => switch (order.status) {
-        'placed' => l.customerShopStatusPlaced,
-        'accepted' => l.customerShopStatusAccepted,
-        'delivered' => l.customerShopStatusDelivered,
+        ShopOrderStatusNames.placed => l.customerShopStatusPlaced,
+        ShopOrderStatusNames.accepted => l.customerShopStatusAccepted,
+        ShopOrderStatusNames.delivered => l.customerShopStatusDelivered,
         _ => l.customerShopStatusCancelled,
       };
 

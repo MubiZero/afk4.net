@@ -219,15 +219,15 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
 
   static String _problemText(L l, PlayerApiException error) => switch (error.message) {
         _ when error.isOffline => l.customerErrorOffline,
-        'seating_code_invalid' => l.customerPcSignInInvalid,
-        'seating_code_attempts_exceeded' => l.customerPcSignInTooMany,
-        'session_not_yours' => l.customerPcSignInBusy,
-        'platform_account_required' => l.customerPcSignInNeedsAccount,
-        'device_not_assigned' => l.customerPcSignInNotReady,
-        'device_in_maintenance' => l.customerPcSignInMaintenance,
+        SeatingCodeErrorCodeNames.invalid => l.customerPcSignInInvalid,
+        SeatingCodeErrorCodeNames.attemptsExceeded => l.customerPcSignInTooMany,
+        DevicePlayerSignInErrorCodeNames.sessionNotYours => l.customerPcSignInBusy,
+        SeatingCodeErrorCodeNames.platformAccountRequired => l.customerPcSignInNeedsAccount,
+        PlayerOfferErrorCodeNames.deviceNotAssigned => l.customerPcSignInNotReady,
+        SessionErrorCodeNames.deviceInMaintenance => l.customerPcSignInMaintenance,
         // ПК сверх бесплатного тарифа клуба: место есть, а сессию на нём не начать — та же
         // фраза, что и на экране самостоятельной посадки.
-        'device_outside_plan' => l.customerPlayErrOutsidePlan,
+        PlanLimitNames.deviceOutsidePlanCode => l.customerPlayErrOutsidePlan,
         _ => l.customerPcSignInFailed,
       };
 

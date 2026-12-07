@@ -1904,6 +1904,28 @@ export const ReservationErrorCodeNames = {
 } as const;
 export type ReservationErrorCodeName = (typeof ReservationErrorCodeNames)[keyof typeof ReservationErrorCodeNames];
 
+/**
+ * Почему холд сняли. Пишется в журнал, чтобы деньги можно было объяснить без догадок.
+ *
+ * Словарь: Reservations/ReservationHoldCauses.cs
+ */
+export const ReservationHoldCauses = {
+  Cancelled: 'cancelled',
+  Seated: 'seated',
+  NoShow: 'no_show',
+  /** Клуб не ответил на заявку в обещанный срок. Возврат всегда полный. */
+  RequestExpired: 'request_expired',
+  /** Клуб отказал в заявке. Возврат тоже всегда полный: игрок ничего не нарушал. */
+  Rejected: 'rejected',
+  /**
+   * Бронь перенесли, и её цена пересчитана. Старая заморозка снимается целиком, новая ставится
+   * на новую сумму: держать заморозку под вчерашнюю цену значит однажды посадить человека за
+   * ПК, за который заморожено меньше, чем он стоит.
+   */
+  Moved: 'moved',
+} as const;
+export type ReservationHoldCaus = (typeof ReservationHoldCauses)[keyof typeof ReservationHoldCauses];
+
 /** Словарь: Reservations/ReservationSourceNames.cs */
 export const ReservationSourceNames = {
   Operator: 'operator',

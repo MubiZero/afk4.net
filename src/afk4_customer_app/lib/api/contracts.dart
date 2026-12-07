@@ -1581,6 +1581,23 @@ abstract final class ReservationErrorCodeNames {
   static const String expired = 'reservation_expired';
 }
 
+/// Почему холд сняли. Пишется в журнал, чтобы деньги можно было объяснить без догадок.
+///
+/// Словарь: Reservations/ReservationHoldCauses.cs
+abstract final class ReservationHoldCauses {
+  static const String cancelled = 'cancelled';
+  static const String seated = 'seated';
+  static const String noShow = 'no_show';
+  /// Клуб не ответил на заявку в обещанный срок. Возврат всегда полный.
+  static const String requestExpired = 'request_expired';
+  /// Клуб отказал в заявке. Возврат тоже всегда полный: игрок ничего не нарушал.
+  static const String rejected = 'rejected';
+  /// Бронь перенесли, и её цена пересчитана. Старая заморозка снимается целиком, новая ставится
+  /// на новую сумму: держать заморозку под вчерашнюю цену значит однажды посадить человека за
+  /// ПК, за который заморожено меньше, чем он стоит.
+  static const String moved = 'moved';
+}
+
 /// Словарь: Reservations/ReservationSourceNames.cs
 abstract final class ReservationSourceNames {
   static const String operator = 'operator';

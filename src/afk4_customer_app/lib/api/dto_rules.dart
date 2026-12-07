@@ -15,7 +15,7 @@ enum SessionDurationMode { open, fixed }
 extension ActiveSessionRules on ActiveSessionDto {
   /// Режим сессии словом с провода — разобранный в перечисление, чтобы экран не сверял строки.
   SessionDurationMode get mode =>
-      durationMode == 'fixed' ? SessionDurationMode.fixed : SessionDurationMode.open;
+      durationMode == SessionDurationModes.fixed ? SessionDurationMode.fixed : SessionDurationMode.open;
 }
 
 extension MeRules on MeDto {
@@ -31,9 +31,9 @@ extension MeRules on MeDto {
 }
 
 extension PlayerBookingRulesRules on PlayerBookingRulesDto {
-  bool get bookingOff => acceptanceMode == 'off';
+  bool get bookingOff => acceptanceMode == BranchBookingAcceptanceModes.off;
 
-  bool get reviewedByStaff => acceptanceMode == 'manual';
+  bool get reviewedByStaff => acceptanceMode == BranchBookingAcceptanceModes.manual;
 }
 
 extension TariffOptionRules on TariffOptionDto {

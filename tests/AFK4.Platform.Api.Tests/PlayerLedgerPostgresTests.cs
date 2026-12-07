@@ -4,6 +4,7 @@ using AFK4.Platform.Api.Reservations;
 using AFK4.Platform.Api.Tests.Platform;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Players;
+using AFK4.Shared.Contracts.Reservations;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 

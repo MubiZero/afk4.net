@@ -124,8 +124,8 @@ class _PackagesScreenState extends State<PackagesScreen> {
         _buyingId = null;
         _error = switch (error.message) {
           _ when error.isOffline => l.customerErrorOffline,
-          'insufficient_funds' => l.customerPackagesErrFunds,
-          'FeatureDisabled' => l.customerErrorFeatureOff,
+          BillingErrorCodeNames.insufficientFunds => l.customerPackagesErrFunds,
+          PlatformFeatureNames.disabledError => l.customerErrorFeatureOff,
           _ => l.customerPackagesErrGeneric,
         };
       });
