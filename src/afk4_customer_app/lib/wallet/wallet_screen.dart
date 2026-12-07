@@ -18,6 +18,7 @@ import '../shell/actions.dart';
 import '../theme/space.dart';
 import '../shell/load_failure.dart';
 import '../money/money.dart';
+import '../theme/app_theme.dart';
 
 /// Раздел денег: сколько есть, как пополнить и куда ушло.
 ///
@@ -207,7 +208,7 @@ class _WalletScreenState extends State<WalletScreen> {
                     // баланса не затрагиваются.
                     ? LoadFailure(message: l.customerDashboardLoadError, onRetry: _load)
                     : data == null
-                    ? const SkeletonBox(height: 188, radius: 24)
+                    ? const SkeletonBox(height: 188, radius: AppTheme.radiusCard)
                     : WalletCard(
                         api: widget.api,
                         walletBalance: data.walletBalance,

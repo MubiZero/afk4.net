@@ -195,7 +195,7 @@ class _LedgerRow extends StatelessWidget {
                 const SizedBox(width: Space.s1),
                 Icon(
                   Icons.chevron_right,
-                  size: 20,
+                  size: IconSize.lg,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ],

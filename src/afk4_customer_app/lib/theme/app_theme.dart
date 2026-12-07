@@ -68,6 +68,22 @@ class AppTheme {
   static const double radiusCard = 24;
   static const double radiusControl = 16;
 
+  /// Скругление «таблеткой»: бейджи и плашки поверх фото закругляются целиком, какой бы
+  /// высоты ни вышел текст.
+  static const double radiusPill = 999;
+
+  /// Подложка цветом под значком, бейджем или выбранной строкой: цвет узнаётся, а текст
+  /// поверх читается как на обычном фоне.
+  static const double softTintAlpha = 0.12;
+
+  /// Отклик наведения: поверхность чуть светлеет, не меняя цвета.
+  static const double hoverAlpha = 0.04;
+
+  /// Белый налёт на тёмных контролах: кнопка-контур, сегменты и поле ввода чуть светлее фона,
+  /// иначе на почти чёрном они не отличимы от него.
+  static final Color _darkControlWash = Colors.white.withValues(alpha: hoverAlpha);
+  static final Color _darkFieldWash = Colors.white.withValues(alpha: 0.05);
+
   /// Свет под акцентными поверхностями — то, чем тёмный интерфейс отличается от чёрного.
   static List<BoxShadow> accentGlow(Color color) => [
         BoxShadow(color: color.withValues(alpha: 0.28), blurRadius: 28, offset: const Offset(0, 12)),
@@ -115,7 +131,7 @@ class AppTheme {
       backgroundsFor: (accent) => [
         dark ? _darkCanvas : _lightCanvas,
         ...sheets,
-        for (final sheet in sheets) Color.alphaBlend(accent.withValues(alpha: 0.12), sheet),
+        for (final sheet in sheets) Color.alphaBlend(accent.withValues(alpha: softTintAlpha), sheet),
       ],
     );
   }
@@ -149,9 +165,9 @@ class AppTheme {
   /// И не порог по яркости: равный контраст у этой пары при яркости около 0,19, и на чистом
   /// красном (0,21) порог 0,42 выбирал белую надпись с 4:1 вместо тёмной с 4,7:1.
   static Color onAccentFor(Color accent) =>
-      _contrast(_darkOnAccent, accent) >= _contrast(Colors.white, accent)
+      _contrast(_darkOnAccent, accent) >= _contrast(_lightOnAccent, accent)
           ? _darkOnAccent
-          : Colors.white;
+          : _lightOnAccent;
 
   /// [clubColor] — акцент из брендинга клуба; `null` оставляет фирменный emerald.
   static ThemeData dark({Color? clubColor}) {
@@ -227,11 +243,11 @@ class AppTheme {
       primary: accent,
       onPrimary: onAccent,
       secondary: violet,
-      onSecondary: Colors.white,
+      onSecondary: _lightOnAccent,
       secondaryContainer: secondaryContainer,
       onSecondaryContainer: onSecondaryContainer,
       error: danger,
-      onError: brightness == Brightness.dark ? _darkOnAccent : Colors.white,
+      onError: brightness == Brightness.dark ? _darkOnAccent : _lightOnAccent,
       surface: surface,
       onSurface: text,
       onSurfaceVariant: textMuted,
@@ -315,7 +331,7 @@ class AppTheme {
           minimumSize: const Size(0, minTouchTarget),
           foregroundColor: text,
           backgroundColor: brightness == Brightness.dark
-              ? Colors.white.withValues(alpha: 0.04)
+              ? _darkControlWash
               : Colors.transparent,
           side: BorderSide(color: border),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
@@ -341,7 +357,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.05) : surface,
+        fillColor: brightness == Brightness.dark ? _darkFieldWash : surface,
         constraints: const BoxConstraints(minHeight: primaryButtonHeight),
         contentPadding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s4),
         labelStyle: TextStyle(color: textMuted),
@@ -404,7 +420,7 @@ class AppTheme {
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
           backgroundColor: brightness == Brightness.dark
-              ? Colors.white.withValues(alpha: 0.04)
+              ? _darkControlWash
               : surface,
           selectedBackgroundColor: accent,
           selectedForegroundColor: onAccent,

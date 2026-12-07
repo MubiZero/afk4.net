@@ -685,7 +685,7 @@ class _DashboardSkeleton extends StatelessWidget {
         children: [
           SkeletonBox(height: 72),
           SizedBox(height: Space.s3),
-          SkeletonBox(height: 168, radius: 24),
+          SkeletonBox(height: 168, radius: AppTheme.radiusCard),
           SizedBox(height: Space.s4),
           Row(
             children: [
@@ -734,7 +734,7 @@ class _BalanceStrip extends StatelessWidget {
         child: Row(
           children: [
             Icon(Icons.account_balance_wallet_outlined,
-                size: 20, color: theme.colorScheme.primary),
+                size: IconSize.lg, color: theme.colorScheme.primary),
             const SizedBox(width: Space.s3),
             Expanded(
               child: Column(
@@ -795,7 +795,7 @@ class _StaleBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.cloud_off_outlined, size: 18, color: theme.colorScheme.onSurfaceVariant),
+          Icon(Icons.cloud_off_outlined, size: IconSize.md, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: Space.s2),
           Expanded(
             child: Text(
@@ -836,9 +836,9 @@ class _StartPlayingCard extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                color: theme.colorScheme.primary.withValues(alpha: AppTheme.softTintAlpha),
               ),
-              child: Icon(Icons.sports_esports_outlined, color: theme.colorScheme.primary, size: 28),
+              child: Icon(Icons.sports_esports_outlined, color: theme.colorScheme.primary, size: IconSize.xl),
             ),
             const SizedBox(height: Space.s3),
             Text(

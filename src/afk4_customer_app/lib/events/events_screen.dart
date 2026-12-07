@@ -303,7 +303,7 @@ class EventCard extends StatelessWidget {
           else if (event.isRegistered)
             Row(
               children: [
-                Icon(Icons.check_circle_outline, size: 18, color: theme.colorScheme.primary),
+                Icon(Icons.check_circle_outline, size: IconSize.md, color: theme.colorScheme.primary),
                 const SizedBox(width: Space.s2),
                 Expanded(
                   child: Text(

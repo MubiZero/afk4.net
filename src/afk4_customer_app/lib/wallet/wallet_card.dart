@@ -205,7 +205,7 @@ class _WalletCardState extends State<WalletCard> {
             Row(
               children: [
                 Icon(Icons.account_balance_wallet_outlined,
-                    size: 18, color: theme.colorScheme.primary),
+                    size: IconSize.md, color: theme.colorScheme.primary),
                 const SizedBox(width: Space.s2),
                 Text(
                   l.customerDashboardBalance,

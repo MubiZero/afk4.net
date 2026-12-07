@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_palette.dart';
 import '../theme/space.dart';
+import '../theme/app_theme.dart';
 
 /// Что значит состояние — не какой у него цвет.
 enum StatusTone {
@@ -41,8 +42,8 @@ class StatusBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s1),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        color: color.withValues(alpha: AppTheme.softTintAlpha),
+        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
       ),
       child: Text(label, style: theme.textTheme.labelMedium?.copyWith(color: color)),
     );

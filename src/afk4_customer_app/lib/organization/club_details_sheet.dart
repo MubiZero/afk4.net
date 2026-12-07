@@ -254,7 +254,7 @@ class _Line extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: color),
+          Icon(icon, size: IconSize.sm, color: color),
           const SizedBox(width: Space.s2),
           Expanded(child: Text(text, style: theme.textTheme.bodyMedium?.copyWith(color: color))),
         ],

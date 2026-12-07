@@ -179,7 +179,7 @@ class _AchievementTile extends StatelessWidget {
               shape: BoxShape.circle,
               color: accent.withValues(alpha: unlocked ? 0.18 : 0.08),
             ),
-            child: Icon(_iconFor(achievement.code), size: 20, color: accent),
+            child: Icon(_iconFor(achievement.code), size: IconSize.lg, color: accent),
           ),
           const SizedBox(width: Space.s3),
           Expanded(

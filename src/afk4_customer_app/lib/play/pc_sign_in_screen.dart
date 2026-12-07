@@ -401,7 +401,7 @@ class _Outcome extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: color),
+            Icon(icon, size: IconSize.hero, color: color),
             const SizedBox(height: Space.s4),
             Text(title, textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
             if (body case final text?) ...[

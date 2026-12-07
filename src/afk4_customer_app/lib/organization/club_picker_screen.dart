@@ -344,7 +344,7 @@ class _ClubPickerScreenState extends State<ClubPickerScreen> {
                           height: 14,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.near_me_outlined, size: 18),
+                      : const Icon(Icons.near_me_outlined, size: IconSize.md),
                   label: Text(l.customerClubPickerNearby),
                   selected: _here != null,
                   onSelected: _locating ? null : (_) => unawaited(_findMe(l)),

@@ -102,7 +102,7 @@ class PrimaryButton extends StatelessWidget {
         : FilledButton.icon(
             style: style,
             onPressed: action.onPressed,
-            icon: Icon(icon, size: 20),
+            icon: Icon(icon, size: IconSize.lg),
             label: _Label(action.label),
           );
   }
@@ -129,7 +129,7 @@ class SecondaryButton extends StatelessWidget {
         : OutlinedButton.icon(
             style: style,
             onPressed: action.onPressed,
-            icon: Icon(icon, size: 20),
+            icon: Icon(icon, size: IconSize.lg),
             label: _Label(action.label),
           );
   }
@@ -154,7 +154,7 @@ class TertiaryButton extends StatelessWidget {
         : TextButton.icon(
             style: style,
             onPressed: action.onPressed,
-            icon: Icon(icon, size: 20),
+            icon: Icon(icon, size: IconSize.lg),
             label: _Label(action.label),
           );
   }

@@ -197,7 +197,7 @@ class _Rule extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: Space.s2),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: theme.colorScheme.primary),
+          Icon(icon, size: IconSize.lg, color: theme.colorScheme.primary),
           const SizedBox(width: Space.s3),
           Expanded(child: Text(text, style: theme.textTheme.bodyLarge)),
         ],
