@@ -48,28 +48,26 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// Звезда оценки поверх фото — на затемнении, а не на поверхности темы.
   final Color ratingOnMedia;
 
-  static const Color _white = Color(0xFFFFFFFF);
-
   static const AppPalette dark = AppPalette(
-    success: PlayerTokensDark.accent,
-    income: PlayerTokensDark.accent,
-    rating: Color(0xFFFFC53D),
-    onMedia: _white,
-    onMediaMuted: Color(0xB3FFFFFF),
-    mediaScrim: Color(0xCC000000),
-    ratingOnMedia: Color(0xFFFFC53D),
+    success: PlayerTokensDark.successApp,
+    income: PlayerTokensDark.income,
+    rating: PlayerTokensDark.rating,
+    onMedia: PlayerTokensDark.onMedia,
+    onMediaMuted: PlayerTokensDark.onMediaMuted,
+    mediaScrim: PlayerTokensDark.mediaScrim,
+    ratingOnMedia: PlayerTokensDark.ratingOnMedia,
   );
 
   /// Светлые значения темнее тёмных: это те же смыслы, подобранные под белый лист, а не
   /// другой набор цветов.
   static const AppPalette light = AppPalette(
-    success: Color(0xFF067A59),
-    income: Color(0xFF067A59),
-    rating: Color(0xFFB7791F),
-    onMedia: _white,
-    onMediaMuted: Color(0xB3FFFFFF),
-    mediaScrim: Color(0xCC000000),
-    ratingOnMedia: Color(0xFFFFC53D),
+    success: PlayerTokensLight.successApp,
+    income: PlayerTokensLight.income,
+    rating: PlayerTokensLight.rating,
+    onMedia: PlayerTokensLight.onMedia,
+    onMediaMuted: PlayerTokensLight.onMediaMuted,
+    mediaScrim: PlayerTokensLight.mediaScrim,
+    ratingOnMedia: PlayerTokensLight.ratingOnMedia,
   );
 
   /// Палитра для темы, собранной без неё, — например в тестовом `MaterialApp` без темы

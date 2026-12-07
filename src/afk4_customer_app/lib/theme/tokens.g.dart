@@ -4,6 +4,8 @@ import 'dart:ui';
 abstract final class PlayerTokensDark {
   static const Color brandMarkActive = Color(0xFF2DD4A7);
   static const Color brandMarkQuiet = Color(0xFF173028);
+  static const Color brandMarkTile = Color(0xFF0E2019);
+  static const Color brandMarkWordmark = Color(0xFFE2F1EC);
   static const Color surfaceCanvas = Color(0xFF080C0B);
   static const Color surfaceElevated = Color(0xFF111917);
   static const Color surfaceCard = Color(0xFF161F1D);
@@ -11,6 +13,8 @@ abstract final class PlayerTokensDark {
   static const Color surfaceSunken = Color(0xFF060908);
   static const Color surfaceHover = Color(0xFF1B2522);
   static const Color surfaceAccentSoft = Color(0xFF10251F);
+  static const Color surfaceNav = Color(0xFF0C1211);
+  static const Color surfaceToast = Color(0xFF1C2624);
   static const Color borderSoft = Color(0xFF1C2522);
   static const Color borderDefault = Color(0xFF25302D);
   static const Color borderStrong = Color(0xFF3A4945);
@@ -33,6 +37,7 @@ abstract final class PlayerTokensDark {
   static const Color accentText = Color(0xFF4DD6A6);
   static const Color accentOnSoft = Color(0xFFC2F0DF);
   static const Color accentBright = Color(0xFFEFFBF6);
+  static const Color accentSecondary = Color(0xFF7B5CFF);
   static const Color danger = Color(0xFFFF7A7A);
   static const Color dangerStrong = Color(0xFFC4261D);
   static const Color dangerText = Color(0xFFFFA3A3);
@@ -47,9 +52,18 @@ abstract final class PlayerTokensDark {
   static const Color successSoftBg = Color(0xFF13301F);
   static const Color successSoftBorder = Color(0xFF1F5135);
   static const Color statusOffline = Color(0xFF64748B);
+  static const Color successApp = Color(0xFF2CC592);
+  static const Color income = Color(0xFF2CC592);
+  static const Color rating = Color(0xFFFFC53D);
+  static const Color onMedia = Color(0xFFFFFFFF);
+  static const Color onMediaMuted = Color(0xB3FFFFFF);
+  static const Color mediaScrim = Color(0xCC000000);
+  static const Color ratingOnMedia = Color(0xFFFFC53D);
 }
 
 abstract final class PlayerTokensLight {
+  static const Color brandMarkActive = Color(0xFF0B9E74);
+  static const Color brandMarkWordmark = Color(0xFF0B1F18);
   static const Color surfaceCanvas = Color(0xFFF3F6F5);
   static const Color surfaceElevated = Color(0xFFFFFFFF);
   static const Color surfaceCard = Color(0xFFFFFFFF);
@@ -60,4 +74,11 @@ abstract final class PlayerTokensLight {
   static const Color textOnAccent = Color(0xFFFFFFFF);
   static const Color accent = Color(0xFF087A53);
   static const Color danger = Color(0xFFB91C1C);
+  static const Color successApp = Color(0xFF067A59);
+  static const Color income = Color(0xFF067A59);
+  static const Color rating = Color(0xFFB7791F);
+  static const Color onMedia = Color(0xFFFFFFFF);
+  static const Color onMediaMuted = Color(0xB3FFFFFF);
+  static const Color mediaScrim = Color(0xCC000000);
+  static const Color ratingOnMedia = Color(0xFFFFC53D);
 }
