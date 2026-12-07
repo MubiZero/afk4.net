@@ -98,7 +98,7 @@ export function ClientPicker({
   }, [open, query, search]);
 
   // Клик вне поля закрывает список.
-  useDismiss(open, () => setOpen(false), [rootRef], { escape: false });
+  useDismiss(open, () => setOpen(false), [rootRef], { closeOnEscape: false });
 
   function pick(client: PlayerClientItem) {
     onPick({

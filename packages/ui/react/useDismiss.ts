@@ -6,13 +6,13 @@ import { useEscapeToClose } from './Dialog';
  *
  * `inside` — всё, что считается «внутри»: меню и кнопка, которая его открывает (клик по кнопке
  * закрывает меню сам, а мы не должны успеть закрыть его раньше и открыть заново). Escape у
- * списка внутри формы отключают (`escape: false`): там он принадлежит полю, а не всему окну.
+ * списка внутри формы отключают (`closeOnEscape: false`): там он принадлежит полю, а не всему окну.
  */
 export function useDismiss(
   active: boolean,
   onDismiss: () => void,
   inside: RefObject<HTMLElement | null>[],
-  { escape = true }: { escape?: boolean } = {}
+  { closeOnEscape = true }: { closeOnEscape?: boolean } = {}
 ) {
   const latest = useRef({ onDismiss, inside });
   latest.current = { onDismiss, inside };
@@ -28,5 +28,5 @@ export function useDismiss(
     return () => document.removeEventListener('pointerdown', onPointerDown, true);
   }, [active]);
 
-  useEscapeToClose(() => latest.current.onDismiss(), active && escape);
+  useEscapeToClose(() => latest.current.onDismiss(), active && closeOnEscape);
 }

@@ -54,7 +54,7 @@ export function Select({
   const enabled = (index: number) => options[index] !== undefined && options[index].disabled !== true;
   const canOpen = !disabled && options.some(option => option.disabled !== true);
 
-  useDismiss(open, () => setOpen(false), [rootRef], { escape: false });
+  useDismiss(open, () => setOpen(false), [rootRef], { closeOnEscape: false });
 
   // На открытии подсвечен уже выбранный пункт, и он прокручен в середину списка.
   useEffect(() => {

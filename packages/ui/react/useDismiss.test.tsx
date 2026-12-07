@@ -3,9 +3,9 @@ import { describe, expect, it, mock } from 'bun:test';
 import { useRef } from 'react';
 import { useDismiss } from './useDismiss';
 
-function Menu({ active = true, escape, onDismiss }: { active?: boolean; escape?: boolean; onDismiss: () => void }) {
+function Menu({ active = true, closeOnEscape, onDismiss }: { active?: boolean; closeOnEscape?: boolean; onDismiss: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
-  useDismiss(active, onDismiss, [ref], { escape });
+  useDismiss(active, onDismiss, [ref], { closeOnEscape });
   return (
     <div>
       <div ref={ref}>
@@ -27,7 +27,7 @@ describe('useDismiss', () => {
     expect(onDismiss).toHaveBeenCalledTimes(2);
   });
 
-  it('молчит, пока меню закрыто, и не слушает Escape с escape: false', () => {
+  it('молчит, пока меню закрыто, и не слушает Escape с closeOnEscape: false', () => {
     const closed = mock(() => {});
     const { unmount } = render(<Menu active={false} onDismiss={closed} />);
     fireEvent.pointerDown(screen.getByText('снаружи'));
@@ -36,7 +36,7 @@ describe('useDismiss', () => {
     unmount();
 
     const pointerOnly = mock(() => {});
-    render(<Menu escape={false} onDismiss={pointerOnly} />);
+    render(<Menu closeOnEscape={false} onDismiss={pointerOnly} />);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(pointerOnly).not.toHaveBeenCalled();
     fireEvent.pointerDown(screen.getByText('снаружи'));
