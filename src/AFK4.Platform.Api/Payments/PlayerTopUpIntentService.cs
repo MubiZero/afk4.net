@@ -89,8 +89,7 @@ public sealed class PlayerTopUpIntentService(
                     PlayerTopUpIntentStatus.Replayed,
                     ToDto(
                         already,
-                        isExpired: already.State == PaymentIntentStateNames.Pending &&
-                            already.CreatedAtUtc < timeProvider.GetUtcNow().AddHours(-24)));
+                        isExpired: PaymentIntentPolicy.IsExpired(already, timeProvider.GetUtcNow())));
             }
         }
 

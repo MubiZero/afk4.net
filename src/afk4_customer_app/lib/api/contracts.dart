@@ -1818,6 +1818,18 @@ abstract final class ConsoleSeatLimits {
   static const int displayNameMax = 80;
 }
 
+/// Блокировка после неверных попыток: пароль сотрудника и администратора платформы, PIN игрока,
+/// второй фактор. Одно правило, чтобы подсказка «попробуйте через 15 минут» была верна везде.
+/// Порог не про подбор, а про человека, промахнувшегося раскладкой: исправиться он успевает.
+///
+/// Правило: Identity/CredentialLockoutLimits.cs
+abstract final class CredentialLockoutLimits {
+  /// Сколько неверных попыток подряд до блокировки.
+  static const int maxFailedAttempts = 5;
+  /// На сколько минут вход закрывается после последней неверной попытки.
+  static const int lockoutMinutes = 15;
+}
+
 /// Правило: Games/GameLibraryContracts.cs
 abstract final class GameLibraryLimits {
   static const int maxGamesPerBranch = 300;

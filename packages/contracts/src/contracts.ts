@@ -2175,6 +2175,20 @@ export const ConsoleSeatLimits = {
   DisplayNameMax: 80,
 } as const;
 
+/**
+ * Блокировка после неверных попыток: пароль сотрудника и администратора платформы, PIN игрока,
+ * второй фактор. Одно правило, чтобы подсказка «попробуйте через 15 минут» была верна везде.
+ * Порог не про подбор, а про человека, промахнувшегося раскладкой: исправиться он успевает.
+ *
+ * Правило: Identity/CredentialLockoutLimits.cs
+ */
+export const CredentialLockoutLimits = {
+  /** Сколько неверных попыток подряд до блокировки. */
+  MaxFailedAttempts: 5,
+  /** На сколько минут вход закрывается после последней неверной попытки. */
+  LockoutMinutes: 15,
+} as const;
+
 /** Правило: Games/GameLibraryContracts.cs */
 export const GameLibraryLimits = {
   MaxGamesPerBranch: 300,

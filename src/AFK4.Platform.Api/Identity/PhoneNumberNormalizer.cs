@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
 namespace AFK4.Platform.Api.Identity;
@@ -40,4 +41,11 @@ public static class PhoneNumberNormalizer
 
         return builder.Length is >= MinDigits and <= MaxDigits ? builder.ToString() : null;
     }
+
+    /// <summary>
+    /// Номер так, как его хранят карточки и показывают люди: цифры из <see cref="Normalize"/> с «+».
+    /// Нет цифр — нет и номера, а не одинокий «+».
+    /// </summary>
+    [return: NotNullIfNotNull(nameof(normalizedDigits))]
+    public static string? ToE164(string? normalizedDigits) => normalizedDigits is null ? null : "+" + normalizedDigits;
 }

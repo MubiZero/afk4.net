@@ -95,7 +95,7 @@ public sealed class EfPlayerPhoneVerificationService(
             Category: NotificationCategory.Transactional,
             Recipient: new NotificationRecipient(
                 Locale: account.PreferredLocale ?? notificationOptions.DefaultLocale,
-                PhoneNumber: "+" + normalizedPhone,
+                PhoneNumber: PhoneNumberNormalizer.ToE164(normalizedPhone),
                 PlayerAccountId: playerAccountId),
             Tokens: new Dictionary<string, string>
             {
@@ -166,7 +166,7 @@ public sealed class EfPlayerPhoneVerificationService(
             .Where(candidate => candidate.PlayerAccountId != playerAccountId
                 && candidate.OrganizationId == account.OrganizationId
                 && candidate.IsActive
-                && candidate.PhoneNumber == "+" + otp.Phone)
+                && candidate.PhoneNumber == PhoneNumberNormalizer.ToE164(otp.Phone))
             .Join(
                 db.PlayerCredentials.Where(credential => credential.PhoneVerified),
                 candidate => candidate.PlayerAccountId,
@@ -194,7 +194,7 @@ public sealed class EfPlayerPhoneVerificationService(
             db.PlayerCredentials.Add(credential);
         }
 
-        account.PhoneNumber = "+" + otp.Phone;
+        account.PhoneNumber = PhoneNumberNormalizer.ToE164(otp.Phone);
         credential.PhoneVerified = true;
         credential.PhoneVerifiedAtUtc = now;
         credential.UpdatedAtUtc = now;

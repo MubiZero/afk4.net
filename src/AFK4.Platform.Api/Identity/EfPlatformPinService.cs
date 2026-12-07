@@ -21,10 +21,6 @@ public sealed class EfPlatformPinService(
     TimeProvider timeProvider,
     ILogger<EfPlatformPinService> logger)
 {
-    private const int MaxFailedAttempts = 5;
-
-    private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
-
     private readonly PasswordHasher<PlatformPersonEntity> passwordHasher = new();
 
     public async Task<SetPinStatus> SetAsync(
@@ -94,7 +90,7 @@ public sealed class EfPlatformPinService(
             return PinAuthenticationResult.Refused;
         }
 
-        var phoneNumber = "+" + normalizedPhone;
+        var phoneNumber = PhoneNumberNormalizer.ToE164(normalizedPhone);
         var person = await dbContext.PlatformPersons.SingleOrDefaultAsync(
             candidate => candidate.PhoneNumber == phoneNumber, cancellationToken);
 
@@ -123,9 +119,9 @@ public sealed class EfPlatformPinService(
         if (verification == PasswordVerificationResult.Failed)
         {
             person.PinFailedCount++;
-            if (person.PinFailedCount >= MaxFailedAttempts)
+            if (person.PinFailedCount >= CredentialLockoutLimits.MaxFailedAttempts)
             {
-                person.PinLockedUntilUtc = now.Add(LockoutDuration);
+                person.PinLockedUntilUtc = now.Add(CredentialLockoutLimits.LockoutDuration);
             }
 
             person.UpdatedAtUtc = now;

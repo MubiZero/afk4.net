@@ -89,8 +89,7 @@ internal static class WalletEndpoints
                     IsExpired: false));
             }
 
-            // Expiry guard: pending but >24h old → 409 Conflict.
-            if (intent.State == PaymentIntentStateNames.Pending && intent.CreatedAtUtc < timeProvider.GetUtcNow().AddHours(-24))
+            if (PaymentIntentPolicy.IsExpired(intent, timeProvider.GetUtcNow()))
             {
                 return Results.Conflict(new { Error = "Payment intent has expired." });
             }

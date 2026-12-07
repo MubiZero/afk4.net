@@ -411,7 +411,6 @@ internal static class PlayerSelfServiceEndpoints
             }
 
             var now = timeProvider.GetUtcNow();
-            var expiryCutoff = now.AddHours(-24);
 
             var intents = await dbContext.PaymentIntents
                 .AsNoTracking()
@@ -421,7 +420,7 @@ internal static class PlayerSelfServiceEndpoints
 
             var dtos = intents.Select(intent => PlayerTopUpIntentService.ToDto(
                 intent,
-                isExpired: intent.State == PaymentIntentStateNames.Pending && intent.CreatedAtUtc < expiryCutoff))
+                isExpired: PaymentIntentPolicy.IsExpired(intent, now)))
                 .ToList();
 
             return Results.Ok(dtos);

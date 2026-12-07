@@ -86,7 +86,7 @@ public sealed class EskhataReconciliationHostedService(
 
     // Свежие заявки ведёт опрос приложения; старше суток заявка просрочена и для игрока.
     private static readonly TimeSpan MinAge = TimeSpan.FromMinutes(2);
-    private static readonly TimeSpan MaxAge = TimeSpan.FromHours(24);
+    private static readonly TimeSpan MaxAge = PaymentIntentPolicy.PendingLifetime;
 
     // ponytail: сотня свежайших за прогон; при тысячах открытых заявок в сутки старые не дождутся
     // очереди — тогда курсор по CreatedAtUtc.

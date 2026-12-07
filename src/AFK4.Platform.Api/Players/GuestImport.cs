@@ -89,7 +89,7 @@ public sealed class GuestImport(PlatformDbContext db, TimeProvider clock)
                 player = new PlayerAccountEntity
                 {
                     PlayerAccountId = Guid.NewGuid(), OrganizationId = organizationId, HomeBranchId = branchId,
-                    DisplayName = line.Name, PhoneNumber = "+" + line.Phone, IsActive = true, CreatedAtUtc = now
+                    DisplayName = line.Name, PhoneNumber = PhoneNumberNormalizer.ToE164(line.Phone), IsActive = true, CreatedAtUtc = now
                 };
                 if (!request.DryRun) db.PlayerAccounts.Add(player);
                 byPhone[line.Phone] = player;

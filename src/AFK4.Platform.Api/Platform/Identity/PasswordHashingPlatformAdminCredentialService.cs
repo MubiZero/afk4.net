@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Data;
+using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Platform.Auth;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -10,13 +11,6 @@ public sealed class PasswordHashingPlatformAdminCredentialService(
     PlatformAdminTwoFactorService twoFactorService,
     TimeProvider timeProvider)
 {
-    // Те же пять попыток и те же пятнадцать минут, что у второго фактора: одна дверь — один
-    // порядок. Порог не про удобство подбора, а про то, чтобы человек, промахнувшийся раскладкой,
-    // успел исправиться.
-    private const int MaxFailedAttempts = 5;
-
-    private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
-
     private readonly PasswordHasher<PlatformAdminUserEntity> passwordHasher = new();
 
     public async Task<PlatformAdminSignInResult> SignInAsync(
@@ -50,10 +44,10 @@ public sealed class PasswordHashingPlatformAdminCredentialService(
         if (result == PasswordVerificationResult.Failed)
         {
             user.FailedPasswordAttempts++;
-            var lockedOut = user.FailedPasswordAttempts >= MaxFailedAttempts;
+            var lockedOut = user.FailedPasswordAttempts >= CredentialLockoutLimits.MaxFailedAttempts;
             if (lockedOut)
             {
-                user.PasswordLockedUntilUtc = now.Add(LockoutDuration);
+                user.PasswordLockedUntilUtc = now.Add(CredentialLockoutLimits.LockoutDuration);
             }
 
             await dbContext.SaveChangesAsync(cancellationToken);
