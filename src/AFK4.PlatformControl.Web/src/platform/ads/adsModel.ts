@@ -8,8 +8,7 @@ import {
   type AdCampaignStateName,
   type AdCategoryName,
   type AdModerationCheckName,
-  type AdModerationName
-} from '@afk4/contracts';
+  type AdModerationName, AdLimits } from '@afk4/contracts';
 import { PlatformApiError } from '@/api/platformTransport';
 import { describeApiError } from '@/api/describeApiError';
 import type { BadgeVariant } from '@/components/ui/badge';
@@ -28,31 +27,8 @@ import type {
 
 type Translate = (key: MessageKey, values?: Record<string, string | number>) => string;
 
-/**
- * Зеркало `AdLimits` и проверок `PlatformAds.Validate` на сервере. Форма ловит ошибку до
- * отправки и называет поле; сервер остаётся последним словом. Совпадение значений держит тест,
- * читающий C#.
- */
-export const AD_LIMITS = {
-  nameMax: 160,
-  contactMax: 400,
-  titleMax: 120,
-  bodyMax: 280,
-  imageUrlMax: 2048,
-  maxCities: 50,
-  maxOrganizations: 200,
-  reasonMax: 400,
-  legalNameMax: 200,
-  addressMax: 300,
-  taxIdMinDigits: 9,
-  taxIdMaxDigits: 14,
-  permitMax: 120,
-  imageMaxBytes: 2 * 1024 * 1024,
-  reportMaxDays: 92
-} as const;
-
 /** Предел картинки в мегабайтах — для фраз: байты человеку ничего не говорят. */
-export const IMAGE_MAX_MB = AD_LIMITS.imageMaxBytes / (1024 * 1024);
+export const IMAGE_MAX_MB = AdLimits.ImageMaxBytes / (1024 * 1024);
 
 /** Порядок категорий в форме — тот, в котором их перечисляет контракт. */
 export const AD_CATEGORIES: readonly AdCategoryName[] = Object.values(AdCategoryNames);
@@ -286,28 +262,28 @@ export function validateAdvertiserForm(form: AdvertiserForm): Errors<AdvertiserF
   const errors: Errors<AdvertiserFormField> = {};
   const name = form.name.trim();
   if (name === '') errors.name = { key: 'platform.ads.error.nameRequired' };
-  else if (name.length > AD_LIMITS.nameMax) errors.name = { key: 'platform.ads.error.nameTooLong', values: { max: AD_LIMITS.nameMax } };
+  else if (name.length > AdLimits.NameMax) errors.name = { key: 'platform.ads.error.nameTooLong', values: { max: AdLimits.NameMax } };
 
   const legalName = form.legalName.trim();
   if (legalName === '') errors.legalName = { key: 'platform.ads.error.legalNameRequired' };
-  else if (legalName.length > AD_LIMITS.legalNameMax) {
-    errors.legalName = { key: 'platform.ads.error.legalNameTooLong', values: { max: AD_LIMITS.legalNameMax } };
+  else if (legalName.length > AdLimits.LegalNameMax) {
+    errors.legalName = { key: 'platform.ads.error.legalNameTooLong', values: { max: AdLimits.LegalNameMax } };
   }
 
   const taxId = normalizeTaxId(form.taxId);
   if (taxId === '') errors.taxId = { key: 'platform.ads.error.taxIdRequired' };
-  else if (!TAX_ID_DIGITS.test(taxId) || taxId.length < AD_LIMITS.taxIdMinDigits || taxId.length > AD_LIMITS.taxIdMaxDigits) {
-    errors.taxId = { key: 'platform.ads.error.taxId', values: { min: AD_LIMITS.taxIdMinDigits, max: AD_LIMITS.taxIdMaxDigits } };
+  else if (!TAX_ID_DIGITS.test(taxId) || taxId.length < AdLimits.TaxIdMinDigits || taxId.length > AdLimits.TaxIdMaxDigits) {
+    errors.taxId = { key: 'platform.ads.error.taxId', values: { min: AdLimits.TaxIdMinDigits, max: AdLimits.TaxIdMaxDigits } };
   }
 
   const address = form.address.trim();
   if (address === '') errors.address = { key: 'platform.ads.error.addressRequired' };
-  else if (address.length > AD_LIMITS.addressMax) {
-    errors.address = { key: 'platform.ads.error.addressTooLong', values: { max: AD_LIMITS.addressMax } };
+  else if (address.length > AdLimits.AddressMax) {
+    errors.address = { key: 'platform.ads.error.addressTooLong', values: { max: AdLimits.AddressMax } };
   }
 
-  if (form.contact.trim().length > AD_LIMITS.contactMax) {
-    errors.contact = { key: 'platform.ads.error.contactTooLong', values: { max: AD_LIMITS.contactMax } };
+  if (form.contact.trim().length > AdLimits.ContactMax) {
+    errors.contact = { key: 'platform.ads.error.contactTooLong', values: { max: AdLimits.ContactMax } };
   }
   return errors;
 }
@@ -413,7 +389,7 @@ export function validateCampaignForm(form: CampaignForm): Errors<CampaignFormFie
   if (form.advertiserId === '') errors.advertiserId = { key: 'platform.ads.error.advertiserRequired' };
   const name = form.name.trim();
   if (name === '') errors.name = { key: 'platform.ads.error.nameRequired' };
-  else if (name.length > AD_LIMITS.nameMax) errors.name = { key: 'platform.ads.error.nameTooLong', values: { max: AD_LIMITS.nameMax } };
+  else if (name.length > AdLimits.NameMax) errors.name = { key: 'platform.ads.error.nameTooLong', values: { max: AdLimits.NameMax } };
   if (!(AD_CATEGORIES as readonly string[]).includes(form.category)) errors.category = { key: 'platform.ads.error.category' };
 
   const startsAt = fromLocalInput(form.startsAt);
@@ -424,17 +400,17 @@ export function validateCampaignForm(form: CampaignForm): Errors<CampaignFormFie
     errors.endsAt = { key: 'platform.ads.error.endsBeforeStart' };
   }
 
-  if (parseCities(form.cities).length > AD_LIMITS.maxCities) {
-    errors.cities = { key: 'platform.ads.error.tooManyCities', values: { max: AD_LIMITS.maxCities } };
+  if (parseCities(form.cities).length > AdLimits.MaxCities) {
+    errors.cities = { key: 'platform.ads.error.tooManyCities', values: { max: AdLimits.MaxCities } };
   }
-  if (form.organizationIds.length > AD_LIMITS.maxOrganizations) {
-    errors.organizationIds = { key: 'platform.ads.error.tooManyOrganizations', values: { max: AD_LIMITS.maxOrganizations } };
+  if (form.organizationIds.length > AdLimits.MaxOrganizations) {
+    errors.organizationIds = { key: 'platform.ads.error.tooManyOrganizations', values: { max: AdLimits.MaxOrganizations } };
   }
 
   const permit = form.permitNumber.trim();
   if (form.category === AdCategoryNames.HealthBeauty && permit === '') errors.permitNumber = { key: 'platform.ads.error.permitRequired' };
-  else if (permit.length > AD_LIMITS.permitMax) {
-    errors.permitNumber = { key: 'platform.ads.error.permitTooLong', values: { max: AD_LIMITS.permitMax } };
+  else if (permit.length > AdLimits.PermitMax) {
+    errors.permitNumber = { key: 'platform.ads.error.permitTooLong', values: { max: AdLimits.PermitMax } };
   }
   return errors;
 }
@@ -503,7 +479,7 @@ export function formFromCreative(creative: AdCreativeDto): CreativeForm {
 /** Картинка годится для показа: https-адрес, как требует сервер, — ПК качают только по https. */
 export function isHttpsUrl(value: string): boolean {
   const trimmed = value.trim();
-  if (trimmed === '' || trimmed.length > AD_LIMITS.imageUrlMax) return false;
+  if (trimmed === '' || trimmed.length > AdLimits.ImageUrlMax) return false;
   try {
     return new URL(trimmed).protocol === 'https:';
   } catch {
@@ -515,15 +491,15 @@ export function validateCreativeForm(form: CreativeForm): Errors<CreativeFormFie
   const errors: Errors<CreativeFormField> = {};
   const title = form.title.trim();
   if (title === '') errors.title = { key: 'platform.ads.error.titleRequired' };
-  else if (title.length > AD_LIMITS.titleMax) errors.title = { key: 'platform.ads.error.titleTooLong', values: { max: AD_LIMITS.titleMax } };
-  if (form.body.trim().length > AD_LIMITS.bodyMax) {
-    errors.body = { key: 'platform.ads.error.bodyTooLong', values: { max: AD_LIMITS.bodyMax } };
+  else if (title.length > AdLimits.TitleMax) errors.title = { key: 'platform.ads.error.titleTooLong', values: { max: AdLimits.TitleMax } };
+  if (form.body.trim().length > AdLimits.BodyMax) {
+    errors.body = { key: 'platform.ads.error.bodyTooLong', values: { max: AdLimits.BodyMax } };
   }
-  if (form.titleRu.trim().length > AD_LIMITS.titleMax) {
-    errors.titleRu = { key: 'platform.ads.error.titleTooLong', values: { max: AD_LIMITS.titleMax } };
+  if (form.titleRu.trim().length > AdLimits.TitleMax) {
+    errors.titleRu = { key: 'platform.ads.error.titleTooLong', values: { max: AdLimits.TitleMax } };
   }
-  if (form.bodyRu.trim().length > AD_LIMITS.bodyMax) {
-    errors.bodyRu = { key: 'platform.ads.error.bodyTooLong', values: { max: AD_LIMITS.bodyMax } };
+  if (form.bodyRu.trim().length > AdLimits.BodyMax) {
+    errors.bodyRu = { key: 'platform.ads.error.bodyTooLong', values: { max: AdLimits.BodyMax } };
   }
   if (form.imageUrl.trim() !== '' && !isHttpsUrl(form.imageUrl)) errors.imageUrl = { key: 'platform.ads.error.imageUrl' };
   return errors;
@@ -600,7 +576,7 @@ export function validateReportRange(from: string, to: string): FieldError | null
   const last = dayNumber(to);
   if (first === null || last === null) return { key: 'platform.ads.report.error.dates' };
   if (last < first) return { key: 'platform.ads.report.error.order' };
-  if (last - first > AD_LIMITS.reportMaxDays) return { key: 'platform.ads.report.error.tooLong', values: { max: AD_LIMITS.reportMaxDays } };
+  if (last - first > AdLimits.ReportMaxDays) return { key: 'platform.ads.report.error.tooLong', values: { max: AdLimits.ReportMaxDays } };
   return null;
 }
 

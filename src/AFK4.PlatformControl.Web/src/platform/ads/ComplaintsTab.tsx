@@ -1,3 +1,4 @@
+import { AdComplaintLimits } from '@afk4/contracts';
 import { useState } from 'react';
 import type { AdComplaintReasonName } from '@afk4/contracts';
 import type { MessageKey } from '@afk4/i18n';
@@ -21,7 +22,6 @@ import { useLoadable } from '../useLoadable';
 export type ComplaintsClient = Pick<AdsApi, 'listComplaints' | 'resolveComplaint'>;
 
 // Зеркало AdComplaintLimits.ResolutionMax: пределы кодогенерация в TS не переносит.
-const RESOLUTION_MAX = 500;
 
 const REASON_KEY: Record<AdComplaintReasonName, MessageKey> = {
   banned_goods: 'platform.ads.complaints.reason.banned_goods',
@@ -140,7 +140,7 @@ function ResolveDialog({ complaint, client, onDone, onClose }: {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const trimmed = resolution.trim();
-  const tooLong = trimmed.length > RESOLUTION_MAX;
+  const tooLong = trimmed.length > AdComplaintLimits.ResolutionMax;
 
   async function submit() {
     setPending(true);
@@ -172,7 +172,7 @@ function ResolveDialog({ complaint, client, onDone, onClose }: {
           {complaint.creativeArchived ? t('platform.ads.complaints.resolveHintArchived') : t('platform.ads.complaints.resolveHint')}
         </p>
         <Field label={t('platform.ads.complaints.resolution')} htmlFor="complaint-resolution"
-          error={tooLong ? t('platform.ads.complaints.resolutionTooLong', { max: RESOLUTION_MAX }) : undefined}>
+          error={tooLong ? t('platform.ads.complaints.resolutionTooLong', { max: AdComplaintLimits.ResolutionMax }) : undefined}>
           <Textarea id="complaint-resolution" rows={3} value={resolution} onChange={event => setResolution(event.target.value)} />
         </Field>
       </div>

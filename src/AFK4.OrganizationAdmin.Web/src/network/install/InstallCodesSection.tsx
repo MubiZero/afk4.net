@@ -1,3 +1,4 @@
+import { InstallCodeLimits } from '@afk4/contracts';
 import { useCallback, useEffect, useState } from 'react';
 import type { JSX } from 'react';
 import { useI18n } from '@afk4/i18n';
@@ -10,7 +11,6 @@ import type { createAuthenticatedOperatorClients } from '../../operatorHelpers';
 import {
   DEFAULT_INSTALL_CODE_DEVICES,
   INSTALL_CODE_LIFETIMES,
-  MAX_INSTALL_CODE_DEVICES,
   installerFileName,
   parseDeviceCount,
   silentInstallCommand
@@ -160,7 +160,7 @@ export function InstallCodesSection({
                 type="number"
                 inputMode="numeric"
                 min={1}
-                max={MAX_INSTALL_CODE_DEVICES}
+                max={InstallCodeLimits.MaxDevices}
                 value={deviceCount}
                 disabled={busy}
                 aria-invalid={devices === null}
@@ -180,7 +180,7 @@ export function InstallCodesSection({
           </div>
           {devices === null && (
             <p className="network-install-codes-hint">
-              {t('op.network.install.codes.devicesRange', { max: MAX_INSTALL_CODE_DEVICES })}
+              {t('op.network.install.codes.devicesRange', { max: InstallCodeLimits.MaxDevices })}
             </p>
           )}
 

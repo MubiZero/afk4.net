@@ -1,3 +1,4 @@
+import { GameLibraryLimits } from '@afk4/contracts';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Gamepad2, Trash2 } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
@@ -28,9 +29,6 @@ import {
   type LaunchKind
 } from './gamesModel';
 import { GameCacheCard } from './GameCacheCard';
-
-// Пределы полей — те же, что у сервера (GameLibraryLimits): длинное имя уходило и получало отказ.
-const GAME_LIMITS = { name: 120, genre: 60, launchTarget: 200, path: 512, arguments: 512 } as const;
 
 const GAMES_GRID = '56px 1.4fr 1.4fr 140px';
 
@@ -301,7 +299,7 @@ export function GamesDestination({ backend, session, onDirtyChange }: Destinatio
               {form.catalogCoverUrl && <img className="games-cover games-cover--large" src={form.catalogCoverUrl} alt="" />}
               <label>
                 {t('op.games.field.name')}
-                <input value={form.name} maxLength={GAME_LIMITS.name} disabled={!canManage} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+                <input value={form.name} maxLength={GameLibraryLimits.MaxNameLength} disabled={!canManage} onChange={(event) => setForm({ ...form, name: event.target.value })} />
               </label>
               <label>
                 {t('op.games.field.kind')}
@@ -315,14 +313,14 @@ export function GamesDestination({ backend, session, onDirtyChange }: Destinatio
               {form.launchKind !== 'exe' && (
                 <label>
                   {t(launchTargetLabel[form.launchKind])}
-                  <input value={form.launchTarget} maxLength={GAME_LIMITS.launchTarget} disabled={!canManage} onChange={(event) => setForm({ ...form, launchTarget: event.target.value })} />
+                  <input value={form.launchTarget} maxLength={GameLibraryLimits.MaxLaunchTargetLength} disabled={!canManage} onChange={(event) => setForm({ ...form, launchTarget: event.target.value })} />
                 </label>
               )}
               <label className="mgmt-form-wide">
                 {t(form.launchKind === 'exe' ? 'op.games.field.path' : 'op.games.field.pathOverride')}
                 <input
                   value={form.executablePath}
-                  maxLength={GAME_LIMITS.path}
+                  maxLength={GameLibraryLimits.MaxPathLength}
                   disabled={!canManage}
                   spellCheck={false}
                   placeholder="C:\Games\Game\game.exe"
@@ -332,13 +330,13 @@ export function GamesDestination({ backend, session, onDirtyChange }: Destinatio
               </label>
               <label className="mgmt-form-wide">
                 {t('op.games.field.arguments')}
-                <input value={form.arguments} maxLength={GAME_LIMITS.arguments} disabled={!canManage} spellCheck={false} onChange={(event) => setForm({ ...form, arguments: event.target.value })} />
+                <input value={form.arguments} maxLength={GameLibraryLimits.MaxArgumentsLength} disabled={!canManage} spellCheck={false} onChange={(event) => setForm({ ...form, arguments: event.target.value })} />
               </label>
               {!form.catalogGameId && (
                 <>
                   <label>
                     {t('op.games.field.genre')}
-                    <input value={form.genre} maxLength={GAME_LIMITS.genre} disabled={!canManage} onChange={(event) => setForm({ ...form, genre: event.target.value })} />
+                    <input value={form.genre} maxLength={GameLibraryLimits.MaxGenreLength} disabled={!canManage} onChange={(event) => setForm({ ...form, genre: event.target.value })} />
                   </label>
                   <label>
                     {t('op.games.field.age')}

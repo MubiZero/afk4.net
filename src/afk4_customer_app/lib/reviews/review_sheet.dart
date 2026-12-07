@@ -91,7 +91,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
           enabled: !_sending,
           minLines: 2,
           maxLines: 4,
-          maxLength: 1000,
+          maxLength: ReviewLimits.commentMax,
           decoration: InputDecoration(labelText: l.customerReviewSheetComment),
         ),
       ],

@@ -2082,6 +2082,165 @@ export const UpdateTargetKindNames = {
 } as const;
 export type UpdateTargetKindName = (typeof UpdateTargetKindNames)[keyof typeof UpdateTargetKindNames];
 
+/** Правило: Ads/ClubAdsContracts.cs */
+export const AdComplaintLimits = {
+  CommentMax: 500,
+  ResolutionMax: 500,
+} as const;
+
+/** Правило: Ads/AdContracts.cs */
+export const AdLimits = {
+  NameMax: 160,
+  ContactMax: 400,
+  TitleMax: 120,
+  BodyMax: 280,
+  ImageUrlMax: 2048,
+  MaxCities: 50,
+  MaxOrganizations: 200,
+  ReasonMax: 400,
+  LegalNameMax: 200,
+  AddressMax: 300,
+  /** ИНН в Таджикистане — девять цифр, единый идентификационный номер — десять; запас на иностранных. */
+  TaxIdMinDigits: 9,
+  TaxIdMaxDigits: 14,
+  PermitMax: 120,
+  /** Копия картинки, которую сервер хранит и отдаёт ПК вместо чужого адреса. */
+  ImageMaxBytes: 2097152,
+  /** Больше в пачке с одного ПК за час не бывает: карточка стоит 9 секунд. */
+  MaxBatchItems: 500,
+  MaxImpressionsPerItem: 10000,
+  ReportMaxDays: 92,
+} as const;
+
+/** Правило: Platform/Billing/BillingTermsContracts.cs */
+export const BillingTermsLimits = {
+  MaxTrialDays: 90,
+  MaxPromisedPaymentDays: 30,
+  MaxFallbackAfterOverdueDays: 60,
+} as const;
+
+/** Правило: Ads/ClubAdsContracts.cs */
+export const ClubAdsLimits = {
+  WindowDays: 30,
+} as const;
+
+/**
+ * Значения по умолчанию; действующие условия платформа меняет в BillingTermsDto.
+ *
+ * Правило: Platform/Billing/ClubPlanContracts.cs
+ */
+export const ClubPlanLimits = {
+  TrialDays: 30,
+  PromisedPaymentDays: 7,
+  /** Сколько дней после срока оплаты клуб живёт на своём тарифе, прежде чем уйти на бесплатный. */
+  FallbackAfterOverdueDays: 14,
+  FreeDevices: 10,
+  PricePerDeviceMinorUnits: 1000,
+} as const;
+
+/** Правило: Consoles/ConsoleSeatContracts.cs */
+export const ConsoleSeatLimits = {
+  DisplayNameMax: 80,
+} as const;
+
+/** Правило: Games/GameLibraryContracts.cs */
+export const GameLibraryLimits = {
+  MaxGamesPerBranch: 300,
+  MaxNameLength: 120,
+  MaxDescriptionLength: 2000,
+  MaxGenreLength: 60,
+  MaxLaunchTargetLength: 200,
+  MaxPathLength: 512,
+  MaxArgumentsLength: 512,
+  MaxCoverUrlLength: 1024,
+  MaxAge: 21,
+} as const;
+
+/** Правило: Players/GuestImportContracts.cs */
+export const GuestImportLimits = {
+  MaxRows: 5000,
+  NameMax: 120,
+  SourceMax: 60,
+  /** Больше миллиона сомони на карточке гостя — почти наверняка ошибка выгрузки. */
+  MaxAmountMinorUnits: 100000000,
+} as const;
+
+/** Правило: Install/InstallCodeContracts.cs */
+export const InstallCodeLimits = {
+  MinLifetimeHours: 1,
+  /** Неделя: столько живёт образ диска, который раскатывают на зал. */
+  MaxLifetimeHours: 168,
+  MinDevices: 1,
+  MaxDevices: 200,
+} as const;
+
+/**
+ * Форма PIN — ровно шесть цифр, и это единственное правило входа во всей системе: им садится за
+ * ПК гость, им же входят сотрудник клуба, владелец и администратор платформы. Раньше у каждой
+ * двери было своё представление о длине, и совпадали они только на бумаге.
+ * Цифры именно ASCII: «٦٦٦٦٦٦» — тоже цифры, но набрать их второй раз на чужой раскладке человек
+ * не сможет, а `char.IsDigit` их пропускает.
+ * Живёт в контрактах, потому что то же правило показывают экраны, прежде чем звать сервер: два
+ * разных представления о длине разъехались бы на первой правке.
+ *
+ * Правило: Identity/PinContracts.cs
+ */
+export const PinFormat = {
+  Length: 6,
+} as const;
+
+/** Правило: Devices/ProtectionProfileContracts.cs */
+export const ProtectionProfileLimits = {
+  MinIdleShutdownMinutes: 5,
+  MaxIdleShutdownMinutes: 720,
+  MaxClubRulesLength: 2000,
+  MinutesPerDay: 1440,
+} as const;
+
+/** Правило: Reviews/ClubReviewDtos.cs */
+export const ReviewLimits = {
+  ReplyMax: 1000,
+  /** Отзыв игрока после визита. */
+  CommentMax: 1000,
+} as const;
+
+/**
+ * Как выглядит код посадки с монитора ПК и как его читают из набранного. Шесть цифр — столько
+ * человек удерживает в голове между экраном и телефоном. Набранное принимается как есть:
+ * пробелы и дефисы («123 456») к делу не относятся и отбрасываются.
+ * Живёт в контрактах, потому что то же правило применяют экраны, прежде чем звать сервер:
+ * приложение, которое требует «ровно шесть цифр подряд», отвергнет код, который сервер принял бы.
+ *
+ * Правило: Devices/SeatingCodeFormat.cs
+ */
+export const SeatingCodeFormat = {
+  Length: 6,
+} as const;
+
+/** Правило: Showcase/ShowcaseContracts.cs */
+export const ShowcaseLimits = {
+  MaxCards: 14,
+  MaxNews: 6,
+  MaxTariffs: 3,
+  MaxProducts: 4,
+  MaxPackages: 4,
+  /** Экран крупный: длинная новость целиком не влезет, а на ПК её дочитают в приложении. */
+  MaxBodyLength: 280,
+  TournamentHorizonDays: 14,
+  BarHitWindowDays: 30,
+  /** Одна продажа за месяц — не хит, а случайность. */
+  BarHitMinimumUnits: 3,
+  /** Реклама — после каждых двух карточек клуба; без карточек клуба — не больше трёх. */
+  ClubCardsPerAd: 2,
+  MaxAdsWithoutClubCards: 3,
+} as const;
+
+/** Правило: Tips/TipContracts.cs */
+export const TipLimits = {
+  /** Суммы чаевых в минорных единицах валюты кошелька: 5, 10 и 20. */
+  PresetMinorUnits: [500, 1000, 2000],
+} as const;
+
 /** Контракт: Identity/AccountActivation/AcceptOrganizationOwnerInviteRequest.cs */
 export interface AcceptOrganizationOwnerInviteRequest {
   code: string;

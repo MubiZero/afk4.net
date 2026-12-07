@@ -32,19 +32,19 @@ PcSignInLink? parsePcSignInLink(String raw, {bool typed = false}) {
   final text = raw.trim();
   // Ссылку чистить нельзя: в ней есть цифры клуба.
   if (!text.contains('/')) {
-    final code = typed ? SeatingCodeFormat.parseTyped(text) : _bareCode(text);
+    final code = typed ? SeatingCode.parseTyped(text) : _bareCode(text);
     return code == null ? null : PcSignInLink(code);
   }
 
   final uri = Uri.tryParse(text.contains('://') ? text : 'https://$text');
   if (uri == null || !uri.host.endsWith('afk4.net')) return null;
   final segments = uri.pathSegments.where((segment) => segment.isNotEmpty).toList();
-  if (segments.length != 2 || segments[0] != 's' || SeatingCodeFormat.parseTyped(segments[1]) != segments[1]) return null;
+  if (segments.length != 2 || segments[0] != 's' || SeatingCode.parseTyped(segments[1]) != segments[1]) return null;
   final club = uri.queryParameters['o'];
   return PcSignInLink(segments[1], organizationId: club == null || club.isEmpty ? null : club);
 }
 
-String? _bareCode(String text) => SeatingCodeFormat.parseTyped(text) == text ? text : null;
+String? _bareCode(String text) => SeatingCode.parseTyped(text) == text ? text : null;
 
 /// «Сесть за ПК» — одна дверь вместо двух.
 ///
@@ -315,7 +315,7 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
                 TextField(
                   controller: _code,
                   keyboardType: TextInputType.number,
-                  maxLength: 6,
+                  maxLength: SeatingCodeFormat.length,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: InputDecoration(
                     labelText: l.customerPcSignInCodeLabel,

@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { AdCategoryNames, AdModerationCheckNames } from '@afk4/contracts';
+import { AdCategoryNames, AdModerationCheckNames, AdLimits } from '@afk4/contracts';
 import { PlatformApiError } from '@/api/platformTransport';
 import type { AdCampaignDto, AdCreativeDto, AdvertiserDto } from '@/api/types';
 import { toLocalInput } from '@/lib/localDateTime';
 import {
-  AD_LIMITS,
   AD_MODERATION_CHECKS,
   moderationChecksFor,
   approvedCount,
@@ -114,9 +111,6 @@ function advertiserForm(overrides: Partial<AdvertiserForm> = {}): AdvertiserForm
 function creativeForm(overrides: Partial<CreativeForm> = {}): CreativeForm {
   return { title: 'Тахфиф', body: '', titleRu: '', bodyRu: '', imageUrl: '', ...overrides };
 }
-
-const repoSource = (...path: string[]) =>
-  readFileSync(join(import.meta.dir, '..', '..', '..', '..', '..', 'src', ...path), 'utf8');
 
 const NO_COMPLIANCE = { permitNumber: null, distanceSelling: false, requiresCertification: false, containsOffer: false };
 
@@ -240,15 +234,15 @@ describe('форма кампании', () => {
   it('города — через запятую, без пустых и без повторов с другим регистром', () => {
     expect(parseCities(' Душанбе, худжанд ,,Душанбе\nДУШАНБЕ, Худжанд ')).toEqual(['Душанбе', 'худжанд']);
     expect(parseCities('')).toEqual([]);
-    const tooMany = Array.from({ length: AD_LIMITS.maxCities + 1 }, (_, index) => `Город ${index}`).join(', ');
+    const tooMany = Array.from({ length: AdLimits.MaxCities + 1 }, (_, index) => `Город ${index}`).join(', ');
     expect(validateCampaignForm(campaignForm({ cities: tooMany })).cities)
-      .toEqual({ key: 'platform.ads.error.tooManyCities', values: { max: AD_LIMITS.maxCities } });
+      .toEqual({ key: 'platform.ads.error.tooManyCities', values: { max: AdLimits.MaxCities } });
   });
 
   it('клубы выбираются из списка — лишку не пропускает', () => {
-    const tooMany = Array.from({ length: AD_LIMITS.maxOrganizations + 1 }, (_, index) => `org-${index}`);
+    const tooMany = Array.from({ length: AdLimits.MaxOrganizations + 1 }, (_, index) => `org-${index}`);
     expect(validateCampaignForm(campaignForm({ organizationIds: tooMany })).organizationIds)
-      .toEqual({ key: 'platform.ads.error.tooManyOrganizations', values: { max: AD_LIMITS.maxOrganizations } });
+      .toEqual({ key: 'platform.ads.error.tooManyOrganizations', values: { max: AdLimits.MaxOrganizations } });
     expect(validateCampaignForm(campaignForm({ organizationIds: [ORG_A, ORG_B] }))).toEqual({});
   });
 
@@ -259,8 +253,8 @@ describe('форма кампании', () => {
       .toBe('platform.ads.error.permitRequired');
     expect(validateCampaignForm(campaignForm({ category: 'health_beauty', permitNumber: '№ 123/45' }))).toEqual({});
     expect(validateCampaignForm(campaignForm({ category: 'food' }))).toEqual({});
-    expect(validateCampaignForm(campaignForm({ permitNumber: 'x'.repeat(AD_LIMITS.permitMax + 1) })).permitNumber)
-      .toEqual({ key: 'platform.ads.error.permitTooLong', values: { max: AD_LIMITS.permitMax } });
+    expect(validateCampaignForm(campaignForm({ permitNumber: 'x'.repeat(AdLimits.PermitMax + 1) })).permitNumber)
+      .toEqual({ key: 'platform.ads.error.permitTooLong', values: { max: AdLimits.PermitMax } });
   });
 
   it('поле разрешения видно у «Здоровья и красоты» и там, где номер уже вписан', () => {
@@ -333,7 +327,7 @@ describe('рекламодатель', () => {
 
   it('название обязательно, контакт — не длиннее предела', () => {
     expect(validateAdvertiserForm(advertiserForm({ name: '' })).name?.key).toBe('platform.ads.error.nameRequired');
-    expect(validateAdvertiserForm(advertiserForm({ contact: 'x'.repeat(AD_LIMITS.contactMax + 1) })).contact?.key)
+    expect(validateAdvertiserForm(advertiserForm({ contact: 'x'.repeat(AdLimits.ContactMax + 1) })).contact?.key)
       .toBe('platform.ads.error.contactTooLong');
   });
 
@@ -346,16 +340,16 @@ describe('рекламодатель', () => {
   });
 
   it('наименование и адрес — не длиннее пределов сервера', () => {
-    expect(validateAdvertiserForm(advertiserForm({ legalName: 'x'.repeat(AD_LIMITS.legalNameMax + 1) })).legalName)
-      .toEqual({ key: 'platform.ads.error.legalNameTooLong', values: { max: AD_LIMITS.legalNameMax } });
-    expect(validateAdvertiserForm(advertiserForm({ legalName: 'x'.repeat(AD_LIMITS.legalNameMax) })).legalName).toBeUndefined();
-    expect(validateAdvertiserForm(advertiserForm({ address: 'x'.repeat(AD_LIMITS.addressMax + 1) })).address)
-      .toEqual({ key: 'platform.ads.error.addressTooLong', values: { max: AD_LIMITS.addressMax } });
+    expect(validateAdvertiserForm(advertiserForm({ legalName: 'x'.repeat(AdLimits.LegalNameMax + 1) })).legalName)
+      .toEqual({ key: 'platform.ads.error.legalNameTooLong', values: { max: AdLimits.LegalNameMax } });
+    expect(validateAdvertiserForm(advertiserForm({ legalName: 'x'.repeat(AdLimits.LegalNameMax) })).legalName).toBeUndefined();
+    expect(validateAdvertiserForm(advertiserForm({ address: 'x'.repeat(AdLimits.AddressMax + 1) })).address)
+      .toEqual({ key: 'platform.ads.error.addressTooLong', values: { max: AdLimits.AddressMax } });
   });
 
   it('ИНН — от 9 до 14 цифр; пробелы разбивки убираются, буквы и чужие цифры — нет', () => {
     const taxIdError = (taxId: string) => validateAdvertiserForm(advertiserForm({ taxId })).taxId;
-    const invalid: FieldError = { key: 'platform.ads.error.taxId', values: { min: AD_LIMITS.taxIdMinDigits, max: AD_LIMITS.taxIdMaxDigits } };
+    const invalid: FieldError = { key: 'platform.ads.error.taxId', values: { min: AdLimits.TaxIdMinDigits, max: AdLimits.TaxIdMaxDigits } };
     expect(taxIdError('123456789')).toBeUndefined();
     expect(taxIdError('12345678901234')).toBeUndefined();
     expect(taxIdError('12345678')).toEqual(invalid);
@@ -379,19 +373,19 @@ describe('креатив', () => {
   it('заголовок на таджикском обязателен и до 120, текст до 280, картинка только https', () => {
     expect(validateCreativeForm(creativeForm({ imageUrl: 'https://cdn.example.com/a.jpg' }))).toEqual({});
     expect(validateCreativeForm(creativeForm({ title: '', titleRu: 'Скидка' })).title?.key).toBe('platform.ads.error.titleRequired');
-    expect(validateCreativeForm(creativeForm({ title: 'x'.repeat(AD_LIMITS.titleMax + 1) })).title)
-      .toEqual({ key: 'platform.ads.error.titleTooLong', values: { max: AD_LIMITS.titleMax } });
-    expect(validateCreativeForm(creativeForm({ body: 'x'.repeat(AD_LIMITS.bodyMax + 1) })).body?.key).toBe('platform.ads.error.bodyTooLong');
+    expect(validateCreativeForm(creativeForm({ title: 'x'.repeat(AdLimits.TitleMax + 1) })).title)
+      .toEqual({ key: 'platform.ads.error.titleTooLong', values: { max: AdLimits.TitleMax } });
+    expect(validateCreativeForm(creativeForm({ body: 'x'.repeat(AdLimits.BodyMax + 1) })).body?.key).toBe('platform.ads.error.bodyTooLong');
     // ПК качают картинки только по https: http-адрес экран не показал бы никогда.
     expect(validateCreativeForm(creativeForm({ imageUrl: 'http://cdn.example.com/a.jpg' })).imageUrl?.key).toBe('platform.ads.error.imageUrl');
   });
 
   it('русский — по желанию, с теми же пределами', () => {
     expect(validateCreativeForm(creativeForm({ titleRu: '', bodyRu: '' }))).toEqual({});
-    expect(validateCreativeForm(creativeForm({ titleRu: 'x'.repeat(AD_LIMITS.titleMax + 1) })).titleRu)
-      .toEqual({ key: 'platform.ads.error.titleTooLong', values: { max: AD_LIMITS.titleMax } });
-    expect(validateCreativeForm(creativeForm({ bodyRu: 'x'.repeat(AD_LIMITS.bodyMax + 1) })).bodyRu)
-      .toEqual({ key: 'platform.ads.error.bodyTooLong', values: { max: AD_LIMITS.bodyMax } });
+    expect(validateCreativeForm(creativeForm({ titleRu: 'x'.repeat(AdLimits.TitleMax + 1) })).titleRu)
+      .toEqual({ key: 'platform.ads.error.titleTooLong', values: { max: AdLimits.TitleMax } });
+    expect(validateCreativeForm(creativeForm({ bodyRu: 'x'.repeat(AdLimits.BodyMax + 1) })).bodyRu)
+      .toEqual({ key: 'platform.ads.error.bodyTooLong', values: { max: AdLimits.BodyMax } });
   });
 
   it('запрос: таджикский в title и body, русский отдельно, пустое — null', () => {
@@ -467,33 +461,3 @@ describe('отказ сервера', () => {
   });
 });
 
-// Форма проверяет то же, что сервер, чтобы назвать поле до отправки. Разойдись правила — форма
-// либо пропустит то, что сервер отвергнет, либо не даст сохранить то, что он принял бы.
-describe('совпадение с сервером', () => {
-  it('пределы — те же, что AdLimits', () => {
-    const source = repoSource('AFK4.Shared.Contracts', 'Ads', 'AdContracts.cs');
-    // Значение — число или произведение чисел: `2 * 1024 * 1024`.
-    const limit = (name: string) => {
-      const match = source.match(new RegExp(`public const int ${name}\\s*=\\s*([\\d_]+(?:\\s*\\*\\s*[\\d_]+)*);`));
-      expect(match).not.toBeNull();
-      return match![1].split('*').reduce((product, factor) => product * Number(factor.trim().replace(/_/g, '')), 1);
-    };
-    expect({ ...AD_LIMITS } as Record<string, number>).toEqual({
-      nameMax: limit('NameMax'),
-      contactMax: limit('ContactMax'),
-      titleMax: limit('TitleMax'),
-      bodyMax: limit('BodyMax'),
-      imageUrlMax: limit('ImageUrlMax'),
-      maxCities: limit('MaxCities'),
-      maxOrganizations: limit('MaxOrganizations'),
-      reasonMax: limit('ReasonMax'),
-      legalNameMax: limit('LegalNameMax'),
-      addressMax: limit('AddressMax'),
-      taxIdMinDigits: limit('TaxIdMinDigits'),
-      taxIdMaxDigits: limit('TaxIdMaxDigits'),
-      permitMax: limit('PermitMax'),
-      imageMaxBytes: limit('ImageMaxBytes'),
-      reportMaxDays: limit('ReportMaxDays')
-    });
-  });
-});

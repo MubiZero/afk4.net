@@ -93,4 +93,7 @@ public static class ReviewHideReasonNames
 public static class ReviewLimits
 {
     public const int ReplyMax = 1000;
+
+    /// <summary>Отзыв игрока после визита.</summary>
+    public const int CommentMax = 1000;
 }

@@ -1,3 +1,4 @@
+import { ConsoleSeatLimits } from '@afk4/contracts';
 import { useState } from 'react';
 import { Select } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
@@ -42,7 +43,7 @@ export function ConsoleSeatDialog({
             <label>{t('op.settings.devices.console.name')}
               <input
                 value={name}
-                maxLength={80}
+                maxLength={ConsoleSeatLimits.DisplayNameMax}
                 placeholder={t('op.settings.devices.console.namePlaceholder')}
                 disabled={busy}
                 onChange={(event) => setName(event.currentTarget.value)}

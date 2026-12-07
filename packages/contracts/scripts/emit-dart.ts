@@ -4,7 +4,7 @@
  * Зачем отдельный вывод, а не общий с TypeScript: Dart не читает TS, а держать третью рукописную
  * копию контрактов — верный способ развести их. Источник остаётся один, как у каталога строк.
  */
-import type { ContractField, ContractNames, ContractRecord } from './parse.ts';
+import type { ContractConstants, ContractField, ContractNames, ContractRecord } from './parse.ts';
 
 const PRIMITIVES = new Map<string, { type: string; read: (expression: string) => string; write: (expression: string) => string }>([
   ['string', { type: 'String', read: (value) => `${value} as String`, write: (value) => value }],
@@ -129,7 +129,21 @@ function emitDartNames(names: ContractNames): string {
   return `${doc(docLines, '')}abstract final class ${names.name} {\n${values}}\n\n`;
 }
 
-export function emitDart(records: ContractRecord[], known: Set<string>, dictionaries: ContractNames[] = []): string {
+/** Числовые правила → `ReviewLimits.replyMax`; список → `const <int>[...]`. */
+function emitDartConstants(constants: ContractConstants): string {
+  const docLines = [...constants.doc, constants.doc.length > 0 ? '' : null, `Правило: ${constants.file}`]
+    .filter((line): line is string => line !== null);
+  const values = constants.values
+    .map((value) => {
+      const literal = Array.isArray(value.value) ? `<int>[${value.value.join(', ')}]` : String(value.value);
+      const type = Array.isArray(value.value) ? 'List<int>' : 'int';
+      return `${value.doc.length > 0 ? doc(value.doc, '  ') : ''}  static const ${type} ${constantName(value.name)} = ${literal};\n`;
+    })
+    .join('');
+  return `${doc(docLines, '')}abstract final class ${constants.name} {\n${values}}\n\n`;
+}
+
+export function emitDart(records: ContractRecord[], known: Set<string>, dictionaries: ContractNames[] = [], constants: ContractConstants[] = []): string {
   const parts: string[] = [
     '// Сгенерировано из src/AFK4.Shared.Contracts. Руками не править:\n',
     '// правка живёт в записи C#, а сюда приезжает через `bun run gen` в packages/contracts.\n',
@@ -139,6 +153,7 @@ export function emitDart(records: ContractRecord[], known: Set<string>, dictiona
   ];
 
   for (const names of dictionaries) parts.push(emitDartNames(names));
+  for (const group of constants) parts.push(emitDartConstants(group));
 
   for (const record of records) {
     const scoped = new Set([...known, ...record.typeParameters]);

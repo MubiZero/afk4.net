@@ -1,3 +1,4 @@
+import { ProtectionProfileLimits } from '@afk4/contracts';
 import { useEffect, useState } from 'react';
 import { Select } from '@afk4/ui/react';
 import { AppWindow, Eraser, Globe, HardDrive, Power } from 'lucide-react';
@@ -346,7 +347,7 @@ export function ProtectionDestination({ backend, onDirtyChange }: DestinationPro
             <textarea
               id="protection-rules"
               rows={5}
-              maxLength={2000}
+              maxLength={ProtectionProfileLimits.MaxClubRulesLength}
               placeholder={t('op.protection.rules.placeholder')}
               value={form.clubRules}
               disabled={disabled}

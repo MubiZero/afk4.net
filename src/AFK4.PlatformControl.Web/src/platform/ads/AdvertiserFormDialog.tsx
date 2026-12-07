@@ -1,10 +1,11 @@
+import { AdLimits } from '@afk4/contracts';
 import { Dialog } from '@/components/ui/dialog';
 import { ErrorBanner, Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/I18nProvider';
-import { AD_LIMITS, validateAdvertiserForm, type AdvertiserForm, type AdvertiserFormField } from './adsModel';
+import { validateAdvertiserForm, type AdvertiserForm, type AdvertiserFormField } from './adsModel';
 import { useFieldErrors } from '../useFieldErrors';
 
 // Порядок полей в форме — он же порядок, в котором фокус уходит к первой ошибке.
@@ -75,7 +76,7 @@ export function AdvertiserFormDialog({ mode, form, pending, error, onChange, onS
         <Field
           label={t('platform.ads.advertiser.field.taxId')}
           htmlFor={FIELD_IDS.taxId}
-          hint={t('platform.ads.advertiser.field.taxIdHint', { min: AD_LIMITS.taxIdMinDigits, max: AD_LIMITS.taxIdMaxDigits })}
+          hint={t('platform.ads.advertiser.field.taxIdHint', { min: AdLimits.TaxIdMinDigits, max: AdLimits.TaxIdMaxDigits })}
           error={errorOf('taxId')}
         >
           <Input
