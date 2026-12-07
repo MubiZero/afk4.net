@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
+import 'tokens.g.dart';
+
 /// Знак продукта — перенос `brand/afk4-mark.svg` на виджеты.
 ///
 /// Сетка 3×3 «командной решётки» с активной диагональю: те же ячейки, те же цвета, те же
 /// пропорции, что в мастер-файле бренда. Рисуется кодом, а не подключается картинкой: знак
 /// состоит из девяти прямоугольников, и лишний ассет со своей загрузкой здесь ничего не даёт.
 ///
-/// Цвета берутся из `brand/README.md`, а не из темы приложения: знак принадлежит бренду и не
-/// перекрашивается вместе с интерфейсом.
+/// Цвета берутся из токенов бренда (`packages/tokens/tokens.css`, значения из `brand/README.md`),
+/// а не из темы приложения: знак принадлежит бренду и не перекрашивается вместе с интерфейсом.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 38, this.showWordmark = true});
 
@@ -18,22 +20,22 @@ class BrandMark extends StatelessWidget {
   final bool showWordmark;
 
   /// Акцент на тёмных поверхностях.
-  static const Color accent = Color(0xFF2DD4A7);
+  static const Color accent = PlayerTokensDark.brandMarkActive;
 
   /// Погашенная ячейка сетки.
-  static const Color inactive = Color(0xFF173028);
+  static const Color inactive = PlayerTokensDark.brandMarkQuiet;
 
   /// Подложка знака.
-  static const Color tile = Color(0xFF0E2019);
+  static const Color tile = PlayerTokensDark.brandMarkTile;
 
   /// Цвет словесного знака на тёмном.
-  static const Color wordmark = Color(0xFFE2F1EC);
+  static const Color wordmark = PlayerTokensDark.brandMarkWordmark;
 
   /// Словесный знак на светлых поверхностях — светлая раскладка бренда
   /// (`brand/afk4-logo-horizontal-light.svg`). Тёмный вариант на светлом фоне сливается с ним:
   /// «AFK4» цвета #E2F1EC на почти белом холсте не видно вовсе.
-  static const Color wordmarkOnLight = Color(0xFF0B1F18);
-  static const Color accentOnLight = Color(0xFF0B9E74);
+  static const Color wordmarkOnLight = PlayerTokensLight.brandMarkWordmark;
+  static const Color accentOnLight = PlayerTokensLight.brandMarkActive;
 
   /// Активны ячейки по диагонали: слева сверху, центр, справа снизу.
   static bool isActive(int row, int column) => row == column;

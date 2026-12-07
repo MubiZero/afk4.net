@@ -247,6 +247,10 @@
 
   --brand-mark-active: #2DD4A7;
   --brand-mark-quiet: #173028;
+  /* Плитка под знаком и слово «AFK4» на тёмном: те же числа, что в brand/afk4-mark.svg и
+     afk4-logo-horizontal.svg. Нужны Flutter-знаку приложения, который рисует их сам. */
+  --brand-mark-tile: #0E2019;
+  --brand-mark-wordmark: #E2F1EC;
 
   --surface-canvas: #080c0b;
   --surface-elevated: #111917;
@@ -255,6 +259,11 @@
   --surface-sunken: #060908;
   --surface-hover: #1b2522;
   --surface-accent-soft: #10251f;
+  /* Нижняя панель вкладок (в приложении ей добавляется прозрачность 0.92) и всплывающая
+     подсказка. Оба цвета чуть светлее холста и темнее карточки: панель и подсказка лежат
+     поверх содержимого, а не внутри него. */
+  --surface-nav: #0c1211;
+  --surface-toast: #1c2624;
 
   --border-soft: #1c2522;
   --border-default: #25302d;
@@ -281,6 +290,8 @@
   --accent-text: #4dd6a6;
   --accent-on-soft: #c2f0df;
   --accent-bright: #effbf6;
+  /* Второй свет приложения: им подсвечиваются игровые состояния (идущая сессия, бронь). */
+  --accent-secondary: #7b5cff;
 
   --danger: #ff7a7a;
   --danger-strong: #c4261d;
@@ -297,6 +308,18 @@
   --success-soft-border: #1f5135;
   --status-offline: #64748b;
 
+  /* Смысловые цвета приложения игрока (AppPalette). Отличаются от --success выше: на телефоне
+     «всё в порядке» и «деньги прибыли» набраны фирменным изумрудом, а не веб-зелёным. Решение
+     по расхождению за владельцем: пока значения те, что были в приложении до токенов. */
+  --success-app: #2cc592;
+  --income: #2cc592;
+  --rating: #ffc53d;
+  /* Подпись и звезда поверх фото зала: кадр одинаков в обеих темах, поэтому и цвета одни. */
+  --on-media: #ffffff;
+  --on-media-muted: rgba(255, 255, 255, 0.70);
+  --media-scrim: rgba(0, 0, 0, 0.80);
+  --rating-on-media: #ffc53d;
+
   --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.45);
   --shadow-elevated: 0 1px 0 rgba(0, 0, 0, 0.40), 0 24px 56px rgba(0, 0, 0, 0.55);
   --shadow-press: 0 6px 14px var(--accent-glow);
@@ -309,6 +332,9 @@
 [data-theme="player-light"] {
   color-scheme: light;
 
+  --brand-mark-active: #0b9e74;
+  --brand-mark-wordmark: #0b1f18;
+
   --surface-canvas: #f3f6f5;
   --surface-elevated: #ffffff;
   --surface-card: #ffffff;
@@ -319,4 +345,11 @@
   --text-on-accent: #ffffff;
   --accent: #087a53;
   --danger: #b91c1c;
+  --success-app: #067a59;
+  --income: #067a59;
+  --rating: #b7791f;
+  --on-media: #ffffff;
+  --on-media-muted: rgba(255, 255, 255, 0.70);
+  --media-scrim: rgba(0, 0, 0, 0.80);
+  --rating-on-media: #ffc53d;
 }

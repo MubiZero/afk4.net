@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:afk4_customer_app/theme/app_theme.dart';
 import 'package:afk4_customer_app/theme/tokens.g.dart';
 import 'package:flutter/material.dart';
@@ -35,5 +37,23 @@ void main() {
         (theme.inputDecorationTheme.enabledBorder! as OutlineInputBorder).borderSide.color;
     expect(controlOf(AppTheme.dark()), PlayerTokensDark.borderControl);
     expect(controlOf(AppTheme.light()), PlayerTokensLight.borderControl);
+  });
+
+  // Числа живут в `tokens.css`; в файлах темы и знака они не пишутся даже «временно».
+  test('в lib/theme нет цвета, записанного числом (кроме tokens.g.dart)', () {
+    final literal = RegExp(r'Color\(\s*0x|Color\.from(ARGB|RGBO)');
+    final offenders = <String>[];
+    for (final entity in Directory('lib/theme').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final path = entity.path.replaceAll(r'\', '/');
+      if (path.endsWith('/tokens.g.dart')) continue;
+      final lines = entity.readAsLinesSync();
+      for (var index = 0; index < lines.length; index++) {
+        final line = lines[index];
+        if (line.trimLeft().startsWith('//')) continue;
+        if (literal.hasMatch(line)) offenders.add('$path:${index + 1}: ${line.trim()}');
+      }
+    }
+    expect(offenders, isEmpty, reason: offenders.join('\n'));
   });
 }

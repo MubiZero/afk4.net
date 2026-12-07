@@ -23,7 +23,7 @@ class AppTheme {
   static const Color emeraldBright = PlayerTokensDark.focusOutline;
 
   /// Второй свет — им подсвечиваются игровые состояния (идущая сессия, бронь).
-  static const Color violet = Color(0xFF7B5CFF);
+  static const Color violet = PlayerTokensDark.accentSecondary;
 
   // Тёмная сторона: почти чёрный с зелёным уклоном, чтобы акцент не выглядел вклеенным.
   static const Color _darkCanvas = PlayerTokensDark.surfaceCanvas;
@@ -89,7 +89,7 @@ class AppTheme {
       _ => null,
     };
     final parsed = normalized == null ? null : int.tryParse(normalized, radix: 16);
-    return parsed == null ? null : Color(0xFF000000 | parsed);
+    return parsed == null ? null : Color(parsed).withValues(alpha: 1);
   }
 
   /// Порог WCAG для текста. Акцентом набраны ссылки, текстовые кнопки и подписи выбранных
@@ -367,7 +367,7 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: brightness == Brightness.dark
-            ? const Color(0xFF0C1211).withValues(alpha: 0.92)
+            ? PlayerTokensDark.surfaceNav.withValues(alpha: 0.92)
             : surface,
         indicatorColor: accent.withValues(alpha: 0.22),
         surfaceTintColor: Colors.transparent,
@@ -396,7 +396,7 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusCard)),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: brightness == Brightness.dark ? const Color(0xFF1C2624) : _lightText,
+        backgroundColor: brightness == Brightness.dark ? PlayerTokensDark.surfaceToast : _lightText,
         contentTextStyle: const TextStyle(color: _darkText, fontWeight: FontWeight.w500),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusControl)),
