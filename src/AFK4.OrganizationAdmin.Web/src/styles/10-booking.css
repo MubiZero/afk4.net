@@ -75,7 +75,7 @@
 
 .booking-lane-title span {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -156,7 +156,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -171,7 +171,7 @@
    подсказкой (которую вдобавок вытесняла заметка брони). */
 .booking-lane-phone {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
 }
 
@@ -396,7 +396,7 @@
 .booking-zone-head span {
   overflow: hidden;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -407,7 +407,7 @@
 /* Счётчик мест зоны — сразу после названия, через разделитель «·» (не уезжает вправо). */
 .booking-zone-head strong {
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 700;
 }
 
@@ -835,7 +835,7 @@
   background: var(--surface-sunken);
   color: var(--text-primary);
   color-scheme: dark;
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 500;
   transition: border-color 100ms ease, box-shadow 100ms ease;
   outline: none;
@@ -906,7 +906,7 @@
   border: none;
   background: transparent;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 500;
   outline: none;
 }
@@ -987,7 +987,7 @@
 .booking-client-option strong {
   overflow: hidden;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1028,7 +1028,7 @@
   flex: none;
   padding: 0 6px 0 9px;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -1039,7 +1039,7 @@
   border: none;
   background: transparent;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 500;
   outline: none;
   padding-right: 9px;
@@ -1074,7 +1074,7 @@
   border: none;
   background: transparent;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 500;
   outline: none;
   padding: 0 4px 0 9px;
@@ -1089,7 +1089,7 @@
   flex: none;
   padding: 0 9px 0 2px;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -1164,7 +1164,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
   text-align: center;
   text-overflow: ellipsis;
@@ -1245,7 +1245,7 @@
   border-radius: 10px;
   color: var(--text-primary);
   background: color-mix(in srgb, var(--warning) 10%, transparent);
-  font-size: 12px;
+  font-size: var(--text-caption);
   line-height: 1.45;
 }
 
@@ -1273,7 +1273,7 @@
   min-height: 34px;
   margin-top: 10px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   cursor: pointer;
 }
 
@@ -1328,7 +1328,7 @@
 .booking-summary strong {
   overflow: hidden;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1451,7 +1451,7 @@
   gap: 8px;
   min-height: 28px;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   cursor: pointer;
 }
 

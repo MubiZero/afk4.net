@@ -41,7 +41,7 @@
   outline: 0;
   background: transparent;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .catalog-grid {
@@ -91,7 +91,7 @@
   padding: 0 10px;
   background: var(--surface-card);
   color: var(--text-strong);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .payment-row button.active {
@@ -138,7 +138,7 @@
 }
 
 .critical-confirmation strong {
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .critical-confirmation span,

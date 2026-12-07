@@ -179,7 +179,7 @@ textarea,
   transition: background var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out),
     border-color var(--duration-fast) var(--ease-out),
-    transform 200ms var(--ease-spring);
+    transform var(--duration-medium) var(--ease-spring);
 }.wizard-toolbtn:hover {
   background: var(--surface-hover);
   border-color: var(--border-default);
@@ -265,7 +265,7 @@ textarea,
   cursor: pointer;
   transition: border-color var(--duration-fast) var(--ease-out),
     background var(--duration-fast) var(--ease-out),
-    transform 200ms var(--ease-spring),
+    transform var(--duration-medium) var(--ease-spring),
     box-shadow var(--duration-fast) var(--ease-out);
 }.wizard-branch-card:hover {
   border-color: var(--accent);

@@ -21,7 +21,7 @@
 .rail-shift-value {
   position: relative;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 700;
   line-height: 1;
   /* Моноширинные цифры — время 13:00→09:57 не дёргает ширину строки. */

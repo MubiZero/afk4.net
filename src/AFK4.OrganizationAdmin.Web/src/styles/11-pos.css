@@ -146,7 +146,7 @@
 /* Поповер деталей заказа — fixed (не клипается лентой), весь состав + сумма + действия. */
 .pos-order-detail {
   position: fixed;
-  z-index: 100;
+  z-index: var(--z-menu);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -856,7 +856,7 @@
 .pos-tender-blocked {
   margin: 0;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   text-align: center;
 }
 
@@ -871,7 +871,7 @@
 
 .pos-package-purchase > strong {
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 700;
 }
 
@@ -884,7 +884,7 @@
   flex-basis: 100%;
   margin: 0;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .pos-package-purchase > p[role="alert"] {

@@ -24,7 +24,7 @@
 .window-resize-handles {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: var(--z-window-chrome);
   pointer-events: none;
 }
 

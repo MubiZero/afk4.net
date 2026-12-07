@@ -27,7 +27,7 @@
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
-  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+  transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease, color var(--duration-fast) ease;
 }.titlebar-toolbtn:hover {
   border-color: var(--accent-hover);
   background: var(--surface-hover);
@@ -122,7 +122,7 @@
   color: var(--text-primary);
   font-size: 14px;
   outline: 0;
-  transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease;
+  transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease, background var(--duration-fast) ease;
 }.auth-form input::placeholder {
   color: var(--text-placeholder);
 }.auth-form input:hover {
@@ -166,9 +166,9 @@
   border-radius: var(--radius-sm);
   background: var(--surface-card);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
-  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+  transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease, color var(--duration-fast) ease;
 }.auth-channel-toggle button:hover {
   border-color: var(--border-strong);
   color: var(--text-strong);
@@ -197,7 +197,7 @@
   color: var(--text-primary);
   font-size: 14px;
   font-weight: 600;
-  transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
+  transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease, transform var(--duration-fast) ease;
 }.auth-club-option:hover:not(:disabled) {
   border-color: var(--accent-hover);
   background: var(--surface-hover);
@@ -228,7 +228,7 @@
   padding: 4px 0;
   background: none;
   color: var(--accent-text);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 700;
   text-align: left;
 }.auth-link:hover {
@@ -256,7 +256,7 @@
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  transition: border-color 120ms ease, background 120ms ease;
+  transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease;
 }.auth-step-back:hover:not(:disabled) {
   border-color: var(--border-strong);
   background: var(--surface-hover);
@@ -306,7 +306,7 @@
   font-size: 22px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
+  transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
 }.auth-pin-cell[data-filled] {
   border-color: var(--border-strong);
 }/* Точка рисуется, а не набирается символом «•»: у символа размер зависит от шрифта, и в

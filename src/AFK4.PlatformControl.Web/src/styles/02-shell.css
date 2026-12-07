@@ -34,7 +34,7 @@
   top: calc(100% + 6px);
   right: 0;
   left: 0;
-  z-index: 40;
+  z-index: var(--z-menu);
   display: grid;
   gap: 2px;
   max-height: 60vh;
@@ -67,7 +67,7 @@
 
 .pc-search-option span {
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .pc-search-empty {
@@ -97,7 +97,7 @@
   padding: 2px 0;
   background: none;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
   cursor: pointer;
 }

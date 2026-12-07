@@ -11,7 +11,7 @@
 
 .review-reject-form { display: flex; flex-direction: column; gap: var(--space-2); }
 .review-reject-form label,
-.review-audit-filters label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.review-audit-filters label { display: flex; flex-direction: column; gap: 4px; font-size: var(--text-caption); color: var(--text-secondary); }
 .review-reject-form input,
 .review-audit-filters input,
 .review-audit-filters .ui-dropdown-trigger {
@@ -53,9 +53,9 @@
 .review-segments { flex: none; }
 .review-embed > .cash-terminal-split { flex: 1; min-height: 380px; }
 .review-approval-row { display: grid; grid-template-columns: 92px 90px minmax(0, 1fr) 110px auto; align-items: center; gap: var(--space-3); min-height: 54px; padding: var(--space-2) var(--space-3); }
-.review-approval-row > span { color: var(--text-primary); font-size: 12px; font-weight: 650; }
+.review-approval-row > span { color: var(--text-primary); font-size: var(--text-caption); font-weight: 650; }
 .review-approval-row > strong { color: var(--text-primary); font-size: 13px; font-variant-numeric: tabular-nums; }
-.review-approval-row > em { overflow: hidden; color: var(--text-secondary); font-size: 12px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+.review-approval-row > em { overflow: hidden; color: var(--text-secondary); font-size: var(--text-caption); font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
 .review-approval-row > small { overflow: hidden; color: var(--text-tertiary); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .review-approval-row > b { color: var(--text-tertiary); font-size: 10px; font-weight: 650; white-space: nowrap; }
 .review-approval-row > b.soon { color: var(--warning-text); }

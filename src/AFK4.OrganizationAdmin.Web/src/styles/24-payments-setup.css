@@ -149,7 +149,7 @@
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--surface-card);
-  transition: border-color 120ms ease, background 120ms ease;
+  transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease;
 }
 
 .payset-rule.is-on {
@@ -274,7 +274,7 @@
 .payset-field-hint {
   margin-top: 6px;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   line-height: 1.45;
 }
 
@@ -408,6 +408,6 @@
 .protect-base-note {
   margin: 16px 0 0;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   line-height: 1.45;
 }
