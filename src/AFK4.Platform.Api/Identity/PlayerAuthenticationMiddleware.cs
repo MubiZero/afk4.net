@@ -41,15 +41,12 @@ public sealed class PlayerAuthenticationMiddleware(RequestDelegate next)
             return;
         }
 
-        var authorization = httpContext.Request.Headers.Authorization.ToString();
-        const string bearerPrefix = "Bearer ";
-        if (!authorization.StartsWith(bearerPrefix, StringComparison.OrdinalIgnoreCase))
+        if (BearerToken.Read(httpContext) is not { } token)
         {
             await next(httpContext);
             return;
         }
 
-        var token = authorization[bearerPrefix.Length..].Trim();
         var person = await personTokenService.ValidateAsync(token, httpContext.RequestAborted);
         if (person is null)
         {

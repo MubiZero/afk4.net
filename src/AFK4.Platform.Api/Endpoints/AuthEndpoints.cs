@@ -166,9 +166,12 @@ internal static class AuthEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
+            // Выход гасит именно тот access, которым подписан запрос, поэтому строку из заголовка
+            // читаем здесь: контекст сотрудника его уже не несёт, а отзывать все токены владельца —
+            // значит выкинуть его же со второй машины.
             var revoked = await tokenService.RevokeAsync(
                 request,
-                ReadBearerToken(httpContext),
+                BearerToken.Read(httpContext),
                 cancellationToken);
 
             return revoked ? Results.NoContent() : Results.Unauthorized();
@@ -225,7 +228,7 @@ internal static class AuthEndpoints
         {
             var revoked = await personTokenService.RevokeAsync(
                 request.RefreshToken,
-                ReadBearerToken(httpContext),
+                BearerToken.Read(httpContext),
                 cancellationToken);
 
             return revoked ? Results.NoContent() : Results.Unauthorized();
@@ -381,17 +384,5 @@ internal static class AuthEndpoints
             };
         }).RequireRateLimiting("staff-reset");
 
-    }
-
-    // Выход гасит именно тот access, которым подписан запрос, поэтому строку из заголовка читаем
-    // здесь: контекст сотрудника его уже не несёт, а отзывать все токены владельца — значит
-    // выкинуть его же со второй машины.
-    private static string? ReadBearerToken(HttpContext httpContext)
-    {
-        const string bearerPrefix = "Bearer ";
-        var authorization = httpContext.Request.Headers.Authorization.ToString();
-        return authorization.StartsWith(bearerPrefix, StringComparison.OrdinalIgnoreCase)
-            ? authorization[bearerPrefix.Length..].Trim()
-            : null;
     }
 }
