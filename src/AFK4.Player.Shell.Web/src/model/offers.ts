@@ -33,14 +33,6 @@ export function clubTime(isoUtc: string, timeZone: string | undefined, locale: L
   }
 }
 
-export function durationKey(minutes: number): { key: MessageKey; values: Record<string, number> } {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours === 0) return { key: 'playerShell.duration.minutes', values: { minutes: rest } };
-  if (rest === 0) return { key: 'playerShell.duration.hours', values: { hours } };
-  return { key: 'playerShell.duration.hoursMinutes', values: { hours, minutes: rest } };
-}
-
 /**
  * Тело старта. Код посадки пуст: токен оболочки привязан к ПК, а код вход по QR уже погасил. По
  * пакету тариф не передаётся — у пакета своя, уже заплаченная цена.

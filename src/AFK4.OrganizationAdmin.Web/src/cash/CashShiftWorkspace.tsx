@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { formatDuration } from '@afk4/formatting';
 import { useI18n } from '@afk4/i18n';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import { ArrowRightLeft, Banknote, ChevronRight, Clock3, MoreHorizontal, ReceiptText } from 'lucide-react';
@@ -22,10 +23,7 @@ interface ShiftCockpitClient {
 function formatElapsed(openedAtUtc: string, t: ReturnType<typeof useI18n>['t']): string {
   const openedAt = Date.parse(openedAtUtc);
   if (!Number.isFinite(openedAt)) return '—';
-  const totalMinutes = Math.max(0, Math.floor((Date.now() - openedAt) / 60_000));
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  return hours > 0 ? t('op.cash.shift.elapsedHoursMinutes', { hours, minutes }) : t('op.cash.shift.elapsedMinutes', { minutes });
+  return formatDuration((Date.now() - openedAt) / 60_000, t, 'floor');
 }
 
 function formatOpenedAt(openedAtUtc: string, todayLabel: string): string {

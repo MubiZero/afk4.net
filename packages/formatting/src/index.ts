@@ -103,3 +103,21 @@ export function displayPhone(value: string): string {
 export function groupCode(code: string): string {
   return /^\d{6}$/.test(code) ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
 }
+
+export type DurationRounding = 'floor' | 'ceil' | 'round';
+
+/** Перевод одной строки «часы и минуты»: ключ `common.duration` каталога, значения — целые. */
+export type DurationTranslate = (key: 'common.duration', values: { hours: number; minutes: number }) => string;
+
+/**
+ * Длительность словами: «45 мин», «2 ч», «1 ч 30 мин». Один вид на телефоне, на ПК игрока и у стойки.
+ *
+ * Минуты могут прийти дробными (секунды / 60), поэтому округление выбирает вызывающий и называет его
+ * явно: «осталось» округляют вверх (`ceil`: не обещать игроку меньше, чем есть), «прошло» вниз
+ * (`floor`: не приписывать лишнего), счёт к оплате к ближайшей минуте (`round`). Целые минуты
+ * проходят без изменений при любом способе.
+ */
+export function formatDuration(minutes: number, t: DurationTranslate, rounding: DurationRounding = 'floor'): string {
+  const total = Number.isFinite(minutes) ? Math.max(0, Math[rounding](minutes)) : 0;
+  return t('common.duration', { hours: Math.floor(total / 60), minutes: total % 60 });
+}

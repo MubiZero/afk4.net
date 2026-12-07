@@ -704,7 +704,7 @@ describe('App', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Завершить и принять оплату' });
     await within(dialog).findByText('К оплате');
-    expect(dialog).toHaveTextContent('45м');
+    expect(dialog).toHaveTextContent('45 мин');
     // Cash tab pre-fills "получено" with the whole grand total → exact, change zero.
     await waitFor(() => expect(within(dialog).getByText('Сумма совпадает')).toBeInTheDocument());
 

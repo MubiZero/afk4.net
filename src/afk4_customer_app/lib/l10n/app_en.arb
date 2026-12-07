@@ -14,6 +14,17 @@
   "bookingRejectMaintenance": "The hall is closed for maintenance",
   "bookingRejectNoSeats": "No seats left for that time",
   "bookingRejectOther": "In your own words",
+  "commonDuration": "{hours, plural, =0 {{minutes} min} other {{minutes, plural, =0 {{hours} h} other {{hours} h {minutes} min}}}}",
+  "@commonDuration": {
+    "placeholders": {
+      "hours": {
+        "type": "num"
+      },
+      "minutes": {
+        "type": "num"
+      }
+    }
+  },
   "customerAchievementFirstVisit": "First visit",
   "customerAchievementFirstVisitHint": "Play at the club once",
   "customerAchievementMarathon": "Marathon",
@@ -320,25 +331,6 @@
   "customerFriendsTitle": "Friends",
   "customerFriendsVisibility": "Let friends see where I play",
   "customerFriendsVisibilityOffHint": "Your friends stay, but nobody sees you at a club.",
-  "customerHistoryDurationHoursMinutes": "{hours} h {minutes} min",
-  "@customerHistoryDurationHoursMinutes": {
-    "placeholders": {
-      "hours": {
-        "type": "String"
-      },
-      "minutes": {
-        "type": "String"
-      }
-    }
-  },
-  "customerHistoryDurationMinutes": "{minutes} min",
-  "@customerHistoryDurationMinutes": {
-    "placeholders": {
-      "minutes": {
-        "type": "String"
-      }
-    }
-  },
   "customerHistoryLoadError": "Couldn't load your history.",
   "customerHistoryNoPurchases": "No purchases yet",
   "customerHistoryNoVisits": "No visits yet",
@@ -428,14 +420,6 @@
     "placeholders": {
       "count": {
         "type": "num"
-      }
-    }
-  },
-  "customerPackagesHours": "{hours} h",
-  "@customerPackagesHours": {
-    "placeholders": {
-      "hours": {
-        "type": "String"
       }
     }
   },

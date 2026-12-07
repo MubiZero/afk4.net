@@ -125,7 +125,7 @@ describe('окно «Завершить и рассчитать»', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Завершить и рассчитать' }));
     const dialog = await screen.findByRole('dialog', { name: 'Завершить и принять оплату' });
 
-    expect(await within(dialog).findByText(/Сыграно 20м/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/Сыграно 20 мин/)).toBeInTheDocument();
     expect(within(dialog).getByText(/Гость заплатил вперёд наличными: 30/)).toBeInTheDocument();
     expect(within(dialog).getByText('Возврата нет: гость платил вперёд наличными')).toBeInTheDocument();
     // Предоплаченное время — не строка счёта: «Время · 0м, 0 с.» выглядело, будто время не считалось.
@@ -143,7 +143,7 @@ describe('окно «Завершить и рассчитать»', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Завершить и рассчитать' }));
     const dialog = await screen.findByRole('dialog', { name: 'Завершить и принять оплату' });
 
-    expect(await within(dialog).findByText(/Сыграно 40м/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/Сыграно 40 мин/)).toBeInTheDocument();
     expect(within(dialog).getByText(/С баланса списано вперёд: 60/)).toBeInTheDocument();
     expect(within(dialog).getByText(/Вернётся на баланс: 37,5/)).toBeInTheDocument();
     expect(dialog.textContent).toContain('PC-07 · Мадина С.');
@@ -158,7 +158,7 @@ describe('окно «Завершить и рассчитать»', () => {
     fireEvent.click(screen.getByRole('button', { name: /Завершить и принять|Завершить и рассчитать/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Завершить и принять оплату' });
 
-    expect(await within(dialog).findByText(/Сыграно 25м/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/^Время · 30м/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/Сыграно 25 мин/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/^Время · 30 мин/)).toBeInTheDocument();
   });
 });

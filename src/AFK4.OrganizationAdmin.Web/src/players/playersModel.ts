@@ -5,7 +5,7 @@
 import { formatMinorUnits, formatTime, type PlayerClientItem, type TFunc } from '../operatorHelpers';
 import type { LedgerEntryDto, PlayerPackageDto, ReservationDto, SessionTimelineItemDto } from '../operatorApiClients';
 import type { MessageKey } from '@afk4/i18n';
-import { formatDateParts } from '@afk4/formatting';
+import { formatDateParts, formatDuration } from '@afk4/formatting';
 
 export { projectPlayerClient, playerPackageLabel, type PlayerClientItem } from '../operatorHelpers';
 
@@ -296,5 +296,5 @@ export function relativeVisitLabel(lastActivityAtUtc: string | null, nowMs: numb
 // null, если у клиента нет активного пакета (не рендерить пустую строку).
 export function activePackageLabel(name: string | null, minutes: number, t: TFunc): string | null {
   if (!name) return null;
-  return t('op.players.package.timeBank', { name, minutes });
+  return t('op.players.package.timeBank', { name, duration: formatDuration(minutes, t) });
 }

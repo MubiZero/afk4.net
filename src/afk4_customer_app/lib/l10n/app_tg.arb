@@ -14,6 +14,17 @@
   "bookingRejectMaintenance": "Толор барои корҳои техникӣ баста аст",
   "bookingRejectNoSeats": "Барои ин вақт ҷой намондааст",
   "bookingRejectOther": "Бо суханони худ",
+  "commonDuration": "{hours, plural, =0 {{minutes} дақ} other {{minutes, plural, =0 {{hours} соат} other {{hours} соат {minutes} дақ}}}}",
+  "@commonDuration": {
+    "placeholders": {
+      "hours": {
+        "type": "num"
+      },
+      "minutes": {
+        "type": "num"
+      }
+    }
+  },
   "customerAchievementFirstVisit": "Ташрифи аввал",
   "customerAchievementFirstVisitHint": "Бори аввал дар клуб бозӣ кардан",
   "customerAchievementMarathon": "Марафон",
@@ -320,25 +331,6 @@
   "customerFriendsTitle": "Дӯстон",
   "customerFriendsVisibility": "Ба дӯстон нишон додан, ки дар куҷо бозӣ мекунам",
   "customerFriendsVisibilityOffHint": "Дӯстон мемонанд, вале шуморо дар клуб касе намебинад.",
-  "customerHistoryDurationHoursMinutes": "{hours} соат {minutes} дақиқа",
-  "@customerHistoryDurationHoursMinutes": {
-    "placeholders": {
-      "hours": {
-        "type": "String"
-      },
-      "minutes": {
-        "type": "String"
-      }
-    }
-  },
-  "customerHistoryDurationMinutes": "{minutes} дақиқа",
-  "@customerHistoryDurationMinutes": {
-    "placeholders": {
-      "minutes": {
-        "type": "String"
-      }
-    }
-  },
   "customerHistoryLoadError": "Таърихро бор кардан муяссар нашуд.",
   "customerHistoryNoPurchases": "Ҳоло хариде нест",
   "customerHistoryNoVisits": "Ҳоло ташрифе нест",
@@ -428,14 +420,6 @@
     "placeholders": {
       "count": {
         "type": "num"
-      }
-    }
-  },
-  "customerPackagesHours": "{hours} соат",
-  "@customerPackagesHours": {
-    "placeholders": {
-      "hours": {
-        "type": "String"
       }
     }
   },

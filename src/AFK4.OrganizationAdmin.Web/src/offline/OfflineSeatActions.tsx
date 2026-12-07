@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { WifiOff } from 'lucide-react';
+import { formatDuration } from '@afk4/formatting';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { Button, Money } from '@afk4/ui/react';
 import type { SeatSummary } from '../operatorData';
@@ -93,7 +94,7 @@ export function OfflineSeatActions({ seat }: { seat: SeatSummary }) {
       <div className="offline-seat-actions" role="group" aria-label={t('op.offline.duration')}>
         {DURATIONS.map((value) => (
           <Button key={value} size="sm" variant={value === minutes ? 'primary' : 'secondary'} aria-pressed={value === minutes} disabled={busy} onClick={() => setMinutes(value)}>
-            {t('op.offline.minutes', { minutes: value })}
+            {formatDuration(value, t)}
           </Button>
         ))}
       </div>

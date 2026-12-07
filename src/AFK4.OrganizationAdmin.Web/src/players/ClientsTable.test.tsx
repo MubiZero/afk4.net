@@ -113,7 +113,7 @@ describe('ClientsTable', () => {
     renderTable({ clients: [client({ activePackageName: 'Ночной 5ч', activePackageRemainingMinutes: 150, platformPersonId: null, createdFromApp: false })] });
     const row = screen.getByRole('button', { name: /Фариза Назарова/ });
     expect(row).toHaveTextContent('Ночной 5ч');
-    expect(row).toHaveTextContent('150 мин');
+    expect(row).toHaveTextContent('2 ч 30 мин');
   });
 
   it('falls back to the relative visit label when the client is not playing and has no package', () => {

@@ -387,7 +387,7 @@ describe('relativeVisitLabel (последний визит — компактн
 
 describe('activePackageLabel (банк времени под именем клиента)', () => {
   it('собирает «имя» · минуты, когда у клиента есть активный пакет', () => {
-    expect(activePackageLabel('Ночной 5ч', 150, rt)).toBe('«Ночной 5ч» · 150 мин');
+    expect(activePackageLabel('Ночной 5ч', 150, rt)).toBe('«Ночной 5ч» · 2 ч 30 мин');
   });
 
   it('null, когда активного пакета нет', () => {

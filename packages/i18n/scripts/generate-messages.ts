@@ -23,7 +23,8 @@ const repoRoot = join(scriptDir, '..', '..', '..');
 const ARB_TARGETS = [
   // `booking.` и `ledger.` — общие с операторской частью названия: причину отказа и типы
   // движений по кошельку читают и стойка, и игрок, и двух копий одного текста быть не должно.
-  { prefixes: ['customer.', 'a11y.', 'booking.', 'ledger.'], dir: join(repoRoot, 'src', 'afk4_customer_app', 'lib', 'l10n') }
+  // `common.duration` — общая «1 ч 30 мин»: одна фраза на телефон, ПК игрока и Панель.
+  { prefixes: ['customer.', 'a11y.', 'booking.', 'ledger.', 'common.duration'], dir: join(repoRoot, 'src', 'afk4_customer_app', 'lib', 'l10n') }
 ] as const;
 
 /**
@@ -106,8 +107,8 @@ type CatalogSubset = { name: string; description: string; include: (key: string)
 const CATALOG_SUBSETS: CatalogSubset[] = [
   {
     name: 'playerShell',
-    description: 'keys playerShell.',
-    include: (key) => key.startsWith('playerShell.')
+    description: 'keys playerShell., common.duration',
+    include: (key) => key.startsWith('playerShell.') || key === 'common.duration'
   },
   {
     name: 'organizationAdmin',

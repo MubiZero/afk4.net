@@ -50,7 +50,7 @@ describe('floor-map state', () => {
     expect(state.seats[0]).toMatchObject({
       tone: 'offline',
       command: 'No route',
-      remaining: 'осталось 1 ч 01 мин'
+      remaining: 'осталось 1 ч 1 мин'
     });
     expect(state.seats[1]).toMatchObject({
       tone: 'ready',

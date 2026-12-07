@@ -1,3 +1,4 @@
+import { formatDuration } from '@afk4/formatting';
 import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
 import { type MessageKey } from '@afk4/i18n';
 import type { PaymentPartDto } from './operatorApiClients';
@@ -65,15 +66,9 @@ export interface CheckoutValidation {
   error: string | null;
 }
 
-/** "Наиграно" label from billed seconds, e.g. 5400 → "1ч 30м". */
+/** "Наиграно" из оплаченных секунд, например 5400 → «1 ч 30 мин». К ближайшей минуте: это итог к оплате. */
 export function formatBilledDuration(billableSeconds: number, t: TFn): string {
-  const totalMinutes = Math.max(0, Math.round(billableSeconds / 60));
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  if (hours === 0) {
-    return t('op.checkout.duration.min', { minutes });
-  }
-  return t('op.checkout.duration.hourMin', { hours, minutes });
+  return formatDuration(billableSeconds / 60, t, 'round');
 }
 
 /** Validate the operator's split-payment entry against the quoted grand total
