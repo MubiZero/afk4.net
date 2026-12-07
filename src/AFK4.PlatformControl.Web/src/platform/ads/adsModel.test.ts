@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { AdCategoryNames, AdModerationCheckNames } from '@afk4/contracts';
 import { PlatformApiError } from '@/api/platformTransport';
 import type { AdCampaignDto, AdCreativeDto, AdvertiserDto } from '@/api/types';
-import { toLocalInput } from '@/lib/localDateTime';
+import { toDateTimeLocalValue } from '@afk4/formatting';
 import {
   AD_LIMITS,
   AD_MODERATION_CHECKS,
@@ -292,7 +292,7 @@ describe('форма кампании', () => {
     const compliance = { permitNumber: '№ 7', distanceSelling: true, requiresCertification: true, containsOffer: false };
     const source = campaign({ category: 'health_beauty', cities: ['Душанбе', 'Худжанд'], organizationIds: [ORG_A, ORG_B], compliance });
     const form = formFromCampaign(source);
-    expect(form.startsAt).toBe(toLocalInput(source.startsAtUtc));
+    expect(form.startsAt).toBe(toDateTimeLocalValue(source.startsAtUtc));
     expect(requestFromCampaignForm(form)).toEqual({
       advertiserId: source.advertiserId,
       name: source.name,

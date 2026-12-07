@@ -35,12 +35,6 @@ export function toDateInputValue(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
-export function toDateTimeInputValue(date: Date) {
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${toDateInputValue(date)}T${hours}:${minutes}`;
-}
-
 export function addDays(date: Date, days: number) {
   const next = new Date(date);
   next.setDate(next.getDate() + days);

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { displayPhone } from '@afk4/formatting';
+import { displayPhone, toDateTimeLocalValue } from '@afk4/formatting';
 import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
 import { Trophy } from 'lucide-react';
 import { MgmtTable } from './management/kit/MgmtTable';
@@ -40,12 +40,6 @@ const EMPTY = {
   entryFee: '0',
   capacity: '0'
 };
-
-function toLocalInput(iso: string): string {
-  const date = new Date(iso);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
 
 /// Взнос вводят в сомони, а хранится он в дирамах. Пустой взнос значит «бесплатно» (0), а не ошибку:
 /// так форма и стартует. Мусор вместо суммы даёт null.
@@ -146,7 +140,7 @@ export function EventsWorkspace({
       title: item.title,
       description: item.description,
       discipline: item.discipline,
-      startsAt: toLocalInput(item.startsAtUtc),
+      startsAt: toDateTimeLocalValue(item.startsAtUtc),
       entryFee: formatMoneyInput(item.entryFee.minorUnits),
       capacity: String(item.capacity)
     });

@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { activeLocaleTag, useI18n } from '@afk4/i18n';
-import { toDateTimeInputValue } from '../operatorHelpers';
 import { Select } from '@afk4/ui/react';
-import { formatDateParts } from '@afk4/formatting';
+import { formatDateParts, toDateTimeLocalValue } from '@afk4/formatting';
 
 const MINUTE_STEPS = [0, 15, 30, 45];
 
@@ -43,7 +42,7 @@ export function DateTimePicker({
   const minuteOptions = useMemo(() => MINUTE_STEPS.map((minute) => ({ value: String(minute), label: pad(minute) })), []);
 
   function emit(next: Date) {
-    onChange(toDateTimeInputValue(next));
+    onChange(toDateTimeLocalValue(next));
   }
   function shiftDay(delta: number) {
     emit(new Date(selected.getFullYear(), selected.getMonth(), selected.getDate() + delta, selected.getHours(), selected.getMinutes()));
