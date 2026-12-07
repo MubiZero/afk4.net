@@ -23,7 +23,6 @@ public sealed class EfShiftService(
     private const string ShiftOpenOperation = "shift-open";
     private const string CashMovementOperation = "shift-cash-movement";
     private const string ShiftCloseOperation = "shift-close";
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<BillingCommandServiceResult<ShiftDto>> OpenShiftAsync(
         Guid branchId,
@@ -483,7 +482,7 @@ public sealed class EfShiftService(
                 "idempotency_conflict");
         }
 
-        var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonSerializerOptions.Web);
 
         return response is null
             ? BillingCommandServiceResult<TResponse>.Invalid("Stored idempotent response could not be read.")
@@ -507,7 +506,7 @@ public sealed class EfShiftService(
             Operation = operation,
             IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
             RequestHash = IdempotencyRules.HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
             ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });

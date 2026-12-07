@@ -78,7 +78,7 @@ public sealed class EfSessionCommandResultProcessor(
                 result.Status,
                 result.Message,
                 result.ObservedAtUtc
-            }, new JsonSerializerOptions(JsonSerializerDefaults.Web))
+            }, JsonSerializerOptions.Web)
         });
 
         await dbContext.SaveChangesAsync(cancellationToken);

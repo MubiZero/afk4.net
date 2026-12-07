@@ -31,7 +31,6 @@ public sealed class EfPosSettlementService(
     private const string RefundOperation = "pos-sale-refund";
     private const string SaleReceiptType = "sale";
     private const string RefundReceiptType = "refund";
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<BillingCommandServiceResult<PosSaleDto>> SettleAsync(
         Guid posSaleId,
@@ -656,7 +655,7 @@ public sealed class EfPosSettlementService(
             return BillingCommandServiceResult<PosSaleDto>.RequestConflict("idempotency_conflict");
         }
 
-        var response = JsonSerializer.Deserialize<PosSaleDto>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<PosSaleDto>(existing.ResponseJson, JsonSerializerOptions.Web);
         return response is null
             ? BillingCommandServiceResult<PosSaleDto>.Invalid("Stored idempotent response could not be read.")
             : BillingCommandServiceResult<PosSaleDto>.Ok(response);
@@ -818,7 +817,7 @@ public sealed class EfPosSettlementService(
             return BillingCommandServiceResult<PosSaleDto>.RequestConflict("version_conflict");
         }
 
-        var response = JsonSerializer.Deserialize<PosSaleDto>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<PosSaleDto>(existing.ResponseJson, JsonSerializerOptions.Web);
         return response is null
             ? BillingCommandServiceResult<PosSaleDto>.Invalid("Stored idempotent response could not be read.")
             : BillingCommandServiceResult<PosSaleDto>.Ok(response);
@@ -840,7 +839,7 @@ public sealed class EfPosSettlementService(
             Operation = RefundOperation,
             IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
             RequestHash = IdempotencyRules.HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
             ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });
@@ -862,7 +861,7 @@ public sealed class EfPosSettlementService(
             Operation = SettlementOperation,
             IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
             RequestHash = IdempotencyRules.HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
             ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });

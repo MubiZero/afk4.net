@@ -14,7 +14,6 @@ public sealed class EfTariffService(
 {
     private const string TariffCreateOperation = "tariff-create";
     private const string TariffVersionCreateOperation = "tariff-version-create";
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<BillingCommandServiceResult<TariffDto>> CreateTariffAsync(
         Guid branchId,
@@ -519,7 +518,7 @@ public sealed class EfTariffService(
                 "idempotency_conflict");
         }
 
-        var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonSerializerOptions.Web);
 
         return response is null
             ? BillingCommandServiceResult<TResponse>.Invalid("Stored idempotent response could not be read.")
@@ -543,7 +542,7 @@ public sealed class EfTariffService(
             Operation = operation,
             IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
             RequestHash = IdempotencyRules.HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
             ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });

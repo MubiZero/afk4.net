@@ -23,7 +23,6 @@ public sealed class EfPosService(
 {
     private const string CreateSaleOperation = "pos-sale-create";
     private const string VoidSaleOperation = "pos-sale-void";
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<BillingCommandServiceResult<PosSaleDto>> CreateSaleAsync(
         Guid branchId,
@@ -429,7 +428,7 @@ public sealed class EfPosService(
                 "idempotency_conflict");
         }
 
-        var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonSerializerOptions.Web);
 
         return response is null
             ? BillingCommandServiceResult<TResponse>.Invalid("Stored idempotent response could not be read.")
@@ -453,7 +452,7 @@ public sealed class EfPosService(
             Operation = operation,
             IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
             RequestHash = IdempotencyRules.HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
             ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });

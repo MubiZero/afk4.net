@@ -22,8 +22,6 @@ public sealed class VisitTips(PlatformDbContext db, TimeProvider clock, IAuditRe
 {
     private const string Operation = "visit-tip";
 
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     public sealed record GiveResult(PlayerTipResponse? Response, string? Refusal, bool NotFound = false);
 
     private sealed record Visit(Guid OrganizationId, Guid BranchId, string State, DateTimeOffset? EndedAtUtc);
@@ -89,7 +87,7 @@ public sealed class VisitTips(PlatformDbContext db, TimeProvider clock, IAuditRe
             {
                 BillingCommandIdempotencyId = Guid.NewGuid(), OrganizationId = visit.OrganizationId, BranchId = visit.BranchId,
                 Operation = Operation, IdempotencyKeyHash = keyHash, RequestHash = requestHash,
-                ResponseJson = JsonSerializer.Serialize(response, Json), CreatedAtUtc = now, ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
+                ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web), CreatedAtUtc = now, ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
             });
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
@@ -332,7 +330,7 @@ public sealed class VisitTips(PlatformDbContext db, TimeProvider clock, IAuditRe
         if (stored is null) return null;
         // Тот же ключ с другой суммой — не повтор, а ошибка клиента.
         return stored.RequestHash == requestHash
-            ? new GiveResult(JsonSerializer.Deserialize<PlayerTipResponse>(stored.ResponseJson, Json), null)
+            ? new GiveResult(JsonSerializer.Deserialize<PlayerTipResponse>(stored.ResponseJson, JsonSerializerOptions.Web), null)
             : new GiveResult(null, TipUnavailableReasonNames.InvalidAmount);
     }
 }

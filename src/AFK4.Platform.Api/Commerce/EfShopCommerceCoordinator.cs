@@ -28,7 +28,6 @@ public sealed class EfShopCommerceCoordinator(
     private const string PlaceOperation = "shop-order-place";
     private const string RefundOperation = "pos-sale-refund";
     private const int MaxSerializationAttempts = 3;
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<ShopOrderActionResult> PlaceAsync(
         Guid playerAccountId,
@@ -549,7 +548,7 @@ public sealed class EfShopCommerceCoordinator(
             return ShopOrderActionResult.VersionConflict(null) with { ErrorCode = "idempotency_conflict" };
         }
 
-        var response = JsonSerializer.Deserialize<ShopOrderDto>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<ShopOrderDto>(existing.ResponseJson, JsonSerializerOptions.Web);
         return response is null
             ? ShopOrderActionResult.Business("idempotency_response_invalid")
             : ShopOrderActionResult.Ok(response);
@@ -568,7 +567,7 @@ public sealed class EfShopCommerceCoordinator(
             .ToListAsync(cancellationToken);
         foreach (var candidate in candidates)
         {
-            var response = JsonSerializer.Deserialize<ShopOrderDto>(candidate.ResponseJson, JsonOptions);
+            var response = JsonSerializer.Deserialize<ShopOrderDto>(candidate.ResponseJson, JsonSerializerOptions.Web);
             if (response?.PlayerAccountId != playerAccountId) continue;
             if (candidate.RequestHash != requestHash)
             {
@@ -602,7 +601,7 @@ public sealed class EfShopCommerceCoordinator(
             return BillingCommandServiceResult<T>.RequestConflict("idempotency_conflict");
         }
 
-        var response = JsonSerializer.Deserialize<T>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<T>(existing.ResponseJson, JsonSerializerOptions.Web);
         return response is null
             ? BillingCommandServiceResult<T>.Invalid("idempotency_response_invalid")
             : BillingCommandServiceResult<T>.Ok(response);
@@ -625,7 +624,7 @@ public sealed class EfShopCommerceCoordinator(
             Operation = operation,
             IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
             RequestHash = requestHash,
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
             ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });

@@ -25,7 +25,6 @@ public sealed class EfSessionStartWorkflow(
     IOptions<SessionLeaseOptions>? leaseOptions = null) : ISessionStartWorkflow
 {
     private const int CompReasonMinLength = 8;
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly string[] BlockingStates =
     [
         SessionStateNames.Active,
@@ -281,7 +280,7 @@ public sealed class EfSessionStartWorkflow(
                 Payload: new Dictionary<string, string>
                 {
                     ["sessionId"] = sessionId.ToString("D"),
-                    ["sessionLease"] = JsonSerializer.Serialize(lease, JsonOptions),
+                    ["sessionLease"] = JsonSerializer.Serialize(lease, JsonSerializerOptions.Web),
                     ["reason"] = "session-start"
                 }),
             cancellationToken);
@@ -389,7 +388,7 @@ public sealed class EfSessionStartWorkflow(
         ExpiresAtUtc = lease.ExpiresAtUtc,
         SignatureAlgorithm = lease.SignatureAlgorithm,
         Signature = lease.Signature,
-        PayloadJson = JsonSerializer.Serialize(lease, JsonOptions)
+        PayloadJson = JsonSerializer.Serialize(lease, JsonSerializerOptions.Web)
     };
 
     private void AddEvent(SessionEntity session, Guid actorStaffUserId, Guid deviceId, DateTimeOffset now) =>
@@ -419,7 +418,7 @@ public sealed class EfSessionStartWorkflow(
             IdempotencyKeyHash = IdempotencyRules.HashKey(request.IdempotencyKey),
             Operation = "start",
             RequestHash = IdempotencyRules.HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
             ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });

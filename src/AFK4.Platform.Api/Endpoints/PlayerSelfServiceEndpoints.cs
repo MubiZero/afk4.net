@@ -1593,7 +1593,7 @@ internal static class PlayerSelfServiceEndpoints
             return null;
         }
 
-        var response = JsonSerializer.Deserialize<SessionCommandResponse>(stored, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var response = JsonSerializer.Deserialize<SessionCommandResponse>(stored, JsonSerializerOptions.Web);
         if (response is null)
         {
             return null;

@@ -20,8 +20,6 @@ public sealed class GuestImport(PlatformDbContext db, TimeProvider clock)
 {
     private const string Operation = "guest-import";
 
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     private sealed record Line(int Row, string Phone, string Name, long Balance, long Bonus);
 
     /// <summary>
@@ -114,7 +112,7 @@ public sealed class GuestImport(PlatformDbContext db, TimeProvider clock)
         db.BillingCommandIdempotency.Add(new BillingCommandIdempotencyEntity
         {
             BillingCommandIdempotencyId = Guid.NewGuid(), OrganizationId = organizationId, BranchId = branchId, Operation = Operation,
-            IdempotencyKeyHash = keyHash, RequestHash = IdempotencyRules.HashRequest(request with { DryRun = false }), ResponseJson = JsonSerializer.Serialize(result, Json),
+            IdempotencyKeyHash = keyHash, RequestHash = IdempotencyRules.HashRequest(request with { DryRun = false }), ResponseJson = JsonSerializer.Serialize(result, JsonSerializerOptions.Web),
             CreatedAtUtc = now, ExpiresAtUtc = now.AddDays(7)
         });
         await db.SaveChangesAsync(ct);
@@ -140,6 +138,6 @@ public sealed class GuestImport(PlatformDbContext db, TimeProvider clock)
         var stored = await db.BillingCommandIdempotency.AsNoTracking().SingleOrDefaultAsync(record =>
             record.OrganizationId == organizationId && record.BranchId == branchId && record.Operation == Operation
             && record.IdempotencyKeyHash == keyHash, ct);
-        return stored is null ? null : JsonSerializer.Deserialize<GuestImportResultDto>(stored.ResponseJson, Json);
+        return stored is null ? null : JsonSerializer.Deserialize<GuestImportResultDto>(stored.ResponseJson, JsonSerializerOptions.Web);
     }
 }

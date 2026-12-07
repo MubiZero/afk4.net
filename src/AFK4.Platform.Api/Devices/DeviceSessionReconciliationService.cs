@@ -249,7 +249,7 @@ public sealed class DeviceSessionReconciliationService(
 
         if (action == "unlock" && lease is not null)
         {
-            payload["sessionLease"] = JsonSerializer.Serialize(lease, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            payload["sessionLease"] = JsonSerializer.Serialize(lease, JsonSerializerOptions.Web);
         }
 
         return payload;
@@ -294,7 +294,7 @@ public sealed class DeviceSessionReconciliationService(
 
         var lease = JsonSerializer.Deserialize<SessionLeaseDto>(
             leaseEntity.PayloadJson,
-            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            JsonSerializerOptions.Web);
 
         return lease ?? new SessionLeaseDto(
             SessionId: leaseEntity.SessionId,

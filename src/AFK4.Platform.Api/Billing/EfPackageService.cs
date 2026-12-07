@@ -19,7 +19,6 @@ public sealed class EfPackageService(
     private const string PackageCreateOperation = "package-create";
     private const string PackagePurchaseOperation = "package-purchase";
     private const string PackageConsumeOperation = "package-consume";
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<BillingCommandServiceResult<PackageDefinitionDto>> CreatePackageDefinitionAsync(
         Guid branchId,
@@ -625,7 +624,7 @@ public sealed class EfPackageService(
                 "idempotency_conflict");
         }
 
-        var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonSerializerOptions.Web);
 
         return response is null
             ? BillingCommandServiceResult<TResponse>.Invalid("Stored idempotent response could not be read.")
@@ -674,7 +673,7 @@ public sealed class EfPackageService(
             Operation = operation,
             IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
             RequestHash = IdempotencyRules.HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
             ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });

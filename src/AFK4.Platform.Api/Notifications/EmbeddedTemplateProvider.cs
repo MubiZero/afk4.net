@@ -13,8 +13,6 @@ public sealed class EmbeddedTemplateProvider
 {
     private const string ResourceRoot = "AFK4.Platform.Api.Notifications.Templates";
 
-    private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web);
-
     private readonly Assembly assembly = typeof(EmbeddedTemplateProvider).Assembly;
     private readonly string defaultLocale;
 
@@ -63,7 +61,7 @@ public sealed class EmbeddedTemplateProvider
             return null;
         }
 
-        var document = JsonSerializer.Deserialize<TemplateDocument>(stream, SerializerOptions)
+        var document = JsonSerializer.Deserialize<TemplateDocument>(stream, JsonSerializerOptions.Web)
             ?? throw new InvalidOperationException($"Notification template '{resourceName}' is empty or invalid.");
 
         return new NotificationTemplate(

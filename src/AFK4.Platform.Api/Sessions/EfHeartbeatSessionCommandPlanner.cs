@@ -16,7 +16,6 @@ public sealed class EfHeartbeatSessionCommandPlanner(
 {
     private const string HeartbeatLeaseEventType = "session-lease-refreshed-by-heartbeat";
     private const string SessionEndedEventType = "session-ended";
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly string[] AcceptedTerminalStatuses = ["Accepted", "Completed"];
     private static readonly string[] PlanningSessionStates =
     [
@@ -182,7 +181,7 @@ public sealed class EfHeartbeatSessionCommandPlanner(
         return new Dictionary<string, string>(payload)
         {
             ["sessionId"] = session.SessionId.ToString("D"),
-            ["sessionLease"] = JsonSerializer.Serialize(lease, JsonOptions)
+            ["sessionLease"] = JsonSerializer.Serialize(lease, JsonSerializerOptions.Web)
         };
     }
 
@@ -297,7 +296,7 @@ public sealed class EfHeartbeatSessionCommandPlanner(
                     acceptedLockCommand.CommandId,
                     acceptedLockCommand.Status,
                     acceptedLockCommand.Message
-                }, JsonOptions)
+                }, JsonSerializerOptions.Web)
             });
         }
 
@@ -371,7 +370,7 @@ public sealed class EfHeartbeatSessionCommandPlanner(
                 reason,
                 lease.Sequence,
                 lease.ExpiresAtUtc
-            }, JsonOptions),
+            }, JsonSerializerOptions.Web),
             CreatedAtUtc = now
         });
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -395,7 +394,7 @@ public sealed class EfHeartbeatSessionCommandPlanner(
             ExpiresAtUtc = lease.ExpiresAtUtc,
             SignatureAlgorithm = lease.SignatureAlgorithm,
             Signature = lease.Signature,
-            PayloadJson = JsonSerializer.Serialize(lease, JsonOptions),
+            PayloadJson = JsonSerializer.Serialize(lease, JsonSerializerOptions.Web),
             RevokedAtUtc = null
         };
     }
@@ -408,7 +407,7 @@ public sealed class EfHeartbeatSessionCommandPlanner(
         return new Dictionary<string, string>
         {
             ["sessionId"] = sessionId.ToString("D"),
-            ["sessionLease"] = JsonSerializer.Serialize(lease, JsonOptions),
+            ["sessionLease"] = JsonSerializer.Serialize(lease, JsonSerializerOptions.Web),
             ["reason"] = reason
         };
     }

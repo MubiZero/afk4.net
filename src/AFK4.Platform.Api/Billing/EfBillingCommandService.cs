@@ -28,7 +28,6 @@ public sealed class EfBillingCommandService(
     // Своя операция идемпотентности: у стойки и у игрока разные источники денег, и ключ одного
     // не должен молча возвращать результат другого.
     private const string WalletDebtPaymentOperation = "wallet-debt-payment";
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<BillingCommandServiceResult<PlayerAccountDto>> CreatePlayerAccountAsync(
         Guid branchId,
@@ -845,7 +844,7 @@ public sealed class EfBillingCommandService(
                 "idempotency_conflict");
         }
 
-        var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonSerializerOptions.Web);
 
         return response is null
             ? BillingCommandServiceResult<TResponse>.Invalid("Stored idempotent response could not be read.")
@@ -885,7 +884,7 @@ public sealed class EfBillingCommandService(
             Operation = operation,
             IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
             RequestHash = IdempotencyRules.HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
             ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });

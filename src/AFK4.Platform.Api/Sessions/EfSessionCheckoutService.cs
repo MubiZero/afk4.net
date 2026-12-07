@@ -43,7 +43,6 @@ public sealed class EfSessionCheckoutService(
 {
     private const string CheckoutOperation = "session-checkout";
     private const string SessionCheckoutReceiptType = "session_checkout";
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly string[] CheckoutableStates =
     [
         SessionStateNames.Active,
@@ -416,7 +415,7 @@ public sealed class EfSessionCheckoutService(
                 Type = OutboxMessageTypes.SessionCheckout,
                 PayloadJson = JsonSerializer.Serialize(
                     new SessionCheckoutNotifyPayload(trackedSession.DeviceId, command),
-                    JsonOptions),
+                    JsonSerializerOptions.Web),
                 Status = OutboxMessageStatus.Pending,
                 AvailableAtUtc = now,
                 CreatedAtUtc = now,
@@ -752,7 +751,7 @@ public sealed class EfSessionCheckoutService(
                 "idempotency_conflict");
         }
 
-        var response = JsonSerializer.Deserialize<SessionCheckoutResponse>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<SessionCheckoutResponse>(existing.ResponseJson, JsonSerializerOptions.Web);
         return response is null
             ? SessionCheckoutResult.Invalid("Stored idempotent response could not be read.")
             : SessionCheckoutResult.Ok(response);
@@ -774,7 +773,7 @@ public sealed class EfSessionCheckoutService(
             Operation = CheckoutOperation,
             IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
             RequestHash = IdempotencyRules.HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
             ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });

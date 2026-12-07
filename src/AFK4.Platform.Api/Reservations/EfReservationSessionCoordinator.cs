@@ -19,7 +19,6 @@ public sealed class EfReservationSessionCoordinator(
     TimeProvider timeProvider) : IReservationSessionCoordinator
 {
     private const int MaxAttempts = 3;
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<ReservationSessionStartResult> StartAsync(
         Guid reservationId,
@@ -308,7 +307,7 @@ public sealed class EfReservationSessionCoordinator(
 
         var sessionResponse = JsonSerializer.Deserialize<SessionCommandResponse>(
             existing.ResponseJson,
-            JsonOptions);
+            JsonSerializerOptions.Web);
         if (sessionResponse is null ||
             reservation.StartedSessionId != sessionResponse.Session.SessionId)
         {

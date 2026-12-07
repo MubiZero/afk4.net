@@ -27,7 +27,6 @@ public sealed class EfSessionCommandService(
     // Столько же попыток, сколько у старта по брони: гонка за место разрешается за один-два
     // повтора, а больше значило бы держать кассира в ожидании вместо честного «место занято».
     private const int MaxStartAttempts = 3;
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly string[] BlockingStates =
     [
         SessionStateNames.Active,
@@ -929,7 +928,7 @@ public sealed class EfSessionCommandService(
                 "idempotency_conflict");
         }
 
-        var response = JsonSerializer.Deserialize<SessionCommandResponse>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<SessionCommandResponse>(existing.ResponseJson, JsonSerializerOptions.Web);
 
         return response is null
             ? SessionCommandServiceResult.Invalid("Stored idempotent response could not be read.")
@@ -1020,7 +1019,7 @@ public sealed class EfSessionCommandService(
             ExpiresAtUtc = lease.ExpiresAtUtc,
             SignatureAlgorithm = lease.SignatureAlgorithm,
             Signature = lease.Signature,
-            PayloadJson = JsonSerializer.Serialize(lease, JsonOptions)
+            PayloadJson = JsonSerializer.Serialize(lease, JsonSerializerOptions.Web)
         };
     }
 
@@ -1062,7 +1061,7 @@ public sealed class EfSessionCommandService(
             IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
             Operation = operation,
             RequestHash = IdempotencyRules.HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
             ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });
@@ -1110,7 +1109,7 @@ public sealed class EfSessionCommandService(
     {
         try
         {
-            return JsonSerializer.Deserialize<Dictionary<string, string>>(payloadJson, JsonOptions)
+            return JsonSerializer.Deserialize<Dictionary<string, string>>(payloadJson, JsonSerializerOptions.Web)
                 ?? new Dictionary<string, string>();
         }
         catch (JsonException)
@@ -1124,7 +1123,7 @@ public sealed class EfSessionCommandService(
         return new Dictionary<string, string>
         {
             ["sessionId"] = sessionId.ToString("D"),
-            ["sessionLease"] = JsonSerializer.Serialize(lease, JsonOptions),
+            ["sessionLease"] = JsonSerializer.Serialize(lease, JsonSerializerOptions.Web),
             ["reason"] = reason
         };
     }
