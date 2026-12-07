@@ -374,6 +374,52 @@ public sealed class PilotSetupEndpointTests
         Assert.Equal(HttpStatusCode.OK, newPasswordSignInResponse.StatusCode);
     }
 
+    [Theory]
+    [InlineData(OrganizationRoleNames.OrganizationOwner)]
+    [InlineData(OrganizationRoleNames.BranchManager)]
+    public async Task StaffManagement_WithBranchManagerRole_CannotChangeOwnerOrPeerManager(string targetRole)
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.BranchManager);
+        var staffUserId = await SeedBranchStaffAsync(
+            factory, "senior.one@afk4.test", "Senior One", "102030", [targetRole]);
+        var staffUrl = $"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId:D}/staff/{staffUserId:D}";
+
+        var resetResponse = await client.PostAsJsonAsync(
+            $"{staffUrl}/password-reset", new ResetStaffUserPasswordRequest(TestIds.OrganizationId, "131313"));
+        var stateResponse = await client.PatchAsJsonAsync(
+            $"{staffUrl}/state", new UpdateStaffUserStateRequest(TestIds.OrganizationId, false));
+        var profileResponse = await client.PatchAsJsonAsync(
+            $"{staffUrl}/profile", new UpdateStaffUserProfileRequest(TestIds.OrganizationId, "taken.over@afk4.test", "Taken"));
+
+        Assert.Equal(HttpStatusCode.Forbidden, resetResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, stateResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, profileResponse.StatusCode);
+
+        using var staffClient = factory.CreateClient();
+        var signInResponse = await staffClient.PostAsJsonAsync(
+            $"/api/organizations/{TestIds.OrganizationId:D}/auth/staff/sign-in",
+            new StaffSignInRequest(TestIds.OrganizationId, "senior.one@afk4.test", "102030"));
+        Assert.Equal(HttpStatusCode.OK, signInResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task ResetStaffPassword_WithOwnerRole_ResetsBranchManager()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.OrganizationOwner);
+        var staffUserId = await SeedBranchStaffAsync(
+            factory, "manager.one@afk4.test", "Manager One", "102030", [OrganizationRoleNames.BranchManager]);
+
+        var resetResponse = await client.PostAsJsonAsync(
+            $"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId:D}/staff/{staffUserId:D}/password-reset",
+            new ResetStaffUserPasswordRequest(TestIds.OrganizationId, "131313"));
+
+        Assert.Equal(HttpStatusCode.OK, resetResponse.StatusCode);
+    }
+
     [Fact]
     public async Task UpdateStaffState_WithCashierRole_ReturnsForbidden()
     {

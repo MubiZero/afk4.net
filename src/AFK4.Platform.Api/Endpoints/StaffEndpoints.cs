@@ -421,6 +421,11 @@ internal static class StaffEndpoints
                 return Results.NotFound();
             }
 
+            if (await TargetOutranksActorAsync(dbContext, authorization.StaffContext, branchId, staffUserId, cancellationToken))
+            {
+                return TargetOutranksActorResult();
+            }
+
             var roleNames = await dbContext.StaffRoleAssignments
                 .Where(roleAssignment =>
                     roleAssignment.OrganizationId == request.OrganizationId &&
@@ -536,6 +541,11 @@ internal static class StaffEndpoints
                 return Results.NotFound();
             }
 
+            if (await TargetOutranksActorAsync(dbContext, authorization.StaffContext, branchId, staffUserId, cancellationToken))
+            {
+                return TargetOutranksActorResult();
+            }
+
             var roleNames = await dbContext.StaffRoleAssignments
                 .Where(roleAssignment =>
                     roleAssignment.OrganizationId == request.OrganizationId &&
@@ -638,6 +648,11 @@ internal static class StaffEndpoints
                 return Results.NotFound();
             }
 
+            if (await TargetOutranksActorAsync(dbContext, authorization.StaffContext, branchId, staffUserId, cancellationToken))
+            {
+                return TargetOutranksActorResult();
+            }
+
             var roleNames = await dbContext.StaffRoleAssignments
                 .Where(roleAssignment =>
                     roleAssignment.OrganizationId == request.OrganizationId &&
@@ -679,4 +694,36 @@ internal static class StaffEndpoints
         // ролей выше. См. docs/runbooks/support-mode.md.
 
     }
+
+    // ManageBranchStaff есть и у управляющего: без этой проверки он сбрасывал бы пароль владельцу
+    // или другому управляющему и входил под ним. Старших и равных правит только тот, кто
+    // назначает роли (владелец), себя — каждый.
+    private static readonly string[] SeniorRoleNames =
+        [OrganizationRoleNames.OrganizationOwner, OrganizationRoleNames.BranchManager];
+
+    private static async Task<bool> TargetOutranksActorAsync(
+        PlatformDbContext dbContext,
+        StaffContext actor,
+        Guid branchId,
+        Guid targetStaffUserId,
+        CancellationToken cancellationToken)
+    {
+        if (targetStaffUserId == actor.StaffUserId
+            || actor.HasBranchPermission(branchId, OrganizationPermissionNames.ManageRoles))
+        {
+            return false;
+        }
+
+        return await dbContext.StaffRoleAssignments.AnyAsync(
+            roleAssignment =>
+                roleAssignment.OrganizationId == actor.OrganizationId &&
+                roleAssignment.StaffUserId == targetStaffUserId &&
+                SeniorRoleNames.Contains(roleAssignment.RoleName),
+            cancellationToken);
+    }
+
+    private static IResult TargetOutranksActorResult() =>
+        Results.Json(
+            new { Error = "Only the organization owner can change an owner or a branch manager.", Code = "staff_target_outranks" },
+            statusCode: StatusCodes.Status403Forbidden);
 }
