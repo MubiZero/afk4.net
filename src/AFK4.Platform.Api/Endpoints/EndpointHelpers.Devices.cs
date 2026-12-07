@@ -13,21 +13,6 @@ namespace AFK4.Platform.Api.Endpoints;
 
 internal static partial class EndpointHelpers
 {
-    /// <summary>
-    /// На связи ли машина прямо сейчас.
-    ///
-    /// Флаг <c>IsOnline</c> в базе залипает: его ставит каждое сердцебиение, а снимают только
-    /// руками при удалении устройства. Машина, у которой выдернули сеть или питание, оставалась
-    /// «в сети» навсегда — и список устройств показывал зелёный значок связи у мёртвого ПК.
-    /// Правда — во времени последнего сердцебиения; ровно так уже считает карта зала.
-    /// </summary>
-    public static bool IsDeviceOnline(DeviceEntity device, DateTimeOffset now, int staleHeartbeatSeconds)
-    {
-        return device.IsOnline
-            && device.LastHeartbeatAtUtc is { } lastHeartbeatAtUtc
-            && lastHeartbeatAtUtc >= now - TimeSpan.FromSeconds(staleHeartbeatSeconds);
-    }
-
     public static async Task<IReadOnlyList<DeviceInventoryItemDto>> LoadBranchDeviceInventoryAsync(
         PlatformDbContext dbContext,
         Guid organizationId,
@@ -164,7 +149,7 @@ internal static partial class EndpointHelpers
                 ShellVersion: device.ShellVersion,
                 EnrolledAtUtc: device.EnrolledAtUtc,
                 LastHeartbeatAtUtc: device.LastHeartbeatAtUtc,
-                IsOnline: IsDeviceOnline(device, onlineWindow.NowUtc, onlineWindow.StaleHeartbeatSeconds),
+                IsOnline: DeviceLiveness.IsOnline(device, onlineWindow.NowUtc, onlineWindow.StaleHeartbeatSeconds),
                 IsLocked: device.IsLocked,
                 SeatId: seat?.SeatId,
                 SeatName: seat?.Name,
