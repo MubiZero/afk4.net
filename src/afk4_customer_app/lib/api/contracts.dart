@@ -2514,6 +2514,28 @@ abstract final class PinFormat {
   static const int length = 6;
 }
 
+/// Возраст по дню рождения, который сервер принимает. Младше — это ошибка ввода, а не игрок клуба;
+/// старше — тоже. Календарь в приложении не даёт выбрать то, что сервер отвергнет как
+/// PlayerProfileErrorCodeNames.InvalidBirthDate.
+///
+/// Правило: Players/PlayerBirthDateLimits.cs
+abstract final class PlayerBirthDateLimits {
+  static const int minAge = 5;
+  static const int maxAge = 110;
+}
+
+/// Границы брони на компанию.
+/// Верхняя граница не про вместимость клуба — её проверяет не эта величина, — а про то, что каждое
+/// место группы замораживает деньги отдельной записью журнала. Без потолка одна кнопка в приложении
+/// умеет разом заморозить весь кошелёк и наплодить строк, а компания больше восьми человек в
+/// киберклубе договаривается голосом, а не через форму.
+///
+/// Правило: Reservations/PlayerReservationGroupLimits.cs
+abstract final class PlayerReservationGroupLimits {
+  static const int minSeats = 1;
+  static const int maxSeats = 8;
+}
+
 /// Правило: Devices/ProtectionProfileContracts.cs
 abstract final class ProtectionProfileLimits {
   static const int minIdleShutdownMinutes = 5;

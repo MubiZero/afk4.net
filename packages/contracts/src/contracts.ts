@@ -3002,6 +3002,32 @@ export const PinFormat = {
   Length: 6,
 } as const;
 
+/**
+ * Возраст по дню рождения, который сервер принимает. Младше — это ошибка ввода, а не игрок клуба;
+ * старше — тоже. Календарь в приложении не даёт выбрать то, что сервер отвергнет как
+ * PlayerProfileErrorCodeNames.InvalidBirthDate.
+ *
+ * Правило: Players/PlayerBirthDateLimits.cs
+ */
+export const PlayerBirthDateLimits = {
+  MinAge: 5,
+  MaxAge: 110,
+} as const;
+
+/**
+ * Границы брони на компанию.
+ * Верхняя граница не про вместимость клуба — её проверяет не эта величина, — а про то, что каждое
+ * место группы замораживает деньги отдельной записью журнала. Без потолка одна кнопка в приложении
+ * умеет разом заморозить весь кошелёк и наплодить строк, а компания больше восьми человек в
+ * киберклубе договаривается голосом, а не через форму.
+ *
+ * Правило: Reservations/PlayerReservationGroupLimits.cs
+ */
+export const PlayerReservationGroupLimits = {
+  MinSeats: 1,
+  MaxSeats: 8,
+} as const;
+
 /** Правило: Devices/ProtectionProfileContracts.cs */
 export const ProtectionProfileLimits = {
   MinIdleShutdownMinutes: 5,
