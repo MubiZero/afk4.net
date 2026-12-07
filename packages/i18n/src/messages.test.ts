@@ -15,6 +15,16 @@ it('source locale catalogs contain no duplicate keys and early-start copy keeps 
   }
 });
 
+// Правило текстов интерфейса: без длинного тире. Одиночное «—» остаётся знаком «нет значения».
+it('locale values contain no em dash except a bare no-value placeholder', () => {
+  for (const locale of ['ru', 'en', 'tg']) {
+    const offenders = Object.entries(readLocale(locale))
+      .filter(([, value]) => value.includes('—') && value.trim() !== '—')
+      .map(([key]) => key);
+    expect({ locale, offenders }).toEqual({ locale, offenders: [] });
+  }
+});
+
 it('ru, en and tg have identical key sets (catalog parity)', () => {
   const ruKeys = Object.keys(messages.ru).sort();
   expect(Object.keys(messages.en).sort()).toEqual(ruKeys);
