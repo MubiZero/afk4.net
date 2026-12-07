@@ -11,7 +11,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select } from '@/components/ui/select';
 import { EmptyState, ErrorState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonChart, SkeletonRows, SkeletonTiles } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonChart, SkeletonRows, SkeletonTiles } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
 import { formatMoney, majorToMinor } from '@afk4/money';
 import type { BranchDynamicsApi } from '@/api/platformClients/branchDynamics';
@@ -57,12 +57,12 @@ export function OrganizationDynamicsTab({ client, organizationId, branches }: {
       ) : null}
 
       {state.status === 'loading' ? (
-        <Loading>
+        <DeferredSkeleton>
           <SkeletonTiles count={3} className="pc-analytics-summary" tileClassName="pc-analytics-tile" labelClassName="pc-analytics-tile-label" valueClassName="pc-analytics-tile-value" />
           <SkeletonRows rows={3} rowClassName="pc-kv" />
           <SkeletonCard><SkeletonChart height={DYNAMICS_CHART_HEIGHT} /></SkeletonCard>
           <SkeletonCard><SkeletonChart height={DYNAMICS_CHART_HEIGHT} /></SkeletonCard>
-        </Loading>
+        </DeferredSkeleton>
       ) : null}
       {state.status === 'error' ? (
         <ErrorState title={i18n.t('platform.dynamics.error')} message={state.message} retryLabel={state.canRetry ? i18n.t('platform.dynamics.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />

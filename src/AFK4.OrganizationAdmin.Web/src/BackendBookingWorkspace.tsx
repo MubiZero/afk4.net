@@ -39,7 +39,7 @@ function roundToQuarter(date: Date): Date {
   return next;
 }
 import { ViewOnlyNotice } from './management/ViewOnlyNotice';
-import { useDeferredFlag } from './useDeferredFlag';
+import { useDeferredFlag } from '@afk4/ui/react';
 import { useFeedbackToasts } from './useFeedbackToasts';
 import {
   mapReservationsToItems,

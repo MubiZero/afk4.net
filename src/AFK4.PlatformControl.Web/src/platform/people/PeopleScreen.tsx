@@ -26,7 +26,7 @@ type Client = Pick<NetworkPeopleApi, 'lookupPerson' | 'banPerson' | 'liftBan'>;
  */
 export function PeopleScreen({ client }: { client: Client }) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [phone, setPhone] = useState('');
   const [person, setPerson] = useState<NetworkPerson | null>(null);
   const [searched, setSearched] = useState(false);
@@ -43,7 +43,7 @@ export function PeopleScreen({ client }: { client: Client }) {
       setPerson(null);
       // «Не нашли» — это ответ, а не сбой: экран говорит его сам, без красного тоста.
       if (!(cause instanceof PlatformApiError) || cause.status !== 404) {
-        toast({ title: describeError(cause, t), variant: 'error' });
+        toast.error(describeError(cause, t));
       }
     } finally {
       setSearched(true);
@@ -56,11 +56,11 @@ export function PeopleScreen({ client }: { client: Client }) {
     setPending(true);
     try {
       setPerson(await action());
-      toast({ title: t(successKey), variant: 'success' });
+      toast.success(t(successKey));
       setBanning(false);
       setLifting(false);
     } catch (cause) {
-      toast({ title: describeError(cause, t), variant: 'error' });
+      toast.error(describeError(cause, t));
     } finally {
       setPending(false);
     }

@@ -1,5 +1,7 @@
 import { Fragment, type JSX, type ReactNode } from 'react';
-import { useDeferredFlag } from './useDeferredFlag';
+import { SkeletonControl, SkeletonLine, skeletonLineWidth as lineWidth } from '@afk4/ui/react';
+
+export { DeferredSkeleton, SkeletonControl, SkeletonLine, SkeletonTabs, SkeletonTiles } from '@afk4/ui/react';
 
 // Заглушка загрузки повторяет форму того, что придёт: таблицу, сетку карточек, форму, плитки.
 // Одна форма на всё (четыре строки в карточке) ставила на место сетки карточек полоски, и при
@@ -10,8 +12,6 @@ import { useDeferredFlag } from './useDeferredFlag';
 // Количество строк и карточек — правдоподобное, а не настоящее: его ещё никто не знает. Совпадают
 // каркас и первые строки; то, чего окажется больше или меньше, дорастёт вниз, ничего не сдвигая.
 
-const LINE_WIDTHS = ['72%', '48%', '60%', '36%', '54%'];
-const lineWidth = (index: number) => LINE_WIDTHS[index % LINE_WIDTHS.length];
 const times = (count: number) => Array.from({ length: count }, (_, index) => index);
 
 // Столько колонок, сколько в grid-template-columns, — с учётом minmax(…, …) и repeat-скобок.
@@ -30,43 +30,6 @@ export function gridColumnCount(gridTemplate: string): number {
     }
   }
   return count;
-}
-
-// Ожидание не рисуется сразу: почти все ответы приходят быстрее, чем человек успевает что-то
-// прочитать, и заглушка тогда только мигает. Правило то же, что в Platform Control: 180 мс
-// тишины, потом форма. Медленный ответ покажет ожидание так же, просто на пятую долю секунды позже.
-export function DeferredSkeleton({ children }: { children: ReactNode }): JSX.Element | null {
-  const shown = useDeferredFlag(true);
-  return shown ? <>{children}</> : null;
-}
-
-// Одна строка текста в шрифте контейнера. Элемент — <i>, а не <span>: правила экранов вида
-// `.reports-trend span { font-size: 12px }` цепляют любой span внутри и подменили бы заглушке
-// шрифт, а с ним и высоту строки.
-export function SkeletonLine({ width = '60%' }: { width?: string }): JSX.Element {
-  return <i className="skeleton-line" style={{ width }}>&nbsp;</i>;
-}
-
-// Поле ввода или кнопка — высотой контрола: `sm` — маленькая кнопка строки (.ui-btn--sm), `lg` —
-// крупная (кнопка загрузки картинки).
-export function SkeletonControl({ width, size }: { width?: string; size?: 'sm' | 'lg' }): JSX.Element {
-  return (
-    <span
-      className={`skeleton-block skeleton-control${size === undefined ? '' : ` skeleton-control--${size}`}`}
-      style={width === undefined ? undefined : { width }}
-    />
-  );
-}
-
-// Вкладки раздела (.ui-tabs кита) — чтобы полоса не появлялась над содержимым вдогонку.
-export function SkeletonTabs({ count }: { count: number }): JSX.Element {
-  return (
-    <div className="ui-tabs" aria-hidden="true">
-      {times(count).map((index) => (
-        <span key={index} className="ui-tab"><SkeletonLine width="6em" /></span>
-      ))}
-    </div>
-  );
 }
 
 // Таблица MgmtTable и её родня на .table-panel/.ctable-*: панель инструментов, шапка, строки.
@@ -139,40 +102,6 @@ export function SkeletonForm({ fields, submit = false }: { fields: number; submi
       ))}
       {submit && <SkeletonControl />}
     </div>
-  );
-}
-
-// Плитки с цифрами. Разметка у экранов двух видов, и заглушка повторяет обе: пары «термин —
-// значение» (<dl><div><dt/><dd/></div></dl>, как у отчётов) или подписанные span'ы внутри <div>
-// (labelClassName/valueClassName), как у итогов сети. Оформление плитки — классы самого экрана.
-export function SkeletonTiles({ count, className, tileClassName, labelClassName, valueClassName }: {
-  count: number;
-  className: string;
-  tileClassName?: string;
-  labelClassName?: string;
-  valueClassName?: string;
-}): JSX.Element {
-  if (labelClassName !== undefined) {
-    return (
-      <div className={className} data-skeleton="tiles" aria-hidden="true">
-        {times(count).map((index) => (
-          <div key={index} className={tileClassName}>
-            <span className={labelClassName}><SkeletonLine width="60%" /></span>
-            <span className={valueClassName}><SkeletonLine width="45%" /></span>
-          </div>
-        ))}
-      </div>
-    );
-  }
-  return (
-    <dl className={className} data-skeleton="tiles" aria-hidden="true">
-      {times(count).map((index) => (
-        <div key={index} className={tileClassName}>
-          <dt><SkeletonLine width="60%" /></dt>
-          <dd><SkeletonLine width="45%" /></dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 

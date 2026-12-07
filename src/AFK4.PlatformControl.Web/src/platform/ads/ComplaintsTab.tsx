@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonTable } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { AdsApi } from '@/api/platformClients/ads';
@@ -59,7 +59,7 @@ export function ComplaintsTab({ client, onOpenCampaign }: {
         {complaints.status === 'error' ? (
           <ErrorState title={t('platform.ads.complaints.error.load')} message={complaints.message} retryLabel={complaints.canRetry ? t('state.retry') : undefined} onRetry={complaints.canRetry ? complaints.retry : undefined} />
         ) : complaints.status === 'loading' ? (
-          <Loading><SkeletonTable columns={6} rows={4} /></Loading>
+          <DeferredSkeleton><SkeletonTable columns={6} rows={4} /></DeferredSkeleton>
         ) : complaints.data.length === 0 ? (
           <EmptyState message={t(showClosed ? 'platform.ads.complaints.emptyAll' : 'platform.ads.complaints.empty')} next="calm" />
         ) : (

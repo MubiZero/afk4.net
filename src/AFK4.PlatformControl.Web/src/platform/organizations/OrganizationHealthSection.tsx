@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { IconButton } from '@afk4/ui/react';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonTable, SkeletonTiles } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonTable, SkeletonTiles } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useLoadable } from '../useLoadable';
 import { AuditAction } from '@/platform/audit/AuditAction';
@@ -36,10 +36,10 @@ export function OrganizationHealthSection({ client, organizationId }: Props) {
         {state.status === 'error' ? (
           <ErrorState title={t('platform.organization.health.error')} message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />
         ) : state.status === 'loading' ? (
-          <Loading>
+          <DeferredSkeleton>
             <SkeletonTiles count={4} className="pc-facts" tileClassName="pc-fact" />
             <SkeletonTable columns={5} rows={2} />
-          </Loading>
+          </DeferredSkeleton>
         ) : (
           <>
             <dl className="pc-facts">

@@ -41,7 +41,7 @@ interface Props {
 
 export function SubscriptionDialog({ client, plansClient, organizationId, subscription, onClose, onUpdated }: Props) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [form, setForm] = useState(() => subscriptionToForm(subscription));
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [plansFailed, setPlansFailed] = useState(false);
@@ -73,9 +73,9 @@ export function SubscriptionDialog({ client, plansClient, organizationId, subscr
     try {
       const next = await client.updateSubscription(organizationId, subscriptionFormToRequest(form, subscription));
       onUpdated(next);
-      toast({ title: t('platform.organization.subscriptionDialog.updated'), variant: 'success' });
+      toast.success(t('platform.organization.subscriptionDialog.updated'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }

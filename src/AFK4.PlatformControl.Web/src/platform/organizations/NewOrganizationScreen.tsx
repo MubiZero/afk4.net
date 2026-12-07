@@ -64,7 +64,7 @@ const REQUIRED_FIELDS: readonly (keyof FormState)[] = [
 
 export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrganizationScreenProps) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [form, setForm] = useState<FormState>(defaultState);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -105,14 +105,14 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
       };
       const response = await client.createOrganization(request, attempt.forSubject(request));
       attempt.done();
-      toast({ title: t('platform.newOrganization.created'), variant: 'success' });
+      toast.success(t('platform.newOrganization.created'));
       onCreated(response);
     } catch (cause) {
       // 409 здесь — это всегда занятый ключ, и это ровно та конкретика, которая помогает
       // исправить форму. Остальные коды не несут для пользователя ничего сверх «не вышло».
       const message = describeApiError(cause, t, { 409: 'platform.newOrganization.error.slugTaken' });
       setError(message);
-      toast({ title: t('platform.newOrganization.error'), variant: 'error' });
+      toast.error(t('platform.newOrganization.error'));
     } finally {
       setSubmitting(false);
     }

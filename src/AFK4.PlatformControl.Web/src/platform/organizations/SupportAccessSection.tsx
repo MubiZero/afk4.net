@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
-import { Loading, SkeletonControl, SkeletonLine } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonControl, SkeletonLine } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
 import { describeApiError } from '@/api/describeApiError';
 import type { SupportAccessApi } from '@/api/platformClients/supportAccess';
@@ -37,7 +37,7 @@ export function SupportAccessSection({ client, organizationId, openUrl = default
   openUrl?: (url: string) => void;
 }) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [reason, setReason] = useState('');
   const [lifetimeMinutes, setLifetimeMinutes] = useState(DEFAULT_LIFETIME_MINUTES);
   const [issuing, setIssuing] = useState(false);
@@ -66,10 +66,10 @@ export function SupportAccessSection({ client, organizationId, openUrl = default
       // Билет ни в лог, ни в toast не попадает — только в готовую ссылку, которую собрал сервер.
       openUrl(issue.adminUrl);
       setReason('');
-      toast({ title: t('platform.supportAccess.issued'), variant: 'success' });
+      toast.success(t('platform.supportAccess.issued'));
       await loadGrants();
     } catch (cause) {
-      toast({ title: describeApiError(cause, t, { 400: 'platform.supportAccess.error.validation' }), variant: 'error' });
+      toast.error(describeApiError(cause, t, { 400: 'platform.supportAccess.error.validation' }));
     } finally {
       setIssuing(false);
     }
@@ -79,13 +79,13 @@ export function SupportAccessSection({ client, organizationId, openUrl = default
     setRevoking(true);
     try {
       await client.revokeGrant(grant.grantId);
-      toast({ title: t('platform.supportAccess.revoked'), variant: 'success' });
+      toast.success(t('platform.supportAccess.revoked'));
       setRevokeTarget(null);
       await loadGrants();
     } catch (cause) {
       // 404 здесь означает «чужой доступ, и прав оборвать его нет» — сервер намеренно отвечает так
       // же, как на несуществующий, и обещать иное нельзя.
-      toast({ title: describeApiError(cause, t, { 404: 'platform.supportAccess.error.notYours' }), variant: 'error' });
+      toast.error(describeApiError(cause, t, { 404: 'platform.supportAccess.error.notYours' }));
     } finally {
       setRevoking(false);
     }
@@ -132,7 +132,7 @@ export function SupportAccessSection({ client, organizationId, openUrl = default
           <h3>{t('platform.supportAccess.active.title')}</h3>
           {/* Та же строка списка, что придёт: кто, зачем, до какого времени и кнопка «Оборвать». */}
           {grants.status === 'loading' && (
-            <Loading>
+            <DeferredSkeleton>
               <ul className="ui-list" data-skeleton="list" aria-hidden="true">
                 <li>
                   <p><SkeletonLine width="10em" /></p>
@@ -141,7 +141,7 @@ export function SupportAccessSection({ client, organizationId, openUrl = default
                   <SkeletonControl width="8rem" />
                 </li>
               </ul>
-            </Loading>
+            </DeferredSkeleton>
           )}
           {grants.status === 'failed' && (
             <p role="alert">

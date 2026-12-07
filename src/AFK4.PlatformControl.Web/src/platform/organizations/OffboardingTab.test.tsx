@@ -129,7 +129,7 @@ describe('OffboardingTab', () => {
     await userEvent.type(await screen.findByLabelText('Короткий адрес клуба'), 'wrong');
     await userEvent.click(screen.getAllByRole('button', { name: 'Стереть данные' }).at(-1)!);
 
-    const toast = await screen.findByRole('status');
+    const toast = await screen.findByRole('alert');
     expect(toast).toHaveTextContent('данные не тронуты');
   });
 });

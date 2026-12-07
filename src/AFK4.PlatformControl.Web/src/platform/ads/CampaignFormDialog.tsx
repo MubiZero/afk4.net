@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { PartialFailure } from '@/components/ui/states';
-import { Loading, SkeletonRows } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonRows } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
@@ -250,7 +250,7 @@ function OrganizationPicker({ client, filterProps, selectedIds, onChange }: {
         disabled={organizations.status === 'loading'}
       />
       {organizations.status === 'loading' ? (
-        <Loading><SkeletonRows rows={3} rowClassName="mgmt-check" /></Loading>
+        <DeferredSkeleton><SkeletonRows rows={3} rowClassName="mgmt-check" /></DeferredSkeleton>
       ) : (
         <div className="pc-org-picker-list">
           {visible.length === 0 && unknownIds.length === 0 ? (

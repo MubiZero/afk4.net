@@ -30,7 +30,7 @@ const EMPTY_PATCH = {
 
 export function PaymentGraceDialog({ client, organizationId, currentGraceUntilUtc, onClose, onUpdated }: Props) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [until, setUntil] = useState(currentGraceUntilUtc !== null ? currentGraceUntilUtc.slice(0, 10) : '');
   const [pending, setPending] = useState(false);
 
@@ -44,9 +44,9 @@ export function PaymentGraceDialog({ client, organizationId, currentGraceUntilUt
         clearPaymentGrace: null
       });
       onUpdated(next);
-      toast({ title: t('platform.organization.paymentGraceDialog.updated'), variant: 'success' });
+      toast.success(t('platform.organization.paymentGraceDialog.updated'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }
@@ -61,9 +61,9 @@ export function PaymentGraceDialog({ client, organizationId, currentGraceUntilUt
         clearPaymentGrace: true
       });
       onUpdated(next);
-      toast({ title: t('platform.organization.paymentGraceDialog.cleared'), variant: 'success' });
+      toast.success(t('platform.organization.paymentGraceDialog.cleared'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }

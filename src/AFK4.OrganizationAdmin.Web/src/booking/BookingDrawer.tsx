@@ -6,7 +6,7 @@ import { formatMinorUnits, formatTime, zoneLabel, type PlayerClientItem } from '
 import { formatLocal, localPhoneDigits } from '../phoneFormat';
 import { Skeleton } from '../operatorPrimitives';
 import { Button, Inspector, StatusBadge, useBlockedReason, type Fact, type RowAction, type StatusTone } from '@afk4/ui/react';
-import { useDeferredFlag } from '../useDeferredFlag';
+import { useDeferredFlag } from '@afk4/ui/react';
 import { PanelSelect } from '../PanelSelect';
 import { ClientPicker } from './ClientPicker';
 import { DateTimePicker } from './DateTimePicker';

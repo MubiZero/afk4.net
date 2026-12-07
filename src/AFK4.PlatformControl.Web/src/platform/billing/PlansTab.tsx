@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonTable } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonTable } from '@/components/ui/skeletons';
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -18,7 +18,7 @@ import { emptyPlanForm, planToForm, planFormToCreateRequest, planFormToUpdateReq
 
 export function PlansTab({ client, canManage = true }: { client: PlansApi; canManage?: boolean }) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const state = usePlans(client);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [mode, setMode] = useState<'create' | 'edit'>('create');
@@ -39,21 +39,21 @@ export function PlansTab({ client, canManage = true }: { client: PlansApi; canMa
     try {
       if (mode === 'create') {
         await client.createPlan(planFormToCreateRequest(form));
-        toast({ title: t('platform.billing.planForm.created'), variant: 'success' });
+        toast.success(t('platform.billing.planForm.created'));
       } else {
         await client.updatePlanCatalog(form.planCode, planFormToUpdateRequest(form));
-        toast({ title: t('platform.billing.planForm.updated'), variant: 'success' });
+        toast.success(t('platform.billing.planForm.updated'));
       }
       setDialogOpen(false);
       if (state.status === 'ready') state.retry();
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }
   }
 
-  if (state.status === 'loading') return <Loading><SkeletonCard action={canManage}><SkeletonTable columns={5} /></SkeletonCard></Loading>;
+  if (state.status === 'loading') return <DeferredSkeleton><SkeletonCard action={canManage}><SkeletonTable columns={5} /></SkeletonCard></DeferredSkeleton>;
   if (state.status === 'error') return <ErrorState message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />;
 
   return (

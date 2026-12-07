@@ -52,7 +52,7 @@ type StatusTarget = 'active' | 'suspended' | 'deletion_pending';
 
 export function ClientPassport({ client, organization, access, onUpdated }: Props) {
   const { t, locale } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
 
   const [openDialog, setOpenDialog] = useState<DialogKind>(null);
   const [statusTarget, setStatusTarget] = useState<StatusTarget | null>(null);
@@ -132,9 +132,9 @@ export function ClientPassport({ client, organization, access, onUpdated }: Prop
       const next = await client.organizations.updateStatus(organization.organizationId, statusTarget, reason);
       onUpdated(next);
       setStatusTarget(null);
-      toast({ title: t('platform.organization.passport.statusUpdated'), variant: 'success' });
+      toast.success(t('platform.organization.passport.statusUpdated'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setStatusPending(false);
     }

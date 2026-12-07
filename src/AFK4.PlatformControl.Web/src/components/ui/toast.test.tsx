@@ -7,16 +7,16 @@ beforeEach(() => { jest.useFakeTimers(); });
 afterEach(() => { jest.useRealTimers(); });
 
 function Trigger() {
-  const { toast } = useToast();
-  return <button onClick={() => toast({ title: 'Сохранено', variant: 'success' })}>fire</button>;
+  const toast = useToast();
+  return <button onClick={() => toast.success('Сохранено')}>fire</button>;
 }
 
 it('shows a toast when fired and dismisses after the delay', () => {
-  render(<I18nProvider><ToastProvider autoDismissMs={1000}><Trigger /></ToastProvider></I18nProvider>);
+  render(<I18nProvider><ToastProvider><Trigger /></ToastProvider></I18nProvider>);
   expect(screen.queryByText('Сохранено')).toBeNull();
   fireEvent.click(screen.getByText('fire'));
   expect(screen.getByText('Сохранено')).toBeInTheDocument();
-  act(() => { jest.advanceTimersByTime(1000); });
+  act(() => { jest.advanceTimersByTime(4000); });
   expect(screen.queryByText('Сохранено')).toBeNull();
 });
 

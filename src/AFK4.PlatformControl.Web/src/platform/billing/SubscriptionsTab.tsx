@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select } from '@/components/ui/select';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonTable } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
 import { formatMoney } from '@afk4/money';
 import type { SubscriptionsApi } from '@/api/platformClients/subscriptions';
@@ -40,7 +40,7 @@ export function SubscriptionsTab({ client }: { client: SubscriptionsApi }) {
     </div>
   );
 
-  if (state.status === 'loading') return <>{filters}<Loading><SkeletonTable columns={6} /></Loading></>;
+  if (state.status === 'loading') return <>{filters}<DeferredSkeleton><SkeletonTable columns={6} /></DeferredSkeleton></>;
   if (state.status === 'error') return <ErrorState message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />;
 
   const rows = filterSubscriptions(state.data, { query, status });

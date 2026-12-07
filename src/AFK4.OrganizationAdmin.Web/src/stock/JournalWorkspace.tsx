@@ -3,7 +3,7 @@ import { useI18n } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
 import { minorToMajor } from '@afk4/money';
 import { ArrowDownToLine, ClipboardList } from 'lucide-react';
-import { useDeferredFlag } from '../useDeferredFlag';
+import { useDeferredFlag } from '@afk4/ui/react';
 import { EmptyState, Money, PartialLoadFailure } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { StockHero } from './StockHero';

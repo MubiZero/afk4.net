@@ -37,7 +37,7 @@ function readPlanLimit(error: unknown): PlanLimitExceeded | null {
 
 export function NewBranchDialog({ client, organizationId, onClose, onCreated }: Props) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
   const [slug, setSlug] = useState('');
@@ -74,7 +74,7 @@ export function NewBranchDialog({ client, organizationId, onClose, onCreated }: 
         // отсутствие прав человеку одинаково бесполезно.
         setError(describeApiError(cause, t));
       }
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }

@@ -1,4 +1,7 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
+import { SkeletonControl, SkeletonLine, skeletonLineWidth as lineWidth } from '@afk4/ui/react';
+
+export { DeferredSkeleton, SKELETON_DELAY_MS, SkeletonControl, SkeletonLine, SkeletonTabs, SkeletonTiles } from '@afk4/ui/react';
 
 // Заглушка загрузки повторяет форму того, что придёт: таблицу, список строк, плитки с цифрами,
 // график. Раньше на месте любого содержимого стояли одинаковые полосы по 56px в приподнятой
@@ -11,41 +14,7 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react';
 // Количество строк — правдоподобное, а не настоящее: его ещё никто не знает. Совпадают каркас и
 // первые строки; то, чего окажется больше или меньше, дорастёт вниз, ничего не сдвигая.
 
-// Ожидание показывается не сразу: почти все ответы панели приходят быстрее, чем человек успевает
-// прочитать хоть что-то, и заглушка в этом случае только мигает. Задержка ничего не замедляет:
-// медленный ответ покажет ожидание так же, просто на пятую долю секунды позже. То же правило и
-// то же число, что в Панели AFK4.NET.
-export const SKELETON_DELAY_MS = 180;
-
-export function Loading({ children }: { children: ReactNode }) {
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setShown(true), SKELETON_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, []);
-  return shown ? <>{children}</> : null;
-}
-
-const LINE_WIDTHS = ['72%', '48%', '60%', '36%', '54%'];
-const lineWidth = (index: number) => LINE_WIDTHS[index % LINE_WIDTHS.length];
 const times = (count: number) => Array.from({ length: count }, (_, index) => index);
-
-// Одна строка текста в шрифте контейнера. Элемент — <i>, а не <span>: правила экранов вида
-// `.pc-kv > span:first-child` цепляют любой span и подменили бы заглушке шрифт, а с ним и высоту.
-export function SkeletonLine({ width = '60%' }: { width?: string }) {
-  return <i className="skeleton-line" style={{ width }} aria-hidden="true">&nbsp;</i>;
-}
-
-// Поле ввода или кнопка — высотой контрола; `size="sm"` — кнопка size="sm".
-export function SkeletonControl({ width, size }: { width?: string; size?: 'sm' }) {
-  return (
-    <span
-      className={`skeleton-block skeleton-control${size === 'sm' ? ' skeleton-control--sm' : ''}`}
-      style={width === undefined ? undefined : { width }}
-      aria-hidden="true"
-    />
-  );
-}
 
 // Карточка раздела (Card): шапка с заголовком, при нужде — подпись под ним и кнопка справа (её
 // показывает право, а право известно до ответа), тело — любая форма ниже.
@@ -108,54 +77,11 @@ export function SkeletonRows({ rows, className, rowClassName, trailing = false, 
     : <>{items}</>;
 }
 
-// Плитки с цифрами. Разметка у экранов двух видов, и заглушка повторяет обе: пары «термин —
-// значение» (<dl><div><dt/><dd/></div></dl>, как .pc-facts) или подписанные span'ы внутри <div>
-// (labelClassName/valueClassName), как плитки аналитики. Оформление — классы самого экрана.
-export function SkeletonTiles({ count, className, tileClassName, labelClassName, valueClassName }: {
-  count: number;
-  className: string;
-  tileClassName: string;
-  labelClassName?: string;
-  valueClassName?: string;
-}) {
-  if (labelClassName !== undefined) {
-    return (
-      <div className={className} data-skeleton="tiles" aria-hidden="true">
-        {times(count).map(index => (
-          <div key={index} className={tileClassName}>
-            <span className={labelClassName}><SkeletonLine width="60%" /></span>
-            <span className={valueClassName}><SkeletonLine width="45%" /></span>
-          </div>
-        ))}
-      </div>
-    );
-  }
-  return (
-    <dl className={className} data-skeleton="tiles" aria-hidden="true">
-      {times(count).map(index => (
-        <div key={index} className={tileClassName}>
-          <dt><SkeletonLine width="60%" /></dt>
-          <dd><SkeletonLine width="45%" /></dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 // График: та же обёртка .pc-analytics-chart и та же высота, что передаётся ResponsiveContainer.
 export function SkeletonChart({ height }: { height: number }) {
   return (
     <div className="pc-analytics-chart" data-skeleton="chart" aria-hidden="true">
       <span className="skeleton-block" style={{ display: 'block', height }} />
-    </div>
-  );
-}
-
-// Вкладки (.ui-tabs кита) — по числу настоящих.
-export function SkeletonTabs({ count }: { count: number }) {
-  return (
-    <div className="ui-tabs" aria-hidden="true">
-      {times(count).map(index => <span key={index} className="ui-tab"><SkeletonLine width="6em" /></span>)}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonRepeat, SkeletonRows } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonRepeat, SkeletonRows } from '@/components/ui/skeletons';
 import { Page } from '@/components/layout/Page';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n, type MessageKey } from '@/i18n/I18nProvider';
@@ -59,13 +59,13 @@ export function HealthScreen({ client, canSendTestEmail }: HealthScreenProps) {
     <Page title={t('nav.platform.health')}>
       {state.status === 'loading' ? (
         // Карточки здоровья — очереди строк (.pc-queue): инциденты, задания, очереди, сбои.
-        <Loading>
+        <DeferredSkeleton>
           <SkeletonRepeat count={4}>
             <SkeletonCard>
               <SkeletonRows as="ul" rows={2} className="pc-queue" rowClassName="pc-queue-row" />
             </SkeletonCard>
           </SkeletonRepeat>
-        </Loading>
+        </DeferredSkeleton>
       ) : state.status === 'error' ? (
         <ErrorState message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />
       ) : (

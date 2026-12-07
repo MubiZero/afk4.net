@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
 import type { ReportDateRange } from './reportRange';
 import { DeferredSkeleton, SkeletonTiles } from '../LoadingSkeleton';
-import { useDeferredFlag } from '../useDeferredFlag';
+import { useDeferredFlag } from '@afk4/ui/react';
 import { projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
 import { LoadFailureState } from '../operatorPrimitives';
 

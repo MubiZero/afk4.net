@@ -20,7 +20,7 @@ interface Props {
 
 export function OrganizationUpdateChannelSection({ client, organization, onUpdated }: Props) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [channel, setChannel] = useState(organization.updateChannel);
   const [pinnedClientVersion, setPinnedClientVersion] = useState(organization.pinnedClientVersion ?? '');
   const [pending, setPending] = useState(false);
@@ -35,9 +35,9 @@ export function OrganizationUpdateChannelSection({ client, organization, onUpdat
         pinnedClientVersion: pinnedClientVersion.trim() === '' ? null : pinnedClientVersion.trim()
       });
       onUpdated(next);
-      toast({ title: t('platform.organization.updateChannelForm.updated'), variant: 'success' });
+      toast.success(t('platform.organization.updateChannelForm.updated'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }

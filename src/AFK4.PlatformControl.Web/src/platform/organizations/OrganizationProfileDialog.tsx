@@ -26,7 +26,7 @@ function blankToNull(value: string): string | null {
 
 export function OrganizationProfileDialog({ client, organization, onClose, onUpdated }: Props) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [name, setName] = useState(organization.name);
   const [contactEmail, setContactEmail] = useState(organization.contactEmail ?? '');
   const [contactPhone, setContactPhone] = useState(organization.contactPhone ?? '');
@@ -44,9 +44,9 @@ export function OrganizationProfileDialog({ client, organization, onClose, onUpd
         legalDetails: blankToNull(legalDetails)
       });
       onUpdated(next);
-      toast({ title: t('platform.organization.profileDialog.updated'), variant: 'success' });
+      toast.success(t('platform.organization.profileDialog.updated'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }

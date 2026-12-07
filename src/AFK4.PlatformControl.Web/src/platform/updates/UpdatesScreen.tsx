@@ -10,7 +10,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { EmptyState, ErrorState } from '@/components/ui/states';
-import { Loading, SkeletonTable } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
@@ -43,7 +43,7 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
   canManageRollouts: boolean;
 }) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   // Каталог пакетов и раскатки грузятся порознь: отказ раскаток не стирает каталог, а повтор
   // перезапрашивает только то, что не пришло.
   const packagesState = useLoadable(() => client.listPackages());
@@ -71,7 +71,7 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
     try {
       const organizations = await organizationsClient.listOrganizations();
       if (organizations.length === 0) {
-        toast({ title: t('platform.updates.publish.noOrganizations'), variant: 'error' });
+        toast.error(t('platform.updates.publish.noOrganizations'));
         return;
       }
       await client.createRollout({
@@ -87,9 +87,9 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
       });
       setPublishTarget(null);
       reload();
-      toast({ title: t('platform.updates.publish.done'), variant: 'success' });
+      toast.success(t('platform.updates.publish.done'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPublishing(false);
     }
@@ -101,9 +101,9 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
       await client.changeRolloutState(action.rollout.updateRolloutId, action.next, reason);
       setRolloutAction(null);
       reload();
-      toast({ title: t('platform.updates.rollout.changed'), variant: 'success' });
+      toast.success(t('platform.updates.rollout.changed'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setChangingRollout(false);
     }
@@ -126,7 +126,7 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
     actions: canManagePackages ? <Button onClick={() => setPackageFormOpen(true)}>{t('platform.updates.packages.register')}</Button> : undefined
   };
   if (packagesState.status === 'loading' || (rolloutsState.status === 'loading' && !rolloutsAnswered.current)) {
-    return <Page {...pageHead}><Loading><SkeletonTable columns={6} /></Loading></Page>;
+    return <Page {...pageHead}><DeferredSkeleton><SkeletonTable columns={6} /></DeferredSkeleton></Page>;
   }
   const packages = packagesState.data;
   // Без раскаток экран не знает, опубликована ли сборка: «Опубликовать» и рычаги раскатки
@@ -330,7 +330,7 @@ function PackageDialog({ open, onOpenChange, client, onSaved }: {
   onSaved: () => void;
 }) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -351,9 +351,9 @@ function PackageDialog({ open, onOpenChange, client, onSaved }: {
       });
       onOpenChange(false);
       onSaved();
-      toast({ title: t('platform.updates.package.registered'), variant: 'success' });
+      toast.success(t('platform.updates.package.registered'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setBusy(false);
     }
@@ -400,7 +400,7 @@ function StateDialog({ target, onOpenChange, client, onSaved }: {
   onSaved: () => void;
 }) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -413,9 +413,9 @@ function StateDialog({ target, onOpenChange, client, onSaved }: {
       onOpenChange(false);
       setReason('');
       onSaved();
-      toast({ title: t('platform.updates.state.changed'), variant: 'success' });
+      toast.success(t('platform.updates.state.changed'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setBusy(false);
     }

@@ -30,7 +30,7 @@ export function ManualInvoiceDialog({ client, organizationId, currencyCode, onCl
   onCreated: (invoice: Invoice) => void;
 }) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [kind, setKind] = useState<string>('one_off');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
@@ -65,9 +65,9 @@ export function ManualInvoiceDialog({ client, organizationId, currencyCode, onCl
       const invoice = await client.createInvoice(organizationId, request, attempt.forSubject({ organizationId, ...request }));
       attempt.done();
       onCreated(invoice);
-      toast({ title: t('platform.organization.invoiceDialog.created'), variant: 'success' });
+      toast.success(t('platform.organization.invoiceDialog.created'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }

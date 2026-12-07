@@ -28,7 +28,7 @@ function toLimit(value: string): number | null {
 
 export function OrganizationLimitsSection({ client, organization, onUpdated }: Props) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [maxBranches, setMaxBranches] = useState(toField(organization.limits.maxBranches));
   const [maxDevices, setMaxDevices] = useState(toField(organization.limits.maxDevicesPerBranch));
   const [maxSessions, setMaxSessions] = useState(toField(organization.limits.maxConcurrentSessions));
@@ -48,9 +48,9 @@ export function OrganizationLimitsSection({ client, organization, onUpdated }: P
     try {
       const next = await client.updateLimits(organization.organizationId, limits);
       onUpdated(next);
-      toast({ title: t('platform.organization.limitsForm.updated'), variant: 'success' });
+      toast.success(t('platform.organization.limitsForm.updated'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }

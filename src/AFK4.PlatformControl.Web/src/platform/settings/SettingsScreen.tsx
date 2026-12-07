@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonTable } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonTable } from '@/components/ui/skeletons';
 import { Dialog } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useToast } from '@/components/ui/toast';
@@ -37,7 +37,7 @@ export function SettingsScreen({ client, twoFactorClient, rolesClient, session }
   session: PlatformAdminSession;
 }) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const { admins: adminsState, invitations: invitationsState } = useAdmins(client);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<PlatformAdminInvitation | null>(null);
@@ -63,10 +63,10 @@ export function SettingsScreen({ client, twoFactorClient, rolesClient, session }
     setBusyId(item.platformAdminUserId);
     try {
       await client.updateAdmin(item.platformAdminUserId, { isActive: !item.isActive });
-      toast({ title: item.isActive ? t('platform.settings.disabled') : t('platform.settings.enabled'), variant: 'success' });
+      toast.success(item.isActive ? t('platform.settings.disabled') : t('platform.settings.enabled'));
       refreshAdmins();
     } catch (cause) {
-      toast({ title: describeAdminActionError(cause, t), variant: 'error' });
+      toast.error(describeAdminActionError(cause, t));
     } finally {
       setBusyId(null);
     }
@@ -77,10 +77,10 @@ export function SettingsScreen({ client, twoFactorClient, rolesClient, session }
     setBusyId(item.platformAdminUserId);
     try {
       await client.updateAdmin(item.platformAdminUserId, { role: nextRole });
-      toast({ title: t('platform.settings.roleChanged'), variant: 'success' });
+      toast.success(t('platform.settings.roleChanged'));
       refreshAdmins();
     } catch (cause) {
-      toast({ title: describeAdminActionError(cause, t), variant: 'error' });
+      toast.error(describeAdminActionError(cause, t));
     } finally {
       setBusyId(null);
     }
@@ -91,11 +91,11 @@ export function SettingsScreen({ client, twoFactorClient, rolesClient, session }
     setResetting(true);
     try {
       await twoFactorClient.reset(resetTarget.platformAdminUserId);
-      toast({ title: t('platform.settings.resetTwoFactor.done'), variant: 'success' });
+      toast.success(t('platform.settings.resetTwoFactor.done'));
       setResetTarget(null);
       refreshAdmins();
     } catch (cause) {
-      toast({ title: describeAdminActionError(cause, t), variant: 'error' });
+      toast.error(describeAdminActionError(cause, t));
     } finally {
       setResetting(false);
     }
@@ -105,11 +105,11 @@ export function SettingsScreen({ client, twoFactorClient, rolesClient, session }
     setBusyId(invitation.invitationId);
     try {
       await client.revokeInvitation(invitation.invitationId);
-      toast({ title: t('platform.settings.invite.revoked'), variant: 'success' });
+      toast.success(t('platform.settings.invite.revoked'));
       setRevokeTarget(null);
       refreshInvitations();
     } catch (cause) {
-      toast({ title: describeAdminActionError(cause, t), variant: 'error' });
+      toast.error(describeAdminActionError(cause, t));
     } finally {
       setBusyId(null);
     }
@@ -121,7 +121,7 @@ export function SettingsScreen({ client, twoFactorClient, rolesClient, session }
     actions: <Button onClick={() => setInviteOpen(true)}>{t('platform.settings.action.invite')}</Button>
   };
 
-  if (adminsState.status === 'loading') return <Page {...pageHead}><Loading><SkeletonCard><SkeletonTable columns={6} /></SkeletonCard></Loading></Page>;
+  if (adminsState.status === 'loading') return <Page {...pageHead}><DeferredSkeleton><SkeletonCard><SkeletonTable columns={6} /></SkeletonCard></DeferredSkeleton></Page>;
 
   const admins = adminsState.status === 'ready' ? adminsState.data : [];
   const pendingInvitations = invitationsState.status === 'ready'

@@ -6,7 +6,7 @@ import { RowActions } from '@afk4/ui/react';
 import { Select } from '@/components/ui/select';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonTable } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
@@ -24,7 +24,7 @@ type Action = { kind: 'markPaid' | 'void'; invoice: InvoiceListItem };
 
 export function InvoicesTab({ client, canManage = true }: { client: InvoicesApi; canManage?: boolean }) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const state = useInvoices(client);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
@@ -39,16 +39,16 @@ export function InvoicesTab({ client, canManage = true }: { client: InvoicesApi;
       const key = attempt.forSubject({ action: action.kind, invoiceId: action.invoice.invoiceId, reason });
       if (action.kind === 'markPaid') {
         await client.markInvoicePaid(action.invoice.invoiceId, reason.length > 0 ? reason : null, key);
-        toast({ title: t('platform.billing.markPaid.done'), variant: 'success' });
+        toast.success(t('platform.billing.markPaid.done'));
       } else {
         await client.voidInvoice(action.invoice.invoiceId, reason, key);
-        toast({ title: t('platform.billing.void.done'), variant: 'success' });
+        toast.success(t('platform.billing.void.done'));
       }
       attempt.done();
       setAction(null);
       if (state.status === 'ready') state.retry();
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }
@@ -74,7 +74,7 @@ export function InvoicesTab({ client, canManage = true }: { client: InvoicesApi;
     </div>
   );
 
-  if (state.status === 'loading') return <>{filters}<Loading><SkeletonTable columns={7} /></Loading></>;
+  if (state.status === 'loading') return <>{filters}<DeferredSkeleton><SkeletonTable columns={7} /></DeferredSkeleton></>;
   if (state.status === 'error') return <ErrorState message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />;
 
   const rows = filterInvoices(state.data, { query, status });

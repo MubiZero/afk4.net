@@ -502,9 +502,7 @@ describe('BackendPosWorkspace', () => {
     const dialog = screen.getByRole('dialog', { name: 'Оплата' });
     const closeButton = dialog.querySelector<HTMLButtonElement>('[data-dialog-close]')!;
     expect(closeButton).toBeDisabled();
-    const cancelButtons = screen.getAllByRole('button', { name: 'Отмена' });
-    expect(cancelButtons).toHaveLength(2);
-    expect(cancelButtons[1]).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Отмена' })).toBeDisabled();
     fireEvent.keyDown(document, { key: 'Escape' });
     fireEvent.pointerDown(dialog.parentElement!);
     expect(screen.getByRole('dialog', { name: 'Оплата' })).toBeInTheDocument();

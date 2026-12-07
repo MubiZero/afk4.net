@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonTable } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonTable } from '@/components/ui/skeletons';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useToast } from '@/components/ui/toast';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -69,7 +69,7 @@ function draftFrom(announcement: PlatformAnnouncement): Draft {
 
 export function AnnouncementsScreen({ client }: { client: Client }) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const state = useLoadable(async () => {
     const loaded = await client.listAnnouncements();
     return Array.isArray(loaded) ? loaded : [];
@@ -97,7 +97,7 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
     const showFromUtc = fromLocalInput(draft.showFrom);
     const showUntilUtc = fromLocalInput(draft.showUntil);
     if (showFromUtc === null || showUntilUtc === null) {
-      toast({ title: t('platform.announcements.error.invalid'), variant: 'error' });
+      toast.error(t('platform.announcements.error.invalid'));
       return;
     }
 
@@ -120,10 +120,10 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
       } else {
         await client.updateAnnouncement(draft.announcementId, request);
       }
-      toast({ title: t('platform.announcements.saved'), variant: 'success' });
+      toast.success(t('platform.announcements.saved'));
       reload();
     } catch (cause) {
-      toast({ title: describeAnnouncementError(cause, t), variant: 'error' });
+      toast.error(describeAnnouncementError(cause, t));
     } finally {
       setPending(false);
     }
@@ -134,10 +134,10 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
     setPending(true);
     try {
       await action();
-      toast({ title: t(successKey), variant: 'success' });
+      toast.success(t(successKey));
       reload();
     } catch (cause) {
-      toast({ title: describeAnnouncementError(cause, t), variant: 'error' });
+      toast.error(describeAnnouncementError(cause, t));
     } finally {
       setPending(false);
     }
@@ -154,12 +154,12 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
   if (announcements === null) {
     return (
       <Page {...pageHead}>
-        <Loading>
+        <DeferredSkeleton>
           <SkeletonCard>
             <p className="mgmt-drawer-hint">{t('platform.announcements.description')}</p>
             <SkeletonTable columns={7} />
           </SkeletonCard>
-        </Loading>
+        </DeferredSkeleton>
       </Page>
     );
   }

@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonTable } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
 import { IconButton } from '@afk4/ui/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { AdsApi } from '@/api/platformClients/ads';
@@ -99,7 +99,7 @@ export function ReportTab({ client, now = new Date() }: {
         {report.status === 'error' ? (
           <ErrorState title={t('platform.ads.report.error.load')} message={report.message} retryLabel={report.canRetry ? t('state.retry') : undefined} onRetry={report.canRetry ? report.retry : undefined} />
         ) : report.status === 'loading' ? (
-          <Loading><SkeletonTable columns={8} rows={6} /></Loading>
+          <DeferredSkeleton><SkeletonTable columns={8} rows={6} /></DeferredSkeleton>
         ) : report.data.length === 0 ? (
           applied.campaignId !== '' ? (
             <EmptyState message={t('platform.ads.report.emptyFiltered')} next={{ label: t('state.empty.resetFilter'), onClick: resetCampaign }} />

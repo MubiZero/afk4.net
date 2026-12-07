@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select } from '@/components/ui/select';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonTable } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useToast } from '@/components/ui/toast';
 import { useBlockedReason } from '@afk4/ui/react';
@@ -33,7 +33,7 @@ interface Props {
 
 export function OrganizationOwnerInvitesSection({ client, organizationId, branches, initialInvite }: Props) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const state = useLoadable(() => client.listOrganizationOwnerInvites(organizationId), [organizationId]);
   const [revealed, setRevealed] = useState<Map<string, string>>(() => {
     const seed = new Map<string, string>();
@@ -71,10 +71,10 @@ export function OrganizationOwnerInvitesSection({ client, organizationId, branch
       setRevealed(cur => new Map(cur).set(made.organizationOwnerInviteId, made.code));
       setHandoff(made.code);
       setOwnerUserName(''); setOwnerDisplayName(''); setOwnerEmail('');
-      toast({ title: t('platform.organization.invites.created'), variant: 'success' });
+      toast.success(t('platform.organization.invites.created'));
       state.retry();
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setCreating(false);
     }
@@ -85,9 +85,9 @@ export function OrganizationOwnerInvitesSection({ client, organizationId, branch
     setResendingId(organizationOwnerInviteId);
     try {
       await client.resendOrganizationOwnerInvite(organizationOwnerInviteId);
-      toast({ title: t('platform.organization.invites.resent'), variant: 'success' });
+      toast.success(t('platform.organization.invites.resent'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setResendingId(null);
     }
@@ -100,10 +100,10 @@ export function OrganizationOwnerInvitesSection({ client, organizationId, branch
       await client.revokeOrganizationOwnerInvite(revokeId, reason);
       setRevealed(cur => { const next = new Map(cur); next.delete(revokeId); return next; });
       setRevokeId(null);
-      toast({ title: t('platform.organization.invites.revoked'), variant: 'success' });
+      toast.success(t('platform.organization.invites.revoked'));
       state.retry();
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setRevoking(false);
     }
@@ -157,7 +157,7 @@ export function OrganizationOwnerInvitesSection({ client, organizationId, branch
         {state.status === 'error' ? (
           <ErrorState message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />
         ) : state.status === 'loading' ? (
-          <Loading><SkeletonTable columns={5} rows={2} /></Loading>
+          <DeferredSkeleton><SkeletonTable columns={5} rows={2} /></DeferredSkeleton>
         ) : state.data.length === 0 ? (
           // Без филиала форма выше кода не создаст — звать к ней значило бы обещать то, чего нет.
           branchId === ''

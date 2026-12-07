@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonTable } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonTable } from '@/components/ui/skeletons';
 import { useToast } from '@/components/ui/toast';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { AdsApi } from '@/api/platformClients/ads';
@@ -28,7 +28,7 @@ interface Draft {
 
 export function AdvertisersTab({ client }: { client: AdvertisersClient }) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const state = useLoadable(async () => {
     const loaded = await client.listAdvertisers();
     return Array.isArray(loaded) ? loaded : [];
@@ -59,7 +59,7 @@ export function AdvertisersTab({ client }: { client: AdvertisersClient }) {
       } else {
         await client.updateAdvertiser(draft.advertiserId, request);
       }
-      toast({ title: t(draft.advertiserId === null ? 'platform.ads.advertiser.created' : 'platform.ads.advertiser.saved'), variant: 'success' });
+      toast.success(t(draft.advertiserId === null ? 'platform.ads.advertiser.created' : 'platform.ads.advertiser.saved'));
       setDraft(null);
       state.retry();
     } catch (cause) {
@@ -75,12 +75,12 @@ export function AdvertisersTab({ client }: { client: AdvertisersClient }) {
   }
   if (state.status === 'loading') {
     return (
-      <Loading>
+      <DeferredSkeleton>
         <SkeletonCard action>
           <p className="mgmt-drawer-hint">{t('platform.ads.advertisers.description')}</p>
           <SkeletonTable columns={6} />
         </SkeletonCard>
-      </Loading>
+      </DeferredSkeleton>
     );
   }
 
