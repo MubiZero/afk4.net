@@ -89,7 +89,7 @@ class ClubCard extends StatelessWidget {
                             : l.customerClubPickerPriceFrom(
                                 formatMoney(
                                   club.pricePerHourFromMinorUnits!,
-                                  club.currencyCode ?? 'TJS',
+                                  club.currencyCode ?? defaultCurrencyCode,
                                   locale: Localizations.localeOf(
                                     context,
                                   ).languageCode,
@@ -384,7 +384,7 @@ class _RatingBadge extends StatelessWidget {
     final badge = DecoratedBox(
       decoration: BoxDecoration(
         color: palette.mediaScrim,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s2),
@@ -393,14 +393,14 @@ class _RatingBadge extends StatelessWidget {
           children: [
             Icon(
               Icons.star_rounded,
-              size: 16,
+              size: IconSize.sm,
               color: rating == null ? palette.onMediaMuted : palette.ratingOnMedia,
             ),
             const SizedBox(width: Space.s1),
             Text(
               rating == null
                   ? l.customerClubPickerNoRating
-                  : rating.toStringAsFixed(1).replaceAll('.', ','),
+                  : formatDecimal(rating, Localizations.localeOf(context).languageCode),
               style: theme.textTheme.labelMedium?.copyWith(color: palette.onMedia),
             ),
             if (rating != null && club.reviewCount > 0) ...[
@@ -460,7 +460,7 @@ class _AddressLine extends StatelessWidget {
     final distance = distanceMeters == null
         ? null
         : l.customerClubPickerDistanceKm(
-            (distanceMeters! / 1000).toStringAsFixed(1).replaceAll('.', ','),
+            formatDecimal(distanceMeters! / 1000, Localizations.localeOf(context).languageCode),
           );
 
     return Row(
@@ -468,7 +468,7 @@ class _AddressLine extends StatelessWidget {
       children: [
         Icon(
           Icons.place_outlined,
-          size: 16,
+          size: IconSize.sm,
           color: theme.colorScheme.onSurfaceVariant,
         ),
         const SizedBox(width: Space.s2),
@@ -543,7 +543,7 @@ class _OpeningLine extends StatelessWidget {
         children: [
           Icon(
             open ? Icons.schedule : Icons.lock_clock,
-            size: 16,
+            size: IconSize.sm,
             color: open
                 ? theme.colorScheme.primary
                 : theme.colorScheme.onSurfaceVariant,
@@ -586,9 +586,9 @@ class _Chip extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: highlighted
-            ? theme.colorScheme.primary.withValues(alpha: 0.12)
+            ? theme.colorScheme.primary.withValues(alpha: AppTheme.softTintAlpha)
             : theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
         border: Border.all(color: theme.colorScheme.outline),
       ),
       child: Padding(
@@ -596,7 +596,7 @@ class _Chip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: color),
+            Icon(icon, size: IconSize.xs, color: color),
             const SizedBox(width: Space.s2),
             // На крупном шрифте длинная подпись переносится внутри ярлыка, а не вылезает за
             // карточку.

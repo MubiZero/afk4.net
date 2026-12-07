@@ -124,7 +124,7 @@ class _ReviewTile extends StatelessWidget {
                     for (var star = 1; star <= 5; star++)
                       Icon(
                         star <= review.rating ? Icons.star_rounded : Icons.star_outline_rounded,
-                        size: 16,
+                        size: IconSize.sm,
                         color: star <= review.rating
                             ? AppPalette.of(context).rating
                             : theme.colorScheme.onSurfaceVariant,

@@ -112,4 +112,11 @@ void main() {
       contains('—'),
     );
   });
+
+  test('минута суток туда и обратно', () {
+    expect(formatMinuteOfDay(9 * 60 + 5), '09:05');
+    expect(parseMinuteOfDay('23:59'), 23 * 60 + 59);
+    expect(parseMinuteOfDay('9am'), isNull);
+    expect(parseMinuteOfDay(null), isNull);
+  });
 }

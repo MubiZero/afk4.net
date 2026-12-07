@@ -14,6 +14,8 @@ import '../shell/group_header.dart';
 import '../theme/space.dart';
 import 'start_session_screen.dart';
 import '../shell/app_scaffold.dart';
+import '../shell/api_error_text.dart';
+import '../shell/poll.dart';
 
 /// Что прочитали с монитора: код посадки и, если QR его назвал, клуб этого ПК.
 class PcSignInLink {
@@ -88,14 +90,12 @@ enum _Stage { scanning, sending, waiting, done, failed }
 
 class _PcSignInScreenState extends State<PcSignInScreen> {
   /// Сколько ждать, пока ПК заберёт заявку. Дольше — значит ПК не на связи, и честнее сказать это.
-  static const Duration _waitLimit = Duration(seconds: 45);
-  static const Duration _pollEvery = Duration(milliseconds: 1500);
+  final Poll _poll = Poll(every: const Duration(milliseconds: 1500), limit: const Duration(seconds: 45));
 
   final TextEditingController _code = TextEditingController();
   _Stage _stage = _Stage.scanning;
   String? _seat;
   String? _problem;
-  Timer? _poll;
 
   /// Ключ текущей попытки входа. Сеть моргнула или ПК не ответил вовремя — ключ переживает
   /// повтор: код одноразовый, и уже погашенный первой попыткой код на новый ключ ответил бы
@@ -114,7 +114,7 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll.stop();
     _code.dispose();
     super.dispose();
   }
@@ -173,11 +173,9 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
       _stage = _Stage.waiting;
       _seat = claim.seatLabel;
     });
-    final deadline = DateTime.now().add(_waitLimit);
-    _poll?.cancel();
-    _poll = Timer.periodic(_pollEvery, (timer) async {
-      if (DateTime.now().isAfter(deadline)) {
-        timer.cancel();
+    _poll.start(() async {
+      if (_poll.timedOut) {
+        _poll.stop();
         // Клиент устал ждать — сервер тут ни при чём, заявка может быть ещё жива. Ключ остаётся:
         // повтор должен выкупить ту же заявку, а не наткнуться на уже погашенный код.
         if (mounted) _fail(L.of(context).customerPcSignInExpired);
@@ -187,11 +185,11 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
         final next = await widget.api.pcSignInClaim(claim.claimId, organizationId: organizationId);
         if (!mounted || _stage != _Stage.waiting) return;
         if (next.status == PlayerSignInClaimStatusNames.redeemed) {
-          timer.cancel();
+          _poll.stop();
           _attempt.done();
           _succeed(next.seatLabel);
         } else if (next.status == PlayerSignInClaimStatusNames.expired) {
-          timer.cancel();
+          _poll.stop();
           _attempt.done();
           _fail(L.of(context).customerPcSignInExpired);
         }
@@ -210,26 +208,26 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
   }
 
   void _fail(String problem) {
-    _poll?.cancel();
+    _poll.stop();
     setState(() {
       _stage = _Stage.failed;
       _problem = problem;
     });
   }
 
-  static String _problemText(L l, PlayerApiException error) => switch (error.message) {
-        _ when error.isOffline => l.customerErrorOffline,
-        SeatingCodeErrorCodeNames.invalid => l.customerPcSignInInvalid,
-        SeatingCodeErrorCodeNames.attemptsExceeded => l.customerPcSignInTooMany,
-        DevicePlayerSignInErrorCodeNames.sessionNotYours => l.customerPcSignInBusy,
-        SeatingCodeErrorCodeNames.platformAccountRequired => l.customerPcSignInNeedsAccount,
-        PlayerOfferErrorCodeNames.deviceNotAssigned => l.customerPcSignInNotReady,
-        SessionErrorCodeNames.deviceInMaintenance => l.customerPcSignInMaintenance,
+  static String _problemText(L l, PlayerApiException error) => error.describe(l,
+      codes: {
+        SeatingCodeErrorCodeNames.invalid: l.customerPcSignInInvalid,
+        SeatingCodeErrorCodeNames.attemptsExceeded: l.customerPcSignInTooMany,
+        DevicePlayerSignInErrorCodeNames.sessionNotYours: l.customerPcSignInBusy,
+        SeatingCodeErrorCodeNames.platformAccountRequired: l.customerPcSignInNeedsAccount,
+        PlayerOfferErrorCodeNames.deviceNotAssigned: l.customerPcSignInNotReady,
+        SessionErrorCodeNames.deviceInMaintenance: l.customerPcSignInMaintenance,
         // ПК сверх бесплатного тарифа клуба: место есть, а сессию на нём не начать — та же
         // фраза, что и на экране самостоятельной посадки.
-        PlanLimitNames.deviceOutsidePlanCode => l.customerPlayErrOutsidePlan,
-        _ => l.customerPcSignInFailed,
-      };
+        PlanLimitNames.deviceOutsidePlanCode: l.customerPlayErrOutsidePlan,
+      },
+      fallback: l.customerPcSignInFailed);
 
   void _submitTyped() {
     final link = parsePcSignInLink(_code.text, typed: true);
@@ -403,7 +401,7 @@ class _Outcome extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: color),
+            Icon(icon, size: IconSize.hero, color: color),
             const SizedBox(height: Space.s4),
             Text(title, textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
             if (body case final text?) ...[

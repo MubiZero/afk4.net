@@ -52,4 +52,11 @@ void main() {
       expect(parseMoneyInput(v['text'] as String), v['expected'], reason: '«${v['text']}»');
     }
   });
+
+  test('дробное число пишется по языку, таджикский как русский', () {
+    expect(formatDecimal(4.5, 'ru'), '4,5');
+    expect(formatDecimal(4, 'tg'), '4,0');
+    expect(formatDecimal(3.25, 'en'), '3.3');
+    expect(formatDecimal(5, 'ru', pattern: '0.#'), '5');
+  });
 }

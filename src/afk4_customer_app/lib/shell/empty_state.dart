@@ -43,7 +43,7 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 40, color: theme.colorScheme.onSurfaceVariant),
+            Icon(icon, size: IconSize.state, color: theme.colorScheme.onSurfaceVariant),
             const SizedBox(height: Space.s3),
             Text(title, textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
             if (hint case final text?) ...[

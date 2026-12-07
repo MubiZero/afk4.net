@@ -12,6 +12,7 @@ import '../shell/app_sheet.dart';
 import '../shell/load_failure.dart';
 import '../shell/skeleton.dart';
 import '../theme/space.dart';
+import '../shell/api_error_text.dart';
 
 /// Предвыбранный вариант. Пустой выбор заставил бы игрока принимать решение с нуля, а час —
 /// то, что берут чаще всего; переключить его — одно касание.
@@ -105,17 +106,17 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
       setState(() {
         _pending = false;
         _shortOfMoney = error.message == BillingErrorCodeNames.insufficientBalance;
-        _error = switch ((error.statusCode, error.message)) {
-          // Раньше любой 409 объявлялся нехваткой денег, хотя сервер кладёт в тело свою причину:
-          // тариф кончился, столько времени взять нельзя, сессию уже нельзя продлить.
-          (_, _) when error.isOffline => l.customerErrorOffline,
-          (_, BillingErrorCodeNames.insufficientBalance) => l.customerSessionExtendErrBalance,
-          (_, PlayerOfferErrorCodeNames.invalidTariff) => l.customerTariffGone,
-          (_, TariffErrorCodeNames.outsideItsHours) => l.customerTariffOutsideHours,
-          (_, PlayerOfferErrorCodeNames.invalidDuration) => l.customerSessionErrDuration,
-          (404, _) => l.customerSessionExtendErrGone,
-          _ => l.customerSessionExtendErrGeneric,
-        };
+        // Раньше любой 409 объявлялся нехваткой денег, хотя сервер кладёт в тело свою причину:
+        // тариф кончился, столько времени взять нельзя, сессию уже нельзя продлить.
+        _error = error.describe(l,
+            codes: {
+              BillingErrorCodeNames.insufficientBalance: l.customerSessionExtendErrBalance,
+              PlayerOfferErrorCodeNames.invalidTariff: l.customerTariffGone,
+              TariffErrorCodeNames.outsideItsHours: l.customerTariffOutsideHours,
+              PlayerOfferErrorCodeNames.invalidDuration: l.customerSessionErrDuration,
+            },
+            statuses: {404: l.customerSessionExtendErrGone},
+            fallback: l.customerSessionExtendErrGeneric);
       });
       // Отказ обычно значит, что цены или баланс уже не те: варианты перечитываются.
       if (!error.isOffline && error.statusCode != 404) await _load();

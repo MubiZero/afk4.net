@@ -16,7 +16,7 @@ import '../theme/space.dart';
 String? tariffScheduleLabel(TariffOptionDto tariff, L l) {
   final from = tariff.appliesFromMinuteOfDay;
   final to = tariff.appliesToMinuteOfDay;
-  final hours = from != null && to != null && from != to ? '${_hhmm(from)}–${_hhmm(to)}' : null;
+  final hours = from != null && to != null && from != to ? '${formatMinuteOfDay(from)}–${formatMinuteOfDay(to)}' : null;
 
   const everyDay = 0;
   const allDays = 0x7F;
@@ -33,9 +33,6 @@ String? tariffScheduleLabel(TariffOptionDto tariff, L l) {
   if (hours == null && days == null) return null;
   return [days, hours].whereType<String>().join(' ');
 }
-
-String _hhmm(int minuteOfDay) =>
-    '${(minuteOfDay ~/ 60).toString().padLeft(2, '0')}:${(minuteOfDay % 60).toString().padLeft(2, '0')}';
 
 String _dayName(int index, L l) => switch (index) {
       0 => l.customerTariffDayMon,

@@ -39,7 +39,7 @@ class LoadFailure extends StatelessWidget {
             Icon(
               isOffline ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
               color: isOffline ? theme.colorScheme.onSurfaceVariant : theme.colorScheme.error,
-              size: 40,
+              size: IconSize.state,
             ),
             const SizedBox(height: Space.s3),
             Text(message, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),

@@ -14,6 +14,7 @@ import '../shell/actions.dart';
 import '../shell/empty_state.dart';
 import '../theme/space.dart';
 import '../shell/app_scaffold.dart';
+import '../shell/api_error_text.dart';
 
 /// Друзья и «кто сейчас в зале».
 ///
@@ -77,19 +78,19 @@ class _FriendsScreenState extends State<FriendsScreen> {
         _busy = false;
       });
       if (toast != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(toast)));
+        showToast(context, toast);
       }
     } on PlayerApiException catch (error) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = switch (error.message) {
-          _ when error.isOffline => l.customerErrorOffline,
-          FriendRefusalCodes.self => l.customerFriendsErrSelf,
-          // Заявку отозвали или на неё уже ответили с другого экрана — повтор ничего не изменит.
-          FriendRefusalCodes.noSuchRequest => l.customerFriendsErrRequestGone,
-          _ => l.customerFriendsErrGeneric,
-        };
+        _error = error.describe(l,
+            codes: {
+              FriendRefusalCodes.self: l.customerFriendsErrSelf,
+              // Заявку отозвали или на неё уже ответили с другого экрана — повтор ничего не изменит.
+              FriendRefusalCodes.noSuchRequest: l.customerFriendsErrRequestGone,
+            },
+            fallback: l.customerFriendsErrGeneric);
       });
     } catch (_) {
       if (!mounted) return;
@@ -110,27 +111,17 @@ class _FriendsScreenState extends State<FriendsScreen> {
 
   Future<void> _remove(FriendDto friend) async {
     final l = L.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l.customerFriendsRemoveTitle(friend.displayName)),
-        content: Text(l.customerFriendsRemoveHint),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l.customerFriendsDismiss),
-          ),
-          // Вернуть друга можно только новой заявкой, которую он должен принять: это не отмена
-          // нажатия, а разрыв — и выглядит он красным, а не зелёным «да».
-          FilledButton(
-            style: irreversibleConfirmStyle(dialogContext),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l.customerFriendsRemove),
-          ),
-        ],
-      ),
+    final confirmed = await confirmAction(
+      context,
+      title: l.customerFriendsRemoveTitle(friend.displayName),
+      body: l.customerFriendsRemoveHint,
+      cancelLabel: l.customerFriendsDismiss,
+      confirmLabel: l.customerFriendsRemove,
+      // Вернуть друга можно только новой заявкой, которую он должен принять: это не отмена
+      // нажатия, а разрыв — и выглядит он красным, а не зелёным «да».
+      irreversible: true,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     await _run(() => widget.api.removeFriend(friend.platformPersonId));
   }
 

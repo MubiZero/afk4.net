@@ -24,6 +24,10 @@ int? parseMoneyInput(String text) {
   return whole * 100 + int.parse((match.group(2) ?? '').padRight(2, '0'));
 }
 
+/// Валюта, когда клуб её не назвал. Та же, что подставляет сервер (`PlayerTopUpIntentRequest`:
+/// CurrencyCode по умолчанию TJS): клубы платформы в Таджикистане.
+const String defaultCurrencyCode = 'TJS';
+
 /// Короткие знаки валют вместо ISO-кодов: «120 с.» читается, «120 TJS» — это жаргон.
 /// Незнакомая валюта показывается своим кодом.
 const Map<String, String> currencySymbols = {
@@ -50,3 +54,8 @@ String formatMoney(int minorUnits, String currencyCode, {String locale = 'ru'}) 
 /// Без этого приложение роняло бы каждую сумму, показанную на таджикском.
 String numberLocale(String locale) =>
     Intl.verifiedLocale(locale, NumberFormat.localeExists, onFailure: (_) => 'ru')!;
+
+/// Дробное число для показа по языку интерфейса: «4,5», на английском «4.5». [pattern] — шаблон
+/// `intl`: '0.0' держит один знак всегда, '0.#' показывает дробь, только когда она есть.
+String formatDecimal(num value, String locale, {String pattern = '0.0'}) =>
+    NumberFormat(pattern, numberLocale(locale)).format(value);

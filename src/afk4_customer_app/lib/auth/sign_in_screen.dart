@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
+import '../phone/resend_countdown.dart';
 import '../organization/organization.dart';
 import '../theme/brand_mark.dart';
 import '../shell/group_header.dart';
 import '../theme/space.dart';
+import '../shell/api_error_text.dart';
 
 /// Вход в приложение: номер телефона и код из SMS.
 ///
@@ -59,18 +61,7 @@ class _SignInScreenState extends State<SignInScreen> {
   /// Сколько секунд сервер просит подождать до следующего кода. Без отсчёта кнопка «прислать
   /// заново» ловила 429 на ровном месте — в отличие от такого же листа подтверждения номера,
   /// где отсчёт есть с самого начала.
-  int _resendIn = 0;
-  Timer? _countdown;
-
-  void _startCountdown(int seconds) {
-    _countdown?.cancel();
-    setState(() => _resendIn = seconds);
-    _countdown = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return timer.cancel();
-      setState(() => _resendIn -= 1);
-      if (_resendIn <= 0) timer.cancel();
-    });
-  }
+  late final ResendCountdown _resend = ResendCountdown(() => setState(() {}));
 
   @override
   void initState() {
@@ -81,7 +72,7 @@ class _SignInScreenState extends State<SignInScreen> {
 
   @override
   void dispose() {
-    _countdown?.cancel();
+    _resend.dispose();
     _phone.dispose();
     _code.dispose();
     _name.dispose();
@@ -109,20 +100,22 @@ class _SignInScreenState extends State<SignInScreen> {
 
   /// Обрыв связи — не «неверный код». В вебе оба случая показывались одинаково, и игрок
   /// при пропавшем интернете шёл искать SMS, которая давно пришла.
-  String _message(L l, PlayerApiException error) => switch ((_step, error.statusCode)) {
-        (_, null) => l.customerErrorOffline,
-        (_Step.profile, _) => l.customerSigninSaveError,
-        // Сервер считает попытки — сказать, сколько осталось, честнее, чем сухое «неверный код».
-        (_Step.code, 400) => switch (error.detailAsInt('remainingAttempts')) {
-            final int left when left > 0 => l.customerSigninCodeErrorLeft(left),
-            _ => l.customerSigninCodeError,
+  String _message(L l, PlayerApiException error) => _step == _Step.profile
+      ? error.describe(l, fallback: l.customerSigninSaveError)
+      : error.describe(l,
+          statuses: {
+            // Сервер считает попытки — сказать, сколько осталось, честнее, чем сухое «неверный код».
+            400: _step == _Step.code
+                ? switch (error.attemptsLeft) {
+                    final left? => l.customerSigninCodeErrorLeft(left),
+                    null => l.customerSigninCodeError,
+                  }
+                : l.customerPhoneErrInvalidPhone,
+            403: l.customerSigninBlocked,
+            410: l.customerSigninCodeNone,
+            429: l.customerSigninCodeTooMany,
           },
-        (_, 400) => l.customerPhoneErrInvalidPhone,
-        (_, 403) => l.customerSigninBlocked,
-        (_, 410) => l.customerSigninCodeNone,
-        (_, 429) => l.customerSigninCodeTooMany,
-        _ => l.customerSigninFailed,
-      };
+          fallback: l.customerSigninFailed);
 
   Future<void> _requestCode() => _run(() async {
         final phone = _phone.text.trim();
@@ -132,7 +125,7 @@ class _SignInScreenState extends State<SignInScreen> {
           _step = _Step.code;
           _notice = L.of(context).customerSigninCodeSentAny(phone);
         });
-        _startCountdown(started.resendAfterSeconds);
+        _resend.start(started.resendAfterSeconds);
       });
 
   Future<void> _submitCode() => _run(() async {
@@ -318,10 +311,8 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
             const SizedBox(height: Space.s2),
             TextButton(
-              onPressed: _busy || _resendIn > 0 ? null : _requestCode,
-              child: Text(
-                _resendIn > 0 ? l.customerPhoneResendIn('$_resendIn') : l.customerPhoneResend,
-              ),
+              onPressed: _busy || _resend.waiting ? null : _requestCode,
+              child: Text(_resend.label(l)),
             ),
           ],
         _Step.profile => [

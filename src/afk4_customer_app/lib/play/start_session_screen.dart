@@ -19,6 +19,7 @@ import '../shell/group_header.dart';
 import '../shell/skeleton.dart';
 import '../theme/space.dart';
 import '../shell/app_scaffold.dart';
+import '../shell/api_error_text.dart';
 
 /// Чем кончился шаг выбора времени.
 sealed class SitDownOutcome {
@@ -182,31 +183,26 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
       if (!mounted) return;
       setState(() {
         _starting = false;
-        _error = switch ((error.statusCode, error.message)) {
-          // Платформа закрыла человеку сеть: «попробуйте ещё раз» звало бы повторять то, что не
-          // выйдет ни с какого раза. Подробности — в полосе поверх разделов.
-          (_, _) when error.isOffline => l.customerErrorOffline,
-          (_, PlayerAccessErrorCodeNames.networkBanned) => l.customerBanTitle,
-          (_, SeatingCodeErrorCodeNames.invalid) => l.customerPlayErrCode,
-          (_, BillingErrorCodeNames.insufficientBalance) => l.customerPlayErrFunds,
-          // ПК показывает код, но к платформе не привязан: сам игрок этого не исправит, а
-          // «попробуйте ещё раз» отправило бы его набирать те же цифры до бесконечности.
-          (_, PlayerOfferErrorCodeNames.deviceNotAssigned) => l.customerPlayErrDeviceGone,
-          // ПК сверх бесплатного тарифа клуба: место свободно, но сессию на нём не начать.
-          (_, PlanLimitNames.deviceOutsidePlanCode) => l.customerPlayErrOutsidePlan,
-          // Клуб сам закрыл этот ПК: «место заняли» звало бы выбрать другое в спешке, а тут
-          // спешить некуда — ПК вернут в зал, когда закончат.
-          (_, SessionErrorCodeNames.deviceInMaintenance) => l.customerPlayErrMaintenance,
-          (_, PlayerOfferErrorCodeNames.invalidTariff) => l.customerTariffGone,
-          (_, TariffErrorCodeNames.outsideItsHours) => l.customerTariffOutsideHours,
-          (_, PlayerOfferErrorCodeNames.invalidDuration) => l.customerSessionErrDuration,
-          (_, PlayerClubMembershipErrors.clubAccountClosed) => l.customerClubErrClosed,
-          (_, PlayerClubMembershipErrors.branchRequired) => l.customerBranchErrRequired,
-          (_, PlayerClubMembershipErrors.branchNotFound) => l.customerBranchErrGone,
-          (_, PlatformFeatureNames.disabledError) => l.customerErrorFeatureOff,
-          (409, _) => l.customerPlayErrTaken,
-          _ => l.customerPlayErrGeneric,
-        };
+        _error = error.describe(l,
+            codes: {
+              SeatingCodeErrorCodeNames.invalid: l.customerPlayErrCode,
+              BillingErrorCodeNames.insufficientBalance: l.customerPlayErrFunds,
+              // ПК показывает код, но к платформе не привязан: сам игрок этого не исправит, а
+              // «попробуйте ещё раз» отправило бы его набирать те же цифры до бесконечности.
+              PlayerOfferErrorCodeNames.deviceNotAssigned: l.customerPlayErrDeviceGone,
+              // ПК сверх бесплатного тарифа клуба: место свободно, но сессию на нём не начать.
+              PlanLimitNames.deviceOutsidePlanCode: l.customerPlayErrOutsidePlan,
+              // Клуб сам закрыл этот ПК: «место заняли» звало бы выбрать другое в спешке, а тут
+              // спешить некуда — ПК вернут в зал, когда закончат.
+              SessionErrorCodeNames.deviceInMaintenance: l.customerPlayErrMaintenance,
+              PlayerOfferErrorCodeNames.invalidTariff: l.customerTariffGone,
+              TariffErrorCodeNames.outsideItsHours: l.customerTariffOutsideHours,
+              PlayerOfferErrorCodeNames.invalidDuration: l.customerSessionErrDuration,
+              PlayerClubMembershipErrors.branchRequired: l.customerBranchErrRequired,
+              PlayerClubMembershipErrors.branchNotFound: l.customerBranchErrGone,
+            },
+            statuses: {409: l.customerPlayErrTaken},
+            fallback: l.customerPlayErrGeneric);
       });
       // Место могли занять за те секунды, что игрок выбирал: список перечитывается, чтобы он
       // выбирал из действительно свободного.
