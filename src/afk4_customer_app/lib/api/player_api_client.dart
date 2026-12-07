@@ -307,6 +307,13 @@ class PlayerApiClient {
     return list.map((item) => _parse(item, TariffOptionDto.fromJson)).toList();
   }
 
+  /// Что можно купить, сев за ПК с этим кодом: тарифы, варианты времени и готовые суммы. Всё
+  /// считает сервер тем же расчётом, что и списание, — приложение ничего не угадывает. Неверный
+  /// код считается попыткой, как и при старте: 400 `seating_code_invalid`, 429 при переборе.
+  Future<PlayerStartOffersDto> getStartOffers(String seatingCode) async => _parse(
+      await getJson('/api/me/this-pc/start-offers?seatingCode=${Uri.encodeQueryComponent(seatingCode)}'),
+      PlayerStartOffersDto.fromJson);
+
   /// Пакеты часов в прайсе филиала. Пустой список — клуб не продаёт пакеты, и это не ошибка.
   Future<List<PackageOptionDto>> getPackages(String branchId) async {
     final list = await getJsonList('/api/me/branches/${Uri.encodeComponent(branchId)}/packages');
