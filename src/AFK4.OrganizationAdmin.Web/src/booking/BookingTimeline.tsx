@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { Check, Clock, Globe, RotateCcw, User, X } from 'lucide-react';
-import { useI18n } from '@afk4/i18n';
+import { formatClock } from '@afk4/formatting';
+import { activeLocaleTag, useI18n } from '@afk4/i18n';
 import type { SeatSummary } from '../operatorData';
 import { formatTime, initials, zoneLabel } from '../operatorHelpers';
 import { EmptyState, Skeleton } from '../operatorPrimitives';
@@ -122,10 +123,7 @@ export function BookingTimeline({
   };
   const snap = (ms: number): number => Math.round(ms / SNAP_MS) * SNAP_MS;
   const pctOf = (ms: number): number => ((ms - axis.startMs) / axis.spanMs) * 100;
-  const hhmm = (ms: number): string => {
-    const d = new Date(ms);
-    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  };
+  const hhmm = (ms: number): string => formatClock(new Date(ms), activeLocaleTag());
 
   // Какая строка под курсором по вертикали: попадание в трек, иначе ближайший по расстоянию
   // (курсор в шапке зала или промежутке между залами — тянемся к ближайшему месту).

@@ -26,6 +26,15 @@ export function formatDateParts(value: Date | string, locale: string, options: I
   return isTajikLocale(locale) ? formatTajikDate(date, options) : new Intl.DateTimeFormat(locale, options).format(date);
 }
 
+/**
+ * Время суток без даты: «13:05» в местном часовом поясе. Разряды двузначные, а 24 часа или AM/PM
+ * решает язык: ручной `padStart` знал только 24 часа. Непонятная дата здесь бросает RangeError
+ * (как у `Intl`): проверять её, пустую и «нет времени» должен вызывающий.
+ */
+export function formatClock(value: Date | string, locale: string): string {
+  return formatDateParts(value, locale, { hour: '2-digit', minute: '2-digit' });
+}
+
 export function isTajikLocale(locale: string): boolean {
   return locale === 'tg' || locale.startsWith('tg-');
 }

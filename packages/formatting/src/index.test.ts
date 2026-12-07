@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { displayPhone, formatDateParts, formatLocal, formatNumber, fromDateTimeLocalValue, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale, toDateTimeLocalValue } from './index';
+import { displayPhone, formatClock, formatDateParts, formatLocal, formatNumber, fromDateTimeLocalValue, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale, toDateTimeLocalValue } from './index';
 
 it('formats numbers with locale grouping and options', () => {
   // ru-RU groups thousands with a non-breaking space (U+00A0); normalise any
@@ -16,6 +16,12 @@ it('formats date parts from an ISO string', () => {
 it('accepts a Date instance', () => {
   const out = formatDateParts(new Date('2026-06-01T00:00:00.000Z'), 'ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
   expect(out).toBe('01.06.2026');
+});
+
+it('formats a clock time as two-digit hours and minutes', () => {
+  expect(formatClock(new Date(2026, 5, 1, 3, 5), 'ru-RU')).toBe('03:05');
+  expect(formatClock(new Date(2026, 5, 1, 0, 7).toISOString(), 'ru-RU')).toBe('00:07');
+  expect(formatClock(new Date(2026, 5, 1, 13, 5), 'tg-TJ')).toBe('13:05');
 });
 
 // Маска телефона переехала сюда из двух приложений сразу: у админки клуба и у мастера установки

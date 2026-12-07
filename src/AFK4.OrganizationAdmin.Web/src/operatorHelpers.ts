@@ -1,6 +1,6 @@
 import { CashMovementReasonNames } from '@afk4/contracts';
 import { parseMoneyInput, priceForMinutes } from '@afk4/money';
-import { formatDateParts } from '@afk4/formatting';
+import { formatClock, formatDateParts } from '@afk4/formatting';
 import { activeLocaleTag } from '@afk4/i18n';
 import { formatMinorUnits } from './currencyFormat';
 import { getOperatorConfig } from './operatorConfig';
@@ -742,10 +742,7 @@ export function formatTime(value: unknown): string {
     return value;
   }
 
-  return formatDateParts(date, activeLocaleTag(), {
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  return formatClock(date, activeLocaleTag());
 }
 
 /** Дата без времени: «27.10.2026». */
