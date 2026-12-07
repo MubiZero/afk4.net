@@ -11,10 +11,15 @@ public static class BranchLocalTime
     public static DateOnly LocalDate(DateTimeOffset instant, TimeZoneInfo zone) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, zone).DateTime);
 
-    public static TimeZoneInfo ResolveZone(string timeZoneId)
+    public static TimeZoneInfo ResolveZone(string? timeZoneId)
     {
-        // Кривой идентификатор не должен ронять задание/запрос для одного филиала: считаем
-        // такой клуб живущим по UTC и идём дальше.
+        // Пустой или кривой идентификатор не должен ронять задание/запрос для одного филиала:
+        // считаем такой клуб живущим по UTC и идём дальше. Одно правило на весь проект.
+        if (string.IsNullOrWhiteSpace(timeZoneId))
+        {
+            return TimeZoneInfo.Utc;
+        }
+
         try
         {
             return TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);

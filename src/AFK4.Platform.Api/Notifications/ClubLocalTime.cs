@@ -1,3 +1,4 @@
+using AFK4.Platform.Api.Platform.Analytics;
 namespace AFK4.Platform.Api.Notifications;
 
 /// <summary>
@@ -15,20 +16,6 @@ public static class ClubLocalTime
 
     public static string At(DateTimeOffset instant, string? timeZoneId) => Local(instant, timeZoneId).ToString("HH:mm");
 
-    private static DateTimeOffset Local(DateTimeOffset instant, string? timeZoneId)
-    {
-        if (string.IsNullOrWhiteSpace(timeZoneId))
-        {
-            return instant;
-        }
-
-        try
-        {
-            return TimeZoneInfo.ConvertTime(instant, TimeZoneInfo.FindSystemTimeZoneById(timeZoneId));
-        }
-        catch (Exception exception) when (exception is TimeZoneNotFoundException or InvalidTimeZoneException)
-        {
-            return instant;
-        }
-    }
+    private static DateTimeOffset Local(DateTimeOffset instant, string? timeZoneId) =>
+        TimeZoneInfo.ConvertTime(instant, BranchLocalTime.ResolveZone(timeZoneId));
 }

@@ -61,6 +61,6 @@ internal static class TariffAvailability
             schedule.AppliesFromMinuteOfDay,
             schedule.AppliesToMinuteOfDay,
             instant,
-            BranchLocalTime.ResolveZone(timeZoneId ?? "UTC"));
+            BranchLocalTime.ResolveZone(timeZoneId));
     }
 }
