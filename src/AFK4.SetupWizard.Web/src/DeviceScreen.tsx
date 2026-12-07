@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowRight, Loader2 } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Button, Select } from '@afk4/ui/react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { wizardErrorMessage } from './wizardErrors';
@@ -187,12 +187,9 @@ export function DeviceScreen({
       onBack={() => onBack({ displayName, seatChoice: selectableSeats.length > 0 ? seatChoice : null })}
       backDisabled={busy}
       primary={(
-        <Button type="submit" variant="primary" disabled={!canEnroll || busy}>
+        <Button type="submit" variant="primary" busy={busy} disabled={!canEnroll}>
           {busy ? (
-            <>
-              <Loader2 size={16} className="ui-spinner" aria-hidden />
-              {t('setup.wizard.device.action.enrolling')}
-            </>
+            t('setup.wizard.device.action.enrolling')
           ) : (
             <>
               {t('setup.wizard.device.action.enroll')}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
-import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Button } from '@afk4/ui/react';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { PIN_LENGTH, isWellFormedPin, keepPinDigits } from '@afk4/contracts';
 import {
@@ -280,19 +281,16 @@ export function PhoneLoginScreen({ onDiscovered, onForgotPassword, initialIdenti
           </div>
         )}
 
-        <button type="submit" className="ui-btn ui-btn--primary" disabled={!canSubmit}>
+        <Button type="submit" variant="primary" busy={request.kind === 'loading'} disabled={!canSubmit}>
           {request.kind === 'loading' ? (
-            <>
-              <Loader2 className="ui-spinner" aria-hidden />
-              <span>{t('setup.wizard.phoneLogin.action.signingIn')}</span>
-            </>
+            <span>{t('setup.wizard.phoneLogin.action.signingIn')}</span>
           ) : (
             <>
               <span>{t('setup.wizard.phoneLogin.action.signIn')}</span>
               <ArrowRight aria-hidden />
             </>
           )}
-        </button>
+        </Button>
 
         {/* Запасной способ входа — тихая текстовая ссылка под «Войти», как «Забыли пароль?».
             Без иконки и без веса secondary-кнопки: это второстепенный путь, а не вторая CTA. */}

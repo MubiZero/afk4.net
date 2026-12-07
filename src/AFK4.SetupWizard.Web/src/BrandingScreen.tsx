@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Check, Loader2 } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { Button } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
@@ -145,9 +145,9 @@ export function BrandingScreen({
       // сможет в Панели AFK4.NET.
       skip={{ label: t('setup.wizard.branding.skip'), onClick: () => onContinue(draft), disabled: saving }}
       primary={(
-        <Button variant="primary" onClick={() => void save()} disabled={saving}>
+        <Button variant="primary" onClick={() => void save()} busy={saving}>
           {t('setup.wizard.branding.save')}
-          {saving ? <Loader2 size={16} className="ui-spinner" aria-hidden /> : <ArrowRight size={16} aria-hidden />}
+          {saving ? null : <ArrowRight size={16} aria-hidden />}
         </Button>
       )}
     >
@@ -183,10 +183,9 @@ export function BrandingScreen({
       </div>
 
       <div className="ui-field">
-        <button type="button" className="ui-btn" onClick={() => void upload()} disabled={uploading}>
-          {uploading ? <Loader2 size={16} className="ui-spinner" aria-hidden /> : null}
+        <Button onClick={() => void upload()} busy={uploading}>
           {t('setup.wizard.branding.upload')}
-        </button>
+        </Button>
         {ownLogoUrl === null ? null : (
           <span className="wizard-preset is-selected" style={{ background: accentColor }}>
             <img src={ownLogoUrl} alt={t('setup.wizard.branding.ownLogo')} />

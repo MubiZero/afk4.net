@@ -21,6 +21,14 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Отмена' }).className).toBe('ui-btn');
   });
 
+  it('busy: крутилка, кнопка заблокирована и помечена занятой', () => {
+    render(<Button busy>Сохранить</Button>);
+    const button = screen.getByRole('button', { name: 'Сохранить' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(button.querySelector('.ui-spinner')).not.toBeNull();
+  });
+
   it('names an icon-only button for the screen reader and the mouse alike', () => {
     render(<IconButton label="Обновить" icon={<svg />} size="sm" />);
     const button = screen.getByRole('button', { name: 'Обновить' });

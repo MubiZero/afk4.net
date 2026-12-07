@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { AlertTriangle, LoaderCircle, LogOut, RefreshCw, Unlock } from 'lucide-react';
+import { AlertTriangle, LogOut, RefreshCw, Unlock } from 'lucide-react';
+import { Button, Spinner } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { AuthFrame } from './AuthFrame';
 import { parseMoneyInput } from '@afk4/money';
@@ -64,7 +65,7 @@ export function PostAuthShiftGate({
 
         {checking && (
           <div className="shift-gate-loading" role="status">
-            <LoaderCircle className="ui-spinner" size={20} aria-hidden="true" />
+            <Spinner size={20} />
             <span>{t('op.shiftGate.checking')}</span>
           </div>
         )}
@@ -113,12 +114,10 @@ export function PostAuthShiftGate({
                 <span>{localError ?? controller.error}</span>
               </div>
             )}
-            <button type="submit" className="ui-btn ui-btn--primary ui-btn--block" disabled={opening}>
-              {opening
-                ? <LoaderCircle className="ui-spinner" size={16} aria-hidden="true" />
-                : <Unlock size={16} aria-hidden="true" />}
+            <Button type="submit" variant="primary" block busy={opening}>
+              {opening ? null : <Unlock size={16} aria-hidden="true" />}
               <span>{t('op.cash.open.submit')}</span>
-            </button>
+            </Button>
           </form>
         )}
 

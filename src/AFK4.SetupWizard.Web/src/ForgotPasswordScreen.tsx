@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react';
-import { Loader2 } from 'lucide-react';
 import { Button } from '@afk4/ui/react';
 import { useI18n, type MessageKey, describePasswordResetError } from '@afk4/i18n';
 import { PIN_LENGTH, isWellFormedPin, keepPinDigits } from '@afk4/contracts';
@@ -174,16 +173,9 @@ export function ForgotPasswordScreen({ onBack }: ForgotPasswordScreenProps) {
             />
             <span id="reset-password-hint" className="ui-field-hint">{t('auth.forgot.newPassword.hint', { min: PIN_LENGTH })}</span>
           </label>
-          <button type="submit" className="ui-btn ui-btn--primary" disabled={!canReset}>
-            {isBusy ? (
-              <>
-                <Loader2 className="ui-spinner" aria-hidden />
-                <span>{t('auth.forgot.phone.resetting')}</span>
-              </>
-            ) : (
-              <span>{t('auth.forgot.phone.reset')}</span>
-            )}
-          </button>
+          <Button type="submit" variant="primary" busy={isBusy} disabled={!canReset}>
+            <span>{isBusy ? t('auth.forgot.phone.resetting') : t('auth.forgot.phone.reset')}</span>
+          </Button>
         </form>
       ) : channel === 'email' ? (
         <form className="wizard-form" onSubmit={submitRequest} noValidate>
@@ -198,16 +190,9 @@ export function ForgotPasswordScreen({ onBack }: ForgotPasswordScreenProps) {
               autoFocus
             />
           </label>
-          <button type="submit" className="ui-btn ui-btn--primary" disabled={!canRequest}>
-            {isBusy ? (
-              <>
-                <Loader2 className="ui-spinner" aria-hidden />
-                <span>{t('auth.forgot.email.submitting')}</span>
-              </>
-            ) : (
-              <span>{t('auth.forgot.email.submit')}</span>
-            )}
-          </button>
+          <Button type="submit" variant="primary" busy={isBusy} disabled={!canRequest}>
+            <span>{isBusy ? t('auth.forgot.email.submitting') : t('auth.forgot.email.submit')}</span>
+          </Button>
         </form>
       ) : (
         <form className="wizard-form" onSubmit={submitRequest} noValidate>
@@ -237,16 +222,9 @@ export function ForgotPasswordScreen({ onBack }: ForgotPasswordScreenProps) {
               </span>
             )}
           </label>
-          <button type="submit" className="ui-btn ui-btn--primary" disabled={!canRequest}>
-            {isBusy ? (
-              <>
-                <Loader2 className="ui-spinner" aria-hidden />
-                <span>{t('auth.forgot.phone.submitting')}</span>
-              </>
-            ) : (
-              <span>{t('auth.forgot.phone.submit')}</span>
-            )}
-          </button>
+          <Button type="submit" variant="primary" busy={isBusy} disabled={!canRequest}>
+            <span>{isBusy ? t('auth.forgot.phone.submitting') : t('auth.forgot.phone.submit')}</span>
+          </Button>
         </form>
       )}
 

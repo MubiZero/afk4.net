@@ -1,4 +1,5 @@
-import { AlertTriangle, ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Button, Spinner } from '@afk4/ui/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { PIN_LENGTH, StaffSignInStepNames, type StaffSignInStepName } from '@afk4/contracts';
@@ -292,11 +293,10 @@ export function SignInScreen({
 
           <ErrorAlert message={error} />
 
-          <button type="submit" className="ui-btn ui-btn--primary ui-btn--block" disabled={isBusy || isChecking}>
-            {isBusy ? <Loader2 className="ui-spinner" size={18} aria-hidden /> : null}
+          <Button type="submit" variant="primary" block busy={isBusy} disabled={isChecking}>
             <span>{t('op.auth.next')}</span>
             {isBusy ? null : <ArrowRight size={18} aria-hidden />}
-          </button>
+          </Button>
 
           {/* Запасной путь — тихая ссылка, а не вторая кнопка: основной вход по номеру. */}
           <button
@@ -356,7 +356,7 @@ export function SignInScreen({
         <p className="auth-pin-status" aria-live="polite">
           {isBusy && (
             <>
-              <Loader2 className="ui-spinner" size={16} aria-hidden />
+              <Spinner />
               <span>{screen.busyLabel}</span>
             </>
           )}

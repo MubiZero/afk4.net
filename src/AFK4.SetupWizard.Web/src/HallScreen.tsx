@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Check, Loader2 } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { Button, Select } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import type { WizardZone } from './wizardApi';
@@ -151,14 +151,10 @@ export function HallScreen({
           </small>
         </div>
 
-        <button
-          type="submit"
-          className={createdNames.length > 0 ? 'ui-btn' : 'ui-btn ui-btn--primary'}
-          disabled={!canCreate}
-        >
-          {creating ? <Loader2 size={16} className="ui-spinner" aria-hidden /> : <Check size={16} aria-hidden />}
+        <Button type="submit" variant={createdNames.length > 0 ? 'secondary' : 'primary'} busy={creating} disabled={!canCreate}>
+          {creating ? null : <Check size={16} aria-hidden />}
           {t('setup.wizard.hall.create')}
-        </button>
+        </Button>
       </form>
 
       {countTooBig && (

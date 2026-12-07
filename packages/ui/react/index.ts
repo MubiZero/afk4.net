@@ -1,7 +1,7 @@
 // @afk4/ui/react — общие компоненты обеих админок поверх классов кита (kit.css, screen.css).
 // Строк внутри нет: каждая подпись приходит пропсом, поэтому кит не зависит от @afk4/i18n и
 // одинаково служит Панели и Platform Control.
-export { Button, CloseButton, IconButton, type ButtonProps, type ButtonSize, type ButtonVariant, type IconButtonProps } from './Button';
+export { Button, CloseButton, Spinner, IconButton, type ButtonProps, type ButtonSize, type ButtonVariant, type IconButtonProps } from './Button';
 export { RowActions, type RowAction } from './RowActions';
 export { Segmented, Tabs, type SegmentOption, type TabItem } from './Tabs';
 export { CountChip, FilterChip, StatusBadge, type CountChipProps, type StatusTone } from './chips';
