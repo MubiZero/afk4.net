@@ -637,10 +637,10 @@
   "customerProfileVerifyPhone": "Тасдиқи рақам",
   "customerProgressAchievements": "Дастовардҳо",
   "customerProgressError": "Собиқаро бор карда натавонистем",
-  "customerProgressHours": "{hours} соат дар ПК · {count, plural, one {{count} ташриф} other {{count} ташриф}}",
+  "customerProgressHours": "{duration} дар ПК · {count, plural, one {{count} ташриф} other {{count} ташриф}}",
   "@customerProgressHours": {
     "placeholders": {
-      "hours": {
+      "duration": {
         "type": "String"
       },
       "count": {
@@ -669,10 +669,10 @@
   },
   "customerProgressMaxLevel": "Сатҳи баландтарин",
   "customerProgressTitle": "Собиқаи шумо",
-  "customerProgressToNext": "То сатҳи оянда — {hours} соат",
+  "customerProgressToNext": "То сатҳи оянда — {duration}",
   "@customerProgressToNext": {
     "placeholders": {
-      "hours": {
+      "duration": {
         "type": "String"
       }
     }
@@ -807,19 +807,11 @@
     }
   },
   "customerReservationsPriceFailed": "Нархро ҳисоб кардан муяссар нашуд",
-  "customerReservationsPriceMinimum": "Ин тариф ҳадди ақали {minutes}-ро ҳисоб мекунад",
+  "customerReservationsPriceMinimum": "Ин тариф ҳадди ақали {duration}-ро ҳисоб мекунад",
   "@customerReservationsPriceMinimum": {
     "placeholders": {
-      "minutes": {
+      "duration": {
         "type": "String"
-      }
-    }
-  },
-  "customerReservationsPriceMinutes": "{count, plural, other {{count} дақиқа}}",
-  "@customerReservationsPriceMinutes": {
-    "placeholders": {
-      "count": {
-        "type": "num"
       }
     }
   },
@@ -833,20 +825,20 @@
       }
     }
   },
-  "customerReservationsRespondLeft": "{minutes, plural, one {{minutes} дақиқа мондааст} other {{minutes} дақиқа мондааст}}",
+  "customerReservationsRespondLeft": "{duration} мондааст",
   "@customerReservationsRespondLeft": {
     "placeholders": {
-      "minutes": {
-        "type": "num"
+      "duration": {
+        "type": "String"
       }
     }
   },
   "customerReservationsRespondOver": "Клуб дар вақташ ҷавоб надод — дархост бекор мешавад ва пул бармегардад.",
   "customerReservationsRespondSoon": "камтар аз як дақиқа мондааст",
-  "customerReservationsRuleManual": "Дархостро маъмур мебинад — одатан дар {minutes} дақиқа ҷавоб медиҳад.",
+  "customerReservationsRuleManual": "Дархостро маъмур мебинад — одатан дар {duration} ҷавоб медиҳад.",
   "@customerReservationsRuleManual": {
     "placeholders": {
-      "minutes": {
+      "duration": {
         "type": "String"
       }
     }
@@ -971,23 +963,7 @@
   "customerSessionExtendErrGeneric": "Дароз кардан муяссар нашуд. Бори дигар кӯшиш кунед.",
   "customerSessionExtendErrGone": "Сессия аллакай ба анҷом расид",
   "customerSessionExtendHint": "Вақт аз тавозун аз рӯи тарифи сессияи ҷорӣ гирифта мешавад.",
-  "customerSessionExtendHours": "{count, plural, other {{count} соат}}",
-  "@customerSessionExtendHours": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "customerSessionExtendLoadFailed": "Нархҳои дароз карданро фаҳмидан нашуд.",
-  "customerSessionExtendMinutes": "{count, plural, other {{count} дақиқа}}",
-  "@customerSessionExtendMinutes": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "customerSessionExtendNothingAffordable": "Барои дароз кардан пул намерасад — тавозунро пур кунед.",
   "customerSessionExtendPending": "Дароз карда истодаем…",
   "customerSessionExtendSummary": "То {time}. {amount} гирифта мешавад, дар тавозун {balance} мемонад.",

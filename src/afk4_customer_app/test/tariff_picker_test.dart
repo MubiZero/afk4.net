@@ -178,7 +178,7 @@ void main() {
     await openForm(tester);
     await fillTimes(tester);
 
-    expect(find.textContaining('минимум 120 минут'), findsOneWidget);
+    expect(find.textContaining('минимум 2 ч'), findsOneWidget);
     expect(find.textContaining('30'), findsOneWidget);
   });
 

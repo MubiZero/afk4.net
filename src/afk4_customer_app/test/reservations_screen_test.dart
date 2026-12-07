@@ -580,7 +580,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Клуб ответит до'), findsOneWidget);
-    expect(find.textContaining('осталось 12 минут'), findsOneWidget);
+    expect(find.textContaining('осталось 12 мин'), findsOneWidget);
   });
 
   // Срок вышел — это не отказ и не потеря денег, и молчать об этом хуже всего.
@@ -772,7 +772,7 @@ void main() {
 
     await openForm(tester);
     await pickDateTime(tester, 'Начало');
-    await tester.tap(find.widgetWithText(ChoiceChip, '3 часа'));
+    await tester.tap(find.widgetWithText(ChoiceChip, '3 ч'));
     await tester.pumpAndSettle();
     await tester.tap(submitButton);
     await tester.pumpAndSettle();

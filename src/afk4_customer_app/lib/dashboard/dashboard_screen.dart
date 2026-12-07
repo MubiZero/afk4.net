@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../api/contracts.dart';
 import '../api/idempotency.dart';
 import '../api/player_api_client.dart';
+import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../loyalty/loyalty_screen.dart';
 import '../money/money.dart';
@@ -450,7 +451,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     unawaited(HapticFeedback.lightImpact());
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(l.customerSessionExtendDone(extendDurationLabel(l, minutes))),
+      content: Text(l.customerSessionExtendDone(formatDurationMinutes(l, minutes))),
     ));
     await _refresh();
   }
@@ -497,7 +498,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       PlayerEndQuoteDto(:final refund) when refund.minorUnits > 0 =>
         l.customerSessionEndQuoteRefund(formatMoney(refund.minorUnits, refund.currencyCode, locale: locale)),
       PlayerEndQuoteDto(:final packageMinutesReturned) when packageMinutesReturned > 0 =>
-        l.customerSessionEndQuotePackage(extendDurationLabel(l, packageMinutesReturned)),
+        l.customerSessionEndQuotePackage(formatDurationMinutes(l, packageMinutesReturned)),
       _ => l.customerSessionEndQuoteNothing,
     };
     final confirmed = await showDialog<bool>(

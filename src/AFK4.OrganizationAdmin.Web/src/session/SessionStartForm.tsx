@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBlockedReason } from '@afk4/ui/react';
+import { formatDuration } from '@afk4/formatting';
 import { useI18n } from '@afk4/i18n';
 import type { TariffOptionDto } from '../operatorApiClients';
 import type { SessionBillingModeId } from '../operatorTypes';
@@ -287,7 +288,7 @@ export function SessionStartForm({
           value: readString(item, 'playerPackageId'),
           label: t('op.helper.player.packageLabel', {
             name: readString(item, 'name', t('op.helper.player.packageFallback')),
-            minutes: Math.floor((readNumber(item, 'remainingIncludedSeconds') + readNumber(item, 'remainingBonusSeconds')) / 60)
+            duration: formatDuration((readNumber(item, 'remainingIncludedSeconds') + readNumber(item, 'remainingBonusSeconds')) / 60, t)
           })
         }))}
         onChange={(playerPackageId) => onChange({ ...value, playerPackageId })} />

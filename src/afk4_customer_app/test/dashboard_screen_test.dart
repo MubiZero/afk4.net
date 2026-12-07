@@ -386,10 +386,10 @@ void main() {
 
     await tester.tap(find.text('Продлить'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Продлить на 1 час'));
+    await tester.tap(find.text('Продлить на 1 ч'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Сессия продлена на 1 час'), findsOneWidget);
+    expect(find.text('Сессия продлена на 1 ч'), findsOneWidget);
     // Экран перечитан: остаток на часах уже новый, а не тот, с которым игрок нажимал кнопку.
     expect(http.paths.where((path) => path == '/api/me/dashboard').length, greaterThan(1));
     expect(find.text('1:10:00'), findsOneWidget);

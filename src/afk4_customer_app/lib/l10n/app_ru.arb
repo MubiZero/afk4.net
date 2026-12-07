@@ -637,10 +637,10 @@
   "customerProfileVerifyPhone": "Подтвердить номер",
   "customerProgressAchievements": "Достижения",
   "customerProgressError": "Не удалось загрузить стаж",
-  "customerProgressHours": "{hours} ч за ПК · {count, plural, one {{count} визит} few {{count} визита} many {{count} визитов} other {{count} визита}}",
+  "customerProgressHours": "{duration} за ПК · {count, plural, one {{count} визит} few {{count} визита} many {{count} визитов} other {{count} визита}}",
   "@customerProgressHours": {
     "placeholders": {
-      "hours": {
+      "duration": {
         "type": "String"
       },
       "count": {
@@ -669,10 +669,10 @@
   },
   "customerProgressMaxLevel": "Максимальный уровень",
   "customerProgressTitle": "Ваш стаж",
-  "customerProgressToNext": "До следующего уровня — {hours} ч",
+  "customerProgressToNext": "До следующего уровня — {duration}",
   "@customerProgressToNext": {
     "placeholders": {
-      "hours": {
+      "duration": {
         "type": "String"
       }
     }
@@ -807,19 +807,11 @@
     }
   },
   "customerReservationsPriceFailed": "Не удалось посчитать стоимость",
-  "customerReservationsPriceMinimum": "Тариф считает минимум {minutes}",
+  "customerReservationsPriceMinimum": "Тариф считает минимум {duration}",
   "@customerReservationsPriceMinimum": {
     "placeholders": {
-      "minutes": {
+      "duration": {
         "type": "String"
-      }
-    }
-  },
-  "customerReservationsPriceMinutes": "{count, plural, one {{count} минута} few {{count} минуты} many {{count} минут} other {{count} минуты}}",
-  "@customerReservationsPriceMinutes": {
-    "placeholders": {
-      "count": {
-        "type": "num"
       }
     }
   },
@@ -833,20 +825,20 @@
       }
     }
   },
-  "customerReservationsRespondLeft": "{minutes, plural, one {осталась {minutes} минута} few {осталось {minutes} минуты} many {осталось {minutes} минут} other {осталось {minutes} минуты}}",
+  "customerReservationsRespondLeft": "осталось {duration}",
   "@customerReservationsRespondLeft": {
     "placeholders": {
-      "minutes": {
-        "type": "num"
+      "duration": {
+        "type": "String"
       }
     }
   },
   "customerReservationsRespondOver": "Клуб не ответил вовремя — заявка снимется, деньги вернутся.",
   "customerReservationsRespondSoon": "осталось меньше минуты",
-  "customerReservationsRuleManual": "Заявку смотрит администратор — обычно отвечает за {minutes} мин.",
+  "customerReservationsRuleManual": "Заявку смотрит администратор — обычно отвечает за {duration}.",
   "@customerReservationsRuleManual": {
     "placeholders": {
-      "minutes": {
+      "duration": {
         "type": "String"
       }
     }
@@ -971,23 +963,7 @@
   "customerSessionExtendErrGeneric": "Не удалось продлить. Попробуйте ещё раз.",
   "customerSessionExtendErrGone": "Сессия уже завершилась",
   "customerSessionExtendHint": "Время спишется с баланса по тарифу текущей сессии.",
-  "customerSessionExtendHours": "{count, plural, one {{count} час} few {{count} часа} many {{count} часов} other {{count} часа}}",
-  "@customerSessionExtendHours": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "customerSessionExtendLoadFailed": "Не удалось узнать цены продления.",
-  "customerSessionExtendMinutes": "{count, plural, one {{count} минута} few {{count} минуты} many {{count} минут} other {{count} минуты}}",
-  "@customerSessionExtendMinutes": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "customerSessionExtendNothingAffordable": "На продление не хватает денег — пополните баланс.",
   "customerSessionExtendPending": "Продлеваем…",
   "customerSessionExtendSummary": "До {time}. Спишется {amount}, на балансе останется {balance}.",

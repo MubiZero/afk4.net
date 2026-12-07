@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../api/contracts.dart';
 import '../api/idempotency.dart';
 import '../api/player_api_client.dart';
+import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
 import '../reservations/tariff_picker.dart';
@@ -348,7 +349,7 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
             children: [
               for (final option in _offered?.options ?? const <PlayerDurationOfferDto>[])
                 ChoiceChip(
-                  label: Text(l.customerSessionExtendHours(option.minutes ~/ 60)),
+                  label: Text(formatDurationMinutes(l, option.minutes)),
                   selected: option.minutes == _minutes,
                   onSelected: (_) => setState(() => _minutes = option.minutes),
                 ),

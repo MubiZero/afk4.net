@@ -183,10 +183,10 @@ void main() {
     await tester.pumpWidget(harness(http));
     await open(tester);
 
-    expect(find.text('1 час'), findsOneWidget);
-    expect(find.text('5 часов'), findsOneWidget);
+    expect(find.text('1 ч'), findsOneWidget);
+    expect(find.text('5 ч'), findsOneWidget);
 
-    await tester.tap(find.text('5 часов'));
+    await tester.tap(find.text('5 ч'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('75'), findsOneWidget);
@@ -200,9 +200,9 @@ void main() {
     await tester.pumpWidget(harness(http));
     await open(tester);
 
-    expect(find.text('2 часа'), findsOneWidget);
-    expect(find.text('3 часа'), findsNothing);
-    expect(find.text('5 часов'), findsNothing);
+    expect(find.text('2 ч'), findsOneWidget);
+    expect(find.text('3 ч'), findsNothing);
+    expect(find.text('5 ч'), findsNothing);
   });
 
   testWidgets('неверный код называется причиной уже при загрузке', (tester) async {

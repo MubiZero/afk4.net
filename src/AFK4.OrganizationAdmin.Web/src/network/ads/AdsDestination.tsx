@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { JSX } from 'react';
 import { Megaphone } from 'lucide-react';
+import { formatDuration } from '@afk4/formatting';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { formatDateParts } from '@afk4/formatting';
 import { AdCategoryNames, type ClubAdDto, type ClubAdsDto } from '@afk4/contracts';
@@ -144,7 +145,7 @@ function AdCard({ ad, onReport }: { ad: ClubAdDto; onReport?: (ad: ClubAdDto) =>
                 ? t('op.ads.notShown')
                 : ad.shownSeconds < 60
                   ? t('op.ads.shownBrief', { count: ad.impressions })
-                  : t('op.ads.shown', { count: ad.impressions, minutes: Math.round(ad.shownSeconds / 60) })}
+                  : t('op.ads.shown', { count: ad.impressions, duration: formatDuration(ad.shownSeconds / 60, t, 'round') })}
             </dd>
           </div>
           {ad.lastShownDay ? <div><dt>{t('op.ads.fact.lastShown')}</dt><dd>{day(`${ad.lastShownDay}T12:00:00Z`)}</dd></div> : null}

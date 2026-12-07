@@ -64,7 +64,7 @@ export function OfflineSeatActions({ seat }: { seat: SeatSummary }) {
         <div className="offline-seat-actions">
           {EXTENSIONS.map((extra) => (
             <Button key={extra} size="sm" disabled={busy} onClick={() => void run(() => desk.extend(session, extra))}>
-              {t('op.offline.extend', { minutes: extra })} · <Money minorUnits={desk.extensionPriceFor(session, extra)} currencyCode={session.currencyCode} />
+              +{formatDuration(extra, t)} · <Money minorUnits={desk.extensionPriceFor(session, extra)} currencyCode={session.currencyCode} />
             </Button>
           ))}
           <Button size="sm" variant="danger" disabled={busy} onClick={() => void run(() => desk.end(session))}>{t('op.offline.end')}</Button>

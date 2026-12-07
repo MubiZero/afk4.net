@@ -637,10 +637,10 @@
   "customerProfileVerifyPhone": "Confirm the number",
   "customerProgressAchievements": "Achievements",
   "customerProgressError": "Could not load your record",
-  "customerProgressHours": "{hours} h at a PC · {count, plural, one {{count} visit} other {{count} visits}}",
+  "customerProgressHours": "{duration} at a PC · {count, plural, one {{count} visit} other {{count} visits}}",
   "@customerProgressHours": {
     "placeholders": {
-      "hours": {
+      "duration": {
         "type": "String"
       },
       "count": {
@@ -669,10 +669,10 @@
   },
   "customerProgressMaxLevel": "Top level reached",
   "customerProgressTitle": "Your record",
-  "customerProgressToNext": "{hours} h to the next level",
+  "customerProgressToNext": "{duration} to the next level",
   "@customerProgressToNext": {
     "placeholders": {
-      "hours": {
+      "duration": {
         "type": "String"
       }
     }
@@ -807,19 +807,11 @@
     }
   },
   "customerReservationsPriceFailed": "Couldn't work out the price",
-  "customerReservationsPriceMinimum": "This rate bills a minimum of {minutes}",
+  "customerReservationsPriceMinimum": "This rate bills a minimum of {duration}",
   "@customerReservationsPriceMinimum": {
     "placeholders": {
-      "minutes": {
+      "duration": {
         "type": "String"
-      }
-    }
-  },
-  "customerReservationsPriceMinutes": "{count, plural, one {{count} minute} other {{count} minutes}}",
-  "@customerReservationsPriceMinutes": {
-    "placeholders": {
-      "count": {
-        "type": "num"
       }
     }
   },
@@ -833,20 +825,20 @@
       }
     }
   },
-  "customerReservationsRespondLeft": "{minutes, plural, one {{minutes} minute left} other {{minutes} minutes left}}",
+  "customerReservationsRespondLeft": "{duration} left",
   "@customerReservationsRespondLeft": {
     "placeholders": {
-      "minutes": {
-        "type": "num"
+      "duration": {
+        "type": "String"
       }
     }
   },
   "customerReservationsRespondOver": "The club did not answer in time — the request will be cancelled and the money returned.",
   "customerReservationsRespondSoon": "less than a minute left",
-  "customerReservationsRuleManual": "A member of staff reviews each request — usually within {minutes} min.",
+  "customerReservationsRuleManual": "A member of staff reviews each request — usually within {duration}.",
   "@customerReservationsRuleManual": {
     "placeholders": {
-      "minutes": {
+      "duration": {
         "type": "String"
       }
     }
@@ -971,23 +963,7 @@
   "customerSessionExtendErrGeneric": "Couldn't add the time. Try again.",
   "customerSessionExtendErrGone": "The session has already ended",
   "customerSessionExtendHint": "The time is charged to your balance at the current session's rate.",
-  "customerSessionExtendHours": "{count, plural, one {{count} hour} other {{count} hours}}",
-  "@customerSessionExtendHours": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "customerSessionExtendLoadFailed": "Couldn't get the extension prices.",
-  "customerSessionExtendMinutes": "{count, plural, one {{count} minute} other {{count} minutes}}",
-  "@customerSessionExtendMinutes": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "customerSessionExtendNothingAffordable": "Not enough money to extend — top up your balance.",
   "customerSessionExtendPending": "Adding time…",
   "customerSessionExtendSummary": "Until {time}. {amount} will be charged, {balance} will be left on your balance.",
