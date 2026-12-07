@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Moon, Sun } from 'lucide-react';
-import { useI18n, type Locale } from '@afk4/i18n';
+import { SUPPORTED_LOCALES, useI18n, type Locale } from '@afk4/i18n';
 import { CloseIcon, MaximizeIcon, MinimizeIcon, RestoreIcon } from './WindowIcons';
 import { BrandMark } from './BrandMark';
 import { BranchSelectionScreen } from './BranchSelectionScreen';
@@ -103,9 +103,8 @@ function keepBranchDraft<K extends keyof BranchDrafts>(
 
 type Theme = 'light' | 'dark';
 
-// Кнопка языка циклит по локалям и показывает текущий код. Тоҷикӣ — это «TJ» по ISO 639,
+// Кнопка языка циклит по SUPPORTED_LOCALES и показывает текущий код. Тоҷикӣ — это «TJ» по ISO 639,
 // но код локали у нас 'tg', поэтому в UI показываем «TJ» как привычную метку таджикского.
-const LOCALE_CYCLE: Locale[] = ['ru', 'en', 'tg'];
 const LOCALE_CODE: Record<Locale, string> = { ru: 'RU', en: 'EN', tg: 'TJ' };
 
 // Линейная позиция шага в потоке — задаёт направление перехода (вперёд/назад) для анимации
@@ -227,7 +226,7 @@ export function App() {
   }, []);
 
   const cycleLanguage = useCallback(() => {
-    const next = LOCALE_CYCLE[(LOCALE_CYCLE.indexOf(locale) + 1) % LOCALE_CYCLE.length];
+    const next = SUPPORTED_LOCALES[(SUPPORTED_LOCALES.indexOf(locale) + 1) % SUPPORTED_LOCALES.length];
     setLocale(next);
   }, [locale, setLocale]);
 

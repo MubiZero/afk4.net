@@ -368,7 +368,7 @@ describe('AdsScreen — кампании', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
 
     expect(client.createCampaign).not.toHaveBeenCalled();
-    expect(within(dialog).getByText('Конец — позже начала.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Конец должен быть позже начала.')).toBeInTheDocument();
     expect(ends).toHaveAttribute('aria-invalid', 'true');
     expect(ends).toHaveFocus();
   });
@@ -430,7 +430,7 @@ describe('AdsScreen — рекламодатели', () => {
     // ИНН часто вставляют с разбивкой — пробелы уберутся сами.
     await userEvent.type(within(dialog).getByLabelText(/^ИНН/), '020 012 345');
     await userEvent.type(within(dialog).getByLabelText(/^Адрес/), 'Душанбе, ул. Айни, 24');
-    await userEvent.type(within(dialog).getByLabelText(/^Контакт — только для платформы/), 'Отдел рекламы, ads@somon.tj');
+    await userEvent.type(within(dialog).getByLabelText(/^Контакт \(только для платформы\)/), 'Отдел рекламы, ads@somon.tj');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
 
     await waitFor(() => expect(client.createAdvertiser).toHaveBeenCalledWith({
@@ -463,7 +463,7 @@ describe('AdsScreen — рекламодатели', () => {
 
     const taxId = within(dialog).getByLabelText(/^ИНН/);
     await userEvent.type(taxId, '12345');
-    expect(within(dialog).getByText('ИНН — от 9 до 14 цифр, без букв.')).toBeInTheDocument();
+    expect(within(dialog).getByText('ИНН: от 9 до 14 цифр, без букв.')).toBeInTheDocument();
     expect(taxId).toHaveAttribute('aria-invalid', 'true');
   });
 
@@ -491,7 +491,7 @@ describe('AdsScreen — рекламодатели', () => {
     await userEvent.click(within(rowOf('Техномир')).getByRole('button', { name: 'Изменить' }));
     const dialog = screen.getByRole('dialog', { name: 'Изменить рекламодателя' });
     expect(within(dialog).getByLabelText(/^Наименование по документам/)).toHaveValue('ООО «Техномир»');
-    const contact = within(dialog).getByLabelText(/^Контакт — только для платформы/);
+    const contact = within(dialog).getByLabelText(/^Контакт \(только для платформы\)/);
     await userEvent.clear(contact);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
 
@@ -555,7 +555,7 @@ describe('AdsScreen — отчёт', () => {
     fireEvent.change(screen.getByLabelText('Первый день'), { target: { value: '2026-01-01' } });
     fireEvent.change(screen.getByLabelText('Последний день'), { target: { value: '2026-09-01' } });
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Период — не длиннее 92 дней.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Период: не длиннее 92 дней.');
     expect(client.report).toHaveBeenCalledTimes(1);
   });
 

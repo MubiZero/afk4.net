@@ -53,7 +53,7 @@ it('creates a code and reveals the full code', async () => {
   };
   client.listOrganizationOwnerInvites.mockResolvedValueOnce([]).mockResolvedValueOnce([summary({ organizationOwnerInviteId: 'i9', codeSuffix: 'DE-9', ownerUserName: null })]);
   renderSection(client);
-  await screen.findByText('Кодов пока нет. Создайте код формой выше — по нему владелец заведёт себе вход.');
+  await screen.findByText('Кодов пока нет. Создайте код формой выше. По нему владелец заведёт себе вход.');
 
   fireEvent.click(screen.getByRole('button', { name: 'Создать код' }));
   await waitFor(() => expect(client.createOrganizationOwnerInvite).toHaveBeenCalledWith('o1', 'b1', null, null, null, null));
@@ -178,7 +178,7 @@ it('sends the invite to the owner email typed in the form', async () => {
     revokeOrganizationOwnerInvite: mock()
   };
   renderSection(client);
-  await screen.findByText('Кодов пока нет. Создайте код формой выше — по нему владелец заведёт себе вход.');
+  await screen.findByText('Кодов пока нет. Создайте код формой выше. По нему владелец заведёт себе вход.');
 
   fireEvent.change(screen.getByLabelText('Почта владельца'), { target: { value: ' owner@club.tj ' } });
   fireEvent.click(screen.getByRole('button', { name: 'Создать код' }));
@@ -245,7 +245,7 @@ it('без филиала пустой список не зовёт к форм�
   const client = { listOrganizationOwnerInvites: mock().mockResolvedValue([]), createOrganizationOwnerInvite: mock(), revokeOrganizationOwnerInvite: mock() };
   renderSection(client, []);
 
-  await screen.findByText('Кодов пока нет. Сначала добавьте филиал на вкладке «Филиалы» — после этого код создаётся формой выше.');
+  await screen.findByText('Кодов пока нет. Сначала добавьте филиал на вкладке «Филиалы». После этого код создаётся формой выше.');
   expect(screen.queryByText(/Создайте код формой выше/)).toBeNull();
 });
 

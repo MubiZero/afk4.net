@@ -26,7 +26,7 @@ describe('GuestImportModal', () => {
     fireEvent.change(screen.getByLabelText('Файл выгрузки'), { target: { files: [file] } });
     fireEvent.click(await screen.findByRole('button', { name: 'Проверить' }));
 
-    expect(await screen.findByText('Проверка — ещё ничего не записано')).toBeTruthy();
+    expect(await screen.findByText('Проверка: ещё ничего не записано')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Перенести 2 гостей' }));
 
     await waitFor(() => expect(onImported).toHaveBeenCalledTimes(1));

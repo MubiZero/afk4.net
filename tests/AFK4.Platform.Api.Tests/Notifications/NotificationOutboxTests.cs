@@ -1,5 +1,6 @@
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Notifications;
+using AFK4.Shared.Contracts.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace AFK4.Platform.Api.Tests.Notifications;

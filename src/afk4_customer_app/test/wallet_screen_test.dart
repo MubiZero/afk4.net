@@ -529,7 +529,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Придержано под бронь'), findsOneWidget);
-    expect(find.text('Бронь отменена — деньги вернулись'), findsOneWidget);
+    expect(find.text('Бронь отменена, деньги вернулись'), findsOneWidget);
     expect(find.text('Отмена операции'), findsNothing);
     expect(find.textContaining('Остаток 200'), findsOneWidget);
     expect(find.textContaining('Остаток 185'), findsOneWidget);

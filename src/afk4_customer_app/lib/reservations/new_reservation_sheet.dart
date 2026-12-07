@@ -18,7 +18,6 @@ import '../shell/group_header.dart';
 import '../shell/quantity_stepper.dart';
 import '../theme/space.dart';
 import '../shell/api_error_text.dart';
-import '../api/server_rules.dart';
 
 /// Новая бронь: когда игрок хочет прийти.
 ///
@@ -79,8 +78,6 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
   /// и ключ ей нужен свой.
   String get _attemptSubject =>
       '${_startsAt?.toUtc().toIso8601String()}:${_endsAt?.toUtc().toIso8601String()}:$_seats:$_tariffId';
-
-  static const int _maxSeats = PlayerReservationGroupRules.maxSeats;
 
   List<TariffOptionDto> _tariffs = const [];
 
@@ -252,7 +249,7 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
               // Причина важнее кода: «нет денег на всю компанию» — это другой ответ, чем «время занято».
               BillingErrorCodeNames.insufficientFunds:
                   _seats > 1 ? l.customerReservationsGroupNoFunds : l.customerReservationsNoFunds,
-              PlayerBookingErrorCodeNames.invalidSeatCount: l.customerReservationsGroupTooMany('$_maxSeats'),
+              PlayerBookingErrorCodeNames.invalidSeatCount: l.customerReservationsGroupTooMany('$PlayerReservationGroupLimits.maxSeats'),
               // «Мест нет» — это не «время занято»: время свободно, кончились машины. Компании
               // добавляется выход, которого у одиночной брони нет, — взять меньше мест.
               PlayerBookingErrorCodeNames.noSeatsAvailable:
@@ -362,7 +359,7 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
         // складывается только в этом порядке.
         _SeatCountField(
           seats: _seats,
-          maxSeats: _maxSeats,
+          maxSeats: PlayerReservationGroupLimits.maxSeats,
           onChanged: (value) {
             setState(() {
               _seats = value;

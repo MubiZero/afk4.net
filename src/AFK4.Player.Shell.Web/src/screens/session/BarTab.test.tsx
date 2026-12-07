@@ -80,7 +80,7 @@ describe('бар к месту', () => {
     const posted = calls.find((call) => call.method === 'POST')!;
     expect(posted.path).toBe('/api/me/shop/orders');
     expect(posted.body).toMatchObject({ lines: [{ productId: 'cola', quantity: 2 }] });
-    expect(await screen.findByText('Заказ отправлен — ждём, когда стойка его примет')).toBeInTheDocument();
+    expect(await screen.findByText('Заказ отправлен. Ждём, когда стойка его примет')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Выберите, что принести' })).toBeDisabled();
   });
 
@@ -119,7 +119,7 @@ describe('бар к месту', () => {
     serve((path) => path.endsWith('/catalog') ? { status: 200, body: catalog } : { status: 200, body: [order('accepted')] });
     renderBar();
 
-    expect(await screen.findByText('Стойка приняла заказ — скоро принесут')).toBeInTheDocument();
+    expect(await screen.findByText('Стойка приняла заказ, скоро принесут')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Отменить заказ' })).toBeNull();
   });
 

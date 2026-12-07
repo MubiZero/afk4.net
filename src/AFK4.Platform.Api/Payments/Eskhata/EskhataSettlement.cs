@@ -2,6 +2,7 @@ using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Platform.Health;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Players;
 using Microsoft.EntityFrameworkCore;
 
 namespace AFK4.Platform.Api.Payments.Eskhata;
@@ -107,7 +108,7 @@ public sealed class EskhataReconciliationHostedService(
         var oldest = now - MaxAge;
         // Отменённые тоже: игрок мог отменить заявку и всё равно оплатить уже показанный QR.
         var open = await dbContext.PaymentIntents
-            .Where(intent => intent.Method == "eskhata" &&
+            .Where(intent => intent.Method == TopUpMethodNames.Eskhata &&
                 intent.GatewayPaymentId != null &&
                 (intent.State == PaymentIntentClaim.Pending || intent.State == PaymentIntentClaim.Cancelled) &&
                 intent.CreatedAtUtc >= oldest &&

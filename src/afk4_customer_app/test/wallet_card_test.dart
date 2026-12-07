@@ -327,7 +327,7 @@ void main() {
     await tester.tap(find.text('Погасить 30 с.'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Долг уже меньше введённой суммы — обновите экран'), findsOneWidget);
+    expect(find.text('Долг уже меньше введённой суммы, обновите экран'), findsOneWidget);
   });
 
   testWidgets('на кошельке не хватает — сервер называет причину кодом', (tester) async {

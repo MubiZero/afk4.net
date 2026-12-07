@@ -108,7 +108,7 @@ describe('GamesDestination', () => {
     fireEvent.change(screen.getByLabelText('AppID в Steam'), { target: { value: 'dota' } });
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 
-    expect(await screen.findByText('AppID в Steam — только цифры.')).toBeInTheDocument();
+    expect(await screen.findByText('AppID в Steam: только цифры.')).toBeInTheDocument();
     expect(games.add).not.toHaveBeenCalled();
   });
 

@@ -8,13 +8,11 @@ namespace AFK4.Platform.Api.Players;
 /// </summary>
 public static class PlayerBirthdays
 {
-    /// <summary>Младше — это ошибка ввода, а не игрок клуба; старше — тоже.</summary>
-    public const int MinAge = 5;
-    public const int MaxAge = 110;
-
     /// <summary>Код ошибки для приложения; null — дата годится.</summary>
     public static string? Validate(DateOnly birthDate, DateOnly today) =>
-        birthDate > today || AgeOn(birthDate, today) is < MinAge or > MaxAge ? PlayerProfileErrorCodeNames.InvalidBirthDate : null;
+        birthDate > today || AgeOn(birthDate, today) is < PlayerBirthDateLimits.MinAge or > PlayerBirthDateLimits.MaxAge
+            ? PlayerProfileErrorCodeNames.InvalidBirthDate
+            : null;
 
     /// <summary>Полных лет на этот день.</summary>
     public static int AgeOn(DateOnly birthDate, DateOnly day)

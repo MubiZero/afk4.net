@@ -79,7 +79,7 @@ it('спокойный день так и называет', async () => {
   });
   setup({ client: client({ getPulse }) });
 
-  expect(await screen.findByText('Все 2 клуба — всё спокойно')).toBeInTheDocument();
+  expect(await screen.findByText('Все 2 клуба: всё спокойно')).toBeInTheDocument();
 });
 
 it('reports view switches to the URL owner', async () => {
@@ -196,7 +196,7 @@ it('пустая платформа зовёт завести первую ор�
   const onCreateOrganization = mock();
   setup({ onCreateOrganization });
 
-  expect(await screen.findByText('Клубов пока нет. Заведите первый — здесь появятся его филиалы и их сигналы.')).toBeTruthy();
+  expect(await screen.findByText('Клубов пока нет. Заведите первый, и здесь появятся его филиалы и их сигналы.')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Завести первый клуб' }));
 
   expect(onCreateOrganization).toHaveBeenCalledTimes(1);
@@ -217,6 +217,6 @@ it('пустой вид долгов говорит, что всё в поряд
   });
   setup({ client: client({ getPulse }), view: 'debt', onCreateOrganization: mock() });
 
-  expect(await screen.findByText('Долгов нет — все клубы расплатились. Клуб с долгом появится здесь.')).toBeTruthy();
+  expect(await screen.findByText('Долгов нет: все клубы расплатились. Клуб с долгом появится здесь.')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Завести первый клуб' })).toBeNull();
 });

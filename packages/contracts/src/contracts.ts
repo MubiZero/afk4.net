@@ -166,6 +166,21 @@ export const AnnouncementErrorCodes = {
 export type AnnouncementErrorCode = (typeof AnnouncementErrorCodes)[keyof typeof AnnouncementErrorCodes];
 
 /**
+ * Что банк думает об онлайн-оплате заявки.
+ *
+ * Словарь: Players/PlayerTopUpIntentDto.cs
+ */
+export const BankPaymentStatusNames = {
+  /** Оплачено, и деньги уже на кошельке: раньше зачисления этот ответ не приходит. */
+  Paid: 'paid',
+  /** Оплата не состоялась: банк отменил или вернул деньги, либо заявку закрыли. */
+  Failed: 'failed',
+  /** Пока неизвестно: спросить ещё раз через несколько секунд. */
+  Pending: 'pending',
+} as const;
+export type BankPaymentStatusName = (typeof BankPaymentStatusNames)[keyof typeof BankPaymentStatusNames];
+
+/**
  * Машинные имена отказов по деньгам игрока (возврат, ручная коррекция, гашение долга). См.
  * Tariffs.TariffErrorCodeNames — та же причина: касса и приложение игрока работают
  * на трёх языках, а английская фраза сервера в интерфейс попадать не должна.
@@ -251,6 +266,23 @@ export const BranchSearchKindNames = {
   Order: 'order',
 } as const;
 export type BranchSearchKindName = (typeof BranchSearchKindNames)[keyof typeof BranchSearchKindNames];
+
+/**
+ * За что начислен кешбэк. Причина записи журнала (CashbackEntryDto.Reason) собирается как
+ * `cashback:{источник}` или `cashback:{источник}:{id}`: первая часть — LedgerEntryTypeNames.Cashback,
+ * вторая — одно из этих значений. Приложение по нему подписывает начисление.
+ *
+ * Словарь: Loyalty/CashbackSourceNames.cs
+ */
+export const CashbackSourceNames = {
+  /** За пополнение кошелька. */
+  TopUp: 'topup',
+  /** За заказ в баре. */
+  Shop: 'shop',
+  /** За оплаченное время сессии. */
+  Session: 'session',
+} as const;
+export type CashbackSourceName = (typeof CashbackSourceNames)[keyof typeof CashbackSourceNames];
 
 /**
  * Причины движений кассы, которые пишет сам сервер, — кодом, а не русской фразой: Панель
@@ -921,6 +953,84 @@ export const MediaPurposeNames = {
   ProductImage: 'product-image',
 } as const;
 export type MediaPurposeName = (typeof MediaPurposeNames)[keyof typeof MediaPurposeNames];
+
+/**
+ * The closed registry of notification template keys. Callers reference these constants rather
+ * than literal strings so a typo is a compile error, and the server's EmbeddedTemplateProvider
+ * validates All at startup so a missing template file is a startup error rather
+ * than a silent runtime drop. Trigger integrations (§7 of the spec) add their keys here.
+ * Лежит в контрактах, потому что ключ ходит по сети: приложение игрока по
+ * PlayerNotificationDto.TemplateKey и по пушу выбирает значок и экран.
+ *
+ * Словарь: Notifications/NotificationTemplateKeys.cs
+ */
+export const NotificationTemplateKeys = {
+  /** Trivial end-to-end probe template shipped with the core backbone (Stage 1). */
+  Test: 'notification.test',
+  /** Self-service password reset for a staff/owner account (Stage 3). */
+  StaffPasswordReset: 'staff.password_reset',
+  /** SMS phone verification code for staff registration (Phase B). */
+  StaffPhoneVerification: 'staff.phone_verification',
+  /** SMS phone verification code for a player confirming their own number. */
+  PlayerPhoneVerification: 'player.phone_verification',
+  /** SMS sign-in code for a player entering without a PIN. */
+  PlayerSignInCode: 'player.sign_in_code',
+  /** SMS password-reset code for a staff/owner account (Phase D). */
+  StaffPasswordResetSms: 'staff.password_reset_sms',
+  /** Owner invite email carrying the invite code/link (Stage 3). */
+  OrganizationOwnerInvite: 'owner.invite',
+  /** Staff invite email carrying the invite code; invitee sets their own password on accept (Stage 3, additive). */
+  StaffInvite: 'staff.invite',
+  /** Приглашение сотрудника коротким кодом. Основной путь: почта есть не у каждого. */
+  StaffInviteSms: 'staff.invite_sms',
+  /** Invoice issued to the organization owner (Stage 4 billing trigger). */
+  InvoiceIssued: 'invoice.issued',
+  /** Invoice payment receipt to the organization owner (Stage 4 billing trigger). */
+  InvoicePaid: 'invoice.paid',
+  /** Invoice overdue dunning notice to the organization owner (Stage 4 billing trigger). */
+  InvoiceOverdue: 'invoice.overdue',
+  /** Pre-due reminder sent ahead of the invoice due date (Stage 4 billing trigger). */
+  InvoiceDueSoon: 'invoice.due_soon',
+  /** Shift cash-variance alert to the organization owner (Stage 5 operational trigger). */
+  ShiftDiscrepancy: 'shift.discrepancy',
+  /** Low-stock alert to the organization owner when stock-on-hand reaches the reorder threshold (Stage 5 operational trigger). */
+  LowStock: 'inventory.low_stock',
+  /** Daily owner summary digest — revenue, shifts and cash discrepancies for the prior day (Stage 5 digest trigger). */
+  OwnerDailySummary: 'owner.daily_summary',
+  /** Ответы бота AFK4.NET в Telegram: чат привязан, отвязан, ссылка не подошла. */
+  TelegramLinked: 'telegram.linked',
+  TelegramUnlinked: 'telegram.unlinked',
+  TelegramLinkExpired: 'telegram.link_expired',
+  /** Итоги закрытой смены и сводка филиала за вчера — в Telegram тем, кто подключил отчёты. */
+  ShiftClosed: 'shift.closed',
+  BranchDailySummary: 'branch.daily_summary',
+  /** В клубе отключали свет: ПК выключились разом, гостям вернули время (Telegram). */
+  PowerOutage: 'branch.power_outage',
+  /** ПК критично болен (docs/operations/pc-health.md): диск отказывает или видеокарта перегревается. */
+  DeviceDiskFailing: 'device.disk_failing',
+  DeviceGpuOverheating: 'device.gpu_overheating',
+  /** Platform announcement (severity warning or above) delivered to the organization owner (Wave D §3). */
+  PlatformAnnouncement: 'platform.announcement',
+  /** Scheduled report digest — a recurring CSV report delivered to the owner as an attachment (Stage 5 digest trigger). */
+  ScheduledReport: 'report.scheduled',
+  /** Пуш игроку: до конца оплаченного времени осталось немного, ещё можно продлить. */
+  PlayerSessionEnding: 'player.session_ending',
+  /** Пуш игроку: до брони остался час. */
+  PlayerReservationSoon: 'player.reservation_soon',
+  /** Пуш игроку: заявку на пополнение подтвердили, деньги на балансе. */
+  PlayerBalanceToppedUp: 'player.balance_topped_up',
+  /** Пуш игроку: заказ из бара собран и его несут за место. */
+  PlayerOrderReady: 'player.order_ready',
+  /** Пуш игроку: клуб подтвердил заявку на бронь. */
+  PlayerReservationConfirmed: 'player.reservation_confirmed',
+  /** Пуш игроку: клуб отказал в брони, деньги разморожены. */
+  PlayerReservationRejected: 'player.reservation_rejected',
+  /** Пуш игроку: клуб подарил деньги на день рождения. */
+  PlayerBirthdayGift: 'player.birthday_gift',
+  /** Пуш игроку: клуб впервые ответил на его отзыв. */
+  PlayerReviewReplied: 'player.review_replied',
+} as const;
+export type NotificationTemplateKey = (typeof NotificationTemplateKeys)[keyof typeof NotificationTemplateKeys];
 
 /** Словарь: Platform/Organizations/OffboardingContracts.cs */
 export const OffboardingErrorCodes = {
@@ -2633,6 +2743,21 @@ export const TipUnavailableReasonNames = {
 export type TipUnavailableReasonName = (typeof TipUnavailableReasonNames)[keyof typeof TipUnavailableReasonNames];
 
 /**
+ * Чем платят по заявке на пополнение.
+ *
+ * Словарь: Players/PlayerTopUpIntentDto.cs
+ */
+export const TopUpMethodNames = {
+  /** Деньги вносят на стойке, заявку подтверждает кассир. Способ по умолчанию. */
+  Counter: 'counter',
+  /** Платят из приложения банка Эсхата; деньги зачисляет подтверждение банка. */
+  Eskhata: 'eskhata',
+  /** Перевод по ссылке DC, которую заводит кассир; подтверждает он же на стойке. */
+  Dc: 'dc',
+} as const;
+export type TopUpMethodName = (typeof TopUpMethodNames)[keyof typeof TopUpMethodNames];
+
+/**
  * Коды отказов, по которым клиент собирает фразу. Текст отказа — дело клиента, а код — общий
  * язык сервера и приложения.
  *
@@ -2875,6 +3000,32 @@ export const InstallCodeLimits = {
  */
 export const PinFormat = {
   Length: 6,
+} as const;
+
+/**
+ * Возраст по дню рождения, который сервер принимает. Младше — это ошибка ввода, а не игрок клуба;
+ * старше — тоже. Календарь в приложении не даёт выбрать то, что сервер отвергнет как
+ * PlayerProfileErrorCodeNames.InvalidBirthDate.
+ *
+ * Правило: Players/PlayerBirthDateLimits.cs
+ */
+export const PlayerBirthDateLimits = {
+  MinAge: 5,
+  MaxAge: 110,
+} as const;
+
+/**
+ * Границы брони на компанию.
+ * Верхняя граница не про вместимость клуба — её проверяет не эта величина, — а про то, что каждое
+ * место группы замораживает деньги отдельной записью журнала. Без потолка одна кнопка в приложении
+ * умеет разом заморозить весь кошелёк и наплодить строк, а компания больше восьми человек в
+ * киберклубе договаривается голосом, а не через форму.
+ *
+ * Правило: Reservations/PlayerReservationGroupLimits.cs
+ */
+export const PlayerReservationGroupLimits = {
+  MinSeats: 1,
+  MaxSeats: 8,
 } as const;
 
 /** Правило: Devices/ProtectionProfileContracts.cs */
@@ -3269,6 +3420,16 @@ export interface AuthenticatedInstallEnrollRequest {
 }
 
 /**
+ * Ответ на вопрос «что с оплатой в банке».
+ *
+ * Контракт: Players/PlayerTopUpIntentDto.cs
+ */
+export interface BankPaymentStatusDto {
+  /** Одно из BankPaymentStatusNames. */
+  payment: BankPaymentStatusName;
+}
+
+/**
  * Условия оплаты для клубов (спека тарифов клуба, §3–§5): сколько длится пробный период,
  * обещанный платёж и льгота после срока счёта до перехода на бесплатный тариф. Задаёт платформа.
  *
@@ -3600,7 +3761,8 @@ export interface CashbackEntryDto {
   amountMinorUnits: number;
   currencyCode: string;
   /**
-   * Служебная причина вида `cashback:topup` или `cashback:shop:{id}`. Разбирается на экране в
+   * Служебная причина вида `cashback:topup` или `cashback:shop:{id}`; вторая часть — источник
+   * начисления, словарь источников лежит рядом. Разбирается на экране в
    * человеческую подпись: показывать игроку внутреннее имя события незачем.
    */
   reason: string;
@@ -6173,7 +6335,8 @@ export interface OperatorTopUpIntentDto {
   amountMinorUnits: number;
   currencyCode: string;
   state: string;
-  method: string;
+  /** Одно из TopUpMethodNames. */
+  method: TopUpMethodName;
   createdAtUtc: IsoDateTime;
   seatName: string | null;
 }
@@ -7796,8 +7959,8 @@ export interface PlayerTopUpIntentDto {
    */
   state: PaymentIntentStateName;
   purpose: string;
-  /** `counter` — деньги вносят на стойке, `eskhata` — платят из приложения банка. */
-  method: string;
+  /** Одно из TopUpMethodNames. */
+  method: TopUpMethodName;
   createdAtUtc: IsoDateTime;
   fulfilledAtUtc: IsoDateTime | null;
   isExpired: boolean;
@@ -7813,7 +7976,7 @@ export interface PlayerTopUpIntentDto {
 /**
  * Player requests a wallet top-up.
  * CurrencyCode defaults to "TJS" when null or blank.
- * Method ∈ { "counter", "dcgate", "eskhata" }; null/blank → "counter" (operator-confirmed at the desk).
+ * Method — TopUpMethodNames.Counter или TopUpMethodNames.Eskhata; null/blank → Counter (operator-confirmed at the desk).
  * BranchId — филиал, в который человек придёт. Он нужен только в первом действии в клубе, где
  * счёта ещё нет: у сети с несколькими филиалами сервер не гадает, куда записать счёт. Поле
  * необязательное — клуб с одним филиалом называть нечего, а у человека со счётом филиал уже

@@ -1,10 +1,12 @@
 import {
+  BankPaymentStatusNames,
   BillingErrorCodeNames,
   DevicePlayerSignInErrorCodeNames,
   DeviceSessionOwnerKindNames,
   PaymentIntentStateNames,
   PlatformFeatureNames,
   PlayerShellStateNames,
+  SessionLeaseLimits,
   ShellBridgeEventTypeNames,
   ShellBridgeRequestTypeNames,
   ShopOrderErrorCodeNames,
@@ -12,6 +14,7 @@ import {
   ShowcaseCardKindNames,
   TariffErrorCodeNames,
   TipUnavailableReasonNames,
+  TopUpMethodNames,
   type PlayerShellStateDto,
   type ShellAuthStateDto,
   type PlayerExtendOffersDto,
@@ -123,9 +126,9 @@ export function devScenarioState(scenario: DevScenario, nowMs = Date.now(), rema
     ...base,
     state,
     sessionId: '00000000-0000-4000-8000-000000000010',
-    // Аренда — 15 минут, как у сервера; отсчёт идёт от конца сессии. Раньше практика клала конец
+    // Аренда — как у сервера по умолчанию; отсчёт идёт от конца сессии. Раньше практика клала конец
     // сессии в срок аренды — и баг отсчёта от аренды в браузере был не виден.
-    leaseExpiresAtUtc: minutes(Math.min(15, untilMinutes)),
+    leaseExpiresAtUtc: minutes(Math.min(SessionLeaseLimits.DefaultGraceMinutes, untilMinutes)),
     remainingSeconds: Math.round(untilMinutes * 60),
     sessionStartedAtUtc: minutes(-40),
     sessionEndsAtUtc: minutes(untilMinutes),
@@ -411,7 +414,7 @@ function installDevApi(session: DevSessionControl): void {
       devTopUp = { amount: amountMinorUnits, asked: 0 };
       return json({
         paymentIntentId: crypto.randomUUID(), amountMinorUnits, currencyCode: 'TJS', state: PaymentIntentStateNames.Pending, purpose: 'top_up',
-        method: 'eskhata', createdAtUtc: new Date().toISOString(), fulfilledAtUtc: null, isExpired: false,
+        method: TopUpMethodNames.Eskhata, createdAtUtc: new Date().toISOString(), fulfilledAtUtc: null, isExpired: false,
         qr: 'https://pay.example.test/afk4-dev-top-up'
       });
     }
@@ -420,9 +423,9 @@ function installDevApi(session: DevSessionControl): void {
       if (devTopUp && ++devTopUp.asked >= 3) {
         devBalance += devTopUp.amount;
         devTopUp = null;
-        return json({ payment: 'paid' });
+        return json({ payment: BankPaymentStatusNames.Paid });
       }
-      return json({ payment: 'pending' });
+      return json({ payment: BankPaymentStatusNames.Pending });
     }
     if (url.pathname === '/api/me/shop/catalog') {
       return json(DEV_CATALOG);

@@ -77,7 +77,7 @@ describe('BookingIntakeDestination', () => {
     expect(screen.getByLabelText('Держим место после начала')).toHaveValue(20);
     expect(screen.getByLabelText('Просить предоплату с новых')).toBeChecked();
     expect(screen.getByLabelText('Предоплату при неявке оставляем себе')).not.toBeChecked();
-    expect(screen.getByText('Филиал приём броней ещё не настраивал — работают значения по умолчанию.')).toBeInTheDocument();
+    expect(screen.getByText('Филиал приём броней ещё не настраивал, работают значения по умолчанию.')).toBeInTheDocument();
   });
 
   it('режимы приёма — взаимоисключающий выбор, активен пришедший с сервера', async () => {

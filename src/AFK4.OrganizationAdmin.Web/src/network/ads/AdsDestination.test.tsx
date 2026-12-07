@@ -83,7 +83,7 @@ describe('Сеть → Реклама', () => {
     await waitFor(() => expect(client.reportPlatformAd).toHaveBeenCalledWith('c1', 'minors', 'Ночью у детей'));
     expect(await screen.findByText('Жалоба отправлена. AFK4 проверит рекламу и ответит.')).toBeInTheDocument();
     const after = screen.getByText('Интернети бемаҳдуд').closest('li')!;
-    expect(within(after).getByText('Жалоба отправлена — AFK4 проверит')).toBeInTheDocument();
+    expect(within(after).getByText('Жалоба отправлена, AFK4 проверит')).toBeInTheDocument();
     expect(within(after).queryByRole('button', { name: 'Пожаловаться' })).toBeNull();
   });
 });

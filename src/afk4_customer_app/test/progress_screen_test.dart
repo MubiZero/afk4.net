@@ -49,7 +49,7 @@ void main() {
 
     expect(find.text('Уровень 3'), findsOneWidget);
     expect(find.text('18 ч за ПК · 12 визитов'), findsOneWidget);
-    expect(find.text('До следующего уровня — 12 ч'), findsOneWidget);
+    expect(find.text('До следующего уровня: 12 ч'), findsOneWidget);
   });
 
   // «До следующего уровня 0 ч» звучало бы как подсчёт, который вот-вот сорвётся.

@@ -40,7 +40,7 @@ describe('полоса обслуживания', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Вернуть в зал' }));
 
-    expect(await screen.findByText('Нет связи с сервером — верните ПК из Панели AFK4.NET.')).toBeInTheDocument();
+    expect(await screen.findByText('Нет связи с сервером. Верните ПК из Панели AFK4.NET.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Вернуть в зал' })).not.toBeDisabled();
   });
 

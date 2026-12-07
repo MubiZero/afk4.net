@@ -243,7 +243,7 @@ describe('место прежней записи этого ПК', () => {
   it('предлагает его по умолчанию и говорит, что прежняя запись заменится', async () => {
     renderScreen({ branch: BRANCH_AFTER_REINSTALL, defaultDisplayName: 'afk4-vm' });
 
-    expect(screen.getByRole('combobox', { name: /какое это место/i })).toHaveTextContent('Main Hall · ПК-5 — здесь уже стоял этот ПК');
+    expect(screen.getByRole('combobox', { name: /какое это место/i })).toHaveTextContent('Main Hall · ПК-5: здесь уже стоял этот ПК');
     expect(screen.getByText(/здесь уже стоял этот пк/i)).toBeInTheDocument();
     expect(screen.getByText(/заменит новая/i)).toBeInTheDocument();
 

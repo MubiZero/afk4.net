@@ -190,7 +190,7 @@ describe('EventsWorkspace', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Отменить событие' }));
 
     expect(await screen.findByText(/Взносы вернутся 3 записавшимся/)).toBeDefined();
-    fireEvent.change(screen.getByLabelText('Причина — её прочитает игрок'), {
+    fireEvent.change(screen.getByLabelText('Причина (её прочитает игрок)'), {
       target: { value: 'Свет отключили' }
     });
     fireEvent.click(screen.getAllByRole('button', { name: 'Отменить событие' }).at(-1)!);

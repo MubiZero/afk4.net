@@ -293,13 +293,13 @@ void main() {
         });
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
-    expect(find.text('Нет связи — данные могут устареть'), findsNothing);
+    expect(find.text('Нет связи, данные могут устареть'), findsNothing);
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('200,5'), findsOneWidget);
-    expect(find.text('Нет связи — данные могут устареть'), findsOneWidget);
+    expect(find.text('Нет связи, данные могут устареть'), findsOneWidget);
     await unmount(tester);
   });
 

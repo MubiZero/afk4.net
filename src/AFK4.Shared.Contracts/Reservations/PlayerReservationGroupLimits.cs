@@ -1,6 +1,4 @@
-using AFK4.Shared.Contracts.Reservations;
-
-namespace AFK4.Platform.Api.Reservations;
+namespace AFK4.Shared.Contracts.Reservations;
 
 /// <summary>
 /// Границы брони на компанию.
@@ -10,7 +8,7 @@ namespace AFK4.Platform.Api.Reservations;
 /// умеет разом заморозить весь кошелёк и наплодить строк, а компания больше восьми человек в
 /// киберклубе договаривается голосом, а не через форму.
 /// </summary>
-internal static class PlayerReservationGroupLimits
+public static class PlayerReservationGroupLimits
 {
     public const int MinSeats = 1;
 

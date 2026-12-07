@@ -165,7 +165,7 @@ describe('UpdatesScreen', () => {
       .mockResolvedValue([]) });
 
     expect(await screen.findByText('Панель AFK4.NET')).toBeInTheDocument();
-    expect(await screen.findByText('Не удалось загрузить раздачи — пока их нет, публиковать и менять раздачу нельзя')).toBeInTheDocument();
+    expect(await screen.findByText('Не удалось загрузить раздачи. Пока их нет, публиковать и менять раздачу нельзя')).toBeInTheDocument();
     expect(screen.getByText('Сервер платформы вернул ошибку. Повторите позже.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Опубликовать' })).toBeNull();
     const packageCalls = updates.listPackages.mock.calls.length;

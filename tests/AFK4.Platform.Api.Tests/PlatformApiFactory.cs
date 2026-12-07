@@ -12,6 +12,7 @@ using AFK4.Platform.Api.Platform.Entitlements;
 using AFK4.Platform.Api.Platform.Identity;
 using AFK4.Platform.Api.Sessions;
 using AFK4.Platform.Api.Tests.Fakes;
+using AFK4.Shared.Contracts.Notifications;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -222,10 +223,10 @@ internal sealed class PlatformApiFactory : IAsyncDisposable, IDisposable
                     options.ApiToken = "test-token";
                     foreach (var key in new[]
                              {
-                                 AFK4.Platform.Api.Notifications.NotificationTemplateKeys.PlayerSignInCode,
-                                 AFK4.Platform.Api.Notifications.NotificationTemplateKeys.PlayerPhoneVerification,
-                                 AFK4.Platform.Api.Notifications.NotificationTemplateKeys.StaffPhoneVerification,
-                                 AFK4.Platform.Api.Notifications.NotificationTemplateKeys.StaffPasswordResetSms,
+                                 NotificationTemplateKeys.PlayerSignInCode,
+                                 NotificationTemplateKeys.PlayerPhoneVerification,
+                                 NotificationTemplateKeys.StaffPhoneVerification,
+                                 NotificationTemplateKeys.StaffPasswordResetSms,
                              })
                     {
                         options.TemplateIds[key] = "test-code-template";

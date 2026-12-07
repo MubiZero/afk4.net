@@ -131,6 +131,6 @@ describe('useReputation', () => {
     renderProbe('93 738 00 70');
     act(() => { screen.getByRole('button').click(); });
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('failed'));
-    expect(screen.getByTestId('detail')).toHaveTextContent('Слишком много запросов подряд — подождите минуту.');
+    expect(screen.getByTestId('detail')).toHaveTextContent('Слишком много запросов подряд. Подождите минуту.');
   });
 });
