@@ -4,40 +4,9 @@
 /// стоит дороже самого расписания: семь строк «10:00–23:00» на карточке никто не читает.
 library;
 
+import '../api/contracts.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
-
-/// Один день расписания. День недели по ISO-8601: 1 = понедельник … 7 = воскресенье.
-class OpeningDay {
-  const OpeningDay({
-    required this.dayOfWeek,
-    required this.isClosed,
-    this.openTime,
-    this.closeTime,
-  });
-
-  final int dayOfWeek;
-  final bool isClosed;
-
-  /// «HH:mm». Закрытие раньше открытия — ночная смена до утра следующего дня: у клубов это
-  /// обычное расписание, а не опечатка.
-  final String? openTime;
-  final String? closeTime;
-
-  factory OpeningDay.fromJson(Map<String, dynamic> json) => OpeningDay(
-        dayOfWeek: (json['dayOfWeek'] as num).toInt(),
-        isClosed: json['isClosed'] as bool? ?? false,
-        openTime: json['openTime'] as String?,
-        closeTime: json['closeTime'] as String?,
-      );
-
-  Map<String, dynamic> toJson() => {
-        'dayOfWeek': dayOfWeek,
-        'isClosed': isClosed,
-        if (openTime != null) 'openTime': openTime,
-        if (closeTime != null) 'closeTime': closeTime,
-      };
-}
 
 /// Что показать про клуб прямо сейчас.
 enum OpeningStatusKind { openUntil, openAllDay, opensAt, closedToday, unknown }
@@ -55,7 +24,7 @@ class OpeningStatus {
 ///
 /// Считается по местному времени телефона: клуб и игрок в одном городе, а разбирать часовые
 /// пояса ради этого — обещать точность, которой в расписании всё равно нет.
-OpeningStatus openingStatusAt(List<OpeningDay> schedule, DateTime now) {
+OpeningStatus openingStatusAt(List<BranchWorkingHoursDayDto> schedule, DateTime now) {
   if (schedule.isEmpty) return const OpeningStatus(OpeningStatusKind.unknown);
 
   final today = _dayFor(schedule, now.weekday);
@@ -98,7 +67,7 @@ OpeningStatus openingStatusAt(List<OpeningDay> schedule, DateTime now) {
       : OpeningStatus(OpeningStatusKind.opensAt, tomorrow.openTime);
 }
 
-OpeningDay? _dayFor(List<OpeningDay> schedule, int weekday) {
+BranchWorkingHoursDayDto? _dayFor(List<BranchWorkingHoursDayDto> schedule, int weekday) {
   for (final day in schedule) {
     if (day.dayOfWeek == weekday) return day;
   }
@@ -112,7 +81,7 @@ OpeningDay? _dayFor(List<OpeningDay> schedule, int weekday) {
 ///
 /// null — расписания нет или оно записано не по формату. Придумать за клуб часы работы значит
 /// отправить игрока к закрытой двери, поэтому в этом случае лучше промолчать.
-({String text, bool open})? openingNowLabel(L l, List<OpeningDay> schedule, DateTime now) {
+({String text, bool open})? openingNowLabel(L l, List<BranchWorkingHoursDayDto> schedule, DateTime now) {
   if (schedule.isEmpty) return null;
 
   final status = openingStatusAt(schedule, now);

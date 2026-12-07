@@ -1,11 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:afk4_customer_app/api/contracts.dart';
 import 'package:afk4_customer_app/organization/opening_hours.dart';
 
 /// Расписание «с 10:00 до 23:00, воскресенье выходной».
-List<OpeningDay> _daytime() => [
+List<BranchWorkingHoursDayDto> _daytime() => [
       for (var day = 1; day <= 7; day++)
-        OpeningDay(
+        BranchWorkingHoursDayDto(
           dayOfWeek: day,
           isClosed: day == 7,
           openTime: day == 7 ? null : '10:00',
@@ -14,9 +15,9 @@ List<OpeningDay> _daytime() => [
     ];
 
 /// Ночная смена: с 22:00 до 06:00 следующего дня — обычное расписание клуба.
-List<OpeningDay> _overnight() => [
+List<BranchWorkingHoursDayDto> _overnight() => [
       for (var day = 1; day <= 7; day++)
-        OpeningDay(dayOfWeek: day, isClosed: false, openTime: '22:00', closeTime: '06:00'),
+        BranchWorkingHoursDayDto(dayOfWeek: day, isClosed: false, openTime: '22:00', closeTime: '06:00'),
     ];
 
 // 2026-08-12 — среда.
@@ -80,7 +81,7 @@ void main() {
   test('круглые сутки названы круглыми сутками', () {
     final schedule = [
       for (var day = 1; day <= 7; day++)
-        OpeningDay(dayOfWeek: day, isClosed: false, openTime: '00:00', closeTime: '23:59'),
+        BranchWorkingHoursDayDto(dayOfWeek: day, isClosed: false, openTime: '00:00', closeTime: '23:59'),
     ];
 
     expect(openingStatusAt(schedule, _wednesdayAt(3)).kind, OpeningStatusKind.openAllDay);
@@ -94,7 +95,7 @@ void main() {
   test('поломанное время не выдаётся за расписание', () {
     final schedule = [
       for (var day = 1; day <= 7; day++)
-        OpeningDay(dayOfWeek: day, isClosed: false, openTime: '9am', closeTime: 'позже'),
+        BranchWorkingHoursDayDto(dayOfWeek: day, isClosed: false, openTime: '9am', closeTime: 'позже'),
     ];
 
     expect(openingStatusAt(schedule, _wednesdayAt(14)).kind, OpeningStatusKind.unknown);
