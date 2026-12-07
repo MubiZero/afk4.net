@@ -1,6 +1,6 @@
 import { formatCountdown } from '@afk4/formatting';
 import { clockOffsetMs, secondsSince, secondsUntil } from '../model/clock';
-import { useClock } from './useSecondTick';
+import { useClock } from '@afk4/ui/react';
 
 interface CountdownProps {
   /** Конец по времени платформы. */

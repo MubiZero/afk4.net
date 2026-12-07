@@ -3,7 +3,7 @@ import { useI18n, type Locale } from '@afk4/i18n';
 import { Wifi, WifiOff } from 'lucide-react';
 import { requestHost } from '../host/shellHost';
 import { SystemControls } from './SystemControls';
-import { useClock } from './useSecondTick';
+import { useClock } from '@afk4/ui/react';
 
 /**
  * Системная строка: без проводника её нет больше нигде (спека, §3). Язык, связь и часы клуба.

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, setSystemTime } from 'bun:test';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { useClock } from './useSecondTick';
+import { useClock } from './useClock';
 
 afterEach(() => {
   setSystemTime();

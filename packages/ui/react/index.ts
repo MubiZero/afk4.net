@@ -17,3 +17,4 @@ export { Select, type SelectOption } from './Select';
 export { Switch, type SwitchProps } from './Switch';
 export { downloadBlob, downloadTextFile } from './download';
 export { copyText } from './clipboard';
+export { useClock } from './useClock';
