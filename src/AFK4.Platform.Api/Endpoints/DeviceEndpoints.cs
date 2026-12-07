@@ -318,11 +318,9 @@ internal static class DeviceEndpoints
             Guid deviceId,
             DeviceSessionSnapshotRequest request,
             HttpContext httpContext,
-            PlatformDbContext dbContext,
             IDeviceCredentialValidator credentialValidator,
-            IDeviceCommandDispatchService commandDispatchService,
+            DeviceSessionReconciliationService reconciliationService,
             EfOrganizationStatusGuard organizationStatusGuard,
-            TimeProvider timeProvider,
             CancellationToken cancellationToken) =>
         {
             if (deviceId != request.DeviceId)
@@ -347,112 +345,10 @@ internal static class DeviceEndpoints
                 return suspendedCheck;
             }
 
-            var now = timeProvider.GetUtcNow();
-            var cloudSession = await dbContext.Sessions
-                .Where(session =>
-                    session.OrganizationId == request.OrganizationId &&
-                    session.BranchId == request.BranchId &&
-                    session.DeviceId == deviceId &&
-                    (session.State == SessionStateNames.Active ||
-                        session.State == SessionStateNames.Paused ||
-                        session.State == SessionStateNames.Ending))
-                .OrderByDescending(session => session.UpdatedAtUtc)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            if (cloudSession is not null)
-            {
-                if (cloudSession.State == SessionStateNames.Ending)
-                {
-                    return await CompleteReconciliationAsync(
-                        dbContext,
-                        commandDispatchService,
-                        request,
-                        action: "lock",
-                        reason: "cloud-session-ending",
-                        cloudSession,
-                        lease: null,
-                        dispatchCommand: true,
-                        recordedAtUtc: now,
-                        cancellationToken);
-                }
-
-                var currentLease = await LoadCurrentLeaseAsync(dbContext, cloudSession, cancellationToken);
-                if (currentLease is not null && LocalLeaseMatches(request, cloudSession, currentLease, now))
-                {
-                    return await CompleteReconciliationAsync(
-                        dbContext,
-                        commandDispatchService,
-                        request,
-                        action: "continue",
-                        reason: "local-lease-current",
-                        cloudSession,
-                        lease: null,
-                        dispatchCommand: false,
-                        recordedAtUtc: now,
-                        cancellationToken);
-                }
-
-                // Пауза и блокировка оператора держатся, пока их не снимут: «сессия идёт, а у ПК
-                // её нет» здесь не повод отпирать. Держит ПК паузу — её заново запрёт сердцебиение.
-                var onPause = cloudSession.State == SessionStateNames.Paused;
-                if (onPause ||
-                    await SessionLockHold.IsHeldAsync(dbContext, deviceId, cloudSession.SessionId, cancellationToken))
-                {
-                    return await CompleteReconciliationAsync(
-                        dbContext,
-                        commandDispatchService,
-                        request,
-                        action: "continue",
-                        reason: onPause ? "cloud-session-paused" : "lock-held",
-                        cloudSession,
-                        lease: null,
-                        dispatchCommand: false,
-                        recordedAtUtc: now,
-                        cancellationToken);
-                }
-
-                if (currentLease is null)
-                {
-                    return Results.Conflict(new { Error = "Active session has no current lease." });
-                }
-
-                return await CompleteReconciliationAsync(
-                    dbContext,
-                    commandDispatchService,
-                    request,
-                    action: "unlock",
-                    reason: "cloud-session-active",
-                    cloudSession,
-                    lease: currentLease,
-                    dispatchCommand: true,
-                    recordedAtUtc: now,
-                    cancellationToken);
-            }
-
-            var localSessionId = request.ActiveSessionId ?? request.ActiveLease?.SessionId;
-            if (localSessionId is not null)
-            {
-                var localSession = await dbContext.Sessions
-                    .SingleOrDefaultAsync(session => session.SessionId == localSessionId, cancellationToken);
-
-                return await CompleteReconciliationAsync(
-                    dbContext,
-                    commandDispatchService,
-                    request,
-                    action: "lock",
-                    reason: localSession is null ? "unknown-local-session" : "cloud-session-not-active",
-                    localSession,
-                    lease: null,
-                    dispatchCommand: true,
-                    recordedAtUtc: now,
-                    cancellationToken);
-            }
-
-            return Results.Ok(new SessionReconciliationResponse(
-                Action: "continue",
-                Reason: "no-active-session",
-                SessionId: null,
-                Lease: null));
+            var result = await reconciliationService.ReconcileAsync(request, cancellationToken);
+            return result.Status == DeviceSessionReconciliationStatus.Conflict
+                ? Results.Conflict(new { result.Error })
+                : Results.Ok(result.Response);
         });
 
         app.MapPost("/api/devices/{deviceId:guid}/installed-apps/report", async (
