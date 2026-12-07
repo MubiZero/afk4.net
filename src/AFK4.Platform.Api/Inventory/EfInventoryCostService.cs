@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Data;
+using AFK4.Shared.Contracts.Inventory;
 using Microsoft.EntityFrameworkCore;
 
 namespace AFK4.Platform.Api.Inventory;
@@ -48,7 +49,7 @@ public sealed class EfInventoryCostService(PlatformDbContext dbContext) : IInven
                 currencyCode.Trim(),
                 StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException("inventory_currency_mismatch");
+            throw new InvalidOperationException(InventoryErrorCodeNames.CurrencyMismatch);
         }
 
         var currentQuantity = await dbContext.StockMovements

@@ -6,6 +6,7 @@ using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Payments;
 using AFK4.Shared.Contracts.Shifts;
@@ -136,7 +137,7 @@ public sealed class EfShiftService(
     }
 
     /// <summary>Код «нужна открытая смена». Интерфейсы переводят его сами.</summary>
-    public const string OpenShiftRequiredCode = "open_shift_required";
+    public const string OpenShiftRequiredCode = ShiftErrorCodeNames.OpenShiftRequired;
 
     public async Task<BillingCommandServiceResult<Guid>> GetOpenShiftIdAsync(
         Guid organizationId,
@@ -479,7 +480,7 @@ public sealed class EfShiftService(
         {
             return BillingCommandServiceResult<TResponse>.RequestConflict(
                 "Idempotency key was already used for a different request.",
-                "idempotency_conflict");
+                CommonErrorCodeNames.IdempotencyConflict);
         }
 
         var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonOptions);

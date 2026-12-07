@@ -157,7 +157,7 @@ public sealed class EfSessionStartWorkflow(
             // и отмена Serializable-транзакции (см. EfSessionCommandService.SeatOccupied). Иначе
             // один и тот же занятый ПК получает то 409 с кодом, то 400 без него — в зависимости
             // от того, успел ли соперник закоммитить раньше нашей проверки.
-            return Conflict("Seat or device already has an active session.", "seat_occupied");
+            return Conflict("Seat or device already has an active session.", SessionErrorCodeNames.SeatOccupied);
         }
 
         var planLimit = await planLimitGuard.CheckConcurrentSessionAsync(

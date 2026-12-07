@@ -276,7 +276,7 @@ internal static class ClubReviewEndpoints
             var comment = string.IsNullOrWhiteSpace(request.Comment) ? null : request.Comment.Trim();
             if (comment is { Length: > ReviewLimits.CommentMax })
             {
-                return Results.BadRequest(new { error = "comment_too_long" });
+                return Results.BadRequest(new { error = ClubReviewErrorCodeNames.CommentTooLong });
             }
 
             // Отзыв пишут о своём визите. Чужая сессия отсюда неотличима от несуществующей —
@@ -299,7 +299,7 @@ internal static class ClubReviewEndpoints
                 .AnyAsync(review => review.SessionId == request.SessionId, cancellationToken);
             if (alreadyReviewed)
             {
-                return Results.Conflict(new { error = "already_reviewed" });
+                return Results.Conflict(new { error = ClubReviewErrorCodeNames.AlreadyReviewed });
             }
 
             dbContext.ClubReviews.Add(new ClubReviewEntity

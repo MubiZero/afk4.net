@@ -15,4 +15,6 @@ public static class InventoryErrorCodeNames
 
     /// <summary>Этот штрихкод уже привязан к другому товару.</summary>
     public const string BarcodeAlreadyBound = "barcode_already_bound";
+
+    public const string CurrencyMismatch = "inventory_currency_mismatch";
 }

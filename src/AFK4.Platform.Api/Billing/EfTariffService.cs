@@ -2,6 +2,7 @@ using System.Data;
 using System.Text.Json;
 using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Tariffs;
 using Microsoft.EntityFrameworkCore;
 
@@ -515,7 +516,7 @@ public sealed class EfTariffService(
         {
             return BillingCommandServiceResult<TResponse>.RequestConflict(
                 "Idempotency key was already used for a different request.",
-                "idempotency_conflict");
+                CommonErrorCodeNames.IdempotencyConflict);
         }
 
         var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonOptions);

@@ -328,7 +328,7 @@ internal static class PlatformAdminDirectoryEndpoints
                     // lookup — so this answer carries no information about the code itself.
                     PlatformAdminDirectoryError.InvalidAccountDetails => Results.BadRequest(new
                     {
-                        Error = "invalid_details",
+                        Error = PlatformAdminAuthErrorCodeNames.InvalidDetails,
                         Message = "Login, display name, or password does not meet the requirements."
                     }),
 

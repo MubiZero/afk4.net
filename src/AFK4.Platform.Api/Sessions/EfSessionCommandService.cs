@@ -4,6 +4,7 @@ using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Devices;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Shared.Contracts.Sessions;
@@ -114,7 +115,7 @@ public sealed class EfSessionCommandService(
     private static SessionCommandServiceResult SeatOccupied()
     {
         return SessionCommandServiceResult.RequestConflict(
-            "Seat already has an active session.", "seat_occupied");
+            "Seat already has an active session.", SessionErrorCodeNames.SeatOccupied);
     }
 
     // A mutating command may carry the version the caller last saw. If it no longer matches the
@@ -925,7 +926,7 @@ public sealed class EfSessionCommandService(
         {
             return SessionCommandServiceResult.RequestConflict(
                 "Idempotency key was already used for a different request.",
-                "idempotency_conflict");
+                CommonErrorCodeNames.IdempotencyConflict);
         }
 
         var response = JsonSerializer.Deserialize<SessionCommandResponse>(existing.ResponseJson, JsonOptions);

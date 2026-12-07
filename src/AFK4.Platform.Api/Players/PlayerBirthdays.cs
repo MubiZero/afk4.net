@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Players;
+
 namespace AFK4.Platform.Api.Players;
 
 /// <summary>
@@ -12,7 +14,7 @@ public static class PlayerBirthdays
 
     /// <summary>Код ошибки для приложения; null — дата годится.</summary>
     public static string? Validate(DateOnly birthDate, DateOnly today) =>
-        birthDate > today || AgeOn(birthDate, today) is < MinAge or > MaxAge ? "invalid_birth_date" : null;
+        birthDate > today || AgeOn(birthDate, today) is < MinAge or > MaxAge ? PlayerProfileErrorCodeNames.InvalidBirthDate : null;
 
     /// <summary>Полных лет на этот день.</summary>
     public static int AgeOn(DateOnly birthDate, DateOnly day)

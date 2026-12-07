@@ -4,6 +4,7 @@ using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Payments;
 using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Receipts;
@@ -425,7 +426,7 @@ public sealed class EfPosService(
         {
             return BillingCommandServiceResult<TResponse>.RequestConflict(
                 "Idempotency key was already used for a different request.",
-                "idempotency_conflict");
+                CommonErrorCodeNames.IdempotencyConflict);
         }
 
         var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonOptions);
@@ -512,7 +513,7 @@ public sealed class EfPosService(
         {
             await RelationalFailureClassifier.RollbackIfActiveAsync(transaction, cancellationToken);
             dbContext.ChangeTracker.Clear();
-            return BillingCommandServiceResult<TResponse>.RequestConflict("version_conflict");
+            return BillingCommandServiceResult<TResponse>.RequestConflict(CommonErrorCodeNames.VersionConflict);
         }
         catch (DbUpdateException) when (recoverIdempotencyRaceAsync is not null)
         {

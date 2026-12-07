@@ -2,6 +2,7 @@ using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Payments.Eskhata;
+using AFK4.Shared.Contracts.Payments;
 using AFK4.Shared.Contracts.Players;
 using Microsoft.EntityFrameworkCore;
 
@@ -118,14 +119,14 @@ public sealed class PlayerTopUpIntentService(
                 intent.OrganizationId, cancellationToken);
             if (eskhataClient is null)
             {
-                return Conflict("online_payment_unavailable");
+                return Conflict(PaymentIntentErrorCodeNames.OnlinePaymentUnavailable);
             }
 
             var merchantId = await ResolveEskhataMerchantIdAsync(
                 dbContext, intent.OrganizationId, cancellationToken);
             if (merchantId is null)
             {
-                return Conflict("online_payment_unavailable");
+                return Conflict(PaymentIntentErrorCodeNames.OnlinePaymentUnavailable);
             }
 
             EskhataCreateOrderResult order;
@@ -150,7 +151,7 @@ public sealed class PlayerTopUpIntentService(
                 //
                 // Заявка при этом не сохраняется: платить по ней нечем, а в списке кошелька она
                 // выглядела бы как ожидающая оплата.
-                return Conflict("online_payment_busy");
+                return Conflict(PaymentIntentErrorCodeNames.OnlinePaymentBusy);
             }
 
             intent.GatewayPaymentId = order.OrderId;

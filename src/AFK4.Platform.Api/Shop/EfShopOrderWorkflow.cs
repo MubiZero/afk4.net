@@ -3,6 +3,7 @@ using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Loyalty;
 using AFK4.Platform.Api.Pos;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Inventory;
 using AFK4.Shared.Contracts.Sessions;
 using AFK4.Shared.Contracts.Shop;
@@ -36,7 +37,7 @@ public sealed class EfShopOrderWorkflow(
             .FirstOrDefaultAsync(cancellationToken);
         if (session is null)
         {
-            return new(false, "no_active_session", null);
+            return new(false, ShopOrderErrorCodeNames.NoActiveSession, null);
         }
 
         var seatName = await dbContext.Seats.AsNoTracking()
@@ -115,7 +116,7 @@ public sealed class EfShopOrderWorkflow(
 
         if (expectedVersion is { } expected && expected != order.Version)
         {
-            return new(false, false, true, "version_conflict", order.Version, order);
+            return new(false, false, true, CommonErrorCodeNames.VersionConflict, order.Version, order);
         }
 
         return order.Status == ShopOrderStatusNames.Delivered

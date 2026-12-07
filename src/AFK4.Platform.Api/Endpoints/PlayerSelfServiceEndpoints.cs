@@ -11,7 +11,9 @@ using AFK4.Platform.Api.Reservations;
 using AFK4.Platform.Api.Players;
 using AFK4.Platform.Api.Sessions;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Devices;
+using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Shared.Contracts.Platform.Features;
@@ -147,7 +149,7 @@ internal static class PlayerSelfServiceEndpoints
             {
                 PhoneConfirmStatus.Confirmed => Results.Ok(new PlayerPhoneConfirmedResponse(result.VerifiedPhone!)),
                 PhoneConfirmStatus.InvalidCode => Results.Json(
-                    new { error = "invalid_code", remainingAttempts = result.RemainingAttempts },
+                    new { error = PhoneVerificationErrorCodeNames.InvalidCode, remainingAttempts = result.RemainingAttempts },
                     statusCode: StatusCodes.Status400BadRequest),
                 PhoneConfirmStatus.Expired => Results.Json(
                     new { error = "code_expired" }, statusCode: StatusCodes.Status410Gone),
@@ -989,7 +991,7 @@ internal static class PlayerSelfServiceEndpoints
                       d.EnrollmentState == DeviceEnrollmentStateNames.Approved
                 orderby a.AttachedAtUtc descending
                 select a).FirstOrDefaultAsync(cancellationToken);
-            if (assignment is null) return Results.NotFound(new { error = "device_not_assigned" });
+            if (assignment is null) return Results.NotFound(new { error = PlayerOfferErrorCodeNames.DeviceNotAssigned });
 
             // По пакету тариф не нужен: у пакета своя цена, уже заплаченная, а минуты и остаток
             // проверяет тот же путь списания, что у стойки.
@@ -998,25 +1000,25 @@ internal static class PlayerSelfServiceEndpoints
             TariffComputation? charge = null;
             if (byPackage)
             {
-                if (request.DurationMinutes <= 0) return Results.BadRequest(new { error = "invalid_duration" });
+                if (request.DurationMinutes <= 0) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidDuration });
             }
             else
             {
                 if (!Guid.TryParse(request.TariffRuleVersionId, out var parsedTariffVersionId))
-                    return Results.BadRequest(new { error = "invalid_tariff" });
+                    return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidTariff });
                 tariffVersionId = parsedTariffVersionId;
 
                 var version = await dbContext.TariffVersions.AsNoTracking().SingleOrDefaultAsync(
                     v => v.OrganizationId == organizationId &&
                          v.BranchId == assignment.BranchId &&
                          v.TariffVersionId == parsedTariffVersionId, cancellationToken);
-                if (version is null) return Results.BadRequest(new { error = "invalid_tariff" });
+                if (version is null) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidTariff });
 
                 var pricing = new TariffPricing(
                     version.PricePerHourMinorUnits, version.MinimumBillableMinutes,
                     version.RoundingIncrementMinutes, version.CurrencyCode);
                 charge = TariffBilling.ComputeForMinutes(request.DurationMinutes, pricing);
-                if (charge is null) return Results.BadRequest(new { error = "invalid_duration" });
+                if (charge is null) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidDuration });
             }
 
             // Счёт открывается последним шагом перед делом, и филиал берётся из привязки машины,
@@ -1121,7 +1123,7 @@ internal static class PlayerSelfServiceEndpoints
                      && v.BranchId == session.BranchId
                      && v.TariffVersionId == tariffVersionId,
                 cancellationToken);
-            if (version is null) return Results.BadRequest(new { error = "invalid_tariff" });
+            if (version is null) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidTariff });
 
             var pricing = new TariffPricing(
                 version.PricePerHourMinorUnits, version.MinimumBillableMinutes,
@@ -1153,7 +1155,7 @@ internal static class PlayerSelfServiceEndpoints
 
             if (string.IsNullOrWhiteSpace(request.IdempotencyKey))
             {
-                return Results.BadRequest(new { error = "idempotency_key_required" });
+                return Results.BadRequest(new { error = CommonErrorCodeNames.IdempotencyKeyRequired });
             }
 
             // Токены на ПК выдаются личности, а у старого клубного входа её нет.
@@ -1195,7 +1197,7 @@ internal static class PlayerSelfServiceEndpoints
                       d.EnrollmentState == DeviceEnrollmentStateNames.Approved
                 orderby a.AttachedAtUtc descending
                 select a).FirstOrDefaultAsync(cancellationToken);
-            if (assignment is null) return Results.NotFound(new { error = "device_not_assigned" });
+            if (assignment is null) return Results.NotFound(new { error = PlayerOfferErrorCodeNames.DeviceNotAssigned });
 
             var clubDenial = await OpenClubAccountIfNeededAsync(
                 playerContextAccessor, personContextAccessor, clubMembership,
@@ -1287,19 +1289,19 @@ internal static class PlayerSelfServiceEndpoints
             if (replay is not null && replay.Session.SessionId == sessionId) return Results.Ok(replay);
 
             if (!Guid.TryParse(session.TariffRuleVersionId, out var tariffVersionId))
-                return Results.BadRequest(new { error = "invalid_tariff" });
+                return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidTariff });
 
             var version = await dbContext.TariffVersions.AsNoTracking().SingleOrDefaultAsync(
                 v => v.OrganizationId == session.OrganizationId &&
                      v.BranchId == session.BranchId &&
                      v.TariffVersionId == tariffVersionId, cancellationToken);
-            if (version is null) return Results.BadRequest(new { error = "invalid_tariff" });
+            if (version is null) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidTariff });
 
             var pricing = new TariffPricing(
                 version.PricePerHourMinorUnits, version.MinimumBillableMinutes,
                 version.RoundingIncrementMinutes, version.CurrencyCode);
             var charge = TariffBilling.ComputeForExtension(request.AdditionalMinutes, pricing);
-            if (charge is null) return Results.BadRequest(new { error = "invalid_duration" });
+            if (charge is null) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidDuration });
 
             var wallet = await LedgerBalanceProjector.GetWalletSummaryAsync(
                 dbContext, player.PlayerAccountId, cancellationToken);
@@ -1343,7 +1345,7 @@ internal static class PlayerSelfServiceEndpoints
 
             if (string.IsNullOrWhiteSpace(request.IdempotencyKey))
             {
-                return Results.BadRequest(new { error = "idempotency_key_required" });
+                return Results.BadRequest(new { error = CommonErrorCodeNames.IdempotencyKeyRequired });
             }
 
             var session = await dbContext.Sessions.AsNoTracking().SingleOrDefaultAsync(
@@ -1443,7 +1445,7 @@ internal static class PlayerSelfServiceEndpoints
                 Label = seatRow.Name,
                 ZoneName = dbContext.Zones.Where(zone => zone.ZoneId == seatRow.ZoneId).Select(zone => zone.Name).FirstOrDefault()
             }).FirstOrDefaultAsync(cancellationToken);
-        if (seat is null) return Results.NotFound(new { error = "device_not_assigned" });
+        if (seat is null) return Results.NotFound(new { error = PlayerOfferErrorCodeNames.DeviceNotAssigned });
 
         var now = timeProvider.GetUtcNow();
         var timeZoneId = await dbContext.Branches.AsNoTracking()

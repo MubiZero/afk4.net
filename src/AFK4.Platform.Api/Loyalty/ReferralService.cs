@@ -2,6 +2,7 @@ using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Platform.Entitlements;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Loyalty;
 using AFK4.Shared.Contracts.Platform.Features;
 using Microsoft.EntityFrameworkCore;
 

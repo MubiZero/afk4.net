@@ -249,6 +249,29 @@ abstract final class ClubPlanKindNames {
   static const String legacy = 'legacy';
 }
 
+/// Отказы в отзыве о клубе.
+///
+/// Словарь: Reviews/ClubReviewErrorCodeNames.cs
+abstract final class ClubReviewErrorCodeNames {
+  static const String alreadyReviewed = 'already_reviewed';
+  static const String commentTooLong = 'comment_too_long';
+}
+
+/// Коды отказа, общие для многих команд: повтор запроса, гонка версий, чужая организация.
+/// Живут здесь, а не в каждом сервисе строкой: экраны переводят их по этим константам.
+///
+/// Словарь: Common/CommonErrorCodeNames.cs
+abstract final class CommonErrorCodeNames {
+  /// Тот же ключ повтора пришёл с другим запросом.
+  static const String idempotencyConflict = 'idempotency_conflict';
+  /// Команда с деньгами пришла без ключа повтора.
+  static const String idempotencyKeyRequired = 'idempotency_key_required';
+  /// Запись изменили с тех пор, как экран её прочитал.
+  static const String versionConflict = 'version_conflict';
+  /// Ссылка ведёт в другую организацию.
+  static const String organizationMismatch = 'organization_mismatch';
+}
+
 /// Словарь: Consoles/ConsoleSeatContracts.cs
 abstract final class ConsoleSeatErrorCodeNames {
   /// На месте уже стоит ПК или консоль.
@@ -624,6 +647,7 @@ abstract final class InventoryErrorCodeNames {
   static const String skuTaken = 'product_sku_taken';
   /// Этот штрихкод уже привязан к другому товару.
   static const String barcodeAlreadyBound = 'barcode_already_bound';
+  static const String currencyMismatch = 'inventory_currency_mismatch';
 }
 
 /// Словарь: Platform/Billing/InvoiceKindNames.cs
@@ -961,6 +985,14 @@ abstract final class PackageErrorCodeNames {
   static const String nameTaken = 'package_name_taken';
 }
 
+/// Отказы онлайн-пополнения.
+///
+/// Словарь: Payments/PaymentIntentErrorCodeNames.cs
+abstract final class PaymentIntentErrorCodeNames {
+  static const String onlinePaymentUnavailable = 'online_payment_unavailable';
+  static const String onlinePaymentBusy = 'online_payment_busy';
+}
+
 /// Состояния заявки на пополнение.
 ///
 /// Словарь: Players/PlayerTopUpIntentDto.cs
@@ -1014,6 +1046,17 @@ abstract final class PlanLimitNames {
   static const String devices = 'devices';
   static const String concurrentSessions = 'concurrent_sessions';
   static const String staffUsersPerBranch = 'staff_users_per_branch';
+}
+
+/// Отказы входа и учётки сотрудника платформы.
+///
+/// Словарь: Platform/Auth/PlatformAdminAuthErrorCodeNames.cs
+abstract final class PlatformAdminAuthErrorCodeNames {
+  static const String twoFactorChallengeExpired = 'two_factor_challenge_expired';
+  static const String twoFactorCodeInvalid = 'two_factor_code_invalid';
+  static const String twoFactorLocked = 'two_factor_locked';
+  /// Данные учётки не прошли проверку. Без подробностей: ответ не должен ничего говорить о коде.
+  static const String invalidDetails = 'invalid_details';
 }
 
 /// Словарь: Platform/Auth/PlatformAdminPermissionNames.cs
@@ -1119,6 +1162,9 @@ abstract final class PlatformErrorCodeNames {
 abstract final class PlatformFeatureNames {
   /// Код отказа, когда фича выключена. Фразу собирает клиент.
   static const String disabledCode = 'feature_disabled';
+  /// Тот же отказ в поле `error`: его читает приложение игрока, где сообщение отказа — это
+  /// поле, а DisabledCode едет рядом в `code`.
+  static const String disabledError = 'FeatureDisabled';
   static const String onlineBooking = 'online_booking';
   static const String loyalty = 'loyalty';
   static const String onlineTopUp = 'online_topup';
@@ -1184,6 +1230,25 @@ abstract final class PlatformUpdateTargetKindNames {
   static const String device = 'device';
 }
 
+/// Отказы входа игрока в клуб: запрос не дошёл до ручки.
+///
+/// Словарь: Players/PlayerAccessErrorCodeNames.cs
+abstract final class PlayerAccessErrorCodeNames {
+  /// У игрока нет карточки в этом клубе.
+  static const String clubNotSelected = 'club_not_selected';
+  /// Сеть клубов закрыла игроку вход.
+  static const String networkBanned = 'network_banned';
+}
+
+/// Почему игрок пока не может удалить аккаунт.
+///
+/// Словарь: Players/PlayerAccountDeletionBlockerNames.cs
+abstract final class PlayerAccountDeletionBlockerNames {
+  static const String activeSession = 'active_session';
+  static const String outstandingDebt = 'outstanding_debt';
+  static const String remainingBalance = 'remaining_balance';
+}
+
 /// Словарь: Players/PlayerAchievementsDto.cs
 abstract final class PlayerAchievementCodes {
   static const String firstVisit = 'first_visit';
@@ -1194,6 +1259,33 @@ abstract final class PlayerAchievementCodes {
   static const String reviewer = 'reviewer';
 }
 
+/// Отказы игроку в брони из приложения.
+///
+/// Словарь: Reservations/PlayerBookingErrorCodeNames.cs
+abstract final class PlayerBookingErrorCodeNames {
+  /// Филиал не принимает брони из приложения.
+  static const String bookingDisabled = 'booking_disabled';
+  /// Клуб просит незнакомого гостя выбрать тариф и заморозить деньги.
+  static const String prepaymentRequired = 'prepayment_required';
+  /// У новичка уже есть столько активных броней, сколько клуб ему позволяет.
+  static const String activeReservationLimit = 'active_reservation_limit';
+  static const String invalidSeatCount = 'invalid_seat_count';
+  /// Свободных ПК на это время не осталось.
+  static const String noSeatsAvailable = 'no_seats_available';
+}
+
+/// Словарь: Players/PlayerClubMembershipErrors.cs
+abstract final class PlayerClubMembershipErrors {
+  static const String personNotFound = 'person_not_found';
+  static const String organizationNotFound = 'organization_not_found';
+  static const String branchRequired = 'branch_required';
+  static const String branchNotFound = 'branch_not_found';
+  /// Клуб закрыл человеку карточку. Оператору при деактивации обещано, что денежные операции и
+  /// вход на место станут недоступны, — значит ни первое действие, ни PIN у ПК не имеют права
+  /// открыть эту дверь заново.
+  static const String clubAccountClosed = 'club_account_closed';
+}
+
 /// Отборы справочника клиентов; пустой отбор — все, включая неактивных.
 ///
 /// Словарь: Operator/PlayerDirectorySegments.cs
@@ -1202,12 +1294,32 @@ abstract final class PlayerDirectorySegments {
   static const String inactive = 'inactive';
 }
 
+/// Отказы игроку на старт, продление и расчёт цены.
+///
+/// Словарь: Players/PlayerOfferErrorCodeNames.cs
+abstract final class PlayerOfferErrorCodeNames {
+  static const String invalidTariff = 'invalid_tariff';
+  static const String invalidDuration = 'invalid_duration';
+  /// ПК не привязан к месту.
+  static const String deviceNotAssigned = 'device_not_assigned';
+}
+
 /// Словарь: Players/PlayerOfferContracts.cs
 abstract final class PlayerOfferUnavailableReasonNames {
   /// Сессия начата по пакету: её продлевают новым стартом по пакету, а не деньгами.
   static const String packageSession = 'package_session';
   /// Сессия не предоплаченная — у стойки или открытым счётом; продлевает администратор.
   static const String notPrepaid = 'not_prepaid';
+}
+
+/// Отказы правки профиля игрока.
+///
+/// Словарь: Players/PlayerProfileErrorCodeNames.cs
+abstract final class PlayerProfileErrorCodeNames {
+  static const String invalidDisplayName = 'invalid_display_name';
+  static const String unsupportedLocale = 'unsupported_locale';
+  static const String invalidBirthDate = 'invalid_birth_date';
+  static const String invalidPin = 'invalid_pin';
 }
 
 /// Почему за место нельзя сесть. Значения уходят в приложение как есть.
@@ -1277,6 +1389,18 @@ abstract final class PosErrorCodeNames {
   static const String notRefundable = 'pos_sale_not_refundable';
   /// Категорию товара скрыли, пока чек уже собирали, — продать его нельзя.
   static const String categoryHidden = 'product_category_hidden';
+  static const String invalidPaymentSplit = 'invalid_payment_split';
+  static const String mixedCurrency = 'mixed_currency';
+  static const String playerRequiredForWallet = 'player_required_for_wallet';
+  static const String outOfStock = 'out_of_stock';
+  /// Внутренний отказ склада; наружу уходит как OutOfStock.
+  static const String insufficientStock = 'insufficient_stock';
+  static const String saleNotPayable = 'sale_not_payable';
+  static const String saleNotFound = 'sale_not_found';
+  static const String productUnavailable = 'product_unavailable';
+  static const String settlementFailed = 'settlement_failed';
+  static const String paymentSnapshotInvalid = 'payment_snapshot_invalid';
+  static const String saleSnapshotInvalid = 'sale_snapshot_invalid';
 }
 
 /// Словарь: Pos/PosSaleStateNames.cs
@@ -1336,6 +1460,17 @@ abstract final class PulseAlertLevelNames {
   static const String normal = 'normal';
   static const String attention = 'attention';
   static const String critical = 'critical';
+}
+
+/// Коды отказа. Машинные: их переводят интерфейсы, а не сервер.
+///
+/// Словарь: Loyalty/ReferralErrorCodes.cs
+abstract final class ReferralErrorCodes {
+  static const String disabled = 'referral_disabled';
+  static const String unknownCode = 'referral_unknown_code';
+  static const String ownCode = 'referral_own_code';
+  static const String alreadyClaimed = 'referral_already_claimed';
+  static const String windowClosed = 'referral_window_closed';
 }
 
 /// Почему клуб отказал в заявке. Код, а не свободный текст: его читает игрок на своём языке, и
@@ -1416,6 +1551,7 @@ abstract final class ReservationErrorCodeNames {
   static const String alreadyStarted = 'reservation_already_started';
   /// Посадить можно только подтверждённую бронь.
   static const String confirmationRequired = 'reservation_confirmation_required';
+  static const String expired = 'reservation_expired';
 }
 
 /// Словарь: Reservations/ReservationSourceNames.cs
@@ -1528,6 +1664,12 @@ abstract final class SessionErrorCodeNames {
   static const String cashBillingGuestOnly = 'cash_billing_guest_only';
   /// На этом месте или ПК уже идёт сессия: перенос и посадка по брони некуда.
   static const String seatUnavailable = 'seat_unavailable';
+  /// Сессию изменили с тех пор, как экран её прочитал.
+  static const String staleVersion = 'stale_version';
+  /// На месте или ПК уже идёт сессия.
+  static const String seatOccupied = 'seat_occupied';
+  static const String startInvalid = 'session_start_invalid';
+  static const String startConflict = 'session_start_conflict';
 }
 
 /// Словарь: Sessions/SessionLifecycleChangedDto.cs
@@ -1777,6 +1919,8 @@ abstract final class ShiftErrorCodeNames {
   static const String signOffNotAuthorized = 'shift_sign_off_not_authorized';
   /// Внесение и изъятие наличных возможны только при открытой смене.
   static const String cashMovementNeedsOpenShift = 'cash_movement_needs_open_shift';
+  /// Операция с наличными без открытой смены.
+  static const String openShiftRequired = 'open_shift_required';
 }
 
 /// Словарь: Shifts/ShiftStateNames.cs
@@ -1793,6 +1937,8 @@ abstract final class ShopOrderErrorCodeNames {
   /// Заказ уже не в том состоянии, из которого можно сделать это действие: его принял бар или
   /// отменили раньше. Игрок отменяет только то, что бар ещё не взял в работу.
   static const String invalidTransition = 'invalid_transition';
+  static const String placementContextInvalid = 'placement_context_invalid';
+  static const String noActiveSession = 'no_active_session';
 }
 
 /// Словарь: Shop/ShopOrderStatusNames.cs

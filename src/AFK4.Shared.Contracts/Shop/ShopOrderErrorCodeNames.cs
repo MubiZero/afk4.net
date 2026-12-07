@@ -11,4 +11,8 @@ public static class ShopOrderErrorCodeNames
     /// отменили раньше. Игрок отменяет только то, что бар ещё не взял в работу.
     /// </summary>
     public const string InvalidTransition = "invalid_transition";
+
+    public const string PlacementContextInvalid = "placement_context_invalid";
+
+    public const string NoActiveSession = "no_active_session";
 }
