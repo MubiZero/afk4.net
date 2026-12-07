@@ -3360,6 +3360,7 @@
   "op.shell.themeToLight": "Мавзӯи равшан",
   "op.shell.window": "Тиреза",
   "op.shell.workspaceError": "Кушодани ин бахш муяссар нашуд. Бахши дигарро кушоед ё барномаро аз нав бор кунед.",
+  "op.shell.workspaceLoading": "Бахш бор мешавад…",
   "op.shell.workspaces": "Фазои корӣ",
   "op.shiftGate.cashInvalid": "Маблағи аз 0 боло ворид кунед.",
   "op.shiftGate.checking": "Навбати ҷорӣ санҷида мешавад…",

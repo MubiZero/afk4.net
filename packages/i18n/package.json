@@ -22,6 +22,18 @@
       "types": "./src/catalogs/organizationAdmin.ts",
       "default": "./src/catalogs/organizationAdmin.ts"
     },
+    "./catalogs/organization-admin/ru": {
+      "types": "./src/catalogs/organizationAdmin.ru.ts",
+      "default": "./src/catalogs/organizationAdmin.ru.ts"
+    },
+    "./catalogs/organization-admin/en": {
+      "types": "./src/catalogs/organizationAdmin.en.ts",
+      "default": "./src/catalogs/organizationAdmin.en.ts"
+    },
+    "./catalogs/organization-admin/tg": {
+      "types": "./src/catalogs/organizationAdmin.tg.ts",
+      "default": "./src/catalogs/organizationAdmin.tg.ts"
+    },
     "./catalogs/organization-admin-scope": {
       "types": "./src/catalogs/organizationAdminScope.ts",
       "default": "./src/catalogs/organizationAdminScope.ts"

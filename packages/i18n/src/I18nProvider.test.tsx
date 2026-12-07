@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { it, expect } from 'bun:test';
 import { I18nProvider, useI18n } from './I18nProvider';
+import { I18nCatalogProvider } from './core';
 import type { Locale, MessageKey } from './messages';
 
 function Probe({ messageKey, count }: { messageKey: MessageKey; count: number }) {
@@ -57,4 +58,31 @@ it('keeps <html lang> in step with the chosen locale', () => {
   expect(document.documentElement.lang).toBe('ru');
   fireEvent.click(screen.getByRole('button', { name: 'ru' }));
   expect(document.documentElement.lang).toBe('tg');
+});
+
+// Каталог с подгрузкой языков: язык переключается, когда строки нового языка уже приехали, а не раньше —
+// иначе на кадр показались бы сырые ключи.
+it('switches the locale only after the new strings are loaded', async () => {
+  const strings = { ru: { hello: 'Привет' }, en: {} as Record<string, string>, tg: {} as Record<string, string> };
+  let finishLoading: () => void = () => {};
+  const load = () =>
+    new Promise<void>((resolve) => {
+      finishLoading = () => {
+        strings.en = { hello: 'Hello' };
+        resolve();
+      };
+    });
+  function Switcher() {
+    const { t, setLocale } = useI18n();
+    return <button onClick={() => setLocale('en')}>{t('hello' as MessageKey)}</button>;
+  }
+  render(
+    <I18nCatalogProvider catalog={strings} initialLocale="ru" beforeLocaleChange={load}>
+      <Switcher />
+    </I18nCatalogProvider>
+  );
+  fireEvent.click(screen.getByText('Привет'));
+  expect(screen.getByText('Привет')).toBeInTheDocument();
+  finishLoading();
+  expect(await screen.findByText('Hello')).toBeInTheDocument();
 });
