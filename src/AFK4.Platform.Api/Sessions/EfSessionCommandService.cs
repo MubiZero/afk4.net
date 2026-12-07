@@ -418,7 +418,7 @@ public sealed class EfSessionCommandService(
             excludedSessionId: session.SessionId,
             cancellationToken))
         {
-            return SessionCommandServiceResult.Invalid("Target seat or device already has an active session.", "seat_unavailable");
+            return SessionCommandServiceResult.Invalid("Target seat or device already has an active session.", SessionErrorCodeNames.SeatUnavailable);
         }
 
         var commandsToNotify = new List<(Guid DeviceId, DeviceCommandDto Command)>();

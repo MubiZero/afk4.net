@@ -109,6 +109,13 @@ abstract final class BillingErrorCodeNames {
   static const String correctionReasonTooShort = 'correction_reason_too_short';
   /// Долг уже меньше суммы платежа — кто-то погасил его первым.
   static const String debtPaymentExceedsBalance = 'debt_payment_exceeds_balance';
+  /// На кошельке не хватает денег: заказ в баре, пакет, бронь, расчёт и гашение долга.
+  static const String insufficientFunds = 'insufficient_funds';
+  /// То же «не хватает денег», но так отвечают старт и продление сессии из приложения игрока и
+  /// оболочки. Имя другое по давней привычке клиентов; одно из двух придётся выбрать отдельно.
+  static const String insufficientBalance = 'insufficient_balance';
+  /// В пакете игрока осталось меньше минут, чем нужно для сессии.
+  static const String insufficientPackageTime = 'insufficient_package_time';
 }
 
 /// Словарь: Platform/Billing/BillingIntervalNames.cs
@@ -1154,6 +1161,12 @@ abstract final class ReservationErrorCodeNames {
   static const String noShowNotAllowed = 'reservation_no_show_not_allowed';
   /// На это время место уже занято другой активной бронью.
   static const String seatBooked = 'reservation_seat_booked';
+  /// Брони с таким номером нет: её успели удалить или номер чужой.
+  static const String notFound = 'reservation_not_found';
+  /// По брони уже начата сессия: второй раз посадить нельзя.
+  static const String alreadyStarted = 'reservation_already_started';
+  /// Посадить можно только подтверждённую бронь.
+  static const String confirmationRequired = 'reservation_confirmation_required';
 }
 
 /// Словарь: Reservations/ReservationSourceNames.cs
@@ -1254,6 +1267,8 @@ abstract final class SessionErrorCodeNames {
   static const String priceChanged = 'price_changed';
   /// Наличными платит гость без аккаунта; клиенту клуба этот режим не подходит.
   static const String cashBillingGuestOnly = 'cash_billing_guest_only';
+  /// На этом месте или ПК уже идёт сессия: перенос и посадка по брони некуда.
+  static const String seatUnavailable = 'seat_unavailable';
 }
 
 /// С чего началась сессия. Раньше на этот вопрос отвечали догадкой по косвенным признакам —
@@ -1489,6 +1504,16 @@ abstract final class ShiftStateNames {
   static const String closed = 'closed';
 }
 
+/// Машинные имена отказов по заказам бара. Английская фраза сервера в интерфейс не попадает: игрок
+/// читает текст на своём языке, выбранный по этому коду.
+///
+/// Словарь: Shop/ShopOrderErrorCodeNames.cs
+abstract final class ShopOrderErrorCodeNames {
+  /// Заказ уже не в том состоянии, из которого можно сделать это действие: его принял бар или
+  /// отменили раньше. Игрок отменяет только то, что бар ещё не взял в работу.
+  static const String invalidTransition = 'invalid_transition';
+}
+
 /// Словарь: Shop/ShopOrderStatusNames.cs
 abstract final class ShopOrderStatusNames {
   static const String placed = 'placed';
@@ -1593,6 +1618,8 @@ abstract final class TariffErrorCodeNames {
   static const String versionInUse = 'tariff_version_in_use';
   /// Выбранный тариф сняли с публикации или он принадлежит другому филиалу.
   static const String notAvailable = 'tariff_not_available';
+  /// Тариф существует, но на это время не действует: окно «с» и «по» закрыто.
+  static const String outsideItsHours = 'tariff_outside_its_hours';
 }
 
 /// Словарь: Tips/TipContracts.cs

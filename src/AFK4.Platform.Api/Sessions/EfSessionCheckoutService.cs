@@ -155,7 +155,7 @@ public sealed class EfSessionCheckoutService(
             {
                 // Машинный код, а не фраза: этот же отказ уже называется так в магазине, брони и
                 // старте сессии, и интерфейсы умеют его переводить.
-                return SessionCheckoutResult.Invalid("Wallet payment exceeds the player's wallet balance.", "insufficient_funds");
+                return SessionCheckoutResult.Invalid("Wallet payment exceeds the player's wallet balance.", BillingErrorCodeNames.InsufficientFunds);
             }
         }
 
