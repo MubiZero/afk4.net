@@ -158,6 +158,18 @@ public sealed class EfBillingCommandService(
         TopUpWalletCoreAsync(playerAccountId, branchId, actorStaffUserId, request,
             requireOpenShift: true, auditOnCommit, cancellationToken);
 
+    // Перевод на карту клуба, подтверждённый на стойке: деньги не в ящике, поэтому в смену
+    // запись не попадает, иначе закрытие показало бы недостачу на сумму всех переводов.
+    public Task<BillingCommandServiceResult<WalletSummaryDto>> CreditCardTransferTopUpAsync(
+        Guid playerAccountId,
+        Guid branchId,
+        Guid actorStaffUserId,
+        TopUpWalletRequest request,
+        CancellationToken cancellationToken,
+        AuditOnCommit<WalletSummaryDto>? auditOnCommit = null) =>
+        TopUpWalletCoreAsync(playerAccountId, branchId, actorStaffUserId, request,
+            requireOpenShift: false, auditOnCommit, cancellationToken);
+
     public Task<BillingCommandServiceResult<WalletSummaryDto>> CreditOnlineTopUpAsync(
         Guid playerAccountId,
         Guid branchId,
