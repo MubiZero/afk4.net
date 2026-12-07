@@ -120,6 +120,11 @@ export function displayPhone(value: string): string {
   return digits.length === 12 && digits.startsWith(PHONE_COUNTRY_CODE) ? formatLocalWithPrefix(digits) : value;
 }
 
+/** Минута суток как «09:30»: так время видит человек, а сервер хранит число от 0. Границы суток проверяет вызывающий. */
+export function formatMinuteOfDay(minute: number): string {
+  return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+}
+
 /**
  * Шестизначный код — «418 207»: так его читают вслух и переписывают с экрана без ошибок. Код
  * первого входа, код посадки за ПК — одинаково во всех приложениях.
