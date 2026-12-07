@@ -83,7 +83,7 @@ public sealed class EfShiftService(
                 OpenedByStaffUserId = actorStaffUserId,
                 ClosedByStaffUserId = null,
                 State = ShiftStateNames.Open,
-                CurrencyCode = request.StartingCash.CurrencyCode.Trim().ToUpperInvariant(),
+                CurrencyCode = CurrencyCodes.Normalize(request.StartingCash.CurrencyCode),
                 StartingCashMinorUnits = request.StartingCash.MinorUnits,
                 CountedCashMinorUnits = 0,
                 ExpectedCashMinorUnits = 0,

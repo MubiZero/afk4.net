@@ -66,7 +66,7 @@ public sealed class EfShopPosSettlementService(
         }
 
         var currencies = products.Values
-            .Select(product => product.CurrencyCode.Trim().ToUpperInvariant())
+            .Select(product => CurrencyCodes.Normalize(product.CurrencyCode))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
         if (currencies.Count != 1)
@@ -516,7 +516,7 @@ public sealed class EfShopPosSettlementService(
             ProductId = product.ProductId,
             ProductName = product.Name,
             Quantity = quantity,
-            CurrencyCode = product.CurrencyCode.Trim().ToUpperInvariant(),
+            CurrencyCode = CurrencyCodes.Normalize(product.CurrencyCode),
             UnitPriceMinorUnits = product.PriceMinorUnits,
             UnitCostMinorUnits = product.TrackStock ? product.AvgCostMinorUnits : 0,
             LineTotalMinorUnits = lineTotal,

@@ -23,7 +23,6 @@ public sealed class EfOperatorDashboardService(
     TimeProvider timeProvider,
     IOptions<BranchDiagnosticsOptions> diagnosticsOptions)
 {
-    private const string DefaultCurrencyCode = "TJS";
     private const int DefaultLimit = 8;
     private const int MaxLimit = 20;
 
@@ -360,7 +359,7 @@ public sealed class EfOperatorDashboardService(
         return currentShift?.CurrencyCode
             ?? payments.FirstOrDefault()?.CurrencyCode
             ?? ledgerEntries.FirstOrDefault()?.CurrencyCode
-            ?? DefaultCurrencyCode;
+            ?? CurrencyCodes.Default;
     }
 
     private static MoneyDto Money(string currencyCode, long minorUnits)

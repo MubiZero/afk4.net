@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Billing;
+
 namespace AFK4.Platform.Api.Data;
 
 /// <summary>
@@ -21,7 +23,7 @@ public sealed class SubscriptionDailySnapshotEntity
     /// <summary>Цена, приведённая к месяцу и с учётом действующей скидки — то, что клуб реально платит.</summary>
     public long MonthlyAmountMinorUnits { get; set; }
 
-    public string CurrencyCode { get; set; } = "TJS";
+    public string CurrencyCode { get; set; } = CurrencyCodes.Default;
 
     public DateTimeOffset CreatedAtUtc { get; set; }
 }

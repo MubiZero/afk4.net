@@ -34,7 +34,7 @@ public sealed class VisitTips(PlatformDbContext db, TimeProvider clock, IAuditRe
         if (visit is null) return null;
 
         var wallet = await LedgerBalanceProjector.GetWalletSummaryAsync(db, playerAccountId, ct);
-        var currency = wallet?.WalletBalance.CurrencyCode ?? "TJS";
+        var currency = wallet?.WalletBalance.CurrencyCode ?? CurrencyCodes.Default;
         var balance = wallet?.WalletBalance ?? new MoneyDto(currency, 0);
         var presets = TipLimits.PresetMinorUnits.Select(units => new MoneyDto(currency, units)).ToList();
         var given = await GivenAsync(sessionId, ct);

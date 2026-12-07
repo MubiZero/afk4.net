@@ -2,6 +2,7 @@ using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Players;
+using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Localization;
 using AFK4.Shared.Contracts.Notifications;
@@ -452,6 +453,6 @@ internal static class MeEndpoints
                 $"Cannot show club balances for player account '{playerAccountId}' because ledger entries contain multiple currencies.");
         }
 
-        return currencyCodes.SingleOrDefault() ?? "TJS";
+        return currencyCodes.SingleOrDefault() ?? CurrencyCodes.Default;
     }
 }

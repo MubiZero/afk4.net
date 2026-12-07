@@ -98,7 +98,7 @@ public sealed class EfPackageService(
                 OrganizationId = request.OrganizationId,
                 BranchId = branchId,
                 Name = normalizedName,
-                CurrencyCode = request.Price.CurrencyCode.Trim().ToUpperInvariant(),
+                CurrencyCode = CurrencyCodes.Normalize(request.Price.CurrencyCode),
                 PriceMinorUnits = request.Price.MinorUnits,
                 IncludedSeconds = request.IncludedSeconds,
                 BonusSeconds = request.BonusSeconds,
@@ -173,7 +173,7 @@ public sealed class EfPackageService(
         }
 
         package.Name = normalizedName;
-        package.CurrencyCode = request.Price.CurrencyCode.Trim().ToUpperInvariant();
+        package.CurrencyCode = CurrencyCodes.Normalize(request.Price.CurrencyCode);
         package.PriceMinorUnits = request.Price.MinorUnits;
         package.IncludedSeconds = request.IncludedSeconds;
         package.BonusSeconds = request.BonusSeconds;
@@ -804,7 +804,7 @@ public sealed class EfPackageService(
         string requestedCurrencyCode,
         CancellationToken cancellationToken)
     {
-        var normalizedRequestedCurrency = requestedCurrencyCode.Trim().ToUpperInvariant();
+        var normalizedRequestedCurrency = CurrencyCodes.Normalize(requestedCurrencyCode);
         var rawCurrencies = await dbContext.LedgerEntries
             .AsNoTracking()
             .Where(entry => entry.PlayerAccountId == playerAccountId)

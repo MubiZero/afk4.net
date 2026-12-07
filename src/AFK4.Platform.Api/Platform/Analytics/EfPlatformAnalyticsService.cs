@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Data;
+using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Platform.Analytics;
 using AFK4.Shared.Contracts.Platform.Billing;
 using AFK4.Shared.Contracts.Platform.Organizations;
@@ -10,7 +11,6 @@ public sealed class EfPlatformAnalyticsService(PlatformDbContext dbContext, Time
 {
     public const int MinMonths = 3;
     public const int MaxMonths = 36;
-    private const string DefaultCurrency = "TJS";
 
     public async Task<PlatformAnalyticsOverviewDto> GetOverviewAsync(int months, CancellationToken cancellationToken)
     {
@@ -70,7 +70,7 @@ public sealed class EfPlatformAnalyticsService(PlatformDbContext dbContext, Time
 
         return new PlatformAnalyticsOverviewDto(
             GeneratedAtUtc: now,
-            CurrencyCode: payingSubscriptions.Count > 0 ? payingSubscriptions[0].CurrencyCode : DefaultCurrency,
+            CurrencyCode: payingSubscriptions.Count > 0 ? payingSubscriptions[0].CurrencyCode : CurrencyCodes.Default,
             Months: monthDtos,
             CurrentMrrMinorUnits: currentMrr,
             CurrentPayingClubs: payingSubscriptions.Count,

@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Data;
+using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Platform.Billing;
 using AFK4.Shared.Contracts.Platform.Features;
 using AFK4.Shared.Contracts.Platform.Organizations;
@@ -19,7 +20,7 @@ public sealed class BillingPlanSeedHostedService(
             PlanCode = OrganizationPlanCodeNames.Free,
             Name = "Бесплатный",
             PriceMinorUnits = 0,
-            CurrencyCode = "TJS",
+            CurrencyCode = CurrencyCodes.Default,
             BillingInterval = BillingIntervalNames.Monthly,
             // Только число ПК на весь клуб: залы и сотрудники не ограничены (владелец, 2026-09-26).
             MaxBranches = null,
@@ -37,7 +38,7 @@ public sealed class BillingPlanSeedHostedService(
             PriceMinorUnits = 0,
             PricePerDeviceMinorUnits = ClubPlanLimits.PricePerDeviceMinorUnits,
             IncludedDevices = ClubPlanLimits.FreeDevices,
-            CurrencyCode = "TJS",
+            CurrencyCode = CurrencyCodes.Default,
             BillingInterval = BillingIntervalNames.Monthly,
             MaxBranches = null,
             MaxDevicesPerBranch = null,
@@ -51,7 +52,7 @@ public sealed class BillingPlanSeedHostedService(
             PlanCode = OrganizationPlanCodeNames.Starter,
             Name = "Starter",
             PriceMinorUnits = 290000,
-            CurrencyCode = "TJS",
+            CurrencyCode = CurrencyCodes.Default,
             BillingInterval = BillingIntervalNames.Monthly,
             MaxBranches = 1,
             MaxDevicesPerBranch = 30,
@@ -66,7 +67,7 @@ public sealed class BillingPlanSeedHostedService(
             PlanCode = OrganizationPlanCodeNames.Growth,
             Name = "Growth",
             PriceMinorUnits = 790000,
-            CurrencyCode = "TJS",
+            CurrencyCode = CurrencyCodes.Default,
             BillingInterval = BillingIntervalNames.Monthly,
             MaxBranches = 3,
             MaxDevicesPerBranch = 60,
@@ -81,7 +82,7 @@ public sealed class BillingPlanSeedHostedService(
             PlanCode = OrganizationPlanCodeNames.Scale,
             Name = "Scale",
             PriceMinorUnits = 1990000,
-            CurrencyCode = "TJS",
+            CurrencyCode = CurrencyCodes.Default,
             BillingInterval = BillingIntervalNames.Monthly,
             MaxBranches = 10,
             MaxDevicesPerBranch = 120,
@@ -96,7 +97,7 @@ public sealed class BillingPlanSeedHostedService(
             PlanCode = "starter_yearly",
             Name = "Starter, год",
             PriceMinorUnits = 2900000,
-            CurrencyCode = "TJS",
+            CurrencyCode = CurrencyCodes.Default,
             BillingInterval = BillingIntervalNames.Yearly,
             MaxBranches = 1,
             MaxDevicesPerBranch = 30,
@@ -111,7 +112,7 @@ public sealed class BillingPlanSeedHostedService(
             PlanCode = "growth_yearly",
             Name = "Growth, год",
             PriceMinorUnits = 7900000,
-            CurrencyCode = "TJS",
+            CurrencyCode = CurrencyCodes.Default,
             BillingInterval = BillingIntervalNames.Yearly,
             MaxBranches = 3,
             MaxDevicesPerBranch = 60,
@@ -126,7 +127,7 @@ public sealed class BillingPlanSeedHostedService(
             PlanCode = "scale_yearly",
             Name = "Scale, год",
             PriceMinorUnits = 19900000,
-            CurrencyCode = "TJS",
+            CurrencyCode = CurrencyCodes.Default,
             BillingInterval = BillingIntervalNames.Yearly,
             MaxBranches = 10,
             MaxDevicesPerBranch = 120,

@@ -17,7 +17,6 @@ public sealed class SessionBillingService(
     ILoyaltyAccrualService loyaltyAccrualService,
     TimeProvider timeProvider) : ISessionBillingService
 {
-    private const string DefaultCurrencyCode = "TJS";
 
     public Task<SessionBillingValidationResult> ValidateStartAsync(
         Guid organizationId,
@@ -144,7 +143,7 @@ public sealed class SessionBillingService(
                 TariffVersionId: null,
                 BillableSeconds: checked(durationMinutes * 60),
                 AmountMinorUnits: 0,
-                DefaultCurrencyCode);
+                CurrencyCodes.Default);
         }
 
         // Гость платит наличными у стойки: аккаунта нет, ни кошелька, ни долга, зато есть смена, в
@@ -655,7 +654,7 @@ public sealed class SessionBillingService(
                 TariffVersionId: null,
                 BillableSeconds: 0,
                 AmountMinorUnits: 0,
-                DefaultCurrencyCode);
+                CurrencyCodes.Default);
         }
 
         // A guest/unbilled session carries a non-GUID tariff rule id; nothing accrues.
@@ -668,7 +667,7 @@ public sealed class SessionBillingService(
                 TariffVersionId: null,
                 BillableSeconds: 0,
                 AmountMinorUnits: 0,
-                DefaultCurrencyCode);
+                CurrencyCodes.Default);
         }
 
         var version = await dbContext.TariffVersions
@@ -890,7 +889,7 @@ public sealed class SessionBillingService(
         string requestedCurrencyCode,
         CancellationToken cancellationToken)
     {
-        var requested = requestedCurrencyCode.Trim().ToUpperInvariant();
+        var requested = CurrencyCodes.Normalize(requestedCurrencyCode);
         var rawCurrencies = await dbContext.LedgerEntries
             .AsNoTracking()
             .Where(entry => entry.PlayerAccountId == playerAccountId)
@@ -934,7 +933,7 @@ public sealed class SessionBillingService(
             TariffVersionId: null,
             BillableSeconds: 0,
             AmountMinorUnits: 0,
-            DefaultCurrencyCode,
+            CurrencyCodes.Default,
             code);
     }
 }

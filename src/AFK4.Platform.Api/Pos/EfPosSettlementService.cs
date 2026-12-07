@@ -559,7 +559,7 @@ public sealed class EfPosSettlementService(
             .Select(part => new PaymentPartDto(
                 part.PaymentMethod?.Trim().ToLowerInvariant() ?? string.Empty,
                 new MoneyDto(
-                    part.Amount.CurrencyCode?.Trim().ToUpperInvariant() ?? string.Empty,
+                    CurrencyCodes.Normalize(part.Amount.CurrencyCode ?? string.Empty),
                     part.Amount.MinorUnits)))
             .OrderBy(part => part.PaymentMethod, StringComparer.Ordinal)
             .ToList();

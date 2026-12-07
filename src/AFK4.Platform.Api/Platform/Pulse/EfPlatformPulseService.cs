@@ -1,3 +1,4 @@
+using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Platform.Billing;
@@ -222,7 +223,7 @@ public sealed class EfPlatformPulseService(
             var organizationAlerts = new List<PulseAlertDto>();
             overdueByOrganization.TryGetValue(organization.OrganizationId, out var overdue);
             var outstandingMinorUnits = overdue.OutstandingMinorUnits;
-            var currencyCode = overdue.CurrencyCode ?? "TJS";
+            var currencyCode = overdue.CurrencyCode ?? CurrencyCodes.Default;
             if (outstandingMinorUnits > 0)
             {
                 organizationAlerts.Add(new PulseAlertDto(PulseAlertKindNames.PaymentOverdue, PulseAlertLevelNames.Attention, DetailValue: null));

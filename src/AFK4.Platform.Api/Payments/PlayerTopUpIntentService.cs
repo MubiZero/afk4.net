@@ -2,6 +2,7 @@ using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Payments.Eskhata;
 using AFK4.Platform.Api.Platform.Idempotency;
+using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Players;
 using Microsoft.EntityFrameworkCore;
 
@@ -64,9 +65,7 @@ public sealed class PlayerTopUpIntentService(
         }
 
         var method = NormalizeMethod(request.Method);
-        var currencyCode = string.IsNullOrWhiteSpace(request.CurrencyCode)
-            ? "TJS"
-            : request.CurrencyCode.Trim().ToUpperInvariant();
+        var currencyCode = CurrencyCodes.NormalizeOrDefault(request.CurrencyCode);
 
         // Повтор той же попытки — не вторая заявка. Ответ мог потеряться уже после того, как
         // заявка встала, а для онлайн-оплаты — после того, как банк завёл заказ: второе
@@ -134,7 +133,7 @@ public sealed class PlayerTopUpIntentService(
                 order = await eskhataClient.CreateOrderAsync(
                     intent.PaymentIntentId.ToString("N"),
                     intent.AmountMinorUnits,
-                    intent.CurrencyCode == "TJS" ? "972" : intent.CurrencyCode,
+                    EskhataSettlement.BankCurrency(intent.CurrencyCode),
                     "AFK4 wallet top-up",
                     merchantId.Value,
                     cancellationToken);

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using AFK4.Platform.Api.Data;
+using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Platform.Billing;
 using AFK4.Shared.Contracts.Platform.Organizations;
 using Microsoft.EntityFrameworkCore;
@@ -374,7 +375,7 @@ public sealed class EfOrganizationSubscriptionService(
             CurrentPeriodEndUtc = BillingPeriod.Advance(now, interval),
             NextInvoiceUtc = BillingPeriod.Advance(now, interval),
             AmountMinorUnits = plan?.PriceMinorUnits ?? 0,
-            CurrencyCode = plan?.CurrencyCode ?? "TJS",
+            CurrencyCode = plan?.CurrencyCode ?? CurrencyCodes.Default,
             BillingInterval = interval,
             CancelAtPeriodEnd = false,
             CreatedAtUtc = now,

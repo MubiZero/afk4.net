@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Billing;
+
 namespace AFK4.Platform.Api.Data;
 
 public sealed class TariffVersionEntity
@@ -12,7 +14,7 @@ public sealed class TariffVersionEntity
 
     public int VersionNumber { get; set; }
 
-    public string CurrencyCode { get; set; } = "TJS";
+    public string CurrencyCode { get; set; } = CurrencyCodes.Default;
 
     public long PricePerHourMinorUnits { get; set; }
 

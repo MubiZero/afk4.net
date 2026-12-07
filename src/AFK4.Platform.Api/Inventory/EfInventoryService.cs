@@ -298,7 +298,7 @@ public sealed class EfInventoryService(
                 CategoryId = request.CategoryId,
                 Name = request.Name.Trim(),
                 Sku = normalizedSku,
-                CurrencyCode = request.Price.CurrencyCode.Trim().ToUpperInvariant(),
+                CurrencyCode = CurrencyCodes.Normalize(request.Price.CurrencyCode),
                 PriceMinorUnits = request.Price.MinorUnits,
                 TrackStock = request.TrackStock,
                 AllowNegativeStock = request.AllowNegativeStock,
@@ -367,7 +367,7 @@ public sealed class EfInventoryService(
                 return BillingCommandServiceResult<PosProductDto>.Missing("Product was not found.");
             }
 
-            var requestedCurrency = request.Price.CurrencyCode.Trim().ToUpperInvariant();
+            var requestedCurrency = CurrencyCodes.Normalize(request.Price.CurrencyCode);
             if (!string.Equals(product.CurrencyCode, requestedCurrency, StringComparison.OrdinalIgnoreCase))
             {
                 var hasInventoryOrFinancialHistory = await dbContext.StockMovements
@@ -516,7 +516,7 @@ public sealed class EfInventoryService(
                 ProductId = product.ProductId,
                 MovementType = request.MovementType.Trim(),
                 QuantityDelta = request.QuantityDelta,
-                CurrencyCode = request.UnitCost.CurrencyCode.Trim().ToUpperInvariant(),
+                CurrencyCode = CurrencyCodes.Normalize(request.UnitCost.CurrencyCode),
                 UnitCostMinorUnits = request.UnitCost.MinorUnits,
                 Reason = request.Reason.Trim(),
                 CreatedByStaffUserId = actorStaffUserId,

@@ -201,7 +201,7 @@ public sealed class EfTariffService(
                 OrganizationId = request.OrganizationId,
                 BranchId = branchId,
                 VersionNumber = nextVersionNumber,
-                CurrencyCode = request.CurrencyCode.Trim().ToUpperInvariant(),
+                CurrencyCode = CurrencyCodes.Normalize(request.CurrencyCode),
                 PricePerHourMinorUnits = request.PricePerHourMinorUnits,
                 MinimumBillableMinutes = request.MinimumBillableMinutes,
                 RoundingIncrementMinutes = request.RoundingIncrementMinutes,
@@ -371,7 +371,7 @@ public sealed class EfTariffService(
             return BillingCommandServiceResult<TariffVersionDto>.Ok(ToDto(version));
         }
 
-        var normalizedCurrencyCode = request.CurrencyCode.Trim().ToUpperInvariant();
+        var normalizedCurrencyCode = CurrencyCodes.Normalize(request.CurrencyCode);
         var materialChange =
             !string.Equals(version.CurrencyCode, normalizedCurrencyCode, StringComparison.Ordinal) ||
             version.PricePerHourMinorUnits != request.PricePerHourMinorUnits ||

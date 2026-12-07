@@ -1102,7 +1102,7 @@ internal static class PlayerSelfServiceEndpoints
             }
 
             var wallet = await LedgerBalanceProjector.GetWalletSummaryAsync(dbContext, player.PlayerAccountId, cancellationToken);
-            var balance = wallet?.WalletBalance ?? new MoneyDto("TJS", 0);
+            var balance = wallet?.WalletBalance ?? new MoneyDto(CurrencyCodes.Default, 0);
 
             if (session.TariffRuleVersionId.StartsWith("package:", StringComparison.Ordinal))
             {
@@ -1370,7 +1370,7 @@ internal static class PlayerSelfServiceEndpoints
             if (endResult.Conflict) return Results.Conflict(new { error = endResult.Error });
             if (!endResult.Succeeded) return Results.BadRequest(new { error = endResult.Error });
 
-            var quote = endResult.EarlyEnd ?? PlayerEarlyEndQuote.Nothing("TJS");
+            var quote = endResult.EarlyEnd ?? PlayerEarlyEndQuote.Nothing(CurrencyCodes.Default);
             return Results.Ok(new PlayerSelfEndSessionResponse(
                 quote.BilledMinutes,
                 new MoneyDto(quote.CurrencyCode, quote.Money.RefundMinorUnits),
@@ -1460,7 +1460,7 @@ internal static class PlayerSelfServiceEndpoints
             ? null
             : await LedgerBalanceProjector.GetWalletSummaryAsync(dbContext, player.PlayerAccountId, cancellationToken);
         var tariffs = await referenceData.GetTariffOptionsAsync(organizationId.Value, seat.BranchId, cancellationToken);
-        var currency = wallet?.WalletBalance.CurrencyCode ?? tariffs.FirstOrDefault()?.CurrencyCode ?? "TJS";
+        var currency = wallet?.WalletBalance.CurrencyCode ?? tariffs.FirstOrDefault()?.CurrencyCode ?? CurrencyCodes.Default;
         var balance = wallet?.WalletBalance.MinorUnits ?? 0;
 
         var packages = new List<PlayerPackageOfferDto>();

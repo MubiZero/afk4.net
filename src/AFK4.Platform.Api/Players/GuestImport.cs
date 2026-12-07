@@ -32,7 +32,7 @@ public sealed class GuestImport(PlatformDbContext db, TimeProvider clock)
         var keyHash = IdempotencyRules.HashKey(request.IdempotencyKey);
         if (!request.DryRun && await ReplayAsync(organizationId, branchId, keyHash, ct) is { } replay) return (replay, true);
 
-        var currency = request.CurrencyCode.Trim().ToUpperInvariant();
+        var currency = CurrencyCodes.Normalize(request.CurrencyCode);
         var issues = new List<GuestImportIssueDto>();
         var lines = new List<Line>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
