@@ -1,6 +1,6 @@
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
-using AFK4.Platform.Api.Sessions;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Players;
@@ -33,7 +33,7 @@ public sealed class PlayerSignInClaimService(
     public Task<PlayerSignInClaimEntity?> FindRepeatAsync(
         Guid platformPersonId, Guid organizationId, string idempotencyKey, CancellationToken cancellationToken)
     {
-        var keyHash = SessionCommandIdempotencyKeyHasher.Hash(idempotencyKey);
+        var keyHash = IdempotencyRules.HashKey(idempotencyKey);
         return dbContext.PlayerSignInClaims
             .AsNoTracking()
             .FirstOrDefaultAsync(
@@ -61,7 +61,7 @@ public sealed class PlayerSignInClaimService(
             DeviceId = deviceId,
             PlatformPersonId = platformPersonId,
             PlayerAccountId = playerAccountId,
-            IdempotencyKeyHash = SessionCommandIdempotencyKeyHasher.Hash(idempotencyKey),
+            IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
             CreatedAtUtc = now,
             ExpiresAtUtc = now.Add(Lifetime)
         };

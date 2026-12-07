@@ -4,6 +4,7 @@ using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Devices;
 using AFK4.Platform.Api.Platform.Entitlements;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Install;
@@ -415,12 +416,12 @@ public sealed class EfSessionStartWorkflow(
             SessionCommandIdempotencyId = Guid.NewGuid(),
             OrganizationId = request.OrganizationId,
             BranchId = branchId,
-            IdempotencyKeyHash = SessionCommandIdempotencyKeyHasher.Hash(request.IdempotencyKey),
+            IdempotencyKeyHash = IdempotencyRules.HashKey(request.IdempotencyKey),
             Operation = "start",
-            RequestHash = SessionCommandIdempotencyKeyHasher.Hash(JsonSerializer.Serialize(request, JsonOptions)),
+            RequestHash = IdempotencyRules.HashRequest(request),
             ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
             CreatedAtUtc = now,
-            ExpiresAtUtc = now.AddDays(1)
+            ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });
 
     private static SessionCommandResponse CreateResponse(

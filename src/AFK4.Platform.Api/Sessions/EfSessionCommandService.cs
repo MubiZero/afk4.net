@@ -3,6 +3,7 @@ using System.Text.Json;
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Devices;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Install;
@@ -904,8 +905,8 @@ public sealed class EfSessionCommandService(
             return SessionCommandServiceResult.Invalid("Idempotency key is required.");
         }
 
-        var requestHash = HashRequest(request);
-        var idempotencyKeyHash = SessionCommandIdempotencyKeyHasher.Hash(idempotencyKey);
+        var requestHash = IdempotencyRules.HashRequest(request);
+        var idempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey);
         var existing = await dbContext.SessionCommandIdempotency
             .AsNoTracking()
             .SingleOrDefaultAsync(
@@ -1058,12 +1059,12 @@ public sealed class EfSessionCommandService(
             SessionCommandIdempotencyId = Guid.NewGuid(),
             OrganizationId = organizationId,
             BranchId = branchId,
-            IdempotencyKeyHash = SessionCommandIdempotencyKeyHasher.Hash(idempotencyKey),
+            IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
             Operation = operation,
-            RequestHash = HashRequest(request),
+            RequestHash = IdempotencyRules.HashRequest(request),
             ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
             CreatedAtUtc = now,
-            ExpiresAtUtc = now.AddDays(1)
+            ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });
     }
 
@@ -1126,11 +1127,6 @@ public sealed class EfSessionCommandService(
             ["sessionLease"] = JsonSerializer.Serialize(lease, JsonOptions),
             ["reason"] = reason
         };
-    }
-
-    private static string HashRequest<TRequest>(TRequest request)
-    {
-        return SessionCommandIdempotencyKeyHasher.Hash(JsonSerializer.Serialize(request, JsonOptions));
     }
 
     // Runs a session mutation and converts a lost optimistic-concurrency race (the DB concurrency

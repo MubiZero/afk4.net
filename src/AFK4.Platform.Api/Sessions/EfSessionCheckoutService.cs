@@ -7,6 +7,7 @@ using AFK4.Platform.Api.Devices;
 using AFK4.Platform.Api.Inventory;
 using AFK4.Platform.Api.Loyalty;
 using AFK4.Platform.Api.Outbox;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Receipts;
 using AFK4.Platform.Api.Shifts;
 using AFK4.Shared.Contracts.Shifts;
@@ -727,8 +728,8 @@ public sealed class EfSessionCheckoutService(
             return SessionCheckoutResult.Invalid("Idempotency key is required.");
         }
 
-        var requestHash = HashRequest(request);
-        var idempotencyKeyHash = BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey);
+        var requestHash = IdempotencyRules.HashRequest(request);
+        var idempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey);
         var existing = await dbContext.BillingCommandIdempotency
             .AsNoTracking()
             .SingleOrDefaultAsync(
@@ -771,11 +772,11 @@ public sealed class EfSessionCheckoutService(
             OrganizationId = organizationId,
             BranchId = branchId,
             Operation = CheckoutOperation,
-            IdempotencyKeyHash = BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey),
-            RequestHash = HashRequest(request),
+            IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
+            RequestHash = IdempotencyRules.HashRequest(request),
             ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
             CreatedAtUtc = now,
-            ExpiresAtUtc = now.AddDays(1)
+            ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });
     }
 
@@ -845,7 +846,4 @@ public sealed class EfSessionCheckoutService(
             throw;
         }
     }
-
-    private static string HashRequest(object request) =>
-        BillingCommandIdempotencyKeyHasher.Hash(JsonSerializer.Serialize(request, JsonOptions));
 }

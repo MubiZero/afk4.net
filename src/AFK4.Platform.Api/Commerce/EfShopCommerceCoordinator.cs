@@ -4,6 +4,7 @@ using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Inventory;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Pos;
 using AFK4.Platform.Api.Shop;
 using AFK4.Shared.Contracts.Pos;
@@ -45,7 +46,7 @@ public sealed class EfShopCommerceCoordinator(
             return ShopOrderActionResult.Business("invalid_lines");
         }
 
-        var requestHash = HashRequest(new { PlayerAccountId = playerAccountId, Lines = canonicalLines });
+        var requestHash = IdempotencyRules.HashRequest(new { PlayerAccountId = playerAccountId, Lines = canonicalLines });
         var durableReplay = await GetPlayerShopOrderReplayAsync(
             playerAccountId,
             request.IdempotencyKey,
@@ -158,7 +159,7 @@ public sealed class EfShopCommerceCoordinator(
                 order.BranchId,
                 RefundOperation,
                 request.IdempotencyKey,
-                HashRequest(requestHashInput),
+                IdempotencyRules.HashRequest(requestHashInput),
                 cancellationToken);
             if (replay is not null)
             {
@@ -204,7 +205,7 @@ public sealed class EfShopCommerceCoordinator(
                 order.BranchId,
                 RefundOperation,
                 request.IdempotencyKey,
-                HashRequest(requestHashInput),
+                IdempotencyRules.HashRequest(requestHashInput),
                 response,
                 now);
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -220,7 +221,7 @@ public sealed class EfShopCommerceCoordinator(
                 linked.Order.BranchId,
                 RefundOperation,
                 request.IdempotencyKey,
-                HashRequest(new { PosSaleId = saleId, Request = request }),
+                IdempotencyRules.HashRequest(new { PosSaleId = saleId, Request = request }),
                 cancellationToken);
         }), cancellationToken),
             async () =>
@@ -254,7 +255,7 @@ public sealed class EfShopCommerceCoordinator(
             }
 
             var context = placement.Context;
-            var requestHash = HashRequest(new { PlayerAccountId = playerAccountId, Lines = canonicalLines });
+            var requestHash = IdempotencyRules.HashRequest(new { PlayerAccountId = playerAccountId, Lines = canonicalLines });
             var replay = await GetShopOrderReplayAsync(
                 context.OrganizationId,
                 context.BranchId,
@@ -275,7 +276,7 @@ public sealed class EfShopCommerceCoordinator(
                     context.SessionId,
                     SystemActorIds.PlayerShop,
                     canonicalLines,
-                    $"shop-order-place:{BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey)}",
+                    $"shop-order-place:{IdempotencyRules.HashKey(idempotencyKey)}",
                     now),
                 cancellationToken);
             if (!settlement.Succeeded)
@@ -306,7 +307,7 @@ public sealed class EfShopCommerceCoordinator(
         {
             var placement = await workflow.ResolvePlacementContextAsync(playerAccountId, cancellationToken);
             if (!placement.Succeeded || placement.Context is null) return null;
-            var requestHash = HashRequest(new { PlayerAccountId = playerAccountId, Lines = canonicalLines });
+            var requestHash = IdempotencyRules.HashRequest(new { PlayerAccountId = playerAccountId, Lines = canonicalLines });
             var recovered = await GetShopOrderReplayAsync(
                 placement.Context.OrganizationId,
                 placement.Context.BranchId,
@@ -507,7 +508,7 @@ public sealed class EfShopCommerceCoordinator(
             context.OrganizationId,
             context.BranchId,
             idempotencyKey,
-            HashRequest(new { PlayerAccountId = playerAccountId, Lines = canonicalLines }),
+            IdempotencyRules.HashRequest(new { PlayerAccountId = playerAccountId, Lines = canonicalLines }),
             cancellationToken);
         if (replay is not null) return replay;
 
@@ -519,7 +520,7 @@ public sealed class EfShopCommerceCoordinator(
                 context.SessionId,
                 SystemActorIds.PlayerShop,
                 canonicalLines,
-                $"shop-order-place:{BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey)}",
+                $"shop-order-place:{IdempotencyRules.HashKey(idempotencyKey)}",
                 timeProvider.GetUtcNow()),
             cancellationToken);
         ClearStagedChanges();
@@ -540,7 +541,7 @@ public sealed class EfShopCommerceCoordinator(
                 candidate.OrganizationId == organizationId &&
                 candidate.BranchId == branchId &&
                 candidate.Operation == PlaceOperation &&
-                candidate.IdempotencyKeyHash == BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey),
+                candidate.IdempotencyKeyHash == IdempotencyRules.HashKey(idempotencyKey),
                 cancellationToken);
         if (existing is null) return null;
         if (existing.RequestHash != requestHash)
@@ -563,7 +564,7 @@ public sealed class EfShopCommerceCoordinator(
         var candidates = await dbContext.BillingCommandIdempotency.AsNoTracking()
             .Where(candidate =>
                 candidate.Operation == PlaceOperation &&
-                candidate.IdempotencyKeyHash == BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey))
+                candidate.IdempotencyKeyHash == IdempotencyRules.HashKey(idempotencyKey))
             .ToListAsync(cancellationToken);
         foreach (var candidate in candidates)
         {
@@ -593,7 +594,7 @@ public sealed class EfShopCommerceCoordinator(
                 candidate.OrganizationId == organizationId &&
                 candidate.BranchId == branchId &&
                 candidate.Operation == operation &&
-                candidate.IdempotencyKeyHash == BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey),
+                candidate.IdempotencyKeyHash == IdempotencyRules.HashKey(idempotencyKey),
                 cancellationToken);
         if (existing is null) return null;
         if (existing.RequestHash != requestHash)
@@ -622,11 +623,11 @@ public sealed class EfShopCommerceCoordinator(
             OrganizationId = organizationId,
             BranchId = branchId,
             Operation = operation,
-            IdempotencyKeyHash = BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey),
+            IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
             RequestHash = requestHash,
             ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
             CreatedAtUtc = now,
-            ExpiresAtUtc = now.AddDays(1)
+            ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });
     }
 
@@ -686,9 +687,6 @@ public sealed class EfShopCommerceCoordinator(
     private static bool IsSerializationFailure(Exception exception) =>
         exception is PostgresException { SqlState: PostgresErrorCodes.SerializationFailure } ||
         exception.InnerException is not null && IsSerializationFailure(exception.InnerException);
-
-    private static string HashRequest<T>(T request) =>
-        BillingCommandIdempotencyKeyHasher.Hash(JsonSerializer.Serialize(request, JsonOptions));
 
     private sealed record PlacementOutcome(
         ShopOrderActionResult Result,

@@ -1,3 +1,4 @@
+using AFK4.Platform.Api.Platform.Idempotency;
 ﻿using Microsoft.EntityFrameworkCore;
 
 namespace AFK4.Platform.Api.Data;
@@ -1435,7 +1436,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         {
             entity.ToTable("platform_idempotency_records");
             entity.HasKey(record => record.PlatformIdempotencyRecordId);
-            entity.Property(record => record.IdempotencyKey).HasMaxLength(128).IsRequired();
+            entity.Property(record => record.IdempotencyKey).HasMaxLength(IdempotencyRules.MaxKeyLength).IsRequired();
             entity.Property(record => record.Scope).HasMaxLength(64).IsRequired();
             entity.Property(record => record.RequestHash).HasMaxLength(128).IsRequired();
             entity.Property(record => record.ResponseBody).HasColumnType("jsonb").IsRequired();

@@ -2,6 +2,7 @@ using System.Data;
 using System.Text.Json;
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Sessions;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Reservations;
@@ -282,7 +283,7 @@ public sealed class EfReservationSessionCoordinator(
         CancellationToken cancellationToken)
     {
         var sessionRequest = CreateSessionRequest(reservation, request);
-        var keyHash = SessionCommandIdempotencyKeyHasher.Hash(sessionRequest.IdempotencyKey);
+        var keyHash = IdempotencyRules.HashKey(sessionRequest.IdempotencyKey);
         var existing = await dbContext.SessionCommandIdempotency
             .AsNoTracking()
             .SingleOrDefaultAsync(
@@ -327,7 +328,7 @@ public sealed class EfReservationSessionCoordinator(
         StartGuestSessionRequest sessionRequest,
         StartReservationSessionRequest request)
     {
-        var keyHash = SessionCommandIdempotencyKeyHasher.Hash(sessionRequest.IdempotencyKey);
+        var keyHash = IdempotencyRules.HashKey(sessionRequest.IdempotencyKey);
         var record = dbContext.SessionCommandIdempotency.Local.SingleOrDefault(
             candidate => candidate.OrganizationId == reservation.OrganizationId &&
                 candidate.BranchId == reservation.BranchId &&
@@ -345,9 +346,7 @@ public sealed class EfReservationSessionCoordinator(
     private static string HashCoordinatorRequest(
         Guid reservationId,
         StartReservationSessionRequest request) =>
-        SessionCommandIdempotencyKeyHasher.Hash(JsonSerializer.Serialize(
-            new ReservationSessionCommandIdentity(reservationId, request),
-            JsonOptions));
+        IdempotencyRules.HashRequest(new ReservationSessionCommandIdentity(reservationId, request));
 
     private static StartGuestSessionRequest CreateSessionRequest(
         ReservationEntity reservation,

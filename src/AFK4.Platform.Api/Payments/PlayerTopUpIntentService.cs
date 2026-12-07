@@ -1,7 +1,7 @@
-using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Payments.Eskhata;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Shared.Contracts.Players;
 using Microsoft.EntityFrameworkCore;
 
@@ -73,7 +73,7 @@ public sealed class PlayerTopUpIntentService(
         // нажатие давало кассиру вторую ожидающую оплату, а игроку второй счёт в банке.
         var attemptHash = string.IsNullOrWhiteSpace(request.IdempotencyKey)
             ? null
-            : BillingCommandIdempotencyKeyHasher.Hash(request.IdempotencyKey);
+            : IdempotencyRules.HashKey(request.IdempotencyKey);
         if (attemptHash is not null)
         {
             var already = await dbContext.PaymentIntents

@@ -1,10 +1,9 @@
 using System.Data;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Players;
 using Microsoft.EntityFrameworkCore;
@@ -32,7 +31,7 @@ public sealed class GuestImport(PlatformDbContext db, TimeProvider clock)
     public async Task<(GuestImportResultDto Result, bool Replayed)> RunAsync(
         Guid organizationId, Guid branchId, Guid actorStaffUserId, GuestImportRequest request, CancellationToken ct)
     {
-        var keyHash = BillingCommandIdempotencyKeyHasher.Hash(request.IdempotencyKey);
+        var keyHash = IdempotencyRules.HashKey(request.IdempotencyKey);
         if (!request.DryRun && await ReplayAsync(organizationId, branchId, keyHash, ct) is { } replay) return (replay, true);
 
         var currency = request.CurrencyCode.Trim().ToUpperInvariant();
@@ -115,7 +114,7 @@ public sealed class GuestImport(PlatformDbContext db, TimeProvider clock)
         db.BillingCommandIdempotency.Add(new BillingCommandIdempotencyEntity
         {
             BillingCommandIdempotencyId = Guid.NewGuid(), OrganizationId = organizationId, BranchId = branchId, Operation = Operation,
-            IdempotencyKeyHash = keyHash, RequestHash = Hash(request), ResponseJson = JsonSerializer.Serialize(result, Json),
+            IdempotencyKeyHash = keyHash, RequestHash = IdempotencyRules.HashRequest(request with { DryRun = false }), ResponseJson = JsonSerializer.Serialize(result, Json),
             CreatedAtUtc = now, ExpiresAtUtc = now.AddDays(7)
         });
         await db.SaveChangesAsync(ct);
@@ -143,7 +142,4 @@ public sealed class GuestImport(PlatformDbContext db, TimeProvider clock)
             && record.IdempotencyKeyHash == keyHash, ct);
         return stored is null ? null : JsonSerializer.Deserialize<GuestImportResultDto>(stored.ResponseJson, Json);
     }
-
-    private static string Hash(GuestImportRequest request) =>
-        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(request with { DryRun = false }, Json))));
 }

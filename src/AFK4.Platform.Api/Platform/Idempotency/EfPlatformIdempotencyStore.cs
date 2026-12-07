@@ -25,7 +25,9 @@ public sealed class EfPlatformIdempotencyStore(
         }
 
         var stored = new StoredIdempotencyResult(record.ResponseStatusCode, record.ResponseBody, record.RequestHash);
-        return new TryReadIdempotencyResult(stored, RequestHashMismatch: !string.Equals(record.RequestHash, requestHash, StringComparison.Ordinal));
+        // Без учёта регистра: до общих правил платформа писала отпечаток hex заглавными, и повтор
+        // такой записи в пределах срока хранения должен её узнавать.
+        return new TryReadIdempotencyResult(stored, RequestHashMismatch: !string.Equals(record.RequestHash, requestHash, StringComparison.OrdinalIgnoreCase));
     }
 
     public async Task WriteAsync(
@@ -35,7 +37,6 @@ public sealed class EfPlatformIdempotencyStore(
         Guid platformAdminUserId,
         int statusCode,
         string responseBody,
-        TimeSpan retention,
         CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
@@ -49,7 +50,7 @@ public sealed class EfPlatformIdempotencyStore(
             ResponseStatusCode = statusCode,
             ResponseBody = responseBody,
             CreatedAtUtc = now,
-            ExpiresAtUtc = now.Add(retention)
+            ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });
 
         await dbContext.SaveChangesAsync(cancellationToken);

@@ -454,12 +454,12 @@ internal static class PlatformBillingEndpoints
             }
 
             var idempotencyKey = httpContext.Request.Headers["Idempotency-Key"].FirstOrDefault();
-            var requestHash = IdempotencyKeyHelper.HashRequest(new { organizationId });
+            var requestHash = IdempotencyRules.HashRequest(new { organizationId });
             if (!string.IsNullOrWhiteSpace(idempotencyKey))
             {
-                if (idempotencyKey.Length > 128)
+                if (idempotencyKey.Length > IdempotencyRules.MaxKeyLength)
                 {
-                    return Results.BadRequest(new { Error = "Idempotency-Key must be at most 128 characters." });
+                    return Results.BadRequest(new { Error = $"Idempotency-Key must be at most {IdempotencyRules.MaxKeyLength} characters." });
                 }
 
                 var prior = await idempotencyStore.TryReadAsync(
@@ -493,7 +493,7 @@ internal static class PlatformBillingEndpoints
 
             if (!string.IsNullOrWhiteSpace(idempotencyKey))
             {
-                var responseBody = JsonSerializer.Serialize(result.Value, IdempotencyKeyHelper.JsonOptions);
+                var responseBody = JsonSerializer.Serialize(result.Value, JsonSerializerOptions.Web);
                 await idempotencyStore.WriteAsync(
                     scope: "platform.invoices.generate",
                     idempotencyKey: idempotencyKey,
@@ -501,7 +501,6 @@ internal static class PlatformBillingEndpoints
                     platformAdminUserId: authorization.PlatformAdminContext.PlatformAdminUserId,
                     statusCode: StatusCodes.Status200OK,
                     responseBody: responseBody,
-                    retention: TimeSpan.FromHours(24),
                     cancellationToken);
             }
 
@@ -537,12 +536,12 @@ internal static class PlatformBillingEndpoints
             }
 
             var idempotencyKey = httpContext.Request.Headers["Idempotency-Key"].FirstOrDefault();
-            var requestHash = IdempotencyKeyHelper.HashRequest(new { organizationId, request });
+            var requestHash = IdempotencyRules.HashRequest(new { organizationId, request });
             if (!string.IsNullOrWhiteSpace(idempotencyKey))
             {
-                if (idempotencyKey.Length > 128)
+                if (idempotencyKey.Length > IdempotencyRules.MaxKeyLength)
                 {
-                    return Results.BadRequest(new { Error = "Idempotency-Key must be at most 128 characters." });
+                    return Results.BadRequest(new { Error = $"Idempotency-Key must be at most {IdempotencyRules.MaxKeyLength} characters." });
                 }
 
                 var prior = await idempotencyStore.TryReadAsync(
@@ -576,7 +575,7 @@ internal static class PlatformBillingEndpoints
 
             if (!string.IsNullOrWhiteSpace(idempotencyKey))
             {
-                var responseBody = JsonSerializer.Serialize(result.Value, IdempotencyKeyHelper.JsonOptions);
+                var responseBody = JsonSerializer.Serialize(result.Value, JsonSerializerOptions.Web);
                 await idempotencyStore.WriteAsync(
                     scope: "platform.invoices.create",
                     idempotencyKey: idempotencyKey,
@@ -584,7 +583,6 @@ internal static class PlatformBillingEndpoints
                     platformAdminUserId: authorization.PlatformAdminContext.PlatformAdminUserId,
                     statusCode: StatusCodes.Status200OK,
                     responseBody: responseBody,
-                    retention: TimeSpan.FromHours(24),
                     cancellationToken);
             }
 
@@ -620,12 +618,12 @@ internal static class PlatformBillingEndpoints
             }
 
             var idempotencyKey = httpContext.Request.Headers["Idempotency-Key"].FirstOrDefault();
-            var requestHash = IdempotencyKeyHelper.HashRequest(new { invoiceId, request });
+            var requestHash = IdempotencyRules.HashRequest(new { invoiceId, request });
             if (!string.IsNullOrWhiteSpace(idempotencyKey))
             {
-                if (idempotencyKey.Length > 128)
+                if (idempotencyKey.Length > IdempotencyRules.MaxKeyLength)
                 {
-                    return Results.BadRequest(new { Error = "Idempotency-Key must be at most 128 characters." });
+                    return Results.BadRequest(new { Error = $"Idempotency-Key must be at most {IdempotencyRules.MaxKeyLength} characters." });
                 }
 
                 var prior = await idempotencyStore.TryReadAsync(
@@ -659,7 +657,7 @@ internal static class PlatformBillingEndpoints
 
             if (!string.IsNullOrWhiteSpace(idempotencyKey))
             {
-                var responseBody = JsonSerializer.Serialize(result.Value, IdempotencyKeyHelper.JsonOptions);
+                var responseBody = JsonSerializer.Serialize(result.Value, JsonSerializerOptions.Web);
                 await idempotencyStore.WriteAsync(
                     scope: "platform.invoices.mark_paid",
                     idempotencyKey: idempotencyKey,
@@ -667,7 +665,6 @@ internal static class PlatformBillingEndpoints
                     platformAdminUserId: authorization.PlatformAdminContext.PlatformAdminUserId,
                     statusCode: StatusCodes.Status200OK,
                     responseBody: responseBody,
-                    retention: TimeSpan.FromHours(24),
                     cancellationToken);
             }
 
@@ -703,12 +700,12 @@ internal static class PlatformBillingEndpoints
             }
 
             var idempotencyKey = httpContext.Request.Headers["Idempotency-Key"].FirstOrDefault();
-            var requestHash = IdempotencyKeyHelper.HashRequest(new { invoiceId, request });
+            var requestHash = IdempotencyRules.HashRequest(new { invoiceId, request });
             if (!string.IsNullOrWhiteSpace(idempotencyKey))
             {
-                if (idempotencyKey.Length > 128)
+                if (idempotencyKey.Length > IdempotencyRules.MaxKeyLength)
                 {
-                    return Results.BadRequest(new { Error = "Idempotency-Key must be at most 128 characters." });
+                    return Results.BadRequest(new { Error = $"Idempotency-Key must be at most {IdempotencyRules.MaxKeyLength} characters." });
                 }
 
                 var prior = await idempotencyStore.TryReadAsync(
@@ -742,7 +739,7 @@ internal static class PlatformBillingEndpoints
 
             if (!string.IsNullOrWhiteSpace(idempotencyKey))
             {
-                var responseBody = JsonSerializer.Serialize(result.Value, IdempotencyKeyHelper.JsonOptions);
+                var responseBody = JsonSerializer.Serialize(result.Value, JsonSerializerOptions.Web);
                 await idempotencyStore.WriteAsync(
                     scope: "platform.invoices.void",
                     idempotencyKey: idempotencyKey,
@@ -750,7 +747,6 @@ internal static class PlatformBillingEndpoints
                     platformAdminUserId: authorization.PlatformAdminContext.PlatformAdminUserId,
                     statusCode: StatusCodes.Status200OK,
                     responseBody: responseBody,
-                    retention: TimeSpan.FromHours(24),
                     cancellationToken);
             }
 

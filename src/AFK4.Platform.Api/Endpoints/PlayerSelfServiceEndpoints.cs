@@ -7,6 +7,7 @@ using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Payments;
 using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Platform.Api.Platform.Entitlements;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Reservations;
 using AFK4.Platform.Api.Players;
 using AFK4.Platform.Api.Sessions;
@@ -1576,7 +1577,7 @@ internal static class PlayerSelfServiceEndpoints
             return null;
         }
 
-        var keyHash = SessionCommandIdempotencyKeyHasher.Hash(idempotencyKey);
+        var keyHash = IdempotencyRules.HashKey(idempotencyKey);
         var now = timeProvider.GetUtcNow();
         var stored = await dbContext.SessionCommandIdempotency
             .AsNoTracking()
