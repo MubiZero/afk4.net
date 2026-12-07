@@ -1,3 +1,4 @@
+using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Sessions;
@@ -177,22 +178,6 @@ public static class PlayerAchievementsProjector
         return Math.Max(level, 1);
     }
 
-    private static int ToClubHour(DateTimeOffset instant, string? timeZoneId)
-    {
-        if (string.IsNullOrWhiteSpace(timeZoneId))
-        {
-            return instant.Hour;
-        }
-
-        try
-        {
-            var zone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-            return TimeZoneInfo.ConvertTime(instant, zone).Hour;
-        }
-        catch (Exception exception) when (exception is TimeZoneNotFoundException or InvalidTimeZoneException)
-        {
-            // Незнакомый идентификатор пояса — повод посчитать по UTC, а не уронить экран стажа.
-            return instant.Hour;
-        }
-    }
+    private static int ToClubHour(DateTimeOffset instant, string? timeZoneId) =>
+        TimeZoneInfo.ConvertTime(instant, BranchLocalTime.ResolveZone(timeZoneId)).Hour;
 }

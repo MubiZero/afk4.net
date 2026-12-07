@@ -16,7 +16,7 @@ import type { PosProductDto, StockMovementDto } from '../operatorApiClients';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { OperatorAuthSession } from '../authClient';
 import {
-  mapMovementsToRows, filterByType, filterByPeriod, groupByDay, summarize, buildCsv, movementStatusTone,
+  mapMovementsToRows, filterByType, filterByPeriod, groupByDay, clubDayKey, summarize, buildCsv, movementStatusTone,
   type JournalTypeFilter, type JournalPeriod, type MovementType,
 } from './journalModel';
 import { formatDateParts } from '@afk4/formatting';
@@ -127,11 +127,13 @@ export function JournalWorkspace({
   const summary = summarize(periodRows);
 
   const dayLabel = (dayKey: string): string => {
-    const todayKey = new Date(nowMs).toISOString().slice(0, 10);
-    const yesterdayKey = new Date(nowMs - 86_400_000).toISOString().slice(0, 10);
-    if (dayKey === todayKey) return t('op.stock.journal.today');
-    if (dayKey === yesterdayKey) return t('op.stock.journal.yesterday');
-    return dayOf(new Date(`${dayKey}T00:00:00Z`));
+    const today = new Date(nowMs);
+    if (dayKey === clubDayKey(nowMs)) return t('op.stock.journal.today');
+    if (dayKey === clubDayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1).getTime())) {
+      return t('op.stock.journal.yesterday');
+    }
+    const [year, month, day] = dayKey.split('-').map(Number);
+    return dayOf(new Date(year, month - 1, day));
   };
 
   const exportCsv = () => {
