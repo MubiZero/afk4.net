@@ -80,9 +80,6 @@ extension PlayerReservationRules on PlayerReservationDto {
 }
 
 extension ShopOrderRules on ShopOrderDto {
-  /// Отменить можно, пока заказ не выдан: после «принесли» отменять нечего.
-  bool get isCancellable => status == ShopOrderStatusNames.placed || status == ShopOrderStatusNames.accepted;
-
   /// Заказ ещё в работе — за ним есть смысл следить.
   bool get isOpen => status == ShopOrderStatusNames.placed || status == ShopOrderStatusNames.accepted;
 }

@@ -111,7 +111,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Доступно'), findsOneWidget);
-    expect(find.textContaining('200,50'), findsOneWidget);
+    expect(find.textContaining('200,5'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -137,7 +137,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Вечерний'), findsOneWidget);
-    expect(find.textContaining('30,00'), findsWidgets);
+    expect(find.textContaining('30'), findsWidgets);
     expect(find.textContaining('в час'), findsOneWidget);
     expect(find.textContaining('Зал A'), findsOneWidget);
     await unmount(tester);
@@ -243,8 +243,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('PC-07'), findsOneWidget);
-    expect(find.text('00:30:00'), findsOneWidget);
-    expect(find.textContaining('45,00'), findsOneWidget);
+    expect(find.text('30:00'), findsOneWidget);
+    expect(find.textContaining('45'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -256,7 +256,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text('01:00:00'), findsOneWidget);
+    expect(find.text('1:00:00'), findsOneWidget);
     expect(find.text('Время заканчивается'), findsNothing);
     await unmount(tester);
   });
@@ -298,7 +298,7 @@ void main() {
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('200,50'), findsOneWidget);
+    expect(find.textContaining('200,5'), findsOneWidget);
     expect(find.text('Нет связи — данные могут устареть'), findsOneWidget);
     await unmount(tester);
   });
@@ -327,13 +327,13 @@ void main() {
 
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
-    expect(find.textContaining('200,50'), findsOneWidget);
+    expect(find.textContaining('200,5'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 31));
     await tester.pumpAndSettle();
 
     expect(dashboardCalls, greaterThan(1));
-    expect(find.textContaining('200,50'), findsOneWidget);
+    expect(find.textContaining('200,5'), findsOneWidget);
     expect(find.textContaining('Не удалось загрузить'), findsNothing);
     await unmount(tester);
   });
@@ -386,13 +386,13 @@ void main() {
 
     await tester.tap(find.text('Продлить'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Продлить на 1 час'));
+    await tester.tap(find.text('Продлить на 1 ч'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Сессия продлена на 1 час'), findsOneWidget);
+    expect(find.text('Сессия продлена на 1 ч'), findsOneWidget);
     // Экран перечитан: остаток на часах уже новый, а не тот, с которым игрок нажимал кнопку.
     expect(http.paths.where((path) => path == '/api/me/dashboard').length, greaterThan(1));
-    expect(find.text('01:10:00'), findsOneWidget);
+    expect(find.text('1:10:00'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -457,7 +457,7 @@ void main() {
 
     // Заказ списывает деньги — вернувшись, игрок должен видеть настоящий баланс, а не тот,
     // с которым уходил.
-    expect(find.textContaining('080,50'), findsOneWidget);
+    expect(find.textContaining('080,5'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -495,7 +495,7 @@ void main() {
 
     expect(requests, contains('POST /api/me/sessions/s1/end'));
     // Сумма возврата — сразу на экране, а не «смотрите в истории кошелька».
-    expect(find.textContaining('590,00'), findsOneWidget);
+    expect(find.textContaining('590'), findsOneWidget);
 
     await unmount(tester);
   });

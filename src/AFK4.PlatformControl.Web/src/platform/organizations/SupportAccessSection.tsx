@@ -1,3 +1,4 @@
+import { formatDuration } from '@afk4/formatting';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -115,7 +116,7 @@ export function SupportAccessSection({ client, organizationId, openUrl = default
             aria-label={t('platform.supportAccess.lifetimeLabel')}
             value={String(lifetimeMinutes)}
             onChange={value => setLifetimeMinutes(Number(value))}
-            options={LIFETIME_OPTIONS.map(minutes => ({ value: String(minutes), label: t('platform.supportAccess.lifetimeOption', { minutes }) }))}
+            options={LIFETIME_OPTIONS.map(minutes => ({ value: String(minutes), label: formatDuration(minutes, t) }))}
           />
         </label>
 

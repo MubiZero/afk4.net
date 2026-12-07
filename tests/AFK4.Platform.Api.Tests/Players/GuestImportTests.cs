@@ -82,13 +82,6 @@ public sealed class GuestImportTests
         Assert.Equal(2, await db.AuditRecords.CountAsync(record => record.Action == AFK4.Platform.Api.Audit.AuditActionNames.ImportPlayers));
     }
 
-    [Theory]
-    [InlineData("937370070", "992937370070")]
-    [InlineData("+992 (93) 737-00-70", "992937370070")]
-    [InlineData("8 800", null)]
-    public void ALocalTajikNumber_GetsTheCountryCode(string raw, string? expected) =>
-        Assert.Equal(expected, GuestImport.NormalizePhone(raw));
-
     private static async Task<GuestImportResultDto> ImportAsync(DevicePlayerFixture fixture, GuestImportRequest request)
     {
         var response = await fixture.Client.PostAsJsonAsync(

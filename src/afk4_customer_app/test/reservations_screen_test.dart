@@ -437,7 +437,7 @@ void main() {
     expect(find.text('3 места'), findsOneWidget);
     expect(find.text('Без места'), findsNothing);
     // Сумма по всей компании: 3 × 15,00.
-    expect(find.textContaining('45,00'), findsOneWidget);
+    expect(find.textContaining('45'), findsOneWidget);
   });
 
   testWidgets('отменённые места компании не идут в счёт', (tester) async {
@@ -451,7 +451,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('2 места'), findsOneWidget);
-    expect(find.textContaining('30,00'), findsOneWidget);
+    expect(find.textContaining('30'), findsOneWidget);
   });
 
   // Отмена компании — одно действие с одним исходом: четыре отдельных запроса это четыре
@@ -580,7 +580,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Клуб ответит до'), findsOneWidget);
-    expect(find.textContaining('осталось 12 минут'), findsOneWidget);
+    expect(find.textContaining('осталось 12 мин'), findsOneWidget);
   });
 
   // Срок вышел — это не отказ и не потеря денег, и молчать об этом хуже всего.
@@ -737,7 +737,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('удержано под бронь'), findsOneWidget);
-    expect(find.textContaining('240,00'), findsOneWidget);
+    expect(find.textContaining('240'), findsOneWidget);
   });
 
   // Отыгранная бронь ничего не держит: там сумма — просто цена вечера.
@@ -748,7 +748,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('придержано'), findsNothing);
-    expect(find.textContaining('240,00'), findsOneWidget);
+    expect(find.textContaining('240'), findsOneWidget);
   });
 
   /// «Деньги вернулись целиком» без единого слова о причине выглядит капризом клуба: код
@@ -772,7 +772,7 @@ void main() {
 
     await openForm(tester);
     await pickDateTime(tester, 'Начало');
-    await tester.tap(find.widgetWithText(ChoiceChip, '3 часа'));
+    await tester.tap(find.widgetWithText(ChoiceChip, '3 ч'));
     await tester.pumpAndSettle();
     await tester.tap(submitButton);
     await tester.pumpAndSettle();

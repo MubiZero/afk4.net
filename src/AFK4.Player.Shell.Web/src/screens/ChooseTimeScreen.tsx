@@ -7,6 +7,7 @@ import {
   type PlayerStartOffersDto,
   type ShellAuthStateDto
 } from '@afk4/contracts';
+import { formatDuration } from '@afk4/formatting';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { formatMoney } from '@afk4/money';
 import { apiBaseUrl, postJson } from '../api/playerApi';
@@ -15,7 +16,6 @@ import { requestHost } from '../host/shellHost';
 import {
   INTL_LOCALES,
   clubTime,
-  durationKey,
   packageMinuteOptions,
   startErrorKey,
   startRequest,
@@ -47,10 +47,7 @@ export function ChooseTimeScreen({ state, auth }: { state: PlayerShellStateDto; 
   const idempotencyKey = useRef<string | null>(null);
 
   const money = (value: MoneyDto) => formatMoney(value.minorUnits, value.currencyCode, INTL_LOCALES[locale]);
-  const duration = (minutes: number) => {
-    const { key, values } = durationKey(minutes);
-    return t(key, values);
-  };
+  const duration = (minutes: number) => formatDuration(minutes, t);
 
   const choose = (next: OfferChoice) => {
     setChoice(next);

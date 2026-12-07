@@ -1,8 +1,9 @@
-// AUTO-GENERATED from locales/*.json (keys playerShell.). Do not edit by hand.
+// AUTO-GENERATED from locales/*.json (keys playerShell., common.duration). Do not edit by hand.
 import type { Catalog } from '../core';
 
 export const playerShellCatalog: Catalog = {
   ru: {
+    "common.duration": "{hours, plural, =0 {{minutes} мин} other {{minutes, plural, =0 {{hours} ч} other {{hours} ч {minutes} мин}}}}",
     "playerShell.apps.close": "Закрыть",
     "playerShell.apps.closing": "Закрываем…",
     "playerShell.apps.empty": "Пока ничего не запущено. Запустите игру из списка — она появится здесь.",
@@ -79,9 +80,6 @@ export const playerShellCatalog: Catalog = {
     "playerShell.demo.scenario.session": "Идёт сессия",
     "playerShell.demo.scenarioLabel": "Что на экране",
     "playerShell.demo.text": "Учебный клуб: деньги и гости выдуманы, ничего не уходит в сеть. Войти можно с любым номером и ПИН-кодом 123456.",
-    "playerShell.duration.hours": "{hours} ч",
-    "playerShell.duration.hoursMinutes": "{hours} ч {minutes} мин",
-    "playerShell.duration.minutes": "{minutes} мин",
     "playerShell.endEarly.billed": "К оплате — {duration}",
     "playerShell.endEarly.cancel": "Играть дальше",
     "playerShell.endEarly.confirm": "Встать и освободить ПК",
@@ -157,9 +155,6 @@ export const playerShellCatalog: Catalog = {
     "playerShell.showcase.ad.certification": "Подлежит обязательной сертификации",
     "playerShell.showcase.ad.offerUntil": "Предложение действует до {date}",
     "playerShell.showcase.ad.seller": "Продавец: {legalName} · ИНН {taxId} · {address}",
-    "playerShell.showcase.durationHours": "{hours} ч",
-    "playerShell.showcase.durationHoursMinutes": "{hours} ч {minutes} мин",
-    "playerShell.showcase.durationMinutes": "{minutes} мин",
     "playerShell.showcase.entryFee": "Взнос {price}",
     "playerShell.showcase.entryFree": "Участие бесплатно",
     "playerShell.showcase.kind.ad": "Реклама",
@@ -235,6 +230,7 @@ export const playerShellCatalog: Catalog = {
     "playerShell.warning.lowBalance": "На балансе почти не осталось денег — пополните, чтобы продлить сессию."
   },
   en: {
+    "common.duration": "{hours, plural, =0 {{minutes} min} other {{minutes, plural, =0 {{hours} h} other {{hours} h {minutes} min}}}}",
     "playerShell.apps.close": "Close",
     "playerShell.apps.closing": "Closing…",
     "playerShell.apps.empty": "Nothing is running yet. Start a game from the list and it will appear here.",
@@ -311,9 +307,6 @@ export const playerShellCatalog: Catalog = {
     "playerShell.demo.scenario.session": "Session running",
     "playerShell.demo.scenarioLabel": "On screen",
     "playerShell.demo.text": "Training club: money and guests are made up, nothing goes to the network. Sign in with any number and PIN 123456.",
-    "playerShell.duration.hours": "{hours} h",
-    "playerShell.duration.hoursMinutes": "{hours} h {minutes} min",
-    "playerShell.duration.minutes": "{minutes} min",
     "playerShell.endEarly.billed": "You pay for {duration}",
     "playerShell.endEarly.cancel": "Keep playing",
     "playerShell.endEarly.confirm": "Finish and free the PC",
@@ -389,9 +382,6 @@ export const playerShellCatalog: Catalog = {
     "playerShell.showcase.ad.certification": "Subject to mandatory certification",
     "playerShell.showcase.ad.offerUntil": "Offer valid until {date}",
     "playerShell.showcase.ad.seller": "Seller: {legalName} · Tax ID {taxId} · {address}",
-    "playerShell.showcase.durationHours": "{hours} h",
-    "playerShell.showcase.durationHoursMinutes": "{hours} h {minutes} min",
-    "playerShell.showcase.durationMinutes": "{minutes} min",
     "playerShell.showcase.entryFee": "Entry {price}",
     "playerShell.showcase.entryFree": "Free entry",
     "playerShell.showcase.kind.ad": "Advertisement",
@@ -467,6 +457,7 @@ export const playerShellCatalog: Catalog = {
     "playerShell.warning.lowBalance": "Your balance is almost empty — top up to extend the session."
   },
   tg: {
+    "common.duration": "{hours, plural, =0 {{minutes} дақ} other {{minutes, plural, =0 {{hours} соат} other {{hours} соат {minutes} дақ}}}}",
     "playerShell.apps.close": "Пӯшидан",
     "playerShell.apps.closing": "Пӯшида истодааст…",
     "playerShell.apps.empty": "Ҳоло чизе оғоз нашудааст. Бозиро аз рӯйхат оғоз кунед — он дар ин ҷо пайдо мешавад.",
@@ -543,9 +534,6 @@ export const playerShellCatalog: Catalog = {
     "playerShell.demo.scenario.session": "Сессия идома дорад",
     "playerShell.demo.scenarioLabel": "Дар экран чӣ ҳаст",
     "playerShell.demo.text": "Клуби омӯзишӣ: пул ва меҳмонон бофта шудаанд, ҳеҷ чиз ба шабака намеравад. Бо ҳар рақам ва PIN 123456 ворид шудан мумкин аст.",
-    "playerShell.duration.hours": "{hours} соат",
-    "playerShell.duration.hoursMinutes": "{hours} соат {minutes} дақиқа",
-    "playerShell.duration.minutes": "{minutes} дақиқа",
     "playerShell.endEarly.billed": "Барои пардохт — {duration}",
     "playerShell.endEarly.cancel": "Бозиро идома додан",
     "playerShell.endEarly.confirm": "Хестан ва ПК-ро холӣ кардан",
@@ -621,9 +609,6 @@ export const playerShellCatalog: Catalog = {
     "playerShell.showcase.ad.certification": "Бояд ҳатман сертификатсия карда шавад",
     "playerShell.showcase.ad.offerUntil": "Пешниҳод то {date} эътибор дорад",
     "playerShell.showcase.ad.seller": "Фурӯшанда: {legalName} · РМА {taxId} · {address}",
-    "playerShell.showcase.durationHours": "{hours} соат",
-    "playerShell.showcase.durationHoursMinutes": "{hours} соат {minutes} дақ",
-    "playerShell.showcase.durationMinutes": "{minutes} дақ",
     "playerShell.showcase.entryFee": "Ҳаққи иштирок {price}",
     "playerShell.showcase.entryFree": "Иштирок ройгон",
     "playerShell.showcase.kind.ad": "Реклама",

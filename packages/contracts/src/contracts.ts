@@ -138,6 +138,15 @@ export const BillingErrorCodeNames = {
   CorrectionReasonTooShort: 'correction_reason_too_short',
   /** Долг уже меньше суммы платежа — кто-то погасил его первым. */
   DebtPaymentExceedsBalance: 'debt_payment_exceeds_balance',
+  /** На кошельке не хватает денег: заказ в баре, пакет, бронь, расчёт и гашение долга. */
+  InsufficientFunds: 'insufficient_funds',
+  /**
+   * То же «не хватает денег», но так отвечают старт и продление сессии из приложения игрока и
+   * оболочки. Имя другое по давней привычке клиентов; одно из двух придётся выбрать отдельно.
+   */
+  InsufficientBalance: 'insufficient_balance',
+  /** В пакете игрока осталось меньше минут, чем нужно для сессии. */
+  InsufficientPackageTime: 'insufficient_package_time',
 } as const;
 export type BillingErrorCodeName = (typeof BillingErrorCodeNames)[keyof typeof BillingErrorCodeNames];
 
@@ -989,6 +998,27 @@ export const PackageErrorCodeNames = {
 } as const;
 export type PackageErrorCodeName = (typeof PackageErrorCodeNames)[keyof typeof PackageErrorCodeNames];
 
+/**
+ * Состояния заявки на пополнение.
+ *
+ * Словарь: Players/PlayerTopUpIntentDto.cs
+ */
+export const PaymentIntentStateNames = {
+  /** Ждёт денег: оплаты в банке или внесения на стойке. */
+  Pending: 'pending',
+  /** Деньги зачислены на кошелёк. */
+  Fulfilled: 'fulfilled',
+  /** Заявку отменил игрок или стойка; деньги по ней не зачисляются. */
+  Cancelled: 'cancelled',
+  /**
+   * Срок вышел. Сегодня сервер состояние не пишет: просроченная заявка остаётся
+   * Pending, а срок отдаёт полем IsExpired. Значение понимают оба конца, чтобы
+   * явная запись такого состояния не превратилась у клиента в «ждём».
+   */
+  Expired: 'expired',
+} as const;
+export type PaymentIntentStateName = (typeof PaymentIntentStateNames)[keyof typeof PaymentIntentStateNames];
+
 /** Словарь: Payments/PaymentMethodNames.cs */
 export const PaymentMethodNames = {
   Cash: 'cash',
@@ -1367,6 +1397,12 @@ export const ReservationErrorCodeNames = {
   NoShowNotAllowed: 'reservation_no_show_not_allowed',
   /** На это время место уже занято другой активной бронью. */
   SeatBooked: 'reservation_seat_booked',
+  /** Брони с таким номером нет: её успели удалить или номер чужой. */
+  NotFound: 'reservation_not_found',
+  /** По брони уже начата сессия: второй раз посадить нельзя. */
+  AlreadyStarted: 'reservation_already_started',
+  /** Посадить можно только подтверждённую бронь. */
+  ConfirmationRequired: 'reservation_confirmation_required',
 } as const;
 export type ReservationErrorCodeName = (typeof ReservationErrorCodeNames)[keyof typeof ReservationErrorCodeNames];
 
@@ -1488,6 +1524,8 @@ export const SessionErrorCodeNames = {
   PriceChanged: 'price_changed',
   /** Наличными платит гость без аккаунта; клиенту клуба этот режим не подходит. */
   CashBillingGuestOnly: 'cash_billing_guest_only',
+  /** На этом месте или ПК уже идёт сессия: перенос и посадка по брони некуда. */
+  SeatUnavailable: 'seat_unavailable',
 } as const;
 export type SessionErrorCodeName = (typeof SessionErrorCodeNames)[keyof typeof SessionErrorCodeNames];
 
@@ -1773,6 +1811,21 @@ export const ShiftStateNames = {
 } as const;
 export type ShiftStateName = (typeof ShiftStateNames)[keyof typeof ShiftStateNames];
 
+/**
+ * Машинные имена отказов по заказам бара. Английская фраза сервера в интерфейс не попадает: игрок
+ * читает текст на своём языке, выбранный по этому коду.
+ *
+ * Словарь: Shop/ShopOrderErrorCodeNames.cs
+ */
+export const ShopOrderErrorCodeNames = {
+  /**
+   * Заказ уже не в том состоянии, из которого можно сделать это действие: его принял бар или
+   * отменили раньше. Игрок отменяет только то, что бар ещё не взял в работу.
+   */
+  InvalidTransition: 'invalid_transition',
+} as const;
+export type ShopOrderErrorCodeName = (typeof ShopOrderErrorCodeNames)[keyof typeof ShopOrderErrorCodeNames];
+
 /** Словарь: Shop/ShopOrderStatusNames.cs */
 export const ShopOrderStatusNames = {
   Placed: 'placed',
@@ -1896,6 +1949,8 @@ export const TariffErrorCodeNames = {
   VersionInUse: 'tariff_version_in_use',
   /** Выбранный тариф сняли с публикации или он принадлежит другому филиалу. */
   NotAvailable: 'tariff_not_available',
+  /** Тариф существует, но на это время не действует: окно «с» и «по» закрыто. */
+  OutsideItsHours: 'tariff_outside_its_hours',
 } as const;
 export type TariffErrorCodeName = (typeof TariffErrorCodeNames)[keyof typeof TariffErrorCodeNames];
 
@@ -6851,7 +6906,11 @@ export interface PlayerTopUpIntentDto {
   paymentIntentId: Guid;
   amountMinorUnits: number;
   currencyCode: string;
-  state: string;
+  /**
+   * Одно из PaymentIntentStateNames. Клиент обязан понимать все: незнакомое состояние нельзя
+   * показывать как «ждём».
+   */
+  state: PaymentIntentStateName;
   purpose: string;
   /** `counter` — деньги вносят на стойке, `eskhata` — платят из приложения банка. */
   method: string;
@@ -8325,8 +8384,8 @@ export interface ShopOrderDto {
   playerAccountId: Guid;
   playerDisplayName: string;
   /**
-   * `placed` и `accepted` — заказ ещё в работе, за ним есть смысл следить и его ещё можно
-   * отменить. После «принесли» отменять нечего. Одно из ShopOrderStatusNames.
+   * `placed` и `accepted` — заказ ещё в работе, за ним есть смысл следить. После «принесли»
+   * следить не за чем. Одно из ShopOrderStatusNames.
    */
   status: ShopOrderStatusName;
   total: MoneyDto;
@@ -8346,6 +8405,11 @@ export interface ShopOrderDto {
    * только идентификатор места, который вслух никто не произносит.
    */
   seatName?: string | null;
+  /**
+   * Может ли сам игрок отменить заказ сейчас. Правило считает сервер, клиент его не угадывает:
+   * кнопку «Отменить» показывают только при true.
+   */
+  canCancel?: boolean;
 }
 
 /**

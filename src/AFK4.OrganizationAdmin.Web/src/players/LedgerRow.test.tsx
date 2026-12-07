@@ -32,10 +32,10 @@ describe('LedgerRow', () => {
     renderRow();
     expect(screen.getByText('04:00')).toBeInTheDocument();
     expect(screen.getByText('Пополнение')).toBeInTheDocument();
-    expect(screen.getByText('Пакетное время · 90 мин · Пополнение кошелька · Касса')).toBeInTheDocument();
+    expect(screen.getByText('Пакетное время · 1 ч 30 мин · Пополнение кошелька · Касса')).toBeInTheDocument();
     expect(screen.getByText('+500 с.')).toHaveClass('ui-money--pos');
     expect(screen.getByText(/Пакетное время/)).toBeInTheDocument();
-    expect(screen.getByText(/90 мин/)).toBeInTheDocument();
+    expect(screen.getByText(/1 ч 30 мин/)).toBeInTheDocument();
   });
 
   it('hides detail and refund in compact variant', () => {

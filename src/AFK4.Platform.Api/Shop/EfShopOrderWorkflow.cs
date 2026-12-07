@@ -119,7 +119,7 @@ public sealed class EfShopOrderWorkflow(
         }
 
         return order.Status == ShopOrderStatusNames.Delivered
-            ? new(false, false, false, "invalid_transition", null, order)
+            ? new(false, false, false, ShopOrderErrorCodeNames.InvalidTransition, null, order)
             : new(true, false, false, null, null, order);
     }
 
@@ -137,9 +137,9 @@ public sealed class EfShopOrderWorkflow(
             return new(false, true, false, null, null, null);
         }
 
-        return order.Status is ShopOrderStatusNames.Placed or ShopOrderStatusNames.Cancelled
+        return ShopOrderProjection.PlayerCanCancel(order.Status) || order.Status == ShopOrderStatusNames.Cancelled
             ? new(true, false, false, null, null, order)
-            : new(false, false, false, "invalid_transition", null, order);
+            : new(false, false, false, ShopOrderErrorCodeNames.InvalidTransition, null, order);
     }
 
     public async Task<ShopCancellationContextResult> ResolveLinkedSaleAsync(
@@ -283,7 +283,7 @@ public sealed class EfShopOrderWorkflow(
             .SingleOrDefaultAsync(candidate => candidate.ShopOrderId == orderId && candidate.BranchId == branchId, cancellationToken);
         if (order is null) return ShopOrderActionResult.Missing();
         if (expectedVersion is { } expected && expected != order.Version) return ShopOrderActionResult.VersionConflict(order.Version);
-        if (order.Status != fromStatus) return ShopOrderActionResult.Business("invalid_transition");
+        if (order.Status != fromStatus) return ShopOrderActionResult.Business(ShopOrderErrorCodeNames.InvalidTransition);
 
         var now = timeProvider.GetUtcNow();
         order.Status = toStatus;

@@ -17,13 +17,6 @@ import '../theme/space.dart';
 /// то, что берут чаще всего; переключить его — одно касание.
 const int defaultExtendMinutes = 60;
 
-/// Продолжительность словами: до часа — в минутах, дальше — в часах.
-///
-/// Оба сообщения плюральные целиком, а не «число + слово рядом»: в русском «1 час»,
-/// «2 часа», «5 часов» — три разные формы, и склейка их не даёт.
-String extendDurationLabel(L l, int minutes) =>
-    minutes < 60 ? l.customerSessionExtendMinutes(minutes) : l.customerSessionExtendHours(minutes ~/ 60);
-
 /// Лист продления идущей сессии.
 ///
 /// Варианты и суммы — с сервера (`extend-offers`), как на экране ПК: раньше лист умножал цену
@@ -183,7 +176,7 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
             children: [
               for (final option in offers.options)
                 ChoiceChip(
-                  label: Text(extendDurationLabel(l, option.minutes)),
+                  label: Text(formatDurationMinutes(l, option.minutes)),
                   selected: choice?.minutes == option.minutes,
                   // На что не хватает — видно, но не нажать: отказ после нажатия хуже.
                   onSelected: _pending || !option.affordable
@@ -232,7 +225,7 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
                       _pending
                           ? l.customerSessionExtendPending
                           : l.customerSessionExtendConfirm(
-                              extendDurationLabel(l, choice?.minutes ?? defaultExtendMinutes)),
+                              formatDurationMinutes(l, choice?.minutes ?? defaultExtendMinutes)),
                       _pending || choice == null ? null : () => _submit(choice),
                     )
                   : null,

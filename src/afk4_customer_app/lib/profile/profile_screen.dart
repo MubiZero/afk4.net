@@ -5,6 +5,7 @@ import '../api/player_api_client.dart';
 import '../format/date_time.dart';
 import '../push/push_service.dart';
 import '../l10n/app_localizations.dart';
+import '../format/phone.dart';
 import '../phone/phone_verification_sheet.dart';
 import '../shell/app_scaffold.dart';
 import '../shell/load_failure.dart';
@@ -381,7 +382,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Text(displayName, style: theme.textTheme.headlineSmall),
           const SizedBox(height: Space.s1),
           Text(
-            phoneNumber ?? '—',
+            phoneNumber == null ? '—' : displayPhone(phoneNumber),
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           // Подтверждённость номера — не украшение: от неё зависят пополнение и брони,

@@ -1,6 +1,6 @@
 import { CashMovementReasonNames } from '@afk4/contracts';
 import { parseMoneyInput, priceForMinutes } from '@afk4/money';
-import { formatDateParts } from '@afk4/formatting';
+import { formatDateParts, formatDuration } from '@afk4/formatting';
 import { activeLocaleTag } from '@afk4/i18n';
 import { formatMinorUnits } from './currencyFormat';
 import { getOperatorConfig } from './operatorConfig';
@@ -1298,8 +1298,7 @@ export function tariffOptionLabel(tariff: TariffOptionDto, currencyCode: string,
 export function playerPackageLabel(playerPackage: PlayerPackageDto, t: TFunc) {
   const remainingSeconds = playerPackage.remainingIncludedSeconds + playerPackage.remainingBonusSeconds;
   const name = playerPackage.name ?? t('op.helper.player.packageFallback');
-  const minutes = Math.floor(remainingSeconds / 60);
-  return t('op.helper.player.packageLabel', { name, minutes });
+  return t('op.helper.player.packageLabel', { name, duration: formatDuration(remainingSeconds / 60, t) });
 }
 
 export function describeDeviceCommandStatus(status: DeviceCommandStatusDto, t: TFunc) {

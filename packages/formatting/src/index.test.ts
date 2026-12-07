@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'bun:test';
-import { displayPhone, formatDateParts, formatLocal, formatNumber, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale } from './index';
+import { displayPhone, formatCountdown, formatDateParts, formatDuration, formatLocal, formatNumber, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale, type DurationRounding } from './index';
 
 it('formats numbers with locale grouping and options', () => {
   // ru-RU groups thousands with a non-breaking space (U+00A0); normalise any
@@ -90,4 +91,44 @@ it('числа и суммы для таджикского — как по-ру�
   expect(numberLocale('en-US')).toBe('en-US');
   expect(formatNumber(1234.5, 'tg-TJ')).toBe(formatNumber(1234.5, 'ru-RU'));
   expect(formatNumber(1234.5, 'en-US')).toBe('1,234.5');
+});
+
+// Общие примеры с Flutter-портом (lib/dashboard/live_session.dart): читает и `flutter test`.
+const vectors = JSON.parse(readFileSync(new URL('../test-vectors.json', import.meta.url), 'utf8')) as {
+  countdown: Array<{ seconds: number; expected: string }>;
+};
+
+describe('обратный отсчёт', () => {
+  it('«05:09», с часа «1:05:09», не меньше нуля', () => {
+    for (const { seconds, expected } of vectors.countdown) expect([seconds, formatCountdown(seconds)]).toEqual([seconds, expected]);
+  });
+
+  it('не число считает нулём', () => {
+    expect(formatCountdown(Number.NaN)).toBe('00:00');
+  });
+});
+
+describe('длительность', () => {
+  // Строки живут в каталоге (packages/i18n/src/duration.test.ts проверяет их вместе с общими примерами);
+  // здесь только то, как минуты делятся на часы и минуты и как округляются дробные.
+  const split = (minutes: number, rounding?: DurationRounding) =>
+    formatDuration(minutes, (_key, { hours, minutes: rest }) => `${hours}:${rest}`, rounding);
+
+  it('делит на часы и минуты', () => {
+    expect(split(0)).toBe('0:0');
+    expect(split(90)).toBe('1:30');
+    expect(split(1500)).toBe('25:0');
+  });
+
+  it('округление называет вызывающий: вверх для «осталось», вниз для «прошло»', () => {
+    expect(split(59.2, 'ceil')).toBe('1:0');
+    expect(split(59.8, 'floor')).toBe('0:59');
+    expect(split(59.5, 'round')).toBe('1:0');
+    expect(split(59.4, 'round')).toBe('0:59');
+  });
+
+  it('отрицательное и не число — ноль', () => {
+    expect(split(-3)).toBe('0:0');
+    expect(split(Number.NaN)).toBe('0:0');
+  });
 });

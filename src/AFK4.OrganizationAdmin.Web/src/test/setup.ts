@@ -11,6 +11,24 @@ expect.extend(matchers);
 
 const { cleanup, configure } = await import('@testing-library/react');
 
+// Строки Панели подгружаются динамически (PanelI18nProvider); тесты рендерят синхронно, поэтому
+// все три языка загружены заранее.
+const { loadPanelLocale } = await import('../panelCatalog');
+await Promise.all([loadPanelLocale('ru'), loadPanelLocale('en'), loadPanelLocale('tg')]);
+
+// Разделы Панели в приложении подгружаются лениво, а тесты подменяют модули (`mock.module`): если реальный
+// раздел впервые загрузится посреди чужого теста, он закрепит подмену не того файла. Поэтому, как до
+// ленивой загрузки, все разделы вычисляются здесь, до первой подмены.
+await Promise.all([
+  import('../BackendBookingWorkspace'),
+  import('../cash/CashWorkspace'),
+  import('../BackendPlayersWorkspace'),
+  import('../stock/StockWorkspace'),
+  import('../management/ManagementWorkspace'),
+  import('../network/NetworkWorkspace'),
+  import('../reports/ReportsWorkspace')
+]);
+
 // App.test boots the whole Organization Admin app per test (native session restore → floor-map fetch → render
 // of the «AFK4 Dushanbe» heading). That async chain normally settles in well under the default
 // 1000ms findBy timeout, but under CPU contention it occasionally overruns and a genuinely-correct

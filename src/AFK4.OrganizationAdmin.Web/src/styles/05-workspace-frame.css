@@ -39,3 +39,23 @@
   border-radius: 7px;
 }
 
+
+/* Заглушка, пока подгружается код раздела (WorkspaceLoading). */
+.workspace-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+  min-height: 0;
+}
+
+.workspace-loading-head {
+  height: var(--control-md);
+  width: 42%;
+  margin-bottom: var(--space-2);
+}
+
+.workspace-loading-row {
+  height: 44px;
+  border-radius: var(--radius-md);
+}

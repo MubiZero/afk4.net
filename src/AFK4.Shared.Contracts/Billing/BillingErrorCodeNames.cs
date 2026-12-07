@@ -15,4 +15,16 @@ public static class BillingErrorCodeNames
 
     /// <summary>Долг уже меньше суммы платежа — кто-то погасил его первым.</summary>
     public const string DebtPaymentExceedsBalance = "debt_payment_exceeds_balance";
+
+    /// <summary>На кошельке не хватает денег: заказ в баре, пакет, бронь, расчёт и гашение долга.</summary>
+    public const string InsufficientFunds = "insufficient_funds";
+
+    /// <summary>
+    /// То же «не хватает денег», но так отвечают старт и продление сессии из приложения игрока и
+    /// оболочки. Имя другое по давней привычке клиентов; одно из двух придётся выбрать отдельно.
+    /// </summary>
+    public const string InsufficientBalance = "insufficient_balance";
+
+    /// <summary>В пакете игрока осталось меньше минут, чем нужно для сессии.</summary>
+    public const string InsufficientPackageTime = "insufficient_package_time";
 }

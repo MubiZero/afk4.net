@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Select } from '@afk4/ui/react';
 import { AppWindow, Eraser, Globe, HardDrive, Power } from 'lucide-react';
+import { formatDuration } from '@afk4/formatting';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { ManagementScreen, type SaveState } from '../../ManagementScreen';
 import { SetupFieldsSkeleton, SetupRuleSkeleton, SetupSection, SetupSectionSkeleton } from '../../kit/SetupSection';
@@ -306,7 +307,7 @@ export function ProtectionDestination({ backend, onDirtyChange }: DestinationPro
                 // показываем как есть, а не пустым выбором, который при сохранении его бы стёр.
                 ...[...new Set([...idleShutdownOptions, ...(form.idleShutdownMinutes ? [Number(form.idleShutdownMinutes)] : [])])]
                   .sort((a, b) => a - b)
-                  .map((minutes) => ({ value: String(minutes), label: t('op.protection.idle.after', { minutes }) }))
+                  .map((minutes) => ({ value: String(minutes), label: t('op.protection.idle.after', { duration: formatDuration(minutes, t) }) }))
               ]}
             />
             <p className="payset-field-hint">{t('op.protection.idle.hint')}</p>

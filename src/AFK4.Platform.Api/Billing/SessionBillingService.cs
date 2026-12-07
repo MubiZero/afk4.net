@@ -286,7 +286,7 @@ public sealed class SessionBillingService(
             var walletBalance = await GetBalanceAsync(playerAccountId!.Value, LedgerAccountTypeNames.Wallet, cancellationToken);
             if (walletBalance < calculation.Amount.MinorUnits)
             {
-                return Invalid("Insufficient wallet balance.", "insufficient_funds");
+                return Invalid("Insufficient wallet balance.", BillingErrorCodeNames.InsufficientFunds);
             }
         }
 
@@ -342,7 +342,7 @@ public sealed class SessionBillingService(
 
         if (remaining.IncludedSeconds + remaining.BonusSeconds < requestedSeconds)
         {
-            return Invalid("Insufficient package time remaining.", "insufficient_package_time");
+            return Invalid("Insufficient package time remaining.", BillingErrorCodeNames.InsufficientPackageTime);
         }
 
         return new SessionBillingValidationResult(

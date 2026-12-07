@@ -63,7 +63,7 @@ void main() {
     await tester.pumpWidget(harness(PlayerApiClient(baseUrl: 'https://api', httpClient: _serve())));
     await openSheet(tester);
 
-    expect(find.text('Продлить на 1 час'), findsOneWidget);
+    expect(find.text('Продлить на 1 ч'), findsOneWidget);
   });
 
   // Раньше лист умножал цену часа на минуты и писал «примерно»: минимум и шаг тарифа знает
@@ -75,21 +75,21 @@ void main() {
     expect(find.textContaining('Спишется 30'), findsOneWidget);
     expect(find.textContaining('останется 20'), findsOneWidget);
 
-    await tester.tap(find.text('30 минут'));
+    await tester.tap(find.text('30 мин'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Спишется 15'), findsOneWidget);
-    expect(find.text('Продлить на 30 минут'), findsOneWidget);
+    expect(find.text('Продлить на 30 мин'), findsOneWidget);
   });
 
   testWidgets('на что не хватает денег — не выбрать', (tester) async {
     await tester.pumpWidget(harness(PlayerApiClient(baseUrl: 'https://api', httpClient: _serve())));
     await openSheet(tester);
 
-    await tester.tap(find.text('2 часа'));
+    await tester.tap(find.text('2 ч'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Продлить на 1 час'), findsOneWidget);
+    expect(find.text('Продлить на 1 ч'), findsOneWidget);
   });
 
   testWidgets('продление уходит на сервер с выбранными минутами и ключом', (tester) async {
@@ -101,9 +101,9 @@ void main() {
     ));
     await openSheet(tester);
 
-    await tester.tap(find.text('30 минут'));
+    await tester.tap(find.text('30 мин'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Продлить на 30 минут'));
+    await tester.tap(find.text('Продлить на 30 мин'));
     await tester.pumpAndSettle();
 
     expect(http.paths, ['/api/me/sessions/s1/extend-offers', '/api/me/sessions/s1/extend']);
@@ -133,7 +133,7 @@ void main() {
       httpClient: _serve(status: 409, body: '{"error":"insufficient_balance"}'),
     )));
     await openSheet(tester);
-    await tester.tap(find.text('Продлить на 1 час'));
+    await tester.tap(find.text('Продлить на 1 ч'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('не хватает денег'), findsOneWidget);
@@ -147,7 +147,7 @@ void main() {
       httpClient: _serve(status: 404),
     )));
     await openSheet(tester);
-    await tester.tap(find.text('Продлить на 1 час'));
+    await tester.tap(find.text('Продлить на 1 ч'));
     await tester.pumpAndSettle();
 
     expect(find.text('Сессия уже завершилась'), findsOneWidget);
@@ -161,7 +161,7 @@ void main() {
       httpClient: _serve(status: 409, body: '{"error":"invalid_tariff"}'),
     )));
     await openSheet(tester);
-    await tester.tap(find.text('Продлить на 1 час'));
+    await tester.tap(find.text('Продлить на 1 ч'));
     await tester.pumpAndSettle();
 
     expect(find.text('Этот тариф больше не действует — выберите другой'), findsOneWidget);
@@ -174,7 +174,7 @@ void main() {
       httpClient: _serve(status: 500),
     )));
     await openSheet(tester);
-    await tester.tap(find.text('Продлить на 1 час'));
+    await tester.tap(find.text('Продлить на 1 ч'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Не удалось продлить'), findsOneWidget);

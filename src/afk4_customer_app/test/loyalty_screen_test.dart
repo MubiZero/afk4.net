@@ -61,7 +61,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Накоплено кэшбеком'), findsOneWidget);
-    expect(find.textContaining('45,00'), findsOneWidget);
+    expect(find.textContaining('45'), findsOneWidget);
   });
 
   // Правила — единственный ответ на вопрос «а сколько мне вернётся». Показываются только
@@ -118,6 +118,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Не удалось загрузить кэшбек'), findsOneWidget);
-    expect(find.textContaining('0,00'), findsNothing);
+    expect(find.textContaining('0'), findsNothing);
   });
 }

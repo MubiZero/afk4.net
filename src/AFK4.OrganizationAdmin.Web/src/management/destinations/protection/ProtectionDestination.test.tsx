@@ -115,7 +115,7 @@ describe('ProtectionDestination', () => {
   it('выключение при простое и правила клуба уходят в профиль', async () => {
     renderScreen();
 
-    chooseOption(await screen.findByRole('combobox', { name: 'Выключать свободный ПК' }), 'Через 60 мин без людей');
+    chooseOption(await screen.findByRole('combobox', { name: 'Выключать свободный ПК' }), 'Через 1 ч без людей');
     fireEvent.change(screen.getByLabelText('Правила клуба'), { target: { value: 'Наушники — у администратора.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 

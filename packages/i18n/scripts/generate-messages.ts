@@ -23,7 +23,8 @@ const repoRoot = join(scriptDir, '..', '..', '..');
 const ARB_TARGETS = [
   // `booking.` и `ledger.` — общие с операторской частью названия: причину отказа и типы
   // движений по кошельку читают и стойка, и игрок, и двух копий одного текста быть не должно.
-  { prefixes: ['customer.', 'a11y.', 'booking.', 'ledger.'], dir: join(repoRoot, 'src', 'afk4_customer_app', 'lib', 'l10n') }
+  // `common.duration` — общая «1 ч 30 мин»: одна фраза на телефон, ПК игрока и Панель.
+  { prefixes: ['customer.', 'a11y.', 'booking.', 'ledger.', 'common.duration'], dir: join(repoRoot, 'src', 'afk4_customer_app', 'lib', 'l10n') }
 ] as const;
 
 /**
@@ -101,39 +102,67 @@ console.log(`generated ${outFile} from ${LOCALES.length} locales`);
  * установки (оставлены лишь их кусочки, которые Панель показывает сама). Это почти половина каталога
  * в каждом из трёх языков. Тест Панели запрещает ей упоминать исключённые разделы в обход `keep`.
  */
-type CatalogSubset = { name: string; description: string; include: (key: string) => boolean };
+type CatalogSubset = {
+  name: string;
+  description: string;
+  include: (key: string) => boolean;
+  /** Каждый язык в своём файле (`<name>.<loc>.ts`), чтобы приложение грузило только нужный. */
+  perLocale?: boolean;
+};
 
 const CATALOG_SUBSETS: CatalogSubset[] = [
   {
     name: 'playerShell',
-    description: 'keys playerShell.',
-    include: (key) => key.startsWith('playerShell.')
+    description: 'keys playerShell., common.duration',
+    include: (key) => key.startsWith('playerShell.') || key === 'common.duration'
   },
   {
     name: 'organizationAdmin',
     description: `all keys except ${PANEL_FOREIGN_PREFIXES.join(', ')} (keeping ${PANEL_KEPT_PREFIXES.join(', ')})`,
-    include: isPanelKey
+    include: isPanelKey,
+    perLocale: true
   }
 ];
 
 mkdirSync(join(sourceDir, 'catalogs'), { recursive: true });
 for (const subset of CATALOG_SUBSETS) {
-  const parts = LOCALES.map((loc) => {
-    const catalog = JSON.parse(readFileSync(join(localesDir, `${loc}.json`), 'utf8')) as Record<string, string>;
-    const picked = Object.fromEntries(
-      Object.keys(catalog)
-        .filter(subset.include)
-        .sort()
-        .map((key) => [key, catalog[key]])
+  const picked = Object.fromEntries(
+    LOCALES.map((loc) => {
+      const catalog = JSON.parse(readFileSync(join(localesDir, `${loc}.json`), 'utf8')) as Record<string, string>;
+      const part = Object.fromEntries(
+        Object.keys(catalog)
+          .filter(subset.include)
+          .sort()
+          .map((key) => [key, catalog[key]])
+      );
+      return [loc, JSON.stringify(part, null, 2)];
+    })
+  ) as Record<(typeof LOCALES)[number], string>;
+  if (subset.perLocale) {
+    // Панель подгружает активный язык динамическим импортом (PanelI18nProvider), поэтому языки в разных
+    // файлах. Общий `<name>.ts` собирает все три для тестов и скриптов: в код Панели он не попадает.
+    const header = `// AUTO-GENERATED from locales/*.json (${subset.description}). Do not edit by hand.\n`;
+    const names = LOCALES.map((loc) => `${subset.name}${loc[0].toUpperCase()}${loc.slice(1)}`);
+    LOCALES.forEach((loc, index) => {
+      writeFileSync(
+        join(sourceDir, 'catalogs', `${subset.name}.${loc}.ts`),
+        `${header}\nexport const ${names[index]}: Readonly<Record<string, string>> = ${picked[loc]};\n`
+      );
+    });
+    writeFileSync(
+      join(sourceDir, 'catalogs', `${subset.name}.ts`),
+      `${header}import type { Catalog } from '../core';\n` +
+        LOCALES.map((loc, index) => `import { ${names[index]} } from './${subset.name}.${loc}';\n`).join('') +
+        `\nexport const ${subset.name}Catalog: Catalog = { ${LOCALES.map((loc, index) => `${loc}: ${names[index]}`).join(', ')} };\n`
     );
-    return `  ${loc}: ${JSON.stringify(picked, null, 2).replace(/\n/g, '\n  ')}`;
-  });
-  writeFileSync(
-    join(sourceDir, 'catalogs', `${subset.name}.ts`),
-    `// AUTO-GENERATED from locales/*.json (${subset.description}). Do not edit by hand.\n` +
-      `import type { Catalog } from '../core';\n\n` +
-      `export const ${subset.name}Catalog: Catalog = {\n${parts.join(',\n')}\n};\n`
-  );
+  } else {
+    writeFileSync(
+      join(sourceDir, 'catalogs', `${subset.name}.ts`),
+      `// AUTO-GENERATED from locales/*.json (${subset.description}). Do not edit by hand.\n` +
+        `import type { Catalog } from '../core';\n\n` +
+        `export const ${subset.name}Catalog: Catalog = {\n${LOCALES.map((loc) => `  ${loc}: ${picked[loc].replace(/\n/g, '\n  ')}`).join(',\n')}\n};\n`
+    );
+  }
   console.log(`generated catalog subset ${subset.name}`);
 }
 

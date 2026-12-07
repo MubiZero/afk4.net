@@ -13,9 +13,9 @@ const t = createTranslator('ru');
 
 describe('formatBilledDuration', () => {
   it('formats minutes-only and hours+minutes', () => {
-    expect(formatBilledDuration(2700, t)).toBe('45м');
-    expect(formatBilledDuration(5400, t)).toBe('1ч 30м');
-    expect(formatBilledDuration(3600, t)).toBe('1ч 0м');
+    expect(formatBilledDuration(2700, t)).toBe('45 мин');
+    expect(formatBilledDuration(5400, t)).toBe('1 ч 30 мин');
+    expect(formatBilledDuration(3600, t)).toBe('1 ч');
   });
 });
 

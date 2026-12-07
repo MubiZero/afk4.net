@@ -156,7 +156,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Доступно'), findsOneWidget);
     // Разделитель разрядов у `intl` неразрывный — сумма ищется по хвосту, а не целиком.
-    expect(find.textContaining('200,50 с.'), findsOneWidget);
+    expect(find.textContaining('200,5 с.'), findsOneWidget);
     // Третье число кошелька: остаток уже без него, и без строки непонятно, куда оно делось.
     expect(find.textContaining('Удержано под бронь'), findsOneWidget);
     expect(find.text(FakeBackend.somoniName), findsOneWidget);

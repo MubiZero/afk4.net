@@ -6,6 +6,7 @@ using AFK4.Platform.Api.Security;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Payments;
 using Microsoft.EntityFrameworkCore;
+using AFK4.Shared.Contracts.Players;
 
 namespace AFK4.Platform.Api.Endpoints;
 
@@ -61,7 +62,7 @@ internal static class DcTopUpEndpoints
                 AmountMinorUnits = request.AmountMinorUnits,
                 CurrencyCode = currencyCode,
                 Purpose = "wallet_topup",
-                State = "pending",
+                State = PaymentIntentStateNames.Pending,
                 Method = "dc",
                 GatewayPayUrl = payUrl,
                 GatewayComment = comment,

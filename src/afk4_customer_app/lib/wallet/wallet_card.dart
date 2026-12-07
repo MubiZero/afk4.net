@@ -72,7 +72,7 @@ class _WalletCardState extends State<WalletCard> {
   /// отменённая на стойке заявка ещё сутки висела у игрока как ожидающая — до тех пор, пока её
   /// не признавали просроченной по времени создания.
   PlayerTopUpIntentDto? get _awaiting =>
-      _intents.where((intent) => intent.state == 'pending' && !intent.isExpired).firstOrNull;
+      _intents.where((intent) => intent.state == PaymentIntentStateNames.pending && !intent.isExpired).firstOrNull;
 
   bool _cancellingIntent = false;
   bool _payingDebt = false;

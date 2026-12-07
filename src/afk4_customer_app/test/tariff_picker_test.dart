@@ -151,7 +151,7 @@ void main() {
     await fillTimes(tester);
 
     expect(find.textContaining('К оплате'), findsOneWidget);
-    expect(find.textContaining('15,00'), findsOneWidget);
+    expect(find.textContaining('15'), findsOneWidget);
   });
 
   testWidgets('цену считает сервер, а не приложение', (tester) async {
@@ -178,8 +178,8 @@ void main() {
     await openForm(tester);
     await fillTimes(tester);
 
-    expect(find.textContaining('минимум 120 минут'), findsOneWidget);
-    expect(find.textContaining('30,00'), findsOneWidget);
+    expect(find.textContaining('минимум 2 ч'), findsOneWidget);
+    expect(find.textContaining('30'), findsOneWidget);
   });
 
   testWidgets('снятый с публикации тариф просит выбрать другой', (tester) async {

@@ -5,7 +5,7 @@ import { createCatalogTranslator, useI18n, type MessageKey } from '@afk4/i18n';
 import { playerShellCatalog } from '@afk4/i18n/catalogs/player-shell';
 import { formatMoney } from '@afk4/money';
 import { INTL_LOCALES } from '../../model/offers';
-import { formatDateParts } from '@afk4/formatting';
+import { formatDateParts, formatDuration } from '@afk4/formatting';
 
 /** Сколько карточка стоит на экране. Дольше — витрина кажется застывшей, короче — мельтешит. */
 export const SHOWCASE_SLIDE_MS = 9000;
@@ -128,7 +128,7 @@ function ShowcaseSlide({ card, state }: { card: ShowcaseCardDto; state: 'current
             {card.packages.map((line) => (
               <li key={`${line.name}-${line.minutes}`}>
                 <span className="showcase-slide__package-name">{line.name}</span>
-                <span className="showcase-slide__package-time">{duration(line.minutes, t)}</span>
+                <span className="showcase-slide__package-time">{formatDuration(line.minutes, t)}</span>
                 <span className="showcase-slide__package-price">{money(line.price)}</span>
               </li>
             ))}
@@ -189,15 +189,6 @@ function SlideFacts({ card, money, intlLocale }: { card: ShowcaseCardDto; money:
 
   if (facts.length === 0) return null;
   return <p className="showcase-slide__facts">{facts.join(' · ')}</p>;
-}
-
-function duration(minutes: number, t: ReturnType<typeof useI18n>['t']): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours === 0) return t('playerShell.showcase.durationMinutes', { minutes: rest });
-  return rest === 0
-    ? t('playerShell.showcase.durationHours', { hours })
-    : t('playerShell.showcase.durationHoursMinutes', { hours, minutes: rest });
 }
 
 // Время турнира — по часам ПК: ПК стоит в клубе, и его часы и есть время клуба.

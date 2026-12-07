@@ -33,4 +33,7 @@ public static class SessionErrorCodeNames
 
     /// <summary>Наличными платит гость без аккаунта; клиенту клуба этот режим не подходит.</summary>
     public const string CashBillingGuestOnly = "cash_billing_guest_only";
+
+    /// <summary>На этом месте или ПК уже идёт сессия: перенос и посадка по брони некуда.</summary>
+    public const string SeatUnavailable = "seat_unavailable";
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { BellRing, Check, Loader2, Plus, TriangleAlert, Wifi, WifiOff } from 'lucide-react';
+import { formatDuration } from '@afk4/formatting';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { healthIssueKey } from './management/destinations/halls/DeviceHealthReadings';
 import { Button, Inspector, Money, Select, StatusBadge, useBlockedReason, type Fact, type RowAction, type StatusTone } from '@afk4/ui/react';
@@ -271,7 +272,7 @@ function GuestExtendDialog({
 
   return (
     <PanelModal title={t('op.map.panel.guestExtendTitle')} subtitle={seat.name} onClose={onCancel} tone="warning">
-      <p className="checkout-subtitle">{t('op.map.panel.guestExtendBody', { minutes })}</p>
+      <p className="checkout-subtitle">{t('op.map.panel.guestExtendBody', { duration: formatDuration(minutes, t) })}</p>
       {quote === null && error === null && <p className="checkout-loading">{t('op.map.panel.checkoutLoading')}</p>}
       {error !== null && <p className="checkout-error" role="alert">{error}</p>}
       {quote !== null && (

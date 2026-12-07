@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MoneyDto, PlayerEndQuoteDto, PlayerSelfEndSessionResponse } from '@afk4/contracts';
+import { formatDuration } from '@afk4/formatting';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { formatMoney } from '@afk4/money';
 import { getJson, postJson } from '../../api/playerApi';
-import { INTL_LOCALES, durationKey } from '../../model/offers';
+import { INTL_LOCALES } from '../../model/offers';
 import { sessionActionErrorKey } from '../../model/session';
 import { Sheet } from '../../ui/Sheet';
 
@@ -40,10 +41,7 @@ export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarly
   }, [load]);
 
   const money = (value: MoneyDto) => formatMoney(value.minorUnits, value.currencyCode, INTL_LOCALES[locale]);
-  const duration = (minutes: number) => {
-    const { key, values } = durationKey(minutes);
-    return t(key, values);
-  };
+  const duration = (minutes: number) => formatDuration(minutes, t);
 
   const end = async () => {
     if (sending) return;

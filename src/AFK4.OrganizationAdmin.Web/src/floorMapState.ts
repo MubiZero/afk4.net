@@ -1,5 +1,5 @@
 import { minorToMajor } from '@afk4/money';
-import { formatNumber as formatLocaleNumber } from '@afk4/formatting';
+import { formatDuration, formatNumber as formatLocaleNumber } from '@afk4/formatting';
 import { activeLocaleTag } from '@afk4/i18n';
 import { formatMinorUnits } from './currencyFormat';
 import { type MessageKey } from '@afk4/i18n';
@@ -434,7 +434,7 @@ function remainingText(
   t: TFn
 ): string {
   if (seconds !== null && seconds !== undefined) {
-    return formatDuration(seconds, t);
+    return formatTimeLeft(seconds, t);
   }
 
   if (hasActiveSession) {
@@ -541,7 +541,7 @@ function versionPart(label: string, version?: string | null): string {
   return version && version.trim().length > 0 ? `${label} ${version}` : '';
 }
 
-function formatDuration(seconds: number, t: TFn): string {
+function formatTimeLeft(seconds: number, t: TFn): string {
   // Отсчёт дошёл до нуля (или ушёл за него) — сессия не «осталось 0 с», а время вышло.
   if (seconds <= 0) {
     return t('op.floor.duration.expired');
@@ -551,17 +551,12 @@ function formatDuration(seconds: number, t: TFn): string {
     return t('op.floor.duration.sec', { count: seconds });
   }
 
-  const totalMinutes = Math.ceil(seconds / 60);
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-
-  return hours === 0
-    ? t('op.floor.duration.min', { count: minutes })
-    : t('op.floor.duration.hourMin', { hours, minutes: String(minutes).padStart(2, '0') });
+  return t('op.floor.duration.left', { duration: formatDuration(seconds / 60, t, 'ceil') });
 }
 
 // Компактная длительность без слова «осталось» — для плитки, где время идёт «героем», а сам
 // предлог «осталось» вынесен в отдельную мелкую подпись (иначе строка не влезает и режется).
+// Вверх до минуты: «осталось» не обещает меньше, чем есть.
 export function formatDurationCompact(seconds: number, t: TFn): string {
   if (seconds <= 0) {
     return t('op.floor.duration.expiredShort');
@@ -571,13 +566,7 @@ export function formatDurationCompact(seconds: number, t: TFn): string {
     return t('op.floor.duration.secShort', { count: seconds });
   }
 
-  const totalMinutes = Math.ceil(seconds / 60);
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-
-  return hours === 0
-    ? t('op.floor.duration.minShort', { count: minutes })
-    : t('op.floor.duration.hourMinShort', { hours, minutes: String(minutes).padStart(2, '0') });
+  return formatDuration(seconds / 60, t, 'ceil');
 }
 
 function normalizeState(value: string): string {

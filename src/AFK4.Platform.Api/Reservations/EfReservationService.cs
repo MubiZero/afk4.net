@@ -3,6 +3,7 @@ using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Branches;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Shifts;
+using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Reservations;
 using AFK4.Shared.Contracts.Sessions;
@@ -519,7 +520,7 @@ public sealed class EfReservationService(
             now.AddMinutes(Math.Max(1, DurationMinutes(reservation))),
             cancellationToken))
         {
-            return ReservationServiceResult<ReservationDto>.RequestConflict("Seat has an active, paused, or ending session.", "seat_unavailable");
+            return ReservationServiceResult<ReservationDto>.RequestConflict("Seat has an active, paused, or ending session.", SessionErrorCodeNames.SeatUnavailable);
         }
 
         if (await BranchCapacity.SeatsWithoutKiosk(dbContext, request.OrganizationId, reservation.BranchId)
@@ -913,7 +914,7 @@ public sealed class EfReservationService(
         // Тот же код, что и при старте сессии на занятое место, — это одна и та же причина
         // «место сейчас недоступно» разными словами клиента.
         return hasBlockingSession
-            ? ("Seat has an active, paused, or ending session.", "seat_unavailable")
+            ? ("Seat has an active, paused, or ending session.", SessionErrorCodeNames.SeatUnavailable)
             : null;
     }
 
@@ -1218,7 +1219,7 @@ public sealed class EfReservationService(
             var available = wallet?.WalletBalance.MinorUnits ?? 0;
             if (available < estimate.AmountMinorUnits)
             {
-                return ReservationServiceResult<ReservationDto>.Invalid("insufficient_funds");
+                return ReservationServiceResult<ReservationDto>.Invalid(BillingErrorCodeNames.InsufficientFunds);
             }
         }
 
@@ -1436,7 +1437,7 @@ public sealed class EfReservationService(
             var available = (wallet?.WalletBalance.MinorUnits ?? 0) + released;
             if (available < estimate.AmountMinorUnits)
             {
-                return ReservationServiceResult<ReservationDto>.Invalid("insufficient_funds");
+                return ReservationServiceResult<ReservationDto>.Invalid(BillingErrorCodeNames.InsufficientFunds);
             }
 
             await ReservationHold.ReleaseAsync(
@@ -1744,7 +1745,7 @@ public sealed class EfReservationService(
             var available = wallet?.WalletBalance.MinorUnits ?? 0;
             if (available < perSeat.AmountMinorUnits * request.SeatCount)
             {
-                return ReservationServiceResult<IReadOnlyList<ReservationDto>>.Invalid("insufficient_funds");
+                return ReservationServiceResult<IReadOnlyList<ReservationDto>>.Invalid(BillingErrorCodeNames.InsufficientFunds);
             }
         }
 

@@ -1,4 +1,5 @@
-import { clockOffsetMs, formatDuration, secondsSince, secondsUntil } from '../model/clock';
+import { formatCountdown } from '@afk4/formatting';
+import { clockOffsetMs, secondsSince, secondsUntil } from '../model/clock';
 import { useClock } from './useSecondTick';
 
 interface CountdownProps {
@@ -18,7 +19,7 @@ export function Countdown({ untilUtc, observedAtUtc, receivedAtMs, className }: 
   if (seconds === null) return null;
   return (
     <span className={['mono', className].filter(Boolean).join(' ')} data-testid="countdown">
-      {formatDuration(seconds)}
+      {formatCountdown(seconds)}
     </span>
   );
 }
@@ -39,7 +40,7 @@ export function Elapsed({ sinceUtc, observedAtUtc, receivedAtMs, className }: El
   if (seconds === null) return null;
   return (
     <span className={['mono', className].filter(Boolean).join(' ')} data-testid="elapsed">
-      {formatDuration(seconds)}
+      {formatCountdown(seconds)}
     </span>
   );
 }

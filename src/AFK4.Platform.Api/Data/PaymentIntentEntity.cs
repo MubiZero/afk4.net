@@ -16,8 +16,8 @@ public sealed class PaymentIntentEntity
 
     public string Purpose { get; set; } = "wallet_topup";
 
-    // pending | fulfilled | cancelled | expired
-    public string State { get; set; } = "pending";
+    // Одно из PaymentIntentStateNames.
+    public string State { get; set; } = AFK4.Shared.Contracts.Players.PaymentIntentStateNames.Pending;
 
     // counter | eskhata | dc
     public string Method { get; set; } = "counter";

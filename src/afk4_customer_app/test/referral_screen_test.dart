@@ -69,8 +69,8 @@ void main() {
 
     expect(find.text('K7M4QP'), findsOneWidget);
     // Суммы приходят с сервера: их назначает клуб, и у каждого они свои.
-    expect(find.textContaining('50,00'), findsOneWidget);
-    expect(find.textContaining('100,00'), findsOneWidget);
+    expect(find.textContaining('50'), findsOneWidget);
+    expect(find.textContaining('100'), findsOneWidget);
   });
 
   // Игрок ждёт бонус сразу после ввода кода, если ему не сказать иначе.

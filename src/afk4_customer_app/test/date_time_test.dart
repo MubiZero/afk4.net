@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,7 +42,23 @@ void main() {
   testWidgets('единицы длительности переводятся вместе с интерфейсом', (tester) async {
     final l = await localizations(tester, const Locale('en'));
 
-    expect(formatVisitDuration(l, _start, _start.add(const Duration(hours: 2))), '2 h 0 min');
+    expect(formatVisitDuration(l, _start, _start.add(const Duration(hours: 2))), '2 h');
+  });
+
+  // Общие примеры с `formatDuration` из `@afk4/formatting`: те же читает `bun test` в packages/i18n.
+  testWidgets('длительность пишется как в вебе на трёх языках', (tester) async {
+    final vectors = jsonDecode(File('../../packages/formatting/test-vectors.json').readAsStringSync()) as Map<String, dynamic>;
+    for (final code in ['ru', 'en', 'tg']) {
+      final l = await localizations(tester, Locale(code));
+      for (final v in (vectors['duration'] as List).cast<Map<String, dynamic>>()) {
+        final rounding = DurationRounding.values.byName(v['rounding'] as String);
+        expect(
+          formatDurationMinutes(l, v['minutes'] as num, rounding: rounding),
+          v[code],
+          reason: '$code ${v['minutes']} ${v['rounding']}',
+        );
+      }
+    }
   });
 
   testWidgets('незакрытый визит считается по текущий момент', (tester) async {

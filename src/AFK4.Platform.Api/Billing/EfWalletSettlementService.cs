@@ -90,7 +90,7 @@ public sealed class EfWalletSettlementService(PlatformDbContext dbContext) : IWa
             .Sum(entry => entry.Entity.AmountMinorUnits);
         if (balance < amountMinorUnits)
         {
-            return WalletSettlementResult.Reject("insufficient_funds");
+            return WalletSettlementResult.Reject(BillingErrorCodeNames.InsufficientFunds);
         }
 
         var debit = BillingEntryFactory.Create(
