@@ -43,7 +43,7 @@ public sealed class GuestImport(PlatformDbContext db, TimeProvider clock)
         {
             var row = request.Rows[index];
             var number = index + 1;
-            var phone = NormalizePhone(row.Phone);
+            var phone = PhoneNumberNormalizer.Normalize(row.Phone);
             if (phone is null) { issues.Add(new(number, GuestImportIssueNames.InvalidPhone)); continue; }
             var name = row.Name?.Trim() ?? string.Empty;
             if (name.Length == 0) { issues.Add(new(number, GuestImportIssueNames.MissingName)); continue; }
@@ -64,7 +64,7 @@ public sealed class GuestImport(PlatformDbContext db, TimeProvider clock)
             .Where(player => player.OrganizationId == organizationId && player.PhoneNumber != null)
             .ToListAsync(ct);
         var byPhone = existing
-            .GroupBy(player => NormalizePhone(player.PhoneNumber) ?? string.Empty)
+            .GroupBy(player => PhoneNumberNormalizer.Normalize(player.PhoneNumber) ?? string.Empty)
             .Where(group => group.Key.Length > 0)
             .ToDictionary(group => group.Key, group => group.OrderBy(player => player.CreatedAtUtc).First());
         var imported = (await db.LedgerEntries.AsNoTracking()
@@ -121,18 +121,6 @@ public sealed class GuestImport(PlatformDbContext db, TimeProvider clock)
         await db.SaveChangesAsync(ct);
         await transaction!.CommitAsync(ct);
         return (result, false);
-    }
-
-    /// <summary>
-    /// Номер в выгрузке прежней программы бывает местным — девять цифр таджикского мобильного без
-    /// кода страны. Такой получает +992; остальное — как в регистрации: код страны обязателен.
-    /// </summary>
-    public static string? NormalizePhone(string? raw)
-    {
-        if (string.IsNullOrWhiteSpace(raw)) return null;
-        var digits = new string(raw.Where(char.IsAsciiDigit).ToArray());
-        if (digits.Length == 9) digits = "992" + digits;
-        return PhoneNumberNormalizer.Normalize(digits);
     }
 
     private void AddOpening(PlayerAccountEntity player, Guid organizationId, Guid branchId, Guid actor, long amount,
