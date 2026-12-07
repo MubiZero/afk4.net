@@ -1,3 +1,22 @@
+import {
+  BillingErrorCodeNames,
+  ClubPlanErrorCodeNames,
+  CommonErrorCodeNames,
+  ConsoleSeatErrorCodeNames,
+  DeviceCommandErrorCodeNames,
+  GameLibraryErrorCodeNames,
+  InventoryErrorCodeNames,
+  PackageErrorCodeNames,
+  PlanLimitNames,
+  PosErrorCodeNames,
+  ProtectionProfileErrorCodeNames,
+  ReservationErrorCodeNames,
+  SessionErrorCodeNames,
+  ShiftErrorCodeNames,
+  StaffAuthErrorCodeNames,
+  TariffErrorCodeNames,
+  TipErrorCodeNames
+} from '@afk4/contracts';
 import type { MessageKey } from '@afk4/i18n';
 import { PlatformApiError } from './platformApi';
 
@@ -28,120 +47,120 @@ export class PermissionRefusal extends Error {
 
 const codeMessageKeys = {
   // Тариф: отказы «Сеть → Подписка». Раньше любой из них выходил как «данные изменились».
-  plan_trial_used: 'op.error.code.planTrialUsed',
-  plan_trial_unavailable: 'op.error.code.planTrialUnavailable',
-  plan_overdue_invoices: 'op.error.code.planOverdueInvoices',
-  plan_nothing_to_promise: 'op.error.code.planNothingToPromise',
-  plan_promise_used: 'op.error.code.planPromiseUsed',
-  plan_promise_unavailable: 'op.error.code.planPromiseUnavailable',
-  plan_already_on_plan: 'op.error.code.planAlreadyOnPlan',
-  plan_devices_too_many: 'op.error.code.planDevicesTooMany',
-  plan_device_unknown: 'op.error.code.planDeviceUnknown',
+  [ClubPlanErrorCodeNames.TrialUsed]: 'op.error.code.planTrialUsed',
+  [ClubPlanErrorCodeNames.TrialUnavailable]: 'op.error.code.planTrialUnavailable',
+  [ClubPlanErrorCodeNames.OverdueInvoices]: 'op.error.code.planOverdueInvoices',
+  [ClubPlanErrorCodeNames.NothingToPromise]: 'op.error.code.planNothingToPromise',
+  [ClubPlanErrorCodeNames.PromiseUsed]: 'op.error.code.planPromiseUsed',
+  [ClubPlanErrorCodeNames.PromiseUnavailable]: 'op.error.code.planPromiseUnavailable',
+  [ClubPlanErrorCodeNames.AlreadyOnPlan]: 'op.error.code.planAlreadyOnPlan',
+  [ClubPlanErrorCodeNames.TooManyDevices]: 'op.error.code.planDevicesTooMany',
+  [ClubPlanErrorCodeNames.UnknownDevice]: 'op.error.code.planDeviceUnknown',
   // Чаевые смены.
-  tip_shift_closed: 'op.error.code.tipShiftClosed',
-  tip_already_reversed: 'op.error.code.tipAlreadyReversed',
-  tip_nothing_to_pay: 'op.error.code.tipNothingToPay',
-  tip_already_paid_out: 'op.error.code.tipAlreadyPaidOut',
-  tip_no_open_shift: 'op.error.code.tipNoOpenShift',
+  [TipErrorCodeNames.ShiftClosed]: 'op.error.code.tipShiftClosed',
+  [TipErrorCodeNames.AlreadyReversed]: 'op.error.code.tipAlreadyReversed',
+  [TipErrorCodeNames.NothingToPay]: 'op.error.code.tipNothingToPay',
+  [TipErrorCodeNames.AlreadyPaidOut]: 'op.error.code.tipAlreadyPaidOut',
+  [TipErrorCodeNames.NoOpenShift]: 'op.error.code.tipNoOpenShift',
   // Библиотека игр и консоли.
-  game_library_full: 'op.error.code.gameLibraryFull',
-  catalog_game_not_found: 'op.error.code.catalogGameNotFound',
-  console_seat_taken: 'op.error.code.consoleSeatTaken',
-  console_seat_not_found: 'op.error.code.consoleSeatNotFound',
+  [GameLibraryErrorCodeNames.LibraryFull]: 'op.error.code.gameLibraryFull',
+  [GameLibraryErrorCodeNames.CatalogGameNotFound]: 'op.error.code.catalogGameNotFound',
+  [ConsoleSeatErrorCodeNames.SeatTaken]: 'op.error.code.consoleSeatTaken',
+  [ConsoleSeatErrorCodeNames.SeatNotFound]: 'op.error.code.consoleSeatNotFound',
   // Пять промахов подряд запирают вход на четверть часа. Под общим «неверный логин или пароль»
   // человек продолжал бы подбирать и злиться, не понимая, почему верный пароль не подходит.
-  too_many_password_attempts: 'op.error.code.tooManyPasswordAttempts',
+  [StaffAuthErrorCodeNames.TooManyPasswordAttempts]: 'op.error.code.tooManyPasswordAttempts',
   // Двое правили профиль защиты одновременно: второму нужно перечитать, а не затереть первого.
-  protection_profile_version_conflict: 'op.error.code.protectionProfileConflict',
-  open_shift_required: 'op.error.code.openShiftRequired',
-  invalid_payment_split: 'op.error.code.invalidPaymentSplit',
-  mixed_currency: 'op.error.code.mixedCurrency',
-  insufficient_funds: 'op.error.code.insufficientFunds',
-  player_required_for_wallet: 'op.error.code.playerRequiredForWallet',
-  out_of_stock: 'op.error.code.outOfStock',
-  organization_mismatch: 'op.error.code.organizationMismatch',
-  reservation_not_found: 'op.error.code.reservationNotFound',
-  reservation_confirmation_required: 'op.error.code.reservationConfirmationRequired',
-  reservation_already_started: 'op.error.code.reservationAlreadyStarted',
-  reservation_expired: 'op.error.code.reservationExpired',
-  seat_unavailable: 'op.error.code.seatUnavailable',
+  [ProtectionProfileErrorCodeNames.VersionConflict]: 'op.error.code.protectionProfileConflict',
+  [ShiftErrorCodeNames.OpenShiftRequired]: 'op.error.code.openShiftRequired',
+  [PosErrorCodeNames.InvalidPaymentSplit]: 'op.error.code.invalidPaymentSplit',
+  [PosErrorCodeNames.MixedCurrency]: 'op.error.code.mixedCurrency',
+  [BillingErrorCodeNames.InsufficientFunds]: 'op.error.code.insufficientFunds',
+  [PosErrorCodeNames.PlayerRequiredForWallet]: 'op.error.code.playerRequiredForWallet',
+  [PosErrorCodeNames.OutOfStock]: 'op.error.code.outOfStock',
+  [CommonErrorCodeNames.OrganizationMismatch]: 'op.error.code.organizationMismatch',
+  [ReservationErrorCodeNames.NotFound]: 'op.error.code.reservationNotFound',
+  [ReservationErrorCodeNames.ConfirmationRequired]: 'op.error.code.reservationConfirmationRequired',
+  [ReservationErrorCodeNames.AlreadyStarted]: 'op.error.code.reservationAlreadyStarted',
+  [ReservationErrorCodeNames.Expired]: 'op.error.code.reservationExpired',
+  [SessionErrorCodeNames.SeatUnavailable]: 'op.error.code.seatUnavailable',
   // Команды ПК: сервер отказывает по правилу, и повтор его не изменит — нужно действие человека.
-  device_has_active_session: 'op.error.code.deviceHasActiveSession',
-  wake_target_unknown: 'op.error.code.wakeTargetUnknown',
-  no_wake_helper: 'op.error.code.noWakeHelper',
-  invalid_command_payload: 'op.error.code.invalidCommandPayload',
+  [DeviceCommandErrorCodeNames.ActiveSession]: 'op.error.code.deviceHasActiveSession',
+  [DeviceCommandErrorCodeNames.WakeTargetUnknown]: 'op.error.code.wakeTargetUnknown',
+  [DeviceCommandErrorCodeNames.NoWakeHelper]: 'op.error.code.noWakeHelper',
+  [DeviceCommandErrorCodeNames.InvalidPayload]: 'op.error.code.invalidCommandPayload',
   // Клуб сам закрыл этот ПК на обслуживание: «место недоступно» не сказало бы, что делать дальше.
-  device_in_maintenance: 'op.error.code.deviceInMaintenance',
-  version_conflict: 'op.error.code.versionConflict',
+  [SessionErrorCodeNames.DeviceInMaintenance]: 'op.error.code.deviceInMaintenance',
+  [CommonErrorCodeNames.VersionConflict]: 'op.error.code.versionConflict',
   // Сессию изменили с тех пор, как оператор её открыл. Отдельно от version_conflict: там речь про
   // бронь, и оператору полезно знать, что именно устарело.
-  stale_version: 'op.error.code.staleSessionVersion',
-  idempotency_key_required: 'op.error.code.idempotencyKeyRequired',
-  idempotency_conflict: 'op.error.code.idempotencyConflict',
-  session_start_invalid: 'op.error.code.sessionStartInvalid',
-  session_start_conflict: 'op.error.code.sessionStartConflict',
-  plan_limit_reached: 'op.error.code.planLimitReached',
-  device_outside_plan: 'op.error.code.deviceOutsidePlan',
+  [SessionErrorCodeNames.StaleVersion]: 'op.error.code.staleSessionVersion',
+  [CommonErrorCodeNames.IdempotencyKeyRequired]: 'op.error.code.idempotencyKeyRequired',
+  [CommonErrorCodeNames.IdempotencyConflict]: 'op.error.code.idempotencyConflict',
+  [SessionErrorCodeNames.StartInvalid]: 'op.error.code.sessionStartInvalid',
+  [SessionErrorCodeNames.StartConflict]: 'op.error.code.sessionStartConflict',
+  [PlanLimitNames.ReachedCode]: 'op.error.code.planLimitReached',
+  [PlanLimitNames.DeviceOutsidePlanCode]: 'op.error.code.deviceOutsidePlan',
   // Киоск снят — ПК не игровое место: посадка, бронь и команды для игрока закрыты, пока его не
   // вернут в зал мастером установки.
-  device_kiosk_removed: 'op.error.code.deviceKioskRemoved',
+  [DeviceCommandErrorCodeNames.KioskRemoved]: 'op.error.code.deviceKioskRemoved',
   // Касса и смены: до сих пор эти отказы не имели машинного имени, и кассир видел на экране
   // английскую фразу сервера вместе с сырым телом ответа.
-  shift_already_open: 'op.error.code.shiftAlreadyOpen',
-  shift_already_closed: 'op.error.code.shiftAlreadyClosed',
-  shift_currency_mismatch: 'op.error.code.shiftCurrencyMismatch',
-  shift_sign_off_required: 'op.error.code.shiftSignOffRequired',
-  shift_sign_off_must_differ: 'op.error.code.shiftSignOffMustDiffer',
-  shift_sign_off_not_authorized: 'op.error.code.shiftSignOffNotAuthorized',
-  cash_movement_needs_open_shift: 'op.error.code.cashMovementNeedsOpenShift',
-  tariff_name_taken: 'op.error.code.tariffNameTaken',
-  tariff_version_in_use: 'op.error.code.tariffVersionInUse',
+  [ShiftErrorCodeNames.AlreadyOpen]: 'op.error.code.shiftAlreadyOpen',
+  [ShiftErrorCodeNames.AlreadyClosed]: 'op.error.code.shiftAlreadyClosed',
+  [ShiftErrorCodeNames.CurrencyMismatch]: 'op.error.code.shiftCurrencyMismatch',
+  [ShiftErrorCodeNames.SignOffRequired]: 'op.error.code.shiftSignOffRequired',
+  [ShiftErrorCodeNames.SignOffMustDiffer]: 'op.error.code.shiftSignOffMustDiffer',
+  [ShiftErrorCodeNames.SignOffNotAuthorized]: 'op.error.code.shiftSignOffNotAuthorized',
+  [ShiftErrorCodeNames.CashMovementNeedsOpenShift]: 'op.error.code.cashMovementNeedsOpenShift',
+  [TariffErrorCodeNames.NameTaken]: 'op.error.code.tariffNameTaken',
+  [TariffErrorCodeNames.VersionInUse]: 'op.error.code.tariffVersionInUse',
   // Деньги игрока: возврат больше остатка, короткая причина коррекции, платёж больше долга,
   // повторное имя пакета — до сих пор эти отказы шли на экран английской фразой сервера.
-  refund_exceeds_remaining: 'op.error.code.refundExceedsRemaining',
-  correction_reason_too_short: 'op.error.code.correctionReasonTooShort',
-  debt_payment_exceeds_balance: 'op.error.code.debtPaymentExceedsBalance',
-  package_name_taken: 'op.error.code.packageNameTaken',
+  [BillingErrorCodeNames.RefundExceedsRemaining]: 'op.error.code.refundExceedsRemaining',
+  [BillingErrorCodeNames.CorrectionReasonTooShort]: 'op.error.code.correctionReasonTooShort',
+  [BillingErrorCodeNames.DebtPaymentExceedsBalance]: 'op.error.code.debtPaymentExceedsBalance',
+  [PackageErrorCodeNames.NameTaken]: 'op.error.code.packageNameTaken',
   // Действия над идущей сессией: карта пола обновляется по SignalR, но между тем, что видит
   // стойка, и тем, что уже случилось на сервере, есть зазор — до сих пор отказ там был просто
   // «данные не приняты».
-  session_not_extendable: 'op.error.code.sessionNotExtendable',
-  session_not_transferable: 'op.error.code.sessionNotTransferable',
-  session_not_pausable: 'op.error.code.sessionNotPausable',
-  session_not_resumable: 'op.error.code.sessionNotResumable',
-  session_not_endable: 'op.error.code.sessionNotEndable',
-  session_not_checkoutable: 'op.error.code.sessionNotCheckoutable',
+  [SessionErrorCodeNames.NotExtendable]: 'op.error.code.sessionNotExtendable',
+  [SessionErrorCodeNames.NotTransferable]: 'op.error.code.sessionNotTransferable',
+  [SessionErrorCodeNames.NotPausable]: 'op.error.code.sessionNotPausable',
+  [SessionErrorCodeNames.NotResumable]: 'op.error.code.sessionNotResumable',
+  [SessionErrorCodeNames.NotEndable]: 'op.error.code.sessionNotEndable',
+  [SessionErrorCodeNames.NotCheckoutable]: 'op.error.code.sessionNotCheckoutable',
   // Продление и старт по условиям сессии: отказ называет причину, а не просит «проверить ввод».
-  insufficient_package_time: 'op.error.code.insufficientPackageTime',
-  tariff_outside_its_hours: 'op.error.code.tariffOutsideItsHours',
-  checkout_split_mismatch: 'op.error.code.checkoutSplitMismatch',
+  [BillingErrorCodeNames.InsufficientPackageTime]: 'op.error.code.insufficientPackageTime',
+  [TariffErrorCodeNames.OutsideItsHours]: 'op.error.code.tariffOutsideItsHours',
+  [SessionErrorCodeNames.CheckoutSplitMismatch]: 'op.error.code.checkoutSplitMismatch',
   // Гость платит наличными у стойки: сумма, названная гостю, или режим не сошлись с сервером.
-  price_changed: 'op.error.code.priceChanged',
-  cash_billing_guest_only: 'op.error.code.cashBillingGuestOnly',
+  [SessionErrorCodeNames.PriceChanged]: 'op.error.code.priceChanged',
+  [SessionErrorCodeNames.CashBillingGuestOnly]: 'op.error.code.cashBillingGuestOnly',
   // Касса: чек могли оплатить или аннулировать в другом окне, категорию скрыли, пока чек
   // собирали. Каталог склада: имя категории, артикул или штрихкод уже заняты.
-  pos_sale_not_voidable: 'op.error.code.posSaleNotVoidable',
-  pos_sale_not_refundable: 'op.error.code.posSaleNotRefundable',
-  product_category_hidden: 'op.error.code.productCategoryHidden',
-  sale_not_payable: 'op.error.code.saleNotPayable',
-  product_category_name_taken: 'op.error.code.productCategoryNameTaken',
-  product_sku_taken: 'op.error.code.productSkuTaken',
-  barcode_already_bound: 'op.error.code.barcodeAlreadyBound',
+  [PosErrorCodeNames.NotVoidable]: 'op.error.code.posSaleNotVoidable',
+  [PosErrorCodeNames.NotRefundable]: 'op.error.code.posSaleNotRefundable',
+  [PosErrorCodeNames.CategoryHidden]: 'op.error.code.productCategoryHidden',
+  [PosErrorCodeNames.SaleNotPayable]: 'op.error.code.saleNotPayable',
+  [InventoryErrorCodeNames.CategoryNameTaken]: 'op.error.code.productCategoryNameTaken',
+  [InventoryErrorCodeNames.SkuTaken]: 'op.error.code.productSkuTaken',
+  [InventoryErrorCodeNames.BarcodeAlreadyBound]: 'op.error.code.barcodeAlreadyBound',
   // Брони: отказ почти всегда про состояние, которое успело измениться, — сосед подтвердил её
   // раньше, гость уже сидит, заявку уже отклонили. Дальше оператор делает разное, поэтому
   // отличать их нужно, а не сводить к одному «не получилось».
-  reservation_not_pending: 'op.error.code.reservationNotPending',
-  reservation_not_changeable: 'op.error.code.reservationNotChangeable',
-  reservation_not_seatable: 'op.error.code.reservationNotSeatable',
-  reservation_seat_required: 'op.error.code.reservationSeatRequired',
-  reservation_not_cancellable: 'op.error.code.reservationNotCancellable',
-  reservation_cancel_reason_required: 'op.error.code.reservationCancelReasonRequired',
-  reservation_not_rejectable: 'op.error.code.reservationNotRejectable',
-  reservation_refusal_note_required: 'op.error.code.reservationRefusalNoteRequired',
-  reservation_reject_reason_unsupported: 'op.error.code.reservationRejectReasonUnsupported',
-  reservation_no_show_not_allowed: 'op.error.code.reservationNoShowNotAllowed',
+  [ReservationErrorCodeNames.NotPending]: 'op.error.code.reservationNotPending',
+  [ReservationErrorCodeNames.NotChangeable]: 'op.error.code.reservationNotChangeable',
+  [ReservationErrorCodeNames.NotSeatable]: 'op.error.code.reservationNotSeatable',
+  [ReservationErrorCodeNames.SeatRequired]: 'op.error.code.reservationSeatRequired',
+  [ReservationErrorCodeNames.NotCancellable]: 'op.error.code.reservationNotCancellable',
+  [ReservationErrorCodeNames.CancelReasonRequired]: 'op.error.code.reservationCancelReasonRequired',
+  [ReservationErrorCodeNames.NotRejectable]: 'op.error.code.reservationNotRejectable',
+  [ReservationErrorCodeNames.RefusalNoteRequired]: 'op.error.code.reservationRefusalNoteRequired',
+  [ReservationErrorCodeNames.RejectReasonUnsupported]: 'op.error.code.reservationRejectReasonUnsupported',
+  [ReservationErrorCodeNames.NoShowNotAllowed]: 'op.error.code.reservationNoShowNotAllowed',
   // Соседняя смена подтвердила бронь на то же место и время быстрее, чем этот экран.
-  reservation_seat_booked: 'op.error.code.reservationSeatBooked'
+  [ReservationErrorCodeNames.SeatBooked]: 'op.error.code.reservationSeatBooked'
 } as const satisfies Record<string, MessageKey>;
 
 /**
@@ -153,7 +172,7 @@ const codeMessageKeys = {
 export function isStaleSessionVersion(error: unknown): boolean {
   if (!(error instanceof PlatformApiError) || error.status !== 409) return false;
   try {
-    return (JSON.parse(error.body) as { code?: string }).code === 'stale_version';
+    return (JSON.parse(error.body) as { code?: string }).code === SessionErrorCodeNames.StaleVersion;
   } catch {
     return false;
   }
@@ -215,7 +234,7 @@ export function knownErrorMessage(error: unknown, t: TFn): string | null {
   if (!(error instanceof PlatformApiError)) return null;
   const code = readKnownErrorCode(error.body);
   if (code === null) return null;
-  const planLimit = code === 'plan_limit_reached' || code === 'device_outside_plan' ? readPlanLimit(error.body) : null;
+  const planLimit = code === PlanLimitNames.ReachedCode || code === PlanLimitNames.DeviceOutsidePlanCode ? readPlanLimit(error.body) : null;
   return t(codeMessageKeys[code], planLimit ?? undefined);
 }
 

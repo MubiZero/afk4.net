@@ -120,12 +120,12 @@ internal static class PlayerSelfServiceEndpoints
                     new PlayerPhoneVerificationStartedResponse(result.ExpiresInSeconds, result.ResendAfterSeconds)),
                 PhoneVerificationStartStatus.InvalidPhone => Results.BadRequest(new { error = PhoneVerificationErrorCodeNames.InvalidPhone }),
                 PhoneVerificationStartStatus.CooldownActive => Results.Json(
-                    new { error = "cooldown_active", resendAfterSeconds = result.ResendAfterSeconds },
+                    new { error = PhoneVerificationErrorCodeNames.CooldownActive, resendAfterSeconds = result.ResendAfterSeconds },
                     statusCode: StatusCodes.Status429TooManyRequests),
                 PhoneVerificationStartStatus.RateLimited => Results.Json(
-                    new { error = "rate_limited" }, statusCode: StatusCodes.Status429TooManyRequests),
+                    new { error = PhoneVerificationErrorCodeNames.RateLimited }, statusCode: StatusCodes.Status429TooManyRequests),
                 PhoneVerificationStartStatus.SmsFailed => Results.Json(
-                    new { error = "sms_unavailable" }, statusCode: StatusCodes.Status502BadGateway),
+                    new { error = PhoneVerificationErrorCodeNames.SmsUnavailable }, statusCode: StatusCodes.Status502BadGateway),
                 _ => Results.StatusCode(StatusCodes.Status500InternalServerError),
             };
         }).RequireRateLimiting("player-me");
@@ -158,7 +158,7 @@ internal static class PlayerSelfServiceEndpoints
                 PhoneConfirmStatus.TooManyAttempts => Results.Json(
                     new { error = PhoneVerificationErrorCodeNames.TooManyAttempts }, statusCode: StatusCodes.Status429TooManyRequests),
                 PhoneConfirmStatus.PhoneAlreadyInUse => Results.Json(
-                    new { error = "phone_already_in_use" }, statusCode: StatusCodes.Status409Conflict),
+                    new { error = PhoneVerificationErrorCodeNames.PhoneAlreadyInUse }, statusCode: StatusCodes.Status409Conflict),
                 _ => Results.StatusCode(StatusCodes.Status500InternalServerError),
             };
         }).RequireRateLimiting("player-me");

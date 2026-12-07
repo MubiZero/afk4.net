@@ -164,17 +164,17 @@ internal static class PlatformAdminTwoFactorEndpoints
     {
         TwoFactorError.InvalidChallenge => Results.Json(new
         {
-            Error = PlatformAdminAuthErrorCodeNames.TwoFactorChallengeExpired,
+            Error = PlatformAdminTwoFactorErrorCodeNames.ChallengeExpired,
             Message = "The sign-in window expired. Start over."
         }, statusCode: StatusCodes.Status401Unauthorized),
         TwoFactorError.InvalidCode => Results.Json(new
         {
-            Error = PlatformAdminAuthErrorCodeNames.TwoFactorCodeInvalid,
+            Error = PlatformAdminTwoFactorErrorCodeNames.CodeInvalid,
             Message = "That code didn't match. Try again."
         }, statusCode: StatusCodes.Status401Unauthorized),
         TwoFactorError.LockedOut => Results.Json(new
         {
-            Error = PlatformAdminAuthErrorCodeNames.TwoFactorLocked,
+            Error = PlatformAdminTwoFactorErrorCodeNames.Locked,
             Message = "Too many attempts. Try again later.",
             LockedUntilUtc = lockedUntilUtc
         }, statusCode: StatusCodes.Status429TooManyRequests),

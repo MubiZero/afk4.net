@@ -328,7 +328,7 @@ internal static class PlatformAdminDirectoryEndpoints
                     // lookup — so this answer carries no information about the code itself.
                     PlatformAdminDirectoryError.InvalidAccountDetails => Results.BadRequest(new
                     {
-                        Error = PlatformAdminAuthErrorCodeNames.InvalidDetails,
+                        Error = PlatformAdminDirectoryErrorCodeNames.InvalidDetails,
                         Message = "Login, display name, or password does not meet the requirements."
                     }),
 
@@ -363,32 +363,32 @@ internal static class PlatformAdminDirectoryEndpoints
     {
         PlatformAdminDirectoryError.NotFound => Results.NotFound(new
         {
-            Error = "not_found",
+            Error = PlatformAdminDirectoryErrorCodeNames.NotFound,
             Message = "Platform admin or invitation was not found."
         }),
         PlatformAdminDirectoryError.UnknownRole => Results.BadRequest(new
         {
-            Error = "unknown_role",
+            Error = PlatformAdminDirectoryErrorCodeNames.UnknownRole,
             Message = "Requested role is not recognized."
         }),
         PlatformAdminDirectoryError.InvalidInvitationLifetime => Results.BadRequest(new
         {
-            Error = "invalid_invitation_lifetime",
+            Error = PlatformAdminDirectoryErrorCodeNames.InvalidInvitationLifetime,
             Message = $"Invitation lifetime must be between {PlatformAdminDirectoryService.MinInvitationLifetimeHours} and {PlatformAdminDirectoryService.MaxInvitationLifetimeHours} hours."
         }),
         PlatformAdminDirectoryError.LastFullAdmin => Results.Conflict(new
         {
-            Error = "last_full_admin",
+            Error = PlatformAdminDirectoryErrorCodeNames.LastFullAdmin,
             Message = "At least one active platform administrator must remain."
         }),
         PlatformAdminDirectoryError.SelfDemotion => Results.Conflict(new
         {
-            Error = "self_demotion",
+            Error = PlatformAdminDirectoryErrorCodeNames.SelfDemotion,
             Message = "You cannot demote or deactivate your own platform admin account."
         }),
         PlatformAdminDirectoryError.Conflict => Results.Conflict(new
         {
-            Error = "conflict",
+            Error = PlatformAdminDirectoryErrorCodeNames.Conflict,
             Message = "A concurrent change affected this record. Please retry the action."
         }),
         _ => Results.Problem("Unexpected platform admin directory error.", statusCode: StatusCodes.Status500InternalServerError)

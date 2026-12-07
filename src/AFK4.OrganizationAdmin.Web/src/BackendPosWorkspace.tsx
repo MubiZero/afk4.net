@@ -1,3 +1,4 @@
+import { BillingErrorCodeNames, CommonErrorCodeNames, PosErrorCodeNames, ShiftErrorCodeNames } from '@afk4/contracts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Minus, Plus, Search, UserRoundPlus, X } from 'lucide-react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
@@ -75,20 +76,20 @@ function projectSettlementError(error: unknown, t: ReturnType<typeof useI18n>['t
   }
 
   switch (code) {
-    case 'version_conflict':
-    case 'idempotency_conflict':
-    case 'sale_not_payable':
+    case CommonErrorCodeNames.VersionConflict:
+    case CommonErrorCodeNames.IdempotencyConflict:
+    case PosErrorCodeNames.SaleNotPayable:
       return t('op.pos.error.settlementConflict');
-    case 'open_shift_required':
+    case ShiftErrorCodeNames.OpenShiftRequired:
       return t('op.pos.error.openShiftFirst');
-    case 'invalid_payment_split':
+    case PosErrorCodeNames.InvalidPaymentSplit:
       return t('op.pos.error.invalidPaymentSplit');
-    case 'insufficient_funds':
+    case BillingErrorCodeNames.InsufficientFunds:
       return t('op.pos.error.insufficientFunds');
-    case 'player_required_for_wallet':
+    case PosErrorCodeNames.PlayerRequiredForWallet:
       return t('op.pos.error.playerRequiredForWallet');
-    case 'out_of_stock':
-    case 'product_unavailable':
+    case PosErrorCodeNames.OutOfStock:
+    case PosErrorCodeNames.ProductUnavailable:
       return t('op.pos.error.outOfStock');
     default:
       // Код, незнакомый здесь, бывает знаком общему словарю: оплату по частям в разных валютах

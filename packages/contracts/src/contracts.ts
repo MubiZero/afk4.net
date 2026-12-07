@@ -1252,6 +1252,14 @@ export const PhoneVerificationErrorCodeNames = {
   TooManyAttempts: 'too_many_attempts',
   /** Активного кода нет: его не запрашивали или он уже использован. */
   NoActiveCode: 'no_active_code',
+  /** Новый код просят слишком рано; рядом в ответе `resendAfterSeconds`. */
+  CooldownActive: 'cooldown_active',
+  /** Слишком много запросов кода с этого номера. */
+  RateLimited: 'rate_limited',
+  /** SMS сейчас не уходят. */
+  SmsUnavailable: 'sms_unavailable',
+  /** Номер уже привязан к другому аккаунту. */
+  PhoneAlreadyInUse: 'phone_already_in_use',
 } as const;
 export type PhoneVerificationErrorCodeName = (typeof PhoneVerificationErrorCodeNames)[keyof typeof PhoneVerificationErrorCodeNames];
 
@@ -1278,18 +1286,23 @@ export const PlanLimitNames = {
 export type PlanLimitName = (typeof PlanLimitNames)[keyof typeof PlanLimitNames];
 
 /**
- * Отказы входа и учётки сотрудника платформы.
+ * Отказы управления сотрудниками платформы и активации их учёток.
  *
- * Словарь: Platform/Auth/PlatformAdminAuthErrorCodeNames.cs
+ * Словарь: Platform/Auth/PlatformAdminDirectoryErrorCodeNames.cs
  */
-export const PlatformAdminAuthErrorCodeNames = {
-  TwoFactorChallengeExpired: 'two_factor_challenge_expired',
-  TwoFactorCodeInvalid: 'two_factor_code_invalid',
-  TwoFactorLocked: 'two_factor_locked',
+export const PlatformAdminDirectoryErrorCodeNames = {
+  NotFound: 'not_found',
+  UnknownRole: 'unknown_role',
+  InvalidInvitationLifetime: 'invalid_invitation_lifetime',
+  /** На платформе должен остаться хотя бы один полный администратор. */
+  LastFullAdmin: 'last_full_admin',
+  SelfDemotion: 'self_demotion',
+  /** Запись успели изменить параллельно: повторить действие. */
+  Conflict: 'conflict',
   /** Данные учётки не прошли проверку. Без подробностей: ответ не должен ничего говорить о коде. */
   InvalidDetails: 'invalid_details',
 } as const;
-export type PlatformAdminAuthErrorCodeName = (typeof PlatformAdminAuthErrorCodeNames)[keyof typeof PlatformAdminAuthErrorCodeNames];
+export type PlatformAdminDirectoryErrorCodeName = (typeof PlatformAdminDirectoryErrorCodeNames)[keyof typeof PlatformAdminDirectoryErrorCodeNames];
 
 /** Словарь: Platform/Auth/PlatformAdminPermissionNames.cs */
 export const PlatformAdminPermissionNames = {
@@ -1354,6 +1367,21 @@ export const PlatformAdminRoleNames = {
   PlatformSupport: 'platform_support',
 } as const;
 export type PlatformAdminRoleName = (typeof PlatformAdminRoleNames)[keyof typeof PlatformAdminRoleNames];
+
+/**
+ * Отказы шага 2FA сотрудника платформы. Раньше все три были голым 401/429, и экран не мог
+ * сказать, начинать ли вход заново или просто ввести код ещё раз.
+ *
+ * Словарь: Platform/Auth/PlatformAdminTwoFactorErrorCodeNames.cs
+ */
+export const PlatformAdminTwoFactorErrorCodeNames = {
+  /** Сессия входа истекла: начать с пароля. */
+  ChallengeExpired: 'two_factor_challenge_expired',
+  CodeInvalid: 'two_factor_code_invalid',
+  /** Попытки кончились; рядом в ответе `lockedUntilUtc`. */
+  Locked: 'two_factor_locked',
+} as const;
+export type PlatformAdminTwoFactorErrorCodeName = (typeof PlatformAdminTwoFactorErrorCodeNames)[keyof typeof PlatformAdminTwoFactorErrorCodeNames];
 
 /**
  * Машинные имена отказов платформенного контура.

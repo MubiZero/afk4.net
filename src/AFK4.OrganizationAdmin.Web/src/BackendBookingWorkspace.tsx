@@ -1,3 +1,4 @@
+import { CommonErrorCodeNames } from '@afk4/contracts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { projectOperatorError } from './apiErrors';
@@ -280,7 +281,7 @@ export function BackendBookingWorkspace({
       if (error instanceof PlatformApiError && error.status === 409) {
         try {
           const body = JSON.parse(error.body) as { code?: string };
-          if (body.code === 'version_conflict') {
+          if (body.code === CommonErrorCodeNames.VersionConflict) {
             setReloadVersion((v) => v + 1);
           }
         } catch {

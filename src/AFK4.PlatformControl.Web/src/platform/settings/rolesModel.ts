@@ -1,3 +1,4 @@
+import { PlatformRoleErrorCodes } from '@afk4/contracts';
 import type { MessageKey } from '@afk4/i18n';
 import { PlatformApiError } from '@/api/platformTransport';
 import { describeApiError } from '@/api/describeApiError';
@@ -7,14 +8,14 @@ type Translate = (key: MessageKey, values?: Record<string, string | number>) => 
 // Каждый машинный код отказа получает свою фразу. Общий текст «не удалось сохранить» на все
 // случаи — это потеря конкретики, которая уже пришла с сервера.
 const ERROR_CODE_KEY: Record<string, MessageKey> = {
-  role_name_taken: 'platform.settings.roles.error.roleNameTaken',
-  unknown_permission: 'platform.settings.roles.error.unknownPermission',
-  permission_not_held_by_actor: 'platform.settings.roles.error.permissionNotHeld',
-  self_lockout: 'platform.settings.roles.error.selfLockout',
-  built_in_role: 'platform.settings.roles.error.builtIn',
-  role_in_use: 'platform.settings.roles.error.roleInUse',
-  conflict: 'platform.settings.roles.error.conflict',
-  invalid_role: 'platform.settings.roles.error.invalidRole'
+  [PlatformRoleErrorCodes.RoleNameTaken]: 'platform.settings.roles.error.roleNameTaken',
+  [PlatformRoleErrorCodes.UnknownPermission]: 'platform.settings.roles.error.unknownPermission',
+  [PlatformRoleErrorCodes.PermissionNotHeldByActor]: 'platform.settings.roles.error.permissionNotHeld',
+  [PlatformRoleErrorCodes.SelfLockout]: 'platform.settings.roles.error.selfLockout',
+  [PlatformRoleErrorCodes.BuiltInRole]: 'platform.settings.roles.error.builtIn',
+  [PlatformRoleErrorCodes.RoleInUse]: 'platform.settings.roles.error.roleInUse',
+  [PlatformRoleErrorCodes.Conflict]: 'platform.settings.roles.error.conflict',
+  [PlatformRoleErrorCodes.InvalidRole]: 'platform.settings.roles.error.invalidRole'
 };
 
 export function describeRoleActionError(cause: unknown, t: Translate): string {

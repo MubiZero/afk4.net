@@ -1031,6 +1031,14 @@ abstract final class PhoneVerificationErrorCodeNames {
   static const String tooManyAttempts = 'too_many_attempts';
   /// Активного кода нет: его не запрашивали или он уже использован.
   static const String noActiveCode = 'no_active_code';
+  /// Новый код просят слишком рано; рядом в ответе `resendAfterSeconds`.
+  static const String cooldownActive = 'cooldown_active';
+  /// Слишком много запросов кода с этого номера.
+  static const String rateLimited = 'rate_limited';
+  /// SMS сейчас не уходят.
+  static const String smsUnavailable = 'sms_unavailable';
+  /// Номер уже привязан к другому аккаунту.
+  static const String phoneAlreadyInUse = 'phone_already_in_use';
 }
 
 /// Машинные имена лимитов тарифа и код отказа. Фразу для человека собирает клиент —
@@ -1050,13 +1058,18 @@ abstract final class PlanLimitNames {
   static const String staffUsersPerBranch = 'staff_users_per_branch';
 }
 
-/// Отказы входа и учётки сотрудника платформы.
+/// Отказы управления сотрудниками платформы и активации их учёток.
 ///
-/// Словарь: Platform/Auth/PlatformAdminAuthErrorCodeNames.cs
-abstract final class PlatformAdminAuthErrorCodeNames {
-  static const String twoFactorChallengeExpired = 'two_factor_challenge_expired';
-  static const String twoFactorCodeInvalid = 'two_factor_code_invalid';
-  static const String twoFactorLocked = 'two_factor_locked';
+/// Словарь: Platform/Auth/PlatformAdminDirectoryErrorCodeNames.cs
+abstract final class PlatformAdminDirectoryErrorCodeNames {
+  static const String notFound = 'not_found';
+  static const String unknownRole = 'unknown_role';
+  static const String invalidInvitationLifetime = 'invalid_invitation_lifetime';
+  /// На платформе должен остаться хотя бы один полный администратор.
+  static const String lastFullAdmin = 'last_full_admin';
+  static const String selfDemotion = 'self_demotion';
+  /// Запись успели изменить параллельно: повторить действие.
+  static const String conflict = 'conflict';
   /// Данные учётки не прошли проверку. Без подробностей: ответ не должен ничего говорить о коде.
   static const String invalidDetails = 'invalid_details';
 }
@@ -1111,6 +1124,18 @@ abstract final class PlatformAdminPermissionNames {
 abstract final class PlatformAdminRoleNames {
   static const String platformAdmin = 'platform_admin';
   static const String platformSupport = 'platform_support';
+}
+
+/// Отказы шага 2FA сотрудника платформы. Раньше все три были голым 401/429, и экран не мог
+/// сказать, начинать ли вход заново или просто ввести код ещё раз.
+///
+/// Словарь: Platform/Auth/PlatformAdminTwoFactorErrorCodeNames.cs
+abstract final class PlatformAdminTwoFactorErrorCodeNames {
+  /// Сессия входа истекла: начать с пароля.
+  static const String challengeExpired = 'two_factor_challenge_expired';
+  static const String codeInvalid = 'two_factor_code_invalid';
+  /// Попытки кончились; рядом в ответе `lockedUntilUtc`.
+  static const String locked = 'two_factor_locked';
 }
 
 /// Машинные имена отказов платформенного контура.
