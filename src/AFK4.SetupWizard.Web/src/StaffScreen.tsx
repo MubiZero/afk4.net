@@ -5,7 +5,7 @@ import { useI18n, type MessageKey } from '@afk4/i18n';
 import type { WizardStaffInvited } from './wizardApi';
 import { wizardErrorMessage } from './wizardErrors';
 import { WizardStepLayout } from './WizardStepLayout';
-import { localPhoneDigits, formatLocal, fullPhoneDigits, groupCode } from '@afk4/formatting';
+import { formatLocal, fullPhoneDigits, groupCode, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
 
 // Владельца в списке нет: он и так есть — это тот, кто сейчас ставит клуб.
 const ROLES: { name: string; labelKey: MessageKey }[] = [
@@ -121,7 +121,7 @@ export function StaffScreen({
         <div className="ui-field">
           <label className="ui-field-label" htmlFor="staff-phone">{t('setup.wizard.staff.phone')}</label>
           <div className="ui-phone-field">
-            <span className="ui-phone-prefix" aria-hidden>+992</span>
+            <span className="ui-phone-prefix" aria-hidden>{PHONE_PREFIX}</span>
             <input
               id="staff-phone"
               className="ui-phone-input"

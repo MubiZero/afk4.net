@@ -9,7 +9,7 @@ import { isGuid } from './operatorHelpers';
 import { AuthFrame } from './AuthFrame';
 import { PinBoxes } from './auth/PinBoxes';
 import { projectFirstSignInError, projectPinSignInError, projectNextStepError } from './auth/signInErrors';
-import { localPhoneDigits, formatLocal, fullPhoneDigits } from './phoneFormat';
+import { formatLocal, formatLocalWithPrefix, fullPhoneDigits, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
 
 /**
  * Вход в два шага: сначала номер, потом шесть клеток.
@@ -261,7 +261,7 @@ export function SignInScreen({
           <label className="ui-field">
             <span className="ui-field-label">{byPhone ? t('op.auth.field.phone') : t('op.auth.field.credentials')}</span>
             <div className={byPhone ? 'ui-phone-field' : undefined}>
-              {byPhone && <span className="ui-phone-prefix" aria-hidden>+992</span>}
+              {byPhone && <span className="ui-phone-prefix" aria-hidden>{PHONE_PREFIX}</span>}
               <input
                 // key пересоздаёт поле на смене способа — сбрасывает автозаполнение и маску.
                 key={step.kind}
@@ -315,7 +315,7 @@ export function SignInScreen({
     );
   }
 
-  const identityLabel = step.kind === 'pin' && step.via === 'login' ? trimmedLogin : `+992 ${formatLocal(phone)}`;
+  const identityLabel = step.kind === 'pin' && step.via === 'login' ? trimmedLogin : formatLocalWithPrefix(phone);
   const screen = digitStepCopy(step, t);
   const errorId = 'operator-pin-error';
 

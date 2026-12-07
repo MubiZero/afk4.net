@@ -12,7 +12,7 @@ import {
 } from './wizardApi';
 import { isHostBridgeUnavailableError } from './hostBridge';
 import type { SignInPrefill } from './ForgotPasswordScreen';
-import { localPhoneDigits, formatLocal, fullPhoneDigits } from '@afk4/formatting';
+import { formatLocal, fullPhoneDigits, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
 import { WizardStepLayout } from './WizardStepLayout';
 
 interface PhoneLoginScreenProps {
@@ -222,7 +222,7 @@ export function PhoneLoginScreen({ onDiscovered, onForgotPassword, initialIdenti
               голым узким полем браузера (увидено на приёмке в VM). */}
           {mode === 'phone' ? (
             <div className="ui-phone-field">
-              <span className="ui-phone-prefix" aria-hidden>+992</span>
+              <span className="ui-phone-prefix" aria-hidden>{PHONE_PREFIX}</span>
               <input key="phone" {...identityProps} className="ui-phone-input" type="tel" inputMode="tel" placeholder="93 738 00 70" />
             </div>
           ) : (

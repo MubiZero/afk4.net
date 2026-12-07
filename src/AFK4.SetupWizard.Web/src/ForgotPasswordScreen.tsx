@@ -10,7 +10,7 @@ import {
   resetPasswordByPhone,
 } from './wizardApi';
 import { HostBridgeRequestError, isHostBridgeUnavailableError } from './hostBridge';
-import { localPhoneDigits, formatLocal, fullPhoneDigits } from '@afk4/formatting';
+import { formatLocal, fullPhoneDigits, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
 import { WizardStepLayout } from './WizardStepLayout';
 
 export type ResetChannel = 'email' | 'phone';
@@ -214,7 +214,7 @@ export function ForgotPasswordScreen({ onBack }: ForgotPasswordScreenProps) {
           <label className="ui-field">
             <span className="ui-field-label">{t('auth.forgot.phone.field')}</span>
             <div className="ui-phone-field">
-              <span className="ui-phone-prefix" aria-hidden>+992</span>
+              <span className="ui-phone-prefix" aria-hidden>{PHONE_PREFIX}</span>
               <input
                 className="ui-phone-input"
                 type="tel"

@@ -2,7 +2,7 @@ import { Timer } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
 import { Button, useClock } from '@afk4/ui/react';
 import { formatTime } from '../operatorHelpers';
-import { formatLocal } from '../phoneFormat';
+import { formatLocalWithPrefix } from '@afk4/formatting';
 import { respondCountdown, type BookingItem } from './bookingModel';
 
 // Порог «горит»: последняя минута обещания. Дальше карточка меняет тон, чтобы заявка не
@@ -55,7 +55,7 @@ export function BookingRequestsLane({
                   перезванивают, и если у брони есть заметка, она вытесняла номер из
                   подсказки целиком. */}
               {request.phoneNumber && (
-                <span className="booking-lane-phone">+992 {formatLocal(request.phoneNumber)}</span>
+                <span className="booking-lane-phone">{formatLocalWithPrefix(request.phoneNumber)}</span>
               )}
               {countdown !== null && (
                 <div className="booking-lane-respond">

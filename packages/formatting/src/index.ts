@@ -78,9 +78,14 @@ function formatTajikDate(date: Date, options: Intl.DateTimeFormatOptions): strin
  * Это не Intl-примитив, а правило продукта: клубы пока только таджикские, и код страны
  * фиксирован. Когда появится второй код, отсюда и начнётся его добавление — в одном месте.
  */
+const PHONE_COUNTRY_CODE = '992';
+
+/** Префикс перед полем ввода и перед номером для чтения: «+992». */
+export const PHONE_PREFIX = `+${PHONE_COUNTRY_CODE}`;
+
 export function localPhoneDigits(value: string): string {
   const digits = value.replace(/\D/g, '');
-  return (digits.startsWith('992') ? digits.slice(3) : digits).slice(0, 9);
+  return (digits.startsWith(PHONE_COUNTRY_CODE) ? digits.slice(PHONE_COUNTRY_CODE.length) : digits).slice(0, 9);
 }
 
 /** Маска локальной части «93 738 00 70» (2-3-2-2). Префикс +992 живёт вне поля ввода. */
@@ -92,7 +97,17 @@ export function formatLocal(value: string): string {
 
 /** Полные цифры на сервер: фиксированный код 992 и девять локальных. */
 export function fullPhoneDigits(value: string): string {
-  return `992${localPhoneDigits(value)}`;
+  return `${PHONE_COUNTRY_CODE}${localPhoneDigits(value)}`;
+}
+
+/** Номер в формате E.164 для отправки на сервер: «+992930000010». */
+export function e164Phone(value: string): string {
+  return `+${fullPhoneDigits(value)}`;
+}
+
+/** Локальный номер для чтения с префиксом: «+992 93 738 00 70». Для номера, который уже в нашей стране. */
+export function formatLocalWithPrefix(value: string): string {
+  return `${PHONE_PREFIX} ${formatLocal(value)}`;
 }
 
 /**
@@ -102,7 +117,7 @@ export function fullPhoneDigits(value: string): string {
  */
 export function displayPhone(value: string): string {
   const digits = value.replace(/\D/g, '');
-  return digits.length === 12 && digits.startsWith('992') ? `+992 ${formatLocal(digits)}` : value;
+  return digits.length === 12 && digits.startsWith(PHONE_COUNTRY_CODE) ? formatLocalWithPrefix(digits) : value;
 }
 
 /**

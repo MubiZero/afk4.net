@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { PIN_LENGTH, isWellFormedPin, keepPinDigits } from '@afk4/contracts';
-import { groupCode } from '@afk4/formatting';
+import { groupCode, PHONE_PREFIX } from '@afk4/formatting';
 import { KeyRound, Pencil, Power, PowerOff, UserMinus, Users } from 'lucide-react';
 import { ManagementScreen, ScreenAction } from '../ManagementScreen';
 import { MgmtTable } from '../kit/MgmtTable';
@@ -580,7 +580,7 @@ export function StaffRolesDestination({
           <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitInvite(); }}>
             <div className="mgmt-form-grid">
               <label>{t('op.settings.staff.phone')}
-                <input type="tel" inputMode="tel" placeholder="+992 93 738 00 70" value={invitePhone} disabled={busy} onChange={(event) => setInvitePhone(event.currentTarget.value)} autoFocus />
+                <input type="tel" inputMode="tel" placeholder={`${PHONE_PREFIX} 93 738 00 70`} value={invitePhone} disabled={busy} onChange={(event) => setInvitePhone(event.currentTarget.value)} autoFocus />
               </label>
               <label>{t('op.settings.staff.displayName')}
                 <input value={inviteDisplayName} disabled={busy} onChange={(event) => setInviteDisplayName(event.currentTarget.value)} />

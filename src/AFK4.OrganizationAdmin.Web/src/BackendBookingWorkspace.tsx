@@ -21,7 +21,6 @@ import {
   toDateInputValue,
   type PlayerClientItem
 } from './operatorHelpers';
-import { localPhoneDigits } from './phoneFormat';
 
 // Старт по умолчанию выравниваем по 15 мин, чтобы он совпадал с шагом дропдауна минут.
 // Сколько броней тянем на день. Настоящий предел — сервера, но показать надо и то, что в
@@ -52,7 +51,7 @@ import { BookingTimeline } from './booking/BookingTimeline';
 import { BookingRequestsLane } from './booking/BookingRequestsLane';
 import { useReputation } from './players/useReputation';
 import type { SeatSummary } from './operatorData';
-import { formatDateParts, toDateTimeLocalValue } from '@afk4/formatting';
+import { e164Phone, formatDateParts, localPhoneDigits, toDateTimeLocalValue } from '@afk4/formatting';
 import { PanelModal } from './PanelModal';
 import { Button, Num, SectionHeader, useBlockedReason } from '@afk4/ui/react';
 import { Plus } from 'lucide-react';
@@ -314,7 +313,7 @@ export function BackendBookingWorkspace({
       playerAccountId: draft.playerAccountId || null,
       seatId,
       customerName: draft.customerName.trim() || t('op.booking.guest'),
-      phoneNumber: localDigits ? `+992${localDigits}` : null,
+      phoneNumber: localDigits ? e164Phone(draft.phoneNumber) : null,
       startsAtUtc: startsAt.toISOString(),
       durationMinutes: Math.max(15, draft.durationMinutes),
       source: 'operator',
@@ -349,7 +348,7 @@ export function BackendBookingWorkspace({
         playerAccountId: draft.playerAccountId || null,
         seatIds: draft.seatIds,
         customerName: draft.customerName.trim() || t('op.booking.guest'),
-        phoneNumber: localDigits ? `+992${localDigits}` : null,
+        phoneNumber: localDigits ? e164Phone(draft.phoneNumber) : null,
         startsAtUtc: startsAt.toISOString(),
         durationMinutes: Math.max(15, draft.durationMinutes),
         source: 'operator',

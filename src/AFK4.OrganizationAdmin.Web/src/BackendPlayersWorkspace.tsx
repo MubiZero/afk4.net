@@ -23,7 +23,7 @@ import { ClientsTable } from './players/ClientsTable';
 import { ClientDrawer } from './players/ClientDrawer';
 import { useReputation } from './players/useReputation';
 import { HistorySection } from './players/HistorySection';
-import { fullPhoneDigits } from './phoneFormat';
+import { fullPhoneDigits } from '@afk4/formatting';
 import { PanelModal } from './PanelModal';
 import { NewClientModal } from './players/NewClientModal';
 import { GuestImportModal } from './players/GuestImportModal';
