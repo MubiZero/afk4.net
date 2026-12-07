@@ -392,7 +392,7 @@ public sealed class EfSessionCommandService(
         {
             return SessionCommandServiceResult.RequestConflict(
                 "The PC at the target seat is under maintenance.",
-                "device_in_maintenance");
+                SessionErrorCodeNames.DeviceInMaintenance);
         }
 
         if (await dbContext.Devices.AnyAsync(

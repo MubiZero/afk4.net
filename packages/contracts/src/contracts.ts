@@ -1250,6 +1250,8 @@ export const PhoneVerificationErrorCodeNames = {
   CodeExpired: 'code_expired',
   /** Попытки кончились: нужен новый код. */
   TooManyAttempts: 'too_many_attempts',
+  /** Активного кода нет: его не запрашивали или он уже использован. */
+  NoActiveCode: 'no_active_code',
 } as const;
 export type PhoneVerificationErrorCodeName = (typeof PhoneVerificationErrorCodeNames)[keyof typeof PhoneVerificationErrorCodeNames];
 
@@ -2013,6 +2015,8 @@ export const SessionErrorCodeNames = {
   SeatOccupied: 'seat_occupied',
   StartInvalid: 'session_start_invalid',
   StartConflict: 'session_start_conflict',
+  /** Клуб закрыл ПК этого места на обслуживание. */
+  DeviceInMaintenance: 'device_in_maintenance',
 } as const;
 export type SessionErrorCodeName = (typeof SessionErrorCodeNames)[keyof typeof SessionErrorCodeNames];
 

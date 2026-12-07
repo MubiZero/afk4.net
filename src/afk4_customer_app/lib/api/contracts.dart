@@ -1029,6 +1029,8 @@ abstract final class PhoneVerificationErrorCodeNames {
   static const String codeExpired = 'code_expired';
   /// Попытки кончились: нужен новый код.
   static const String tooManyAttempts = 'too_many_attempts';
+  /// Активного кода нет: его не запрашивали или он уже использован.
+  static const String noActiveCode = 'no_active_code';
 }
 
 /// Машинные имена лимитов тарифа и код отказа. Фразу для человека собирает клиент —
@@ -1670,6 +1672,8 @@ abstract final class SessionErrorCodeNames {
   static const String seatOccupied = 'seat_occupied';
   static const String startInvalid = 'session_start_invalid';
   static const String startConflict = 'session_start_conflict';
+  /// Клуб закрыл ПК этого места на обслуживание.
+  static const String deviceInMaintenance = 'device_in_maintenance';
 }
 
 /// Словарь: Sessions/SessionLifecycleChangedDto.cs

@@ -46,4 +46,7 @@ public static class SessionErrorCodeNames
     public const string StartInvalid = "session_start_invalid";
 
     public const string StartConflict = "session_start_conflict";
+
+    /// <summary>Клуб закрыл ПК этого места на обслуживание.</summary>
+    public const string DeviceInMaintenance = "device_in_maintenance";
 }

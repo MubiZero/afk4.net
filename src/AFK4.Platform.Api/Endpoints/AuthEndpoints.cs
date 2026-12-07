@@ -313,7 +313,7 @@ internal static class AuthEndpoints
                 PhoneConfirmStatus.Expired => Results.Json(
                     new { error = PhoneVerificationErrorCodeNames.CodeExpired }, statusCode: StatusCodes.Status410Gone),
                 PhoneConfirmStatus.NoActiveCode => Results.Json(
-                    new { error = "no_active_code" }, statusCode: StatusCodes.Status410Gone),
+                    new { error = PhoneVerificationErrorCodeNames.NoActiveCode }, statusCode: StatusCodes.Status410Gone),
                 PhoneConfirmStatus.TooManyAttempts => Results.Json(
                     new { error = PhoneVerificationErrorCodeNames.TooManyAttempts }, statusCode: StatusCodes.Status429TooManyRequests),
                 PhoneConfirmStatus.PhoneAlreadyInUse => Results.Json(

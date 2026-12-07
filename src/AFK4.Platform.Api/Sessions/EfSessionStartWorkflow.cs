@@ -129,7 +129,7 @@ public sealed class EfSessionStartWorkflow(
 
         if (await IsInMaintenanceAsync(assignment.DeviceId, cancellationToken))
         {
-            return Conflict("The PC at this seat is under maintenance.", "device_in_maintenance");
+            return Conflict("The PC at this seat is under maintenance.", SessionErrorCodeNames.DeviceInMaintenance);
         }
 
         if (await IsKioskAbsentAsync(assignment.DeviceId, cancellationToken))

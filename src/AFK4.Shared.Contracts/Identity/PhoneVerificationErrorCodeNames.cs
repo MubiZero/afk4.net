@@ -17,4 +17,7 @@ public static class PhoneVerificationErrorCodeNames
 
     /// <summary>Попытки кончились: нужен новый код.</summary>
     public const string TooManyAttempts = "too_many_attempts";
+
+    /// <summary>Активного кода нет: его не запрашивали или он уже использован.</summary>
+    public const string NoActiveCode = "no_active_code";
 }
