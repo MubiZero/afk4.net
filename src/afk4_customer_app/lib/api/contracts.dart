@@ -214,6 +214,20 @@ abstract final class BranchSearchKindNames {
   static const String order = 'order';
 }
 
+/// За что начислен кешбэк. Причина записи журнала (CashbackEntryDto.Reason) собирается как
+/// `cashback:{источник}` или `cashback:{источник}:{id}`: первая часть — LedgerEntryTypeNames.Cashback,
+/// вторая — одно из этих значений. Приложение по нему подписывает начисление.
+///
+/// Словарь: Loyalty/CashbackSourceNames.cs
+abstract final class CashbackSourceNames {
+  /// За пополнение кошелька.
+  static const String topUp = 'topup';
+  /// За заказ в баре.
+  static const String shop = 'shop';
+  /// За оплаченное время сессии.
+  static const String session = 'session';
+}
+
 /// Причины движений кассы, которые пишет сам сервер, — кодом, а не русской фразой: Панель
 /// подписывает их на языке экрана. После кода через двоеточие — имя получателя.
 ///
@@ -4389,7 +4403,8 @@ class CashbackEntryDto {
   final int amountMinorUnits;
   final String currencyCode;
 
-  /// Служебная причина вида `cashback:topup` или `cashback:shop:{id}`. Разбирается на экране в
+  /// Служебная причина вида `cashback:topup` или `cashback:shop:{id}`; вторая часть — источник
+  /// начисления, словарь источников лежит рядом. Разбирается на экране в
   /// человеческую подпись: показывать игроку внутреннее имя события незачем.
   final String reason;
   final DateTime createdAtUtc;

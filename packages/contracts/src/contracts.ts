@@ -268,6 +268,23 @@ export const BranchSearchKindNames = {
 export type BranchSearchKindName = (typeof BranchSearchKindNames)[keyof typeof BranchSearchKindNames];
 
 /**
+ * За что начислен кешбэк. Причина записи журнала (CashbackEntryDto.Reason) собирается как
+ * `cashback:{источник}` или `cashback:{источник}:{id}`: первая часть — LedgerEntryTypeNames.Cashback,
+ * вторая — одно из этих значений. Приложение по нему подписывает начисление.
+ *
+ * Словарь: Loyalty/CashbackSourceNames.cs
+ */
+export const CashbackSourceNames = {
+  /** За пополнение кошелька. */
+  TopUp: 'topup',
+  /** За заказ в баре. */
+  Shop: 'shop',
+  /** За оплаченное время сессии. */
+  Session: 'session',
+} as const;
+export type CashbackSourceName = (typeof CashbackSourceNames)[keyof typeof CashbackSourceNames];
+
+/**
  * Причины движений кассы, которые пишет сам сервер, — кодом, а не русской фразой: Панель
  * подписывает их на языке экрана. После кода через двоеточие — имя получателя.
  *
@@ -3718,7 +3735,8 @@ export interface CashbackEntryDto {
   amountMinorUnits: number;
   currencyCode: string;
   /**
-   * Служебная причина вида `cashback:topup` или `cashback:shop:{id}`. Разбирается на экране в
+   * Служебная причина вида `cashback:topup` или `cashback:shop:{id}`; вторая часть — источник
+   * начисления, словарь источников лежит рядом. Разбирается на экране в
    * человеческую подпись: показывать игроку внутреннее имя события незачем.
    */
   reason: string;

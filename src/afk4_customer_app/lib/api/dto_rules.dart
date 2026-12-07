@@ -85,10 +85,10 @@ extension ShopOrderRules on ShopOrderDto {
 }
 
 extension CashbackEntryRules on CashbackEntryDto {
-  /// Источник начисления: `topup`, `shop`, `session` или null, если причина незнакомая.
+  /// Источник начисления (одно из [CashbackSourceNames]) или null, если причина незнакомая.
   String? get source {
     final parts = reason.split(':');
-    return parts.length >= 2 && parts[0] == 'cashback' ? parts[1] : null;
+    return parts.length >= 2 && parts[0] == LedgerEntryTypeNames.cashback ? parts[1] : null;
   }
 }
 
