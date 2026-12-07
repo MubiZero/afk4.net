@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Page } from '@/components/layout/Page';
 import { Button } from '@/components/ui/button';
-import { RowActions } from '@afk4/ui/react';
+import { RowActions, Select } from '@afk4/ui/react';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
@@ -261,16 +261,12 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
 
             <label>
               {t('platform.announcements.field.severity')}
-              <select
-                className="ui-input"
+              <Select
                 value={draft.severity}
                 disabled={locked}
-                onChange={event => setDraft({ ...draft, severity: event.target.value })}
-              >
-                {SEVERITIES.map(severity => (
-                  <option key={severity} value={severity}>{t(severityLabelKey(severity))}</option>
-                ))}
-              </select>
+                onChange={severity => setDraft({ ...draft, severity })}
+                options={SEVERITIES.map(severity => ({ value: severity, label: t(severityLabelKey(severity)) }))}
+              />
             </label>
 
             <label>
@@ -292,16 +288,12 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
 
             <label>
               {t('platform.announcements.field.audience')}
-              <select
-                className="ui-input"
+              <Select
                 value={draft.audienceKind}
                 disabled={locked}
-                onChange={event => setDraft({ ...draft, audienceKind: event.target.value })}
-              >
-                {AUDIENCE_KINDS.map(kind => (
-                  <option key={kind} value={kind}>{t(audienceLabelKey(kind))}</option>
-                ))}
-              </select>
+                onChange={audienceKind => setDraft({ ...draft, audienceKind })}
+                options={AUDIENCE_KINDS.map(kind => ({ value: kind, label: t(audienceLabelKey(kind)) }))}
+              />
             </label>
             {draft.audienceKind === 'plans' ? (
               <label>

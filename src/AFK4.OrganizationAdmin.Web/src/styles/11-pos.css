@@ -968,7 +968,7 @@
   font-weight: 700;
 }
 
-.pos-package-purchase > select {
+.pos-package-purchase > .ui-dropdown {
   flex: 1 1 14rem;
   width: auto;
 }

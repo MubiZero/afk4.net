@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { RowActions } from '@afk4/ui/react';
-import { Select } from '@/components/ui/select';
+import { RowActions, Select } from '@afk4/ui/react';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { ErrorState, EmptyState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
@@ -64,13 +63,15 @@ export function InvoicesTab({ client, canManage = true }: { client: InvoicesApi;
         value={query}
         onChange={event => setQuery(event.target.value)}
       />
-      <Select aria-label={t('platform.billing.column.status')} value={status} onChange={event => setStatus(event.target.value)}>
-        {INVOICE_STATUS_FILTERS.map(value => (
-          <option key={value} value={value}>
-            {value === 'all' ? t('platform.billing.filter.allStatuses') : t(INVOICE_STATUS_LABEL[value])}
-          </option>
-        ))}
-      </Select>
+      <Select
+        aria-label={t('platform.billing.column.status')}
+        value={status}
+        onChange={setStatus}
+        options={INVOICE_STATUS_FILTERS.map(value => ({
+          value,
+          label: value === 'all' ? t('platform.billing.filter.allStatuses') : t(INVOICE_STATUS_LABEL[value])
+        }))}
+      />
     </div>
   );
 

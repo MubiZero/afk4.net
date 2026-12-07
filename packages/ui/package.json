@@ -14,6 +14,7 @@
     "./mgmt.css": "./mgmt.css",
     "./overlays.css": "./overlays.css",
     "./screen.css": "./screen.css",
+    "./react/testing": "./react/testing.ts",
     "./react": {
       "types": "./react/index.ts",
       "default": "./react/index.ts"

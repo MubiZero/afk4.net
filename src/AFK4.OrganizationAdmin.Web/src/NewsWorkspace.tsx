@@ -5,7 +5,7 @@ import { MediaPurposeNames } from '@afk4/contracts';
 import { MgmtTable } from './management/kit/MgmtTable';
 import { MgmtDrawer } from './management/kit/MgmtDrawer';
 import { ScreenAction } from './management/ManagementScreen';
-import { Button } from '@afk4/ui/react';
+import { Button, Select } from '@afk4/ui/react';
 import { CriticalActionConfirmation, EmptyState, PartialLoadFailure } from './operatorPrimitives';
 import { createAuthenticatedOperatorClients } from './operatorHelpers';
 import { projectOperatorError, type OperatorErrorProjection } from './apiErrors';
@@ -329,13 +329,16 @@ export function NewsWorkspace({
               {/* Без списка филиалов выбирать не из чего, а показать «Все филиалы» у новости одного
                   филиала — значит соврать и тихо перенаправить её при сохранении. Поле замирает
                   на том, что есть, причина — в строке над таблицей. */}
-              <select value={form.branchId} disabled={!canManage || branchesError !== null} onChange={(event) => setForm({ ...form, branchId: event.target.value })}>
-                {canPublishToAll || form.branchId === '' ? <option value="">{t('op.news.allBranches')}</option> : null}
-                {branchesError !== null && form.branchId !== '' && <option value={form.branchId}>—</option>}
-                {branches.map((branch) => (
-                  <option key={branch.branchId} value={branch.branchId}>{branch.name}</option>
-                ))}
-              </select>
+              <Select
+                value={form.branchId}
+                disabled={!canManage || branchesError !== null}
+                onChange={(branchId) => setForm({ ...form, branchId })}
+                options={[
+                  ...(canPublishToAll || form.branchId === '' ? [{ value: '', label: t('op.news.allBranches') }] : []),
+                  ...(branchesError !== null && form.branchId !== '' ? [{ value: form.branchId, label: '—' }] : []),
+                  ...branches.map((branch) => ({ value: branch.branchId, label: branch.name }))
+                ]}
+              />
             </label>
             <label>
               {t('op.news.fieldBody')}

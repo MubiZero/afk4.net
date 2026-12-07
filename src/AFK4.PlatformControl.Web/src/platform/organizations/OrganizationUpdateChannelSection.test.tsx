@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { chooseOption } from '@afk4/ui/react/testing';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { ToastProvider } from '@/components/ui/toast';
 import { PlatformApiError } from '@/api/platformTransport';
@@ -29,15 +30,16 @@ describe('OrganizationUpdateChannelSection', () => {
   it('предлагает ровно те каналы, которые принимает сервер', () => {
     setup();
 
-    const options = [...screen.getByRole('combobox').querySelectorAll('option')].map(option => option.value);
+    fireEvent.click(screen.getByRole('combobox'));
+    const options = screen.getAllByRole('option').map(option => option.textContent);
 
-    expect(options).toEqual(['stable', 'beta', 'internal']);
+    expect(options).toEqual(['Стабильный', 'Бета', 'Внутренний']);
   });
 
   it('сохраняет выбранный канал и закреплённую версию', async () => {
     const client = setup();
 
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'internal' } });
+    chooseOption(screen.getByRole('combobox'), 'Внутренний');
     fireEvent.change(screen.getByLabelText('Закреплённая версия'), { target: { value: '1.4.0' } });
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 
@@ -52,7 +54,7 @@ describe('OrganizationUpdateChannelSection', () => {
   it('пустая версия снимает закрепление', async () => {
     const client = setup();
 
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'beta' } });
+    chooseOption(screen.getByRole('combobox'), 'Бета');
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 
     await waitFor(() => expect(client.updateUpdateChannel).toHaveBeenCalledTimes(1));
@@ -69,7 +71,7 @@ describe('OrganizationUpdateChannelSection', () => {
   it('показывает отказ сервера', async () => {
     const client = setup(mock().mockRejectedValue(new PlatformApiError(403, 'Forbidden.')));
 
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'beta' } });
+    chooseOption(screen.getByRole('combobox'), 'Бета');
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 
     await waitFor(() => expect(client.updateUpdateChannel).toHaveBeenCalled());

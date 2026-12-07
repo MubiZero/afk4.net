@@ -30,7 +30,7 @@
 .review-audit-filters label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
 .review-reject-form input,
 .review-audit-filters input,
-.review-audit-filters select {
+.review-audit-filters .ui-dropdown-trigger {
   min-height: var(--control-md); padding: 0 var(--space-2);
   border: 1px solid var(--border-soft); border-radius: 6px;
   background: var(--surface-sunken); color: var(--text-primary);

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
+import { chooseOption } from '@afk4/ui/react/testing';
+import { optionLabels } from '@afk4/ui/react/testing';
 import { BackendPosWorkspace } from './BackendPosWorkspace';
 import { ToastProvider } from './operatorToast';
 
@@ -241,7 +243,7 @@ describe('BackendPosWorkspace', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Клиент' }), { target: { value: 'Амир' } });
     fireEvent.click(await screen.findByRole('button', { name: /Амир Алиев/ }));
 
-    expect(await screen.findByRole('option', { name: /Ночной пакет/ })).toBeInTheDocument();
+    expect(await screen.findByRole('combobox', { name: 'Пакет' })).toHaveTextContent(/Ночной пакет/);
     fireEvent.click(screen.getByRole('button', { name: 'Купить пакет' }));
 
     await waitFor(() => expect(requestedUrls).toContain('http://test/api/organizations/organization-1/players/player-1/packages/purchases'));
@@ -318,7 +320,7 @@ describe('BackendPosWorkspace', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Смешанно' }));
     const methodSelects = screen.getAllByRole('combobox', { name: 'Способ оплаты' });
-    fireEvent.change(methodSelects[0], { target: { value: 'wallet' } });
+    chooseOption(methodSelects[0]!, 'Баланс');
     fireEvent.change(screen.getByRole('textbox', { name: 'Сумма' }), { target: { value: '20.00' } });
     fireEvent.click(screen.getByRole('button', { name: /Ещё способ/ }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Получено' }), { target: { value: '80.00' } });
@@ -372,7 +374,7 @@ describe('BackendPosWorkspace', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Смешанно' }));
     const methods = screen.getAllByRole('combobox', { name: 'Способ оплаты' });
-    const options = [...methods[0]!.querySelectorAll('option')].map((option) => option.textContent);
+    const options = optionLabels(methods[0]!);
 
     // Кошелька у гостя нет — списывать не с чего, и в списке способов его быть не должно.
     expect(options).toEqual(['Наличные', 'Карта']);
@@ -416,7 +418,7 @@ describe('BackendPosWorkspace', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Амир Алиев/ }));
     fireEvent.click(screen.getByRole('button', { name: /Принять оплату/ }));
     fireEvent.click(screen.getByRole('tab', { name: 'Смешанно' }));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Способ оплаты' }), { target: { value: 'wallet' } });
+    chooseOption(screen.getByRole('combobox', { name: 'Способ оплаты' }), 'Баланс');
     fireEvent.change(screen.getByRole('textbox', { name: 'Сумма' }), { target: { value: '20.00' } });
     fireEvent.click(screen.getByRole('button', { name: /Ещё способ/ }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Получено' }), { target: { value: '80.00' } });

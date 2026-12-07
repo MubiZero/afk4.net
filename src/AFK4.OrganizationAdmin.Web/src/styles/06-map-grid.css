@@ -746,7 +746,7 @@
   gap: 8px;
 }
 
-.checkout-payment-row select,
+.checkout-payment-row .ui-dropdown-trigger,
 .checkout-payment-row input {
   min-width: 0;
   height: 38px;

@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn, type Mock } from 'bun:test';
+import { chooseOption } from '@afk4/ui/react/testing';
 import type { HostBridgeMessageEvent } from './hostBridge';
 import { playersSnapshotCache } from './players/playersSnapshot';
 
@@ -2025,7 +2026,7 @@ describe('App', () => {
     await screen.findByText('Клиент отменил заказ');
 
     fireEvent.click(screen.getByRole('tab', { name: 'Журнал операций' }));
-    fireEvent.change(screen.getByLabelText('Сотрудник'), { target: { value: '3db1367b-88c6-4b1c-99c3-bcbb5f4d5134' } });
+    chooseOption(screen.getByRole('combobox', { name: 'Сотрудник' }), 'Администратор смены');
     fireEvent.change(screen.getByLabelText('Сумма от'), { target: { value: '1000' } });
     fireEvent.change(screen.getByLabelText('Сумма до'), { target: { value: '5000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Применить фильтр' }));

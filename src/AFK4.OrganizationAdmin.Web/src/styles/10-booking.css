@@ -866,7 +866,7 @@
 }
 
 /* ── Поле формы в drawer ──────────────────────────────────────────────────── */
-/* label + input/select стопкой: метка сверху, контрол снизу. */
+/* label + input стопкой: метка сверху, контрол снизу. */
 .booking-field {
   display: grid;
   gap: 4px;
@@ -877,8 +877,7 @@
   letter-spacing: 0.02em;
 }
 
-.booking-field input,
-.booking-field select {
+.booking-field input {
   height: 32px;
   min-width: 0;
   border: 1px solid var(--border-default);
@@ -893,26 +892,23 @@
   outline: none;
 }
 
-.booking-field input:hover:not(:disabled),
-.booking-field select:hover:not(:disabled) {
+.booking-field input:hover:not(:disabled) {
   border-color: var(--border-strong);
 }
 
-.booking-field input:focus,
-.booking-field select:focus {
+.booking-field input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.22);
 }
 
-.booking-field input:disabled,
-.booking-field select:disabled {
+.booking-field input:disabled {
   opacity: 0.54;
   cursor: not-allowed;
 }
 
-/* Кастомный дропдаун (PanelSelect) в полях drawer — выравниваем под соседние input'ы:
+/* Дропдаун (Select) в полях drawer — выравниваем под соседние input'ы:
    та же высота 32px и утопленный фон, чтобы поля читались одним рядом. */
-.booking-field .panel-select-trigger {
+.booking-field .ui-dropdown-trigger {
   height: 32px;
   background: var(--surface-sunken);
 }
@@ -1226,7 +1222,7 @@
   white-space: nowrap;
 }
 
-/* Время — два дропдауна (PanelSelect) часы:минуты. */
+/* Время — два дропдауна (Select) часы:минуты. */
 .booking-dtp-time {
   display: inline-flex;
   align-items: center;
@@ -1238,24 +1234,24 @@
   width: 56px;
 }
 
-.booking-dtp-select .panel-select-trigger {
+.booking-dtp-select .ui-dropdown-trigger {
   height: 32px;
   padding: 0 6px;
   background: var(--surface-sunken);
 }
 
-.booking-dtp-select .panel-select-list {
+.booking-dtp-select .ui-dropdown-list {
   max-height: 168px;
   overflow-x: hidden;
 }
 
 /* Компактные часы/минуты: число по центру, без галочки (узкий список) — иначе горизонтальный скролл. */
-.booking-dtp-select .panel-select-option {
+.booking-dtp-select .ui-dropdown-option {
   justify-content: center;
   padding: 7px 4px;
 }
 
-.booking-dtp-select .panel-select-option svg {
+.booking-dtp-select .ui-dropdown-option svg {
   display: none;
 }
 

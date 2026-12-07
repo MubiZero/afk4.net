@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Select } from '@/components/ui/select';
+import { Select } from '@afk4/ui/react';
 import { useToast } from '@/components/ui/toast';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { DeferredSkeleton, SkeletonControl, SkeletonLine } from '@/components/ui/skeletons';
@@ -114,12 +114,9 @@ export function SupportAccessSection({ client, organizationId, openUrl = default
           <Select
             aria-label={t('platform.supportAccess.lifetimeLabel')}
             value={String(lifetimeMinutes)}
-            onChange={e => setLifetimeMinutes(Number(e.target.value))}
-          >
-            {LIFETIME_OPTIONS.map(minutes => (
-              <option key={minutes} value={minutes}>{t('platform.supportAccess.lifetimeOption', { minutes })}</option>
-            ))}
-          </Select>
+            onChange={value => setLifetimeMinutes(Number(value))}
+            options={LIFETIME_OPTIONS.map(minutes => ({ value: String(minutes), label: t('platform.supportAccess.lifetimeOption', { minutes }) }))}
+          />
         </label>
 
         <div>

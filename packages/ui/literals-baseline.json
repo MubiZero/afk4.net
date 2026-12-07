@@ -51,9 +51,9 @@
     "hex": 1
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/07-map-sidepanel.css": {
-    "font-size": 3,
-    "radius": 2,
-    "spacing": 6
+    "font-size": 1,
+    "radius": 1,
+    "spacing": 4
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/08-map-modals.css": {
     "font-size": 11,

@@ -3,7 +3,7 @@ import type { AuditApi } from '@/api/platformClients/audit';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
 import { Page } from '@/components/layout/Page';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
+import { Select } from '@afk4/ui/react';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
@@ -63,12 +63,14 @@ export function AuditScreen({ client, organizationsClient, filters, onFiltersCha
         {/* Пока список клубов в пути или не доехал, остаётся ввод идентификатора: фильтр по ссылке
             из адресной строки должен работать и без списка. */}
         {organizations.status === 'ready' ? (
-          <Select value={draft.organizationId} onChange={e => change({ organizationId: e.target.value })}>
-            <option value="">{t('platform.audit.organization.all')}</option>
-            {organizations.data.map(organization => (
-              <option key={organization.organizationId} value={organization.organizationId}>{organization.name}</option>
-            ))}
-          </Select>
+          <Select
+            value={draft.organizationId}
+            onChange={organizationId => change({ organizationId })}
+            options={[
+              { value: '', label: t('platform.audit.organization.all') },
+              ...organizations.data.map(organization => ({ value: organization.organizationId, label: organization.name }))
+            ]}
+          />
         ) : (
           <Input value={draft.organizationId} onChange={e => setDraft({ ...draft, organizationId: e.target.value.trim() })} onBlur={() => change({})} onKeyDown={e => { if (e.key === 'Enter') change({}); }} />
         )}
@@ -77,12 +79,14 @@ export function AuditScreen({ client, organizationsClient, filters, onFiltersCha
       {/* Исходов ровно три, и писались они руками по-английски: опечатка давала пустой журнал
           без единого намёка, что дело в фильтре. */}
       <Filter label={t('platform.audit.outcome')}>
-        <Select value={draft.outcome} onChange={e => change({ outcome: e.target.value })}>
-          <option value="">{t('journal.outcome.all')}</option>
-          {OUTCOME_OPTIONS.map(outcome => (
-            <option key={outcome} value={outcome}>{auditOutcomeLabel(outcome, t)}</option>
-          ))}
-        </Select>
+        <Select
+          value={draft.outcome}
+          onChange={outcome => change({ outcome })}
+          options={[
+            { value: '', label: t('journal.outcome.all') },
+            ...OUTCOME_OPTIONS.map(outcome => ({ value: outcome, label: auditOutcomeLabel(outcome, t) }))
+          ]}
+        />
       </Filter>
       <Filter label={t('platform.audit.from')}><Input type="date" value={draft.from} onChange={e => change({ from: e.target.value })} /></Filter>
       <Filter label={t('platform.audit.to')}><Input type="date" value={draft.to} onChange={e => change({ to: e.target.value })} /></Filter>

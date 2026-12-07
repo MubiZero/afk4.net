@@ -51,7 +51,7 @@ describe('ClientPackageModal', () => {
       </I18nProvider>
     );
 
-    expect(await screen.findByRole('option', { name: /Ночь/ })).toBeInTheDocument();
+    expect(await screen.findByRole('combobox', { name: 'Пакет' })).toHaveTextContent(/Ночь/);
     expect(screen.getByText(/Не удалось узнать, открыта ли смена/)).toHaveTextContent('Сервер вернул ошибку. Повторите позже.');
     expect(screen.queryByText('Для продажи пакета откройте смену.')).toBeNull();
     expect(screen.getByRole('button', { name: 'Купить пакет' })).toBeDisabled();

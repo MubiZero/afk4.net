@@ -33,7 +33,7 @@ import type {
   RotateDeviceCredentialResponse
 } from '../../../operatorApiClients';
 import type { Feedback, OperatorBackendContext } from '../../../operatorTypes';
-import { Button, useBlockedReason } from '@afk4/ui/react';
+import { Button, Select, useBlockedReason } from '@afk4/ui/react';
 
 // Настоящий тип, а не `Record<string, unknown>`: таблица получает те же строки, что приходят с
 // сервера, и поле, которого в ответе нет, теперь заметит компилятор.
@@ -550,10 +550,13 @@ export function DevicesTab({
                 <div className="mgmt-section-title"><span>{t('op.management.halls.deviceDrawer.assignSection')}</span></div>
                 <div className="mgmt-form">
                   <label>{t('op.settings.devices.seat')}
-                    <select value={assignSeatId} disabled={busy || layoutSeatOptions.length === 0} onChange={(event) => setAssignSeatId(event.currentTarget.value)}>
-                      {layoutSeatOptions.length === 0 && <option value="">{t('op.settings.devices.noSeats')}</option>}
-                      {layoutSeatOptions.map((seat) => <option key={seat.seatId} value={seat.seatId}>{seat.label}</option>)}
-                    </select>
+                    <Select
+                      value={assignSeatId}
+                      disabled={busy || layoutSeatOptions.length === 0}
+                      placeholder={t('op.settings.devices.noSeats')}
+                      onChange={setAssignSeatId}
+                      options={layoutSeatOptions.map((seat) => ({ value: seat.seatId, label: seat.label }))}
+                    />
                   </label>
                   <div className="mgmt-form-actions">
                     <button type="button" className="ui-btn ui-btn--primary" disabled={busy || layoutSeatOptions.length === 0} aria-describedby={assignBlocked.describedBy} onClick={() => void assignSeat()}>

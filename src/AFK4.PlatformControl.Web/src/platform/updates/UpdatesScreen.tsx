@@ -1,11 +1,11 @@
-import { cloneElement, useRef, useState, type FormEvent, type ReactElement } from 'react';
+import { cloneElement, useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
 import type { UpdatesApi } from '@/api/platformClients/updates';
 import type { PlatformUpdatePackage, PlatformUpdateRollout } from '@/api/types';
 import { Page } from '@/components/layout/Page';
 import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { RowActions, type RowAction } from '@afk4/ui/react';
+import { RowActions, Select, type RowAction } from '@afk4/ui/react';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
@@ -332,6 +332,15 @@ function PackageDialog({ open, onOpenChange, client, onSaved }: {
   const { t } = useI18n();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [component, setComponent] = useState<string>(UPDATE_COMPONENTS[0]!.name);
+  const [channel, setChannel] = useState<string>(UPDATE_CHANNELS[0]!.name);
+
+  // Форма каждый раз открывается с первых значений списков, как открывалась с defaultValue.
+  useEffect(() => {
+    if (!open) return;
+    setComponent(UPDATE_COMPONENTS[0]!.name);
+    setChannel(UPDATE_CHANNELS[0]!.name);
+  }, [open]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -339,9 +348,9 @@ function PackageDialog({ open, onOpenChange, client, onSaved }: {
     setBusy(true);
     try {
       await client.registerPackage({
-        component: value(data, 'component'),
+        component,
         version: value(data, 'version'),
-        channel: value(data, 'channel'),
+        channel,
         artifactUri: value(data, 'artifactUri'),
         sha256: value(data, 'sha256'),
         signature: value(data, 'signature'),
@@ -364,18 +373,18 @@ function PackageDialog({ open, onOpenChange, client, onSaved }: {
       <form className="mgmt-form" onSubmit={submit}>
         <div className="mgmt-form-grid">
           <NativeField label={t('platform.updates.field.component')} name="component">
-            <select name="component" className="ui-select" defaultValue={UPDATE_COMPONENTS[0]!.name}>
-              {UPDATE_COMPONENTS.map(component => (
-                <option key={component.name} value={component.name}>{t(component.labelKey)}</option>
-              ))}
-            </select>
+            <Select
+              value={component}
+              onChange={setComponent}
+              options={UPDATE_COMPONENTS.map(option => ({ value: option.name, label: t(option.labelKey) }))}
+            />
           </NativeField>
           <NativeField label={t('platform.updates.field.channel')} name="channel">
-            <select name="channel" className="ui-select" defaultValue={UPDATE_CHANNELS[0]!.name}>
-              {UPDATE_CHANNELS.map(channel => (
-                <option key={channel.name} value={channel.name}>{t(channel.labelKey)}</option>
-              ))}
-            </select>
+            <Select
+              value={channel}
+              onChange={setChannel}
+              options={UPDATE_CHANNELS.map(option => ({ value: option.name, label: t(option.labelKey) }))}
+            />
           </NativeField>
           <NativeField label={t('platform.updates.field.version')} name="version"><Input name="version" required /></NativeField>
           <NativeField label={t('platform.updates.field.size')} name="sizeBytes"><Input name="sizeBytes" type="number" min="1" required /></NativeField>

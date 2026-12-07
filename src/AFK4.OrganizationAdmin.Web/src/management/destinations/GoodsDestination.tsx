@@ -26,7 +26,7 @@ import type { PosProductDto } from '../../operatorApiClients';
 import { managementScreenState, type DestinationProps } from './types';
 import { deriveCategoryOptions, type CategoryOption } from './goods/categoryModel';
 import { CategoriesPanel, categoriesGrid } from './goods/CategoriesPanel';
-import { Button, Inspector } from '@afk4/ui/react';
+import { Button, Inspector, Select } from '@afk4/ui/react';
 import { SkeletonTable } from '../../LoadingSkeleton';
 
 type Product = PosProductDto;
@@ -470,9 +470,12 @@ export function GoodsDestination({
                     <input value={name} disabled={!canManagePosCatalog || busy} onChange={(event) => setName(event.currentTarget.value)} />
                   </label>
                   <label>{t('op.settings.pos.category')}
-                    <select value={selectedCategoryId} disabled={!canManagePosCatalog || busy} onChange={(event) => setSelectedCategoryId(event.currentTarget.value)}>
-                      {categoryOptions.map((category) => <option key={category.categoryId} value={category.categoryId}>{category.label}</option>)}
-                    </select>
+                    <Select
+                      value={selectedCategoryId}
+                      disabled={!canManagePosCatalog || busy}
+                      onChange={setSelectedCategoryId}
+                      options={categoryOptions.map((category) => ({ value: category.categoryId, label: category.label }))}
+                    />
                   </label>
                   <label>{t('op.settings.pos.sku')}
                     <input value={sku} disabled={!canManagePosCatalog || busy} onChange={(event) => setSku(event.currentTarget.value)} />
@@ -481,16 +484,20 @@ export function GoodsDestination({
                     <input inputMode="decimal" value={price} disabled={!canManagePosCatalog || busy} onChange={(event) => setPrice(event.currentTarget.value)} />
                   </label>
                   <label>{t('op.settings.pos.trackStock')}
-                    <select value={trackStock ? 'yes' : 'no'} disabled={!canManagePosCatalog || busy} onChange={(event) => setTrackStock(event.currentTarget.value === 'yes')}>
-                      <option value="yes">{t('op.settings.pos.yes')}</option>
-                      <option value="no">{t('op.settings.pos.no')}</option>
-                    </select>
+                    <Select
+                      value={trackStock ? 'yes' : 'no'}
+                      disabled={!canManagePosCatalog || busy}
+                      onChange={(choice) => setTrackStock(choice === 'yes')}
+                      options={[{ value: 'yes', label: t('op.settings.pos.yes') }, { value: 'no', label: t('op.settings.pos.no') }]}
+                    />
                   </label>
                   <label>{t('op.settings.pos.allowNegative')}
-                    <select value={allowNegativeStock ? 'yes' : 'no'} disabled={!canManagePosCatalog || busy} onChange={(event) => setAllowNegativeStock(event.currentTarget.value === 'yes')}>
-                      <option value="no">{t('op.settings.pos.no')}</option>
-                      <option value="yes">{t('op.settings.pos.yes')}</option>
-                    </select>
+                    <Select
+                      value={allowNegativeStock ? 'yes' : 'no'}
+                      disabled={!canManagePosCatalog || busy}
+                      onChange={(choice) => setAllowNegativeStock(choice === 'yes')}
+                      options={[{ value: 'no', label: t('op.settings.pos.no') }, { value: 'yes', label: t('op.settings.pos.yes') }]}
+                    />
                   </label>
                   <label>{t('op.settings.pos.reorderThreshold')}
                     <input inputMode="numeric" value={reorderThreshold} disabled={!canManagePosCatalog || busy} onChange={(event) => setReorderThreshold(event.currentTarget.value)} />
@@ -544,9 +551,12 @@ export function GoodsDestination({
               </div>}
               {categoryMode === 'existing' && categoryOptions.length > 0 ? (
                 <label>{t('op.settings.pos.category')}
-                  <select value={selectedCategoryId} disabled={busy} onChange={(event) => setSelectedCategoryId(event.currentTarget.value)} autoFocus>
-                    {categoryOptions.map((category) => <option key={category.categoryId} value={category.categoryId}>{category.label}</option>)}
-                  </select>
+                  <Select
+                    value={selectedCategoryId}
+                    disabled={busy}
+                    onChange={setSelectedCategoryId}
+                    options={categoryOptions.map((category) => ({ value: category.categoryId, label: category.label }))}
+                  />
                 </label>
               ) : (
                 <label>{t('op.settings.pos.category')}
@@ -563,16 +573,20 @@ export function GoodsDestination({
                 <input inputMode="decimal" value={price} disabled={busy} onChange={(event) => setPrice(event.currentTarget.value)} />
               </label>
               <label>{t('op.settings.pos.trackStock')}
-                <select value={trackStock ? 'yes' : 'no'} disabled={busy} onChange={(event) => setTrackStock(event.currentTarget.value === 'yes')}>
-                  <option value="yes">{t('op.settings.pos.yes')}</option>
-                  <option value="no">{t('op.settings.pos.no')}</option>
-                </select>
+                <Select
+                  value={trackStock ? 'yes' : 'no'}
+                  disabled={busy}
+                  onChange={(choice) => setTrackStock(choice === 'yes')}
+                  options={[{ value: 'yes', label: t('op.settings.pos.yes') }, { value: 'no', label: t('op.settings.pos.no') }]}
+                />
               </label>
               <label>{t('op.settings.pos.allowNegative')}
-                <select value={allowNegativeStock ? 'yes' : 'no'} disabled={busy} onChange={(event) => setAllowNegativeStock(event.currentTarget.value === 'yes')}>
-                  <option value="no">{t('op.settings.pos.no')}</option>
-                  <option value="yes">{t('op.settings.pos.yes')}</option>
-                </select>
+                <Select
+                  value={allowNegativeStock ? 'yes' : 'no'}
+                  disabled={busy}
+                  onChange={(choice) => setAllowNegativeStock(choice === 'yes')}
+                  options={[{ value: 'no', label: t('op.settings.pos.no') }, { value: 'yes', label: t('op.settings.pos.yes') }]}
+                />
               </label>
               <label>{t('op.settings.pos.reorderThreshold')}
                 <input inputMode="numeric" value={reorderThreshold} disabled={busy} onChange={(event) => setReorderThreshold(event.currentTarget.value)} />

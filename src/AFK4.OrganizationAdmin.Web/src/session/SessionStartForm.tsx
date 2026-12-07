@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useBlockedReason } from '@afk4/ui/react';
+import { Select, useBlockedReason } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import type { TariffOptionDto } from '../operatorApiClients';
 import type { SessionBillingModeId } from '../operatorTypes';
@@ -15,7 +15,6 @@ import {
 } from '../operatorHelpers';
 import { formatDurationCompact } from '../floorMapState';
 import { ClientPicker } from '../booking/ClientPicker';
-import { PanelSelect } from '../PanelSelect';
 import { projectOperatorError } from '../apiErrors';
 import { PlatformApiError } from '../platformApi';
 import { SkeletonLine } from '../LoadingSkeleton';
@@ -268,7 +267,7 @@ export function SessionStartForm({
 
     {(value.isComp || mode !== 'package') && <>
       <div className="start-section-head">{t('op.map.panel.tariffLabel')}</div>
-      <PanelSelect className="start-select" ariaLabel={t('op.map.panel.tariffSession')}
+      <Select className="start-select" aria-label={t('op.map.panel.tariffSession')}
         value={value.tariffVersionId ?? ''} disabled={disabled || tariffs.length === 0}
         placeholder={t('op.map.panel.noTariffs')}
         options={tariffs.map((item) => ({ value: readString(item, 'tariffVersionId'), label: tariffOptionLabel(item, currencyCode, t) }))}
@@ -280,7 +279,7 @@ export function SessionStartForm({
     </>}
     {mode === 'package' && <>
       <div className="start-section-head">{t('op.map.panel.packageLabel')}</div>
-      <PanelSelect className="start-select" ariaLabel={t('op.map.panel.packageSession')}
+      <Select className="start-select" aria-label={t('op.map.panel.packageSession')}
         value={value.playerPackageId ?? ''} disabled={disabled || packages.length === 0}
         placeholder={t('op.map.panel.noPackages')}
         options={packages.map((item) => ({
@@ -370,7 +369,7 @@ export function SessionStartSkeleton() {
       <div className="start-section-head">{t('op.map.panel.startChargeHead')}</div>
       <div className="start-segment three">{choice(3)}</div>
       <div className="start-section-head">{t('op.map.panel.tariffLabel')}</div>
-      <div className="panel-select start-select"><button type="button" className="panel-select-trigger" tabIndex={-1}><SkeletonLine width="12em" /></button></div>
+      <div className="ui-dropdown start-select"><button type="button" className="ui-select ui-dropdown-trigger" tabIndex={-1}><SkeletonLine width="12em" /></button></div>
       <div className="start-section-head">{t('op.map.panel.startTimeHead')}</div>
       <div className="start-duration-chips">{choice(START_DURATIONS.length + 1)}</div>
       <div className="start-comp-toggle"><SkeletonLine width="12em" /></div>

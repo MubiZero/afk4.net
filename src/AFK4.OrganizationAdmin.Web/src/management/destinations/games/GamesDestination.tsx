@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Gamepad2, Trash2 } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
 import { ManagementScreen, ScreenAction } from '../../ManagementScreen';
-import { Button } from '@afk4/ui/react';
+import { Button, Select } from '@afk4/ui/react';
 import { MgmtTable } from '../../kit/MgmtTable';
 import { MgmtDrawer } from '../../kit/MgmtDrawer';
 import { CriticalActionConfirmation, EmptyState } from '../../../operatorPrimitives';
@@ -305,13 +305,12 @@ export function GamesDestination({ backend, session, onDirtyChange }: Destinatio
               </label>
               <label>
                 {t('op.games.field.kind')}
-                <select
+                <Select
                   value={form.launchKind}
                   disabled={!canManage}
-                  onChange={(event) => setForm({ ...form, launchKind: event.target.value as LaunchKind })}
-                >
-                  {launchKinds.map((kind) => <option key={kind} value={kind}>{kindLabel(kind)}</option>)}
-                </select>
+                  onChange={(kind) => setForm({ ...form, launchKind: kind as LaunchKind })}
+                  options={launchKinds.map((kind) => ({ value: kind, label: kindLabel(kind) }))}
+                />
               </label>
               {form.launchKind !== 'exe' && (
                 <label>
@@ -343,10 +342,15 @@ export function GamesDestination({ backend, session, onDirtyChange }: Destinatio
                   </label>
                   <label>
                     {t('op.games.field.age')}
-                    <select value={form.minAge} disabled={!canManage} onChange={(event) => setForm({ ...form, minAge: event.target.value })}>
-                      <option value="">{t('op.games.age.none')}</option>
-                      {[0, 6, 12, 16, 18].map((age) => <option key={age} value={String(age)}>{t('op.games.age', { age })}</option>)}
-                    </select>
+                    <Select
+                      value={form.minAge}
+                      disabled={!canManage}
+                      onChange={(minAge) => setForm({ ...form, minAge })}
+                      options={[
+                        { value: '', label: t('op.games.age.none') },
+                        ...[0, 6, 12, 16, 18].map((age) => ({ value: String(age), label: t('op.games.age', { age }) }))
+                      ]}
+                    />
                   </label>
                 </>
               )}

@@ -378,7 +378,7 @@
 }
 
 .mgmt-form input:not([type="checkbox"]),
-.mgmt-form select {
+.mgmt-form .ui-dropdown-trigger {
   height: var(--control-md);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
@@ -389,7 +389,7 @@
 }
 
 .mgmt-form input:not([type="checkbox"]):focus-visible,
-.mgmt-form select:focus-visible {
+.mgmt-form .ui-dropdown-trigger:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }

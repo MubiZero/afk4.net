@@ -3,7 +3,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { ErrorBanner, Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Select } from '@/components/ui/select';
+import { Select } from '@afk4/ui/react';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -108,12 +108,15 @@ export function GameFormDialog({ mode, form, pending, error, onChange, onSubmit,
             <Input {...controlProps('genre')} value={form.genre} onChange={event => onChange({ ...form, genre: event.target.value })} />
           </Field>
           <Field label={t('platform.games.field.age')} htmlFor="game-age">
-            <Select id="game-age" value={form.minAge} onChange={event => onChange({ ...form, minAge: event.target.value })}>
-              <option value="">{t('platform.games.field.ageNone')}</option>
-              {ageOptions(form.minAge).map(age => (
-                <option key={age} value={String(age)}>{formatAgeMark(age)}</option>
-              ))}
-            </Select>
+            <Select
+              id="game-age"
+              value={form.minAge}
+              onChange={minAge => onChange({ ...form, minAge })}
+              options={[
+                { value: '', label: t('platform.games.field.ageNone') },
+                ...ageOptions(form.minAge).map(age => ({ value: String(age), label: formatAgeMark(age) ?? String(age) }))
+              ]}
+            />
           </Field>
         </div>
         <p className="mgmt-drawer-hint">{t('platform.games.field.ageHint')}</p>
@@ -122,12 +125,9 @@ export function GameFormDialog({ mode, form, pending, error, onChange, onSubmit,
           <Select
             id="game-launch-kind"
             value={form.launchKind}
-            onChange={event => onChange({ ...form, launchKind: event.target.value as GameForm['launchKind'] })}
-          >
-            {LAUNCH_KINDS.map(kind => (
-              <option key={kind} value={kind}>{describeLaunchKind(kind, t)}</option>
-            ))}
-          </Select>
+            onChange={launchKind => onChange({ ...form, launchKind: launchKind as GameForm['launchKind'] })}
+            options={LAUNCH_KINDS.map(kind => ({ value: kind, label: describeLaunchKind(kind, t) }))}
+          />
         </Field>
 
         <Field

@@ -1,5 +1,6 @@
 import { describe, expect, it, mock } from 'bun:test';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { chooseOption } from '@afk4/ui/react/testing';
 import { ShellI18nProvider } from '../i18n/ShellI18nProvider';
 import type { DevHostControl, DevScenario } from '../host/devHost';
 import { DemoBand, DemoFrame } from './DemoFrame';
@@ -28,13 +29,16 @@ describe('DemoBand', () => {
     render(<ShellI18nProvider><DemoBand control={control} /></ShellI18nProvider>);
 
     expect(screen.getByRole('group', { name: 'Демо' }).textContent).toContain('ничего не уходит в сеть');
-    const select = screen.getByRole('combobox', { name: 'Что на экране' }) as HTMLSelectElement;
-    expect(Array.from(select.options).map((option) => option.textContent)).toContain('Нет связи, сессия идёт');
-    expect(select.options.length).toBe(9);
+    const select = screen.getByRole('combobox', { name: 'Что на экране' });
+    fireEvent.click(select);
+    const labels = screen.getAllByRole('option').map((option) => option.textContent);
+    expect(labels).toContain('Нет связи, сессия идёт');
+    expect(labels.length).toBe(9);
+    fireEvent.click(select);
 
-    fireEvent.change(select, { target: { value: 'maintenance' } });
+    chooseOption(select, 'Обслуживание');
     expect(control.setScenario).toHaveBeenCalledWith('maintenance');
-    expect(select.value).toBe('maintenance');
+    expect(select).toHaveTextContent('Обслуживание');
   });
 
   it('starts over from a clean page and links to the Panel demo', () => {

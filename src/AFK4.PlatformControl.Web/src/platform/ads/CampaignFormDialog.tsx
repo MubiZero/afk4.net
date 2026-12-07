@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
 import { ErrorBanner, Field, fieldErrorId } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
+import { Select } from '@afk4/ui/react';
 import { Button } from '@/components/ui/button';
 import { PartialFailure } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonRows } from '@/components/ui/skeletons';
@@ -87,13 +87,10 @@ export function CampaignFormDialog({ mode, form, advertisers, organizationsClien
           <Select
             {...controlProps('advertiserId')}
             value={form.advertiserId}
-            onChange={event => onChange({ ...form, advertiserId: event.target.value })}
-          >
-            <option value="" disabled>{t('platform.ads.campaign.field.advertiserPick')}</option>
-            {advertisers.map(advertiser => (
-              <option key={advertiser.advertiserId} value={advertiser.advertiserId}>{advertiser.name}</option>
-            ))}
-          </Select>
+            onChange={advertiserId => onChange({ ...form, advertiserId })}
+            placeholder={t('platform.ads.campaign.field.advertiserPick')}
+            options={advertisers.map(advertiser => ({ value: advertiser.advertiserId, label: advertiser.name }))}
+          />
         </Field>
 
         <Field label={t('platform.ads.campaign.field.name')} htmlFor={FIELD_IDS.name} hint={t('platform.ads.campaign.field.nameHint')} error={errorOf('name')}>
@@ -109,14 +106,13 @@ export function CampaignFormDialog({ mode, form, advertisers, organizationsClien
           <Select
             {...controlProps('category')}
             value={form.category}
-            onChange={event => onChange({ ...form, category: event.target.value as CampaignForm['category'] })}
-          >
-            {/* Категорию, которой этот экран не знает, показываем как есть: подмена молча переписала бы её. */}
-            {categoryKnown ? null : <option value={form.category}>{form.category}</option>}
-            {AD_CATEGORIES.map(category => (
-              <option key={category} value={category}>{describeCategory(category, t)}</option>
-            ))}
-          </Select>
+            onChange={category => onChange({ ...form, category: category as CampaignForm['category'] })}
+            options={[
+              // Категорию, которой этот экран не знает, показываем как есть: подмена молча переписала бы её.
+              ...(categoryKnown ? [] : [{ value: form.category, label: form.category }]),
+              ...AD_CATEGORIES.map(category => ({ value: category, label: describeCategory(category, t) }))
+            ]}
+          />
         </Field>
         {categoryNote !== null ? <p className="mgmt-drawer-hint">{t(categoryNote)}</p> : null}
 

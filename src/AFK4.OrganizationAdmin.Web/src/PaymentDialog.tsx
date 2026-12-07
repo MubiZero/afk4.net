@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { Select } from '@afk4/ui/react';
 import { Banknote, CircleDollarSign, Plus, ReceiptText, X } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
 import { formatMoneyInput } from '@afk4/money';
@@ -215,16 +216,13 @@ export function PaymentDialog({
             <div className="checkout-payments">
               {splitDrafts.map((draft, index) => (
                 <div className="checkout-payment-row" key={index}>
-                  <select
+                  <Select
                     aria-label={t('op.checkout.paymentMethod')}
                     value={draft.method}
                     disabled={editingDisabled}
-                    onChange={(event) => updateSplitDraft(index, { method: event.currentTarget.value as CheckoutMethod })}
-                  >
-                    {getAvailableCheckoutMethods(splitDrafts, index, splitMethods).map((method) => (
-                      <option key={method} value={method}>{checkoutMethodLabel(method, t)}</option>
-                    ))}
-                  </select>
+                    onChange={(method) => updateSplitDraft(index, { method: method as CheckoutMethod })}
+                    options={getAvailableCheckoutMethods(splitDrafts, index, splitMethods).map((method) => ({ value: method, label: checkoutMethodLabel(method, t) }))}
+                  />
                   <span className="checkout-payment-icon">{checkoutMethodIcons[draft.method]}</span>
                   <input
                     type="text"

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { JSX } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Check, Copy } from 'lucide-react';
+import { Select } from '@afk4/ui/react';
 import { CriticalActionConfirmation, EmptyState, PartialLoadFailure, Skeleton } from '../../operatorPrimitives';
 import { projectOperatorError } from '../../apiErrors';
 import type { InstallCodeDto } from '../../api/clients/installCodes';
@@ -137,19 +138,21 @@ export function InstallCodesSection({
           <div className="mgmt-form network-install-codes-form">
             <label>
               {t('op.network.install.codes.branch')}
-              <select value={branchId ?? ''} disabled={busy} onChange={(event) => selectBranch(event.target.value)}>
-                {branches.map((branch) => (
-                  <option key={branch.branchId} value={branch.branchId}>{branch.name}</option>
-                ))}
-              </select>
+              <Select
+                value={branchId ?? ''}
+                disabled={busy}
+                onChange={selectBranch}
+                options={branches.map((branch) => ({ value: branch.branchId, label: branch.name }))}
+              />
             </label>
             <label>
               {t('op.network.install.codes.lifetime')}
-              <select value={lifetimeHours} disabled={busy} onChange={(event) => setLifetimeHours(Number(event.target.value))}>
-                {INSTALL_CODE_LIFETIMES.map((option) => (
-                  <option key={option.hours} value={option.hours}>{t(option.labelKey)}</option>
-                ))}
-              </select>
+              <Select
+                value={String(lifetimeHours)}
+                disabled={busy}
+                onChange={(hours) => setLifetimeHours(Number(hours))}
+                options={INSTALL_CODE_LIFETIMES.map((option) => ({ value: String(option.hours), label: t(option.labelKey) }))}
+              />
             </label>
             <label>
               {t('op.network.install.codes.devices')}

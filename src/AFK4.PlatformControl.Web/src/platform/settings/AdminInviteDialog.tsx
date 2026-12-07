@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
 import { ErrorBanner, Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
+import { Select } from '@afk4/ui/react';
 import { Button } from '@/components/ui/button';
 import { AccessCodeHandoff } from '@/components/shared/AccessCodeHandoff';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -94,10 +94,15 @@ export function AdminInviteDialog({ open, client, onOpenChange, onCreated }: {
       <div className="mgmt-form">
         <ErrorBanner message={error} dismissLabel={t('common.close')} onDismiss={() => setError(null)} />
         <Field label={t('platform.settings.invite.roleLabel')} htmlFor="invite-role">
-          <Select id="invite-role" value={role} onChange={event => setRole(event.target.value)}>
-            <option value={ROLE_PLATFORM_SUPPORT}>{t('platform.settings.role.support')}</option>
-            <option value={ROLE_PLATFORM_ADMIN}>{t('platform.settings.role.admin')}</option>
-          </Select>
+          <Select
+            id="invite-role"
+            value={role}
+            onChange={setRole}
+            options={[
+              { value: ROLE_PLATFORM_SUPPORT, label: t('platform.settings.role.support') },
+              { value: ROLE_PLATFORM_ADMIN, label: t('platform.settings.role.admin') }
+            ]}
+          />
         </Field>
         <Field label={t('platform.settings.invite.lifetimeLabel')} htmlFor="invite-lifetime">
           <Input

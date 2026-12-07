@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Select } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
 import { MediaPurposeNames } from '@afk4/contracts';
@@ -226,14 +227,10 @@ export function ClubProfileFields({ form, brand, currencyCode, backend, disabled
           <div className="mgmt-section-title"><span>{t('op.club.section.settings')}</span></div>
           <div className="club-field-grid">
             <label>{t('op.club.field.timezone')}
-              <select value={form.timeZone} disabled={disabled} onChange={(e) => onField('timeZone', e.currentTarget.value)}>
-                {TIME_ZONES.map((tz) => <option key={tz} value={tz}>{tz}</option>)}
-              </select>
+              <Select value={form.timeZone} disabled={disabled} onChange={(timeZone) => onField('timeZone', timeZone)} options={TIME_ZONES.map((tz) => ({ value: tz, label: tz }))} />
             </label>
             <label>{t('op.club.field.locale')}
-              <select value={form.locale} disabled={disabled} onChange={(e) => onField('locale', e.currentTarget.value)}>
-                {LOCALES.map((l) => <option key={l.value} value={l.value}>{t(l.key)}</option>)}
-              </select>
+              <Select value={form.locale} disabled={disabled} onChange={(locale) => onField('locale', locale)} options={LOCALES.map((l) => ({ value: l.value, label: t(l.key) }))} />
             </label>
             <label>{t('op.settings.profile.currency')}
               <input value={currencyCode} readOnly />

@@ -1,6 +1,7 @@
 import { afterAll, describe, it, expect, mock, afterEach } from 'bun:test';
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
+import { chooseOption } from '@afk4/ui/react/testing';
 
 afterEach(() => {
   cleanup();
@@ -68,7 +69,7 @@ describe('JournalDestination', () => {
 
     fireEvent.change(screen.getByLabelText('Действие'), { target: { value: 'sessions.start' } });
     fireEvent.change(screen.getByLabelText('Тип объекта'), { target: { value: 'Session' } });
-    fireEvent.change(screen.getByLabelText('Итог'), { target: { value: 'Denied' } });
+    chooseOption(screen.getByRole('combobox', { name: 'Итог' }), 'Отказано');
     fireEvent.click(screen.getByRole('button', { name: 'Применить' }));
 
     await waitFor(() => {

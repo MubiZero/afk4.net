@@ -386,8 +386,7 @@
   font-weight: 600;
 }
 
-.payments-cash-form input,
-.payments-cash-form select {
+.payments-cash-form input {
   height: 28px;
   min-width: 0;
   border: 1px solid var(--border-default);
@@ -399,8 +398,7 @@
   font-size: 12px;
 }
 
-.payments-cash-form input:disabled,
-.payments-cash-form select:disabled {
+.payments-cash-form input:disabled {
   color: var(--text-quaternary);
 }
 

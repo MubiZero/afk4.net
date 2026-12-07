@@ -3,9 +3,8 @@ import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
-import { useBlockedReason } from '@afk4/ui/react';
+import { Select, useBlockedReason } from '@afk4/ui/react';
 import { describeApiError } from '@/api/describeApiError';
 import { useAttemptKey } from '@/api/useAttemptKey';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -89,9 +88,12 @@ export function ManualInvoiceDialog({ client, organizationId, currencyCode, onCl
     >
       <div className="mgmt-form">
         <Field label={t('platform.organization.invoiceDialog.kind')} htmlFor="invoice-kind">
-          <Select id="invoice-kind" value={kind} onChange={event => setKind(event.target.value)}>
-            {KIND_OPTIONS.map(option => <option key={option} value={option}>{t(INVOICE_KIND_LABEL[option])}</option>)}
-          </Select>
+          <Select
+            id="invoice-kind"
+            value={kind}
+            onChange={setKind}
+            options={KIND_OPTIONS.map(option => ({ value: option, label: t(INVOICE_KIND_LABEL[option]) }))}
+          />
         </Field>
 
         <Field

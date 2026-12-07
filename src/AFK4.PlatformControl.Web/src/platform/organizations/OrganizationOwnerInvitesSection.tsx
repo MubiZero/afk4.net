@@ -3,13 +3,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Select } from '@/components/ui/select';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { ErrorState, EmptyState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useToast } from '@/components/ui/toast';
-import { useBlockedReason } from '@afk4/ui/react';
+import { Select, useBlockedReason } from '@afk4/ui/react';
 import { describeApiError } from '@/api/describeApiError';
 import { organizationOwnerActivationUrl } from './organizationsModel';
 import { AccessCodeHandoff } from '@/components/shared/AccessCodeHandoff';
@@ -116,9 +115,11 @@ export function OrganizationOwnerInvitesSection({ client, organizationId, branch
         <div>
           <label className="ui-field">
             <span>{t('platform.organization.invites.branch')}</span>
-            <Select value={branchId} onChange={event => setBranchId(event.target.value)}>
-                {branches.map(b => <option key={b.branchId} value={b.branchId}>{b.name} ({b.city})</option>)}
-            </Select>
+            <Select
+              value={branchId}
+              onChange={setBranchId}
+              options={branches.map(b => ({ value: b.branchId, label: `${b.name} (${b.city})` }))}
+            />
           </label>
           <label className="ui-field">
             <span>{t('platform.organization.invites.ownerUserName')}</span>

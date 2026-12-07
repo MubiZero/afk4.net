@@ -4,8 +4,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Select } from '@/components/ui/select';
-import { useBlockedReason } from '@afk4/ui/react';
+import { Select, useBlockedReason } from '@afk4/ui/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { minorToMajor, majorToMinor } from '@/lib/money';
 import { validatePlanForm, type PlanForm } from './billingModel';
@@ -76,10 +75,15 @@ export function PlanFormDialog({ open, mode, form, pending, onChange, onSubmit, 
             <Input id="plan-currency" value={form.currencyCode} onChange={event => onChange({ ...form, currencyCode: event.target.value.toUpperCase() })} />
           </Field>
           <Field label={t('platform.billing.planForm.interval')} htmlFor="plan-interval">
-            <Select id="plan-interval" value={form.billingInterval} onChange={event => onChange({ ...form, billingInterval: event.target.value })}>
-              <option value="monthly">{t('platform.billing.interval.monthly')}</option>
-              <option value="yearly">{t('platform.billing.interval.yearly')}</option>
-            </Select>
+            <Select
+              id="plan-interval"
+              value={form.billingInterval}
+              onChange={billingInterval => onChange({ ...form, billingInterval })}
+              options={[
+                { value: 'monthly', label: t('platform.billing.interval.monthly') },
+                { value: 'yearly', label: t('platform.billing.interval.yearly') }
+              ]}
+            />
           </Field>
         </div>
 

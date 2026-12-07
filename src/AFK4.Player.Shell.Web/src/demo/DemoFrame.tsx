@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { Select } from '@afk4/ui/react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { DEV_SCENARIOS, type DevHostControl, type DevScenario } from '../host/devHost';
 import './demo.css';
@@ -39,14 +40,17 @@ export function DemoBand({ control, reload = () => window.location.assign(window
     <div className="demo-band" role="group" aria-label={t('playerShell.demo.badge')}>
       <span className="demo-band__badge">{t('playerShell.demo.badge')}</span>
       <span className="demo-band__text">{t('playerShell.demo.text')}</span>
-      <label className="demo-band__scenario">
-        {t('playerShell.demo.scenarioLabel')}
-        <select value={scenario} onChange={(event) => control.setScenario(event.target.value as DevScenario)}>
-          {DEV_SCENARIOS.map((name) => (
-            <option key={name} value={name}>{t(SCENARIO_LABELS[name])}</option>
-          ))}
-        </select>
-      </label>
+      {/* Не <label>: список раскрывается внутри подписи, и клик по пункту всплыл бы к ней, а та
+          нажала бы кнопку списка и открыла его снова. */}
+      <div className="demo-band__scenario">
+        <span id="demo-scenario-label">{t('playerShell.demo.scenarioLabel')}</span>
+        <Select
+          aria-labelledby="demo-scenario-label"
+          value={scenario}
+          onChange={(name) => control.setScenario(name as DevScenario)}
+          options={DEV_SCENARIOS.map((name) => ({ value: name, label: t(SCENARIO_LABELS[name]) }))}
+        />
+      </div>
       <button type="button" className="demo-band__action" onClick={restart}>{t('playerShell.demo.restart')}</button>
       <a className="demo-band__action" href="../">{t('playerShell.demo.panelLink')}</a>
     </div>

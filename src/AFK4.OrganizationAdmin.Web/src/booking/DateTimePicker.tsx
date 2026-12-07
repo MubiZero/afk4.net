@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { activeLocaleTag, useI18n } from '@afk4/i18n';
 import { toDateTimeInputValue } from '../operatorHelpers';
-import { PanelSelect } from '../PanelSelect';
+import { Select } from '@afk4/ui/react';
 import { formatDateParts } from '@afk4/formatting';
 
 const MINUTE_STEPS = [0, 15, 30, 45];
@@ -20,7 +20,7 @@ function closestStep(minute: number): number {
 
 /**
  * Компактный выбор даты+времени вместо нативного datetime-local: дата стрелками ‹ › (как навигатор
- * дат вверху экрана), время — два дропдауна часы:минуты (PanelSelect, шаг минут 15 в тон таймлайну).
+ * дат вверху экрана), время — два дропдауна часы:минуты (Select, шаг минут 15 в тон таймлайну).
  */
 export function DateTimePicker({
   value,
@@ -63,18 +63,18 @@ export function DateTimePicker({
         <button type="button" aria-label={t('op.booking.dateNav.next')} disabled={disabled} onClick={() => shiftDay(1)}><ChevronRight size={15} /></button>
       </div>
       <div className="booking-dtp-time">
-        <PanelSelect
+        <Select
           className="booking-dtp-select"
-          ariaLabel={t('op.booking.dtp.hours')}
+          aria-label={t('op.booking.dtp.hours')}
           value={String(selected.getHours())}
           options={hourOptions}
           disabled={disabled}
           onChange={(hour) => setHour(Number(hour))}
         />
         <span className="booking-dtp-colon" aria-hidden="true">:</span>
-        <PanelSelect
+        <Select
           className="booking-dtp-select"
-          ariaLabel={t('op.booking.dtp.minutes')}
+          aria-label={t('op.booking.dtp.minutes')}
           value={String(closestStep(selected.getMinutes()))}
           options={minuteOptions}
           disabled={disabled}

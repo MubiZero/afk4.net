@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@afk4/i18n';
+import { optionLabels } from '@afk4/ui/react/testing';
 import { NewsWorkspace } from './NewsWorkspace';
 import { ManagementScreen } from './management/ManagementScreen';
 import type { NewsItemDto, NewsItemInput, NewsScopeDto } from './operatorApiClients';
@@ -156,9 +157,9 @@ describe('NewsWorkspace', () => {
     await screen.findAllByRole('button', { name: '+ Новость' });
     fireEvent.click(screen.getAllByRole('button', { name: '+ Новость' })[0]);
 
-    const where = screen.getByLabelText(/филиал/i) as HTMLSelectElement;
-    expect(where.value).toBe('b1');
-    expect(within(where).queryByText('Все филиалы')).toBeNull();
+    const where = screen.getByRole('combobox', { name: /филиал/i });
+    expect(where).toHaveTextContent('Центр');
+    expect(optionLabels(where)).not.toContain('Все филиалы');
   });
 
   it('отказ сохранения — в форме, введённое не пропадает, двойной клик не делает двух новостей', async () => {

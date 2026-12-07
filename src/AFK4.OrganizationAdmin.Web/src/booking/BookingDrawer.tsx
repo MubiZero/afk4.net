@@ -5,9 +5,8 @@ import type { SeatSummary } from '../operatorData';
 import { formatMinorUnits, formatTime, zoneLabel, type PlayerClientItem } from '../operatorHelpers';
 import { formatLocal, localPhoneDigits } from '../phoneFormat';
 import { Skeleton } from '../operatorPrimitives';
-import { Button, Inspector, StatusBadge, useBlockedReason, type Fact, type RowAction, type StatusTone } from '@afk4/ui/react';
+import { Button, Inspector, Select, StatusBadge, useBlockedReason, type Fact, type RowAction, type StatusTone } from '@afk4/ui/react';
 import { useDeferredFlag } from '@afk4/ui/react';
-import { PanelSelect } from '../PanelSelect';
 import { ClientPicker } from './ClientPicker';
 import { DateTimePicker } from './DateTimePicker';
 import { bookingDetailActions, bookingStateLabelKey, type BookingItem } from './bookingModel';
@@ -194,8 +193,8 @@ export function BookingDrawer(props: BookingDrawerProps) {
         ) : (
           <div className="booking-field">
             <span>{t('op.booking.create.seat')}</span>
-            <PanelSelect
-              ariaLabel={t('op.booking.create.seat')}
+            <Select
+              aria-label={t('op.booking.create.seat')}
               value={draft.seatId}
               placeholder={t('op.booking.create.seatNone')}
               disabled={busy || allSeats.length === 0}
@@ -409,8 +408,8 @@ export function BookingDrawer(props: BookingDrawerProps) {
       {canManage && (
         <div className="booking-field">
           <span>{t('op.booking.move.seat')}</span>
-          <PanelSelect
-            ariaLabel={t('op.booking.move.seat')}
+          <Select
+            aria-label={t('op.booking.move.seat')}
             value=""
             placeholder={movePlaceholder}
             disabled={busy || moveTargets.status !== 'ready' || moveTargets.seats.length === 0}
