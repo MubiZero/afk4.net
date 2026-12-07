@@ -178,7 +178,9 @@ function Resolve-PackageFiles {
         throw "Package directory '$ConfiguredPackageDirectory' was not found."
     }
 
-    $packages = @(Get-ChildItem -LiteralPath $ConfiguredPackageDirectory -Filter '*.msi' -File | Sort-Object Name)
+    # The build moves every MSI into intermediates\ (the folder keeps only the bundle .exe), so look
+    # below the root too: without -Recurse nothing was signed and a stable release could not be built.
+    $packages = @(Get-ChildItem -LiteralPath $ConfiguredPackageDirectory -Filter '*.msi' -File -Recurse | Sort-Object FullName)
     if ($packages.Count -eq 0) {
         throw "Package directory '$ConfiguredPackageDirectory' did not contain MSI artifacts."
     }

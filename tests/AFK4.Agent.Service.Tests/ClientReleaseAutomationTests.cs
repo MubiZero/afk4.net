@@ -1531,6 +1531,31 @@ public sealed class ClientReleaseAutomationTests : IDisposable
     }
 
     [WindowsOnlyFact]
+    public void SignClientPackages_WithPackageDirectory_SignsMsisMovedToIntermediates()
+    {
+        // Сборка оставляет в папке пакетов только бандл .exe, а все MSI уносит в intermediates\.
+        var packageDirectory = Path.Combine(tempRoot, "client-packages");
+        var intermediates = Path.Combine(packageDirectory, "intermediates");
+        Directory.CreateDirectory(intermediates);
+        var agentMsi = Path.Combine(intermediates, "afk4-agent-1.2.3-stable.msi");
+        File.WriteAllText(agentMsi, "msi");
+        File.WriteAllText(Path.Combine(packageDirectory, "afk4-client-1.2.3-stable.exe"), "bundle");
+        var argumentsLog = Path.Combine(tempRoot, "signtool-args.txt");
+        var fakeSigntoolPath = CreateFakeSigntoolThatRecordsArguments(argumentsLog, exitCode: 0);
+
+        var result = RunPowerShell(
+            environment: null,
+            "-File", ScriptPath("scripts/sign-client-packages.ps1"),
+            "-PackageDirectory", packageDirectory,
+            "-CertificateSha1", "abcdef1234567890abcdef1234567890abcdef12",
+            "-TimestampUrl", "http://timestamp.test",
+            "-SigntoolPath", fakeSigntoolPath);
+
+        Assert.True(result.ExitCode == 0, result.StandardError + result.StandardOutput);
+        Assert.Contains(agentMsi, File.ReadAllText(argumentsLog), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [WindowsOnlyFact]
     public void SignClientPackages_WithPackageDirectoryFile_FailsClosed()
     {
         Directory.CreateDirectory(tempRoot);
