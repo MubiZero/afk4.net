@@ -247,7 +247,7 @@ export function SignInScreen({
               onCancelChooseClub();
             }}
           >
-            {t('auth.chooseClub.back')}
+            {t('common.back')}
           </button>
         </section>
       </AuthFrame>
@@ -261,7 +261,7 @@ export function SignInScreen({
         <form className="auth-form" onSubmit={byPhone ? submitPhone : submitLogin} noValidate>
           {byPhone ? (
             <PhoneField
-              label={t('op.auth.field.phone')}
+              label={t('common.phoneNumber')}
               value={phone}
               onChange={(formatted) => { setPhone(formatted); setError(null); }}
               onBlur={() => setTouched(true)}
@@ -295,7 +295,7 @@ export function SignInScreen({
           {error !== null && <Alert icon>{error}</Alert>}
 
           <Button type="submit" variant="primary" block busy={isBusy} disabled={isChecking}>
-            <span>{t('op.auth.next')}</span>
+            <span>{t('common.next')}</span>
             {isBusy ? null : <ArrowRight size={18} aria-hidden />}
           </Button>
 
@@ -372,7 +372,7 @@ export function SignInScreen({
             onClick={() => onForgotPassword(step.via === 'phone' ? phone : null)}
             disabled={isBusy}
           >
-            {t('auth.forgot.link')}
+            {t('common.pin.forgot')}
           </button>
         )}
       </form>

@@ -186,8 +186,8 @@ export function InventoryWorkspace({
                 <span>{t('op.stock.inventory.colItem')}</span>
                 <span className="r">{t('op.stock.inventory.colSystem')}</span>
                 <span className="r">{t('op.stock.inventory.colFact')}</span>
-                <span className="r">{t('op.stock.inventory.colDiff')}</span>
-                <span className="r">{t('op.stock.inventory.colSum')}</span>
+                <span className="r">{t('common.difference')}</span>
+                <span className="r">{t('common.amount')}</span>
               </div>
               <ul className="inv-lines">
                 {visibleLines.length === 0 && (

@@ -369,17 +369,17 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
       // Главное действие каждого шага — у низа экрана, под большим пальцем.
       bottomNavigationBar: switch (_stage) {
         _Stage.scanning => PinnedActions(
-          child: ActionStack(primary: AppAction(l.customerPcSignInNext, _submitTyped)),
+          child: ActionStack(primary: AppAction(l.commonNext, _submitTyped)),
         ),
         _Stage.done => PinnedActions(
           child: ActionStack(
-            primary: AppAction(l.customerPcSignInClose, () => Navigator.of(context).maybePop()),
+            primary: AppAction(l.commonDone, () => Navigator.of(context).maybePop()),
           ),
         ),
         _Stage.failed => PinnedActions(
           child: ActionStack(
             primary: AppAction(
-              l.customerCommonRetry,
+              l.stateRetry,
               () => setState(() {
                 _stage = _Stage.scanning;
                 _problem = null;

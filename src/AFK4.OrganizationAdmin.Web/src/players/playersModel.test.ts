@@ -15,7 +15,7 @@ const rt = createTranslator('ru');
 
 describe('playerStatusLabel', () => {
   it('maps known status keys to localized keys and passes through unknown', () => {
-    expect(playerStatusLabel('debt', t)).toBe('op.players.status.debt');
+    expect(playerStatusLabel('debt', t)).toBe('common.debt');
     expect(playerStatusLabel('inactive', t)).toBe('op.players.status.inactive');
     expect(playerStatusLabel('active', t)).toBe('op.players.status.active');
     expect(playerStatusLabel('mystery', t)).toBe('mystery');
@@ -225,7 +225,7 @@ describe('client segments (stable ids — survive locale change)', () => {
     expect(byId('all').count).toBe(3);
     expect(byId('debt').count).toBe(1);
     expect(byId('inactive').count).toBe(1);
-    expect(byId('all').label).toBe('op.players.segments.all');
+    expect(byId('all').label).toBe('common.all');
   });
 
   it('buildClientSegments takes the server counts over the loaded page', () => {

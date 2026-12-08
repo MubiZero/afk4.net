@@ -110,7 +110,7 @@ export function buildSeatMenu(seat: SeatSummary, caps: SeatMenuCaps): SeatMenuSe
     const paused = seat.sessionState === 'Paused';
     session.push({
       id: paused ? 'session-resume' : 'session-pause',
-      labelKey: paused ? 'op.map.menu.resume' : 'op.map.menu.pause',
+      labelKey: paused ? 'op.map.menu.resume' : 'common.pause',
       feedbackKey: paused ? 'op.map.actionResume' : 'op.map.actionPause',
       hintKey: paused ? 'op.map.menu.resumeHint' : 'op.map.menu.pauseHint',
       run: paused ? { kind: 'resume' } : { kind: 'pause' },

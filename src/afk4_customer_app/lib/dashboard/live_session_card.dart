@@ -121,9 +121,7 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
               children: [
                 _Pulse(
                   color: signal,
-                  label: fixed
-                      ? l.customerDashboardSessionRemaining
-                      : l.customerDashboardSessionActive,
+                  label: fixed ? l.customerDashboardSessionRemaining : l.commonPlayerSessionActive,
                 ),
                 // Место — опознавательный знак сессии, поэтому набрано как ярлык, а не строкой
                 // в общем ряду: игрок ищет его глазами, когда возвращается к экрану.
@@ -170,7 +168,7 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
               final parts = [
                 ?session.tariffName,
                 if (session.pricePerHourMinorUnits != null)
-                  l.customerDashboardPerHour(
+                  l.commonPlayerPerHour(
                     formatMoney(
                       session.pricePerHourMinorUnits!,
                       session.currencyCode,

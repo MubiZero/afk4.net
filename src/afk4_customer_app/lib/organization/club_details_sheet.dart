@@ -363,12 +363,12 @@ class _Schedule extends StatelessWidget {
   }
 
   static String _weekdayName(L l, int dayOfWeek) => switch (dayOfWeek) {
-    1 => l.customerWeekday1,
-    2 => l.customerWeekday2,
-    3 => l.customerWeekday3,
-    4 => l.customerWeekday4,
-    5 => l.customerWeekday5,
-    6 => l.customerWeekday6,
-    _ => l.customerWeekday7,
+    1 => l.commonWeekday1,
+    2 => l.commonWeekday2,
+    3 => l.commonWeekday3,
+    4 => l.commonWeekday4,
+    5 => l.commonWeekday5,
+    6 => l.commonWeekday6,
+    _ => l.commonWeekday7,
   };
 }

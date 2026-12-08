@@ -289,7 +289,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
     };
   }, [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, playerSearch]);
 
-  const categoryAll = t('op.pos.catalog.categoryAll');
+  const categoryAll = t('common.all');
   // Все категории каталога — без потолка: строка переносит чипы на новую линию
   // (flex-wrap), а отрезать категории молча значило бы спрятать часть фильтра.
   const categories = [CATEGORY_ALL, ...Array.from(new Set(catalog.map((product) => product.category)))];

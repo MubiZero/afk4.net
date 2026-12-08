@@ -227,7 +227,7 @@ export function PaymentDialog({
                   <input
                     type="text"
                     inputMode="decimal"
-                    aria-label={draft.method === 'cash' ? t('op.checkout.cashTendered') : t('op.checkout.paymentAmount')}
+                    aria-label={draft.method === 'cash' ? t('op.checkout.cashTendered') : t('common.amount')}
                     placeholder="0"
                     value={draft.amountText}
                     disabled={editingDisabled}

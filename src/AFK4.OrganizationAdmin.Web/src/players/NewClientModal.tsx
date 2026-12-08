@@ -45,7 +45,7 @@ export function NewClientModal({
         />
         <Button type="submit" variant="primary">
           <UserRoundPlus size={15} aria-hidden="true" />
-          {t('op.players.newClient.submit')}
+          {t('common.create')}
         </Button>
       </form>
     </Dialog>

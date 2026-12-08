@@ -63,7 +63,7 @@ export function HistorySection({
             className={`ui-chip ui-chip--filter${activeFilter === null ? ' is-active' : ''}`}
             onClick={() => onFilterChange(null)}
           >
-            {t('op.players.history.filterAll')}
+            {t('common.all')}
           </button>
           {HISTORY_FILTER_TYPES.map((type) => (
             <button

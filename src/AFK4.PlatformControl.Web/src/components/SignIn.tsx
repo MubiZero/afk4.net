@@ -148,7 +148,7 @@ export function SignIn({ client, onSignedIn }: SignInProps) {
               />
             </Field>
 
-            <Field label={t('auth.field.password')} htmlFor="signin-password">
+            <Field label={t('common.pin.field')} htmlFor="signin-password">
               <div className="ui-password">
                 <input
                   id="signin-password"
@@ -165,7 +165,7 @@ export function SignIn({ client, onSignedIn }: SignInProps) {
                 <button
                   type="button"
                   className="ui-password-toggle"
-                  aria-label={t(showPassword ? 'auth.password.hide' : 'auth.password.show')}
+                  aria-label={t(showPassword ? 'common.pin.hide' : 'common.pin.show')}
                   onClick={() => setShowPassword(value => !value)}
                 >
                   {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
@@ -174,7 +174,7 @@ export function SignIn({ client, onSignedIn }: SignInProps) {
             </Field>
 
             <Button type="submit" block busy={isSubmitting}>
-              {isSubmitting ? t('auth.action.signingIn') : t('auth.action.signIn')}
+              {isSubmitting ? t('auth.action.signingIn') : t('common.signIn')}
               {isSubmitting ? null : <ArrowRight aria-hidden="true" />}
             </Button>
           </form>

@@ -1,4 +1,5 @@
 import { formatDuration } from '@afk4/formatting';
+import { activeLocaleTag } from '@afk4/i18n';
 import type { MessageKey } from '@/i18n/I18nProvider';
 import type { PulseAlert, PulseClub, PulseOrganization } from '@/api/types';
 
@@ -74,7 +75,7 @@ export function selectView(
   view: PulseView
 ): PulseOrganization[] {
   const byName = (left: PulseOrganization, right: PulseOrganization) =>
-    left.name.localeCompare(right.name, 'ru');
+    left.name.localeCompare(right.name, activeLocaleTag());
 
   if (view === 'all') {
     return [...organizations].sort(byName);

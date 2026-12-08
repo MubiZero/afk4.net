@@ -169,7 +169,7 @@ export function CashShiftWorkspace({
               {/* Итог выручки — в шапке раздела; здесь — из чего он сложился. */}
               <section className="cash-shift-revenue-strip" aria-label={t('op.cash.shift.revenueTitle')}>
                 <div className="cash-shift-revenue-total"><strong>{t('op.cash.shift.revenueTitle')}</strong></div>
-                <div><span>{t('op.shifts.time')}</span><strong><Money minorUnits={current.earned.time.minorUnits} currencyCode={currencyCode} /></strong><small>{percent(current.earned.time.minorUnits)}%</small></div>
+                <div><span>{t('common.time')}</span><strong><Money minorUnits={current.earned.time.minorUnits} currencyCode={currencyCode} /></strong><small>{percent(current.earned.time.minorUnits)}%</small></div>
                 <div><span>{t('op.shifts.goods')}</span><strong><Money minorUnits={current.earned.goods.minorUnits} currencyCode={currencyCode} /></strong><small>{percent(current.earned.goods.minorUnits)}%</small></div>
                 {/* Удержания за неявку показываем, только когда они есть: у филиала, который
                     предоплату не удерживает, это вечный ноль, а полоса выручки — беглый взгляд,
@@ -193,7 +193,7 @@ export function CashShiftWorkspace({
               {historyError !== null ? <PartialLoadFailure text={t('op.cash.shift.historyFailed', { reason: historyError.detail })} failure={historyError} onRetry={retryHistory} /> : history.length === 0 ? <EmptyState inline className="cash-shift-empty-note" title={t('op.cash.shift.historyEmpty')} next={{ kind: 'calm', hint: t('op.cash.shift.historyEmptyHint') }} /> : <CashRegisterRows rows={history.slice(0, 8)} selectedId={selectedShift?.shiftId ?? ''} getId={(shift) => shift.shiftId} onSelect={setSelectedShiftId} ariaLabel={t('op.cash.shift.pastShifts')} renderRow={(shift) => <div className="cash-shift-history-row">
                 <span>{formatShortDate(shift.openedAtUtc)}</span>
                 <span><small>{t('op.shifts.earned')}</small><strong><Money minorUnits={shift.earned.total.minorUnits} currencyCode={currencyCode} /></strong></span>
-                <span className={shift.cash.difference?.minorUnits ? 'attention' : ''}><small>{t('op.cash.shift.difference')}</small><strong>{shift.cash.difference ? <Money minorUnits={shift.cash.difference.minorUnits} currencyCode={currencyCode} /> : '—'}</strong></span>
+                <span className={shift.cash.difference?.minorUnits ? 'attention' : ''}><small>{t('common.difference')}</small><strong>{shift.cash.difference ? <Money minorUnits={shift.cash.difference.minorUnits} currencyCode={currencyCode} /> : '—'}</strong></span>
                 <ChevronRight size={16} aria-hidden="true" />
               </div>} />}
               {selectedShift ? <div className="cash-shift-history-detail">
@@ -202,7 +202,7 @@ export function CashShiftWorkspace({
                 <dl>
                   <div><dt>{t('op.cash.shift.expected')}</dt><dd><Money minorUnits={selectedShift.cash.expected.minorUnits} currencyCode={currencyCode} /></dd></div>
                   <div><dt>{t('op.cash.shift.counted')}</dt><dd>{selectedShift.cash.counted ? <Money minorUnits={selectedShift.cash.counted.minorUnits} currencyCode={currencyCode} /> : '—'}</dd></div>
-                  <div><dt>{t('op.cash.shift.difference')}</dt><dd>{selectedShift.cash.difference ? <Money minorUnits={selectedShift.cash.difference.minorUnits} currencyCode={currencyCode} /> : '—'}</dd></div>
+                  <div><dt>{t('common.difference')}</dt><dd>{selectedShift.cash.difference ? <Money minorUnits={selectedShift.cash.difference.minorUnits} currencyCode={currencyCode} /> : '—'}</dd></div>
                 </dl>
               </div> : null}
             </section>

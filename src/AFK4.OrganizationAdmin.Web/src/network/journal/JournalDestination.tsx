@@ -108,12 +108,12 @@ export function JournalDestination({ backend }: { backend: OperatorBackendContex
         ) : (
           <div className="table-panel">
             <div className="ctable-head" style={{ gridTemplateColumns: GRID }} aria-hidden="true">
-              <span>{t('op.network.journal.col.date')}</span>
+              <span>{t('common.date')}</span>
               <span>{t('op.network.journal.col.actor')}</span>
-              <span>{t('op.network.journal.col.action')}</span>
-              <span>{t('op.network.journal.col.target')}</span>
+              <span>{t('common.action')}</span>
+              <span>{t('common.target')}</span>
               <span>{t('op.network.journal.col.outcome')}</span>
-              <span>{t('op.network.journal.col.source')}</span>
+              <span>{t('common.source')}</span>
               <span>{t('op.network.journal.col.details')}</span>
             </div>
             <div className="ctable-body">

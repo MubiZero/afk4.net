@@ -16,7 +16,7 @@ export type ManagementGroupId = 'club' | 'pcs' | 'money' | 'people';
 export const managementGroups: readonly { id: ManagementGroupId; labelKey: MessageKey }[] = [
   { id: 'club', labelKey: 'op.management.group.club' },
   { id: 'pcs', labelKey: 'op.management.group.pcs' },
-  { id: 'money', labelKey: 'op.management.group.money' },
+  { id: 'money', labelKey: 'common.money' },
   { id: 'people', labelKey: 'op.management.group.people' }
 ];
 

@@ -23,7 +23,7 @@ export function AccountPanel({ backend, displayName, canReceiveReports, onClose 
         aria-labelledby="account-panel-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <CloseButton className="account-panel-close" label={t('account.phone.close')} onClick={onClose} />
+        <CloseButton className="account-panel-close" label={t('common.close')} onClick={onClose} />
         <header className="account-panel-identity">
           <span className="account-panel-avatar" aria-hidden="true">{initialsOf(displayName)}</span>
           <div className="account-panel-identity-text">

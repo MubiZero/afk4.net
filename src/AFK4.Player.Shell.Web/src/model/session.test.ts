@@ -32,7 +32,7 @@ describe('кто перед экраном сессии', () => {
 describe('почему продлить нельзя', () => {
   it('сессия по пакету и сессия у стойки — своими словами', () => {
     expect(extendUnavailableKey('package_session')).toBe('playerShell.extend.unavailable.package');
-    expect(extendUnavailableKey('not_prepaid')).toBe('playerShell.extend.unavailable.counter');
+    expect(extendUnavailableKey('not_prepaid')).toBe('common.player.extendByAdmin');
     expect(extendUnavailableKey(null)).toBeNull();
   });
 

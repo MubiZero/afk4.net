@@ -68,7 +68,7 @@ export function PendingStaffInvites({ backend, refreshKey, onFeedback }: {
   };
 
   const revoke = async (invite: StaffInviteSummaryDto) => {
-    const label = t('op.management.staff.pending.revoke');
+    const label = t('common.revoke');
     setBusyId(invite.staffInviteId);
     onFeedback?.({ label, state: 'pending' });
     try {
@@ -110,7 +110,7 @@ export function PendingStaffInvites({ backend, refreshKey, onFeedback }: {
                 </Button>
                 <RowActionsMenu actions={[{
                   id: 'revoke',
-                  label: t('op.management.staff.pending.revoke'),
+                  label: t('common.revoke'),
                   icon: <Trash2 size={14} aria-hidden="true" />,
                   danger: true,
                   disabled: busyId !== null,

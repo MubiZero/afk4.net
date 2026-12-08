@@ -103,10 +103,10 @@ export function AccountActivation({ client, initialCode, kind }: AccountActivati
             <Input id="accept-display-name" autoComplete="name" value={displayName} onChange={event => setDisplayName(event.target.value)} disabled={isSubmitting} required />
           </Field>
         )}
-        <Field label={t('auth.field.password')} htmlFor="accept-password">
+        <Field label={t('common.pin.field')} htmlFor="accept-password">
           <Input id="accept-password" type="password" autoComplete="new-password" inputMode="numeric" maxLength={PIN_LENGTH} value={password} onChange={event => setPassword(keepPinDigits(event.target.value))} disabled={isSubmitting} required />
         </Field>
-        <Field label={t('auth.accept.field.confirmPassword')} htmlFor="accept-confirm-password">
+        <Field label={t('common.pin.repeat')} htmlFor="accept-confirm-password">
           <Input id="accept-confirm-password" type="password" autoComplete="new-password" inputMode="numeric" maxLength={PIN_LENGTH} value={confirmPassword} onChange={event => setConfirmPassword(keepPinDigits(event.target.value))} disabled={isSubmitting} required />
         </Field>
         <Button type="submit" disabled={isSubmitting}>

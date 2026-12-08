@@ -119,7 +119,7 @@ class _ReceiptBody extends StatelessWidget {
                   ),
                 ),
                 const Divider(height: Space.s6),
-                _Row(label: l.customerReceiptTime, value: money(receipt.timeChargeMinorUnits)),
+                _Row(label: l.commonTime, value: money(receipt.timeChargeMinorUnits)),
                 for (final line in receipt.posLines)
                   _Row(
                     label: l.customerCommonLineQuantity(line.productName, '${line.quantity}'),

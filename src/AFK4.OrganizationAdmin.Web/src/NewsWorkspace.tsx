@@ -249,10 +249,10 @@ export function NewsWorkspace({
       <MgmtTable<NewsItemDto>
         columns={[
           { key: 'title', header: t('op.news.fieldTitle'), render: (n) => n.title },
-          { key: 'branch', header: t('op.news.col.branch'), render: (n) => branchName(n.branchId) },
+          { key: 'branch', header: t('common.branch'), render: (n) => branchName(n.branchId) },
           {
             key: 'status',
-            header: t('op.news.col.status'),
+            header: t('common.status'),
             render: (n) => (
               <span className="mgmt-inline-tags">
                 <span className={`ui-chip ui-chip--status ui-chip--xs ${n.isPublished ? 'is-live' : 'is-neutral'}`}>
@@ -297,11 +297,11 @@ export function NewsWorkspace({
                     disabled={saving}
                     onClick={() => setDeleteTarget(items.find((n) => n.id === form.id) ?? null)}
                   >
-                    {t('op.news.delete')}
+                    {t('common.delete')}
                   </Button>
                 )}
                 <Button variant="primary" disabled={saving} onClick={() => void save()}>
-                  {t('op.news.save')}
+                  {t('common.save')}
                 </Button>
               </div>
             ) : undefined
@@ -313,7 +313,7 @@ export function NewsWorkspace({
               <input value={form.title} disabled={!canManage} onChange={(event) => setForm({ ...form, title: event.target.value })} />
             </label>
             <label>
-              {t('op.news.fieldBranch')}
+              {t('common.branch')}
               {/* Без списка филиалов выбирать не из чего, а показать «Все филиалы» у новости одного
                   филиала — значит соврать и тихо перенаправить её при сохранении. Поле замирает
                   на том, что есть, причина — в строке над таблицей. */}
@@ -386,7 +386,7 @@ export function NewsWorkspace({
           title={t('op.news.deleteTitle')}
           detail={deleteTarget.title}
           impact={t('op.news.deleteImpact')}
-          confirmLabel={t('op.news.delete')}
+          confirmLabel={t('common.delete')}
           onCancel={() => setDeleteTarget(null)}
           onConfirm={() => { const id = deleteTarget.id; setDeleteTarget(null); void remove(id); }}
         />

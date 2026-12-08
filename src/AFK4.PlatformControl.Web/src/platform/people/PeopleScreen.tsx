@@ -74,7 +74,7 @@ export function PeopleScreen({ client }: { client: Client }) {
 
         <div className="mgmt-form">
           <label>
-            {t('platform.people.field.phone')}
+            {t('common.phoneNumber')}
             <Input
               value={phone}
               inputMode="tel"
@@ -111,7 +111,7 @@ export function PeopleScreen({ client }: { client: Client }) {
                     {t('platform.people.banned', { date: formatDate(person.networkBanAtUtc) })}
                   </Badge>
                   {person.networkBanReason === null ? null : (
-                    <p>{t('platform.people.banReason')}: {person.networkBanReason}</p>
+                    <p>{t('common.reason')}: {person.networkBanReason}</p>
                   )}
                   <Button variant="outline" disabled={pending} onClick={() => setLifting(true)}>
                     {t('platform.people.lift')}

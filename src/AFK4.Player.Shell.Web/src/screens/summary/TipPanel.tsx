@@ -78,7 +78,7 @@ export function TipPanel({
               {t('playerShell.tip.cancel')}
             </Button>
             <Button variant="primary" disabled={state.kind === 'sending'} onClick={() => void send(state.amount)}>
-              {state.kind === 'sending' ? t('playerShell.tip.sending') : t('playerShell.tip.send')}
+              {state.kind === 'sending' ? t('common.sending') : t('playerShell.tip.send')}
             </Button>
           </div>
         </div>

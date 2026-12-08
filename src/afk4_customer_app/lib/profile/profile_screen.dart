@@ -87,8 +87,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context,
       title: l.customerProfileDeleteTitle,
       body: l.customerProfileDeleteBody,
-      cancelLabel: l.customerCommonCancel,
-      confirmLabel: l.customerProfileDeleteConfirm,
+      cancelLabel: l.commonCancel,
+      confirmLabel: l.commonDelete,
       // Восстановить учётную запись нельзя — единственное по-настоящему необратимое действие
       // в приложении, и подтверждение у него красное и залитое, а не тихая ссылка.
       irreversible: true,
@@ -304,7 +304,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       firstDate: DateTime(now.year - PlayerBirthDateLimits.maxAge),
       lastDate: DateTime(now.year - PlayerBirthDateLimits.minAge, now.month, now.day),
       initialDatePickerMode: DatePickerMode.year,
-      helpText: l.customerProfileBirthdayTitle,
+      helpText: l.commonBirthday,
     );
     if (picked == null || !mounted) return;
     await _saveBirthDate(toIsoDate(picked));
@@ -338,7 +338,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final theme = Theme.of(context);
 
     return AppScaffold(
-      title: l.customerProfileTitle,
+      title: l.commonProfile,
       slivers: [
         SliverPadding(
           padding: sectionPadding,
@@ -425,7 +425,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: Space.s3),
             SecondaryButton(
               action: AppAction(
-                pinSet ? l.customerPinChange : l.customerPinSet,
+                pinSet ? l.commonPinChange : l.customerPinSet,
                 _saving ? null : () => _changePin(pinSet),
               ),
             ),
@@ -436,7 +436,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (person != null) ...[
         _Group(
           children: [
-            Text(l.customerProfileBirthdayTitle, style: theme.textTheme.titleMedium),
+            Text(l.commonBirthday, style: theme.textTheme.titleMedium),
             const SizedBox(height: Space.s1),
             Text(
               person.birthDate != null
@@ -471,14 +471,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ],
       _Group(
         children: [
-          GroupHeader(l.customerProfileLanguage),
+          GroupHeader(l.commonPlayerLanguage),
           // Таджикский здесь наравне с остальными: приложение работает в Таджикистане, и
           // веб-версия, предлагавшая только русский и английский, просто теряла эту часть
           // аудитории.
           SegmentedButton<String>(
             segments: [
               ButtonSegment(value: SupportedLocales.russian, label: Text(l.customerProfileLangRu)),
-              ButtonSegment(value: SupportedLocales.tajik, label: Text(l.customerProfileLangTg)),
+              ButtonSegment(value: SupportedLocales.tajik, label: Text(l.commonLangTg)),
               ButtonSegment(value: SupportedLocales.english, label: Text(l.customerProfileLangEn)),
             ],
             selected: {current},
@@ -543,7 +543,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           SecondaryButton(action: AppAction(l.customerClubPickerChange, widget.onChangeClub)),
           const SizedBox(height: Space.s2),
-          SecondaryButton(action: AppAction(l.customerProfileSignOut, widget.onSignOut)),
+          SecondaryButton(action: AppAction(l.commonSignOut, widget.onSignOut)),
           const SizedBox(height: Space.s2),
           TertiaryButton(
             action: AppAction(

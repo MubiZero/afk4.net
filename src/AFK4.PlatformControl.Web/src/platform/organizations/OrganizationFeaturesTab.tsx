@@ -170,9 +170,9 @@ function FeatureRow({ feature, planCode, canManage, onSetOverride, onClearOverri
               <Switch checked={draftEnabled} onCheckedChange={setDraftEnabled} aria-label={feature.name} />
             </label>
 
-            <Field label={t('platform.organization.features.reason')}>
+            <Field label={t('common.reason')}>
               <Textarea
-                aria-label={t('platform.organization.features.reason')}
+                aria-label={t('common.reason')}
                 rows={2}
                 value={reason}
                 onChange={event => setReason(event.target.value)}

@@ -122,7 +122,7 @@ export function PendingDevicesSection({
   const confirmReject = async () => {
     const device = rejectTarget;
     if (device === null) return;
-    const label = t('op.management.halls.pending.reject');
+    const label = t('common.reject');
     setRejectTarget(null);
     setBusy(true);
     onFeedback({ label, state: 'pending' });
@@ -203,7 +203,7 @@ export function PendingDevicesSection({
                     size="sm"
                     actions={[{
                       id: 'reject',
-                      label: t('op.management.halls.pending.reject'),
+                      label: t('common.reject'),
                       danger: true,
                       disabled: busy,
                       onSelect: () => setRejectTarget(device)

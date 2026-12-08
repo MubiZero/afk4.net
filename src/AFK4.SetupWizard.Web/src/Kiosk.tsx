@@ -94,7 +94,7 @@ export function KioskRemoval({ loadStatus, remove, reboot }: {
       {failure === null ? null : <span className="wizard-shell-status-detail" role="alert">{failure}</span>}
       <div className="wizard-actions">
         <Button disabled={stage === 'removing'} onClick={() => { setFailure(null); setStage('offer'); }}>
-          {t('setup.wizard.common.back')}
+          {t('common.back')}
         </Button>
         <Button
           variant="primary"

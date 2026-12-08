@@ -213,7 +213,7 @@ export function CashShiftCommandBar({
     run(movementType === 'cash_in' ? t('op.cash.movement.titleIn') : t('op.cash.movement.titleOut'), async (actions) => {
       const minor = parseMoneyInputMinorUnits(movementAmount);
       const reason = movementReason.trim();
-      if (minor === null || !reason || shiftId === null) throw new Error(t('op.cash.movement.amountLabel'));
+      if (minor === null || !reason || shiftId === null) throw new Error(t('common.amount'));
       const movement = {
         organizationId: backend!.session.organizationId,
         movementType,

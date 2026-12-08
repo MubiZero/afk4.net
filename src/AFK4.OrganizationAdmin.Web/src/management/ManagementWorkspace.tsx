@@ -277,7 +277,7 @@ export function ManagementWorkspace({
             detail={t('op.management.unsaved.body')}
             impact=""
             confirmLabel={t('op.management.unsaved.confirm')}
-            cancelLabel={t('op.management.unsaved.cancel')}
+            cancelLabel={t('common.stay')}
             tone="warning"
             onConfirm={guard.confirm}
             onCancel={guard.cancel}

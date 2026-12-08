@@ -77,7 +77,7 @@ export function AccountMenu({ displayName, roleLabel, permissions, onSignOut }: 
             onClick={() => { setSigningOut(true); onSignOut(); }}
           >
             <LogOut size={15} aria-hidden="true" />
-            {t('auth.action.signOut')}
+            {t('common.signOut')}
           </button>
         </div>
       ) : null}

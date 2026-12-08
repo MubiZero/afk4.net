@@ -15,13 +15,13 @@ export const ALL_DAYS_MASK = 0b111_1111;
 export const DAY_BITS = [1 << 0, 1 << 1, 1 << 2, 1 << 3, 1 << 4, 1 << 5, 1 << 6] as const;
 
 export const DAY_LABEL_KEYS = [
-  'op.management.tariffs.schedule.day.mon',
-  'op.management.tariffs.schedule.day.tue',
-  'op.management.tariffs.schedule.day.wed',
-  'op.management.tariffs.schedule.day.thu',
-  'op.management.tariffs.schedule.day.fri',
-  'op.management.tariffs.schedule.day.sat',
-  'op.management.tariffs.schedule.day.sun'
+  'common.weekdayShort.mon',
+  'common.weekdayShort.tue',
+  'common.weekdayShort.wed',
+  'common.weekdayShort.thu',
+  'common.weekdayShort.fri',
+  'common.weekdayShort.sat',
+  'common.weekdayShort.sun'
 ] as const;
 
 export interface TariffScheduleForm {

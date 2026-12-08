@@ -17,7 +17,7 @@ export function OrganizationDebtBlock({ row, status = 'ready' }: { row: DebtRow 
   if (status === 'unknown') {
     return (
       <div className="pc-passport-debt" data-testid="passport-debt">
-        <Badge variant="outline">{t('platform.organization.passport.debt.unknown')}</Badge>
+        <Badge variant="outline">{t('common.unknown')}</Badge>
       </div>
     );
   }

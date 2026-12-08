@@ -167,7 +167,7 @@ export function ClubPlanPanel({
               {t('op.network.plan.confirm.yes')}
             </Button>
             <Button disabled={busy !== null} onClick={() => setConfirming(null)}>
-              {t('op.network.plan.confirm.no')}
+              {t('common.cancel')}
             </Button>
           </div>
         </div>
@@ -223,7 +223,7 @@ function ReferralBlock({ plan }: { plan: ClubPlanDto }) {
       <p>{t('op.network.referral.lead')}</p>
       <div className="network-plan-referral-code">
         <code>{plan.referralCode}</code>
-        <Button size="sm" onClick={copy}>{copied ? t('op.network.referral.copied') : t('op.network.referral.copy')}</Button>
+        <Button size="sm" onClick={copy}>{copied ? t('common.copied') : t('op.network.referral.copy')}</Button>
       </div>
       {(plan.referredClubs ?? 0) > 0 || (plan.freeMonths ?? 0) > 0 ? (
         <p className="network-plan-note">{t('op.network.referral.earned', { clubs: plan.referredClubs ?? 0, months: plan.freeMonths ?? 0 })}</p>

@@ -134,7 +134,7 @@ export function DcTopUpDialog({
 
   const showQrLabel = useBusyLabel(creating, t('op.dc.topup.showQr'), '…');
   const receivedLabel = useBusyLabel(confirming, t('op.dc.topup.received'), '…');
-  const cancelLabel = useBusyLabel(cancelling, t('op.dc.topup.cancel'), '…');
+  const cancelLabel = useBusyLabel(cancelling, t('common.cancel'), '…');
 
   return (
     <Dialog title={t('op.dc.topup.open')} onClose={() => void cancelIntent()} closeDisabled={busy}>

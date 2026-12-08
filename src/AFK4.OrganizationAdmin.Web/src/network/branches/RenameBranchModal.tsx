@@ -33,10 +33,10 @@ export function RenameBranchModal({ organizationId, initialName, initialCity, on
     <Dialog title={t('op.network.branches.rename.title')} onClose={onClose} closeDisabled={busy}>
       <form className="mgmt-form" onSubmit={(e) => { e.preventDefault(); if (valid) void submit(); }}>
         <div className="mgmt-form-grid">
-          <label>{t('op.network.branches.field.name')}
+          <label>{t('common.title')}
             <input value={name} disabled={busy} autoFocus onChange={(e) => setName(e.currentTarget.value)} />
           </label>
-          <label>{t('op.network.branches.field.city')}
+          <label>{t('common.city')}
             <input value={city} disabled={busy} onChange={(e) => setCity(e.currentTarget.value)} />
           </label>
         </div>

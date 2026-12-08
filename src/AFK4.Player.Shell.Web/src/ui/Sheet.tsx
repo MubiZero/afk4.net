@@ -27,7 +27,7 @@ export function Sheet({ title, onClose, closeDisabled = false, compact = false, 
       <section ref={sheetRef} tabIndex={-1} className={compact ? 'sheet sheet--compact' : 'sheet'} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className="sheet__head">
           <h2 id={titleId} className="sheet__title">{title}</h2>
-          <button type="button" data-dialog-close="" className="sheet__close" onClick={onClose} disabled={closeDisabled} aria-label={t('playerShell.sheet.close')}>
+          <button type="button" data-dialog-close="" className="sheet__close" onClick={onClose} disabled={closeDisabled} aria-label={t('common.close')}>
             <X aria-hidden="true" />
           </button>
         </header>

@@ -183,9 +183,9 @@ export function BookingDrawer(props: BookingDrawerProps) {
           </div>
         ) : (
           <div className="booking-field">
-            <span>{t('op.booking.create.seat')}</span>
+            <span>{t('common.seat')}</span>
             <Select
-              aria-label={t('op.booking.create.seat')}
+              aria-label={t('common.seat')}
               value={draft.seatId}
               placeholder={t('op.booking.create.seatNone')}
               disabled={busy || allSeats.length === 0}
@@ -218,13 +218,13 @@ export function BookingDrawer(props: BookingDrawerProps) {
           )}
         </div>
         <div className="booking-field">
-          <span>{t('clients.field.phone')}</span>
+          <span>{t('common.phone')}</span>
           <div className="booking-phone-field">
             <span className="booking-phone-prefix" aria-hidden="true">{PHONE_PREFIX}</span>
             <input
               type="tel"
               inputMode="tel"
-              aria-label={t('clients.field.phone')}
+              aria-label={t('common.phone')}
               value={draft.phoneNumber}
               disabled={busy}
               placeholder="93 738 00 70"
@@ -317,7 +317,7 @@ export function BookingDrawer(props: BookingDrawerProps) {
   const primary = !canManage
     ? undefined
     : actions.canConfirm
-      ? <Button variant="primary" block disabled={busy} onClick={() => props.onConfirm(selected)}>{t(selected.source === 'online' ? 'op.booking.requests.accept' : 'op.booking.actions.confirm')}</Button>
+      ? <Button variant="primary" block disabled={busy} onClick={() => props.onConfirm(selected)}>{t(selected.source === 'online' ? 'common.accept' : 'common.confirm')}</Button>
       : actions.canStart && canStartSessions
         ? <Button variant="primary" block disabled={busy || noSeat} aria-describedby={unassigned.describedBy} onClick={props.onStart}>{t('op.booking.actions.startSession')}</Button>
         : undefined;
@@ -339,7 +339,7 @@ export function BookingDrawer(props: BookingDrawerProps) {
 
   const facts: Fact[] = [];
   if (localPhoneDigits(selected.phoneNumber).length > 0) {
-    facts.push({ label: t('clients.field.phone'), value: <CopyablePhone phone={selected.phoneNumber} /> });
+    facts.push({ label: t('common.phone'), value: <CopyablePhone phone={selected.phoneNumber} /> });
   }
   if (isGroupBooking) {
     facts.push({ label: t('op.booking.detail.group'), value: t('op.booking.group.seats', { count: groupSize }) });
@@ -347,7 +347,7 @@ export function BookingDrawer(props: BookingDrawerProps) {
   if (selected.state === 'pending' && selected.respondByMs !== null) {
     facts.push({ label: t('op.booking.detail.respondBy'), value: formatTime(new Date(selected.respondByMs).toISOString()) });
   }
-  facts.push({ label: t('op.booking.detail.source'), value: selected.source === 'online' ? t('op.booking.source.online') : t('op.booking.source.operator') });
+  facts.push({ label: t('common.source'), value: selected.source === 'online' ? t('op.booking.source.online') : t('op.booking.source.operator') });
   // Комментарий — только когда он есть: «без комментария» строкой было шумом у каждой брони.
   if (selected.note) {
     facts.push({ label: t('op.booking.detail.comment'), value: selected.note });
@@ -362,7 +362,7 @@ export function BookingDrawer(props: BookingDrawerProps) {
       menu={{ label: t('op.booking.menu.open'), actions: menu }}
       close={close}
       figure={{
-        label: t('op.booking.detail.time'),
+        label: t('common.time'),
         value: `${formatTime(new Date(selected.startMs).toISOString())}–${formatTime(new Date(selected.endMs).toISOString())}`,
       }}
     >

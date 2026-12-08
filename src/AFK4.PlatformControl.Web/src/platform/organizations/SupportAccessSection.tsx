@@ -97,9 +97,9 @@ export function SupportAccessSection({ client, organizationId, openUrl = default
       <CardContent>
         <p role="alert">{t('platform.supportAccess.warning')}</p>
 
-        <Field label={t('platform.supportAccess.reasonLabel')}>
+        <Field label={t('common.reason')}>
           <Textarea
-            aria-label={t('platform.supportAccess.reasonLabel')}
+            aria-label={t('common.reason')}
             rows={2}
             maxLength={500}
             value={reason}
@@ -161,7 +161,7 @@ export function SupportAccessSection({ client, organizationId, openUrl = default
                       : t('platform.supportAccess.active.entered', { time: formatDate(grant.enteredAtUtc) })}
                   </p>
                   <Button variant="destructive" onClick={() => setRevokeTarget(grant)}>
-                    {t('platform.supportAccess.active.revoke')}
+                    {t('common.revoke')}
                   </Button>
                 </li>
               ))}

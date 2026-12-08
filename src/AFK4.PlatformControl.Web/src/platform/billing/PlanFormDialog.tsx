@@ -46,8 +46,8 @@ export function PlanFormDialog({ open, mode, form, pending, onChange, onSubmit, 
       onClose={() => onOpenChange(false)}
       footer={
         <>
-          <Button variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>{t('platform.billing.action.cancel')}</Button>
-          <Button disabled={pending || !valid} onClick={onSubmit}>{t('platform.billing.planForm.save')}</Button>
+          <Button variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
+          <Button disabled={pending || !valid} onClick={onSubmit}>{t('common.save')}</Button>
         </>
       }
     >
@@ -56,12 +56,12 @@ export function PlanFormDialog({ open, mode, form, pending, onChange, onSubmit, 
           <Input id="plan-code" value={form.planCode} disabled={mode === 'edit'} aria-describedby={codeLocked.describedBy} onChange={event => onChange({ ...form, planCode: event.target.value })} />
         </Field>
         {codeLocked.hint}
-        <Field label={t('platform.billing.planForm.name')} htmlFor="plan-name">
+        <Field label={t('common.title')} htmlFor="plan-name">
           <Input id="plan-name" value={form.name} onChange={event => onChange({ ...form, name: event.target.value })} />
         </Field>
 
         <div className="mgmt-form-grid">
-          <Field label={t('platform.billing.planForm.price')} htmlFor="plan-price">
+          <Field label={t('common.price')} htmlFor="plan-price">
             <Input
               id="plan-price"
               type="number"
@@ -69,7 +69,7 @@ export function PlanFormDialog({ open, mode, form, pending, onChange, onSubmit, 
               onChange={event => onChange({ ...form, priceMinorUnits: majorToMinor(Math.max(0, Number(event.target.value) || 0)) })}
             />
           </Field>
-          <Field label={t('platform.billing.planForm.currency')} htmlFor="plan-currency">
+          <Field label={t('common.currency')} htmlFor="plan-currency">
             <Input id="plan-currency" value={form.currencyCode} onChange={event => onChange({ ...form, currencyCode: event.target.value.toUpperCase() })} />
           </Field>
           <Field label={t('platform.billing.planForm.interval')} htmlFor="plan-interval">

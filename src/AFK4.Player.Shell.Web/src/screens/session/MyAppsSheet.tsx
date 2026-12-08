@@ -80,10 +80,10 @@ export function MyAppsSheet({ apps, library, onClose }: MyAppsSheetProps) {
                 </Button>
                 <Button
                   disabled={isClosing}
-                  aria-label={`${t('playerShell.apps.close')}: ${app.displayName}`}
+                  aria-label={`${t('common.close')}: ${app.displayName}`}
                   onClick={() => void close(app)}
                 >
-                  {isClosing ? t('playerShell.apps.closing') : t('playerShell.apps.close')}
+                  {isClosing ? t('playerShell.apps.closing') : t('common.close')}
                 </Button>
               </li>
             );

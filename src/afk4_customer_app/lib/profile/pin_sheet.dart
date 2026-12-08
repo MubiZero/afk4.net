@@ -106,7 +106,7 @@ class _PinSheetState extends State<PinSheet> {
           maxLength: PinPolicy.length,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           decoration: InputDecoration(
-            labelText: l.customerPinField,
+            labelText: l.commonPinNew,
             helperText: l.customerPinRule('${PinPolicy.length}'),
           ),
         ),
@@ -118,7 +118,7 @@ class _PinSheetState extends State<PinSheet> {
           keyboardType: TextInputType.number,
           maxLength: PinPolicy.length,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: InputDecoration(labelText: l.customerPinRepeat),
+          decoration: InputDecoration(labelText: l.commonPinRepeat),
           onSubmitted: (_) => _save(),
         ),
         const SizedBox(height: Space.s2),
@@ -129,10 +129,7 @@ class _PinSheetState extends State<PinSheet> {
       ],
       actions: ActionStack(
         error: _error,
-        primary: AppAction(
-          _saving ? l.customerPinSaving : l.customerPinSave,
-          _saving ? null : _save,
-        ),
+        primary: AppAction(_saving ? l.customerPinSaving : l.commonSave, _saving ? null : _save),
       ),
     );
   }

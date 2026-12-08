@@ -79,7 +79,7 @@ export function StaffFromNetworkModal({ backend, onClose, onAdded }: {
   ) : (
     <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       <fieldset className="staff-network-list">
-        <legend>{t('op.management.staff.network.personLabel')}</legend>
+        <legend>{t('common.staff')}</legend>
         {candidates.map((candidate) => (
           <label key={candidate.staffUserId} className="staff-network-option">
             <input

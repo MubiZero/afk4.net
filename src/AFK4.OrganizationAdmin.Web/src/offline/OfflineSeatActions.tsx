@@ -94,7 +94,7 @@ export function OfflineSeatActions({ seat }: { seat: SeatSummary }) {
           options={desk.tariffsNow.map((option) => ({ value: option.tariffRuleVersionId, label: option.name }))}
         />
       </label>
-      <div className="offline-seat-actions" role="group" aria-label={t('op.offline.duration')}>
+      <div className="offline-seat-actions" role="group" aria-label={t('common.time')}>
         {DURATIONS.map((value) => (
           <Button key={value} size="sm" variant={value === minutes ? 'primary' : 'secondary'} aria-pressed={value === minutes} disabled={busy} onClick={() => setMinutes(value)}>
             {formatDuration(value, t)}

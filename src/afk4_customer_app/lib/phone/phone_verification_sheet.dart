@@ -151,7 +151,7 @@ class _PhoneVerificationSheetState extends State<PhoneVerificationSheet> {
             autofocus: true,
             keyboardType: TextInputType.phone,
             autofillHints: const [AutofillHints.telephoneNumber],
-            decoration: InputDecoration(labelText: l.customerPhoneNumber),
+            decoration: InputDecoration(labelText: l.commonPhoneNumber),
             onSubmitted: (_) => _pending ? null : _send(),
           )
         else ...[
@@ -171,12 +171,9 @@ class _PhoneVerificationSheetState extends State<PhoneVerificationSheet> {
       actions: ActionStack(
         error: _problem,
         primary: phoneStep
-            ? AppAction(
-                _pending ? l.customerPhoneSending : l.customerPhoneSend,
-                _pending ? null : _send,
-              )
+            ? AppAction(_pending ? l.commonSending : l.customerPhoneSend, _pending ? null : _send)
             : AppAction(
-                _pending ? l.customerPhoneConfirming : l.customerPhoneConfirm,
+                _pending ? l.customerPhoneConfirming : l.commonConfirm,
                 _pending ? null : _confirm,
               ),
         tertiary: phoneStep

@@ -67,8 +67,8 @@ export function WriteOffDialog({
       <Field label={t('op.stock.writeoff.qty')}>
         <input inputMode="numeric" aria-label={t('op.stock.writeoff.qty')} value={qtyText} disabled={submitting} onChange={(event) => setQtyText(event.currentTarget.value)} />
       </Field>
-      <Field label={t('op.stock.writeoff.reason')}>
-        <input aria-label={t('op.stock.writeoff.reason')} value={reason} disabled={submitting} placeholder={t('op.stock.writeoff.reasonPlaceholder')} onChange={(event) => setReason(event.currentTarget.value)} />
+      <Field label={t('common.reason')}>
+        <input aria-label={t('common.reason')} value={reason} disabled={submitting} placeholder={t('op.stock.writeoff.reasonPlaceholder')} onChange={(event) => setReason(event.currentTarget.value)} />
       </Field>
       <div className="recv-field">
         <span>{t('op.stock.writeoff.cost')}: <Money minorUnits={Math.max(item.avgCostMinorUnits, 0)} currencyCode={currencyCode} /></span>

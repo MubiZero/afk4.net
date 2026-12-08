@@ -68,7 +68,7 @@ export function CorrectionModal({
             {t('op.players.correction.accountWallet')}
           </button>
           <button type="button" className={account === 'debt' ? 'active' : ''} disabled={busy} onClick={() => onChangeAccount('debt')}>
-            {t('op.players.correction.accountDebt')}
+            {t('common.debt')}
           </button>
           <button type="button" className={account === 'package_time' ? 'active' : ''} disabled={busy} onClick={() => onChangeAccount('package_time')}>
             {t('ledger.account.package_time')}
@@ -97,7 +97,7 @@ export function CorrectionModal({
           onChange={(event) => onChangeAmount(event.currentTarget.value)}
         />
 
-        <label htmlFor="correction-reason">{t('op.players.correction.reasonLabel')}</label>
+        <label htmlFor="correction-reason">{t('common.reason')}</label>
         <input
           id="correction-reason"
           value={reason}

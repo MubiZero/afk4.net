@@ -96,7 +96,7 @@ export function FreePlanDevices({
               <Button variant="primary" disabled={saving} onClick={() => void save()}>
                 {t('op.network.plan.outside.save', { chosen: chosen.size, limit })}
               </Button>
-              <Button disabled={saving} onClick={() => setChosen(null)}>{t('op.network.plan.outside.cancel')}</Button>
+              <Button disabled={saving} onClick={() => setChosen(null)}>{t('common.cancel')}</Button>
             </>
           ) : (
             <Button onClick={start}>{t('op.network.plan.outside.choose')}</Button>

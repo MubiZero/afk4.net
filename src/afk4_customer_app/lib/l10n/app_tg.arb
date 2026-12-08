@@ -14,6 +14,37 @@
   "bookingRejectMaintenance": "Толор барои корҳои техникӣ баста аст",
   "bookingRejectNoSeats": "Барои ин вақт ҷой намондааст",
   "bookingRejectOther": "Бо суханони худ",
+  "commonAccept": "Қабул",
+  "commonAction": "Амал",
+  "commonActions": "Амалҳо",
+  "commonAdd": "Илова кардан",
+  "commonAddBranch": "Илова кардани филиал",
+  "commonAddress": "Суроға",
+  "commonAll": "Ҳама",
+  "commonAmount": "Маблағ",
+  "commonBack": "Бозгашт",
+  "commonBirthday": "Зодрӯз",
+  "commonBranch": "Филиал",
+  "commonBranches": "Филиалҳо",
+  "commonCancel": "Бекор кардан",
+  "commonCancelAction": "Бекор кардан",
+  "commonCategory": "Категория",
+  "commonCity": "Шаҳр",
+  "commonClose": "Пӯшидан",
+  "commonClubReply": "Ҷавоби клуб",
+  "commonConfirm": "Тасдиқ кардан",
+  "commonCopied": "Нусха гирифта шуд",
+  "commonCreate": "Эҷод кардан",
+  "commonCurrency": "Асъор",
+  "commonDate": "Сана",
+  "commonDebt": "Қарз",
+  "commonDelete": "Нест кардан",
+  "commonDemoBadge": "Намоиш",
+  "commonDemoRestart": "Аз нав оғоз кардан",
+  "commonDescription": "Тавсиф",
+  "commonDifference": "Фарқият",
+  "commonDone": "Тайёр",
+  "commonDue": "Мӯҳлат",
   "commonDuration": "{hours, plural, =0 {{minutes} дақ} other {{minutes, plural, =0 {{hours} соат} other {{hours} соат {minutes} дақ}}}}",
   "@commonDuration": {
     "placeholders": {
@@ -25,6 +56,120 @@
       }
     }
   },
+  "commonEdit": "Тағйир додан",
+  "commonExportCsv": "Содироти CSV",
+  "commonGame": "Бозӣ",
+  "commonGenre": "Жанр",
+  "commonLangTg": "Тоҷикӣ",
+  "commonLaunch": "Оғоз",
+  "commonMaximize": "Калон кардан",
+  "commonMinimize": "Хурд кардан",
+  "commonMoney": "Пул",
+  "commonName": "Ном",
+  "commonNext": "Идома",
+  "commonNote": "Қайд",
+  "commonNotifications": "Огоҳиномаҳо",
+  "commonNow": "Ҳозир",
+  "commonOpen": "Кушодан",
+  "commonPause": "Таваққуф",
+  "commonPhone": "Телефон",
+  "commonPhoneNumber": "Рақами телефон",
+  "commonPinChange": "PIN-ро иваз кардан",
+  "commonPinField": "PIN",
+  "commonPinForgot": "PIN-ро фаромӯш кардед?",
+  "commonPinHide": "Пинҳон кардани PIN",
+  "commonPinNew": "PIN-и нав",
+  "commonPinRepeat": "PIN-ро такрор кунед",
+  "commonPinShow": "Намоиши PIN",
+  "commonPlayerClubNews": "Хабарҳои клуб",
+  "commonPlayerExtendByAdmin": "Ин сессияро маъмур дароз мекунад.",
+  "commonPlayerLanguage": "Забон",
+  "commonPlayerLastItems": "{count, plural, other {{count} дона мондааст}}",
+  "@commonPlayerLastItems": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "commonPlayerOrderTitle": "Фармоиши шумо",
+  "commonPlayerPackageLeft": "{duration} мондааст",
+  "@commonPlayerPackageLeft": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "commonPlayerPaymentFailed": "Бонк пардохтро нагузаронд. Пул гирифта нашуд.",
+  "commonPlayerPaymentSlow": "Бонк ҳанӯз ҷавоб надод. Агар пардохт гузашта бошад, пул худаш меояд. Пас аз ду дақиқа бақияро бинед.",
+  "commonPlayerPaymentWaiting": "Тасдиқи бонкро интизорем…",
+  "commonPlayerPerHour": "{price} дар як соат",
+  "@commonPlayerPerHour": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "commonPlayerRatingStars": "{count, plural, one {{count} ситора} other {{count} ситора}}",
+  "@commonPlayerRatingStars": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "commonPlayerSending": "Мефиристем…",
+  "commonPlayerSessionActive": "Сессия идома дорад",
+  "commonPlayerTariff": "Тариф",
+  "commonPrice": "Нарх",
+  "commonProfile": "Профил",
+  "commonPublish": "Нашр кардан",
+  "commonReason": "Сабаб",
+  "commonReject": "Рад кардан",
+  "commonRename": "Иваз кардани ном",
+  "commonReportTitle": "Ҳисобот",
+  "commonRetry": "Такрор кардан",
+  "commonRevoke": "Бекор кардан",
+  "commonSave": "Нигоҳ доштан",
+  "commonSaving": "Нигоҳдорӣ…",
+  "commonSearching": "Ҷустуҷӯ…",
+  "commonSeat": "Ҷой",
+  "commonSending": "Фиристода истодаем…",
+  "commonSignIn": "Ворид шудан",
+  "commonSignOut": "Баромадан",
+  "commonSigningIn": "Воридшавӣ…",
+  "commonSource": "Манбаъ",
+  "commonStaff": "Корманд",
+  "commonStarts": "Оғоз",
+  "commonState": "Ҳолат",
+  "commonStatus": "Ҳолат",
+  "commonStay": "Мондан",
+  "commonSystem": "Система",
+  "commonTarget": "Объект",
+  "commonTargetType": "Навъи объект",
+  "commonTime": "Вақт",
+  "commonTimezone": "Минтақаи вақт",
+  "commonTitle": "Ном",
+  "commonToday": "Имрӯз",
+  "commonTotal": "Ҳамагӣ",
+  "commonUnknown": "Номаълум",
+  "commonWeekday1": "Душанбе",
+  "commonWeekday2": "Сешанбе",
+  "commonWeekday3": "Чоршанбе",
+  "commonWeekday4": "Панҷшанбе",
+  "commonWeekday5": "Ҷумъа",
+  "commonWeekday6": "Шанбе",
+  "commonWeekday7": "Якшанбе",
+  "commonWeekdayShortFri": "Ҷм",
+  "commonWeekdayShortMon": "Дш",
+  "commonWeekdayShortSat": "Шн",
+  "commonWeekdayShortSun": "Яш",
+  "commonWeekdayShortThu": "Пш",
+  "commonWeekdayShortTue": "Сш",
+  "commonWeekdayShortWed": "Чш",
+  "commonYesterday": "Дирӯз",
   "customerAchievementFirstVisit": "Ташрифи аввал",
   "customerAchievementFirstVisitHint": "Бори аввал дар клуб бозӣ кардан",
   "customerAchievementMarathon": "Марафон",
@@ -168,7 +313,6 @@
   "customerClubsNoAccountHint": "Тавозун дар ин клуб бо брон ё пуркунии аввал кушода мешавад. Пули ҳар клуб алоҳида аст.",
   "customerClubsOpen": "Интихоб",
   "customerCommonBack": "← Бозгашт",
-  "customerCommonCancel": "Бекор кардан",
   "customerCommonDayAtTime": "{day}, {time}",
   "@customerCommonDayAtTime": {
     "placeholders": {
@@ -193,25 +337,12 @@
   },
   "customerCommonLoadMoreError": "Илова бор нашуд. Такрор",
   "customerCommonLoading": "Боркунӣ…",
-  "customerCommonRetry": "Такрор",
-  "customerCommonToday": "Имрӯз",
   "customerCommonTomorrow": "Пагоҳ",
-  "customerCommonYesterday": "Дирӯз",
   "customerDashboardAccrued": "ҷамъ шуд",
   "customerDashboardBalance": "Дастрас",
-  "customerDashboardDebt": "Қарз",
   "customerDashboardDebtNote": "Қарзро дар мизи қабули клуб пардохт кардан мумкин аст",
   "customerDashboardLoadError": "Маълумотро бор кардан муяссар нашуд. Пайвастро санҷед.",
   "customerDashboardNoSession": "Сессияи фаъол нест",
-  "customerDashboardPerHour": "{price} дар як соат",
-  "@customerDashboardPerHour": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
-  "customerDashboardSessionActive": "Сессия идома дорад",
   "customerDashboardSessionEnded": "Вақт тамом шуд",
   "customerDashboardSessionEndingSoon": "Вақт ба охир мерасад",
   "customerDashboardSessionRemaining": "Боқӣ мондааст",
@@ -310,7 +441,6 @@
     }
   },
   "customerEventsTitle": "Чорабиниҳои клуб",
-  "customerFriendsAccept": "Қабул",
   "customerFriendsAddCta": "Даъват",
   "customerFriendsAddHint": "Рақами телефоне, ки худатон медонед",
   "customerFriendsAddTitle": "Дӯстро даъват кардан",
@@ -389,17 +519,12 @@
   "customerLoyaltyRules": "Чӣ тавр ҳисоб мешавад",
   "customerLoyaltySourceSession": "Вақти бозӣ",
   "customerLoyaltySourceShop": "Фармоиши бар",
-  "customerLoyaltySourceTopUp": "Пуркунӣ",
   "customerLoyaltySpendNote": "Кэшбэк пули оддии тавозун аст: онро барои вақт ва бар сарф кардан мумкин аст.",
   "customerLoyaltyTitle": "Кэшбэк",
   "customerNavDashboard": "Асосӣ",
-  "customerNavProfile": "Профил",
   "customerNavReservations": "Бронҳо",
-  "customerNavWallet": "Тавозун",
-  "customerNewsTitle": "Хабарҳои клуб",
   "customerNotificationsEmpty": "Ҳоло чизе наомадааст. Он чи клуб ба шумо мефиристад, дар ин ҷо пайдо мешавад.",
   "customerNotificationsError": "Огоҳиномаҳоро бор кардан нашуд.",
-  "customerNotificationsTitle": "Огоҳиномаҳо",
   "customerOfflineStale": "Алоқа нест, маълумот метавонад кӯҳна бошад",
   "customerPackagesBonus": "+{bonus} тӯҳфа",
   "@customerPackagesBonus": {
@@ -419,7 +544,6 @@
   },
   "customerPackagesBuy": "Харидан",
   "customerPackagesBuying": "Харида истодаем…",
-  "customerPackagesCancel": "Бекор кардан",
   "customerPackagesConfirm": "Аз тавозун {price} гирифта мешавад, ба ҳисоб {duration} илова мегардад.",
   "@customerPackagesConfirm": {
     "placeholders": {
@@ -442,14 +566,6 @@
       }
     }
   },
-  "customerPackagesLeft": "{duration} мондааст",
-  "@customerPackagesLeft": {
-    "placeholders": {
-      "duration": {
-        "type": "String"
-      }
-    }
-  },
   "customerPackagesLoadError": "Бастаҳо бор нашуданд",
   "customerPackagesMine": "Бастаҳои ман",
   "customerPackagesNone": "Клуб бастаҳои соатӣ намефурӯшад",
@@ -468,7 +584,6 @@
   "customerPcSignInBusy": "Дар ин ПК сессияи каси дигар идома дорад. ПК-и холиро интихоб кунед.",
   "customerPcSignInCameraDenied": "Дастрасӣ ба камера нест. Онро дар танзимоти телефон иҷозат диҳед ё рамзро дар поён ворид кунед.",
   "customerPcSignInCameraFailed": "Камера кор накард. Рамзро дар поён ворид кунед.",
-  "customerPcSignInClose": "Тайёр",
   "customerPcSignInCodeLabel": "Рамз аз экрани ПК",
   "customerPcSignInDone": "Шумо ба ПК ворид шудед",
   "customerPcSignInDoneHint": "Вақтро дар экрани ПК интихоб кунед. Пардохт аз тавозуни шумо дар ҳамин клуб мешавад.",
@@ -486,7 +601,6 @@
   "customerPcSignInInvalid": "Рамз нашуд. QR-кодро боз скан кунед: он ҳар ду дақиқа иваз мешавад.",
   "customerPcSignInMaintenance": "ПК дар хизматрасонӣ аст. Дигарашро интихоб кунед.",
   "customerPcSignInNeedsAccount": "Барои ворид шудан ба ПК ба барнома бо рақами телефон ворид шавед.",
-  "customerPcSignInNext": "Идома",
   "customerPcSignInNotReady": "Ин ПК ҳанӯз ба толор пайваст нашудааст. Маъмурро даъват кунед.",
   "customerPcSignInOrType": "Ё 6 рақами зери QR-кодро ворид кунед",
   "customerPcSignInTooMany": "Рамзҳои нодуруст хеле зиёданд. Чанд дақиқа сабр кунед ё дар худи ПК бо рақам ва PIN ворид шавед.",
@@ -500,7 +614,6 @@
     }
   },
   "customerPhoneCode": "Рамз аз SMS",
-  "customerPhoneConfirm": "Тасдиқ кардан",
   "customerPhoneConfirming": "Санҷида истодаем…",
   "customerPhoneDone": "Рақам тасдиқ шуд",
   "customerPhoneErrCodeLeft": "Рамз нодуруст аст. {attempts, plural, one {{attempts} кӯшиш мондааст} other {{attempts} кӯшиш мондааст}}",
@@ -520,7 +633,6 @@
   "customerPhoneErrSms": "SMS фиристода нашуд. Баъдтар кӯшиш кунед",
   "customerPhoneErrTooManyAttempts": "Кӯшишҳои аз ҳад зиёд. Рамзи нав дархост кунед",
   "customerPhoneIntro": "Мо ба шумо рамз бо SMS мефиристем: он тасдиқ мекунад, ки рақам аз они шумост.",
-  "customerPhoneNumber": "Рақами телефон",
   "customerPhoneResend": "Рамзро дубора фиристед",
   "customerPhoneResendIn": "Дубора фиристодан пас аз {seconds} сония мумкин аст",
   "@customerPhoneResendIn": {
@@ -531,7 +643,6 @@
     }
   },
   "customerPhoneSend": "Фиристодани рамз",
-  "customerPhoneSending": "Фиристода истодаем…",
   "customerPhoneSent": "Рамз ба {phone} фиристода шуд",
   "@customerPhoneSent": {
     "placeholders": {
@@ -541,7 +652,6 @@
     }
   },
   "customerPhoneTitle": "Тасдиқи рақам",
-  "customerPinChange": "PIN-ро иваз кардан",
   "customerPinDone": "PIN нигоҳ дошта шуд",
   "customerPinErrFormat": "PIN аз {min} рақам иборат аст",
   "@customerPinErrFormat": {
@@ -553,10 +663,8 @@
   },
   "customerPinErrRepeat": "PIN-ҳо мувофиқат намекунанд",
   "customerPinErrSave": "PIN-ро нигоҳ дошта натавонистем",
-  "customerPinField": "PIN-и нав",
   "customerPinForgot": "Агар PIN-ро фаромӯш кардед, нави онро гузоред, кӯҳнаашро намепурсем.",
   "customerPinIntro": "Онро дар экрани ПК ҳамроҳи рақами телефонатон ворид кунед ва бе маъмур худатон ба ҷой менишинед.",
-  "customerPinRepeat": "PIN-ро такрор кунед",
   "customerPinRule": "{min} рақам",
   "@customerPinRule": {
     "placeholders": {
@@ -565,7 +673,6 @@
       }
     }
   },
-  "customerPinSave": "Нигоҳ доштан",
   "customerPinSaving": "Нигоҳ дошта мешавад…",
   "customerPinScope": "PIN дар ҳамаи клубҳо кор мекунад. Барои ворид шудан ба барнома лозим нест: ин ҷо шумо бо рамзи SMS медароед.",
   "customerPinSet": "PIN гузоштан",
@@ -621,14 +728,12 @@
   "customerProfileBirthdayHint": "Ихтиёрӣ. Клуб санаро мебинад, то табрик гӯяд, ва агар тӯҳфа дошта бошад, онро ба тавозун мегузорад. Бозиеро, ки маҳдудияти синну солаш аз синну соли шумо зиёд аст, ПК-и клуб оғоз намекунад.",
   "customerProfileBirthdayInvalid": "Ин санаро қабул кардан мумкин нест. Солро санҷед.",
   "customerProfileBirthdaySet": "Нишон додан",
-  "customerProfileBirthdayTitle": "Зодрӯз",
   "customerProfileBirthdayUnset": "Нишон дода нашудааст",
   "customerProfileChangePhone": "Иваз кардани рақам",
   "customerProfileDeleteBlockedBalance": "Дар тавозун пул мондааст. Онро дар назди клуб гиред ва ба ин ҷо баргардед.",
   "customerProfileDeleteBlockedDebt": "Шумо қарздоред. Қарзро аз тавозун ё дар назди клуб пӯшонед.",
   "customerProfileDeleteBlockedSession": "Ҳоло сессияи шумо давом дорад. Онро анҷом диҳед ва бори дигар кӯшиш кунед.",
   "customerProfileDeleteBody": "Вуруд аз байн меравад, ном ва рақам дигар шуморо нишон намедиҳанд. Таърихи амалиёт дар клуб мемонад: ин баҳисобгирии ӯст. Ҳисобро баргардондан мумкин нест, вале бо ҳамон рақам аз нав сабти ном шудан мумкин аст.",
-  "customerProfileDeleteConfirm": "Нест кардан",
   "customerProfileDeleteError": "Ҳисоби корбариро нест кардан нашуд. Бори дигар кӯшиш кунед.",
   "customerProfileDeleteTitle": "Ҳисоби корбариро нест мекунед?",
   "customerProfileDeleteAccount": "Ҳисоби корбариро нест кардан",
@@ -636,8 +741,6 @@
   "customerProfileErrName": "Номро санҷед: номи холӣ ё хеле дароз нигоҳ дошта намешавад",
   "customerProfileLangEn": "English",
   "customerProfileLangRu": "Русӣ",
-  "customerProfileLangTg": "Тоҷикӣ",
-  "customerProfileLanguage": "Забон",
   "customerProfileLoadError": "Профилро бор кардан нашуд.",
   "customerProfileMarketing": "Гирифтани хабарнома дар бораи аксияҳо",
   "customerProfilePhoneNote": "Рақам тасдиқ шуд: рамзҳо ва огоҳиномаҳо ба ҳамин рақам меоянд",
@@ -647,12 +750,10 @@
   "customerProfilePushNote": "Анҷоми бозӣ, ҷойгирӣ, пуркунӣ ва фармоиш",
   "customerProfileSaveError": "Нигоҳ доштан муяссар нашуд",
   "customerProfileSaved": "Нигоҳ дошта шуд",
-  "customerProfileSignOut": "Баромадан",
   "customerProfileTheme": "Намуди зоҳирӣ",
   "customerProfileThemeDark": "Торик",
   "customerProfileThemeLight": "Равшан",
   "customerProfileThemeSystem": "Мувофиқи система",
-  "customerProfileTitle": "Профил",
   "customerProfileVerifyPhone": "Тасдиқи рақам",
   "customerProgressAchievements": "Дастовардҳо",
   "customerProgressError": "Собиқаро бор карда натавонистем",
@@ -696,11 +797,9 @@
       }
     }
   },
-  "customerPushOpen": "Кушодан",
   "customerReceiptLoadError": "Чекро бор кардан муяссар нашуд.",
   "customerReceiptNotFound": "Чек ёфт нашуд",
   "customerReceiptOpenLink": "Чек →",
-  "customerReceiptTime": "Вақт",
   "customerReceiptTitle": "Чек",
   "customerReceiptTotal": "Ҷамъ",
   "customerReferralAlreadyInvited": "Шумо бо даъвати дӯст омадаед",
@@ -755,7 +854,6 @@
   "customerReferralTitle": "Дӯстро даъват кунед",
   "customerReferralWindowClosedNote": "Рамзи каси дигарро танҳо дар рӯзҳои аввали пас аз кушодани ҳисоб гуфтан мумкин аст.",
   "customerReferralYourCode": "Рамзи шумо",
-  "customerReservationsCancel": "Бекор кардан",
   "customerReservationsCancelAction": "Бронро бекор кардан",
   "customerReservationsCancelCompany": "Тамоми гурӯҳро бекор кардан",
   "customerReservationsCancelConfirm": "Бронро бекор мекунед?",
@@ -878,7 +976,6 @@
   "customerReservationsStatePending": "Дар интизори тасдиқ",
   "customerReservationsStateRejected": "Клуб рад кард",
   "customerReservationsStateSeated": "Шумо дар ҷой ҳастед",
-  "customerReservationsTariff": "Тариф",
   "customerReservationsTariffHint": "Тарифро интихоб кунед, нархро пеш аз тасдиқ нишон медиҳем",
   "customerReservationsTariffNone": "Клуб тарифҳоро нагузоштааст. Нархро дар мизи қабул ҳисоб мекунанд",
   "customerReservationsTimeError": "Оғоз ва анҷомро нишон диҳед",
@@ -904,18 +1001,8 @@
   "customerReviewInviteTitle": "Ташриф чӣ хел гузашт?",
   "customerReviewSheetComment": "Чӣ маъқул шуд ё чӣ халал расонд",
   "customerReviewSheetPickRating": "Баҳо гузоред",
-  "customerReviewSheetSending": "Мефиристем…",
   "customerReviewSheetSubmit": "Тақризро фиристодан",
   "customerReviewSheetTitle": "Ба ташриф баҳо диҳед",
-  "customerReviewStar": "{count, plural, one {{count} ситора} other {{count} ситора}}",
-  "@customerReviewStar": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "customerReviewsClubReply": "Ҷавоби клуб",
   "customerReviewsEmpty": "Ҳанӯз тақриз нест. Аввалин аз они шумо мешавад",
   "customerReviewsError": "Тақризҳоро бор карда натавонистем",
   "customerReviewsHidden": "Клуб матни шарҳро пинҳон кард, баҳо боқӣ монд.",
@@ -930,7 +1017,6 @@
   "customerReviewsTitle": "Тақризҳои бозигарон",
   "customerSessionEndAction": "Тамом кардан ва хестан",
   "customerSessionEndBody": "Ҷой фавран озод мешавад. Вақти пардохтшуда, ки бозӣ накардаед, ба тавозун бармегардад.",
-  "customerSessionEndCancel": "Мондан",
   "customerSessionEndConfirm": "Тамом кардан",
   "customerSessionEndFailed": "Сессияро тамом кардан нашуд. Бори дигар кӯшиш кунед ё маъмурро ҷеғ занед.",
   "customerSessionEndNoRefund": "Сессия тамом шуд",
@@ -1000,7 +1086,6 @@
     }
   },
   "customerSessionExtendTitle": "Сессияро дароз кардан",
-  "customerSessionExtendUnavailableCounter": "Ин сессияро маъмур дароз мекунад.",
   "customerSessionExtendUnavailablePackage": "Сессияи бастаро бо оғози нав, вақте ки ин тамом мешавад, дароз мекунанд.",
   "customerShopAddOne": "Илова кардан: {name}",
   "@customerShopAddOne": {
@@ -1021,17 +1106,8 @@
   "customerShopErrNoSession": "Фармоиш танҳо ҳангоми сессия имконпазир аст",
   "customerShopErrStock": "Ин мол ҳозир тамом шуд",
   "customerShopErrUnavailable": "Ин мол дигар дар меню нест",
-  "customerShopLastItems": "{count, plural, other {{count} дона мондааст}}",
-  "@customerShopLastItems": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "customerShopLoadError": "Менюро бор кардан муяссар нашуд",
   "customerShopNewOrder": "Боз фармоиш додан",
-  "customerShopOrderTitle": "Фармоиши шумо",
   "customerShopPastTitle": "Фармоишҳои гузашта",
   "customerShopPlace": "Фармоиш ба {amount}",
   "@customerShopPlace": {
@@ -1055,7 +1131,6 @@
   "customerShopStatusCancelled": "Фармоиш бекор карда шуд",
   "customerShopStatusDelivered": "Фармоиш оварда шуд",
   "customerShopStatusPlaced": "Фармоиш қабул шуд, тайёр карда истодаем",
-  "customerShopTotal": "Ҳамагӣ",
   "customerSigninBlocked": "Ворид шудан ба ҳисоб баста аст. Ба клуб муроҷиат кунед.",
   "customerSigninCodeError": "Рамз нодуруст аст",
   "customerSigninCodeErrorLeft": "Рамз нодуруст аст. {attempts, plural, one {{attempts} кӯшиш мондааст} other {{attempts} кӯшиш мондааст}}",
@@ -1080,27 +1155,15 @@
   "customerSigninFinish": "Идома додан",
   "customerSigninIntro": "Рақами телефонро ворид кунед, рамзро бо SMS мефиристем. Як ҳисоб барои ҳамаи клубҳо.",
   "customerSigninLangTitle": "Забони барнома",
-  "customerSigninName": "Ном",
   "customerSigninNameError": "Номро ворид кунед",
   "customerSigninNameHint": "Ин номро маъмури клуб ҳангоми омаданатон мебинад.",
   "customerSigninNameTitle": "Номи шумо чист",
-  "customerSigninPhone": "Телефон",
   "customerSigninSaveError": "Номро нигоҳ дошта натавонистем",
   "customerSigninSaving": "Нигоҳ дошта истодаем…",
-  "customerSigninSubmit": "Ворид шудан",
-  "customerSigninSubmitting": "Воридшавӣ…",
   "customerSigninTitle": "Даромад",
-  "customerTariffDayFri": "Ҷм",
-  "customerTariffDayMon": "Дш",
-  "customerTariffDaySat": "Шн",
-  "customerTariffDaySun": "Яш",
-  "customerTariffDayThu": "Пш",
-  "customerTariffDayTue": "Сш",
-  "customerTariffDayWed": "Чш",
   "customerTariffGone": "Ин тариф дигар эътибор надорад. Дигарашро интихоб кунед",
   "customerTariffOutsideHours": "Ин тариф дар вақти интихобшуда амал намекунад. Тарифи дигар ё вақти дигар интихоб кунед.",
   "customerTariffUnavailableNow": "Ҳоло дастрас нест",
-  "customerWalletAmount": "Маблағ",
   "customerWalletAmountError": "Маблағи аз сифр зиёдро ворид кунед",
   "customerWalletDebtPaid": "Қарз пӯшонида шуд",
   "customerWalletDebtPay": "{amount}-ро пӯшонидан",
@@ -1122,16 +1185,12 @@
   "customerWalletIntents": "Дархостҳои шумо",
   "customerWalletLedgerEmpty": "Ин ҷо ҳамаи ҳаракатҳои тавозун пайдо мешаванд",
   "customerWalletLedgerError": "Ҳаракатҳоро бор карда нашуд",
-  "customerWalletLedgerTab": "Пул",
   "customerWalletNote": "Клуб маблағро пас аз тасдиқи он дар мизи қабул ворид мекунад.",
   "customerWalletOnlineBusy": "Бонк ҳоло банд аст. Пас аз як дақиқа кӯшиш кунед ё дар пешхон супоред.",
-  "customerWalletOnlineFailed": "Бонк пардохтро нагузаронд. Пул гирифта нашуд.",
   "customerWalletOnlineNoApp": "Саҳифаи пардохт кушода нашуд. Аз нав кӯшиш кунед ё дар пешхон супоред.",
   "customerWalletOnlineNote": "Пардохти онлайн фавран ба тавозун меафтад. Дархости пешхонро маъмур ворид мекунад.",
   "customerWalletOnlinePay": "Онлайн пардохт кардан",
-  "customerWalletOnlineSlow": "Бонк ҳанӯз ҷавоб надод. Агар пардохт гузашта бошад, пул худаш меояд. Пас аз ду дақиқа бақияро бинед.",
   "customerWalletOnlineUnavailable": "Ин клуб ҳоло пардохти онлайнро қабул намекунад. Дар пешхон супоред.",
-  "customerWalletOnlineWaiting": "Тасдиқи бонкро интизорем…",
   "customerWalletPaid": "Пул дар тавозун аст",
   "customerWalletPendingCancel": "Дархостро бекор кардан",
   "customerWalletPendingCancelError": "Дархостро бекор кардан нашуд. Бори дигар кӯшиш кунед.",
@@ -1153,15 +1212,7 @@
   "customerWalletStateFulfilled": "Ворид шуд",
   "customerWalletStatePending": "Дар интизор",
   "customerWalletTopUp": "Тавозунро пур кардан",
-  "customerWeekday1": "Душанбе",
-  "customerWeekday2": "Сешанбе",
-  "customerWeekday3": "Чоршанбе",
-  "customerWeekday4": "Панҷшанбе",
-  "customerWeekday5": "Ҷумъа",
-  "customerWeekday6": "Шанбе",
-  "customerWeekday7": "Якшанбе",
   "ledgerAccountBonusTime": "Вақти бонус",
-  "ledgerAccountDebt": "Қарз",
   "ledgerAccountPackageTime": "Вақти пакет",
   "ledgerAccountWallet": "Тавозун",
   "ledgerBalanceAfter": "Бақия {amount}",
@@ -1198,5 +1249,6 @@
   "ledgerTypeTopUp": "Пуркунӣ",
   "ledgerTypeTournamentEntryFee": "Пардохти чорабинӣ",
   "ledgerTypeTournamentEntryRefund": "Баргардонидани пардохт",
-  "ledgerTypeWalletPayment": "Пардохт аз тавозун"
+  "ledgerTypeWalletPayment": "Пардохт аз тавозун",
+  "stateRetry": "Такрор"
 }

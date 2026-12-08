@@ -124,11 +124,11 @@ export function CampaignsTab({ client, organizationsClient, onOpenCampaign, onOp
               <TableRow>
                 <TableHead>{t('platform.ads.campaigns.column.name')}</TableHead>
                 <TableHead>{t('platform.ads.campaigns.column.advertiser')}</TableHead>
-                <TableHead>{t('platform.ads.campaign.field.category')}</TableHead>
+                <TableHead>{t('common.category')}</TableHead>
                 <TableHead>{t('platform.ads.campaigns.column.dates')}</TableHead>
-                <TableHead>{t('platform.ads.campaigns.column.state')}</TableHead>
+                <TableHead>{t('common.state')}</TableHead>
                 <TableHead>{t('platform.ads.campaigns.column.creatives')}</TableHead>
-                <TableHead>{t('platform.ads.column.actions')}</TableHead>
+                <TableHead>{t('common.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -145,7 +145,7 @@ export function CampaignsTab({ client, organizationsClient, onOpenCampaign, onOp
                     <TableCell>
                       <span className="pc-cell-actions">
                         <Button size="sm" variant="outline" onClick={() => onOpenCampaign(campaign.campaignId)}>
-                          {t('platform.ads.campaigns.open')}
+                          {t('common.open')}
                         </Button>
                       </span>
                     </TableCell>

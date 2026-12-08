@@ -169,7 +169,7 @@ export function ForgotPasswordScreen({ onBack }: ForgotPasswordScreenProps) {
       ) : (
         <form className="wizard-form" onSubmit={submitRequest} noValidate>
           <PhoneField
-            label={t('auth.forgot.phone.field')}
+            label={t('common.phoneNumber')}
             value={phone}
             onChange={(formatted) => { setPhone(formatted); clearError(); }}
             onBlur={() => setPhoneTouched(true)}

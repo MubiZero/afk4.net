@@ -24,9 +24,9 @@ import { formatDateParts } from '@afk4/formatting';
 const TYPE_FILTERS: JournalTypeFilter[] = ['all', 'purchase', 'sale', 'refund', 'adjustment'];
 const PERIODS: JournalPeriod[] = ['today', 'week', 'all'];
 const PERIOD_LABEL_KEYS: Record<JournalPeriod, MessageKey> = {
-  today: 'op.stock.journal.period.today',
+  today: 'common.today',
   week: 'op.stock.journal.period.week',
-  all: 'op.stock.journal.period.all',
+  all: 'common.all',
 };
 const MOVEMENT_LIMIT = 200;
 
@@ -128,9 +128,9 @@ export function JournalWorkspace({
 
   const dayLabel = (dayKey: string): string => {
     const today = new Date(nowMs);
-    if (dayKey === clubDayKey(nowMs)) return t('op.stock.journal.today');
+    if (dayKey === clubDayKey(nowMs)) return t('common.today');
     if (dayKey === clubDayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1).getTime())) {
-      return t('op.stock.journal.yesterday');
+      return t('common.yesterday');
     }
     const [year, month, day] = dayKey.split('-').map(Number);
     return dayOf(new Date(year, month - 1, day));
@@ -141,7 +141,7 @@ export function JournalWorkspace({
       headers: [
         t('op.stock.journal.csv.dateTime'), t('op.stock.journal.csv.type'), t('op.stock.journal.csv.product'),
         t('op.stock.journal.csv.sku'), t('op.stock.journal.csv.qty'), t('op.stock.journal.csv.unitCost'),
-        t('op.stock.journal.csv.sum'), t('op.stock.journal.csv.reason'), t('op.stock.journal.csv.who'),
+        t('op.stock.journal.csv.sum'), t('common.reason'), t('op.stock.journal.csv.who'),
       ],
       typeLabel: (type) => stockMovementTypeLabel(type, t),
       formatMoney: (minor) => minorToMajor(minor).toFixed(2),
@@ -166,7 +166,7 @@ export function JournalWorkspace({
                 aria-pressed={typeFilter === filter}
                 onClick={() => setTypeFilter(filter)}
               >
-                {filter === 'all' ? t('op.stock.journal.filter.all') : stockMovementTypeLabel(filter, t)}
+                {filter === 'all' ? t('common.all') : stockMovementTypeLabel(filter, t)}
               </button>
             ))}
           </div>
@@ -181,7 +181,7 @@ export function JournalWorkspace({
           </div>
           <Button size="sm" className="journal-export" onClick={exportCsv} disabled={rows.length === 0}>
             <ArrowDownToLine size={14} aria-hidden="true" />
-            {t('op.stock.journal.export')}
+            {t('common.exportCsv')}
           </Button>
         </div>
 

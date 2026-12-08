@@ -133,7 +133,7 @@ export function TopUpPanel({
         {/* Дело сделано — главная «Готово» возвращает к играм; пополнить ещё раз можно обводкой. */}
         <div className="top-up__done-actions">
           <Button onClick={() => setStage({ kind: 'choose' })}>{t('playerShell.topUp.again')}</Button>
-          {onDone ? <Button variant="primary" onClick={onDone}>{t('playerShell.topUp.done')}</Button> : null}
+          {onDone ? <Button variant="primary" onClick={onDone}>{t('common.done')}</Button> : null}
         </div>
       </div>
     );
@@ -148,8 +148,8 @@ export function TopUpPanel({
         <div className="top-up__qr-text">
           <p className="top-up__amount mono">{money(stage.intent.amountMinorUnits)}</p>
           <p>{t('playerShell.topUp.scan')}</p>
-          <p className="top-up__waiting" role="status">{t('playerShell.topUp.waiting')}</p>
-          <Button onClick={() => setStage({ kind: 'choose' })}>{t('playerShell.topUp.back')}</Button>
+          <p className="top-up__waiting" role="status">{t('common.player.payment.waiting')}</p>
+          <Button onClick={() => setStage({ kind: 'choose' })}>{t('common.back')}</Button>
         </div>
       </div>
     );

@@ -71,12 +71,12 @@ export function PlansTab({ client, canManage = true }: { client: PlansApi; canMa
             <TableHeader>
               <TableRow>
                 <TableHead>{t('platform.billing.column.plan')}</TableHead>
-                <TableHead>{t('platform.billing.plans.column.price')}</TableHead>
+                <TableHead>{t('common.price')}</TableHead>
                 <TableHead>{t('platform.billing.plans.column.perDevice')}</TableHead>
                 <TableHead>{t('platform.billing.plans.column.maxDevices')}</TableHead>
                 <TableHead>{t('platform.billing.column.interval')}</TableHead>
-                <TableHead>{t('platform.billing.plans.column.active')}</TableHead>
-                <TableHead>{t('platform.billing.column.actions')}</TableHead>
+                <TableHead>{t('common.state')}</TableHead>
+                <TableHead>{t('common.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -100,7 +100,7 @@ export function PlansTab({ client, canManage = true }: { client: PlansApi; canMa
                   <TableCell>
                     {plan.isActive ? null : <Badge variant="outline">{t('platform.billing.plans.state.hidden')}</Badge>}
                   </TableCell>
-                  <TableCell>{canManage ? <Button variant="outline" onClick={() => openEdit(plan)}>{t('platform.billing.plans.edit')}</Button> : null}</TableCell>
+                  <TableCell>{canManage ? <Button variant="outline" onClick={() => openEdit(plan)}>{t('common.edit')}</Button> : null}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

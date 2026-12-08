@@ -50,7 +50,7 @@ export function AdvertiserFormDialog({ mode, form, pending, error, onChange, onS
         {error ? <Alert spaced icon>{error}</Alert> : null}
 
         <Field
-          label={t('platform.ads.advertiser.field.name')}
+          label={t('common.title')}
           htmlFor={FIELD_IDS.name}
           hint={t('platform.ads.advertiser.field.nameHint')}
           error={errorOf('name')}
@@ -90,7 +90,7 @@ export function AdvertiserFormDialog({ mode, form, pending, error, onChange, onS
         </Field>
 
         <Field
-          label={t('platform.ads.advertiser.field.address')}
+          label={t('common.address')}
           htmlFor={FIELD_IDS.address}
           hint={t('platform.ads.advertiser.field.addressHint')}
           error={errorOf('address')}

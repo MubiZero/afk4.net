@@ -101,8 +101,8 @@ export function OrganizationSupportNotesSection({ client, organizationId, canWri
                   <div>
                     <Textarea aria-label={t('platform.organization.notes.editNote')} rows={4} maxLength={4000} value={editingBody} onChange={e => setEditingBody(e.target.value)} />
                     <div className="pc-cell-actions">
-                      <Button variant="outline" size="sm" disabled={savingEdit} onClick={() => setEditingId(null)}>{t('platform.organization.notes.cancel')}</Button>
-                      <Button size="sm" disabled={savingEdit || editingBody.trim().length === 0} onClick={() => void saveEdit()}>{t('platform.organization.notes.save')}</Button>
+                      <Button variant="outline" size="sm" disabled={savingEdit} onClick={() => setEditingId(null)}>{t('common.cancel')}</Button>
+                      <Button size="sm" disabled={savingEdit || editingBody.trim().length === 0} onClick={() => void saveEdit()}>{t('common.save')}</Button>
                     </div>
                   </div>
                 ) : (

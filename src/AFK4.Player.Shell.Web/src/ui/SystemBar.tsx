@@ -38,7 +38,7 @@ export function SystemBar({ online, system = null, onLocaleChosen }: SystemBarPr
 
   return (
     <footer className="system-bar">
-      <div className="system-bar__languages" role="group" aria-label={t('playerShell.system.language')}>
+      <div className="system-bar__languages" role="group" aria-label={t('common.player.language')}>
         {LANGUAGES.map((language) => (
           <button
             key={language.locale}

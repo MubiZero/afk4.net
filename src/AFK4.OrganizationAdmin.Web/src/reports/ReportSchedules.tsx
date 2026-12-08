@@ -139,7 +139,7 @@ export function ReportSchedules({ backend }: { backend: OperatorBackendContext |
       <p className="mgmt-drawer-hint">{t('op.reports.schedule.subtitle')}</p>
       <div className="mgmt-form">
         <label>
-          {t('op.reports.schedule.reportLabel')}
+          {t('common.reportTitle')}
           <Select value={reportType} disabled={busy} onChange={setReportType} options={REPORT_TYPES.map((type) => ({ value: type.value, label: t(type.labelKey) }))} />
         </label>
         <label>

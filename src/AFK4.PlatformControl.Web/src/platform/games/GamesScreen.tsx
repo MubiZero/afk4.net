@@ -107,12 +107,12 @@ export function GamesScreen({ client }: { client: Client }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('platform.games.column.name')}</TableHead>
-                <TableHead>{t('platform.games.column.genre')}</TableHead>
+                <TableHead>{t('common.game')}</TableHead>
+                <TableHead>{t('common.genre')}</TableHead>
                 <TableHead>{t('platform.games.column.age')}</TableHead>
-                <TableHead>{t('platform.games.column.launch')}</TableHead>
+                <TableHead>{t('common.launch')}</TableHead>
                 <TableHead>{t('platform.games.column.status')}</TableHead>
-                <TableHead>{t('platform.games.column.actions')}</TableHead>
+                <TableHead>{t('common.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -140,7 +140,7 @@ export function GamesScreen({ client }: { client: Client }) {
                         disabled={pending}
                         onClick={() => open({ catalogGameId: game.catalogGameId, form: formFromGame(game) })}
                       >
-                        {t('platform.games.edit')}
+                        {t('common.edit')}
                       </Button>
                     </span>
                   </TableCell>

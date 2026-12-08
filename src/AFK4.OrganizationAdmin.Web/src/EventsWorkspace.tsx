@@ -263,8 +263,8 @@ export function EventsWorkspace({
       <MgmtTable<TournamentDto>
         columns={[
           { key: 'title', header: t('op.events.fieldTitle'), render: (item) => item.title },
-          { key: 'startsAt', header: t('op.events.col.starts'), render: (item) => formatDate(item.startsAtUtc) },
-          { key: 'state', header: t('op.events.col.state'), render: (item) => stateChip(item) },
+          { key: 'startsAt', header: t('common.starts'), render: (item) => formatDate(item.startsAtUtc) },
+          { key: 'state', header: t('common.state'), render: (item) => stateChip(item) },
           { key: 'registered', header: t('op.events.col.registered'), render: (item) => seatsLabel(item) }
         ]}
         rows={items}
@@ -312,11 +312,11 @@ export function EventsWorkspace({
                   <Button
                     onClick={() => void publish(selected.tournamentId)}
                   >
-                    {t('op.events.publishCta')}
+                    {t('common.publish')}
                   </Button>
                 )}
                 <Button variant="primary" onClick={() => void save()}>
-                  {t('op.events.save')}
+                  {t('common.save')}
                 </Button>
               </div>
             ) : undefined
@@ -332,7 +332,7 @@ export function EventsWorkspace({
               />
             </label>
             <label>
-              {t('op.events.fieldDiscipline')}
+              {t('common.game')}
               <input
                 value={form.discipline}
                 disabled={!canManage}
@@ -341,7 +341,7 @@ export function EventsWorkspace({
               />
             </label>
             <label>
-              {t('op.events.fieldStarts')}
+              {t('common.starts')}
               <input
                 type="datetime-local"
                 value={form.startsAt}
@@ -350,7 +350,7 @@ export function EventsWorkspace({
               />
             </label>
             <label>
-              {t('op.events.fieldDescription')}
+              {t('common.description')}
               <textarea
                 value={form.description}
                 disabled={!canManage}

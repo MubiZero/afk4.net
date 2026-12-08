@@ -242,7 +242,7 @@ class _SignInScreenState extends State<SignInScreen> {
         SegmentedButton<String>(
           segments: [
             ButtonSegment(value: SupportedLocales.russian, label: Text(l.customerProfileLangRu)),
-            ButtonSegment(value: SupportedLocales.tajik, label: Text(l.customerProfileLangTg)),
+            ButtonSegment(value: SupportedLocales.tajik, label: Text(l.commonLangTg)),
             ButtonSegment(value: SupportedLocales.english, label: Text(l.customerProfileLangEn)),
           ],
           selected: {_locale},
@@ -264,7 +264,7 @@ class _SignInScreenState extends State<SignInScreen> {
         enabled: !_busy,
         keyboardType: TextInputType.phone,
         autofillHints: const [AutofillHints.telephoneNumber],
-        decoration: InputDecoration(labelText: l.customerSigninPhone),
+        decoration: InputDecoration(labelText: l.commonPhone),
         onSubmitted: (_) => _requestCode(),
       ),
       const SizedBox(height: Space.s3),
@@ -282,7 +282,7 @@ class _SignInScreenState extends State<SignInScreen> {
       TextField(
         controller: _phone,
         enabled: false,
-        decoration: InputDecoration(labelText: l.customerSigninPhone),
+        decoration: InputDecoration(labelText: l.commonPhone),
       ),
       const SizedBox(height: Space.s3),
       TextField(
@@ -302,7 +302,7 @@ class _SignInScreenState extends State<SignInScreen> {
         autofocus: true,
         textCapitalization: TextCapitalization.words,
         autofillHints: const [AutofillHints.name],
-        decoration: InputDecoration(labelText: l.customerSigninName),
+        decoration: InputDecoration(labelText: l.commonName),
         onSubmitted: (_) => _submitProfile(),
       ),
       const SizedBox(height: Space.s5),
@@ -314,13 +314,13 @@ class _SignInScreenState extends State<SignInScreen> {
     _Step.phone => [
       FilledButton(
         onPressed: _busy ? null : _requestCode,
-        child: Text(_busy ? l.customerPhoneSending : l.customerPhoneSend),
+        child: Text(_busy ? l.commonSending : l.customerPhoneSend),
       ),
     ],
     _Step.code => [
       FilledButton(
         onPressed: _busy ? null : _submitCode,
-        child: Text(_busy ? l.customerSigninSubmitting : l.customerSigninSubmit),
+        child: Text(_busy ? l.commonSigningIn : l.commonSignIn),
       ),
       const SizedBox(height: Space.s2),
       TextButton(

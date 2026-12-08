@@ -104,7 +104,7 @@ export function AdvertisersTab({ client }: { client: AdvertisersClient }) {
                 <TableHead>{t('platform.ads.advertisers.column.taxId')}</TableHead>
                 <TableHead>{t('platform.ads.advertisers.column.contact')}</TableHead>
                 <TableHead>{t('platform.ads.advertisers.column.createdAt')}</TableHead>
-                <TableHead>{t('platform.ads.column.actions')}</TableHead>
+                <TableHead>{t('common.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -128,7 +128,7 @@ export function AdvertisersTab({ client }: { client: AdvertisersClient }) {
                         disabled={pending}
                         onClick={() => open({ advertiserId: advertiser.advertiserId, form: formFromAdvertiser(advertiser) })}
                       >
-                        {t('platform.ads.edit')}
+                        {t('common.edit')}
                       </Button>
                     </span>
                   </TableCell>

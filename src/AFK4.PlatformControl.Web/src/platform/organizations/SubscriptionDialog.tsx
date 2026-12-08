@@ -86,8 +86,8 @@ export function SubscriptionDialog({ client, plansClient, organizationId, subscr
       onClose={onClose}
       footer={
         <>
-          <Button variant="outline" disabled={pending} onClick={onClose}>{t('platform.organization.subscriptionDialog.cancel')}</Button>
-          <Button disabled={pending || problem !== null} onClick={() => void submit()}>{t('platform.organization.subscriptionDialog.save')}</Button>
+          <Button variant="outline" disabled={pending} onClick={onClose}>{t('common.cancel')}</Button>
+          <Button disabled={pending || problem !== null} onClick={() => void submit()}>{t('common.save')}</Button>
         </>
       }
     >
@@ -122,7 +122,7 @@ export function SubscriptionDialog({ client, plansClient, organizationId, subscr
           />
         </Field>
 
-        <Field label={t('platform.organization.subscriptionForm.status')} htmlFor="subscription-status">
+        <Field label={t('common.status')} htmlFor="subscription-status">
           <Select
             id="subscription-status"
             value={form.status}

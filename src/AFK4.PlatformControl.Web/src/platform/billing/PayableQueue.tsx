@@ -116,8 +116,8 @@ export function PayableQueue({ client, canManage }: { client: InvoicesApi; canMa
         open={action !== null}
         title={action?.kind === 'void' ? t('platform.billing.void.title') : t('platform.billing.markPaid.title')}
         confirmLabel={action?.kind === 'void' ? t('platform.billing.void.confirm') : t('platform.billing.markPaid.confirm')}
-        cancelLabel={t('platform.billing.action.cancel')}
-        reasonLabel={action?.kind === 'void' ? t('platform.billing.void.reason') : t('platform.billing.markPaid.reference')}
+        cancelLabel={t('common.cancel')}
+        reasonLabel={action?.kind === 'void' ? t('common.reason') : t('platform.billing.markPaid.reference')}
         // Причина аннулирования уходит в журнал и потому обязательна; референс платежа подписан
         // «необязательно» — требовать его значит обещать одно, а делать другое.
         reasonRequired={action?.kind === 'void'}

@@ -171,7 +171,7 @@ export function stateActions(state: string): AdCampaignStateName[] {
 
 const STATE_ACTION_KEY: Record<AdCampaignStateName, MessageKey> = {
   active: 'platform.ads.campaign.start',
-  paused: 'platform.ads.campaign.pause',
+  paused: 'common.pause',
   draft: 'platform.ads.campaign.toDraft'
 };
 

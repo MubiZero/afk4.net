@@ -310,7 +310,7 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
           ),
           if (_tariffs.isNotEmpty) ...[
             const SizedBox(height: Space.s4),
-            GroupHeader(l.customerReservationsTariff),
+            GroupHeader(l.commonPlayerTariff),
             Wrap(
               spacing: Space.s2,
               runSpacing: Space.s2,
