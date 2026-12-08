@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Identity.PhoneOtp;
 using AFK4.Shared.Contracts.Identity;
 
 namespace AFK4.Platform.Api.Identity;
@@ -11,7 +12,19 @@ public enum SetPinStatus
     InvalidPin,
 
     PersonNotFound,
+
+    /// <summary>PIN уже задан, а ни нынешнего PIN, ни кода из SMS нет.</summary>
+    CurrentPinRequired,
+
+    /// <summary>Нынешний PIN неверный или заперт; промах засчитан.</summary>
+    CurrentPinRefused,
+
+    /// <summary>Код из SMS не подошёл; подробности в <see cref="SetPinResult.Code"/>.</summary>
+    CodeRefused,
 }
+
+/// <param name="Code">Итог проверки кода; только при <see cref="SetPinStatus.CodeRefused"/>.</param>
+public sealed record SetPinResult(SetPinStatus Status, PhoneOtpCheckResult? Code = null);
 
 public enum PinSignInStatus
 {

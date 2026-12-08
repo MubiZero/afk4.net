@@ -8,6 +8,9 @@ public enum PlatformPhoneOtpPurpose
 
     /// <summary>Код на новый номер при смене номера аккаунта.</summary>
     PhoneChange = 1,
+
+    /// <summary>Код на номер аккаунта для смены забытого PIN.</summary>
+    PinReset = 2,
 }
 
 /// <summary>

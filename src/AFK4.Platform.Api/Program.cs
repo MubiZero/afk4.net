@@ -328,6 +328,9 @@ builder.Services.AddScoped<EfStaffPhoneVerificationService>();
 builder.Services.AddScoped<EfPlayerPhoneVerificationService>();
 builder.Services.AddScoped<PhoneKeyedOtpStore>();
 builder.Services.AddScoped<EfPlatformRegistrationService>();
+builder.Services.AddScoped<PersonCodeSms>();
+builder.Services.Configure<PhoneChangeOptions>(
+    builder.Configuration.GetSection(PhoneChangeOptions.SectionName));
 builder.Services.AddScoped<PersonPhoneChangeService>();
 builder.Services.AddScoped<EfStaffPhonePasswordResetService>();
 builder.Services.AddScoped<EfStaffInviteService>();

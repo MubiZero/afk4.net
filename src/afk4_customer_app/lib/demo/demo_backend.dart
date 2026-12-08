@@ -178,6 +178,13 @@ class DemoBackend extends http.BaseClient {
       ('GET', '/api/me/profile') => (_profile.toJson(), 200),
       ('PATCH', '/api/me/profile') => _updateProfile(body),
       ('PUT', '/api/me/pin') => (null, 204),
+      ('POST', '/api/me/pin/reset-code') => (
+        const PlayerPhoneVerificationStartedResponse(
+          expiresInSeconds: 300,
+          resendAfterSeconds: 60,
+        ).toJson(),
+        200,
+      ),
       ('POST', '/api/me/phone-change/start') => (
         const PlayerPhoneVerificationStartedResponse(
           expiresInSeconds: 300,

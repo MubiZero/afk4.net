@@ -100,13 +100,19 @@ public sealed class PersonPhoneChangePostgresTests
     private static PhoneKeyedOtpStore Store(PlatformDbContext db) => new(
         db, new Sha256PhoneOtpHasher(), new FixedCode(), TimeProvider.System, Options.Create(new PhoneOtpOptions()));
 
-    private static PersonPhoneChangeService Service(PlatformDbContext db) => new(
-        db,
-        Store(db),
-        new RecordingNotificationService(),
-        new AuditRecordStager(db, TimeProvider.System, new NoStaff()),
-        TimeProvider.System,
-        Options.Create(new NotificationOptions()));
+    private static PersonPhoneChangeService Service(PlatformDbContext db)
+    {
+        var notifications = new RecordingNotificationService();
+        return new(
+            db,
+            Store(db),
+            new PersonCodeSms(Store(db), notifications, Options.Create(new NotificationOptions())),
+            notifications,
+            new AuditRecordStager(db, TimeProvider.System, new NoStaff()),
+            TimeProvider.System,
+            Options.Create(new NotificationOptions()),
+            Options.Create(new PhoneChangeOptions()));
+    }
 
     private static async Task<Guid> AddPersonWithCardAsync(SessionStartPostgresFixture database, string phone)
     {

@@ -656,18 +656,29 @@
   "customerPhoneChangeErrConflict": "The number didn't change, please try again",
   "customerPhoneChangeErrGeneric": "Couldn't change the number",
   "customerPhoneChangeErrPin": "Wrong PIN, or it's locked for a while",
+  "customerPhoneChangeErrPinFresh": "Your PIN is new. You can change the number in {hours} h",
+  "@customerPhoneChangeErrPinFresh": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
   "customerPhoneChangeErrSame": "That's your current number",
   "customerPhoneChangeErrSession": "You're at a PC now. Change the number after your session",
   "customerPhoneChangeErrTaken": "This number belongs to another account. Contact your club",
   "customerPhoneChangeIntro": "We'll text a code to the new number. Your cards in every club move to it, your money stays put.",
-  "customerPhoneChangeNeedsPinBody": "Your PIN confirms a number change. Set it and we'll continue.",
+  "customerPhoneChangeNeedsPinBody": "Your PIN confirms a number change. Set it, and you can change the number a day later.",
   "customerPhoneChangeNeedsPinTitle": "Set a PIN first",
   "customerPhoneChangeNewNumber": "New number",
   "customerPhoneChangePin": "Your PIN",
   "customerPhoneChangePinHint": "Your PIN confirms it's you changing the number",
   "customerPhoneChangeTitle": "Change phone number",
   "customerPinChange": "Change PIN",
+  "customerPinCurrent": "Current PIN",
   "customerPinDone": "PIN saved",
+  "customerPinErrCurrent": "Wrong PIN, or it's locked for a while",
+  "customerPinErrCurrentRequired": "Enter your current PIN or get a code by SMS",
   "customerPinErrFormat": "A PIN is {min} digits",
   "@customerPinErrFormat": {
     "placeholders": {
@@ -678,7 +689,7 @@
   },
   "customerPinErrRepeat": "The PINs don't match",
   "customerPinErrSave": "Couldn't save the PIN",
-  "customerPinForgot": "Forgot your PIN? Just set a new one, we won't ask for the old one.",
+  "customerPinForgot": "We'll text a code to your number, and you'll set a new PIN with it.",
   "customerPinIntro": "Type it with your phone number on the PC screen and take a seat yourself, without the staff.",
   "customerPinRule": "{min} digits",
   "@customerPinRule": {

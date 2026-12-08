@@ -1175,6 +1175,9 @@ abstract final class PhoneChangeErrorCodeNames {
   static const String samePhone = 'same_phone';
   /// PIN не задан: подтвердить смену нечем, сначала его задают в профиле.
   static const String pinNotSet = 'pin_not_set';
+  /// PIN задан или сменён недавно, номер им пока не меняют; `retryAfterSeconds` говорит,
+  /// сколько ждать. Иначе подобравший открытое приложение задал бы свой PIN и сразу увёл номер.
+  static const String pinTooFresh = 'pin_too_fresh';
   /// PIN неверный или заперт после пяти промахов.
   static const String pinRefused = 'pin_refused';
   /// Человек сидит за ПК: номер меняют после сессии.
@@ -1517,6 +1520,10 @@ abstract final class PlayerProfileErrorCodeNames {
   static const String unsupportedLocale = 'unsupported_locale';
   static const String invalidBirthDate = 'invalid_birth_date';
   static const String invalidPin = 'invalid_pin';
+  /// PIN уже задан: сменить его можно нынешним PIN или кодом из SMS на номер аккаунта.
+  static const String currentPinRequired = 'current_pin_required';
+  /// Нынешний PIN неверный или заперт после пяти промахов.
+  static const String currentPinRefused = 'current_pin_refused';
 }
 
 /// Почему за место нельзя сесть. Значения уходят в приложение как есть.
@@ -20117,24 +20124,34 @@ class SetFeatureOverrideRequest {
       };
 }
 
-/// Новый сетевой PIN. Старый здесь не спрашивается намеренно: человек уже вошёл в приложение, а
-/// потребовать старое значило бы запереть выход ровно тому, кто его забыл. Именно это и делает
-/// приложение единственным местом, где PIN задают, — ни одной SMS на это не тратится.
+/// Новый сетевой PIN. Первый задают без доказательств: человек уже вошёл в приложение по коду.
+/// Заданный меняют, только доказав себя: нынешним PIN (CurrentPin, промахи считает
+/// тот же счётчик, что у ПК) или, если он забыт, кодом из SMS на номер аккаунта (Code,
+/// его шлёт `POST /api/me/pin/reset-code`). Без этого подобравший открытое приложение задал
+/// бы свой PIN и им же сменил номер аккаунта.
 ///
 /// Контракт: Identity/PinContracts.cs
 class SetMyPinRequest {
   const SetMyPinRequest({
     required this.pin,
+    this.currentPin,
+    this.code,
   });
 
   final String pin;
+  final String? currentPin;
+  final String? code;
 
   factory SetMyPinRequest.fromJson(Map<String, dynamic> json) => SetMyPinRequest(
         pin: json['pin'] as String,
+        currentPin: json['currentPin'] == null ? null : json['currentPin'] as String,
+        code: json['code'] == null ? null : json['code'] as String,
       );
 
   Map<String, dynamic> toJson() => {
         'pin': pin,
+        'currentPin': currentPin,
+        'code': code,
       };
 }
 
