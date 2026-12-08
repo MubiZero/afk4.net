@@ -407,6 +407,157 @@ void main() {
     );
   });
 
+  // Тела запросов собираются из сгенерированных контрактов: переименование поля на сервере ломает
+  // сборку, а эти векторы стерегут, что на проводе осталось то же самое, что слали раньше
+  // (поля без значения не уходят, время всегда в UTC).
+  group('тела запросов на проводе', () {
+    Future<Map<String, dynamic>> sent(Future<Object?> Function(PlayerApiClient client) call) async {
+      final http = _RecordingClient((_) => makeResponse('{}'));
+      final client = PlayerApiClient(
+        baseUrl: 'https://api',
+        httpClient: http,
+        session: theSession(),
+      );
+      try {
+        await call(client);
+      } catch (_) {
+        // Ответ-заглушка не разберётся в DTO; здесь нужно только то, что ушло.
+      }
+      return jsonDecode(http.requests.single.body) as Map<String, dynamic>;
+    }
+
+    final start = DateTime.utc(2026, 9, 1, 10);
+    final end = DateTime.utc(2026, 9, 1, 12);
+
+    test('сессия, бронь, группа, примерка и перенос', () async {
+      expect(
+        await sent(
+          (c) => c.startSession(
+            seatingCode: '1234',
+            tariffRuleVersionId: 't1',
+            durationMinutes: 60,
+            idempotencyKey: 'k',
+          ),
+        ),
+        {
+          'seatingCode': '1234',
+          'tariffRuleVersionId': 't1',
+          'durationMinutes': 60,
+          'idempotencyKey': 'k',
+        },
+      );
+      expect(
+        await sent(
+          (c) => c.createReservation(startsAtUtc: start, endsAtUtc: end, idempotencyKey: 'k'),
+        ),
+        {
+          'startsAtUtc': '2026-09-01T10:00:00.000Z',
+          'endsAtUtc': '2026-09-01T12:00:00.000Z',
+          'idempotencyKey': 'k',
+        },
+      );
+      expect(
+        await sent(
+          (c) => c.createReservationGroup(
+            seatCount: 3,
+            startsAtUtc: start,
+            endsAtUtc: end,
+            idempotencyKey: 'k',
+            tariffVersionId: 'v',
+            branchId: 'b',
+          ),
+        ),
+        {
+          'seatCount': 3,
+          'idempotencyKey': 'k',
+          'startsAtUtc': '2026-09-01T10:00:00.000Z',
+          'endsAtUtc': '2026-09-01T12:00:00.000Z',
+          'tariffVersionId': 'v',
+          'branchId': 'b',
+        },
+      );
+      expect(
+        await sent(
+          (c) => c.quoteReservation(tariffVersionId: 'v', startsAtUtc: start, endsAtUtc: end),
+        ),
+        {
+          'tariffVersionId': 'v',
+          'startsAtUtc': '2026-09-01T10:00:00.000Z',
+          'endsAtUtc': '2026-09-01T12:00:00.000Z',
+          'seatCount': 1,
+        },
+      );
+      expect(await sent((c) => c.moveReservation('r1', startsAtUtc: start)), {
+        'startsAtUtc': '2026-09-01T10:00:00.000Z',
+      });
+    });
+
+    test('деньги: заказ, долг, пополнение', () async {
+      expect(
+        await sent((c) => c.placeShopOrder(quantitiesByProductId: {'p1': 2}, idempotencyKey: 'k')),
+        {
+          'lines': [
+            {'productId': 'p1', 'quantity': 2},
+          ],
+          'idempotencyKey': 'k',
+        },
+      );
+      expect(
+        await sent(
+          (c) =>
+              c.payDebtFromWallet(amountMinorUnits: 500, currencyCode: 'TJS', idempotencyKey: 'k'),
+        ),
+        {
+          'amount': {'currencyCode': 'TJS', 'minorUnits': 500},
+          'idempotencyKey': 'k',
+        },
+      );
+      expect(
+        await sent(
+          (c) =>
+              c.createTopUpIntent(amountMinorUnits: 1000, currencyCode: 'TJS', idempotencyKey: 'k'),
+        ),
+        {
+          'amountMinorUnits': 1000,
+          'idempotencyKey': 'k',
+          'currencyCode': 'TJS',
+          'method': 'counter',
+        },
+      );
+    });
+
+    test('профиль: пустое не уходит, а день рождения стирается явным null', () async {
+      expect(await sent((c) => c.updateProfile(marketingOptIn: false)), {'marketingOptIn': false});
+      expect(await sent((c) => c.setBirthDate(null)), {'birthDate': null});
+      expect(await sent((c) => c.submitReview(sessionId: 's', rating: 5, comment: '  ')), {
+        'sessionId': 's',
+        'rating': 5,
+      });
+      expect(await sent((c) => c.submitReview(sessionId: 's', rating: 5, comment: ' супер ')), {
+        'sessionId': 's',
+        'rating': 5,
+        'comment': 'супер',
+      });
+    });
+  });
+
+  test('отметка «прочитано» тоже продлевает токен, как и остальные запросы под сессией', () async {
+    var call = 0;
+    final http = _RecordingClient((request) {
+      call++;
+      if (call == 1) return makeResponse('{"error":"expired"}', status: 401);
+      if (request.url.path == '/api/public/player/refresh') {
+        return makeResponse(sessionJson(access: 'access-2', refresh: 'refresh-2'));
+      }
+      return makeResponse('', status: 204);
+    });
+    final client = PlayerApiClient(baseUrl: 'https://api', httpClient: http, session: theSession());
+
+    await client.markNotificationsRead();
+
+    expect(http.requests.last.headers['Authorization'], 'Bearer access-2');
+  });
+
   test('запрос без сессии идёт без заголовка авторизации', () async {
     final http = _RecordingClient((_) => makeResponse('{"ok":true}'));
     final client = PlayerApiClient(baseUrl: 'https://api', httpClient: http);
