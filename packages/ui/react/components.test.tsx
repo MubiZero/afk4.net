@@ -10,6 +10,7 @@ import { SectionHeader } from './SectionHeader';
 import { Inspector } from './Inspector';
 import { useBlockedReason } from './BlockedReason';
 import { Field, fieldErrorId } from './Field';
+import { PhoneField } from './PhoneField';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './Table';
 
 describe('Button', () => {
@@ -192,9 +193,15 @@ describe('Field', () => {
         <input id="name" aria-describedby={fieldErrorId('name')} />
       </Field>
     );
-    const input = screen.getByRole('textbox', { name: /Название/ });
+    // Ошибка не входит в имя поля: имя — только подпись.
+    const input = screen.getByRole('textbox', { name: 'Название' });
     expect(input).toHaveAccessibleDescription('Введите название.');
-    expect(input.closest('label')?.className).toBe('ui-field');
+    expect(input.parentElement?.className).toBe('ui-field');
+  });
+
+  it('without htmlFor the label wraps the control and nesting links them', () => {
+    render(<Field label="Заметка"><textarea /></Field>);
+    expect(screen.getByRole('textbox', { name: 'Заметка' }).closest('label')?.className).toBe('ui-field');
   });
 });
 
@@ -223,5 +230,24 @@ describe('Alert', () => {
     rerender(<I18nProvider initialLocale="ru"><Alert onDismiss={onDismiss}>Не вышло</Alert></I18nProvider>);
     fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('PhoneField', () => {
+  it('prefixes the country code, masks the number and gives raw input back formatted', () => {
+    const onChange = mock((_value: string) => {});
+    render(<PhoneField label="Телефон" value="937380070" onChange={onChange} />);
+    const input = screen.getByRole('textbox', { name: 'Телефон' });
+    expect(input).toHaveValue('93 738 00 70');
+    expect(screen.getByText('+992')).toHaveClass('ui-phone-prefix');
+    fireEvent.change(input, { target: { value: '+992 90 111' } });
+    expect(onChange).toHaveBeenCalledWith('90 111');
+  });
+
+  it('a hint marks the field invalid and describes it', () => {
+    render(<PhoneField label="Телефон" value="93" onChange={() => {}} hint="Номер неполный" />);
+    const input = screen.getByRole('textbox', { name: 'Телефон' });
+    expect(input).toBeInvalid();
+    expect(input).toHaveAccessibleDescription('Номер неполный');
   });
 });

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
-import { Button, Select, Alert } from '@afk4/ui/react';
+import { Button, Select, Alert, Field } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import type { WizardZone } from './wizardApi';
 import { wizardErrorMessage } from './wizardErrors';
@@ -114,27 +114,24 @@ export function HallScreen({
           устройства. Поля вне формы Enter молча проглатывали. «Дальше» в форму не входит: Enter
           в поле заводит места, а не уводит со шага. */}
       <form className="wizard-form" onSubmit={create} noValidate>
-        <div className="ui-field">
-          <label className="ui-field-label" htmlFor="hall-zone">{t('setup.wizard.hall.zone')}</label>
+        <Field label={t('setup.wizard.hall.zone')} htmlFor="hall-zone">
           <Select
             id="hall-zone"
             value={zoneId}
             onChange={setZoneId}
             options={zones.map((zone) => ({ value: zone.zoneId, label: zone.name }))}
           />
-        </div>
+        </Field>
 
-        <div className="ui-field">
-          <label className="ui-field-label" htmlFor="hall-prefix">{t('setup.wizard.hall.prefix')}</label>
+        <Field label={t('setup.wizard.hall.prefix')} htmlFor="hall-prefix">
           <input
             id="hall-prefix"
             value={namePrefix}
             onChange={(event) => setNamePrefix(event.target.value)}
           />
-        </div>
+        </Field>
 
-        <div className="ui-field">
-          <label className="ui-field-label" htmlFor="hall-count">{t('setup.wizard.hall.count')}</label>
+        <Field label={t('setup.wizard.hall.count')} htmlFor="hall-count">
           <input
             id="hall-count"
             type="number"
@@ -149,7 +146,7 @@ export function HallScreen({
               name2: `${namePrefix.trim() || defaultPrefix}-2`,
             })}
           </small>
-        </div>
+        </Field>
 
         <Button type="submit" variant={createdNames.length > 0 ? 'secondary' : 'primary'} busy={creating} disabled={!canCreate}>
           {creating ? null : <Check size={16} aria-hidden />}

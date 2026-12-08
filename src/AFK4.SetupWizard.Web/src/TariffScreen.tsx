@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
-import { Button, Alert } from '@afk4/ui/react';
+import { Button, Alert, Field } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { parseMoneyInput } from '@afk4/money';
 import { wizardErrorMessage } from './wizardErrors';
@@ -94,18 +94,16 @@ export function TariffScreen({
           Поля вне формы Enter молча проглатывали. «Дальше» в форму не входит: Enter в поле
           создаёт тариф, а не уводит со шага. */}
       <form className="wizard-form" onSubmit={create} noValidate>
-        <div className="ui-field">
-          <label className="ui-field-label" htmlFor="tariff-name">{t('setup.wizard.tariff.name')}</label>
+        <Field label={t('setup.wizard.tariff.name')} htmlFor="tariff-name">
           <input
             id="tariff-name"
             value={name}
             disabled={done}
             onChange={(event) => setName(event.target.value)}
           />
-        </div>
+        </Field>
 
-        <div className="ui-field">
-          <label className="ui-field-label" htmlFor="tariff-price">{t('setup.wizard.tariff.price')}</label>
+        <Field label={t('setup.wizard.tariff.price')} htmlFor="tariff-price">
           <input
             id="tariff-price"
             type="number"
@@ -115,7 +113,7 @@ export function TariffScreen({
             disabled={done}
             onChange={(event) => setPricePerHour(event.target.value)}
           />
-        </div>
+        </Field>
 
         {/* Работа экрана — назначить цену часа, а не уйти с него: пока тарифа нет, главное
             действие здесь. */}

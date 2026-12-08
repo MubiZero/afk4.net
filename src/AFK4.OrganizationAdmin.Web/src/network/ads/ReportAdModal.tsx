@@ -3,7 +3,7 @@ import { useI18n, type MessageKey } from '@afk4/i18n';
 import { AdComplaintReasonNames, type AdComplaintReasonName, type ClubAdDto, type ClubAdsDto, AdComplaintLimits } from '@afk4/contracts';
 import { PanelModal } from '../../PanelModal';
 import { projectOperatorError } from '../../apiErrors';
-import { Button } from '@afk4/ui/react';
+import { Button, Field } from '@afk4/ui/react';
 
 export interface ReportAdClient {
   reportPlatformAd(creativeId: string, reason: AdComplaintReasonName, comment: string | null): Promise<ClubAdsDto>;
@@ -59,8 +59,7 @@ export function ReportAdModal({ ad, client, onReported, onClose }: {
           </label>
         ))}
       </fieldset>
-      <label className="ui-field">
-        <span>{t('op.ads.report.comment')}</span>
+      <Field label={t('op.ads.report.comment')}>
         <textarea
           rows={3}
           value={comment}
@@ -68,7 +67,7 @@ export function ReportAdModal({ ad, client, onReported, onClose }: {
           aria-invalid={tooLong || undefined}
           onChange={(event) => setComment(event.currentTarget.value)}
         />
-      </label>
+      </Field>
       {tooLong ? <p className="ui-inline-error" role="alert">{t('op.ads.report.commentTooLong', { max: AdComplaintLimits.CommentMax })}</p> : null}
       {error ? <p className="ui-inline-error" role="alert">{error}</p> : null}
       <div className="mgmt-form-actions">

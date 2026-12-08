@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { Button, Select, Alert } from '@afk4/ui/react';
+import { Button, Select, Alert, Field } from '@afk4/ui/react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { wizardErrorMessage } from './wizardErrors';
 import { WizardStepLayout } from './WizardStepLayout';
@@ -244,8 +244,7 @@ export function DeviceScreen({
           </div>
         )}
 
-        <label className="ui-field">
-          <span className="ui-field-label">{t('setup.wizard.device.field.name')}</span>
+        <Field label={t('setup.wizard.device.field.name')}>
           <input
             type="text"
             value={displayName}
@@ -258,7 +257,7 @@ export function DeviceScreen({
             placeholder={defaultDisplayName}
             aria-invalid={trimmedDisplayName.length > 0 && !displayNameValid}
           />
-        </label>
+        </Field>
 
         {request.kind === 'error' && (
           <Alert>

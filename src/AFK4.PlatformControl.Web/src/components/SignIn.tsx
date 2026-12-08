@@ -8,7 +8,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { BrandLogo } from './shell/BrandLogo';
 import { TwoFactorChallenge } from './TwoFactorChallenge';
 import { TwoFactorSetup } from './TwoFactorSetup';
-import { Alert } from '@afk4/ui/react';
+import { Alert, Field } from '@afk4/ui/react';
 
 export interface SignInProps {
   client: PlatformApiClient;
@@ -135,8 +135,7 @@ export function SignIn({ client, onSignedIn }: SignInProps) {
               <Alert icon>{error}</Alert>
             ) : null}
 
-            <div className="ui-field">
-              <label className="ui-field-label" htmlFor="signin-username">{t('auth.field.login')}</label>
+            <Field label={t('auth.field.login')} htmlFor="signin-username">
               <input
                 id="signin-username"
                 name="userName"
@@ -147,10 +146,9 @@ export function SignIn({ client, onSignedIn }: SignInProps) {
                 disabled={isSubmitting}
                 required
               />
-            </div>
+            </Field>
 
-            <div className="ui-field">
-              <label className="ui-field-label" htmlFor="signin-password">{t('auth.field.password')}</label>
+            <Field label={t('auth.field.password')} htmlFor="signin-password">
               <div className="ui-password">
                 <input
                   id="signin-password"
@@ -173,7 +171,7 @@ export function SignIn({ client, onSignedIn }: SignInProps) {
                   {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                 </button>
               </div>
-            </div>
+            </Field>
 
             <Button type="submit" block busy={isSubmitting}>
               {isSubmitting ? t('auth.action.signingIn') : t('auth.action.signIn')}

@@ -7,6 +7,7 @@ import { projectOperatorError } from '../apiErrors';
 import { retryKeys } from '../unsettledKeys';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { StockItem } from './stockLevels';
+import { Field } from '@afk4/ui/react';
 
 export function WriteOffDialog({
   item,
@@ -64,14 +65,12 @@ export function WriteOffDialog({
       <div className="recv-field">
         <span>{t('op.stock.writeoff.available', { count: item.stockOnHand })}</span>
       </div>
-      <label className="ui-field">
-        <span>{t('op.stock.writeoff.qty')}</span>
+      <Field label={t('op.stock.writeoff.qty')}>
         <input inputMode="numeric" aria-label={t('op.stock.writeoff.qty')} value={qtyText} disabled={submitting} onChange={(event) => setQtyText(event.currentTarget.value)} />
-      </label>
-      <label className="ui-field">
-        <span>{t('op.stock.writeoff.reason')}</span>
+      </Field>
+      <Field label={t('op.stock.writeoff.reason')}>
         <input aria-label={t('op.stock.writeoff.reason')} value={reason} disabled={submitting} placeholder={t('op.stock.writeoff.reasonPlaceholder')} onChange={(event) => setReason(event.currentTarget.value)} />
-      </label>
+      </Field>
       <div className="recv-field">
         <span>{t('op.stock.writeoff.cost')}: <Money minorUnits={Math.max(item.avgCostMinorUnits, 0)} currencyCode={currencyCode} /></span>
       </div>

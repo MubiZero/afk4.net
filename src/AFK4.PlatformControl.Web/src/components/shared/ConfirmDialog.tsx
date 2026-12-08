@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Field } from '@afk4/ui/react';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -48,10 +49,9 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
       }
     >
       {props.reasonLabel !== undefined ? (
-        <div className="ui-field">
-          <label htmlFor="confirm-reason">{props.reasonLabel}</label>
+        <Field label={props.reasonLabel} htmlFor="confirm-reason">
           <Input id="confirm-reason" aria-label={props.reasonLabel} value={reason} onChange={event => setReason(event.target.value)} />
-        </div>
+        </Field>
       ) : null}
     </Dialog>
   );

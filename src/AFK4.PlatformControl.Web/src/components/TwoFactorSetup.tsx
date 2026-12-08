@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { copyText, Alert } from '@afk4/ui/react';
+import { copyText, Alert, Field } from '@afk4/ui/react';
 import QRCode from 'qrcode';
 import { ArrowRight, Check, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -211,8 +211,7 @@ export function TwoFactorSetup({ client, challengeToken, expiresAtUtc, onExpired
           <Alert icon>{confirmError}</Alert>
         ) : null}
 
-        <div className="ui-field">
-          <label className="ui-field-label" htmlFor="two-factor-setup-code">{t('auth.twoFactor.setup.codeLabel')}</label>
+        <Field label={t('auth.twoFactor.setup.codeLabel')} htmlFor="two-factor-setup-code">
           <input
             id="two-factor-setup-code"
             name="code"
@@ -224,7 +223,7 @@ export function TwoFactorSetup({ client, challengeToken, expiresAtUtc, onExpired
             disabled={isConfirming}
             required
           />
-        </div>
+        </Field>
 
         <Button type="submit" block busy={isConfirming} disabled={code.trim().length === 0}>
           {t('auth.twoFactor.setup.confirm')}

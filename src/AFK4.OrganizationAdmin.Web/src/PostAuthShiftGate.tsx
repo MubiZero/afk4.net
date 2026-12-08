@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LogOut, RefreshCw, Unlock } from 'lucide-react';
-import { Button, Spinner, Alert } from '@afk4/ui/react';
+import { Button, Spinner, Alert, Field } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { AuthFrame } from './AuthFrame';
 import { parseMoneyInput } from '@afk4/money';
@@ -88,23 +88,21 @@ export function PostAuthShiftGate({
               submit();
             }}
           >
-            <label className="ui-field">
-              <span className="ui-field-label">{t('op.cash.open.startingCashLabel')}</span>
+            <Field label={t('op.cash.open.startingCashLabel')}>
               <input
                 inputMode="decimal"
                 value={startingCash}
                 disabled={opening}
                 onChange={(event) => setStartingCash(event.currentTarget.value)}
               />
-            </label>
-            <label className="ui-field">
-              <span className="ui-field-label">{t('op.cash.open.noteLabel')}</span>
+            </Field>
+            <Field label={t('op.cash.open.noteLabel')}>
               <input
                 value={openingNote}
                 disabled={opening}
                 onChange={(event) => setOpeningNote(event.currentTarget.value)}
               />
-            </label>
+            </Field>
             {(localError ?? controller.error) && (
               <Alert icon>{localError ?? controller.error}</Alert>
             )}

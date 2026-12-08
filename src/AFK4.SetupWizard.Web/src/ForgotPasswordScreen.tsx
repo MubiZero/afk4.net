@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Button, Alert } from '@afk4/ui/react';
+import { Button, Alert, Field, PhoneField } from '@afk4/ui/react';
 import { useI18n, type MessageKey, describePasswordResetError } from '@afk4/i18n';
 import { PIN_LENGTH, isWellFormedPin, keepPinDigits } from '@afk4/contracts';
 import {
@@ -9,7 +9,7 @@ import {
   resetPasswordByPhone,
 } from './wizardApi';
 import { HostBridgeRequestError, isHostBridgeUnavailableError } from './hostBridge';
-import { formatLocal, fullPhoneDigits, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
+import { fullPhoneDigits, isCompleteLocalPhone, isIncompleteLocalPhone, localPhoneDigits } from '@afk4/formatting';
 import { WizardStepLayout } from './WizardStepLayout';
 
 export type ResetChannel = 'email' | 'phone';
@@ -42,9 +42,9 @@ export function ForgotPasswordScreen({ onBack }: ForgotPasswordScreenProps) {
   // For phone we send the full E.164 digits (992 + 9 local), mirroring the sign-in screen; the field
   // itself holds only the masked local part. For email it's the typed login/email as-is.
   const identity = channel === 'email' ? emailLogin.trim() : fullPhoneDigits(phone);
-  const phoneComplete = localPhoneDigits(phone).length === 9;
+  const phoneComplete = isCompleteLocalPhone(phone);
   // Don't accuse the user while they're still typing — only after they leave the field (rule #41).
-  const showPhoneHint = channel === 'phone' && phoneTouched && phone.length > 0 && !phoneComplete;
+  const showPhoneHint = channel === 'phone' && phoneTouched && isIncompleteLocalPhone(phone);
   const canRequest = (channel === 'phone' ? phoneComplete : emailLogin.trim().length > 0) && !isBusy;
   const canReset = code.trim().length > 0 && isWellFormedPin(newPassword) && !isBusy;
 
@@ -144,10 +144,7 @@ export function ForgotPasswordScreen({ onBack }: ForgotPasswordScreenProps) {
           <p className="ui-field-hint">
             {channel === 'email' ? t('auth.forgot.email.sent') : t('auth.forgot.phone.sent')}
           </p>
-          <label className="ui-field">
-            <span className="ui-field-label">
-              {channel === 'email' ? t('auth.reset.field.token') : t('auth.forgot.phone.codeField')}
-            </span>
+          <Field label={channel === 'email' ? t('auth.reset.field.token') : t('auth.forgot.phone.codeField')}>
             <input
               value={code}
               onChange={(event) => { setCode(event.target.value); clearError(); }}
@@ -158,9 +155,8 @@ export function ForgotPasswordScreen({ onBack }: ForgotPasswordScreenProps) {
               aria-describedby="reset-code-hint"
             />
             <span id="reset-code-hint" className="ui-field-hint">{t('auth.forgot.code.hint', { min: PIN_LENGTH })}</span>
-          </label>
-          <label className="ui-field">
-            <span className="ui-field-label">{t('auth.forgot.phone.newPassword')}</span>
+          </Field>
+          <Field label={t('auth.forgot.phone.newPassword')}>
             <input
               type="password"
               value={newPassword}
@@ -172,15 +168,14 @@ export function ForgotPasswordScreen({ onBack }: ForgotPasswordScreenProps) {
               aria-describedby="reset-password-hint"
             />
             <span id="reset-password-hint" className="ui-field-hint">{t('auth.forgot.newPassword.hint', { min: PIN_LENGTH })}</span>
-          </label>
+          </Field>
           <Button type="submit" variant="primary" busy={isBusy} disabled={!canReset}>
             <span>{isBusy ? t('auth.forgot.phone.resetting') : t('auth.forgot.phone.reset')}</span>
           </Button>
         </form>
       ) : channel === 'email' ? (
         <form className="wizard-form" onSubmit={submitRequest} noValidate>
-          <label className="ui-field">
-            <span className="ui-field-label">{t('auth.forgot.email.field')}</span>
+          <Field label={t('auth.forgot.email.field')}>
             <input
               value={emailLogin}
               onChange={(event) => { setEmailLogin(event.target.value); clearError(); }}
@@ -189,39 +184,22 @@ export function ForgotPasswordScreen({ onBack }: ForgotPasswordScreenProps) {
               disabled={isBusy}
               autoFocus
             />
-          </label>
+          </Field>
           <Button type="submit" variant="primary" busy={isBusy} disabled={!canRequest}>
             <span>{isBusy ? t('auth.forgot.email.submitting') : t('auth.forgot.email.submit')}</span>
           </Button>
         </form>
       ) : (
         <form className="wizard-form" onSubmit={submitRequest} noValidate>
-          <label className="ui-field">
-            <span className="ui-field-label">{t('auth.forgot.phone.field')}</span>
-            <div className="ui-phone-field">
-              <span className="ui-phone-prefix" aria-hidden>{PHONE_PREFIX}</span>
-              <input
-                className="ui-phone-input"
-                type="tel"
-                value={phone}
-                onChange={(event) => { setPhone(formatLocal(event.target.value)); clearError(); }}
-                onBlur={() => setPhoneTouched(true)}
-                inputMode="tel"
-                autoComplete="tel"
-                spellCheck={false}
-                placeholder="93 738 00 70"
-                disabled={isBusy}
-                autoFocus
-                aria-invalid={showPhoneHint}
-                aria-describedby={showPhoneHint ? 'reset-phone-hint' : undefined}
-              />
-            </div>
-            {showPhoneHint && (
-              <span id="reset-phone-hint" className="ui-field-hint">
-                {t('auth.forgot.phone.error.invalidPhone')}
-              </span>
-            )}
-          </label>
+          <PhoneField
+            label={t('auth.forgot.phone.field')}
+            value={phone}
+            onChange={(formatted) => { setPhone(formatted); clearError(); }}
+            onBlur={() => setPhoneTouched(true)}
+            hint={showPhoneHint ? t('auth.forgot.phone.error.invalidPhone') : null}
+            disabled={isBusy}
+            autoFocus
+          />
           <Button type="submit" variant="primary" busy={isBusy} disabled={!canRequest}>
             <span>{isBusy ? t('auth.forgot.phone.submitting') : t('auth.forgot.phone.submit')}</span>
           </Button>

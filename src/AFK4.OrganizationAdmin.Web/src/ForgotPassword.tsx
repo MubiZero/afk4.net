@@ -3,9 +3,9 @@ import { useI18n, type MessageKey, describePasswordResetError } from '@afk4/i18n
 import { PIN_LENGTH, isWellFormedPin, keepPinDigits } from '@afk4/contracts';
 import { forgotPasswordByEmail, forgotPasswordByPhone, resetPasswordByEmail, resetPasswordByPhone, StaffAuthApiError } from './authClient';
 import { AuthFrame } from './AuthFrame';
-import { formatLocal, fullPhoneDigits, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
+import { fullPhoneDigits, isCompleteLocalPhone } from '@afk4/formatting';
 import { isRecord } from './operatorHelpers';
-import { Alert, Button } from '@afk4/ui/react';
+import { Alert, Button, Field, PhoneField } from '@afk4/ui/react';
 
 type Channel = 'email' | 'phone';
 type Step = 'request' | 'verify' | 'done';
@@ -40,7 +40,7 @@ export function ForgotPassword({ onBackToSignIn, initialPhone = null }: { onBack
       recipient = emailLogin.trim();
       if (!recipient) { setError(t('auth.error.required')); return; }
     } else {
-      if (localPhoneDigits(phone).length !== 9) { setError(t('op.auth.hint.phone')); return; }
+      if (!isCompleteLocalPhone(phone)) { setError(t('op.auth.hint.phone')); return; }
       recipient = fullPhoneDigits(phone);
     }
     setIsBusy(true);
@@ -105,48 +105,36 @@ export function ForgotPassword({ onBackToSignIn, initialPhone = null }: { onBack
         ) : step === 'verify' ? (
           <form className="auth-form" onSubmit={submitReset}>
             <p className="auth-hint">{channel === 'email' ? t('auth.forgot.email.sent') : t('auth.forgot.phone.sent')}</p>
-            <label className="ui-field">
-              <span className="ui-field-label">{channel === 'email' ? t('auth.reset.field.token') : t('auth.forgot.phone.codeField')}</span>
+            <Field label={channel === 'email' ? t('auth.reset.field.token') : t('auth.forgot.phone.codeField')}>
               <input value={code} onChange={(e) => setCode(e.currentTarget.value)} inputMode="numeric" autoComplete="one-time-code" disabled={isBusy} />
-            </label>
-            <div className="ui-field">
-              <label className="ui-field-label" htmlFor="reset-pin">{t('auth.forgot.phone.newPassword')}</label>
+            </Field>
+            <Field label={t('auth.forgot.phone.newPassword')} htmlFor="reset-pin">
               <input id="reset-pin" type="password" value={newPassword} onChange={(e) => setNewPassword(keepPinDigits(e.currentTarget.value))} inputMode="numeric" maxLength={PIN_LENGTH} autoComplete="new-password" disabled={isBusy} aria-describedby="reset-pin-hint" />
               <span id="reset-pin-hint" className="ui-field-hint">{t('auth.forgot.newPassword.hint', { min: PIN_LENGTH })}</span>
-            </div>
+            </Field>
             <Button type="submit" variant="primary" block disabled={isBusy}>
               {isBusy ? t('auth.forgot.phone.resetting') : t('auth.forgot.phone.reset')}
             </Button>
           </form>
         ) : channel === 'email' ? (
           <form className="auth-form" onSubmit={submitRequest}>
-            <label className="ui-field">
-              <span className="ui-field-label">{t('auth.forgot.email.field')}</span>
+            <Field label={t('auth.forgot.email.field')}>
               <input value={emailLogin} onChange={(e) => setEmailLogin(e.currentTarget.value)} autoComplete="username" disabled={isBusy} autoFocus />
-            </label>
+            </Field>
             <Button type="submit" variant="primary" block disabled={isBusy}>
               {isBusy ? t('auth.forgot.email.submitting') : t('auth.forgot.email.submit')}
             </Button>
           </form>
         ) : (
           <form className="auth-form" onSubmit={submitRequest}>
-            <label className="ui-field">
-              <span className="ui-field-label">{t('auth.forgot.phone.field')}</span>
-              <div className="ui-phone-field">
-                <span className="ui-phone-prefix" aria-hidden>{PHONE_PREFIX}</span>
-                <input
-                  className="ui-phone-input"
-                  type="tel"
-                  inputMode="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(formatLocal(e.currentTarget.value))}
-                  placeholder="93 738 00 70"
-                  autoComplete="tel"
-                  disabled={isBusy}
-                  autoFocus
-                />
-              </div>
-            </label>
+            <PhoneField
+              label={t('auth.forgot.phone.field')}
+              value={phone}
+              onChange={setPhone}
+              autoComplete="tel"
+              disabled={isBusy}
+              autoFocus
+            />
             <Button type="submit" variant="primary" block disabled={isBusy}>
               {isBusy ? t('auth.forgot.phone.submitting') : t('auth.forgot.phone.submit')}
             </Button>

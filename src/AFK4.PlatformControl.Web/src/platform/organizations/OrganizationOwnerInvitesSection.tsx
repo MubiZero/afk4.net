@@ -7,7 +7,7 @@ import { ErrorState, EmptyState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useToast } from '@/components/ui/toast';
-import { Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useBlockedReason } from '@afk4/ui/react';
+import { Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useBlockedReason, Field } from '@afk4/ui/react';
 import { describeApiError } from '@/api/describeApiError';
 import { organizationOwnerActivationUrl } from './organizationsModel';
 import { AccessCodeHandoff } from '@/components/shared/AccessCodeHandoff';
@@ -112,24 +112,20 @@ export function OrganizationOwnerInvitesSection({ client, organizationId, branch
       <CardHeader><CardTitle>{t('platform.organization.section.invites')}</CardTitle></CardHeader>
       <CardContent>
         <div>
-          <label className="ui-field">
-            <span>{t('platform.organization.invites.branch')}</span>
+          <Field label={t('platform.organization.invites.branch')}>
             <Select
               value={branchId}
               onChange={setBranchId}
               options={branches.map(b => ({ value: b.branchId, label: `${b.name} (${b.city})` }))}
             />
-          </label>
-          <label className="ui-field">
-            <span>{t('platform.organization.invites.ownerUserName')}</span>
+          </Field>
+          <Field label={t('platform.organization.invites.ownerUserName')}>
             <Input aria-label={t('platform.organization.invites.ownerUserName')} value={ownerUserName} onChange={e => setOwnerUserName(e.target.value)} />
-          </label>
-          <label className="ui-field">
-            <span>{t('platform.organization.invites.ownerDisplayName')}</span>
+          </Field>
+          <Field label={t('platform.organization.invites.ownerDisplayName')}>
             <Input aria-label={t('platform.organization.invites.ownerDisplayName')} value={ownerDisplayName} onChange={e => setOwnerDisplayName(e.target.value)} />
-          </label>
-          <label className="ui-field">
-            <span>{t('platform.organization.invites.ownerEmail')}</span>
+          </Field>
+          <Field label={t('platform.organization.invites.ownerEmail')}>
             <Input
               type="email"
               aria-label={t('platform.organization.invites.ownerEmail')}
@@ -137,7 +133,7 @@ export function OrganizationOwnerInvitesSection({ client, organizationId, branch
               onChange={e => setOwnerEmail(e.target.value)}
             />
             <small>{t('platform.organization.invites.ownerEmailHint')}</small>
-          </label>
+          </Field>
           <div>
             <Button onClick={() => void create()} disabled={creating || branchId === ''} aria-describedby={noBranch.describedBy}>{t('platform.organization.invites.create')}</Button>
             {noBranch.hint}

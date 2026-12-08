@@ -10,7 +10,7 @@ import {
   YAxis
 } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select } from '@afk4/ui/react';
+import { Select, Field } from '@afk4/ui/react';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonCard, SkeletonChart, SkeletonRows, SkeletonTiles } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -47,14 +47,13 @@ export function OrganizationDynamicsTab({ client, organizationId, branches }: {
   return (
     <div className="pc-analytics">
       {branches.length > 1 ? (
-        <label className="ui-field">
-          <span>{i18n.t('platform.dynamics.branch.label')}</span>
+        <Field label={i18n.t('platform.dynamics.branch.label')}>
           <Select
             value={branchId}
             onChange={setSelectedBranchId}
             options={branches.map(branch => ({ value: branch.branchId, label: branch.name }))}
           />
-        </label>
+        </Field>
       ) : null}
 
       {state.status === 'loading' ? (

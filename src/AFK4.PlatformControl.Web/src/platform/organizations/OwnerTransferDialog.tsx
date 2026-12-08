@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isEmail } from '@afk4/formatting';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -17,8 +18,6 @@ interface Props {
   onTransferred: () => void;
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
-
 export function OwnerTransferDialog({ client, organizationId, onClose, onTransferred }: Props) {
   const { t } = useI18n();
   const toast = useToast();
@@ -26,7 +25,7 @@ export function OwnerTransferDialog({ client, organizationId, onClose, onTransfe
   const [reason, setReason] = useState('');
   const [pending, setPending] = useState(false);
 
-  const emailValid = EMAIL_PATTERN.test(newOwnerEmail.trim());
+  const emailValid = isEmail(newOwnerEmail);
   const canSubmit = emailValid && reason.trim().length > 0;
   // Пустое поле видно и так, а адрес без домена выглядит заполненным — его и называем.
   const emailBlocked = useBlockedReason(newOwnerEmail.trim() !== '' && !emailValid

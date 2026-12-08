@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select } from '@afk4/ui/react';
+import { Select, Field } from '@afk4/ui/react';
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -47,19 +47,17 @@ export function OrganizationUpdateChannelSection({ client, organization, onUpdat
     <Card>
       <CardHeader><CardTitle>{t('platform.organization.updateChannelForm.title')}</CardTitle></CardHeader>
       <CardContent>
-        <label className="ui-field">
-          <span>{t('platform.organization.updateChannelForm.channel')}</span>
+        <Field label={t('platform.organization.updateChannelForm.channel')}>
           <Select
             value={channel}
             onChange={setChannel}
             options={UPDATE_CHANNELS.map(option => ({ value: option.name, label: t(option.labelKey) }))}
           />
-        </label>
-        <label className="ui-field">
-          <span>{t('platform.organization.updateChannelForm.pinnedVersion')}</span>
+        </Field>
+        <Field label={t('platform.organization.updateChannelForm.pinnedVersion')}>
           <Input aria-label={t('platform.organization.updateChannelForm.pinnedVersion')} value={pinnedClientVersion} onChange={e => setPinnedClientVersion(e.target.value)} />
           <span className="mgmt-drawer-hint">{t('platform.organization.updateChannelForm.pinnedVersionHint')}</span>
-        </label>
+        </Field>
         <div>
           <Button disabled={pending || !dirty} onClick={() => void submit()}>{t('platform.organization.updateChannelForm.apply')}</Button>
         </div>

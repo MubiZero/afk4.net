@@ -9,7 +9,7 @@ import { projectOperatorError } from '../apiErrors';
 import { useFeedbackToasts } from '../useFeedbackToasts';
 import type { Feedback } from '../operatorTypes';
 import type { CreateDcTopUpRequest, DcTopUpDto, Guid } from '../operatorApiClients';
-import { Button } from '@afk4/ui/react';
+import { Button, Field } from '@afk4/ui/react';
 
 // Диалог принимает только тот срез бэкенда, который реально использует (создать/отменить/
 // подтвердить намерение), а не весь auth-контекст (config+session) — так тест подставляет
@@ -147,8 +147,7 @@ export function DcTopUpDialog({
             void createIntent();
           }}
         >
-          <div className="ui-field">
-            <label htmlFor="dc-topup-amount">{t('op.dc.topup.amount')}</label>
+          <Field label={t('op.dc.topup.amount')} htmlFor="dc-topup-amount">
             <input
               id="dc-topup-amount"
               inputMode="decimal"
@@ -157,7 +156,7 @@ export function DcTopUpDialog({
               disabled={creating}
               onChange={(event) => setAmount(event.currentTarget.value)}
             />
-          </div>
+          </Field>
           <Button type="submit" variant="primary" disabled={creating || amountMinorUnits === null}>
             <QrCode size={15} aria-hidden="true" />
             {showQrLabel}

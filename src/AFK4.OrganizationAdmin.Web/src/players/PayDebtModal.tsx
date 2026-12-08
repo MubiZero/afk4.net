@@ -1,5 +1,5 @@
 import { useI18n } from '@afk4/i18n';
-import { Button } from '@afk4/ui/react';
+import { Button, Field } from '@afk4/ui/react';
 import { PanelModal } from '../PanelModal';
 
 // Диалог оплаты долга. Презентационный: реальный вызов — в оркестраторе (writeOffDebt).
@@ -33,8 +33,7 @@ export function PayDebtModal({
           onSubmit();
         }}
       >
-        <div className="ui-field">
-          <label htmlFor="paydebt-amount">{t('op.players.actions.debtAmountLabel')}</label>
+        <Field label={t('op.players.actions.debtAmountLabel')} htmlFor="paydebt-amount">
           <input
             id="paydebt-amount"
             inputMode="decimal"
@@ -43,9 +42,8 @@ export function PayDebtModal({
             disabled={busy}
             onChange={(event) => onChangeAmount(event.currentTarget.value)}
           />
-        </div>
-        <div className="ui-field">
-          <label htmlFor="paydebt-reason">{t('op.players.actions.debtReasonLabel')}</label>
+        </Field>
+        <Field label={t('op.players.actions.debtReasonLabel')} htmlFor="paydebt-reason">
           <input
             id="paydebt-reason"
             placeholder={t('op.players.actions.writeOffDebtDefault')}
@@ -53,7 +51,7 @@ export function PayDebtModal({
             disabled={busy}
             onChange={(event) => onChangeReason(event.currentTarget.value)}
           />
-        </div>
+        </Field>
         <Button type="submit" variant="primary" block disabled={busy}>{t('op.players.actions.payDebtBtn')}</Button>
       </form>
     </PanelModal>

@@ -12,6 +12,7 @@ import type { HealthApi } from '@/api/platformClients/health';
 import type { HealthOverview, IncidentSeverity, JobHealth, QueueFailure, QueueHealth } from '@/api/types';
 import { useHealth } from './useHealth';
 import { hasCritical, jobStatus, sortIncidents } from './healthModel';
+import { Field } from '@afk4/ui/react';
 
 // Значение с сервера может опережать релиз панели (новый вид задания/инцидента/очереди уже
 // пишется в БД, а перевод для него ещё не завезли) — для незнакомого значения показываем его
@@ -112,15 +113,14 @@ function TestEmailCard({ client }: { client: Pick<HealthApi, 'sendTestEmail'> })
       </CardHeader>
       <CardContent>
         <CardDescription>{t('platform.health.testEmail.hint')}</CardDescription>
-        <label className="ui-field">
-          <span>{t('platform.health.testEmail.address')}</span>
+        <Field label={t('platform.health.testEmail.address')}>
           <Input
             type="email"
             aria-label={t('platform.health.testEmail.address')}
             value={email}
             onChange={event => setEmail(event.target.value)}
           />
-        </label>
+        </Field>
         <Button onClick={() => void send()} disabled={sending || email.trim() === ''}>
           {t('platform.health.testEmail.send')}
         </Button>

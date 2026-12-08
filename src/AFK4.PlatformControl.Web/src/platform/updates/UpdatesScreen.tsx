@@ -5,7 +5,7 @@ import type { PlatformUpdatePackage, PlatformUpdateRollout } from '@/api/types';
 import { Page } from '@/components/layout/Page';
 import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { RowActions, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type RowAction } from '@afk4/ui/react';
+import { RowActions, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type RowAction, Field } from '@afk4/ui/react';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
@@ -453,10 +453,9 @@ function StateDialog({ target, onOpenChange, client, onSaved }: {
 
 function NativeField({ label, name, children }: { label: string; name: string; children: ReactElement<{ id?: string }> }) {
   return (
-    <label className="ui-field" htmlFor={name}>
-      <span>{label}</span>
+    <Field label={label} htmlFor={name}>
       {cloneElement(children, { id: name })}
-    </label>
+    </Field>
   );
 }
 

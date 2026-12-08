@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@afk4/ui/react';
+import { Switch, Field } from '@afk4/ui/react';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { EmptyState, ErrorState } from '@/components/ui/states';
@@ -171,8 +171,7 @@ function FeatureRow({ feature, planCode, canManage, onSetOverride, onClearOverri
               <Switch checked={draftEnabled} onCheckedChange={setDraftEnabled} aria-label={feature.name} />
             </label>
 
-            <label className="ui-field">
-              <span>{t('platform.organization.features.reason')}</span>
+            <Field label={t('platform.organization.features.reason')}>
               <Textarea
                 aria-label={t('platform.organization.features.reason')}
                 rows={2}
@@ -180,7 +179,7 @@ function FeatureRow({ feature, planCode, canManage, onSetOverride, onClearOverri
                 onChange={event => setReason(event.target.value)}
               />
               {trimmedReason === '' ? <span className="mgmt-drawer-hint">{t('platform.organization.features.reasonRequired')}</span> : null}
-            </label>
+            </Field>
 
             <div>
               <Button disabled={trimmedReason === '' || pending} onClick={() => void submit()}>
