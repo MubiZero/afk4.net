@@ -26,8 +26,7 @@ public static class PlatformOffboardingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageOffboarding);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var organization = await dbContext.Organizations
                 .AsNoTracking()
@@ -55,12 +54,15 @@ public static class PlatformOffboardingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageOffboarding);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteAuditAsync(auditRecordWriter, authorization, AuditActionNames.ExportOrganizationData,
-                    organizationId, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(auditRecordWriter, authorization, AuditActionNames.ExportOrganizationData,
+                        organizationId, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
+                }
+
+                return denial;
             }
 
             var organization = await dbContext.Organizations
@@ -87,12 +89,15 @@ public static class PlatformOffboardingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageOffboarding);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteAuditAsync(auditRecordWriter, authorization, AuditActionNames.PurgeOrganizationRequested,
-                    organizationId, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(auditRecordWriter, authorization, AuditActionNames.PurgeOrganizationRequested,
+                        organizationId, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
+                }
+
+                return denial;
             }
 
             // Намерение фиксируется ДО стирания: если что-то пойдёт не так посреди операции, в

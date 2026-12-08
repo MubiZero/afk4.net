@@ -22,8 +22,7 @@ internal static class GameCacheEndpoints
             Guid branchId, StaffAuthorizationService authorizationService, PlatformDbContext dbContext, CancellationToken ct) =>
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(branchId, OrganizationPermissionNames.ManageGameLibrary, ct);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var dto = await ReadAsync(dbContext, authorization.StaffContext!.OrganizationId, branchId, ct);
             return dto is null ? Results.NotFound() : Results.Ok(dto);

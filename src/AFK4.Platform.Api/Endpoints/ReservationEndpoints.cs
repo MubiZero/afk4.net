@@ -32,26 +32,24 @@ internal static class ReservationEndpoints
                 OrganizationPermissionNames.ViewReservations,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.ViewReservations,
+                        "Reservation",
+                        null,
+                        AuditOutcome.Denied,
+                        new { fromUtc, toUtc, state, source, limit, playerAccountId, authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.ViewReservations,
-                    "Reservation",
-                    null,
-                    AuditOutcome.Denied,
-                    new { fromUtc, toUtc, state, source, limit, playerAccountId, authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var result = await reservationService.SearchAsync(
@@ -93,26 +91,24 @@ internal static class ReservationEndpoints
                 OrganizationPermissionNames.ViewReservations,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.ViewReservations,
+                        "Reservation",
+                        excludeReservationId?.ToString("D"),
+                        AuditOutcome.Denied,
+                        new { startsAtUtc, endsAtUtc, excludeReservationId, authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.ViewReservations,
-                    "Reservation",
-                    excludeReservationId?.ToString("D"),
-                    AuditOutcome.Denied,
-                    new { startsAtUtc, endsAtUtc, excludeReservationId, authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             if (endsAtUtc <= startsAtUtc)
@@ -156,31 +152,29 @@ internal static class ReservationEndpoints
                 OrganizationPermissionNames.ManageReservations,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.CreateReservation,
+                        "Reservation",
+                        null,
+                        AuditOutcome.Denied,
+                        new { request.CustomerName, request.StartsAtUtc, request.SeatId, authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
-            if (!authorization.IsAllowed)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.CreateReservation,
-                    "Reservation",
-                    null,
-                    AuditOutcome.Denied,
-                    new { request.CustomerName, request.StartsAtUtc, request.SeatId, authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
-            }
-
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
-            {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var result = await reservationService.CreateAsync(
@@ -223,31 +217,29 @@ internal static class ReservationEndpoints
                 OrganizationPermissionNames.ManageReservations,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.CreateReservation,
+                        "Reservation",
+                        null,
+                        AuditOutcome.Denied,
+                        new { request.CustomerName, request.StartsAtUtc, SeatCount = request.SeatIds?.Count ?? 0, authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
-            if (!authorization.IsAllowed)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.CreateReservation,
-                    "Reservation",
-                    null,
-                    AuditOutcome.Denied,
-                    new { request.CustomerName, request.StartsAtUtc, SeatCount = request.SeatIds?.Count ?? 0, authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
-            }
-
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
-            {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var result = await reservationService.CreateGroupAsync(
@@ -453,33 +445,31 @@ internal static class ReservationEndpoints
                 scoped.Reservation!.BranchId,
                 OrganizationPermissionNames.ManageReservations,
                 cancellationToken);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        scoped.Reservation.BranchId,
+                        authorization.StaffContext.StaffUserId,
+                        auditAction,
+                        "Reservation",
+                        reservationId.ToString("D"),
+                        AuditOutcome.Denied,
+                        deniedDetails is null
+                            ? new { authorization.DenialReason }
+                            : deniedDetails(request, authorization.DenialReason),
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
-            if (!authorization.IsAllowed)
+            if (authorization.TryRejectOrganization(organizationOf(request), out var rejection))
             {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    scoped.Reservation.BranchId,
-                    authorization.StaffContext.StaffUserId,
-                    auditAction,
-                    "Reservation",
-                    reservationId.ToString("D"),
-                    AuditOutcome.Denied,
-                    deniedDetails is null
-                        ? new { authorization.DenialReason }
-                        : deniedDetails(request, authorization.DenialReason),
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
-            }
-
-            if (organizationOf(request) != authorization.StaffContext!.OrganizationId)
-            {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var result = await action(

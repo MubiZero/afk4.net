@@ -22,10 +22,7 @@ internal static class PlatformHealthEndpoints
         {
             // Право проверяется ДО обращения к данным — не после.
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ViewPlatformHealth);
-            if (!authorization.IsAuthenticated)
-                return Results.Unauthorized();
-            if (!authorization.IsAllowed)
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             return Results.Ok(await overviewService.GetOverviewAsync(cancellationToken));
         });
@@ -41,10 +38,7 @@ internal static class PlatformHealthEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.SendTestNotification);
-            if (!authorization.IsAuthenticated)
-                return Results.Unauthorized();
-            if (!authorization.IsAllowed)
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var email = request.Email?.Trim() ?? string.Empty;
             if (email.Length == 0 || !MailAddress.TryCreate(email, out _))

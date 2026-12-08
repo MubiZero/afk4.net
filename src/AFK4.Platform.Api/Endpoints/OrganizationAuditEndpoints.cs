@@ -27,13 +27,16 @@ internal static class OrganizationAuditEndpoints
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.ViewAudit, cancellationToken);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteAuditAsync(auditRecordWriter, authorization.StaffContext!.OrganizationId, branchId,
-                    authorization.StaffContext.StaffUserId, AuditActionNames.ViewAudit, "AuditRecord", null,
-                    AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(auditRecordWriter, authorization.StaffContext!.OrganizationId, branchId,
+                        authorization.StaffContext.StaffUserId, AuditActionNames.ViewAudit, "AuditRecord", null,
+                        AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
+                }
+
+                return denial;
             }
 
             var query = new AuditSearchQuery(action, outcome, targetType, fromUtc, toUtc, limit, actorStaffUserId, minAmount, maxAmount);
@@ -64,8 +67,7 @@ internal static class OrganizationAuditEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ViewOrganizationAudit);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             if (organizationId != authorization.StaffContext!.OrganizationId)
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
 

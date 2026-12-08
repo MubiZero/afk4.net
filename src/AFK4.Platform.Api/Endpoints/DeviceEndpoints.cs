@@ -44,8 +44,7 @@ internal static class DeviceEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.InstallDevice);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             var staff = authorization.StaffContext!;
             var result = await installService.DiscoverForStaffAsync(
                 staff.OrganizationId, staff.BranchIds, staff.DisplayName, staff.StaffUserId, cancellationToken);
@@ -78,13 +77,9 @@ internal static class DeviceEndpoints
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 request.BranchId, OrganizationPermissionNames.InstallDevice, cancellationToken);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
-            if (!authorization.IsAllowed)
-            {
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var staff = authorization.StaffContext!;

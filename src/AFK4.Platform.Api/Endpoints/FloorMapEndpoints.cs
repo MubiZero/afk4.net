@@ -21,14 +21,9 @@ internal static class FloorMapEndpoints
                 OrganizationPermissionNames.ViewFloorMap,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
-
-            if (!authorization.IsAllowed)
-            {
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var result = await floorMapReadService.GetFloorMapAsync(branchId, cancellationToken);

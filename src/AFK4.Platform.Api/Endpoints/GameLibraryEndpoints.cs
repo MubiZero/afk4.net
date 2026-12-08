@@ -41,12 +41,15 @@ internal static class GameLibraryEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageGameCatalog);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WritePlatformAuditAsync(auditRecordWriter, Guid.Empty, authorization.PlatformAdminContext?.PlatformAdminUserId,
-                    AuditActionNames.UpdateCatalogGame, CatalogTarget, null, AuditOutcome.Denied, new { Read = true }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(auditRecordWriter, Guid.Empty, authorization.PlatformAdminContext?.PlatformAdminUserId,
+                        AuditActionNames.UpdateCatalogGame, CatalogTarget, null, AuditOutcome.Denied, new { Read = true }, cancellationToken);
+                }
+
+                return denial;
             }
 
             var games = await dbContext.CatalogGames.AsNoTracking().OrderBy(game => game.Name).ToListAsync(cancellationToken);
@@ -149,8 +152,7 @@ internal static class GameLibraryEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ManageGameLibrary);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var games = dbContext.CatalogGames.AsNoTracking().Where(game => game.IsPublished);
             if (!string.IsNullOrWhiteSpace(query))
@@ -171,8 +173,7 @@ internal static class GameLibraryEndpoints
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.ManageGameLibrary, cancellationToken);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             return Results.Ok(await GameLibrary.ListAsync(dbContext, authorization.StaffContext!.OrganizationId, branchId, cancellationToken));
         }).AllowPlatformSupportAccess(OrganizationPermissionNames.ManageGameLibrary);
@@ -188,18 +189,21 @@ internal static class GameLibraryEndpoints
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.ManageGameLibrary, cancellationToken);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteAuditAsync(auditRecordWriter, authorization.StaffContext!.OrganizationId, branchId, authorization.StaffContext.StaffUserId,
-                    AuditActionNames.AddBranchGame, LibraryTarget, null, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(auditRecordWriter, authorization.StaffContext!.OrganizationId, branchId, authorization.StaffContext.StaffUserId,
+                        AuditActionNames.AddBranchGame, LibraryTarget, null, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
+                }
+
+                return denial;
             }
 
             var staff = authorization.StaffContext!;
-            if (request.OrganizationId != staff.OrganizationId)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var catalog = await FindCatalogAsync(dbContext, request.CatalogGameId, cancellationToken);
@@ -252,18 +256,21 @@ internal static class GameLibraryEndpoints
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.ManageGameLibrary, cancellationToken);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteAuditAsync(auditRecordWriter, authorization.StaffContext!.OrganizationId, branchId, authorization.StaffContext.StaffUserId,
-                    AuditActionNames.UpdateBranchGame, LibraryTarget, branchGameId.ToString("D"), AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(auditRecordWriter, authorization.StaffContext!.OrganizationId, branchId, authorization.StaffContext.StaffUserId,
+                        AuditActionNames.UpdateBranchGame, LibraryTarget, branchGameId.ToString("D"), AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
+                }
+
+                return denial;
             }
 
             var staff = authorization.StaffContext!;
-            if (request.OrganizationId != staff.OrganizationId)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var entity = await dbContext.BranchGames.SingleOrDefaultAsync(
@@ -303,12 +310,15 @@ internal static class GameLibraryEndpoints
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.ManageGameLibrary, cancellationToken);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteAuditAsync(auditRecordWriter, authorization.StaffContext!.OrganizationId, branchId, authorization.StaffContext.StaffUserId,
-                    AuditActionNames.RemoveBranchGame, LibraryTarget, branchGameId.ToString("D"), AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(auditRecordWriter, authorization.StaffContext!.OrganizationId, branchId, authorization.StaffContext.StaffUserId,
+                        AuditActionNames.RemoveBranchGame, LibraryTarget, branchGameId.ToString("D"), AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
+                }
+
+                return denial;
             }
 
             var staff = authorization.StaffContext!;
@@ -341,13 +351,12 @@ internal static class GameLibraryEndpoints
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.ManageGameLibrary, cancellationToken);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var staff = authorization.StaffContext!;
-            if (request.OrganizationId != staff.OrganizationId)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var games = await dbContext.BranchGames

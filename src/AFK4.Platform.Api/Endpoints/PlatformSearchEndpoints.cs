@@ -23,13 +23,16 @@ internal static class PlatformSearchEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ViewOrganizations);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WritePlatformAuditAsync(auditRecordWriter, Guid.Empty,
-                    authorization.PlatformAdminContext!.PlatformAdminUserId, AuditActionNames.ViewOrganization,
-                    "PlatformSearch", null, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(auditRecordWriter, Guid.Empty,
+                        authorization.PlatformAdminContext!.PlatformAdminUserId, AuditActionNames.ViewOrganization,
+                        "PlatformSearch", null, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
+                }
+
+                return denial;
             }
 
             var normalized = query?.Trim();

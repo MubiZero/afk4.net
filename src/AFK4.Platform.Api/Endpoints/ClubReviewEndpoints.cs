@@ -38,8 +38,7 @@ internal static class ClubReviewEndpoints
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.ViewReviews, cancellationToken);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             if (rating is < 1 or > 5) return Results.BadRequest(new { Error = "rating is 1..5." });
 
             var organizationId = authorization.StaffContext!.OrganizationId;
@@ -356,8 +355,7 @@ internal static class ClubReviewEndpoints
     {
         var authorization = await authorizationService.RequireBranchPermissionAsync(
             branchId, OrganizationPermissionNames.ManageReviews, cancellationToken);
-        if (!authorization.IsAuthenticated) return Results.Unauthorized();
-        if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+        if (authorization.TryDeny(out var denial)) return denial;
 
         var organizationId = authorization.StaffContext!.OrganizationId;
         var review = await dbContext.ClubReviews.SingleOrDefaultAsync(

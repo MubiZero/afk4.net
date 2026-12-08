@@ -25,26 +25,24 @@ internal static class StaffEndpoints
                 OrganizationPermissionNames.ManageBranchStaff,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.ViewStaffUsers,
+                        "StaffUser",
+                        null,
+                        AuditOutcome.Denied,
+                        new { authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.ViewStaffUsers,
-                    "StaffUser",
-                    null,
-                    AuditOutcome.Denied,
-                    new { authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var organizationId = authorization.StaffContext!.OrganizationId;
@@ -105,31 +103,29 @@ internal static class StaffEndpoints
                 OrganizationPermissionNames.ManageRoles,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.UpdateStaffRoles,
+                        "StaffUser",
+                        staffUserId.ToString("D"),
+                        AuditOutcome.Denied,
+                        new { request.RoleNames, authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
-            if (!authorization.IsAllowed)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.UpdateStaffRoles,
-                    "StaffUser",
-                    staffUserId.ToString("D"),
-                    AuditOutcome.Denied,
-                    new { request.RoleNames, authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
-            }
-
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
-            {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var validation = ValidateOrganizationRoleNames(request.RoleNames);
@@ -243,14 +239,9 @@ internal static class StaffEndpoints
                 OrganizationPermissionNames.ManageRoles,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
-
-            if (!authorization.IsAllowed)
-            {
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var organizationId = authorization.StaffContext!.OrganizationId;
@@ -376,31 +367,29 @@ internal static class StaffEndpoints
                 OrganizationPermissionNames.ManageBranchStaff,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.UpdateStaffProfile,
+                        "StaffUser",
+                        staffUserId.ToString("D"),
+                        AuditOutcome.Denied,
+                        new { request.UserName, request.DisplayName, authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
-            if (!authorization.IsAllowed)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.UpdateStaffProfile,
-                    "StaffUser",
-                    staffUserId.ToString("D"),
-                    AuditOutcome.Denied,
-                    new { request.UserName, request.DisplayName, authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
-            }
-
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
-            {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var validation = ValidateUpdateStaffUserProfileRequest(request);
@@ -497,31 +486,29 @@ internal static class StaffEndpoints
                 OrganizationPermissionNames.ManageBranchStaff,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.UpdateStaffState,
+                        "StaffUser",
+                        staffUserId.ToString("D"),
+                        AuditOutcome.Denied,
+                        new { request.IsActive, authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
-            if (!authorization.IsAllowed)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.UpdateStaffState,
-                    "StaffUser",
-                    staffUserId.ToString("D"),
-                    AuditOutcome.Denied,
-                    new { request.IsActive, authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
-            }
-
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
-            {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             if (!request.IsActive && staffUserId == authorization.StaffContext.StaffUserId)
@@ -603,31 +590,29 @@ internal static class StaffEndpoints
                 OrganizationPermissionNames.ManageBranchStaff,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.ResetStaffPassword,
+                        "StaffUser",
+                        staffUserId.ToString("D"),
+                        AuditOutcome.Denied,
+                        new { authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
-            if (!authorization.IsAllowed)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.ResetStaffPassword,
-                    "StaffUser",
-                    staffUserId.ToString("D"),
-                    AuditOutcome.Denied,
-                    new { authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
-            }
-
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
-            {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var validation = ValidateStaffPin(request.NewPassword);

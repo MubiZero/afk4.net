@@ -51,8 +51,7 @@ internal static class TipEndpoints
             StaffAuthorizationService authorizationService, PlatformDbContext db, CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ManageTips);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var enabled = await db.OrganizationTipSettings.AsNoTracking()
                 .AnyAsync(settings => settings.OrganizationId == authorization.StaffContext!.OrganizationId && settings.Enabled, ct);
@@ -64,8 +63,7 @@ internal static class TipEndpoints
             PlatformDbContext db, TimeProvider clock, CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ManageTips);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var staff = authorization.StaffContext!;
             var settings = await db.OrganizationTipSettings.SingleOrDefaultAsync(row => row.OrganizationId == staff.OrganizationId, ct);
@@ -92,8 +90,7 @@ internal static class TipEndpoints
             var branchId = await ShiftBranchAsync(db, shiftId, ct);
             if (branchId is null) return Results.NotFound();
             var authorization = await authorizationService.RequireBranchPermissionAsync(branchId.Value, OrganizationPermissionNames.ViewShift, ct);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var result = await tips.ForShiftAsync(authorization.StaffContext!.OrganizationId, shiftId, ct);
             return result is null ? Results.NotFound() : Results.Ok(result);
@@ -106,8 +103,7 @@ internal static class TipEndpoints
             var branchId = await ShiftBranchAsync(db, shiftId, ct);
             if (branchId is null) return Results.NotFound();
             var authorization = await authorizationService.RequireBranchPermissionAsync(branchId.Value, OrganizationPermissionNames.ManageTips, ct);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var staff = authorization.StaffContext!;
             var outcome = await tips.ReverseAsync(staff.OrganizationId, shiftId, ledgerEntryId, staff.StaffUserId, ct,
@@ -136,8 +132,7 @@ internal static class TipEndpoints
             var branchId = await ShiftBranchAsync(db, shiftId, ct);
             if (branchId is null) return Results.NotFound();
             var authorization = await authorizationService.RequireBranchPermissionAsync(branchId.Value, OrganizationPermissionNames.ManageShiftCash, ct);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var staff = authorization.StaffContext!;
             var (result, error) = await tips.PayOutAsync(shifts, staff.OrganizationId, shiftId, staff.StaffUserId, ct,
@@ -159,8 +154,7 @@ internal static class TipEndpoints
             Guid branchId, StaffAuthorizationService authorizationService, VisitTips tips, CancellationToken ct) =>
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(branchId, OrganizationPermissionNames.ViewShift, ct);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             return Results.Ok(await tips.OwedAsync(authorization.StaffContext!.OrganizationId, branchId, ct));
         });
     }

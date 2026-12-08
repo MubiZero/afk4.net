@@ -117,24 +117,23 @@ internal static class PlatformAdminTwoFactorEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManagePlatformAdmins);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: Guid.Empty,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.PlatformAdminTwoFactorReset,
+                        targetType: "PlatformAdminUser",
+                        targetId: platformAdminUserId.ToString("D"),
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: Guid.Empty,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.PlatformAdminTwoFactorReset,
-                    targetType: "PlatformAdminUser",
-                    targetId: platformAdminUserId.ToString("D"),
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             await twoFactorService.ResetAsync(platformAdminUserId, cancellationToken);

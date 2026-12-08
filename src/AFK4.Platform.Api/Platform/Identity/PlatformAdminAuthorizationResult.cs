@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace AFK4.Platform.Api.Platform.Identity;
 
 public sealed record PlatformAdminAuthorizationResult(
@@ -19,5 +21,25 @@ public sealed record PlatformAdminAuthorizationResult(
     public static PlatformAdminAuthorizationResult Allowed(PlatformAdminContext context)
     {
         return new PlatformAdminAuthorizationResult(true, true, context, null);
+    }
+
+    /// <summary>401, если админ не вошёл, 403, если нет права. Без отказа контекст админа заполнен.</summary>
+    [MemberNotNullWhen(false, nameof(PlatformAdminContext))]
+    public bool TryDeny([NotNullWhen(true)] out IResult? denial)
+    {
+        if (!IsAuthenticated || PlatformAdminContext is null)
+        {
+            denial = Results.Unauthorized();
+            return true;
+        }
+
+        if (!IsAllowed)
+        {
+            denial = Results.StatusCode(StatusCodes.Status403Forbidden);
+            return true;
+        }
+
+        denial = null;
+        return false;
     }
 }

@@ -15,10 +15,7 @@ internal static class PlatformDebtEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ViewBilling);
-            if (!authorization.IsAuthenticated)
-                return Results.Unauthorized();
-            if (!authorization.IsAllowed)
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var rows = await debtOverviewService.GetAsync(timeProvider.GetUtcNow(), cancellationToken);
             return Results.Ok(rows);

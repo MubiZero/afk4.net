@@ -21,22 +21,24 @@ internal static class DiagnosticsEndpoints
                 branchId,
                 OrganizationPermissionNames.ViewDiagnostics,
                 cancellationToken);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.ViewDiagnostics,
-                    "Diagnostics",
-                    null,
-                    AuditOutcome.Denied,
-                    new { authorization.DenialReason },
-                    cancellationToken);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.ViewDiagnostics,
+                        "Diagnostics",
+                        null,
+                        AuditOutcome.Denied,
+                        new { authorization.DenialReason },
+                        cancellationToken);
+                }
 
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var result = await diagnosticsService.GetAsync(

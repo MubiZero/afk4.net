@@ -24,24 +24,23 @@ public static class PlatformFeatureEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ViewOrganizations);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.ViewOrganizationFeatures,
+                        targetType: "Organization",
+                        targetId: organizationId.ToString("D"),
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.ViewOrganizationFeatures,
-                    targetType: "Organization",
-                    targetId: organizationId.ToString("D"),
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var organizationExists = await dbContext.Organizations
@@ -67,24 +66,23 @@ public static class PlatformFeatureEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageOrganizationFeatures);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.SetOrganizationFeatureOverride,
+                        targetType: "OrganizationFeatureOverride",
+                        targetId: featureKey,
+                        outcome: AuditOutcome.Denied,
+                        details: new { FeatureKey = featureKey, authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.SetOrganizationFeatureOverride,
-                    targetType: "OrganizationFeatureOverride",
-                    targetId: featureKey,
-                    outcome: AuditOutcome.Denied,
-                    details: new { FeatureKey = featureKey, authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var organizationExists = await dbContext.Organizations
@@ -162,24 +160,23 @@ public static class PlatformFeatureEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageOrganizationFeatures);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.ClearOrganizationFeatureOverride,
+                        targetType: "OrganizationFeatureOverride",
+                        targetId: featureKey,
+                        outcome: AuditOutcome.Denied,
+                        details: new { FeatureKey = featureKey, authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.ClearOrganizationFeatureOverride,
-                    targetType: "OrganizationFeatureOverride",
-                    targetId: featureKey,
-                    outcome: AuditOutcome.Denied,
-                    details: new { FeatureKey = featureKey, authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var organizationExists = await dbContext.Organizations

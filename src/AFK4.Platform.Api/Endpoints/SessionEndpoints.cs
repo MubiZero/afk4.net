@@ -30,26 +30,24 @@ internal static class SessionEndpoints
                 OrganizationPermissionNames.ViewSession,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.ViewSessions,
+                        "Session",
+                        null,
+                        AuditOutcome.Denied,
+                        new { fromUtc, toUtc, authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.ViewSessions,
-                    "Session",
-                    null,
-                    AuditOutcome.Denied,
-                    new { fromUtc, toUtc, authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var from = fromUtc ?? new DateTimeOffset(DateTimeOffset.UtcNow.Date, TimeSpan.Zero);
@@ -89,35 +87,33 @@ internal static class SessionEndpoints
                 OrganizationPermissionNames.StartSession,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
+                if (authorization.IsAuthenticated)
+                {
+                    await auditRecordWriter.WriteAsync(new AuditRecordWriteRequest(
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.StartSession,
+                        "Session",
+                        null,
+                        AuditOutcome.Denied,
+                        "PlatformApi",
+                        JsonSerializer.Serialize(new
+                        {
+                            request.SeatId,
+                            authorization.DenialReason
+                        })),
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
-            if (!authorization.IsAllowed)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                await auditRecordWriter.WriteAsync(new AuditRecordWriteRequest(
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.StartSession,
-                    "Session",
-                    null,
-                    AuditOutcome.Denied,
-                    "PlatformApi",
-                    JsonSerializer.Serialize(new
-                    {
-                        request.SeatId,
-                        authorization.DenialReason
-                    })),
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
-            }
-
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
-            {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var result = await sessionCommandService.StartGuestSessionAsync(
@@ -226,29 +222,27 @@ internal static class SessionEndpoints
                 OrganizationPermissionNames.EndSession,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await auditRecordWriter.WriteAsync(new AuditRecordWriteRequest(
+                        authorization.StaffContext!.OrganizationId,
+                        session.BranchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.CheckoutSession,
+                        "Session",
+                        sessionId.ToString("D"),
+                        AuditOutcome.Denied,
+                        "PlatformApi",
+                        JsonSerializer.Serialize(new
+                        {
+                            authorization.DenialReason
+                        })),
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await auditRecordWriter.WriteAsync(new AuditRecordWriteRequest(
-                    authorization.StaffContext!.OrganizationId,
-                    session.BranchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.CheckoutSession,
-                    "Session",
-                    sessionId.ToString("D"),
-                    AuditOutcome.Denied,
-                    "PlatformApi",
-                    JsonSerializer.Serialize(new
-                    {
-                        authorization.DenialReason
-                    })),
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var result = await sessionCheckoutService.CheckoutAsync(
@@ -311,14 +305,9 @@ internal static class SessionEndpoints
                 OrganizationPermissionNames.EndSession,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
-
-            if (!authorization.IsAllowed)
-            {
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var result = await sessionCheckoutService.QuoteAsync(
@@ -362,14 +351,9 @@ internal static class SessionEndpoints
                 OrganizationPermissionNames.ExtendSession,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
-
-            if (!authorization.IsAllowed)
-            {
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var result = await sessionCheckoutService.QuoteExtendAsync(
@@ -430,24 +414,22 @@ internal static class SessionEndpoints
                 permission,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteSessionAuditAsync(
+                        auditRecordWriter,
+                        authorization,
+                        session.BranchId,
+                        auditAction,
+                        sessionId,
+                        AuditOutcome.Denied,
+                        deniedDetails(request, authorization.DenialReason),
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WriteSessionAuditAsync(
-                    auditRecordWriter,
-                    authorization,
-                    session.BranchId,
-                    auditAction,
-                    sessionId,
-                    AuditOutcome.Denied,
-                    deniedDetails(request, authorization.DenialReason),
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var result = await action(

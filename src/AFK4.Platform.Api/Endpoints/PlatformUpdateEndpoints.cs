@@ -17,8 +17,7 @@ internal static class PlatformUpdateEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ViewUpdates);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             return Results.Ok(await releaseService.ListPackagesAsync(cancellationToken));
         });
 
@@ -30,13 +29,16 @@ internal static class PlatformUpdateEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageUpdatePackages);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await AuditAsync(auditWriter, authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    AuditActionNames.PlatformRegisterUpdatePackage, "UpdatePackage", null,
-                    AuditOutcome.Denied, new { request.Component, request.Version, authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await AuditAsync(auditWriter, authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        AuditActionNames.PlatformRegisterUpdatePackage, "UpdatePackage", null,
+                        AuditOutcome.Denied, new { request.Component, request.Version, authorization.DenialReason }, cancellationToken);
+                }
+
+                return denial;
             }
 
             var result = await releaseService.RegisterPackageAsync(
@@ -56,8 +58,7 @@ internal static class PlatformUpdateEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageUpdatePackages);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             var result = await releaseService.ChangePackageStateAsync(
                 authorization.PlatformAdminContext!.PlatformAdminUserId, packageId, request, cancellationToken);
             await AuditResultAsync(auditWriter, authorization.PlatformAdminContext.PlatformAdminUserId,
@@ -71,8 +72,7 @@ internal static class PlatformUpdateEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ViewUpdates);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             return Results.Ok(await releaseService.ListRolloutsAsync(cancellationToken));
         });
 
@@ -84,8 +84,7 @@ internal static class PlatformUpdateEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageUpdateRollouts);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             var result = await releaseService.CreateRolloutAsync(
                 authorization.PlatformAdminContext!.PlatformAdminUserId, request, cancellationToken);
             await AuditResultAsync(auditWriter, authorization.PlatformAdminContext.PlatformAdminUserId,
@@ -103,8 +102,7 @@ internal static class PlatformUpdateEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageUpdateRollouts);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             var result = await releaseService.ChangeRolloutStateAsync(rolloutId, request, cancellationToken);
             await AuditResultAsync(auditWriter, authorization.PlatformAdminContext!.PlatformAdminUserId,
                 AuditActionNames.PlatformChangeUpdateRolloutState, "UpdateRollout", rolloutId.ToString("D"), result, cancellationToken);
