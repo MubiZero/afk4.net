@@ -1,6 +1,6 @@
 import { formatDuration } from '@afk4/formatting';
 import type { MessageKey } from '@/i18n/I18nProvider';
-import type { PulseAlert, PulseAlertLevel, PulseClub, PulseOrganization } from '@/api/types';
+import type { PulseAlert, PulseClub, PulseOrganization } from '@/api/types';
 
 export type PulseView = 'now' | 'all' | 'debt';
 export type PulseDensity = 'roomy' | 'dense';
@@ -45,16 +45,17 @@ export function alertDetailText(alert: PulseAlert, t: Translate): string | undef
 
 /** Один цвет на уровень тревоги — во всех экранах. Строка клуба красила «внимание» жёлтым, а
  * карточка филиала — серым: одна и та же тревога выглядела на соседних экранах по-разному. */
-export const ALERT_BADGE: Record<PulseAlertLevel, 'secondary' | 'warning' | 'destructive'> = {
+// Уровень приходит с сервера строкой: незнакомый уровень не падает, а остаётся без цвета и ранга 0.
+export const ALERT_BADGE: Record<string, 'secondary' | 'warning' | 'destructive'> = {
   normal: 'secondary',
   attention: 'warning',
   critical: 'destructive'
 };
 
-const RANK: Record<PulseAlertLevel, number> = { normal: 0, attention: 1, critical: 2 };
+const RANK: Record<string, number> = { normal: 0, attention: 1, critical: 2 };
 
-export function alertRank(level: PulseAlertLevel): number {
-  return RANK[level];
+export function alertRank(level: string): number {
+  return RANK[level] ?? 0;
 }
 
 /** Сколько клубов ждут человека: у кого есть хоть одна тревога (нет связи, смена не закрыта,

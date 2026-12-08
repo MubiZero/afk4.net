@@ -1,11 +1,8 @@
+import type { UpdatePlatformRoleRequest as SavePlatformRoleRequest } from '@afk4/contracts';
 import type { PlatformTransport } from '../platformTransport';
 import type { PlatformRole } from '../types';
 
-export interface SavePlatformRoleRequest {
-  displayName: string;
-  description: string;
-  permissions: string[];
-}
+export type { SavePlatformRoleRequest };
 
 export class RolesApi {
   public constructor(private readonly transport: PlatformTransport) {}

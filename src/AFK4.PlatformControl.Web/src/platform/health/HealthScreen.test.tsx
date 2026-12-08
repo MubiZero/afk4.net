@@ -24,7 +24,7 @@ function incident(overrides: Partial<Incident> = {}): Incident {
     kind: 'job_overdue',
     dedupKey: 'job_overdue:invoice_generation',
     severity: 'critical',
-    detailsJson: null,
+    detailsJson: '{}',
     openedAtUtc: '2026-08-01T00:00:00Z',
     lastSeenAtUtc: '2026-08-01T00:00:00Z',
     ...overrides

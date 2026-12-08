@@ -1,12 +1,7 @@
+import type { PlatformSearchResultDto as PlatformSearchResult } from '@afk4/contracts';
 import type { PlatformTransport } from '../platformTransport';
 
-export interface PlatformSearchResult {
-  kind: 'organization' | 'club' | 'owner';
-  id: string;
-  title: string;
-  context: string;
-  href: string;
-}
+export type { PlatformSearchResult };
 
 export class SearchApi {
   public constructor(private readonly transport: PlatformTransport) {}

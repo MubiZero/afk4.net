@@ -109,6 +109,9 @@ function organizationSummary(organizationId: string, name: string): Organization
     planCode: 'starter',
     subscriptionStatus: 'active',
     branchCount: 1,
+    recentErrorCount: 0,
+    expiringOwnerInviteCount: 0,
+    rolloutAttentionCount: 0,
     createdAtUtc: '2026-01-01T00:00:00Z',
     updatedAtUtc: '2026-01-01T00:00:00Z'
   };

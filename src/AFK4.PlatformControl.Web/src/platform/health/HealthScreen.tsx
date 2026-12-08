@@ -9,7 +9,7 @@ import { Page } from '@/components/layout/Page';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n, type MessageKey } from '@/i18n/I18nProvider';
 import type { HealthApi } from '@/api/platformClients/health';
-import type { HealthOverview, IncidentSeverity, JobHealth, QueueFailure, QueueHealth } from '@/api/types';
+import type { HealthOverview, JobHealth, QueueFailure, QueueHealth } from '@/api/types';
 import { useHealth } from './useHealth';
 import { hasCritical, jobStatus, sortIncidents } from './healthModel';
 
@@ -41,7 +41,7 @@ const QUEUE_LABEL_KEYS: Record<string, MessageKey> = {
   billing_outbox: 'platform.health.queue.billing_outbox'
 };
 
-const SEVERITY_LABEL_KEYS: Record<IncidentSeverity, MessageKey> = {
+const SEVERITY_LABEL_KEYS: Record<string, MessageKey> = {
   warning: 'platform.health.severity.warning',
   critical: 'platform.health.severity.critical'
 };
@@ -326,8 +326,8 @@ function translate(t: (key: MessageKey, values?: Record<string, string | number>
   return key !== undefined ? t(key) : value;
 }
 
-// `severity` is typed as the known union, but it originates from the server response —
-// an unrecognized value must fall back to the raw string, same as job/incident/queue names.
-function translateSeverity(t: (key: MessageKey, values?: Record<string, string | number>) => string, severity: IncidentSeverity): string {
+// `severity` originates from the server response — an unrecognized value must fall back to the
+// raw string, same as job/incident/queue names.
+function translateSeverity(t: (key: MessageKey, values?: Record<string, string | number>) => string, severity: string): string {
   return translate(t, SEVERITY_LABEL_KEYS, severity);
 }

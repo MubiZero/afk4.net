@@ -10,7 +10,8 @@ import { describeApiError } from '@/api/describeApiError';
 import { useAttemptKey } from '@afk4/http';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
-import { OrganizationPlanCode, SubscriptionStatus, type CreateOrganizationResponse, type OrganizationLimits } from '@/api/types';
+import { OrganizationPlanCodeNames, SubscriptionStatusNames } from '@afk4/contracts';
+import type { CreateOrganizationResponse, OrganizationLimits } from '@/api/types';
 
 type Client = Pick<OrganizationsApi, 'createOrganization'>;
 
@@ -45,8 +46,8 @@ const defaultState: FormState = {
   branchName: '',
   branchCity: '',
   // Новый клуб — на бесплатном тарифе; пробный период тарифа за ПК клуб начинает сам из Панели.
-  planCode: OrganizationPlanCode.Free,
-  subscriptionStatus: SubscriptionStatus.Active,
+  planCode: OrganizationPlanCodeNames.Free,
+  subscriptionStatus: SubscriptionStatusNames.Active,
   ownerUserName: '',
   ownerDisplayName: '',
   referralCode: '',
@@ -159,8 +160,8 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
               value={form.planCode}
               onChange={value => update('planCode', value)}
               options={[
-                { value: OrganizationPlanCode.Free, label: t('platform.plan.free') },
-                { value: OrganizationPlanCode.PerPc, label: t('platform.plan.perPc') }
+                { value: OrganizationPlanCodeNames.Free, label: t('platform.plan.free') },
+                { value: OrganizationPlanCodeNames.PerPc, label: t('platform.plan.perPc') }
               ]}
             />
           </label>
@@ -170,10 +171,10 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
               value={form.subscriptionStatus}
               onChange={value => update('subscriptionStatus', value)}
               options={[
-                { value: SubscriptionStatus.Trial, label: t('platform.newOrganization.sub.trial') },
-                { value: SubscriptionStatus.Active, label: t('platform.newOrganization.sub.active') },
-                { value: SubscriptionStatus.PastDue, label: t('platform.newOrganization.sub.pastDue') },
-                { value: SubscriptionStatus.Cancelled, label: t('platform.newOrganization.sub.cancelled') }
+                { value: SubscriptionStatusNames.Trial, label: t('platform.newOrganization.sub.trial') },
+                { value: SubscriptionStatusNames.Active, label: t('platform.newOrganization.sub.active') },
+                { value: SubscriptionStatusNames.PastDue, label: t('platform.newOrganization.sub.pastDue') },
+                { value: SubscriptionStatusNames.Cancelled, label: t('platform.newOrganization.sub.cancelled') }
               ]}
             />
           </label>
