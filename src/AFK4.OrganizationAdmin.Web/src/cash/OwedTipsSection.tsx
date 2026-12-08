@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useI18n } from '@afk4/i18n';
+import { useLoadable } from '@afk4/ui/react';
 import type { OwedShiftTipsDto, ShiftTipsDto } from '@afk4/contracts';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import { formatMoney } from '../operatorHelpers';
 import { projectOperatorError } from '../apiErrors';
 import { CriticalActionConfirmation, Money, PartialLoadFailure } from '../operatorPrimitives';
-import type { OperatorErrorProjection } from '../apiErrors';
 import type { OperatorAuthSession } from '../authClient';
 
 interface OwedTipsClient {
@@ -35,31 +35,29 @@ export function OwedTipsSection({
   onShiftChanged?: () => void;
 }) {
   const { t, formatDate } = useI18n();
-  const [owed, setOwed] = useState<OwedShiftTipsDto[]>([]);
-  const [reload, setReload] = useState(0);
   const [pending, setPending] = useState<OwedShiftTipsDto | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [loadFailure, setLoadFailure] = useState<OperatorErrorProjection | null>(null);
 
-  useEffect(() => {
-    if (client === null) return undefined;
-    let active = true;
-    // Отказ списка долгов — не повод трогать остальную кассу, но и молчать нельзя: пропавший блок
-    // читался как «долгов по чаевым нет», хотя деньги персонала из закрытых смен ждут выдачи.
-    Promise.resolve()
-      .then(() => client.owed(branchId))
-      .then((result) => { if (active) { setOwed(Array.isArray(result) ? result : []); setLoadFailure(null); } })
-      .catch((failure: unknown) => { if (active) setLoadFailure(projectOperatorError(failure, t)); });
-    return () => { active = false; };
-  }, [client, branchId, shiftNonce, reload]);
+  // Отказ списка долгов — не повод трогать остальную кассу, но и молчать нельзя: пропавший блок
+  // читался как «долгов по чаевым нет», хотя деньги персонала из закрытых смен ждут выдачи.
+  const loaded = useLoadable(
+    async () => {
+      const result = await client!.owed(branchId);
+      return Array.isArray(result) ? result : [];
+    },
+    [client, branchId],
+    { quietDeps: [shiftNonce], enabled: client !== null, projectError: (failure) => projectOperatorError(failure, t) }
+  );
+  const owed: OwedShiftTipsDto[] = loaded.status === 'ready' ? loaded.data : [];
+  const loadFailure = loaded.status === 'error' ? loaded.error : null;
 
   if (client !== null && loadFailure !== null) {
     return (
       <PartialLoadFailure
         text={t('op.cash.tips.owedLoadFailed', { detail: loadFailure.detail })}
         failure={loadFailure}
-        onRetry={() => setReload((value) => value + 1)}
+        onRetry={loaded.retry}
       />
     );
   }
@@ -84,7 +82,7 @@ export function OwedTipsSection({
       setError(projectOperatorError(failure, t).detail);
     } finally {
       setBusy(false);
-      setReload((value) => value + 1);
+      loaded.retry();
     }
   };
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
+import { useLoadable } from '@afk4/ui/react';
 import { CreditCard } from 'lucide-react';
 import { projectOperatorError } from '../../../apiErrors';
 import { createAuthenticatedOperatorClients, emptyFeedback } from '../../../operatorHelpers';
@@ -28,24 +29,23 @@ export function EskhataGatewayForm({ backend }: Props) {
   const [feedback, setFeedback] = useState<Feedback>(emptyFeedback);
   useFeedbackToasts(feedback);
 
+  const loaded = useLoadable(
+    () => createAuthenticatedOperatorClients(backend.config, backend.session).eskhataConfig.get(),
+    [backend.config, backend.session]
+  );
   useEffect(() => {
-    let active = true;
-    const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
-    clients.eskhataConfig.get()
-      .then((config) => {
-        if (!active) return;
-        setBaseUrl(config.baseUrl);
-        setCompanyId(config.companyId);
-        setMerchantId(config.merchantId > 0 ? String(config.merchantId) : '');
-        setHashKeySet(config.hashKeySet);
-        setStatus(config.status);
-      })
-      .catch((error) => {
-        if (active) setFeedback({ label: t('op.eskhata.feedbackLabel'), state: 'failed', detail: projectOperatorError(error, t).detail });
-      });
-    return () => { active = false; };
+    if (loaded.status === 'ready') {
+      const config = loaded.data;
+      setBaseUrl(config.baseUrl);
+      setCompanyId(config.companyId);
+      setMerchantId(config.merchantId > 0 ? String(config.merchantId) : '');
+      setHashKeySet(config.hashKeySet);
+      setStatus(config.status);
+    } else if (loaded.status === 'error') {
+      setFeedback({ label: t('op.eskhata.feedbackLabel'), state: 'failed', detail: projectOperatorError(loaded.error, t).detail });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [backend.config, backend.session]);
+  }, [loaded.status]);
 
   const merchNumber = Number(merchantId);
   const valid = baseUrl.trim().length > 0

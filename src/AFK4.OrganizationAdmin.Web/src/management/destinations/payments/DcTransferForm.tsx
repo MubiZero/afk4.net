@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
+import { useLoadable } from '@afk4/ui/react';
 import { CreditCard } from 'lucide-react';
 import { projectOperatorError } from '../../../apiErrors';
 import { createAuthenticatedOperatorClients, emptyFeedback } from '../../../operatorHelpers';
@@ -28,23 +29,22 @@ export function DcTransferForm({ backend }: Props) {
   const [feedback, setFeedback] = useState<Feedback>(emptyFeedback);
   useFeedbackToasts(feedback);
 
+  const loaded = useLoadable(
+    () => createAuthenticatedOperatorClients(backend.config, backend.session).dcConfig.get(),
+    [backend.config, backend.session]
+  );
   useEffect(() => {
-    let active = true;
-    const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
-    clients.dcConfig.get()
-      .then((config) => {
-        if (!active) return;
-        setCardSet(config.cardSet);
-        setCardLast4(config.cardLast4);
-        setCommentTemplate(config.commentTemplate);
-        setIsActive(config.isActive);
-      })
-      .catch((error) => {
-        if (active) setFeedback({ label: t('op.dc.feedbackLabel'), state: 'failed', detail: projectOperatorError(error, t).detail });
-      });
-    return () => { active = false; };
+    if (loaded.status === 'ready') {
+      const config = loaded.data;
+      setCardSet(config.cardSet);
+      setCardLast4(config.cardLast4);
+      setCommentTemplate(config.commentTemplate);
+      setIsActive(config.isActive);
+    } else if (loaded.status === 'error') {
+      setFeedback({ label: t('op.dc.feedbackLabel'), state: 'failed', detail: projectOperatorError(loaded.error, t).detail });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [backend.config, backend.session]);
+  }, [loaded.status]);
 
   const valid = (cardSet || cardNumber.trim().length >= 12)
     && commentTemplate.includes('{ref}');

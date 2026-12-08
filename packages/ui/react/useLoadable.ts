@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePolling } from './usePolling';
 
+// `apply` кладёт в состояние свежую запись, которую вернуло сохранение, без повторной загрузки.
 export type Loadable<T, E = unknown> =
-  | { status: 'loading'; retry: () => void }
-  | { status: 'error'; error: E; retry: () => void }
-  // `apply` кладёт в состояние свежую запись, которую вернуло сохранение, без повторной загрузки.
+  | { status: 'loading'; apply: (next: T) => void; retry: () => void }
+  | { status: 'error'; error: E; apply: (next: T) => void; retry: () => void }
   | { status: 'ready'; data: T; refreshing: boolean; apply: (next: T) => void; retry: () => void };
 
 export interface LoadableOptions<E> {
@@ -25,6 +25,12 @@ export interface LoadableOptions<E> {
    * Без флага смена `deps` ставит ожидание, а тихо идут только `retry()` и `refreshMs`.
    */
   keepOnDepsChange?: boolean;
+  /**
+   * Что перезагружает тихо, не трогая `deps`: счётчик «смена перечитана», собственное действие
+   * человека («Внести», «Принять оплату»). Смена `deps` (филиал) по-прежнему ставит ожидание:
+   * чужие данные под новым адресом хуже заглушки. Тихо — только поверх уже показанного.
+   */
+  quietDeps?: readonly unknown[];
   /** `false`: спрашивать пока не о чем (нет организации, филиала), состояние остаётся «loading». */
   enabled?: boolean;
 }
@@ -45,7 +51,7 @@ export function useLoadable<T, E = unknown>(
   deps: readonly unknown[] = [],
   options: LoadableOptions<E> = {}
 ): Loadable<T, E> {
-  const { refreshMs, projectError, keepOnDepsChange = false, enabled = true } = options;
+  const { refreshMs, projectError, keepOnDepsChange = false, quietDeps = [], enabled = true } = options;
   const [tick, setTick] = useState(0);
   // Какие перезапуски идут тихо — отметка у каждого своя. Общий флаг гасило первое же
   // обновление: когда два срабатывания таймера шли подряд раньше эффекта (занятый поток,
@@ -70,12 +76,15 @@ export function useLoadable<T, E = unknown>(
   const projectRef = useRef(projectError);
   projectRef.current = projectError;
 
+  const lastDeps = useRef(deps);
   usePolling(() => nextTick(true), refreshMs ?? 0, refreshMs !== undefined && enabled);
 
   useEffect(() => {
     if (!enabled) return undefined;
     const controller = new AbortController();
-    const quiet = quietTicks.current.has(tick) || (keepOnDepsChange && statusRef.current === 'ready');
+    const sameDeps = lastDeps.current.length === deps.length && deps.every((dep, index) => Object.is(dep, lastDeps.current[index]));
+    lastDeps.current = deps;
+    const quiet = quietTicks.current.has(tick) || (statusRef.current === 'ready' && (keepOnDepsChange || sameDeps));
     // Отметки до этого перезапуска уже не нужны: React мог свести несколько в одну отрисовку.
     for (const past of quietTicks.current) if (past <= tick) quietTicks.current.delete(past);
     if (quiet) {
@@ -96,9 +105,9 @@ export function useLoadable<T, E = unknown>(
       });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tick, enabled, ...deps]);
+  }, [tick, enabled, ...deps, ...quietDeps]);
 
   if (state.status === 'ready') return { status: 'ready', data: state.data, refreshing, apply, retry };
-  if (state.status === 'error') return { status: 'error', error: state.error, retry };
-  return { status: 'loading', retry };
+  if (state.status === 'error') return { status: 'error', error: state.error, apply, retry };
+  return { status: 'loading', apply, retry };
 }

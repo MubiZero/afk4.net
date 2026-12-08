@@ -179,4 +179,26 @@ describe('useLoadable', () => {
 
     await waitFor(() => expect(result.current.status).toBe('error'));
   });
+
+  // Счётчик «смена перечитана» тихо обновляет экран, а смена филиала ставит заглушку: данные
+  // чужого филиала под новым адресом хуже пустого места.
+  it('quietDeps: тихо при смене счётчика, с ожиданием при смене deps', async () => {
+    const load = mock((branch: string, nonce: number) => Promise.resolve(`${branch}:${nonce}`));
+    const seen: string[] = [];
+    const { rerender, result } = renderHook(({ branch, nonce }: { branch: string; nonce: number }) => {
+      const state = useLoadable(() => load(branch, nonce), [branch], { quietDeps: [nonce] });
+      seen.push(state.status);
+      return state;
+    }, { initialProps: { branch: 'a', nonce: 0 } });
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    const afterFirst = seen.length;
+
+    rerender({ branch: 'a', nonce: 1 });
+    await waitFor(() => expect(result.current.status === 'ready' && result.current.data).toBe('a:1'));
+    expect(seen.slice(afterFirst)).not.toContain('loading');
+
+    rerender({ branch: 'b', nonce: 1 });
+    await waitFor(() => expect(result.current.status === 'ready' && result.current.data).toBe('b:1'));
+    expect(seen.slice(afterFirst)).toContain('loading');
+  });
 });

@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { TopUpMethodNames } from '@afk4/contracts';
 import { useI18n, type MessageKey } from '@afk4/i18n';
+import { useLoadable } from '@afk4/ui/react';
 import { createAuthenticatedOperatorClients, formatTime } from '../operatorHelpers';
-import { projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
+import { projectOperatorError } from '../apiErrors';
 import { EmptyState, Money, PartialLoadFailure } from '../operatorPrimitives';
 import type { Feedback, OperatorBackendContext } from '../operatorTypes';
 import type { OperatorTopUpIntentDto } from '../operatorApiClients';
 import { DeferredSkeleton, SkeletonControl, SkeletonLine } from '../LoadingSkeleton';
-import { useShownFor } from '../useShownFor';
 
 interface TopUpQueueClient {
   listPending(branchId: string): Promise<OperatorTopUpIntentDto[]>;
@@ -48,23 +48,16 @@ export function CashTopUpRequests({
     [backend?.config, backend?.session, injectedClient]
   );
 
-  const [requests, setRequests] = useState<OperatorTopUpIntentDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<OperatorErrorProjection | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
-  const [reloadNonce, setReloadNonce] = useState(0);
-  const shown = useShownFor(branchId);
 
-  useEffect(() => {
-    if (client === null) return undefined;
-    let active = true;
-    if (!shown.isShown()) setLoading(true);
-    client.listPending(branchId)
-      .then((rows) => { if (active) { setRequests(rows); setLoadError(null); } })
-      .catch((error) => { if (active) setLoadError(projectOperatorError(error, t)); })
-      .finally(() => { if (active) { setLoading(false); shown.markShown(); } });
-    return () => { active = false; };
-  }, [client, branchId, reloadNonce]);
+  const loaded = useLoadable(
+    () => client!.listPending(branchId),
+    [client, branchId],
+    { enabled: client !== null, projectError: (error) => projectOperatorError(error, t) }
+  );
+  const requests: OperatorTopUpIntentDto[] = loaded.status === 'ready' ? loaded.data : [];
+  const loading = loaded.status === 'loading';
+  const loadError = loaded.status === 'error' ? loaded.error : null;
 
   const confirm = async (intent: OperatorTopUpIntentDto) => {
     if (client === null) return;
@@ -76,7 +69,7 @@ export function CashTopUpRequests({
         state: 'confirmed',
         detail: `${t('op.cash.topups.confirmed')} · ${intent.displayName}`
       });
-      setReloadNonce((value) => value + 1);
+      loaded.retry();
     } catch (error) {
       onFeedback?.({
         label: t('op.cash.topups.feedbackLabel'),
@@ -92,7 +85,7 @@ export function CashTopUpRequests({
   if (loadError !== null) {
     return (
       <section className="cash-ledger-failure">
-        <PartialLoadFailure text={loadError.detail} failure={loadError} onRetry={() => setReloadNonce((value) => value + 1)} />
+        <PartialLoadFailure text={loadError.detail} failure={loadError} onRetry={loaded.retry} />
       </section>
     );
   }
