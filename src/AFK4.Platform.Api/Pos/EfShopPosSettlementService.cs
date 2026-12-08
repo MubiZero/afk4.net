@@ -209,7 +209,7 @@ public sealed class EfShopPosSettlementService(
             PosSaleId = sale.PosSaleId,
             ShiftId = sale.ShiftId,
             CreatedByStaffUserId = request.ActorStaffUserId,
-            PaymentKind = "payment",
+            PaymentKind = PaymentKindNames.Payment,
             Provider = "wallet",
             PaymentMethod = PaymentMethodNames.Wallet,
             LedgerEntryId = walletResult.Entry.LedgerEntryId,
@@ -438,7 +438,7 @@ public sealed class EfShopPosSettlementService(
             PosSaleId = sale.PosSaleId,
             ShiftId = sale.ShiftId,
             CreatedByStaffUserId = request.ActorStaffUserId,
-            PaymentKind = "refund",
+            PaymentKind = PaymentKindNames.Refund,
             Provider = "wallet",
             PaymentMethod = PaymentMethodNames.Wallet,
             LedgerEntryId = walletResult.Entry.LedgerEntryId,
@@ -552,12 +552,12 @@ public sealed class EfShopPosSettlementService(
             .Where(entry =>
                 entry.State == EntityState.Added &&
                 entry.Entity.PosSaleId == posSaleId &&
-                entry.Entity.PaymentKind == "refund")
+                entry.Entity.PaymentKind == PaymentKindNames.Refund)
             .Select(entry => entry.Entity)
             .ToList();
         var persisted = await dbContext.Payments
             .AsNoTracking()
-            .Where(payment => payment.PosSaleId == posSaleId && payment.PaymentKind == "refund")
+            .Where(payment => payment.PosSaleId == posSaleId && payment.PaymentKind == PaymentKindNames.Refund)
             .Take(2)
             .ToListAsync(cancellationToken);
         candidates.AddRange(persisted.Where(entity => candidates.All(candidate => candidate.PaymentId != entity.PaymentId)));
@@ -621,7 +621,7 @@ public sealed class EfShopPosSettlementService(
         payment.PosSaleId == sale.PosSaleId &&
         payment.SessionId is null &&
         payment.ShiftId == sale.ShiftId &&
-        payment.PaymentKind == "refund" &&
+        payment.PaymentKind == PaymentKindNames.Refund &&
         payment.Provider == "wallet" &&
         payment.PaymentMethod == PaymentMethodNames.Wallet &&
         payment.AmountMinorUnits == -sale.TotalMinorUnits &&

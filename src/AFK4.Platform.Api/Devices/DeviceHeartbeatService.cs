@@ -1,5 +1,7 @@
 using System.Text.Json;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Diagnostics;
+using AFK4.Platform.Api.Endpoints;
 using AFK4.Platform.Api.Games;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Notifications;
@@ -27,6 +29,7 @@ public sealed class DeviceHeartbeatService(
     EfDeviceBoundPlayerTokens deviceTokens,
     CachedOrganizationFeatures featureSnapshot,
     PlayerSignInClaimService signInClaims,
+    BranchDiagnosticsOptions diagnosticsOptions,
     TimeProvider timeProvider,
     PowerOutage? powerOutage = null)
 {
@@ -84,7 +87,7 @@ public sealed class DeviceHeartbeatService(
         {
             seat = await dbContext.DeviceSeatAssignments
                 .AsNoTracking()
-                .Where(assignment => assignment.DeviceId == deviceId && assignment.DetachedAtUtc == null)
+                .Active().Where(assignment => assignment.DeviceId == deviceId)
                 .OrderByDescending(assignment => assignment.AttachedAtUtc)
                 .ThenByDescending(assignment => assignment.DeviceSeatAssignmentId)
                 .Select(assignment => new SeatOfDevice(
@@ -219,9 +222,7 @@ public sealed class DeviceHeartbeatService(
         var liveSession = await dbContext.Sessions
             .AsNoTracking()
             .Where(session => session.DeviceId == request.DeviceId
-                && (session.State == SessionStateNames.Active
-                    || session.State == SessionStateNames.Paused
-                    || session.State == SessionStateNames.Ending))
+                && SessionStateNames.Occupying.Contains(session.State))
             .Select(session => new
             {
                 session.SessionId,
@@ -298,7 +299,8 @@ public sealed class DeviceHeartbeatService(
         var gameCacheAddress = !cacheEnabled || isCacheHostRole
             ? string.Empty
             : branchInfo!.GameCacheAddress
-                ?? (await BranchGameCache.HostAsync(dbContext, request.BranchId, cancellationToken))?.NetworkAddress
+                ?? (await BranchGameCache.HostAsync(
+                    dbContext, request.BranchId, DeviceOnlineWindow.At(timeProvider.GetUtcNow(), diagnosticsOptions), cancellationToken))?.NetworkAddress
                 ?? string.Empty;
 
         return new DeviceHeartbeatResponse(

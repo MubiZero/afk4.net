@@ -17,8 +17,8 @@ public sealed class OpaquePlayerTokenService(PlatformDbContext dbContext, TimePr
     {
         var now = timeProvider.GetUtcNow();
 
-        var (accessTokenId, accessToken) = CreateToken();
-        var (refreshTokenId, refreshToken) = CreateToken();
+        var (accessTokenId, accessToken) = OpaqueToken.CreateNew();
+        var (refreshTokenId, refreshToken) = OpaqueToken.CreateNew();
         var accessExpires = now.Add(AccessTokenLifetime);
         var refreshExpires = now.Add(RefreshTokenLifetime);
 
@@ -27,7 +27,7 @@ public sealed class OpaquePlayerTokenService(PlatformDbContext dbContext, TimePr
             PlayerAccessTokenId = accessTokenId,
             PlayerAccountId = account.PlayerAccountId,
             OrganizationId = account.OrganizationId,
-            TokenHash = HashToken(accessToken),
+            TokenHash = OpaqueToken.Hash(accessToken),
             CreatedAtUtc = now,
             ExpiresAtUtc = accessExpires
         });
@@ -36,7 +36,7 @@ public sealed class OpaquePlayerTokenService(PlatformDbContext dbContext, TimePr
             PlayerRefreshTokenId = refreshTokenId,
             PlayerAccountId = account.PlayerAccountId,
             OrganizationId = account.OrganizationId,
-            TokenHash = HashToken(refreshToken),
+            TokenHash = OpaqueToken.Hash(refreshToken),
             CreatedAtUtc = now,
             ExpiresAtUtc = refreshExpires
         });
@@ -61,8 +61,7 @@ public sealed class OpaquePlayerTokenService(PlatformDbContext dbContext, TimePr
             return null;
         }
 
-        var parts = request.RefreshToken.Split('.');
-        if (parts.Length != 2 || !Guid.TryParse(parts[0], out var tokenId))
+        if (!OpaqueToken.TryReadId(request.RefreshToken, out var tokenId))
         {
             return null;
         }
@@ -77,7 +76,7 @@ public sealed class OpaquePlayerTokenService(PlatformDbContext dbContext, TimePr
             return null;
         }
 
-        if (!stored.TokenHash.SequenceEqual(HashToken(request.RefreshToken)))
+        if (!stored.TokenHash.SequenceEqual(OpaqueToken.Hash(request.RefreshToken)))
         {
             return null;
         }
@@ -107,8 +106,7 @@ public sealed class OpaquePlayerTokenService(PlatformDbContext dbContext, TimePr
             return null;
         }
 
-        var parts = bearerToken.Split('.');
-        if (parts.Length != 2 || !Guid.TryParse(parts[0], out var tokenId))
+        if (!OpaqueToken.TryReadId(bearerToken, out var tokenId))
         {
             return null;
         }
@@ -123,7 +121,7 @@ public sealed class OpaquePlayerTokenService(PlatformDbContext dbContext, TimePr
             return null;
         }
 
-        if (!stored.TokenHash.SequenceEqual(HashToken(bearerToken)))
+        if (!stored.TokenHash.SequenceEqual(OpaqueToken.Hash(bearerToken)))
         {
             return null;
         }
@@ -157,16 +155,4 @@ public sealed class OpaquePlayerTokenService(PlatformDbContext dbContext, TimePr
             .AsNoTracking()
             .AnyAsync(person => person.PlatformPersonId == personId && person.NetworkBanAtUtc != null,
                 cancellationToken);
-
-    private static (Guid TokenId, string Token) CreateToken()
-    {
-        var tokenId = Guid.NewGuid();
-        var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        return (tokenId, $"{tokenId:N}.{secret}");
-    }
-
-    private static byte[] HashToken(string token)
-    {
-        return SHA256.HashData(Encoding.UTF8.GetBytes(token));
-    }
 }

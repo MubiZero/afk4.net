@@ -1,6 +1,8 @@
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Devices;
+using AFK4.Platform.Api.Endpoints;
 using AFK4.Shared.Contracts.Diagnostics;
 using AFK4.Shared.Contracts.Updates;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +28,7 @@ public sealed class EfBranchDiagnosticsService(
         var now = timeProvider.GetUtcNow();
         var staleAfter = TimeSpan.FromSeconds(options.StaleHeartbeatSeconds);
         var staleCutoff = now - staleAfter;
+        var onlineWindow = DeviceOnlineWindow.At(now, options);
 
         var devices = await dbContext.Devices
             .AsNoTracking()
@@ -53,7 +56,7 @@ public sealed class EfBranchDiagnosticsService(
                 device.MachineName,
                 device.AgentVersion,
                 device.ShellVersion,
-                device.IsOnline,
+                DeviceLiveness.IsOnline(device, onlineWindow),
                 device.IsLocked,
                 device.LastHeartbeatAtUtc,
                 device.LastHeartbeatAtUtc is null
@@ -128,7 +131,7 @@ public sealed class EfBranchDiagnosticsService(
             now,
             new DeviceDiagnosticsSummaryDto(
                 TotalDevices: devices.Count,
-                OnlineDevices: devices.Count(device => device.IsOnline),
+                OnlineDevices: devices.Count(device => DeviceLiveness.IsOnline(device, onlineWindow)),
                 LockedDevices: devices.Count(device => device.IsLocked),
                 StaleDevices: staleDevices.Count,
                 StaleThresholdSeconds: options.StaleHeartbeatSeconds,

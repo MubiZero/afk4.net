@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using AFK4.Platform.Api.Platform.Billing;
 
 namespace AFK4.Platform.Api.Payments.Eskhata;
 
@@ -19,6 +20,5 @@ public static class EskhataSigner
         Convert.ToBase64String(Encoding.UTF8.GetBytes(companyId));
 
     // Minor units → major-string с ровно двумя знаками (и для тела, и для строки хеша).
-    public static string FormatAmount(long minorUnits) =>
-        (minorUnits / 100m).ToString("0.00", CultureInfo.InvariantCulture);
+    public static string FormatAmount(long minorUnits) => MoneyFormatting.ToPlainAmount(minorUnits);
 }

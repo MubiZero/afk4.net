@@ -41,9 +41,7 @@ public sealed class DeviceSessionReconciliationService(
                 session.OrganizationId == request.OrganizationId &&
                 session.BranchId == request.BranchId &&
                 session.DeviceId == deviceId &&
-                (session.State == SessionStateNames.Active ||
-                    session.State == SessionStateNames.Paused ||
-                    session.State == SessionStateNames.Ending))
+                SessionStateNames.Occupying.Contains(session.State))
             .OrderByDescending(session => session.UpdatedAtUtc)
             .FirstOrDefaultAsync(cancellationToken);
 

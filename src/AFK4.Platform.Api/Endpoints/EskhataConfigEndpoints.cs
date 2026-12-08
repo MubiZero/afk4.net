@@ -21,8 +21,7 @@ internal static class EskhataConfigEndpoints
             CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ManagePaymentGateways);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var orgId = authorization.StaffContext!.OrganizationId;
             var row = await db.EskhataMerchantConfigs.AsNoTracking()
@@ -49,8 +48,7 @@ internal static class EskhataConfigEndpoints
             CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ManagePaymentGateways);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var orgId = authorization.StaffContext!.OrganizationId;
             var row = await db.EskhataMerchantConfigs.SingleOrDefaultAsync(c => c.OrganizationId == orgId && c.BranchId == null, ct);

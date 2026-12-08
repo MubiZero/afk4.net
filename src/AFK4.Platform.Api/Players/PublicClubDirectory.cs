@@ -130,9 +130,7 @@ public static class PublicClubDirectory
             from session in dbContext.Sessions.AsNoTracking()
             join seat in dbContext.Seats.AsNoTracking() on session.SeatId equals seat.SeatId
             where branchIds.Contains(seat.BranchId)
-                && (session.State == SessionStateNames.Active
-                    || session.State == SessionStateNames.Paused
-                    || session.State == SessionStateNames.Ending)
+                && SessionStateNames.Occupying.Contains(session.State)
             select new { seat.SeatId, seat.ZoneId })
             .Distinct()
             .ToListAsync(cancellationToken);

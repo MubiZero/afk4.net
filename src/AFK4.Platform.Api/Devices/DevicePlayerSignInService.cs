@@ -76,9 +76,7 @@ public sealed class DevicePlayerSignInService(
         var liveSession = await dbContext.Sessions
             .AsNoTracking()
             .Where(session => session.DeviceId == device.DeviceId
-                && (session.State == SessionStateNames.Active
-                    || session.State == SessionStateNames.Paused
-                    || session.State == SessionStateNames.Ending))
+                && SessionStateNames.Occupying.Contains(session.State))
             .Select(session => new { session.PlayerAccountId })
             .FirstOrDefaultAsync(cancellationToken);
         if (liveSession is not null && liveSession.PlayerAccountId != account.PlayerAccountId)

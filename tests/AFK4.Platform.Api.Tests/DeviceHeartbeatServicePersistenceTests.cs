@@ -381,6 +381,7 @@ public sealed class DeviceHeartbeatServicePersistenceTests
                 new OpaquePlatformPersonTokenService(dbContext, TimeProvider.System),
                 new EfDeviceBoundPlayerTokens(dbContext, TimeProvider.System),
                 TimeProvider.System),
+            new AFK4.Platform.Api.Diagnostics.BranchDiagnosticsOptions(),
             TimeProvider.System);
     }
 

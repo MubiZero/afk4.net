@@ -10,6 +10,16 @@ public static class MoneyFormatting
 {
     private const int DefaultExponent = 2;
 
+    /// <summary>Сумма в основных единицах (сомони из дирамов). Все валюты продукта делятся на 100.</summary>
+    public static decimal ToMajor(long minorUnits) => minorUnits / 100m;
+
+    /// <summary>
+    /// Сумма ровно с двумя знаками и точкой: «1250.00». Так её ждут платёжные шлюзы, и по этой же строке
+    /// считается подпись платежа, поэтому формат менять нельзя.
+    /// </summary>
+    public static string ToPlainAmount(long minorUnits) =>
+        ToMajor(minorUnits).ToString("0.00", CultureInfo.InvariantCulture);
+
     public static string ToMajorString(long minorUnits, string currencyCode)
     {
         var exponent = Exponent(currencyCode);

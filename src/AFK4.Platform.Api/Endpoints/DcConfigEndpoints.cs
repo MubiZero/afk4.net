@@ -20,8 +20,7 @@ internal static class DcConfigEndpoints
             CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ManagePaymentGateways);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var orgId = authorization.StaffContext!.OrganizationId;
             var row = await db.DcPayLinkConfigs.AsNoTracking()
@@ -47,8 +46,7 @@ internal static class DcConfigEndpoints
             CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ManagePaymentGateways);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var orgId = authorization.StaffContext!.OrganizationId;
             var row = await db.DcPayLinkConfigs.SingleOrDefaultAsync(c => c.OrganizationId == orgId && c.BranchId == null, ct);

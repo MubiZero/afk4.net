@@ -16,24 +16,23 @@ internal static class PlatformAdminDirectoryEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManagePlatformAdmins);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: Guid.Empty,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.ViewPlatformAdmins,
+                        targetType: "PlatformAdminUser",
+                        targetId: null,
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: Guid.Empty,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.ViewPlatformAdmins,
-                    targetType: "PlatformAdminUser",
-                    targetId: null,
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var items = await directoryService.ListAsync(cancellationToken);
@@ -66,24 +65,23 @@ internal static class PlatformAdminDirectoryEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManagePlatformAdmins);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: Guid.Empty,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.ViewPlatformAdmins,
+                        targetType: "PlatformAdminInvitation",
+                        targetId: null,
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: Guid.Empty,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.ViewPlatformAdmins,
-                    targetType: "PlatformAdminInvitation",
-                    targetId: null,
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var invitations = await directoryService.ListInvitationsAsync(cancellationToken);
@@ -112,24 +110,23 @@ internal static class PlatformAdminDirectoryEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManagePlatformAdmins);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: Guid.Empty,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.PlatformAdminInvited,
+                        targetType: "PlatformAdminInvitation",
+                        targetId: null,
+                        outcome: AuditOutcome.Denied,
+                        details: new { request.Role, authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: Guid.Empty,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.PlatformAdminInvited,
-                    targetType: "PlatformAdminInvitation",
-                    targetId: null,
-                    outcome: AuditOutcome.Denied,
-                    details: new { request.Role, authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var actorId = authorization.PlatformAdminContext!.PlatformAdminUserId;
@@ -174,24 +171,23 @@ internal static class PlatformAdminDirectoryEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManagePlatformAdmins);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: Guid.Empty,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.PlatformAdminInvitationRevoked,
+                        targetType: "PlatformAdminInvitation",
+                        targetId: invitationId.ToString("D"),
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: Guid.Empty,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.PlatformAdminInvitationRevoked,
-                    targetType: "PlatformAdminInvitation",
-                    targetId: invitationId.ToString("D"),
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var actorId = authorization.PlatformAdminContext!.PlatformAdminUserId;
@@ -235,24 +231,23 @@ internal static class PlatformAdminDirectoryEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManagePlatformAdmins);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: Guid.Empty,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.PlatformAdminUpdated,
+                        targetType: "PlatformAdminUser",
+                        targetId: platformAdminUserId.ToString("D"),
+                        outcome: AuditOutcome.Denied,
+                        details: new { request.Role, request.IsActive, authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: Guid.Empty,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.PlatformAdminUpdated,
-                    targetType: "PlatformAdminUser",
-                    targetId: platformAdminUserId.ToString("D"),
-                    outcome: AuditOutcome.Denied,
-                    details: new { request.Role, request.IsActive, authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var actorId = authorization.PlatformAdminContext!.PlatformAdminUserId;

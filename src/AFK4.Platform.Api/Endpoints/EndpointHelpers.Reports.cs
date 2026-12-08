@@ -30,26 +30,24 @@ internal static partial class EndpointHelpers
             OrganizationPermissionNames.ViewReports,
             cancellationToken);
 
-        if (!authorization.IsAuthenticated)
+        if (authorization.TryDeny(out var denial))
         {
-            return Results.Unauthorized();
-        }
+            if (authorization.IsAuthenticated)
+            {
+                await WriteAuditAsync(
+                    auditRecordWriter,
+                    authorization.StaffContext!.OrganizationId,
+                    branchId,
+                    authorization.StaffContext.StaffUserId,
+                    auditAction,
+                    "Report",
+                    targetId,
+                    AuditOutcome.Denied,
+                    new { authorization.DenialReason },
+                    cancellationToken);
+            }
 
-        if (!authorization.IsAllowed)
-        {
-            await WriteAuditAsync(
-                auditRecordWriter,
-                authorization.StaffContext!.OrganizationId,
-                branchId,
-                authorization.StaffContext.StaffUserId,
-                auditAction,
-                "Report",
-                targetId,
-                AuditOutcome.Denied,
-                new { authorization.DenialReason },
-                cancellationToken);
-
-            return Results.StatusCode(StatusCodes.Status403Forbidden);
+            return denial;
         }
 
         var result = await loadReportAsync(
@@ -97,26 +95,24 @@ internal static partial class EndpointHelpers
             OrganizationPermissionNames.ViewReports,
             cancellationToken);
 
-        if (!authorization.IsAuthenticated)
+        if (authorization.TryDeny(out var denial))
         {
-            return Results.Unauthorized();
-        }
+            if (authorization.IsAuthenticated)
+            {
+                await WriteAuditAsync(
+                    auditRecordWriter,
+                    authorization.StaffContext!.OrganizationId,
+                    branchId,
+                    authorization.StaffContext.StaffUserId,
+                    auditAction,
+                    "Report",
+                    targetId,
+                    AuditOutcome.Denied,
+                    new { Format = "csv", authorization.DenialReason },
+                    cancellationToken);
+            }
 
-        if (!authorization.IsAllowed)
-        {
-            await WriteAuditAsync(
-                auditRecordWriter,
-                authorization.StaffContext!.OrganizationId,
-                branchId,
-                authorization.StaffContext.StaffUserId,
-                auditAction,
-                "Report",
-                targetId,
-                AuditOutcome.Denied,
-                new { Format = "csv", authorization.DenialReason },
-                cancellationToken);
-
-            return Results.StatusCode(StatusCodes.Status403Forbidden);
+            return denial;
         }
 
         var query = new ReportSearchQuery(fromUtc, toUtc, limit, actorStaffUserId, minAmountMinorUnits, maxAmountMinorUnits);

@@ -25,6 +25,7 @@ public sealed class EfStaffPhonePasswordResetService(
 {
     private readonly PhoneOtpOptions otpOptions = otpOptions.Value;
     private readonly NotificationOptions notificationOptions = notificationOptions.Value;
+    private readonly OtpCodes codes = new(db, hasher, generator, timeProvider, otpOptions.Value);
     private readonly PasswordHasher<StaffUserEntity> passwordHasher = new();
 
     /// <summary>
@@ -60,43 +61,27 @@ public sealed class EfStaffPhonePasswordResetService(
             return accepted;
         }
 
-        var now = timeProvider.GetUtcNow();
-
-        var recent = await db.StaffPhoneOtps
-            .Where(otp => otp.StaffUserId == staff.StaffUserId && otp.Purpose == StaffPhoneOtpPurpose.PasswordReset)
-            .OrderByDescending(otp => otp.CreatedAtUtc)
-            .FirstOrDefaultAsync(cancellationToken);
-        if (recent is not null && now - recent.CreatedAtUtc < otpOptions.ResendCooldown)
-        {
-            return accepted;
-        }
-
-        var sinceHourAgo = now - TimeSpan.FromHours(1);
-        var sendsLastHour = await db.StaffPhoneOtps.CountAsync(
-            otp => otp.StaffUserId == staff.StaffUserId
-                && otp.Purpose == StaffPhoneOtpPurpose.PasswordReset
-                && otp.CreatedAtUtc > sinceHourAgo,
+        // Пауза и часовой потолок молча глушат отправку: ответ одинаков, есть аккаунт или нет.
+        var issue = await codes.IssueAsync(
+            db.StaffPhoneOtps,
+            otp => otp.StaffUserId == staff.StaffUserId && otp.Purpose == StaffPhoneOtpPurpose.PasswordReset,
+            otpOptions.Lifetime,
+            () => new StaffPhoneOtpEntity
+            {
+                StaffPhoneOtpId = Guid.NewGuid(),
+                StaffUserId = staff.StaffUserId,
+                OrganizationId = staff.OrganizationId,
+                Phone = normalizedPhone,
+                Purpose = StaffPhoneOtpPurpose.PasswordReset,
+            },
             cancellationToken);
-        if (sendsLastHour >= otpOptions.MaxSendsPerHour)
+        if (issue.Status != PhoneOtpIssueStatus.Issued)
         {
             return accepted;
         }
 
-        var code = generator.Generate();
-        var otpId = Guid.NewGuid();
-        db.StaffPhoneOtps.Add(new StaffPhoneOtpEntity
-        {
-            StaffPhoneOtpId = otpId,
-            StaffUserId = staff.StaffUserId,
-            OrganizationId = staff.OrganizationId,
-            Phone = normalizedPhone,
-            Purpose = StaffPhoneOtpPurpose.PasswordReset,
-            CodeHash = hasher.Hash(code),
-            CreatedAtUtc = now,
-            ExpiresAtUtc = now + otpOptions.Lifetime,
-            AttemptCount = 0,
-        });
-        await db.SaveChangesAsync(cancellationToken);
+        var code = issue.Code!;
+        var otpId = issue.Record!.StaffPhoneOtpId;
 
         var request = new NotificationRequest(
             TemplateKey: NotificationTemplateKeys.StaffPasswordResetSms,
@@ -146,36 +131,19 @@ public sealed class EfStaffPhonePasswordResetService(
             return new ResetPasswordByPhoneResult(ResetPasswordByPhoneStatus.NoActiveCode, 0);
         }
 
-        var otp = await db.StaffPhoneOtps
-            .Where(candidate => candidate.StaffUserId == staff.StaffUserId
-                && candidate.Purpose == StaffPhoneOtpPurpose.PasswordReset
-                && candidate.ConsumedAtUtc == null)
-            .OrderByDescending(candidate => candidate.CreatedAtUtc)
-            .FirstOrDefaultAsync(cancellationToken);
-        if (otp is null)
+        var verification = await codes.VerifyAsync(
+            db.StaffPhoneOtps,
+            candidate => candidate.StaffUserId == staff.StaffUserId
+                && candidate.Purpose == StaffPhoneOtpPurpose.PasswordReset,
+            code,
+            cancellationToken);
+        if (verification.Result.Status != PhoneOtpCheckStatus.Confirmed)
         {
-            return new ResetPasswordByPhoneResult(ResetPasswordByPhoneStatus.NoActiveCode, 0);
+            return new ResetPasswordByPhoneResult(
+                ToResetStatus(verification.Result.Status), verification.Result.RemainingAttempts);
         }
 
-        if (otp.ExpiresAtUtc <= now)
-        {
-            return new ResetPasswordByPhoneResult(ResetPasswordByPhoneStatus.Expired, 0);
-        }
-
-        if (otp.AttemptCount >= otpOptions.MaxAttempts)
-        {
-            return new ResetPasswordByPhoneResult(ResetPasswordByPhoneStatus.TooManyAttempts, 0);
-        }
-
-        var enteredDigits = PhoneOtpCode.KeepDigits(code);
-        if (hasher.Hash(enteredDigits) != otp.CodeHash)
-        {
-            otp.AttemptCount++;
-            await db.SaveChangesAsync(cancellationToken);
-            var remaining = Math.Max(0, otpOptions.MaxAttempts - otp.AttemptCount);
-            return new ResetPasswordByPhoneResult(ResetPasswordByPhoneStatus.InvalidCode, remaining);
-        }
-
+        var otp = verification.Record!;
         otp.ConsumedAtUtc = now;
         staff.PasswordHash = passwordHasher.HashPassword(staff, newPassword);
         await StaffTokenRevocation.RevokeActiveAsync(db, staff.OrganizationId, staff.StaffUserId, now, cancellationToken);
@@ -183,4 +151,12 @@ public sealed class EfStaffPhonePasswordResetService(
 
         return new ResetPasswordByPhoneResult(ResetPasswordByPhoneStatus.Success, otpOptions.MaxAttempts);
     }
+
+    private static ResetPasswordByPhoneStatus ToResetStatus(PhoneOtpCheckStatus status) => status switch
+    {
+        PhoneOtpCheckStatus.Expired => ResetPasswordByPhoneStatus.Expired,
+        PhoneOtpCheckStatus.TooManyAttempts => ResetPasswordByPhoneStatus.TooManyAttempts,
+        PhoneOtpCheckStatus.InvalidCode => ResetPasswordByPhoneStatus.InvalidCode,
+        _ => ResetPasswordByPhoneStatus.NoActiveCode,
+    };
 }

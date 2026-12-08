@@ -15,6 +15,18 @@ public static class CurrencyCodes
     /// </summary>
     public static string Normalize(string currencyCode) => currencyCode.Trim().ToUpperInvariant();
 
+    /// <summary>Код валюты из запроса: ровно три латинские буквы (регистр не важен), пробелы по краям не считаются.</summary>
+    public static bool IsValid(string? currencyCode)
+    {
+        if (string.IsNullOrWhiteSpace(currencyCode))
+        {
+            return false;
+        }
+
+        var trimmed = currencyCode.Trim();
+        return trimmed.Length == 3 && trimmed.All(char.IsAsciiLetter);
+    }
+
     /// <summary>Пустой код из запроса значит валюту по умолчанию.</summary>
     public static string NormalizeOrDefault(string? currencyCode) =>
         string.IsNullOrWhiteSpace(currencyCode) ? Default : Normalize(currencyCode);

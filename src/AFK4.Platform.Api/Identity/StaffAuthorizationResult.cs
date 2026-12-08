@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace AFK4.Platform.Api.Identity;
 
 public sealed record StaffAuthorizationResult(
@@ -19,5 +21,42 @@ public sealed record StaffAuthorizationResult(
     public static StaffAuthorizationResult Allowed(StaffContext context)
     {
         return new StaffAuthorizationResult(true, true, context, null);
+    }
+
+    /// <summary>
+    /// Единственное место, где отказ сотруднику превращается в ответ: 401, если не вошёл, 403, если
+    /// нет права. Когда отказа нет, <see cref="StaffContext"/> гарантированно заполнен.
+    /// </summary>
+    [MemberNotNullWhen(false, nameof(StaffContext))]
+    public bool TryDeny([NotNullWhen(true)] out IResult? denial)
+    {
+        if (!IsAuthenticated || StaffContext is null)
+        {
+            denial = Results.Unauthorized();
+            return true;
+        }
+
+        if (!IsAllowed)
+        {
+            denial = Results.StatusCode(StatusCodes.Status403Forbidden);
+            return true;
+        }
+
+        denial = null;
+        return false;
+    }
+
+    /// <summary>Сотрудник работает только со своей организацией: чужой OrganizationId в запросе это 400.</summary>
+    [MemberNotNullWhen(false, nameof(StaffContext))]
+    public bool TryRejectOrganization(Guid requestOrganizationId, [NotNullWhen(true)] out IResult? rejection)
+    {
+        if (requestOrganizationId != StaffContext!.OrganizationId)
+        {
+            rejection = Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+            return true;
+        }
+
+        rejection = null;
+        return false;
     }
 }

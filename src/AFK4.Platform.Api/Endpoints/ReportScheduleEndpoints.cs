@@ -24,31 +24,29 @@ internal static class ReportScheduleEndpoints
                 OrganizationPermissionNames.ViewReports,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.CreateReportSchedule,
+                        "ReportSchedule",
+                        null,
+                        AuditOutcome.Denied,
+                        new { request.ReportType, request.Frequency, authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
-            if (!authorization.IsAllowed)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.CreateReportSchedule,
-                    "ReportSchedule",
-                    null,
-                    AuditOutcome.Denied,
-                    new { request.ReportType, request.Frequency, authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
-            }
-
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
-            {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var validation = ValidateCreateReportScheduleRequest(request);
@@ -104,14 +102,9 @@ internal static class ReportScheduleEndpoints
                 OrganizationPermissionNames.ViewReports,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
-
-            if (!authorization.IsAllowed)
-            {
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var schedules = await reportScheduleService.ListAsync(
@@ -139,31 +132,29 @@ internal static class ReportScheduleEndpoints
                 OrganizationPermissionNames.ViewReports,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.UpdateReportSchedule,
+                        "ReportSchedule",
+                        scheduleId.ToString("D"),
+                        AuditOutcome.Denied,
+                        new { request.Frequency, request.IsActive, authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
-            if (!authorization.IsAllowed)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.UpdateReportSchedule,
-                    "ReportSchedule",
-                    scheduleId.ToString("D"),
-                    AuditOutcome.Denied,
-                    new { request.Frequency, request.IsActive, authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
-            }
-
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
-            {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var validation = ValidateUpdateReportScheduleRequest(request);
@@ -222,14 +213,9 @@ internal static class ReportScheduleEndpoints
                 OrganizationPermissionNames.ViewReports,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
-
-            if (!authorization.IsAllowed)
-            {
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var deleted = await reportScheduleService.DeleteAsync(

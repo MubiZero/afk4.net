@@ -18,13 +18,16 @@ internal static class PlatformAuditEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ViewPlatformAudit);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WritePlatformAuditAsync(auditRecordWriter, Guid.Empty,
-                    authorization.PlatformAdminContext!.PlatformAdminUserId, AuditActionNames.ViewAudit,
-                    "AuditRecord", null, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(auditRecordWriter, Guid.Empty,
+                        authorization.PlatformAdminContext!.PlatformAdminUserId, AuditActionNames.ViewAudit,
+                        "AuditRecord", null, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
+                }
+
+                return denial;
             }
 
             var query = new AuditSearchQuery(action, outcome, targetType, fromUtc, toUtc, limit);

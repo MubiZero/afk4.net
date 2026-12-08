@@ -231,7 +231,7 @@ public sealed class EfFriendService(PlatformDbContext dbContext, TimeProvider ti
                 on session.OrganizationId equals organization.OrganizationId
             where account.PlatformPersonId != null
                 && personIds.Contains(account.PlatformPersonId!.Value)
-                && (session.State == SessionStateNames.Active || session.State == SessionStateNames.Paused)
+                && SessionStateNames.Live.Contains(session.State)
             select new
             {
                 PersonId = account.PlatformPersonId!.Value,

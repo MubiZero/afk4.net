@@ -32,32 +32,30 @@ internal static class MoneyActionEndpoints
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, requiredPermission, cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.MoneyActionRequested,
+                        "MoneyAction",
+                        null,
+                        AuditOutcome.Denied,
+                        new { request.ActionType, request.SignedAmountMinorUnits, authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.MoneyActionRequested,
-                    "MoneyAction",
-                    null,
-                    AuditOutcome.Denied,
-                    new { request.ActionType, request.SignedAmountMinorUnits, authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var staffContext = authorization.StaffContext!;
-            if (request.OrganizationId != staffContext.OrganizationId)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             if (string.IsNullOrWhiteSpace(request.IdempotencyKey))
@@ -153,26 +151,24 @@ internal static class MoneyActionEndpoints
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.ApproveMoneyAction, cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.MoneyActionApproved,
+                        "MoneyAction",
+                        moneyActionRequestId.ToString("D"),
+                        AuditOutcome.Denied,
+                        new { authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.MoneyActionApproved,
-                    "MoneyAction",
-                    moneyActionRequestId.ToString("D"),
-                    AuditOutcome.Denied,
-                    new { authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var staffContext = authorization.StaffContext!;
@@ -238,14 +234,9 @@ internal static class MoneyActionEndpoints
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.ApproveMoneyAction, cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
-
-            if (!authorization.IsAllowed)
-            {
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var staffContext = authorization.StaffContext!;
@@ -292,14 +283,9 @@ internal static class MoneyActionEndpoints
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.ApproveMoneyAction, cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
-
-            if (!authorization.IsAllowed)
-            {
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var staffContext = authorization.StaffContext!;
@@ -365,9 +351,9 @@ internal static class MoneyActionEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var inactiveGuard = RejectInactivePlayerMoneyAction(player.Player);

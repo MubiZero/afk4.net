@@ -16,12 +16,6 @@ public sealed class EfHeartbeatSessionCommandPlanner(
 {
     private const string HeartbeatLeaseEventType = "session-lease-refreshed-by-heartbeat";
     private const string SessionEndedEventType = "session-ended";
-    private static readonly string[] PlanningSessionStates =
-    [
-        SessionStateNames.Active,
-        SessionStateNames.Paused,
-        SessionStateNames.Ending
-    ];
     private static readonly string[] SessionCommandTypes =
     [
         DeviceCommandTypeNames.Lock,
@@ -45,7 +39,7 @@ public sealed class EfHeartbeatSessionCommandPlanner(
                 candidate.OrganizationId == heartbeat.OrganizationId &&
                 candidate.BranchId == heartbeat.BranchId &&
                 candidate.DeviceId == deviceId &&
-                PlanningSessionStates.Contains(candidate.State))
+                SessionStateNames.Occupying.Contains(candidate.State))
             .OrderByDescending(candidate => candidate.UpdatedAtUtc)
             .ThenByDescending(candidate => candidate.RequestedAtUtc)
             .FirstOrDefaultAsync(cancellationToken);

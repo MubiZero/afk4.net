@@ -40,7 +40,9 @@ public sealed class EfBranchDiagnosticsServiceTests
         Assert.Equal(TestIds.BranchId, result.BranchId);
         Assert.Equal(Now, result.GeneratedAtUtc);
         Assert.Equal(3, result.DeviceSummary.TotalDevices);
-        Assert.Equal(2, result.DeviceSummary.OnlineDevices);
+        // PC-STALE помечен в базе «в сети», но молчит десять минут: онлайн считается по сердцебиению.
+        Assert.Equal(1, result.DeviceSummary.OnlineDevices);
+        Assert.All(result.StaleDevices, device => Assert.False(device.IsOnline));
         Assert.Equal(2, result.DeviceSummary.LockedDevices);
         Assert.Equal(2, result.DeviceSummary.StaleDevices);
         Assert.Equal(300, result.DeviceSummary.StaleThresholdSeconds);

@@ -16,12 +16,6 @@ namespace AFK4.Platform.Api.Reservations;
 /// </summary>
 internal static class SeatOccupancy
 {
-    public static readonly string[] BlockingSessionStates =
-    [
-        SessionStateNames.Active,
-        SessionStateNames.Paused,
-        SessionStateNames.Ending
-    ];
 
     /// <summary>
     /// Сессии филиала, которые держат машину в окне [<paramref name="startsAtUtc"/>,
@@ -43,7 +37,7 @@ internal static class SeatOccupancy
         sessions.Where(session =>
             session.OrganizationId == organizationId &&
             session.BranchId == branchId &&
-            BlockingSessionStates.Contains(session.State) &&
+            SessionStateNames.Occupying.Contains(session.State) &&
             (session.EndsAtUtc > startsAtUtc || now > startsAtUtc) &&
             session.RequestedAtUtc < endsAtUtc);
 }

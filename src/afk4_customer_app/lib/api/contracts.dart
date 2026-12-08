@@ -1086,6 +1086,14 @@ abstract final class OrganizationStatusNames {
   static const String purged = 'purged';
 }
 
+/// Ответ 403 для приостановленной организации: `{ error, status, reason }`. Панель, агент и мастер
+/// установки узнают отказ по этому имени, поэтому оно живёт здесь, а не строкой в трёх местах сервера.
+///
+/// Словарь: Identity/OrganizationSuspendedErrorNames.cs
+abstract final class OrganizationSuspendedErrorNames {
+  static const String error = 'OrganizationSuspended';
+}
+
 /// Машинные имена отказов по пакетам времени. См. Billing.BillingErrorCodeNames —
 /// та же причина: без кода отказ доезжает до Панели английской фразой сервера.
 ///
@@ -1117,6 +1125,14 @@ abstract final class PaymentIntentStateNames {
   /// Pending, а срок отдаёт полем IsExpired. Значение понимают оба конца, чтобы
   /// явная запись такого состояния не превратилась у клиента в «ждём».
   static const String expired = 'expired';
+}
+
+/// Что значит платёж в журнале: деньги пришли в кассу или ушли обратно гостю.
+///
+/// Словарь: Payments/PaymentKindNames.cs
+abstract final class PaymentKindNames {
+  static const String payment = 'payment';
+  static const String refund = 'refund';
 }
 
 /// Словарь: Payments/PaymentMethodNames.cs

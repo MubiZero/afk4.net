@@ -1,3 +1,5 @@
+using AFK4.Platform.Api.Identity.PhoneOtp;
+
 namespace AFK4.Platform.Api.Data;
 
 public enum StaffPhoneOtpPurpose
@@ -6,7 +8,7 @@ public enum StaffPhoneOtpPurpose
     PasswordReset = 1,
 }
 
-public sealed class StaffPhoneOtpEntity
+public sealed class StaffPhoneOtpEntity : IOtpRecord
 {
     public Guid StaffPhoneOtpId { get; set; }
     public Guid StaffUserId { get; set; }

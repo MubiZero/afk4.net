@@ -17,8 +17,7 @@ public static class PlatformBranchDynamicsEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ViewOrganizations);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var dynamics = await dynamicsService.GetAsync(organizationId, branchId, days ?? 0, cancellationToken);
             return dynamics is null ? Results.NotFound() : Results.Ok(dynamics);

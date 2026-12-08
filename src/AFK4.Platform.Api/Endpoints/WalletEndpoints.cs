@@ -52,26 +52,24 @@ internal static class WalletEndpoints
                 OrganizationPermissionNames.TopUpWallet,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        staffContext.OrganizationId,
+                        intent.BranchId,
+                        staffContext.StaffUserId,
+                        AuditActionNames.FulfilPaymentIntent,
+                        "PaymentIntent",
+                        intentId.ToString("D"),
+                        AuditOutcome.Denied,
+                        new { intent.AmountMinorUnits, authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    staffContext.OrganizationId,
-                    intent.BranchId,
-                    staffContext.StaffUserId,
-                    AuditActionNames.FulfilPaymentIntent,
-                    "PaymentIntent",
-                    intentId.ToString("D"),
-                    AuditOutcome.Denied,
-                    new { intent.AmountMinorUnits, authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             // Idempotency guard: already fulfilled → return current state, no second credit.
@@ -200,14 +198,9 @@ internal static class WalletEndpoints
                 OrganizationPermissionNames.TopUpWallet,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
-
-            if (!authorization.IsAllowed)
-            {
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var organizationId = authorization.StaffContext!.OrganizationId;

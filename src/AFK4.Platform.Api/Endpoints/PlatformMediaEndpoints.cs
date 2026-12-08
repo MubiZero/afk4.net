@@ -23,8 +23,7 @@ internal static class PlatformMediaEndpoints
             var authorization = authorizationService.RequirePermission(purpose == PlatformMediaPurposeNames.AdCreative
                 ? PlatformAdminPermissionNames.ManageAds
                 : PlatformAdminPermissionNames.ManageGameCatalog);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             if (file is null || file.Length == 0) return Results.BadRequest(new { Error = PlatformMediaErrorCodeNames.FileRequired });
 
             await using var stream = file.OpenReadStream();
@@ -38,8 +37,7 @@ internal static class PlatformMediaEndpoints
             IMediaStorage storage, IOptions<MediaOptions> options, CancellationToken ct) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageGameCatalog);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             var appId = request.SteamAppId?.Trim() ?? string.Empty;
             if (appId.Length is 0 or > 10 || !appId.All(char.IsAsciiDigit)) return Results.BadRequest(new { Error = PlatformMediaErrorCodeNames.SteamAppIdInvalid });
 

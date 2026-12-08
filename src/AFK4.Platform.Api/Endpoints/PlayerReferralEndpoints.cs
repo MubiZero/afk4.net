@@ -1,3 +1,4 @@
+using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Loyalty;
@@ -21,6 +22,7 @@ internal static class PlayerReferralEndpoints
             PlayerContextAccessor playerContextAccessor,
             ReferralService referralService,
             PlatformDbContext dbContext,
+            TimeProvider timeProvider,
             CancellationToken ct) =>
         {
             var player = playerContextAccessor.Current;
@@ -60,7 +62,7 @@ internal static class PlayerReferralEndpoints
                 .SingleAsync(row => row.PlayerAccountId == player.PlayerAccountId, ct);
 
             var windowOpen = settings.ClaimWindowDays <= 0 ||
-                account.CreatedAtUtc.AddDays(settings.ClaimWindowDays) >= DateTimeOffset.UtcNow;
+                account.CreatedAtUtc.AddDays(settings.ClaimWindowDays) >= timeProvider.GetUtcNow();
 
             return Results.Ok(new PlayerReferralDto(
                 true,
@@ -104,12 +106,8 @@ internal static class PlayerReferralEndpoints
         Guid playerAccountId,
         CancellationToken ct)
     {
-        var fromLedger = await dbContext.LedgerEntries
-            .AsNoTracking()
-            .Where(entry => entry.PlayerAccountId == playerAccountId)
-            .Select(entry => entry.CurrencyCode)
-            .FirstOrDefaultAsync(ct);
-        if (!string.IsNullOrWhiteSpace(fromLedger))
+        var fromLedger = await PlayerLedgerCurrency.OfAsync(dbContext, playerAccountId, ct);
+        if (fromLedger is not null)
         {
             return fromLedger;
         }

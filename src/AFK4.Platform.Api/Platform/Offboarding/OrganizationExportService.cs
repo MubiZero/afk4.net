@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Platform.Billing;
 using Microsoft.EntityFrameworkCore;
 
 namespace AFK4.Platform.Api.Platform.Offboarding;
@@ -756,8 +757,7 @@ public sealed class OrganizationExportService(PlatformDbContext dbContext)
         return $"\"{value.Replace("\"", "\"\"")}\"";
     }
 
-    private static string Money(long minorUnits) =>
-        (minorUnits / 100m).ToString("0.00", CultureInfo.InvariantCulture);
+    private static string Money(long minorUnits) => MoneyFormatting.ToPlainAmount(minorUnits);
 
     private static string Timestamp(DateTimeOffset value) =>
         value.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);

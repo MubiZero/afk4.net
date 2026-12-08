@@ -928,35 +928,14 @@ public sealed class EfBillingCommandService(
         string requestedCurrencyCode,
         CancellationToken cancellationToken)
     {
-        var normalizedRequestedCurrency = requestedCurrencyCode.Trim();
-        var rawCurrencies = await dbContext.LedgerEntries
-            .AsNoTracking()
-            .Where(entry => entry.PlayerAccountId == playerAccountId)
-            .Select(entry => entry.CurrencyCode)
-            .ToListAsync(cancellationToken);
-        var currencies = rawCurrencies
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        if (currencies.Count > 1)
-        {
-            return new LedgerCurrencyValidation<TResponse>(
-                BillingCommandServiceResult<TResponse>.Invalid("Player ledger contains multiple currencies."),
-                normalizedRequestedCurrency.ToUpperInvariant());
-        }
-
-        var existingCurrency = currencies.SingleOrDefault();
-        if (existingCurrency is not null &&
-            !string.Equals(existingCurrency, normalizedRequestedCurrency, StringComparison.OrdinalIgnoreCase))
-        {
-            return new LedgerCurrencyValidation<TResponse>(
-                BillingCommandServiceResult<TResponse>.Invalid("Requested currency must match the player ledger currency."),
-                existingCurrency);
-        }
+        var resolution = await PlayerLedgerCurrency.ResolveForWriteAsync(
+            dbContext.LedgerEntries.Where(entry => entry.PlayerAccountId == playerAccountId),
+            requestedCurrencyCode,
+            cancellationToken);
 
         return new LedgerCurrencyValidation<TResponse>(
-            Error: null,
-            CurrencyCode: existingCurrency ?? normalizedRequestedCurrency.ToUpperInvariant());
+            resolution.Error is { } error ? BillingCommandServiceResult<TResponse>.Invalid(error) : null,
+            resolution.CurrencyCode);
     }
 
     private async Task<BillingCommandServiceResult<TResponse>?> ReplayIdempotencyAsync<TResponse, TRequest>(

@@ -22,8 +22,7 @@ internal static class MediaEndpoints
         {
             if (!MediaPurposeNames.IsKnown(purpose)) return Results.BadRequest(new { Error = "Unknown media purpose." });
             var auth = await authorizationService.RequireBranchPermissionAsync(branchId, UploadPermissionFor(purpose), ct);
-            if (!auth.IsAuthenticated) return Results.Unauthorized();
-            if (!auth.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (auth.TryDeny(out var denial)) return denial;
             if (file is null || file.Length == 0) return Results.BadRequest(new { Error = "File is required." });
 
             await using var stream = file.OpenReadStream();
@@ -53,8 +52,7 @@ internal static class MediaEndpoints
                 .FirstOrDefaultAsync(ct);
             var auth = await authorizationService.RequireBranchPermissionAsync(
                 branchId, UploadPermissionFor(purpose ?? string.Empty), ct);
-            if (!auth.IsAuthenticated) return Results.Unauthorized();
-            if (!auth.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (auth.TryDeny(out var denial)) return denial;
             if (purpose is null) return Results.NotFound();
 
             var deleted = await mediaService.DeleteAsync(auth.StaffContext!.OrganizationId, branchId, mediaId, ct);

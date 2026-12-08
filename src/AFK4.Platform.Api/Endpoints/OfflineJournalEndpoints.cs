@@ -20,8 +20,7 @@ internal static class OfflineJournalEndpoints
             OfflineJournalIngest ingest, CancellationToken ct) =>
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(branchId, OrganizationPermissionNames.StartSession, ct);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             if (request.Records is null || request.Records.Count is 0 or > OfflineJournalIngest.MaxRecordsPerUpload)
             {
                 return Results.BadRequest(new { error = $"Send 1 to {OfflineJournalIngest.MaxRecordsPerUpload} records." });

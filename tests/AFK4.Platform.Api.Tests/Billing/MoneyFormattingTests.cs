@@ -15,4 +15,13 @@ public sealed class MoneyFormattingTests
     [Fact]
     public void ToMajorString_UnknownCurrency_FallsBackToTwoDecimals() =>
         Assert.Equal("12.34", MoneyFormatting.ToMajorString(1234, "XYZ"));
+
+    // Строка уходит в подпись платежа: два знака и точка при любой культуре, как и раньше.
+    [Theory]
+    [InlineData(125000, "1250.00")]
+    [InlineData(5, "0.05")]
+    [InlineData(-50, "-0.50")]
+    [InlineData(0, "0.00")]
+    public void ToPlainAmount_IsTwoDecimalsWithDot(long minorUnits, string expected) =>
+        Assert.Equal(expected, MoneyFormatting.ToPlainAmount(minorUnits));
 }

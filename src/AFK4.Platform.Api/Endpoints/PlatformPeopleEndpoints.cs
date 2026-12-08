@@ -34,8 +34,7 @@ public static class PlatformPeopleEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageNetworkBans);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var normalized = PhoneNumberNormalizer.Normalize(request.PhoneNumber);
             if (normalized is null)
@@ -66,13 +65,16 @@ public static class PlatformPeopleEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageNetworkBans);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteAuditAsync(
-                    auditRecordWriter, authorization, AuditActionNames.SetNetworkBan, platformPersonId,
-                    AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter, authorization, AuditActionNames.SetNetworkBan, platformPersonId,
+                        AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
+                }
+
+                return denial;
             }
 
             // Причина обязательна: через месяц запрет без неё некому объяснить и не на каком
@@ -114,13 +116,16 @@ public static class PlatformPeopleEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageNetworkBans);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteAuditAsync(
-                    auditRecordWriter, authorization, AuditActionNames.LiftNetworkBan, platformPersonId,
-                    AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter, authorization, AuditActionNames.LiftNetworkBan, platformPersonId,
+                        AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
+                }
+
+                return denial;
             }
 
             var person = await dbContext.PlatformPersons.SingleOrDefaultAsync(

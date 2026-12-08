@@ -1,3 +1,4 @@
+using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Install;
 
 namespace AFK4.Platform.Api.Install;
@@ -61,7 +62,7 @@ public sealed record InstallOperationResult<T>(
         Guid organizationId,
         Guid? branchId = null,
         Guid? staffUserId = null) =>
-        new(InstallOperationStatus.Forbidden, default, "OrganizationSuspended", organizationId, branchId, staffUserId, organizationStatus, reason);
+        new(InstallOperationStatus.Forbidden, default, OrganizationSuspendedErrorNames.Error, organizationId, branchId, staffUserId, organizationStatus, reason);
 }
 
 public enum InstallOperationStatus

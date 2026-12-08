@@ -154,9 +154,7 @@ public sealed class PlayerSignInClaimService(
         var liveSessionOwner = await dbContext.Sessions
             .AsNoTracking()
             .Where(session => session.DeviceId == device.DeviceId
-                && (session.State == SessionStateNames.Active
-                    || session.State == SessionStateNames.Paused
-                    || session.State == SessionStateNames.Ending))
+                && SessionStateNames.Occupying.Contains(session.State))
             .Select(session => new { session.PlayerAccountId })
             .FirstOrDefaultAsync(cancellationToken);
         if (liveSessionOwner is not null && liveSessionOwner.PlayerAccountId != account.PlayerAccountId)

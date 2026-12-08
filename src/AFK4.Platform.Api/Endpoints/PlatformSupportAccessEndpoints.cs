@@ -20,8 +20,7 @@ internal static class PlatformSupportAccessEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.UseSupportAccess);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var issue = await grantService.IssueAsync(
                 authorization.PlatformAdminContext!.PlatformAdminUserId, request, cancellationToken);
@@ -41,8 +40,7 @@ internal static class PlatformSupportAccessEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.UseSupportAccess);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             return Results.Ok(await grantService.ListActiveAsync(organizationId, cancellationToken));
         }).RequirePlatformDomain();
@@ -55,8 +53,7 @@ internal static class PlatformSupportAccessEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.UseSupportAccess);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             // Свой доступ обрывает кто угодно из поддержки, чужой — только распорядитель учётных
             // записей: он и так может отключить выдавшего целиком, так что ничего нового это ему

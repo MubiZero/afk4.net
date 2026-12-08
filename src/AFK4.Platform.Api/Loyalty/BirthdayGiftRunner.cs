@@ -104,7 +104,7 @@ public sealed class BirthdayGiftRunner(
         var granted = 0;
         foreach (var candidate in candidates)
         {
-            var localNow = TimeZoneInfo.ConvertTime(now, BranchLocalTime.ResolveZone(candidate.PreferredTimeZone));
+            var localNow = BranchLocalTime.At(now, BranchLocalTime.ResolveZone(candidate.PreferredTimeZone));
             var today = DateOnly.FromDateTime(localNow.DateTime);
             var birthday = PlayerBirthdays.BirthdayIn(today.Year, candidate.BirthDate);
             if (birthday != today || localNow.Hour < BirthdayGifts.GrantFromLocalHour)
@@ -153,11 +153,8 @@ public sealed class BirthdayGiftRunner(
         DateTimeOffset now, CancellationToken cancellationToken)
     {
         // Валюта — та, в которой игрок уже платил в этом клубе; нет проводок — валюта платформы.
-        var currency = await dbContext.LedgerEntries.AsNoTracking()
-            .Where(entry => entry.PlayerAccountId == playerAccountId)
-            .OrderByDescending(entry => entry.CreatedAtUtc)
-            .Select(entry => entry.CurrencyCode)
-            .FirstOrDefaultAsync(cancellationToken) ?? billingOptions.Value.DefaultCurrencyCode;
+        var currency = await PlayerLedgerCurrency.OfAsync(dbContext, playerAccountId, cancellationToken)
+            ?? billingOptions.Value.DefaultCurrencyCode;
 
         // Подарок — начисление самой системы (actor = Guid.Empty), не касса смены: ShiftId пуст.
         var entry = BillingEntryFactory.Create(

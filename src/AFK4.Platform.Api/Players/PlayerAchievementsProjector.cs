@@ -179,5 +179,5 @@ public static class PlayerAchievementsProjector
     }
 
     private static int ToClubHour(DateTimeOffset instant, string? timeZoneId) =>
-        TimeZoneInfo.ConvertTime(instant, BranchLocalTime.ResolveZone(timeZoneId)).Hour;
+        BranchLocalTime.At(instant, BranchLocalTime.ResolveZone(timeZoneId)).Hour;
 }

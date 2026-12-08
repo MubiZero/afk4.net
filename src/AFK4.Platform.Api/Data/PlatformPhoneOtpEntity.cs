@@ -1,3 +1,5 @@
+using AFK4.Platform.Api.Identity.PhoneOtp;
+
 namespace AFK4.Platform.Api.Data;
 
 public enum PlatformPhoneOtpPurpose
@@ -11,7 +13,7 @@ public enum PlatformPhoneOtpPurpose
 /// дома, никакого счёта ещё нет, а лимит на отправку ему нужен ровно такой же — иначе незнакомый
 /// номер получил бы неограниченную рассылку за счёт клубов.
 /// </summary>
-public sealed class PlatformPhoneOtpEntity
+public sealed class PlatformPhoneOtpEntity : IOtpRecord
 {
     public Guid PlatformPhoneOtpId { get; set; }
 

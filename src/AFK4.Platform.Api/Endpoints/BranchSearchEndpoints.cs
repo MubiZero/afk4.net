@@ -33,14 +33,9 @@ internal static class BranchSearchEndpoints
                 ],
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
-
-            if (!authorization.IsAllowed)
-            {
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             // Искать человек может только то, что ему и так видно: иначе палитра стала бы

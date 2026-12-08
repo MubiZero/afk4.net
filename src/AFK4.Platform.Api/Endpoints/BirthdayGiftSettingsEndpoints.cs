@@ -27,8 +27,7 @@ internal static class BirthdayGiftSettingsEndpoints
             CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ManageLoyaltySettings);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var orgId = authorization.StaffContext!.OrganizationId;
             var row = await db.OrganizationBirthdayGiftSettings.AsNoTracking()
@@ -46,8 +45,7 @@ internal static class BirthdayGiftSettingsEndpoints
             CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ManageLoyaltySettings);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             if (request.AmountMinorUnits < 0 || request.AmountMinorUnits > BirthdayGifts.MaxAmountMinorUnits)
             {

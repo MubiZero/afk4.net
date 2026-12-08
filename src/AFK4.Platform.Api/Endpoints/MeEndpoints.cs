@@ -214,17 +214,10 @@ internal static class MeEndpoints
                 .Select(account => account.PlayerAccountId)
                 .ToListAsync(cancellationToken);
 
-            var liveStates = new[]
-            {
-                SessionStateNames.Requested,
-                SessionStateNames.Active,
-                SessionStateNames.Paused,
-                SessionStateNames.Ending
-            };
             if (await dbContext.Sessions.AnyAsync(
                 session => session.PlayerAccountId != null
                     && accountIds.Contains(session.PlayerAccountId.Value)
-                    && liveStates.Contains(session.State),
+                    && SessionStateNames.Open.Contains(session.State),
                 cancellationToken))
             {
                 return Results.Conflict(new { Error = PlayerAccountDeletionBlockerNames.ActiveSession });
@@ -440,19 +433,7 @@ internal static class MeEndpoints
         Guid playerAccountId,
         CancellationToken cancellationToken)
     {
-        var currencyCodes = await dbContext.LedgerEntries
-            .AsNoTracking()
-            .Where(entry => entry.PlayerAccountId == playerAccountId)
-            .Select(entry => entry.CurrencyCode)
-            .Distinct()
-            .ToListAsync(cancellationToken);
-
-        if (currencyCodes.Count > 1)
-        {
-            throw new InvalidOperationException(
-                $"Cannot show club balances for player account '{playerAccountId}' because ledger entries contain multiple currencies.");
-        }
-
-        return currencyCodes.SingleOrDefault() ?? CurrencyCodes.Default;
+        return await PlayerLedgerCurrency.OfAsync(dbContext, playerAccountId, cancellationToken)
+            ?? CurrencyCodes.Default;
     }
 }

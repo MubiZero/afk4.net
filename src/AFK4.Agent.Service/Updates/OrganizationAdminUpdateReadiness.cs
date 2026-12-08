@@ -1,5 +1,6 @@
 using AFK4.Shared.Contracts.Updates;
 using Microsoft.Extensions.Options;
+using AFK4.Shared.Contracts.Common;
 
 namespace AFK4.Agent.Service.Updates;
 
@@ -76,10 +77,6 @@ public sealed class OrganizationAdminUpdateReadiness(
         // нет; TimeZoneConverter везёт таблицу соответствия с собой.
         var zone = TimeZoneConverter.TZConvert.GetTimeZoneInfo(preference.TimeZone);
         var localTime = TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(utcNow, zone).DateTime);
-        var start = preference.MaintenanceWindowStart;
-        var end = preference.MaintenanceWindowEnd;
-        return start < end
-            ? localTime >= start && localTime < end
-            : localTime >= start || localTime < end;
+        return DailyWindow.Contains(preference.MaintenanceWindowStart, preference.MaintenanceWindowEnd, localTime);
     }
 }

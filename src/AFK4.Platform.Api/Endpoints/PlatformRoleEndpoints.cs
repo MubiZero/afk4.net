@@ -19,14 +19,17 @@ public static class PlatformRoleEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManagePlatformAdmins);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                // Справочник прав — часть той же поверхности управления ролями, и отказ по нему
-                // ложится в тот же след: иначе один из пяти входов остаётся неподнадзорным.
-                await WriteRoleAuditAsync(auditRecordWriter, authorization, AuditActionNames.ViewPlatformRoles,
-                    targetId: null, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    // Справочник прав — часть той же поверхности управления ролями, и отказ по нему
+                    // ложится в тот же след: иначе один из пяти входов остаётся неподнадзорным.
+                    await WriteRoleAuditAsync(auditRecordWriter, authorization, AuditActionNames.ViewPlatformRoles,
+                        targetId: null, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
+                }
+
+                return denial;
             }
 
             return Results.Ok(PlatformAdminPermissionNames.All);
@@ -39,12 +42,15 @@ public static class PlatformRoleEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManagePlatformAdmins);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteRoleAuditAsync(auditRecordWriter, authorization, AuditActionNames.ViewPlatformRoles,
-                    targetId: null, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteRoleAuditAsync(auditRecordWriter, authorization, AuditActionNames.ViewPlatformRoles,
+                        targetId: null, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
+                }
+
+                return denial;
             }
 
             return Results.Ok(await roleService.ListAsync(cancellationToken));
@@ -58,12 +64,15 @@ public static class PlatformRoleEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManagePlatformAdmins);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteRoleAuditAsync(auditRecordWriter, authorization, AuditActionNames.CreatePlatformRole,
-                    request.RoleName, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteRoleAuditAsync(auditRecordWriter, authorization, AuditActionNames.CreatePlatformRole,
+                        request.RoleName, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
+                }
+
+                return denial;
             }
 
             var result = await roleService.CreateAsync(
@@ -93,12 +102,15 @@ public static class PlatformRoleEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManagePlatformAdmins);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteRoleAuditAsync(auditRecordWriter, authorization, AuditActionNames.UpdatePlatformRole,
-                    roleName, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteRoleAuditAsync(auditRecordWriter, authorization, AuditActionNames.UpdatePlatformRole,
+                        roleName, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
+                }
+
+                return denial;
             }
 
             var result = await roleService.UpdateAsync(
@@ -126,12 +138,15 @@ public static class PlatformRoleEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManagePlatformAdmins);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteRoleAuditAsync(auditRecordWriter, authorization, AuditActionNames.DeletePlatformRole,
-                    roleName, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteRoleAuditAsync(auditRecordWriter, authorization, AuditActionNames.DeletePlatformRole,
+                        roleName, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
+                }
+
+                return denial;
             }
 
             var result = await roleService.DeleteAsync(roleName, cancellationToken);

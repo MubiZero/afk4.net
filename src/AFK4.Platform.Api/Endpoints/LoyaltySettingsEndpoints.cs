@@ -17,8 +17,7 @@ internal static class LoyaltySettingsEndpoints
             CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ManageLoyaltySettings);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var orgId = authorization.StaffContext!.OrganizationId;
             var row = await db.OrganizationLoyaltySettings.AsNoTracking()
@@ -43,8 +42,7 @@ internal static class LoyaltySettingsEndpoints
             CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ManageLoyaltySettings);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             if (request.TopUpPercentBasisPoints is < 0 or > 10000
                 || request.ShopPercentBasisPoints is < 0 or > 10000

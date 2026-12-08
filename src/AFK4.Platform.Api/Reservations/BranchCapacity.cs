@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Devices;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Shared.Contracts.Reservations;
 using Microsoft.EntityFrameworkCore;
@@ -82,15 +83,10 @@ internal static class BranchCapacity
         CancellationToken cancellationToken)
     {
         var seatIds = await (
-            from assignment in dbContext.DeviceSeatAssignments.AsNoTracking()
-            join device in dbContext.Devices.AsNoTracking() on assignment.DeviceId equals device.DeviceId
+            from assignment in dbContext.DeviceSeatAssignments.AsNoTracking().Active()
+            join device in dbContext.Devices.AsNoTracking().Bookable() on assignment.DeviceId equals device.DeviceId
             where assignment.OrganizationId == organizationId &&
-                  assignment.BranchId == branchId &&
-                  assignment.DetachedAtUtc == null &&
-                  device.EnrollmentState == DeviceEnrollmentStateNames.Approved &&
-                  device.Role == DeviceRoleNames.GamingPc &&
-                  // ПК без киоска — не игровое место: бронировать на него нечего.
-                  device.KioskAbsentSinceUtc == null
+                  assignment.BranchId == branchId
             select assignment.SeatId)
             .Distinct()
             .ToListAsync(cancellationToken);
@@ -100,11 +96,10 @@ internal static class BranchCapacity
 
     /// <summary>Места, за которыми стоит ПК без киоска: бронь на них не принимается, как и посадка.</summary>
     public static IQueryable<Guid> SeatsWithoutKiosk(PlatformDbContext dbContext, Guid organizationId, Guid branchId) =>
-        from assignment in dbContext.DeviceSeatAssignments.AsNoTracking()
+        from assignment in dbContext.DeviceSeatAssignments.AsNoTracking().Active()
         join device in dbContext.Devices.AsNoTracking() on assignment.DeviceId equals device.DeviceId
         where assignment.OrganizationId == organizationId &&
               assignment.BranchId == branchId &&
-              assignment.DetachedAtUtc == null &&
               device.KioskAbsentSinceUtc != null
         select assignment.SeatId;
 

@@ -57,14 +57,17 @@ internal static class OrganizationAdminReportEndpoints
         Func<Guid, CancellationToken, Task<T>> load, CancellationToken cancellationToken)
     {
         var authorization = await authorizationService.RequireBranchPermissionAsync(branchId, OrganizationPermissionNames.ViewReports, cancellationToken);
-        if (!authorization.IsAuthenticated) return Results.Unauthorized();
-        if (!authorization.IsAllowed)
+        if (authorization.TryDeny(out var denial))
         {
-            await WriteAuditAsync(auditRecordWriter, authorization.StaffContext!.OrganizationId, branchId,
-                authorization.StaffContext.StaffUserId, AuditActionNames.ViewOrganizationAdminReports,
-                "Report", target, AuditOutcome.Denied,
-                new { authorization.DenialReason, fromDate, toDate }, cancellationToken);
-            return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.IsAuthenticated)
+            {
+                await WriteAuditAsync(auditRecordWriter, authorization.StaffContext!.OrganizationId, branchId,
+                    authorization.StaffContext.StaffUserId, AuditActionNames.ViewOrganizationAdminReports,
+                    "Report", target, AuditOutcome.Denied,
+                    new { authorization.DenialReason, fromDate, toDate }, cancellationToken);
+            }
+
+            return denial;
         }
         try
         {

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Diagnostics;
 using AFK4.Platform.Api.Endpoints;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,7 @@ public sealed class DeviceMaintenanceExpiryRunner(
     PlatformDbContext dbContext,
     IAuditRecordWriter auditRecordWriter,
     TimeProvider timeProvider,
+    BranchDiagnosticsOptions diagnosticsOptions,
     IHubContext<DeviceHub>? hubContext = null)
 {
     /// <summary>Один проход. Возвращает число возвращённых в зал ПК.</summary>
@@ -66,7 +68,7 @@ public sealed class DeviceMaintenanceExpiryRunner(
         if (hubContext is not null)
         {
             await EndpointHelpers.NotifyDeviceChangesAsync(
-                hubContext, dbContext, expired.Select(device => device.DeviceId), now, cancellationToken);
+                hubContext, dbContext, expired.Select(device => device.DeviceId), DeviceOnlineWindow.At(now, diagnosticsOptions), cancellationToken);
         }
 
         return expired.Count;

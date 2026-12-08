@@ -1,5 +1,7 @@
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Devices;
+using AFK4.Platform.Api.Diagnostics;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Platform.Entitlements;
 using AFK4.Platform.Api.Reservations;
@@ -11,6 +13,7 @@ using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Reservations;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace AFK4.Platform.Api.Endpoints;
 
@@ -162,6 +165,7 @@ internal static class PlayerCatalogEndpoints
             PlayerContextAccessor playerContextAccessor,
             PlatformDbContext dbContext,
             TimeProvider timeProvider,
+            IOptions<BranchDiagnosticsOptions> diagnosticsOptions,
             CancellationToken ct) =>
         {
             var player = playerContextAccessor.Current;
@@ -169,19 +173,15 @@ internal static class PlayerCatalogEndpoints
             if (!await BranchInOrgAsync(dbContext, branchId, player.OrganizationId, ct)) return Results.NotFound();
 
             var now = timeProvider.GetUtcNow();
+            var onlineWindow = DeviceOnlineWindow.At(now, diagnosticsOptions);
 
             var seats = await (
-                from assignment in dbContext.DeviceSeatAssignments.AsNoTracking()
-                join device in dbContext.Devices.AsNoTracking() on assignment.DeviceId equals device.DeviceId
+                from assignment in dbContext.DeviceSeatAssignments.AsNoTracking().Active()
+                join device in dbContext.Devices.AsNoTracking().Bookable() on assignment.DeviceId equals device.DeviceId
                 join seat in dbContext.Seats.AsNoTracking() on assignment.SeatId equals seat.SeatId
                 join zone in dbContext.Zones.AsNoTracking() on seat.ZoneId equals zone.ZoneId
                 where assignment.BranchId == branchId &&
-                      assignment.OrganizationId == player.OrganizationId &&
-                      assignment.DetachedAtUtc == null &&
-                      device.EnrollmentState == DeviceEnrollmentStateNames.Approved &&
-                      device.Role == DeviceRoleNames.GamingPc &&
-                      // ПК без киоска — не игровое место: в списке для игрока его нет вовсе.
-                      device.KioskAbsentSinceUtc == null
+                      assignment.OrganizationId == player.OrganizationId
                 orderby zone.SortOrder, seat.SortOrder, seat.Name
                 select new
                 {
@@ -190,6 +190,7 @@ internal static class PlayerCatalogEndpoints
                     SeatName = seat.Name,
                     ZoneName = zone.Name,
                     device.IsOnline,
+                    device.LastHeartbeatAtUtc,
                     InMaintenance = device.MaintenanceSinceUtc != null
                 }).ToListAsync(ct);
 
@@ -198,9 +199,7 @@ internal static class PlayerCatalogEndpoints
             var busySeatIds = await dbContext.Sessions.AsNoTracking()
                 .Where(session =>
                     seatIds.Contains(session.SeatId) &&
-                    (session.State == SessionStateNames.Active ||
-                     session.State == SessionStateNames.Paused ||
-                     session.State == SessionStateNames.Ending))
+                    SessionStateNames.Occupying.Contains(session.State))
                 .Select(session => session.SeatId)
                 .Distinct()
                 .ToListAsync(ct);
@@ -234,7 +233,7 @@ internal static class PlayerCatalogEndpoints
                         : seat.InMaintenance ? PlayerSeatUnavailableReasons.Maintenance
                         : outside.Contains(seat.DeviceId) ? PlayerSeatUnavailableReasons.OutsidePlan
                         : reserved.Contains(seat.SeatId) ? PlayerSeatUnavailableReasons.Reservation
-                        : !seat.IsOnline ? PlayerSeatUnavailableReasons.Offline
+                        : !DeviceLiveness.IsOnline(seat.IsOnline, seat.LastHeartbeatAtUtc, onlineWindow) ? PlayerSeatUnavailableReasons.Offline
                         : null;
                     return new PlayerSeatDto(
                         seat.SeatId, seat.SeatName, seat.ZoneName, reason is null, reason);

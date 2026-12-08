@@ -30,31 +30,29 @@ internal static class PlayerManagementEndpoints
                 OrganizationPermissionNames.CreatePlayerAccount,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.CreatePlayerAccount,
+                        "PlayerAccount",
+                        null,
+                        AuditOutcome.Denied,
+                        new { request.DisplayName, authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
-            if (!authorization.IsAllowed)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.CreatePlayerAccount,
-                    "PlayerAccount",
-                    null,
-                    AuditOutcome.Denied,
-                    new { request.DisplayName, authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
-            }
-
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
-            {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var result = await billingCommandService.CreatePlayerAccountAsync(
@@ -97,31 +95,29 @@ internal static class PlayerManagementEndpoints
                 OrganizationPermissionNames.CreatePlayerAccount,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.UpdatePlayerAccount,
+                        "PlayerAccount",
+                        playerAccountId.ToString("D"),
+                        AuditOutcome.Denied,
+                        new { request.DisplayName, authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
-            if (!authorization.IsAllowed)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.UpdatePlayerAccount,
-                    "PlayerAccount",
-                    playerAccountId.ToString("D"),
-                    AuditOutcome.Denied,
-                    new { request.DisplayName, authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
-            }
-
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
-            {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var result = await billingCommandService.UpdatePlayerAccountAsync(
@@ -169,31 +165,29 @@ internal static class PlayerManagementEndpoints
                 OrganizationPermissionNames.CreatePlayerAccount,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        auditAction,
+                        "PlayerAccount",
+                        playerAccountId.ToString("D"),
+                        AuditOutcome.Denied,
+                        new { request.IsActive, authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
-            if (!authorization.IsAllowed)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    auditAction,
-                    "PlayerAccount",
-                    playerAccountId.ToString("D"),
-                    AuditOutcome.Denied,
-                    new { request.IsActive, authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
-            }
-
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
-            {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var result = await billingCommandService.SetPlayerActiveStateAsync(
@@ -240,26 +234,24 @@ internal static class PlayerManagementEndpoints
                 OrganizationPermissionNames.ViewPlayers,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.ViewPlayers,
+                        "PlayerAccount",
+                        null,
+                        AuditOutcome.Denied,
+                        new { query, limit, authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.ViewPlayers,
-                    "PlayerAccount",
-                    null,
-                    AuditOutcome.Denied,
-                    new { query, limit, authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             if (segment is not (null or "" or PlayerDirectorySegments.Debt or PlayerDirectorySegments.Inactive))
@@ -294,14 +286,9 @@ internal static class PlayerManagementEndpoints
                 OrganizationPermissionNames.ViewPlayers,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
-
-            if (!authorization.IsAllowed)
-            {
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             return Results.Ok(await referenceDataService.GetPlayersSummaryAsync(
@@ -329,19 +316,17 @@ internal static class PlayerManagementEndpoints
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.ViewPlayers, cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteReputationAuditAsync(
+                        auditRecordWriter, authorization, branchId, platformPersonId.ToString("D"),
+                        AuditOutcome.Denied, new { Lookup = "person_id", authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WriteReputationAuditAsync(
-                    auditRecordWriter, authorization, branchId, platformPersonId.ToString("D"),
-                    AuditOutcome.Denied, new { Lookup = "person_id", authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var reputation = await reputationService.GetForLinkedPersonAsync(
@@ -369,20 +354,18 @@ internal static class PlayerManagementEndpoints
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.ViewPlayers, cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteReputationAuditAsync(
+                        auditRecordWriter, authorization, branchId, null,
+                        AuditOutcome.Denied,
+                        new { Lookup = "exact_phone", authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WriteReputationAuditAsync(
-                    auditRecordWriter, authorization, branchId, null,
-                    AuditOutcome.Denied,
-                    new { Lookup = "exact_phone", authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var reputation = await reputationService.GetByExactPhoneAsync(
@@ -532,9 +515,9 @@ internal static class PlayerManagementEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var inactiveGuard = RejectInactivePlayerMoneyAction(player.Player);
@@ -609,9 +592,9 @@ internal static class PlayerManagementEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             if (request.LedgerEntryId != ledgerEntryId)
@@ -722,9 +705,9 @@ internal static class PlayerManagementEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var inactiveGuard = RejectInactivePlayerMoneyAction(player.Player);

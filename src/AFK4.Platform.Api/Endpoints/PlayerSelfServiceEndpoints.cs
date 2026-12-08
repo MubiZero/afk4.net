@@ -983,11 +983,10 @@ internal static class PlayerSelfServiceEndpoints
             if (refusal is not null) return refusal;
 
             var assignment = await (
-                from a in dbContext.DeviceSeatAssignments.AsNoTracking()
+                from a in dbContext.DeviceSeatAssignments.AsNoTracking().Active()
                 join d in dbContext.Devices.AsNoTracking() on a.DeviceId equals d.DeviceId
                 where a.DeviceId == deviceId &&
                       a.OrganizationId == organizationId &&
-                      a.DetachedAtUtc == null &&
                       d.EnrollmentState == DeviceEnrollmentStateNames.Approved
                 orderby a.AttachedAtUtc descending
                 select a).FirstOrDefaultAsync(cancellationToken);
@@ -1189,11 +1188,10 @@ internal static class PlayerSelfServiceEndpoints
             }
 
             var assignment = await (
-                from a in dbContext.DeviceSeatAssignments.AsNoTracking()
+                from a in dbContext.DeviceSeatAssignments.AsNoTracking().Active()
                 join d in dbContext.Devices.AsNoTracking() on a.DeviceId equals d.DeviceId
                 where a.DeviceId == deviceId.Value &&
                       a.OrganizationId == organizationId &&
-                      a.DetachedAtUtc == null &&
                       d.EnrollmentState == DeviceEnrollmentStateNames.Approved
                 orderby a.AttachedAtUtc descending
                 select a).FirstOrDefaultAsync(cancellationToken);
@@ -1211,9 +1209,7 @@ internal static class PlayerSelfServiceEndpoints
             var liveSessionOwner = await dbContext.Sessions
                 .AsNoTracking()
                 .Where(session => session.DeviceId == deviceId.Value
-                    && (session.State == SessionStateNames.Active
-                        || session.State == SessionStateNames.Paused
-                        || session.State == SessionStateNames.Ending))
+                    && SessionStateNames.Occupying.Contains(session.State))
                 .Select(session => new { session.PlayerAccountId })
                 .FirstOrDefaultAsync(cancellationToken);
             if (liveSessionOwner is not null && liveSessionOwner.PlayerAccountId != player.PlayerAccountId)
@@ -1354,7 +1350,7 @@ internal static class PlayerSelfServiceEndpoints
             // Чужая сессия неотличима от несуществующей — тем же правилом, что и продление.
             if (session is null
                 || session.PlayerAccountId != player.PlayerAccountId
-                || session.State is not (SessionStateNames.Active or SessionStateNames.Paused))
+                || !SessionStateNames.Live.Contains(session.State))
             {
                 return Results.NotFound();
             }
@@ -1395,7 +1391,7 @@ internal static class PlayerSelfServiceEndpoints
                 s => s.SessionId == sessionId, cancellationToken);
             if (session is null
                 || session.PlayerAccountId != player.PlayerAccountId
-                || session.State is not (SessionStateNames.Active or SessionStateNames.Paused))
+                || !SessionStateNames.Live.Contains(session.State))
             {
                 return Results.NotFound();
             }
@@ -1431,12 +1427,11 @@ internal static class PlayerSelfServiceEndpoints
         if (refusal is not null) return refusal;
 
         var seat = await (
-            from a in dbContext.DeviceSeatAssignments.AsNoTracking()
+            from a in dbContext.DeviceSeatAssignments.AsNoTracking().Active()
             join d in dbContext.Devices.AsNoTracking() on a.DeviceId equals d.DeviceId
             join seatRow in dbContext.Seats.AsNoTracking() on a.SeatId equals seatRow.SeatId
             where a.DeviceId == deviceId &&
                   a.OrganizationId == organizationId &&
-                  a.DetachedAtUtc == null &&
                   d.EnrollmentState == DeviceEnrollmentStateNames.Approved
             orderby a.AttachedAtUtc descending
             select new

@@ -33,7 +33,7 @@ public sealed class EfShopOrderWorkflow(
         var session = await dbContext.Sessions.AsNoTracking()
             .Where(candidate =>
                 candidate.PlayerAccountId == playerAccountId &&
-                (candidate.State == SessionStateNames.Active || candidate.State == SessionStateNames.Paused))
+                SessionStateNames.Live.Contains(candidate.State))
             .OrderByDescending(candidate => candidate.SessionId)
             .FirstOrDefaultAsync(cancellationToken);
         if (session is null)
