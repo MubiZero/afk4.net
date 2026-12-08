@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { HardwareComponentNames, type DeviceHardwareDto, type HardwareSnapshotDto } from '@afk4/contracts';
 import { Skeleton } from '../../../operatorPrimitives';
 import { projectOperatorError } from '../../../apiErrors';
 import type { createAuthenticatedOperatorClients } from '../../../operatorHelpers';
 import { DeviceHealthReadings } from './DeviceHealthReadings';
-import { Button } from '@afk4/ui/react';
+import { Button, useLoadable } from '@afk4/ui/react';
 
 type Clients = ReturnType<typeof createAuthenticatedOperatorClients>;
 
@@ -30,31 +30,27 @@ export function DeviceHardwareSection({ clients, deviceId, canAccept, onAccepted
   onAccepted: () => void;
 }) {
   const { t, formatDate } = useI18n();
-  const [hardware, setHardware] = useState<DeviceHardwareDto | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (clients === null) return undefined;
-    let active = true;
-    setHardware(null);
-    setError(null);
-    // Через Promise.resolve: клиент без метода — отказ в строке раздела, а не упавшая карточка.
-    Promise.resolve()
-      .then(() => clients.devices.getHardware(deviceId))
-      .then((next) => { if (active) setHardware(next); })
-      .catch((reason) => { if (active) setError(projectOperatorError(reason, t).detail); });
-    return () => { active = false; };
-  }, [clients, deviceId]);
+  // Клиент без метода — отказ в строке раздела, а не упавшая карточка (useLoadable ловит и такой).
+  const loaded = useLoadable<DeviceHardwareDto, string>(
+    () => clients!.devices.getHardware(deviceId),
+    [clients, deviceId],
+    { enabled: clients !== null, projectError: (reason) => projectOperatorError(reason, t).detail }
+  );
+  const hardware = loaded.status === 'ready' ? loaded.data : null;
+  const error = actionError ?? (loaded.status === 'error' ? loaded.error : null);
 
   const accept = async () => {
     if (clients === null) return;
     setBusy(true);
     try {
-      setHardware(await clients.devices.acceptHardware(deviceId));
+      setActionError(null);
+      loaded.apply(await clients.devices.acceptHardware(deviceId));
       onAccepted();
     } catch (reason) {
-      setError(projectOperatorError(reason, t).detail);
+      setActionError(projectOperatorError(reason, t).detail);
     } finally {
       setBusy(false);
     }
