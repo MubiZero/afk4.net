@@ -156,7 +156,7 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
                   </label>
                   {/* Главная на итоге одна — «Играть ещё»; отправка оценки рядом с полем обводкой. */}
                   <Button disabled={ratingState === 'sending'} onClick={() => void sendRating()}>
-                    {ratingState === 'sending' ? t('playerShell.rating.sending') : t('playerShell.rating.send')}
+                    {ratingState === 'sending' ? t('common.player.sending') : t('playerShell.rating.send')}
                   </Button>
                 </>
               ) : null}
@@ -169,7 +169,7 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
       {baseUrl ? <TipPanel baseUrl={baseUrl} sessionId={visit.sessionId} onHold={hold} /> : null}
 
       <footer className="summary__actions">
-        <Button onClick={onLeave}>{t('playerShell.signOut')}</Button>
+        <Button onClick={onLeave}>{t('common.signOut')}</Button>
         <Button variant="primary" onClick={onPlayMore}>{t('playerShell.summary.again')}</Button>
       </footer>
     </main>

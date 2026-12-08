@@ -432,14 +432,14 @@ export function App() {
               aria-label={
                 confirmClose
                   ? t('setup.wizard.titlebar.close.confirm')
-                  : t('setup.wizard.titlebar.close')
+                  : t('common.close')
               }
               title={
                 installing
                   ? confirmClose
                     ? t('setup.wizard.titlebar.close.confirm')
                     : t('setup.wizard.titlebar.close.installing')
-                  : t('setup.wizard.titlebar.close')
+                  : t('common.close')
               }
               onClick={requestClose}
             >

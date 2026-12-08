@@ -11,10 +11,12 @@ const readArb = (loc: string) => JSON.parse(readFileSync(join(arbDir, `app_${loc
 
 const LOCALES = ['ru', 'en', 'tg'] as const;
 // Те же префиксы, что в ARB_TARGETS генератора: строки приложения, общие подписи для экранных
-// читалок, общие с операторской частью названия исходов брони, общая «1 ч 30 мин» и строки,
-// общие у приложения игрока с экраном ПК.
-const PREFIXES = ['customer.', 'a11y.', 'booking.', 'ledger.', 'common.duration', 'common.player.'];
-const appKeys = Object.keys(messages.ru).filter((key) => PREFIXES.some((p) => key.startsWith(p))).sort();
+// читалок, общие с операторской частью названия исходов брони, общие фразы `common.` (кроме
+// рекламных категорий) и «Повторить» из `state.`.
+const PREFIXES = ['customer.', 'a11y.', 'booking.', 'ledger.', 'common.', 'state.retry'];
+const appKeys = Object.keys(messages.ru)
+  .filter((key) => PREFIXES.some((p) => key.startsWith(p)) && !key.startsWith('common.ads.'))
+  .sort();
 
 // Точки и подчёркивания в ключе — не идентификатор Dart, поэтому ARB получает camelCase-имена.
 // Дублируем правило здесь намеренно: тест обязан ловить и ошибку в самом преобразовании.

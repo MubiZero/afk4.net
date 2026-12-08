@@ -57,8 +57,8 @@ export function OrganizationProfileDialog({ client, organization, onClose, onUpd
       onClose={onClose}
       footer={
         <>
-          <Button variant="outline" disabled={pending} onClick={onClose}>{t('platform.organization.profileDialog.cancel')}</Button>
-          <Button disabled={pending || name.trim() === ''} onClick={() => void submit()}>{t('platform.organization.profileDialog.save')}</Button>
+          <Button variant="outline" disabled={pending} onClick={onClose}>{t('common.cancel')}</Button>
+          <Button disabled={pending || name.trim() === ''} onClick={() => void submit()}>{t('common.save')}</Button>
         </>
       }
     >

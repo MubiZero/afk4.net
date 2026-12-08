@@ -42,7 +42,7 @@ export function WindowControls() {
       <button type="button" title={t('op.shell.maximize')} aria-label={t('op.shell.maximize')} onClick={() => postHostWindowCommand('maximize')}>
         <Maximize2 size={13} />
       </button>
-      <button type="button" title={t('op.shell.close')} aria-label={t('op.shell.close')} onClick={() => postHostWindowCommand('close')}>
+      <button type="button" title={t('common.close')} aria-label={t('common.close')} onClick={() => postHostWindowCommand('close')}>
         <X size={15} />
       </button>
     </div>

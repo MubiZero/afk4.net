@@ -23,9 +23,14 @@ const repoRoot = join(scriptDir, '..', '..', '..');
 const ARB_TARGETS = [
   // `booking.` и `ledger.` — общие с операторской частью названия: причину отказа и типы
   // движений по кошельку читают и стойка, и игрок, и двух копий одного текста быть не должно.
-  // `common.duration` — общая «1 ч 30 мин»: одна фраза на телефон, ПК игрока и Панель.
-  // `common.player.` — строки, которые одинаково показывают приложение игрока и экран ПК.
-  { prefixes: ['customer.', 'a11y.', 'booking.', 'ledger.', 'common.duration', 'common.player.'], dir: join(repoRoot, 'src', 'afk4_customer_app', 'lib', 'l10n') }
+  // `common.` — фразы, общие у приложения с Панелью, экраном ПК и мастером (длительность, «Отмена»,
+  // дни недели, ПИН-код): одна строка на всех. Рекламные категории `common.ads.` игроку не нужны.
+  // `state.retry` — «Повторить» из общего набора состояний экрана.
+  {
+    prefixes: ['customer.', 'a11y.', 'booking.', 'ledger.', 'common.', 'state.retry'],
+    exclude: ['common.ads.'],
+    dir: join(repoRoot, 'src', 'afk4_customer_app', 'lib', 'l10n')
+  }
 ] as const;
 
 /**
@@ -174,7 +179,9 @@ for (const target of ARB_TARGETS) {
   for (const loc of LOCALES) {
     const catalog = JSON.parse(readFileSync(join(localesDir, `${loc}.json`), 'utf8')) as Record<string, string>;
     const arb: Record<string, unknown> = { '@@locale': loc };
-    const keys = Object.keys(catalog).filter((k) => target.prefixes.some((p) => k.startsWith(p)));
+    const keys = Object.keys(catalog).filter(
+      (k) => target.prefixes.some((p) => k.startsWith(p)) && !target.exclude.some((p) => k.startsWith(p))
+    );
     for (const key of keys.sort()) {
       const name = toArbName(key);
       arb[name] = catalog[key];

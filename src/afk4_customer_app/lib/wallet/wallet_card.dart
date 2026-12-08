@@ -249,7 +249,7 @@ class _WalletCardState extends State<WalletCard> {
             if (widget.debtBalance.minorUnits > 0) ...[
               const SizedBox(height: Space.s1),
               Text(
-                '${l.customerDashboardDebt}: '
+                '${l.commonDebt}: '
                 '${widget.debtBalance.format(locale)}',
                 style: TextStyle(color: theme.colorScheme.error),
               ),

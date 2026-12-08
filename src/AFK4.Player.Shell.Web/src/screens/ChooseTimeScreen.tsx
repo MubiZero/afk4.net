@@ -96,7 +96,7 @@ export function ChooseTimeScreen({ state, auth }: { state: PlayerShellStateDto; 
           </Button>
         ) : null}
         <Button onClick={signOut} disabled={leaving || starting}>
-          {t('playerShell.signOut')}
+          {t('common.signOut')}
         </Button>
       </header>
 

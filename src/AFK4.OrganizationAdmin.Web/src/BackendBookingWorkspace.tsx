@@ -764,7 +764,7 @@ export function BackendBookingWorkspace({
   const dateValue = toDateInputValue(selectedDate);
   const isToday = dateValue === todayValue;
   const dateLabel = isToday
-    ? t('op.booking.dateNav.today')
+    ? t('common.today')
     : formatDateParts(new Date(selectedDate), locale, { day: '2-digit', month: 'long' });
 
   return (

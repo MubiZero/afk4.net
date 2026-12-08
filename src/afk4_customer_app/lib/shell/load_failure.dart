@@ -61,7 +61,7 @@ class LoadFailure extends StatelessWidget {
               style: theme.textTheme.bodyLarge,
             ),
             const SizedBox(height: Space.s4),
-            OutlinedButton(onPressed: onRetry, child: Text(L.of(context).customerCommonRetry)),
+            OutlinedButton(onPressed: onRetry, child: Text(L.of(context).stateRetry)),
           ],
         ),
       ),

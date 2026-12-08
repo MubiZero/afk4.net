@@ -127,7 +127,7 @@ function PlatformArea({ client, route, session, navigate, onSignOut }: {
         className="management-panel"
         resetKey={activePath(route)}
         message={t('platform.screenBoundary.error')}
-        retryLabel={t('platform.screenBoundary.retry')}
+        retryLabel={t('state.retry')}
       >
       {/* Пока догружается код раздела, его формы ещё не знает никто: разделы рейла очень разные.
           Общая таблица здесь — осознанно; код почти всегда приходит быстрее 180 мс, и её не видно,

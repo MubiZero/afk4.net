@@ -80,7 +80,7 @@ export function NewBranchDialog({ client, organizationId, onClose, onCreated }: 
       onClose={onClose}
       footer={
         <>
-          <Button variant="outline" disabled={pending} onClick={onClose}>{t('platform.organization.profileDialog.cancel')}</Button>
+          <Button variant="outline" disabled={pending} onClick={onClose}>{t('common.cancel')}</Button>
           <Button disabled={pending || !canSubmit} onClick={() => void submit()}>{t('platform.organization.branches.create')}</Button>
         </>
       }

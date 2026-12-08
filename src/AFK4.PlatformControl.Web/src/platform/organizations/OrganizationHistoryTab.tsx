@@ -21,7 +21,7 @@ export function OrganizationHistoryTab({ client, organizationId }: {
 
   return <Table>
     <TableHeader><TableRow>
-      <TableHead>{t('platform.organization.history.time')}</TableHead>
+      <TableHead>{t('common.time')}</TableHead>
       <TableHead>{t('platform.organization.history.action')}</TableHead>
       <TableHead>{t('platform.organization.history.target')}</TableHead>
       <TableHead>{t('platform.organization.history.outcome')}</TableHead>

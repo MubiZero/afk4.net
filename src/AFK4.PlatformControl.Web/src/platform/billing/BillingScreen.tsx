@@ -27,14 +27,14 @@ export function BillingScreen({ client, tab, onTabChange, canManageInvoices, can
   // вкладке «Тарифы» до неё приходилось листать (решение владельца 29.09).
   return (
     <Page
-      title={t('nav.platform.money')}
+      title={t('common.money')}
       tabs={(
         <Tabs
           label={t('platform.billing.tabs.label')}
           value={tab}
           onChange={onTabChange}
           items={[
-            { value: 'today', label: t('platform.billing.tab.today') },
+            { value: 'today', label: t('common.today') },
             { value: 'subscriptions', label: t('platform.billing.tab.subscriptions') },
             { value: 'invoices', label: t('platform.billing.tab.invoices') },
             { value: 'plans', label: t('platform.billing.tab.plans') },

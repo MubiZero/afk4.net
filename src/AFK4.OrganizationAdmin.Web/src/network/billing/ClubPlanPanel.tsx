@@ -167,7 +167,7 @@ export function ClubPlanPanel({
               {t('op.network.plan.confirm.yes')}
             </Button>
             <Button disabled={busy !== null} onClick={() => setConfirming(null)}>
-              {t('op.network.plan.confirm.no')}
+              {t('common.cancel')}
             </Button>
           </div>
         </div>

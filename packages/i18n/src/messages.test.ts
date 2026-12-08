@@ -46,7 +46,7 @@ const TG_IDENTICAL_TO_RU_ALLOWED = new Set<string>([
     // «ГБ» по-таджикски пишется так же.
     'op.hardware.gb',
     // «Тариф» — заимствование, в таджикском пишется так же; переводить его нечем.
-    'customer.reservations.tariff', 'setup.wizard.stepper.tariff', 'playerShell.showcase.kind.tariff', 'op.offline.tariff',
+    'common.player.tariff', 'setup.wizard.stepper.tariff', 'common.player.tariff', 'op.offline.tariff',
     // «ПК» — канон и в таджикском каталоге (не «КМ», не «компютер»).
     'setup.wizard.stepper.device',
     // «Баланс» — то же слово в таджикском каталоге (см. «Аз баланс», «Дар баланс» у чаевых).
@@ -76,7 +76,7 @@ const TG_IDENTICAL_TO_RU_ALLOWED = new Set<string>([
     'platform.audit.target', 'platform.organization.history.target',
     'roles.technician',
     'op.network.billing.col.number',
-    'account.phone.placeholder', 'clients.field.phone', 'customer.profile.langEn', 'customer.receipt.openLink', 'customer.signin.phone', 'platform.analytics.month.3', 'platform.analytics.month.5', 'journal.actor.system',
+    'account.phone.placeholder', 'common.phone', 'customer.profile.langEn', 'customer.receipt.openLink', 'common.phone', 'platform.analytics.month.3', 'platform.analytics.month.5', 'journal.actor.system',
     'journal.col.target', 'op.network.dest.journal', 'op.network.journal.actor.system', 'op.network.journal.col.target',
     'op.management.dest.club', 'platform.dynamics.branch.label',
     // Группы меню «Управления»: «Клуб» — то же заимствование, «ПК» — канон терминов, одинаков во всех языках.
@@ -110,7 +110,7 @@ const TG_IDENTICAL_TO_RU_ALLOWED = new Set<string>([
     'op.helper.staff.technician', 'op.helper.update.channel.beta', 'op.helper.update.channel.fallback', 'op.helper.zone.bootcamp',
     'op.management.halls.addSeatCta', 'op.management.tariffs.addTariffCta', 'op.management.tariffs.addPackageCta',
     'op.management.tariffs.col.bonus', 'op.management.staff.col.login', 'op.management.goods.col.sku', 'op.map.panel.packageLabel',
-    'op.map.panel.tariffLabel', 'op.news.col.branch', 'op.news.fieldBranch', 'op.players.editProfile.phoneLabel',
+    'op.map.panel.tariffLabel', 'op.news.col.branch', 'op.news.fieldBranch', 'common.phone',
     'op.players.profile.packageFallback', 'op.pos.catalog.categoryFallback', 'op.pos.catalog.title', 'op.pos.fixture.cola',
     'op.pos.fixture.hotdog', 'op.pos.receipts.receiptFallback',
     'op.settings.devices.detail.shell', 'op.settings.devices.offline', 'op.settings.devices.online',
@@ -204,7 +204,7 @@ it('includes the monetization + tariffs keys', () => {
 
 it('includes the clients/CRM keys', () => {
   for (const key of [
-    'clients.search.placeholder', 'clients.search.label', 'clients.field.phone',
+    'clients.search.placeholder', 'clients.search.label', 'common.phone',
     'ledger.type.top_up', 'ledger.type.gameplay_charge', 'ledger.type.package_purchase',
     'ledger.type.package_consumption', 'ledger.type.bonus_grant', 'ledger.type.bonus_consumption',
     'ledger.type.refund', 'ledger.type.manual_correction', 'ledger.type.postpaid_debt',
@@ -263,7 +263,7 @@ it('includes the profile + install keys', () => {
 
 it('includes the platform admin keys', () => {
   for (const key of [
-    'nav.platform.clubs', 'nav.platform.money', 'nav.platform.journal',
+    'nav.platform.clubs', 'common.money', 'nav.platform.journal',
     'platform.clubs.title', 'platform.clubs.view.label', 'platform.clubs.view.now',
     'platform.clubs.view.all', 'platform.clubs.view.debt', 'platform.clubs.empty.create',
     'platform.clubs.empty.all', 'platform.clubs.empty.debt', 'platform.plan.starter',
@@ -296,7 +296,7 @@ it('includes the new-organization keys', () => {
     'platform.limits.maxSessions', 'platform.limits.maxStaff',
     'platform.newOrganization.field.ownerUserName', 'platform.newOrganization.field.ownerDisplayName',
     'platform.newOrganization.sub.trial', 'platform.newOrganization.sub.active', 'platform.newOrganization.sub.pastDue', 'platform.newOrganization.sub.cancelled',
-    'platform.newOrganization.submit', 'platform.newOrganization.submitting', 'platform.newOrganization.cancel',
+    'platform.newOrganization.submit', 'platform.newOrganization.submitting', 'common.cancel',
     'platform.newOrganization.created', 'platform.newOrganization.error'
   ] as const) {
     expect(messages.ru[key]).toBeTruthy();
@@ -308,7 +308,7 @@ it('includes the organization health keys', () => {
   for (const key of [
     'platform.organization.section.health', 'platform.organization.health.refresh', 'platform.organization.health.branches',
     'platform.organization.health.devices', 'platform.organization.health.activeStaff', 'platform.organization.health.lastSignIn',
-    'platform.organization.health.recentErrors', 'platform.organization.health.recentErrorsEmpty', 'platform.organization.health.col.time',
+    'platform.organization.health.recentErrors', 'platform.organization.health.recentErrorsEmpty', 'common.time',
     'platform.organization.health.col.source', 'platform.organization.health.col.action', 'platform.organization.health.col.outcome',
     'platform.organization.health.col.message', 'platform.organization.health.error'
   ] as const) {
@@ -345,7 +345,7 @@ it('includes the network billing (subscription) screen keys', () => {
     'op.network.billing.col.number',
     'op.network.billing.col.issued',
     'op.network.billing.col.due',
-    'op.network.billing.col.amount',
+    'common.amount',
     'op.network.billing.col.status',
     'op.network.billing.subStatus.trial',
     'op.network.billing.subStatus.active',
@@ -367,7 +367,7 @@ it('includes the network journal (org-audit) screen keys', () => {
     'op.network.journal.actor.system',
     'op.network.journal.empty',
     'op.network.journal.limitNote',
-    'op.network.journal.range.today',
+    'common.today',
     'op.network.journal.range.7d',
     'op.network.journal.range.30d',
     'op.network.journal.range.from',

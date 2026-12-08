@@ -675,9 +675,7 @@ class _ReservationCard extends StatelessWidget {
                     onPressed: busy ? null : onCancel,
                     style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
                     child: Text(
-                      entry.isCompany
-                          ? l.customerReservationsCancelCompany
-                          : l.customerReservationsCancel,
+                      entry.isCompany ? l.customerReservationsCancelCompany : l.commonCancelAction,
                     ),
                   ),
                 ],

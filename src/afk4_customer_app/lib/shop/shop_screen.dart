@@ -481,7 +481,7 @@ class _OrderCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(l.customerShopTotal, style: theme.textTheme.titleMedium),
+                  Text(l.commonTotal, style: theme.textTheme.titleMedium),
                   Text(order.total.format(locale), style: theme.textTheme.titleMedium),
                 ],
               ),

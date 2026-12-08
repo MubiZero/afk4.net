@@ -74,7 +74,7 @@ export function PeopleScreen({ client }: { client: Client }) {
 
         <div className="mgmt-form">
           <label>
-            {t('platform.people.field.phone')}
+            {t('common.phoneNumber')}
             <Input
               value={phone}
               inputMode="tel"

@@ -78,7 +78,7 @@ export function ReviewItem({ review, actions }: { review: BranchReviewDto; actio
       {review.reply && mode.kind !== 'reply' && (
         <blockquote className="reviews-reply">
           <span className="reviews-reply-label">
-            {t('op.reviews.reply.label')}
+            {t('common.clubReply')}
             {review.repliedAtUtc && <time dateTime={review.repliedAtUtc}>{formatDate(review.repliedAtUtc)}</time>}
           </span>
           <p>{review.reply}</p>
@@ -93,7 +93,7 @@ export function ReviewItem({ review, actions }: { review: BranchReviewDto; actio
             void run(() => actions.reply(review, mode.draft));
           }}
         >
-          <label htmlFor={`review-reply-${review.reviewId}`}>{t('op.reviews.reply.label')}</label>
+          <label htmlFor={`review-reply-${review.reviewId}`}>{t('common.clubReply')}</label>
           <textarea
             id={`review-reply-${review.reviewId}`}
             rows={3}
@@ -109,7 +109,7 @@ export function ReviewItem({ review, actions }: { review: BranchReviewDto; actio
               {t('op.reviews.reply.send')}
             </Button>
             <Button size="sm" disabled={busy} onClick={() => setMode({ kind: 'idle' })}>
-              {t('op.reviews.cancel')}
+              {t('common.cancel')}
             </Button>
           </div>
         </form>
@@ -145,7 +145,7 @@ export function ReviewItem({ review, actions }: { review: BranchReviewDto; actio
               {t('op.reviews.hide.confirm')}
             </Button>
             <Button size="sm" disabled={busy} onClick={() => setMode({ kind: 'idle' })}>
-              {t('op.reviews.cancel')}
+              {t('common.cancel')}
             </Button>
           </div>
         </form>
@@ -159,7 +159,7 @@ export function ReviewItem({ review, actions }: { review: BranchReviewDto; actio
               {t('op.reviews.reply.remove')}
             </Button>
             <Button size="sm" disabled={busy} onClick={() => setMode({ kind: 'idle' })}>
-              {t('op.reviews.cancel')}
+              {t('common.cancel')}
             </Button>
           </div>
         </div>

@@ -205,7 +205,7 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
           {submitting ? t('platform.newOrganization.submitting') : t('platform.newOrganization.submit')}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel} disabled={submitting}>
-          {t('platform.newOrganization.cancel')}
+          {t('common.cancel')}
         </Button>
       </div>
     </form>

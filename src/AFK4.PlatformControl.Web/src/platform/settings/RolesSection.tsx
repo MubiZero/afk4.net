@@ -146,7 +146,7 @@ export function RolesSection({ client }: { client: Client }) {
                   ответит отказом, хуже отсутствующего. */}
               {role.isBuiltIn ? null : (
                 <Button variant="outline" disabled={pending} onClick={() => setDeleteTarget(role)}>
-                  {t('platform.settings.roles.delete')}
+                  {t('common.delete')}
                 </Button>
               )}
             </span>
@@ -220,10 +220,10 @@ export function RolesSection({ client }: { client: Client }) {
             {hasPermissions ? null : <p className="mgmt-drawer-hint">{t('platform.settings.roles.permissionsRequired')}</p>}
 
             <Button disabled={pending || !nameIsValid || !hasPermissions} onClick={save}>
-              {t('platform.settings.roles.save')}
+              {t('common.save')}
             </Button>
             <Button variant="outline" disabled={pending} onClick={() => setDraft(null)}>
-              {t('platform.settings.roles.cancel')}
+              {t('common.cancel')}
             </Button>
           </div>
         )}

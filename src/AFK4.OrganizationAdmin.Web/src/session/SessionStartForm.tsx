@@ -293,7 +293,7 @@ export function SessionStartForm({
     </>}
 
     {mode !== 'package' && <>
-      <div className="start-section-head">{t('op.map.panel.startTimeHead')}</div>
+      <div className="start-section-head">{t('common.time')}</div>
       <div className="start-duration-chips" role="group" aria-label={t('op.map.panel.sessionDuration')}>
         {START_DURATIONS.map((minutes) => <button key={minutes} type="button"
           className={value.durationMode === 'fixed' && value.durationMinutes === minutes ? 'active' : undefined}
@@ -369,7 +369,7 @@ export function SessionStartSkeleton() {
       <div className="start-segment three">{choice(3)}</div>
       <div className="start-section-head">{t('op.map.panel.tariffLabel')}</div>
       <div className="ui-dropdown start-select"><button type="button" className="ui-select ui-dropdown-trigger" tabIndex={-1}><SkeletonLine width="12em" /></button></div>
-      <div className="start-section-head">{t('op.map.panel.startTimeHead')}</div>
+      <div className="start-section-head">{t('common.time')}</div>
       <div className="start-duration-chips">{choice(START_DURATIONS.length + 1)}</div>
       <div className="start-comp-toggle"><SkeletonLine width="12em" /></div>
       <div className="start-plan"><span>{t('op.map.panel.startPlanLabel')}</span><strong><SkeletonLine width="16em" /></strong></div>

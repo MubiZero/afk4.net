@@ -37,7 +37,7 @@ export function EditProfileModal({
           onSubmit();
         }}
       >
-        <label htmlFor="edit-client-name">{t('op.players.editProfile.nameLabel')}</label>
+        <label htmlFor="edit-client-name">{t('common.name')}</label>
         <input
           id="edit-client-name"
           value={name}
@@ -45,7 +45,7 @@ export function EditProfileModal({
           disabled={busy}
           onChange={(event) => onChangeName(event.currentTarget.value)}
         />
-        <label htmlFor="edit-client-phone">{t('op.players.editProfile.phoneLabel')}</label>
+        <label htmlFor="edit-client-phone">{t('common.phone')}</label>
         <input
           id="edit-client-phone"
           value={phone}
@@ -55,7 +55,7 @@ export function EditProfileModal({
         />
         <Button type="submit" variant="primary" disabled={busy || nameEmpty}>
           <Save size={15} aria-hidden="true" />
-          {t('op.players.editProfile.submit')}
+          {t('common.save')}
         </Button>
       </form>
     </Dialog>

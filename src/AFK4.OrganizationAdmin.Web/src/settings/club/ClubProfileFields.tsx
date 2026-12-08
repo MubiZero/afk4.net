@@ -46,7 +46,7 @@ export interface ClubBrandForm {
 const TIME_ZONES = ['Asia/Dushanbe', 'Asia/Tashkent', 'Asia/Almaty', 'Asia/Bishkek', 'Europe/Moscow', 'Asia/Yekaterinburg'];
 const LOCALES: Array<{ value: string; key: MessageKey }> = [
   { value: SupportedLocales.Russian, key: 'op.club.locale.ru' },
-  { value: SupportedLocales.Tajik, key: 'op.club.locale.tg' },
+  { value: SupportedLocales.Tajik, key: 'common.langTg' },
   { value: SupportedLocales.English, key: 'op.club.locale.en' }
 ];
 

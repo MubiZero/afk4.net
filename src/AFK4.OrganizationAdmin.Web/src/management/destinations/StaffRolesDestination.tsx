@@ -460,7 +460,7 @@ export function StaffRolesDestination({
             close={{ onClose: () => setSelectedStaffUserId(null) }}
           >
             <div className="mgmt-drawer-section">
-              <div className="mgmt-section-title"><span>{t('op.management.staff.profileSection.title')}</span></div>
+              <div className="mgmt-section-title"><span>{t('common.profile')}</span></div>
               <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitProfile(); }}>
                 <div className="mgmt-form-grid">
                   <label>{t('op.settings.staff.profileLogin')}

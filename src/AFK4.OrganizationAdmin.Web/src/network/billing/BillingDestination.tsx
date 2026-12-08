@@ -142,7 +142,7 @@ export function BillingDestination({
                   <span>{t('op.network.billing.col.number')}</span>
                   <span>{t('op.network.billing.col.issued')}</span>
                   <span>{t('op.network.billing.col.due')}</span>
-                  <span>{t('op.network.billing.col.amount')}</span>
+                  <span>{t('common.amount')}</span>
                   <span>{t('op.network.billing.col.status')}</span>
                 </div>
                 <div className="ctable-body">

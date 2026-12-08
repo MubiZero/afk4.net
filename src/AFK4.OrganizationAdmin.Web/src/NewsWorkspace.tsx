@@ -297,11 +297,11 @@ export function NewsWorkspace({
                     disabled={saving}
                     onClick={() => setDeleteTarget(items.find((n) => n.id === form.id) ?? null)}
                   >
-                    {t('op.news.delete')}
+                    {t('common.delete')}
                   </Button>
                 )}
                 <Button variant="primary" disabled={saving} onClick={() => void save()}>
-                  {t('op.news.save')}
+                  {t('common.save')}
                 </Button>
               </div>
             ) : undefined
@@ -386,7 +386,7 @@ export function NewsWorkspace({
           title={t('op.news.deleteTitle')}
           detail={deleteTarget.title}
           impact={t('op.news.deleteImpact')}
-          confirmLabel={t('op.news.delete')}
+          confirmLabel={t('common.delete')}
           onCancel={() => setDeleteTarget(null)}
           onConfirm={() => { const id = deleteTarget.id; setDeleteTarget(null); void remove(id); }}
         />

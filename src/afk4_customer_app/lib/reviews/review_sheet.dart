@@ -101,7 +101,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
         // по-прежнему называет действие.
         hint: _rating == 0 && !_sending ? l.customerReviewSheetPickRating : null,
         primary: AppAction(
-          _sending ? l.customerReviewSheetSending : l.customerReviewSheetSubmit,
+          _sending ? l.commonPlayerSending : l.customerReviewSheetSubmit,
           _rating == 0 || _sending ? null : _submit,
         ),
       ),

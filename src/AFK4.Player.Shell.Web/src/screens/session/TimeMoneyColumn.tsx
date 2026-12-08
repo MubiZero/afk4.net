@@ -129,7 +129,7 @@ export function TimeMoneyColumn({
         <div className="time-money__actions">
           <p className="time-money__hint">{t('playerShell.session.signInToManage')}</p>
           <Button variant="primary" block onClick={onSignIn}>
-            {t('playerShell.signIn.submit')}
+            {t('common.signIn')}
           </Button>
           <AssistButton wide />
         </div>
@@ -139,7 +139,7 @@ export function TimeMoneyColumn({
         <div className="time-money__actions">
           <p className="time-money__hint">{t('playerShell.session.otherPlayer')}</p>
           <Button variant="primary" block onClick={onSignOut}>
-            {t('playerShell.signOut')}
+            {t('common.signOut')}
           </Button>
           <AssistButton wide />
         </div>
@@ -163,7 +163,7 @@ function SignOutButton({ onSignOut }: { onSignOut: () => void }) {
   return (
     <Button block className="time-money__leave" onClick={onSignOut}>
       <LogOut aria-hidden="true" />
-      {t('playerShell.signOut')}
+      {t('common.signOut')}
     </Button>
   );
 }

@@ -80,7 +80,7 @@ export function TwoFactorChallenge({ onSubmit, onCancel, expiresAtUtc, onExpired
         </Field>
 
         <Button type="submit" block busy={isSubmitting} disabled={code.trim().length === 0}>
-          {isSubmitting ? t('auth.twoFactor.action.confirming') : t('auth.twoFactor.action.confirm')}
+          {isSubmitting ? t('auth.twoFactor.action.confirming') : t('common.confirm')}
           {isSubmitting ? null : <ArrowRight aria-hidden="true" />}
         </Button>
 

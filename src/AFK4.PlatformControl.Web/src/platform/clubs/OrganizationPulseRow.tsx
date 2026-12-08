@@ -52,7 +52,7 @@ export function OrganizationPulseRow({ organization, defaultExpanded, onOpen }: 
           <span className="pulse-chips">
             {organization.outstandingMinorUnits > 0 ? (
               <Badge variant="warning">
-                {t('platform.clubs.row.debtLabel')} {formatMinorUnits(organization.outstandingMinorUnits, organization.currencyCode)}
+                {t('common.debt')} {formatMinorUnits(organization.outstandingMinorUnits, organization.currencyCode)}
               </Badge>
             ) : null}
             {organization.alerts.map(alert => <AlertChip key={alert.kind} alert={alert} />)}

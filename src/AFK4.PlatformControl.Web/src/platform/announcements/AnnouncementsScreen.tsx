@@ -306,7 +306,7 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
 
             {locked ? <p className="mgmt-drawer-hint">{t('platform.announcements.audienceLockedHint')}</p> : null}
 
-            <Button disabled={pending || !canSave} onClick={save}>{t('platform.announcements.save')}</Button>
+            <Button disabled={pending || !canSave} onClick={save}>{t('common.save')}</Button>
             <Button variant="outline" disabled={pending} onClick={() => setDraft(null)}>{t('common.cancel')}</Button>
           </div>
         )}

@@ -102,7 +102,7 @@ export function RailAccount({ displayName, shift, onOpenAccount, onSignOut }: {
               onSignOut();
             }}
           >
-            <LogOut size={16} aria-hidden="true" /><span>{t('shell.signOut')}</span>
+            <LogOut size={16} aria-hidden="true" /><span>{t('common.signOut')}</span>
           </button>
         </div>,
         document.body

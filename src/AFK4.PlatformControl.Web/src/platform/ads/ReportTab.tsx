@@ -144,7 +144,7 @@ function ReportTable({ rows, formatNumber }: {
       </TableBody>
       <tfoot className="pc-ad-totals">
         <tr>
-          <td colSpan={6}>{t('platform.ads.report.total')}</td>
+          <td colSpan={6}>{t('common.total')}</td>
           <td className="ui-num">{formatNumber(totals.impressions)}</td>
           <td className="ui-num">{formatNumber(totals.shownSeconds)}</td>
         </tr>

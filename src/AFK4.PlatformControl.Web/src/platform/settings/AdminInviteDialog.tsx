@@ -67,7 +67,7 @@ export function AdminInviteDialog({ open, client, onOpenChange, onCreated }: {
         open={open}
         title={t('platform.settings.invite.created.title')}
         onClose={closeAfterCreated}
-        footer={<Button onClick={closeAfterCreated}>{t('platform.settings.invite.done')}</Button>}
+        footer={<Button onClick={closeAfterCreated}>{t('common.done')}</Button>}
       >
         <div className="mgmt-form">
           <AccessCodeHandoff code={created.code} activationUrl={activationUrl} idPrefix="invite" />

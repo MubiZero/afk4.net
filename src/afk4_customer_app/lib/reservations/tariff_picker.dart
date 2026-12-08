@@ -38,13 +38,13 @@ String? tariffScheduleLabel(TariffOptionDto tariff, L l) {
 }
 
 String _dayName(int index, L l) => switch (index) {
-  0 => l.customerTariffDayMon,
-  1 => l.customerTariffDayTue,
-  2 => l.customerTariffDayWed,
-  3 => l.customerTariffDayThu,
-  4 => l.customerTariffDayFri,
-  5 => l.customerTariffDaySat,
-  _ => l.customerTariffDaySun,
+  0 => l.commonWeekdayShortMon,
+  1 => l.commonWeekdayShortTue,
+  2 => l.commonWeekdayShortWed,
+  3 => l.commonWeekdayShortThu,
+  4 => l.commonWeekdayShortFri,
+  5 => l.commonWeekdayShortSat,
+  _ => l.commonWeekdayShortSun,
 };
 
 /// Выбор тарифа и цена брони по нему.
@@ -93,7 +93,7 @@ class TariffPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        GroupHeader(l.customerReservationsTariff),
+        GroupHeader(l.commonPlayerTariff),
         Wrap(
           spacing: Space.s2,
           runSpacing: Space.s2,

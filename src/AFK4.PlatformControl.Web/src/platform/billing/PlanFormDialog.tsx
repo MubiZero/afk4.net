@@ -46,8 +46,8 @@ export function PlanFormDialog({ open, mode, form, pending, onChange, onSubmit, 
       onClose={() => onOpenChange(false)}
       footer={
         <>
-          <Button variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>{t('platform.billing.action.cancel')}</Button>
-          <Button disabled={pending || !valid} onClick={onSubmit}>{t('platform.billing.planForm.save')}</Button>
+          <Button variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
+          <Button disabled={pending || !valid} onClick={onSubmit}>{t('common.save')}</Button>
         </>
       }
     >

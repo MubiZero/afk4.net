@@ -315,10 +315,7 @@ class _RequestRow extends StatelessWidget {
               ),
               const SizedBox(width: Space.s2),
               Expanded(
-                child: FilledButton(
-                  onPressed: busy ? null : onAccept,
-                  child: Text(l.customerFriendsAccept),
-                ),
+                child: FilledButton(onPressed: busy ? null : onAccept, child: Text(l.commonAccept)),
               ),
             ],
           ),

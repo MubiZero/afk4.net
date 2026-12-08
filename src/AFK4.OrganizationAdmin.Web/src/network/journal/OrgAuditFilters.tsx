@@ -12,8 +12,8 @@ export interface AuditDraft {
   targetType: string;
 }
 
-const PRESETS: { preset: RangePreset; labelKey: 'op.network.journal.range.today' | 'op.network.journal.range.7d' | 'op.network.journal.range.30d' }[] = [
-  { preset: 'today', labelKey: 'op.network.journal.range.today' },
+const PRESETS: { preset: RangePreset; labelKey: 'common.today' | 'op.network.journal.range.7d' | 'op.network.journal.range.30d' }[] = [
+  { preset: 'today', labelKey: 'common.today' },
   { preset: '7d', labelKey: 'op.network.journal.range.7d' },
   { preset: '30d', labelKey: 'op.network.journal.range.30d' }
 ];

@@ -316,7 +316,7 @@ export function EventsWorkspace({
                   </Button>
                 )}
                 <Button variant="primary" onClick={() => void save()}>
-                  {t('op.events.save')}
+                  {t('common.save')}
                 </Button>
               </div>
             ) : undefined

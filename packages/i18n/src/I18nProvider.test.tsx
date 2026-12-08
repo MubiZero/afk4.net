@@ -41,7 +41,7 @@ it('applies English plural forms for the en locale', () => {
 it('returns a plain message unchanged when called without values', () => {
   function Plain() {
     const { t } = useI18n();
-    return <span>{t('auth.field.password')}</span>;
+    return <span>{t('common.pin.field')}</span>;
   }
   render(<I18nProvider initialLocale="ru"><Plain /></I18nProvider>);
   expect(screen.getByText('ПИН-код')).toBeInTheDocument();

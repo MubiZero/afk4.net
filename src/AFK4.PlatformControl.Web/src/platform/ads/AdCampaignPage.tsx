@@ -424,7 +424,7 @@ function CreativesTable({ creatives, pending, onEdit, onModerate, onArchive }: {
                   <RowActions
                     label={t('platform.row.more', { name: creative.title })}
                     actions={[
-                      ...(actions.includes('reject') ? [{ id: 'reject', label: t('platform.ads.moderation.reject'), disabled: pending, onSelect: () => onModerate(creative, 'reject') }] : []),
+                      ...(actions.includes('reject') ? [{ id: 'reject', label: t('common.reject'), disabled: pending, onSelect: () => onModerate(creative, 'reject') }] : []),
                       ...(actions.includes('edit') && editable ? [{ id: 'edit', label: t('platform.ads.edit'), disabled: pending, onSelect: () => onEdit(creative) }] : []),
                       ...(actions.includes('archive') ? [{ id: 'archive', label: t('platform.ads.creative.archive'), danger: true, disabled: pending, onSelect: () => onArchive(creative) }] : [])
                     ]}

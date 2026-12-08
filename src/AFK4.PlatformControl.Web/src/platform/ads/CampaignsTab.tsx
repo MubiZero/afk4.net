@@ -145,7 +145,7 @@ export function CampaignsTab({ client, organizationsClient, onOpenCampaign, onOp
                     <TableCell>
                       <span className="pc-cell-actions">
                         <Button size="sm" variant="outline" onClick={() => onOpenCampaign(campaign.campaignId)}>
-                          {t('platform.ads.campaigns.open')}
+                          {t('common.open')}
                         </Button>
                       </span>
                     </TableCell>

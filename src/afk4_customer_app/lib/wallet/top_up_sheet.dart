@@ -320,7 +320,7 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
           controller: _amount,
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: l.customerWalletAmount),
+          decoration: InputDecoration(labelText: l.commonAmount),
           onSubmitted: (_) => _pending ? null : _submit(online: online),
         ),
         const SizedBox(height: Space.s3),

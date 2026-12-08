@@ -99,7 +99,7 @@ export function ClientDrawer({
 
   const facts: Fact[] = [];
   if (debtMinorUnits > 0) {
-    facts.push({ label: t('op.players.wallet.debtLabel'), value: <Money minorUnits={debtMinorUnits} currencyCode={currencyCode} className="client-fact-debt" /> });
+    facts.push({ label: t('common.debt'), value: <Money minorUnits={debtMinorUnits} currencyCode={currencyCode} className="client-fact-debt" /> });
   }
   // Придержанное — только когда оно есть: у большинства клиентов это вечный ноль, и нулевая
   // строка заставляла бы каждый раз гадать, что она значит.
@@ -116,7 +116,7 @@ export function ClientDrawer({
     facts.push({ label: t('op.players.fact.booking'), value: booking.seatName ? `${booking.timeLabel} · ${booking.seatName}` : booking.timeLabel });
   }
   if (birthday) {
-    facts.push({ label: t('op.players.fact.birthday'), value: t('op.players.birthday', { date: birthday.label, age: birthday.age }) });
+    facts.push({ label: t('common.birthday'), value: t('op.players.birthday', { date: birthday.label, age: birthday.age }) });
   }
 
   // Частые действия — ровным рядом под главной. Посадить того, кто уже сидит, некуда.

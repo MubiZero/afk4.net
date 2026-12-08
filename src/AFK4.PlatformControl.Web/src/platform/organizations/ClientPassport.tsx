@@ -251,7 +251,7 @@ export function ClientPassport({ client, organization, access, onUpdated }: Prop
           : t('platform.organization.passport.activateTitle')}
         description={statusTarget === 'deletion_pending' ? t('platform.organization.passport.offboardBody') : undefined}
         confirmLabel={t('platform.organization.statusForm.confirm')}
-        cancelLabel={t('platform.organization.statusForm.cancel')}
+        cancelLabel={t('common.cancel')}
         reasonLabel={statusTarget !== 'active' ? t('platform.organization.statusForm.reason') : undefined}
         destructive={statusTarget !== 'active'}
         pending={statusPending}

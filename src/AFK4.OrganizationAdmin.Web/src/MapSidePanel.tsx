@@ -79,7 +79,7 @@ function ActionFeedback({ feedback }: { feedback: Feedback }) {
     return (
       <div className="action-feedback done" role="status" aria-live="polite">
         <span className="action-feedback-check" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
-        <span>{t('op.map.panel.actionDone')}</span>
+        <span>{t('common.done')}</span>
       </div>
     );
   }
@@ -188,7 +188,7 @@ function CheckoutDialog({
         ...(prepaid > 0 && (quote.timeCharge?.minorUnits ?? 0) === 0
           ? []
           : [{
-            label: `${t('op.checkout.lineTime')} · ${formatBilledDuration(quote.billableSeconds ?? 0, t)}`,
+            label: `${t('common.time')} · ${formatBilledDuration(quote.billableSeconds ?? 0, t)}`,
             amountMinorUnits: quote.timeCharge?.minorUnits ?? 0
           }]),
         ...((quote.posTotal?.minorUnits ?? 0) > 0

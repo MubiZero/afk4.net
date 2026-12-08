@@ -10,7 +10,7 @@ type GatedNavItem = NavItem & { capability?: PlatformCapability };
 // собственных прав и надпись «редактирование недоступно».
 const platformNav: GatedNavItem[] = [
   { key: 'clubs', labelKey: 'nav.platform.clubs', path: '/admin', icon: Building2, capability: 'organizations.read' },
-  { key: 'money', labelKey: 'nav.platform.money', path: '/admin/money', icon: Wallet, capability: 'billing.read' },
+  { key: 'money', labelKey: 'common.money', path: '/admin/money', icon: Wallet, capability: 'billing.read' },
   { key: 'updates', labelKey: 'nav.platform.updates', path: '/admin/updates', icon: DownloadCloud, capability: 'updates.read' },
   { key: 'journal', labelKey: 'nav.platform.journal', path: '/admin/journal', icon: ScrollText, capability: 'audit.read' },
   { key: 'health', labelKey: 'nav.platform.health', path: '/admin/health', icon: Activity, capability: 'health.read' },

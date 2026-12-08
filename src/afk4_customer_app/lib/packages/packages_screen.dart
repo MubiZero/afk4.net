@@ -101,7 +101,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
         formatMoney(offer.priceMinorUnits, offer.currencyCode, locale: locale),
         formatPackageDuration(l, offer.totalSeconds),
       ),
-      cancelLabel: l.customerPackagesCancel,
+      cancelLabel: l.commonCancel,
       confirmLabel: l.customerPackagesBuy,
     );
     if (!confirmed || !mounted) return;

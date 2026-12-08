@@ -15,7 +15,7 @@ const rt = createTranslator('ru');
 
 describe('playerStatusLabel', () => {
   it('maps known status keys to localized keys and passes through unknown', () => {
-    expect(playerStatusLabel('debt', t)).toBe('op.players.status.debt');
+    expect(playerStatusLabel('debt', t)).toBe('common.debt');
     expect(playerStatusLabel('inactive', t)).toBe('op.players.status.inactive');
     expect(playerStatusLabel('active', t)).toBe('op.players.status.active');
     expect(playerStatusLabel('mystery', t)).toBe('mystery');

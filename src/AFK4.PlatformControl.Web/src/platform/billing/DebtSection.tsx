@@ -201,7 +201,7 @@ export function DebtSection({ client, access }: { client: DebtSectionClients; ac
         open={action !== null && action.kind === 'markPaid'}
         title={t('platform.billing.markPaid.title')}
         confirmLabel={t('platform.billing.markPaid.confirm')}
-        cancelLabel={t('platform.billing.action.cancel')}
+        cancelLabel={t('common.cancel')}
         reasonLabel={t('platform.billing.markPaid.reference')}
         pending={pending}
         onConfirm={reason => void confirm(reason)}
@@ -212,7 +212,7 @@ export function DebtSection({ client, access }: { client: DebtSectionClients; ac
         open={action !== null && action.kind === 'toggleStatus'}
         title={nextStatus === 'suspended' ? t('platform.organization.passport.suspendTitle') : t('platform.organization.passport.activateTitle')}
         confirmLabel={t('platform.organization.statusForm.confirm')}
-        cancelLabel={t('platform.organization.statusForm.cancel')}
+        cancelLabel={t('common.cancel')}
         reasonLabel={nextStatus === 'suspended' ? t('platform.organization.statusForm.reason') : undefined}
         destructive={nextStatus === 'suspended'}
         pending={pending}
@@ -223,8 +223,8 @@ export function DebtSection({ client, access }: { client: DebtSectionClients; ac
       <ConfirmDialog
         open={action !== null && action.kind === 'note'}
         title={t('platform.debt.note.title')}
-        confirmLabel={t('platform.debt.note.confirm')}
-        cancelLabel={t('platform.billing.action.cancel')}
+        confirmLabel={t('common.save')}
+        cancelLabel={t('common.cancel')}
         reasonLabel={t('platform.debt.note.body')}
         pending={pending}
         onConfirm={reason => void confirm(reason)}

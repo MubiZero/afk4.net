@@ -25,7 +25,7 @@ export function playerStatusLabel(status: string, t: TFunc): string {
     case 'active':
       return t('op.players.status.active');
     case 'debt':
-      return t('op.players.status.debt');
+      return t('common.debt');
     case 'inactive':
       return t('op.players.status.inactive');
     default:

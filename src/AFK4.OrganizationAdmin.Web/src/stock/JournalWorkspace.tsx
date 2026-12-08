@@ -24,7 +24,7 @@ import { formatDateParts } from '@afk4/formatting';
 const TYPE_FILTERS: JournalTypeFilter[] = ['all', 'purchase', 'sale', 'refund', 'adjustment'];
 const PERIODS: JournalPeriod[] = ['today', 'week', 'all'];
 const PERIOD_LABEL_KEYS: Record<JournalPeriod, MessageKey> = {
-  today: 'op.stock.journal.period.today',
+  today: 'common.today',
   week: 'op.stock.journal.period.week',
   all: 'op.stock.journal.period.all',
 };
@@ -128,9 +128,9 @@ export function JournalWorkspace({
 
   const dayLabel = (dayKey: string): string => {
     const today = new Date(nowMs);
-    if (dayKey === clubDayKey(nowMs)) return t('op.stock.journal.today');
+    if (dayKey === clubDayKey(nowMs)) return t('common.today');
     if (dayKey === clubDayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1).getTime())) {
-      return t('op.stock.journal.yesterday');
+      return t('common.yesterday');
     }
     const [year, month, day] = dayKey.split('-').map(Number);
     return dayOf(new Date(year, month - 1, day));

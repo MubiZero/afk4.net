@@ -169,7 +169,7 @@ export function CashShiftWorkspace({
               {/* Итог выручки — в шапке раздела; здесь — из чего он сложился. */}
               <section className="cash-shift-revenue-strip" aria-label={t('op.cash.shift.revenueTitle')}>
                 <div className="cash-shift-revenue-total"><strong>{t('op.cash.shift.revenueTitle')}</strong></div>
-                <div><span>{t('op.shifts.time')}</span><strong><Money minorUnits={current.earned.time.minorUnits} currencyCode={currencyCode} /></strong><small>{percent(current.earned.time.minorUnits)}%</small></div>
+                <div><span>{t('common.time')}</span><strong><Money minorUnits={current.earned.time.minorUnits} currencyCode={currencyCode} /></strong><small>{percent(current.earned.time.minorUnits)}%</small></div>
                 <div><span>{t('op.shifts.goods')}</span><strong><Money minorUnits={current.earned.goods.minorUnits} currencyCode={currencyCode} /></strong><small>{percent(current.earned.goods.minorUnits)}%</small></div>
                 {/* Удержания за неявку показываем, только когда они есть: у филиала, который
                     предоплату не удерживает, это вечный ноль, а полоса выручки — беглый взгляд,

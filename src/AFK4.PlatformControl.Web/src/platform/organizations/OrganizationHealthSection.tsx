@@ -54,7 +54,7 @@ export function OrganizationHealthSection({ client, organizationId }: Props) {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t('platform.organization.health.col.time')}</TableHead>
+                    <TableHead>{t('common.time')}</TableHead>
                     <TableHead>{t('platform.organization.health.col.source')}</TableHead>
                     <TableHead>{t('platform.organization.health.col.action')}</TableHead>
                     <TableHead>{t('platform.organization.health.col.outcome')}</TableHead>

@@ -289,7 +289,7 @@ export function GamesDestination({ backend, session, onDirtyChange }: Destinatio
             footer={canManage ? (
               <div className="mgmt-form-actions">
                 <Button variant="primary" disabled={saving} onClick={() => void save()}>
-                  {t('op.games.save')}
+                  {t('common.save')}
                 </Button>
               </div>
             ) : undefined}

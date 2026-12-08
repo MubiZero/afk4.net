@@ -132,7 +132,7 @@ export function PhoneVerificationCard({ backend }: { backend: PhoneVerificationB
 
       {phase === 'idle' && (
         <div className="account-phone-form">
-          <label>{t('account.phone.field')}
+          <label>{t('common.phoneNumber')}
             <input
               inputMode="tel"
               placeholder={t('account.phone.placeholder')}
@@ -159,7 +159,7 @@ export function PhoneVerificationCard({ backend }: { backend: PhoneVerificationB
           </label>
           <div className="account-phone-actions">
             <button type="button" disabled={busy || code.trim().length === 0} onClick={() => void confirm()}>
-              {t('account.phone.confirm')}
+              {t('common.confirm')}
             </button>
             <button type="button" className="secondary" disabled={busy} onClick={() => void sendCode()}>
               {t('account.phone.resend')}

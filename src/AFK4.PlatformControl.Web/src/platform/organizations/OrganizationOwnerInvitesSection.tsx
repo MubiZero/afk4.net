@@ -210,7 +210,7 @@ export function OrganizationOwnerInvitesSection({ client, organizationId, branch
         open={revokeId !== null}
         title={t('platform.organization.invites.revokeTitle')}
         confirmLabel={t('platform.organization.invites.revokeConfirm')}
-        cancelLabel={t('platform.organization.statusForm.cancel')}
+        cancelLabel={t('common.cancel')}
         reasonLabel={t('platform.organization.invites.revokeReason')}
         destructive
         pending={revoking}

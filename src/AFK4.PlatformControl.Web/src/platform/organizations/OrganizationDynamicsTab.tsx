@@ -65,7 +65,7 @@ export function OrganizationDynamicsTab({ client, organizationId, branches }: {
         </DeferredSkeleton>
       ) : null}
       {state.status === 'error' ? (
-        <ErrorState title={i18n.t('platform.dynamics.error')} message={state.message} retryLabel={state.canRetry ? i18n.t('platform.dynamics.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />
+        <ErrorState title={i18n.t('platform.dynamics.error')} message={state.message} retryLabel={state.canRetry ? i18n.t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />
       ) : null}
       {state.status === 'ready' ? <DynamicsContent i18n={i18n} data={state.data} /> : null}
     </div>

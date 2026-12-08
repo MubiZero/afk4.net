@@ -53,7 +53,7 @@ export function OwnerTransferDialog({ client, organizationId, onClose, onTransfe
       onClose={onClose}
       footer={
         <>
-          <Button variant="outline" disabled={pending} onClick={onClose}>{t('platform.organization.ownerTransferDialog.cancel')}</Button>
+          <Button variant="outline" disabled={pending} onClick={onClose}>{t('common.cancel')}</Button>
           <Button variant="destructive" disabled={pending || !canSubmit} aria-describedby={emailBlocked.describedBy} onClick={() => void submit()}>{t('platform.organization.ownerTransferDialog.save')}</Button>
         </>
       }

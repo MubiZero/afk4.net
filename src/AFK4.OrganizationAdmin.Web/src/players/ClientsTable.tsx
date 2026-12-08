@@ -100,7 +100,7 @@ export function ClientsTable({
       <div className="ctable-head ctable-grid" aria-hidden="true">
         <span>{t('op.players.table.col.client')}</span>
         <span className="r">{t('op.players.table.col.balance')}</span>
-        <span className="r">{t('op.players.table.col.debt')}</span>
+        <span className="r">{t('common.debt')}</span>
         <span>{t('op.players.table.col.now')}</span>
         <span>{t('op.players.table.col.visit')}</span>
       </div>

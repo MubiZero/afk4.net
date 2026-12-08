@@ -61,7 +61,7 @@ export function SubscriptionsTab({ client }: { client: SubscriptionsApi }) {
               <TableHead>{t('platform.billing.column.organization')}</TableHead>
               <TableHead>{t('platform.billing.column.plan')}</TableHead>
               <TableHead>{t('platform.billing.column.status')}</TableHead>
-              <TableHead className="ui-num">{t('platform.billing.column.amount')}</TableHead>
+              <TableHead className="ui-num">{t('common.amount')}</TableHead>
               <TableHead>{t('platform.billing.column.interval')}</TableHead>
               <TableHead>{t('platform.billing.column.periodEnd')}</TableHead>
             </TableRow>

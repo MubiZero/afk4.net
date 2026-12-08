@@ -152,7 +152,7 @@ export function CategoriesPanel({ backend, categories, canManage, onChanged, onF
                 }}
               />
               <Button size="sm" variant="primary" disabled={busy || draftName.trim().length === 0} onClick={() => void submitRename()}>
-                {t('op.management.goods.category.save')}
+                {t('common.save')}
               </Button>
               <Button size="sm" disabled={busy} onClick={() => setEditingId(null)}>{t('common.cancel')}</Button>
             </span>

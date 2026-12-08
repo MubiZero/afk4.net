@@ -13,7 +13,7 @@ const FADE_MS = 700;
 
 const KIND_LABEL: Partial<Record<string, MessageKey>> = {
   [ShowcaseCardKindNames.News]: 'common.player.clubNews',
-  [ShowcaseCardKindNames.Tariff]: 'playerShell.showcase.kind.tariff',
+  [ShowcaseCardKindNames.Tariff]: 'common.player.tariff',
   [ShowcaseCardKindNames.Product]: 'playerShell.showcase.kind.product',
   [ShowcaseCardKindNames.BarHit]: 'playerShell.showcase.kind.barHit',
   [ShowcaseCardKindNames.Tournament]: 'playerShell.showcase.kind.tournament',

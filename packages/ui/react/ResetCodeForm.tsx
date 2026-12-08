@@ -38,7 +38,7 @@ export function ResetCodeForm({ channel, code, onCodeChange, newPassword, onNewP
         />
         <span id={`${codeId}-hint`} className="ui-field-hint">{t('auth.forgot.code.hint', { min: PIN_LENGTH })}</span>
       </Field>
-      <Field label={t('auth.forgot.phone.newPassword')} htmlFor={passwordId}>
+      <Field label={t('common.pin.new')} htmlFor={passwordId}>
         <input
           id={passwordId}
           type="password"
@@ -53,7 +53,7 @@ export function ResetCodeForm({ channel, code, onCodeChange, newPassword, onNewP
         <span id={`${passwordId}-hint`} className="ui-field-hint">{t('auth.forgot.newPassword.hint', { min: PIN_LENGTH })}</span>
       </Field>
       <Button type="submit" variant="primary" busy={busy} disabled={!canSubmit}>
-        <span>{busy ? t('auth.forgot.phone.resetting') : t('auth.forgot.phone.reset')}</span>
+        <span>{busy ? t('auth.forgot.phone.resetting') : t('common.pin.change')}</span>
       </Button>
     </form>
   );
