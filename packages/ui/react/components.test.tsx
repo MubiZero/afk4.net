@@ -205,6 +205,12 @@ describe('Field', () => {
     render(<Field label="Заметка"><textarea /></Field>);
     expect(screen.getByRole('textbox', { name: 'Заметка' }).closest('label')?.className).toBe('ui-field');
   });
+
+  it('keeps the screen class next to ui-field in both markups', () => {
+    render(<><Field label="Сумма" className="top-up__custom"><input /></Field><Field label="Имя" htmlFor="n" className="wide"><input id="n" /></Field></>);
+    expect(screen.getByRole('textbox', { name: 'Сумма' }).closest('.ui-field')?.className).toBe('ui-field top-up__custom');
+    expect(screen.getByRole('textbox', { name: 'Имя' }).closest('.ui-field')?.className).toBe('ui-field wide');
+  });
 });
 
 describe('Table', () => {

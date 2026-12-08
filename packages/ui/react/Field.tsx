@@ -14,9 +14,11 @@ export function fieldErrorId(htmlFor: string): string {
   return `${htmlFor}-error`;
 }
 
-export function Field({ label, htmlFor, hint, error, children }: {
+export function Field({ label, htmlFor, hint, error, className, children }: {
   label: ReactNode;
   htmlFor?: string;
+  /** Класс экрана рядом с `ui-field`: ширина или место в сетке, а не вид самого поля. */
+  className?: string;
   hint?: string;
   error?: string;
   children: ReactNode;
@@ -27,9 +29,10 @@ export function Field({ label, htmlFor, hint, error, children }: {
       {hint !== undefined ? <span className="ui-field-hint">{hint}</span> : null}
     </>
   );
+  const classes = className === undefined ? 'ui-field' : `ui-field ${className}`;
   if (htmlFor === undefined) {
     return (
-      <label className="ui-field">
+      <label className={classes}>
         {label}
         {children}
         {notes}
@@ -37,7 +40,7 @@ export function Field({ label, htmlFor, hint, error, children }: {
     );
   }
   return (
-    <div className="ui-field">
+    <div className={classes}>
       <label htmlFor={htmlFor}>{label}</label>
       {children}
       {notes}

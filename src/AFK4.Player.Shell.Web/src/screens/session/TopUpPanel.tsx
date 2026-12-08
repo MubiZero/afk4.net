@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAttemptKey } from '@afk4/http';
 import { TopUpMethodNames, type BankPaymentStatusDto, type BankPaymentStatusName, type PlayerDashboardDto, type PlayerTopUpIntentDto, type PlayerTopUpMethodsDto } from '@afk4/contracts';
 import { formatMinorUnits, useI18n, type MessageKey } from '@afk4/i18n';
@@ -10,7 +10,7 @@ import { BANK_POLL_MS, TOP_UP_PRESETS_MAJOR, outcomeOf, parseMajorAmount } from 
 import { topUpQrPayload } from '../../topUpQrPayload';
 import { AssistButton } from '../../ui/AssistButton';
 import { QrCode } from '../../ui/QrCode';
-import { Button } from '@afk4/ui/react';
+import { Button, Field } from '@afk4/ui/react';
 
 type Stage =
   | { kind: 'choose' }
@@ -37,7 +37,6 @@ export function TopUpPanel({
   pollMs?: number;
 }) {
   const { t } = useI18n();
-  const customId = useId();
   const [methods, setMethods] = useState<PlayerTopUpMethodsDto | null>(null);
   const [balance, setBalance] = useState<PlayerDashboardDto['walletBalance'] | null>(null);
   const [amountMinor, setAmountMinor] = useState<number | null>(null);
@@ -178,10 +177,8 @@ export function TopUpPanel({
           </button>
         ))}
       </div>
-      <label className="ui-field top-up__custom" htmlFor={customId}>
-        <span className="ui-field-label">{t('playerShell.topUp.custom')}</span>
+      <Field label={t('playerShell.topUp.custom')} className="top-up__custom">
         <input
-          id={customId}
           className="ui-input"
           inputMode="decimal"
           value={custom}
@@ -191,7 +188,7 @@ export function TopUpPanel({
             setAmountMinor(parseMajorAmount(event.currentTarget.value));
           }}
         />
-      </label>
+      </Field>
       {customInvalid ? <p className="banner banner--danger" role="alert">{t('playerShell.topUp.invalidAmount')}</p> : null}
       {problem ? <p className="banner banner--danger" role="alert">{t(problem)}</p> : null}
       <div className="top-up__action">
