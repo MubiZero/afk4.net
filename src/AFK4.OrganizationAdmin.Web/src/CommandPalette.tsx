@@ -324,7 +324,7 @@ export function CommandPalette({
           {searching && (
             <>
               {search.status === 'searching' && (
-                <p className="command-palette-empty">{t('op.command.palette.searching')}</p>
+                <p className="command-palette-empty">{t('common.searching')}</p>
               )}
               {search.status === 'failed' && (
                 <p className="command-palette-empty">{t('op.command.palette.searchFailed')}</p>

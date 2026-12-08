@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Select, Button, Dialog } from '@afk4/ui/react';
+import { useCallback, useState } from 'react';
+import { Select, Button, Dialog, useLoadable } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { SessionStartForm, SessionStartSkeleton, createSessionStartSelection, type SessionStartSelection } from '../session/SessionStartForm';
 import { DeferredSkeleton, SkeletonControl, SkeletonLine } from '../LoadingSkeleton';
@@ -24,6 +24,8 @@ interface FreeSeat {
  * после карточки. Форма запуска здесь та же, что на Карте, но клиент уже известен: перепутать
  * тёзку негде.
  */
+const NO_SEATS: FreeSeat[] = [];
+
 export function ClientSessionModal({ backend, player, currencyCode, onClose, onStarted }: {
   backend: OperatorBackendContext;
   player: PlayerClientItem & { playerAccountId: string };
@@ -32,12 +34,11 @@ export function ClientSessionModal({ backend, player, currencyCode, onClose, onS
   onStarted: (seatName: string) => void | Promise<void>;
 }) {
   const { t } = useI18n();
-  const [seats, setSeats] = useState<FreeSeat[] | null>(null);
-  const [seatId, setSeatId] = useState('');
+  const [pickedSeatId, setPickedSeatId] = useState('');
   const [selection, setSelection] = useState<SessionStartSelection>(() => createSessionStartSelection('prepaid_wallet'));
   const [formValid, setFormValid] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
 
   // Форма перезапрашивает тарифы и пакеты, когда меняется загрузчик, и ждёт, что родитель его
   // запоминает. Здесь загрузчики были новыми стрелками на каждой отрисовке: ответ тарифов менял
@@ -56,33 +57,28 @@ export function ClientSessionModal({ backend, player, currencyCode, onClose, onS
     [backend.config, backend.session]
   );
 
-  useEffect(() => {
-    let active = true;
-    createAuthenticatedOperatorClients(backend.config, backend.session).floorMap
-      .getFloorMap(backend.branchId)
-      .then((map) => {
-        if (!active) return;
-        // Свободные места и без активной сессии — те же, что на Карте предлагают под запуск.
-        const free = map.seats
-          .filter(isSeatReadyForGuest)
-          .map((seat) => ({ seatId: seat.seatId, seatName: seat.seatName, zoneName: seat.zoneName }));
-        setSeats(free);
-        setSeatId(free[0]?.seatId ?? '');
-      })
-      .catch((reason) => {
-        if (!active) return;
-        setSeats([]);
-        setError(projectOperatorError(reason, t).detail);
-      });
-    return () => { active = false; };
-  }, [backend.branchId, backend.config, backend.session, t]);
+  const loadedSeats = useLoadable<FreeSeat[], string>(
+    async () => {
+      const map = await createAuthenticatedOperatorClients(backend.config, backend.session).floorMap.getFloorMap(backend.branchId);
+      // Свободные места и без активной сессии — те же, что на Карте предлагают под запуск.
+      return map.seats
+        .filter(isSeatReadyForGuest)
+        .map((seat) => ({ seatId: seat.seatId, seatName: seat.seatName, zoneName: seat.zoneName }));
+    },
+    [backend.branchId, backend.config, backend.session],
+    { projectError: (reason) => projectOperatorError(reason, t).detail }
+  );
+  const seats = loadedSeats.status === 'loading' ? null : loadedSeats.status === 'ready' ? loadedSeats.data : NO_SEATS;
+  // Пока выбор не сделан (или выбранное место ушло), предложено первое свободное.
+  const seatId = seats?.some((seat) => seat.seatId === pickedSeatId) ? pickedSeatId : (seats?.[0]?.seatId ?? '');
+  const error = startError ?? (loadedSeats.status === 'error' ? loadedSeats.error : null);
 
   const selectedSeat = seats?.find((seat) => seat.seatId === seatId) ?? null;
 
   const start = async () => {
     if (selectedSeat === null || busy) return;
     setBusy(true);
-    setError(null);
+    setStartError(null);
     try {
       if (!hasPermission(backend.session, permissionNames.startSession)) {
         throw new Error(t('op.shell.err.noPermStart'));
@@ -108,7 +104,7 @@ export function ClientSessionModal({ backend, player, currencyCode, onClose, onS
         clients.sessions.startGuestSession(branchId, { ...start, idempotencyKey }));
       await onStarted(selectedSeat.seatName);
     } catch (reason) {
-      setError(projectOperatorError(reason, t).detail);
+      setStartError(projectOperatorError(reason, t).detail);
     } finally {
       setBusy(false);
     }
@@ -125,7 +121,7 @@ export function ClientSessionModal({ backend, player, currencyCode, onClose, onS
         <DeferredSkeleton>
           {/* Та же форма, что придёт: место, форма запуска и две кнопки внизу. */}
           <div className="clients-new-form" data-skeleton="form" aria-hidden="true">
-            <label>{t('op.players.session.seatLabel')}</label>
+            <label>{t('common.seat')}</label>
             <SkeletonControl size="sm" />
             <SessionStartSkeleton />
             <div className="critical-confirmation-actions">
@@ -137,12 +133,12 @@ export function ClientSessionModal({ backend, player, currencyCode, onClose, onS
         <p>{error ?? t('op.players.session.noFreeSeats')}</p>
       ) : (
         <div className="clients-new-form">
-          <label htmlFor="client-session-seat">{t('op.players.session.seatLabel')}</label>
+          <label htmlFor="client-session-seat">{t('common.seat')}</label>
           <Select
             id="client-session-seat"
             value={seatId}
             disabled={busy}
-            onChange={setSeatId}
+            onChange={setPickedSeatId}
             options={seats.map((seat) => ({ value: seat.seatId, label: `${seat.zoneName} · ${seat.seatName}` }))}
           />
 

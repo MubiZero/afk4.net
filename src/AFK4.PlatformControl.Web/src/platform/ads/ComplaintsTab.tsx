@@ -66,7 +66,7 @@ export function ComplaintsTab({ client, onOpenCampaign }: {
                 <TableHead>{t('platform.ads.complaints.column.ad')}</TableHead>
                 <TableHead>{t('platform.ads.complaints.column.reason')}</TableHead>
                 <TableHead>{t('platform.ads.complaints.column.status')}</TableHead>
-                <TableHead>{t('platform.ads.complaints.column.actions')}</TableHead>
+                <TableHead>{t('common.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

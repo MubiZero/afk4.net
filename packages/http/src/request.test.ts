@@ -67,7 +67,7 @@ describe('request', () => {
   it('сервер молчит дольше предела: статус 0, transport_timeout', async () => {
     const { fetchImpl } = server(hangs);
 
-    const error = await request({ url: 'https://api.test/x', timeoutMs: 20, fetchImpl }).catch((e: unknown) => e);
+    const error = await request({ url: 'https://api.test/x', timeoutMs: 20, retries: 0, fetchImpl }).catch((e: unknown) => e);
 
     expect(error).toMatchObject({ status: 0, code: TransportErrorCodes.Timeout });
   });
@@ -75,7 +75,7 @@ describe('request', () => {
   it('нет сети: статус 0, transport_network, а не сырой TypeError', async () => {
     const { fetchImpl } = server(new TypeError('Failed to fetch'));
 
-    const error = await request({ url: 'https://api.test/x', fetchImpl }).catch((e: unknown) => e);
+    const error = await request({ url: 'https://api.test/x', retries: 0, fetchImpl }).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 0, code: TransportErrorCodes.Network });
@@ -85,7 +85,7 @@ describe('request', () => {
     const stalled = new Response(new ReadableStream({ start() {} }), { status: 200 });
     const { fetchImpl } = server(stalled);
 
-    const error = await request({ url: 'https://api.test/x', timeoutMs: 20, fetchImpl }).catch((e: unknown) => e);
+    const error = await request({ url: 'https://api.test/x', timeoutMs: 20, retries: 0, fetchImpl }).catch((e: unknown) => e);
 
     expect(error).toMatchObject({ status: 0, code: TransportErrorCodes.Timeout });
   });
@@ -135,6 +135,99 @@ describe('request', () => {
     const error = await request({ url: 'https://api.test/x', renew: async () => null, fetchImpl }).catch((e: unknown) => e);
 
     expect(error).toMatchObject({ status: 401 });
+    expect(calls).toHaveLength(1);
+  });
+});
+
+describe('request: повторы GET', () => {
+  const retry = { retryDelayMs: 1 };
+
+  it('нет сети, потом ответ: GET повторяется и отдаёт результат', async () => {
+    const { calls, fetchImpl } = server(new TypeError('Failed to fetch'), Response.json({ ok: 1 }));
+
+    expect(await request<unknown>({ url: 'https://api.test/x', fetchImpl, ...retry })).toEqual({ ok: 1 });
+    expect(calls).toHaveLength(2);
+  });
+
+  it('502, 503, 504 и молчание сервера лечатся повтором', async () => {
+    const { calls, fetchImpl } = server(
+      new Response('', { status: 502 }),
+      new Response('', { status: 503 }),
+      hangs,
+      Response.json({ ok: 1 })
+    );
+
+    expect(await request<unknown>({ url: 'https://api.test/x', retries: 3, timeoutMs: 20, fetchImpl, ...retry })).toEqual({ ok: 1 });
+    expect(calls).toHaveLength(4);
+  });
+
+  it('попытки кончаются: наверх уходит последний сбой', async () => {
+    const { calls, fetchImpl } = server(
+      new Response('', { status: 503 }),
+      new Response('', { status: 503 }),
+      new Response('', { status: 504 }),
+      Response.json({ ok: 1 })
+    );
+
+    const error = await request({ url: 'https://api.test/x', fetchImpl, ...retry }).catch((e: unknown) => e);
+
+    expect(error).toMatchObject({ status: 504 });
+    expect(calls).toHaveLength(3);
+  });
+
+  it('400, 404, 409 и 500 не повторяются: повтор их не исправит', async () => {
+    for (const status of [400, 404, 409, 500]) {
+      const { calls, fetchImpl } = server(new Response('', { status }), Response.json({}));
+
+      const error = await request({ url: 'https://api.test/x', fetchImpl, ...retry }).catch((e: unknown) => e);
+
+      expect(error).toMatchObject({ status });
+      expect(calls).toHaveLength(1);
+    }
+  });
+
+  it('POST, PUT, PATCH и DELETE не повторяются никогда: запись могла дойти', async () => {
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+      const { calls, fetchImpl } = server(new Response('', { status: 503 }), new TypeError('x'), Response.json({}));
+
+      const error = await request({ url: 'https://api.test/x', method, retries: 5, fetchImpl, ...retry }).catch((e: unknown) => e);
+
+      expect(error).toMatchObject({ status: 503 });
+      expect(calls).toHaveLength(1);
+    }
+  });
+
+  it('отмена до сбоя: повторов нет, отмена пробрасывается как есть', async () => {
+    const { calls, fetchImpl } = server(hangs, Response.json({}));
+    const controller = new AbortController();
+
+    const pending = request({ url: 'https://api.test/x', signal: controller.signal, fetchImpl, ...retry }).catch((e: unknown) => e);
+    controller.abort();
+
+    expect(((await pending) as Error).name).toBe('AbortError');
+    expect(calls).toHaveLength(1);
+  });
+
+  it('отмена во время паузы между попытками обрывает ожидание', async () => {
+    const { calls, fetchImpl } = server(new Response('', { status: 503 }), Response.json({}));
+    const controller = new AbortController();
+
+    const pending = request({ url: 'https://api.test/x', signal: controller.signal, fetchImpl, retryDelayMs: 60_000 }).catch((e: unknown) => e);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    controller.abort();
+
+    const startedAt = Date.now();
+    expect(((await pending) as Error).name).toBe('AbortError');
+    expect(Date.now() - startedAt).toBeLessThan(1000);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('retries: 0 отключает повторы', async () => {
+    const { calls, fetchImpl } = server(new Response('', { status: 503 }), Response.json({}));
+
+    const error = await request({ url: 'https://api.test/x', retries: 0, fetchImpl }).catch((e: unknown) => e);
+
+    expect(error).toMatchObject({ status: 503 });
     expect(calls).toHaveLength(1);
   });
 });

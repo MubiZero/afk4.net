@@ -36,7 +36,7 @@ export function extendUnavailableKey(reason: string | null | undefined): Message
     case PlayerOfferUnavailableReasonNames.PackageSession:
       return 'playerShell.extend.unavailable.package';
     case PlayerOfferUnavailableReasonNames.NotPrepaid:
-      return 'playerShell.extend.unavailable.counter';
+      return 'common.player.extendByAdmin';
     default:
       return null;
   }

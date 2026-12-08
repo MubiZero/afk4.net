@@ -46,7 +46,7 @@ const TG_IDENTICAL_TO_RU_ALLOWED = new Set<string>([
     // «ГБ» по-таджикски пишется так же.
     'op.hardware.gb',
     // «Тариф» — заимствование, в таджикском пишется так же; переводить его нечем.
-    'customer.reservations.tariff', 'setup.wizard.stepper.tariff', 'playerShell.showcase.kind.tariff', 'op.offline.tariff',
+    'common.player.tariff', 'setup.wizard.stepper.tariff', 'op.offline.tariff',
     // «ПК» — канон и в таджикском каталоге (не «КМ», не «компютер»).
     'setup.wizard.stepper.device',
     // «Баланс» — то же слово в таджикском каталоге (см. «Аз баланс», «Дар баланс» у чаевых).
@@ -60,33 +60,32 @@ const TG_IDENTICAL_TO_RU_ALLOWED = new Set<string>([
     // Раздел рекламы в Platform Control: «Реклама», «Креатив», «Категория», «Клуб», «Филиал» —
     // заимствования, которыми таджикский каталог и пользуется; «Реклама · {advertiser}» повторяет
     // метку карточки на ПК.
-    'nav.platform.ads', 'platform.permission.group.ads', 'platform.ads.preview.label', 'platform.ads.campaign.field.category',
+    'nav.platform.ads', 'platform.permission.group.ads', 'platform.ads.preview.label', 'common.category',
     'platform.ads.creatives.column.creative', 'platform.ads.report.column.creative', 'platform.ads.report.column.club',
-    'platform.ads.report.column.branch',
+    'common.branch',
     // Жалобы: «Клуб» и «Реклама» — те же заимствования, что в отчёте.
     'platform.ads.complaints.column.club', 'platform.ads.complaints.column.ad',
     // «Филиал», «Клуб», «Кассир», «Объект» — заимствования, которыми таджикский каталог и
     // пользуется: «филиал» в нём встречается чаще «шӯъба», и канон свёл его к одному слову.
-    'branches.unnamed', 'op.branch.unnamed', 'op.helper.update.target.branch', 'platform.audit.target.Branch',
+    'branches.unnamed', 'platform.audit.target.Branch',
     // Клиент платформы — «клуб» и по-таджикски (решение владельца 2026-09-29): то же заимствование,
     // что у «Клуб» в отчёте рекламы; «ПК» пишется одинаково на всех трёх языках.
     'platform.audit.organization', 'platform.audit.target.Organization', 'platform.billing.column.organization',
     'platform.newOrganization.section.organization', 'platform.search.kind.organization', 'platform.organization.health.devices',
-    'platform.organization.invites.branch', 'op.network.install.codes.branch', 'op.pc.bulk.seats', 'op.hardware.os', 'op.games.age', 'op.games.kind.steam', 'op.games.kind.epic', 'op.games.kind.riot', 'op.games.kind.battlenet', 'op.games.field.genre', 'op.status.club', 'platform.search.kind.club', 'op.cash.shift.cashier',
-    'platform.audit.target', 'platform.organization.history.target',
+    'op.pc.bulk.seats', 'op.hardware.os', 'op.games.age', 'op.games.kind.steam', 'op.games.kind.epic', 'op.games.kind.riot', 'op.games.kind.battlenet', 'common.genre', 'op.status.club', 'platform.search.kind.club', 'op.cash.shift.cashier',
+    'common.target',
     'roles.technician',
     'op.network.billing.col.number',
-    'account.phone.placeholder', 'clients.field.phone', 'customer.profile.langEn', 'customer.receipt.openLink', 'customer.signin.phone', 'platform.analytics.month.3', 'platform.analytics.month.5', 'journal.actor.system',
-    'journal.col.target', 'op.network.dest.journal', 'op.network.journal.actor.system', 'op.network.journal.col.target',
-    'op.management.dest.club', 'platform.dynamics.branch.label',
+    'account.phone.placeholder', 'common.phone', 'customer.profile.langEn', 'customer.receipt.openLink', 'platform.analytics.month.3', 'platform.analytics.month.5', 'common.system',
+    'op.network.dest.journal', 'op.network.journal.actor.system',
+    'op.management.dest.club',
     // Группы меню «Управления»: «Клуб» — то же заимствование, «ПК» — канон терминов, одинаков во всех языках.
     'op.management.group.club', 'op.management.group.pcs',
     // Журнал сети: «Клуб», «Филиал», «Смена», «Кэшбек», «Сервер», «ПК» — те же заимствования и канон,
     // Eskhata и DushanbeCity — названия.
-    'op.network.journal.source.pc', 'op.network.journal.source.server', 'op.network.journal.target.branch',
+    'op.network.journal.source.pc', 'op.network.journal.source.server',
     'op.network.journal.target.device', 'op.network.journal.target.dushanbeCity', 'op.network.journal.target.eskhata',
     'op.network.journal.target.loyalty', 'op.network.journal.target.organization', 'op.network.journal.target.shift',
-    'op.network.branches.col.branch',
     'op.eskhata.title', 'op.eskhata.baseUrl', 'op.eskhata.companyId', 'op.eskhata.merchantId',
     'op.eskhata.hashKey', 'op.dc.title',
     'op.cash.title', 'op.club.field.telegram', 'op.club.field.instagram', 'op.club.ph.city',
@@ -100,26 +99,25 @@ const TG_IDENTICAL_TO_RU_ALLOWED = new Set<string>([
     // Лаунчеры — имена продуктов: Steam, Epic Games, Riot, Battle.net не переводятся ни на один язык.
     'platform.games.kind.steam', 'platform.games.kind.epic', 'platform.games.kind.riot', 'platform.games.kind.battlenet',
     // «Жанр» — заимствование, в таджикском пишется так же.
-    'platform.games.column.genre', 'platform.games.field.genre',
     // «{club}, {hall}» — две подстановки и запятая: переводить нечего.
     'customer.friends.inHall',
     'op.floor.duration.secShort', 'op.floor.remaining.pcOffline', 'op.helper.appVer.agent',
-    'op.helper.appVer.shell', 'op.helper.audit.system', 'op.helper.billing.package', 'op.helper.deviceStatus.online',
+    'op.helper.appVer.shell', 'op.helper.billing.package', 'op.helper.deviceStatus.online',
     'op.helper.player.packageCount', 'op.helper.player.packageFallback', 'op.helper.player.platform', 'op.helper.player.tariffFallback',
     'op.helper.pos.receiptNumber', 'op.helper.pos.receiptType.fallback', 'op.helper.pos.saleState.fallback',
     'op.helper.staff.technician', 'op.helper.update.channel.beta', 'op.helper.update.channel.fallback', 'op.helper.zone.bootcamp',
     'op.management.halls.addSeatCta', 'op.management.tariffs.addTariffCta', 'op.management.tariffs.addPackageCta',
     'op.management.tariffs.col.bonus', 'op.management.staff.col.login', 'op.management.goods.col.sku', 'op.map.panel.packageLabel',
-    'op.map.panel.tariffLabel', 'op.news.col.branch', 'op.news.fieldBranch', 'op.players.editProfile.phoneLabel',
+    'op.map.panel.tariffLabel',
     'op.players.profile.packageFallback', 'op.pos.catalog.categoryFallback', 'op.pos.catalog.title', 'op.pos.fixture.cola',
     'op.pos.fixture.hotdog', 'op.pos.receipts.receiptFallback',
     'op.settings.devices.detail.shell', 'op.settings.devices.offline', 'op.settings.devices.online',
-    'op.settings.layout.seatCount', 'op.settings.layout.seatFallback', 'op.settings.packages.packageFallback', 'op.settings.pos.category',
+    'op.settings.layout.seatCount', 'op.settings.layout.seatFallback', 'op.settings.packages.packageFallback',
     'op.settings.pos.sku', 'op.settings.tariffs.tariffFallback',
     'op.stock.journal.csv.sku', 'platform.billing.column.number', 'platform.billing.column.plan',
     'platform.newOrganization.field.planCode', 'platform.newOrganization.section.plan', 'platform.plan.growth',
     'platform.plan.scale', 'platform.plan.starter', 'platform.organization.subscriptionForm.plan',
-    'setup.wizard.finished.summary.branch', 'setup.wizard.stepper.branch', 'platform.organization.tab.history', 'platform.settings.column.twoFactor',
+    'platform.organization.tab.history', 'platform.settings.column.twoFactor',
     // Чистый шаблон склейки «{day}, {time}» — переводить в нём нечего.
     'customer.common.dayAtTime',
     // Чистая склейка «{name} · {duration}»: длительность подставляется из общего `common.duration`.
@@ -171,7 +169,7 @@ it('includes the shared action keys', () => {
 
 it('includes the new settings/operators/roles keys', () => {
   for (const key of [
-    'operators.col.name'
+    'common.staff'
   ] as const) {
     expect(messages.ru[key]).toBeTruthy();
     expect(messages.en[key]).toBeTruthy();
@@ -180,8 +178,8 @@ it('includes the new settings/operators/roles keys', () => {
 
 it('includes the new branches keys', () => {
   for (const key of [
-    'branches.unnamed', 'branches.totals.branches', 'branches.rename',
-    'branches.rename.title', 'branches.add', 'branches.add.unavailable',
+    'branches.unnamed', 'branches.totals.branches', 'common.rename',
+    'branches.rename.title', 'common.addBranch', 'branches.add.unavailable',
     'branches.card.error', 'branches.empty'
   ] as const) {
     expect(messages.ru[key]).toBeTruthy();
@@ -192,7 +190,7 @@ it('includes the new branches keys', () => {
 
 it('includes the monetization + tariffs keys', () => {
   for (const key of [
-    'tariffs.col.name', 'tariffs.col.price', 'tariffs.col.minMinutes',
+    'common.title', 'tariffs.col.price', 'tariffs.col.minMinutes',
     'tariffs.col.rounding'
   ] as const) {
     expect(messages.ru[key]).toBeTruthy();
@@ -204,7 +202,7 @@ it('includes the monetization + tariffs keys', () => {
 
 it('includes the clients/CRM keys', () => {
   for (const key of [
-    'clients.search.placeholder', 'clients.search.label', 'clients.field.phone',
+    'clients.search.placeholder', 'clients.search.label', 'common.phone',
     'ledger.type.top_up', 'ledger.type.gameplay_charge', 'ledger.type.package_purchase',
     'ledger.type.package_consumption', 'ledger.type.bonus_grant', 'ledger.type.bonus_consumption',
     'ledger.type.refund', 'ledger.type.manual_correction', 'ledger.type.postpaid_debt',
@@ -228,8 +226,8 @@ it('includes the money-operations keys', () => {
 
 it('includes the reports keys', () => {
   for (const key of [
-    'reports.noAccess', 'reports.empty', 'reports.export',
-    'reports.col.expectedCash', 'reports.col.countedCash', 'reports.col.difference',
+    'reports.noAccess', 'reports.empty', 'common.exportCsv',
+    'reports.col.expectedCash', 'reports.col.countedCash', 'common.difference',
     'reports.col.count'
   ] as const) {
     expect(messages.ru[key]).toBeTruthy();
@@ -239,12 +237,12 @@ it('includes the reports keys', () => {
 
 it('includes the journal keys', () => {
   for (const key of [
-    'journal.empty', 'journal.limitNote', 'journal.filter.action',
-    'journal.filter.outcome', 'journal.filter.targetType', 'journal.filter.apply',
+    'journal.empty', 'journal.limitNote', 'common.action',
+    'journal.filter.outcome', 'common.targetType', 'journal.filter.apply',
     'journal.filter.reset', 'journal.outcome.all', 'journal.outcome.succeeded',
-    'journal.outcome.denied', 'journal.col.date', 'journal.col.actor',
-    'journal.col.action', 'journal.col.target', 'journal.col.outcome',
-    'journal.col.source', 'journal.col.details', 'journal.actor.system'
+    'journal.outcome.denied', 'common.date', 'journal.col.actor',
+    'common.action', 'common.target', 'journal.col.outcome',
+    'common.source', 'journal.col.details', 'common.system'
   ] as const) {
     expect(messages.ru[key]).toBeTruthy();
     expect(messages.en[key]).toBeTruthy();
@@ -263,9 +261,9 @@ it('includes the profile + install keys', () => {
 
 it('includes the platform admin keys', () => {
   for (const key of [
-    'nav.platform.clubs', 'nav.platform.money', 'nav.platform.journal',
-    'platform.clubs.title', 'platform.clubs.view.label', 'platform.clubs.view.now',
-    'platform.clubs.view.all', 'platform.clubs.view.debt', 'platform.clubs.empty.create',
+    'nav.platform.clubs', 'common.money', 'nav.platform.journal',
+    'platform.clubs.title', 'platform.clubs.view.label', 'common.now',
+    'common.all', 'platform.clubs.view.debt', 'platform.clubs.empty.create',
     'platform.clubs.empty.all', 'platform.clubs.empty.debt', 'platform.plan.starter',
     'platform.plan.growth', 'platform.plan.scale'
   ] as const) {
@@ -289,14 +287,14 @@ it('includes the new-organization keys', () => {
   for (const key of [
     'platform.newOrganization.section.organization', 'platform.newOrganization.section.branch',
     'platform.newOrganization.section.plan', 'platform.newOrganization.section.limits', 'platform.newOrganization.section.owner',
-    'platform.newOrganization.field.orgSlug', 'platform.newOrganization.field.orgSlugHint', 'platform.newOrganization.field.orgName',
-    'platform.newOrganization.field.branchSlug', 'platform.newOrganization.field.branchName', 'platform.newOrganization.field.branchCity',
+    'platform.newOrganization.field.orgSlug', 'platform.newOrganization.field.orgSlugHint', 'common.title',
+    'platform.newOrganization.field.branchSlug', 'platform.newOrganization.field.branchName', 'common.city',
     'platform.newOrganization.field.planCode', 'platform.newOrganization.field.subscriptionStatus',
     'platform.newOrganization.field.maxBranches', 'platform.newOrganization.field.maxDevices',
     'platform.limits.maxSessions', 'platform.limits.maxStaff',
     'platform.newOrganization.field.ownerUserName', 'platform.newOrganization.field.ownerDisplayName',
     'platform.newOrganization.sub.trial', 'platform.newOrganization.sub.active', 'platform.newOrganization.sub.pastDue', 'platform.newOrganization.sub.cancelled',
-    'platform.newOrganization.submit', 'platform.newOrganization.submitting', 'platform.newOrganization.cancel',
+    'platform.newOrganization.submit', 'platform.newOrganization.submitting', 'common.cancel',
     'platform.newOrganization.created', 'platform.newOrganization.error'
   ] as const) {
     expect(messages.ru[key]).toBeTruthy();
@@ -306,10 +304,10 @@ it('includes the new-organization keys', () => {
 
 it('includes the organization health keys', () => {
   for (const key of [
-    'platform.organization.section.health', 'platform.organization.health.refresh', 'platform.organization.health.branches',
+    'platform.organization.section.health', 'platform.organization.health.refresh', 'common.branches',
     'platform.organization.health.devices', 'platform.organization.health.activeStaff', 'platform.organization.health.lastSignIn',
-    'platform.organization.health.recentErrors', 'platform.organization.health.recentErrorsEmpty', 'platform.organization.health.col.time',
-    'platform.organization.health.col.source', 'platform.organization.health.col.action', 'platform.organization.health.col.outcome',
+    'platform.organization.health.recentErrors', 'platform.organization.health.recentErrorsEmpty', 'common.time',
+    'common.source', 'common.action', 'platform.organization.health.col.outcome',
     'platform.organization.health.col.message', 'platform.organization.health.error'
   ] as const) {
     expect(messages.ru[key]).toBeTruthy();
@@ -319,7 +317,7 @@ it('includes the organization health keys', () => {
 
 it('includes the network section keys', () => {
   for (const key of [
-    'op.shell.navGroup.network', 'op.network.dest.branches',
+    'op.shell.navGroup.network', 'common.branches',
     'op.network.dest.billing', 'op.network.dest.install',
     'op.network.dest.journal',
     'op.network.noAccess', 'op.network.install.get.title', 'op.network.install.get.lead',
@@ -337,16 +335,16 @@ it('includes the network section keys', () => {
 it('includes the network billing (subscription) screen keys', () => {
   for (const key of [
     'op.network.billing.subscription',
-    'op.network.billing.status',
+    'common.status',
     'op.network.billing.period',
     'op.network.billing.nextInvoice',
     'op.network.billing.invoices',
     'op.network.billing.invoices.empty',
     'op.network.billing.col.number',
     'op.network.billing.col.issued',
-    'op.network.billing.col.due',
-    'op.network.billing.col.amount',
-    'op.network.billing.col.status',
+    'common.due',
+    'common.amount',
+    'common.status',
     'op.network.billing.subStatus.trial',
     'op.network.billing.subStatus.active',
     'op.network.billing.subStatus.pastDue',
@@ -367,25 +365,25 @@ it('includes the network journal (org-audit) screen keys', () => {
     'op.network.journal.actor.system',
     'op.network.journal.empty',
     'op.network.journal.limitNote',
-    'op.network.journal.range.today',
+    'common.today',
     'op.network.journal.range.7d',
     'op.network.journal.range.30d',
     'op.network.journal.range.from',
     'op.network.journal.range.to',
-    'op.network.journal.filter.action',
-    'op.network.journal.filter.targetType',
+    'common.action',
+    'common.targetType',
     'op.network.journal.filter.outcome',
-    'op.network.journal.outcome.all',
+    'common.all',
     'op.network.journal.outcome.succeeded',
     'op.network.journal.outcome.denied',
     'op.network.journal.filter.apply',
     'op.network.journal.filter.reset',
-    'op.network.journal.col.date',
+    'common.date',
     'op.network.journal.col.actor',
-    'op.network.journal.col.action',
-    'op.network.journal.col.target',
+    'common.action',
+    'common.target',
     'op.network.journal.col.outcome',
-    'op.network.journal.col.source',
+    'common.source',
     'op.network.journal.col.details'
   ] as const) {
     expect(messages.ru[key]).toBeTruthy();
@@ -406,8 +404,8 @@ it('includes the network branches rollup screen keys', () => {
     'op.network.branches.empty',
     'op.network.branches.rename',
     'op.network.branches.rename.title',
-    'op.network.branches.field.name',
-    'op.network.branches.field.city',
+    'common.title',
+    'common.city',
     'op.network.branches.add.viaPlatform'
   ] as const) {
     expect(messages.ru[key]).toBeTruthy();

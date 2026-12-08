@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardToolbar } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Inspector, Num } from '@afk4/ui/react';
+import { useLoadable } from '../useLoadable';
 import { EmptyState, PartialFailure } from '@/components/ui/states';
 import { useI18n } from '@/i18n/I18nProvider';
 import { ALERT_BADGE, alertDetailText, alertLabel } from '@/platform/clubs/pulseModel';
@@ -32,29 +33,21 @@ export function OrganizationClubsTab({ client, organizationsClient, organization
   onBranchCreated: (branch: OrganizationBranch) => void;
 }) {
   const { t, formatDate } = useI18n();
-  const [tick, setTick] = useState(0);
-  const [pulseByBranch, setPulseByBranch] = useState<Map<string, PulseClub> | null>(null);
-  const [error, setError] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    setError(false);
-    client.getPulse()
-      .then(pulse => {
-        if (cancelled) return;
-        const organization = pulse.organizations.find(o => o.organizationId === organizationId);
-        setPulseByBranch(new Map((organization?.clubs ?? []).map(club => [club.branchId, club])));
-      })
-      .catch(() => { if (!cancelled) setError(true); });
-    return () => { cancelled = true; };
-  }, [client, organizationId, tick]);
+  const pulse = useLoadable(async () => {
+    const result = await client.getPulse();
+    const organization = result.organizations.find(o => o.organizationId === organizationId);
+    return new Map<string, PulseClub>((organization?.clubs ?? []).map(club => [club.branchId, club]));
+  }, [client, organizationId]);
+  const pulseByBranch = pulse.status === 'ready' ? pulse.data : null;
+  const error = pulse.status === 'error';
 
   // Сколько филиалов из разрешённых — тихой строкой слева, кнопка — справа, одним рядом: раньше
   // счётчик стоял браузерным шрифтом вплотную к кнопке.
   const header = (
     <CardToolbar hint={limits.maxBranches !== null ? t('platform.organization.branches.usage', { current: branches.length, limit: limits.maxBranches }) : undefined}>
-      {canAddBranch ? <Button variant="outline" size="sm" onClick={() => setAddOpen(true)}>{t('platform.organization.branches.add')}</Button> : null}
+      {canAddBranch ? <Button variant="outline" size="sm" onClick={() => setAddOpen(true)}>{t('common.addBranch')}</Button> : null}
     </CardToolbar>
   );
 
@@ -89,7 +82,7 @@ export function OrganizationClubsTab({ client, organizationsClient, organization
   return (
     <div>
       {header}
-      {error ? <PartialFailure title={t('platform.organization.clubsTab.error')} retryLabel={t('state.retry')} onRetry={() => setTick(n => n + 1)} /> : null}
+      {error ? <PartialFailure title={t('platform.organization.clubsTab.error')} retryLabel={t('state.retry')} onRetry={pulse.retry} /> : null}
       <div className="pc-card-grid">
         {branches.map(branch => {
           const club = pulseByBranch?.get(branch.branchId);

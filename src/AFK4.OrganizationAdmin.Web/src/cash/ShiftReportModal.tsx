@@ -37,11 +37,12 @@ export function ShiftReportModal({
         <section className="cash-report-section">
           <h3>{t('op.cash.report.revenueSection')}</h3>
           <div className="cash-shift-row"><span>{t('op.shifts.earned')}</span><strong>{money(data.earned.total)}</strong></div>
-          <div className="cash-shift-row"><span>{t('op.shifts.time')}</span><strong>{money(data.earned.time)}</strong></div>
+          <div className="cash-shift-row"><span>{t('common.time')}</span><strong>{money(data.earned.time)}</strong></div>
           <div className="cash-shift-row"><span>{t('op.shifts.goods')}</span><strong>{money(data.earned.goods)}</strong></div>
           {/* Удержанная за неявку предоплата входит в итог выручки, поэтому в документе, который
               сверяют, строка стоит всегда — даже нулевая. Иначе итог не раскладывается. */}
           <div className="cash-shift-row"><span>{t('op.shifts.noShow')}</span><strong>{money(data.earned.noShow)}</strong></div>
+          <div className="cash-shift-row"><span>{t('op.shifts.tournaments')}</span><strong>{money(data.earned.tournaments)}</strong></div>
           <div className="cash-shift-row"><span>{t('op.shifts.cash')}</span><strong>{money(data.inflow.cash)}</strong></div>
           <div className="cash-shift-row"><span>{t('op.shifts.nonCash')}</span><strong>{money(data.inflow.nonCash)}</strong></div>
           <div className="cash-shift-row"><span>{t('op.shifts.walletTopUps')}</span><strong>{money(data.inflow.walletTopUps)}</strong></div>
@@ -53,7 +54,7 @@ export function ShiftReportModal({
           <div className="cash-shift-row"><span>{t('op.cash.shift.expected')}</span><strong>{money(data.cash.expected)}</strong></div>
           <div className="cash-shift-row"><span>{t('op.cash.shift.counted')}</span><strong>{money(data.cash.counted)}</strong></div>
           <div className={`cash-shift-row${data.cash.difference !== null && data.cash.difference.minorUnits !== 0 ? ' attention' : ''}`}>
-            <span>{t('op.cash.shift.difference')}</span><strong>{money(data.cash.difference)}</strong>
+            <span>{t('common.difference')}</span><strong>{money(data.cash.difference)}</strong>
           </div>
         </section>
 

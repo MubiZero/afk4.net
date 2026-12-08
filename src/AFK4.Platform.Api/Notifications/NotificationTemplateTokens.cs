@@ -21,13 +21,16 @@ public static class NotificationTemplateTokens
             [NotificationTemplateKeys.TelegramUnlinked] = [],
             [NotificationTemplateKeys.TelegramLinkExpired] = [],
             [NotificationTemplateKeys.ShiftClosed] =
-                ["branchName", "closedBy", "period", "earnedTotal", "earnedTime", "earnedGoods", "cashIn", "nonCashIn",
+                ["branchName", "closedBy", "period", "earnedTotal", "earnedTime", "earnedGoods", "earnedTournaments", "cashIn", "nonCashIn",
                  "expectedCash", "countedCash", "difference"],
             [NotificationTemplateKeys.PowerOutage] = ["branchName", "time", "pcCount"],
             [NotificationTemplateKeys.DeviceDiskFailing] = ["branchName", "pcName", "detail"],
             [NotificationTemplateKeys.DeviceGpuOverheating] = ["branchName", "pcName", "detail"],
+            [NotificationTemplateKeys.DeviceOffline] = ["branchName", "pcNames", "pcCount", "time"],
+            [NotificationTemplateKeys.OfflineJournalSynced] =
+                ["branchName", "since", "till", "sessions", "extensions", "sales", "cash", "rejected", "rejectedCash"],
             [NotificationTemplateKeys.BranchDailySummary] =
-                ["branchName", "date", "revenue", "gameplay", "goods", "playedHours", "attentionCount"],
+                ["branchName", "date", "revenue", "gameplay", "goods", "tournaments", "playedHours", "attentionCount"],
             [NotificationTemplateKeys.InvoiceIssued] = InvoiceTokens,
             [NotificationTemplateKeys.InvoicePaid] = InvoiceTokens,
             [NotificationTemplateKeys.InvoiceOverdue] = InvoiceTokens,
@@ -50,6 +53,7 @@ public static class NotificationTemplateTokens
             [NotificationTemplateKeys.PlayerBirthdayGift] = ["amount", "club"],
             [NotificationTemplateKeys.PlayerSessionEnding] = ["minutes", "seat"],
             [NotificationTemplateKeys.PlayerSignInCode] = ["code", "expiresInMinutes"],
+            [NotificationTemplateKeys.PlayerPhoneChanged] = [],
             [NotificationTemplateKeys.ScheduledReport] =
                 ["displayName", "organizationName", "reportType", "periodStart", "periodEnd"],
             [NotificationTemplateKeys.ShiftDiscrepancy] =

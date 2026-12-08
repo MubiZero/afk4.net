@@ -23,7 +23,7 @@ export function ClubPlayerPreview({ form }: { form: ClubProfileForm }) {
         <div className="club-preview-today">
           {today?.isClosed || !today
             ? t('op.club.preview.closedToday')
-            : `${t('op.club.preview.today')}: ${today.openTime}–${today.closeTime}`}
+            : `${t('common.today')}: ${today.openTime}–${today.closeTime}`}
         </div>
         {form.phone && <div className="club-preview-contact">{form.phone}</div>}
         {form.telegram && <div className="club-preview-contact">{form.telegram}</div>}

@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity.PhoneOtp;
 using AFK4.Platform.Api.Notifications;
+using AFK4.Platform.Api.Tests.Players;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Players;
 using Microsoft.EntityFrameworkCore;
@@ -154,6 +155,34 @@ public sealed class PlatformRegistrationEndpointTests
         var me = await client.GetFromJsonAsync<MeDto>("/api/me");
         var only = Assert.Single(me!.Clubs);
         Assert.Equal(club.PlayerAccountId, only.PlayerAccountId);
+    }
+
+    // Деньги, положенные у стойки до приложения, видны сразу после входа, во всех клубах. Ответ
+    // входа при этом тот же, что у номера без карточек: клуб не закрепляется задним числом.
+    [Fact]
+    public async Task Confirm_AdoptsCounterCardsInEveryClub_AndShowsTheirBalances()
+    {
+        var recording = new RecordingSmsTransport();
+        await using var factory = FactoryWith(recording);
+        var clubX = await PlayerClubMembershipServiceTests.AddClubWithBranchAsync(factory);
+        var clubY = await PlayerClubMembershipServiceTests.AddClubWithBranchAsync(factory);
+        var cardX = await PlayerClubMembershipServiceTests.AddCounterCardAsync(factory, clubX, "+992900001030", "Фаррух");
+        var cardY = await PlayerClubMembershipServiceTests.AddCounterCardAsync(factory, clubY, "+992900001030", "Фаррух");
+        await PlayerClubMembershipServiceTests.AddTopUpAsync(factory, clubX, cardX, 5_000);
+        await PlayerClubMembershipServiceTests.AddTopUpAsync(factory, clubY, cardY, 7_000);
+        using var client = factory.CreateClient();
+        using var cardlessClient = factory.CreateClient();
+
+        var session = await RegisterAsync(factory, client, recording, "+992900001030");
+        var cardless = await RegisterAsync(factory, cardlessClient, recording, "+992900001031");
+
+        Assert.Equal(cardless.PlayerAccountId, session.PlayerAccountId);
+        Assert.Equal(cardless.OrganizationId, session.OrganizationId);
+        Authorize(client, session.AccessToken);
+        var me = await client.GetFromJsonAsync<MeDto>("/api/me");
+        Assert.Equal(
+            new[] { (cardX, 5_000L), (cardY, 7_000L) }.Order(),
+            me!.Clubs.Select(club => (club.PlayerAccountId, club.WalletBalanceMinorUnits)).Order());
     }
 
     [Fact]

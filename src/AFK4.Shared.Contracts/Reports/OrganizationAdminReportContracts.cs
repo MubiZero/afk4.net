@@ -20,7 +20,8 @@ public sealed record OrganizationAdminReportFiguresDto(
     MoneyDto NetRevenue,
     MoneyDto GameplayRevenue,
     MoneyDto PosNetSales,
-    int GameplaySeconds);
+    int GameplaySeconds,
+    MoneyDto TournamentRevenue);
 
 public sealed record OrganizationAdminRevenueTrendPointDto(DateOnly Date, MoneyDto NetRevenue);
 
@@ -64,6 +65,7 @@ public sealed record OrganizationAdminRevenueReportDto(
     MoneyDto GameplayRevenue,
     int GameplaySeconds,
     MoneyDto PosNetSales,
+    MoneyDto TournamentRevenue,
     OrganizationAdminRevenueComparisonDto Comparison,
     IReadOnlyList<OrganizationAdminRevenueSourceDto> Sources,
     IReadOnlyList<OrganizationAdminRevenueBreakdownDto> PaymentMethods,

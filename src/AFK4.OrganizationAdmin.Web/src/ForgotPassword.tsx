@@ -122,7 +122,7 @@ export function ForgotPassword({ onBackToSignIn, initialPhone = null }: { onBack
         ) : (
           <form className="auth-form" onSubmit={submitRequest}>
             <PhoneField
-              label={t('auth.forgot.phone.field')}
+              label={t('common.phoneNumber')}
               value={phone}
               onChange={setPhone}
               autoComplete="tel"

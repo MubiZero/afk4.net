@@ -25,6 +25,9 @@ public static class NotificationTemplateKeys
     /// <summary>SMS sign-in code for a player entering without a PIN.</summary>
     public const string PlayerSignInCode = "player.sign_in_code";
 
+    /// <summary>SMS на прежний номер: номер аккаунта сменили. Если это не владелец, он узнает сразу.</summary>
+    public const string PlayerPhoneChanged = "player.phone_changed";
+
     /// <summary>SMS password-reset code for a staff/owner account (Phase D).</summary>
     public const string StaffPasswordResetSms = "staff.password_reset_sms";
 
@@ -78,6 +81,12 @@ public static class NotificationTemplateKeys
 
     public const string DeviceGpuOverheating = "device.gpu_overheating";
 
+    /// <summary>Игровые ПК филиала замолчали (Telegram): не по команде и не из-за отключения света.</summary>
+    public const string DeviceOffline = "device.offline";
+
+    /// <summary>Офлайн-журнал стойки дослан на сервер: что принято и что отклонено (Telegram).</summary>
+    public const string OfflineJournalSynced = "branch.offline_journal_synced";
+
     /// <summary>Platform announcement (severity warning or above) delivered to the organization owner (Wave D §3).</summary>
     public const string PlatformAnnouncement = "platform.announcement";
 
@@ -109,5 +118,5 @@ public static class NotificationTemplateKeys
     public const string PlayerReviewReplied = "player.review_replied";
 
     public static readonly IReadOnlyList<string> All =
-        [Test, StaffPasswordReset, StaffPhoneVerification, PlayerPhoneVerification, PlayerSignInCode, StaffPasswordResetSms, OrganizationOwnerInvite, StaffInvite, StaffInviteSms, InvoiceIssued, InvoicePaid, InvoiceOverdue, InvoiceDueSoon, ShiftDiscrepancy, LowStock, OwnerDailySummary, ScheduledReport, PlatformAnnouncement, PlayerSessionEnding, PlayerReservationSoon, PlayerBalanceToppedUp, PlayerOrderReady, PlayerReservationConfirmed, PlayerReservationRejected, PlayerBirthdayGift, PlayerReviewReplied, TelegramLinked, TelegramUnlinked, TelegramLinkExpired, ShiftClosed, BranchDailySummary, PowerOutage, DeviceDiskFailing, DeviceGpuOverheating];
+        [Test, StaffPasswordReset, StaffPhoneVerification, PlayerPhoneVerification, PlayerSignInCode, PlayerPhoneChanged, StaffPasswordResetSms, OrganizationOwnerInvite, StaffInvite, StaffInviteSms, InvoiceIssued, InvoicePaid, InvoiceOverdue, InvoiceDueSoon, ShiftDiscrepancy, LowStock, OwnerDailySummary, ScheduledReport, PlatformAnnouncement, PlayerSessionEnding, PlayerReservationSoon, PlayerBalanceToppedUp, PlayerOrderReady, PlayerReservationConfirmed, PlayerReservationRejected, PlayerBirthdayGift, PlayerReviewReplied, TelegramLinked, TelegramUnlinked, TelegramLinkExpired, ShiftClosed, BranchDailySummary, PowerOutage, DeviceDiskFailing, DeviceGpuOverheating, DeviceOffline, OfflineJournalSynced];
 }

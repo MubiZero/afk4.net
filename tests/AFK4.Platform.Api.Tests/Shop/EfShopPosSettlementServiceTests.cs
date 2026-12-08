@@ -331,6 +331,55 @@ public sealed class EfShopPosSettlementServiceTests
     }
 
     [Fact]
+    public async Task RefundPaidWalletSaleAsync_AfterTheSaleShiftClosed_GoesToTheShiftOpenNow()
+    {
+        await using var db = CreateDbContext();
+        var scenario = await SeedPaidSaleAsync(db);
+        var saleShift = await db.Shifts.SingleAsync();
+        saleShift.State = ShiftStateNames.Closed;
+        saleShift.ClosedAtUtc = Now.AddMinutes(-30);
+        var current = AnotherShift(Now.AddMinutes(-20), ShiftStateNames.Open);
+        db.Shifts.Add(current);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var result = await CreateService(db).RefundPaidWalletSaleAsync(
+            RefundRequest(scenario.Sale.PosSaleId, scenario.Debit.LedgerEntryId),
+            CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(current.ShiftId, AssertAddedSingle<PaymentEntity>(db).ShiftId);
+    }
+
+    [Fact]
+    public async Task RefundPaidWalletSaleAsync_WithNoOpenShift_StillSucceeds_IntoTheLatestShiftOpenedBefore()
+    {
+        await using var db = CreateDbContext();
+        var scenario = await SeedPaidSaleAsync(db);
+        var saleShift = await db.Shifts.SingleAsync();
+        saleShift.State = ShiftStateNames.Closed;
+        saleShift.ClosedAtUtc = Now.AddMinutes(-30);
+        var latest = AnotherShift(Now.AddMinutes(-20), ShiftStateNames.Closed);
+        latest.ClosedAtUtc = Now.AddMinutes(-10);
+        db.Shifts.Add(latest);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var result = await CreateService(db).RefundPaidWalletSaleAsync(
+            RefundRequest(scenario.Sale.PosSaleId, scenario.Debit.LedgerEntryId),
+            CancellationToken.None);
+
+        Assert.True(result.Succeeded, result.ErrorCode);
+        Assert.Equal(latest.ShiftId, AssertAddedSingle<PaymentEntity>(db).ShiftId);
+    }
+
+    private static ShiftEntity AnotherShift(DateTimeOffset openedAtUtc, string state) => new()
+    {
+        ShiftId = Guid.NewGuid(), OrganizationId = OrganizationId, BranchId = BranchId, OpenedByStaffUserId = ActorStaffUserId,
+        State = state, CurrencyCode = "TJS", OpeningNote = "next", ClosingNote = string.Empty, OpenedAtUtc = openedAtUtc
+    };
+
+    [Fact]
     public async Task RefundPaidWalletSaleAsync_TrackedAtSale_RemainsRefundableAfterCurrentTrackingDisabled()
     {
         await using var db = CreateDbContext();

@@ -11,7 +11,9 @@ import '../phone/phone_verification_sheet.dart';
 import '../shell/app_scaffold.dart';
 import '../shell/load_failure.dart';
 import '../theme/brand_mark.dart';
+import 'phone_change_sheet.dart';
 import 'pin_sheet.dart';
+import '../shell/app_card.dart';
 import '../shell/app_sheet.dart';
 import '../shell/actions.dart';
 import '../shell/skeleton.dart';
@@ -87,8 +89,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context,
       title: l.customerProfileDeleteTitle,
       body: l.customerProfileDeleteBody,
-      cancelLabel: l.customerCommonCancel,
-      confirmLabel: l.customerProfileDeleteConfirm,
+      cancelLabel: l.commonCancel,
+      confirmLabel: l.commonDelete,
       // Восстановить учётную запись нельзя — единственное по-настоящему необратимое действие
       // в приложении, и подтверждение у него красное и залитое, а не тихая ссылка.
       irreversible: true,
@@ -260,8 +262,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
     fallback: l.customerProfileSaveError,
   );
 
-  /// Смена номера — та же процедура, что и первое подтверждение: код приходит на НОВЫЙ номер,
-  /// и владение им доказывается прежде, чем он станет основным.
+  /// Смена номера аккаунта: код на новый номер и PIN. Номер принадлежит человеку, поэтому карточки
+  /// во всех клубах переезжают вместе с ним. PIN подтверждает смену, и без него просим задать его
+  /// сначала, а не отказываем в конце. Свежим PIN номер сразу не меняют (сервер выдерживает сутки),
+  /// поэтому после задания PIN лист смены не открывается: он отказал бы сразу.
+  Future<void> _changePhone(MePersonDto person) async {
+    final l = L.of(context);
+    if (!person.pinSet) {
+      final proceed = await confirmAction(
+        context,
+        title: l.customerPhoneChangeNeedsPinTitle,
+        body: l.customerPhoneChangeNeedsPinBody,
+        cancelLabel: l.commonCancel,
+        confirmLabel: l.customerPinSet,
+      );
+      if (!proceed || !mounted) return;
+      await _changePin(false, person.phoneNumber);
+      return;
+    }
+
+    final changed = await showAppSheet<bool>(context, (_) => PhoneChangeSheet(api: widget.api));
+    if (changed != true || !mounted) return;
+
+    showToast(context, l.customerPhoneChangeDone);
+    widget.onPhoneVerified?.call();
+    await widget.onPersonChanged?.call();
+    if (mounted) await _load();
+  }
+
+  /// Клубное подтверждение номера: только для старого входа, где личности нет и номер живёт на
+  /// карточке клуба. С личностью номер меняется целиком через [_changePhone].
   Future<void> _verifyPhone(String? phoneNumber) async {
     final l = L.of(context);
     final confirmed = await showAppSheet<bool>(
@@ -277,11 +307,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   /// PIN задают здесь и только здесь: клуб сетевой PIN не назначает, а SMS на это не тратится.
-  Future<void> _changePin(bool pinSet) async {
+  Future<void> _changePin(bool pinSet, String? phoneNumber) async {
     final l = L.of(context);
     final saved = await showAppSheet<bool>(
       context,
-      (_) => PinSheet(api: widget.api, pinSet: pinSet),
+      (_) => PinSheet(api: widget.api, pinSet: pinSet, phoneNumber: phoneNumber),
     );
     if (saved != true || !mounted) return;
 
@@ -304,7 +334,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       firstDate: DateTime(now.year - PlayerBirthDateLimits.maxAge),
       lastDate: DateTime(now.year - PlayerBirthDateLimits.minAge, now.month, now.day),
       initialDatePickerMode: DatePickerMode.year,
-      helpText: l.customerProfileBirthdayTitle,
+      helpText: l.commonBirthday,
     );
     if (picked == null || !mounted) return;
     await _saveBirthDate(toIsoDate(picked));
@@ -338,7 +368,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final theme = Theme.of(context);
 
     return AppScaffold(
-      title: l.customerProfileTitle,
+      title: l.commonProfile,
       slivers: [
         SliverPadding(
           padding: sectionPadding,
@@ -390,9 +420,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
               color: phoneVerified ? theme.colorScheme.onSurfaceVariant : theme.colorScheme.error,
             ),
           ),
-          // Сменить номер можно только там, где клуб уже знает игрока: подтверждение живёт
-          // на клубной карточке, и до первого действия его негде поставить.
-          if (profile != null) ...[
+          // Одна кнопка на номер. С личностью номер меняется для всего аккаунта, и клуб для
+          // этого не нужен. Без неё (старый вход) остаётся клубное подтверждение на карточке.
+          if (person != null) ...[
+            const SizedBox(height: Space.s3),
+            SecondaryButton(
+              action: AppAction(
+                l.customerProfileChangePhone,
+                _saving ? null : () => _changePhone(person),
+              ),
+            ),
+          ] else if (profile != null) ...[
             const SizedBox(height: Space.s3),
             SecondaryButton(
               action: AppAction(
@@ -425,8 +463,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: Space.s3),
             SecondaryButton(
               action: AppAction(
-                pinSet ? l.customerPinChange : l.customerPinSet,
-                _saving ? null : () => _changePin(pinSet),
+                pinSet ? l.commonPinChange : l.customerPinSet,
+                _saving ? null : () => _changePin(pinSet, phoneNumber),
               ),
             ),
           ],
@@ -436,7 +474,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (person != null) ...[
         _Group(
           children: [
-            Text(l.customerProfileBirthdayTitle, style: theme.textTheme.titleMedium),
+            Text(l.commonBirthday, style: theme.textTheme.titleMedium),
             const SizedBox(height: Space.s1),
             Text(
               person.birthDate != null
@@ -471,14 +509,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ],
       _Group(
         children: [
-          GroupHeader(l.customerProfileLanguage),
+          GroupHeader(l.commonPlayerLanguage),
           // Таджикский здесь наравне с остальными: приложение работает в Таджикистане, и
           // веб-версия, предлагавшая только русский и английский, просто теряла эту часть
           // аудитории.
           SegmentedButton<String>(
             segments: [
               ButtonSegment(value: SupportedLocales.russian, label: Text(l.customerProfileLangRu)),
-              ButtonSegment(value: SupportedLocales.tajik, label: Text(l.customerProfileLangTg)),
+              ButtonSegment(value: SupportedLocales.tajik, label: Text(l.commonLangTg)),
               ButtonSegment(value: SupportedLocales.english, label: Text(l.customerProfileLangEn)),
             ],
             selected: {current},
@@ -543,7 +581,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           SecondaryButton(action: AppAction(l.customerClubPickerChange, widget.onChangeClub)),
           const SizedBox(height: Space.s2),
-          SecondaryButton(action: AppAction(l.customerProfileSignOut, widget.onSignOut)),
+          SecondaryButton(action: AppAction(l.commonSignOut, widget.onSignOut)),
           const SizedBox(height: Space.s2),
           TertiaryButton(
             action: AppAction(
@@ -582,10 +620,8 @@ class _Group extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(Space.s4),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-    ),
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.all(Space.s4),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
   );
 }

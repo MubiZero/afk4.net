@@ -96,7 +96,7 @@ export function GameplayTimeReport({ backend }: { backend: OperatorBackendContex
           </dl>
           <MgmtTable<GameplayTimeReportResultDto['rows'][number]>
             columns={[
-              { key: 'seat', header: t('op.reports.gameplay.col.seat'), render: (row) => seatNames[row.seatId] ?? '—' },
+              { key: 'seat', header: t('common.seat'), render: (row) => seatNames[row.seatId] ?? '—' },
               { key: 'player', header: t('op.reports.gameplay.col.player'), render: (row) => t(playerKindKey(row.playerKind)) },
               { key: 'started', header: t('op.reports.gameplay.col.started'), render: (row) => row.startedAtUtc === null ? '—' : formatDate(row.startedAtUtc) },
               { key: 'duration', header: t('op.reports.gameplay.col.duration'), align: 'end', render: (row) => hours(row.durationSeconds) },

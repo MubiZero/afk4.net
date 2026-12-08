@@ -41,7 +41,7 @@ export function currencySymbol(currencyCode: string): string {
  * Жила в Панели своей функцией, а оболочка игрока считала деньги руками в каждом экране. Одна
  * сумма на телефоне, на ПК и в кассе обязана выглядеть одинаково.
  */
-export function formatMoney(minorUnits: number, currencyCode: string, locale = 'ru-RU'): string {
+export function formatMoney(minorUnits: number, currencyCode: string, locale: string): string {
   const majorUnits = minorToMajor(minorUnits);
   const formatted = formatNumber(majorUnits, locale, {
     maximumFractionDigits: Number.isInteger(majorUnits) ? 0 : 2,

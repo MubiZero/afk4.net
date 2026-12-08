@@ -15,8 +15,8 @@ String formatDateTime(L l, DateTime value, String locale, {DateTime? now}) {
   final time = formatTimeOfDay(local, locale);
 
   final named = switch (day.difference(today).inDays) {
-    0 => l.customerCommonToday,
-    -1 => l.customerCommonYesterday,
+    0 => l.commonToday,
+    -1 => l.commonYesterday,
     1 => l.customerCommonTomorrow,
     _ => null,
   };

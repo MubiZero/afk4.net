@@ -48,4 +48,13 @@ public static class PhoneNumberNormalizer
     /// </summary>
     [return: NotNullIfNotNull(nameof(normalizedDigits))]
     public static string? ToE164(string? normalizedDigits) => normalizedDigits is null ? null : "+" + normalizedDigits;
+
+    /// <summary>
+    /// Номер для карточки, которую ведёт стойка. Правдоподобный номер хранится в форме
+    /// <see cref="ToE164"/>: по ней вход по телефону находит карточку, а набранный с пробелами
+    /// номер иначе дал бы вторую карточку и разделил деньги человека. Номер стойка не проверяет,
+    /// поэтому огрызок остаётся как ввели; пусто — номера нет.
+    /// </summary>
+    public static string? ForCard(string? raw) =>
+        string.IsNullOrWhiteSpace(raw) ? null : ToE164(Normalize(raw)) ?? raw.Trim();
 }

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
+import { useLoadable } from '@afk4/ui/react';
+import { useAdoptLoaded } from '../../useAdoptLoaded';
 import { useI18n } from '@afk4/i18n';
 import { ManagementScreen, type SaveState } from '../ManagementScreen';
 import { ClubProfileFields, ClubProfileSkeleton, type ClubBrandForm, type ClubProfileForm } from '../../settings/club/ClubProfileFields';
 import { ClubPlayerPreview } from '../../settings/club/ClubPlayerPreview';
 import { normalizeWorkingHours } from '../../settings/club/workingHours';
 import { mapProfileToForm, buildUpdateBranchProfileRequest } from '../../settings/club/branchProfileRequest';
-import { projectOperatorError, type OperatorErrorProjection } from '../../apiErrors';
+import { projectOperatorError, } from '../../apiErrors';
 import {
   createAuthenticatedOperatorClients,
   emptyFeedback,
@@ -40,39 +42,33 @@ export function ClubDestination({ backend, currencyCode, onDirtyChange }: Destin
   // Форма показывается только над загруженным профилем. Сохранение пишет профиль целиком, и
   // форма над умолчаниями («AFK4», «Dushanbe», пустые адрес и фото) проходила проверку
   // обязательных полей: поправил телефон при сбое сети — и затёр клубу название, адрес и часы.
-  const [load, setLoad] = useState<{ state: 'loading' | 'error' | 'ready'; failure?: OperatorErrorProjection }>({ state: 'loading' });
-  const [loadAttempt, setLoadAttempt] = useState(0);
   useFeedbackToasts(feedback);
 
-  useEffect(() => {
-    if (backend === null) return undefined;
-    let active = true;
-    setLoad({ state: 'loading' });
-    const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
-    // Профиль филиала и оформление сети приходят разными запросами, но на экране это одна
-    // страница клуба: показывать её без бренда значило бы открыть форму пустой и затереть
-    // выбранное в мастере установки.
-    Promise.all([
-      clients.settings.getBranchProfile(backend.branchId),
-      clients.branding.getBranding()
-    ])
-      .then(([profile, branding]) => {
-        if (!active) return;
-        const mapped = mapProfileToForm(profile);
-        const loadedBrand: ClubBrandForm = { logoUrl: branding.logoUrl, accentColor: branding.accentColor };
-        setForm(mapped);
-        setBaseline(mapped);
-        setBrand(loadedBrand);
-        setBrandBaseline(loadedBrand);
-        setDirty(false);
-        setLoad({ state: 'ready' });
-      })
-      .catch((error) => {
-        if (!active) return;
-        setLoad({ state: 'error', failure: projectOperatorError(error, t) });
-      });
-    return () => { active = false; };
-  }, [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, loadAttempt]);
+  // Профиль филиала и оформление сети приходят разными запросами, но на экране это одна
+  // страница клуба: показывать её без бренда значило бы открыть форму пустой и затереть
+  // выбранное в мастере установки.
+  const loaded = useLoadable(
+    async () => {
+      const clients = createAuthenticatedOperatorClients(backend!.config, backend!.session);
+      const [profile, branding] = await Promise.all([
+        clients.settings.getBranchProfile(backend!.branchId),
+        clients.branding.getBranding()
+      ]);
+      return { profile, branding };
+    },
+    [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken],
+    { enabled: backend !== null, projectError: (error) => projectOperatorError(error, t) }
+  );
+  const load = { state: loaded.status, failure: loaded.status === 'error' ? loaded.error : undefined };
+  useAdoptLoaded(loaded.status === 'ready' ? loaded.data : null, ({ profile, branding }) => {
+    const mapped = mapProfileToForm(profile);
+    const loadedBrand: ClubBrandForm = { logoUrl: branding.logoUrl, accentColor: branding.accentColor };
+    setForm(mapped);
+    setBaseline(mapped);
+    setBrand(loadedBrand);
+    setBrandBaseline(loadedBrand);
+    setDirty(false);
+  });
 
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
 
@@ -139,7 +135,7 @@ export function ClubDestination({ backend, currencyCode, onDirtyChange }: Destin
       state={backend === null ? 'ready' : load.state}
       skeleton={<ClubProfileSkeleton />}
       failure={load.failure}
-      onRetry={() => setLoadAttempt((attempt) => attempt + 1)}
+      onRetry={loaded.retry}
       save={{ state: saveState, onSave: () => void save(), onDiscard: discard, disabled: backend === null || load.state !== 'ready' }}
     >
       <div className="club-profile-layout">

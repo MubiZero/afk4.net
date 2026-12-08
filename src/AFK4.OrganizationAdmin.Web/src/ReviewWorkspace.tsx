@@ -243,7 +243,7 @@ export function ReviewWorkspace({ currencyCode, backend }: { currencyCode: strin
             <h2>{selectedRequest.reason}</h2>
             <strong><Money minorUnits={selectedRequest.amountMinorUnits} currencyCode={selectedRequest.currencyCode || currencyCode} /></strong>
             <dl><div><dt>{t('op.review.requestedByLabel')}</dt><dd>{resolveStaffName(selectedRequest.requestedByStaffUserId)}</dd></div><div><dt>{t('op.review.createdLabel')}</dt><dd>{formatTime(selectedRequest.createdAtUtc)}</dd></div><div><dt>{t('op.review.expiresLabel')}</dt><dd>{formatTime(selectedRequest.expiresAtUtc)} {reviewExpiryBadge(selectedRequest.expiresAtUtc, Date.now(), t)?.label ?? ''}</dd></div></dl>
-            {rejectingId === selectedRequest.moneyActionRequestId ? <div className="review-reject-form"><label>{t('op.review.rejectReasonLabel')}<input value={decisionReason} onChange={(event) => setDecisionReason(event.currentTarget.value)} placeholder={t('op.review.rejectReasonPlaceholder')} /></label><div className="review-request-actions"><Button variant="primary" disabled={deciding} onClick={() => void confirmReject(selectedRequest)}>{t('op.review.confirmRejectBtn')}</Button><Button variant="ghost" onClick={() => { setRejectingId(''); setDecisionReason(''); }}>{t('common.cancel')}</Button></div></div> : <div className="review-request-actions"><Button variant="primary" disabled={deciding} onClick={() => void approveRequest(selectedRequest)}>{t('op.review.approveBtn')}</Button><Button disabled={deciding} onClick={() => { setRejectingId(selectedRequest.moneyActionRequestId); setDecisionReason(''); }}>{t('devices.action.reject')}</Button></div>}
+            {rejectingId === selectedRequest.moneyActionRequestId ? <div className="review-reject-form"><label>{t('op.review.rejectReasonLabel')}<input value={decisionReason} onChange={(event) => setDecisionReason(event.currentTarget.value)} placeholder={t('op.review.rejectReasonPlaceholder')} /></label><div className="review-request-actions"><Button variant="primary" disabled={deciding} onClick={() => void confirmReject(selectedRequest)}>{t('op.review.confirmRejectBtn')}</Button><Button variant="ghost" onClick={() => { setRejectingId(''); setDecisionReason(''); }}>{t('common.cancel')}</Button></div></div> : <div className="review-request-actions"><Button variant="primary" disabled={deciding} onClick={() => void approveRequest(selectedRequest)}>{t('op.review.approveBtn')}</Button><Button disabled={deciding} onClick={() => { setRejectingId(selectedRequest.moneyActionRequestId); setDecisionReason(''); }}>{t('common.reject')}</Button></div>}
           </div> : <p className="cash-inspector-empty">{t('op.review.selectHint')}</p>}
         />
       )}
@@ -254,7 +254,7 @@ export function ReviewWorkspace({ currencyCode, backend }: { currencyCode: strin
         <section className="review-panel review-audit-panel">
           <div className="review-audit-filters">
             <label>
-              {t('operators.col.name')}
+              {t('common.staff')}
               <Select
                 value={auditActor}
                 onChange={setAuditActor}

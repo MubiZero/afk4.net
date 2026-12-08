@@ -211,7 +211,7 @@ class _EntryRow extends StatelessWidget {
   final CashbackEntryDto entry;
 
   String _source(L l) => switch (entry.source) {
-    CashbackSourceNames.topUp => l.customerLoyaltySourceTopUp,
+    CashbackSourceNames.topUp => l.ledgerTypeTopUp,
     CashbackSourceNames.shop => l.customerLoyaltySourceShop,
     CashbackSourceNames.session => l.customerLoyaltySourceSession,
     // Незнакомый источник — не повод показывать служебную строку: смысл начисления

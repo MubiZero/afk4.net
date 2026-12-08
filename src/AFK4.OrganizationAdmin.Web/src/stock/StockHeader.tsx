@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { SectionHeader } from '@afk4/ui/react';
+import { SectionHeader, useLoadable } from '@afk4/ui/react';
 import { createAuthenticatedOperatorClients } from '../operatorHelpers';
 import { Money } from '../operatorPrimitives';
 import { hasAnyPermission, permissionNames } from '../operatorPermissions';
@@ -34,16 +34,13 @@ export function StockHeader({
     [backend?.config, backend?.session, canView]
   );
 
-  const [summary, setSummary] = useState<ReturnType<typeof summarize> | null>(null);
-
-  useEffect(() => {
-    if (clients === null || backend === null || !canView) { setSummary(null); return; }
-    let alive = true;
-    clients.pos.getCatalog(backend.branchId)
-      .then((catalog) => { if (alive) setSummary(summarize(mapCatalogToStock(catalog))); })
-      .catch(() => { if (alive) setSummary(null); });
-    return () => { alive = false; };
-  }, [clients, backend?.branchId, canView, stockNonce]);
+  // Без права или без сервера сводки нет, и шапка остаётся без счётчика; отказ ей тоже не мешает.
+  const loaded = useLoadable(
+    async () => summarize(mapCatalogToStock(await clients!.pos.getCatalog(backend!.branchId))),
+    [clients, backend?.branchId],
+    { enabled: clients !== null && backend !== null && canView, quietDeps: [stockNonce] }
+  );
+  const summary = loaded.status === 'ready' ? loaded.data : null;
 
   return (
     <SectionHeader

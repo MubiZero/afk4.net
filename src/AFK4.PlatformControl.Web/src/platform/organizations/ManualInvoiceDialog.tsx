@@ -80,7 +80,7 @@ export function ManualInvoiceDialog({ client, organizationId, currencyCode, onCl
       onClose={onClose}
       footer={
         <>
-          <Button variant="outline" disabled={pending} onClick={onClose}>{t('platform.billing.action.cancel')}</Button>
+          <Button variant="outline" disabled={pending} onClick={onClose}>{t('common.cancel')}</Button>
           <Button disabled={pending || !amountValid || !descriptionValid} aria-describedby={amountBlocked.describedBy} onClick={() => void submit()}>
             {t('platform.organization.invoiceDialog.submit')}
           </Button>
@@ -98,7 +98,7 @@ export function ManualInvoiceDialog({ client, organizationId, currencyCode, onCl
         </Field>
 
         <Field
-          label={t('platform.organization.invoiceDialog.amount')}
+          label={t('common.amount')}
           htmlFor="invoice-amount"
           hint={amountHint}
         >

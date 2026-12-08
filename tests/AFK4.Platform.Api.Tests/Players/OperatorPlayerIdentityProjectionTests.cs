@@ -50,6 +50,33 @@ public sealed class OperatorPlayerIdentityProjectionTests
     }
 
     /// <summary>
+    /// Имя карточки клубное и остаётся главным; имя из аккаунта AFK4 едет рядом, чтобы стойка
+    /// узнала человека, которого записала «Фаррух с PS5». Карточка без личности его не имеет.
+    /// </summary>
+    [Fact]
+    public async Task PlayerSearch_KeepsTheClubName_AndCarriesTheAccountNameBesideIt()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.Operator);
+
+        var person = await PlatformPersonTestData.AddPersonAsync(
+            factory, "+992900000706", displayName: "Фаррух Рахимов");
+        var linkedCardId = await AddDeskCardAsync(factory, "Guest PS5", person.PhoneNumber);
+        await EnsureMembershipAsync(factory, person.PlatformPersonId);
+        var deskCardId = await AddDeskCardAsync(factory, "Guest Walk-in", "+992900000707");
+
+        var body = await client.GetFromJsonAsync<IReadOnlyList<PlayerSearchResultDto>>(
+            $"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId:D}/players?query=Guest");
+
+        Assert.NotNull(body);
+        var linked = body.Single(result => result.PlayerAccountId == linkedCardId);
+        Assert.Equal("Guest PS5", linked.DisplayName);
+        Assert.Equal("Фаррух Рахимов", linked.AccountDisplayName);
+        Assert.Null(body.Single(result => result.PlayerAccountId == deskCardId).AccountDisplayName);
+    }
+
+    /// <summary>
     /// Карточка, заведённая руками на стойке, личности не знает — и наврать об этом ответ не
     /// вправе: оператор по ней сеть не спрашивает.
     /// </summary>

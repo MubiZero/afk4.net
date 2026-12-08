@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import type { ClubPlanDevicesDto } from '@afk4/contracts';
 import { projectOperatorError } from '../../apiErrors';
-import { Button } from '@afk4/ui/react';
+import { Button, useLoadable } from '@afk4/ui/react';
 
 export interface FreePlanDevicesClient {
   getDevices(): Promise<ClubPlanDevicesDto>;
@@ -24,16 +24,12 @@ export function FreePlanDevices({
   onChanged: () => void;
 }) {
   const { t } = useI18n();
-  const [devices, setDevices] = useState<ClubPlanDevicesDto | null>(null);
   const [chosen, setChosen] = useState<Set<string> | null>(null);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    client.getDevices().then((result) => { if (active) setDevices(result); }).catch(() => { if (active) setError(t('op.network.plan.outside.loadFailed')); });
-    return () => { active = false; };
-  }, [client, t]);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const loaded = useLoadable(() => client.getDevices(), [client]);
+  const error = saveError ?? (loaded.status === 'error' ? t('op.network.plan.outside.loadFailed') : null);
+  const devices = loaded.status === 'ready' ? loaded.data : null;
 
   if (devices === null || devices.limit === null || devices.limit === undefined) {
     return error ? <p className="ui-inline-error" role="alert">{error}</p> : null;
@@ -53,13 +49,13 @@ export function FreePlanDevices({
   const save = async () => {
     if (chosen === null) return;
     setSaving(true);
-    setError(null);
+    setSaveError(null);
     try {
-      setDevices(await client.setDevices([...chosen]));
+      loaded.apply(await client.setDevices([...chosen]));
       setChosen(null);
       onChanged();
     } catch (failure) {
-      setError(projectOperatorError(failure, t).detail);
+      setSaveError(projectOperatorError(failure, t).detail);
     } finally {
       setSaving(false);
     }
@@ -96,7 +92,7 @@ export function FreePlanDevices({
               <Button variant="primary" disabled={saving} onClick={() => void save()}>
                 {t('op.network.plan.outside.save', { chosen: chosen.size, limit })}
               </Button>
-              <Button disabled={saving} onClick={() => setChosen(null)}>{t('op.network.plan.outside.cancel')}</Button>
+              <Button disabled={saving} onClick={() => setChosen(null)}>{t('common.cancel')}</Button>
             </>
           ) : (
             <Button onClick={start}>{t('op.network.plan.outside.choose')}</Button>

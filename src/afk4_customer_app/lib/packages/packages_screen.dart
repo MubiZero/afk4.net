@@ -101,7 +101,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
         formatMoney(offer.priceMinorUnits, offer.currencyCode, locale: locale),
         formatPackageDuration(l, offer.totalSeconds),
       ),
-      cancelLabel: l.customerPackagesCancel,
+      cancelLabel: l.commonCancel,
       confirmLabel: l.customerPackagesBuy,
     );
     if (!confirmed || !mounted) return;
@@ -315,7 +315,7 @@ class _MinePackageCard extends StatelessWidget {
           const SizedBox(height: Space.s1),
           Text(
             usable
-                ? l.customerPackagesLeft(formatPackageDuration(l, package.remainingSeconds))
+                ? l.commonPlayerPackageLeft(formatPackageDuration(l, package.remainingSeconds))
                 : package.isSpent
                 ? l.customerPackagesUsedUp
                 : l.customerPackagesExpired,

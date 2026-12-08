@@ -761,6 +761,9 @@ abstract final class LedgerEntryTypeNames {
   /// Возврат взноса: игрок снялся до начала или клуб отменил событие. Отдельно от общего
   /// возврата, чтобы в выписке было видно, за что деньги вернулись.
   static const String tournamentEntryRefund = 'tournament_entry_refund';
+  /// Приз турнира, выплаченный деньгами (на кошелёк или наличными): клуб отдаёт часть собранных взносов
+  /// и вычитает её из выручки «Турниры». Приз не деньгами (вещь, время в клубе) сюда не пишется.
+  static const String tournamentPrize = 'tournament_prize';
   /// Чаевые администратору смены с кошелька игрока. Не выручка клуба: клуб их должен сотруднику.
   static const String tip = 'tip';
   /// Начальный остаток из прежней программы клуба: деньги гость заплатил туда, клуб берёт долг на
@@ -820,6 +823,8 @@ abstract final class NotificationTemplateKeys {
   static const String playerPhoneVerification = 'player.phone_verification';
   /// SMS sign-in code for a player entering without a PIN.
   static const String playerSignInCode = 'player.sign_in_code';
+  /// SMS на прежний номер: номер аккаунта сменили. Если это не владелец, он узнает сразу.
+  static const String playerPhoneChanged = 'player.phone_changed';
   /// SMS password-reset code for a staff/owner account (Phase D).
   static const String staffPasswordResetSms = 'staff.password_reset_sms';
   /// Owner invite email carrying the invite code/link (Stage 3).
@@ -854,6 +859,10 @@ abstract final class NotificationTemplateKeys {
   /// ПК критично болен (docs/operations/pc-health.md): диск отказывает или видеокарта перегревается.
   static const String deviceDiskFailing = 'device.disk_failing';
   static const String deviceGpuOverheating = 'device.gpu_overheating';
+  /// Игровые ПК филиала замолчали (Telegram): не по команде и не из-за отключения света.
+  static const String deviceOffline = 'device.offline';
+  /// Офлайн-журнал стойки дослан на сервер: что принято и что отклонено (Telegram).
+  static const String offlineJournalSynced = 'branch.offline_journal_synced';
   /// Platform announcement (severity warning or above) delivered to the organization owner (Wave D §3).
   static const String platformAnnouncement = 'platform.announcement';
   /// Scheduled report digest — a recurring CSV report delivered to the owner as an attachment (Stage 5 digest trigger).
@@ -1160,6 +1169,26 @@ abstract final class PaymentMethodNames {
   static const String wallet = 'wallet';
 }
 
+/// Отказы смены номера сверх общих отказов кода (PhoneVerificationErrorCodeNames):
+/// неверный код, занятый номер и лимиты отправки приходят теми же кодами, что при входе.
+///
+/// Словарь: Identity/PhoneChangeContracts.cs
+abstract final class PhoneChangeErrorCodeNames {
+  /// Новый номер совпадает с нынешним.
+  static const String samePhone = 'same_phone';
+  /// PIN не задан: подтвердить смену нечем, сначала его задают в профиле.
+  static const String pinNotSet = 'pin_not_set';
+  /// PIN задан или сменён недавно, номер им пока не меняют; `retryAfterSeconds` говорит,
+  /// сколько ждать. Иначе подобравший открытое приложение задал бы свой PIN и сразу увёл номер.
+  static const String pinTooFresh = 'pin_too_fresh';
+  /// PIN неверный или заперт после пяти промахов.
+  static const String pinRefused = 'pin_refused';
+  /// Человек сидит за ПК: номер меняют после сессии.
+  static const String activeSession = 'active_session';
+  /// Одновременно шла другая смена этого номера или аккаунта; повторить.
+  static const String conflict = 'phone_change_conflict';
+}
+
 /// Причины отказа при проверке телефона кодом из SMS: вход, регистрация, сброс пароля, приглашение
 /// сотрудника. Клиенты подбирают по ним слова на своём языке; раньше каждый сравнивал строки сам.
 ///
@@ -1262,6 +1291,9 @@ abstract final class PlatformAdminPermissionNames {
   /// платформы и только её — клуб решает за свой клуб, закрывая у себя карточку, и дальше его
   /// решения не идут. Поддержке не даётся по той же причине, по которой ей не даётся репутация.
   static const String manageNetworkBans = 'platform.people.network_ban.manage';
+  /// Смена номера аккаунта человеку, потерявшему SIM. Отдельно от сетевого запрета: это работа
+  /// поддержки у стойки, а запрет поддержке не даётся. Найти человека по номеру дают оба права.
+  static const String changePersonPhone = 'platform.people.phone.change';
 }
 
 /// Словарь: Platform/Auth/PlatformAdminRoleNames.cs
@@ -1445,6 +1477,15 @@ abstract final class PlayerBookingErrorCodeNames {
   static const String noSeatsAvailable = 'no_seats_available';
 }
 
+/// Отказы правки карточки гостя на стойке.
+///
+/// Словарь: Players/PlayerCardErrorCodeNames.cs
+abstract final class PlayerCardErrorCodeNames {
+  /// Карточка подшита к аккаунту AFK4, и её номер принадлежит человеку: он доказан SMS, а клуб
+  /// его сменить не может. Сменить номер может только сам человек.
+  static const String phoneOwnedByPerson = 'phone_owned_by_person';
+}
+
 /// Словарь: Players/PlayerClubMembershipErrors.cs
 abstract final class PlayerClubMembershipErrors {
   static const String personNotFound = 'person_not_found';
@@ -1491,6 +1532,10 @@ abstract final class PlayerProfileErrorCodeNames {
   static const String unsupportedLocale = 'unsupported_locale';
   static const String invalidBirthDate = 'invalid_birth_date';
   static const String invalidPin = 'invalid_pin';
+  /// PIN уже задан: сменить его можно нынешним PIN или кодом из SMS на номер аккаунта.
+  static const String currentPinRequired = 'current_pin_required';
+  /// Нынешний PIN неверный или заперт после пяти промахов.
+  static const String currentPinRefused = 'current_pin_refused';
 }
 
 /// Почему за место нельзя сесть. Значения уходят в приложение как есть.
@@ -4738,6 +4783,35 @@ class CatalogGameDto {
       };
 }
 
+/// Смена номера поддержкой, когда SIM потеряна и подтвердить смену самому нечем. Причина
+/// обязательна, а IdentityConfirmed — явная отметка сотрудника, что личность
+/// он проверил: без неё сервер смену не делает.
+///
+/// Контракт: Platform/People/NetworkPeopleContracts.cs
+class ChangeNetworkPersonPhoneRequest {
+  const ChangeNetworkPersonPhoneRequest({
+    required this.phoneNumber,
+    required this.reason,
+    required this.identityConfirmed,
+  });
+
+  final String phoneNumber;
+  final String reason;
+  final bool identityConfirmed;
+
+  factory ChangeNetworkPersonPhoneRequest.fromJson(Map<String, dynamic> json) => ChangeNetworkPersonPhoneRequest(
+        phoneNumber: json['phoneNumber'] as String,
+        reason: json['reason'] as String,
+        identityConfirmed: json['identityConfirmed'] as bool,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'phoneNumber': phoneNumber,
+        'reason': reason,
+        'identityConfirmed': identityConfirmed,
+      };
+}
+
 /// Контракт: Platform/Updates/PlatformUpdateContracts.cs
 class ChangePlatformUpdatePackageStateRequest {
   const ChangePlatformUpdatePackageStateRequest({
@@ -5451,6 +5525,34 @@ class ComponentUpdateInstructionDto {
         'sizeBytes': sizeBytes,
         'releaseNotes': releaseNotes,
         'manifest': manifest?.toJson(),
+      };
+}
+
+/// Шаг второй: код с нового номера и сетевой PIN. Код доказывает, что новый номер в руках, PIN, что
+/// это владелец аккаунта, а не тот, кто подобрал открытое приложение.
+///
+/// Контракт: Identity/PhoneChangeContracts.cs
+class ConfirmPhoneChangeRequest {
+  const ConfirmPhoneChangeRequest({
+    required this.phone,
+    required this.code,
+    required this.pin,
+  });
+
+  final String phone;
+  final String code;
+  final String pin;
+
+  factory ConfirmPhoneChangeRequest.fromJson(Map<String, dynamic> json) => ConfirmPhoneChangeRequest(
+        phone: json['phone'] as String,
+        code: json['code'] as String,
+        pin: json['pin'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'phone': phone,
+        'code': code,
+        'pin': pin,
       };
 }
 
@@ -8919,10 +9021,12 @@ class DiskHealthDto {
       };
 }
 
-/// Чем смена заработала: проданным временем, товаром и удержанной за неявку предоплатой.
+/// Чем смена заработала: проданным временем, товаром, удержанной за неявку предоплатой и турнирами.
 /// NoShow стоит отдельно от Time намеренно: удержание — это
 /// не проданное время, и сложить их значит показать кассе наигранные часы, которых не было.
 /// В Total оно входит — это заработанные деньги, и потерять их в отчёте нельзя.
+/// Tournaments — взносы за участие за вычетом возвращённых и выплаченных деньгами призов;
+/// тоже не проданное время, поэтому отдельной строкой.
 ///
 /// Контракт: Shifts/ShiftRevenueDto.cs
 class EarnedBreakdownDto {
@@ -8930,18 +9034,21 @@ class EarnedBreakdownDto {
     required this.time,
     required this.goods,
     required this.noShow,
+    required this.tournaments,
     required this.total,
   });
 
   final MoneyDto time;
   final MoneyDto goods;
   final MoneyDto noShow;
+  final MoneyDto tournaments;
   final MoneyDto total;
 
   factory EarnedBreakdownDto.fromJson(Map<String, dynamic> json) => EarnedBreakdownDto(
         time: MoneyDto.fromJson(json['time'] as Map<String, dynamic>),
         goods: MoneyDto.fromJson(json['goods'] as Map<String, dynamic>),
         noShow: MoneyDto.fromJson(json['noShow'] as Map<String, dynamic>),
+        tournaments: MoneyDto.fromJson(json['tournaments'] as Map<String, dynamic>),
         total: MoneyDto.fromJson(json['total'] as Map<String, dynamic>),
       );
 
@@ -8949,6 +9056,7 @@ class EarnedBreakdownDto {
         'time': time.toJson(),
         'goods': goods.toJson(),
         'noShow': noShow.toJson(),
+        'tournaments': tournaments.toJson(),
         'total': total.toJson(),
       };
 }
@@ -11916,6 +12024,7 @@ class OperatorDashboardRevenueSummaryDto {
     required this.posNetSales,
     required this.gameplayRevenue,
     required this.totalRevenue,
+    required this.tournamentRevenue,
     required this.posCheckCount,
     required this.newPlayerCount,
   });
@@ -11923,6 +12032,7 @@ class OperatorDashboardRevenueSummaryDto {
   final MoneyDto posNetSales;
   final MoneyDto gameplayRevenue;
   final MoneyDto totalRevenue;
+  final MoneyDto tournamentRevenue;
   final int posCheckCount;
   final int newPlayerCount;
 
@@ -11930,6 +12040,7 @@ class OperatorDashboardRevenueSummaryDto {
         posNetSales: MoneyDto.fromJson(json['posNetSales'] as Map<String, dynamic>),
         gameplayRevenue: MoneyDto.fromJson(json['gameplayRevenue'] as Map<String, dynamic>),
         totalRevenue: MoneyDto.fromJson(json['totalRevenue'] as Map<String, dynamic>),
+        tournamentRevenue: MoneyDto.fromJson(json['tournamentRevenue'] as Map<String, dynamic>),
         posCheckCount: (json['posCheckCount'] as num).toInt(),
         newPlayerCount: (json['newPlayerCount'] as num).toInt(),
       );
@@ -11938,6 +12049,7 @@ class OperatorDashboardRevenueSummaryDto {
         'posNetSales': posNetSales.toJson(),
         'gameplayRevenue': gameplayRevenue.toJson(),
         'totalRevenue': totalRevenue.toJson(),
+        'tournamentRevenue': tournamentRevenue.toJson(),
         'posCheckCount': posCheckCount,
         'newPlayerCount': newPlayerCount,
       };
@@ -12202,18 +12314,21 @@ class OrganizationAdminReportFiguresDto {
     required this.gameplayRevenue,
     required this.posNetSales,
     required this.gameplaySeconds,
+    required this.tournamentRevenue,
   });
 
   final MoneyDto netRevenue;
   final MoneyDto gameplayRevenue;
   final MoneyDto posNetSales;
   final int gameplaySeconds;
+  final MoneyDto tournamentRevenue;
 
   factory OrganizationAdminReportFiguresDto.fromJson(Map<String, dynamic> json) => OrganizationAdminReportFiguresDto(
         netRevenue: MoneyDto.fromJson(json['netRevenue'] as Map<String, dynamic>),
         gameplayRevenue: MoneyDto.fromJson(json['gameplayRevenue'] as Map<String, dynamic>),
         posNetSales: MoneyDto.fromJson(json['posNetSales'] as Map<String, dynamic>),
         gameplaySeconds: (json['gameplaySeconds'] as num).toInt(),
+        tournamentRevenue: MoneyDto.fromJson(json['tournamentRevenue'] as Map<String, dynamic>),
       );
 
   Map<String, dynamic> toJson() => {
@@ -12221,6 +12336,7 @@ class OrganizationAdminReportFiguresDto {
         'gameplayRevenue': gameplayRevenue.toJson(),
         'posNetSales': posNetSales.toJson(),
         'gameplaySeconds': gameplaySeconds,
+        'tournamentRevenue': tournamentRevenue.toJson(),
       };
 }
 
@@ -12317,6 +12433,7 @@ class OrganizationAdminRevenueReportDto {
     required this.gameplayRevenue,
     required this.gameplaySeconds,
     required this.posNetSales,
+    required this.tournamentRevenue,
     required this.comparison,
     required this.sources,
     required this.paymentMethods,
@@ -12330,6 +12447,7 @@ class OrganizationAdminRevenueReportDto {
   final MoneyDto gameplayRevenue;
   final int gameplaySeconds;
   final MoneyDto posNetSales;
+  final MoneyDto tournamentRevenue;
   final OrganizationAdminRevenueComparisonDto comparison;
   final List<OrganizationAdminRevenueSourceDto> sources;
   final List<OrganizationAdminRevenueBreakdownDto> paymentMethods;
@@ -12343,6 +12461,7 @@ class OrganizationAdminRevenueReportDto {
         gameplayRevenue: MoneyDto.fromJson(json['gameplayRevenue'] as Map<String, dynamic>),
         gameplaySeconds: (json['gameplaySeconds'] as num).toInt(),
         posNetSales: MoneyDto.fromJson(json['posNetSales'] as Map<String, dynamic>),
+        tournamentRevenue: MoneyDto.fromJson(json['tournamentRevenue'] as Map<String, dynamic>),
         comparison: OrganizationAdminRevenueComparisonDto.fromJson(json['comparison'] as Map<String, dynamic>),
         sources: (json['sources'] as List<dynamic>).map((item) => OrganizationAdminRevenueSourceDto.fromJson(item as Map<String, dynamic>)).toList(),
         paymentMethods: (json['paymentMethods'] as List<dynamic>).map((item) => OrganizationAdminRevenueBreakdownDto.fromJson(item as Map<String, dynamic>)).toList(),
@@ -12357,6 +12476,7 @@ class OrganizationAdminRevenueReportDto {
         'gameplayRevenue': gameplayRevenue.toJson(),
         'gameplaySeconds': gameplaySeconds,
         'posNetSales': posNetSales.toJson(),
+        'tournamentRevenue': tournamentRevenue.toJson(),
         'comparison': comparison.toJson(),
         'sources': sources.map((item) => item.toJson()).toList(),
         'paymentMethods': paymentMethods.map((item) => item.toJson()).toList(),
@@ -15878,6 +15998,7 @@ class PlayerSearchResultDto {
     this.platformPersonId,
     this.createdFromApp,
     this.birthDate,
+    this.accountDisplayName,
   });
 
   final String playerAccountId;
@@ -15901,6 +16022,10 @@ class PlayerSearchResultDto {
   /// возрастом проверит глазами.
   final String? birthDate;
 
+  /// Имя из аккаунта AFK4 у подшитой карточки. Главным остаётся клубное DisplayName: стойка
+  /// записала гостя так, как его узнаёт; это имя едет рядом, мелко. Null у карточки без личности.
+  final String? accountDisplayName;
+
   factory PlayerSearchResultDto.fromJson(Map<String, dynamic> json) => PlayerSearchResultDto(
         playerAccountId: json['playerAccountId'] as String,
         displayName: json['displayName'] as String,
@@ -15916,6 +16041,7 @@ class PlayerSearchResultDto {
         platformPersonId: json['platformPersonId'] == null ? null : json['platformPersonId'] as String,
         createdFromApp: json['createdFromApp'] == null ? null : json['createdFromApp'] as bool,
         birthDate: json['birthDate'] == null ? null : json['birthDate'] as String,
+        accountDisplayName: json['accountDisplayName'] == null ? null : json['accountDisplayName'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -15933,6 +16059,7 @@ class PlayerSearchResultDto {
         'platformPersonId': platformPersonId,
         'createdFromApp': createdFromApp,
         'birthDate': birthDate,
+        'accountDisplayName': accountDisplayName,
       };
 }
 
@@ -20034,24 +20161,34 @@ class SetFeatureOverrideRequest {
       };
 }
 
-/// Новый сетевой PIN. Старый здесь не спрашивается намеренно: человек уже вошёл в приложение, а
-/// потребовать старое значило бы запереть выход ровно тому, кто его забыл. Именно это и делает
-/// приложение единственным местом, где PIN задают, — ни одной SMS на это не тратится.
+/// Новый сетевой PIN. Первый задают без доказательств: человек уже вошёл в приложение по коду.
+/// Заданный меняют, только доказав себя: нынешним PIN (CurrentPin, промахи считает
+/// тот же счётчик, что у ПК) или, если он забыт, кодом из SMS на номер аккаунта (Code,
+/// его шлёт `POST /api/me/pin/reset-code`). Без этого подобравший открытое приложение задал
+/// бы свой PIN и им же сменил номер аккаунта.
 ///
 /// Контракт: Identity/PinContracts.cs
 class SetMyPinRequest {
   const SetMyPinRequest({
     required this.pin,
+    this.currentPin,
+    this.code,
   });
 
   final String pin;
+  final String? currentPin;
+  final String? code;
 
   factory SetMyPinRequest.fromJson(Map<String, dynamic> json) => SetMyPinRequest(
         pin: json['pin'] as String,
+        currentPin: json['currentPin'] == null ? null : json['currentPin'] as String,
+        code: json['code'] == null ? null : json['code'] as String,
       );
 
   Map<String, dynamic> toJson() => {
         'pin': pin,
+        'currentPin': currentPin,
+        'code': code,
       };
 }
 
@@ -21935,6 +22072,26 @@ class StartGuestSessionRequest {
         'isComp': isComp,
         'compReason': compReason,
         'expectedChargeMinorUnits': expectedChargeMinorUnits,
+      };
+}
+
+/// Смена номера аккаунта самим человеком, шаг первый: код уходит на НОВЫЙ номер. Владение им
+/// доказывается прежде, чем он станет номером аккаунта.
+///
+/// Контракт: Identity/PhoneChangeContracts.cs
+class StartPhoneChangeRequest {
+  const StartPhoneChangeRequest({
+    required this.phone,
+  });
+
+  final String phone;
+
+  factory StartPhoneChangeRequest.fromJson(Map<String, dynamic> json) => StartPhoneChangeRequest(
+        phone: json['phone'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'phone': phone,
       };
 }
 

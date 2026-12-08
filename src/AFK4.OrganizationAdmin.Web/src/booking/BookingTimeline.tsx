@@ -333,7 +333,7 @@ export function BookingTimeline({
     body = (
       <div className="booking-grid-body">
         {nowPct !== null && (
-          <div className="booking-now-line" style={{ left: `calc(var(--booking-gutter) + (100% - var(--booking-gutter)) * ${nowPct / 100})` }} aria-label={t('op.booking.axis.now')} />
+          <div className="booking-now-line" style={{ left: `calc(var(--booking-gutter) + (100% - var(--booking-gutter)) * ${nowPct / 100})` }} aria-label={t('common.now')} />
         )}
         {groups.map((group) => (
           <section className="booking-zone" key={group.zone}>

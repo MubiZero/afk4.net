@@ -2,6 +2,7 @@ using System.Text.Json;
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Notifications.Telegram;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Sessions;
@@ -23,7 +24,9 @@ public sealed class OfflineJournalIngest(
     ISessionBillingService billing,
     OfflineCashRecords cash,
     IAuditRecordWriter audit,
-    TimeProvider clock)
+    TimeProvider clock,
+    ILogger<OfflineJournalIngest> logger,
+    TelegramReports? telegramReports = null)
 {
     public const int MaxRecordsPerUpload = 500;
 
@@ -52,7 +55,28 @@ public sealed class OfflineJournalIngest(
             results.Add(await IngestOneAsync(organizationId, branchId, staffUserId, record, granted, cancellationToken));
         }
 
+        await ReportToOwnerAsync(organizationId, branchId, records, results, cancellationToken);
         return new OfflineJournalUploadResponse(results);
+    }
+
+    /// <summary>Сбой отчёта не должен отнять у Панели ответ: записи уже приняты, а без ответа она отправила бы журнал заново.</summary>
+    private async Task ReportToOwnerAsync(
+        Guid organizationId, Guid branchId, IReadOnlyList<OfflineJournalRecordDto> records,
+        IReadOnlyList<OfflineJournalRecordResultDto> results, CancellationToken cancellationToken)
+    {
+        if (telegramReports is null || OfflineJournalSummary.From(records, results) is not { } summary)
+        {
+            return;
+        }
+
+        try
+        {
+            await telegramReports.OfflineJournalSyncedAsync(organizationId, branchId, summary, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogWarning(exception, "Offline journal report for branch {BranchId} was not queued.", branchId);
+        }
     }
 
     private async Task<OfflineJournalRecordResultDto> IngestOneAsync(

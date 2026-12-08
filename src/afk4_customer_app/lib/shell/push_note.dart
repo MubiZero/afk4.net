@@ -36,7 +36,7 @@ class PushNote extends StatelessWidget {
             // Полоса залита подсветкой акцента, и сам акцент на ней не читается: в
             // светлой теме фирменный зелёный давал 3,9:1. Текст на подложке — её пара.
             style: TextButton.styleFrom(foregroundColor: theme.colorScheme.onSecondaryContainer),
-            child: Text(L.of(context).customerPushOpen),
+            child: Text(L.of(context).commonOpen),
           ),
         IconButton(
           onPressed: onDismiss,

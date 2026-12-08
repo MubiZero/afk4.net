@@ -145,9 +145,9 @@ export function CashOperationsLedger({
           <strong><Money minorUnits={selected.cashImpact.minorUnits} currencyCode={currencyCode} signed /></strong>
           <dl>
             <div><dt>{t('op.cash.journal.operationId')}</dt><dd>{selected.operationId}</dd></div>
-            <div><dt>{t('op.cash.journal.createdAt')}</dt><dd>{formatDateTime(selected.createdAtUtc)}</dd></div>
-            <div><dt>{t('op.cash.journal.actor')}</dt><dd>{selected.createdByDisplayName || '—'}</dd></div>
-            {selected.sourceType ? <div><dt>{t('op.cash.journal.source')}</dt><dd>{selected.sourceType}</dd></div> : null}
+            <div><dt>{t('common.time')}</dt><dd>{formatDateTime(selected.createdAtUtc)}</dd></div>
+            <div><dt>{t('common.staff')}</dt><dd>{selected.createdByDisplayName || '—'}</dd></div>
+            {selected.sourceType ? <div><dt>{t('common.source')}</dt><dd>{selected.sourceType}</dd></div> : null}
           </dl>
         </div> : <p className="cash-inspector-empty">{t('op.cash.journal.selectHint')}</p>}
       />

@@ -412,6 +412,39 @@ public sealed class EfPosSettlementServiceTests
         Assert.Equal(2, await db.BillingCommandIdempotency.CountAsync());
     }
 
+    // Деньги возврата уходят из сегодняшнего ящика. Раньше возврат писался в смену продажи, даже закрытую:
+    // подписанный Z-отчёт менялся задним числом, а сегодняшний ящик ждал отданных наличных.
+    [Fact]
+    public async Task RefundAsync_SaleFromAClosedShift_IsBookedToTheOpenShift_AndNeedsOne()
+    {
+        await using var db = CreateDbContext();
+        var scenario = await SeedSaleAsync(db);
+        var service = CreateService(db);
+        var settled = await service.SettleAsync(
+            scenario.Sale.PosSaleId, ActorId, Request([Part("cash", 10_000)], "cash-sale"), CancellationToken.None);
+        Assert.True(settled.Succeeded, settled.Error);
+        scenario.Shift.State = ShiftStateNames.Closed;
+        await db.SaveChangesAsync();
+        var request = new RefundPosSaleRequest(OrganizationId, "customer returned items", "late-refund");
+
+        var withoutShift = await service.RefundAsync(scenario.Sale.PosSaleId, ActorId, request, CancellationToken.None);
+        Assert.Equal(ShiftErrorCodeNames.OpenShiftRequired, withoutShift.Code);
+
+        var today = new ShiftEntity
+        {
+            ShiftId = Guid.NewGuid(), OrganizationId = OrganizationId, BranchId = BranchId, OpenedByStaffUserId = ActorId,
+            State = ShiftStateNames.Open, CurrencyCode = "TJS", OpenedAtUtc = Now.AddHours(1)
+        };
+        db.Shifts.Add(today);
+        await db.SaveChangesAsync();
+        var refunded = await service.RefundAsync(scenario.Sale.PosSaleId, ActorId, request, CancellationToken.None);
+
+        Assert.True(refunded.Succeeded, refunded.Error);
+        var refund = await db.Payments.SingleAsync(payment =>
+            payment.PosSaleId == scenario.Sale.PosSaleId && payment.PaymentKind == "refund");
+        Assert.Equal(today.ShiftId, refund.ShiftId);
+    }
+
     // Кассир мог открыть чек, который в другом окне уже вернули или который ещё не оплатили.
     [Fact]
     public async Task RefundAsync_SaleNotPaid_ReturnsNotRefundableCode()

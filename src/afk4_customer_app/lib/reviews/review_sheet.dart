@@ -101,7 +101,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
         // по-прежнему называет действие.
         hint: _rating == 0 && !_sending ? l.customerReviewSheetPickRating : null,
         primary: AppAction(
-          _sending ? l.customerReviewSheetSending : l.customerReviewSheetSubmit,
+          _sending ? l.commonPlayerSending : l.customerReviewSheetSubmit,
           _rating == 0 || _sending ? null : _submit,
         ),
       ),
@@ -127,7 +127,7 @@ class _Stars extends StatelessWidget {
       children: [
         for (var star = 1; star <= 5; star++)
           Semantics(
-            label: l.customerReviewStar(star),
+            label: l.commonPlayerRatingStars(star),
             selected: rating == star,
             button: true,
             child: IconButton(

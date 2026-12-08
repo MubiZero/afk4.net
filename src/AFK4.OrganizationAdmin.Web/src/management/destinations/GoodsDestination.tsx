@@ -385,7 +385,7 @@ export function GoodsDestination({
           columns={[
             {
               key: 'name',
-              header: t('op.management.goods.col.name'),
+              header: t('common.title'),
               render: (product) => (
                 <span className="mgmt-inline-tags">
                   {product.name || t('op.settings.pos.productFallback')}
@@ -395,11 +395,11 @@ export function GoodsDestination({
                 </span>
               )
             },
-            { key: 'category', header: t('op.settings.pos.category'), render: (product) => categoryOptions.find((option) => option.categoryId === product.categoryId)?.label ?? '—' },
+            { key: 'category', header: t('common.category'), render: (product) => categoryOptions.find((option) => option.categoryId === product.categoryId)?.label ?? '—' },
             { key: 'sku', header: t('op.management.goods.col.sku'), render: (product) => product.sku || '—' },
             {
               key: 'price',
-              header: t('op.management.goods.col.price'),
+              header: t('common.price'),
               align: 'end',
               render: (product) => <Money minorUnits={product.price.minorUnits} currencyCode={product.price.currencyCode} />
             },
@@ -411,7 +411,7 @@ export function GoodsDestination({
             },
             {
               key: 'status',
-              header: t('op.management.goods.col.status'),
+              header: t('common.status'),
               render: (product) => (product.isActive ? t('op.management.goods.statusActive') : t('op.management.goods.statusDelisted'))
             }
           ]}
@@ -441,7 +441,7 @@ export function GoodsDestination({
           <Inspector
             title={selectedProduct.name || t('op.settings.pos.productFallback')}
             subtitle={selectedProductIsActive ? t('op.management.goods.statusActive') : t('op.management.goods.statusDelisted')}
-            menu={drawerActions.length > 0 ? { label: t('op.management.crud.rowMenu'), actions: drawerActions } : undefined}
+            menu={drawerActions.length > 0 ? { label: t('common.actions'), actions: drawerActions } : undefined}
             close={{ onClose: () => setSelectedProductId(null) }}
             footer={
               canManagePosCatalog ? (
@@ -460,7 +460,7 @@ export function GoodsDestination({
                   <label>{t('op.settings.pos.productName')}
                     <input value={name} disabled={!canManagePosCatalog || busy} onChange={(event) => setName(event.currentTarget.value)} />
                   </label>
-                  <label>{t('op.settings.pos.category')}
+                  <label>{t('common.category')}
                     <Select
                       value={selectedCategoryId}
                       disabled={!canManagePosCatalog || busy}
@@ -471,7 +471,7 @@ export function GoodsDestination({
                   <label>{t('op.settings.pos.sku')}
                     <input value={sku} disabled={!canManagePosCatalog || busy} onChange={(event) => setSku(event.currentTarget.value)} />
                   </label>
-                  <label>{t('op.settings.pos.price')}
+                  <label>{t('common.price')}
                     <input inputMode="decimal" value={price} disabled={!canManagePosCatalog || busy} onChange={(event) => setPrice(event.currentTarget.value)} />
                   </label>
                   <label>{t('op.settings.pos.trackStock')}
@@ -541,7 +541,7 @@ export function GoodsDestination({
                 <label><input type="radio" name="category-mode" checked={categoryMode === 'new'} onChange={() => setCategoryMode('new')} />{t('op.management.goods.categoryNew')}</label>
               </div>}
               {categoryMode === 'existing' && categoryOptions.length > 0 ? (
-                <label>{t('op.settings.pos.category')}
+                <label>{t('common.category')}
                   <Select
                     value={selectedCategoryId}
                     disabled={busy}
@@ -550,7 +550,7 @@ export function GoodsDestination({
                   />
                 </label>
               ) : (
-                <label>{t('op.settings.pos.category')}
+                <label>{t('common.category')}
                   <input value={categoryName} disabled={busy} onChange={(event) => setCategoryName(event.currentTarget.value)} autoFocus />
                 </label>
               )}
@@ -560,7 +560,7 @@ export function GoodsDestination({
               <label>{t('op.settings.pos.sku')}
                 <input value={sku} disabled={busy} onChange={(event) => setSku(event.currentTarget.value)} />
               </label>
-              <label>{t('op.settings.pos.price')}
+              <label>{t('common.price')}
                 <input inputMode="decimal" value={price} disabled={busy} onChange={(event) => setPrice(event.currentTarget.value)} />
               </label>
               <label>{t('op.settings.pos.trackStock')}

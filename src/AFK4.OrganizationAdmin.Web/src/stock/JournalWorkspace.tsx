@@ -1,16 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
 import { minorToMajor } from '@afk4/money';
 import { ArrowDownToLine, ClipboardList } from 'lucide-react';
-import { useDeferredFlag, Alert } from '@afk4/ui/react';
+import { useDeferredFlag, Alert, useLoadable } from '@afk4/ui/react';
 import { EmptyState, Money, PartialLoadFailure } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { StockHero } from './StockHero';
 import { signedCount } from './stockModel';
 import { Button, downloadTextFile } from '@afk4/ui/react';
 import { createAuthenticatedOperatorClients, stockMovementTypeLabel } from '../operatorHelpers';
-import { projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
+import { projectOperatorError } from '../apiErrors';
+import { side, type Side } from '../partialLoad';
 import { hasAnyPermission, permissionNames } from '../operatorPermissions';
 import type { PosProductDto, StockMovementDto } from '../operatorApiClients';
 import type { OperatorBackendContext } from '../operatorTypes';
@@ -24,11 +25,15 @@ import { formatDateParts } from '@afk4/formatting';
 const TYPE_FILTERS: JournalTypeFilter[] = ['all', 'purchase', 'sale', 'refund', 'adjustment'];
 const PERIODS: JournalPeriod[] = ['today', 'week', 'all'];
 const PERIOD_LABEL_KEYS: Record<JournalPeriod, MessageKey> = {
-  today: 'op.stock.journal.period.today',
+  today: 'common.today',
   week: 'op.stock.journal.period.week',
-  all: 'op.stock.journal.period.all',
+  all: 'common.all',
 };
 const MOVEMENT_LIMIT = 200;
+
+type JournalData = { movements: StockMovementDto[]; catalog: Side<PosProductDto[]> };
+const NO_MOVEMENTS: StockMovementDto[] = [];
+const NO_PRODUCTS: PosProductDto[] = [];
 
 export function JournalWorkspace({
   backend,
@@ -50,53 +55,37 @@ export function JournalWorkspace({
     [backend?.config, backend?.session, canView]
   );
 
-  const [movements, setMovements] = useState<StockMovementDto[]>([]);
-  const [catalog, setCatalog] = useState<PosProductDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [catalogError, setCatalogError] = useState<OperatorErrorProjection | null>(null);
   const [typeFilter, setTypeFilter] = useState<JournalTypeFilter>('all');
   // Дефолт 'all' (последние ≤200) — всегда показывает свежую активность, без пустоты тихим утром
   // и без завязки тестов на текущую дату. Сегодня/7 дней — опциональное сужение.
   const [period, setPeriod] = useState<JournalPeriod>('all');
   const [search, setSearch] = useState('');
 
-  useEffect(() => {
-    if (!canView || clients === null || backend === null) { setLoading(false); return; }
-    let alive = true;
-    setLoading(true);
-    setLoadError(null);
-    setCatalogError(null);
-    // Каталог нужен журналу только ради названий товаров: что, когда, сколько и кто — всё это
-    // в ответе самого журнала. Поэтому отказ каталога не стирает движения, а называется рядом.
-    Promise.allSettled([
-      clients.inventory.getStockMovements(backend.branchId, { limit: MOVEMENT_LIMIT }),
-      clients.pos.getCatalog(backend.branchId),
-    ])
-      .then(([loadedMovements, loadedCatalog]) => {
-        if (!alive) return;
-        if (loadedMovements.status === 'fulfilled') {
-          setMovements(Array.isArray(loadedMovements.value) ? loadedMovements.value as StockMovementDto[] : []);
-        } else {
-          setLoadError(projectOperatorError(loadedMovements.reason, t).detail);
-        }
-        if (loadedCatalog.status === 'fulfilled') {
-          setCatalog(Array.isArray(loadedCatalog.value) ? loadedCatalog.value as PosProductDto[] : []);
-        } else {
-          setCatalogError(projectOperatorError(loadedCatalog.reason, t));
-        }
-      })
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clients, backend?.branchId, canView, refreshNonce]);
+  const enabled = canView && clients !== null && backend !== null;
+  // Каталог нужен журналу только ради названий товаров: что, когда, сколько и кто — всё это
+  // в ответе самого журнала. Поэтому отказ каталога не стирает движения, а называется рядом.
+  const loaded = useLoadable<JournalData, string>(
+    async () => {
+      const [movements, catalog] = await Promise.all([
+        clients!.inventory.getStockMovements(backend!.branchId, { limit: MOVEMENT_LIMIT }),
+        side(clients!.pos.getCatalog(backend!.branchId))
+      ]);
+      return { movements: Array.isArray(movements) ? movements as StockMovementDto[] : [], catalog };
+    },
+    [clients, backend?.branchId],
+    { enabled, quietDeps: [refreshNonce], projectError: (error) => projectOperatorError(error, t).detail }
+  );
+  const loading = enabled && loaded.status === 'loading';
+  const loadError = loaded.status === 'error' ? loaded.error : null;
+  const movements = loaded.status === 'ready' ? loaded.data.movements : NO_MOVEMENTS;
+  const catalogSide = loaded.status === 'ready' ? loaded.data.catalog : null;
+  const catalog = catalogSide?.ok === true && Array.isArray(catalogSide.value) ? catalogSide.value as PosProductDto[] : NO_PRODUCTS;
+  const catalogError = catalogSide?.ok === false ? projectOperatorError(catalogSide.failure, t) : null;
 
-  const retryCatalog = () => {
-    if (clients === null || backend === null) return;
-    setCatalogError(null);
-    clients.pos.getCatalog(backend.branchId)
-      .then((loadedCatalog) => setCatalog(Array.isArray(loadedCatalog) ? loadedCatalog as PosProductDto[] : []))
-      .catch((error) => setCatalogError(projectOperatorError(error, t)));
+  const retryCatalog = async () => {
+    if (loaded.status !== 'ready' || clients === null || backend === null) return;
+    const catalogRetried = await side(clients.pos.getCatalog(backend.branchId));
+    loaded.apply({ movements: loaded.data.movements, catalog: catalogRetried });
   };
 
   // Через общий форматтер: у таджикского Intl браузера — английские месяцы и «PM».
@@ -128,9 +117,9 @@ export function JournalWorkspace({
 
   const dayLabel = (dayKey: string): string => {
     const today = new Date(nowMs);
-    if (dayKey === clubDayKey(nowMs)) return t('op.stock.journal.today');
+    if (dayKey === clubDayKey(nowMs)) return t('common.today');
     if (dayKey === clubDayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1).getTime())) {
-      return t('op.stock.journal.yesterday');
+      return t('common.yesterday');
     }
     const [year, month, day] = dayKey.split('-').map(Number);
     return dayOf(new Date(year, month - 1, day));
@@ -141,7 +130,7 @@ export function JournalWorkspace({
       headers: [
         t('op.stock.journal.csv.dateTime'), t('op.stock.journal.csv.type'), t('op.stock.journal.csv.product'),
         t('op.stock.journal.csv.sku'), t('op.stock.journal.csv.qty'), t('op.stock.journal.csv.unitCost'),
-        t('op.stock.journal.csv.sum'), t('op.stock.journal.csv.reason'), t('op.stock.journal.csv.who'),
+        t('op.stock.journal.csv.sum'), t('common.reason'), t('op.stock.journal.csv.who'),
       ],
       typeLabel: (type) => stockMovementTypeLabel(type, t),
       formatMoney: (minor) => minorToMajor(minor).toFixed(2),
@@ -166,7 +155,7 @@ export function JournalWorkspace({
                 aria-pressed={typeFilter === filter}
                 onClick={() => setTypeFilter(filter)}
               >
-                {filter === 'all' ? t('op.stock.journal.filter.all') : stockMovementTypeLabel(filter, t)}
+                {filter === 'all' ? t('common.all') : stockMovementTypeLabel(filter, t)}
               </button>
             ))}
           </div>
@@ -181,7 +170,7 @@ export function JournalWorkspace({
           </div>
           <Button size="sm" className="journal-export" onClick={exportCsv} disabled={rows.length === 0}>
             <ArrowDownToLine size={14} aria-hidden="true" />
-            {t('op.stock.journal.export')}
+            {t('common.exportCsv')}
           </Button>
         </div>
 

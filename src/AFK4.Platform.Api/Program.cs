@@ -294,6 +294,8 @@ builder.Services.AddScoped<TelegramReports>();
 builder.Services.AddHostedService<TelegramUpdatesJob>();
 builder.Services.AddScoped<AFK4.Platform.Api.Devices.PcSchedule>();
 builder.Services.AddHostedService<AFK4.Platform.Api.Devices.PcScheduleHostedService>();
+builder.Services.AddScoped<AFK4.Platform.Api.Devices.DeviceOfflineAlerts>();
+builder.Services.AddHostedService<AFK4.Platform.Api.Devices.DeviceOfflineAlertsHostedService>();
 builder.Services.Configure<PushOptions>(
     builder.Configuration.GetSection(PushOptions.SectionName));
 builder.Services.AddHttpClient(PushClientRegistration.HttpClientName, (provider, http) =>
@@ -326,6 +328,10 @@ builder.Services.AddScoped<EfStaffPhoneVerificationService>();
 builder.Services.AddScoped<EfPlayerPhoneVerificationService>();
 builder.Services.AddScoped<PhoneKeyedOtpStore>();
 builder.Services.AddScoped<EfPlatformRegistrationService>();
+builder.Services.AddScoped<PersonCodeSms>();
+builder.Services.Configure<PhoneChangeOptions>(
+    builder.Configuration.GetSection(PhoneChangeOptions.SectionName));
+builder.Services.AddScoped<PersonPhoneChangeService>();
 builder.Services.AddScoped<EfStaffPhonePasswordResetService>();
 builder.Services.AddScoped<EfStaffInviteService>();
 builder.Services.AddScoped<IDailySummaryRunner, EfDailySummaryRunner>();

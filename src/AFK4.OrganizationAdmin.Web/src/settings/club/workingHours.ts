@@ -6,13 +6,13 @@ const DEFAULT_CLOSE = '22:00';
 
 // i18n-ключи названий дней (1=Пн … 7=Вс), см. Task 4.
 export const WEEKDAY_KEY: Record<number, MessageKey> = {
-  1: 'op.club.weekday.1',
-  2: 'op.club.weekday.2',
-  3: 'op.club.weekday.3',
-  4: 'op.club.weekday.4',
-  5: 'op.club.weekday.5',
-  6: 'op.club.weekday.6',
-  7: 'op.club.weekday.7'
+  1: 'common.weekday.1',
+  2: 'common.weekday.2',
+  3: 'common.weekday.3',
+  4: 'common.weekday.4',
+  5: 'common.weekday.5',
+  6: 'common.weekday.6',
+  7: 'common.weekday.7'
 };
 
 export function defaultWorkingHours(): BranchWorkingHoursDay[] {

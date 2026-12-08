@@ -51,7 +51,7 @@ export function BranchesDestination({ backend }: { backend: OperatorBackendConte
 
   return (
     <ManagementScreen
-      title={t('op.network.dest.branches')}
+      title={t('common.branches')}
       contentWidth="full"
       state={screenState}
       skeleton={
@@ -86,7 +86,7 @@ export function BranchesDestination({ backend }: { backend: OperatorBackendConte
             columns={[
               {
                 key: 'name',
-                header: t('op.network.branches.col.branch'),
+                header: t('common.branch'),
                 render: (row) => (
                   <span className="network-branch-name">
                     <strong>{row.name}</strong>

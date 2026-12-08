@@ -2,6 +2,7 @@ using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Inventory;
 using AFK4.Platform.Api.Receipts;
+using AFK4.Platform.Api.Shifts;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Inventory;
 using AFK4.Shared.Contracts.Payments;
@@ -391,6 +392,9 @@ public sealed class EfShopPosSettlementService(
             return ShopPosSettlementResult.Reject(InventoryErrorCodeNames.CurrencyMismatch);
         }
 
+        // Возврат игрока не должен падать из-за закрытой кассы: смена продажи — последний запасной вариант.
+        var refundShiftId = await PlayerMoneyShift.ResolveAsync(
+            dbContext, sale.OrganizationId, sale.BranchId, sale.CurrencyCode, request.Now, cancellationToken) ?? sale.ShiftId;
         var receiptNumber = await receiptNumberGenerator.GenerateAsync(
             sale.OrganizationId,
             sale.BranchId,
@@ -436,7 +440,7 @@ public sealed class EfShopPosSettlementService(
             OrganizationId = sale.OrganizationId,
             BranchId = sale.BranchId,
             PosSaleId = sale.PosSaleId,
-            ShiftId = sale.ShiftId,
+            ShiftId = refundShiftId,
             CreatedByStaffUserId = request.ActorStaffUserId,
             PaymentKind = PaymentKindNames.Refund,
             Provider = "wallet",

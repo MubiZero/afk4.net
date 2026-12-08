@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Tests.Players;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Players;
 using Microsoft.AspNetCore.Identity;
@@ -189,6 +190,37 @@ public sealed class PlatformPinVerificationTests
             Assert.Equal(HttpStatusCode.Unauthorized, refusal.StatusCode);
             Assert.Equal(string.Empty, await refusal.Content.ReadAsStringAsync());
         }
+    }
+
+    // ПИН-вход в одном клубе подшивает карточки стойки и в соседних, а закрытую клубом карточку
+    // не трогает: вход в тот клуб по-прежнему отказывает.
+    [Fact]
+    public async Task NetworkPin_AdoptsCounterCardsElsewhere_ButNotTheOneTheClubClosed()
+    {
+        await using var factory = new PlatformApiFactory();
+        var person = await PlatformPersonTestData.AddPersonAsync(factory, Phone);
+        await SetPinAsync(factory, person.PlatformPersonId, "1234");
+        var clubX = await PlayerClubMembershipServiceTests.AddClubWithBranchAsync(factory);
+        var clubY = await PlayerClubMembershipServiceTests.AddClubWithBranchAsync(factory);
+        var clubZ = await PlayerClubMembershipServiceTests.AddClubWithBranchAsync(factory);
+        var cardY = await PlayerClubMembershipServiceTests.AddCounterCardAsync(factory, clubY, Phone, "Фаррух");
+        var cardZ = await PlayerClubMembershipServiceTests.AddCounterCardAsync(factory, clubZ, Phone, "Фаррух");
+        await PlayerClubMembershipServiceTests.CloseCardAsync(factory, cardZ);
+        using var client = factory.CreateClient();
+
+        Assert.Equal(HttpStatusCode.OK, (await SignInAsync(client, clubX.OrganizationId, Phone, "1234")).StatusCode);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            Assert.Equal(person.PlatformPersonId, (await db.PlayerAccounts.SingleAsync(
+                account => account.PlayerAccountId == cardY)).PlatformPersonId);
+            Assert.Null((await db.PlayerAccounts.SingleAsync(
+                account => account.PlayerAccountId == cardZ)).PlatformPersonId);
+        }
+
+        var inZ = await SignInAsync(client, clubZ.OrganizationId, Phone, "1234");
+        Assert.Equal(HttpStatusCode.Unauthorized, inZ.StatusCode);
     }
 
     [Fact]

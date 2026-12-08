@@ -251,10 +251,10 @@ export function PackagesTab({
       <div className="mgmt-master-detail">
         <MgmtTable<PackageOption>
           columns={[
-            { key: 'name', header: t('op.management.tariffs.col.name'), render: (option) => option.name || t('op.settings.packages.packageFallback') },
+            { key: 'name', header: t('common.title'), render: (option) => option.name || t('op.settings.packages.packageFallback') },
             {
               key: 'price',
-              header: t('op.management.tariffs.col.price'),
+              header: t('common.price'),
               align: 'end',
               render: (option) => <Money minorUnits={option.priceMinorUnits} currencyCode={option.currencyCode} />
             },
@@ -263,7 +263,7 @@ export function PackagesTab({
             { key: 'expires', header: t('op.management.tariffs.col.expiresDays'), align: 'end', render: (option) => String(option.expiresAfterDays) },
             {
               key: 'status',
-              header: t('op.management.tariffs.col.status'),
+              header: t('common.status'),
               render: () => t('op.settings.tariffs.active')
             }
           ]}
@@ -290,7 +290,7 @@ export function PackagesTab({
           <Inspector
             title={selectedPackage.name || t('op.settings.packages.packageFallback')}
             subtitle={t('op.settings.tariffs.active')}
-            menu={drawerActions.length > 0 ? { label: t('op.management.crud.rowMenu'), actions: drawerActions } : undefined}
+            menu={drawerActions.length > 0 ? { label: t('common.actions'), actions: drawerActions } : undefined}
             close={{ onClose: () => setSelectedPackageDefinitionId(null) }}
             footer={
               canManagePackages ? (
@@ -307,7 +307,7 @@ export function PackagesTab({
                 <label>{t('op.settings.packages.name')}
                   <input value={name} disabled={!canManagePackages || busy} onChange={(event) => setName(event.currentTarget.value)} />
                 </label>
-                <label>{t('op.settings.packages.price')}
+                <label>{t('common.price')}
                   <input inputMode="decimal" value={price} disabled={!canManagePackages || busy} onChange={(event) => setPrice(event.currentTarget.value)} />
                 </label>
                 <label>{t('op.settings.packages.minutes')}
@@ -332,7 +332,7 @@ export function PackagesTab({
               <label>{t('op.settings.packages.name')}
                 <input value={name} onChange={(event) => setName(event.currentTarget.value)} autoFocus />
               </label>
-              <label>{t('op.settings.packages.price')}
+              <label>{t('common.price')}
                 <input inputMode="decimal" value={price} onChange={(event) => setPrice(event.currentTarget.value)} />
               </label>
               <label>{t('op.settings.packages.minutes')}

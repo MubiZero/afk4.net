@@ -9,7 +9,7 @@ import { getJson, postJson } from '../api/playerApi';
 import { SUMMARY_TOKEN_WINDOW_MS, playedMinutes, type EndedVisit } from '../model/visit';
 import { SeatBadge } from '../ui/SeatBadge';
 import { TipPanel } from './summary/TipPanel';
-import { Button } from '@afk4/ui/react';
+import { Button, Field } from '@afk4/ui/react';
 
 /** Итог держится 25 секунд тишины (спека, §3): прочесть и уйти; дальше ПК сам выводит вошедшего. */
 export const SUMMARY_SECONDS = 25;
@@ -132,7 +132,7 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
                     key={value}
                     type="button"
                     className="rating__star"
-                    aria-label={t('playerShell.rating.star', { count: value })}
+                    aria-label={t('common.player.ratingStars', { count: value })}
                     aria-pressed={rating === value}
                     data-lit={value <= rating || undefined}
                     onClick={() => setRating(value)}
@@ -143,20 +143,18 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
               </div>
               {rating > 0 ? (
                 <>
-                  <label className="ui-field rating__comment" htmlFor={commentId}>
-                    <span className="ui-field-label">{t('playerShell.rating.comment')}</span>
+                  <Field label={t('playerShell.rating.comment')} className="rating__comment">
                     <textarea
-                      id={commentId}
                       className="ui-textarea"
                       rows={2}
                       maxLength={ReviewLimits.CommentMax}
                       value={comment}
                       onChange={(event) => setComment(event.currentTarget.value)}
                     />
-                  </label>
+                  </Field>
                   {/* Главная на итоге одна — «Играть ещё»; отправка оценки рядом с полем обводкой. */}
                   <Button disabled={ratingState === 'sending'} onClick={() => void sendRating()}>
-                    {ratingState === 'sending' ? t('playerShell.rating.sending') : t('playerShell.rating.send')}
+                    {ratingState === 'sending' ? t('common.player.sending') : t('playerShell.rating.send')}
                   </Button>
                 </>
               ) : null}
@@ -169,7 +167,7 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
       {baseUrl ? <TipPanel baseUrl={baseUrl} sessionId={visit.sessionId} onHold={hold} /> : null}
 
       <footer className="summary__actions">
-        <Button onClick={onLeave}>{t('playerShell.signOut')}</Button>
+        <Button onClick={onLeave}>{t('common.signOut')}</Button>
         <Button variant="primary" onClick={onPlayMore}>{t('playerShell.summary.again')}</Button>
       </footer>
     </main>

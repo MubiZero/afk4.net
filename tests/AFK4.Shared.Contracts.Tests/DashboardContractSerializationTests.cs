@@ -27,6 +27,7 @@ public sealed class DashboardContractSerializationTests
                 PosNetSales: new MoneyDto("TJS", 2400),
                 GameplayRevenue: new MoneyDto("TJS", 12000),
                 TotalRevenue: new MoneyDto("TJS", 14400),
+                TournamentRevenue: new MoneyDto("TJS", 0),
                 PosCheckCount: 1,
                 NewPlayerCount: 2),
             Utilization: new OperatorDashboardUtilizationSummaryDto(

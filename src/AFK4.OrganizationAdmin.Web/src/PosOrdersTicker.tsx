@@ -277,7 +277,7 @@ export function PosOrdersTicker({ backend, canCancel, openOrder }: {
             {/* Выданный и отменённый заказ открывается посмотреть: выдавать и отменять в нём нечего. */}
             {canCancel && isOpenStatus(popoverOrder.status) && (
               <button type="button" className="pos-order-detail-cancel" onClick={closeAfter(() => void runAction(popoverOrder, 'cancel')())}>
-                {t('op.shopOrders.cancel')}
+                {t('common.cancelAction')}
               </button>
             )}
           </div>

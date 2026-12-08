@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { displayPhone, toDateTimeLocalValue } from '@afk4/formatting';
 import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
@@ -6,7 +6,7 @@ import { Trophy } from 'lucide-react';
 import { MgmtTable } from './management/kit/MgmtTable';
 import { MgmtDrawer } from './management/kit/MgmtDrawer';
 import { ScreenAction } from './management/ManagementScreen';
-import { Button } from '@afk4/ui/react';
+import { Button, useLoadable } from '@afk4/ui/react';
 import { CriticalActionConfirmation, EmptyState, LoadFailureState } from './operatorPrimitives';
 import { createAuthenticatedOperatorClients } from './operatorHelpers';
 import { projectOperatorError, type OperatorErrorProjection } from './apiErrors';
@@ -47,6 +47,9 @@ function parseEntryFee(value: string): number | null {
   return value.trim() === '' ? 0 : parseMoneyInput(value);
 }
 
+const NO_TOURNAMENTS: TournamentDto[] = [];
+const NO_PARTICIPANTS: TournamentParticipantDto[] = [];
+
 /// События клуба: турнир по пятницам, ночь игры, чемпионат зала.
 ///
 /// Событие сначала черновик, потом публикуется. Разделение не формальность: пока клуб дописывает
@@ -69,69 +72,42 @@ export function EventsWorkspace({
   const client = injectedClient ?? memoizedClient;
   const branchId = backend?.branchId ?? '';
 
-  const [items, setItems] = useState<TournamentDto[]>([]);
-  const [participants, setParticipants] = useState<TournamentParticipantDto[]>([]);
-  // По этому списку встречают людей на входе. Сбой загрузки, показанный как «никто не
-  // записался», отправляет их домой — поэтому отказ говорится вслух.
-  const [participantsFailed, setParticipantsFailed] = useState(false);
+  // Отказ списка раньше никто не ловил, и экран оставался в ожидании навсегда — ни причины,
+  // ни повтора. Теперь он говорит, что случилось, и «Повторить» стоит, только где поможет.
+  const loaded = useLoadable<TournamentDto[], OperatorErrorProjection>(
+    () => client!.list(branchId),
+    [client, branchId],
+    { enabled: client !== null && branchId !== '', projectError: (reason) => projectOperatorError(reason, t) }
+  );
+  const items = loaded.status === 'ready' ? loaded.data : NO_TOURNAMENTS;
   const [form, setForm] = useState({ ...EMPTY });
   const [error, setError] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
-  const [loadFailure, setLoadFailure] = useState<OperatorErrorProjection | null>(null);
-  const [loadAttempt, setLoadAttempt] = useState(0);
+  const ready = loaded.status === 'ready';
+  const loadFailure = loaded.status === 'error' ? loaded.error : null;
   const [selectedId, setSelectedId] = useState<string | null>(null); // id или '__new__' для создания
   const [cancelTarget, setCancelTarget] = useState<TournamentDto | null>(null);
   const isDrawerOpen = selectedId !== null;
   const isCreate = selectedId === '__new__';
   const selected = isCreate ? null : items.find((item) => item.tournamentId === selectedId) ?? null;
 
-  useEffect(() => {
-    if (client === null || branchId === '') return undefined;
-    let active = true;
-    // Отказ списка раньше никто не ловил, и экран оставался в ожидании навсегда — ни причины,
-    // ни повтора. Теперь он говорит, что случилось, и «Повторить» стоит, только где поможет.
-    client.list(branchId).then((list) => {
-      if (!active) return;
-      setItems(list);
-      setLoadFailure(null);
-      setReady(true);
-    }).catch((reason: unknown) => {
-      if (active) setLoadFailure(projectOperatorError(reason, t));
-    });
-    return () => { active = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [client, branchId, loadAttempt]);
-
-  const retryLoad = () => {
-    setLoadFailure(null);
-    setLoadAttempt((value) => value + 1);
-  };
+  const retryLoad = loaded.retry;
 
   const reload = async () => {
     if (client === null || branchId === '') return;
-    setItems(await client.list(branchId));
+    loaded.apply(await client.list(branchId));
   };
 
   // Список записавшихся спрашивается только при открытии события: по нему встречают на входе,
   // и держать его для всей таблицы значит платить запросом за строку.
-  useEffect(() => {
-    if (client === null || selected === null) {
-      setParticipants([]);
-      setParticipantsFailed(false);
-      return undefined;
-    }
-    let active = true;
-    setParticipantsFailed(false);
-    client.participants(selected.tournamentId).then((list) => {
-      if (!active) return;
-      setParticipants(list);
-    }).catch(() => {
-      if (!active) return;
-      setParticipants([]);
-      setParticipantsFailed(true);
-    });
-    return () => { active = false; };
-  }, [client, selected?.tournamentId]);
+  // По этому списку встречают людей на входе. Сбой загрузки, показанный как «никто не
+  // записался», отправляет их домой — поэтому отказ говорится вслух.
+  const loadedParticipants = useLoadable(
+    () => client!.participants(selected!.tournamentId),
+    [client, selected?.tournamentId],
+    { enabled: client !== null && selected !== null }
+  );
+  const participants = loadedParticipants.status === 'ready' ? loadedParticipants.data : NO_PARTICIPANTS;
+  const participantsFailed = loadedParticipants.status === 'error';
 
   const edit = (item: TournamentDto) => {
     setError(null);
@@ -263,8 +239,8 @@ export function EventsWorkspace({
       <MgmtTable<TournamentDto>
         columns={[
           { key: 'title', header: t('op.events.fieldTitle'), render: (item) => item.title },
-          { key: 'startsAt', header: t('op.events.col.starts'), render: (item) => formatDate(item.startsAtUtc) },
-          { key: 'state', header: t('op.events.col.state'), render: (item) => stateChip(item) },
+          { key: 'startsAt', header: t('common.starts'), render: (item) => formatDate(item.startsAtUtc) },
+          { key: 'state', header: t('common.state'), render: (item) => stateChip(item) },
           { key: 'registered', header: t('op.events.col.registered'), render: (item) => seatsLabel(item) }
         ]}
         rows={items}
@@ -312,11 +288,11 @@ export function EventsWorkspace({
                   <Button
                     onClick={() => void publish(selected.tournamentId)}
                   >
-                    {t('op.events.publishCta')}
+                    {t('common.publish')}
                   </Button>
                 )}
                 <Button variant="primary" onClick={() => void save()}>
-                  {t('op.events.save')}
+                  {t('common.save')}
                 </Button>
               </div>
             ) : undefined
@@ -332,7 +308,7 @@ export function EventsWorkspace({
               />
             </label>
             <label>
-              {t('op.events.fieldDiscipline')}
+              {t('common.game')}
               <input
                 value={form.discipline}
                 disabled={!canManage}
@@ -341,7 +317,7 @@ export function EventsWorkspace({
               />
             </label>
             <label>
-              {t('op.events.fieldStarts')}
+              {t('common.starts')}
               <input
                 type="datetime-local"
                 value={form.startsAt}
@@ -350,7 +326,7 @@ export function EventsWorkspace({
               />
             </label>
             <label>
-              {t('op.events.fieldDescription')}
+              {t('common.description')}
               <textarea
                 value={form.description}
                 disabled={!canManage}

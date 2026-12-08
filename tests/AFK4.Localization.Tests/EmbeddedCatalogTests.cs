@@ -9,8 +9,8 @@ public sealed class EmbeddedCatalogTests
     {
         var svc = LocalizationService.LoadEmbedded(Locales.Ru);
 
-        // "shell.signOut" exists in the shared catalog (locales/ru.json).
-        Assert.Equal("Выйти", svc.T("shell.signOut"));
+        // "common.signOut" exists in the shared catalog (locales/ru.json).
+        Assert.Equal("Выйти", svc.T("common.signOut"));
     }
 
     [Fact]
@@ -18,6 +18,6 @@ public sealed class EmbeddedCatalogTests
     {
         var svc = LocalizationService.LoadEmbedded(Locales.En);
 
-        Assert.Equal("Sign out", svc.T("shell.signOut"));
+        Assert.Equal("Sign out", svc.T("common.signOut"));
     }
 }

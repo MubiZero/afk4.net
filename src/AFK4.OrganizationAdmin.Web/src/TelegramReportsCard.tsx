@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import { useI18n } from '@afk4/i18n';
-import { usePolling } from '@afk4/ui/react';
-import type { StaffTelegramLinkDto, StaffTelegramStatusDto } from '@afk4/contracts';
+import { useLoadable, usePolling } from '@afk4/ui/react';
+import type { StaffTelegramLinkDto, } from '@afk4/contracts';
 import { authenticatedPlatformApi, formatDateTime } from './operatorHelpers';
 import { createOperatorApiClients } from './operatorApiClients';
 import { DeferredSkeleton, SkeletonLine } from './LoadingSkeleton';
@@ -24,29 +24,16 @@ export function TelegramReportsCard({ backend }: { backend: PhoneVerificationBac
     [backend.config.platformBaseUrl, backend.session.accessToken, backend.session.organizationId]
   );
 
-  const [status, setStatus] = useState<StaffTelegramStatusDto | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const loadedStatus = useLoadable(() => api.getMyTelegram(), [api]);
+  const status = loadedStatus.status === 'ready' ? loadedStatus.data : null;
+  const loadFailed = loadedStatus.status === 'error';
   const [link, setLink] = useState<StaffTelegramLinkDto | null>(null);
-  const [qr, setQr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
 
-  useEffect(() => {
-    let disposed = false;
-    setLoadFailed(false);
-    api.getMyTelegram()
-      .then((next) => { if (!disposed) setStatus(next); })
-      .catch(() => { if (!disposed) setLoadFailed(true); });
-    return () => { disposed = true; };
-  }, [api, reloadKey]);
-
-  useEffect(() => {
-    if (link === null) return undefined;
-    let disposed = false;
-    void QRCode.toDataURL(link.deepLink, { margin: 1, width: 176 }).then((url) => { if (!disposed) setQr(url); });
-    return () => { disposed = true; };
-  }, [link]);
+  // Картинка не поспела или не собралась: на её месте пустая рамка, ссылка рядом работает и так.
+  const loadedQr = useLoadable(() => QRCode.toDataURL(link!.deepLink, { margin: 1, width: 176 }), [link], { enabled: link !== null });
+  const qr = loadedQr.status === 'ready' ? loadedQr.data : null;
 
   usePolling(() => {
     if (link === null) return undefined;
@@ -56,7 +43,7 @@ export function TelegramReportsCard({ backend }: { backend: PhoneVerificationBac
     }
     return api.getMyTelegram().then((next) => {
       if (!next.linked) return;
-      setStatus(next);
+      loadedStatus.apply(next);
       setLink(null);
     }).catch(() => undefined);
   }, LINK_POLL_MS, link !== null);
@@ -68,7 +55,6 @@ export function TelegramReportsCard({ backend }: { backend: PhoneVerificationBac
     setBusy(true);
     setError(null);
     try {
-      setQr(null);
       setLink(await api.createTelegramLink());
     } catch {
       setError(t('account.telegram.err.generic'));
@@ -82,7 +68,7 @@ export function TelegramReportsCard({ backend }: { backend: PhoneVerificationBac
     setError(null);
     try {
       await api.unlinkTelegram();
-      setStatus((current) => current && { ...current, linked: false, linkedAtUtc: null });
+      if (loadedStatus.status === 'ready') loadedStatus.apply({ ...loadedStatus.data, linked: false, linkedAtUtc: null });
     } catch {
       setError(t('account.telegram.err.generic'));
     } finally {
@@ -107,7 +93,7 @@ export function TelegramReportsCard({ backend }: { backend: PhoneVerificationBac
       {loadFailed && (
         <div className="account-phone-load-error">
           <p className="account-phone-error">{t('account.telegram.err.generic')}</p>
-          <button type="button" onClick={() => setReloadKey((k) => k + 1)}>{t('state.retry')}</button>
+          <button type="button" onClick={loadedStatus.retry}>{t('state.retry')}</button>
         </div>
       )}
 

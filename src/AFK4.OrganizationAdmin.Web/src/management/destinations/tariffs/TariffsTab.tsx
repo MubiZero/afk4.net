@@ -326,7 +326,7 @@ export function TariffsTab({
           columns={[
             {
               key: 'name',
-              header: t('op.management.tariffs.col.name'),
+              header: t('common.title'),
               render: (tariff) => (
                 <span className="mgmt-inline-tags">
                   {tariff.name || t('op.settings.tariffs.tariffFallback')}
@@ -359,7 +359,7 @@ export function TariffsTab({
             },
             {
               key: 'status',
-              header: t('op.management.tariffs.col.status'),
+              header: t('common.status'),
               render: () => t('op.settings.tariffs.active')
             }
           ]}
@@ -386,7 +386,7 @@ export function TariffsTab({
           <Inspector
             title={selectedTariff.name || t('op.settings.tariffs.tariffFallback')}
             subtitle={t('op.settings.tariffs.active')}
-            menu={drawerActions.length > 0 ? { label: t('op.management.crud.rowMenu'), actions: drawerActions } : undefined}
+            menu={drawerActions.length > 0 ? { label: t('common.actions'), actions: drawerActions } : undefined}
             close={{ onClose: () => setSelectedTariffVersionId(null) }}
             footer={
               canManageTariffs ? (

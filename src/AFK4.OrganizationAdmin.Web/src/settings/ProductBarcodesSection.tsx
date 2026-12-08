@@ -101,7 +101,7 @@ export function ProductBarcodesSection({
             onKeyDown={(e) => { if (e.key === 'Enter') { void addCode(manualCode); } }}
           />
           <Button onClick={() => void addCode(manualCode)}>
-            {t('op.barcode.add')}
+            {t('common.add')}
           </Button>
         </div>
       )}

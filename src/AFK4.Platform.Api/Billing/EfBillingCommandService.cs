@@ -2,6 +2,7 @@ using System.Data;
 using System.Text.Json;
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Loyalty;
 using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Shifts;
@@ -69,7 +70,7 @@ public sealed class EfBillingCommandService(
                 OrganizationId = request.OrganizationId,
                 HomeBranchId = branchId,
                 DisplayName = request.DisplayName.Trim(),
-                PhoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber.Trim(),
+                PhoneNumber = PhoneNumberNormalizer.ForCard(request.PhoneNumber),
                 IsActive = true,
                 CreatedAtUtc = now
             };
@@ -120,8 +121,25 @@ public sealed class EfBillingCommandService(
             return BillingCommandServiceResult<PlayerAccountDto>.Missing("Player not found.");
         }
 
+        var phoneNumber = PhoneNumberNormalizer.ForCard(request.PhoneNumber);
+        if (player.PlatformPersonId is { } platformPersonId)
+        {
+            // Номер подшитой карточки принадлежит человеку: он доказан SMS. Сменить его здесь
+            // значит развести карточку и личность, а имя карточки при этом клубное и правится.
+            var personPhone = await dbContext.PlatformPersons
+                .Where(person => person.PlatformPersonId == platformPersonId)
+                .Select(person => person.PhoneNumber)
+                .SingleAsync(cancellationToken);
+            if (phoneNumber != personPhone)
+            {
+                return BillingCommandServiceResult<PlayerAccountDto>.RequestConflict(
+                    "The phone of a card linked to an AFK4 account belongs to that account.",
+                    PlayerCardErrorCodeNames.PhoneOwnedByPerson);
+            }
+        }
+
         player.DisplayName = request.DisplayName.Trim();
-        player.PhoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber.Trim();
+        player.PhoneNumber = phoneNumber;
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return BillingCommandServiceResult<PlayerAccountDto>.Ok(ToDto(player));

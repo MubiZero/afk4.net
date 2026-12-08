@@ -17,6 +17,7 @@ using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Install;
+using AFK4.Shared.Contracts.Localization;
 using AFK4.Shared.Contracts.Platform.Features;
 using AFK4.Shared.Contracts.Reservations;
 using AFK4.Shared.Contracts.Sessions;
@@ -61,6 +62,7 @@ internal static class PlayerSelfServiceEndpoints
             UpdatePlayerProfileRequest request,
             PlayerContextAccessor playerContextAccessor,
             PlatformDbContext dbContext,
+            TimeProvider timeProvider,
             CancellationToken cancellationToken) =>
         {
             var player = playerContextAccessor.Current;
@@ -79,12 +81,26 @@ internal static class PlayerSelfServiceEndpoints
             if (request.PreferredLocale is not null)
             {
                 var locale = request.PreferredLocale.Trim();
-                if (locale.Length is 0 or > 16)
+                if (!SupportedLocales.IsSupported(locale))
                 {
-                    return Results.BadRequest(new { Error = "PreferredLocale must be 1-16 characters." });
+                    return Results.BadRequest(new { error = PlayerProfileErrorCodeNames.UnsupportedLocale });
                 }
 
-                account.PreferredLocale = locale;
+                // Язык принадлежит человеку, а не клубу: сменил в одном клубе, и он тот же во всех.
+                // Карточка без личности держит язык у себя, как раньше.
+                var person = account.PlatformPersonId is { } platformPersonId
+                    ? await dbContext.PlatformPersons.SingleOrDefaultAsync(
+                        candidate => candidate.PlatformPersonId == platformPersonId, cancellationToken)
+                    : null;
+                if (person is null)
+                {
+                    account.PreferredLocale = locale;
+                }
+                else
+                {
+                    person.PreferredLocale = locale;
+                    person.UpdatedAtUtc = timeProvider.GetUtcNow();
+                }
             }
 
             if (request.MarketingOptIn is not null)
@@ -1652,12 +1668,20 @@ internal static class PlayerSelfServiceEndpoints
                 .Select(branch => branch.Name)
                 .FirstOrDefaultAsync(cancellationToken);
 
+        // Язык личности главнее клубного: см. PlayerNotificationLocale.
+        var personLocale = account.PlatformPersonId is { } platformPersonId
+            ? await dbContext.PlatformPersons.AsNoTracking()
+                .Where(person => person.PlatformPersonId == platformPersonId)
+                .Select(person => person.PreferredLocale)
+                .FirstOrDefaultAsync(cancellationToken)
+            : null;
+
         return new PlayerProfileDto(
             account.PlayerAccountId,
             account.DisplayName,
             account.PhoneNumber,
             phoneVerified,
-            account.PreferredLocale,
+            string.IsNullOrWhiteSpace(personLocale) ? account.PreferredLocale : personLocale,
             account.MarketingOptIn,
             homeBranchId,
             branchName);

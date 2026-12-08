@@ -826,6 +826,9 @@ public sealed class EfSessionCommandService(
             session.Version += 1;
             AddEvent(session, "session-ending", actorStaffUserId, session.DeviceId, now);
             await dbContext.SaveChangesAsync(cancellationToken);
+            // После сохранения возврата: чек — на то, что игрок в итоге заплатил. Сохраняется ниже, вместе
+            // с ключом идемпотентности, поэтому повтор «Закончить» второго чека не выбьет.
+            await SessionVisitReceipt.AddIfPaidAsync(dbContext, session, now, cancellationToken);
 
             var command = await deviceCommandDispatchService.EnqueueAsync(
                 session.DeviceId,

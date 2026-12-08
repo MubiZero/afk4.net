@@ -76,8 +76,8 @@ export function PaymentGraceDialog({ client, organizationId, currentGraceUntilUt
       onClose={onClose}
       footer={
         <>
-          <Button variant="outline" disabled={pending} onClick={onClose}>{t('platform.organization.paymentGraceDialog.cancel')}</Button>
-          <Button disabled={pending || until === ''} onClick={() => void save()}>{t('platform.organization.paymentGraceDialog.save')}</Button>
+          <Button variant="outline" disabled={pending} onClick={onClose}>{t('common.cancel')}</Button>
+          <Button disabled={pending || until === ''} onClick={() => void save()}>{t('common.save')}</Button>
         </>
       }
     >

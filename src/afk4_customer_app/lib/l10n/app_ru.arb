@@ -14,6 +14,37 @@
   "bookingRejectMaintenance": "Зал закрыт на техработы",
   "bookingRejectNoSeats": "Мест на это время не осталось",
   "bookingRejectOther": "Своими словами",
+  "commonAccept": "Принять",
+  "commonAction": "Действие",
+  "commonActions": "Действия",
+  "commonAdd": "Добавить",
+  "commonAddBranch": "Добавить филиал",
+  "commonAddress": "Адрес",
+  "commonAll": "Все",
+  "commonAmount": "Сумма",
+  "commonBack": "Назад",
+  "commonBirthday": "День рождения",
+  "commonBranch": "Филиал",
+  "commonBranches": "Филиалы",
+  "commonCancel": "Отмена",
+  "commonCancelAction": "Отменить",
+  "commonCategory": "Категория",
+  "commonCity": "Город",
+  "commonClose": "Закрыть",
+  "commonClubReply": "Ответ клуба",
+  "commonConfirm": "Подтвердить",
+  "commonCopied": "Скопировано",
+  "commonCreate": "Создать",
+  "commonCurrency": "Валюта",
+  "commonDate": "Дата",
+  "commonDebt": "Долг",
+  "commonDelete": "Удалить",
+  "commonDemoBadge": "Демо",
+  "commonDemoRestart": "Начать заново",
+  "commonDescription": "Описание",
+  "commonDifference": "Расхождение",
+  "commonDone": "Готово",
+  "commonDue": "Срок",
   "commonDuration": "{hours, plural, =0 {{minutes} мин} other {{minutes, plural, =0 {{hours} ч} other {{hours} ч {minutes} мин}}}}",
   "@commonDuration": {
     "placeholders": {
@@ -25,6 +56,120 @@
       }
     }
   },
+  "commonEdit": "Изменить",
+  "commonExportCsv": "Экспорт CSV",
+  "commonGame": "Игра",
+  "commonGenre": "Жанр",
+  "commonLangTg": "Таджикский",
+  "commonLaunch": "Запуск",
+  "commonMaximize": "Развернуть",
+  "commonMinimize": "Свернуть",
+  "commonMoney": "Деньги",
+  "commonName": "Имя",
+  "commonNext": "Дальше",
+  "commonNote": "Заметка",
+  "commonNotifications": "Уведомления",
+  "commonNow": "Сейчас",
+  "commonOpen": "Открыть",
+  "commonPause": "Пауза",
+  "commonPhone": "Телефон",
+  "commonPhoneNumber": "Номер телефона",
+  "commonPinChange": "Сменить ПИН-код",
+  "commonPinField": "ПИН-код",
+  "commonPinForgot": "Забыли ПИН-код?",
+  "commonPinHide": "Скрыть ПИН-код",
+  "commonPinNew": "Новый ПИН-код",
+  "commonPinRepeat": "Повторите ПИН-код",
+  "commonPinShow": "Показать ПИН-код",
+  "commonPlayerClubNews": "Новости клуба",
+  "commonPlayerExtendByAdmin": "Эту сессию продлевает администратор.",
+  "commonPlayerLanguage": "Язык",
+  "commonPlayerLastItems": "{count, plural, one {осталась {count} штука} few {осталось {count} штуки} many {осталось {count} штук} other {осталось {count} штуки}}",
+  "@commonPlayerLastItems": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "commonPlayerOrderTitle": "Ваш заказ",
+  "commonPlayerPackageLeft": "Осталось {duration}",
+  "@commonPlayerPackageLeft": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "commonPlayerPaymentFailed": "Банк не провёл оплату. Деньги не списаны.",
+  "commonPlayerPaymentSlow": "Банк пока не ответил. Если оплата прошла, деньги зачислятся сами. Проверьте баланс через пару минут.",
+  "commonPlayerPaymentWaiting": "Ждём подтверждения банка…",
+  "commonPlayerPerHour": "{price} в час",
+  "@commonPlayerPerHour": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "commonPlayerRatingStars": "{count, plural, one {{count} звезда} few {{count} звезды} many {{count} звёзд} other {{count} звезды}}",
+  "@commonPlayerRatingStars": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "commonPlayerSending": "Отправляем…",
+  "commonPlayerSessionActive": "Идёт сессия",
+  "commonPlayerTariff": "Тариф",
+  "commonPrice": "Цена",
+  "commonProfile": "Профиль",
+  "commonPublish": "Опубликовать",
+  "commonReason": "Причина",
+  "commonReject": "Отклонить",
+  "commonRename": "Переименовать",
+  "commonReportTitle": "Отчёт",
+  "commonRetry": "Повторить",
+  "commonRevoke": "Отозвать",
+  "commonSave": "Сохранить",
+  "commonSaving": "Сохранение…",
+  "commonSearching": "Ищем…",
+  "commonSeat": "Место",
+  "commonSending": "Отправляем…",
+  "commonSignIn": "Войти",
+  "commonSignOut": "Выйти",
+  "commonSigningIn": "Входим…",
+  "commonSource": "Источник",
+  "commonStaff": "Сотрудник",
+  "commonStarts": "Начало",
+  "commonState": "Состояние",
+  "commonStatus": "Статус",
+  "commonStay": "Остаться",
+  "commonSystem": "Система",
+  "commonTarget": "Объект",
+  "commonTargetType": "Тип объекта",
+  "commonTime": "Время",
+  "commonTimezone": "Часовой пояс",
+  "commonTitle": "Название",
+  "commonToday": "Сегодня",
+  "commonTotal": "Итого",
+  "commonUnknown": "Неизвестно",
+  "commonWeekday1": "Понедельник",
+  "commonWeekday2": "Вторник",
+  "commonWeekday3": "Среда",
+  "commonWeekday4": "Четверг",
+  "commonWeekday5": "Пятница",
+  "commonWeekday6": "Суббота",
+  "commonWeekday7": "Воскресенье",
+  "commonWeekdayShortFri": "Пт",
+  "commonWeekdayShortMon": "Пн",
+  "commonWeekdayShortSat": "Сб",
+  "commonWeekdayShortSun": "Вс",
+  "commonWeekdayShortThu": "Чт",
+  "commonWeekdayShortTue": "Вт",
+  "commonWeekdayShortWed": "Ср",
+  "commonYesterday": "Вчера",
   "customerAchievementFirstVisit": "Первый визит",
   "customerAchievementFirstVisitHint": "Сыграть в клубе первый раз",
   "customerAchievementMarathon": "Марафон",
@@ -168,7 +313,6 @@
   "customerClubsNoAccountHint": "Баланс в этом клубе откроется с первой брони или пополнения. Деньги у каждого клуба свои.",
   "customerClubsOpen": "Выбрать",
   "customerCommonBack": "← Назад",
-  "customerCommonCancel": "Отмена",
   "customerCommonDayAtTime": "{day}, {time}",
   "@customerCommonDayAtTime": {
     "placeholders": {
@@ -193,25 +337,12 @@
   },
   "customerCommonLoadMoreError": "Не удалось подгрузить. Повторить",
   "customerCommonLoading": "Загрузка…",
-  "customerCommonRetry": "Повторить",
-  "customerCommonToday": "Сегодня",
   "customerCommonTomorrow": "Завтра",
-  "customerCommonYesterday": "Вчера",
   "customerDashboardAccrued": "накоплено",
   "customerDashboardBalance": "Доступно",
-  "customerDashboardDebt": "Долг",
   "customerDashboardDebtNote": "Погасить долг можно на стойке клуба",
   "customerDashboardLoadError": "Не удалось загрузить данные. Проверьте соединение.",
   "customerDashboardNoSession": "Нет активной сессии",
-  "customerDashboardPerHour": "{price} в час",
-  "@customerDashboardPerHour": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
-  "customerDashboardSessionActive": "Идёт сессия",
   "customerDashboardSessionEnded": "Время вышло",
   "customerDashboardSessionEndingSoon": "Время заканчивается",
   "customerDashboardSessionRemaining": "Осталось",
@@ -310,7 +441,6 @@
     }
   },
   "customerEventsTitle": "События клуба",
-  "customerFriendsAccept": "Принять",
   "customerFriendsAddCta": "Позвать",
   "customerFriendsAddHint": "Номер телефона: тот, который вы и так знаете",
   "customerFriendsAddTitle": "Позвать в друзья",
@@ -389,17 +519,12 @@
   "customerLoyaltyRules": "Как начисляется",
   "customerLoyaltySourceSession": "Игровое время",
   "customerLoyaltySourceShop": "Заказ в баре",
-  "customerLoyaltySourceTopUp": "Пополнение",
   "customerLoyaltySpendNote": "Кэшбек: обычные деньги на балансе, их можно тратить на время и бар.",
   "customerLoyaltyTitle": "Кэшбек",
   "customerNavDashboard": "Главная",
-  "customerNavProfile": "Профиль",
   "customerNavReservations": "Брони",
-  "customerNavWallet": "Баланс",
-  "customerNewsTitle": "Новости клуба",
   "customerNotificationsEmpty": "Пока ничего не приходило. Здесь появится то, что клуб вам присылал.",
   "customerNotificationsError": "Не удалось загрузить уведомления.",
-  "customerNotificationsTitle": "Уведомления",
   "customerOfflineStale": "Нет связи, данные могут устареть",
   "customerPackagesBonus": "+{bonus} в подарок",
   "@customerPackagesBonus": {
@@ -419,7 +544,6 @@
   },
   "customerPackagesBuy": "Купить",
   "customerPackagesBuying": "Покупаем…",
-  "customerPackagesCancel": "Отмена",
   "customerPackagesConfirm": "Спишем {price} с баланса, на счёт добавится {duration}.",
   "@customerPackagesConfirm": {
     "placeholders": {
@@ -442,14 +566,6 @@
       }
     }
   },
-  "customerPackagesLeft": "Осталось {duration}",
-  "@customerPackagesLeft": {
-    "placeholders": {
-      "duration": {
-        "type": "String"
-      }
-    }
-  },
   "customerPackagesLoadError": "Не удалось загрузить пакеты",
   "customerPackagesMine": "Мои пакеты",
   "customerPackagesNone": "Клуб не продаёт пакеты часов",
@@ -468,7 +584,6 @@
   "customerPcSignInBusy": "На этом ПК идёт чужая сессия. Выберите свободный ПК.",
   "customerPcSignInCameraDenied": "Нет доступа к камере. Разрешите его в настройках телефона или введите код ниже.",
   "customerPcSignInCameraFailed": "Камера не запустилась. Введите код ниже.",
-  "customerPcSignInClose": "Готово",
   "customerPcSignInCodeLabel": "Код с экрана ПК",
   "customerPcSignInDone": "Вы вошли на ПК",
   "customerPcSignInDoneHint": "Выберите время на экране ПК. Оплата спишется с вашего баланса в этом клубе.",
@@ -486,7 +601,6 @@
   "customerPcSignInInvalid": "Код не подошёл. Отсканируйте QR-код ещё раз: он меняется каждые пару минут.",
   "customerPcSignInMaintenance": "ПК на обслуживании. Выберите другой.",
   "customerPcSignInNeedsAccount": "Для входа на ПК войдите в приложение по номеру телефона.",
-  "customerPcSignInNext": "Дальше",
   "customerPcSignInNotReady": "Этот ПК ещё не подключён к залу. Позовите администратора.",
   "customerPcSignInOrType": "Или введите 6 цифр под QR-кодом",
   "customerPcSignInTooMany": "Слишком много неверных кодов. Подождите несколько минут или войдите на самом ПК номером и ПИН-кодом.",
@@ -500,7 +614,6 @@
     }
   },
   "customerPhoneCode": "Код из SMS",
-  "customerPhoneConfirm": "Подтвердить",
   "customerPhoneConfirming": "Проверяем…",
   "customerPhoneDone": "Номер подтверждён",
   "customerPhoneErrCodeLeft": "Неверный код. {attempts, plural, one {Осталась {attempts} попытка} few {Осталось {attempts} попытки} many {Осталось {attempts} попыток} other {Осталось {attempts} попытки}}",
@@ -520,7 +633,6 @@
   "customerPhoneErrSms": "SMS не отправилась. Попробуйте позже",
   "customerPhoneErrTooManyAttempts": "Слишком много попыток, запросите новый код",
   "customerPhoneIntro": "Пришлём код в SMS: он подтвердит, что номер ваш.",
-  "customerPhoneNumber": "Номер телефона",
   "customerPhoneResend": "Прислать код заново",
   "customerPhoneResendIn": "Прислать заново можно через {seconds} с",
   "@customerPhoneResendIn": {
@@ -531,7 +643,6 @@
     }
   },
   "customerPhoneSend": "Прислать код",
-  "customerPhoneSending": "Отправляем…",
   "customerPhoneSent": "Код отправлен на {phone}",
   "@customerPhoneSent": {
     "placeholders": {
@@ -541,8 +652,33 @@
     }
   },
   "customerPhoneTitle": "Подтверждение номера",
+  "customerPhoneChangeDone": "Номер изменён",
+  "customerPhoneChangeErrConflict": "Номер не сменился, попробуйте ещё раз",
+  "customerPhoneChangeErrGeneric": "Не удалось сменить номер",
+  "customerPhoneChangeErrPin": "Неверный ПИН-код, или он временно заблокирован",
+  "customerPhoneChangeErrPinFresh": "ПИН-код задан недавно. Номер можно сменить через {hours} ч",
+  "@customerPhoneChangeErrPinFresh": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "customerPhoneChangeErrSame": "Это ваш нынешний номер",
+  "customerPhoneChangeErrSession": "Вы сейчас за ПК. Смените номер после сессии",
+  "customerPhoneChangeErrTaken": "Этот номер привязан к другому аккаунту. Обратитесь в клуб",
+  "customerPhoneChangeIntro": "Пришлём код на новый номер. Карточки во всех клубах перейдут на него, деньги останутся на месте.",
+  "customerPhoneChangeNeedsPinBody": "Смену номера подтверждает ПИН-код. Задайте его, и через сутки сможете сменить номер.",
+  "customerPhoneChangeNeedsPinTitle": "Сначала задайте ПИН-код",
+  "customerPhoneChangeNewNumber": "Новый номер",
+  "customerPhoneChangePin": "Ваш ПИН-код",
+  "customerPhoneChangePinHint": "ПИН-код подтверждает, что номер меняете вы",
+  "customerPhoneChangeTitle": "Смена номера",
   "customerPinChange": "Сменить ПИН-код",
+  "customerPinCurrent": "Нынешний ПИН-код",
   "customerPinDone": "ПИН-код сохранён",
+  "customerPinErrCurrent": "Неверный ПИН-код, или он временно заблокирован",
+  "customerPinErrCurrentRequired": "Введите нынешний ПИН-код или получите код по SMS",
   "customerPinErrFormat": "ПИН-код: {min} цифр",
   "@customerPinErrFormat": {
     "placeholders": {
@@ -553,10 +689,8 @@
   },
   "customerPinErrRepeat": "ПИН-коды не совпадают",
   "customerPinErrSave": "Не удалось сохранить ПИН-код",
-  "customerPinField": "Новый ПИН-код",
-  "customerPinForgot": "Забыли ПИН-код? Задайте новый, старый спрашивать не будем.",
+  "customerPinForgot": "Пришлём код на ваш номер, с ним зададите новый ПИН-код.",
   "customerPinIntro": "Введите его на экране ПК вместе со своим номером, и сядете за место сами, без администратора.",
-  "customerPinRepeat": "Повторите ПИН-код",
   "customerPinRule": "{min} цифр",
   "@customerPinRule": {
     "placeholders": {
@@ -565,7 +699,6 @@
       }
     }
   },
-  "customerPinSave": "Сохранить",
   "customerPinSaving": "Сохраняем…",
   "customerPinScope": "ПИН-код работает во всех клубах сети. Для входа в приложение он не нужен: сюда вы входите по коду из SMS.",
   "customerPinSet": "Задать ПИН-код",
@@ -621,14 +754,12 @@
   "customerProfileBirthdayHint": "По желанию. Клуб увидит дату, чтобы поздравить, а если у него есть подарок, положит его на баланс. Игру с возрастной отметкой старше вашего возраста ПК клуба не запустит.",
   "customerProfileBirthdayInvalid": "Такую дату не принять. Проверьте год.",
   "customerProfileBirthdaySet": "Указать",
-  "customerProfileBirthdayTitle": "День рождения",
   "customerProfileBirthdayUnset": "Не указан",
   "customerProfileChangePhone": "Изменить номер",
   "customerProfileDeleteBlockedBalance": "На балансе остались деньги. Заберите их на стойке клуба и возвращайтесь сюда.",
   "customerProfileDeleteBlockedDebt": "За вами числится долг. Погасите его с баланса или на стойке клуба.",
   "customerProfileDeleteBlockedSession": "Сейчас идёт ваша сессия. Завершите её и попробуйте снова.",
   "customerProfileDeleteBody": "Вход пропадёт, имя и номер перестанут вас называть. История операций остаётся у клуба: это его бухгалтерия. Восстановить учётную запись будет нельзя, но зарегистрироваться на тот же номер заново можно.",
-  "customerProfileDeleteConfirm": "Удалить",
   "customerProfileDeleteError": "Не удалось удалить учётную запись. Попробуйте ещё раз.",
   "customerProfileDeleteTitle": "Удалить учётную запись?",
   "customerProfileDeleteAccount": "Удалить учётную запись",
@@ -636,8 +767,6 @@
   "customerProfileErrName": "Проверьте имя: пустое или слишком длинное не сохранится",
   "customerProfileLangEn": "English",
   "customerProfileLangRu": "Русский",
-  "customerProfileLangTg": "Таджикский",
-  "customerProfileLanguage": "Язык",
   "customerProfileLoadError": "Не удалось загрузить профиль.",
   "customerProfileMarketing": "Получать рассылку об акциях",
   "customerProfilePhoneNote": "Номер подтверждён: по нему приходят коды и уведомления",
@@ -647,12 +776,10 @@
   "customerProfilePushNote": "Конец сессии, бронь, зачисление и заказ",
   "customerProfileSaveError": "Не удалось сохранить",
   "customerProfileSaved": "Сохранено",
-  "customerProfileSignOut": "Выйти",
   "customerProfileTheme": "Тема",
   "customerProfileThemeDark": "Тёмная",
   "customerProfileThemeLight": "Светлая",
   "customerProfileThemeSystem": "Как в системе",
-  "customerProfileTitle": "Профиль",
   "customerProfileVerifyPhone": "Подтвердить номер",
   "customerProgressAchievements": "Достижения",
   "customerProgressError": "Не удалось загрузить стаж",
@@ -696,11 +823,9 @@
       }
     }
   },
-  "customerPushOpen": "Открыть",
   "customerReceiptLoadError": "Не удалось загрузить чек.",
   "customerReceiptNotFound": "Чек не найден",
   "customerReceiptOpenLink": "Чек →",
-  "customerReceiptTime": "Время",
   "customerReceiptTitle": "Чек",
   "customerReceiptTotal": "Итого",
   "customerReferralAlreadyInvited": "Вы пришли по приглашению друга",
@@ -755,7 +880,6 @@
   "customerReferralTitle": "Приведи друга",
   "customerReferralWindowClosedNote": "Назвать чужой код можно только в первые дни после того, как клуб завёл вам аккаунт.",
   "customerReferralYourCode": "Ваш код",
-  "customerReservationsCancel": "Отменить",
   "customerReservationsCancelAction": "Отменить бронь",
   "customerReservationsCancelCompany": "Отменить всю компанию",
   "customerReservationsCancelConfirm": "Отменить бронь?",
@@ -878,7 +1002,6 @@
   "customerReservationsStatePending": "Ожидает подтверждения",
   "customerReservationsStateRejected": "Клуб отказал",
   "customerReservationsStateSeated": "Вы за местом",
-  "customerReservationsTariff": "Тариф",
   "customerReservationsTariffHint": "Выберите тариф, покажем стоимость до подтверждения",
   "customerReservationsTariffNone": "Клуб не выложил тарифы, стоимость посчитают на стойке",
   "customerReservationsTimeError": "Укажите начало и конец",
@@ -904,18 +1027,8 @@
   "customerReviewInviteTitle": "Как прошёл визит?",
   "customerReviewSheetComment": "Что понравилось или помешало",
   "customerReviewSheetPickRating": "Поставьте оценку",
-  "customerReviewSheetSending": "Отправляем…",
   "customerReviewSheetSubmit": "Отправить отзыв",
   "customerReviewSheetTitle": "Оцените визит",
-  "customerReviewStar": "{count, plural, one {{count} звезда} few {{count} звезды} many {{count} звёзд} other {{count} звезды}}",
-  "@customerReviewStar": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "customerReviewsClubReply": "Ответ клуба",
   "customerReviewsEmpty": "Отзывов пока нет, ваш будет первым",
   "customerReviewsError": "Не удалось загрузить отзывы",
   "customerReviewsHidden": "Клуб скрыл текст отзыва, оценка осталась.",
@@ -930,7 +1043,6 @@
   "customerReviewsTitle": "Отзывы игроков",
   "customerSessionEndAction": "Закончить и встать",
   "customerSessionEndBody": "Место освободится сразу. Оплаченное, но неигранное время вернётся на баланс.",
-  "customerSessionEndCancel": "Остаться",
   "customerSessionEndConfirm": "Закончить",
   "customerSessionEndFailed": "Не удалось закончить сессию. Попробуйте ещё раз или позовите администратора.",
   "customerSessionEndNoRefund": "Сессия закончена",
@@ -1000,7 +1112,6 @@
     }
   },
   "customerSessionExtendTitle": "Продлить сессию",
-  "customerSessionExtendUnavailableCounter": "Эту сессию продлевает администратор.",
   "customerSessionExtendUnavailablePackage": "Сессию по пакету продлевают новым стартом, когда эта закончится.",
   "customerShopAddOne": "Добавить: {name}",
   "@customerShopAddOne": {
@@ -1021,17 +1132,8 @@
   "customerShopErrNoSession": "Заказать можно только во время сессии",
   "customerShopErrStock": "Товар только что закончился",
   "customerShopErrUnavailable": "Товара больше нет в меню",
-  "customerShopLastItems": "{count, plural, one {осталась {count} штука} few {осталось {count} штуки} many {осталось {count} штук} other {осталось {count} штуки}}",
-  "@customerShopLastItems": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "customerShopLoadError": "Не удалось загрузить меню",
   "customerShopNewOrder": "Заказать ещё",
-  "customerShopOrderTitle": "Ваш заказ",
   "customerShopPastTitle": "Прошлые заказы",
   "customerShopPlace": "Заказать за {amount}",
   "@customerShopPlace": {
@@ -1055,7 +1157,6 @@
   "customerShopStatusCancelled": "Заказ отменён",
   "customerShopStatusDelivered": "Заказ принесли",
   "customerShopStatusPlaced": "Заказ принят, готовим",
-  "customerShopTotal": "Итого",
   "customerSigninBlocked": "Вход в аккаунт закрыт. Обратитесь в клуб.",
   "customerSigninCodeError": "Неверный код",
   "customerSigninCodeErrorLeft": "Неверный код. {attempts, plural, one {Осталась {attempts} попытка} few {Осталось {attempts} попытки} many {Осталось {attempts} попыток} other {Осталось {attempts} попытки}}",
@@ -1080,27 +1181,15 @@
   "customerSigninFinish": "Продолжить",
   "customerSigninIntro": "Введите номер телефона, пришлём код в SMS. Аккаунт один на все клубы сети.",
   "customerSigninLangTitle": "Язык приложения",
-  "customerSigninName": "Имя",
   "customerSigninNameError": "Введите имя",
   "customerSigninNameHint": "Имя увидит администратор клуба, когда вы придёте.",
   "customerSigninNameTitle": "Как вас зовут",
-  "customerSigninPhone": "Телефон",
   "customerSigninSaveError": "Не удалось сохранить имя",
   "customerSigninSaving": "Сохраняем…",
-  "customerSigninSubmit": "Войти",
-  "customerSigninSubmitting": "Входим…",
   "customerSigninTitle": "Вход",
-  "customerTariffDayFri": "Пт",
-  "customerTariffDayMon": "Пн",
-  "customerTariffDaySat": "Сб",
-  "customerTariffDaySun": "Вс",
-  "customerTariffDayThu": "Чт",
-  "customerTariffDayTue": "Вт",
-  "customerTariffDayWed": "Ср",
   "customerTariffGone": "Этот тариф больше не действует, выберите другой",
   "customerTariffOutsideHours": "Этот тариф не действует в выбранное время. Возьмите другой тариф или другое время.",
   "customerTariffUnavailableNow": "Сейчас недоступен",
-  "customerWalletAmount": "Сумма",
   "customerWalletAmountError": "Введите сумму больше нуля",
   "customerWalletDebtPaid": "Долг погашен",
   "customerWalletDebtPay": "Погасить {amount}",
@@ -1122,16 +1211,12 @@
   "customerWalletIntents": "Ваши заявки",
   "customerWalletLedgerEmpty": "Здесь появятся все движения по балансу",
   "customerWalletLedgerError": "Не удалось загрузить движения",
-  "customerWalletLedgerTab": "Деньги",
   "customerWalletNote": "Клуб зачислит сумму, когда подтвердит её на стойке.",
   "customerWalletOnlineBusy": "Банк сейчас занят. Попробуйте через минуту или внесите на стойке.",
-  "customerWalletOnlineFailed": "Банк не провёл оплату. Деньги не списаны.",
   "customerWalletOnlineNoApp": "Не удалось открыть оплату. Попробуйте ещё раз или внесите на стойке.",
   "customerWalletOnlineNote": "Оплата онлайн зачисляется на баланс сразу. Заявку на стойку зачисляет администратор.",
   "customerWalletOnlinePay": "Оплатить онлайн",
-  "customerWalletOnlineSlow": "Банк пока не ответил. Если оплата прошла, деньги зачислятся сами. Проверьте баланс через пару минут.",
   "customerWalletOnlineUnavailable": "Этот клуб сейчас не принимает оплату онлайн. Внесите на стойке.",
-  "customerWalletOnlineWaiting": "Ждём подтверждения банка…",
   "customerWalletPaid": "Деньги на балансе",
   "customerWalletPendingCancel": "Отменить заявку",
   "customerWalletPendingCancelError": "Не удалось отменить заявку. Попробуйте ещё раз.",
@@ -1153,15 +1238,7 @@
   "customerWalletStateFulfilled": "Зачислено",
   "customerWalletStatePending": "Ожидает",
   "customerWalletTopUp": "Пополнить баланс",
-  "customerWeekday1": "Понедельник",
-  "customerWeekday2": "Вторник",
-  "customerWeekday3": "Среда",
-  "customerWeekday4": "Четверг",
-  "customerWeekday5": "Пятница",
-  "customerWeekday6": "Суббота",
-  "customerWeekday7": "Воскресенье",
   "ledgerAccountBonusTime": "Бонусное время",
-  "ledgerAccountDebt": "Долг",
   "ledgerAccountPackageTime": "Пакетное время",
   "ledgerAccountWallet": "Баланс",
   "ledgerBalanceAfter": "Остаток {amount}",
@@ -1198,5 +1275,7 @@
   "ledgerTypeTopUp": "Пополнение",
   "ledgerTypeTournamentEntryFee": "Взнос за событие",
   "ledgerTypeTournamentEntryRefund": "Возврат взноса",
-  "ledgerTypeWalletPayment": "Оплата с баланса"
+  "ledgerTypeTournamentPrize": "Приз турнира",
+  "ledgerTypeWalletPayment": "Оплата с баланса",
+  "stateRetry": "Повторить"
 }

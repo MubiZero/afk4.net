@@ -100,8 +100,8 @@ export function ClientsTable({
       <div className="ctable-head ctable-grid" aria-hidden="true">
         <span>{t('op.players.table.col.client')}</span>
         <span className="r">{t('op.players.table.col.balance')}</span>
-        <span className="r">{t('op.players.table.col.debt')}</span>
-        <span>{t('op.players.table.col.now')}</span>
+        <span className="r">{t('common.debt')}</span>
+        <span>{t('common.now')}</span>
         <span>{t('op.players.table.col.visit')}</span>
       </div>
 
@@ -134,7 +134,12 @@ export function ClientsTable({
                       {isNewClient(client.createdAtUtc, nowMs) && <span className="cc-tag cc-tag--new">{t('op.players.tag.new')}</span>}
                       {isInactive && <span className="cc-tag">{playerStatusLabel(client.status, t)}</span>}
                     </span>
-                    <span className="cc-phone">{client.phoneNumber ? displayPhone(client.phoneNumber) : t('op.pos.cart.clientNoPhone')}</span>
+                    <span className="cc-phone">
+                      {client.phoneNumber ? displayPhone(client.phoneNumber) : t('op.pos.cart.clientNoPhone')}
+                      {client.accountName && (
+                        <span className="client-account-name">{t('op.players.accountName', { name: client.accountName })}</span>
+                      )}
+                    </span>
                   </span>
                 </span>
                 <span className={`cc-num${client.balanceMinorUnits === 0 ? ' zero' : ''}`}>

@@ -63,27 +63,42 @@ public sealed class OrganizationAdminReportService(
         var trendPeriod = await ResolvePeriodAsync(organizationId, branchId, trendFromDate, toDate, cancellationToken);
         var trendGoods = await GoodsMoneyAsync(organizationId, branchId, trendPeriod, cancellationToken);
         var trendGameplay = await GameplayMoneyAsync(organizationId, branchId, trendPeriod, cancellationToken);
-        var periodGameplay = GameplayTotals.Of(await GameplayMoneyAsync(organizationId, branchId, period, cancellationToken));
+        var periodMoney = await GameplayMoneyAsync(organizationId, branchId, period, cancellationToken);
+        var periodGameplay = GameplayTotals.Of(periodMoney.Where(row => !row.IsTournament));
+        var periodTournaments = GameplayTotals.Of(periodMoney.Where(row => row.IsTournament));
         var periodPos = GoodsTotals.Of(await GoodsMoneyAsync(organizationId, branchId, period, cancellationToken));
         var trendTimeZone = TimeZoneInfo.FindSystemTimeZoneById(period.TimeZone);
         for (var offset = 6; offset >= 0; offset--)
         {
             var date = toDate.AddDays(-offset);
             var posRevenue = trendGoods.Where(row => BranchLocalTime.LocalDate(row.AtUtc, trendTimeZone) == date).Sum(row => row.AmountMinorUnits);
-            var gameplayRevenue = trendGameplay.Where(row => BranchLocalTime.LocalDate(row.CreatedAtUtc, trendTimeZone) == date).Sum(row => GameplayImpact(row.EntryType, row.AmountMinorUnits));
+            var gameplayRevenue = trendGameplay.Where(row => BranchLocalTime.LocalDate(row.CreatedAtUtc, trendTimeZone) == date).Sum(row => row.Impact);
             trend.Add(new(date, Money(sales.NetSalesTotal.CurrencyCode, posRevenue + gameplayRevenue)));
         }
 
         return new OrganizationAdminSummaryReportDto(
             Dto(period), attention.Count, attention.Take(3).ToList(),
             new OrganizationAdminReportFiguresDto(
-                Money(sales.NetSalesTotal.CurrencyCode, periodPos.Net + periodGameplay.Net),
+                Money(sales.NetSalesTotal.CurrencyCode, periodPos.Net + periodGameplay.Net + periodTournaments.Net),
                 Money(sales.NetSalesTotal.CurrencyCode, periodGameplay.Net),
-                Money(sales.NetSalesTotal.CurrencyCode, periodPos.Net), gameplay.TotalDurationSeconds),
+                Money(sales.NetSalesTotal.CurrencyCode, periodPos.Net), gameplay.TotalDurationSeconds,
+                Money(sales.NetSalesTotal.CurrencyCode, periodTournaments.Net)),
             trend,
             activeShift is null ? null : new OrganizationAdminActiveShiftDto(
                 activeShift.ShiftId, activeShift.OpenedByStaffUserId, activeShift.OpenedAtUtc,
                 Money(activeShift.CurrencyCode, activeShiftExpectedCashMinorUnits), true));
+    }
+
+    /// <summary>
+    /// Чистая выручка филиала за период — та же цифра, что «Сводка» (<see cref="GetSummaryAsync"/>); для
+    /// сообщений, которым не нужна вся Сводка целиком.
+    /// </summary>
+    public async Task<long> GetNetRevenueMinorUnitsAsync(
+        Guid organizationId, Guid branchId, DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken)
+    {
+        var period = await ResolvePeriodAsync(organizationId, branchId, fromDate, toDate, cancellationToken);
+        return GoodsTotals.Of(await GoodsMoneyAsync(organizationId, branchId, period, cancellationToken)).Net
+            + GameplayTotals.Of(await GameplayMoneyAsync(organizationId, branchId, period, cancellationToken)).Net;
     }
 
     public async Task<OrganizationAdminShiftCashReportDto> GetShiftCashAsync(
@@ -106,14 +121,17 @@ public sealed class OrganizationAdminReportService(
         var sales = await reports.GetSalesReportAsync(organizationId, branchId, currentQuery, cancellationToken);
         var gameplay = await reports.GetGameplayTimeReportAsync(organizationId, branchId, currentQuery, cancellationToken);
         var gameplayEntries = await GameplayMoneyAsync(organizationId, branchId, period, cancellationToken);
-        var gameplayMoney = GameplayTotals.Of(gameplayEntries);
-        var previousGameplayMoney = GameplayTotals.Of(await GameplayMoneyAsync(organizationId, branchId, previousPeriod, cancellationToken));
+        var gameplayMoney = GameplayTotals.Of(gameplayEntries.Where(row => !row.IsTournament));
+        var tournamentMoney = GameplayTotals.Of(gameplayEntries.Where(row => row.IsTournament));
+        var previousEntries = await GameplayMoneyAsync(organizationId, branchId, previousPeriod, cancellationToken);
+        var previousGameplayMoney = GameplayTotals.Of(previousEntries.Where(row => !row.IsTournament));
+        var previousTournamentMoney = GameplayTotals.Of(previousEntries.Where(row => row.IsTournament));
         var payments = await PosMoneyAsync(organizationId, branchId, period, cancellationToken);
         var goods = await GoodsMoneyAsync(organizationId, branchId, period, cancellationToken);
         var posMoney = GoodsTotals.Of(goods);
         var previousPosMoney = GoodsTotals.Of(await GoodsMoneyAsync(organizationId, branchId, previousPeriod, cancellationToken));
-        var net = posMoney.Net + gameplayMoney.Net;
-        var previousNet = previousPosMoney.Net + previousGameplayMoney.Net;
+        var net = posMoney.Net + gameplayMoney.Net + tournamentMoney.Net;
+        var previousNet = previousPosMoney.Net + previousGameplayMoney.Net + previousTournamentMoney.Net;
         var difference = net - previousNet;
         decimal? percent = previousNet == 0 ? null : Math.Round(difference * 100m / Math.Abs(previousNet), 2);
         var currency = sales.NetSalesTotal.CurrencyCode;
@@ -125,21 +143,26 @@ public sealed class OrganizationAdminReportService(
             .Select(group => new OrganizationAdminRevenueBreakdownDto(group.Key, group.Key, Money(currency, group.Sum(row => row.AmountMinorUnits))))
             .OrderByDescending(row => row.Revenue.MinorUnits).ToList();
         var operatorAmounts = goods.Select(row => (CreatedByStaffUserId: row.StaffUserId, row.AmountMinorUnits))
-            .Concat(gameplayEntries.Select(row => (row.CreatedByStaffUserId, GameplayImpact(row.EntryType, row.AmountMinorUnits))))
+            .Concat(gameplayEntries.Select(row => (row.CreatedByStaffUserId, row.Impact)))
             .GroupBy(row => row.CreatedByStaffUserId)
             .Select(group => new OrganizationAdminRevenueBreakdownDto(group.Key.ToString("D"), staffNames.GetValueOrDefault(group.Key, "Staff"), Money(currency, group.Sum(row => row.Item2))))
             .OrderByDescending(row => row.Revenue.MinorUnits).ToList();
 
         return new OrganizationAdminRevenueReportDto(
             Dto(period),
-            Money(currency, posMoney.Paid + gameplayMoney.Charged),
-            Money(currency, posMoney.Refunded + gameplayMoney.Refunded),
+            Money(currency, posMoney.Paid + gameplayMoney.Charged + tournamentMoney.Charged),
+            Money(currency, posMoney.Refunded + gameplayMoney.Refunded + tournamentMoney.Refunded),
             Money(currency, net),
             Money(currency, gameplayMoney.Net),
             gameplay.TotalDurationSeconds,
             Money(currency, posMoney.Net),
+            Money(currency, tournamentMoney.Net),
             new OrganizationAdminRevenueComparisonDto(Money(currency, previousNet), difference, percent),
-            [new("gameplay", Money(currency, gameplayMoney.Net)), new("pos", Money(currency, posMoney.Net))],
+            [
+                new("gameplay", Money(currency, gameplayMoney.Net)),
+                new("pos", Money(currency, posMoney.Net)),
+                new("tournaments", Money(currency, tournamentMoney.Net))
+            ],
             paymentMethods,
             operatorAmounts);
     }
@@ -151,14 +174,13 @@ public sealed class OrganizationAdminReportService(
     // графике не сходилась с итогом той же недели. Время игры по-прежнему считается по сессиям:
     // это часы, а не деньги; список продаж — по-прежнему список продаж.
     //
-    // Игра — строки журнала сессий: списание, долг по постоплате, возврат за игру.
-    private Task<List<LedgerEntryEntity>> GameplayMoneyAsync(
+    // Игра — записи журнала по BranchRevenue: игра, пакеты, неявки и возвраты за них.
+    private Task<List<RevenueLedgerEntry>> GameplayMoneyAsync(
         Guid organizationId, Guid branchId, OrganizationAdminReportPeriod period, CancellationToken cancellationToken) =>
         dbContext.LedgerEntries.AsNoTracking()
             .Where(row => row.OrganizationId == organizationId && row.BranchId == branchId &&
-                row.SessionId != null &&
-                row.CreatedAtUtc >= period.FromUtc && row.CreatedAtUtc < period.ToUtc &&
-                (row.EntryType == LedgerEntryTypeNames.GameplayCharge || row.EntryType == LedgerEntryTypeNames.PostpaidDebt || row.EntryType == LedgerEntryTypeNames.Refund))
+                row.CreatedAtUtc >= period.FromUtc && row.CreatedAtUtc < period.ToUtc)
+            .RevenueEntries(dbContext.LedgerEntries)
             .ToListAsync(cancellationToken);
 
     // Бар — чеки: сумма в день оплаты, минус та же сумма в день возврата (BranchRevenue.GoodsMovements).
@@ -210,12 +232,12 @@ public sealed class OrganizationAdminReportService(
     {
         public long Net => Charged + Refunded;
 
-        public static GameplayTotals Of(IEnumerable<LedgerEntryEntity> entries)
+        public static GameplayTotals Of(IEnumerable<RevenueLedgerEntry> entries)
         {
             long charged = 0, refunded = 0;
             foreach (var entry in entries)
             {
-                var impact = GameplayImpact(entry.EntryType, entry.AmountMinorUnits);
+                var impact = entry.Impact;
                 if (impact >= 0) charged += impact;
                 else refunded += impact;
             }
@@ -240,8 +262,4 @@ public sealed class OrganizationAdminReportService(
         new(period.FromDate, period.ToDate, period.TimeZone, period.FromUtc, period.ToUtc);
 
     private static MoneyDto Money(string currencyCode, long minorUnits) => new(currencyCode, minorUnits);
-
-    // Записи игры уже выбраны с сессией (GameplayMoneyAsync), поэтому возврат здесь — всегда возврат за игру.
-    private static long GameplayImpact(string entryType, long amountMinorUnits) =>
-        BranchRevenue.GameplayImpact(entryType, amountMinorUnits, hasSession: true);
 }

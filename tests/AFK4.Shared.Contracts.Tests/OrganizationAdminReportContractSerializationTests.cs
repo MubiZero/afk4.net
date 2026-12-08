@@ -18,7 +18,7 @@ public sealed class OrganizationAdminReportContractSerializationTests
             period,
             4,
             [new OrganizationAdminReportAttentionDto("shift_discrepancy", "Смена", "Расхождение", Guid.NewGuid(), new MoneyDto("TJS", -500))],
-            new OrganizationAdminReportFiguresDto(new MoneyDto("TJS", 10_000), new MoneyDto("TJS", 4_000), new MoneyDto("TJS", 6_000), 7_200),
+            new OrganizationAdminReportFiguresDto(new MoneyDto("TJS", 10_000), new MoneyDto("TJS", 4_000), new MoneyDto("TJS", 6_000), 7_200, new MoneyDto("TJS", 1_000)),
             [new OrganizationAdminRevenueTrendPointDto(new DateOnly(2026, 7, 29), new MoneyDto("TJS", 10_000))],
             null);
 

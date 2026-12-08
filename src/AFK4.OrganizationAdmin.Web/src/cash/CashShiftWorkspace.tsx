@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { formatDuration } from '@afk4/formatting';
 import { useI18n } from '@afk4/i18n';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import { ArrowRightLeft, Banknote, ChevronRight, Clock3, MoreHorizontal, ReceiptText } from 'lucide-react';
 import { createAuthenticatedOperatorClients, downloadTextFile, formatShortDate, formatTime } from '../operatorHelpers';
-import { projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
+import { projectOperatorError, } from '../apiErrors';
 import { EmptyState, Money, PartialLoadFailure } from '../operatorPrimitives';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { OperatorAuthSession } from '../authClient';
@@ -13,13 +13,16 @@ import { CashRegisterRows } from './CashTerminalFrame';
 import { ShiftTipsSection } from './ShiftTipsSection';
 import { OwedTipsSection } from './OwedTipsSection';
 import { DeferredSkeleton, SkeletonControl, SkeletonLine } from '../LoadingSkeleton';
-import { useShownFor } from '../useShownFor';
-import { Alert } from '@afk4/ui/react';
+import { side, type Side } from '../partialLoad';
+import { Alert, useLoadable } from '@afk4/ui/react';
 
 interface ShiftCockpitClient {
   current(branchId: string): Promise<ShiftRevenueDto | null>;
   history(branchId: string, limit?: number): Promise<{ shifts: ShiftRevenueDto[]; limit: number }>;
 }
+
+type ShiftData = { current: ShiftRevenueDto | null; history: Side<{ shifts: ShiftRevenueDto[]; limit: number }> };
+const NO_SHIFTS: ShiftRevenueDto[] = [];
 
 function formatElapsed(openedAtUtc: string, t: ReturnType<typeof useI18n>['t']): string {
   const openedAt = Date.parse(openedAtUtc);
@@ -67,43 +70,34 @@ export function CashShiftWorkspace({
   );
   const revenueClient = injectedRevenue ?? built?.shiftRevenue ?? null;
 
-  const [current, setCurrent] = useState<ShiftRevenueDto | null>(null);
-  const [history, setHistory] = useState<ShiftRevenueDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [historyError, setHistoryError] = useState<OperatorErrorProjection | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [selectedShiftId, setSelectedShiftId] = useState('');
-  const shown = useShownFor(branchId);
 
-  useEffect(() => {
-    if (revenueClient === null) return undefined;
-    let active = true;
-    if (!shown.isShown()) setLoading(true);
-    // Два запроса — две панели. Без текущей смены экран не знает, открыта ли она: её отказ
-    // по-прежнему занимает весь экран. Прошлые смены — справка рядом, и их отказ не должен
-    // стирать смену.
-    Promise.allSettled([
-      revenueClient.current(branchId),
-      revenueClient.history(branchId, 20)
-    ])
-      .then(([cur, hist]) => {
-        if (!active) return;
-        if (cur.status === 'fulfilled') { setCurrent(cur.value); setLoadError(null); }
-        else setLoadError(projectOperatorError(cur.reason, t).detail);
-        if (hist.status === 'fulfilled') { setHistory(closedShifts(hist.value.shifts)); setHistoryError(null); }
-        else setHistoryError(projectOperatorError(hist.reason, t));
-      })
-      .finally(() => { if (active) { setLoading(false); shown.markShown(); } });
-    return () => { active = false; };
-  }, [revenueClient, branchId, shiftNonce]);
+  // Два запроса — две панели. Без текущей смены экран не знает, открыта ли она: её отказ
+  // по-прежнему занимает весь экран. Прошлые смены — справка рядом, и их отказ не должен
+  // стирать смену, поэтому он едет в данных. Заглушка — только пока показывать нечего (первая
+  // загрузка, другой филиал); «смена перечитана» и действия кассира идут тихо поверх экрана.
+  const loaded = useLoadable<ShiftData, string>(
+    async () => {
+      const [current, history] = await Promise.all([
+        revenueClient!.current(branchId),
+        side(revenueClient!.history(branchId, 20))
+      ]);
+      return { current, history };
+    },
+    [revenueClient, branchId],
+    { enabled: revenueClient !== null, quietDeps: [shiftNonce], projectError: (reason) => projectOperatorError(reason, t).detail }
+  );
+  const loading = loaded.status === 'loading';
+  const loadError = loaded.status === 'error' ? loaded.error : null;
+  const current = loaded.status === 'ready' ? loaded.data.current : null;
+  const historySide = loaded.status === 'ready' ? loaded.data.history : null;
+  const history = historySide?.ok === true ? closedShifts(historySide.value.shifts) : NO_SHIFTS;
+  const historyError = historySide?.ok === false ? projectOperatorError(historySide.failure, t) : null;
 
-  const retryHistory = () => {
-    if (revenueClient === null) return;
-    setHistoryError(null);
-    revenueClient.history(branchId, 20)
-      .then((hist) => setHistory(closedShifts(hist.shifts)))
-      .catch((error) => setHistoryError(projectOperatorError(error, t)));
+  const retryHistory = async () => {
+    if (loaded.status !== 'ready' || revenueClient === null) return;
+    loaded.apply({ current: loaded.data.current, history: await side(revenueClient.history(branchId, 20)) });
   };
 
   const exportCsv = async (kind: 'shifts' | 'cash' | 'sales') => {
@@ -169,13 +163,16 @@ export function CashShiftWorkspace({
               {/* Итог выручки — в шапке раздела; здесь — из чего он сложился. */}
               <section className="cash-shift-revenue-strip" aria-label={t('op.cash.shift.revenueTitle')}>
                 <div className="cash-shift-revenue-total"><strong>{t('op.cash.shift.revenueTitle')}</strong></div>
-                <div><span>{t('op.shifts.time')}</span><strong><Money minorUnits={current.earned.time.minorUnits} currencyCode={currencyCode} /></strong><small>{percent(current.earned.time.minorUnits)}%</small></div>
+                <div><span>{t('common.time')}</span><strong><Money minorUnits={current.earned.time.minorUnits} currencyCode={currencyCode} /></strong><small>{percent(current.earned.time.minorUnits)}%</small></div>
                 <div><span>{t('op.shifts.goods')}</span><strong><Money minorUnits={current.earned.goods.minorUnits} currencyCode={currencyCode} /></strong><small>{percent(current.earned.goods.minorUnits)}%</small></div>
                 {/* Удержания за неявку показываем, только когда они есть: у филиала, который
                     предоплату не удерживает, это вечный ноль, а полоса выручки — беглый взгляд,
                     не документ. В Z-отчёте строка стоит всегда — там итог обязан раскладываться. */}
                 {current.earned.noShow.minorUnits > 0 && (
                   <div><span>{t('op.shifts.noShow')}</span><strong><Money minorUnits={current.earned.noShow.minorUnits} currencyCode={currencyCode} /></strong><small>{percent(current.earned.noShow.minorUnits)}%</small></div>
+                )}
+                {current.earned.tournaments.minorUnits !== 0 && (
+                  <div><span>{t('op.shifts.tournaments')}</span><strong><Money minorUnits={current.earned.tournaments.minorUnits} currencyCode={currencyCode} /></strong><small>{percent(current.earned.tournaments.minorUnits)}%</small></div>
                 )}
                 <div><span>{t('op.shifts.cash')}</span><strong><Money minorUnits={current.inflow.cash.minorUnits} currencyCode={currencyCode} /></strong><small>{percent(current.inflow.cash.minorUnits)}%</small></div>
                 <div><span>{t('op.shifts.nonCash')}</span><strong><Money minorUnits={current.inflow.nonCash.minorUnits} currencyCode={currencyCode} /></strong><small>{percent(current.inflow.nonCash.minorUnits)}%</small></div>
@@ -193,7 +190,7 @@ export function CashShiftWorkspace({
               {historyError !== null ? <PartialLoadFailure text={t('op.cash.shift.historyFailed', { reason: historyError.detail })} failure={historyError} onRetry={retryHistory} /> : history.length === 0 ? <EmptyState inline className="cash-shift-empty-note" title={t('op.cash.shift.historyEmpty')} next={{ kind: 'calm', hint: t('op.cash.shift.historyEmptyHint') }} /> : <CashRegisterRows rows={history.slice(0, 8)} selectedId={selectedShift?.shiftId ?? ''} getId={(shift) => shift.shiftId} onSelect={setSelectedShiftId} ariaLabel={t('op.cash.shift.pastShifts')} renderRow={(shift) => <div className="cash-shift-history-row">
                 <span>{formatShortDate(shift.openedAtUtc)}</span>
                 <span><small>{t('op.shifts.earned')}</small><strong><Money minorUnits={shift.earned.total.minorUnits} currencyCode={currencyCode} /></strong></span>
-                <span className={shift.cash.difference?.minorUnits ? 'attention' : ''}><small>{t('op.cash.shift.difference')}</small><strong>{shift.cash.difference ? <Money minorUnits={shift.cash.difference.minorUnits} currencyCode={currencyCode} /> : '—'}</strong></span>
+                <span className={shift.cash.difference?.minorUnits ? 'attention' : ''}><small>{t('common.difference')}</small><strong>{shift.cash.difference ? <Money minorUnits={shift.cash.difference.minorUnits} currencyCode={currencyCode} /> : '—'}</strong></span>
                 <ChevronRight size={16} aria-hidden="true" />
               </div>} />}
               {selectedShift ? <div className="cash-shift-history-detail">
@@ -202,7 +199,7 @@ export function CashShiftWorkspace({
                 <dl>
                   <div><dt>{t('op.cash.shift.expected')}</dt><dd><Money minorUnits={selectedShift.cash.expected.minorUnits} currencyCode={currencyCode} /></dd></div>
                   <div><dt>{t('op.cash.shift.counted')}</dt><dd>{selectedShift.cash.counted ? <Money minorUnits={selectedShift.cash.counted.minorUnits} currencyCode={currencyCode} /> : '—'}</dd></div>
-                  <div><dt>{t('op.cash.shift.difference')}</dt><dd>{selectedShift.cash.difference ? <Money minorUnits={selectedShift.cash.difference.minorUnits} currencyCode={currencyCode} /> : '—'}</dd></div>
+                  <div><dt>{t('common.difference')}</dt><dd>{selectedShift.cash.difference ? <Money minorUnits={selectedShift.cash.difference.minorUnits} currencyCode={currencyCode} /> : '—'}</dd></div>
                 </dl>
               </div> : null}
             </section>

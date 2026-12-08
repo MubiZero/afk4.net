@@ -22,7 +22,7 @@ import { OrganizationFeaturesTab } from './OrganizationFeaturesTab';
 import { OffboardingTab } from './OffboardingTab';
 
 const TABS: { value: OrganizationTab; labelKey: MessageKey; allowed: (access: OrganizationPageAccess) => boolean }[] = [
-  { value: 'clubs', labelKey: 'platform.organization.tab.clubs', allowed: () => true },
+  { value: 'clubs', labelKey: 'common.branches', allowed: () => true },
   { value: 'dynamics', labelKey: 'platform.organization.tab.dynamics', allowed: () => true },
   { value: 'features', labelKey: 'platform.organization.features.tab', allowed: () => true },
   { value: 'invoices', labelKey: 'platform.organization.tab.invoices', allowed: access => access.canViewBilling },
@@ -94,7 +94,7 @@ export function OrganizationPage({ client, organizationId, tab, access, initialI
   if (!visibleTabs.some(item => item.value === tab)) {
     return (
       <Page back={back} width="form">
-        <ForbiddenState title={t('state.forbidden.title')} message={t('state.forbidden.message')} actionLabel={t('platform.organization.tab.clubs')} onAction={() => onTabChange('clubs')} />
+        <ForbiddenState title={t('state.forbidden.title')} message={t('state.forbidden.message')} actionLabel={t('common.branches')} onAction={() => onTabChange('clubs')} />
       </Page>
     );
   }

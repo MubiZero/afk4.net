@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { EmptyState, LoadFailureState } from '../../operatorPrimitives';
 import { DeferredSkeleton, SkeletonLine } from '../../LoadingSkeleton';
@@ -8,7 +8,7 @@ import { createAuthenticatedOperatorClients, operatorDisplayNameLabel, staffRole
 import type { OperatorBackendContext } from '../../operatorTypes';
 import type { StaffBranchCandidateDto, StaffUserDto } from '../../operatorApiClients';
 import { toggleRole } from './StaffRolesDestination';
-import { Button, Dialog } from '@afk4/ui/react';
+import { Button, Dialog, useLoadable } from '@afk4/ui/react';
 
 /**
  * Добавить в филиал человека, который уже работает в сети.
@@ -24,36 +24,28 @@ export function StaffFromNetworkModal({ backend, onClose, onAdded }: {
   onAdded: (staffUser: StaffUserDto) => void;
 }) {
   const { t } = useI18n();
-  const [candidates, setCandidates] = useState<StaffBranchCandidateDto[] | null>(null);
-  const [loadFailure, setLoadFailure] = useState<OperatorErrorProjection | null>(null);
-  const [attempt, setAttempt] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [roleNames, setRoleNames] = useState<string[]>(['operator']);
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    setLoadFailure(null);
-    createAuthenticatedOperatorClients(backend.config, backend.session).settings
-      .getStaffCandidates(backend.branchId)
-      .then((rows) => {
-        if (!active) return;
-        setCandidates(rows);
-        setSelectedId((current) => current ?? rows[0]?.staffUserId ?? null);
-      })
-      .catch((reason: unknown) => { if (active) setLoadFailure(projectOperatorError(reason, t)); });
-    return () => { active = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [backend.branchId, backend.config, backend.session, attempt]);
+  const loaded = useLoadable<StaffBranchCandidateDto[], OperatorErrorProjection>(
+    () => createAuthenticatedOperatorClients(backend.config, backend.session).settings.getStaffCandidates(backend.branchId),
+    [backend.branchId, backend.config, backend.session],
+    { projectError: (reason) => projectOperatorError(reason, t) }
+  );
+  const candidates = loaded.status === 'ready' ? loaded.data : null;
+  const loadFailure = loaded.status === 'error' ? loaded.error : null;
+  // Пока человек не выбрал сам, предложен первый из списка.
+  const chosenId = selectedId ?? candidates?.[0]?.staffUserId ?? null;
 
   const submit = async () => {
-    if (selectedId === null || roleNames.length === 0) return;
+    if (chosenId === null || roleNames.length === 0) return;
     setBusy(true);
     setSubmitError(null);
     try {
       const staffUser = await createAuthenticatedOperatorClients(backend.config, backend.session).settings
-        .updateStaffUserRoles(backend.branchId, selectedId, { organizationId: backend.session.organizationId, roleNames });
+        .updateStaffUserRoles(backend.branchId, chosenId, { organizationId: backend.session.organizationId, roleNames });
       onAdded(staffUser);
     } catch (reason) {
       setSubmitError(projectOperatorError(reason, t).detail);
@@ -63,7 +55,7 @@ export function StaffFromNetworkModal({ backend, onClose, onAdded }: {
   };
 
   const body = loadFailure !== null ? (
-    <LoadFailureState title={t('op.management.state.errorTitle')} failure={loadFailure} onRetry={() => setAttempt((value) => value + 1)} />
+    <LoadFailureState title={t('op.management.state.errorTitle')} failure={loadFailure} onRetry={loaded.retry} />
   ) : candidates === null ? (
     <DeferredSkeleton>
       <div className="staff-network-list" data-skeleton="list" aria-hidden="true">
@@ -79,13 +71,13 @@ export function StaffFromNetworkModal({ backend, onClose, onAdded }: {
   ) : (
     <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       <fieldset className="staff-network-list">
-        <legend>{t('op.management.staff.network.personLabel')}</legend>
+        <legend>{t('common.staff')}</legend>
         {candidates.map((candidate) => (
           <label key={candidate.staffUserId} className="staff-network-option">
             <input
               type="radio"
               name="staff-network-person"
-              checked={selectedId === candidate.staffUserId}
+              checked={chosenId === candidate.staffUserId}
               disabled={busy}
               onChange={() => setSelectedId(candidate.staffUserId)}
             />
@@ -118,7 +110,7 @@ export function StaffFromNetworkModal({ backend, onClose, onAdded }: {
       {submitError !== null && <p className="mgmt-drawer-hint" role="alert">{submitError}</p>}
       <div className="mgmt-form-actions">
         <Button onClick={onClose} disabled={busy}>{t('common.cancel')}</Button>
-        <Button type="submit" variant="primary" disabled={busy || selectedId === null || roleNames.length === 0}>
+        <Button type="submit" variant="primary" disabled={busy || chosenId === null || roleNames.length === 0}>
           {t('op.management.staff.network.submit')}
         </Button>
       </div>

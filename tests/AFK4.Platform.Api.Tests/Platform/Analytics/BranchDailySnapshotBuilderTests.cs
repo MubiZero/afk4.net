@@ -122,7 +122,7 @@ public sealed class BranchDailySnapshotBuilderTests
             now,
             Dushanbe(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)),
             payments: [new BranchSnapshotMoney(Branch, atNoon, "payment", 5_000L, "TJS")],
-            ledgerEntries: [new BranchSnapshotMoney(Branch, atNoon, LedgerEntryTypeNames.GameplayCharge, -3_000L, "TJS")]);
+            ledgerEntries: [new BranchSnapshotMoney(Branch, atNoon, LedgerEntryTypeNames.GameplayCharge, 3_000L, "TJS")]);
 
         var day = Assert.Single(BranchDailySnapshotBuilder.Build(input));
         Assert.Equal(8_000L, day.RevenueMinorUnits);

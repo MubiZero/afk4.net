@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { UpdateChannelNames } from '@afk4/contracts';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PartialFailure } from '@/components/ui/states';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
-import { Inspector, Money, useBlockedReason, type Fact, type RowAction, useToast } from '@afk4/ui/react';
+import { Inspector, Money, useBlockedReason, useLoadable, type Fact, type RowAction, useToast } from '@afk4/ui/react';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
 import { formatDateParts } from '@afk4/formatting';
@@ -213,7 +213,7 @@ export function ClientPassport({ client, organization, access, onUpdated }: Prop
         )}
         subtitle={`${t('platform.organization.passport.branchCount', { count: organization.branches.length })}${cities.length > 0 ? ` · ${cities.join(', ')}` : ''}`}
         menu={menuActions.length > 0 ? { label: t('platform.organization.passport.more'), actions: menuActions } : undefined}
-        figure={{ label: t('platform.organization.passport.price'), value: priceValue, hint: nextInvoiceHint }}
+        figure={{ label: t('common.price'), value: priceValue, hint: nextInvoiceHint }}
       >
         {somethingFailed ? (
           <PartialFailure
@@ -251,8 +251,8 @@ export function ClientPassport({ client, organization, access, onUpdated }: Prop
           : t('platform.organization.passport.activateTitle')}
         description={statusTarget === 'deletion_pending' ? t('platform.organization.passport.offboardBody') : undefined}
         confirmLabel={t('platform.organization.statusForm.confirm')}
-        cancelLabel={t('platform.organization.statusForm.cancel')}
-        reasonLabel={statusTarget !== 'active' ? t('platform.organization.statusForm.reason') : undefined}
+        cancelLabel={t('common.cancel')}
+        reasonLabel={statusTarget !== 'active' ? t('common.reason') : undefined}
         destructive={statusTarget !== 'active'}
         pending={statusPending}
         onConfirm={reason => void applyStatus(reason)}
@@ -307,22 +307,11 @@ type PassportPart<T> =
   | { status: 'failed'; value: null }
   | { status: 'ready'; value: T };
 
+const SKIPPED: PassportPart<never> = { status: 'skipped', value: null };
+
 function usePassportPart<T>(load: (() => Promise<T>) | null, deps: readonly unknown[]): PassportPart<T> {
-  const [part, setPart] = useState<PassportPart<T>>(load === null ? { status: 'skipped', value: null } : { status: 'loading', value: null });
-  const loadRef = useRef(load);
-  loadRef.current = load;
-
-  useEffect(() => {
-    const current = loadRef.current;
-    if (current === null) { setPart({ status: 'skipped', value: null }); return; }
-    let cancelled = false;
-    setPart({ status: 'loading', value: null });
-    current()
-      .then(value => { if (!cancelled) setPart({ status: 'ready', value }); })
-      .catch(() => { if (!cancelled) setPart({ status: 'failed', value: null }); });
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-
-  return part;
+  const loaded = useLoadable(() => load!(), deps, { enabled: load !== null });
+  if (load === null) return SKIPPED;
+  if (loaded.status === 'ready') return { status: 'ready', value: loaded.data };
+  return loaded.status === 'error' ? { status: 'failed', value: null } : { status: 'loading', value: null };
 }

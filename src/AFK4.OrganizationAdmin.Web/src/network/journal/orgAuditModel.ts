@@ -41,13 +41,13 @@ const OUTCOME_LABELS: Readonly<Record<string, MessageKey>> = {
 // Тип объекта записи (приходит строкой с сервера) → слово. Ключ — в нижнем регистре.
 const TARGET_LABELS: Readonly<Record<string, MessageKey>> = {
   organization: 'op.network.journal.target.organization',
-  branch: 'op.network.journal.target.branch',
+  branch: 'common.branch',
   device: 'op.network.journal.target.device',
   devicecredential: 'op.network.journal.target.deviceCredential',
   devicecommand: 'op.network.journal.target.deviceCommand',
   deviceseatassignment: 'op.network.journal.target.deviceSeat',
   newsitem: 'op.network.journal.target.news',
-  staffuser: 'op.network.journal.target.staff',
+  staffuser: 'common.staff',
   staffinvite: 'op.network.journal.target.staffInvite',
   shift: 'op.network.journal.target.shift',
   moneyaction: 'op.network.journal.target.moneyAction',

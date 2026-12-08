@@ -82,7 +82,7 @@ function reportSummary() {
     period,
     attentionTotalCount: 1,
     attentionItems: [{ kind: 'shift_discrepancy', title: 'Расхождение в кассе', detail: 'Смена 24 сент.', targetId: 'sh-prev', amount: money(-1500) }],
-    figures: { netRevenue: money(total), gameplayRevenue: money(Math.round(total * 0.78)), posNetSales: money(Math.round(total * 0.22)), gameplaySeconds: 412 * 3600 },
+    figures: { netRevenue: money(total), gameplayRevenue: money(Math.round(total * 0.78)), posNetSales: money(Math.round(total * 0.22)), gameplaySeconds: 412 * 3600, tournamentRevenue: money(0) },
     trend: REPORT_DAILY.map((value, index) => ({ date: new Date(start + index * 24 * 3600 * 1000).toISOString().slice(0, 10), netRevenue: money(value) })),
     activeShift: { shiftId: 'sh1', openedByStaffUserId: REPORT_STAFF, openedAtUtc: minutesAgoUtc(7 * 60), expectedCash: money(84500), isProvisional: true }
   };
@@ -92,7 +92,7 @@ function reportRevenue() {
   return {
     period: reportPeriod(),
     grossRevenue: money(total + 6000), refunds: money(6000), netRevenue: money(total),
-    gameplayRevenue: money(Math.round(total * 0.78)), gameplaySeconds: 412 * 3600, posNetSales: money(Math.round(total * 0.22)),
+    gameplayRevenue: money(Math.round(total * 0.78)), gameplaySeconds: 412 * 3600, posNetSales: money(Math.round(total * 0.22)), tournamentRevenue: money(0),
     comparison: { previousNetRevenue: money(1612000), differenceMinorUnits: total - 1612000, changePercent: Math.round(((total - 1612000) / 1612000) * 1000) / 10 },
     sources: [{ source: 'gameplay', revenue: money(Math.round(total * 0.78)) }, { source: 'pos', revenue: money(Math.round(total * 0.22)) }],
     paymentMethods: [
@@ -285,7 +285,7 @@ function dashboardSummary() {
     organizationId: ORG, branchId: BRANCH,
     fromUtc: '2026-05-21T00:00:00Z', toUtc: '2026-05-21T23:59:59Z', generatedAtUtc: '2026-05-21T12:00:00Z',
     shift: { shiftId: 'sh1', state: 'open', openedAtUtc: '2026-05-21T08:00:00Z', openedByStaffUserId: '3db1367b-88c6-4b1c-99c3-bcbb5f4d5134', expectedCash: money(112000) },
-    revenue: { posNetSales: money(120000), gameplayRevenue: money(480000), totalRevenue: money(600000), posCheckCount: 18, newPlayerCount: 4 },
+    revenue: { posNetSales: money(120000), gameplayRevenue: money(480000), totalRevenue: money(600000), tournamentRevenue: money(0), posCheckCount: 18, newPlayerCount: 4 },
     utilization: { totalSeats: 6, activeSessions: 3, endingSessions: 1, onlineDevices: 4, offlineDevices: 2, sessionStarts: 12, utilizationPercent: 50 },
     alertPressure: { pendingCommands: 1, failedCommands: 1, offlineDevices: 2, endingSessions: 1, totalAlerts: 5 },
     reservations: { activeReservations: 2, availableSlots: 3, source: 'floor-map-availability' },
@@ -313,7 +313,7 @@ function currentShiftRevenue() {
   return {
     shiftId: 'sh1', organizationId: ORG, branchId: BRANCH,
     openedByStaffUserId: '3db1367b-88c6-4b1c-99c3-bcbb5f4d5134', closedByStaffUserId: null, state: 'open',
-    earned: { time: m(82000), goods: m(41000), noShow: m(4000), total: m(127000) },
+    earned: { time: m(82000), goods: m(41000), noShow: m(4000), tournaments: m(0), total: m(127000) },
     inflow: { cash: m(90000), nonCash: m(33000), walletTopUps: m(15000), directTotal: m(123000) },
     // expected (касса в ящике) = netCashTotal движений (58000) + наличные продажи (90000) = 148000.
     cash: { starting: m(100000), expected: m(148000), counted: null, difference: null },
@@ -331,7 +331,7 @@ function shiftHistory() {
       shiftId, organizationId: ORG, branchId: BRANCH,
       openedByStaffUserId: '3db1367b-88c6-4b1c-99c3-bcbb5f4d5134', closedByStaffUserId: '3db1367b-88c6-4b1c-99c3-bcbb5f4d5134',
       state: 'closed',
-      earned: { time: money(Math.round(earnedTotal * 0.66)), goods: money(earnedTotal - Math.round(earnedTotal * 0.66)), noShow: money(0), total: money(earnedTotal) },
+      earned: { time: money(Math.round(earnedTotal * 0.66)), goods: money(earnedTotal - Math.round(earnedTotal * 0.66)), noShow: money(0), tournaments: money(0), total: money(earnedTotal) },
       inflow: { cash: money(cashSales), nonCash: money(Math.round(earnedTotal * 0.2)), walletTopUps: money(Math.round(earnedTotal * 0.1)), directTotal: money(earnedTotal) },
       cash: { starting: money(100000), expected: money(expected), counted: money(expected + differenceMinor), difference: money(differenceMinor) },
       openedAtUtc: `${day}T08:00:00Z`, closedAtUtc: `${day}T22:00:00Z`

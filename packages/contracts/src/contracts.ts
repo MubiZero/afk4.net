@@ -927,6 +927,11 @@ export const LedgerEntryTypeNames = {
    * возврата, чтобы в выписке было видно, за что деньги вернулись.
    */
   TournamentEntryRefund: 'tournament_entry_refund',
+  /**
+   * Приз турнира, выплаченный деньгами (на кошелёк или наличными): клуб отдаёт часть собранных взносов
+   * и вычитает её из выручки «Турниры». Приз не деньгами (вещь, время в клубе) сюда не пишется.
+   */
+  TournamentPrize: 'tournament_prize',
   /** Чаевые администратору смены с кошелька игрока. Не выручка клуба: клуб их должен сотруднику. */
   Tip: 'tip',
   /**
@@ -996,6 +1001,8 @@ export const NotificationTemplateKeys = {
   PlayerPhoneVerification: 'player.phone_verification',
   /** SMS sign-in code for a player entering without a PIN. */
   PlayerSignInCode: 'player.sign_in_code',
+  /** SMS на прежний номер: номер аккаунта сменили. Если это не владелец, он узнает сразу. */
+  PlayerPhoneChanged: 'player.phone_changed',
   /** SMS password-reset code for a staff/owner account (Phase D). */
   StaffPasswordResetSms: 'staff.password_reset_sms',
   /** Owner invite email carrying the invite code/link (Stage 3). */
@@ -1030,6 +1037,10 @@ export const NotificationTemplateKeys = {
   /** ПК критично болен (docs/operations/pc-health.md): диск отказывает или видеокарта перегревается. */
   DeviceDiskFailing: 'device.disk_failing',
   DeviceGpuOverheating: 'device.gpu_overheating',
+  /** Игровые ПК филиала замолчали (Telegram): не по команде и не из-за отключения света. */
+  DeviceOffline: 'device.offline',
+  /** Офлайн-журнал стойки дослан на сервер: что принято и что отклонено (Telegram). */
+  OfflineJournalSynced: 'branch.offline_journal_synced',
   /** Platform announcement (severity warning or above) delivered to the organization owner (Wave D §3). */
   PlatformAnnouncement: 'platform.announcement',
   /** Scheduled report digest — a recurring CSV report delivered to the owner as an attachment (Stage 5 digest trigger). */
@@ -1401,6 +1412,31 @@ export const PaymentMethodNames = {
 export type PaymentMethodName = (typeof PaymentMethodNames)[keyof typeof PaymentMethodNames];
 
 /**
+ * Отказы смены номера сверх общих отказов кода (PhoneVerificationErrorCodeNames):
+ * неверный код, занятый номер и лимиты отправки приходят теми же кодами, что при входе.
+ *
+ * Словарь: Identity/PhoneChangeContracts.cs
+ */
+export const PhoneChangeErrorCodeNames = {
+  /** Новый номер совпадает с нынешним. */
+  SamePhone: 'same_phone',
+  /** PIN не задан: подтвердить смену нечем, сначала его задают в профиле. */
+  PinNotSet: 'pin_not_set',
+  /**
+   * PIN задан или сменён недавно, номер им пока не меняют; `retryAfterSeconds` говорит,
+   * сколько ждать. Иначе подобравший открытое приложение задал бы свой PIN и сразу увёл номер.
+   */
+  PinTooFresh: 'pin_too_fresh',
+  /** PIN неверный или заперт после пяти промахов. */
+  PinRefused: 'pin_refused',
+  /** Человек сидит за ПК: номер меняют после сессии. */
+  ActiveSession: 'active_session',
+  /** Одновременно шла другая смена этого номера или аккаунта; повторить. */
+  Conflict: 'phone_change_conflict',
+} as const;
+export type PhoneChangeErrorCodeName = (typeof PhoneChangeErrorCodeNames)[keyof typeof PhoneChangeErrorCodeNames];
+
+/**
  * Причины отказа при проверке телефона кодом из SMS: вход, регистрация, сброс пароля, приглашение
  * сотрудника. Клиенты подбирают по ним слова на своём языке; раньше каждый сравнивал строки сам.
  *
@@ -1523,6 +1559,11 @@ export const PlatformAdminPermissionNames = {
    * решения не идут. Поддержке не даётся по той же причине, по которой ей не даётся репутация.
    */
   ManageNetworkBans: 'platform.people.network_ban.manage',
+  /**
+   * Смена номера аккаунта человеку, потерявшему SIM. Отдельно от сетевого запрета: это работа
+   * поддержки у стойки, а запрет поддержке не даётся. Найти человека по номеру дают оба права.
+   */
+  ChangePersonPhone: 'platform.people.phone.change',
 } as const;
 export type PlatformAdminPermissionName = (typeof PlatformAdminPermissionNames)[keyof typeof PlatformAdminPermissionNames];
 
@@ -1741,6 +1782,20 @@ export const PlayerBookingErrorCodeNames = {
 } as const;
 export type PlayerBookingErrorCodeName = (typeof PlayerBookingErrorCodeNames)[keyof typeof PlayerBookingErrorCodeNames];
 
+/**
+ * Отказы правки карточки гостя на стойке.
+ *
+ * Словарь: Players/PlayerCardErrorCodeNames.cs
+ */
+export const PlayerCardErrorCodeNames = {
+  /**
+   * Карточка подшита к аккаунту AFK4, и её номер принадлежит человеку: он доказан SMS, а клуб
+   * его сменить не может. Сменить номер может только сам человек.
+   */
+  PhoneOwnedByPerson: 'phone_owned_by_person',
+} as const;
+export type PlayerCardErrorCodeName = (typeof PlayerCardErrorCodeNames)[keyof typeof PlayerCardErrorCodeNames];
+
 /** Словарь: Players/PlayerClubMembershipErrors.cs */
 export const PlayerClubMembershipErrors = {
   PersonNotFound: 'person_not_found',
@@ -1799,6 +1854,10 @@ export const PlayerProfileErrorCodeNames = {
   UnsupportedLocale: 'unsupported_locale',
   InvalidBirthDate: 'invalid_birth_date',
   InvalidPin: 'invalid_pin',
+  /** PIN уже задан: сменить его можно нынешним PIN или кодом из SMS на номер аккаунта. */
+  CurrentPinRequired: 'current_pin_required',
+  /** Нынешний PIN неверный или заперт после пяти промахов. */
+  CurrentPinRefused: 'current_pin_refused',
 } as const;
 export type PlayerProfileErrorCodeName = (typeof PlayerProfileErrorCodeNames)[keyof typeof PlayerProfileErrorCodeNames];
 
@@ -3913,6 +3972,19 @@ export interface CatalogGameDto {
   updatedAtUtc: IsoDateTime;
 }
 
+/**
+ * Смена номера поддержкой, когда SIM потеряна и подтвердить смену самому нечем. Причина
+ * обязательна, а IdentityConfirmed — явная отметка сотрудника, что личность
+ * он проверил: без неё сервер смену не делает.
+ *
+ * Контракт: Platform/People/NetworkPeopleContracts.cs
+ */
+export interface ChangeNetworkPersonPhoneRequest {
+  phoneNumber: string;
+  reason: string;
+  identityConfirmed: boolean;
+}
+
 /** Контракт: Platform/Updates/PlatformUpdateContracts.cs */
 export interface ChangePlatformUpdatePackageStateRequest {
   state: string;
@@ -4157,6 +4229,18 @@ export interface ComponentUpdateInstructionDto {
   sizeBytes: number;
   releaseNotes: string;
   manifest?: UpdateManifestDto | null;
+}
+
+/**
+ * Шаг второй: код с нового номера и сетевой PIN. Код доказывает, что новый номер в руках, PIN, что
+ * это владелец аккаунта, а не тот, кто подобрал открытое приложение.
+ *
+ * Контракт: Identity/PhoneChangeContracts.cs
+ */
+export interface ConfirmPhoneChangeRequest {
+  phone: string;
+  code: string;
+  pin: string;
 }
 
 /** Контракт: Reservations/ReservationRequests.cs */
@@ -5341,10 +5425,12 @@ export interface DiskHealthDto {
 }
 
 /**
- * Чем смена заработала: проданным временем, товаром и удержанной за неявку предоплатой.
+ * Чем смена заработала: проданным временем, товаром, удержанной за неявку предоплатой и турнирами.
  * NoShow стоит отдельно от Time намеренно: удержание — это
  * не проданное время, и сложить их значит показать кассе наигранные часы, которых не было.
  * В Total оно входит — это заработанные деньги, и потерять их в отчёте нельзя.
+ * Tournaments — взносы за участие за вычетом возвращённых и выплаченных деньгами призов;
+ * тоже не проданное время, поэтому отдельной строкой.
  *
  * Контракт: Shifts/ShiftRevenueDto.cs
  */
@@ -5352,6 +5438,7 @@ export interface EarnedBreakdownDto {
   time: MoneyDto;
   goods: MoneyDto;
   noShow: MoneyDto;
+  tournaments: MoneyDto;
   total: MoneyDto;
 }
 
@@ -6361,6 +6448,7 @@ export interface OperatorDashboardRevenueSummaryDto {
   posNetSales: MoneyDto;
   gameplayRevenue: MoneyDto;
   totalRevenue: MoneyDto;
+  tournamentRevenue: MoneyDto;
   posCheckCount: number;
   newPlayerCount: number;
 }
@@ -6439,6 +6527,7 @@ export interface OrganizationAdminReportFiguresDto {
   gameplayRevenue: MoneyDto;
   posNetSales: MoneyDto;
   gameplaySeconds: number;
+  tournamentRevenue: MoneyDto;
 }
 
 /** Контракт: Reports/OrganizationAdminReportContracts.cs */
@@ -6473,6 +6562,7 @@ export interface OrganizationAdminRevenueReportDto {
   gameplayRevenue: MoneyDto;
   gameplaySeconds: number;
   posNetSales: MoneyDto;
+  tournamentRevenue: MoneyDto;
   comparison: OrganizationAdminRevenueComparisonDto;
   sources: OrganizationAdminRevenueSourceDto[];
   paymentMethods: OrganizationAdminRevenueBreakdownDto[];
@@ -7717,6 +7807,11 @@ export interface PlayerSearchResultDto {
    * возрастом проверит глазами.
    */
   birthDate?: IsoDate | null;
+  /**
+   * Имя из аккаунта AFK4 у подшитой карточки. Главным остаётся клубное DisplayName: стойка
+   * записала гостя так, как его узнаёт; это имя едет рядом, мелко. Null у карточки без личности.
+   */
+  accountDisplayName?: string | null;
 }
 
 /**
@@ -9231,14 +9326,18 @@ export interface SetFeatureOverrideRequest {
 }
 
 /**
- * Новый сетевой PIN. Старый здесь не спрашивается намеренно: человек уже вошёл в приложение, а
- * потребовать старое значило бы запереть выход ровно тому, кто его забыл. Именно это и делает
- * приложение единственным местом, где PIN задают, — ни одной SMS на это не тратится.
+ * Новый сетевой PIN. Первый задают без доказательств: человек уже вошёл в приложение по коду.
+ * Заданный меняют, только доказав себя: нынешним PIN (CurrentPin, промахи считает
+ * тот же счётчик, что у ПК) или, если он забыт, кодом из SMS на номер аккаунта (Code,
+ * его шлёт `POST /api/me/pin/reset-code`). Без этого подобравший открытое приложение задал
+ * бы свой PIN и им же сменил номер аккаунта.
  *
  * Контракт: Identity/PinContracts.cs
  */
 export interface SetMyPinRequest {
   pin: string;
+  currentPin?: string | null;
+  code?: string | null;
 }
 
 /**
@@ -9883,6 +9982,16 @@ export interface StartGuestSessionRequest {
    * сервера (успел смениться тариф) — старт отказывает с price_changed, а не берёт другие деньги.
    */
   expectedChargeMinorUnits?: number | null;
+}
+
+/**
+ * Смена номера аккаунта самим человеком, шаг первый: код уходит на НОВЫЙ номер. Владение им
+ * доказывается прежде, чем он станет номером аккаунта.
+ *
+ * Контракт: Identity/PhoneChangeContracts.cs
+ */
+export interface StartPhoneChangeRequest {
+  phone: string;
 }
 
 /** Контракт: Reservations/StartReservationSessionRequest.cs */

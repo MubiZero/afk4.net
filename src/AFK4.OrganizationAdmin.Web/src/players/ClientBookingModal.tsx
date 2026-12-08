@@ -59,7 +59,7 @@ export function ClientBookingModal({ clientName, draft, seats, busy, onChange, o
           disabled={busy}
           onChange={(event) => onChange({ ...draft, durationMinutes: Math.max(15, Number(event.currentTarget.value) || 60) })}
         />
-        <label htmlFor="client-booking-seat">{t('op.booking.create.seat')}</label>
+        <label htmlFor="client-booking-seat">{t('common.seat')}</label>
         <Select
           id="client-booking-seat"
           value={draft.seatId}

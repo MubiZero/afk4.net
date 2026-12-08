@@ -197,7 +197,7 @@ export function PhoneLoginScreen({ onDiscovered, onForgotPassword, initialIdenti
         {mode === 'phone' ? (
           <PhoneField
             key="phone"
-            label={t('setup.wizard.phoneLogin.field.phone')}
+            label={t('common.phoneNumber')}
             value={identity}
             onChange={(formatted) => { setIdentity(formatted); clearError(); }}
             onBlur={() => setTouched(true)}
@@ -228,9 +228,9 @@ export function PhoneLoginScreen({ onDiscovered, onForgotPassword, initialIdenti
 
         <div className="ui-field">
           <div className="ui-field-label ui-label-row">
-            <label htmlFor="wizard-password-input">{t('setup.wizard.phoneLogin.field.password')}</label>
+            <label htmlFor="wizard-password-input">{t('common.pin.field')}</label>
             <button type="button" className="wizard-link-inline" onClick={onForgotPassword}>
-              {t('setup.wizard.phoneLogin.action.forgotPassword')}
+              {t('common.pin.forgot')}
             </button>
           </div>
           <div className="ui-password">
@@ -248,8 +248,8 @@ export function PhoneLoginScreen({ onDiscovered, onForgotPassword, initialIdenti
               className="ui-password-toggle"
               aria-pressed={showPassword}
               aria-label={showPassword
-                ? t('setup.wizard.phoneLogin.action.hidePassword')
-                : t('setup.wizard.phoneLogin.action.showPassword')}
+                ? t('common.pin.hide')
+                : t('common.pin.show')}
               onClick={() => setShowPassword((v) => !v)}
             >
               {showPassword ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
@@ -275,10 +275,10 @@ export function PhoneLoginScreen({ onDiscovered, onForgotPassword, initialIdenti
 
         <Button type="submit" variant="primary" busy={request.kind === 'loading'} disabled={!canSubmit}>
           {request.kind === 'loading' ? (
-            <span>{t('setup.wizard.phoneLogin.action.signingIn')}</span>
+            <span>{t('common.signingIn')}</span>
           ) : (
             <>
-              <span>{t('setup.wizard.phoneLogin.action.signIn')}</span>
+              <span>{t('common.signIn')}</span>
               <ArrowRight aria-hidden />
             </>
           )}

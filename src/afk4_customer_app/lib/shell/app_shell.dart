@@ -323,7 +323,7 @@ class _AppShellState extends State<AppShell> {
         NavigationDestination(
           icon: const Icon(Icons.account_balance_wallet_outlined),
           selectedIcon: const Icon(Icons.account_balance_wallet),
-          label: l.customerNavWallet,
+          label: l.ledgerAccountWallet,
         ),
       ),
       (
@@ -344,7 +344,7 @@ class _AppShellState extends State<AppShell> {
         NavigationDestination(
           icon: const Icon(Icons.person_outline),
           selectedIcon: const Icon(Icons.person),
-          label: l.customerNavProfile,
+          label: l.commonProfile,
         ),
       ),
     ];

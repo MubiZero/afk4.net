@@ -71,7 +71,7 @@ export function ModerationDialog({ mode, creative, advertiserName, category, pen
         <>
           <Button variant="outline" disabled={pending} onClick={onClose}>{t('common.cancel')}</Button>
           <Button variant={mode === 'reject' ? 'destructive' : 'default'} disabled={!canConfirm} onClick={confirm}>
-            {t(mode === 'approve' ? 'platform.ads.moderation.approve' : 'platform.ads.moderation.reject')}
+            {t(mode === 'approve' ? 'platform.ads.moderation.approve' : 'common.reject')}
           </Button>
         </>
       }
@@ -107,7 +107,7 @@ export function ModerationDialog({ mode, creative, advertiserName, category, pen
         ) : (
           <div className="mgmt-form">
             <Field
-              label={t('platform.ads.moderation.reason')}
+              label={t('common.reason')}
               htmlFor={REASON_ID}
               hint={t('platform.ads.moderation.reasonHint')}
               error={reasonTooLong ? t('platform.ads.error.reasonTooLong', { max: AdLimits.ReasonMax }) : undefined}

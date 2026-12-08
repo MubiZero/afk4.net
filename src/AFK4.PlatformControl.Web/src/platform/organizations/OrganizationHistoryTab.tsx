@@ -21,11 +21,11 @@ export function OrganizationHistoryTab({ client, organizationId }: {
 
   return <Table>
     <TableHeader><TableRow>
-      <TableHead>{t('platform.organization.history.time')}</TableHead>
-      <TableHead>{t('platform.organization.history.action')}</TableHead>
-      <TableHead>{t('platform.organization.history.target')}</TableHead>
+      <TableHead>{t('common.time')}</TableHead>
+      <TableHead>{t('common.action')}</TableHead>
+      <TableHead>{t('common.target')}</TableHead>
       <TableHead>{t('platform.organization.history.outcome')}</TableHead>
-      <TableHead>{t('platform.organization.history.source')}</TableHead>
+      <TableHead>{t('common.source')}</TableHead>
     </TableRow></TableHeader>
     <TableBody>{state.data.records.map(record => <TableRow key={record.auditRecordId}>
       <TableCell className="ui-num">{formatDate(record.createdAtUtc)}</TableCell>

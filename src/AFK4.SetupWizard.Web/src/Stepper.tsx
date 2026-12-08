@@ -18,7 +18,7 @@ export const STEP_LABELS: Record<WizardStep, MessageKey> = {
   phoneLogin: 'setup.wizard.stepper.signIn',
   // Сброс пароля — ответвление от входа, своей позиции в степпере у него нет.
   forgotPassword: 'setup.wizard.stepper.signIn',
-  branchSelection: 'setup.wizard.stepper.branch',
+  branchSelection: 'common.branch',
   role: 'setup.wizard.stepper.role',
   branding: 'setup.wizard.stepper.branding',
   staff: 'setup.wizard.stepper.staff',

@@ -69,7 +69,7 @@ export function BookingRequestsLane({
               )}
               {/* «Принять» — та же главная кнопка, что в карточке брони: одно действие, один вид. */}
               <div className="booking-lane-actions">
-                {canManage && <Button variant="primary" size="sm" disabled={busy} onClick={() => onAccept(request)}>{t('op.booking.requests.accept')}</Button>}
+                {canManage && <Button variant="primary" size="sm" disabled={busy} onClick={() => onAccept(request)}>{t('common.accept')}</Button>}
                 <Button size="sm" onClick={() => onClarify(request)}>{t('op.booking.requests.clarify')}</Button>
               </div>
             </article>

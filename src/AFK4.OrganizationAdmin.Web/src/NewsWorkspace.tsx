@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from '@afk4/formatting';
 import { Newspaper } from 'lucide-react';
@@ -6,10 +6,11 @@ import { MediaPurposeNames } from '@afk4/contracts';
 import { MgmtTable } from './management/kit/MgmtTable';
 import { MgmtDrawer } from './management/kit/MgmtDrawer';
 import { ScreenAction } from './management/ManagementScreen';
-import { Button, Select } from '@afk4/ui/react';
+import { Button, Select, useLoadable } from '@afk4/ui/react';
 import { CriticalActionConfirmation, EmptyState, PartialLoadFailure } from './operatorPrimitives';
 import { createAuthenticatedOperatorClients } from './operatorHelpers';
-import { projectOperatorError, type OperatorErrorProjection } from './apiErrors';
+import { projectOperatorError } from './apiErrors';
+import { side, type Side } from './partialLoad';
 import type { OperatorBackendContext } from './operatorTypes';
 import type { NewsItemDto, NewsItemInput, NewsScopeDto, OwnerBranchSummaryDto } from './operatorApiClients';
 import { DeferredSkeleton, SkeletonTable } from './LoadingSkeleton';
@@ -39,6 +40,10 @@ const EMPTY = {
   showOnPcs: false
 };
 
+type NewsData = { items: Side<NewsItemDto[]>; scope: Side<NewsScopeDto> };
+const NO_NEWS: NewsItemDto[] = [];
+const NO_BRANCHES: OwnerBranchSummaryDto[] = [];
+
 export function NewsWorkspace({
   backend,
   canManage = true,
@@ -58,15 +63,9 @@ export function NewsWorkspace({
   );
   const client = injectedClient ?? memoizedClient;
 
-  const [items, setItems] = useState<NewsItemDto[]>([]);
-  const [branches, setBranches] = useState<OwnerBranchSummaryDto[]>([]);
-  // Управляющий одного филиала на всю сеть не пишет: сервер откажет, и выбора «Все филиалы» у него нет.
-  const [canPublishToAll, setCanPublishToAll] = useState(false);
   const [form, setForm] = useState({ ...EMPTY });
   const [error, setError] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
-  const [listError, setListError] = useState<string | null>(null);
-  const [branchesError, setBranchesError] = useState<OperatorErrorProjection | null>(null);
+  const [actionListError, setActionListError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null); // id или '__new__' для создания
   const [deleteTarget, setDeleteTarget] = useState<NewsItemDto | null>(null);
   // Сохранение или удаление в пути: второй клик не создаст вторую новость. Ref — для кликов в одном
@@ -86,49 +85,40 @@ export function NewsWorkspace({
   const isDrawerOpen = selectedId !== null;
   const isCreate = selectedId === '__new__';
 
-  useEffect(() => {
-    if (client === null) return undefined;
-    let active = true;
-    // Филиалы нужны новостям только ради подписи «где показывается» и выбора в форме: их отказ
-    // не должен прятать сами новости. Раньше отказ любого из двух запросов никто не ловил, и
-    // экран так и оставался в загрузке.
-    Promise.allSettled([client.list(), client.scope()]).then(([list, scope]) => {
-      if (!active) return;
-      if (list.status === 'fulfilled') setItems(list.value);
-      else setListError(projectOperatorError(list.reason, t).detail);
-      if (scope.status === 'fulfilled') applyScope(scope.value);
-      else setBranchesError(projectOperatorError(scope.reason, t));
-      setReady(true);
-    });
-    return () => { active = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [client]);
+  // Филиалы нужны новостям только ради подписи «где показывается» и выбора в форме: их отказ
+  // не должен прятать сами новости, а отказ списка не прячет филиалы. Поэтому обе части едут в
+  // данных со своим отказом.
+  const loaded = useLoadable<NewsData>(
+    async () => {
+      const [items, scope] = await Promise.all([side(client!.list()), side(client!.scope())]);
+      return { items, scope };
+    },
+    [client],
+    { enabled: client !== null }
+  );
+  const data = loaded.status === 'ready' ? loaded.data : null;
+  const ready = data !== null;
+  const items = data?.items.ok === true ? data.items.value : NO_NEWS;
+  const branches = data?.scope.ok === true ? data.scope.value.branches : NO_BRANCHES;
+  // Управляющий одного филиала на всю сеть не пишет: сервер откажет, и выбора «Все филиалы» у него нет.
+  const canPublishToAll = data?.scope.ok === true && data.scope.value.canPublishToAllBranches;
+  const listError = actionListError ?? (data?.items.ok === false ? projectOperatorError(data.items.failure, t).detail : null);
+  const branchesError = data?.scope.ok === false ? projectOperatorError(data.scope.failure, t) : null;
 
-  const retryList = () => {
-    if (client === null) return;
-    setListError(null);
-    client.list()
-      .then(setItems)
-      .catch((reason) => setListError(projectOperatorError(reason, t).detail));
+  const retryList = async () => {
+    if (client === null || data === null) return;
+    setActionListError(null);
+    loaded.apply({ ...data, items: await side(client.list()) });
   };
 
-  const applyScope = (scope: NewsScopeDto) => {
-    setBranches(scope.branches);
-    setCanPublishToAll(scope.canPublishToAllBranches);
+  const retryBranches = async () => {
+    if (client === null || data === null) return;
+    loaded.apply({ ...data, scope: await side(client.scope()) });
   };
-
-  const retryBranches = () => {
-    if (client === null) return;
-    setBranchesError(null);
-    client.scope()
-      .then(applyScope)
-      .catch((reason) => setBranchesError(projectOperatorError(reason, t)));
-  };
-
 
   const reload = async () => {
-    if (client === null) return;
-    setItems(await client.list());
+    if (client === null || data === null) return;
+    loaded.apply({ ...data, items: { ok: true, value: await client.list() } });
   };
 
   const edit = (item: NewsItemDto) => {
@@ -193,7 +183,7 @@ export function NewsWorkspace({
     setForm({ ...EMPTY });
     setSelectedId(null);
     finish();
-    await reload().catch((reason) => setListError(projectOperatorError(reason, t).detail));
+    await reload().catch((reason) => setActionListError(projectOperatorError(reason, t).detail));
   };
 
   const remove = async (id: string) => {
@@ -208,7 +198,7 @@ export function NewsWorkspace({
     setSelectedId(null);
     setForm({ ...EMPTY });
     finish();
-    await reload().catch((reason) => setListError(projectOperatorError(reason, t).detail));
+    await reload().catch((reason) => setActionListError(projectOperatorError(reason, t).detail));
   };
 
   if (!ready) {
@@ -249,10 +239,10 @@ export function NewsWorkspace({
       <MgmtTable<NewsItemDto>
         columns={[
           { key: 'title', header: t('op.news.fieldTitle'), render: (n) => n.title },
-          { key: 'branch', header: t('op.news.col.branch'), render: (n) => branchName(n.branchId) },
+          { key: 'branch', header: t('common.branch'), render: (n) => branchName(n.branchId) },
           {
             key: 'status',
-            header: t('op.news.col.status'),
+            header: t('common.status'),
             render: (n) => (
               <span className="mgmt-inline-tags">
                 <span className={`ui-chip ui-chip--status ui-chip--xs ${n.isPublished ? 'is-live' : 'is-neutral'}`}>
@@ -297,11 +287,11 @@ export function NewsWorkspace({
                     disabled={saving}
                     onClick={() => setDeleteTarget(items.find((n) => n.id === form.id) ?? null)}
                   >
-                    {t('op.news.delete')}
+                    {t('common.delete')}
                   </Button>
                 )}
                 <Button variant="primary" disabled={saving} onClick={() => void save()}>
-                  {t('op.news.save')}
+                  {t('common.save')}
                 </Button>
               </div>
             ) : undefined
@@ -313,7 +303,7 @@ export function NewsWorkspace({
               <input value={form.title} disabled={!canManage} onChange={(event) => setForm({ ...form, title: event.target.value })} />
             </label>
             <label>
-              {t('op.news.fieldBranch')}
+              {t('common.branch')}
               {/* Без списка филиалов выбирать не из чего, а показать «Все филиалы» у новости одного
                   филиала — значит соврать и тихо перенаправить её при сохранении. Поле замирает
                   на том, что есть, причина — в строке над таблицей. */}
@@ -386,7 +376,7 @@ export function NewsWorkspace({
           title={t('op.news.deleteTitle')}
           detail={deleteTarget.title}
           impact={t('op.news.deleteImpact')}
-          confirmLabel={t('op.news.delete')}
+          confirmLabel={t('common.delete')}
           onCancel={() => setDeleteTarget(null)}
           onConfirm={() => { const id = deleteTarget.id; setDeleteTarget(null); void remove(id); }}
         />

@@ -81,7 +81,7 @@ export function CloseShiftModal({
         <div className="cash-close-reconcile">
           <div><span>{t('op.cash.close.expected')}</span><strong><Money minorUnits={expectedCash?.minorUnits ?? 0} currencyCode={currencyCode} /></strong></div>
           <div className={difference && difference.minorUnits !== 0 ? 'attention' : undefined}>
-            <span>{t('op.cash.close.difference')}</span>
+            <span>{t('common.difference')}</span>
             <strong>{difference === null ? '—' : <Money minorUnits={difference.minorUnits} currencyCode={currencyCode} />}</strong>
           </div>
         </div>

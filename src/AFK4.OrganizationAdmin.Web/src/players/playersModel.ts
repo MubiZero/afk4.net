@@ -25,7 +25,7 @@ export function playerStatusLabel(status: string, t: TFunc): string {
     case 'active':
       return t('op.players.status.active');
     case 'debt':
-      return t('op.players.status.debt');
+      return t('common.debt');
     case 'inactive':
       return t('op.players.status.inactive');
     default:
@@ -57,6 +57,7 @@ const LEDGER_TYPE_KEYS: Record<LedgerEntryTypeName, MessageKey> = {
   reservation_no_show_fee: 'ledger.type.reservation_no_show_fee',
   tournament_entry_fee: 'ledger.type.tournament_entry_fee',
   tournament_entry_refund: 'ledger.type.tournament_entry_refund',
+  tournament_prize: 'ledger.type.tournament_prize',
   tip: 'ledger.type.tip',
   opening_balance: 'ledger.type.opening_balance'
 };
@@ -161,7 +162,7 @@ export type ClientSegmentCounts = Record<ClientSegmentId, number>;
 export function buildClientSegments(clients: PlayerClientItem[], t: TFunc, counts?: ClientSegmentCounts): ClientSegment[] {
   const ids: ClientSegmentId[] = ['all', 'debt', 'inactive'];
   const labels: Record<ClientSegmentId, MessageKey> = {
-    all: 'op.players.segments.all',
+    all: 'common.all',
     debt: 'op.players.segments.debt',
     inactive: 'op.players.segments.inactive'
   };

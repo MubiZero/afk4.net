@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAttemptKey } from '@afk4/http';
 import { TopUpMethodNames, type BankPaymentStatusDto, type BankPaymentStatusName, type PlayerDashboardDto, type PlayerTopUpIntentDto, type PlayerTopUpMethodsDto } from '@afk4/contracts';
 import { formatMinorUnits, useI18n, type MessageKey } from '@afk4/i18n';
@@ -10,7 +10,7 @@ import { BANK_POLL_MS, TOP_UP_PRESETS_MAJOR, outcomeOf, parseMajorAmount } from 
 import { topUpQrPayload } from '../../topUpQrPayload';
 import { AssistButton } from '../../ui/AssistButton';
 import { QrCode } from '../../ui/QrCode';
-import { Button } from '@afk4/ui/react';
+import { Button, Field } from '@afk4/ui/react';
 
 type Stage =
   | { kind: 'choose' }
@@ -37,7 +37,6 @@ export function TopUpPanel({
   pollMs?: number;
 }) {
   const { t } = useI18n();
-  const customId = useId();
   const [methods, setMethods] = useState<PlayerTopUpMethodsDto | null>(null);
   const [balance, setBalance] = useState<PlayerDashboardDto['walletBalance'] | null>(null);
   const [amountMinor, setAmountMinor] = useState<number | null>(null);
@@ -133,7 +132,7 @@ export function TopUpPanel({
         {/* Дело сделано — главная «Готово» возвращает к играм; пополнить ещё раз можно обводкой. */}
         <div className="top-up__done-actions">
           <Button onClick={() => setStage({ kind: 'choose' })}>{t('playerShell.topUp.again')}</Button>
-          {onDone ? <Button variant="primary" onClick={onDone}>{t('playerShell.topUp.done')}</Button> : null}
+          {onDone ? <Button variant="primary" onClick={onDone}>{t('common.done')}</Button> : null}
         </div>
       </div>
     );
@@ -148,8 +147,8 @@ export function TopUpPanel({
         <div className="top-up__qr-text">
           <p className="top-up__amount mono">{money(stage.intent.amountMinorUnits)}</p>
           <p>{t('playerShell.topUp.scan')}</p>
-          <p className="top-up__waiting" role="status">{t('playerShell.topUp.waiting')}</p>
-          <Button onClick={() => setStage({ kind: 'choose' })}>{t('playerShell.topUp.back')}</Button>
+          <p className="top-up__waiting" role="status">{t('common.player.payment.waiting')}</p>
+          <Button onClick={() => setStage({ kind: 'choose' })}>{t('common.back')}</Button>
         </div>
       </div>
     );
@@ -178,10 +177,8 @@ export function TopUpPanel({
           </button>
         ))}
       </div>
-      <label className="ui-field top-up__custom" htmlFor={customId}>
-        <span className="ui-field-label">{t('playerShell.topUp.custom')}</span>
+      <Field label={t('playerShell.topUp.custom')} className="top-up__custom">
         <input
-          id={customId}
           className="ui-input"
           inputMode="decimal"
           value={custom}
@@ -191,7 +188,7 @@ export function TopUpPanel({
             setAmountMinor(parseMajorAmount(event.currentTarget.value));
           }}
         />
-      </label>
+      </Field>
       {customInvalid ? <p className="banner banner--danger" role="alert">{t('playerShell.topUp.invalidAmount')}</p> : null}
       {problem ? <p className="banner banner--danger" role="alert">{t(problem)}</p> : null}
       <div className="top-up__action">

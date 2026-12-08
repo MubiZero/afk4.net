@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Platform.Api.Shifts;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Payments;
@@ -618,14 +619,20 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
             .AsNoTracking()
             .Where(m => m.OrganizationId == organizationId && m.BranchId == branchId && shiftIds.Contains(m.ShiftId))
             .ToListAsync(cancellationToken);
-        return new ShiftRevenueSources(ledger, payments, sales, cashMovements);
+        var revenue = await dbContext.LedgerEntries
+            .AsNoTracking()
+            .Where(e => e.OrganizationId == organizationId && e.BranchId == branchId && e.ShiftId != null && shiftIds.Contains(e.ShiftId.Value))
+            .RevenueEntries(dbContext.LedgerEntries)
+            .ToListAsync(cancellationToken);
+        return new ShiftRevenueSources(ledger, payments, sales, cashMovements, revenue);
     }
 
     private sealed record ShiftRevenueSources(
         IReadOnlyList<LedgerEntryEntity> Ledger,
         IReadOnlyList<PaymentEntity> Payments,
         IReadOnlyList<PosSaleEntity> Sales,
-        IReadOnlyList<CashMovementEntity> CashMovements);
+        IReadOnlyList<CashMovementEntity> CashMovements,
+        IReadOnlyList<RevenueLedgerEntry> Revenue);
 
     private static ShiftRevenueDto BuildShiftRevenue(ShiftEntity shift, ShiftRevenueSources data)
     {
@@ -639,25 +646,17 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
         var sales = data.Sales.Where(s => s.ShiftId == shift.ShiftId).ToList();
         var cashMovements = data.CashMovements.Where(m => m.ShiftId == shift.ShiftId).ToList();
 
-        // Возврат за игру (досрочный уход) вычитается: клуб заработал только сыгранное. Без этого «Заработано»
-        // смены завышалось на все возвраты и расходилось со Сводкой (приёмка 30.09.2026: 663 против 164).
-        // Возврат за игру всегда с сессией (как в Сводке); возврат пополнения — без неё и заработка не касается.
-        var earnedTime =
-            -ledger.Where(e => e.EntryType == LedgerEntryTypeNames.GameplayCharge && Cur(e.CurrencyCode))
-                   .Sum(e => e.AmountMinorUnits)
-            + ledger.Where(e => e.EntryType == LedgerEntryTypeNames.PostpaidDebt && Cur(e.CurrencyCode))
-                    .Sum(e => e.AmountMinorUnits)
-            - ledger.Where(e => e.EntryType == LedgerEntryTypeNames.Refund && e.SessionId != null && Cur(e.CurrencyCode))
-                    .Sum(e => Math.Abs(e.AmountMinorUnits));
-        // Удержанная за неявку предоплата — заработок клуба, но не проданное время: в earnedTime её
-        // класть нельзя, иначе отчёт покажет наигранные часы, которых не было. В журнале это
-        // отрицательная запись кошелька, поэтому знак переворачивается, как у обычного списания.
-        var earnedNoShow =
-            -ledger.Where(e => e.EntryType == LedgerEntryTypeNames.ReservationNoShowFee && Cur(e.CurrencyCode))
-                   .Sum(e => e.AmountMinorUnits);
-        var earnedGoods = sales
-            .Where(s => Cur(s.CurrencyCode) && s.PaidAtUtc != null && s.VoidedAtUtc == null && s.RefundedAtUtc == null)
-            .Sum(s => s.TotalMinorUnits);
+        // Одно правило с «Сводкой» (BranchRevenue), только по смене, а не по дню. Неявка — заработок клуба,
+        // но не проданное время: отдельной строкой, иначе отчёт покажет часы, которых не было.
+        var revenue = data.Revenue.Where(e => e.ShiftId == shift.ShiftId && Cur(e.CurrencyCode)).ToList();
+        var earnedTime = revenue.Where(e => !e.IsNoShow && !e.IsTournament).Sum(e => e.Impact);
+        var earnedNoShow = revenue.Where(e => e.IsNoShow).Sum(e => e.Impact);
+        var earnedTournaments = revenue.Where(e => e.IsTournament).Sum(e => e.Impact);
+        // Чек — в смену, где оплачен, возврат — в смену, где отдан (его платёж). Раньше возвращённый чек
+        // выпадал из смены продажи задним числом, а смена возврата его не видела.
+        var earnedGoods = sales.Where(s => Cur(s.CurrencyCode) && s.PaidAtUtc != null).Sum(s => s.TotalMinorUnits)
+            + payments.Where(p => p.PosSaleId != null && p.PaymentKind == PaymentKindNames.Refund && Cur(p.CurrencyCode))
+                .Sum(p => p.AmountMinorUnits);
 
         long MethodNet(string method) =>
             payments
@@ -685,7 +684,8 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 Money(currency, earnedTime),
                 Money(currency, earnedGoods),
                 Money(currency, earnedNoShow),
-                Money(currency, earnedTime + earnedGoods + earnedNoShow)),
+                Money(currency, earnedTournaments),
+                Money(currency, earnedTime + earnedGoods + earnedNoShow + earnedTournaments)),
             new InflowBreakdownDto(Money(currency, cash), Money(currency, nonCash), Money(currency, walletTopUps), Money(currency, cash + nonCash)),
             new CashReconciliationDto(
                 Money(currency, shift.StartingCashMinorUnits),

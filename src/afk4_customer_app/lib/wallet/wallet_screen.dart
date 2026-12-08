@@ -160,7 +160,7 @@ class _WalletScreenState extends State<WalletScreen> {
           slivers: [
             appHeader(
               context,
-              title: l.customerNavWallet,
+              title: l.ledgerAccountWallet,
               place: widget.place,
               placeLogoUrl: widget.placeLogoUrl,
             ),
@@ -201,7 +201,7 @@ class _WalletScreenState extends State<WalletScreen> {
           headerSliverBuilder: (context, _) => [
             appHeader(
               context,
-              title: l.customerNavWallet,
+              title: l.ledgerAccountWallet,
               place: widget.place,
               placeLogoUrl: widget.placeLogoUrl,
             ),
@@ -249,7 +249,7 @@ class _WalletScreenState extends State<WalletScreen> {
                   tabs: [
                     Tab(text: l.customerHistoryVisits),
                     Tab(text: l.customerHistoryPurchases),
-                    Tab(text: l.customerWalletLedgerTab),
+                    Tab(text: l.commonMoney),
                   ],
                 ),
               ),

@@ -122,8 +122,8 @@ function ReportTable({ rows, formatNumber }: {
           <TableHead>{t('platform.ads.report.column.campaign')}</TableHead>
           <TableHead>{t('platform.ads.report.column.creative')}</TableHead>
           <TableHead>{t('platform.ads.report.column.club')}</TableHead>
-          <TableHead>{t('platform.ads.report.column.branch')}</TableHead>
-          <TableHead>{t('platform.ads.report.column.city')}</TableHead>
+          <TableHead>{t('common.branch')}</TableHead>
+          <TableHead>{t('common.city')}</TableHead>
           <TableHead className="ui-num">{t('platform.ads.report.column.impressions')}</TableHead>
           <TableHead className="ui-num">{t('platform.ads.report.column.seconds')}</TableHead>
         </TableRow>
@@ -144,7 +144,7 @@ function ReportTable({ rows, formatNumber }: {
       </TableBody>
       <tfoot className="pc-ad-totals">
         <tr>
-          <td colSpan={6}>{t('platform.ads.report.total')}</td>
+          <td colSpan={6}>{t('common.total')}</td>
           <td className="ui-num">{formatNumber(totals.impressions)}</td>
           <td className="ui-num">{formatNumber(totals.shownSeconds)}</td>
         </tr>

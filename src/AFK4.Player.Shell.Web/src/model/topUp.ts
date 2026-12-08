@@ -23,6 +23,6 @@ export type TopUpOutcome = { kind: 'paid'; minorUnits: number } | { kind: 'probl
  */
 export function outcomeOf(payment: BankPaymentStatusName, waitedMs: number, amountMinor: number): TopUpOutcome | null {
   if (payment === BankPaymentStatusNames.Paid) return { kind: 'paid', minorUnits: amountMinor };
-  if (payment === BankPaymentStatusNames.Failed) return { kind: 'problem', key: 'playerShell.topUp.failed' };
-  return waitedMs >= BANK_WAIT_MS ? { kind: 'problem', key: 'playerShell.topUp.slow' } : null;
+  if (payment === BankPaymentStatusNames.Failed) return { kind: 'problem', key: 'common.player.payment.failed' };
+  return waitedMs >= BANK_WAIT_MS ? { kind: 'problem', key: 'common.player.payment.slow' } : null;
 }

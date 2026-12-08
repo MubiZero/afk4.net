@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { copyText, Button } from '@afk4/ui/react';
+import { useState } from 'react';
+import { copyText, Button, useLoadable } from '@afk4/ui/react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { ClubPlanKindNames, type ClubPlanDto } from '@afk4/contracts';
 import { Money } from '../../operatorPrimitives';
@@ -33,30 +33,22 @@ export function ClubPlanPanel({
   onChanged?: () => void;
 }) {
   const { t, formatDate } = useI18n();
-  const [plan, setPlan] = useState<ClubPlanDto | null>(null);
-  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<Action | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Каждое действие здесь — обязательство платить или разовый шанс: сначала слова и цена, потом шаг.
   const [confirming, setConfirming] = useState<Action | null>(null);
-  const [attempt, setAttempt] = useState(0);
+  const loaded = useLoadable(() => client.getPlan(), [client]);
 
-  useEffect(() => {
-    let active = true;
-    setFailed(false);
-    client.getPlan().then((result) => { if (active) setPlan(result); }).catch(() => { if (active) setFailed(true); });
-    return () => { active = false; };
-  }, [client, attempt]);
-
-  if (failed) {
+  if (loaded.status === 'error') {
     return (
       <div className="ui-inline-error" role="alert">
         <p>{t('op.network.plan.loadFailed')}</p>
-        <Button size="sm" onClick={() => setAttempt((count) => count + 1)}>{t('op.management.state.retry')}</Button>
+        <Button size="sm" onClick={loaded.retry}>{t('op.management.state.retry')}</Button>
       </div>
     );
   }
-  if (plan === null) return <SkeletonTiles count={2} className="network-billing-grid" tileClassName="network-stat" />;
+  if (loaded.status === 'loading') return <SkeletonTiles count={2} className="network-billing-grid" tileClassName="network-stat" />;
+  const plan = loaded.data;
 
   const run = async (action: Action) => {
     setConfirming(null);
@@ -66,13 +58,13 @@ export function ClubPlanPanel({
       const next = action === 'trial' ? await client.startTrial()
         : action === 'perPc' ? await client.switchToPerPc()
         : await client.promisePayment();
-      setPlan(next);
+      loaded.apply(next);
       onChanged();
     } catch (failure) {
       setError(projectOperatorError(failure, t).detail);
       // Отказ обычно значит, что тариф уже не тот, что на экране (счёт оплатили, льготу взяли с
       // другого устройства): кнопки должны совпасть с тем, что знает сервер.
-      void client.getPlan().then(setPlan).catch(() => {});
+      void client.getPlan().then(loaded.apply).catch(() => {});
     } finally {
       setBusy(null);
     }
@@ -167,14 +159,14 @@ export function ClubPlanPanel({
               {t('op.network.plan.confirm.yes')}
             </Button>
             <Button disabled={busy !== null} onClick={() => setConfirming(null)}>
-              {t('op.network.plan.confirm.no')}
+              {t('common.cancel')}
             </Button>
           </div>
         </div>
       ) : null}
       {error && <p className="ui-inline-error" role="alert">{error}</p>}
       {(plan.devicesOutsidePlan ?? 0) > 0 ? (
-        <FreePlanDevices client={client} canManage={canManage} onChanged={() => void client.getPlan().then(setPlan).catch(() => {})} />
+        <FreePlanDevices client={client} canManage={canManage} onChanged={() => void client.getPlan().then(loaded.apply).catch(() => {})} />
       ) : null}
       {plan.referralCode ? <ReferralBlock plan={plan} /> : null}
       <FreePlanTerms freeDevices={freeLimit} />
@@ -223,7 +215,7 @@ function ReferralBlock({ plan }: { plan: ClubPlanDto }) {
       <p>{t('op.network.referral.lead')}</p>
       <div className="network-plan-referral-code">
         <code>{plan.referralCode}</code>
-        <Button size="sm" onClick={copy}>{copied ? t('op.network.referral.copied') : t('op.network.referral.copy')}</Button>
+        <Button size="sm" onClick={copy}>{copied ? t('common.copied') : t('op.network.referral.copy')}</Button>
       </div>
       {(plan.referredClubs ?? 0) > 0 || (plan.freeMonths ?? 0) > 0 ? (
         <p className="network-plan-note">{t('op.network.referral.earned', { clubs: plan.referredClubs ?? 0, months: plan.freeMonths ?? 0 })}</p>

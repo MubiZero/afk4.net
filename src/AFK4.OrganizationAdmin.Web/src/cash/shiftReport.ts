@@ -9,7 +9,7 @@ type TFunc = (key: MessageKey) => string;
 export interface ShiftReportData {
   openedAtUtc: string;
   closedAtUtc: string | null;
-  earned: { time: Money; goods: Money; noShow: Money; total: Money };
+  earned: { time: Money; goods: Money; noShow: Money; tournaments: Money; total: Money };
   inflow: { cash: Money; nonCash: Money; walletTopUps: Money };
   cash: { starting: Money; expected: Money; counted: Money | null; difference: Money | null };
 }
@@ -43,9 +43,10 @@ export function buildShiftReportText(data: ShiftReportData, variant: 'x' | 'z', 
     '',
     t('op.cash.report.revenueSection'),
     row('op.shifts.earned', data.earned.total),
-    row('op.shifts.time', data.earned.time),
+    row('common.time', data.earned.time),
     row('op.shifts.goods', data.earned.goods),
     row('op.shifts.noShow', data.earned.noShow),
+    row('op.shifts.tournaments', data.earned.tournaments),
     row('op.shifts.cash', data.inflow.cash),
     row('op.shifts.nonCash', data.inflow.nonCash),
     row('op.shifts.walletTopUps', data.inflow.walletTopUps),
@@ -54,7 +55,7 @@ export function buildShiftReportText(data: ShiftReportData, variant: 'x' | 'z', 
     row('op.cash.shift.starting', data.cash.starting),
     row('op.cash.shift.expected', data.cash.expected),
     `${t('op.cash.shift.counted')}: ${data.cash.counted === null ? t('op.cash.shift.notClosed') : formatMoney(data.cash.counted, currencyCode)}`,
-    `${t('op.cash.shift.difference')}: ${data.cash.difference === null ? t('op.cash.shift.notClosed') : formatMoney(data.cash.difference, currencyCode)}`
+    `${t('common.difference')}: ${data.cash.difference === null ? t('op.cash.shift.notClosed') : formatMoney(data.cash.difference, currencyCode)}`
   );
   return lines.join('\n');
 }

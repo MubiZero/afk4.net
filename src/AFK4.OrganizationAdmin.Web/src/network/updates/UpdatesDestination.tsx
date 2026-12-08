@@ -188,7 +188,7 @@ export function UpdatesDestination({
                     <dd>{deviceStatus?.targetVersion || rollout.version}</dd>
                   </div>
                   <div>
-                    <dt>{t('op.network.updates.state')}</dt>
+                    <dt>{t('common.state')}</dt>
                     <dd>
                       {deviceStatus === null ? '—' : (
                         <span className={`ui-chip ui-chip--status ${updateStatusTone(deviceStatus.status)}`}>
@@ -244,7 +244,7 @@ export function UpdatesDestination({
                       />
                     </label>
                     <div className="mgmt-meta-row">
-                      <span className="mgmt-meta-label">{t('op.network.updates.window.timeZone')}</span>
+                      <span className="mgmt-meta-label">{t('common.timezone')}</span>
                       <span className="mgmt-meta-value">{preferenceSection.data.timeZone || '—'}</span>
                     </div>
                   </div>

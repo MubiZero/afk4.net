@@ -32,7 +32,7 @@ import { retryKeys } from './unsettledKeys';
 import { matchByBarcode } from './barcodeScanner';
 import { useBarcodeScanner } from './useBarcodeScanner';
 import { useFeedbackToasts } from './useFeedbackToasts';
-import { useBlockedReason, Button, IconButton, Dialog, useToast } from '@afk4/ui/react';
+import { useBlockedReason, Button, IconButton, Dialog, useLoadable, useToast } from '@afk4/ui/react';
 import { PackagePurchasePanel } from './PackagePurchasePanel';
 
 type PosCatalogItem = {
@@ -94,6 +94,7 @@ function projectSettlementError(error: unknown, t: ReturnType<typeof useI18n>['t
 
 // Sentinel for the "All" category — never shown as a backend category name
 const CATEGORY_ALL = '__all__';
+const NO_PACKAGE_OPTIONS: PackageOptionDto[] = [];
 
 
 function makeFixtureProducts(t: ReturnType<typeof useI18n>['t']): PosCatalogItem[] {
@@ -158,9 +159,6 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
   const [selectedPlayerId, setSelectedPlayerId] = useState('');
   const [playerLoadStatus, setPlayerLoadStatus] = useState<LoadStatus>('fixture');
   const [clientPickerOpen, setClientPickerOpen] = useState(false);
-  const [packageOptions, setPackageOptions] = useState<PackageOptionDto[]>([]);
-  const [packageOptionsLoading, setPackageOptionsLoading] = useState(false);
-  const [packageOptionsError, setPackageOptionsError] = useState<string | null>(null);
   const [cartItems, setCartItems] = useState<PosCartItem[]>(() => {
     if (backend === null) {
       const fixtures = makeFixtureProducts(t);
@@ -289,7 +287,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
     };
   }, [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, playerSearch]);
 
-  const categoryAll = t('op.pos.catalog.categoryAll');
+  const categoryAll = t('common.all');
   // Все категории каталога — без потолка: строка переносит чипы на новую линию
   // (flex-wrap), а отрезать категории молча значило бы спрятать часть фильтра.
   const categories = [CATEGORY_ALL, ...Array.from(new Set(catalog.map((product) => product.category)))];
@@ -306,35 +304,18 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
   const lowStockCount = catalog.filter(isLowStock).length;
   const shiftId = currentShift?.shiftId ?? '';
 
-  useEffect(() => {
-    let disposed = false;
-    if (backend === null || selectedPosPlayer === null || !hasPermission(backend.session, permissionNames.purchasePackage)) {
-      setPackageOptions([]);
-      setPackageOptionsError(null);
-      setPackageOptionsLoading(false);
-      return undefined;
-    }
-
-    setPackageOptionsLoading(true);
-    setPackageOptionsError(null);
-    createAuthenticatedOperatorClients(backend.config, backend.session).settings.getPackageOptions(backend.branchId)
-      .then((options) => {
-        if (!disposed) setPackageOptions(Array.isArray(options) ? options : []);
-      })
-      .catch((error) => {
-        if (!disposed) {
-          setPackageOptions([]);
-          setPackageOptionsError(projectOperatorError(error, t).detail);
-        }
-      })
-      .finally(() => {
-        if (!disposed) setPackageOptionsLoading(false);
-      });
-
-    return () => {
-      disposed = true;
-    };
-  }, [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, selectedPosPlayerId]);
+  const packageOptionsEnabled = backend !== null && selectedPosPlayer !== null && hasPermission(backend.session, permissionNames.purchasePackage);
+  const loadedPackageOptions = useLoadable<PackageOptionDto[], string>(
+    async () => {
+      const options = await createAuthenticatedOperatorClients(backend!.config, backend!.session).settings.getPackageOptions(backend!.branchId);
+      return Array.isArray(options) ? options : [];
+    },
+    [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, selectedPosPlayerId],
+    { enabled: packageOptionsEnabled, projectError: (error) => projectOperatorError(error, t).detail }
+  );
+  const packageOptions = loadedPackageOptions.status === 'ready' ? loadedPackageOptions.data : NO_PACKAGE_OPTIONS;
+  const packageOptionsLoading = packageOptionsEnabled && loadedPackageOptions.status === 'loading';
+  const packageOptionsError = loadedPackageOptions.status === 'error' ? loadedPackageOptions.error : null;
 
   const refreshPurchasedPackage = async () => {
     if (backend === null || selectedPosPlayerId === null) return;

@@ -95,6 +95,7 @@ String ledgerTypeLabel(String entryType, L l) => switch (entryType) {
   LedgerEntryTypeNames.reservationNoShowFee => l.ledgerTypeReservationNoShowFee,
   LedgerEntryTypeNames.tournamentEntryFee => l.ledgerTypeTournamentEntryFee,
   LedgerEntryTypeNames.tournamentEntryRefund => l.ledgerTypeTournamentEntryRefund,
+  LedgerEntryTypeNames.tournamentPrize => l.ledgerTypeTournamentPrize,
   LedgerEntryTypeNames.tip => l.ledgerTypeTip,
   LedgerEntryTypeNames.openingBalance => l.ledgerTypeOpeningBalance,
   // Незнакомый тип показывается как есть: сырой код честнее выдуманного названия, а появиться

@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Identity.PhoneOtp;
 using AFK4.Platform.Api.Players;
 using AFK4.Shared.Contracts.Identity;
 using Microsoft.AspNetCore.Identity;
@@ -18,28 +19,58 @@ public sealed class EfPlatformPinService(
     PlatformDbContext dbContext,
     EfPlayerClubMembershipService clubMemberships,
     OpaquePlatformPersonTokenService tokenService,
+    PhoneKeyedOtpStore otpStore,
+    PersonCodeSms codeSms,
     TimeProvider timeProvider,
     ILogger<EfPlatformPinService> logger)
 {
-    private readonly PasswordHasher<PlatformPersonEntity> passwordHasher = new();
+    private static readonly PasswordHasher<PlatformPersonEntity> PinHasher = new();
 
-    public async Task<SetPinStatus> SetAsync(
-        Guid platformPersonId, string? pin, CancellationToken cancellationToken)
+    /// <summary>
+    /// Задаёт PIN. Первый — без доказательств: человек вошёл в приложение по коду, а сменить им номер
+    /// сразу не даст выдержка свежего PIN (<see cref="PhoneChangeOptions.FreshPinHold"/>). Заданный
+    /// меняется нынешним PIN или кодом из SMS на номер аккаунта, см. <see cref="SetMyPinRequest"/>.
+    /// </summary>
+    public async Task<SetPinResult> SetAsync(
+        Guid platformPersonId, SetMyPinRequest request, CancellationToken cancellationToken)
     {
-        if (!PinFormat.IsWellFormed(pin))
+        if (!PinFormat.IsWellFormed(request.Pin))
         {
-            return SetPinStatus.InvalidPin;
+            return new SetPinResult(SetPinStatus.InvalidPin);
         }
 
         var person = await dbContext.PlatformPersons.SingleOrDefaultAsync(
             candidate => candidate.PlatformPersonId == platformPersonId, cancellationToken);
         if (person is null)
         {
-            return SetPinStatus.PersonNotFound;
+            return new SetPinResult(SetPinStatus.PersonNotFound);
         }
 
         var now = timeProvider.GetUtcNow();
-        person.PinHash = passwordHasher.HashPassword(person, pin!);
+        if (person.PinHash is not null)
+        {
+            if (!string.IsNullOrEmpty(request.Code))
+            {
+                var check = await otpStore.ConsumeAsync(
+                    AccountPhone(person), PlatformPhoneOtpPurpose.PinReset, request.Code, cancellationToken);
+                if (check.Status != PhoneOtpCheckStatus.Confirmed)
+                {
+                    return new SetPinResult(SetPinStatus.CodeRefused, check);
+                }
+            }
+            else if (string.IsNullOrEmpty(request.CurrentPin))
+            {
+                // Пустой нынешний PIN не засчитывается промахом: это забывший, а не подбирающий.
+                return new SetPinResult(SetPinStatus.CurrentPinRequired);
+            }
+            else if (!CheckPin(person, request.CurrentPin, now))
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
+                return new SetPinResult(SetPinStatus.CurrentPinRefused);
+            }
+        }
+
+        person.PinHash = PinHasher.HashPassword(person, request.Pin);
         person.PinSetAtUtc = now;
 
         // Блокировка снимается вместе с новым PIN. Пять чужих неверных попыток у ПК запирают
@@ -50,8 +81,23 @@ public sealed class EfPlatformPinService(
         person.UpdatedAtUtc = now;
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return SetPinStatus.Updated;
+        return new SetPinResult(SetPinStatus.Updated);
     }
+
+    /// <summary>Код для смены забытого PIN уходит на номер аккаунта: доказать себя можно только им.</summary>
+    public async Task<PersonCodeSmsResult?> SendResetCodeAsync(
+        Guid platformPersonId, CancellationToken cancellationToken)
+    {
+        var person = await dbContext.PlatformPersons.AsNoTracking().SingleOrDefaultAsync(
+            candidate => candidate.PlatformPersonId == platformPersonId && candidate.IsActive, cancellationToken);
+        return person is null
+            ? null
+            : await codeSms.SendAsync(person, AccountPhone(person), PlatformPhoneOtpPurpose.PinReset, cancellationToken);
+    }
+
+    /// <summary>Номер в хранимой форме E.164 всегда нормализуется; пустой вариант здесь невозможен.</summary>
+    private static string AccountPhone(PlatformPersonEntity person) =>
+        PhoneNumberNormalizer.Normalize(person.PhoneNumber)!;
 
     /// <summary>
     /// Проверяет PIN и впускает человека в названный клуб, открывая счёт, если его ещё нет.
@@ -109,30 +155,14 @@ public sealed class EfPlatformPinService(
             return PinAuthenticationResult.Refused;
         }
 
-        var now = timeProvider.GetUtcNow();
-        if (person.PinLockedUntilUtc is { } lockedUntil && lockedUntil > now)
-        {
-            return PinAuthenticationResult.Refused;
-        }
-
-        var verification = passwordHasher.VerifyHashedPassword(person, person.PinHash, pin);
-        if (verification == PasswordVerificationResult.Failed)
-        {
-            person.PinFailedCount++;
-            if (person.PinFailedCount >= CredentialLockoutLimits.MaxFailedAttempts)
-            {
-                person.PinLockedUntilUtc = now.Add(CredentialLockoutLimits.LockoutDuration);
-            }
-
-            person.UpdatedAtUtc = now;
-            await dbContext.SaveChangesAsync(cancellationToken);
-            return PinAuthenticationResult.Refused;
-        }
-
-        person.PinFailedCount = 0;
-        person.PinLockedUntilUtc = null;
-        person.UpdatedAtUtc = now;
+        var pinAccepted = CheckPin(person, pin, timeProvider.GetUtcNow());
         await dbContext.SaveChangesAsync(cancellationToken);
+        if (!pinAccepted)
+        {
+            return PinAuthenticationResult.Refused;
+        }
+
+        await clubMemberships.ClaimCounterCardsAsync(person, cancellationToken);
 
         // Человек стоит у ПК этого клуба — дальше него это уже не «полистать витрину», а приход.
         // Счёт открывается здесь же, если его не было: тот же путь, что у первого действия (Ф3).
@@ -151,5 +181,34 @@ public sealed class EfPlatformPinService(
         }
 
         return PinAuthenticationResult.Authenticated(person, membership.Account);
+    }
+
+    /// <summary>
+    /// Сверяет PIN с учётом блокировки и ведёт счётчик промахов на личности; сохраняет вызывающий.
+    /// Одно правило для ПК и для смены номера: иначе подбор шёл бы через ту дверь, где счётчика нет.
+    /// </summary>
+    public static bool CheckPin(PlatformPersonEntity person, string pin, DateTimeOffset now)
+    {
+        if (person.PinHash is null
+            || person.PinLockedUntilUtc is { } lockedUntil && lockedUntil > now)
+        {
+            return false;
+        }
+
+        person.UpdatedAtUtc = now;
+        if (PinHasher.VerifyHashedPassword(person, person.PinHash, pin) == PasswordVerificationResult.Failed)
+        {
+            person.PinFailedCount++;
+            if (person.PinFailedCount >= CredentialLockoutLimits.MaxFailedAttempts)
+            {
+                person.PinLockedUntilUtc = now.Add(CredentialLockoutLimits.LockoutDuration);
+            }
+
+            return false;
+        }
+
+        person.PinFailedCount = 0;
+        person.PinLockedUntilUtc = null;
+        return true;
     }
 }

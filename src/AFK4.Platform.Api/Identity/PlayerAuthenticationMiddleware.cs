@@ -23,10 +23,18 @@ public sealed class PlayerAuthenticationMiddleware(RequestDelegate next)
     /// Маршруты, которым клуб не нужен вовсе, потому что они про самого человека: «кто я и где у
     /// меня счета» и его сетевой PIN. PIN принадлежит личности, и задают его обычно ещё до первого
     /// визита куда бы то ни было — требовать для этого выбранный клуб значило бы запереть дверь
-    /// перед тем, кто зарегистрировался дома. День рождения — туда же: он тоже личности, а не клуба.
+    /// перед тем, кто зарегистрировался дома. День рождения и номер аккаунта — туда же: они тоже
+    /// личности, а не клуба.
     /// </summary>
     private static readonly string[] PersonScopeRoutes =
-        [PersonScopePath, PersonScopePath + "/pin", PersonScopePath + "/birth-date"];
+    [
+        PersonScopePath,
+        PersonScopePath + "/pin",
+        PersonScopePath + "/pin/reset-code",
+        PersonScopePath + "/birth-date",
+        PersonScopePath + "/phone-change/start",
+        PersonScopePath + "/phone-change/confirm",
+    ];
 
     public async Task InvokeAsync(
         HttpContext httpContext,

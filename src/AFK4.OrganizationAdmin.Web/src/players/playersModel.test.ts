@@ -15,7 +15,7 @@ const rt = createTranslator('ru');
 
 describe('playerStatusLabel', () => {
   it('maps known status keys to localized keys and passes through unknown', () => {
-    expect(playerStatusLabel('debt', t)).toBe('op.players.status.debt');
+    expect(playerStatusLabel('debt', t)).toBe('common.debt');
     expect(playerStatusLabel('inactive', t)).toBe('op.players.status.inactive');
     expect(playerStatusLabel('active', t)).toBe('op.players.status.active');
     expect(playerStatusLabel('mystery', t)).toBe('mystery');
@@ -38,6 +38,17 @@ const playerRow = (over: Partial<PlayerSearchResultDto> & Pick<PlayerSearchResul
 });
 
 describe('projectPlayerClient', () => {
+  // Имя из аккаунта AFK4 нужно стойке, только когда оно отличается от клубного.
+  it('carries the AFK4 account name only when it differs from the club name', () => {
+    const named = (accountDisplayName: string | null) => projectPlayerClient(
+      playerRow({ playerAccountId: 'p1', displayName: 'Фаррух с PS5', walletBalanceMinorUnits: 0, debtBalanceMinorUnits: 0, activePackageCount: 0, isActive: true, accountDisplayName }),
+      t
+    ).accountName;
+    expect(named('Фаррух Рахимов')).toBe('Фаррух Рахимов');
+    expect(named('Фаррух с PS5')).toBeNull();
+    expect(named(null)).toBeNull();
+  });
+
   it('derives status/tone from debt and active-state only (packages do not change status)', () => {
     const debtor = projectPlayerClient(
       playerRow({ playerAccountId: 'p1', displayName: 'Olim', walletBalanceMinorUnits: 0, debtBalanceMinorUnits: 3500, activePackageCount: 0, isActive: true }),
@@ -225,7 +236,7 @@ describe('client segments (stable ids — survive locale change)', () => {
     expect(byId('all').count).toBe(3);
     expect(byId('debt').count).toBe(1);
     expect(byId('inactive').count).toBe(1);
-    expect(byId('all').label).toBe('op.players.segments.all');
+    expect(byId('all').label).toBe('common.all');
   });
 
   it('buildClientSegments takes the server counts over the loaded page', () => {

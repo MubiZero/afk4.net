@@ -127,7 +127,7 @@ function PlatformArea({ client, route, session, navigate, onSignOut }: {
         className="management-panel"
         resetKey={activePath(route)}
         message={t('platform.screenBoundary.error')}
-        retryLabel={t('platform.screenBoundary.retry')}
+        retryLabel={t('state.retry')}
       >
       {/* Пока догружается код раздела, его формы ещё не знает никто: разделы рейла очень разные.
           Общая таблица здесь — осознанно; код почти всегда приходит быстрее 180 мс, и её не видно,
@@ -167,7 +167,11 @@ function PlatformArea({ client, route, session, navigate, onSignOut }: {
             onOpenCampaign={campaignId => navigate({ kind: 'adCampaign', campaignId })}
           />
         : route.kind === 'adCampaign' ? <AdCampaignPage client={client.ads} organizationsClient={client.organizations} campaignId={route.campaignId} onBack={() => navigate({ kind: 'ads', tab: 'campaigns' })} />
-        : route.kind === 'people' ? <PeopleScreen client={client.people} />
+        : route.kind === 'people' ? <PeopleScreen
+            client={client.people}
+            canBan={can(session, 'people.network_ban.manage')}
+            canChangePhone={can(session, 'people.phone.change')}
+          />
         : route.kind === 'health' ? <HealthScreen client={client.health} canSendTestEmail={can(session, 'health.test_email.send')} />
         : <UnavailableScreen />}</Suspense>
       </ErrorBoundary>
@@ -187,7 +191,7 @@ function capabilityForRoute(route: Exclude<PlatformRoute, { kind: 'notFound' }>)
     case 'games': return 'games.manage';
     case 'ads':
     case 'adCampaign': return 'ads.manage';
-    case 'people': return 'people.network_ban.manage';
+    case 'people': return 'people.read';
     case 'health': return 'health.read';
     case 'overview': return null;
   }

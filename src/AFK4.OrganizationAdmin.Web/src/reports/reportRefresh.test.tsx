@@ -22,13 +22,13 @@ const shift = { shiftId: 'shift-closed', state: 'closed', openedByStaffUserId: '
 function reportBody(url: string, fresh: boolean): unknown {
   const amount = fresh ? 25000 : 10000;
   if (url.includes('/workspace/summary')) {
-    return { period, attentionTotalCount: fresh ? 2 : 1, attentionItems: [], figures: { netRevenue: money(amount), gameplayRevenue: money(0), posNetSales: money(0), gameplaySeconds: 0 }, trend: [], activeShift: null };
+    return { period, attentionTotalCount: fresh ? 2 : 1, attentionItems: [], figures: { netRevenue: money(amount), gameplayRevenue: money(0), posNetSales: money(0), gameplaySeconds: 0, tournamentRevenue: money(0) }, trend: [], activeShift: null };
   }
   if (url.includes('/workspace/shifts-cash')) {
     return { period, shifts: [{ ...shift, expectedCash: money(amount) }], cashOperations: [], cashInTotal: money(0), cashOutTotal: money(0), netCashTotal: money(0) };
   }
   if (url.includes('/workspace/revenue')) {
-    return { period, grossRevenue: money(amount), refunds: money(0), netRevenue: money(amount), gameplayRevenue: money(0), gameplaySeconds: 0, posNetSales: money(0), comparison: { previousNetRevenue: money(0), differenceMinorUnits: 0, changePercent: null }, sources: [], paymentMethods: [], operators: [] };
+    return { period, grossRevenue: money(amount), refunds: money(0), netRevenue: money(amount), gameplayRevenue: money(0), gameplaySeconds: 0, posNetSales: money(0), tournamentRevenue: money(0), comparison: { previousNetRevenue: money(0), differenceMinorUnits: 0, changePercent: null }, sources: [], paymentMethods: [], operators: [] };
   }
   if (url.includes('/floor-map')) return { branchId: 'branch-1', branchName: 'Главный', zones: [], seats: [] };
   if (url.includes('/reports/gameplay-time')) {
@@ -148,7 +148,7 @@ describe('changing the report period refreshes quietly over the data on screen',
 
     fireEvent.change(fromField, { target: { value: '2026-07-01' } });
     await waitFor(() => expect(pending).toHaveLength(1));
-    await act(async () => { pending[0].resolve(new Response('{}', { status: 503, statusText: 'Service Unavailable', headers: { 'Content-Type': 'application/json' } })); });
+    await act(async () => { pending[0].resolve(new Response('{}', { status: 500, statusText: 'Internal Server Error', headers: { 'Content-Type': 'application/json' } })); });
 
     expect(await screen.findByText('Сервер вернул ошибку. Повторите позже.')).toBeInTheDocument();
     expect(dateInputs(container)[0]).toBe(fromField);

@@ -88,7 +88,7 @@ export function FinishedScreen({
     >
       <dl className="wizard-summary">
         <div>
-          <dt>{t('setup.wizard.finished.summary.branch')}</dt>
+          <dt>{t('common.branch')}</dt>
           <dd>{branchName}</dd>
         </div>
         <div>
@@ -98,7 +98,7 @@ export function FinishedScreen({
         {/* Место — зал и имя места на карте («Общий зал · ПК-5»): по одному залу ПК в нём не найти. */}
         {selectedSeat && (
           <div>
-            <dt>{t('setup.wizard.finished.summary.seat')}</dt>
+            <dt>{t('common.seat')}</dt>
             <dd>{selectedSeat.zoneName} · {selectedSeat.pcName}</dd>
           </div>
         )}

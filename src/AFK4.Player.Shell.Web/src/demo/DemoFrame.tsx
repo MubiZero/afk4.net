@@ -9,7 +9,7 @@ import './demo.css';
 const SCENARIO_LABELS: Record<DevScenario, MessageKey> = {
   idle: 'playerShell.demo.scenario.idle',
   approach: 'playerShell.demo.scenario.approach',
-  session: 'playerShell.demo.scenario.session',
+  session: 'common.player.sessionActive',
   ending: 'playerShell.demo.scenario.ending',
   grace: 'playerShell.demo.scenario.grace',
   offline: 'playerShell.demo.scenario.offline',
@@ -37,8 +37,8 @@ export function DemoBand({ control, reload = () => window.location.assign(window
   };
 
   return (
-    <div className="demo-band" role="group" aria-label={t('playerShell.demo.badge')}>
-      <span className="demo-band__badge">{t('playerShell.demo.badge')}</span>
+    <div className="demo-band" role="group" aria-label={t('common.demo.badge')}>
+      <span className="demo-band__badge">{t('common.demo.badge')}</span>
       <span className="demo-band__text">{t('playerShell.demo.text')}</span>
       {/* Не <label>: список раскрывается внутри подписи, и клик по пункту всплыл бы к ней, а та
           нажала бы кнопку списка и открыла его снова. */}
@@ -51,7 +51,7 @@ export function DemoBand({ control, reload = () => window.location.assign(window
           options={DEV_SCENARIOS.map((name) => ({ value: name, label: t(SCENARIO_LABELS[name]) }))}
         />
       </div>
-      <button type="button" className="demo-band__action" onClick={restart}>{t('playerShell.demo.restart')}</button>
+      <button type="button" className="demo-band__action" onClick={restart}>{t('common.demo.restart')}</button>
       <a className="demo-band__action" href="../">{t('playerShell.demo.panelLink')}</a>
     </div>
   );

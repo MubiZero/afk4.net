@@ -518,7 +518,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       body: quoteLine == null
           ? l.customerSessionEndBody
           : '${l.customerSessionEndBody}\n\n$quoteLine',
-      cancelLabel: l.customerSessionEndCancel,
+      cancelLabel: l.commonStay,
       confirmLabel: l.customerSessionEndConfirm,
     );
     if (!confirmed || !mounted) return;
@@ -618,7 +618,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       // пустой кружок «0» сообщал бы об отсутствии.
       actions: [
         IconButton(
-          tooltip: L.of(context).customerNotificationsTitle,
+          tooltip: L.of(context).commonNotifications,
           onPressed: _openNotifications,
           icon: Badge.count(
             count: _unreadNotifications,
@@ -784,7 +784,7 @@ class _BalanceStrip extends StatelessWidget {
                   // пугает зря.
                   if (debt.minorUnits > 0)
                     Text(
-                      '${l.customerDashboardDebt}: '
+                      '${l.commonDebt}: '
                       '${debt.format(locale)}',
                       style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
                     ),

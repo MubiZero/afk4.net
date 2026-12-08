@@ -165,7 +165,7 @@ class _ReviewTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  L.of(context).customerReviewsClubReply,
+                  L.of(context).commonClubReply,
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),

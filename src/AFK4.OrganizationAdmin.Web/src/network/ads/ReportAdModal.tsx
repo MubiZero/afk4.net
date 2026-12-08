@@ -72,7 +72,7 @@ export function ReportAdModal({ ad, client, onReported, onClose }: {
       <div className="mgmt-form-actions">
         <Button disabled={sending} onClick={onClose}>{t('common.cancel')}</Button>
         <Button variant="primary" disabled={sending || reason === null || tooLong} onClick={() => void send()}>
-          {t(sending ? 'op.ads.report.sending' : 'op.ads.report.send')}
+          {t(sending ? 'common.sending' : 'op.ads.report.send')}
         </Button>
       </div>
     </Dialog>

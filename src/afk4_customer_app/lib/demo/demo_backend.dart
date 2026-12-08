@@ -83,6 +83,7 @@ class DemoBackend extends http.BaseClient {
   final Map<String, PlayerSignInClaimDto> _claims = {};
   _DemoSession? _session;
   String _displayName = DemoData.playerName;
+  String _phone = DemoData.phone;
   String? _preferredLocale;
   int _seq = 1;
 
@@ -177,6 +178,21 @@ class DemoBackend extends http.BaseClient {
       ('GET', '/api/me/profile') => (_profile.toJson(), 200),
       ('PATCH', '/api/me/profile') => _updateProfile(body),
       ('PUT', '/api/me/pin') => (null, 204),
+      ('POST', '/api/me/pin/reset-code') => (
+        const PlayerPhoneVerificationStartedResponse(
+          expiresInSeconds: 300,
+          resendAfterSeconds: 60,
+        ).toJson(),
+        200,
+      ),
+      ('POST', '/api/me/phone-change/start') => (
+        const PlayerPhoneVerificationStartedResponse(
+          expiresInSeconds: 300,
+          resendAfterSeconds: 60,
+        ).toJson(),
+        200,
+      ),
+      ('POST', '/api/me/phone-change/confirm') => _changePhone(body),
       ('GET', '/api/me/reservations') => ([for (final r in _reservations) r.toJson()], 200),
       ('POST', '/api/me/reservations') => _createReservation(body),
       ('POST', '/api/me/reservations/quote') => (_quote(body).toJson(), 200),
@@ -655,6 +671,16 @@ class DemoBackend extends http.BaseClient {
 
   // ---- Профиль и витрина ----
 
+  /// Смена номера в показе: код тот же, что у входа, PIN не сверяется.
+  (Object?, int) _changePhone(Map<String, dynamic> body) {
+    if (body['code'] != smsCode) {
+      return ({'error': PhoneVerificationErrorCodeNames.invalidCode, 'remainingAttempts': 2}, 400);
+    }
+    final digits = (body['phone'] as String? ?? '').replaceAll(RegExp(r'\D'), '');
+    _phone = digits.length == 9 ? '+992$digits' : '+$digits';
+    return (_me.person.toJson(), 200);
+  }
+
   (Object?, int) _updateProfile(Map<String, dynamic> body) {
     if (body.containsKey('preferredLocale')) _preferredLocale = body['preferredLocale'] as String?;
     if (body['displayName'] is String) _displayName = body['displayName'] as String;
@@ -680,7 +706,7 @@ class DemoBackend extends http.BaseClient {
   MeDto get _me => MeDto(
     person: MePersonDto(
       platformPersonId: DemoData.platformPersonId,
-      phoneNumber: DemoData.phone,
+      phoneNumber: _phone,
       displayName: _displayName,
       preferredLocale: _preferredLocale,
       phoneVerified: true,

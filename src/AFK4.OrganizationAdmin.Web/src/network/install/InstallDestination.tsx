@@ -1,18 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { JSX } from 'react';
 import { useI18n } from '@afk4/i18n';
+import { useLoadable } from '@afk4/ui/react';
 import { ManagementScreen } from '../../management/ManagementScreen';
 import { createAuthenticatedOperatorClients } from '../../operatorHelpers';
 import type { OperatorBackendContext } from '../../operatorTypes';
 import { getInstallerUrl } from './installModel';
 import { InstallCodesSection } from './InstallCodesSection';
 
+const NO_BRANCHES: { branchId: string; name: string }[] = [];
+
 // Гайд по установке нового ПК: ссылка на дистрибутив (когда задана в конфиге релиза), пошаговый
 // флоу Мастера — для одного ПК, и код тихой установки — для зала, который ставят разом скриптом.
 export function InstallDestination({ backend }: { backend: OperatorBackendContext | null }): JSX.Element {
   const { t } = useI18n();
   const installerUrl = backend === null ? null : getInstallerUrl(backend.config);
-  const [branches, setBranches] = useState<{ branchId: string; name: string }[]>([]);
 
   const clients = useMemo(
     () => (backend === null ? null : createAuthenticatedOperatorClients(backend.config, backend.session)),
@@ -21,34 +23,23 @@ export function InstallDestination({ backend }: { backend: OperatorBackendContex
   );
 
   const ownBranchIds = backend?.session.branchIds ?? [];
-  useEffect(() => {
-    if (clients === null) return undefined;
-    let active = true;
-    // Список всех филиалов сети — право владельца. Техник и управляющий выдают код своим филиалам:
-    // их id — в сессии, имена — в профиле филиала (как у переключателя филиалов). Раньше отказ
-    // проглатывался, и экран писал «Филиалы не найдены» тому, кому сервер выдачу кода разрешает.
-    const ownBranches = () => Promise.all(ownBranchIds.map(async (branchId) => {
+  // Список всех филиалов сети — право владельца. Техник и управляющий выдают код своим филиалам:
+  // их id — в сессии, имена — в профиле филиала (как у переключателя филиалов). Раньше отказ
+  // проглатывался, и экран писал «Филиалы не найдены» тому, кому сервер выдачу кода разрешает.
+  // Без списка филиалов код выдать некуда, но гайд по мастеру от этого не ломается.
+  const loaded = useLoadable(
+    () => clients!.orgBranches.getOwnerBranches().catch(() => Promise.all(ownBranchIds.map(async (branchId) => {
       try {
-        const profile = await clients.settings.getBranchProfile(branchId);
+        const profile = await clients!.settings.getBranchProfile(branchId);
         return { branchId, name: typeof profile.name === 'string' && profile.name ? profile.name : branchId };
       } catch {
         return { branchId, name: branchId };
       }
-    }));
-    clients.orgBranches
-      .getOwnerBranches()
-      .catch(() => ownBranches())
-      .then((list) => {
-        if (active) setBranches(list);
-      })
-      .catch(() => {
-        /* без списка филиалов код выдать некуда, но гайд по мастеру от этого не ломается */
-      });
-    return () => {
-      active = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clients, ownBranchIds.join(',')]);
+    }))),
+    [clients, ownBranchIds.join(',')],
+    { enabled: clients !== null }
+  );
+  const branches = loaded.status === 'ready' ? loaded.data : NO_BRANCHES;
 
   const steps = [
     t('op.network.install.step.run'),

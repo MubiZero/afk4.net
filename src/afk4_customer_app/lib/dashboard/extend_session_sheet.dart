@@ -143,7 +143,7 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
 
     final unavailable = switch (offers?.unavailableReason) {
       PlayerOfferUnavailableReasonNames.packageSession => l.customerSessionExtendUnavailablePackage,
-      PlayerOfferUnavailableReasonNames.notPrepaid => l.customerSessionExtendUnavailableCounter,
+      PlayerOfferUnavailableReasonNames.notPrepaid => l.commonPlayerExtendByAdmin,
       _ => null,
     };
 

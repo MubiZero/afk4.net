@@ -84,12 +84,12 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
         <h2 id="sign-in-title" className="sign-in__title">{t('playerShell.signIn.title')}</h2>
         <PhoneField
           ref={phoneField}
-          label={t('playerShell.signIn.phone')}
+          label={t('common.phoneNumber')}
           value={phone}
           onChange={setPhone}
           autoComplete="off"
         />
-        <Field label={t('playerShell.signIn.pin')} htmlFor={pinId}>
+        <Field label={t('common.pin.field')} htmlFor={pinId}>
           <input
             id={pinId}
             className="ui-input field__input--pin mono"
@@ -103,7 +103,7 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
         </Field>
         {error ? <p className="banner banner--danger" role="alert">{t(error)}</p> : null}
         <Button type="submit" variant="primary" block disabled={!ready}>
-          {submitting ? t('playerShell.signIn.submitting') : t('playerShell.signIn.submit')}
+          {submitting ? t('playerShell.signIn.submitting') : t('common.signIn')}
         </Button>
       </form>
 

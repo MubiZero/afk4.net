@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Megaphone } from 'lucide-react';
 import { createAuthenticatedOperatorClients } from './operatorHelpers';
 import { EmptyState } from './operatorPrimitives';
 import type { PlatformMessageDto } from './operatorApiClients';
 import type { OperatorBackendContext } from './operatorTypes';
-import { Dialog } from '@afk4/ui/react';
+import { Dialog, useLoadable } from '@afk4/ui/react';
 
 export interface PlatformMessagesClient {
   list(): Promise<PlatformMessageDto[]>;
@@ -19,6 +19,8 @@ export interface PlatformMessagesState {
   markRead: (announcementId: string) => Promise<void>;
 }
 
+const NO_MESSAGES: PlatformMessageDto[] = [];
+
 /**
  * Сообщения платформы клубу. Не путать с «Новостями» (`NewsWorkspace`) — те идут в обратную
  * сторону, от клуба его игрокам.
@@ -30,7 +32,7 @@ export function usePlatformMessages(
   backend: OperatorBackendContext | null,
   injectedClient?: PlatformMessagesClient
 ): PlatformMessagesState {
-  const [messages, setMessages] = useState<PlatformMessageDto[]>([]);
+  const [readIds, setReadIds] = useState<ReadonlySet<string>>(new Set());
   const [pendingId, setPendingId] = useState<string | null>(null);
 
   const resolveClient = useCallback((): PlatformMessagesClient | null => {
@@ -39,20 +41,24 @@ export function usePlatformMessages(
     return createAuthenticatedOperatorClients(backend.config, backend.session).platformMessages;
   }, [injectedClient, backend]);
 
-  useEffect(() => {
-    let cancelled = false;
-    const client = resolveClient();
-    if (client === null) return;
-    client.list()
+  // Сообщение платформы — не то, ради чего показывают ошибку поверх смены: не пришло, значит
+  // полосы просто нет. Так же ведут себя выключенные фичи.
+  const loaded = useLoadable(
+    async () => {
+      const list = await resolveClient()!.list();
       // Проверка формы стоит и здесь, а не только в клиенте: хук принимает любой клиент, а
       // `undefined` дальше по коду доезжает до `.filter` и роняет весь шелл в белое —
       // ErrorBoundary над оболочкой нет.
-      .then(loaded => { if (!cancelled) setMessages(Array.isArray(loaded) ? loaded : []); })
-      // Сообщение платформы — не то, ради чего показывают ошибку поверх смены: не пришло, значит
-      // полосы просто нет. Так же ведут себя выключенные фичи.
-      .catch(() => { if (!cancelled) setMessages([]); });
-    return () => { cancelled = true; };
-  }, [resolveClient]);
+      return Array.isArray(list) ? list : [];
+    },
+    [resolveClient],
+    { enabled: injectedClient !== undefined || backend !== null }
+  );
+  const messages = useMemo(
+    () => (loaded.status === 'ready' ? loaded.data : NO_MESSAGES).map(message =>
+      readIds.has(message.announcementId) ? { ...message, isRead: true } : message),
+    [loaded, readIds]
+  );
 
   const markRead = useCallback(async (announcementId: string) => {
     const client = resolveClient();
@@ -60,8 +66,7 @@ export function usePlatformMessages(
     setPendingId(announcementId);
     try {
       await client.markRead(announcementId);
-      setMessages(previous => previous.map(message =>
-        message.announcementId === announcementId ? { ...message, isRead: true } : message));
+      setReadIds(previous => new Set(previous).add(announcementId));
     } catch {
       // Отметка не прошла — полоса остаётся. Спрятать её локально значило бы соврать: после
       // перезагрузки сообщение вернулось бы непрочитанным.

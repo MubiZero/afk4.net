@@ -109,7 +109,7 @@ export function StaffScreen({
           устройства. Поля вне формы Enter молча проглатывали. «Дальше» в форму не входит: Enter
           в поле приглашает, а не уводит со шага. */}
       <form className="wizard-form" onSubmit={invite} noValidate>
-        <Field label={t('setup.wizard.staff.name')} htmlFor="staff-name">
+        <Field label={t('common.name')} htmlFor="staff-name">
           <input
             id="staff-name"
             value={displayName}
@@ -139,7 +139,7 @@ export function StaffScreen({
         {/* Работа экрана — пригласить, а не уйти с него: пока никого нет, главное действие здесь. */}
         <Button type="submit" variant={invited.length > 0 ? 'secondary' : 'primary'} busy={sending} disabled={!canSend}>
           {sending ? null : <UserPlus size={16} aria-hidden />}
-          {t('setup.wizard.staff.add')}
+          {t('common.add')}
         </Button>
       </form>
 

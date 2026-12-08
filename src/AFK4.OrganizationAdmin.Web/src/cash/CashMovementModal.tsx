@@ -39,7 +39,7 @@ export function CashMovementModal({
           onSubmit();
         }}
       >
-        <label htmlFor="cash-movement-amount">{t('op.cash.movement.amountLabel')}</label>
+        <label htmlFor="cash-movement-amount">{t('common.amount')}</label>
         <input
           id="cash-movement-amount"
           autoFocus
@@ -48,7 +48,7 @@ export function CashMovementModal({
           disabled={busy}
           onChange={(event) => onChangeAmount(event.currentTarget.value)}
         />
-        <label htmlFor="cash-movement-reason">{t('op.cash.movement.reasonLabel')}</label>
+        <label htmlFor="cash-movement-reason">{t('common.reason')}</label>
         <input
           id="cash-movement-reason"
           value={reason}

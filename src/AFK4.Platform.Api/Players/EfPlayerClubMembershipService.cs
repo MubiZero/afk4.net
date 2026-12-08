@@ -60,7 +60,12 @@ public sealed class EfPlayerClubMembershipService(PlatformDbContext dbContext, T
 
         // Карточка, которую оператор завёл руками по тому же номеру, — это тот же человек. Завести
         // рядом вторую значит разделить его деньги надвое и заставить стойку гадать, какая живая.
-        var counterCard = await FindUnclaimedCounterCardAsync(person.PhoneNumber, organizationId, cancellationToken);
+        var counterCard = (await PickOnePerClubAsync(
+                await UnclaimedCounterCards(person.PhoneNumber)
+                    .Where(account => account.OrganizationId == organizationId)
+                    .ToListAsync(cancellationToken),
+                cancellationToken))
+            .SingleOrDefault();
         if (counterCard is not null)
         {
             counterCard.PlatformPersonId = platformPersonId;
@@ -116,6 +121,51 @@ public sealed class EfPlayerClubMembershipService(PlatformDbContext dbContext, T
         return PlayerClubMembershipResult.Opened(account);
     }
 
+    /// <summary>
+    /// Подшивает к человеку живые карточки стойки с его номером во всех клубах, где у него ещё нет
+    /// счёта. Зовётся при каждом входе: деньги, которые положили у стойки, видны в приложении сразу,
+    /// а не после первого действия в клубе. Новых счетов не открывает, закрытых карточек не трогает,
+    /// деньги не двигает. Номер без подтверждения ничего не доказывает и ничего не подшивает.
+    /// </summary>
+    public async Task ClaimCounterCardsAsync(PlatformPersonEntity person, CancellationToken cancellationToken)
+    {
+        if (person.PhoneVerifiedAtUtc is null || !person.IsActive)
+        {
+            return;
+        }
+
+        var platformPersonId = person.PlatformPersonId;
+        // ponytail: regexp по всей player_accounts на каждый вход; индекс по номеру, когда карточек станут сотни тысяч.
+        var candidates = await UnclaimedCounterCards(person.PhoneNumber)
+            .Where(account => !dbContext.PlayerAccounts.Any(mine =>
+                mine.PlatformPersonId == platformPersonId && mine.OrganizationId == account.OrganizationId))
+            .ToListAsync(cancellationToken);
+        if (candidates.Count == 0)
+        {
+            return;
+        }
+
+        var chosen = await PickOnePerClubAsync(candidates, cancellationToken);
+        foreach (var card in chosen)
+        {
+            card.PlatformPersonId = platformPersonId;
+        }
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Стойка или первое действие в ту же секунду подшили клуб сами и заняли уникальный
+            // индекс. Вход из-за этого не падает: следующий вход подошьёт остальное.
+            foreach (var card in candidates)
+            {
+                dbContext.Entry(card).State = EntityState.Detached;
+            }
+        }
+    }
+
     private Task<PlayerAccountEntity?> FindAttachedAsync(
         Guid platformPersonId, Guid organizationId, CancellationToken cancellationToken) =>
         dbContext.PlayerAccounts.SingleOrDefaultAsync(
@@ -126,58 +176,68 @@ public sealed class EfPlayerClubMembershipService(PlatformDbContext dbContext, T
     /// <summary>Закрытая ничейная карточка с тем же номером: решение клуба, а не пустое место.</summary>
     private Task<bool> HasClosedCounterCardAsync(
         string phoneNumber, Guid organizationId, CancellationToken cancellationToken) =>
-        dbContext.PlayerAccounts
+        CounterCardsWithPhone(phoneNumber)
             .AsNoTracking()
             .AnyAsync(
-                account => account.OrganizationId == organizationId
-                    && account.PlatformPersonId == null
-                    && !account.IsActive
-                    && account.PhoneNumber == phoneNumber,
+                account => account.OrganizationId == organizationId && !account.IsActive,
                 cancellationToken);
 
+    /// <summary>Живые ничейные карточки с этим номером во всех клубах.</summary>
+    private IQueryable<PlayerAccountEntity> UnclaimedCounterCards(string phoneNumber) =>
+        CounterCardsWithPhone(phoneNumber).Where(account => account.IsActive);
+
     /// <summary>
-    /// Ничейная карточка с тем же номером в этом клубе. Если их несколько — берётся та, за которой
-    /// человек действительно играл последней, а при равенстве заведённая позже: то же правило, что
-    /// у переноса существующих данных, чтобы в системе не жило двух разных ответов на один вопрос.
+    /// Ничейные карточки с этим номером. Сравниваются цифры, а не символы: стойка раньше хранила
+    /// номер как набрали («+992 93 000-00-00»), и старый экземпляр во время выкладки может записать
+    /// так же; обычно такую карточку уже привела к канону миграция NormalizeFrontDeskPhones.
+    /// Разделители снимаются цепочкой Replace, а не Regex.Replace: Npgsql переводит его в
+    /// regexp_replace без флага 'g', и тот убирает только первый лишний символ.
     /// </summary>
-    private async Task<PlayerAccountEntity?> FindUnclaimedCounterCardAsync(
-        string phoneNumber, Guid organizationId, CancellationToken cancellationToken)
+    private IQueryable<PlayerAccountEntity> CounterCardsWithPhone(string phoneNumber)
     {
-        var candidates = await dbContext.PlayerAccounts
-            .Where(account => account.OrganizationId == organizationId
-                && account.PlatformPersonId == null
-                && account.IsActive
-                && account.PhoneNumber == phoneNumber)
-            .ToListAsync(cancellationToken);
-        if (candidates.Count == 0)
-        {
-            return null;
-        }
+        var digits = phoneNumber.TrimStart('+');
+        return dbContext.PlayerAccounts.Where(account => account.PlatformPersonId == null
+            && account.PhoneNumber != null
+            && account.PhoneNumber.Replace("+", "").Replace(" ", "").Replace("-", "")
+                .Replace("(", "").Replace(")", "") == digits);
+    }
 
-        if (candidates.Count == 1)
-        {
-            return candidates[0];
-        }
-
-        var candidateIds = candidates.Select(account => account.PlayerAccountId).ToList();
-        var lastSeen = await dbContext.Sessions
-            .AsNoTracking()
-            .Where(session => session.PlayerAccountId != null
-                && candidateIds.Contains(session.PlayerAccountId!.Value)
-                && session.State == SessionStateNames.Ended)
-            .GroupBy(session => session.PlayerAccountId!.Value)
-            .Select(group => new
-            {
-                PlayerAccountId = group.Key,
-                LastSeen = group.Max(session => session.StartedAtUtc ?? session.RequestedAtUtc)
-            })
-            .ToDictionaryAsync(row => row.PlayerAccountId, row => row.LastSeen, cancellationToken);
+    /// <summary>
+    /// По одной карточке на клуб. Если их в клубе несколько, берётся та, за которой человек
+    /// действительно играл последней, а при равенстве заведённая позже. Одно правило и для входа,
+    /// и для первого действия, чтобы в системе не жило двух ответов на один вопрос.
+    /// </summary>
+    private async Task<IReadOnlyList<PlayerAccountEntity>> PickOnePerClubAsync(
+        IReadOnlyList<PlayerAccountEntity> candidates, CancellationToken cancellationToken)
+    {
+        var contestedIds = candidates
+            .GroupBy(account => account.OrganizationId)
+            .Where(club => club.Count() > 1)
+            .SelectMany(club => club.Select(account => account.PlayerAccountId))
+            .ToList();
+        var lastSeen = contestedIds.Count == 0
+            ? new Dictionary<Guid, DateTimeOffset>()
+            : await dbContext.Sessions
+                .AsNoTracking()
+                .Where(session => session.PlayerAccountId != null
+                    && contestedIds.Contains(session.PlayerAccountId!.Value)
+                    && session.State == SessionStateNames.Ended)
+                .GroupBy(session => session.PlayerAccountId!.Value)
+                .Select(group => new
+                {
+                    PlayerAccountId = group.Key,
+                    LastSeen = group.Max(session => session.StartedAtUtc ?? session.RequestedAtUtc)
+                })
+                .ToDictionaryAsync(row => row.PlayerAccountId, row => row.LastSeen, cancellationToken);
 
         return candidates
-            .OrderByDescending(account => lastSeen.GetValueOrDefault(account.PlayerAccountId))
-            .ThenByDescending(account => account.CreatedAtUtc)
-            .ThenByDescending(account => account.PlayerAccountId)
-            .First();
+            .GroupBy(account => account.OrganizationId)
+            .Select(club => club
+                .OrderByDescending(account => lastSeen.GetValueOrDefault(account.PlayerAccountId))
+                .ThenByDescending(account => account.CreatedAtUtc)
+                .ThenByDescending(account => account.PlayerAccountId)
+                .First())
+            .ToList();
     }
 
     private async Task<(Guid BranchId, string? Error)> ResolveHomeBranchAsync(

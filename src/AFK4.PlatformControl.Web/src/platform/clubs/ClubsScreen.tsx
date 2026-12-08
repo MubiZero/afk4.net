@@ -15,8 +15,8 @@ import { OrganizationPulseRow } from './OrganizationPulseRow';
 const VIEWS: readonly PulseView[] = ['now', 'all', 'debt'];
 
 const VIEW_LABEL_KEY: Record<PulseView, MessageKey> = {
-  now: 'platform.clubs.view.now',
-  all: 'platform.clubs.view.all',
+  now: 'common.now',
+  all: 'common.all',
   debt: 'platform.clubs.view.debt'
 };
 

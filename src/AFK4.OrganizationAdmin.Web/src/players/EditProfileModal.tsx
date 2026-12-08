@@ -4,6 +4,7 @@ import { Button, Dialog } from '@afk4/ui/react';
 
 // Правка профиля клиента (имя/телефон). Презентационный: реальный вызов updateProfile —
 // в оркестраторе. Submit заблокирован при пустом имени (имя обязательно, зеркало бэка).
+// Номер карточки, подшитой к аккаунту AFK4, принадлежит человеку: поле только для чтения.
 export function EditProfileModal({
   name,
   phone,
@@ -12,6 +13,7 @@ export function EditProfileModal({
   onClose,
   onSubmit,
   busy,
+  phoneFromAccount = false,
 }: {
   name: string;
   phone: string;
@@ -20,6 +22,7 @@ export function EditProfileModal({
   onClose: () => void;
   onSubmit: () => void;
   busy: boolean;
+  phoneFromAccount?: boolean;
 }) {
   const { t } = useI18n();
   const nameEmpty = name.trim().length === 0;
@@ -37,7 +40,7 @@ export function EditProfileModal({
           onSubmit();
         }}
       >
-        <label htmlFor="edit-client-name">{t('op.players.editProfile.nameLabel')}</label>
+        <label htmlFor="edit-client-name">{t('common.name')}</label>
         <input
           id="edit-client-name"
           value={name}
@@ -45,17 +48,22 @@ export function EditProfileModal({
           disabled={busy}
           onChange={(event) => onChangeName(event.currentTarget.value)}
         />
-        <label htmlFor="edit-client-phone">{t('op.players.editProfile.phoneLabel')}</label>
+        <label htmlFor="edit-client-phone">{t('common.phone')}</label>
         <input
           id="edit-client-phone"
           value={phone}
           inputMode="tel"
           disabled={busy}
+          readOnly={phoneFromAccount}
+          aria-describedby={phoneFromAccount ? 'edit-client-phone-hint' : undefined}
           onChange={(event) => onChangePhone(event.currentTarget.value)}
         />
+        {phoneFromAccount && (
+          <span id="edit-client-phone-hint" className="ui-field-hint">{t('op.players.profile.phoneFromAccount')}</span>
+        )}
         <Button type="submit" variant="primary" disabled={busy || nameEmpty}>
           <Save size={15} aria-hidden="true" />
-          {t('op.players.editProfile.submit')}
+          {t('common.save')}
         </Button>
       </form>
     </Dialog>

@@ -619,7 +619,7 @@ public sealed class ClientReleaseAutomationTests : IDisposable
         Assert.Contains("build-site:", workflow, StringComparison.Ordinal);
         Assert.Contains("run_site: ${{ steps.filter.outputs.run_site }}", workflow, StringComparison.Ordinal);
         Assert.Contains("Public site build gate did not pass.", workflow, StringComparison.Ordinal);
-        Assert.Contains("uses: actions/cache@v4", workflow, StringComparison.Ordinal);
+        Assert.Contains("uses: actions/cache@v5", workflow, StringComparison.Ordinal);
         Assert.Contains("runs-on: windows-latest", workflow, StringComparison.Ordinal);
         Assert.Contains("timeout-minutes: 45", workflow, StringComparison.Ordinal);
         Assert.Contains("uses: actions/setup-dotnet@v6", workflow, StringComparison.Ordinal);

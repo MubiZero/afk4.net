@@ -60,7 +60,7 @@ class _NewsSectionState extends State<NewsSection> {
         // Заголовок раздела — заголовком группы, как везде в приложении, а новость — карточкой
         // со своим, более мелким заголовком и датой. Раньше «Новости» и сама новость были набраны
         // одним стилем и читались как две новости подряд.
-        GroupHeader(l.customerNewsTitle),
+        GroupHeader(l.commonPlayerClubNews),
         for (final item in shown)
           Padding(
             padding: const EdgeInsets.only(bottom: Space.s2),

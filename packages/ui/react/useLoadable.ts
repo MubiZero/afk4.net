@@ -92,7 +92,14 @@ export function useLoadable<T, E = unknown>(
     } else {
       setState({ status: 'loading' });
     }
-    loadRef.current(controller.signal)
+    // Запрос, упавший ещё до возврата промиса (клиента нет, нечего вызвать), — такой же отказ.
+    let request: Promise<T>;
+    try {
+      request = loadRef.current(controller.signal);
+    } catch (cause) {
+      request = Promise.reject(cause);
+    }
+    request
       .then((data) => {
         if (controller.signal.aborted) return;
         setState({ status: 'ready', data });

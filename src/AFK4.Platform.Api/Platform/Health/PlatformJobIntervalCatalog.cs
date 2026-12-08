@@ -51,6 +51,7 @@ public sealed class PlatformJobIntervalCatalog(
         [PlatformJobNames.OrphanMediaSweep] = OrphanMediaSweepHostedService.TickInterval,
         [PlatformJobNames.EskhataReconciliation] = EskhataReconciliationHostedService.TickInterval,
         [PlatformJobNames.TelegramUpdates] = Notifications.Telegram.TelegramUpdatesJob.TickInterval,
-        [PlatformJobNames.PcSchedule] = Devices.PcScheduleHostedService.TickInterval
+        [PlatformJobNames.PcSchedule] = Devices.PcScheduleHostedService.TickInterval,
+        [PlatformJobNames.DeviceOfflineAlerts] = Devices.DeviceOfflineAlertsHostedService.TickInterval
     };
 }

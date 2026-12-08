@@ -40,6 +40,12 @@ public static class LedgerEntryTypeNames
     /// </summary>
     public const string TournamentEntryRefund = "tournament_entry_refund";
 
+    /// <summary>
+    /// Приз турнира, выплаченный деньгами (на кошелёк или наличными): клуб отдаёт часть собранных взносов
+    /// и вычитает её из выручки «Турниры». Приз не деньгами (вещь, время в клубе) сюда не пишется.
+    /// </summary>
+    public const string TournamentPrize = "tournament_prize";
+
     /// <summary>Чаевые администратору смены с кошелька игрока. Не выручка клуба: клуб их должен сотруднику.</summary>
     public const string Tip = "tip";
 

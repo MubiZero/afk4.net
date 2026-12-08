@@ -1,6 +1,7 @@
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
+using AFK4.Platform.Api.Identity.PhoneOtp;
 using AFK4.Platform.Api.Players;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Common;
@@ -363,8 +364,8 @@ internal static class MeEndpoints
             return Results.Ok(PersonDto(person));
         }).RequireRateLimiting("player-me");
 
-        // PIN задаётся и меняется только здесь: человек уже вошёл в приложение, и это не стоит ни
-        // одной SMS. Старый PIN не спрашивается — именно этот маршрут и есть ответ забывшему его.
+        // PIN задаётся и меняется только здесь. Первый — без доказательств, заданный — нынешним PIN или
+        // кодом из SMS на номер аккаунта (SetMyPinRequest объясняет почему).
         app.MapPut("/api/me/pin", async (
             SetMyPinRequest request,
             PlatformPersonContextAccessor personContextAccessor,
@@ -377,20 +378,129 @@ internal static class MeEndpoints
                 return Results.Unauthorized();
             }
 
-            var status = await pinService.SetAsync(
-                context.PlatformPersonId, request.Pin, cancellationToken);
+            var result = await pinService.SetAsync(context.PlatformPersonId, request, cancellationToken);
 
-            return status switch
+            return result.Status switch
             {
                 SetPinStatus.Updated => Results.NoContent(),
                 SetPinStatus.InvalidPin => Results.BadRequest(new { error = PlayerProfileErrorCodeNames.InvalidPin }),
+                SetPinStatus.CurrentPinRequired => Results.BadRequest(new { error = PlayerProfileErrorCodeNames.CurrentPinRequired }),
+                SetPinStatus.CurrentPinRefused => Results.BadRequest(new { error = PlayerProfileErrorCodeNames.CurrentPinRefused }),
+                SetPinStatus.CodeRefused => CodeProblem(result.Code!),
                 _ => Results.Unauthorized(),
             };
+        }).RequireRateLimiting("player-me");
+
+        // Забывший PIN получает код на номер аккаунта и с ним задаёт новый в PUT /api/me/pin.
+        app.MapPost("/api/me/pin/reset-code", async (
+            PlatformPersonContextAccessor personContextAccessor,
+            EfPlatformPinService pinService,
+            PhoneKeyedOtpStore otpStore,
+            CancellationToken cancellationToken) =>
+        {
+            if (personContextAccessor.Current is not { } context)
+            {
+                return Results.Unauthorized();
+            }
+
+            var sent = await pinService.SendResetCodeAsync(context.PlatformPersonId, cancellationToken);
+            return sent?.Status switch
+            {
+                null => Results.Unauthorized(),
+                PersonCodeSmsStatus.Sent => Results.Ok(new PlayerPhoneVerificationStartedResponse(
+                    otpStore.ExpiresInSeconds, otpStore.ResendAfterSeconds)),
+                PersonCodeSmsStatus.CooldownActive => Results.Json(
+                    new { error = PhoneVerificationErrorCodeNames.CooldownActive, resendAfterSeconds = sent.RetryAfterSeconds },
+                    statusCode: StatusCodes.Status429TooManyRequests),
+                PersonCodeSmsStatus.RateLimited => Problem(StatusCodes.Status429TooManyRequests, PhoneVerificationErrorCodeNames.RateLimited),
+                _ => Problem(StatusCodes.Status502BadGateway, PhoneVerificationErrorCodeNames.SmsUnavailable),
+            };
+        }).RequireRateLimiting("player-me");
+
+        // Смена номера аккаунта самим человеком: код на новый номер, затем код и PIN. Клуб не нужен:
+        // номер принадлежит личности, а карточки клубов получают его вместе с ней.
+        app.MapPost("/api/me/phone-change/start", async (
+            StartPhoneChangeRequest request,
+            PlatformPersonContextAccessor personContextAccessor,
+            PersonPhoneChangeService phoneChange,
+            CancellationToken cancellationToken) =>
+        {
+            if (personContextAccessor.Current is not { } context)
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await phoneChange.StartAsync(context.PlatformPersonId, request.Phone, cancellationToken);
+            return result.Status == PhoneChangeStatus.CodeSent
+                ? Results.Ok(new PlayerPhoneVerificationStartedResponse(result.ExpiresInSeconds, result.RetryAfterSeconds))
+                : PhoneChangeProblem(result);
+        }).RequireRateLimiting("player-me");
+
+        app.MapPost("/api/me/phone-change/confirm", async (
+            ConfirmPhoneChangeRequest request,
+            PlatformPersonContextAccessor personContextAccessor,
+            PersonPhoneChangeService phoneChange,
+            CancellationToken cancellationToken) =>
+        {
+            if (personContextAccessor.Current is not { } context)
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await phoneChange.ConfirmAsync(
+                context.PlatformPersonId, request.Phone, request.Code, request.Pin, cancellationToken);
+            return result is { Status: PhoneChangeStatus.Changed, Person: { } person }
+                ? Results.Ok(PersonDto(person))
+                : PhoneChangeProblem(result);
         }).RequireRateLimiting("player-me");
     }
 
     /// <summary>Столько же, сколько отведено под имя в <c>platform_persons</c>.</summary>
     private const int MaxDisplayNameLength = NameLimits.NameMax;
+
+    /// <summary>
+    /// Отказ смены номера кодом: каждый ведёт к своему шагу человека (ждать, задать PIN, встать из-за
+    /// ПК), поэтому общее «не удалось» здесь не годится. Нужна и поддержке в Control.
+    /// </summary>
+    internal static IResult PhoneChangeProblem(PhoneChangeResult result) => result.Status switch
+    {
+        PhoneChangeStatus.PersonNotFound => Results.Unauthorized(),
+        PhoneChangeStatus.InvalidPhone => Problem(StatusCodes.Status400BadRequest, PhoneVerificationErrorCodeNames.InvalidPhone),
+        PhoneChangeStatus.SamePhone => Problem(StatusCodes.Status400BadRequest, PhoneChangeErrorCodeNames.SamePhone),
+        PhoneChangeStatus.PinNotSet => Problem(StatusCodes.Status409Conflict, PhoneChangeErrorCodeNames.PinNotSet),
+        PhoneChangeStatus.PinTooFresh => Results.Json(
+            new { error = PhoneChangeErrorCodeNames.PinTooFresh, retryAfterSeconds = result.RetryAfterSeconds },
+            statusCode: StatusCodes.Status409Conflict),
+        PhoneChangeStatus.PinRefused => Problem(StatusCodes.Status400BadRequest, PhoneChangeErrorCodeNames.PinRefused),
+        PhoneChangeStatus.ActiveSession => Problem(StatusCodes.Status409Conflict, PhoneChangeErrorCodeNames.ActiveSession),
+        PhoneChangeStatus.CooldownActive => Results.Json(
+            new { error = PhoneVerificationErrorCodeNames.CooldownActive, resendAfterSeconds = result.RetryAfterSeconds },
+            statusCode: StatusCodes.Status429TooManyRequests),
+        PhoneChangeStatus.RateLimited => Problem(StatusCodes.Status429TooManyRequests, PhoneVerificationErrorCodeNames.RateLimited),
+        PhoneChangeStatus.SmsFailed => Problem(StatusCodes.Status502BadGateway, PhoneVerificationErrorCodeNames.SmsUnavailable),
+        PhoneChangeStatus.InvalidCode => Results.Json(
+            new { error = PhoneVerificationErrorCodeNames.InvalidCode, remainingAttempts = result.RemainingAttempts },
+            statusCode: StatusCodes.Status400BadRequest),
+        PhoneChangeStatus.CodeExpired => Problem(StatusCodes.Status410Gone, PhoneVerificationErrorCodeNames.CodeExpired),
+        PhoneChangeStatus.NoActiveCode => Problem(StatusCodes.Status410Gone, PhoneVerificationErrorCodeNames.NoActiveCode),
+        PhoneChangeStatus.TooManyAttempts => Problem(StatusCodes.Status429TooManyRequests, PhoneVerificationErrorCodeNames.TooManyAttempts),
+        PhoneChangeStatus.PhoneTaken => Problem(StatusCodes.Status409Conflict, PhoneVerificationErrorCodeNames.PhoneAlreadyInUse),
+        PhoneChangeStatus.Conflict => Problem(StatusCodes.Status409Conflict, PhoneChangeErrorCodeNames.Conflict),
+        _ => Results.StatusCode(StatusCodes.Status500InternalServerError),
+    };
+
+    /// <summary>Отказ кода из SMS теми же кодами и статусами, что при входе и смене номера.</summary>
+    private static IResult CodeProblem(PhoneOtpCheckResult check) => check.Status switch
+    {
+        PhoneOtpCheckStatus.InvalidCode => Results.Json(
+            new { error = PhoneVerificationErrorCodeNames.InvalidCode, remainingAttempts = check.RemainingAttempts },
+            statusCode: StatusCodes.Status400BadRequest),
+        PhoneOtpCheckStatus.Expired => Problem(StatusCodes.Status410Gone, PhoneVerificationErrorCodeNames.CodeExpired),
+        PhoneOtpCheckStatus.TooManyAttempts => Problem(StatusCodes.Status429TooManyRequests, PhoneVerificationErrorCodeNames.TooManyAttempts),
+        _ => Problem(StatusCodes.Status410Gone, PhoneVerificationErrorCodeNames.NoActiveCode),
+    };
+
+    private static IResult Problem(int statusCode, string error) => Results.Json(new { error }, statusCode: statusCode);
 
     /// <summary>Стаж считается так же, как на экране достижений: по закрытым визитам.</summary>
     private static MePersonDto PersonDto(PlatformPersonEntity person) => new(

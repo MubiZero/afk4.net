@@ -140,13 +140,13 @@ export function RolesSection({ client }: { client: Client }) {
             <span>
               <span className="ui-num">{t('platform.settings.roles.holders', { count: role.adminCount })}</span>
               <Button variant="outline" disabled={pending} onClick={() => setDraft(draftFrom(role))}>
-                {t('platform.settings.roles.edit')}
+                {t('common.edit')}
               </Button>
               {/* Удаление показывается только у не встроенной роли: рычаг, который заведомо
                   ответит отказом, хуже отсутствующего. */}
               {role.isBuiltIn ? null : (
                 <Button variant="outline" disabled={pending} onClick={() => setDeleteTarget(role)}>
-                  {t('platform.settings.roles.delete')}
+                  {t('common.delete')}
                 </Button>
               )}
             </span>
@@ -165,14 +165,14 @@ export function RolesSection({ client }: { client: Client }) {
               </label>
             )}
             <label>
-              {t('platform.settings.roles.displayName')}
+              {t('common.title')}
               <Input
                 value={draft.displayName}
                 onChange={event => setDraft({ ...draft, displayName: event.target.value })}
               />
             </label>
             <label>
-              {t('platform.settings.roles.descriptionField')}
+              {t('common.description')}
               <Input
                 value={draft.description}
                 onChange={event => setDraft({ ...draft, description: event.target.value })}
@@ -220,10 +220,10 @@ export function RolesSection({ client }: { client: Client }) {
             {hasPermissions ? null : <p className="mgmt-drawer-hint">{t('platform.settings.roles.permissionsRequired')}</p>}
 
             <Button disabled={pending || !nameIsValid || !hasPermissions} onClick={save}>
-              {t('platform.settings.roles.save')}
+              {t('common.save')}
             </Button>
             <Button variant="outline" disabled={pending} onClick={() => setDraft(null)}>
-              {t('platform.settings.roles.cancel')}
+              {t('common.cancel')}
             </Button>
           </div>
         )}

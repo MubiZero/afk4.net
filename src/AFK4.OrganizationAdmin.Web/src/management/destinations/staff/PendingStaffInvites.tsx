@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { KeyRound, Trash2 } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
 import { StaffInviteStatusNames, type StaffInviteSummaryDto } from '@afk4/contracts';
@@ -9,7 +9,7 @@ import type { Feedback } from '../../../operatorTypes';
 import type { DestinationProps } from '../types';
 import { displayPhone } from '@afk4/formatting';
 import { RowActionsMenu } from '../../kit/RowActionsMenu';
-import { Button } from '@afk4/ui/react';
+import { Button, useLoadable } from '@afk4/ui/react';
 
 /**
  * «Ждут первого входа» — добавленные сотрудники, которые ещё не входили. Без этого списка
@@ -23,23 +23,19 @@ export function PendingStaffInvites({ backend, refreshKey, onFeedback }: {
   onFeedback?: (feedback: Feedback) => void;
 }) {
   const { t, formatDate } = useI18n();
-  const [invites, setInvites] = useState<StaffInviteSummaryDto[] | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [freshCodes, setFreshCodes] = useState<Record<string, string>>({});
   const [reload, setReload] = useState(0);
 
   const clients = () => createAuthenticatedOperatorClients(backend.config, backend.session).settings;
 
-  useEffect(() => {
-    let alive = true;
-    // Список вспомогательный: не загрузился — блока просто нет, экран сотрудников живёт дальше.
-    Promise.resolve()
-      .then(() => clients().listStaffInvites(backend.branchId))
-      .then((list) => { if (alive) setInvites(list); })
-      .catch(() => { if (alive) setInvites([]); });
-    return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [backend.branchId, backend.session.accessToken, refreshKey, reload]);
+  // Список вспомогательный: не загрузился — блока просто нет, экран сотрудников живёт дальше.
+  const loaded = useLoadable(
+    () => clients().listStaffInvites(backend.branchId),
+    [backend.branchId, backend.session.accessToken],
+    { quietDeps: [refreshKey, reload] }
+  );
+  const invites = loaded.status === 'ready' ? loaded.data : null;
 
   if (invites === null || invites.length === 0) return null;
 
@@ -68,7 +64,7 @@ export function PendingStaffInvites({ backend, refreshKey, onFeedback }: {
   };
 
   const revoke = async (invite: StaffInviteSummaryDto) => {
-    const label = t('op.management.staff.pending.revoke');
+    const label = t('common.revoke');
     setBusyId(invite.staffInviteId);
     onFeedback?.({ label, state: 'pending' });
     try {
@@ -110,7 +106,7 @@ export function PendingStaffInvites({ backend, refreshKey, onFeedback }: {
                 </Button>
                 <RowActionsMenu actions={[{
                   id: 'revoke',
-                  label: t('op.management.staff.pending.revoke'),
+                  label: t('common.revoke'),
                   icon: <Trash2 size={14} aria-hidden="true" />,
                   danger: true,
                   disabled: busyId !== null,

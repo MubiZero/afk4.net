@@ -64,7 +64,7 @@ export function WizardStepLayout({
           {onBack ? (
             <Button onClick={onBack} disabled={backDisabled}>
               <ArrowLeft size={16} aria-hidden />
-              {backLabel ?? t('setup.wizard.common.back')}
+              {backLabel ?? t('common.back')}
             </Button>
           ) : <span />}
           <div className="wizard-actions-next">

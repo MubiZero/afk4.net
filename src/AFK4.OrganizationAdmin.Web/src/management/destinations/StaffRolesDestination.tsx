@@ -378,7 +378,7 @@ export function StaffRolesDestination({
       return [
         {
           id: 'edit',
-          label: t('op.management.staff.editCta'),
+          label: t('common.edit'),
           icon: <Pencil size={14} aria-hidden="true" />,
           onSelect: () => setSelectedStaffUserId(staffUser.staffUserId)
         },
@@ -425,7 +425,7 @@ export function StaffRolesDestination({
             },
             {
               key: 'status',
-              header: t('op.management.staff.col.status'),
+              header: t('common.status'),
               render: (staffUser) => staffUser.isActive ? t('op.settings.staff.active') : t('op.settings.staff.inactive')
             }
           ]}
@@ -460,7 +460,7 @@ export function StaffRolesDestination({
             close={{ onClose: () => setSelectedStaffUserId(null) }}
           >
             <div className="mgmt-drawer-section">
-              <div className="mgmt-section-title"><span>{t('op.management.staff.profileSection.title')}</span></div>
+              <div className="mgmt-section-title"><span>{t('common.profile')}</span></div>
               <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitProfile(); }}>
                 <div className="mgmt-form-grid">
                   <label>{t('op.settings.staff.profileLogin')}

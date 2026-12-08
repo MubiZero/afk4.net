@@ -8,7 +8,7 @@ import { projectOperatorError } from '../apiErrors';
 import { useFeedbackToasts } from '../useFeedbackToasts';
 import type { Feedback } from '../operatorTypes';
 import type { CreateDcTopUpRequest, DcTopUpDto, Guid } from '../operatorApiClients';
-import { Button, Field, Dialog } from '@afk4/ui/react';
+import { Button, Field, Dialog, useLoadable } from '@afk4/ui/react';
 
 // Диалог принимает только тот срез бэкенда, который реально использует (создать/отменить/
 // подтвердить намерение), а не весь auth-контекст (config+session) — так тест подставляет
@@ -56,24 +56,15 @@ export function DcTopUpDialog({
   const { t } = useI18n();
   const [amount, setAmount] = useState('');
   const [intent, setIntent] = useState<DcTopUpDto | null>(null);
-  const [qr, setQr] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(emptyFeedback);
   useFeedbackToasts(feedback);
 
-  useEffect(() => {
-    if (!intent) {
-      setQr(null);
-      return;
-    }
-    let disposed = false;
-    QRCode.toDataURL(intent.payUrl)
-      .then((dataUrl) => { if (!disposed) setQr(dataUrl); })
-      .catch(() => { if (!disposed) setQr(null); });
-    return () => { disposed = true; };
-  }, [intent]);
+  // Без картинки остаётся ссылка для оплаты: пустая рамка вместо QR, а не сбой окна.
+  const loadedQr = useLoadable(() => QRCode.toDataURL(intent!.payUrl), [intent?.payUrl], { enabled: intent !== null });
+  const qr = loadedQr.status === 'ready' ? loadedQr.data : null;
 
   const amountMinorUnits = parseMoneyInputMinorUnits(amount);
   const busy = creating || confirming || cancelling;
@@ -134,7 +125,7 @@ export function DcTopUpDialog({
 
   const showQrLabel = useBusyLabel(creating, t('op.dc.topup.showQr'), '…');
   const receivedLabel = useBusyLabel(confirming, t('op.dc.topup.received'), '…');
-  const cancelLabel = useBusyLabel(cancelling, t('op.dc.topup.cancel'), '…');
+  const cancelLabel = useBusyLabel(cancelling, t('common.cancel'), '…');
 
   return (
     <Dialog title={t('op.dc.topup.open')} onClose={() => void cancelIntent()} closeDisabled={busy}>
