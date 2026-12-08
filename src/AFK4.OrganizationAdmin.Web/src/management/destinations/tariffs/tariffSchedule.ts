@@ -4,6 +4,7 @@
 // всех тарифов, заведённых до расписаний, поэтому клуб, который ничего не настраивал, ничего и
 // не замечает.
 
+import type { TariffScheduleDto } from '@afk4/contracts';
 import { formatMinuteOfDay } from '@afk4/formatting';
 
 export const EVERY_DAY_MASK = 0;
@@ -71,18 +72,12 @@ export function isOvernight(form: TariffScheduleForm): boolean {
   return from !== null && to !== null && from > to;
 }
 
-export interface TariffSchedulePayload extends Record<string, unknown> {
-  appliesOnDaysMask: number;
-  appliesFromMinuteOfDay: number | null;
-  appliesToMinuteOfDay: number | null;
-}
-
 /**
  * Переводит форму в запрос. Возвращает <c>null</c>, если владелец заполнил только одну половину
  * окна или задал нулевое: догадываться за него о цене его же часов нельзя, и сервер такое всё
  * равно не примет.
  */
-export function toSchedulePayload(form: TariffScheduleForm): TariffSchedulePayload | null {
+export function toSchedulePayload(form: TariffScheduleForm): TariffScheduleDto | null {
   const hasFrom = form.from.trim().length > 0;
   const hasTo = form.to.trim().length > 0;
   if (!hasFrom && !hasTo) {

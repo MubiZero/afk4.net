@@ -40,7 +40,7 @@ describe('BillingDestination — одна секция не пришла', () =>
   it('отказ счетов не стирает подписку, называет причину и повторяет только счета', async () => {
     const getSubscription = mock(async () => subscription);
     const listInvoices = mock()
-      .mockRejectedValueOnce(new PlatformApiError('boom', 500, 'Internal Server Error', ''))
+      .mockRejectedValueOnce(new PlatformApiError(500, 'boom'))
       .mockResolvedValue([invoice]);
     const client = { getSubscription, listInvoices } as unknown as BillingClient;
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { UpdateChannelNames } from '@afk4/contracts';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -179,7 +180,7 @@ export function ClientPassport({ client, organization, access, onUpdated }: Prop
     // владельца — повод завести код приглашения, а неудача — повод повторить.
     { label: t('platform.organization.invites.colOwner'), value: ownerPart.status === 'failed' ? t('platform.organization.passport.unknownValue') : (owner ?? '—') },
     // Соседняя секция канала обновлений называет его словами; паспорт печатал сырое stable/beta.
-    { label: t('platform.organization.passport.updateChannel'), value: `${t(channelLabelKey(organization.updateChannel))}${organization.pinnedClientVersion !== null ? ` · ${organization.pinnedClientVersion}` : ''}` },
+    { label: t('platform.organization.passport.updateChannel'), value: `${t(channelLabelKey(organization.updateChannel ?? UpdateChannelNames.Stable))}${organization.pinnedClientVersion ? ` · ${organization.pinnedClientVersion}` : ''}` },
     { label: t('platform.organization.passport.referral.code'), value: organization.referral.code ?? t('platform.organization.passport.referral.codeNotIssued') },
     // «Приведён кем-то» — не общий случай: строка «—» у всех клубов, что пришли сами, была бы шумом.
     ...(organization.referral.referredByOrganizationId !== null ? [{

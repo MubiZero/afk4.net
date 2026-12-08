@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { describeApiError, retryCanHelp } from '@/api/describeApiError';
+import { retryCanHelp } from '@afk4/i18n';
+import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
 
 export type Loadable<T> =

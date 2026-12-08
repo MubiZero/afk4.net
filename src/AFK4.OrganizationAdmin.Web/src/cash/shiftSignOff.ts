@@ -34,11 +34,6 @@ export function signOffCandidates(
  * поле подписи не появится никогда, а смену с недостачей не закрыть.
  */
 export function isSignOffRequired(error: unknown): boolean {
-  if (!(error instanceof PlatformApiError)) return false;
-  try {
-    const parsed = JSON.parse(error.body) as { code?: unknown; error?: unknown };
-    return parsed.code === ShiftErrorCodeNames.SignOffRequired || parsed.error === ShiftErrorCodeNames.SignOffRequired;
-  } catch {
-    return false;
-  }
+  return error instanceof PlatformApiError
+    && (error.code === ShiftErrorCodeNames.SignOffRequired || error.error === ShiftErrorCodeNames.SignOffRequired);
 }

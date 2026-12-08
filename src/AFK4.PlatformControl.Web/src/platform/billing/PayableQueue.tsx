@@ -9,7 +9,7 @@ import { ErrorState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonCard, SkeletonRows } from '@/components/ui/skeletons';
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
-import { useAttemptKey } from '@/api/useAttemptKey';
+import { useAttemptKey } from '@afk4/http';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { InvoicesApi } from '@/api/platformClients/invoices';
 import type { InvoiceListItem } from '@/api/types';
@@ -40,10 +40,12 @@ export function PayableQueue({ client, canManage }: { client: InvoicesApi; canMa
         await client.voidInvoice(action.invoice.invoiceId, reason, key);
         toast.success(t('platform.billing.void.done'));
       }
-      attempt.done();
+      attempt.settle();
       setAction(null);
       if (state.status === 'ready') state.retry();
     } catch (cause) {
+      // Исход неизвестен (обрыв, 5xx): ключ остаётся, повтор не задвоит. Отказ сервера: ключ новый.
+      attempt.settle(cause);
       toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);

@@ -2,10 +2,10 @@ import {
   InstallErrorCodeNames,
   PhoneVerificationErrorCodeNames,
   PlanLimitNames,
-  StaffAuthErrorCodeNames,
   StaffInviteErrorCodeNames,
   TariffErrorCodeNames
 } from '@afk4/contracts';
+import { SHARED_ERROR_CODE_KEYS } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
 import { HostBridgeRequestError, isHostBridgeUnavailableError } from './hostBridge';
 
@@ -35,7 +35,7 @@ const CODE_KEYS = {
   wizard_platform_address_unusable: 'setup.wizard.device.error.platformAddress',
 
   // Коды сервера: почему он отказал. Эти причины человек за мастером правит сам.
-  [StaffAuthErrorCodeNames.TooManyPasswordAttempts]: 'setup.wizard.error.tooManyPasswordAttempts',
+  ...SHARED_ERROR_CODE_KEYS,
   [TariffErrorCodeNames.NameTaken]: 'setup.wizard.error.tariffNameTaken',
   [InstallErrorCodeNames.SeatOccupied]: 'setup.wizard.error.seatOccupied',
   [InstallErrorCodeNames.SeatSessionActive]: 'setup.wizard.error.seatSessionActive',

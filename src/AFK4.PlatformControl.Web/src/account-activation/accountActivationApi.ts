@@ -1,5 +1,5 @@
+import { request as sendRequest } from '@afk4/http';
 import type { AccountActivationRequest, FetchLike } from '../api/types';
-import { PlatformApiError } from '../api/platformApi';
 
 export interface AccountActivationApiOptions {
   baseUrl: string;
@@ -18,36 +18,23 @@ export type AccountActivationKind = 'organization-owner' | 'platform-admin';
  * but browser Platform Control deliberately does not persist or expose them. */
 export class AccountActivationApi {
   private readonly baseUrl: string;
-  private readonly fetchImpl: FetchLike;
+  private readonly fetchImpl: FetchLike | undefined;
 
   public constructor(options: AccountActivationApiOptions) {
     this.baseUrl = options.baseUrl.replace(/\/+$/u, '');
-    this.fetchImpl = options.fetchImpl ?? fetch.bind(globalThis);
+    this.fetchImpl = options.fetchImpl;
   }
 
   public async accept(request: AccountActivationRequest, kind: AccountActivationKind): Promise<void> {
-    const response = await this.fetchImpl(`${this.baseUrl}/api/account-activation/${kind}`, {
+    // Код отказа нужен отдельно от текста: обе неудачи активации администратора платформы приходят
+    // как 400, и различить «код не подошёл» и «пароль слишком короткий» можно только по нему.
+    await sendRequest({
+      url: `${this.baseUrl}/api/account-activation/${kind}`,
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(request)
+      body: request,
+      fetchImpl: this.fetchImpl,
+      fallbackMessage: 'Setup code acceptance failed.',
+      read: async () => null
     });
-    if (!response.ok) throw await toApiError(response);
   }
-}
-
-async function toApiError(response: Response): Promise<PlatformApiError> {
-  let message = 'Setup code acceptance failed.';
-  // Код ошибки нужен отдельно от текста: обе неудачи активации администратора платформы приходят
-  // как 400, и различить «код не подошёл» и «пароль слишком короткий» можно только по нему.
-  let errorCode: string | null = null;
-  try {
-    const body = await response.json() as { error?: string };
-    if (typeof body.error === 'string' && body.error.length > 0) {
-      message = body.error;
-      errorCode = body.error;
-    }
-  } catch {
-    // Preserve the safe fallback for empty or non-JSON error bodies.
-  }
-  return new PlatformApiError(response.status, message, errorCode);
 }

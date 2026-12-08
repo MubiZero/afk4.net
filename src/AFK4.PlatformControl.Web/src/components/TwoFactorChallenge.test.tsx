@@ -47,7 +47,7 @@ describe('TwoFactorChallenge', () => {
     render(
       <I18nProvider>
         <TwoFactorChallenge
-          onSubmit={async () => { throw new PlatformApiError(401, 'x', 'two_factor_code_invalid'); }}
+          onSubmit={async () => { throw new PlatformApiError(401, 'x', { code: 'two_factor_code_invalid' }); }}
           onCancel={() => {}}
         />
       </I18nProvider>
@@ -67,7 +67,7 @@ describe('TwoFactorChallenge', () => {
     render(
       <I18nProvider>
         <TwoFactorChallenge
-          onSubmit={async () => { throw new PlatformApiError(401, 'x', 'two_factor_challenge_expired'); }}
+          onSubmit={async () => { throw new PlatformApiError(401, 'x', { code: 'two_factor_challenge_expired' }); }}
           onCancel={() => {}}
           onExpired={() => { expiredCalls += 1; }}
         />
@@ -87,7 +87,7 @@ describe('TwoFactorChallenge', () => {
       <I18nProvider>
         <TwoFactorChallenge
           onSubmit={async () => {
-            throw new PlatformApiError(429, 'x', 'two_factor_locked', null, JSON.stringify({ lockedUntilUtc }));
+            throw new PlatformApiError(429, 'x', { code: 'two_factor_locked', body: JSON.stringify({ lockedUntilUtc }) });
           }}
           onCancel={() => {}}
         />

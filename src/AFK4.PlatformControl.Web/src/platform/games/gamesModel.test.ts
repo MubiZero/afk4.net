@@ -131,11 +131,11 @@ describe('возраст', () => {
 
 describe('отказ сервера', () => {
   it('invalid_game называет своей фразой, а не английским текстом сервера', () => {
-    const cause = new PlatformApiError(400, 'A Steam game needs its AppID (digits).', 'invalid_game');
+    const cause = new PlatformApiError(400, 'A Steam game needs its AppID (digits).', { code: 'invalid_game' });
     expect(describeGameError(cause, t)).toBe('platform.games.error.invalid');
   });
 
   it('нехватку прав отдаёт общему разбору', () => {
-    expect(describeGameError(new PlatformApiError(403, 'Forbidden', null), t)).toBe('state.error.forbidden');
+    expect(describeGameError(new PlatformApiError(403, 'Forbidden'), t)).toBe('error.status.forbidden');
   });
 });

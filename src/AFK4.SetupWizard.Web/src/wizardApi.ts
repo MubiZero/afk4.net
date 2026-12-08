@@ -1,3 +1,4 @@
+import type { FloorMapZoneDto } from '@afk4/contracts';
 import { postHostRequest, postHostWindowCommand } from './hostBridge';
 
 // Enroll + shell provisioning run msiexec /i synchronously on the host, which can take several
@@ -16,11 +17,7 @@ export interface WizardBranch {
   hasStaffBesidesOwner: boolean;
 }
 
-export interface WizardZone {
-  zoneId: string;
-  name: string;
-  sortOrder: number;
-}
+export type WizardZone = FloorMapZoneDto;
 
 export interface WizardSeat {
   seatId: string;

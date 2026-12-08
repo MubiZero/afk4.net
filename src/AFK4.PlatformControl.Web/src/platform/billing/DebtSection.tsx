@@ -9,7 +9,7 @@ import { ErrorState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonCard, SkeletonRows } from '@/components/ui/skeletons';
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
-import { useAttemptKey } from '@/api/useAttemptKey';
+import { useAttemptKey } from '@afk4/http';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { InvoicesApi } from '@/api/platformClients/invoices';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
@@ -103,7 +103,7 @@ export function DebtSection({ client, access }: { client: DebtSectionClients; ac
           action.row.oldestOverdueInvoiceId,
           reason.length > 0 ? reason : null,
           attempt.forSubject({ invoiceId: action.row.oldestOverdueInvoiceId, reason }));
-        attempt.done();
+        attempt.settle();
         toast.success(t('platform.billing.markPaid.done'));
       } else if (action.kind === 'toggleStatus') {
         const nextStatus = action.row.organizationStatus === 'active' ? 'suspended' : 'active';
@@ -116,6 +116,8 @@ export function DebtSection({ client, access }: { client: DebtSectionClients; ac
       setAction(null);
       if (state.status === 'ready') state.retry();
     } catch (cause) {
+      // Исход неизвестен (обрыв, 5xx): ключ остаётся, повтор не задвоит. Отказ сервера: ключ новый.
+      attempt.settle(cause);
       toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);

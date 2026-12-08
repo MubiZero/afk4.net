@@ -24,8 +24,8 @@ const ERROR_CODE_KEY: Record<string, MessageKey> = {
 };
 
 export function describeAnnouncementError(cause: unknown, t: Translate): string {
-  if (cause instanceof PlatformApiError && cause.errorCode !== null) {
-    const key = ERROR_CODE_KEY[cause.errorCode];
+  if (cause instanceof PlatformApiError && cause.code !== null) {
+    const key = ERROR_CODE_KEY[cause.code];
     if (key !== undefined) return t(key);
   }
   return describeApiError(cause, t);

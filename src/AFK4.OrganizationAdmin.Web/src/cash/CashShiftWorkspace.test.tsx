@@ -168,7 +168,7 @@ describe('CashShiftWorkspace', () => {
 
   it('отказ прошлых смен называет причину, а открытая смена остаётся', async () => {
     const history = mock()
-      .mockRejectedValueOnce(new PlatformApiError('boom', 500, 'Internal Server Error', ''))
+      .mockRejectedValueOnce(new PlatformApiError(500, 'boom'))
       .mockResolvedValue({ shifts: [closedShift()], limit: 20 });
     render(
       <I18nProvider initialLocale="ru">

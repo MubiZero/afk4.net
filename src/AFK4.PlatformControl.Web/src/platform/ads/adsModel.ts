@@ -607,8 +607,8 @@ const ERROR_CODE_MESSAGE: Record<string, FieldError> = {
 };
 
 export function describeAdError(cause: unknown, t: Translate): string {
-  if (cause instanceof PlatformApiError && cause.errorCode !== null) {
-    const message = ERROR_CODE_MESSAGE[cause.errorCode];
+  if (cause instanceof PlatformApiError && cause.code !== null) {
+    const message = ERROR_CODE_MESSAGE[cause.code];
     if (message !== undefined) return t(message.key, message.values);
   }
   // 404 здесь — запись, которой уже нет: кампанию или креатив открыли по старой ссылке.

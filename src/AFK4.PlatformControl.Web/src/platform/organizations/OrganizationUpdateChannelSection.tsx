@@ -7,6 +7,7 @@ import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
+import { UpdateChannelNames } from '@afk4/contracts';
 import type { OrganizationDetail } from '@/api/types';
 import { UPDATE_CHANNELS } from '@/platform/updates/updatesModel';
 
@@ -21,11 +22,13 @@ interface Props {
 export function OrganizationUpdateChannelSection({ client, organization, onUpdated }: Props) {
   const { t } = useI18n();
   const toast = useToast();
-  const [channel, setChannel] = useState(organization.updateChannel);
+  // Сервер всегда присылает канал; необязательным его делает только генератор контрактов (у поля есть значение по умолчанию).
+  const currentChannel = organization.updateChannel ?? UpdateChannelNames.Stable;
+  const [channel, setChannel] = useState<string>(currentChannel);
   const [pinnedClientVersion, setPinnedClientVersion] = useState(organization.pinnedClientVersion ?? '');
   const [pending, setPending] = useState(false);
 
-  const dirty = channel !== organization.updateChannel || pinnedClientVersion.trim() !== (organization.pinnedClientVersion ?? '');
+  const dirty = channel !== currentChannel || pinnedClientVersion.trim() !== (organization.pinnedClientVersion ?? '');
 
   async function submit() {
     setPending(true);

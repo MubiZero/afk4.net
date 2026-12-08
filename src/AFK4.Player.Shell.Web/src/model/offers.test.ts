@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { PlayerApiError } from '../api/playerApi';
+import { ApiError } from '@afk4/http';
 import { clubTime, packageMinuteOptions, startErrorKey } from './offers';
 
 describe('предложения времени', () => {
@@ -15,11 +15,11 @@ describe('предложения времени', () => {
   });
 
   it('отказы старта — своими словами, и после денежного цены перечитываются', () => {
-    expect(startErrorKey(new PlayerApiError(409, 'insufficient_balance'))).toEqual({
+    expect(startErrorKey(new ApiError(409, 'x', { code: 'insufficient_balance' }))).toEqual({
       key: 'playerShell.chooseTime.error.insufficient',
       reload: true
     });
-    expect(startErrorKey(new PlayerApiError(409, 'device_in_maintenance')).key).toBe('playerShell.chooseTime.error.maintenance');
+    expect(startErrorKey(new ApiError(409, 'x', { code: 'device_in_maintenance' })).key).toBe('playerShell.chooseTime.error.maintenance');
     expect(startErrorKey(new TypeError('Failed to fetch')).key).toBe('playerShell.chooseTime.error.offline');
   });
 });

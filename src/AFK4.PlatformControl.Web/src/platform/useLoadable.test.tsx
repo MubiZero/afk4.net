@@ -30,11 +30,11 @@ describe('useLoadable', () => {
 
   it('называет причину отказа словами: сервер не ответил', async () => {
     const { result } = renderHook(
-      () => useLoadable(() => Promise.reject(new PlatformApiError(0, 'timed out', TransportErrorCodes.Timeout)), []),
+      () => useLoadable(() => Promise.reject(new PlatformApiError(0, 'timed out', { code: TransportErrorCodes.Timeout })), []),
       { wrapper });
 
     await waitFor(() => expect(result.current.status).toBe('error'));
-    expect(result.current.status === 'error' && result.current.message).toBe('Сервер платформы не ответил вовремя. Повторите попытку.');
+    expect(result.current.status === 'error' && result.current.message).toBe('Сервер не ответил вовремя. Повторите попытку.');
   });
 
   it('повтор загружает заново', async () => {

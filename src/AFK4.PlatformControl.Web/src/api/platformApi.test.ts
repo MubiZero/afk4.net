@@ -180,7 +180,6 @@ describe('PlatformApiClient', () => {
     await client.organizations.listOrganizations();
 
     const lastCall = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
-    const headers = lastCall[1].headers as Record<string, string>;
-    expect(headers.Authorization).toBe('Bearer bearer-1');
+    expect(new Headers(lastCall[1].headers).get('Authorization')).toBe('Bearer bearer-1');
   });
 });

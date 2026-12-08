@@ -102,7 +102,7 @@ describe('EventsWorkspace', () => {
     const list = c.list;
     c.list = async () => {
       calls += 1;
-      if (calls === 1) throw new PlatformApiError('boom', 500, 'Server Error', '');
+      if (calls === 1) throw new PlatformApiError(500, 'boom');
       return list();
     };
     renderWorkspace(c, true);
@@ -112,7 +112,7 @@ describe('EventsWorkspace', () => {
 
   it('при отказе по правам не предлагает повтор', async () => {
     const c = client();
-    c.list = async () => { throw new PlatformApiError('no', 403, 'Forbidden', ''); };
+    c.list = async () => { throw new PlatformApiError(403, 'no'); };
     renderWorkspace(c, true);
     await screen.findByText('Не удалось загрузить');
     expect(screen.queryByRole('button', { name: 'Повторить' })).toBeNull();

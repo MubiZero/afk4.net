@@ -1,6 +1,6 @@
 import { PhoneVerificationErrorCodeNames, StaffAuthErrorCodeNames, StaffSignInStepNames, type StaffSignInStepName } from '@afk4/contracts';
-import { StaffAuthApiError } from './staffAuthApi';
-import { isRecord, type TFunc } from '../operatorHelpers';
+import { ApiError } from '@afk4/http';
+import type { TFunc } from '../operatorHelpers';
 
 /**
  * Слова для отказов входа. Каждый отказ назван тем, что человеку делать дальше: «ПИН-код не тот» —
@@ -8,7 +8,7 @@ import { isRecord, type TFunc } from '../operatorHelpers';
  * удалось войти» остаётся только для сбоя, о котором сказать больше нечего.
  */
 export function projectPinSignInError(cause: unknown, via: 'phone' | 'login', t: TFunc): string {
-  if (!(cause instanceof StaffAuthApiError)) {
+  if (!(cause instanceof ApiError)) {
     return t('auth.error.generic');
   }
 
@@ -16,7 +16,7 @@ export function projectPinSignInError(cause: unknown, via: 'phone' | 'login', t:
     // По номеру сервер уже сказал, что номер заведён, — не так может быть только ПИН-код.
     return via === 'phone' ? t('op.auth.error.wrongPin') : t('auth.error.invalid');
   }
-  if (cause.status === 429 && errorCode(cause) === StaffAuthErrorCodeNames.TooManyPasswordAttempts) {
+  if (cause.status === 429 && cause.code === StaffAuthErrorCodeNames.TooManyPasswordAttempts) {
     return t('auth.error.lockedOut');
   }
   if (cause.status === 429) {
@@ -35,15 +35,13 @@ export function projectNextStepError(step: StaffSignInStepName, t: TFunc): strin
 
 /** Отказы кода первого входа и приёма приглашения. */
 export function projectFirstSignInError(cause: unknown, t: TFunc): string {
-  if (!(cause instanceof StaffAuthApiError)) {
+  if (!(cause instanceof ApiError)) {
     return t('op.auth.firstSignIn.generic');
   }
 
-  const code = errorCode(cause);
+  const code = cause.code;
   if (code === PhoneVerificationErrorCodeNames.InvalidCode) {
-    const remaining = isRecord(cause.body) && typeof cause.body.remainingAttempts === 'number'
-      ? cause.body.remainingAttempts
-      : null;
+    const remaining = cause.remainingAttempts;
     // Последняя попытка сгорела — код мёртв, и «осталось 0» ничего не подсказывает.
     return remaining === 0
       ? t('op.auth.firstSignIn.expired')
@@ -63,9 +61,3 @@ export function projectFirstSignInError(cause: unknown, t: TFunc): string {
   return t('op.auth.firstSignIn.generic');
 }
 
-function errorCode(cause: StaffAuthApiError): string | null {
-  const body = cause.body;
-  if (!isRecord(body)) return null;
-  const value = body.code ?? body.Code ?? body.error;
-  return typeof value === 'string' ? value : null;
-}

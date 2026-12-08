@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useAttemptKey } from '@afk4/http';
 import {
   PlatformFeatureNames,
   ShellBridgeRequestTypeNames,
@@ -44,7 +45,7 @@ export function ChooseTimeScreen({ state, auth }: { state: PlayerShellStateDto; 
   // Не хватает на нужное время — пополнить можно прямо здесь, не уходя к стойке.
   const topUpAvailable = Boolean(baseUrl) && (state.features ?? []).includes(PlatformFeatureNames.OnlineTopUp);
   // Один ключ на один выбор: повтор после обрыва получит ту же сессию, а не вторую.
-  const idempotencyKey = useRef<string | null>(null);
+  const attempt = useAttemptKey();
 
   const money = (value: MoneyDto) => formatMoney(value.minorUnits, value.currencyCode, INTL_LOCALES[locale]);
   const duration = (minutes: number) => formatDuration(minutes, t);
@@ -52,7 +53,6 @@ export function ChooseTimeScreen({ state, auth }: { state: PlayerShellStateDto; 
   const choose = (next: OfferChoice) => {
     setChoice(next);
     setError(null);
-    idempotencyKey.current = crypto.randomUUID();
   };
 
   const start = async () => {
@@ -60,9 +60,12 @@ export function ChooseTimeScreen({ state, auth }: { state: PlayerShellStateDto; 
     setStarting(true);
     setError(null);
     try {
-      await postJson(baseUrl, '/api/me/sessions/start', startRequest(choice, idempotencyKey.current ?? crypto.randomUUID()));
+      await postJson(baseUrl, '/api/me/sessions/start', startRequest(choice, attempt.forSubject(startRequest(choice, ''))));
+      attempt.settle();
       // Сессия началась — экран сменит состояние от агента, когда ПК откроется.
     } catch (reason) {
+      // Исход неизвестен — сессия могла начаться, и повтор того же выбора несёт тот же ключ.
+      attempt.settle(reason);
       const { key, reload: shouldReload } = startErrorKey(reason);
       setError(key);
       setStarting(false);

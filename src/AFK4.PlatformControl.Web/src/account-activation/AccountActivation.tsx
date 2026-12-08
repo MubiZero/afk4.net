@@ -125,7 +125,7 @@ type Translate = (key: MessageKey) => string;
 // статус, иначе обе причины слились бы в одну надпись «код не найден» и человек правил бы код,
 // когда на самом деле короткий пароль.
 function describeActivationError(cause: unknown, t: Translate): string {
-  if (cause instanceof PlatformApiError && cause.errorCode === PlatformAdminDirectoryErrorCodeNames.InvalidDetails) {
+  if (cause instanceof PlatformApiError && cause.code === PlatformAdminDirectoryErrorCodeNames.InvalidDetails) {
     return t('auth.accept.error.detailsRejected');
   }
   return describeApiError(cause, t, {

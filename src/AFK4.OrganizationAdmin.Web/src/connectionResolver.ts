@@ -1,4 +1,5 @@
 
+import { request, type FetchLike } from '@afk4/http';
 import type {
   ResolveOperatorConnectionRequest,
   ResolveOperatorConnectionResponse,
@@ -14,31 +15,18 @@ export const OperatorOrganizationStatus = {
   DeletionPending: 'deletion_pending'
 } as const;
 
-export class ConnectionResolutionError extends Error {
-  public readonly status: number;
-  /// Машинное имя отказа. По нему экран подключения называет причину на языке того, кто его
-  /// читает; английская фраза из `message` остаётся для журналов.
-  public readonly code: string | null;
-
-  public constructor(status: number, message: string, code: string | null = null) {
-    super(message);
-    this.status = status;
-    this.code = code;
-  }
-}
-
 export interface ConnectionResolverOptions {
   baseUrl: string;
-  fetchImpl?: typeof fetch;
+  fetchImpl?: FetchLike;
 }
 
 export class ConnectionResolver {
   private readonly baseUrl: string;
-  private readonly fetchImpl: typeof fetch;
+  private readonly fetchImpl: FetchLike | undefined;
 
   public constructor(options: ConnectionResolverOptions) {
     this.baseUrl = options.baseUrl.replace(/\/+$/u, '');
-    this.fetchImpl = options.fetchImpl ?? fetch.bind(globalThis);
+    this.fetchImpl = options.fetchImpl;
   }
 
   public async resolveBySlugPair(
@@ -54,45 +42,17 @@ export class ConnectionResolver {
     return this.dispatch({ organizationSlug: null, branchSlug: null, setupCode });
   }
 
-  private async dispatch(request: ResolveOperatorConnectionRequest): Promise<ResolveOperatorConnectionResponse> {
-    const response = await this.fetchImpl(`${this.baseUrl}/api/operator-connections/resolve`, {
+  // Отказ приходит ApiError: `code` называет причину на языке того, кто читает экран подключения,
+  // английская фраза из `message` остаётся для журналов. Подвисшая сеть кончается тем же
+  // статусом 0, что и её отсутствие, а не вечным «Ищем…».
+  private dispatch(body: ResolveOperatorConnectionRequest): Promise<ResolveOperatorConnectionResponse> {
+    return request<ResolveOperatorConnectionResponse>({
+      url: `${this.baseUrl}/api/operator-connections/resolve`,
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(request),
-      // Подвисшая сеть не держит экран подключения на «Ищем…» вечно: превышение — тот же сбой до
-      // ответа, что и отсутствие сети.
-      signal: AbortSignal.timeout(20_000)
+      body,
+      fetchImpl: this.fetchImpl,
+      fallbackMessage: 'Failed to resolve operator connection.'
     });
-
-    if (!response.ok) {
-      throw await ConnectionResolver.toError(response);
-    }
-
-    const body = (await response.json()) as ResolveOperatorConnectionResponse;
-    return body;
-  }
-
-  private static async toError(response: Response): Promise<ConnectionResolutionError> {
-    // Sentinel mapped to a localized message by localizeResolutionErrorDetail in the UI layer.
-    let message = 'Failed to resolve operator connection.';
-    let code: string | null = null;
-    try {
-      const text = await response.text();
-      if (text.length > 0) {
-        const parsed = JSON.parse(text) as { error?: string; code?: string; Error?: string; Code?: string };
-        const detail = parsed.error ?? parsed.Error;
-        if (typeof detail === 'string' && detail.length > 0) {
-          message = detail;
-        }
-        const named = parsed.code ?? parsed.Code;
-        if (typeof named === 'string' && named.length > 0) {
-          code = named;
-        }
-      }
-    } catch {
-      // Fall back to default message.
-    }
-    return new ConnectionResolutionError(response.status, message, code);
   }
 }
 

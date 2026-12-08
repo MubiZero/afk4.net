@@ -50,7 +50,7 @@ describe('OwedTipsSection', () => {
     const client = {
       owed: mock(async () => {
         calls += 1;
-        if (calls === 1) throw new PlatformApiError('boom', 503, 'Service Unavailable', '');
+        if (calls === 1) throw new PlatformApiError(503, 'boom');
         return [owedRow];
       }),
       payOut: mock(async () => ({} as ShiftTipsDto))

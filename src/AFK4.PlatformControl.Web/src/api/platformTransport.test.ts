@@ -196,7 +196,7 @@ describe('PlatformTransport — запрос, который не дождалс
 
     await expect(transport.send('GET', '/api/platform/pulse')).rejects.toMatchObject({
       status: 0,
-      errorCode: TransportErrorCodes.Timeout
+      code: TransportErrorCodes.Timeout
     });
   });
 
@@ -205,7 +205,7 @@ describe('PlatformTransport — запрос, который не дождалс
 
     await expect(transport.send('GET', '/api/platform/pulse')).rejects.toMatchObject({
       status: 0,
-      errorCode: TransportErrorCodes.Network
+      code: TransportErrorCodes.Network
     });
   });
 
@@ -259,7 +259,7 @@ describe('PlatformTransport — ключ повторной попытки', () 
   it('повтор с тем же ключом уходит с тем же заголовком', async () => {
     const seen: string[] = [];
     const fetchImpl = mock(async (_url: string, init?: RequestInit) => {
-      seen.push((init?.headers as Record<string, string>)['Idempotency-Key']);
+      seen.push(new Headers(init?.headers).get('Idempotency-Key') ?? '');
       return jsonResponse(200, { ok: true });
     });
     const transport = new PlatformTransport({
@@ -278,7 +278,7 @@ describe('PlatformTransport — ключ повторной попытки', () 
   it('без ключа каждая попытка своя — это защищает только от двойного клика', async () => {
     const seen: string[] = [];
     const fetchImpl = mock(async (_url: string, init?: RequestInit) => {
-      seen.push((init?.headers as Record<string, string>)['Idempotency-Key']);
+      seen.push(new Headers(init?.headers).get('Idempotency-Key') ?? '');
       return jsonResponse(200, { ok: true });
     });
     const transport = new PlatformTransport({
@@ -315,8 +315,8 @@ describe('PlatformTransport — загрузка файла', () => {
     await transport.send('POST', '/api/platform/media', form);
 
     expect(seen?.body).toBe(form);
-    const headers = seen?.headers as Record<string, string>;
-    expect(headers['Content-Type']).toBeUndefined();
-    expect(headers.Authorization).toBe('Bearer t');
+    const headers = new Headers(seen?.headers);
+    expect(headers.has('Content-Type')).toBe(false);
+    expect(headers.get('Authorization')).toBe('Bearer t');
   });
 });

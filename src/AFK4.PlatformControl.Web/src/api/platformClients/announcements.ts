@@ -1,16 +1,8 @@
+import type { SavePlatformAnnouncementRequest as SaveAnnouncementRequest } from '@afk4/contracts';
 import type { PlatformTransport } from '../platformTransport';
 import type { PlatformAnnouncement } from '../types';
 
-export interface SaveAnnouncementRequest {
-  title: string;
-  body: string;
-  severity: string;
-  showFromUtc: string;
-  showUntilUtc: string;
-  audienceKind: string;
-  audiencePlanCodes: string[];
-  audienceOrganizationIds: string[];
-}
+export type { SaveAnnouncementRequest };
 
 export class AnnouncementsApi {
   public constructor(private readonly transport: PlatformTransport) {}

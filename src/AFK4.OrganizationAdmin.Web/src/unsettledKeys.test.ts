@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { PlatformApiError } from './platformApi';
-import { isOutcomeUnknown, UnsettledKeys } from './unsettledKeys';
+import { isOutcomeUnknown } from '@afk4/http';
+import { UnsettledKeys } from './unsettledKeys';
 
 const lostResponse = () => Promise.reject(new TypeError('Failed to fetch'));
-const failure = (status: number) => () => Promise.reject(new PlatformApiError('failed', status, '', '{}'));
+const failure = (status: number) => () => Promise.reject(new PlatformApiError(status, 'failed', { body: '{}' }));
 
 async function keyOf(keys: UnsettledKeys, intent: unknown, fail?: () => Promise<never>, operation = 'wallet-top-up'): Promise<string> {
   let sent = '';
@@ -89,10 +90,10 @@ describe('isOutcomeUnknown', () => {
   it('counts transport and retryable HTTP failures as unknown, a domain 4xx as an answer', () => {
     expect(isOutcomeUnknown(new TypeError('network lost'))).toBe(true);
     for (const status of [408, 425, 429, 500, 502, 503, 504]) {
-      expect(isOutcomeUnknown(new PlatformApiError('retryable', status, 'Failure', '{}'))).toBe(true);
+      expect(isOutcomeUnknown(new PlatformApiError(status, 'retryable', { body: '{}' }))).toBe(true);
     }
     for (const status of [400, 401, 403, 404, 409, 422]) {
-      expect(isOutcomeUnknown(new PlatformApiError('domain', status, 'Failure', '{}'))).toBe(false);
+      expect(isOutcomeUnknown(new PlatformApiError(status, 'domain', { body: '{}' }))).toBe(false);
     }
   });
 });

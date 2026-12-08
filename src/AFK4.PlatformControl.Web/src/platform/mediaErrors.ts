@@ -14,8 +14,8 @@ const MEDIA_ERROR_KEY: Record<string, MessageKey> = {
 
 /** Почему картинку не подтянули или не загрузили — фразой, с которой ясно, что делать дальше. */
 export function describeMediaError(cause: unknown, t: Translate): string {
-  if (cause instanceof PlatformApiError && cause.errorCode !== null) {
-    const key = MEDIA_ERROR_KEY[cause.errorCode];
+  if (cause instanceof PlatformApiError && cause.code !== null) {
+    const key = MEDIA_ERROR_KEY[cause.code];
     if (key !== undefined) return t(key);
   }
   return describeApiError(cause, t);

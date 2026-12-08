@@ -93,7 +93,7 @@ describe('SettingsScreen', () => {
 
     expect(await screen.findByText('Второй')).toBeInTheDocument();
     expect(screen.getByText('Не удалось загрузить приглашения')).toBeInTheDocument();
-    expect(screen.getByText('Сервер платформы вернул ошибку. Повторите позже.')).toBeInTheDocument();
+    expect(screen.getByText('Сервер вернул ошибку. Повторите позже.')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Повторить' }));
 

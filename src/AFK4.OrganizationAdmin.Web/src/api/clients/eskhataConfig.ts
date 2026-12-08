@@ -1,21 +1,12 @@
+import type {
+  EskhataMerchantConfigDto as EskhataConfigDto,
+  UpdateEskhataMerchantConfigRequest as UpdateEskhataConfigRequest
+} from '@afk4/contracts';
 import { PlatformApiClient } from '../../platformApi';
 
-export interface EskhataConfigDto {
-  baseUrl: string;
-  companyId: string;
-  merchantId: number;
-  // The Hash key secret is never returned by the server — only whether one is stored.
-  hashKeySet: boolean;
-  status: string;
-}
-
-export interface UpdateEskhataConfigRequest {
-  baseUrl: string;
-  companyId: string;
-  merchantId: number;
-  // null/empty keeps the stored secret; a non-empty value replaces it.
-  hashKey: string | null;
-}
+// The Hash key secret is never returned by the server — only whether one is stored (`hashKeySet`).
+// On update, a null/empty `hashKey` keeps the stored secret; a non-empty value replaces it.
+export type { EskhataConfigDto, UpdateEskhataConfigRequest };
 
 export function createEskhataConfigClient(api: PlatformApiClient) {
   return {

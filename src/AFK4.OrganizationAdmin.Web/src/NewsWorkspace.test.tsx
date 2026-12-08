@@ -119,7 +119,7 @@ describe('NewsWorkspace', () => {
     }]);
     const list = mock(c.list);
     const scope = mock()
-      .mockRejectedValueOnce(new PlatformApiError('boom', 500, 'Internal Server Error', ''))
+      .mockRejectedValueOnce(new PlatformApiError(500, 'boom'))
       .mockResolvedValue({ branches: [{ branchId: 'b1', name: 'Центр' }], canPublishToAllBranches: true });
     renderWorkspace({ ...c, list, scope });
 
@@ -136,7 +136,7 @@ describe('NewsWorkspace', () => {
   it('отказ самих новостей называет причину вместо вечной загрузки', async () => {
     const c = client();
     const list = mock()
-      .mockRejectedValueOnce(new PlatformApiError('boom', 500, 'Internal Server Error', ''))
+      .mockRejectedValueOnce(new PlatformApiError(500, 'boom'))
       .mockResolvedValue([]);
     renderWorkspace({ ...c, list });
 
@@ -166,7 +166,7 @@ describe('NewsWorkspace', () => {
     const c = client();
     let release: () => void = () => {};
     const create = mock(() => new Promise<never>((_resolve, reject) => {
-      release = () => reject(new PlatformApiError('boom', 500, 'Internal Server Error', ''));
+      release = () => reject(new PlatformApiError(500, 'boom'));
     }));
     renderWorkspace({ ...c, create });
     await screen.findAllByRole('button', { name: '+ Новость' });

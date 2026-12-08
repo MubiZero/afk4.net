@@ -441,23 +441,23 @@ describe('отчёт', () => {
 
 describe('отказ сервера', () => {
   it('каждый код рекламы называет своей фразой, а не английским текстом сервера', () => {
-    expect(describeAdError(new PlatformApiError(400, 'Unknown category.', 'ad_invalid'), t)).toBe('platform.ads.error.invalid');
-    expect(describeAdError(new PlatformApiError(409, 'The campaign has no approved creative.', 'ad_campaign_without_approved_creative'), t))
+    expect(describeAdError(new PlatformApiError(400, 'Unknown category.', { code: 'ad_invalid' }), t)).toBe('platform.ads.error.invalid');
+    expect(describeAdError(new PlatformApiError(409, 'The campaign has no approved creative.', { code: 'ad_campaign_without_approved_creative' }), t))
       .toBe('platform.ads.error.notApproved');
-    expect(describeAdError(new PlatformApiError(400, 'Confirm…', 'ad_moderation_confirmation_required'), t))
+    expect(describeAdError(new PlatformApiError(400, 'Confirm…', { code: 'ad_moderation_confirmation_required' }), t))
       .toBe('platform.ads.error.confirmationRequired');
-    expect(describeAdError(new PlatformApiError(400, 'Health and beauty ads need a permit.', 'ad_permit_required'), t))
+    expect(describeAdError(new PlatformApiError(400, 'Health and beauty ads need a permit.', { code: 'ad_permit_required' }), t))
       .toBe('platform.ads.error.permitRequired');
-    expect(describeAdError(new PlatformApiError(409, 'An approved creative cannot be edited.', 'ad_creative_locked'), t))
+    expect(describeAdError(new PlatformApiError(409, 'An approved creative cannot be edited.', { code: 'ad_creative_locked' }), t))
       .toBe('platform.ads.error.creativeLocked');
     // Предел картинки фраза называет в мегабайтах — из того же AdLimits.
-    expect(describeAdError(new PlatformApiError(409, 'The image could not be downloaded.', 'ad_image_unavailable'), t))
+    expect(describeAdError(new PlatformApiError(409, 'The image could not be downloaded.', { code: 'ad_image_unavailable' }), t))
       .toBe('platform.ads.error.imageUnavailable {"mb":2}');
   });
 
   it('404 — запись, которой уже нет; нехватку прав отдаёт общему разбору', () => {
-    expect(describeAdError(new PlatformApiError(404, 'Not Found', null), t)).toBe('platform.ads.error.notFound');
-    expect(describeAdError(new PlatformApiError(403, 'Forbidden', null), t)).toBe('state.error.forbidden');
+    expect(describeAdError(new PlatformApiError(404, 'Not Found'), t)).toBe('platform.ads.error.notFound');
+    expect(describeAdError(new PlatformApiError(403, 'Forbidden'), t)).toBe('error.status.forbidden');
   });
 });
 

@@ -4,7 +4,7 @@ import type { SearchApi, PlatformSearchResult } from '@/api/platformClients/sear
 import { Button } from '@/components/ui/button';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
-import { nextSearchIndex, SEARCH_KIND_LABEL } from './searchModel';
+import { kindLabel, nextSearchIndex } from './searchModel';
 
 export function GlobalSearch({ client, onNavigate }: {
   client: Pick<SearchApi, 'search'>;
@@ -106,7 +106,7 @@ export function GlobalSearch({ client, onNavigate }: {
                 onClick={event => clickResult(event, result)}
               >
                 <strong>{result.title}</strong>
-                <span>{t(SEARCH_KIND_LABEL[result.kind])} · {result.context}</span>
+                <span>{kindLabel(result.kind, t)} · {result.context}</span>
               </a>
             ))}
         </div>

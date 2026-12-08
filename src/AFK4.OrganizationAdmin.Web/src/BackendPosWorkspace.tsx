@@ -28,7 +28,8 @@ import { EmptyState, Money } from './operatorPrimitives';
 import { PanelModal } from './PanelModal';
 import { PaymentDialog, type PaymentBillLine } from './PaymentDialog';
 import { PlatformApiError } from './platformApi';
-import { isOutcomeUnknown, retryKeys } from './unsettledKeys';
+import { isOutcomeUnknown } from '@afk4/http';
+import { retryKeys } from './unsettledKeys';
 import { useToast } from './operatorToast';
 import { matchByBarcode } from './barcodeScanner';
 import { useBarcodeScanner } from './useBarcodeScanner';
@@ -66,14 +67,8 @@ function projectSettlementError(error: unknown, t: ReturnType<typeof useI18n>['t
     return projectOperatorError(error, t).detail;
   }
 
-  let code = '';
-  try {
-    const body = JSON.parse(error.body) as { error?: unknown; Error?: unknown };
-    const value = body.error ?? body.Error;
-    code = typeof value === 'string' ? value : '';
-  } catch {
-    // A non-JSON error body is deliberately not shown to the operator.
-  }
+  // Free text from the server is deliberately not shown to the operator: only known codes are.
+  const code = error.error ?? '';
 
   switch (code) {
     case CommonErrorCodeNames.VersionConflict:

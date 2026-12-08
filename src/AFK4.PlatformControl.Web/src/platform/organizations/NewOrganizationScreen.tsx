@@ -7,10 +7,11 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { Select, useBlockedReason } from '@afk4/ui/react';
 import { describeApiError } from '@/api/describeApiError';
-import { useAttemptKey } from '@/api/useAttemptKey';
+import { useAttemptKey } from '@afk4/http';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
-import { OrganizationPlanCode, SubscriptionStatus, type CreateOrganizationResponse, type OrganizationLimits } from '@/api/types';
+import { OrganizationPlanCodeNames, SubscriptionStatusNames } from '@afk4/contracts';
+import type { CreateOrganizationResponse, OrganizationLimits } from '@/api/types';
 
 type Client = Pick<OrganizationsApi, 'createOrganization'>;
 
@@ -45,8 +46,8 @@ const defaultState: FormState = {
   branchName: '',
   branchCity: '',
   // Новый клуб — на бесплатном тарифе; пробный период тарифа за ПК клуб начинает сам из Панели.
-  planCode: OrganizationPlanCode.Free,
-  subscriptionStatus: SubscriptionStatus.Active,
+  planCode: OrganizationPlanCodeNames.Free,
+  subscriptionStatus: SubscriptionStatusNames.Active,
   ownerUserName: '',
   ownerDisplayName: '',
   referralCode: '',
@@ -103,10 +104,12 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
         referralCode: form.referralCode.trim() === '' ? null : form.referralCode.trim()
       };
       const response = await client.createOrganization(request, attempt.forSubject(request));
-      attempt.done();
+      attempt.settle();
       toast.success(t('platform.newOrganization.created'));
       onCreated(response);
     } catch (cause) {
+      // Исход неизвестен (обрыв, 5xx): ключ остаётся, повтор не задвоит. Отказ сервера: ключ новый.
+      attempt.settle(cause);
       // 409 здесь — это всегда занятый ключ, и это ровно та конкретика, которая помогает
       // исправить форму. Остальные коды не несут для пользователя ничего сверх «не вышло».
       const message = describeApiError(cause, t, { 409: 'platform.newOrganization.error.slugTaken' });
@@ -157,8 +160,8 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
               value={form.planCode}
               onChange={value => update('planCode', value)}
               options={[
-                { value: OrganizationPlanCode.Free, label: t('platform.plan.free') },
-                { value: OrganizationPlanCode.PerPc, label: t('platform.plan.perPc') }
+                { value: OrganizationPlanCodeNames.Free, label: t('platform.plan.free') },
+                { value: OrganizationPlanCodeNames.PerPc, label: t('platform.plan.perPc') }
               ]}
             />
           </label>
@@ -168,10 +171,10 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
               value={form.subscriptionStatus}
               onChange={value => update('subscriptionStatus', value)}
               options={[
-                { value: SubscriptionStatus.Trial, label: t('platform.newOrganization.sub.trial') },
-                { value: SubscriptionStatus.Active, label: t('platform.newOrganization.sub.active') },
-                { value: SubscriptionStatus.PastDue, label: t('platform.newOrganization.sub.pastDue') },
-                { value: SubscriptionStatus.Cancelled, label: t('platform.newOrganization.sub.cancelled') }
+                { value: SubscriptionStatusNames.Trial, label: t('platform.newOrganization.sub.trial') },
+                { value: SubscriptionStatusNames.Active, label: t('platform.newOrganization.sub.active') },
+                { value: SubscriptionStatusNames.PastDue, label: t('platform.newOrganization.sub.pastDue') },
+                { value: SubscriptionStatusNames.Cancelled, label: t('platform.newOrganization.sub.cancelled') }
               ]}
             />
           </label>

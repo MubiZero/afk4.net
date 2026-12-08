@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@afk4/i18n';
 import type { StaffSignInStepName } from '@afk4/contracts';
 import { SignInScreen, type SignInActions } from './SignInScreen';
-import { StaffAuthApiError } from './auth/staffAuthApi';
+import { ApiError } from '@afk4/http';
 import type { OperatorConfig } from './operatorTypes';
 
 // Браузерная Панель клуба не знает по построению — его находит сервер по номеру или логину.
@@ -84,7 +84,7 @@ describe('SignInScreen', () => {
 
   it('names a wrong PIN and clears the cells for the next try', async () => {
     const actions = fakeActions('pin', {
-      signInByPhone: mock(async () => { throw new StaffAuthApiError(401, null); })
+      signInByPhone: mock(async () => { throw new ApiError(401, 'Auth request failed.'); })
     });
     renderSignIn(actions);
 
@@ -98,7 +98,7 @@ describe('SignInScreen', () => {
   it('tells a locked-out person to wait instead of retyping', async () => {
     const actions = fakeActions('pin', {
       signInByPhone: mock(async () => {
-        throw new StaffAuthApiError(429, { code: 'too_many_password_attempts' });
+        throw new ApiError(429, 'Auth request failed.', { body: JSON.stringify({ code: 'too_many_password_attempts' }) });
       })
     });
     renderSignIn(actions);
@@ -140,7 +140,7 @@ describe('SignInScreen', () => {
   it('says how many tries a wrong first sign-in code leaves', async () => {
     const actions = fakeActions('invite-code', {
       checkInviteCode: mock(async () => {
-        throw new StaffAuthApiError(400, { error: 'invalid_code', remainingAttempts: 2 });
+        throw new ApiError(400, 'Auth request failed.', { body: JSON.stringify({ error: 'invalid_code', remainingAttempts: 2 }) });
       })
     });
     renderSignIn(actions);

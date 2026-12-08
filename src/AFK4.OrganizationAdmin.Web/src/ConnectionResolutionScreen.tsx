@@ -1,8 +1,8 @@
 import { OperatorConnectionErrorCodeNames } from '@afk4/contracts';
 import { useState, type FormEvent } from 'react';
+import { ApiError } from '@afk4/http';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import {
-  ConnectionResolutionError,
   ConnectionResolver,
   OperatorOrganizationStatus,
   type ResolveOperatorConnectionResponse
@@ -38,7 +38,7 @@ export function ConnectionResolutionScreen({ resolver, onResolved }: ConnectionR
     } catch (cause) {
       // Сбой до ответа (сети нет, сервер не поднялся) несёт английский текст из fetch — он для
       // журнала, а не для человека, который ещё даже не вошёл.
-      setError(cause instanceof ConnectionResolutionError
+      setError(cause instanceof ApiError
         ? buildResolutionMessage(cause, t)
         : t('operator.connect.error.generic'));
     } finally {
@@ -125,13 +125,15 @@ const CONNECT_ERROR_KEYS: Record<string, MessageKey> = {
   [OperatorConnectionErrorCodeNames.SetupCodeNotUsable]: 'operator.connect.error.setupCodeExpired'
 };
 
-function buildResolutionMessage(error: ConnectionResolutionError, t: Translate): string {
+function buildResolutionMessage(error: ApiError, t: Translate): string {
   const named = error.code !== null ? CONNECT_ERROR_KEYS[error.code] : undefined;
   if (named !== undefined) {
     return t(named);
   }
 
   switch (error.status) {
+    case 0:
+      return t('operator.connect.error.generic');
     case 404:
       return t('operator.connect.error.notFound');
     case 400:

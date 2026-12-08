@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { describeApiError, describeTwoFactorError, retryCanHelp } from './describeApiError';
+import { describeApiError, describeTwoFactorError } from './describeApiError';
 import { PlatformApiError, PlatformStaleClientError } from './platformTransport';
 import { messages } from '@/i18n/messages';
 
@@ -16,13 +16,13 @@ describe('describeApiError', () => {
   it('never surfaces the transport’s technical message', () => {
     const text = describeApiError(new PlatformApiError(500, 'Sign-in failed.'), t);
     expect(text).not.toContain('Sign-in failed');
-    expect(text).toBe(messages.ru['state.error.server']);
+    expect(text).toBe(messages.ru['error.status.server']);
   });
 
   it('separates “no connection” from “server said no”', () => {
-    expect(describeApiError(new PlatformApiError(0, 'x'), t)).toBe(messages.ru['state.error.network']);
-    expect(describeApiError(new TypeError('fetch failed'), t)).toBe(messages.ru['state.error.network']);
-    expect(describeApiError(new PlatformApiError(503, 'x'), t)).toBe(messages.ru['state.error.server']);
+    expect(describeApiError(new PlatformApiError(0, 'x'), t)).toBe(messages.ru['error.status.network']);
+    expect(describeApiError(new TypeError('fetch failed'), t)).toBe(messages.ru['error.status.network']);
+    expect(describeApiError(new PlatformApiError(503, 'x'), t)).toBe(messages.ru['error.status.server']);
   });
 
   it('lets the calling screen name a status in its own words', () => {
@@ -31,16 +31,16 @@ describe('describeApiError', () => {
   });
 
   it('falls back to the access wording for 401 and 403 without an override', () => {
-    expect(describeApiError(new PlatformApiError(401, 'x'), t)).toBe(messages.ru['state.error.forbidden']);
-    expect(describeApiError(new PlatformApiError(403, 'x'), t)).toBe(messages.ru['state.error.forbidden']);
+    expect(describeApiError(new PlatformApiError(401, 'x'), t)).toBe(messages.ru['error.status.forbidden']);
+    expect(describeApiError(new PlatformApiError(403, 'x'), t)).toBe(messages.ru['error.status.forbidden']);
   });
 
   // Причину, которую человек исправляет сам, сервер называет машинным именем рядом с английской
   // фразой. Без разбора кода панель показывала одно «не удалось» и на «счёт уже оплачен», и на
   // «нет прав», и на обрыв сети — три разных починки под одной надписью.
   it('называет причину по коду сервера, а не по одному статусу', () => {
-    const paid = new PlatformApiError(409, 'Invoice is already paid.', 'invoice_already_paid');
-    const numbering = new PlatformApiError(409, 'numbering conflict', 'invoice_numbering_conflict');
+    const paid = new PlatformApiError(409, 'Invoice is already paid.', { code: 'invoice_already_paid' });
+    const numbering = new PlatformApiError(409, 'numbering conflict', { code: 'invoice_numbering_conflict' });
 
     expect(describeApiError(paid, t)).toBe(messages.ru['platform.error.invoiceAlreadyPaid']);
     expect(describeApiError(numbering, t)).toBe(messages.ru['platform.error.invoiceNumberingConflict']);
@@ -48,8 +48,8 @@ describe('describeApiError', () => {
   });
 
   it('отказ повторной отправки приглашения называет причину: нет почты или истёк срок', () => {
-    const noEmail = new PlatformApiError(400, 'x', 'owner_invite_no_email');
-    const expired = new PlatformApiError(400, 'x', 'owner_invite_expired');
+    const noEmail = new PlatformApiError(400, 'x', { code: 'owner_invite_no_email' });
+    const expired = new PlatformApiError(400, 'x', { code: 'owner_invite_expired' });
 
     expect(describeApiError(noEmail, t)).toBe(messages.ru['platform.error.ownerInviteNoEmail']);
     expect(describeApiError(expired, t)).toBe(messages.ru['platform.error.ownerInviteExpired']);
@@ -57,15 +57,15 @@ describe('describeApiError', () => {
   });
 
   it('незнакомый код называет общими словами, а не выдумывает объяснение', () => {
-    const text = describeApiError(new PlatformApiError(409, 'x', 'some_future_code'), t);
+    const text = describeApiError(new PlatformApiError(409, 'x', { code: 'some_future_code' }), t);
 
-    expect(text).toBe(messages.ru['state.error.server']);
+    expect(text).toBe(messages.ru['error.status.conflict']);
   });
 
   // Формулировка экрана важнее общего словаря: тот же 404 на приглашении и на счёте значит разное.
   it('уточнение экрана перебивает код', () => {
     const text = describeApiError(
-      new PlatformApiError(404, 'x', 'subscription_plan_not_found'),
+      new PlatformApiError(404, 'x', { code: 'subscription_plan_not_found' }),
       t,
       { 404: 'auth.error.invalid' }
     );
@@ -113,8 +113,8 @@ describe('describeTwoFactorError', () => {
   // Раньше опечатка в коде и мёртвая сессия входа отвечали одинаковым голым 401 — экран не мог
   // различить «попробуй ещё раз» и «начни заново», и обе ветки показывали «неверный код».
   it('различает истёкшую сессию и неверный код — раньше оба были одним и тем же 401', () => {
-    const expired = new PlatformApiError(401, 'x', 'two_factor_challenge_expired');
-    const invalidCode = new PlatformApiError(401, 'x', 'two_factor_code_invalid');
+    const expired = new PlatformApiError(401, 'x', { code: 'two_factor_challenge_expired' });
+    const invalidCode = new PlatformApiError(401, 'x', { code: 'two_factor_code_invalid' });
 
     expect(describeTwoFactorError(expired, t, formatDate)).toEqual({ kind: 'expired' });
     expect(describeTwoFactorError(invalidCode, t, formatDate)).toEqual({
@@ -124,8 +124,8 @@ describe('describeTwoFactorError', () => {
   });
 
   it('блокировка называет время, когда сервер его прислал, и общую фразу — когда нет', () => {
-    const withTime = new PlatformApiError(429, 'x', 'two_factor_locked', null, JSON.stringify({ lockedUntilUtc: '2026-10-01T10:00:00Z' }));
-    const withoutTime = new PlatformApiError(429, 'x', 'two_factor_locked');
+    const withTime = new PlatformApiError(429, 'x', { code: 'two_factor_locked', body: JSON.stringify({ lockedUntilUtc: '2026-10-01T10:00:00Z' }) });
+    const withoutTime = new PlatformApiError(429, 'x', { code: 'two_factor_locked' });
 
     expect(describeTwoFactorError(withTime, t, formatDate)).toEqual({
       kind: 'message',
@@ -140,22 +140,7 @@ describe('describeTwoFactorError', () => {
   it('незнакомый код или сбой сети уходит в общий разбор ошибок', () => {
     expect(describeTwoFactorError(new TypeError('network'), t, formatDate)).toEqual({
       kind: 'message',
-      text: messages.ru['state.error.network']
+      text: messages.ru['error.status.network']
     });
-  });
-});
-
-describe('retryCanHelp', () => {
-  // Кнопка «Повторить» под отказом по правам обманывает: сколько ни жми, ответ тот же, а
-  // настоящее действие — попросить доступ — на экране не названо.
-  it('says no when the answer will not change', () => {
-    expect(retryCanHelp(new PlatformApiError(403, 'Forbidden'))).toBe(false);
-    expect(retryCanHelp(new PlatformApiError(401, 'Unauthorized'))).toBe(false);
-  });
-
-  it('says yes for failures that pass', () => {
-    expect(retryCanHelp(new PlatformApiError(500, 'Server error'))).toBe(true);
-    expect(retryCanHelp(new PlatformApiError(0, 'Timed out'))).toBe(true);
-    expect(retryCanHelp(new TypeError('network'))).toBe(true);
   });
 });

@@ -5,7 +5,8 @@ import { projectOperatorError } from './apiErrors';
 import { createOperatorApiClients, type ReservationSearchResultDto, type SessionTimelineResult } from './operatorApiClients';
 import type { StartReservationSessionRequest } from './api/clients/reservations';
 import { PlatformApiError } from './platformApi';
-import { isOutcomeUnknown, retryKeys } from './unsettledKeys';
+import { isOutcomeUnknown } from '@afk4/http';
+import { retryKeys } from './unsettledKeys';
 import type { OperatorFloorMapState } from './floorMapState';
 import type { Feedback, LoadStatus, OperatorBackendContext, SessionBillingModeId } from './operatorTypes';
 import { hasPermission, permissionNames } from './operatorPermissions';
@@ -277,15 +278,8 @@ export function BackendBookingWorkspace({
       setReloadVersion((v) => v + 1);
       afterSuccess?.();
     } catch (error) {
-      if (error instanceof PlatformApiError && error.status === 409) {
-        try {
-          const body = JSON.parse(error.body) as { code?: string };
-          if (body.code === CommonErrorCodeNames.VersionConflict) {
-            setReloadVersion((v) => v + 1);
-          }
-        } catch {
-          // Preserve the normal projected error when a non-standard 409 body cannot be parsed.
-        }
+      if (error instanceof PlatformApiError && error.status === 409 && error.code === CommonErrorCodeNames.VersionConflict) {
+        setReloadVersion((v) => v + 1);
       }
       setFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -360,15 +354,12 @@ export function BackendBookingWorkspace({
       setReloadVersion((v) => v + 1);
       setDrawerMode(null);
     } catch (error) {
-      if (error instanceof PlatformApiError && error.status === 409) {
-        try {
-          const body = JSON.parse(error.body) as { conflicts?: Array<{ seatId: string }> };
-          setGroupConflicts(new Set((body.conflicts ?? []).map((c) => c.seatId)));
-          setFeedback({ label, state: 'failed', detail: t('op.booking.group.conflict') });
-          return;
-        } catch {
-          // тело не разобрать — падаем в общий обработчик ниже
-        }
+      // Тело не разобрать (details пуст) — падаем в общий обработчик ниже.
+      if (error instanceof PlatformApiError && error.status === 409 && error.details !== null) {
+        const conflicts = (error.details.conflicts ?? []) as Array<{ seatId: string }>;
+        setGroupConflicts(new Set(conflicts.map((c) => c.seatId)));
+        setFeedback({ label, state: 'failed', detail: t('op.booking.group.conflict') });
+        return;
       }
       setFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     }

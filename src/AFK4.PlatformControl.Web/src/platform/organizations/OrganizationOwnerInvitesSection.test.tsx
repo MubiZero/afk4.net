@@ -101,7 +101,7 @@ it('отказ сервера при повторной отправке наз�
     listOrganizationOwnerInvites: mock().mockResolvedValue([activeInvite]),
     createOrganizationOwnerInvite: mock(),
     revokeOrganizationOwnerInvite: mock(),
-    resendOrganizationOwnerInvite: mock().mockRejectedValue(new PlatformApiError(403, 'Forbidden', null))
+    resendOrganizationOwnerInvite: mock().mockRejectedValue(new PlatformApiError(403, 'Forbidden'))
   };
   renderSection(client);
 

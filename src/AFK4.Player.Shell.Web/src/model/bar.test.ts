@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { PlayerApiError } from '../api/playerApi';
+import { ApiError } from '@afk4/http';
 import { MAX_PER_ITEM, barErrorKey, cartLines, cartTotalMinor, changeQuantity, fewLeft } from './bar';
 
 const cola = { productId: 'cola', name: 'Кола', sku: 'C', price: { currencyCode: 'TJS', minorUnits: 1_200 }, stockOnHand: 24 };
@@ -31,9 +31,9 @@ describe('корзина бара', () => {
   });
 
   it('отказы заказа — теми же словами, что в приложении', () => {
-    expect(barErrorKey(new PlayerApiError(409, 'insufficient_funds'))).toBe('playerShell.bar.error.funds');
-    expect(barErrorKey(new PlayerApiError(409, 'no_active_session'))).toBe('playerShell.bar.error.noSession');
-    expect(barErrorKey(new PlayerApiError(409, 'open_shift_required'))).toBe('playerShell.bar.error.counterClosed');
+    expect(barErrorKey(new ApiError(409, 'x', { code: 'insufficient_funds' }))).toBe('playerShell.bar.error.funds');
+    expect(barErrorKey(new ApiError(409, 'x', { code: 'no_active_session' }))).toBe('playerShell.bar.error.noSession');
+    expect(barErrorKey(new ApiError(409, 'x', { code: 'open_shift_required' }))).toBe('playerShell.bar.error.counterClosed');
     expect(barErrorKey(new TypeError('Failed to fetch'))).toBe('playerShell.chooseTime.error.offline');
   });
 });

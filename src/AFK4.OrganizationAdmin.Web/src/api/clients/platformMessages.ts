@@ -1,16 +1,8 @@
+import type { AnnouncementFeedItemDto as PlatformMessageDto } from '@afk4/contracts';
 import { PlatformApiClient } from '../../platformApi';
 
 /** Сообщение платформы клубу. Тело пишет человек и приходит одной строкой — переводу не подлежит. */
-export interface PlatformMessageDto {
-  announcementId: string;
-  title: string;
-  body: string;
-  severity: string;
-  showFromUtc: string;
-  showUntilUtc: string;
-  publishedAtUtc: string;
-  isRead: boolean;
-}
+export type { PlatformMessageDto };
 
 export function createPlatformMessagesClient(api: PlatformApiClient) {
   return {

@@ -5,7 +5,8 @@ import { formatDuration } from '@afk4/formatting';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { formatMoney } from '@afk4/money';
 import { CheckCircle2, Star } from 'lucide-react';
-import { PlayerApiError, getJson, postJson } from '../api/playerApi';
+import { ApiError } from '@afk4/http';
+import { getJson, postJson } from '../api/playerApi';
 import { INTL_LOCALES } from '../model/offers';
 import { SUMMARY_TOKEN_WINDOW_MS, playedMinutes, type EndedVisit } from '../model/visit';
 import { SeatBadge } from '../ui/SeatBadge';
@@ -84,7 +85,7 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
       setRatingState('sent');
     } catch (reason) {
       // Оценка за этот визит уже есть — например, с телефона: для человека это то же «спасибо».
-      setRatingState(reason instanceof PlayerApiError && reason.code === ClubReviewErrorCodeNames.AlreadyReviewed ? 'sent' : 'failed');
+      setRatingState(reason instanceof ApiError && reason.code === ClubReviewErrorCodeNames.AlreadyReviewed ? 'sent' : 'failed');
     }
   };
 

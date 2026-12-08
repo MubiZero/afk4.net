@@ -37,9 +37,9 @@ describe('AccountActivationApi', () => {
 
     const failure = await client
       .accept({ code: 'code-1', userName: 'support1', displayName: 'Имя', password: 'short' }, 'platform-admin')
-      .then(() => null, (cause: unknown) => cause as { status: number; errorCode: string | null });
+      .then(() => null, (cause: unknown) => cause as { status: number; code: string | null });
 
     expect(failure?.status).toBe(400);
-    expect(failure?.errorCode).toBe('invalid_details');
+    expect(failure?.code).toBe('invalid_details');
   });
 });
