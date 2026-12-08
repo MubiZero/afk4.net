@@ -65,6 +65,6 @@ public sealed class NotificationTemplateSubjectTests
     {
         var subject = new EmbeddedTemplateProvider("ru").Get(templateKey, locale).Subject;
 
-        Assert.DoesNotContain("{{code}}", subject, StringComparison.Ordinal);
+        Assert.DoesNotContain("{code}", subject, StringComparison.Ordinal);
     }
 }

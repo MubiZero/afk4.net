@@ -14,7 +14,7 @@ public sealed class StaffPasswordResetSmsTemplateTests
     public void Template_PresentForLocale_WithCodePlaceholder(string locale)
     {
         var template = Provider.Get(NotificationTemplateKeys.StaffPasswordResetSms, locale);
-        Assert.Contains("{{code}}", template.BodyText, StringComparison.Ordinal);
+        Assert.Contains("{code}", template.BodyText, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -29,7 +29,7 @@ public sealed class StaffPasswordResetSmsTemplateTests
     public void RuBody_StaysWithinOneSmsSegment()
     {
         var template = Provider.Get(NotificationTemplateKeys.StaffPasswordResetSms, "ru");
-        var rendered = template.BodyText.Replace("{{code}}", "123456", StringComparison.Ordinal);
+        var rendered = template.BodyText.Replace("{code}", "123456", StringComparison.Ordinal);
         Assert.True(rendered.Length <= 70, $"SMS body is {rendered.Length} chars: \"{rendered}\"");
     }
 }

@@ -24,11 +24,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Notifications\Templates\**\*.json" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\AFK4.Shared.Contracts\AFK4.Shared.Contracts.csproj" />
+    <!-- Тексты уведомлений живут в общем каталоге locales/*.json (ключи notify.*). -->
+    <ProjectReference Include="..\AFK4.Localization\AFK4.Localization.csproj" />
   </ItemGroup>
 
   <ItemGroup>

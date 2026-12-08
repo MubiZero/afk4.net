@@ -31,7 +31,10 @@ const COMPOSED_PREFIXES: { prefix: string; builtAt: string }[] = [
   { prefix: 'platform.audit.source.', builtAt: 'PlatformControl.Web/platform/audit/auditModel.ts' },
   // Действие журнала платформы — тоже строка с сервера: `platform.audit.action.${action}`.
   { prefix: 'platform.audit.action.', builtAt: 'PlatformControl.Web/platform/audit/auditModel.ts' },
-  { prefix: 'journal.outcome.', builtAt: 'PlatformControl.Web/platform/audit/auditModel.ts' }
+  { prefix: 'journal.outcome.', builtAt: 'PlatformControl.Web/platform/audit/auditModel.ts' },
+  // Тексты уведомлений сервер собирает из ключа шаблона: `notify.${templateKey}.subject`. Мёртвые
+  // среди них ловит EmbeddedTemplateProviderTests: каждый ключ обязан принадлежать шаблону из реестра.
+  { prefix: 'notify.', builtAt: 'Platform.Api/Notifications/EmbeddedTemplateProvider.cs' }
 ];
 
 const SOURCE_DIRS = ['src', 'packages', 'brand'];

@@ -6,6 +6,7 @@ WORKDIR /src
 COPY ["global.json", "./"]
 COPY ["Directory.Build.props", "./"]
 COPY ["src/AFK4.Shared.Contracts/AFK4.Shared.Contracts.csproj", "src/AFK4.Shared.Contracts/"]
+COPY ["src/AFK4.Localization/AFK4.Localization.csproj", "src/AFK4.Localization/"]
 COPY ["src/AFK4.Platform.Api/AFK4.Platform.Api.csproj", "src/AFK4.Platform.Api/"]
 
 RUN dotnet restore "src/AFK4.Platform.Api/AFK4.Platform.Api.csproj"

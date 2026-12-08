@@ -1,5 +1,0 @@
-{
-  "subject": "Balance topped up by {{amount}}",
-  "bodyText": "{{amount}} added. Balance: {{balance}}.",
-  "bodyHtml": ""
-}
