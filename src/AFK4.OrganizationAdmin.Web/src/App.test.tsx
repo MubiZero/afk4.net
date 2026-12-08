@@ -2178,7 +2178,7 @@ async function mockPlatformFetch(input: RequestInfo | URL, init?: RequestInit): 
     return jsonResponse({
       period: { fromDate: '2026-07-29', toDate: '2026-07-29', timeZone: 'Asia/Dushanbe', fromUtc: '2026-07-28T19:00:00Z', toUtc: '2026-07-29T19:00:00Z' },
       attentionTotalCount: 0, attentionItems: [],
-      figures: { netRevenue: money(7000), gameplayRevenue: money(3000), posNetSales: money(4000), gameplaySeconds: 7200 },
+      figures: { netRevenue: money(7000), gameplayRevenue: money(3000), posNetSales: money(4000), gameplaySeconds: 7200, tournamentRevenue: money(0) },
       trend: [], activeShift: null
     });
   }
@@ -3136,6 +3136,7 @@ function createCurrentShiftRevenue() {
       time: { currencyCode: 'TJS', minorUnits: 82000 },
       goods: { currencyCode: 'TJS', minorUnits: 41000 },
       noShow: { currencyCode: 'TJS', minorUnits: 0 },
+      tournaments: { currencyCode: 'TJS', minorUnits: 0 },
       total: { currencyCode: 'TJS', minorUnits: 123000 }
     },
     inflow: {

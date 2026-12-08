@@ -63,7 +63,9 @@ public sealed class OrganizationAdminReportService(
         var trendPeriod = await ResolvePeriodAsync(organizationId, branchId, trendFromDate, toDate, cancellationToken);
         var trendGoods = await GoodsMoneyAsync(organizationId, branchId, trendPeriod, cancellationToken);
         var trendGameplay = await GameplayMoneyAsync(organizationId, branchId, trendPeriod, cancellationToken);
-        var periodGameplay = GameplayTotals.Of(await GameplayMoneyAsync(organizationId, branchId, period, cancellationToken));
+        var periodMoney = await GameplayMoneyAsync(organizationId, branchId, period, cancellationToken);
+        var periodGameplay = GameplayTotals.Of(periodMoney.Where(row => !row.IsTournament));
+        var periodTournaments = GameplayTotals.Of(periodMoney.Where(row => row.IsTournament));
         var periodPos = GoodsTotals.Of(await GoodsMoneyAsync(organizationId, branchId, period, cancellationToken));
         var trendTimeZone = TimeZoneInfo.FindSystemTimeZoneById(period.TimeZone);
         for (var offset = 6; offset >= 0; offset--)
@@ -77,9 +79,10 @@ public sealed class OrganizationAdminReportService(
         return new OrganizationAdminSummaryReportDto(
             Dto(period), attention.Count, attention.Take(3).ToList(),
             new OrganizationAdminReportFiguresDto(
-                Money(sales.NetSalesTotal.CurrencyCode, periodPos.Net + periodGameplay.Net),
+                Money(sales.NetSalesTotal.CurrencyCode, periodPos.Net + periodGameplay.Net + periodTournaments.Net),
                 Money(sales.NetSalesTotal.CurrencyCode, periodGameplay.Net),
-                Money(sales.NetSalesTotal.CurrencyCode, periodPos.Net), gameplay.TotalDurationSeconds),
+                Money(sales.NetSalesTotal.CurrencyCode, periodPos.Net), gameplay.TotalDurationSeconds,
+                Money(sales.NetSalesTotal.CurrencyCode, periodTournaments.Net)),
             trend,
             activeShift is null ? null : new OrganizationAdminActiveShiftDto(
                 activeShift.ShiftId, activeShift.OpenedByStaffUserId, activeShift.OpenedAtUtc,
@@ -118,14 +121,17 @@ public sealed class OrganizationAdminReportService(
         var sales = await reports.GetSalesReportAsync(organizationId, branchId, currentQuery, cancellationToken);
         var gameplay = await reports.GetGameplayTimeReportAsync(organizationId, branchId, currentQuery, cancellationToken);
         var gameplayEntries = await GameplayMoneyAsync(organizationId, branchId, period, cancellationToken);
-        var gameplayMoney = GameplayTotals.Of(gameplayEntries);
-        var previousGameplayMoney = GameplayTotals.Of(await GameplayMoneyAsync(organizationId, branchId, previousPeriod, cancellationToken));
+        var gameplayMoney = GameplayTotals.Of(gameplayEntries.Where(row => !row.IsTournament));
+        var tournamentMoney = GameplayTotals.Of(gameplayEntries.Where(row => row.IsTournament));
+        var previousEntries = await GameplayMoneyAsync(organizationId, branchId, previousPeriod, cancellationToken);
+        var previousGameplayMoney = GameplayTotals.Of(previousEntries.Where(row => !row.IsTournament));
+        var previousTournamentMoney = GameplayTotals.Of(previousEntries.Where(row => row.IsTournament));
         var payments = await PosMoneyAsync(organizationId, branchId, period, cancellationToken);
         var goods = await GoodsMoneyAsync(organizationId, branchId, period, cancellationToken);
         var posMoney = GoodsTotals.Of(goods);
         var previousPosMoney = GoodsTotals.Of(await GoodsMoneyAsync(organizationId, branchId, previousPeriod, cancellationToken));
-        var net = posMoney.Net + gameplayMoney.Net;
-        var previousNet = previousPosMoney.Net + previousGameplayMoney.Net;
+        var net = posMoney.Net + gameplayMoney.Net + tournamentMoney.Net;
+        var previousNet = previousPosMoney.Net + previousGameplayMoney.Net + previousTournamentMoney.Net;
         var difference = net - previousNet;
         decimal? percent = previousNet == 0 ? null : Math.Round(difference * 100m / Math.Abs(previousNet), 2);
         var currency = sales.NetSalesTotal.CurrencyCode;
@@ -144,14 +150,19 @@ public sealed class OrganizationAdminReportService(
 
         return new OrganizationAdminRevenueReportDto(
             Dto(period),
-            Money(currency, posMoney.Paid + gameplayMoney.Charged),
-            Money(currency, posMoney.Refunded + gameplayMoney.Refunded),
+            Money(currency, posMoney.Paid + gameplayMoney.Charged + tournamentMoney.Charged),
+            Money(currency, posMoney.Refunded + gameplayMoney.Refunded + tournamentMoney.Refunded),
             Money(currency, net),
             Money(currency, gameplayMoney.Net),
             gameplay.TotalDurationSeconds,
             Money(currency, posMoney.Net),
+            Money(currency, tournamentMoney.Net),
             new OrganizationAdminRevenueComparisonDto(Money(currency, previousNet), difference, percent),
-            [new("gameplay", Money(currency, gameplayMoney.Net)), new("pos", Money(currency, posMoney.Net))],
+            [
+                new("gameplay", Money(currency, gameplayMoney.Net)),
+                new("pos", Money(currency, posMoney.Net)),
+                new("tournaments", Money(currency, tournamentMoney.Net))
+            ],
             paymentMethods,
             operatorAmounts);
     }

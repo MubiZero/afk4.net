@@ -1249,6 +1249,7 @@
   "ledgerTypeTopUp": "Top-up",
   "ledgerTypeTournamentEntryFee": "Event entry fee",
   "ledgerTypeTournamentEntryRefund": "Entry fee returned",
+  "ledgerTypeTournamentPrize": "Tournament prize",
   "ledgerTypeWalletPayment": "Balance payment",
   "stateRetry": "Retry"
 }

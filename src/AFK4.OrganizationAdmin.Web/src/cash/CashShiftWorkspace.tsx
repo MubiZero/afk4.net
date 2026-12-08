@@ -177,6 +177,9 @@ export function CashShiftWorkspace({
                 {current.earned.noShow.minorUnits > 0 && (
                   <div><span>{t('op.shifts.noShow')}</span><strong><Money minorUnits={current.earned.noShow.minorUnits} currencyCode={currencyCode} /></strong><small>{percent(current.earned.noShow.minorUnits)}%</small></div>
                 )}
+                {current.earned.tournaments.minorUnits !== 0 && (
+                  <div><span>{t('op.shifts.tournaments')}</span><strong><Money minorUnits={current.earned.tournaments.minorUnits} currencyCode={currencyCode} /></strong><small>{percent(current.earned.tournaments.minorUnits)}%</small></div>
+                )}
                 <div><span>{t('op.shifts.cash')}</span><strong><Money minorUnits={current.inflow.cash.minorUnits} currencyCode={currencyCode} /></strong><small>{percent(current.inflow.cash.minorUnits)}%</small></div>
                 <div><span>{t('op.shifts.nonCash')}</span><strong><Money minorUnits={current.inflow.nonCash.minorUnits} currencyCode={currencyCode} /></strong><small>{percent(current.inflow.nonCash.minorUnits)}%</small></div>
                 <div><span>{t('op.shifts.walletTopUps')}</span><strong><Money minorUnits={current.inflow.walletTopUps.minorUnits} currencyCode={currencyCode} /></strong></div>

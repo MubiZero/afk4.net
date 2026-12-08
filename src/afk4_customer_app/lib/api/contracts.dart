@@ -761,6 +761,9 @@ abstract final class LedgerEntryTypeNames {
   /// Возврат взноса: игрок снялся до начала или клуб отменил событие. Отдельно от общего
   /// возврата, чтобы в выписке было видно, за что деньги вернулись.
   static const String tournamentEntryRefund = 'tournament_entry_refund';
+  /// Приз турнира, выплаченный деньгами (на кошелёк или наличными): клуб отдаёт часть собранных взносов
+  /// и вычитает её из выручки «Турниры». Приз не деньгами (вещь, время в клубе) сюда не пишется.
+  static const String tournamentPrize = 'tournament_prize';
   /// Чаевые администратору смены с кошелька игрока. Не выручка клуба: клуб их должен сотруднику.
   static const String tip = 'tip';
   /// Начальный остаток из прежней программы клуба: деньги гость заплатил туда, клуб берёт долг на
@@ -8923,10 +8926,12 @@ class DiskHealthDto {
       };
 }
 
-/// Чем смена заработала: проданным временем, товаром и удержанной за неявку предоплатой.
+/// Чем смена заработала: проданным временем, товаром, удержанной за неявку предоплатой и турнирами.
 /// NoShow стоит отдельно от Time намеренно: удержание — это
 /// не проданное время, и сложить их значит показать кассе наигранные часы, которых не было.
 /// В Total оно входит — это заработанные деньги, и потерять их в отчёте нельзя.
+/// Tournaments — взносы за участие за вычетом возвращённых и выплаченных деньгами призов;
+/// тоже не проданное время, поэтому отдельной строкой.
 ///
 /// Контракт: Shifts/ShiftRevenueDto.cs
 class EarnedBreakdownDto {
@@ -8934,18 +8939,21 @@ class EarnedBreakdownDto {
     required this.time,
     required this.goods,
     required this.noShow,
+    required this.tournaments,
     required this.total,
   });
 
   final MoneyDto time;
   final MoneyDto goods;
   final MoneyDto noShow;
+  final MoneyDto tournaments;
   final MoneyDto total;
 
   factory EarnedBreakdownDto.fromJson(Map<String, dynamic> json) => EarnedBreakdownDto(
         time: MoneyDto.fromJson(json['time'] as Map<String, dynamic>),
         goods: MoneyDto.fromJson(json['goods'] as Map<String, dynamic>),
         noShow: MoneyDto.fromJson(json['noShow'] as Map<String, dynamic>),
+        tournaments: MoneyDto.fromJson(json['tournaments'] as Map<String, dynamic>),
         total: MoneyDto.fromJson(json['total'] as Map<String, dynamic>),
       );
 
@@ -8953,6 +8961,7 @@ class EarnedBreakdownDto {
         'time': time.toJson(),
         'goods': goods.toJson(),
         'noShow': noShow.toJson(),
+        'tournaments': tournaments.toJson(),
         'total': total.toJson(),
       };
 }
@@ -11920,6 +11929,7 @@ class OperatorDashboardRevenueSummaryDto {
     required this.posNetSales,
     required this.gameplayRevenue,
     required this.totalRevenue,
+    required this.tournamentRevenue,
     required this.posCheckCount,
     required this.newPlayerCount,
   });
@@ -11927,6 +11937,7 @@ class OperatorDashboardRevenueSummaryDto {
   final MoneyDto posNetSales;
   final MoneyDto gameplayRevenue;
   final MoneyDto totalRevenue;
+  final MoneyDto tournamentRevenue;
   final int posCheckCount;
   final int newPlayerCount;
 
@@ -11934,6 +11945,7 @@ class OperatorDashboardRevenueSummaryDto {
         posNetSales: MoneyDto.fromJson(json['posNetSales'] as Map<String, dynamic>),
         gameplayRevenue: MoneyDto.fromJson(json['gameplayRevenue'] as Map<String, dynamic>),
         totalRevenue: MoneyDto.fromJson(json['totalRevenue'] as Map<String, dynamic>),
+        tournamentRevenue: MoneyDto.fromJson(json['tournamentRevenue'] as Map<String, dynamic>),
         posCheckCount: (json['posCheckCount'] as num).toInt(),
         newPlayerCount: (json['newPlayerCount'] as num).toInt(),
       );
@@ -11942,6 +11954,7 @@ class OperatorDashboardRevenueSummaryDto {
         'posNetSales': posNetSales.toJson(),
         'gameplayRevenue': gameplayRevenue.toJson(),
         'totalRevenue': totalRevenue.toJson(),
+        'tournamentRevenue': tournamentRevenue.toJson(),
         'posCheckCount': posCheckCount,
         'newPlayerCount': newPlayerCount,
       };
@@ -12206,18 +12219,21 @@ class OrganizationAdminReportFiguresDto {
     required this.gameplayRevenue,
     required this.posNetSales,
     required this.gameplaySeconds,
+    required this.tournamentRevenue,
   });
 
   final MoneyDto netRevenue;
   final MoneyDto gameplayRevenue;
   final MoneyDto posNetSales;
   final int gameplaySeconds;
+  final MoneyDto tournamentRevenue;
 
   factory OrganizationAdminReportFiguresDto.fromJson(Map<String, dynamic> json) => OrganizationAdminReportFiguresDto(
         netRevenue: MoneyDto.fromJson(json['netRevenue'] as Map<String, dynamic>),
         gameplayRevenue: MoneyDto.fromJson(json['gameplayRevenue'] as Map<String, dynamic>),
         posNetSales: MoneyDto.fromJson(json['posNetSales'] as Map<String, dynamic>),
         gameplaySeconds: (json['gameplaySeconds'] as num).toInt(),
+        tournamentRevenue: MoneyDto.fromJson(json['tournamentRevenue'] as Map<String, dynamic>),
       );
 
   Map<String, dynamic> toJson() => {
@@ -12225,6 +12241,7 @@ class OrganizationAdminReportFiguresDto {
         'gameplayRevenue': gameplayRevenue.toJson(),
         'posNetSales': posNetSales.toJson(),
         'gameplaySeconds': gameplaySeconds,
+        'tournamentRevenue': tournamentRevenue.toJson(),
       };
 }
 
@@ -12321,6 +12338,7 @@ class OrganizationAdminRevenueReportDto {
     required this.gameplayRevenue,
     required this.gameplaySeconds,
     required this.posNetSales,
+    required this.tournamentRevenue,
     required this.comparison,
     required this.sources,
     required this.paymentMethods,
@@ -12334,6 +12352,7 @@ class OrganizationAdminRevenueReportDto {
   final MoneyDto gameplayRevenue;
   final int gameplaySeconds;
   final MoneyDto posNetSales;
+  final MoneyDto tournamentRevenue;
   final OrganizationAdminRevenueComparisonDto comparison;
   final List<OrganizationAdminRevenueSourceDto> sources;
   final List<OrganizationAdminRevenueBreakdownDto> paymentMethods;
@@ -12347,6 +12366,7 @@ class OrganizationAdminRevenueReportDto {
         gameplayRevenue: MoneyDto.fromJson(json['gameplayRevenue'] as Map<String, dynamic>),
         gameplaySeconds: (json['gameplaySeconds'] as num).toInt(),
         posNetSales: MoneyDto.fromJson(json['posNetSales'] as Map<String, dynamic>),
+        tournamentRevenue: MoneyDto.fromJson(json['tournamentRevenue'] as Map<String, dynamic>),
         comparison: OrganizationAdminRevenueComparisonDto.fromJson(json['comparison'] as Map<String, dynamic>),
         sources: (json['sources'] as List<dynamic>).map((item) => OrganizationAdminRevenueSourceDto.fromJson(item as Map<String, dynamic>)).toList(),
         paymentMethods: (json['paymentMethods'] as List<dynamic>).map((item) => OrganizationAdminRevenueBreakdownDto.fromJson(item as Map<String, dynamic>)).toList(),
@@ -12361,6 +12381,7 @@ class OrganizationAdminRevenueReportDto {
         'gameplayRevenue': gameplayRevenue.toJson(),
         'gameplaySeconds': gameplaySeconds,
         'posNetSales': posNetSales.toJson(),
+        'tournamentRevenue': tournamentRevenue.toJson(),
         'comparison': comparison.toJson(),
         'sources': sources.map((item) => item.toJson()).toList(),
         'paymentMethods': paymentMethods.map((item) => item.toJson()).toList(),

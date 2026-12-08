@@ -12,7 +12,7 @@ function openRevenue(): ShiftRevenueDto {
   return {
     shiftId: 's1', organizationId: 'o', branchId: 'b1',
     openedByStaffUserId: 'u1', closedByStaffUserId: null, state: 'open',
-    earned: { time: m(80000), goods: m(41000), noShow: m(2000), total: m(123000) },
+    earned: { time: m(80000), goods: m(41000), noShow: m(2000), tournaments: m(0), total: m(123000) },
     inflow: { cash: m(90000), nonCash: m(33000), walletTopUps: m(15000), directTotal: m(123000) },
     cash: { starting: m(100000), expected: m(190000), counted: null, difference: null },
     openedAtUtc: '2026-06-24T08:00:00Z', closedAtUtc: null
@@ -51,6 +51,13 @@ describe('buildShiftReportText', () => {
   it('удержания за неявку — отдельная строка выручки в печатном отчёте', () => {
     const text = buildShiftReportText(buildShiftReportData(openRevenue()), 'x', 'TJS', t);
     expect(text).toContain('Неявки: 20 с.');
+  });
+
+  it('взносы турниров за вычетом возвратов и призов — отдельная строка выручки', () => {
+    const revenue = openRevenue();
+    revenue.earned.tournaments = m(3000);
+    const text = buildShiftReportText(buildShiftReportData(revenue), 'x', 'TJS', t);
+    expect(text).toContain('Турниры: 30 с.');
   });
 
   it('Z-текст помечен как Z и показывает расхождение', () => {

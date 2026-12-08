@@ -17,6 +17,7 @@ const summary: OperatorDashboardSummaryDto = {
     posNetSales: zeroMoney,
     gameplayRevenue: zeroMoney,
     totalRevenue: { minorUnits: 15000, currencyCode: 'TJS' },
+    tournamentRevenue: { minorUnits: 0, currencyCode: 'TJS' },
     posCheckCount: 0,
     newPlayerCount: 0
   },

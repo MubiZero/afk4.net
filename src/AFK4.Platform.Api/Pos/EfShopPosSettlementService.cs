@@ -2,6 +2,7 @@ using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Inventory;
 using AFK4.Platform.Api.Receipts;
+using AFK4.Platform.Api.Shifts;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Inventory;
 using AFK4.Shared.Contracts.Payments;
@@ -391,7 +392,9 @@ public sealed class EfShopPosSettlementService(
             return ShopPosSettlementResult.Reject(InventoryErrorCodeNames.CurrencyMismatch);
         }
 
-        var refundShiftId = await ResolveRefundShiftAsync(sale, request.Now, cancellationToken);
+        // Возврат игрока не должен падать из-за закрытой кассы: смена продажи — последний запасной вариант.
+        var refundShiftId = await PlayerMoneyShift.ResolveAsync(
+            dbContext, sale.OrganizationId, sale.BranchId, sale.CurrencyCode, request.Now, cancellationToken) ?? sale.ShiftId;
         var receiptNumber = await receiptNumberGenerator.GenerateAsync(
             sale.OrganizationId,
             sale.BranchId,
@@ -488,27 +491,6 @@ public sealed class EfShopPosSettlementService(
 
         return ShopPosSettlementResult.Ok(sale, lines, walletResult.Entry, refundReceipt);
     }
-
-    /// <summary>
-    /// Смена, в которую ложится возврат: открытая сейчас, как при возврате чека на стойке (EfPosSettlementService),
-    /// чтобы подписанный отчёт закрытой смены не менялся задним числом. Возврат приходит от игрока или сам
-    /// (отмена заказа), и отказать ему из-за закрытой кассы нельзя, а «open_shift_required» здесь невозможен:
-    /// без открытой смены берётся последняя открытая до этой минуты, а если смен ещё не было, смена продажи.
-    /// Возврат в кошелёк не двигает наличные, меняется только строка выручки.
-    /// </summary>
-    private async Task<Guid> ResolveRefundShiftAsync(PosSaleEntity sale, DateTimeOffset now, CancellationToken cancellationToken) =>
-        await dbContext.Shifts
-            .AsNoTracking()
-            .Where(candidate =>
-                candidate.OrganizationId == sale.OrganizationId &&
-                candidate.BranchId == sale.BranchId &&
-                candidate.CurrencyCode == sale.CurrencyCode &&
-                (candidate.State == ShiftStateNames.Open || candidate.OpenedAtUtc <= now))
-            .OrderBy(candidate => candidate.State == ShiftStateNames.Open ? 0 : 1)
-            .ThenByDescending(candidate => candidate.OpenedAtUtc)
-            .Select(candidate => (Guid?)candidate.ShiftId)
-            .FirstOrDefaultAsync(cancellationToken)
-        ?? sale.ShiftId;
 
     private static Dictionary<Guid, int>? AggregateLines(IReadOnlyList<ShopOrderLineInput> lines)
     {

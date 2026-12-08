@@ -135,6 +135,32 @@ public sealed class RevenueParityPostgresTests
     }
 
     /// <summary>
+    /// Взносы турнира — своя строка «Турниры» в смене и «Сводке»: взнос плюс, возврат при отмене и приз деньгами
+    /// минус. Итог дня, смены, снимка и сводки владельца сходится, а строка в смене и в «Сводке» одна и та же.
+    /// </summary>
+    [PlatformAdminPostgresFact]
+    public async Task Tournaments_AreTheirOwnLine_AndTheirRefundsAndPrizesAreSubtracted()
+    {
+        await using var schema = await SeedAsync(db =>
+        {
+            Entry(db, FirstShift, LedgerEntryTypeNames.GameplayCharge, -4_000, FirstMidnight.AddHours(10), Guid.NewGuid());
+            Entry(db, FirstShift, LedgerEntryTypeNames.TournamentEntryFee, -5_000, FirstMidnight.AddHours(11));
+            Entry(db, FirstShift, LedgerEntryTypeNames.TournamentEntryFee, -5_000, FirstMidnight.AddHours(11));
+            // Игрок снялся: возврат взноса своим типом, без ссылки на запись взноса.
+            Entry(db, FirstShift, LedgerEntryTypeNames.TournamentEntryRefund, 5_000, FirstMidnight.AddHours(12));
+            Entry(db, FirstShift, LedgerEntryTypeNames.TournamentPrize, 2_000, FirstMidnight.AddHours(20));
+        });
+
+        var figures = await FiguresAsync(schema, FirstDay, FirstShift);
+
+        figures.AssertAgree(7_000);
+        Assert.Equal(4_000, figures.ShiftTime);
+        Assert.Equal(3_000, figures.ShiftTournaments);
+        Assert.Equal(3_000, figures.OwnerTournaments);
+        Assert.Equal(3_000, figures.DashboardTournaments);
+    }
+
+    /// <summary>
     /// Заказ из магазина игрока оплачен с кошелька в первую смену и возвращён на следующий день, когда открыта
     /// вторая смена. Возврат считается днём возврата и лежит в смене, открытой сейчас: «Сводка» и смена
     /// согласны в оба дня, смена продажи не меняется задним числом.
@@ -238,7 +264,8 @@ public sealed class RevenueParityPostgresTests
         Assert.Equal(ReportMoney.Format(summary.MinorUnits, summary.CurrencyCode, locale), telegram.Tokens["revenue"]);
     }
 
-    private sealed record Figures(long Dashboard, long Owner, long Shift, long Snapshot, long ShiftTime, long ShiftNoShow)
+    private sealed record Figures(long Dashboard, long Owner, long Shift, long Snapshot, long ShiftTime, long ShiftNoShow,
+        long ShiftTournaments, long OwnerTournaments, long DashboardTournaments)
     {
         public void AssertAgree(long expected) => Assert.Equal(
             (expected, expected, expected, expected),
@@ -262,7 +289,10 @@ public sealed class RevenueParityPostgresTests
             shift!.Earned.Total.MinorUnits,
             snapshot.RevenueMinorUnits,
             shift.Earned.Time.MinorUnits,
-            shift.Earned.NoShow.MinorUnits);
+            shift.Earned.NoShow.MinorUnits,
+            shift.Earned.Tournaments.MinorUnits,
+            owner.Figures.TournamentRevenue.MinorUnits,
+            dashboard.Revenue.TournamentRevenue.MinorUnits);
     }
 
     private static readonly Guid ShopSaleId = Guid.Parse("e7e7e7e7-e7e7-4e7e-8e7e-e7e7e7e7e7e7");

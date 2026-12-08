@@ -1249,6 +1249,7 @@
   "ledgerTypeTopUp": "Пуркунӣ",
   "ledgerTypeTournamentEntryFee": "Пардохти чорабинӣ",
   "ledgerTypeTournamentEntryRefund": "Баргардонидани пардохт",
+  "ledgerTypeTournamentPrize": "Ҷоизаи мусобиқа",
   "ledgerTypeWalletPayment": "Пардохт аз тавозун",
   "stateRetry": "Такрор"
 }

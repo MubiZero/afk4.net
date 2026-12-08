@@ -1249,6 +1249,7 @@
   "ledgerTypeTopUp": "Пополнение",
   "ledgerTypeTournamentEntryFee": "Взнос за событие",
   "ledgerTypeTournamentEntryRefund": "Возврат взноса",
+  "ledgerTypeTournamentPrize": "Приз турнира",
   "ledgerTypeWalletPayment": "Оплата с баланса",
   "stateRetry": "Повторить"
 }

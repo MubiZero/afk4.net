@@ -21,7 +21,7 @@ public static class NotificationTemplateTokens
             [NotificationTemplateKeys.TelegramUnlinked] = [],
             [NotificationTemplateKeys.TelegramLinkExpired] = [],
             [NotificationTemplateKeys.ShiftClosed] =
-                ["branchName", "closedBy", "period", "earnedTotal", "earnedTime", "earnedGoods", "cashIn", "nonCashIn",
+                ["branchName", "closedBy", "period", "earnedTotal", "earnedTime", "earnedGoods", "earnedTournaments", "cashIn", "nonCashIn",
                  "expectedCash", "countedCash", "difference"],
             [NotificationTemplateKeys.PowerOutage] = ["branchName", "time", "pcCount"],
             [NotificationTemplateKeys.DeviceDiskFailing] = ["branchName", "pcName", "detail"],
@@ -30,7 +30,7 @@ public static class NotificationTemplateTokens
             [NotificationTemplateKeys.OfflineJournalSynced] =
                 ["branchName", "since", "till", "sessions", "extensions", "sales", "cash", "rejected", "rejectedCash"],
             [NotificationTemplateKeys.BranchDailySummary] =
-                ["branchName", "date", "revenue", "gameplay", "goods", "playedHours", "attentionCount"],
+                ["branchName", "date", "revenue", "gameplay", "goods", "tournaments", "playedHours", "attentionCount"],
             [NotificationTemplateKeys.InvoiceIssued] = InvoiceTokens,
             [NotificationTemplateKeys.InvoicePaid] = InvoiceTokens,
             [NotificationTemplateKeys.InvoiceOverdue] = InvoiceTokens,

@@ -1,6 +1,7 @@
 using System.Data;
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Shifts;
 using AFK4.Platform.Api.Tenancy;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Tournaments;
@@ -142,13 +143,15 @@ public sealed class EfTournamentService(PlatformDbContext dbContext, TimeProvide
                 && registration.State == TournamentRegistrationStateNames.Registered)
             .ToListAsync(ct);
 
+        var refundShiftId = await PlayerMoneyShift.ResolveAsync(
+            dbContext, organizationId, tournament.BranchId, tournament.CurrencyCode, now, ct);
         foreach (var registration in registrations)
         {
             registration.State = TournamentRegistrationStateNames.Cancelled;
             registration.CancelledAtUtc = now;
             if (registration.EntryFeeMinorUnits > 0)
             {
-                dbContext.LedgerEntries.Add(RefundEntry(tournament, registration, actorStaffUserId, now));
+                dbContext.LedgerEntries.Add(RefundEntry(tournament, registration, actorStaffUserId, now, refundShiftId));
             }
         }
 
@@ -351,7 +354,9 @@ public sealed class EfTournamentService(PlatformDbContext dbContext, TimeProvide
                 reversesLedgerEntryId: null,
                 // Взнос списывает сам игрок из приложения — сотрудника за этой строкой нет.
                 actorStaffUserId: Guid.Empty,
-                now));
+                now,
+                shiftId: await PlayerMoneyShift.ResolveAsync(
+                    dbContext, organizationId, tournament.BranchId, tournament.CurrencyCode, now, ct)));
         }
 
         try
@@ -401,7 +406,9 @@ public sealed class EfTournamentService(PlatformDbContext dbContext, TimeProvide
         registration.CancelledAtUtc = now;
         if (registration.EntryFeeMinorUnits > 0)
         {
-            dbContext.LedgerEntries.Add(RefundEntry(tournament, registration, actorStaffUserId: Guid.Empty, now));
+            dbContext.LedgerEntries.Add(RefundEntry(
+                tournament, registration, actorStaffUserId: Guid.Empty, now,
+                await PlayerMoneyShift.ResolveAsync(dbContext, organizationId, tournament.BranchId, tournament.CurrencyCode, now, ct)));
         }
 
         await dbContext.SaveChangesAsync(ct);
@@ -413,7 +420,8 @@ public sealed class EfTournamentService(PlatformDbContext dbContext, TimeProvide
         TournamentEntity tournament,
         TournamentRegistrationEntity registration,
         Guid actorStaffUserId,
-        DateTimeOffset now) =>
+        DateTimeOffset now,
+        Guid? shiftId) =>
         BillingEntryFactory.Create(
             tournament.OrganizationId,
             tournament.BranchId,
@@ -429,7 +437,8 @@ public sealed class EfTournamentService(PlatformDbContext dbContext, TimeProvide
             tournament.Title,
             reversesLedgerEntryId: null,
             actorStaffUserId,
-            now);
+            now,
+            shiftId);
 
     private Task<TournamentEntity?> LoadAsync(Guid organizationId, Guid tournamentId, CancellationToken ct) =>
         dbContext.Tournaments

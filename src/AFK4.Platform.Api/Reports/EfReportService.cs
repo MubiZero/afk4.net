@@ -649,8 +649,9 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
         // Одно правило с «Сводкой» (BranchRevenue), только по смене, а не по дню. Неявка — заработок клуба,
         // но не проданное время: отдельной строкой, иначе отчёт покажет часы, которых не было.
         var revenue = data.Revenue.Where(e => e.ShiftId == shift.ShiftId && Cur(e.CurrencyCode)).ToList();
-        var earnedTime = revenue.Where(e => !e.IsNoShow).Sum(e => e.Impact);
+        var earnedTime = revenue.Where(e => !e.IsNoShow && !e.IsTournament).Sum(e => e.Impact);
         var earnedNoShow = revenue.Where(e => e.IsNoShow).Sum(e => e.Impact);
+        var earnedTournaments = revenue.Where(e => e.IsTournament).Sum(e => e.Impact);
         // Чек — в смену, где оплачен, возврат — в смену, где отдан (его платёж). Раньше возвращённый чек
         // выпадал из смены продажи задним числом, а смена возврата его не видела.
         var earnedGoods = sales.Where(s => Cur(s.CurrencyCode) && s.PaidAtUtc != null).Sum(s => s.TotalMinorUnits)
@@ -683,7 +684,8 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 Money(currency, earnedTime),
                 Money(currency, earnedGoods),
                 Money(currency, earnedNoShow),
-                Money(currency, earnedTime + earnedGoods + earnedNoShow)),
+                Money(currency, earnedTournaments),
+                Money(currency, earnedTime + earnedGoods + earnedNoShow + earnedTournaments)),
             new InflowBreakdownDto(Money(currency, cash), Money(currency, nonCash), Money(currency, walletTopUps), Money(currency, cash + nonCash)),
             new CashReconciliationDto(
                 Money(currency, shift.StartingCashMinorUnits),
