@@ -11,8 +11,6 @@ namespace AFK4.Platform.Api.Reports;
 
 public sealed class EfReportService(PlatformDbContext dbContext) : IReportService
 {
-    private const string PaymentKindPayment = "payment";
-    private const string PaymentKindRefund = "refund";
     private const int DefaultLimit = 50;
     private const int MaxLimit = 200;
 
@@ -184,10 +182,10 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 .Where(payment => payment.PosSaleId == sale.PosSaleId && IsCurrency(payment.CurrencyCode, currencyCode))
                 .ToList();
             var paidAmount = salePayments
-                .Where(payment => payment.PaymentKind == PaymentKindPayment)
+                .Where(payment => payment.PaymentKind == PaymentKindNames.Payment)
                 .Sum(payment => payment.AmountMinorUnits);
             var refundAmount = salePayments
-                .Where(payment => payment.PaymentKind == PaymentKindRefund)
+                .Where(payment => payment.PaymentKind == PaymentKindNames.Refund)
                 .Sum(payment => payment.AmountMinorUnits);
             var saleLines = lines.Where(line => line.PosSaleId == sale.PosSaleId).ToList();
             var grossCostMinorUnits = sale.State is PosSaleStateNames.Paid or PosSaleStateNames.Refunded
@@ -664,7 +662,7 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
         long MethodNet(string method) =>
             payments
                 .Where(p => p.PaymentMethod == method && Cur(p.CurrencyCode)
-                    && (p.PaymentKind == PaymentKindPayment || p.PaymentKind == PaymentKindRefund))
+                    && (p.PaymentKind == PaymentKindNames.Payment || p.PaymentKind == PaymentKindNames.Refund))
                 .Sum(p => p.AmountMinorUnits);
 
         var cash = MethodNet(PaymentMethodNames.Cash);

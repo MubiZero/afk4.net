@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Identity;
 using AFK4.Shared.Contracts.Platform.Auth;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,7 +33,7 @@ public sealed class OpaquePlatformAdminTokenService(
         }
 
         var now = timeProvider.GetUtcNow();
-        var refreshTokenHash = HashToken(request.RefreshToken);
+        var refreshTokenHash = OpaqueToken.Hash(request.RefreshToken);
         var refreshToken = await dbContext.PlatformAdminRefreshTokens
             .Where(candidate => candidate.TokenHash == refreshTokenHash && candidate.RevokedAtUtc == null && candidate.ExpiresAtUtc > now)
             .SingleOrDefaultAsync(cancellationToken);
@@ -64,7 +65,7 @@ public sealed class OpaquePlatformAdminTokenService(
         }
 
         var now = timeProvider.GetUtcNow();
-        var tokenHash = HashToken(bearerToken);
+        var tokenHash = OpaqueToken.Hash(bearerToken);
         var token = await dbContext.PlatformAdminAccessTokens
             .AsNoTracking()
             .Where(candidate => candidate.TokenHash == tokenHash && candidate.RevokedAtUtc == null && candidate.ExpiresAtUtc > now)
@@ -94,7 +95,7 @@ public sealed class OpaquePlatformAdminTokenService(
         }
 
         var now = timeProvider.GetUtcNow();
-        var refreshTokenHash = HashToken(request.RefreshToken);
+        var refreshTokenHash = OpaqueToken.Hash(request.RefreshToken);
         var refreshToken = await dbContext.PlatformAdminRefreshTokens
             .Where(candidate => candidate.TokenHash == refreshTokenHash && candidate.RevokedAtUtc == null)
             .SingleOrDefaultAsync(cancellationToken);
@@ -130,14 +131,14 @@ public sealed class OpaquePlatformAdminTokenService(
         var now = timeProvider.GetUtcNow();
         var accessTokenExpiresAt = now.Add(AccessTokenLifetime);
         var refreshTokenExpiresAt = now.Add(RefreshTokenLifetime);
-        var accessToken = CreateToken(Guid.NewGuid());
-        var refreshToken = CreateToken(Guid.NewGuid());
+        var accessToken = OpaqueToken.Create(Guid.NewGuid());
+        var refreshToken = OpaqueToken.Create(Guid.NewGuid());
 
         dbContext.PlatformAdminAccessTokens.Add(new PlatformAdminAccessTokenEntity
         {
             PlatformAdminAccessTokenId = Guid.NewGuid(),
             PlatformAdminUserId = user.PlatformAdminUserId,
-            TokenHash = HashToken(accessToken),
+            TokenHash = OpaqueToken.Hash(accessToken),
             CreatedAtUtc = now,
             ExpiresAtUtc = accessTokenExpiresAt
         });
@@ -145,7 +146,7 @@ public sealed class OpaquePlatformAdminTokenService(
         {
             PlatformAdminRefreshTokenId = Guid.NewGuid(),
             PlatformAdminUserId = user.PlatformAdminUserId,
-            TokenHash = HashToken(refreshToken),
+            TokenHash = OpaqueToken.Hash(refreshToken),
             CreatedAtUtc = now,
             ExpiresAtUtc = refreshTokenExpiresAt
         });
@@ -207,16 +208,5 @@ public sealed class OpaquePlatformAdminTokenService(
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToArray();
         return JsonSerializer.Serialize(distinct);
-    }
-
-    private static string CreateToken(Guid tokenId)
-    {
-        var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        return $"{tokenId:N}.{secret}";
-    }
-
-    private static byte[] HashToken(string token)
-    {
-        return SHA256.HashData(Encoding.UTF8.GetBytes(token));
     }
 }

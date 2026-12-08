@@ -28,7 +28,7 @@ public sealed class OpaqueStaffTokenService(
         }
 
         var now = timeProvider.GetUtcNow();
-        var refreshTokenHash = HashToken(request.RefreshToken);
+        var refreshTokenHash = OpaqueToken.Hash(request.RefreshToken);
         var refreshToken = await dbContext.StaffRefreshTokens
             .Where(candidate =>
                 candidate.TokenHash == refreshTokenHash &&
@@ -66,7 +66,7 @@ public sealed class OpaqueStaffTokenService(
         }
 
         var now = timeProvider.GetUtcNow();
-        var tokenHash = HashToken(bearerToken);
+        var tokenHash = OpaqueToken.Hash(bearerToken);
         // Поиск по хешу (уникальный индекс), а не перебор всех живых токенов в памяти: проверка
         // идёт на каждый запрос Панели, и раньше её цена росла с числом сотрудников на платформе.
         var token = await dbContext.StaffAccessTokens
@@ -106,7 +106,7 @@ public sealed class OpaqueStaffTokenService(
         }
 
         var now = timeProvider.GetUtcNow();
-        var refreshTokenHash = HashToken(request.RefreshToken);
+        var refreshTokenHash = OpaqueToken.Hash(request.RefreshToken);
         var refreshToken = await dbContext.StaffRefreshTokens
             .Where(candidate =>
                 candidate.TokenHash == refreshTokenHash &&
@@ -126,7 +126,7 @@ public sealed class OpaqueStaffTokenService(
         // пришёл без него — гасить нечего, отзыва refresh достаточно.
         if (!string.IsNullOrWhiteSpace(accessToken))
         {
-            var accessTokenHash = HashToken(accessToken);
+            var accessTokenHash = OpaqueToken.Hash(accessToken);
             var presentedAccessToken = await dbContext.StaffAccessTokens
                 .Where(candidate =>
                     candidate.TokenHash == accessTokenHash &&
@@ -151,15 +151,15 @@ public sealed class OpaqueStaffTokenService(
         var now = timeProvider.GetUtcNow();
         var accessTokenExpiresAt = now.Add(AccessTokenLifetime);
         var refreshTokenExpiresAt = now.Add(RefreshTokenLifetime);
-        var accessToken = CreateToken(Guid.NewGuid());
-        var refreshToken = CreateToken(Guid.NewGuid());
+        var accessToken = OpaqueToken.Create(Guid.NewGuid());
+        var refreshToken = OpaqueToken.Create(Guid.NewGuid());
 
         dbContext.StaffAccessTokens.Add(new StaffAccessTokenEntity
         {
             StaffAccessTokenId = Guid.NewGuid(),
             StaffUserId = user.StaffUserId,
             OrganizationId = user.OrganizationId,
-            TokenHash = HashToken(accessToken),
+            TokenHash = OpaqueToken.Hash(accessToken),
             CreatedAtUtc = now,
             ExpiresAtUtc = accessTokenExpiresAt
         });
@@ -168,7 +168,7 @@ public sealed class OpaqueStaffTokenService(
             StaffRefreshTokenId = Guid.NewGuid(),
             StaffUserId = user.StaffUserId,
             OrganizationId = user.OrganizationId,
-            TokenHash = HashToken(refreshToken),
+            TokenHash = OpaqueToken.Hash(refreshToken),
             CreatedAtUtc = now,
             ExpiresAtUtc = refreshTokenExpiresAt
         });
@@ -223,16 +223,5 @@ public sealed class OpaqueStaffTokenService(
             RoleNames = roleNames,
             PermissionsByBranch = byBranch
         };
-    }
-
-    private static string CreateToken(Guid tokenId)
-    {
-        var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        return $"{tokenId:N}.{secret}";
-    }
-
-    private static byte[] HashToken(string token)
-    {
-        return SHA256.HashData(Encoding.UTF8.GetBytes(token));
     }
 }

@@ -2,6 +2,7 @@ using System.Globalization;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Notifications;
 using AFK4.Platform.Api.Notifications.Telegram;
+using AFK4.Platform.Api.Platform.Billing;
 using AFK4.Shared.Contracts.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -89,5 +90,5 @@ public sealed class EfShiftDiscrepancyNotifier(
         await notifications.SendAsync(request, cancellationToken);
     }
 
-    private static string Money(long minorUnits) => (minorUnits / 100m).ToString("0.00", CultureInfo.InvariantCulture);
+    private static string Money(long minorUnits) => MoneyFormatting.ToPlainAmount(minorUnits);
 }

@@ -527,7 +527,7 @@ public sealed class SessionBillingService(
             SessionId = session.SessionId,
             ShiftId = shiftId,
             CreatedByStaffUserId = actorStaffUserId,
-            PaymentKind = "payment",
+            PaymentKind = PaymentKindNames.Payment,
             Provider = "manual",
             PaymentMethod = PaymentMethodNames.Cash,
             CurrencyCode = currencyCode,

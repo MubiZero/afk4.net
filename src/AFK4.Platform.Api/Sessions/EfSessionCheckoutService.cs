@@ -339,7 +339,7 @@ public sealed class EfSessionCheckoutService(
                     SessionId = sessionId,
                     ShiftId = shiftId,
                     CreatedByStaffUserId = actorStaffUserId,
-                    PaymentKind = "payment",
+                    PaymentKind = PaymentKindNames.Payment,
                     Provider = part.PaymentMethod == PaymentMethodNames.Wallet ? "wallet" : "manual",
                     PaymentMethod = part.PaymentMethod,
                     CurrencyCode = currency,

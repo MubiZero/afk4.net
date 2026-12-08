@@ -198,7 +198,7 @@ public sealed class EfPosSettlementService(
                     PosSaleId = sale.PosSaleId,
                     ShiftId = sale.ShiftId,
                     CreatedByStaffUserId = actorStaffUserId,
-                    PaymentKind = "payment",
+                    PaymentKind = PaymentKindNames.Payment,
                     Provider = isWallet ? "wallet" : "manual",
                     PaymentMethod = part.PaymentMethod,
                     LedgerEntryId = isWallet ? walletDebit!.LedgerEntryId : null,
@@ -336,7 +336,7 @@ public sealed class EfPosSettlementService(
                     .AsNoTracking()
                     .AnyAsync(payment =>
                         payment.PosSaleId == sale.PosSaleId &&
-                        payment.PaymentKind == "refund",
+                        payment.PaymentKind == PaymentKindNames.Refund,
                         cancellationToken) ||
                 await dbContext.Receipts
                     .AsNoTracking()
@@ -459,7 +459,7 @@ public sealed class EfPosSettlementService(
                     PosSaleId = sale.PosSaleId,
                     ShiftId = sale.ShiftId,
                     CreatedByStaffUserId = actorStaffUserId,
-                    PaymentKind = "refund",
+                    PaymentKind = PaymentKindNames.Refund,
                     Provider = payment.Provider,
                     PaymentMethod = payment.PaymentMethod,
                     LedgerEntryId = reversal?.LedgerEntryId,
@@ -727,7 +727,7 @@ public sealed class EfPosSettlementService(
     {
         var directPayments = await dbContext.Payments
             .AsNoTracking()
-            .Where(payment => payment.PosSaleId == sale.PosSaleId && payment.PaymentKind == "payment")
+            .Where(payment => payment.PosSaleId == sale.PosSaleId && payment.PaymentKind == PaymentKindNames.Payment)
             .OrderBy(payment => payment.CreatedAtUtc)
             .ThenBy(payment => payment.PaymentId)
             .ToListAsync(cancellationToken);
@@ -741,7 +741,7 @@ public sealed class EfPosSettlementService(
         // the sale, and historical wallet rows have no ledger link that could be reversed safely.
         var sessionPayments = await dbContext.Payments
             .AsNoTracking()
-            .Where(payment => payment.SessionId == sessionId && payment.PaymentKind == "payment")
+            .Where(payment => payment.SessionId == sessionId && payment.PaymentKind == PaymentKindNames.Payment)
             .OrderBy(payment => payment.CreatedAtUtc)
             .ThenBy(payment => payment.PaymentId)
             .Take(2)

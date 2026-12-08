@@ -132,7 +132,7 @@ public sealed class OfflineCashRecords(
             PosSaleId = sale.PosSaleId,
             ShiftId = record.ShiftId,
             CreatedByStaffUserId = staffUserId,
-            PaymentKind = "payment",
+            PaymentKind = PaymentKindNames.Payment,
             Provider = "manual",
             PaymentMethod = PaymentMethodNames.Cash,
             CurrencyCode = currencyCode,

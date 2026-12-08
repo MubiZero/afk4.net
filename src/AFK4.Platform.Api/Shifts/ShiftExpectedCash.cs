@@ -33,7 +33,7 @@ public static class ShiftExpectedCash
                               payment.PaymentMethod == PaymentMethodNames.Cash)
             .ToList();
         var posCashRefunds = posCash
-            .Where(payment => payment.PaymentKind == RefundPaymentKind)
+            .Where(payment => payment.PaymentKind == PaymentKindNames.Refund)
             .Sum(payment => payment.AmountMinorUnits);
         var posCashPayments = posCash.Sum(payment => payment.AmountMinorUnits) - posCashRefunds;
         // Пополнение и ручная правка кладут наличные в ящик, погашение долга — тоже, но в журнале
@@ -57,8 +57,6 @@ public static class ShiftExpectedCash
             billingCashTotal,
             shift.StartingCashMinorUnits + cashMovementTotal + posCashPayments + posCashRefunds + billingCashTotal);
     }
-
-    private const string RefundPaymentKind = "refund";
 }
 
 /// <summary>Из чего сложилась ожидаемая наличность смены, в копейках валюты смены.</summary>

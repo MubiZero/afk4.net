@@ -1349,6 +1349,17 @@ export const PaymentIntentStateNames = {
 } as const;
 export type PaymentIntentStateName = (typeof PaymentIntentStateNames)[keyof typeof PaymentIntentStateNames];
 
+/**
+ * Что значит платёж в журнале: деньги пришли в кассу или ушли обратно гостю.
+ *
+ * Словарь: Payments/PaymentKindNames.cs
+ */
+export const PaymentKindNames = {
+  Payment: 'payment',
+  Refund: 'refund',
+} as const;
+export type PaymentKindName = (typeof PaymentKindNames)[keyof typeof PaymentKindNames];
+
 /** Словарь: Payments/PaymentMethodNames.cs */
 export const PaymentMethodNames = {
   Cash: 'cash',

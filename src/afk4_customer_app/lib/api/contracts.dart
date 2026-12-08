@@ -1119,6 +1119,14 @@ abstract final class PaymentIntentStateNames {
   static const String expired = 'expired';
 }
 
+/// Что значит платёж в журнале: деньги пришли в кассу или ушли обратно гостю.
+///
+/// Словарь: Payments/PaymentKindNames.cs
+abstract final class PaymentKindNames {
+  static const String payment = 'payment';
+  static const String refund = 'refund';
+}
+
 /// Словарь: Payments/PaymentMethodNames.cs
 abstract final class PaymentMethodNames {
   static const String cash = 'cash';

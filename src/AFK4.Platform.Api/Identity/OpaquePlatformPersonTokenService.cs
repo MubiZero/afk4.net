@@ -57,8 +57,8 @@ public sealed class OpaquePlatformPersonTokenService(PlatformDbContext dbContext
     {
         var now = timeProvider.GetUtcNow();
 
-        var (accessTokenId, accessToken) = CreateToken();
-        var (refreshTokenId, refreshToken) = CreateToken();
+        var (accessTokenId, accessToken) = OpaqueToken.CreateNew();
+        var (refreshTokenId, refreshToken) = OpaqueToken.CreateNew();
         var accessExpires = now.Add(device is null ? AccessTokenLifetime : DeviceAccessTokenLifetime);
         var refreshExpires = now.Add(device is null ? RefreshTokenLifetime : DeviceRefreshTokenLifetime);
 
@@ -67,7 +67,7 @@ public sealed class OpaquePlatformPersonTokenService(PlatformDbContext dbContext
             PlatformPersonAccessTokenId = accessTokenId,
             PlatformPersonId = person.PlatformPersonId,
             PinnedOrganizationId = pinnedAccount?.OrganizationId,
-            TokenHash = HashToken(accessToken),
+            TokenHash = OpaqueToken.Hash(accessToken),
             CreatedAtUtc = now,
             ExpiresAtUtc = accessExpires,
             DeviceId = device?.DeviceId,
@@ -78,7 +78,7 @@ public sealed class OpaquePlatformPersonTokenService(PlatformDbContext dbContext
             PlatformPersonRefreshTokenId = refreshTokenId,
             PlatformPersonId = person.PlatformPersonId,
             PinnedOrganizationId = pinnedAccount?.OrganizationId,
-            TokenHash = HashToken(refreshToken),
+            TokenHash = OpaqueToken.Hash(refreshToken),
             CreatedAtUtc = now,
             ExpiresAtUtc = refreshExpires,
             DeviceId = device?.DeviceId,
@@ -104,7 +104,7 @@ public sealed class OpaquePlatformPersonTokenService(PlatformDbContext dbContext
 
     public async Task<PlatformPersonSessionResponse?> RefreshAsync(string? refreshToken, CancellationToken cancellationToken)
     {
-        if (!TryReadTokenId(refreshToken, out var tokenId))
+        if (!OpaqueToken.TryReadId(refreshToken, out var tokenId))
         {
             return null;
         }
@@ -118,7 +118,7 @@ public sealed class OpaquePlatformPersonTokenService(PlatformDbContext dbContext
             return null;
         }
 
-        if (!stored.TokenHash.SequenceEqual(HashToken(refreshToken!)))
+        if (!stored.TokenHash.SequenceEqual(OpaqueToken.Hash(refreshToken!)))
         {
             return null;
         }
@@ -155,7 +155,7 @@ public sealed class OpaquePlatformPersonTokenService(PlatformDbContext dbContext
 
     public async Task<PlatformPersonContext?> ValidateAsync(string? bearerToken, CancellationToken cancellationToken)
     {
-        if (!TryReadTokenId(bearerToken, out var tokenId))
+        if (!OpaqueToken.TryReadId(bearerToken, out var tokenId))
         {
             return null;
         }
@@ -169,7 +169,7 @@ public sealed class OpaquePlatformPersonTokenService(PlatformDbContext dbContext
             return null;
         }
 
-        if (!stored.TokenHash.SequenceEqual(HashToken(bearerToken!)))
+        if (!stored.TokenHash.SequenceEqual(OpaqueToken.Hash(bearerToken!)))
         {
             return null;
         }
@@ -204,26 +204,26 @@ public sealed class OpaquePlatformPersonTokenService(PlatformDbContext dbContext
         var now = timeProvider.GetUtcNow();
         var revokedAnything = false;
 
-        if (TryReadTokenId(refreshToken, out var refreshTokenId))
+        if (OpaqueToken.TryReadId(refreshToken, out var refreshTokenId))
         {
             var stored = await dbContext.PlatformPersonRefreshTokens
                 .SingleOrDefaultAsync(token => token.PlatformPersonRefreshTokenId == refreshTokenId, cancellationToken);
             if (stored is not null
                 && stored.RevokedAtUtc is null
-                && stored.TokenHash.SequenceEqual(HashToken(refreshToken!)))
+                && stored.TokenHash.SequenceEqual(OpaqueToken.Hash(refreshToken!)))
             {
                 stored.RevokedAtUtc = now;
                 revokedAnything = true;
             }
         }
 
-        if (TryReadTokenId(accessToken, out var accessTokenId))
+        if (OpaqueToken.TryReadId(accessToken, out var accessTokenId))
         {
             var stored = await dbContext.PlatformPersonAccessTokens
                 .SingleOrDefaultAsync(token => token.PlatformPersonAccessTokenId == accessTokenId, cancellationToken);
             if (stored is not null
                 && stored.RevokedAtUtc is null
-                && stored.TokenHash.SequenceEqual(HashToken(accessToken!)))
+                && stored.TokenHash.SequenceEqual(OpaqueToken.Hash(accessToken!)))
             {
                 stored.RevokedAtUtc = now;
                 revokedAnything = true;
@@ -247,27 +247,6 @@ public sealed class OpaquePlatformPersonTokenService(PlatformDbContext dbContext
                 && account.IsActive
                 && account.OrganizationId == pinnedOrganizationId)
             .SingleOrDefaultAsync(cancellationToken);
-
-    private static bool TryReadTokenId(string? token, out Guid tokenId)
-    {
-        tokenId = Guid.Empty;
-        if (string.IsNullOrWhiteSpace(token))
-        {
-            return false;
-        }
-
-        var parts = token.Split('.');
-        return parts.Length == 2 && Guid.TryParse(parts[0], out tokenId);
-    }
-
-    private static (Guid TokenId, string Token) CreateToken()
-    {
-        var tokenId = Guid.NewGuid();
-        var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        return (tokenId, $"{tokenId:N}.{secret}");
-    }
-
-    private static byte[] HashToken(string token) => SHA256.HashData(Encoding.UTF8.GetBytes(token));
 
     private sealed record DeviceBinding(Guid DeviceId, DateTimeOffset SignedInAtUtc);
 }

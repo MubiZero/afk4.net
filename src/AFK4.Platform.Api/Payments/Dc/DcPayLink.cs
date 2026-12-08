@@ -1,4 +1,5 @@
 using System.Globalization;
+using AFK4.Platform.Api.Platform.Billing;
 
 namespace AFK4.Platform.Api.Payments.Dc;
 
@@ -10,8 +11,7 @@ public static class DcPayLink
     private const string ConstParams = "f1=133";
 
     // Minor units → мажорные сомони, ровно 2 знака.
-    public static string FormatAmount(long minorUnits) =>
-        (minorUnits / 100m).ToString("0.00", CultureInfo.InvariantCulture);
+    public static string FormatAmount(long minorUnits) => MoneyFormatting.ToPlainAmount(minorUnits);
 
     // Подставляет {ref} в шаблон комментария (напр. "AFK4-{ref}").
     public static string BuildComment(string template, string reference) =>
