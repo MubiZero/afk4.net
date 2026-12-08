@@ -96,7 +96,7 @@ export function TimeMoneyColumn({
 
       {activeOrder ? (
         <button type="button" className="time-money__order" onClick={onOpenBar} aria-live="polite">
-          <span className="time-money__label">{t('playerShell.bar.orderTitle')}</span>
+          <span className="time-money__label">{t('common.player.orderTitle')}</span>
           <span className="time-money__order-status">{t(ORDER_STATUS_KEYS[activeOrder.status] ?? 'playerShell.bar.status.placed')}</span>
         </button>
       ) : null}

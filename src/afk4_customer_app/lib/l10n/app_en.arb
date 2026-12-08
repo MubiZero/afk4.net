@@ -25,6 +25,46 @@
       }
     }
   },
+  "commonPlayerClubNews": "Club news",
+  "commonPlayerExtendByAdmin": "The admin extends this session.",
+  "commonPlayerLanguage": "Language",
+  "commonPlayerLastItems": "{count, plural, one {{count} left} other {{count} left}}",
+  "@commonPlayerLastItems": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "commonPlayerOrderTitle": "Your order",
+  "commonPlayerPackageLeft": "{duration} left",
+  "@commonPlayerPackageLeft": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "commonPlayerPaymentFailed": "The bank did not take the payment. Nothing was charged.",
+  "commonPlayerPaymentSlow": "The bank has not answered yet. If the payment went through, the money arrives on its own. Check the balance in a couple of minutes.",
+  "commonPlayerPaymentWaiting": "Waiting for the bank…",
+  "commonPlayerPerHour": "{price} per hour",
+  "@commonPlayerPerHour": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "commonPlayerRatingStars": "{count, plural, one {{count} star} other {{count} stars}}",
+  "@commonPlayerRatingStars": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "commonPlayerSessionActive": "Session running",
   "customerAchievementFirstVisit": "First visit",
   "customerAchievementFirstVisitHint": "Play at the club once",
   "customerAchievementMarathon": "Marathon",
@@ -203,15 +243,6 @@
   "customerDashboardDebtNote": "You can settle the debt at the club desk",
   "customerDashboardLoadError": "Couldn't load your data. Check your connection.",
   "customerDashboardNoSession": "No active session",
-  "customerDashboardPerHour": "{price} per hour",
-  "@customerDashboardPerHour": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
-  "customerDashboardSessionActive": "Session running",
   "customerDashboardSessionEnded": "Time is up",
   "customerDashboardSessionEndingSoon": "Time is running out",
   "customerDashboardSessionRemaining": "Remaining",
@@ -396,7 +427,6 @@
   "customerNavProfile": "Profile",
   "customerNavReservations": "Bookings",
   "customerNavWallet": "Balance",
-  "customerNewsTitle": "Club news",
   "customerNotificationsEmpty": "Nothing has arrived yet. Whatever the club sends you will show up here.",
   "customerNotificationsError": "Notifications could not be loaded.",
   "customerNotificationsTitle": "Notifications",
@@ -439,14 +469,6 @@
     "placeholders": {
       "count": {
         "type": "num"
-      }
-    }
-  },
-  "customerPackagesLeft": "{duration} left",
-  "@customerPackagesLeft": {
-    "placeholders": {
-      "duration": {
-        "type": "String"
       }
     }
   },
@@ -637,7 +659,6 @@
   "customerProfileLangEn": "English",
   "customerProfileLangRu": "Русский",
   "customerProfileLangTg": "Tajik",
-  "customerProfileLanguage": "Language",
   "customerProfileLoadError": "Failed to load the profile.",
   "customerProfileMarketing": "Receive promo emails",
   "customerProfilePhoneNote": "Number confirmed. Codes and notifications go here",
@@ -907,14 +928,6 @@
   "customerReviewSheetSending": "Sending…",
   "customerReviewSheetSubmit": "Send review",
   "customerReviewSheetTitle": "Rate your visit",
-  "customerReviewStar": "{count, plural, one {{count} star} other {{count} stars}}",
-  "@customerReviewStar": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "customerReviewsClubReply": "Club reply",
   "customerReviewsEmpty": "No reviews yet. Yours would be the first",
   "customerReviewsError": "Could not load the reviews",
@@ -1000,7 +1013,6 @@
     }
   },
   "customerSessionExtendTitle": "Add time to your session",
-  "customerSessionExtendUnavailableCounter": "The admin extends this session.",
   "customerSessionExtendUnavailablePackage": "A package session is extended by a new start once this one ends.",
   "customerShopAddOne": "Add {name}",
   "@customerShopAddOne": {
@@ -1021,17 +1033,8 @@
   "customerShopErrNoSession": "Ordering works only during a session",
   "customerShopErrStock": "That item just ran out",
   "customerShopErrUnavailable": "That item is no longer on the menu",
-  "customerShopLastItems": "{count, plural, one {{count} left} other {{count} left}}",
-  "@customerShopLastItems": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "customerShopLoadError": "Couldn't load the menu",
   "customerShopNewOrder": "Order more",
-  "customerShopOrderTitle": "Your order",
   "customerShopPastTitle": "Past orders",
   "customerShopPlace": "Order for {amount}",
   "@customerShopPlace": {
@@ -1125,13 +1128,10 @@
   "customerWalletLedgerTab": "Money",
   "customerWalletNote": "The club credits the amount once it confirms it at the desk.",
   "customerWalletOnlineBusy": "The bank is busy right now. Try again in a minute or pay at the desk.",
-  "customerWalletOnlineFailed": "The bank did not take the payment. Nothing was charged.",
   "customerWalletOnlineNoApp": "The payment page could not be opened. Try again or pay at the desk.",
   "customerWalletOnlineNote": "An online payment lands on your balance right away. A counter request is credited by the desk.",
   "customerWalletOnlinePay": "Pay online",
-  "customerWalletOnlineSlow": "The bank has not answered yet. If the payment went through, the money arrives on its own. Check the balance in a couple of minutes.",
   "customerWalletOnlineUnavailable": "This club is not taking online payments right now. Pay at the desk.",
-  "customerWalletOnlineWaiting": "Waiting for the bank…",
   "customerWalletPaid": "The money is on your balance",
   "customerWalletPendingCancel": "Cancel the request",
   "customerWalletPendingCancelError": "The request could not be cancelled. Try again.",

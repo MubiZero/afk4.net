@@ -24,7 +24,8 @@ const ARB_TARGETS = [
   // `booking.` и `ledger.` — общие с операторской частью названия: причину отказа и типы
   // движений по кошельку читают и стойка, и игрок, и двух копий одного текста быть не должно.
   // `common.duration` — общая «1 ч 30 мин»: одна фраза на телефон, ПК игрока и Панель.
-  { prefixes: ['customer.', 'a11y.', 'booking.', 'ledger.', 'common.duration'], dir: join(repoRoot, 'src', 'afk4_customer_app', 'lib', 'l10n') }
+  // `common.player.` — строки, которые одинаково показывают приложение игрока и экран ПК.
+  { prefixes: ['customer.', 'a11y.', 'booking.', 'ledger.', 'common.duration', 'common.player.'], dir: join(repoRoot, 'src', 'afk4_customer_app', 'lib', 'l10n') }
 ] as const;
 
 /**

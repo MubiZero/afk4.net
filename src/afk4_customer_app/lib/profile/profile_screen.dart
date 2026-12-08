@@ -471,7 +471,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ],
       _Group(
         children: [
-          GroupHeader(l.customerProfileLanguage),
+          GroupHeader(l.commonPlayerLanguage),
           // Таджикский здесь наравне с остальными: приложение работает в Таджикистане, и
           // веб-версия, предлагавшая только русский и английский, просто теряла эту часть
           // аудитории.

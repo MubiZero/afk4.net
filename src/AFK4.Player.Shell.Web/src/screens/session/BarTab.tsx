@@ -112,7 +112,7 @@ export function BarTab({
       {shown.map((order) => (
         <article key={order.id} className="bar-order" aria-live="polite">
           <header className="bar-order__head">
-            <h3 className="bar-order__title">{t('playerShell.bar.orderTitle')}</h3>
+            <h3 className="bar-order__title">{t('common.player.orderTitle')}</h3>
             <span className="bar-order__total mono">{money(order.total)}</span>
           </header>
           <p className="bar-order__lines">
@@ -140,7 +140,7 @@ export function BarTab({
                     <span className="bar-item__name">{item.name}</span>
                     <span className="bar-item__price mono">{money(item.price)}</span>
                     {fewLeft(item) ? (
-                      <span className="bar-item__few">{t('playerShell.bar.lastItems', { count: item.stockOnHand })}</span>
+                      <span className="bar-item__few">{t('common.player.lastItems', { count: item.stockOnHand })}</span>
                     ) : null}
                   </div>
                   <div className="bar-item__quantity">

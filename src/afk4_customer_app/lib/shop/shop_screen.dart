@@ -407,7 +407,7 @@ class _ProductTile extends StatelessWidget {
                 ),
                 if (scarce)
                   Text(
-                    l.customerShopLastItems(product.stockOnHand),
+                    l.commonPlayerLastItems(product.stockOnHand),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -457,7 +457,7 @@ class _OrderCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l.customerShopOrderTitle, style: theme.textTheme.titleMedium),
+              Text(l.commonPlayerOrderTitle, style: theme.textTheme.titleMedium),
               const SizedBox(height: Space.s2),
               Text(
                 _status(l),

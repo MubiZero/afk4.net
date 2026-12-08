@@ -132,7 +132,7 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
                     key={value}
                     type="button"
                     className="rating__star"
-                    aria-label={t('playerShell.rating.star', { count: value })}
+                    aria-label={t('common.player.ratingStars', { count: value })}
                     aria-pressed={rating === value}
                     data-lit={value <= rating || undefined}
                     onClick={() => setRating(value)}

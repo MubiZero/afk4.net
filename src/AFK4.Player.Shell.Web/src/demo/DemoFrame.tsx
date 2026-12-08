@@ -9,7 +9,7 @@ import './demo.css';
 const SCENARIO_LABELS: Record<DevScenario, MessageKey> = {
   idle: 'playerShell.demo.scenario.idle',
   approach: 'playerShell.demo.scenario.approach',
-  session: 'playerShell.demo.scenario.session',
+  session: 'common.player.sessionActive',
   ending: 'playerShell.demo.scenario.ending',
   grace: 'playerShell.demo.scenario.grace',
   offline: 'playerShell.demo.scenario.offline',

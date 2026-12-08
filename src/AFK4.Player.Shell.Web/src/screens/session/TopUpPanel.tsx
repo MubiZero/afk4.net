@@ -148,7 +148,7 @@ export function TopUpPanel({
         <div className="top-up__qr-text">
           <p className="top-up__amount mono">{money(stage.intent.amountMinorUnits)}</p>
           <p>{t('playerShell.topUp.scan')}</p>
-          <p className="top-up__waiting" role="status">{t('playerShell.topUp.waiting')}</p>
+          <p className="top-up__waiting" role="status">{t('common.player.payment.waiting')}</p>
           <Button onClick={() => setStage({ kind: 'choose' })}>{t('playerShell.topUp.back')}</Button>
         </div>
       </div>

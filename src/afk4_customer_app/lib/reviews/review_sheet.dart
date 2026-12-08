@@ -127,7 +127,7 @@ class _Stars extends StatelessWidget {
       children: [
         for (var star = 1; star <= 5; star++)
           Semantics(
-            label: l.customerReviewStar(star),
+            label: l.commonPlayerRatingStars(star),
             selected: rating == star,
             button: true,
             child: IconButton(

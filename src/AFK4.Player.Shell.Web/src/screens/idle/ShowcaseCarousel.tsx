@@ -12,7 +12,7 @@ export const SHOWCASE_SLIDE_MS = 9000;
 const FADE_MS = 700;
 
 const KIND_LABEL: Partial<Record<string, MessageKey>> = {
-  [ShowcaseCardKindNames.News]: 'playerShell.showcase.kind.news',
+  [ShowcaseCardKindNames.News]: 'common.player.clubNews',
   [ShowcaseCardKindNames.Tariff]: 'playerShell.showcase.kind.tariff',
   [ShowcaseCardKindNames.Product]: 'playerShell.showcase.kind.product',
   [ShowcaseCardKindNames.BarHit]: 'playerShell.showcase.kind.barHit',
@@ -176,7 +176,7 @@ function SlideFacts({ card, money, intlLocale }: { card: ShowcaseCardDto; money:
   const { t } = useI18n();
   const facts: string[] = [];
   if (card.kind === ShowcaseCardKindNames.Tariff && card.price) {
-    facts.push(t('playerShell.showcase.perHour', { price: money(card.price) }));
+    facts.push(t('common.player.perHour', { price: money(card.price) }));
     if (card.timeWindow) facts.push(card.timeWindow);
   } else if (card.kind === ShowcaseCardKindNames.Tournament) {
     if (card.startsAtUtc) facts.push(formatStart(card.startsAtUtc, intlLocale));

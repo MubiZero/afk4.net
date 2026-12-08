@@ -315,7 +315,7 @@ class _MinePackageCard extends StatelessWidget {
           const SizedBox(height: Space.s1),
           Text(
             usable
-                ? l.customerPackagesLeft(formatPackageDuration(l, package.remainingSeconds))
+                ? l.commonPlayerPackageLeft(formatPackageDuration(l, package.remainingSeconds))
                 : package.isSpent
                 ? l.customerPackagesUsedUp
                 : l.customerPackagesExpired,

@@ -13,11 +13,11 @@ describe('пополнение', () => {
 
   it('оплачено — только по слову сервера', () => {
     expect(outcomeOf('paid', 1_000, 5_000)).toEqual({ kind: 'paid', minorUnits: 5_000 });
-    expect(outcomeOf('failed', 1_000, 5_000)).toEqual({ kind: 'problem', key: 'playerShell.topUp.failed' });
+    expect(outcomeOf('failed', 1_000, 5_000)).toEqual({ kind: 'problem', key: 'common.player.payment.failed' });
     expect(outcomeOf('pending', 1_000, 5_000)).toBeNull();
   });
 
   it('не дождались банка — не ошибка, а «деньги придут сами»', () => {
-    expect(outcomeOf('pending', BANK_WAIT_MS, 5_000)).toEqual({ kind: 'problem', key: 'playerShell.topUp.slow' });
+    expect(outcomeOf('pending', BANK_WAIT_MS, 5_000)).toEqual({ kind: 'problem', key: 'common.player.payment.slow' });
   });
 });

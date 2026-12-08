@@ -254,7 +254,7 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
       if (!mounted) return;
       _stopWaiting();
       setState(() => _pending = false);
-      _say(L.of(context).customerWalletOnlineSlow);
+      _say(L.of(context).commonPlayerPaymentSlow);
       return;
     }
     if (!mounted) return;
@@ -269,7 +269,7 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
     if (payment == BankPaymentStatusNames.failed) {
       _stopWaiting();
       setState(() => _pending = false);
-      _say(l.customerWalletOnlineFailed);
+      _say(l.commonPlayerPaymentFailed);
       return;
     }
     if (_poll.timedOut) {
@@ -277,7 +277,7 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
       // говорят прямо, а не оставляют гадать.
       _stopWaiting();
       setState(() => _pending = false);
-      _say(l.customerWalletOnlineSlow);
+      _say(l.commonPlayerPaymentSlow);
     }
   }
 
@@ -363,7 +363,7 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
                 const SizedBox(width: Space.s3),
-                Expanded(child: Text(l.customerWalletOnlineWaiting)),
+                Expanded(child: Text(l.commonPlayerPaymentWaiting)),
               ],
             )
           : ActionStack(

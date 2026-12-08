@@ -25,6 +25,46 @@
       }
     }
   },
+  "commonPlayerClubNews": "Новости клуба",
+  "commonPlayerExtendByAdmin": "Эту сессию продлевает администратор.",
+  "commonPlayerLanguage": "Язык",
+  "commonPlayerLastItems": "{count, plural, one {осталась {count} штука} few {осталось {count} штуки} many {осталось {count} штук} other {осталось {count} штуки}}",
+  "@commonPlayerLastItems": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "commonPlayerOrderTitle": "Ваш заказ",
+  "commonPlayerPackageLeft": "Осталось {duration}",
+  "@commonPlayerPackageLeft": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "commonPlayerPaymentFailed": "Банк не провёл оплату. Деньги не списаны.",
+  "commonPlayerPaymentSlow": "Банк пока не ответил. Если оплата прошла, деньги зачислятся сами. Проверьте баланс через пару минут.",
+  "commonPlayerPaymentWaiting": "Ждём подтверждения банка…",
+  "commonPlayerPerHour": "{price} в час",
+  "@commonPlayerPerHour": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "commonPlayerRatingStars": "{count, plural, one {{count} звезда} few {{count} звезды} many {{count} звёзд} other {{count} звезды}}",
+  "@commonPlayerRatingStars": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "commonPlayerSessionActive": "Идёт сессия",
   "customerAchievementFirstVisit": "Первый визит",
   "customerAchievementFirstVisitHint": "Сыграть в клубе первый раз",
   "customerAchievementMarathon": "Марафон",
@@ -203,15 +243,6 @@
   "customerDashboardDebtNote": "Погасить долг можно на стойке клуба",
   "customerDashboardLoadError": "Не удалось загрузить данные. Проверьте соединение.",
   "customerDashboardNoSession": "Нет активной сессии",
-  "customerDashboardPerHour": "{price} в час",
-  "@customerDashboardPerHour": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
-  "customerDashboardSessionActive": "Идёт сессия",
   "customerDashboardSessionEnded": "Время вышло",
   "customerDashboardSessionEndingSoon": "Время заканчивается",
   "customerDashboardSessionRemaining": "Осталось",
@@ -396,7 +427,6 @@
   "customerNavProfile": "Профиль",
   "customerNavReservations": "Брони",
   "customerNavWallet": "Баланс",
-  "customerNewsTitle": "Новости клуба",
   "customerNotificationsEmpty": "Пока ничего не приходило. Здесь появится то, что клуб вам присылал.",
   "customerNotificationsError": "Не удалось загрузить уведомления.",
   "customerNotificationsTitle": "Уведомления",
@@ -439,14 +469,6 @@
     "placeholders": {
       "count": {
         "type": "num"
-      }
-    }
-  },
-  "customerPackagesLeft": "Осталось {duration}",
-  "@customerPackagesLeft": {
-    "placeholders": {
-      "duration": {
-        "type": "String"
       }
     }
   },
@@ -637,7 +659,6 @@
   "customerProfileLangEn": "English",
   "customerProfileLangRu": "Русский",
   "customerProfileLangTg": "Таджикский",
-  "customerProfileLanguage": "Язык",
   "customerProfileLoadError": "Не удалось загрузить профиль.",
   "customerProfileMarketing": "Получать рассылку об акциях",
   "customerProfilePhoneNote": "Номер подтверждён: по нему приходят коды и уведомления",
@@ -907,14 +928,6 @@
   "customerReviewSheetSending": "Отправляем…",
   "customerReviewSheetSubmit": "Отправить отзыв",
   "customerReviewSheetTitle": "Оцените визит",
-  "customerReviewStar": "{count, plural, one {{count} звезда} few {{count} звезды} many {{count} звёзд} other {{count} звезды}}",
-  "@customerReviewStar": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "customerReviewsClubReply": "Ответ клуба",
   "customerReviewsEmpty": "Отзывов пока нет, ваш будет первым",
   "customerReviewsError": "Не удалось загрузить отзывы",
@@ -1000,7 +1013,6 @@
     }
   },
   "customerSessionExtendTitle": "Продлить сессию",
-  "customerSessionExtendUnavailableCounter": "Эту сессию продлевает администратор.",
   "customerSessionExtendUnavailablePackage": "Сессию по пакету продлевают новым стартом, когда эта закончится.",
   "customerShopAddOne": "Добавить: {name}",
   "@customerShopAddOne": {
@@ -1021,17 +1033,8 @@
   "customerShopErrNoSession": "Заказать можно только во время сессии",
   "customerShopErrStock": "Товар только что закончился",
   "customerShopErrUnavailable": "Товара больше нет в меню",
-  "customerShopLastItems": "{count, plural, one {осталась {count} штука} few {осталось {count} штуки} many {осталось {count} штук} other {осталось {count} штуки}}",
-  "@customerShopLastItems": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "customerShopLoadError": "Не удалось загрузить меню",
   "customerShopNewOrder": "Заказать ещё",
-  "customerShopOrderTitle": "Ваш заказ",
   "customerShopPastTitle": "Прошлые заказы",
   "customerShopPlace": "Заказать за {amount}",
   "@customerShopPlace": {
@@ -1125,13 +1128,10 @@
   "customerWalletLedgerTab": "Деньги",
   "customerWalletNote": "Клуб зачислит сумму, когда подтвердит её на стойке.",
   "customerWalletOnlineBusy": "Банк сейчас занят. Попробуйте через минуту или внесите на стойке.",
-  "customerWalletOnlineFailed": "Банк не провёл оплату. Деньги не списаны.",
   "customerWalletOnlineNoApp": "Не удалось открыть оплату. Попробуйте ещё раз или внесите на стойке.",
   "customerWalletOnlineNote": "Оплата онлайн зачисляется на баланс сразу. Заявку на стойку зачисляет администратор.",
   "customerWalletOnlinePay": "Оплатить онлайн",
-  "customerWalletOnlineSlow": "Банк пока не ответил. Если оплата прошла, деньги зачислятся сами. Проверьте баланс через пару минут.",
   "customerWalletOnlineUnavailable": "Этот клуб сейчас не принимает оплату онлайн. Внесите на стойке.",
-  "customerWalletOnlineWaiting": "Ждём подтверждения банка…",
   "customerWalletPaid": "Деньги на балансе",
   "customerWalletPendingCancel": "Отменить заявку",
   "customerWalletPendingCancelError": "Не удалось отменить заявку. Попробуйте ещё раз.",

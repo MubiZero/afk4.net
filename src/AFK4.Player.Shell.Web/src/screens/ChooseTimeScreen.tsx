@@ -220,7 +220,7 @@ function OfferList({ offers, choice, disabled, onChoose, money, duration }: Offe
               <p className="offer-package__name">
                 {offer.name}
                 <span className="offer-package__left">
-                  {t('playerShell.chooseTime.packageLeft', { duration: duration(offer.remainingMinutes) })}
+                  {t('common.player.packageLeft', { duration: duration(offer.remainingMinutes) })}
                 </span>
               </p>
               <div className="offer-group__options" role="group" aria-label={offer.name}>
