@@ -30,6 +30,7 @@ public sealed class PlayerAuthenticationMiddleware(RequestDelegate next)
     [
         PersonScopePath,
         PersonScopePath + "/pin",
+        PersonScopePath + "/pin/reset-code",
         PersonScopePath + "/birth-date",
         PersonScopePath + "/phone-change/start",
         PersonScopePath + "/phone-change/confirm",

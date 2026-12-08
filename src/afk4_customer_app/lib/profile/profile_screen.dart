@@ -264,7 +264,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   /// Смена номера аккаунта: код на новый номер и PIN. Номер принадлежит человеку, поэтому карточки
   /// во всех клубах переезжают вместе с ним. PIN подтверждает смену, и без него просим задать его
-  /// сначала, а не отказываем в конце.
+  /// сначала, а не отказываем в конце. Свежим PIN номер сразу не меняют (сервер выдерживает сутки),
+  /// поэтому после задания PIN лист смены не открывается: он отказал бы сразу.
   Future<void> _changePhone(MePersonDto person) async {
     final l = L.of(context);
     if (!person.pinSet) {
@@ -276,13 +277,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         confirmLabel: l.customerPinSet,
       );
       if (!proceed || !mounted) return;
-      final pinSaved = await showAppSheet<bool>(
-        context,
-        (_) => PinSheet(api: widget.api, pinSet: false),
-      );
-      if (pinSaved != true || !mounted) return;
-      await widget.onPersonChanged?.call();
-      if (!mounted) return;
+      await _changePin(false, person.phoneNumber);
+      return;
     }
 
     final changed = await showAppSheet<bool>(context, (_) => PhoneChangeSheet(api: widget.api));
@@ -311,11 +307,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   /// PIN задают здесь и только здесь: клуб сетевой PIN не назначает, а SMS на это не тратится.
-  Future<void> _changePin(bool pinSet) async {
+  Future<void> _changePin(bool pinSet, String? phoneNumber) async {
     final l = L.of(context);
     final saved = await showAppSheet<bool>(
       context,
-      (_) => PinSheet(api: widget.api, pinSet: pinSet),
+      (_) => PinSheet(api: widget.api, pinSet: pinSet, phoneNumber: phoneNumber),
     );
     if (saved != true || !mounted) return;
 
@@ -468,7 +464,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             SecondaryButton(
               action: AppAction(
                 pinSet ? l.commonPinChange : l.customerPinSet,
-                _saving ? null : () => _changePin(pinSet),
+                _saving ? null : () => _changePin(pinSet, phoneNumber),
               ),
             ),
           ],

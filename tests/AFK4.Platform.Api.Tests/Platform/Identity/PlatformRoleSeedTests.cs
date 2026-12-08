@@ -47,7 +47,7 @@ public sealed class PlatformRoleSeedTests
             .Select(rolePermission => rolePermission.PermissionName)
             .ToListAsync();
 
-        // Девять прав, перечисленных явно здесь (не через PlatformRoleCatalog), чтобы тест
+        // Десять прав, перечисленных явно здесь (не через PlatformRoleCatalog), чтобы тест
         // действительно сверял сидер с сегодняшним поведением, а не объявление само с собой.
         string[] expectedPermissions =
         [
@@ -59,7 +59,8 @@ public sealed class PlatformRoleSeedTests
             "platform.organizations.owner_invites.manage",
             "platform.organizations.health.view",
             "platform.audit.view",
-            "platform.health.view"
+            "platform.health.view",
+            "platform.people.phone.change"
         ];
 
         Assert.Equal(

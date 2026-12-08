@@ -24,6 +24,12 @@ public static class PhoneChangeErrorCodeNames
     /// <summary>PIN не задан: подтвердить смену нечем, сначала его задают в профиле.</summary>
     public const string PinNotSet = "pin_not_set";
 
+    /// <summary>
+    /// PIN задан или сменён недавно, номер им пока не меняют; <c>retryAfterSeconds</c> говорит,
+    /// сколько ждать. Иначе подобравший открытое приложение задал бы свой PIN и сразу увёл номер.
+    /// </summary>
+    public const string PinTooFresh = "pin_too_fresh";
+
     /// <summary>PIN неверный или заперт после пяти промахов.</summary>
     public const string PinRefused = "pin_refused";
 

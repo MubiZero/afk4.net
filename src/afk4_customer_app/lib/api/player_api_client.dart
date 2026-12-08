@@ -146,19 +146,34 @@ class PlayerApiClient {
     MePersonDto.fromJson,
   );
 
-  /// Задаёт сетевой PIN — тот, которым игрок садится за ПК. Старый не спрашивается: этот
-  /// маршрут и есть ответ забывшему его.
+  /// Задаёт сетевой PIN — тот, которым игрок садится за ПК. Первый задаётся без доказательств,
+  /// заданный меняется нынешним PIN ([currentPin]) или кодом из SMS на номер аккаунта ([code],
+  /// его шлёт [sendPinResetCode]).
   ///
-  /// 400 `invalid_pin` — не шесть цифр.
-  Future<void> setPin(String pin) async {
+  /// 400 `invalid_pin` — не шесть цифр; `current_pin_required`; `current_pin_refused` — неверный
+  /// или заперт; `invalid_code` с `remainingAttempts`; 410 и 429 — код устарел или исчерпан.
+  Future<void> setPin(String pin, {String? currentPin, String? code}) async {
     _ensureSuccess(
-      await _sendAuthed('PUT', '/api/me/pin', body: _wire(SetMyPinRequest(pin: pin).toJson())),
+      await _sendAuthed(
+        'PUT',
+        '/api/me/pin',
+        body: _wire(SetMyPinRequest(pin: pin, currentPin: currentPin, code: code).toJson()),
+      ),
     );
   }
 
+  /// Код для смены забытого PIN уходит на номер аккаунта.
+  ///
+  /// 429 `cooldown_active` с `resendAfterSeconds`; 502 `sms_unavailable`.
+  Future<PlayerPhoneVerificationStartedResponse> sendPinResetCode() async => _parse(
+    await sendJson('POST', '/api/me/pin/reset-code'),
+    PlayerPhoneVerificationStartedResponse.fromJson,
+  );
+
   /// Смена номера аккаунта, шаг первый: код уходит на новый номер.
   ///
-  /// 409 `pin_not_set` — подтвердить смену нечем; 409 `active_session` — игрок за ПК;
+  /// 409 `pin_not_set` — подтвердить смену нечем; 409 `pin_too_fresh` с `retryAfterSeconds` —
+  /// PIN задан недавно; 409 `active_session` — игрок за ПК;
   /// 400 `same_phone`; 429 `cooldown_active` с `resendAfterSeconds`.
   Future<PlayerPhoneVerificationStartedResponse> startPhoneChange(String phone) async => _parse(
     await sendJson(

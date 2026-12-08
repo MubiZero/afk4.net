@@ -82,6 +82,12 @@ public static class PlatformAdminPermissionNames
     public const string ManageNetworkBans = "platform.people.network_ban.manage";
 
     /// <summary>
+    /// Смена номера аккаунта человеку, потерявшему SIM. Отдельно от сетевого запрета: это работа
+    /// поддержки у стойки, а запрет поддержке не даётся. Найти человека по номеру дают оба права.
+    /// </summary>
+    public const string ChangePersonPhone = "platform.people.phone.change";
+
+    /// <summary>
     /// Все права платформы. Роль с полным доступом получает этот список целиком, панель
     /// показывает его как набор переключателей. Полнота стережётся тестом.
     /// </summary>
@@ -105,6 +111,7 @@ public static class PlatformAdminPermissionNames
         ManageAds,
         ManageOffboarding,
         ManageNetworkBans,
+        ChangePersonPhone,
         ViewPlatformAudit,
         ViewBilling,
         ManagePlans,

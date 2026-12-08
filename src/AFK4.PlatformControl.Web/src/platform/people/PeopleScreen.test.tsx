@@ -32,11 +32,11 @@ function makeClient(overrides: Partial<Client> = {}): Client {
   };
 }
 
-function renderScreen(client: Client) {
+function renderScreen(client: Client, access = { canBan: true, canChangePhone: true }) {
   return render(
     <I18nProvider>
       <ToastProvider>
-        <PeopleScreen client={client} />
+        <PeopleScreen client={client} {...access} />
       </ToastProvider>
     </I18nProvider>
   );
@@ -48,6 +48,26 @@ async function findAsync(user: ReturnType<typeof userEvent.setup>, phone = '+992
 }
 
 describe('PeopleScreen', () => {
+  it('поддержке без права на запрет показывает только смену номера', async () => {
+    const user = userEvent.setup();
+    renderScreen(makeClient(), { canBan: false, canChangePhone: true });
+
+    await findAsync(user);
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Сменить номер' })).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'Закрыть вход в сеть' })).toBeNull();
+  });
+
+  it('без права на смену номера не показывает кнопку смены', async () => {
+    const user = userEvent.setup();
+    renderScreen(makeClient(), { canBan: true, canChangePhone: false });
+
+    await findAsync(user);
+
+    await waitFor(() => expect(screen.getByText('Фаррух')).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'Сменить номер' })).toBeNull();
+  });
+
   it('находит человека по точному номеру', async () => {
     const client = makeClient();
     const user = userEvent.setup();

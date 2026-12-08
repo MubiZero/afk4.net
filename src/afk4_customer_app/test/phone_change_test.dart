@@ -40,13 +40,16 @@ Widget harness(FakeHttpClient http, {required MePersonDto person}) => MaterialAp
   ),
 );
 
-(String, int) _server(BaseRequest request, {(String, int) confirm = const ('', 200)}) =>
-    switch (request.url.path) {
-      '/api/me/profile' => (_profileJson, 200),
-      '/api/me/phone-change/start' => ('{"expiresInSeconds":300,"resendAfterSeconds":60}', 200),
-      '/api/me/phone-change/confirm' => confirm.$1.isEmpty ? (_changedPerson, 200) : confirm,
-      _ => ('', 204),
-    };
+(String, int) _server(
+  BaseRequest request, {
+  (String, int) start = const ('{"expiresInSeconds":300,"resendAfterSeconds":60}', 200),
+  (String, int) confirm = const ('', 200),
+}) => switch (request.url.path) {
+  '/api/me/profile' => (_profileJson, 200),
+  '/api/me/phone-change/start' => start,
+  '/api/me/phone-change/confirm' => confirm.$1.isEmpty ? (_changedPerson, 200) : confirm,
+  _ => ('', 204),
+};
 
 Future<void> _openAndSendCode(WidgetTester tester) async {
   await tester.tap(find.text('Изменить номер'));
@@ -130,5 +133,40 @@ void main() {
 
     expect(find.text('Сначала задайте ПИН-код'), findsOneWidget);
     expect(http.paths, isNot(contains('/api/me/phone-change/start')));
+  });
+
+  // Свежим PIN номер не меняют: лист говорит, сколько ждать, а не «не удалось».
+  testWidgets('свежий PIN: лист называет, через сколько часов можно сменить номер', (tester) async {
+    final http = FakeHttpClient(
+      (request) =>
+          _server(request, start: ('{"error":"pin_too_fresh","retryAfterSeconds":82800}', 409)),
+    );
+    await tester.pumpWidget(harness(http, person: _person()));
+    await tester.pumpAndSettle();
+
+    await _openAndSendCode(tester);
+
+    expect(find.text('ПИН-код задан недавно. Номер можно сменить через 23 ч'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Код из SMS'), findsNothing);
+  });
+
+  // Только что заданным PIN сервер номер не сменит: лист смены после него не открывается.
+  testWidgets('без PIN после его задания лист смены не открывается сразу', (tester) async {
+    final http = FakeHttpClient((request) => _server(request));
+    await tester.pumpWidget(harness(http, person: _person(pinSet: false)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Изменить номер'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Задать ПИН-код'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Новый ПИН-код'), '432109');
+    await tester.enterText(find.widgetWithText(TextField, 'Повторите ПИН-код'), '432109');
+    await tester.tap(find.widgetWithText(FilledButton, 'Сохранить'));
+    await tester.pumpAndSettle();
+
+    expect(http.paths, contains('/api/me/pin'));
+    expect(find.text('Смена номера'), findsNothing);
+    expect(find.text('ПИН-код сохранён'), findsOneWidget);
   });
 }

@@ -8,6 +8,7 @@ using AFK4.Platform.Api.Notifications;
 using AFK4.Platform.Api.Tests.Platform;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Notifications;
+using AFK4.Shared.Contracts.Platform.Auth;
 using AFK4.Shared.Contracts.Platform.People;
 using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Sessions;
@@ -66,8 +67,9 @@ public sealed class PersonPhoneChangeTests
         }
     }
 
+    /// <param name="freshPin">PIN задан только что; по умолчанию он старше выдержки и номер менять можно.</param>
     private static async Task<(PlatformPersonEntity Person, PlayerAccountEntity Club)> SignedInPersonAsync(
-        Fixture fixture, bool withPin = true)
+        Fixture fixture, bool withPin = true, bool freshPin = false)
     {
         var person = await PlatformPersonTestData.AddPersonAsync(fixture.Factory, OldPhone);
         var club = await PlatformPersonTestData.AddClubAsync(fixture.Factory, person.PlatformPersonId);
@@ -89,6 +91,10 @@ public sealed class PersonPhoneChangeTests
         {
             var pin = await fixture.Client.PutAsJsonAsync("/api/me/pin", new SetMyPinRequest(Pin));
             Assert.Equal(HttpStatusCode.NoContent, pin.StatusCode);
+            if (!freshPin)
+            {
+                await AgePinAsync(fixture.Factory, person.PlatformPersonId);
+            }
         }
 
         return (person, club);
@@ -204,6 +210,47 @@ public sealed class PersonPhoneChangeTests
         Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
     }
 
+    // Подобравший открытое приложение без PIN может задать свой, но сменить им номер сразу не
+    // может: сутки выдержки дают владельцу время заметить чужой PIN и вернуть аккаунт.
+    [Fact]
+    public async Task FreshPin_CannotChangeThePhone_UntilTheHoldPasses()
+    {
+        await using var fixture = new Fixture();
+        var (person, club) = await SignedInPersonAsync(fixture, freshPin: true);
+
+        var refused = await StartAsync(fixture, NewPhone);
+
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        var body = await refused.Content.ReadAsStringAsync();
+        Assert.Contains(PhoneChangeErrorCodeNames.PinTooFresh, body);
+        Assert.Contains("\"retryAfterSeconds\":", body);
+        Assert.Empty(fixture.Sms.Sent);
+        await AssertUnchangedAsync(fixture, person, club);
+
+        await AgePinAsync(fixture.Factory, person.PlatformPersonId);
+        var started = await StartAsync(fixture, NewPhone);
+        Assert.Equal(HttpStatusCode.OK, started.StatusCode);
+    }
+
+    // PIN, сменённый между кодом и подтверждением, тоже свежий: проверка стоит и на втором шаге.
+    [Fact]
+    public async Task PinResetAfterTheCode_StillWaitsForTheHold()
+    {
+        await using var fixture = new Fixture();
+        var (person, club) = await SignedInPersonAsync(fixture);
+        await StartAsync(fixture, NewPhone);
+        var code = fixture.LastCode;
+        var reset = await fixture.Client.PutAsJsonAsync(
+            "/api/me/pin", new SetMyPinRequest("567890", CurrentPin: Pin));
+        Assert.Equal(HttpStatusCode.NoContent, reset.StatusCode);
+
+        var confirmed = await ConfirmAsync(fixture, NewPhone, code, pin: "567890");
+
+        Assert.Equal(HttpStatusCode.Conflict, confirmed.StatusCode);
+        Assert.Contains(PhoneChangeErrorCodeNames.PinTooFresh, await confirmed.Content.ReadAsStringAsync());
+        await AssertUnchangedAsync(fixture, person, club);
+    }
+
     [Fact]
     public async Task WithoutAPin_NoCodeIsSent()
     {
@@ -275,6 +322,30 @@ public sealed class PersonPhoneChangeTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await fixture.Client.GetAsync("/api/me")).StatusCode);
     }
 
+    // Смена номера — своё право, а не одолженное у сетевого запрета: поддержка меняет номер
+    // потерявшему SIM, но закрыть человеку сеть по-прежнему не может.
+    [Fact]
+    public async Task SupportRole_FindsAndChangesThePhone_ButCannotBan()
+    {
+        await using var fixture = new Fixture();
+        var (person, _) = await SignedInPersonAsync(fixture, withPin: false);
+        using var control = fixture.Factory.CreateClient();
+        await PlatformAdminTestHelper.AuthorizeAsAsync(
+            fixture.Factory, control, roles: [PlatformAdminRoleNames.PlatformSupport]);
+
+        var found = await control.PostAsJsonAsync(
+            "/api/platform/people/lookup", new NetworkPersonLookupRequest(OldPhone));
+        var changed = await control.PostAsJsonAsync(
+            $"/api/platform/people/{person.PlatformPersonId}/phone",
+            new ChangeNetworkPersonPhoneRequest(NewPhone, "Потерял SIM, паспорт у стойки", IdentityConfirmed: true));
+        var banned = await control.PostAsJsonAsync(
+            $"/api/platform/people/{person.PlatformPersonId}/network-ban", new SetNetworkBanRequest("Проверка"));
+
+        Assert.Equal(HttpStatusCode.OK, found.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, banned.StatusCode);
+    }
+
     [Fact]
     public async Task Support_WithoutTheIdentityCheck_ChangesNothing()
     {
@@ -298,6 +369,15 @@ public sealed class PersonPhoneChangeTests
         Assert.Equal(OldPhone, (await db.PlatformPersons.SingleAsync(p => p.PlatformPersonId == person.PlatformPersonId)).PhoneNumber);
         Assert.Equal(OldPhone, (await db.PlayerAccounts.SingleAsync(a => a.PlayerAccountId == club.PlayerAccountId)).PhoneNumber);
         Assert.False(await db.NotificationOutbox.AnyAsync(row => row.TemplateKey == NotificationTemplateKeys.PlayerPhoneChanged));
+    }
+
+    private static async Task AgePinAsync(PlatformApiFactory factory, Guid platformPersonId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var person = await db.PlatformPersons.SingleAsync(candidate => candidate.PlatformPersonId == platformPersonId);
+        person.PinSetAtUtc = person.PinSetAtUtc!.Value.AddDays(-2);
+        await db.SaveChangesAsync();
     }
 
     private static async Task SetAccountPhoneAsync(PlatformApiFactory factory, Guid playerAccountId, string phone)

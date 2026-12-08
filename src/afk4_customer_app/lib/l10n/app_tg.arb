@@ -656,18 +656,29 @@
   "customerPhoneChangeErrConflict": "Рақам иваз нашуд, бори дигар кӯшиш кунед",
   "customerPhoneChangeErrGeneric": "Рақамро иваз карда натавонистем",
   "customerPhoneChangeErrPin": "PIN нодуруст аст ё муваққатан баста шудааст",
+  "customerPhoneChangeErrPinFresh": "PIN ба наздикӣ гузошта шуд. Рақамро пас аз {hours} соат иваз кардан мумкин аст",
+  "@customerPhoneChangeErrPinFresh": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
   "customerPhoneChangeErrSame": "Ин рақами ҳозираи шумост",
   "customerPhoneChangeErrSession": "Шумо ҳоло дар назди ПК ҳастед. Рақамро пас аз сессия иваз кунед",
   "customerPhoneChangeErrTaken": "Ин рақам ба ҳисоби корбарии дигар пайваст аст. Ба клуб муроҷиат кунед",
   "customerPhoneChangeIntro": "Ба рақами нав рамз мефиристем. Кортҳои шумо дар ҳамаи клубҳо ба он мегузаранд, пул дар ҷояш мемонад.",
-  "customerPhoneChangeNeedsPinBody": "Ивази рақамро PIN тасдиқ мекунад. Онро гузоред ва идома медиҳем.",
+  "customerPhoneChangeNeedsPinBody": "Ивази рақамро PIN тасдиқ мекунад. Онро гузоред, ва пас аз як шабонарӯз рақамро иваз карда метавонед.",
   "customerPhoneChangeNeedsPinTitle": "Аввал PIN гузоред",
   "customerPhoneChangeNewNumber": "Рақами нав",
   "customerPhoneChangePin": "PIN-и шумо",
   "customerPhoneChangePinHint": "PIN тасдиқ мекунад, ки рақамро шумо иваз мекунед",
   "customerPhoneChangeTitle": "Ивази рақам",
   "customerPinChange": "PIN-ро иваз кардан",
+  "customerPinCurrent": "PIN-и ҳозира",
   "customerPinDone": "PIN нигоҳ дошта шуд",
+  "customerPinErrCurrent": "PIN нодуруст аст ё муваққатан баста шудааст",
+  "customerPinErrCurrentRequired": "PIN-и ҳозираро ворид кунед ё рамзро тавассути SMS гиред",
   "customerPinErrFormat": "PIN аз {min} рақам иборат аст",
   "@customerPinErrFormat": {
     "placeholders": {
@@ -678,7 +689,7 @@
   },
   "customerPinErrRepeat": "PIN-ҳо мувофиқат намекунанд",
   "customerPinErrSave": "PIN-ро нигоҳ дошта натавонистем",
-  "customerPinForgot": "Агар PIN-ро фаромӯш кардед, нави онро гузоред, кӯҳнаашро намепурсем.",
+  "customerPinForgot": "Ба рақами шумо рамз мефиристем, бо он PIN-и нав мегузоред.",
   "customerPinIntro": "Онро дар экрани ПК ҳамроҳи рақами телефонатон ворид кунед ва бе маъмур худатон ба ҷой менишинед.",
   "customerPinRule": "{min} рақам",
   "@customerPinRule": {

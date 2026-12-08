@@ -21,7 +21,7 @@ public static class PlatformRoleCatalog
             Permissions: []),
         new(PlatformAdminRoleNames.PlatformSupport,
             "Поддержка",
-            "Наблюдение за клубами, заметки и приглашения владельцев без доступа к деньгам и раскатам.",
+            "Наблюдение за клубами, заметки, приглашения владельцев и смена номера игроку без доступа к деньгам и раскатам.",
             GrantsAllPermissions: false,
             Permissions:
             [
@@ -33,7 +33,8 @@ public static class PlatformRoleCatalog
                 PlatformAdminPermissionNames.ManageOrganizationOwnerInvites,
                 PlatformAdminPermissionNames.ViewOrganizationHealth,
                 PlatformAdminPermissionNames.ViewPlatformAudit,
-                PlatformAdminPermissionNames.ViewPlatformHealth
+                PlatformAdminPermissionNames.ViewPlatformHealth,
+                PlatformAdminPermissionNames.ChangePersonPhone
             ])
     ];
 }

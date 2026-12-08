@@ -19,6 +19,7 @@ public enum PhoneChangeStatus
     InvalidPhone,
     SamePhone,
     PinNotSet,
+    PinTooFresh,
     PinRefused,
     ActiveSession,
     CooldownActive,
@@ -33,6 +34,7 @@ public enum PhoneChangeStatus
 }
 
 /// <param name="Person">Личность после смены; только при <see cref="PhoneChangeStatus.Changed"/>.</param>
+/// <param name="RetryAfterSeconds">Сколько ждать: до нового кода или до конца выдержки свежего PIN.</param>
 public sealed record PhoneChangeResult(
     PhoneChangeStatus Status,
     PlatformPersonEntity? Person = null,
@@ -47,20 +49,24 @@ public sealed record PhoneChangeResult(
 /// Карточки клубов, подшитые к личности, получают новый номер в той же транзакции: иначе клуб искал
 /// бы гостя по старому номеру. Деньги не трогаются: счета остаются теми же, меняется только номер.
 ///
-/// От угона: PIN считает промахи тем же счётчиком, что вход на ПК; во время сессии за ПК номер не
-/// меняется; прежний номер получает SMS о смене; смена и отказы на ней пишутся в журнал.
+/// От угона: PIN считает промахи тем же счётчиком, что вход на ПК; свежим PIN номер не меняют
+/// (<see cref="PhoneChangeOptions.FreshPinHold"/>); во время сессии за ПК номер не меняется; прежний
+/// номер получает SMS о смене; смена и отказы на ней пишутся в журнал.
 /// </summary>
 public sealed class PersonPhoneChangeService(
     PlatformDbContext db,
     PhoneKeyedOtpStore otpStore,
+    PersonCodeSms codeSms,
     INotificationService notifications,
     IAuditRecordStager auditStager,
     TimeProvider timeProvider,
-    IOptions<NotificationOptions> notificationOptions)
+    IOptions<NotificationOptions> notificationOptions,
+    IOptions<PhoneChangeOptions> phoneChangeOptions)
 {
     private const string PhoneUniqueIndex = "IX_platform_persons_PhoneNumber";
 
     private readonly NotificationOptions notificationOptions = notificationOptions.Value;
+    private readonly TimeSpan freshPinHold = phoneChangeOptions.Value.FreshPinHold;
 
     /// <summary>
     /// Шлёт код на новый номер. Занятость номера здесь не проверяется: ответ «занят» без кода
@@ -95,43 +101,42 @@ public sealed class PersonPhoneChangeService(
             return new PhoneChangeResult(PhoneChangeStatus.PinNotSet);
         }
 
+        if (FreshPinRefusal(person) is { } fresh)
+        {
+            return fresh;
+        }
+
         if (await HasOpenSessionAsync(platformPersonId, cancellationToken))
         {
             return new PhoneChangeResult(PhoneChangeStatus.ActiveSession);
         }
 
-        var issued = await otpStore.IssueAsync(normalizedPhone, PlatformPhoneOtpPurpose.PhoneChange, cancellationToken);
-        switch (issued.Status)
+        var sent = await codeSms.SendAsync(person, normalizedPhone, PlatformPhoneOtpPurpose.PhoneChange, cancellationToken);
+        return sent.Status switch
         {
-            case PhoneOtpIssueStatus.CooldownActive:
-                return new PhoneChangeResult(PhoneChangeStatus.CooldownActive, RetryAfterSeconds: issued.RetryAfterSeconds);
-            case PhoneOtpIssueStatus.RateLimited:
-                return new PhoneChangeResult(PhoneChangeStatus.RateLimited);
-        }
-
-        var delivery = await notifications.SendNowAsync(
-            new NotificationRequest(
-                TemplateKey: NotificationTemplateKeys.PlayerPhoneVerification,
-                Category: NotificationCategory.Transactional,
-                Recipient: new NotificationRecipient(
-                    Locale: person.PreferredLocale ?? notificationOptions.DefaultLocale,
-                    PhoneNumber: PhoneNumberNormalizer.ToE164(normalizedPhone)),
-                Tokens: new Dictionary<string, string>
-                {
-                    ["code"] = issued.Code!,
-                    ["expiresInMinutes"] = otpStore.ExpiresInMinutes.ToString(),
-                    ["displayName"] = person.DisplayName,
-                },
-                IdempotencyKey: $"person-phone-change-code:{issued.OtpId:N}",
-                PreferredChannels: [NotificationChannel.Sms]),
-            cancellationToken);
-
-        return delivery.Delivered
-            ? new PhoneChangeResult(
+            PersonCodeSmsStatus.Sent => new PhoneChangeResult(
                 PhoneChangeStatus.CodeSent,
                 RetryAfterSeconds: otpStore.ResendAfterSeconds,
-                ExpiresInSeconds: otpStore.ExpiresInSeconds)
-            : new PhoneChangeResult(PhoneChangeStatus.SmsFailed);
+                ExpiresInSeconds: otpStore.ExpiresInSeconds),
+            PersonCodeSmsStatus.CooldownActive => new PhoneChangeResult(
+                PhoneChangeStatus.CooldownActive, RetryAfterSeconds: sent.RetryAfterSeconds),
+            PersonCodeSmsStatus.RateLimited => new PhoneChangeResult(PhoneChangeStatus.RateLimited),
+            _ => new PhoneChangeResult(PhoneChangeStatus.SmsFailed),
+        };
+    }
+
+    /// <summary>Отказ, пока PIN моложе выдержки; иначе <c>null</c>.</summary>
+    private PhoneChangeResult? FreshPinRefusal(PlatformPersonEntity person)
+    {
+        if (person.PinSetAtUtc is not { } setAt)
+        {
+            return null;
+        }
+
+        var left = setAt + freshPinHold - timeProvider.GetUtcNow();
+        return left > TimeSpan.Zero
+            ? new PhoneChangeResult(PhoneChangeStatus.PinTooFresh, RetryAfterSeconds: (int)Math.Ceiling(left.TotalSeconds))
+            : null;
     }
 
     /// <summary>
@@ -165,6 +170,11 @@ public sealed class PersonPhoneChangeService(
             if (person.PinHash is null)
             {
                 return new PhoneChangeResult(PhoneChangeStatus.PinNotSet);
+            }
+
+            if (FreshPinRefusal(person) is { } fresh)
+            {
+                return fresh;
             }
 
             if (await HasOpenSessionAsync(platformPersonId, cancellationToken))

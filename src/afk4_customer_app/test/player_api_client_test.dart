@@ -129,6 +129,25 @@ void main() {
     expect(jsonDecode(http.requests.single.body), {'pin': '432109'});
   });
 
+  test('смена PIN несёт нынешний PIN, а код для забывшего уходит отдельным маршрутом', () async {
+    final http = _RecordingClient(
+      (request) => request.url.path == '/api/me/pin/reset-code'
+          ? makeResponse('{"expiresInSeconds":300,"resendAfterSeconds":60}')
+          : makeResponse('', status: 204),
+    );
+    final client = PlayerApiClient(baseUrl: 'https://api', httpClient: http, session: theSession());
+
+    await client.setPin('432109', currentPin: '135790');
+    final started = await client.sendPinResetCode();
+    await client.setPin('432109', code: '654321');
+
+    expect(jsonDecode(http.requests[0].body), {'pin': '432109', 'currentPin': '135790'});
+    expect(http.requests[1].method, 'POST');
+    expect(http.requests[1].url.path, '/api/me/pin/reset-code');
+    expect(started.resendAfterSeconds, 60);
+    expect(jsonDecode(http.requests[2].body), {'pin': '432109', 'code': '654321'});
+  });
+
   test('короткий PIN поднимается ошибкой сервера, а не молча проглатывается', () async {
     final http = _RecordingClient((_) => makeResponse('{"error":"invalid_pin"}', status: 400));
     final client = PlayerApiClient(baseUrl: 'https://api', httpClient: http, session: theSession());

@@ -1417,6 +1417,11 @@ export const PhoneChangeErrorCodeNames = {
   SamePhone: 'same_phone',
   /** PIN не задан: подтвердить смену нечем, сначала его задают в профиле. */
   PinNotSet: 'pin_not_set',
+  /**
+   * PIN задан или сменён недавно, номер им пока не меняют; `retryAfterSeconds` говорит,
+   * сколько ждать. Иначе подобравший открытое приложение задал бы свой PIN и сразу увёл номер.
+   */
+  PinTooFresh: 'pin_too_fresh',
   /** PIN неверный или заперт после пяти промахов. */
   PinRefused: 'pin_refused',
   /** Человек сидит за ПК: номер меняют после сессии. */
@@ -1549,6 +1554,11 @@ export const PlatformAdminPermissionNames = {
    * решения не идут. Поддержке не даётся по той же причине, по которой ей не даётся репутация.
    */
   ManageNetworkBans: 'platform.people.network_ban.manage',
+  /**
+   * Смена номера аккаунта человеку, потерявшему SIM. Отдельно от сетевого запрета: это работа
+   * поддержки у стойки, а запрет поддержке не даётся. Найти человека по номеру дают оба права.
+   */
+  ChangePersonPhone: 'platform.people.phone.change',
 } as const;
 export type PlatformAdminPermissionName = (typeof PlatformAdminPermissionNames)[keyof typeof PlatformAdminPermissionNames];
 
@@ -1839,6 +1849,10 @@ export const PlayerProfileErrorCodeNames = {
   UnsupportedLocale: 'unsupported_locale',
   InvalidBirthDate: 'invalid_birth_date',
   InvalidPin: 'invalid_pin',
+  /** PIN уже задан: сменить его можно нынешним PIN или кодом из SMS на номер аккаунта. */
+  CurrentPinRequired: 'current_pin_required',
+  /** Нынешний PIN неверный или заперт после пяти промахов. */
+  CurrentPinRefused: 'current_pin_refused',
 } as const;
 export type PlayerProfileErrorCodeName = (typeof PlayerProfileErrorCodeNames)[keyof typeof PlayerProfileErrorCodeNames];
 
@@ -9301,14 +9315,18 @@ export interface SetFeatureOverrideRequest {
 }
 
 /**
- * Новый сетевой PIN. Старый здесь не спрашивается намеренно: человек уже вошёл в приложение, а
- * потребовать старое значило бы запереть выход ровно тому, кто его забыл. Именно это и делает
- * приложение единственным местом, где PIN задают, — ни одной SMS на это не тратится.
+ * Новый сетевой PIN. Первый задают без доказательств: человек уже вошёл в приложение по коду.
+ * Заданный меняют, только доказав себя: нынешним PIN (CurrentPin, промахи считает
+ * тот же счётчик, что у ПК) или, если он забыт, кодом из SMS на номер аккаунта (Code,
+ * его шлёт `POST /api/me/pin/reset-code`). Без этого подобравший открытое приложение задал
+ * бы свой PIN и им же сменил номер аккаунта.
  *
  * Контракт: Identity/PinContracts.cs
  */
 export interface SetMyPinRequest {
   pin: string;
+  currentPin?: string | null;
+  code?: string | null;
 }
 
 /**

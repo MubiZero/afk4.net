@@ -117,6 +117,9 @@ class _PhoneChangeSheetState extends State<PhoneChangeSheet> {
       PhoneVerificationErrorCodeNames.phoneAlreadyInUse: l.customerPhoneChangeErrTaken,
       PhoneChangeErrorCodeNames.samePhone: l.customerPhoneChangeErrSame,
       PhoneChangeErrorCodeNames.pinRefused: l.customerPhoneChangeErrPin,
+      PhoneChangeErrorCodeNames.pinTooFresh: l.customerPhoneChangeErrPinFresh(
+        '${((error.detailAsInt('retryAfterSeconds') ?? 0) / 3600).ceil()}',
+      ),
       PhoneChangeErrorCodeNames.activeSession: l.customerPhoneChangeErrSession,
       PhoneChangeErrorCodeNames.conflict: l.customerPhoneChangeErrConflict,
     },

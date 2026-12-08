@@ -18,7 +18,7 @@ const platformNav: GatedNavItem[] = [
   { key: 'games', labelKey: 'nav.platform.games', path: '/admin/games', icon: Gamepad2, capability: 'games.manage' },
   // Мегафон уже у «Сообщений»: реклама крутится на экране свободного ПК.
   { key: 'ads', labelKey: 'nav.platform.ads', path: '/admin/ads', icon: MonitorPlay, capability: 'ads.manage' },
-  { key: 'people', labelKey: 'nav.platform.people', path: '/admin/people', icon: UserRoundX, capability: 'people.network_ban.manage' },
+  { key: 'people', labelKey: 'nav.platform.people', path: '/admin/people', icon: UserRoundX, capability: 'people.read' },
   { key: 'settings', labelKey: 'nav.platform.settings', path: '/admin/settings', icon: Settings, capability: 'admins.manage' }
 ];
 

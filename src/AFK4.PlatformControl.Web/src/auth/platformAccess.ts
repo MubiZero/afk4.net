@@ -29,7 +29,9 @@ export type PlatformCapability =
   | 'games.manage'
   | 'ads.manage'
   | 'offboarding.manage'
+  | 'people.read'
   | 'people.network_ban.manage'
+  | 'people.phone.change'
   | 'health.read'
   | 'health.test_email.send';
 
@@ -107,7 +109,11 @@ const CAPABILITY_PERMISSIONS: Record<PlatformCapability, readonly string[]> = {
   // Модерация креативов — внутри того же права: отдельного сервер не заводит.
   'ads.manage': ['platform.ads.manage'],
   'offboarding.manage': ['platform.organizations.offboarding.manage'],
+  // Раздел «Люди» открыт тому, кто может хоть что-то сделать с найденным: запретить или сменить
+  // номер. Поиск по номеру сервер пускает по любому из этих прав.
+  'people.read': ['platform.people.network_ban.manage', 'platform.people.phone.change'],
   'people.network_ban.manage': ['platform.people.network_ban.manage'],
+  'people.phone.change': ['platform.people.phone.change'],
   'health.read': ['platform.health.view'],
   // Отдельно от `health.read`: экран здоровья открыт по `platform.health.view`, а отправку
   // проверочного письма бэкенд спрашивает ровно по `platform.health.test_email.send`. Пока
