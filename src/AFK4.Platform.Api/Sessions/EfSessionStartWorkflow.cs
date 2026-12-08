@@ -25,12 +25,6 @@ public sealed class EfSessionStartWorkflow(
     IOptions<SessionLeaseOptions>? leaseOptions = null) : ISessionStartWorkflow
 {
     private const int CompReasonMinLength = 8;
-    private static readonly string[] BlockingStates =
-    [
-        SessionStateNames.Active,
-        SessionStateNames.Paused,
-        SessionStateNames.Ending
-    ];
 
     public async Task<SessionStartStage> StageAsync(
         Guid branchId,
@@ -370,7 +364,7 @@ public sealed class EfSessionStartWorkflow(
         dbContext.Sessions.AnyAsync(
             session => session.OrganizationId == organizationId &&
                 session.BranchId == branchId &&
-                BlockingStates.Contains(session.State) &&
+                SessionStateNames.Occupying.Contains(session.State) &&
                 (session.SeatId == seatId || session.DeviceId == deviceId),
             cancellationToken);
 

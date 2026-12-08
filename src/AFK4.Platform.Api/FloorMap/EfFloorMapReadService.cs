@@ -17,12 +17,6 @@ public sealed class EfFloorMapReadService(
     TimeProvider timeProvider,
     BranchDiagnosticsOptions diagnosticsOptions)
 {
-    private static readonly string[] ProjectedSessionStates =
-    [
-        SessionStateNames.Active,
-        SessionStateNames.Paused,
-        SessionStateNames.Ending
-    ];
 
     public EfFloorMapReadService(PlatformDbContext dbContext)
         : this(dbContext, TimeProvider.System, new BranchDiagnosticsOptions())
@@ -73,7 +67,7 @@ public sealed class EfFloorMapReadService(
             .ToList();
         var sessions = await dbContext.Sessions
             .AsNoTracking()
-            .Where(session => session.BranchId == branchId && ProjectedSessionStates.Contains(session.State))
+            .Where(session => session.BranchId == branchId && SessionStateNames.Occupying.Contains(session.State))
             .ToListAsync(cancellationToken);
         var lastFailedCommands = await GetLastFailedCommandsAsync(assignedDeviceIds, cancellationToken);
 

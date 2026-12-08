@@ -24,7 +24,6 @@ public sealed class PcSchedule(
     /// <summary>Полчаса после «выключать» гасим ПК, которые за это время освободились.</summary>
     public const int ShutdownWindowMinutes = 30;
 
-    private static readonly string[] LiveStates = [SessionStateNames.Active, SessionStateNames.Paused, SessionStateNames.Ending];
 
     public async Task<int> RunOnceAsync(CancellationToken cancellationToken)
     {
@@ -85,7 +84,7 @@ public sealed class PcSchedule(
         var free = await GamingPcs(branchId)
             .Where(device => device.LastHeartbeatAtUtc >= aliveSince
                 && device.MaintenanceSinceUtc == null
-                && !dbContext.Sessions.Any(session => session.DeviceId == device.DeviceId && LiveStates.Contains(session.State))
+                && !dbContext.Sessions.Any(session => session.DeviceId == device.DeviceId && SessionStateNames.Occupying.Contains(session.State))
                 // Один раз за окно: администратор, включивший ПК руками после выключения, его и получит.
                 && !dbContext.DeviceCommands.Any(command => command.DeviceId == device.DeviceId
                     && command.Type == DeviceCommandTypeNames.Shutdown

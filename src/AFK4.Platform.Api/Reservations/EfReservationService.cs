@@ -34,12 +34,6 @@ public sealed class EfReservationService(
         ReservationStateNames.Confirmed
     ];
 
-    private static readonly string[] BlockingSessionStates =
-    [
-        SessionStateNames.Active,
-        SessionStateNames.Paused,
-        SessionStateNames.Ending
-    ];
 
     public async Task<ReservationSearchResultDto> SearchAsync(
         Guid organizationId,
@@ -951,7 +945,7 @@ public sealed class EfReservationService(
                 session.OrganizationId == organizationId &&
                 session.BranchId == branchId &&
                 session.SeatId == seatId &&
-                BlockingSessionStates.Contains(session.State) &&
+                SessionStateNames.Occupying.Contains(session.State) &&
                 (session.EndsAtUtc == null || session.EndsAtUtc > startsAtUtc) &&
                 session.RequestedAtUtc < endsAtUtc,
             cancellationToken);

@@ -214,17 +214,10 @@ internal static class MeEndpoints
                 .Select(account => account.PlayerAccountId)
                 .ToListAsync(cancellationToken);
 
-            var liveStates = new[]
-            {
-                SessionStateNames.Requested,
-                SessionStateNames.Active,
-                SessionStateNames.Paused,
-                SessionStateNames.Ending
-            };
             if (await dbContext.Sessions.AnyAsync(
                 session => session.PlayerAccountId != null
                     && accountIds.Contains(session.PlayerAccountId.Value)
-                    && liveStates.Contains(session.State),
+                    && SessionStateNames.Open.Contains(session.State),
                 cancellationToken))
             {
                 return Results.Conflict(new { Error = PlayerAccountDeletionBlockerNames.ActiveSession });

@@ -222,9 +222,7 @@ public sealed class DeviceHeartbeatService(
         var liveSession = await dbContext.Sessions
             .AsNoTracking()
             .Where(session => session.DeviceId == request.DeviceId
-                && (session.State == SessionStateNames.Active
-                    || session.State == SessionStateNames.Paused
-                    || session.State == SessionStateNames.Ending))
+                && SessionStateNames.Occupying.Contains(session.State))
             .Select(session => new
             {
                 session.SessionId,

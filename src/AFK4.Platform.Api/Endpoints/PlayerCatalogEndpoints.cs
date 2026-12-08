@@ -204,9 +204,7 @@ internal static class PlayerCatalogEndpoints
             var busySeatIds = await dbContext.Sessions.AsNoTracking()
                 .Where(session =>
                     seatIds.Contains(session.SeatId) &&
-                    (session.State == SessionStateNames.Active ||
-                     session.State == SessionStateNames.Paused ||
-                     session.State == SessionStateNames.Ending))
+                    SessionStateNames.Occupying.Contains(session.State))
                 .Select(session => session.SeatId)
                 .Distinct()
                 .ToListAsync(ct);

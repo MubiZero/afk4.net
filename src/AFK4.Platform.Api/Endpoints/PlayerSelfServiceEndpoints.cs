@@ -1211,9 +1211,7 @@ internal static class PlayerSelfServiceEndpoints
             var liveSessionOwner = await dbContext.Sessions
                 .AsNoTracking()
                 .Where(session => session.DeviceId == deviceId.Value
-                    && (session.State == SessionStateNames.Active
-                        || session.State == SessionStateNames.Paused
-                        || session.State == SessionStateNames.Ending))
+                    && SessionStateNames.Occupying.Contains(session.State))
                 .Select(session => new { session.PlayerAccountId })
                 .FirstOrDefaultAsync(cancellationToken);
             if (liveSessionOwner is not null && liveSessionOwner.PlayerAccountId != player.PlayerAccountId)
@@ -1354,7 +1352,7 @@ internal static class PlayerSelfServiceEndpoints
             // Чужая сессия неотличима от несуществующей — тем же правилом, что и продление.
             if (session is null
                 || session.PlayerAccountId != player.PlayerAccountId
-                || session.State is not (SessionStateNames.Active or SessionStateNames.Paused))
+                || !SessionStateNames.Live.Contains(session.State))
             {
                 return Results.NotFound();
             }
@@ -1395,7 +1393,7 @@ internal static class PlayerSelfServiceEndpoints
                 s => s.SessionId == sessionId, cancellationToken);
             if (session is null
                 || session.PlayerAccountId != player.PlayerAccountId
-                || session.State is not (SessionStateNames.Active or SessionStateNames.Paused))
+                || !SessionStateNames.Live.Contains(session.State))
             {
                 return Results.NotFound();
             }

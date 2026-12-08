@@ -28,12 +28,6 @@ public sealed class EfSessionCommandService(
     // Столько же попыток, сколько у старта по брони: гонка за место разрешается за один-два
     // повтора, а больше значило бы держать кассира в ожидании вместо честного «место занято».
     private const int MaxStartAttempts = 3;
-    private static readonly string[] BlockingStates =
-    [
-        SessionStateNames.Active,
-        SessionStateNames.Paused,
-        SessionStateNames.Ending
-    ];
 
     public async Task<SessionCommandServiceResult> StartGuestSessionAsync(
         Guid branchId,
@@ -181,7 +175,7 @@ public sealed class EfSessionCommandService(
             return SessionCommandServiceResult.Invalid("Additional minutes must be positive.");
         }
 
-        if (session.State is not SessionStateNames.Active and not SessionStateNames.Paused)
+        if (!SessionStateNames.Live.Contains(session.State))
         {
             return SessionCommandServiceResult.Invalid(
                 "Only active or paused sessions can be extended.",
@@ -794,7 +788,7 @@ public sealed class EfSessionCommandService(
             return SessionCommandServiceResult.Ok(response);
         }
 
-        if (session.State is not SessionStateNames.Active and not SessionStateNames.Paused)
+        if (!SessionStateNames.Live.Contains(session.State))
         {
             return SessionCommandServiceResult.Invalid("Only active or paused sessions can be ended.", SessionErrorCodeNames.NotEndable);
         }
@@ -971,7 +965,7 @@ public sealed class EfSessionCommandService(
                 session.OrganizationId == organizationId &&
                 session.BranchId == branchId &&
                 session.SessionId != excludedSessionId &&
-                BlockingStates.Contains(session.State) &&
+                SessionStateNames.Occupying.Contains(session.State) &&
                 (session.SeatId == seatId || session.DeviceId == deviceId),
             cancellationToken);
     }

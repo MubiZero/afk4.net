@@ -276,9 +276,7 @@ internal static partial class EndpointHelpers
                     candidate.OrganizationId == organizationId &&
                     candidate.BranchId == device.BranchId &&
                     (candidate.SeatId == seatId || candidate.DeviceId == device.DeviceId) &&
-                    (candidate.State == SessionStateNames.Active ||
-                     candidate.State == SessionStateNames.Paused ||
-                     candidate.State == SessionStateNames.Ending),
+                    SessionStateNames.Occupying.Contains(candidate.State),
                 cancellationToken);
 
         if (hasActiveSession)
@@ -402,9 +400,7 @@ internal static partial class EndpointHelpers
                     session.OrganizationId == device.OrganizationId &&
                     session.BranchId == device.BranchId &&
                     session.DeviceId == device.DeviceId &&
-                    (session.State == SessionStateNames.Active ||
-                     session.State == SessionStateNames.Paused ||
-                     session.State == SessionStateNames.Ending),
+                    SessionStateNames.Occupying.Contains(session.State),
                 cancellationToken);
     }
 
