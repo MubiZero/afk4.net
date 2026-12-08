@@ -21,6 +21,7 @@ export { Switch, type SwitchProps } from './Switch';
 export { BRAND_COLORS, BRAND_COLOR_LABEL_KEYS } from './brandColors';
 export { downloadBlob, downloadTextFile } from './download';
 export { copyText } from './clipboard';
+export { createSessionStore, type SessionStore, type StorageLike } from './sessionStore';
 export { useDismiss } from './useDismiss';
 export { useClock } from './useClock';
 export { useLoadable, type Loadable, type LoadableOptions } from './useLoadable';

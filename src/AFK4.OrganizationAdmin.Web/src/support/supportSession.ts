@@ -1,3 +1,4 @@
+import { createSessionStore } from '@afk4/ui/react';
 import type { OperatorAuthSession } from '../authClient';
 import { supportPermissions } from './supportWorkspaces';
 
@@ -56,25 +57,14 @@ export function supportOperatorSession(session: SupportSession): OperatorAuthSes
   };
 }
 
-export function readSupportSession(): SupportSession | null {
-  const raw = sessionStorage.getItem(KEY);
-  if (!raw) return null;
-  try {
-    const s = JSON.parse(raw) as SupportSession;
-    if (!s.sessionToken || !s.organizationId) return null;
-    return s;
-  } catch {
-    return null;
-  }
-}
+const store = createSessionStore(KEY, (value): value is SupportSession => {
+  const session = value as Partial<SupportSession> | null;
+  return typeof session === 'object' && session !== null && !!session.sessionToken && !!session.organizationId;
+});
 
-export function writeSupportSession(session: SupportSession): void {
-  sessionStorage.setItem(KEY, JSON.stringify(session));
-}
-
-export function clearSupportSession(): void {
-  sessionStorage.removeItem(KEY);
-}
+export const readSupportSession = () => store.read();
+export const writeSupportSession = (session: SupportSession) => store.write(session);
+export const clearSupportSession = () => store.clear();
 
 // Garbage/unparseable expiry is treated as already-expired (fail-safe) — same convention as
 // isAccessTokenExpired for the staff session.
