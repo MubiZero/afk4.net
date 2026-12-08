@@ -89,9 +89,9 @@ public sealed class EfDailySummaryRunnerTests
         Outcome = AuditOutcome.Succeeded, SourceApp = "test", AmountMinorUnits = amount, CreatedAtUtc = createdAtUtc
     };
 
-    // Default BusinessDayOptions → Asia/Dushanbe (UTC+5): "yesterday" is the prior local day.
+    // Филиал по умолчанию в Asia/Dushanbe (UTC+5): "yesterday" is the prior local day.
     private static EfDailySummaryRunner NewRunner(PlatformDbContext db, RecordingNotificationService recorder) =>
-        new(db, new EfOrganizationOwnerResolver(db), recorder, Options.Create(new BusinessDayOptions()));
+        new(db, new EfOrganizationOwnerResolver(db), recorder);
 
     [Fact]
     public async Task RunAsync_OrgWithActivityYesterday_EnqueuesDigestSummaryToOwner()
@@ -140,6 +140,25 @@ public sealed class EfDailySummaryRunnerTests
         var request = Assert.Single(recorder.Requests);
         Assert.Equal("50.00", request.Tokens["revenue"]);
         Assert.Equal("1", request.Tokens["salesCount"]);
+    }
+
+    [Fact]
+    public async Task RunAsync_BranchInOtherTimeZone_SummarizesItsLocalDay()
+    {
+        await using var db = NewContext();
+        await SeedOrgWithOwnerAsync(db);
+        db.Branches.Single().PreferredTimeZone = "Asia/Dubai"; // UTC+4
+        // Now is Dec 8 09:00 in Dubai, so the summarized day is Dec 7 local: [Dec 6 20:00Z, Dec 7 20:00Z).
+        // At Dushanbe's UTC+5 the same sale (Dec 7 23:30 Dubai) would fall into the next day.
+        db.PosSales.Add(PaidSale(5000, DateTimeOffset.Parse("2026-12-07T19:30:00Z")));
+        await db.SaveChangesAsync();
+        var recorder = new RecordingNotificationService();
+
+        await NewRunner(db, recorder).RunAsync(DateTimeOffset.Parse("2026-12-08T05:00:00Z"), CancellationToken.None);
+
+        var request = Assert.Single(recorder.Requests);
+        Assert.Equal("2026-12-07", request.Tokens["date"]);
+        Assert.Equal("50.00", request.Tokens["revenue"]);
     }
 
     [Fact]

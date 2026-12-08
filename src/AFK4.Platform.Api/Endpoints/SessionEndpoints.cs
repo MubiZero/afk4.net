@@ -2,6 +2,7 @@ using System.Text.Json;
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
+using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Platform.Api.Sessions;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Sessions;
@@ -23,6 +24,8 @@ internal static class SessionEndpoints
             StaffAuthorizationService authorizationService,
             IAuditRecordWriter auditRecordWriter,
             EfSessionTimelineReadService sessionTimelineReadService,
+            PlatformDbContext dbContext,
+            TimeProvider timeProvider,
             CancellationToken cancellationToken) =>
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
@@ -50,8 +53,22 @@ internal static class SessionEndpoints
                 return denial;
             }
 
-            var from = fromUtc ?? new DateTimeOffset(DateTimeOffset.UtcNow.Date, TimeSpan.Zero);
-            var to = toUtc ?? from.AddDays(1);
+            // «Сегодня» без границ в запросе это сутки клуба по его часам, а не по UTC: в Душанбе
+            // (UTC+5) сутки по UTC резали бы ночную смену пополам.
+            var from = fromUtc ?? default;
+            var defaultTo = from.AddDays(1);
+            if (fromUtc is null)
+            {
+                var zone = BranchLocalTime.ResolveZone(await dbContext.Branches.AsNoTracking()
+                    .Where(branch => branch.BranchId == branchId && branch.OrganizationId == authorization.StaffContext.OrganizationId)
+                    .Select(branch => branch.PreferredTimeZone)
+                    .SingleOrDefaultAsync(cancellationToken));
+                var today = BranchLocalTime.LocalDate(timeProvider.GetUtcNow(), zone);
+                from = BranchLocalTime.StartOfDayUtc(today, zone);
+                defaultTo = BranchLocalTime.StartOfDayUtc(today.AddDays(1), zone);
+            }
+
+            var to = toUtc ?? defaultTo;
             var result = await sessionTimelineReadService.GetSessionsAsync(
                 authorization.StaffContext!.OrganizationId,
                 branchId,

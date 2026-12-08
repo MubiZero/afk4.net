@@ -22,6 +22,7 @@ internal static class PlayerReferralEndpoints
             PlayerContextAccessor playerContextAccessor,
             ReferralService referralService,
             PlatformDbContext dbContext,
+            TimeProvider timeProvider,
             CancellationToken ct) =>
         {
             var player = playerContextAccessor.Current;
@@ -61,7 +62,7 @@ internal static class PlayerReferralEndpoints
                 .SingleAsync(row => row.PlayerAccountId == player.PlayerAccountId, ct);
 
             var windowOpen = settings.ClaimWindowDays <= 0 ||
-                account.CreatedAtUtc.AddDays(settings.ClaimWindowDays) >= DateTimeOffset.UtcNow;
+                account.CreatedAtUtc.AddDays(settings.ClaimWindowDays) >= timeProvider.GetUtcNow();
 
             return Results.Ok(new PlayerReferralDto(
                 true,

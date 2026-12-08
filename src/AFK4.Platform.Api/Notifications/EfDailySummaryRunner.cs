@@ -1,79 +1,100 @@
 using System.Globalization;
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Platform.Analytics;
+using AFK4.Platform.Api.Platform.Billing;
 using AFK4.Platform.Api.Reports;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Notifications;
 using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Shifts;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace AFK4.Platform.Api.Notifications;
 
 public sealed class EfDailySummaryRunner(
     PlatformDbContext dbContext,
     IOrganizationOwnerResolver ownerResolver,
-    INotificationService notifications,
-    IOptions<BusinessDayOptions> businessDayOptions) : IDailySummaryRunner
+    INotificationService notifications) : IDailySummaryRunner
 {
     public async Task<int> RunAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
-        // Summarize the business day that has fully ended — "yesterday" in the branch-local zone, not UTC.
-        // In Dushanbe (UTC+5) a UTC boundary would cut the day at 05:00 local and misfile night takings.
-        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(businessDayOptions.Value.TimeZone);
-        var localNow = TimeZoneInfo.ConvertTime(now, timeZone);
-        var summaryDate = DateOnly.FromDateTime(localNow.DateTime).AddDays(-1);
-        var windowStart = ToZonedInstant(summaryDate.ToDateTime(TimeOnly.MinValue), timeZone);
-        var windowEnd = ToZonedInstant(summaryDate.AddDays(1).ToDateTime(TimeOnly.MinValue), timeZone);
-
-        var saleOrgIds = await dbContext.PosSales
-            .Where(sale => sale.State == PosSaleStateNames.Paid
-                && sale.PaidAtUtc >= windowStart && sale.PaidAtUtc < windowEnd)
-            .Select(sale => sale.OrganizationId)
-            .Distinct()
-            .ToListAsync(cancellationToken);
-
-        var shiftOrgIds = await dbContext.Shifts
-            .Where(shift => shift.State == ShiftStateNames.Closed
-                && shift.ClosedAtUtc >= windowStart && shift.ClosedAtUtc < windowEnd)
-            .Select(shift => shift.OrganizationId)
-            .Distinct()
-            .ToListAsync(cancellationToken);
-
-        // A day with refunds/comps but no sales or shift closes is exactly what the owner wants flagged.
-        var moneyOrgIds = await dbContext.LedgerEntries
-            .Where(entry => entry.CreatedAtUtc >= windowStart && entry.CreatedAtUtc < windowEnd
-                && (entry.EntryType == LedgerEntryTypeNames.Refund
-                    || entry.EntryType == LedgerEntryTypeNames.Reversal
-                    || entry.EntryType == LedgerEntryTypeNames.ManualCorrection))
-            .Select(entry => entry.OrganizationId)
-            .Distinct()
-            .ToListAsync(cancellationToken);
-
-        var compOrgIds = await dbContext.AuditRecords
-            .Where(record => record.Action == AuditActionNames.SessionComp
-                && record.CreatedAtUtc >= windowStart && record.CreatedAtUtc < windowEnd)
-            .Select(record => record.OrganizationId)
-            .Distinct()
-            .ToListAsync(cancellationToken);
-
-        var organizationIds = saleOrgIds
-            .Union(shiftOrgIds)
-            .Union(moneyOrgIds)
-            .Union(compOrgIds)
-            .ToList();
-
+        // Сводка за деловой день, который уже закончился: «вчера» по часам филиала, а не по UTC и не по
+        // одному поясу на всю платформу. В Душанбе (UTC+5) граница по UTC резала бы день в 05:00 и
+        // записывала ночную выручку не в тот день.
         var enqueued = 0;
-        foreach (var organizationId in organizationIds)
+        foreach (var (timeZone, organizationIds) in await GroupOrganizationsByZoneAsync(cancellationToken))
         {
-            if (await TrySummarizeAsync(organizationId, summaryDate, windowStart, windowEnd, cancellationToken))
+            var summaryDate = BranchLocalTime.LocalDate(now, timeZone).AddDays(-1);
+            var windowStart = BranchLocalTime.StartOfDayUtc(summaryDate, timeZone);
+            var windowEnd = BranchLocalTime.StartOfDayUtc(summaryDate.AddDays(1), timeZone);
+
+            var saleOrgIds = await dbContext.PosSales
+                .Where(sale => sale.State == PosSaleStateNames.Paid
+                    && sale.PaidAtUtc >= windowStart && sale.PaidAtUtc < windowEnd
+                    && organizationIds.Contains(sale.OrganizationId))
+                .Select(sale => sale.OrganizationId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            var shiftOrgIds = await dbContext.Shifts
+                .Where(shift => shift.State == ShiftStateNames.Closed
+                    && shift.ClosedAtUtc >= windowStart && shift.ClosedAtUtc < windowEnd
+                    && organizationIds.Contains(shift.OrganizationId))
+                .Select(shift => shift.OrganizationId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            // A day with refunds/comps but no sales or shift closes is exactly what the owner wants flagged.
+            var moneyOrgIds = await dbContext.LedgerEntries
+                .Where(entry => entry.CreatedAtUtc >= windowStart && entry.CreatedAtUtc < windowEnd
+                    && organizationIds.Contains(entry.OrganizationId)
+                    && (entry.EntryType == LedgerEntryTypeNames.Refund
+                        || entry.EntryType == LedgerEntryTypeNames.Reversal
+                        || entry.EntryType == LedgerEntryTypeNames.ManualCorrection))
+                .Select(entry => entry.OrganizationId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            var compOrgIds = await dbContext.AuditRecords
+                .Where(record => record.Action == AuditActionNames.SessionComp
+                    && record.CreatedAtUtc >= windowStart && record.CreatedAtUtc < windowEnd
+                    && organizationIds.Contains(record.OrganizationId))
+                .Select(record => record.OrganizationId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            foreach (var organizationId in saleOrgIds.Union(shiftOrgIds).Union(moneyOrgIds).Union(compOrgIds))
             {
-                enqueued++;
+                if (await TrySummarizeAsync(organizationId, summaryDate, windowStart, windowEnd, cancellationToken))
+                {
+                    enqueued++;
+                }
             }
         }
 
         return enqueued;
+    }
+
+    // Сводка уходит владельцу одна на организацию, поэтому у организации один пояс: первого по
+    // времени создания филиала.
+    private async Task<List<(TimeZoneInfo Zone, List<Guid> OrganizationIds)>> GroupOrganizationsByZoneAsync(
+        CancellationToken cancellationToken)
+    {
+        var branches = await dbContext.Branches.AsNoTracking()
+            .Select(branch => new { branch.OrganizationId, branch.PreferredTimeZone, branch.CreatedAtUtc })
+            .ToListAsync(cancellationToken);
+
+        return branches
+            .GroupBy(branch => branch.OrganizationId)
+            .Select(group => (
+                OrganizationId: group.Key,
+                ZoneId: group.OrderBy(branch => branch.CreatedAtUtc).First().PreferredTimeZone))
+            .GroupBy(organization => BranchLocalTime.ResolveZone(organization.ZoneId).Id)
+            .Select(group => (
+                Zone: BranchLocalTime.ResolveZone(group.Key),
+                OrganizationIds: group.Select(organization => organization.OrganizationId).ToList()))
+            .ToList();
     }
 
     private async Task<bool> TrySummarizeAsync(
@@ -159,15 +180,5 @@ public sealed class EfDailySummaryRunner(
         return true;
     }
 
-    // Interpret a wall-clock midnight in the given zone as a precise UTC instant (DST-safe: the offset is
-    // resolved at that local moment, so the window endpoints stay correct even across a transition).
-    // Returned normalized to UTC: the same instant, but Npgsql only writes offset 0 to
-    // `timestamp with time zone`, and these endpoints are compared against such columns.
-    private static DateTimeOffset ToZonedInstant(DateTime localDateTime, TimeZoneInfo timeZone)
-    {
-        var unspecified = DateTime.SpecifyKind(localDateTime, DateTimeKind.Unspecified);
-        return new DateTimeOffset(unspecified, timeZone.GetUtcOffset(unspecified)).ToUniversalTime();
-    }
-
-    private static string Money(long minorUnits) => (minorUnits / 100m).ToString("0.00", CultureInfo.InvariantCulture);
+    private static string Money(long minorUnits) => MoneyFormatting.ToPlainAmount(minorUnits);
 }

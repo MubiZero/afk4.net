@@ -138,7 +138,7 @@ public sealed class TelegramReports(
         foreach (var branch in await db.Branches.AsNoTracking().Where(row => branchIds.Contains(row.BranchId)).ToListAsync(cancellationToken))
         {
             var zone = BranchLocalTime.ResolveZone(branch.PreferredTimeZone);
-            var localNow = TimeZoneInfo.ConvertTime(now, zone);
+            var localNow = BranchLocalTime.At(now, zone);
             if (localNow.Hour < DigestLocalHour)
             {
                 continue;
@@ -264,5 +264,5 @@ public sealed class TelegramReports(
         TelegramChatId: staff.TelegramChatId!.Value.ToString(CultureInfo.InvariantCulture));
 
     private static string LocalTime(DateTimeOffset instant, TimeZoneInfo zone) =>
-        TimeZoneInfo.ConvertTime(instant, zone).ToString("dd.MM HH:mm", CultureInfo.InvariantCulture);
+        BranchLocalTime.At(instant, zone).ToString("dd.MM HH:mm", CultureInfo.InvariantCulture);
 }

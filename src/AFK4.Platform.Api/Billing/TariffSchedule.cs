@@ -1,4 +1,6 @@
 using AFK4.Shared.Contracts.Tariffs;
+using AFK4.Platform.Api.Platform.Analytics;
+using AFK4.Shared.Contracts.Common;
 
 namespace AFK4.Platform.Api.Billing;
 
@@ -48,8 +50,8 @@ public static class TariffSchedule
         DateTimeOffset instant,
         TimeZoneInfo zone)
     {
-        var local = TimeZoneInfo.ConvertTime(instant, zone);
-        var minuteOfDay = local.Hour * 60 + local.Minute;
+        var local = BranchLocalTime.At(instant, zone);
+        var minuteOfDay = BranchLocalTime.MinuteOfDay(local);
 
         // Часы не заданы (или заданы нулевым окном, которое запись отклоняет) — тариф действует
         // круглые сутки в отмеченные дни.
@@ -58,16 +60,15 @@ public static class TariffSchedule
             return MatchesDay(daysMask, local.DayOfWeek);
         }
 
-        if (from < to)
+        if (!DailyWindow.Contains(from, to, minuteOfDay))
         {
-            return MatchesDay(daysMask, local.DayOfWeek) && minuteOfDay >= from && minuteOfDay < to;
+            return false;
         }
 
         // Окно через полночь принадлежит тому дню, в который оно началось: ночной тариф «с
         // понедельника 22:00» работает и в час ночи вторника, а вторник сам по себе отмечать для
         // этого не надо — иначе владелец, отметив только рабочие дни, потерял бы ночь с пятницы.
-        return (minuteOfDay >= from && MatchesDay(daysMask, local.DayOfWeek))
-            || (minuteOfDay < to && MatchesDay(daysMask, Previous(local.DayOfWeek)));
+        return MatchesDay(daysMask, minuteOfDay >= from ? local.DayOfWeek : Previous(local.DayOfWeek));
     }
 
     /// <summary>
@@ -89,7 +90,7 @@ public static class TariffSchedule
 
         var hasHours = fromMinuteOfDay is int from && toMinuteOfDay is int to && from != to;
         var startMinute = hasHours ? fromMinuteOfDay!.Value : 0;
-        var localToday = TimeZoneInfo.ConvertTime(instant, zone).Date;
+        var localToday = BranchLocalTime.At(instant, zone).Date;
         for (var dayOffset = 0; dayOffset <= 7; dayOffset++)
         {
             var localDate = localToday.AddDays(dayOffset);

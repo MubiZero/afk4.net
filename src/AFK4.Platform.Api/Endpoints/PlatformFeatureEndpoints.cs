@@ -63,6 +63,7 @@ public static class PlatformFeatureEndpoints
             PlatformDbContext dbContext,
             IOrganizationEntitlements entitlements,
             IAuditRecordWriter auditRecordWriter,
+            TimeProvider timeProvider,
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageOrganizationFeatures);
@@ -111,7 +112,7 @@ public static class PlatformFeatureEndpoints
                     featureOverride => featureOverride.OrganizationId == organizationId && featureOverride.FeatureKey == featureKey,
                     cancellationToken);
 
-            var now = DateTimeOffset.UtcNow;
+            var now = timeProvider.GetUtcNow();
             if (existingOverride is null)
             {
                 dbContext.OrganizationFeatureOverrides.Add(new OrganizationFeatureOverrideEntity

@@ -119,6 +119,7 @@ internal static class BranchProfileLayoutEndpoints
             StaffAuthorizationService authorizationService,
             IAuditRecordWriter auditRecordWriter,
             PlatformDbContext dbContext,
+            TimeProvider timeProvider,
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(
@@ -153,7 +154,7 @@ internal static class BranchProfileLayoutEndpoints
 
             organization.LogoUrl = logoUrl;
             organization.AccentColor = accentColor is null ? null : accentColor.ToUpperInvariant();
-            organization.UpdatedAtUtc = DateTimeOffset.UtcNow;
+            organization.UpdatedAtUtc = timeProvider.GetUtcNow();
             await dbContext.SaveChangesAsync(cancellationToken);
 
             // Оформление принадлежит организации, а не залу, поэтому запись в журнале без филиала.

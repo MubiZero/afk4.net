@@ -57,7 +57,7 @@ public sealed class EfDailySummaryRunnerPostgresTests
 
             var recorder = new RecordingNotificationService();
             var runner = new EfDailySummaryRunner(
-                db, new EfOrganizationOwnerResolver(db), recorder, Options.Create(new BusinessDayOptions()));
+                db, new EfOrganizationOwnerResolver(db), recorder);
 
             var count = await runner.RunAsync(Now, CancellationToken.None);
 

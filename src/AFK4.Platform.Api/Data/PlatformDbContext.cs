@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Platform.Idempotency;
+using AFK4.Platform.Api.Platform.Analytics;
 ﻿using Microsoft.EntityFrameworkCore;
 
 namespace AFK4.Platform.Api.Data;
@@ -438,7 +439,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             entity.Property(branch => branch.PhotosJson).HasColumnType("jsonb");
             entity.Property(branch => branch.RequireManualDeviceApproval).HasDefaultValue(false);
             entity.Property(branch => branch.PreferredLocale).HasMaxLength(8).HasDefaultValue("ru").IsRequired();
-            entity.Property(branch => branch.PreferredTimeZone).HasMaxLength(64).HasDefaultValue("Asia/Dushanbe").IsRequired();
+            entity.Property(branch => branch.PreferredTimeZone).HasMaxLength(64).HasDefaultValue(BranchLocalTime.DefaultTimeZoneId).IsRequired();
             entity.Property(branch => branch.OrganizationAdminMaintenanceWindowStart)
                 .HasColumnType("time without time zone").HasDefaultValue(new TimeOnly(4, 0));
             entity.Property(branch => branch.OrganizationAdminMaintenanceWindowEnd)

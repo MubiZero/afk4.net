@@ -5,6 +5,7 @@ using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
+using AFK4.Shared.Contracts.Common;
 
 namespace AFK4.Platform.Api.Devices;
 
@@ -37,8 +38,7 @@ public sealed class PcSchedule(
         var dispatched = 0;
         foreach (var schedule in schedules)
         {
-            var local = TimeZoneInfo.ConvertTime(now, BranchLocalTime.ResolveZone(schedule.PreferredTimeZone));
-            var minute = local.Hour * 60 + local.Minute;
+            var minute = BranchLocalTime.MinuteOfDay(now, BranchLocalTime.ResolveZone(schedule.PreferredTimeZone));
             if (schedule.WakeAtMinuteOfDay is { } wakeAt && WakeAttemptsAfterMinutes.Contains(MinutesSince(wakeAt, minute)))
             {
                 dispatched += await WakeAsync(schedule.BranchId, now, cancellationToken);
@@ -53,9 +53,8 @@ public sealed class PcSchedule(
         return dispatched;
     }
 
-    /// <summary>Сколько минут прошло с назначенной минуты, через полночь: 23:50 → 00:05 — это 15.</summary>
     public static int MinutesSince(int scheduledMinute, int currentMinute) =>
-        (currentMinute - scheduledMinute + ProtectionProfileLimits.MinutesPerDay) % ProtectionProfileLimits.MinutesPerDay;
+        DailyWindow.MinutesSince(scheduledMinute, currentMinute);
 
     private async Task<int> WakeAsync(Guid branchId, DateTimeOffset now, CancellationToken cancellationToken)
     {

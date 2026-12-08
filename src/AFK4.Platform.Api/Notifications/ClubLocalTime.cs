@@ -17,5 +17,5 @@ public static class ClubLocalTime
     public static string At(DateTimeOffset instant, string? timeZoneId) => Local(instant, timeZoneId).ToString("HH:mm");
 
     private static DateTimeOffset Local(DateTimeOffset instant, string? timeZoneId) =>
-        TimeZoneInfo.ConvertTime(instant, BranchLocalTime.ResolveZone(timeZoneId));
+        BranchLocalTime.At(instant, BranchLocalTime.ResolveZone(timeZoneId));
 }

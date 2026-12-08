@@ -28,7 +28,6 @@ public sealed class DailySummaryHostedServiceTests
         services.AddScoped<IOrganizationOwnerResolver, EfOrganizationOwnerResolver>();
         services.AddScoped<INotificationService>(_ => recorder);
         services.AddScoped<IDailySummaryRunner, EfDailySummaryRunner>();
-        services.Configure<AFK4.Platform.Api.Reports.BusinessDayOptions>(_ => { });
         await using var provider = services.BuildServiceProvider();
 
         await using (var scope = provider.CreateAsyncScope())
@@ -39,6 +38,11 @@ public sealed class DailySummaryHostedServiceTests
             {
                 OrganizationId = orgId, Slug = "club", Name = "Demo Club", Status = "active",
                 PlanCode = "starter", SubscriptionStatus = "active", LimitsJson = "{}", CreatedAtUtc = now, UpdatedAtUtc = now
+            });
+            // Сводка считает «вчера» по поясу филиала, поэтому у организации должен быть филиал.
+            db.Branches.Add(new BranchEntity
+            {
+                BranchId = Guid.NewGuid(), OrganizationId = orgId, Name = "Central Branch", CreatedAtUtc = now
             });
             db.StaffUsers.Add(new StaffUserEntity
             {

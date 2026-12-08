@@ -329,7 +329,6 @@ builder.Services.AddScoped<EfPlatformRegistrationService>();
 builder.Services.AddScoped<EfStaffPhonePasswordResetService>();
 builder.Services.AddScoped<EfStaffInviteService>();
 builder.Services.AddScoped<IDailySummaryRunner, EfDailySummaryRunner>();
-builder.Services.Configure<AFK4.Platform.Api.Reports.BusinessDayOptions>(builder.Configuration.GetSection("BusinessDay"));
 builder.Services.AddScoped<IScheduledReportRunner, EfScheduledReportRunner>();
 builder.Services.Configure<OutboxOptions>(builder.Configuration.GetSection(OutboxOptions.ConfigurationSection));
 builder.Services.AddScoped<EfBillingOutbox>();

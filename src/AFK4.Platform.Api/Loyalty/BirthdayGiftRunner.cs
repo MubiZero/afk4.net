@@ -104,7 +104,7 @@ public sealed class BirthdayGiftRunner(
         var granted = 0;
         foreach (var candidate in candidates)
         {
-            var localNow = TimeZoneInfo.ConvertTime(now, BranchLocalTime.ResolveZone(candidate.PreferredTimeZone));
+            var localNow = BranchLocalTime.At(now, BranchLocalTime.ResolveZone(candidate.PreferredTimeZone));
             var today = DateOnly.FromDateTime(localNow.DateTime);
             var birthday = PlayerBirthdays.BirthdayIn(today.Year, candidate.BirthDate);
             if (birthday != today || localNow.Hour < BirthdayGifts.GrantFromLocalHour)
