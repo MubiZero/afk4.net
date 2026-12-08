@@ -53,7 +53,7 @@ import { BookingRequestsLane } from './booking/BookingRequestsLane';
 import { useReputation } from './players/useReputation';
 import type { SeatSummary } from './operatorData';
 import { e164Phone, formatDateParts, localPhoneDigits, toDateInputValue, toDateTimeLocalValue, utcDayEnd, utcDayStart } from '@afk4/formatting';
-import { Button, Num, SectionHeader, useBlockedReason } from '@afk4/ui/react';
+import { Button, Num, SectionHeader, useBlockedReason, useLoadable } from '@afk4/ui/react';
 import { Plus } from 'lucide-react';
 import { createSessionStartSelection, SessionStartForm, type SessionStartSelection } from './session/SessionStartForm';
 
@@ -103,11 +103,9 @@ export function BackendBookingWorkspace({
   const [feedback, setFeedback] = useState<Feedback>(emptyFeedback);
   useFeedbackToasts(feedback);
   const [reservationResult, setReservationResult] = useState<ReservationSearchResultDto | null>(null);
-  const [sessionResult, setSessionResult] = useState<SessionTimelineResult | null>(null);
   // Идущие сессии накладываются на таймлайн поверх броней. Их молчаливая пропажа рисует зал
   // свободнее, чем он есть, — и оператор сажает человека на занятое место. Брони при этом
   // загрузились, поэтому это предупреждение над таймлайном, а не отказ всего экрана.
-  const [sessionsFailed, setSessionsFailed] = useState(false);
   const [loadStatus, setLoadStatus] = useState<LoadStatus>('loading');
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadVersion, setReloadVersion] = useState(0);
@@ -204,34 +202,15 @@ export function BackendBookingWorkspace({
 
   // Сессии за тот же день — отдельный best-effort fetch: их слой не должен валить экран броней,
   // поэтому при ошибке просто скрываем сессии, а заявки/брони продолжают грузиться своим путём.
-  useEffect(() => {
-    let disposed = false;
-    if (backend === null) {
-      setSessionResult(null);
-      return undefined;
-    }
-
-    const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
-    if (!hasPermission(backend.session, permissionNames.viewSessions)) {
-      setSessionResult(null);
-      setSessionsFailed(false);
-      return undefined;
-    }
-
-    clients.sessions.timeline(backend.branchId, { fromUtc: bookingFromUtc, toUtc: bookingToUtc, limit: null })
-      .then((result) => {
-        if (disposed) return;
-        setSessionResult(result);
-        setSessionsFailed(false);
-      })
-      .catch(() => {
-        if (disposed) return;
-        setSessionResult(null);
-        setSessionsFailed(true);
-      });
-
-    return () => { disposed = true; };
-  }, [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, bookingFromUtc, bookingToUtc, reloadVersion]);
+  // Пока приходит другой день, остаются прежние сессии: слой не мигает.
+  const loadedSessions = useLoadable<SessionTimelineResult>(
+    () => createAuthenticatedOperatorClients(backend!.config, backend!.session).sessions
+      .timeline(backend!.branchId, { fromUtc: bookingFromUtc, toUtc: bookingToUtc, limit: null }),
+    [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, bookingFromUtc, bookingToUtc, reloadVersion],
+    { enabled: backend !== null && hasPermission(backend.session, permissionNames.viewSessions), keepOnDepsChange: true }
+  );
+  const sessionResult = loadedSessions.status === 'ready' ? loadedSessions.data : null;
+  const sessionsFailed = loadedSessions.status === 'error';
 
   const dayReservations = reservationResult?.reservations ?? [];
   const dayIsTruncated = dayReservations.length >= DAY_RESERVATION_LIMIT;
