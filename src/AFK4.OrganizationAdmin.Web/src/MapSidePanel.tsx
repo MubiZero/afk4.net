@@ -3,7 +3,7 @@ import { BellRing, Check, Plus, TriangleAlert, Wifi, WifiOff } from 'lucide-reac
 import { formatClock, formatDuration } from '@afk4/formatting';
 import { activeLocaleTag, type MessageKey, useI18n } from '@afk4/i18n';
 import { healthIssueKey } from './management/destinations/halls/DeviceHealthReadings';
-import { Button, Inspector, Money, Select, Spinner, StatusBadge, useBlockedReason, type Fact, type RowAction, type StatusTone, Dialog } from '@afk4/ui/react';
+import { Button, Inspector, Money, Select, Spinner, StatusBadge, useBlockedReason, useLoadable, type Fact, type RowAction, type StatusTone, Dialog } from '@afk4/ui/react';
 import { projectOperatorError } from './apiErrors';
 import { formatBilledDuration } from './checkoutState';
 import { type PaymentPartDto, type PlayerSearchResultDto, type SessionCheckoutQuoteResponse } from './operatorApiClients';
@@ -113,44 +113,18 @@ function CheckoutDialog({
   onEndWithoutPayment: () => void;
 }) {
   const { t } = useI18n();
-  const [quote, setQuote] = useState<SessionCheckoutQuoteResponse | null>(null);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let disposed = false;
-    const sessionId = seat.activeSessionId;
-    if (!sessionId) {
-      setStatus('failed');
-      setError(t('op.map.panel.noActiveSession'));
-      return undefined;
-    }
-
-    setStatus('loading');
-    setError(null);
-    const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
-    clients.sessions.getCheckoutQuote(sessionId)
-      .then((result) => {
-        if (disposed) {
-          return;
-        }
-
-        setQuote(result);
-        setStatus('ready');
-      })
-      .catch((fetchError) => {
-        if (disposed) {
-          return;
-        }
-
-        setStatus('failed');
-        setError(projectOperatorError(fetchError, t).detail);
-      });
-
-    return () => {
-      disposed = true;
-    };
-  }, [seat.activeSessionId, backend.config.platformBaseUrl, backend.session.accessToken]);
+  const sessionId = seat.activeSessionId;
+  const loaded = useLoadable<SessionCheckoutQuoteResponse, string>(
+    () => {
+      if (!sessionId) throw new Error('no active session');
+      return createAuthenticatedOperatorClients(backend.config, backend.session).sessions.getCheckoutQuote(sessionId);
+    },
+    [sessionId, backend.config.platformBaseUrl, backend.session.accessToken],
+    { projectError: (cause) => (sessionId ? projectOperatorError(cause, t).detail : t('op.map.panel.noActiveSession')) }
+  );
+  const status = loaded.status === 'loading' ? 'loading' : loaded.status === 'error' ? 'failed' : 'ready';
+  const quote = loaded.status === 'ready' ? loaded.data : null;
+  const error = loaded.status === 'error' ? loaded.error : null;
 
   const currencyCode = quote?.grandTotal?.currencyCode ?? '';
   const grandTotal = quote?.grandTotal?.minorUnits ?? 0;
@@ -251,23 +225,18 @@ function GuestExtendDialog({
   onConfirm: (chargeMinorUnits: number) => void;
 }) {
   const { t } = useI18n();
-  const [quote, setQuote] = useState<{ minorUnits: number; currencyCode: string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let disposed = false;
-    const sessionId = seat.activeSessionId;
-    if (!sessionId) {
-      setError(t('op.map.panel.noActiveSession'));
-      return undefined;
-    }
-    setQuote(null);
-    setError(null);
-    createAuthenticatedOperatorClients(backend.config, backend.session).sessions.getExtendQuote(sessionId, minutes)
-      .then((result) => { if (!disposed) setQuote({ minorUnits: result.charge.minorUnits, currencyCode: result.charge.currencyCode }); })
-      .catch((fetchError) => { if (!disposed) setError(projectOperatorError(fetchError, t).detail); });
-    return () => { disposed = true; };
-  }, [seat.activeSessionId, minutes, backend.config.platformBaseUrl, backend.session.accessToken]);
+  const sessionId = seat.activeSessionId;
+  const loaded = useLoadable<{ minorUnits: number; currencyCode: string }, string>(
+    async () => {
+      if (!sessionId) throw new Error('no active session');
+      const result = await createAuthenticatedOperatorClients(backend.config, backend.session).sessions.getExtendQuote(sessionId, minutes);
+      return { minorUnits: result.charge.minorUnits, currencyCode: result.charge.currencyCode };
+    },
+    [sessionId, minutes, backend.config.platformBaseUrl, backend.session.accessToken],
+    { projectError: (cause) => (sessionId ? projectOperatorError(cause, t).detail : t('op.map.panel.noActiveSession')) }
+  );
+  const quote = loaded.status === 'ready' ? loaded.data : null;
+  const error = loaded.status === 'error' ? loaded.error : null;
 
   return (
     <Dialog title={t('op.map.panel.guestExtendTitle')} subtitle={seat.name} onClose={onCancel} tone="warning">
