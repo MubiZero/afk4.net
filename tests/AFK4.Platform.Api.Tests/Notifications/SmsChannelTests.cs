@@ -99,6 +99,26 @@ public sealed class SmsChannelTests
         Assert.Empty(transport.Sent);
     }
 
+    /// Уведомление о смене номера кода не несёт: текст целиком в одобренном шаблоне, едет только подпись.
+    [Fact]
+    public async Task SendAsync_NoticeTemplate_SendsWithoutACode()
+    {
+        var transport = new StubSmsTransport();
+        var options = new SmsOptions
+        {
+            SenderLabel = "AFK4.NET",
+            TemplateIds = { [NotificationTemplateKeys.PlayerPhoneChanged] = "notice-template" },
+        };
+
+        var result = await Channel(transport, options).SendAsync(
+            Row(templateKey: NotificationTemplateKeys.PlayerPhoneChanged, code: null), CancellationToken.None);
+
+        Assert.True(result.Success);
+        var sent = Assert.Single(transport.Sent);
+        Assert.Equal("notice-template", sent.TemplateId);
+        Assert.Equal("AFK4.NET", Assert.Single(sent.Variables).Value);
+    }
+
     [Fact]
     public async Task SendAsync_MissingPhone_IsPermanentFailure()
     {

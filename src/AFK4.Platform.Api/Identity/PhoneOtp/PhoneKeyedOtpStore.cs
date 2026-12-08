@@ -16,7 +16,8 @@ public enum PhoneOtpIssueStatus
 }
 
 /// <summary><see cref="Code"/> и <see cref="OtpId"/> заполнены только при <see cref="PhoneOtpIssueStatus.Issued"/>.</summary>
-public sealed record PhoneOtpIssueResult(PhoneOtpIssueStatus Status, string? Code, Guid? OtpId);
+/// <param name="RetryAfterSeconds">Сколько ждать до нового кода; только при <see cref="PhoneOtpIssueStatus.CooldownActive"/>.</param>
+public sealed record PhoneOtpIssueResult(PhoneOtpIssueStatus Status, string? Code, Guid? OtpId, int RetryAfterSeconds = 0);
 
 public enum PhoneOtpCheckStatus
 {
@@ -67,7 +68,8 @@ public sealed class PhoneKeyedOtpStore(
             },
             cancellationToken);
 
-        return new PhoneOtpIssueResult(issue.Status, issue.Code, issue.Record?.PlatformPhoneOtpId);
+        return new PhoneOtpIssueResult(
+            issue.Status, issue.Code, issue.Record?.PlatformPhoneOtpId, issue.RetryAfterSeconds);
     }
 
     /// <summary>Проверяет код и, если он верен, гасит его: второй раз тем же кодом не входят.</summary>

@@ -5,6 +5,9 @@ namespace AFK4.Platform.Api.Data;
 public enum PlatformPhoneOtpPurpose
 {
     Registration = 0,
+
+    /// <summary>Код на новый номер при смене номера аккаунта.</summary>
+    PhoneChange = 1,
 }
 
 /// <summary>

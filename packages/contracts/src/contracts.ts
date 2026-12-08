@@ -996,6 +996,8 @@ export const NotificationTemplateKeys = {
   PlayerPhoneVerification: 'player.phone_verification',
   /** SMS sign-in code for a player entering without a PIN. */
   PlayerSignInCode: 'player.sign_in_code',
+  /** SMS на прежний номер: номер аккаунта сменили. Если это не владелец, он узнает сразу. */
+  PlayerPhoneChanged: 'player.phone_changed',
   /** SMS password-reset code for a staff/owner account (Phase D). */
   StaffPasswordResetSms: 'staff.password_reset_sms',
   /** Owner invite email carrying the invite code/link (Stage 3). */
@@ -1403,6 +1405,26 @@ export const PaymentMethodNames = {
   Wallet: 'wallet',
 } as const;
 export type PaymentMethodName = (typeof PaymentMethodNames)[keyof typeof PaymentMethodNames];
+
+/**
+ * Отказы смены номера сверх общих отказов кода (PhoneVerificationErrorCodeNames):
+ * неверный код, занятый номер и лимиты отправки приходят теми же кодами, что при входе.
+ *
+ * Словарь: Identity/PhoneChangeContracts.cs
+ */
+export const PhoneChangeErrorCodeNames = {
+  /** Новый номер совпадает с нынешним. */
+  SamePhone: 'same_phone',
+  /** PIN не задан: подтвердить смену нечем, сначала его задают в профиле. */
+  PinNotSet: 'pin_not_set',
+  /** PIN неверный или заперт после пяти промахов. */
+  PinRefused: 'pin_refused',
+  /** Человек сидит за ПК: номер меняют после сессии. */
+  ActiveSession: 'active_session',
+  /** Одновременно шла другая смена этого номера или аккаунта; повторить. */
+  Conflict: 'phone_change_conflict',
+} as const;
+export type PhoneChangeErrorCodeName = (typeof PhoneChangeErrorCodeNames)[keyof typeof PhoneChangeErrorCodeNames];
 
 /**
  * Причины отказа при проверке телефона кодом из SMS: вход, регистрация, сброс пароля, приглашение
@@ -3917,6 +3939,19 @@ export interface CatalogGameDto {
   updatedAtUtc: IsoDateTime;
 }
 
+/**
+ * Смена номера поддержкой, когда SIM потеряна и подтвердить смену самому нечем. Причина
+ * обязательна, а IdentityConfirmed — явная отметка сотрудника, что личность
+ * он проверил: без неё сервер смену не делает.
+ *
+ * Контракт: Platform/People/NetworkPeopleContracts.cs
+ */
+export interface ChangeNetworkPersonPhoneRequest {
+  phoneNumber: string;
+  reason: string;
+  identityConfirmed: boolean;
+}
+
 /** Контракт: Platform/Updates/PlatformUpdateContracts.cs */
 export interface ChangePlatformUpdatePackageStateRequest {
   state: string;
@@ -4161,6 +4196,18 @@ export interface ComponentUpdateInstructionDto {
   sizeBytes: number;
   releaseNotes: string;
   manifest?: UpdateManifestDto | null;
+}
+
+/**
+ * Шаг второй: код с нового номера и сетевой PIN. Код доказывает, что новый номер в руках, PIN, что
+ * это владелец аккаунта, а не тот, кто подобрал открытое приложение.
+ *
+ * Контракт: Identity/PhoneChangeContracts.cs
+ */
+export interface ConfirmPhoneChangeRequest {
+  phone: string;
+  code: string;
+  pin: string;
 }
 
 /** Контракт: Reservations/ReservationRequests.cs */
@@ -9887,6 +9934,16 @@ export interface StartGuestSessionRequest {
    * сервера (успел смениться тариф) — старт отказывает с price_changed, а не берёт другие деньги.
    */
   expectedChargeMinorUnits?: number | null;
+}
+
+/**
+ * Смена номера аккаунта самим человеком, шаг первый: код уходит на НОВЫЙ номер. Владение им
+ * доказывается прежде, чем он станет номером аккаунта.
+ *
+ * Контракт: Identity/PhoneChangeContracts.cs
+ */
+export interface StartPhoneChangeRequest {
+  phone: string;
 }
 
 /** Контракт: Reservations/StartReservationSessionRequest.cs */

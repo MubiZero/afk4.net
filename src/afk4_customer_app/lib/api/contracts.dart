@@ -820,6 +820,8 @@ abstract final class NotificationTemplateKeys {
   static const String playerPhoneVerification = 'player.phone_verification';
   /// SMS sign-in code for a player entering without a PIN.
   static const String playerSignInCode = 'player.sign_in_code';
+  /// SMS на прежний номер: номер аккаунта сменили. Если это не владелец, он узнает сразу.
+  static const String playerPhoneChanged = 'player.phone_changed';
   /// SMS password-reset code for a staff/owner account (Phase D).
   static const String staffPasswordResetSms = 'staff.password_reset_sms';
   /// Owner invite email carrying the invite code/link (Stage 3).
@@ -1162,6 +1164,23 @@ abstract final class PaymentMethodNames {
   static const String cash = 'cash';
   static const String cardManual = 'card_manual';
   static const String wallet = 'wallet';
+}
+
+/// Отказы смены номера сверх общих отказов кода (PhoneVerificationErrorCodeNames):
+/// неверный код, занятый номер и лимиты отправки приходят теми же кодами, что при входе.
+///
+/// Словарь: Identity/PhoneChangeContracts.cs
+abstract final class PhoneChangeErrorCodeNames {
+  /// Новый номер совпадает с нынешним.
+  static const String samePhone = 'same_phone';
+  /// PIN не задан: подтвердить смену нечем, сначала его задают в профиле.
+  static const String pinNotSet = 'pin_not_set';
+  /// PIN неверный или заперт после пяти промахов.
+  static const String pinRefused = 'pin_refused';
+  /// Человек сидит за ПК: номер меняют после сессии.
+  static const String activeSession = 'active_session';
+  /// Одновременно шла другая смена этого номера или аккаунта; повторить.
+  static const String conflict = 'phone_change_conflict';
 }
 
 /// Причины отказа при проверке телефона кодом из SMS: вход, регистрация, сброс пароля, приглашение
@@ -4742,6 +4761,35 @@ class CatalogGameDto {
       };
 }
 
+/// Смена номера поддержкой, когда SIM потеряна и подтвердить смену самому нечем. Причина
+/// обязательна, а IdentityConfirmed — явная отметка сотрудника, что личность
+/// он проверил: без неё сервер смену не делает.
+///
+/// Контракт: Platform/People/NetworkPeopleContracts.cs
+class ChangeNetworkPersonPhoneRequest {
+  const ChangeNetworkPersonPhoneRequest({
+    required this.phoneNumber,
+    required this.reason,
+    required this.identityConfirmed,
+  });
+
+  final String phoneNumber;
+  final String reason;
+  final bool identityConfirmed;
+
+  factory ChangeNetworkPersonPhoneRequest.fromJson(Map<String, dynamic> json) => ChangeNetworkPersonPhoneRequest(
+        phoneNumber: json['phoneNumber'] as String,
+        reason: json['reason'] as String,
+        identityConfirmed: json['identityConfirmed'] as bool,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'phoneNumber': phoneNumber,
+        'reason': reason,
+        'identityConfirmed': identityConfirmed,
+      };
+}
+
 /// Контракт: Platform/Updates/PlatformUpdateContracts.cs
 class ChangePlatformUpdatePackageStateRequest {
   const ChangePlatformUpdatePackageStateRequest({
@@ -5455,6 +5503,34 @@ class ComponentUpdateInstructionDto {
         'sizeBytes': sizeBytes,
         'releaseNotes': releaseNotes,
         'manifest': manifest?.toJson(),
+      };
+}
+
+/// Шаг второй: код с нового номера и сетевой PIN. Код доказывает, что новый номер в руках, PIN, что
+/// это владелец аккаунта, а не тот, кто подобрал открытое приложение.
+///
+/// Контракт: Identity/PhoneChangeContracts.cs
+class ConfirmPhoneChangeRequest {
+  const ConfirmPhoneChangeRequest({
+    required this.phone,
+    required this.code,
+    required this.pin,
+  });
+
+  final String phone;
+  final String code;
+  final String pin;
+
+  factory ConfirmPhoneChangeRequest.fromJson(Map<String, dynamic> json) => ConfirmPhoneChangeRequest(
+        phone: json['phone'] as String,
+        code: json['code'] as String,
+        pin: json['pin'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'phone': phone,
+        'code': code,
+        'pin': pin,
       };
 }
 
@@ -21939,6 +22015,26 @@ class StartGuestSessionRequest {
         'isComp': isComp,
         'compReason': compReason,
         'expectedChargeMinorUnits': expectedChargeMinorUnits,
+      };
+}
+
+/// Смена номера аккаунта самим человеком, шаг первый: код уходит на НОВЫЙ номер. Владение им
+/// доказывается прежде, чем он станет номером аккаунта.
+///
+/// Контракт: Identity/PhoneChangeContracts.cs
+class StartPhoneChangeRequest {
+  const StartPhoneChangeRequest({
+    required this.phone,
+  });
+
+  final String phone;
+
+  factory StartPhoneChangeRequest.fromJson(Map<String, dynamic> json) => StartPhoneChangeRequest(
+        phone: json['phone'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'phone': phone,
       };
 }
 

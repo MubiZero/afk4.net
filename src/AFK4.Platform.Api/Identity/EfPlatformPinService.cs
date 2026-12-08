@@ -21,7 +21,7 @@ public sealed class EfPlatformPinService(
     TimeProvider timeProvider,
     ILogger<EfPlatformPinService> logger)
 {
-    private readonly PasswordHasher<PlatformPersonEntity> passwordHasher = new();
+    private static readonly PasswordHasher<PlatformPersonEntity> PinHasher = new();
 
     public async Task<SetPinStatus> SetAsync(
         Guid platformPersonId, string? pin, CancellationToken cancellationToken)
@@ -39,7 +39,7 @@ public sealed class EfPlatformPinService(
         }
 
         var now = timeProvider.GetUtcNow();
-        person.PinHash = passwordHasher.HashPassword(person, pin!);
+        person.PinHash = PinHasher.HashPassword(person, pin!);
         person.PinSetAtUtc = now;
 
         // Блокировка снимается вместе с новым PIN. Пять чужих неверных попыток у ПК запирают
@@ -109,30 +109,12 @@ public sealed class EfPlatformPinService(
             return PinAuthenticationResult.Refused;
         }
 
-        var now = timeProvider.GetUtcNow();
-        if (person.PinLockedUntilUtc is { } lockedUntil && lockedUntil > now)
-        {
-            return PinAuthenticationResult.Refused;
-        }
-
-        var verification = passwordHasher.VerifyHashedPassword(person, person.PinHash, pin);
-        if (verification == PasswordVerificationResult.Failed)
-        {
-            person.PinFailedCount++;
-            if (person.PinFailedCount >= CredentialLockoutLimits.MaxFailedAttempts)
-            {
-                person.PinLockedUntilUtc = now.Add(CredentialLockoutLimits.LockoutDuration);
-            }
-
-            person.UpdatedAtUtc = now;
-            await dbContext.SaveChangesAsync(cancellationToken);
-            return PinAuthenticationResult.Refused;
-        }
-
-        person.PinFailedCount = 0;
-        person.PinLockedUntilUtc = null;
-        person.UpdatedAtUtc = now;
+        var pinAccepted = CheckPin(person, pin, timeProvider.GetUtcNow());
         await dbContext.SaveChangesAsync(cancellationToken);
+        if (!pinAccepted)
+        {
+            return PinAuthenticationResult.Refused;
+        }
 
         // Человек стоит у ПК этого клуба — дальше него это уже не «полистать витрину», а приход.
         // Счёт открывается здесь же, если его не было: тот же путь, что у первого действия (Ф3).
@@ -151,5 +133,34 @@ public sealed class EfPlatformPinService(
         }
 
         return PinAuthenticationResult.Authenticated(person, membership.Account);
+    }
+
+    /// <summary>
+    /// Сверяет PIN с учётом блокировки и ведёт счётчик промахов на личности; сохраняет вызывающий.
+    /// Одно правило для ПК и для смены номера: иначе подбор шёл бы через ту дверь, где счётчика нет.
+    /// </summary>
+    public static bool CheckPin(PlatformPersonEntity person, string pin, DateTimeOffset now)
+    {
+        if (person.PinHash is null
+            || person.PinLockedUntilUtc is { } lockedUntil && lockedUntil > now)
+        {
+            return false;
+        }
+
+        person.UpdatedAtUtc = now;
+        if (PinHasher.VerifyHashedPassword(person, person.PinHash, pin) == PasswordVerificationResult.Failed)
+        {
+            person.PinFailedCount++;
+            if (person.PinFailedCount >= CredentialLockoutLimits.MaxFailedAttempts)
+            {
+                person.PinLockedUntilUtc = now.Add(CredentialLockoutLimits.LockoutDuration);
+            }
+
+            return false;
+        }
+
+        person.PinFailedCount = 0;
+        person.PinLockedUntilUtc = null;
+        return true;
     }
 }

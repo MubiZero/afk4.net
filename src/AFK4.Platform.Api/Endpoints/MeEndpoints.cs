@@ -387,10 +387,76 @@ internal static class MeEndpoints
                 _ => Results.Unauthorized(),
             };
         }).RequireRateLimiting("player-me");
+        // Смена номера аккаунта самим человеком: код на новый номер, затем код и PIN. Клуб не нужен:
+        // номер принадлежит личности, а карточки клубов получают его вместе с ней.
+        app.MapPost("/api/me/phone-change/start", async (
+            StartPhoneChangeRequest request,
+            PlatformPersonContextAccessor personContextAccessor,
+            PersonPhoneChangeService phoneChange,
+            CancellationToken cancellationToken) =>
+        {
+            if (personContextAccessor.Current is not { } context)
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await phoneChange.StartAsync(context.PlatformPersonId, request.Phone, cancellationToken);
+            return result.Status == PhoneChangeStatus.CodeSent
+                ? Results.Ok(new PlayerPhoneVerificationStartedResponse(result.ExpiresInSeconds, result.RetryAfterSeconds))
+                : PhoneChangeProblem(result);
+        }).RequireRateLimiting("player-me");
+
+        app.MapPost("/api/me/phone-change/confirm", async (
+            ConfirmPhoneChangeRequest request,
+            PlatformPersonContextAccessor personContextAccessor,
+            PersonPhoneChangeService phoneChange,
+            CancellationToken cancellationToken) =>
+        {
+            if (personContextAccessor.Current is not { } context)
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await phoneChange.ConfirmAsync(
+                context.PlatformPersonId, request.Phone, request.Code, request.Pin, cancellationToken);
+            return result is { Status: PhoneChangeStatus.Changed, Person: { } person }
+                ? Results.Ok(PersonDto(person))
+                : PhoneChangeProblem(result);
+        }).RequireRateLimiting("player-me");
     }
 
     /// <summary>Столько же, сколько отведено под имя в <c>platform_persons</c>.</summary>
     private const int MaxDisplayNameLength = NameLimits.NameMax;
+
+    /// <summary>
+    /// Отказ смены номера кодом: каждый ведёт к своему шагу человека (ждать, задать PIN, встать из-за
+    /// ПК), поэтому общее «не удалось» здесь не годится. Нужна и поддержке в Control.
+    /// </summary>
+    internal static IResult PhoneChangeProblem(PhoneChangeResult result) => result.Status switch
+    {
+        PhoneChangeStatus.PersonNotFound => Results.Unauthorized(),
+        PhoneChangeStatus.InvalidPhone => Problem(StatusCodes.Status400BadRequest, PhoneVerificationErrorCodeNames.InvalidPhone),
+        PhoneChangeStatus.SamePhone => Problem(StatusCodes.Status400BadRequest, PhoneChangeErrorCodeNames.SamePhone),
+        PhoneChangeStatus.PinNotSet => Problem(StatusCodes.Status409Conflict, PhoneChangeErrorCodeNames.PinNotSet),
+        PhoneChangeStatus.PinRefused => Problem(StatusCodes.Status400BadRequest, PhoneChangeErrorCodeNames.PinRefused),
+        PhoneChangeStatus.ActiveSession => Problem(StatusCodes.Status409Conflict, PhoneChangeErrorCodeNames.ActiveSession),
+        PhoneChangeStatus.CooldownActive => Results.Json(
+            new { error = PhoneVerificationErrorCodeNames.CooldownActive, resendAfterSeconds = result.RetryAfterSeconds },
+            statusCode: StatusCodes.Status429TooManyRequests),
+        PhoneChangeStatus.RateLimited => Problem(StatusCodes.Status429TooManyRequests, PhoneVerificationErrorCodeNames.RateLimited),
+        PhoneChangeStatus.SmsFailed => Problem(StatusCodes.Status502BadGateway, PhoneVerificationErrorCodeNames.SmsUnavailable),
+        PhoneChangeStatus.InvalidCode => Results.Json(
+            new { error = PhoneVerificationErrorCodeNames.InvalidCode, remainingAttempts = result.RemainingAttempts },
+            statusCode: StatusCodes.Status400BadRequest),
+        PhoneChangeStatus.CodeExpired => Problem(StatusCodes.Status410Gone, PhoneVerificationErrorCodeNames.CodeExpired),
+        PhoneChangeStatus.NoActiveCode => Problem(StatusCodes.Status410Gone, PhoneVerificationErrorCodeNames.NoActiveCode),
+        PhoneChangeStatus.TooManyAttempts => Problem(StatusCodes.Status429TooManyRequests, PhoneVerificationErrorCodeNames.TooManyAttempts),
+        PhoneChangeStatus.PhoneTaken => Problem(StatusCodes.Status409Conflict, PhoneVerificationErrorCodeNames.PhoneAlreadyInUse),
+        PhoneChangeStatus.Conflict => Problem(StatusCodes.Status409Conflict, PhoneChangeErrorCodeNames.Conflict),
+        _ => Results.StatusCode(StatusCodes.Status500InternalServerError),
+    };
+
+    private static IResult Problem(int statusCode, string error) => Results.Json(new { error }, statusCode: statusCode);
 
     /// <summary>Стаж считается так же, как на экране достижений: по закрытым визитам.</summary>
     private static MePersonDto PersonDto(PlatformPersonEntity person) => new(

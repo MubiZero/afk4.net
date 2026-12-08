@@ -156,6 +156,35 @@ class PlayerApiClient {
     );
   }
 
+  /// Смена номера аккаунта, шаг первый: код уходит на новый номер.
+  ///
+  /// 409 `pin_not_set` — подтвердить смену нечем; 409 `active_session` — игрок за ПК;
+  /// 400 `same_phone`; 429 `cooldown_active` с `resendAfterSeconds`.
+  Future<PlayerPhoneVerificationStartedResponse> startPhoneChange(String phone) async => _parse(
+    await sendJson(
+      'POST',
+      '/api/me/phone-change/start',
+      StartPhoneChangeRequest(phone: phone).toJson(),
+    ),
+    PlayerPhoneVerificationStartedResponse.fromJson,
+  );
+
+  /// Шаг второй: код с нового номера и сетевой PIN. Возвращает личность с новым номером.
+  ///
+  /// 400 `invalid_code` с `remainingAttempts` или `pin_refused`; 409 `phone_already_in_use`.
+  Future<MePersonDto> confirmPhoneChange({
+    required String phone,
+    required String code,
+    required String pin,
+  }) async => _parse(
+    await sendJson(
+      'POST',
+      '/api/me/phone-change/confirm',
+      ConfirmPhoneChangeRequest(phone: phone, code: code, pin: pin).toJson(),
+    ),
+    MePersonDto.fromJson,
+  );
+
   /// Правила брони филиала — посчитанные под этого игрока: принимает ли клуб заявки, сколько
   /// ждать ответа, нужна ли предоплата именно ему.
   Future<PlayerBookingRulesDto> getBookingRules(String branchId) async => _parse(

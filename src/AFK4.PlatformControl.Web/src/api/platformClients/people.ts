@@ -1,4 +1,5 @@
 import type { PlatformTransport } from '../platformTransport';
+import type { ChangeNetworkPersonPhoneRequest } from '@afk4/contracts';
 import type { NetworkPerson } from '../types';
 
 export class NetworkPeopleApi {
@@ -17,5 +18,12 @@ export class NetworkPeopleApi {
   public liftBan(platformPersonId: string): Promise<NetworkPerson> {
     return this.transport.send<NetworkPerson>(
       'DELETE', `/api/platform/people/${encodeURIComponent(platformPersonId)}/network-ban`);
+  }
+
+  /** Смена номера потерявшему SIM: причина и отметка о проверке личности обязательны. */
+  public changePhone(platformPersonId: string, phoneNumber: string, reason: string): Promise<NetworkPerson> {
+    const request: ChangeNetworkPersonPhoneRequest = { phoneNumber, reason, identityConfirmed: true };
+    return this.transport.send<NetworkPerson>(
+      'POST', `/api/platform/people/${encodeURIComponent(platformPersonId)}/phone`, request);
   }
 }

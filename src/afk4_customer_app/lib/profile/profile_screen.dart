@@ -11,7 +11,9 @@ import '../phone/phone_verification_sheet.dart';
 import '../shell/app_scaffold.dart';
 import '../shell/load_failure.dart';
 import '../theme/brand_mark.dart';
+import 'phone_change_sheet.dart';
 import 'pin_sheet.dart';
+import '../shell/app_card.dart';
 import '../shell/app_sheet.dart';
 import '../shell/actions.dart';
 import '../shell/skeleton.dart';
@@ -260,8 +262,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
     fallback: l.customerProfileSaveError,
   );
 
-  /// Смена номера — та же процедура, что и первое подтверждение: код приходит на НОВЫЙ номер,
-  /// и владение им доказывается прежде, чем он станет основным.
+  /// Смена номера аккаунта: код на новый номер и PIN. Номер принадлежит человеку, поэтому карточки
+  /// во всех клубах переезжают вместе с ним. PIN подтверждает смену, и без него просим задать его
+  /// сначала, а не отказываем в конце.
+  Future<void> _changePhone(MePersonDto person) async {
+    final l = L.of(context);
+    if (!person.pinSet) {
+      final proceed = await confirmAction(
+        context,
+        title: l.customerPhoneChangeNeedsPinTitle,
+        body: l.customerPhoneChangeNeedsPinBody,
+        cancelLabel: l.customerCommonCancel,
+        confirmLabel: l.customerPinSet,
+      );
+      if (!proceed || !mounted) return;
+      final pinSaved = await showAppSheet<bool>(
+        context,
+        (_) => PinSheet(api: widget.api, pinSet: false),
+      );
+      if (pinSaved != true || !mounted) return;
+      await widget.onPersonChanged?.call();
+      if (!mounted) return;
+    }
+
+    final changed = await showAppSheet<bool>(context, (_) => PhoneChangeSheet(api: widget.api));
+    if (changed != true || !mounted) return;
+
+    showToast(context, l.customerPhoneChangeDone);
+    widget.onPhoneVerified?.call();
+    await widget.onPersonChanged?.call();
+    if (mounted) await _load();
+  }
+
+  /// Клубное подтверждение номера: только для старого входа, где личности нет и номер живёт на
+  /// карточке клуба. С личностью номер меняется целиком через [_changePhone].
   Future<void> _verifyPhone(String? phoneNumber) async {
     final l = L.of(context);
     final confirmed = await showAppSheet<bool>(
@@ -390,9 +424,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
               color: phoneVerified ? theme.colorScheme.onSurfaceVariant : theme.colorScheme.error,
             ),
           ),
-          // Сменить номер можно только там, где клуб уже знает игрока: подтверждение живёт
-          // на клубной карточке, и до первого действия его негде поставить.
-          if (profile != null) ...[
+          // Одна кнопка на номер. С личностью номер меняется для всего аккаунта, и клуб для
+          // этого не нужен. Без неё (старый вход) остаётся клубное подтверждение на карточке.
+          if (person != null) ...[
+            const SizedBox(height: Space.s3),
+            SecondaryButton(
+              action: AppAction(
+                l.customerProfileChangePhone,
+                _saving ? null : () => _changePhone(person),
+              ),
+            ),
+          ] else if (profile != null) ...[
             const SizedBox(height: Space.s3),
             SecondaryButton(
               action: AppAction(
@@ -582,10 +624,8 @@ class _Group extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(Space.s4),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-    ),
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.all(Space.s4),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
   );
 }
