@@ -55,6 +55,32 @@ public sealed class PlatformAnalyticsEndpointTests
         Assert.Equal(290000, currentMonth.RecurringMinorUnits);
     }
 
+    // MRR считался без скидки, а снимок подписок со скидкой: на экране аналитики цифры не сходились.
+    [Fact]
+    public async Task GET_overview_CurrentMrrTakesTheClubDiscountIntoAccount()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await PlatformAdminTestHelper.AuthorizeAsAsync(factory, client);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var organizationId = await BillingListEndpointTests.SeedOrgWithSubscriptionAsync(
+                db, "mrr-club", "MRR Club", SubscriptionStatusNames.Active);
+            var subscription = db.OrganizationSubscriptions.Single(candidate => candidate.OrganizationId == organizationId);
+            subscription.AmountMinorUnits = 100000;
+            subscription.BillingInterval = BillingIntervalNames.Monthly;
+            subscription.DiscountPercent = 20;
+            subscription.DiscountUntilUtc = null;
+            await db.SaveChangesAsync();
+        }
+
+        var overview = await client.GetFromJsonAsync<PlatformAnalyticsOverviewDto>("/api/platform/analytics/overview?months=12");
+
+        Assert.Equal(80000, overview!.CurrentMrrMinorUnits);
+    }
+
     [Fact]
     public async Task GET_overview_ClampsMonthsToSaneRange()
     {

@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Platform.Billing;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Platform.Analytics;
 using AFK4.Shared.Contracts.Platform.Billing;
@@ -56,12 +57,10 @@ public sealed class EfPlatformAnalyticsService(PlatformDbContext dbContext, Time
             .AsNoTracking()
             .Where(subscription => subscription.Status == SubscriptionStatusNames.Active
                 || subscription.Status == SubscriptionStatusNames.PastDue)
-            .Select(subscription => new { subscription.AmountMinorUnits, subscription.BillingInterval, subscription.CurrencyCode })
-            .ToListAsync(cancellationToken);
+                        .ToListAsync(cancellationToken);
 
-        var currentMrr = payingSubscriptions.Sum(subscription => subscription.BillingInterval == BillingIntervalNames.Yearly
-            ? subscription.AmountMinorUnits / 12
-            : subscription.AmountMinorUnits);
+        // MRR считается тем же правилом, что и снимок подписок: клуб со скидкой приносит меньше.
+        var currentMrr = payingSubscriptions.Sum(subscription => SubscriptionPricing.MonthlyAmount(subscription, now));
 
         var outstanding = await dbContext.Invoices
             .AsNoTracking()
