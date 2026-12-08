@@ -118,25 +118,10 @@ public sealed class EfDeviceCommandStore(
 
     public async Task<DeviceCommandStatusDto?> GetAsync(Guid deviceId, Guid commandId, CancellationToken cancellationToken)
     {
-        var command = await dbContext.DeviceCommands
+        return await dbContext.DeviceCommands
             .AsNoTracking()
-            .SingleOrDefaultAsync(
-                candidate => candidate.DeviceId == deviceId && candidate.CommandId == commandId,
-                cancellationToken);
-
-        if (command is null)
-        {
-            return null;
-        }
-
-        return new DeviceCommandStatusDto(
-            DeviceId: command.DeviceId,
-            CommandId: command.CommandId,
-            Type: command.Type,
-            Status: command.Status,
-            Message: command.Message,
-            CreatedAtUtc: command.CreatedAtUtc,
-            UpdatedAtUtc: command.UpdatedAtUtc,
-            Outcome: command.Outcome);
+            .Where(candidate => candidate.DeviceId == deviceId && candidate.CommandId == commandId)
+            .Select(DeviceCommandStatusProjection.ToStatus)
+            .SingleOrDefaultAsync(cancellationToken);
     }
 }

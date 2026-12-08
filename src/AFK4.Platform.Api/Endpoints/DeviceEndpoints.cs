@@ -844,15 +844,7 @@ internal static class DeviceEndpoints
                 .Where(command => command.DeviceId == deviceId)
                 .OrderByDescending(command => command.CreatedAtUtc)
                 .Take(5)
-                .Select(command => new DeviceCommandStatusDto(
-                    command.DeviceId,
-                    command.CommandId,
-                    command.Type,
-                    command.Status,
-                    command.Message,
-                    command.CreatedAtUtc,
-                    command.UpdatedAtUtc,
-                    command.Outcome))
+                .Select(DeviceCommandStatusProjection.ToStatus)
                 .ToListAsync(cancellationToken);
 
             return Results.Ok(new DeviceDetailDto(
@@ -1468,15 +1460,7 @@ internal static class DeviceEndpoints
                 .Where(command => command.DeviceId == deviceId)
                 .OrderByDescending(command => command.CreatedAtUtc)
                 .Take(resultLimit)
-                .Select(command => new DeviceCommandStatusDto(
-                    command.DeviceId,
-                    command.CommandId,
-                    command.Type,
-                    command.Status,
-                    command.Message,
-                    command.CreatedAtUtc,
-                    command.UpdatedAtUtc,
-                    command.Outcome))
+                .Select(DeviceCommandStatusProjection.ToStatus)
                 .ToListAsync(cancellationToken);
 
             await auditRecordWriter.WriteAsync(new AuditRecordWriteRequest(

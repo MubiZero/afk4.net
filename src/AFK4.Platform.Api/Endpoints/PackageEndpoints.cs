@@ -300,18 +300,7 @@ internal static class PackageEndpoints
                     dbContext,
                     package.PlayerPackageId,
                     cancellationToken);
-                response.Add(new PlayerPackageDto(
-                    package.PlayerPackageId,
-                    package.PackageDefinitionId,
-                    package.PlayerAccountId,
-                    package.Name,
-                    new MoneyDto(package.CurrencyCode, package.PurchasedPriceMinorUnits),
-                    package.IncludedSeconds,
-                    package.BonusSeconds,
-                    remaining.IncludedSeconds,
-                    remaining.BonusSeconds,
-                    package.PurchasedAtUtc,
-                    package.ExpiresAtUtc));
+                response.Add(package.ToDto(remaining));
             }
 
             return Results.Ok(response);

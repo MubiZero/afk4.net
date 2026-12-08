@@ -575,18 +575,7 @@ public sealed class EfPackageService(
             playerPackage.PlayerPackageId,
             cancellationToken);
 
-        return new PlayerPackageDto(
-            playerPackage.PlayerPackageId,
-            playerPackage.PackageDefinitionId,
-            playerPackage.PlayerAccountId,
-            playerPackage.Name,
-            new MoneyDto(playerPackage.CurrencyCode, playerPackage.PurchasedPriceMinorUnits),
-            playerPackage.IncludedSeconds,
-            playerPackage.BonusSeconds,
-            remaining.IncludedSeconds,
-            remaining.BonusSeconds,
-            playerPackage.PurchasedAtUtc,
-            playerPackage.ExpiresAtUtc);
+        return playerPackage.ToDto(remaining);
     }
 
     private async Task<BillingCommandServiceResult<TResponse>?> GetExistingIdempotencyAsync<TResponse, TRequest>(

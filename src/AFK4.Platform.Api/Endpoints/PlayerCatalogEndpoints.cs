@@ -106,20 +106,7 @@ internal static class PlayerCatalogEndpoints
             var response = new List<PlayerPackageDto>(packages.Count);
             foreach (var package in packages)
             {
-                var remaining = remainingByPackage[package.PlayerPackageId];
-
-                response.Add(new PlayerPackageDto(
-                    package.PlayerPackageId,
-                    package.PackageDefinitionId,
-                    package.PlayerAccountId,
-                    package.Name,
-                    new MoneyDto(package.CurrencyCode, package.PurchasedPriceMinorUnits),
-                    package.IncludedSeconds,
-                    package.BonusSeconds,
-                    remaining.IncludedSeconds,
-                    remaining.BonusSeconds,
-                    package.PurchasedAtUtc,
-                    package.ExpiresAtUtc));
+                response.Add(package.ToDto(remainingByPackage[package.PlayerPackageId]));
             }
 
             return Results.Ok(response);
