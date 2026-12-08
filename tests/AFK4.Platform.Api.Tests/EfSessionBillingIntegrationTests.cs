@@ -1290,7 +1290,7 @@ public sealed class EfSessionBillingIntegrationTests
                 Sequence,
                 IssuedAtUtc,
                 ExpiresAtUtc,
-                EcdsaSessionLeaseSigner.SignatureAlgorithm,
+                SessionLeaseSigning.Algorithm,
                 $"fake-signature-{Sequence}");
         }
     }

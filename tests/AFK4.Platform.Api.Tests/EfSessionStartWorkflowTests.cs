@@ -460,7 +460,7 @@ public sealed class EfSessionStartWorkflowTests
     private sealed class FakeSessionLeaseSigner : ISessionLeaseSigner
     {
         public SessionLeaseDto Sign(Guid SessionId, Guid OrganizationId, Guid BranchId, Guid SeatId, Guid DeviceId, string State, int Sequence, DateTimeOffset IssuedAtUtc, DateTimeOffset ExpiresAtUtc) =>
-            new(SessionId, OrganizationId, BranchId, SeatId, DeviceId, State, Sequence, IssuedAtUtc, ExpiresAtUtc, EcdsaSessionLeaseSigner.SignatureAlgorithm, $"fake-signature-{Sequence}");
+            new(SessionId, OrganizationId, BranchId, SeatId, DeviceId, State, Sequence, IssuedAtUtc, ExpiresAtUtc, SessionLeaseSigning.Algorithm, $"fake-signature-{Sequence}");
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider

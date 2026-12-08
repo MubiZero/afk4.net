@@ -1862,6 +1862,13 @@ abstract final class SessionErrorCodeNames {
   static const String deviceInMaintenance = 'device_in_maintenance';
 }
 
+/// Как платформа подписывает аренду сессии: этим именем сервер помечает подпись, а агент её принимает.
+///
+/// Словарь: Sessions/SessionLeaseSigning.cs
+abstract final class SessionLeaseSigning {
+  static const String algorithm = 'ECDSA-P256-SHA256';
+}
+
 /// Словарь: Sessions/SessionLifecycleChangedDto.cs
 abstract final class SessionLifecycleKinds {
   static const String started = 'started';

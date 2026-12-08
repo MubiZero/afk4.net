@@ -319,7 +319,7 @@ public sealed class SessionStartPlanLimitTests
                 Sequence,
                 IssuedAtUtc,
                 ExpiresAtUtc,
-                EcdsaSessionLeaseSigner.SignatureAlgorithm,
+                SessionLeaseSigning.Algorithm,
                 $"test-signature-{Sequence}");
     }
 

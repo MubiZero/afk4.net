@@ -102,7 +102,7 @@ internal sealed class RecordingLifecycleNotifier : ISessionLifecycleNotifier
 internal sealed class FakeSessionLeaseSigner : ISessionLeaseSigner
 {
     public SessionLeaseDto Sign(Guid SessionId, Guid OrganizationId, Guid BranchId, Guid SeatId, Guid DeviceId, string State, int Sequence, DateTimeOffset IssuedAtUtc, DateTimeOffset ExpiresAtUtc) =>
-        new(SessionId, OrganizationId, BranchId, SeatId, DeviceId, State, Sequence, IssuedAtUtc, ExpiresAtUtc, EcdsaSessionLeaseSigner.SignatureAlgorithm, $"postgres-signature-{Sequence}");
+        new(SessionId, OrganizationId, BranchId, SeatId, DeviceId, State, Sequence, IssuedAtUtc, ExpiresAtUtc, SessionLeaseSigning.Algorithm, $"postgres-signature-{Sequence}");
 }
 
 internal sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider

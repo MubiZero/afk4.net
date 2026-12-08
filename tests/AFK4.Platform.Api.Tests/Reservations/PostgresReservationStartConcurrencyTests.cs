@@ -580,7 +580,7 @@ public sealed class PostgresReservationStartConcurrencyTests
                 Sequence,
                 IssuedAtUtc,
                 ExpiresAtUtc,
-                EcdsaSessionLeaseSigner.SignatureAlgorithm,
+                SessionLeaseSigning.Algorithm,
                 $"reservation-concurrency-signature-{Sequence}");
     }
 

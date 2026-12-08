@@ -1219,7 +1219,7 @@ public sealed class EfSessionCommandServiceTests
                 Sequence,
                 IssuedAtUtc,
                 ExpiresAtUtc,
-                EcdsaSessionLeaseSigner.SignatureAlgorithm,
+                SessionLeaseSigning.Algorithm,
                 $"fake-signature-{Sequence}");
         }
     }

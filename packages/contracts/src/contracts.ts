@@ -2235,6 +2235,16 @@ export const SessionErrorCodeNames = {
 } as const;
 export type SessionErrorCodeName = (typeof SessionErrorCodeNames)[keyof typeof SessionErrorCodeNames];
 
+/**
+ * Как платформа подписывает аренду сессии: этим именем сервер помечает подпись, а агент её принимает.
+ *
+ * Словарь: Sessions/SessionLeaseSigning.cs
+ */
+export const SessionLeaseSigning = {
+  Algorithm: 'ECDSA-P256-SHA256',
+} as const;
+export type SessionLeaseSigningValue = (typeof SessionLeaseSigning)[keyof typeof SessionLeaseSigning];
+
 /** Словарь: Sessions/SessionLifecycleChangedDto.cs */
 export const SessionLifecycleKinds = {
   Started: 'started',
