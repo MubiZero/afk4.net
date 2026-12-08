@@ -20,7 +20,6 @@ import {
   formatTime,
   requireBackend,
   serverBillingMode,
-  toDateInputValue,
   type PlayerClientItem
 } from './operatorHelpers';
 
@@ -53,7 +52,7 @@ import { BookingTimeline } from './booking/BookingTimeline';
 import { BookingRequestsLane } from './booking/BookingRequestsLane';
 import { useReputation } from './players/useReputation';
 import type { SeatSummary } from './operatorData';
-import { e164Phone, formatDateParts, localPhoneDigits, toDateTimeLocalValue } from '@afk4/formatting';
+import { e164Phone, formatDateParts, localPhoneDigits, toDateInputValue, toDateTimeLocalValue, utcDayEnd, utcDayStart } from '@afk4/formatting';
 import { Button, Num, SectionHeader, useBlockedReason } from '@afk4/ui/react';
 import { Plus } from 'lucide-react';
 import { createSessionStartSelection, SessionStartForm, type SessionStartSelection } from './session/SessionStartForm';
@@ -162,8 +161,8 @@ export function BackendBookingWorkspace({
   const readySeats = floorMap.seats.filter((seat) => seat.tone === 'ready' && !seat.activeSessionId);
   const activeSeats = floorMap.seats.filter((seat) => seat.tone === 'active' || seat.activeSessionId);
 
-  const bookingFromUtc = `${toDateInputValue(selectedDate)}T00:00:00.000Z`;
-  const bookingToUtc = `${toDateInputValue(selectedDate)}T23:59:59.999Z`;
+  const bookingFromUtc = utcDayStart(toDateInputValue(selectedDate));
+  const bookingToUtc = utcDayEnd(toDateInputValue(selectedDate));
 
   useEffect(() => {
     let disposed = false;

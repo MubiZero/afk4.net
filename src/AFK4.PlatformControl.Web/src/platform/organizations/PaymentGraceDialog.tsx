@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Field, Dialog, useToast } from '@afk4/ui/react';
+import { utcDayEnd } from '@afk4/formatting';
+import { Dialog, Field, useToast } from '@afk4/ui/react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { describeApiError } from '@/api/describeApiError';
@@ -38,7 +39,7 @@ export function PaymentGraceDialog({ client, organizationId, currentGraceUntilUt
     try {
       const next = await client.updateSubscription(organizationId, {
         ...EMPTY_PATCH,
-        paymentGraceUntilUtc: new Date(`${until}T23:59:59Z`).toISOString(),
+        paymentGraceUntilUtc: utcDayEnd(until),
         clearPaymentGrace: null
       });
       onUpdated(next);

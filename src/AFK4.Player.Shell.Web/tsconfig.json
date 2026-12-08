@@ -10,6 +10,6 @@
     "noEmit": true,
     "types": ["bun", "@testing-library/jest-dom"]
   },
-  "include": ["src"],
+  "include": ["src", "../../packages/ui/react/jest-dom.d.ts"],
   "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"]
 }

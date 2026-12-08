@@ -61,7 +61,7 @@ import {
 // версии (портировано из прежней формы настроек, удалённой вместе с разделом Settings:
 // createTariff/updateTariff/
 // updateTariffVersion 1:1 — те же клиентские вызовы, идемпотентные ключи и двойной permission-гейт,
-// canManageTariffs проп + серверный hasPermission на каждый вызов). Создание — в PanelModal
+// canManageTariffs проп + серверный hasPermission на каждый вызов). Создание — в Dialog
 // (createTariff → createTariffVersion одним потоком); редактирование — прямо в открытом drawer
 // (поля версии + «Сохранить» в footer), «Снять с продажи» — через CriticalActionConfirmation,
 // которого в оригинальной форме не было (сознательное усиление, см. task-C1-tariffs-brief.md).

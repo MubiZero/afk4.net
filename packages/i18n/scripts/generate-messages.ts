@@ -113,8 +113,10 @@ type CatalogSubset = {
 const CATALOG_SUBSETS: CatalogSubset[] = [
   {
     name: 'playerShell',
-    description: 'keys playerShell., common.duration',
-    include: (key) => key.startsWith('playerShell.') || key === 'common.duration'
+    description: 'keys playerShell., common.',
+    // `common.` — фразы, общие с Панелью и Platform Control (длительность, юридические строки рекламы):
+    // одна строка в каталоге вместо копии на каждое приложение.
+    include: (key) => key.startsWith('playerShell.') || key.startsWith('common.')
   },
   {
     name: 'organizationAdmin',

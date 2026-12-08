@@ -20,16 +20,16 @@ export interface ClubAdsClient extends ReportAdClient {
 }
 
 const CATEGORY_KEY: Record<string, MessageKey> = {
-  [AdCategoryNames.Food]: 'op.ads.category.food',
-  [AdCategoryNames.Electronics]: 'op.ads.category.electronics',
-  [AdCategoryNames.Games]: 'op.ads.category.games',
-  [AdCategoryNames.Education]: 'op.ads.category.education',
-  [AdCategoryNames.Services]: 'op.ads.category.services',
-  [AdCategoryNames.Telecom]: 'op.ads.category.telecom',
-  [AdCategoryNames.HealthBeauty]: 'op.ads.category.health_beauty',
-  [AdCategoryNames.Finance]: 'op.ads.category.finance',
-  [AdCategoryNames.Social]: 'op.ads.category.social',
-  [AdCategoryNames.Other]: 'op.ads.category.other'
+  [AdCategoryNames.Food]: 'common.ads.category.food',
+  [AdCategoryNames.Electronics]: 'common.ads.category.electronics',
+  [AdCategoryNames.Games]: 'common.ads.category.games',
+  [AdCategoryNames.Education]: 'common.ads.category.education',
+  [AdCategoryNames.Services]: 'common.ads.category.services',
+  [AdCategoryNames.Telecom]: 'common.ads.category.telecom',
+  [AdCategoryNames.HealthBeauty]: 'common.ads.category.health_beauty',
+  [AdCategoryNames.Finance]: 'common.ads.category.finance',
+  [AdCategoryNames.Social]: 'common.ads.category.social',
+  [AdCategoryNames.Other]: 'common.ads.category.other'
 };
 
 /**
@@ -113,9 +113,9 @@ function AdCard({ ad, onReport }: { ad: ClubAdDto; onReport?: (ad: ClubAdDto) =>
   const { t, locale } = useI18n();
   const day = (iso: string) => formatDateParts(iso, locale, { day: 'numeric', month: 'long', year: 'numeric' });
   const legal = [
-    ad.seller ? t('op.ads.seller', { ...ad.seller }) : null,
-    ad.requiresCertification ? t('op.ads.certification') : null,
-    ad.offerUntilUtc ? t('op.ads.offerUntil', { date: day(ad.offerUntilUtc) }) : null
+    ad.seller ? t('common.ads.seller', { ...ad.seller }) : null,
+    ad.requiresCertification ? t('common.ads.certification') : null,
+    ad.offerUntilUtc ? t('common.ads.offerUntil', { date: day(ad.offerUntilUtc) }) : null
   ].filter((line): line is string => line !== null);
   const categoryKey = CATEGORY_KEY[ad.category];
 

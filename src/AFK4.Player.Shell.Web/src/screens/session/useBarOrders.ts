@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ShopOrderDto } from '@afk4/contracts';
+import { usePolling } from '@afk4/ui/react';
 import { getJson } from '../../api/playerApi';
 import { isOrderActive } from '../../model/bar';
 
@@ -28,11 +29,7 @@ export function useBarOrders(baseUrl: string | null, enabled: boolean) {
   }, [enabled, reload]);
 
   const hasActive = orders.some(isOrderActive);
-  useEffect(() => {
-    if (!enabled || !hasActive) return undefined;
-    const timer = window.setInterval(() => void reload(), ORDER_POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [enabled, hasActive, reload]);
+  usePolling(reload, ORDER_POLL_MS, enabled && hasActive);
 
   // Ответ сервера на заказ или отмену: заменить на месте, новый — первым.
   const apply = useCallback((order: ShopOrderDto) => {

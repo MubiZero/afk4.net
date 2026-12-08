@@ -1,31 +1,12 @@
-import { afterEach, expect } from 'bun:test';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
-import { registerTestDom } from '../../../../scripts/testing/testDom';
 import * as matchers from '@testing-library/jest-dom/matchers';
+import { setupWebTests } from '../../../../scripts/testing/testDom';
 
-// happy-dom must be registered before @testing-library is imported: testing-library's
-// `screen` binds to `document.body` at module-evaluation time, so a dynamic import keeps
-// that evaluation after the DOM globals exist.
-registerTestDom(GlobalRegistrator, 'https://player.afk4.local/');
-expect.extend(matchers);
-
-// Tell React 18+ that this is a test environment so it flushes state updates
-// synchronously after async callbacks, making waitFor() reliable without flushSync.
-(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
-
-const { cleanup, configure } = await import('@testing-library/react');
-// Ожидание асинхронных проверок — пять секунд вместо секунды по умолчанию.
-//
-// Секунды хватает на свободной машине и не хватает на занятой: ленивые экраны, таймеры
-// happy-dom и рендер под нагрузкой уезжают за неё, и краснеет здоровый тест — обычно в чужом
-// PR. Запас ничего не ослабляет: проходящая проверка проходит так же быстро, дольше становится
-// только рассказ о настоящей поломке.
-// Пятнадцать, а не пять: сам тест бун обрывает на двадцати секундах (--timeout 20000 в
-// package.json), и пятисекундное ожидание внутри просто не давало этому запасу сработать —
-// под нагрузкой параллельного прогона краснели здоровые тесты.
-configure({ asyncUtilTimeout: 15000 });
-
-
-afterEach(() => {
-  cleanup();
+await setupWebTests({
+  registrator: GlobalRegistrator,
+  url: 'https://player.afk4.local/',
+  matchers,
+  loadTestingLibrary: () => import('@testing-library/react'),
+  asyncUtilTimeout: true,
+  reactActEnvironment: true
 });

@@ -131,8 +131,8 @@
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/26-reports.css": {
     "font-size": 6,
-    "radius": 9,
-    "spacing": 13
+    "radius": 8,
+    "spacing": 11
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/27-support-mode.css": {
     "font-size": 2

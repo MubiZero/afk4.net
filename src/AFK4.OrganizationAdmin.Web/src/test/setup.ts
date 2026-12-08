@@ -1,15 +1,17 @@
-import { afterEach, expect } from 'bun:test';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
-import { registerTestDom } from '../../../../scripts/testing/testDom';
 import * as matchers from '@testing-library/jest-dom/matchers';
+import { setupWebTests } from '../../../../scripts/testing/testDom';
 
-// happy-dom must be registered before @testing-library is imported: testing-library's
-// `screen` binds to `document.body` at module-evaluation time, so a dynamic import keeps
-// that evaluation after the DOM globals exist.
-registerTestDom(GlobalRegistrator, 'http://localhost/');
-expect.extend(matchers);
-
-const { cleanup, configure } = await import('@testing-library/react');
+// Для Панели общее начало: DOM, матчеры, уборка. testing-library подгружается внутри только после
+// регистрации DOM; веб-хранилища чистятся обе: офлайн-кэш карты и очередь действий лежат в обеих (§6.5).
+await setupWebTests({
+  registrator: GlobalRegistrator,
+  url: 'http://localhost/',
+  matchers,
+  loadTestingLibrary: () => import('@testing-library/react'),
+  storages: ['localStorage', 'sessionStorage'],
+  asyncUtilTimeout: true
+});
 
 // Строки Панели подгружаются динамически (PanelI18nProvider); тесты рендерят синхронно, поэтому
 // все три языка загружены заранее.
@@ -28,19 +30,6 @@ await Promise.all([
   import('../network/NetworkWorkspace'),
   import('../reports/ReportsWorkspace')
 ]);
-
-// App.test boots the whole Organization Admin app per test (native session restore → floor-map fetch → render
-// of the «AFK4 Dushanbe» heading). That async chain normally settles in well under the default
-// 1000ms findBy timeout, but under CPU contention it occasionally overruns and a genuinely-correct
-// boot times out — a flaky failure of the test, not the app (production has no such deadline). Give
-// async queries headroom so wall-clock pressure can't fail a passing assertion.
-// Сам предел теста поднят до 20 секунд в скрипте test: по умолчанию он тоже пять, и запас,
-// который здесь выдаётся, был недоступен — проверка умирала ровно в тот момент, когда запросу
-// оставалась последняя попытка.
-// Пятнадцать, а не пять: сам тест бун обрывает на двадцати секундах (--timeout 20000 в
-// package.json), и пятисекундное ожидание внутри просто не давало этому запасу сработать —
-// под нагрузкой параллельного прогона краснели здоровые тесты.
-configure({ asyncUtilTimeout: 15000 });
 
 // App.test.tsx registers a process-wide mock.module('./operatorRealtime', ...) that bun
 // cannot reliably restore for sibling files; worse, mock.module retroactively mutates the
@@ -74,9 +63,3 @@ configure({ asyncUtilTimeout: 15000 });
 // branch heading never renders. The snapshot/restore dance above only helps for one file order.
 // The robust fix lives in package.json "test": App.test runs in its OWN bun invocation, isolated
 // from sibling mocks. Keep that split — re-merging App.test into the shared run reintroduces the flake.
-afterEach(() => {
-  cleanup();
-  // Isolate persisted web storage between tests: the i18n provider seeds locale from localStorage,
-  // and the offline floor-map cache / action outbox persist to both stores (§6.5).
-  try { localStorage.clear(); sessionStorage.clear(); } catch { /* no web storage in this env */ }
-});

@@ -9,13 +9,11 @@ import {
   type ShellAuthStateDto
 } from '@afk4/contracts';
 import { formatDuration } from '@afk4/formatting';
-import { useI18n, type MessageKey } from '@afk4/i18n';
-import { formatMoney } from '@afk4/money';
+import { formatMinorUnits, useI18n, type MessageKey } from '@afk4/i18n';
 import { apiBaseUrl, postJson } from '../api/playerApi';
 import { useStartOffers } from '../api/useStartOffers';
 import { requestHost } from '../host/shellHost';
 import {
-  INTL_LOCALES,
   clubTime,
   packageMinuteOptions,
   startErrorKey,
@@ -33,7 +31,7 @@ import { Button } from '@afk4/ui/react';
  * не празднуются раньше ответа — пока ждём, кнопка говорит «Запускаем…».
  */
 export function ChooseTimeScreen({ state, auth }: { state: PlayerShellStateDto; auth: ShellAuthStateDto }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const baseUrl = apiBaseUrl(state);
   // Игрок без имени — бывает: «Здравствуйте, » с пустотой читалось как поломка.
   const name = auth.displayName?.trim();
@@ -48,7 +46,7 @@ export function ChooseTimeScreen({ state, auth }: { state: PlayerShellStateDto; 
   // Один ключ на один выбор: повтор после обрыва получит ту же сессию, а не вторую.
   const attempt = useAttemptKey();
 
-  const money = (value: MoneyDto) => formatMoney(value.minorUnits, value.currencyCode, INTL_LOCALES[locale]);
+  const money = (value: MoneyDto) => formatMinorUnits(value.minorUnits, value.currencyCode);
   const duration = (minutes: number) => formatDuration(minutes, t);
 
   const choose = (next: OfferChoice) => {

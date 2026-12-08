@@ -1,9 +1,10 @@
-import { useEffect, useState, } from 'react';
+import { useEffect, useState } from 'react';
+import { utcDayEnd, utcDayStart } from '@afk4/formatting';
 import type { AuditApi } from '@/api/platformClients/audit';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
 import { Page } from '@/components/layout/Page';
 import { Input } from '@/components/ui/input';
-import { Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Field } from '@afk4/ui/react';
+import { DateRange, Field, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@afk4/ui/react';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
@@ -41,8 +42,8 @@ export function AuditScreen({ client, organizationsClient, filters, onFiltersCha
     organizationId: filters.organizationId || undefined,
     action: filters.action || undefined,
     outcome: filters.outcome || undefined,
-    fromUtc: filters.from ? new Date(`${filters.from}T00:00:00Z`).toISOString() : undefined,
-    toUtc: filters.to ? new Date(`${filters.to}T23:59:59.999Z`).toISOString() : undefined,
+    fromUtc: filters.from ? utcDayStart(filters.from) : undefined,
+    toUtc: filters.to ? utcDayEnd(filters.to) : undefined,
     limit: 100
   }), [filters.organizationId, filters.action, filters.outcome, filters.from, filters.to]);
 
@@ -87,8 +88,7 @@ export function AuditScreen({ client, organizationsClient, filters, onFiltersCha
           ]}
         />
       </Field>
-      <Field label={t('platform.audit.from')}><Input type="date" value={draft.from} onChange={e => change({ from: e.target.value })} /></Field>
-      <Field label={t('platform.audit.to')}><Input type="date" value={draft.to} onChange={e => change({ to: e.target.value })} /></Field>
+      <DateRange value={draft} onChange={change} fromLabel={t('platform.audit.from')} toLabel={t('platform.audit.to')} />
     </div>
   )}>
     {state.status === 'error' ? <ErrorState title={t('platform.audit.error')} message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />

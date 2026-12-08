@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import type { PlayerStartOffersDto } from '@afk4/contracts';
+import { useLoadable } from '@afk4/ui/react';
 import { getJson } from './playerApi';
 
 export interface StartOffersView {
@@ -12,39 +13,19 @@ export interface StartOffersView {
 
 /** Цены для этого ПК с готовыми суммами (спека, §5.5): считает сервер, экран только показывает. */
 export function useStartOffers(baseUrl: string | null): StartOffersView {
-  const [offers, setOffers] = useState<PlayerStartOffersDto | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const current = useRef<AbortController | null>(null);
+  const state = useLoadable(
+    (signal) => (baseUrl ? getJson<PlayerStartOffersDto>(baseUrl, '/api/me/this-pc/start-offers', signal) : Promise.reject(new Error('No shell address'))),
+    [baseUrl]
+  );
+  // Последние цены остаются на экране и после сорвавшегося перечитывания: игрок выбирает время по
+  // ним, а баннер отказа вместо выбора хуже слегка устаревшей цены, которую сервер всё равно пересчитает.
+  const lastOffers = useRef<PlayerStartOffersDto | null>(null);
+  if (state.status === 'ready') lastOffers.current = state.data;
 
-  const load = useCallback(async () => {
-    current.current?.abort();
-    if (!baseUrl) {
-      setFailed(true);
-      setLoading(false);
-      return;
-    }
-
-    const controller = new AbortController();
-    current.current = controller;
-    setLoading(true);
-    try {
-      const next = await getJson<PlayerStartOffersDto>(baseUrl, '/api/me/this-pc/start-offers', controller.signal);
-      if (controller.signal.aborted) return;
-      setOffers(next);
-      setFailed(false);
-    } catch {
-      if (controller.signal.aborted) return;
-      setFailed(true);
-    } finally {
-      if (!controller.signal.aborted) setLoading(false);
-    }
-  }, [baseUrl]);
-
-  useEffect(() => {
-    void load();
-    return () => current.current?.abort();
-  }, [load]);
-
-  return { offers, failed, loading, reload: () => void load() };
+  return {
+    offers: lastOffers.current,
+    failed: state.status === 'error',
+    loading: state.status === 'loading' || (state.status === 'ready' && state.refreshing),
+    reload: state.retry
+  };
 }

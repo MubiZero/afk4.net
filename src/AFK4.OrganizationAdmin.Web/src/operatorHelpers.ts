@@ -1,6 +1,6 @@
 import { CashMovementReasonNames } from '@afk4/contracts';
 import { parseMoneyInput, priceForMinutes } from '@afk4/money';
-import { formatClock, formatDateParts, formatDuration } from '@afk4/formatting';
+import { formatClock, formatDateParts, formatDuration, utcDayEnd, utcDayStart } from '@afk4/formatting';
 import { activeLocaleTag } from '@afk4/i18n';
 import { formatMinorUnits } from '@afk4/i18n';
 import { getOperatorConfig } from './operatorConfig';
@@ -27,13 +27,6 @@ import { CLUB_AUDIT_ACTION_LABELS, dictionaryLabel, type MessageKey } from '@afk
 import type { DeviceCommandTypeName, MoneyDto } from '@afk4/contracts';
 
 export type TFunc = (key: MessageKey, values?: Record<string, string | number>) => string;
-
-export function toDateInputValue(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
 
 export function addDays(date: Date, days: number) {
   const next = new Date(date);
@@ -642,8 +635,8 @@ export function resolveReasonInput(rawReason: string, fallback: string): string 
 
 export function dashboardRangeQuery(from: string, to: string) {
   return {
-    fromUtc: `${from}T00:00:00.000Z`,
-    toUtc: `${to}T23:59:59.999Z`,
+    fromUtc: utcDayStart(from),
+    toUtc: utcDayEnd(to),
     limit: 8
   };
 }

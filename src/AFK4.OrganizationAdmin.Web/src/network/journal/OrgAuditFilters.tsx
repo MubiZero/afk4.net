@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { JSX } from 'react';
 import { Download } from 'lucide-react';
-import { Select, Button } from '@afk4/ui/react';
+import { Button, DateRange, Select } from '@afk4/ui/react';
+import { utcDayEnd, utcDayStart } from '@afk4/formatting';
 import { useI18n } from '@afk4/i18n';
-import { presetRange, isoToDateInput, dateInputToFromUtc, dateInputToToUtc, type DateRange, type RangePreset } from './dateRange';
+import { presetRange, isoToDateInput, type RangePreset, type UtcRange } from './dateRange';
 
 export interface AuditDraft {
   action: string;
@@ -18,8 +19,8 @@ const PRESETS: { preset: RangePreset; labelKey: 'op.network.journal.range.today'
 ];
 
 export function OrgAuditFilters({ range, onRangeChange, onApply, onReset, onExport, exportDisabled }: {
-  range: DateRange;
-  onRangeChange: (range: DateRange) => void;
+  range: UtcRange;
+  onRangeChange: (range: UtcRange) => void;
   onApply: (draft: AuditDraft) => void;
   onReset: () => void;
   onExport: () => void;
@@ -47,22 +48,12 @@ export function OrgAuditFilters({ range, onRangeChange, onApply, onReset, onExpo
         ))}
       </div>
       <div className="mgmt-form-grid">
-        <label>
-          {t('op.network.journal.range.from')}
-          <input
-            type="date"
-            value={isoToDateInput(range.fromUtc)}
-            onChange={(e) => onRangeChange({ fromUtc: dateInputToFromUtc(e.currentTarget.value), toUtc: range.toUtc })}
-          />
-        </label>
-        <label>
-          {t('op.network.journal.range.to')}
-          <input
-            type="date"
-            value={isoToDateInput(range.toUtc)}
-            onChange={(e) => onRangeChange({ fromUtc: range.fromUtc, toUtc: dateInputToToUtc(e.currentTarget.value) })}
-          />
-        </label>
+        <DateRange
+          value={{ from: isoToDateInput(range.fromUtc), to: isoToDateInput(range.toUtc) }}
+          onChange={(next) => onRangeChange({ fromUtc: utcDayStart(next.from), toUtc: utcDayEnd(next.to) })}
+          fromLabel={t('op.network.journal.range.from')}
+          toLabel={t('op.network.journal.range.to')}
+        />
         <label>
           {t('op.network.journal.filter.action')}
           <input value={action} onChange={(e) => setAction(e.currentTarget.value)} />

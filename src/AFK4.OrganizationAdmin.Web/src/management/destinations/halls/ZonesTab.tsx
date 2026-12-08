@@ -70,7 +70,7 @@ type CriticalAction =
 // тот же двойной
 // permission-гейт (canManageLayout проп + серверный hasPermission(nextBackend.session, ...) на
 // каждый вызов), та же валидация и onFeedback pending→confirmed/failed. create/edit — в
-// PanelModal, удаление — через CriticalActionConfirmation, без предварительного «pending»-тоста
+// Dialog, удаление — через CriticalActionConfirmation, без предварительного «pending»-тоста
 // на клик (современный паттерн, см. MapSidePanel: тост только вокруг реального вызова).
 export function ZonesTab({
   zones,

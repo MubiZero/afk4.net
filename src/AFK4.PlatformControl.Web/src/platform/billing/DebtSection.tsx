@@ -147,7 +147,7 @@ export function DebtSection({ client, access }: { client: DebtSectionClients; ac
         <CardTitle>{t('platform.debt.title')}</CardTitle>
         {rows.length > 0 ? (
           <div className="pc-debt-summary">
-            <Badge variant="warning">{t('platform.debt.count', { count: rows.length })}</Badge>
+            <Badge variant="warning">{t('platform.clubCount', { count: rows.length })}</Badge>
             {totals.length > 0 ? (
               <span className="pc-debt-summary-amount ui-money">
                 {totals.map(total => formatMinorUnits(total.amountMinorUnits, total.currencyCode)).join(' · ')}

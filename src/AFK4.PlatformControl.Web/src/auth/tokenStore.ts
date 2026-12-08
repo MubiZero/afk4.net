@@ -1,3 +1,4 @@
+import { createSessionStore, type StorageLike } from '@afk4/ui/react';
 import type { PlatformAdminSignInResponse } from '../api/types';
 
 const STORAGE_KEY = 'afk4.platform.session';
@@ -14,35 +15,7 @@ export interface PlatformAdminSession {
   refreshTokenExpiresAtUtc: string;
 }
 
-export interface SessionStorageLike {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
-}
-
-function getStorage(): SessionStorageLike | null {
-  if (typeof globalThis === 'undefined') {
-    return null;
-  }
-  const candidate = (globalThis as { sessionStorage?: SessionStorageLike }).sessionStorage;
-  return candidate ?? null;
-}
-
-export function readSession(storage: SessionStorageLike | null = getStorage()): PlatformAdminSession | null {
-  if (storage === null) {
-    return null;
-  }
-  const raw = storage.getItem(STORAGE_KEY);
-  if (raw === null || raw === '') {
-    return null;
-  }
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    return isSession(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
-}
+export type SessionStorageLike = StorageLike;
 
 /// Сессия, пережившая обновление приложения, может оказаться другой формы: поля появлялись и
 /// исчезали между версиями. Проверяем её целиком, а не по одному токену — иначе полусессия
@@ -67,16 +40,11 @@ function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0;
 }
 
-export function writeSession(
-  session: PlatformAdminSession,
-  storage: SessionStorageLike | null = getStorage()
-): void {
-  storage?.setItem(STORAGE_KEY, JSON.stringify(session));
-}
+const store = createSessionStore(STORAGE_KEY, isSession);
 
-export function clearSession(storage: SessionStorageLike | null = getStorage()): void {
-  storage?.removeItem(STORAGE_KEY);
-}
+export const readSession = store.read;
+export const writeSession = store.write;
+export const clearSession = store.clear;
 
 export function sessionFromSignInResponse(response: PlatformAdminSignInResponse): PlatformAdminSession {
   return {

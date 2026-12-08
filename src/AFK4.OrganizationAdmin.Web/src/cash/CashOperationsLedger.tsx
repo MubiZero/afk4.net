@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Download, Search } from 'lucide-react';
-import { Button, Select } from '@afk4/ui/react';
+import { Button, Select, useLoadable } from '@afk4/ui/react';
 import {
   cashOperationTypeLabel,
   cashReasonLabel,
@@ -10,7 +10,7 @@ import {
   formatDateTime,
   formatTime
 } from '../operatorHelpers';
-import { projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
+import { projectOperatorError } from '../apiErrors';
 import { EmptyState, Money, PartialLoadFailure } from '../operatorPrimitives';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { CashOperationReportResultDto, CashOperationReportRowDto } from '../operatorApiClients';
@@ -44,26 +44,19 @@ export function CashOperationsLedger({
     [backend?.config, backend?.session, injectedReports]
   );
 
-  const [report, setReport] = useState<CashOperationReportResultDto | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<OperatorErrorProjection | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [operationType, setOperationType] = useState('all');
   const [selectedId, setSelectedId] = useState('');
-  const [reloadNonce, setReloadNonce] = useState(0);
 
-  useEffect(() => {
-    if (reports === null) return undefined;
-    let active = true;
-    setLoading(true);
-    setLoadError(null);
-    reports.getCashOperationReport(branchId, { limit: 50 })
-      .then((result) => { if (active) setReport(result); })
-      .catch((error) => { if (active) setLoadError(projectOperatorError(error, t)); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [reports, branchId, shiftNonce, reloadNonce]);
+  const loaded = useLoadable(
+    () => reports!.getCashOperationReport(branchId, { limit: 50 }),
+    [reports, branchId, shiftNonce],
+    { enabled: reports !== null, projectError: (error) => projectOperatorError(error, t) }
+  );
+  const report = loaded.status === 'ready' ? loaded.data : null;
+  const loading = loaded.status === 'loading';
+  const loadError = loaded.status === 'error' ? loaded.error : null;
 
   const rows: CashOperationReportRowDto[] = report?.rows ?? [];
   const filtered = filterCashOperationRows(rows, query, operationType, (type) => cashOperationTypeLabel(type, t));
@@ -100,7 +93,7 @@ export function CashOperationsLedger({
       </DeferredSkeleton>
     );
   }
-  if (loadError) return <section className="cash-ledger-failure"><PartialLoadFailure text={loadError.detail} failure={loadError} onRetry={() => setReloadNonce((value) => value + 1)} /></section>;
+  if (loadError) return <section className="cash-ledger-failure"><PartialLoadFailure text={loadError.detail} failure={loadError} onRetry={loaded.retry} /></section>;
 
   return (
     <section className="cash-operations-terminal">

@@ -24,7 +24,7 @@ export function OrganizationPulseRow({ organization, defaultExpanded, onOpen }: 
         alertSummary.kind === 'silent' ? 'platform.clubs.aggregate.silent' : 'platform.clubs.aggregate.attention',
         { affected: alertSummary.affected, total: alertSummary.total }
       )
-    : t('platform.clubs.row.seatsOccupied', { occupied: occupancy.seatsOccupied, total: occupancy.seatsTotal });
+    : t('platform.clubs.seatsOccupied', { occupied: occupancy.seatsOccupied, total: occupancy.seatsTotal });
 
   const planLabel = PLAN_LABEL[organization.planCode] !== undefined ? t(PLAN_LABEL[organization.planCode]) : organization.planCode;
 
@@ -94,7 +94,7 @@ function ClubRow({ club }: { club: PulseClub }) {
         <span> · {club.city}</span>
       </span>
       <span className="pulse-metric">{t('platform.clubs.club.devices', { online: club.devicesOnline, total: club.devicesTotal })}</span>
-      <span className="pulse-metric">{t('platform.clubs.club.seats', { occupied: club.seatsOccupied, total: club.seatsTotal })}</span>
+      <span className="pulse-metric">{t('platform.clubs.seatsOccupied', { occupied: club.seatsOccupied, total: club.seatsTotal })}</span>
       {/* Открытая смена — обычное дело, и зелёный чип в каждой строке был шумом; отмечаем только
           закрытую. Застрявшую смену называет тревога «Смена не закрыта». */}
       {club.shiftOpen ? null : <Badge variant="outline">{t('platform.clubs.club.shiftClosed')}</Badge>}

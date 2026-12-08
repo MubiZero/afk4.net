@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'bun:test';
-import { isCompleteLocalPhone, isEmail, isIncompleteLocalPhone, displayPhone, formatMinuteOfDay, e164Phone, formatLocalWithPrefix, PHONE_PREFIX, type DurationRounding, formatClock, formatCountdown, formatDateParts, formatDuration, formatLocal, formatNumber, fromDateTimeLocalValue, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale, toDateTimeLocalValue } from './index';
+import { isCompleteLocalPhone, isEmail, isIncompleteLocalPhone, displayPhone, formatMinuteOfDay, e164Phone, formatLocalWithPrefix, PHONE_PREFIX, type DurationRounding, formatClock, formatCountdown, formatDateParts, formatDuration, formatLocal, formatNumber, fromDateTimeLocalValue, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale, toDateInputValue, toDateTimeLocalValue, utcDay, utcDayEnd, utcDayStart } from './index';
 
 it('formats numbers with locale grouping and options', () => {
   // ru-RU groups thousands with a non-breaking space (U+00A0); normalise any
@@ -216,5 +216,25 @@ describe('готовность телефона и почты', () => {
     expect(isEmail(' a@b.tj ')).toBe(true);
     expect(isEmail('a@b')).toBe(false);
     expect(isEmail('a b@c.tj')).toBe(false);
+  });
+});
+
+describe('границы дня', () => {
+  it('день для поля даты берётся по местному календарю, с нулями', () => {
+    expect(toDateInputValue(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+  });
+
+  it('день по UTC не зависит от часового пояса машины', () => {
+    expect(utcDay(new Date('2026-06-01T23:59:59.999Z'))).toBe('2026-06-01');
+    expect(utcDay(new Date('2026-06-02T00:00:00.000Z'))).toBe('2026-06-02');
+  });
+
+  it('период суток включает последнюю миллисекунду', () => {
+    expect(utcDayStart('2026-06-01')).toBe('2026-06-01T00:00:00.000Z');
+    expect(utcDayEnd('2026-06-01')).toBe('2026-06-01T23:59:59.999Z');
+    // Продажа в 23:59:59.400 принадлежит этому дню: конец на :59.000Z её терял.
+    const sale = Date.parse('2026-06-01T23:59:59.400Z');
+    expect(sale).toBeGreaterThan(Date.parse('2026-06-01T23:59:59.000Z'));
+    expect(sale).toBeLessThanOrEqual(Date.parse(utcDayEnd('2026-06-01')));
   });
 });

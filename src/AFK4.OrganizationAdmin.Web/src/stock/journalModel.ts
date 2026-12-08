@@ -1,5 +1,5 @@
 import type { PosProductDto, StockMovementDto } from '../operatorApiClients';
-import { toDateInputValue } from '../operatorHelpers';
+import { toDateInputValue } from '@afk4/formatting';
 
 export type MovementType = 'purchase' | 'sale' | 'refund' | 'adjustment';
 export type JournalTypeFilter = 'all' | MovementType;

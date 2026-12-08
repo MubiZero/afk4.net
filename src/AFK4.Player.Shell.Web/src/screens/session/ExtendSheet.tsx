@@ -2,10 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAttemptKey } from '@afk4/http';
 import type { MoneyDto, PlayerDurationOfferDto, PlayerExtendOffersDto } from '@afk4/contracts';
 import { formatDuration } from '@afk4/formatting';
-import { useI18n, type MessageKey } from '@afk4/i18n';
-import { formatMoney } from '@afk4/money';
+import { formatMinorUnits, useI18n, type MessageKey } from '@afk4/i18n';
 import { getJson, postJson } from '../../api/playerApi';
-import { INTL_LOCALES, clubTime } from '../../model/offers';
+import { clubTime } from '../../model/offers';
 import { extendUnavailableKey, sessionActionErrorKey } from '../../model/session';
 import { Sheet } from '../../ui/Sheet';
 import { Button } from '@afk4/ui/react';
@@ -44,7 +43,7 @@ export function ExtendSheet({ baseUrl, sessionId, onClose, onExtended }: ExtendS
     void load();
   }, [load]);
 
-  const money = (value: MoneyDto) => formatMoney(value.minorUnits, value.currencyCode, INTL_LOCALES[locale]);
+  const money = (value: MoneyDto) => formatMinorUnits(value.minorUnits, value.currencyCode);
   const duration = (minutes: number) => formatDuration(minutes, t);
 
   const extend = async () => {

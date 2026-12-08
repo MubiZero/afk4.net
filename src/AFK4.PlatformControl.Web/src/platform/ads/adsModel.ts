@@ -12,7 +12,7 @@ import {
 import { PlatformApiError } from '@/api/platformTransport';
 import { describeApiError } from '@/api/describeApiError';
 import type { BadgeVariant } from '@/components/ui/badge';
-import { fromDateTimeLocalValue, toDateTimeLocalValue } from '@afk4/formatting';
+import { fromDateTimeLocalValue, toDateTimeLocalValue, utcDay } from '@afk4/formatting';
 import type { FieldError } from '../useFieldErrors';
 import type {
   AdCampaignComplianceDto,
@@ -44,16 +44,16 @@ function blankToNull(value: string): string | null {
 // ── Подписи словарей ─────────────────────────────────────────────────────────────────────
 
 const CATEGORY_LABEL_KEY: Record<AdCategoryName, MessageKey> = {
-  food: 'platform.ads.category.food',
-  electronics: 'platform.ads.category.electronics',
-  games: 'platform.ads.category.games',
-  education: 'platform.ads.category.education',
-  services: 'platform.ads.category.services',
-  telecom: 'platform.ads.category.telecom',
-  health_beauty: 'platform.ads.category.health_beauty',
-  finance: 'platform.ads.category.finance',
-  social: 'platform.ads.category.social',
-  other: 'platform.ads.category.other'
+  food: 'common.ads.category.food',
+  electronics: 'common.ads.category.electronics',
+  games: 'common.ads.category.games',
+  education: 'common.ads.category.education',
+  services: 'common.ads.category.services',
+  telecom: 'common.ads.category.telecom',
+  health_beauty: 'common.ads.category.health_beauty',
+  finance: 'common.ads.category.finance',
+  social: 'common.ads.category.social',
+  other: 'common.ads.category.other'
 };
 
 /** Категория, пришедшая с сервера новее этого экрана, показывается своим машинным именем. */
@@ -552,12 +552,7 @@ export function formatWordingFlags(flags: readonly string[] | null | undefined):
 
 // ── Отчёт ────────────────────────────────────────────────────────────────────────────────
 
-/** День по UTC: показы сервер складывает по дням UTC, и отчёт спрашивают теми же днями. */
-function utcDay(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
-/** Последние 30 дней, сегодняшний включительно. */
+/** Последние 30 дней, сегодняшний включительно. Дни по UTC: показы сервер складывает по дням UTC. */
 export function defaultReportRange(now: Date): { from: string; to: string } {
   return { from: utcDay(new Date(now.getTime() - 29 * DAY_MS)), to: utcDay(now) };
 }

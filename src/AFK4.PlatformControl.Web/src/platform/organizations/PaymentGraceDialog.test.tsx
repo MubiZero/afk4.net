@@ -36,7 +36,7 @@ describe('PaymentGraceDialog', () => {
     await waitFor(() => expect(client.updateSubscription).toHaveBeenCalledTimes(1));
     const [organizationId, patch] = client.updateSubscription.mock.calls[0];
     expect(organizationId).toBe('org-1');
-    expect(patch.paymentGraceUntilUtc).toBe('2026-09-20T23:59:59.000Z');
+    expect(patch.paymentGraceUntilUtc).toBe('2026-09-20T23:59:59.999Z');
     expect(patch.clearPaymentGrace).toBeNull();
     expect(onUpdated).toHaveBeenCalledTimes(1);
   });

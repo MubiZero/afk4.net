@@ -42,7 +42,7 @@ interface RetirePackageAction {
 // createPackageDefinition/
 // updatePackageDefinition 1:1 (те же вызовы/аргументы/идемпотентные ключи, гейт managePackages) —
 // см. TariffsTab.tsx для парного домена «Тарифы». Минуты хранятся в СЕКУНДАХ (×60/÷60 на границе
-// UI). Создание — PanelModal, редактирование — прямо в drawer, «Снять с продажи» — через
+// UI). Создание — Dialog, редактирование — прямо в drawer, «Снять с продажи» — через
 // CriticalActionConfirmation (в оригинале подтверждения не было).
 export function PackagesTab({
   packageOptions,

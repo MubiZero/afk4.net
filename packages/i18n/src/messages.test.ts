@@ -41,6 +41,8 @@ it('ru, en and tg have identical key sets (catalog parity)', () => {
 // it only fakes "translated" coverage. Add a key here ONLY with a real reason above,
 // never to silence the check. Native-Tajik review may move entries out of this list.
 const TG_IDENTICAL_TO_RU_ALLOWED = new Set<string>([
+    // «название × число»: одни плейсхолдеры и знак, слов нет.
+    'customer.common.lineQuantity',
     // «ГБ» по-таджикски пишется так же.
     'op.hardware.gb',
     // «Тариф» — заимствование, в таджикском пишется так же; переводить его нечем.
@@ -291,7 +293,7 @@ it('includes the new-organization keys', () => {
     'platform.newOrganization.field.branchSlug', 'platform.newOrganization.field.branchName', 'platform.newOrganization.field.branchCity',
     'platform.newOrganization.field.planCode', 'platform.newOrganization.field.subscriptionStatus',
     'platform.newOrganization.field.maxBranches', 'platform.newOrganization.field.maxDevices',
-    'platform.newOrganization.field.maxSessions', 'platform.newOrganization.field.maxStaff',
+    'platform.limits.maxSessions', 'platform.limits.maxStaff',
     'platform.newOrganization.field.ownerUserName', 'platform.newOrganization.field.ownerDisplayName',
     'platform.newOrganization.sub.trial', 'platform.newOrganization.sub.active', 'platform.newOrganization.sub.pastDue', 'platform.newOrganization.sub.cancelled',
     'platform.newOrganization.submit', 'platform.newOrganization.submitting', 'platform.newOrganization.cancel',

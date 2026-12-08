@@ -149,7 +149,7 @@ export function InventoryWorkspace({
       onStockChanged?.(); // обновить метрики в шапке раздела
     } catch (error) {
       setPost(posted > 0
-        ? { kind: 'error', detail: t('op.stock.inventory.partial', { posted, total: adjustments.length }) }
+        ? { kind: 'error', detail: t('op.stock.partial', { posted, total: adjustments.length }) }
         : { kind: 'error', detail: projectOperatorError(error, t).detail });
     }
   };
@@ -176,7 +176,7 @@ export function InventoryWorkspace({
           {lines.length === 0 ? (
             <EmptyState
               icon={<Boxes size={28} aria-hidden="true" />}
-              title={t('op.stock.inventory.empty')}
+              title={t('op.stock.noTracked')}
               next={{ kind: 'elsewhere', hint: t('op.empty.trackStockWhere') }}
             />
           ) : (

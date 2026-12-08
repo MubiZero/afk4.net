@@ -1,3 +1,4 @@
+import { utcDayStart } from '@afk4/formatting';
 import type { MessageKey } from '@afk4/i18n';
 import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
 import type { OrganizationSubscription, UpdateSubscriptionRequest } from '@/api/types';
@@ -98,14 +99,14 @@ export function subscriptionFormToRequest(
     cancelAtPeriodEnd: form.cancelAtPeriodEnd !== subscription.cancelAtPeriodEnd ? form.cancelAtPeriodEnd : null,
     amountMinorUnits: amountMinorUnits !== subscription.amountMinorUnits ? amountMinorUnits : null,
     currentPeriodEndUtc: form.currentPeriodEnd !== subscription.currentPeriodEndUtc.slice(0, 10)
-      ? new Date(`${form.currentPeriodEnd}T00:00:00Z`).toISOString()
+      ? utcDayStart(form.currentPeriodEnd)
       : null,
     paymentGraceUntilUtc: null,
     clearPaymentGrace: null,
     discountPercent: form.discountKind === 'percent' ? parseDiscountPercent(form.discountValue) : null,
     discountAmountMinorUnits: form.discountKind === 'amount' ? parseMoneyInput(form.discountValue) : null,
     discountUntilUtc: form.discountKind !== 'none' && form.discountUntil.length > 0
-      ? new Date(`${form.discountUntil}T00:00:00Z`).toISOString()
+      ? utcDayStart(form.discountUntil)
       : null,
     discountReason: form.discountKind !== 'none' && form.discountReason.trim().length > 0
       ? form.discountReason.trim()

@@ -337,7 +337,7 @@ function CampaignFacts({ campaign, advertiser }: { campaign: AdCampaignDto; adve
       <Fact label={t('platform.ads.campaign.clubs')}>
         {campaign.organizationIds.length === 0
           ? t('platform.ads.campaign.allClubs')
-          : t('platform.ads.campaign.clubCount', { count: campaign.organizationIds.length })}
+          : t('platform.clubCount', { count: campaign.organizationIds.length })}
       </Fact>
       {/* Что карточка скажет по закону сама — чтобы проверить до запуска, а не на экране клуба. */}
       <Fact label={t('platform.ads.campaign.cardNotices')}>

@@ -178,9 +178,9 @@ export function PhoneLoginScreen({ onDiscovered, onForgotPassword, initialIdenti
   }
 
   const identityHint = showEmailHint
-    ? t('setup.wizard.phoneLogin.hint.email')
+    ? t('auth.hint.email')
     : showPhoneHint
-      ? t('setup.wizard.phoneLogin.hint.phone')
+      ? t('auth.hint.phone')
       : null;
 
   return (

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { SectionHeader, type HeaderCounts } from '@afk4/ui/react';
+import { SectionHeader, useLoadable, type HeaderCounts } from '@afk4/ui/react';
 import { createAuthenticatedOperatorClients } from '../operatorHelpers';
 import { Money } from '../operatorPrimitives';
 import type { OperatorBackendContext } from '../operatorTypes';
@@ -44,17 +44,13 @@ export function CashShiftHeader({
     [backend?.config, backend?.session, injectedClient]
   );
   const client = injectedClient ?? memoizedClient;
-  // undefined — ещё не спросили: до ответа шапка не утверждает ни «открыта», ни «не открыта».
-  const [revenue, setRevenue] = useState<ShiftRevenueDto | null | undefined>(undefined);
-
-  useEffect(() => {
-    if (client === null || backend === null) return undefined;
-    let active = true;
-    client.current(backend.branchId)
-      .then((cur) => { if (active) setRevenue(cur); })
-      .catch(() => { if (active) setRevenue(undefined); });
-    return () => { active = false; };
-  }, [client, backend?.branchId, shiftNonce]);
+  // undefined — ещё не спросили или не ответили: до ответа шапка не утверждает ни «открыта», ни «не открыта».
+  const loaded = useLoadable(
+    () => client!.current(backend!.branchId),
+    [client, backend?.branchId],
+    { quietDeps: [shiftNonce], enabled: client !== null && backend !== null }
+  );
+  const revenue: ShiftRevenueDto | null | undefined = loaded.status === 'ready' ? loaded.data : undefined;
 
   const known = revenue !== undefined;
   const header = buildCashHeader(revenue ?? null);

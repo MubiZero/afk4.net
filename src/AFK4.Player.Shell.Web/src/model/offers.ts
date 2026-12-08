@@ -5,7 +5,7 @@ import type {
   PlayerSelfStartRequest,
   PlayerTariffOfferDto
 } from '@afk4/contracts';
-import type { Locale, MessageKey } from '@afk4/i18n';
+import { localeTag, type Locale, type MessageKey } from '@afk4/i18n';
 import { ApiError } from '@afk4/http';
 import { formatDateParts } from '@afk4/formatting';
 
@@ -22,15 +22,13 @@ export function packageMinuteOptions(remainingMinutes: number): number[] {
   return remainingMinutes > 0 && !steps.includes(remainingMinutes) ? [...steps, remainingMinutes] : steps;
 }
 
-export const INTL_LOCALES: Record<Locale, string> = { ru: 'ru-RU', tg: 'tg-TJ', en: 'en-GB' };
-
 /** «до 21:40» — по часам клуба, а не по поясу, выставленному на ПК. Пояс не пришёл — время ПК. */
 export function clubTime(isoUtc: string, timeZone: string | undefined, locale: Locale): string {
   try {
-    return formatDateParts(isoUtc, INTL_LOCALES[locale], { hour: '2-digit', minute: '2-digit', timeZone });
+    return formatDateParts(isoUtc, localeTag(locale), { hour: '2-digit', minute: '2-digit', timeZone });
   } catch {
     // Неизвестный пояс — время ПК лучше, чем ничего.
-    return formatDateParts(isoUtc, INTL_LOCALES[locale], { hour: '2-digit', minute: '2-digit' });
+    return formatDateParts(isoUtc, localeTag(locale), { hour: '2-digit', minute: '2-digit' });
   }
 }
 

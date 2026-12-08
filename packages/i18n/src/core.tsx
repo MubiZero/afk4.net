@@ -43,6 +43,11 @@ export function nextLocale(current: Locale): Locale {
 // провайдер обновляет его при каждой отрисовке, а смена языка перерисовывает всё дерево.
 let activeLocale: Locale = DEFAULT_LOCALE;
 
+/** BCP-47 тег языка — для `@afk4/formatting` и `@afk4/money`, когда язык приходит не из интерфейса (подписи на двух языках). */
+export function localeTag(locale: Locale): string {
+  return LOCALE_TAG[locale];
+}
+
 /** BCP-47 тег языка интерфейса — для `@afk4/formatting` и `@afk4/money` вне компонентов. */
 export function activeLocaleTag(): string {
   return LOCALE_TAG[activeLocale];
