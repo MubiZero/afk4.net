@@ -1285,6 +1285,9 @@ abstract final class PlatformAdminPermissionNames {
   /// платформы и только её — клуб решает за свой клуб, закрывая у себя карточку, и дальше его
   /// решения не идут. Поддержке не даётся по той же причине, по которой ей не даётся репутация.
   static const String manageNetworkBans = 'platform.people.network_ban.manage';
+  /// Смена номера аккаунта человеку, потерявшему SIM. Отдельно от сетевого запрета: это работа
+  /// поддержки у стойки, а запрет поддержке не даётся. Найти человека по номеру дают оба права.
+  static const String changePersonPhone = 'platform.people.phone.change';
 }
 
 /// Словарь: Platform/Auth/PlatformAdminRoleNames.cs

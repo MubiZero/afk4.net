@@ -25,7 +25,11 @@ type Client = Pick<NetworkPeopleApi, 'lookupPerson' | 'banPerson' | 'liftBan' | 
  * панели платформы быть не должно. Клубное решение остаётся клубным: клуб закрывает у себя
  * карточку, и дальше его слово не идёт.
  */
-export function PeopleScreen({ client }: { client: Client }) {
+export function PeopleScreen({ client, canBan, canChangePhone }: {
+  client: Client;
+  canBan: boolean;
+  canChangePhone: boolean;
+}) {
   const { t, formatDate } = useI18n();
   const toast = useToast();
   const [phone, setPhone] = useState('');
@@ -112,16 +116,20 @@ export function PeopleScreen({ client }: { client: Client }) {
                 {t('platform.people.registeredAt', { date: formatDate(person.registeredAtUtc) })}
               </p>
 
-              <Button variant="outline" disabled={pending} onClick={() => setChangingPhone(true)}>
-                {t('platform.people.phone.change')}
-              </Button>
+              {canChangePhone ? (
+                <Button variant="outline" disabled={pending} onClick={() => setChangingPhone(true)}>
+                  {t('platform.people.phone.change')}
+                </Button>
+              ) : null}
 
               {person.networkBanAtUtc === null ? (
                 <>
                   <Badge variant="success">{t('platform.people.allowed')}</Badge>
-                  <Button variant="destructive" disabled={pending} onClick={() => setBanning(true)}>
-                    {t('platform.people.ban')}
-                  </Button>
+                  {canBan ? (
+                    <Button variant="destructive" disabled={pending} onClick={() => setBanning(true)}>
+                      {t('platform.people.ban')}
+                    </Button>
+                  ) : null}
                 </>
               ) : (
                 <>
@@ -131,9 +139,11 @@ export function PeopleScreen({ client }: { client: Client }) {
                   {person.networkBanReason === null ? null : (
                     <p>{t('common.reason')}: {person.networkBanReason}</p>
                   )}
-                  <Button variant="outline" disabled={pending} onClick={() => setLifting(true)}>
-                    {t('platform.people.lift')}
-                  </Button>
+                  {canBan ? (
+                    <Button variant="outline" disabled={pending} onClick={() => setLifting(true)}>
+                      {t('platform.people.lift')}
+                    </Button>
+                  ) : null}
                 </>
               )}
             </div>

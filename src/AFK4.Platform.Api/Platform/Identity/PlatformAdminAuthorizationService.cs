@@ -2,7 +2,10 @@ namespace AFK4.Platform.Api.Platform.Identity;
 
 public sealed class PlatformAdminAuthorizationService(PlatformAdminContextAccessor contextAccessor)
 {
-    public PlatformAdminAuthorizationResult RequirePermission(string permission)
+    public PlatformAdminAuthorizationResult RequirePermission(string permission) => RequireAnyPermission(permission);
+
+    /// <summary>Хватает любого из прав: для чтения, нужного нескольким действиям с разными правами.</summary>
+    public PlatformAdminAuthorizationResult RequireAnyPermission(params string[] permissions)
     {
         var context = contextAccessor.Current;
 
@@ -11,7 +14,7 @@ public sealed class PlatformAdminAuthorizationService(PlatformAdminContextAccess
             return PlatformAdminAuthorizationResult.Unauthenticated();
         }
 
-        if (!context.Permissions.Contains(permission))
+        if (!permissions.Any(context.Permissions.Contains))
         {
             return PlatformAdminAuthorizationResult.Denied(
                 context,

@@ -33,7 +33,8 @@ public static class PlatformPeopleEndpoints
             IAuditRecordWriter auditRecordWriter,
             CancellationToken cancellationToken) =>
         {
-            var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageNetworkBans);
+            var authorization = authorizationService.RequireAnyPermission(
+                PlatformAdminPermissionNames.ManageNetworkBans, PlatformAdminPermissionNames.ChangePersonPhone);
             if (authorization.TryDeny(out var denial)) return denial;
 
             var normalized = PhoneNumberNormalizer.Normalize(request.PhoneNumber);
@@ -159,7 +160,7 @@ public static class PlatformPeopleEndpoints
             IAuditRecordWriter auditRecordWriter,
             CancellationToken cancellationToken) =>
         {
-            var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageNetworkBans);
+            var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ChangePersonPhone);
             if (authorization.TryDeny(out var denial))
             {
                 if (authorization.IsAuthenticated)

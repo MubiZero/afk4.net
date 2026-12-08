@@ -8,6 +8,7 @@ using AFK4.Platform.Api.Notifications;
 using AFK4.Platform.Api.Tests.Platform;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Notifications;
+using AFK4.Shared.Contracts.Platform.Auth;
 using AFK4.Shared.Contracts.Platform.People;
 using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Sessions;
@@ -273,6 +274,30 @@ public sealed class PersonPhoneChangeTests
         }
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await fixture.Client.GetAsync("/api/me")).StatusCode);
+    }
+
+    // Смена номера — своё право, а не одолженное у сетевого запрета: поддержка меняет номер
+    // потерявшему SIM, но закрыть человеку сеть по-прежнему не может.
+    [Fact]
+    public async Task SupportRole_FindsAndChangesThePhone_ButCannotBan()
+    {
+        await using var fixture = new Fixture();
+        var (person, _) = await SignedInPersonAsync(fixture, withPin: false);
+        using var control = fixture.Factory.CreateClient();
+        await PlatformAdminTestHelper.AuthorizeAsAsync(
+            fixture.Factory, control, roles: [PlatformAdminRoleNames.PlatformSupport]);
+
+        var found = await control.PostAsJsonAsync(
+            "/api/platform/people/lookup", new NetworkPersonLookupRequest(OldPhone));
+        var changed = await control.PostAsJsonAsync(
+            $"/api/platform/people/{person.PlatformPersonId}/phone",
+            new ChangeNetworkPersonPhoneRequest(NewPhone, "Потерял SIM, паспорт у стойки", IdentityConfirmed: true));
+        var banned = await control.PostAsJsonAsync(
+            $"/api/platform/people/{person.PlatformPersonId}/network-ban", new SetNetworkBanRequest("Проверка"));
+
+        Assert.Equal(HttpStatusCode.OK, found.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, banned.StatusCode);
     }
 
     [Fact]

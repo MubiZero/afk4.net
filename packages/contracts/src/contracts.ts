@@ -1549,6 +1549,11 @@ export const PlatformAdminPermissionNames = {
    * решения не идут. Поддержке не даётся по той же причине, по которой ей не даётся репутация.
    */
   ManageNetworkBans: 'platform.people.network_ban.manage',
+  /**
+   * Смена номера аккаунта человеку, потерявшему SIM. Отдельно от сетевого запрета: это работа
+   * поддержки у стойки, а запрет поддержке не даётся. Найти человека по номеру дают оба права.
+   */
+  ChangePersonPhone: 'platform.people.phone.change',
 } as const;
 export type PlatformAdminPermissionName = (typeof PlatformAdminPermissionNames)[keyof typeof PlatformAdminPermissionNames];
 
