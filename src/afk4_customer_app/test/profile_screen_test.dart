@@ -71,7 +71,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Подтверждение номера'), findsOneWidget);
-    expect(find.text('+992900000000'), findsWidgets);
+    expect(find.text('+992 90 000 00 00'), findsWidgets);
   });
 
   testWidgets('показывает имя и телефон игрока', (tester) async {
@@ -79,7 +79,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Иван'), findsOneWidget);
-    expect(find.text('+992900000000'), findsOneWidget);
+    expect(find.text('+992 90 000 00 00'), findsOneWidget);
   });
 
   // Веб оставлял вечный скелет: непонятно, грузится или сломалось.
@@ -229,8 +229,8 @@ void main() {
   // бы ни в одном из трёх случаев.
   testWidgets('отказ называет причину, а не «что-то пошло не так»', (tester) async {
     for (final (code, expected) in [
-      ('remaining_balance', 'На балансе остались деньги. Заберите их на стойке клуба — и возвращайтесь сюда.'),
-      ('outstanding_debt', 'За вами числится долг. Погасите его — с баланса или на стойке клуба.'),
+      ('remaining_balance', 'На балансе остались деньги. Заберите их на стойке клуба и возвращайтесь сюда.'),
+      ('outstanding_debt', 'За вами числится долг. Погасите его с баланса или на стойке клуба.'),
       ('active_session', 'Сейчас идёт ваша сессия. Завершите её и попробуйте снова.'),
     ]) {
       final http = FakeHttpClient((request) => request.method == 'DELETE'

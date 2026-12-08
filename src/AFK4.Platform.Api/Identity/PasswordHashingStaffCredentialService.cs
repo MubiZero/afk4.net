@@ -11,12 +11,6 @@ public sealed class PasswordHashingStaffCredentialService(
     IStaffTokenService tokenService,
     TimeProvider timeProvider)
 {
-    // Те же пять попыток и те же пятнадцать минут, что у администратора платформы. Порог не про
-    // подбор, а про человека, промахнувшегося раскладкой: исправиться он успевает.
-    private const int MaxFailedAttempts = 5;
-
-    private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
-
     private readonly PasswordHasher<StaffUserEntity> passwordHasher = new();
 
     public async Task<StaffSignInOutcome> SignInAsync(
@@ -61,10 +55,10 @@ public sealed class PasswordHashingStaffCredentialService(
         if (result == PasswordVerificationResult.Failed)
         {
             user.FailedPasswordAttempts++;
-            var lockedOut = user.FailedPasswordAttempts >= MaxFailedAttempts;
+            var lockedOut = user.FailedPasswordAttempts >= CredentialLockoutLimits.MaxFailedAttempts;
             if (lockedOut)
             {
-                user.PasswordLockedUntilUtc = now.Add(LockoutDuration);
+                user.PasswordLockedUntilUtc = now.Add(CredentialLockoutLimits.LockoutDuration);
             }
 
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -177,9 +171,9 @@ public sealed class PasswordHashingStaffCredentialService(
 
             candidate.FailedPasswordAttempts++;
             changed = true;
-            if (candidate.FailedPasswordAttempts >= MaxFailedAttempts)
+            if (candidate.FailedPasswordAttempts >= CredentialLockoutLimits.MaxFailedAttempts)
             {
-                candidate.PasswordLockedUntilUtc = now.Add(LockoutDuration);
+                candidate.PasswordLockedUntilUtc = now.Add(CredentialLockoutLimits.LockoutDuration);
                 anyLocked = true;
             }
         }

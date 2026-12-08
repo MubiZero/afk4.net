@@ -363,7 +363,7 @@ describe('devMockFetch reservation session start', () => {
     });
     expect(started.session).toMatchObject({
       idempotencyKey: 'reservation-r5-start',
-      session: { sessionId: started.reservation.startedSessionId, state: 'Active' }
+      session: { sessionId: started.reservation.startedSessionId, state: 'active' }
     });
 
     const replay = await devMockFetch('https://x/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/reservations/r5/start-session', {
@@ -419,11 +419,35 @@ describe('devMockFetch club life on the map', () => {
     const sessionId = (await seatNamed('PC-09')).activeSessionId as string;
 
     const paused = await devMockFetch(`${org}/sessions/${sessionId}/pause`, { method: 'POST', body: JSON.stringify({ idempotencyKey: 'k1' }) });
-    expect(await paused.json()).toMatchObject({ session: { sessionId, state: 'Paused' } });
+    expect(await paused.json()).toMatchObject({ session: { sessionId, state: 'paused' } });
     expect(await seatNamed('PC-09')).toMatchObject({ state: 'Paused', isDeviceLocked: true });
 
     await devMockFetch(`${org}/sessions/${sessionId}/resume`, { method: 'POST', body: JSON.stringify({ idempotencyKey: 'k2' }) });
     expect(await seatNamed('PC-09')).toMatchObject({ state: 'Active', isDeviceLocked: false });
+  });
+
+  // Как на сервере: пауза и снятие с паузы бывают только из своего состояния.
+  it('refuses to pause a paused session and to resume a running one', async () => {
+    const sessionId = (await seatNamed('PC-09')).activeSessionId as string;
+    const resumeRunning = await devMockFetch(`${org}/sessions/${sessionId}/resume`, { method: 'POST', body: '{}' });
+    expect(resumeRunning.status).toBe(409);
+    expect(await resumeRunning.json()).toMatchObject({ code: 'session_not_resumable' });
+
+    await devMockFetch(`${org}/sessions/${sessionId}/pause`, { method: 'POST', body: '{}' });
+    const pauseAgain = await devMockFetch(`${org}/sessions/${sessionId}/pause`, { method: 'POST', body: '{}' });
+    expect(await pauseAgain.json()).toMatchObject({ code: 'session_not_pausable' });
+    await devMockFetch(`${org}/sessions/${sessionId}/resume`, { method: 'POST', body: '{}' });
+  });
+
+  // Чужую игру не перезагружают и не уводят в обслуживание.
+  it('refuses reboot, shutdown and maintenance on a PC with a session', async () => {
+    const busy = await seatNamed('PC-09');
+    for (const type of ['reboot', 'shutdown', 'maintenance-on']) {
+      const refused = await sendCommand(busy.deviceId as string, type);
+      expect(refused.status).toBe(409);
+      expect(await refused.json()).toMatchObject({ code: 'device_has_active_session' });
+    }
+    expect(await seatNamed('PC-09')).toMatchObject({ state: 'Active' });
   });
 
   // Команда ПК отвечает описанием команды, а её исход читается по статусу; место на карте меняется.

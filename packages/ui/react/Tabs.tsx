@@ -1,20 +1,13 @@
 import { useRef } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { cx } from './cx';
+import { rovingTarget } from './radioGroup';
 
 // Стрелки двигают выбор по кругу, Home/End — к краям. Выбор идёт сразу за фокусом (автоматическая
 // активация по APG): вкладки и сегменты здесь дешёвые, переключение не грузит ничего тяжёлого.
 function rovingKeys<T>(event: KeyboardEvent, values: T[], current: T, pick: (value: T, index: number) => void) {
-  const index = values.indexOf(current);
-  const last = values.length - 1;
-  const targets: Record<string, number> = {
-    ArrowRight: index >= last ? 0 : index + 1,
-    ArrowLeft: index <= 0 ? last : index - 1,
-    Home: 0,
-    End: last,
-  };
-  const target = targets[event.key];
-  if (target === undefined) return;
+  const target = rovingTarget(event.key, values.indexOf(current), values.length);
+  if (target === null) return;
   event.preventDefault();
   pick(values[target], target);
 }

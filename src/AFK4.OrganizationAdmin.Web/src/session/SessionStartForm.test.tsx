@@ -4,13 +4,13 @@ import { I18nProvider } from '@afk4/i18n';
 import { useState } from 'react';
 import { SessionStartForm, createSessionStartSelection } from './SessionStartForm';
 import { PlatformApiError } from '../platformApi';
-import type { TariffOptionDto } from '../operatorApiClients';
+import type { PlayerPackageDto, TariffOptionDto } from '../operatorApiClients';
 
 afterEach(cleanup);
 
 const tariffs: TariffOptionDto[] = [{
   tariffId: 'tariff-def-1', tariffVersionId: 'tariff-1', name: 'Standard', tariffRuleVersionId: 'rule-1',
-  versionNumber: 1, currencyCode: 'TJS', pricePerMinuteMinorUnits: 50, minimumBillableMinutes: 15,
+  versionNumber: 1, currencyCode: 'TJS', pricePerHourMinorUnits: 3000, minimumBillableMinutes: 15,
   roundingIncrementMinutes: 5, effectiveFromUtc: '2026-01-01T00:00:00Z', appliesOnDaysMask: 0,
   appliesFromMinuteOfDay: null, appliesToMinuteOfDay: null, appliesNow: true
 }];
@@ -87,7 +87,12 @@ describe('SessionStartForm', () => {
 
   it('locks a reservation client, supports wallet/package and validates comp reason', async () => {
     const loadTariffs = async () => tariffs;
-    const loadPackages = async () => [{ playerPackageId: 'pkg-1', name: 'Night 5h', remainingIncludedSeconds: 10800 }];
+    const nightPackage: PlayerPackageDto = {
+      playerPackageId: 'pkg-1', packageDefinitionId: 'def-1', playerAccountId: 'p1', name: 'Night 5h',
+      purchasedPrice: { currencyCode: 'TJS', minorUnits: 15000 }, includedSeconds: 18000, bonusSeconds: 0,
+      remainingIncludedSeconds: 10800, remainingBonusSeconds: 0, purchasedAtUtc: '2026-01-01T00:00:00Z', expiresAtUtc: null
+    };
+    const loadPackages = async () => [nightPackage];
     const onValidityChange = mock(() => {});
     function Harness() {
       const [value, setValue] = useState(createSessionStartSelection('prepaid_wallet'));
@@ -108,7 +113,7 @@ describe('SessionStartForm', () => {
     await waitFor(() => expect(onValidityChange).toHaveBeenLastCalledWith(true, null));
     expect(screen.getByRole('button', { name: 'Открытый счёт' })).toBeDisabled();
     // Почему — видно словами, а не во всплывающей подсказке, которой на неактивной кнопке нет.
-    const openReason = screen.getByText(/Открытый счёт — только для гостя или в долг/);
+    const openReason = screen.getByText(/Открытый счёт бывает только для гостя или в долг/);
     expect(screen.getByRole('button', { name: 'Открытый счёт' }).getAttribute('aria-describedby')).toBe(openReason.id);
 
     fireEvent.click(screen.getByRole('tab', { name: 'Постоплата' }));
@@ -139,9 +144,9 @@ describe('SessionStartForm', () => {
     }
     render(<I18nProvider><Harness /></I18nProvider>);
 
-    expect(await screen.findByText(/нет тарифов — их заводят в «Управление → Тарифы и пакеты»/)).toBeInTheDocument();
+    expect(await screen.findByText(/нет тарифов. Их заводят в «Управление → Тарифы и пакеты»/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Пакет' }));
-    expect(await screen.findByText(/нет активных пакетов — пакет продаётся в кассе/)).toBeInTheDocument();
+    expect(await screen.findByText(/нет активных пакетов. Пакет продаётся в кассе/)).toBeInTheDocument();
   });
 
   it('disables every interactive field while submitting', () => {

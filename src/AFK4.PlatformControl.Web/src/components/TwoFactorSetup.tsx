@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { copyText } from '@afk4/ui/react';
 import QRCode from 'qrcode';
-import { AlertTriangle, ArrowRight, Check, Copy, Loader2 } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, Copy } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import type { PlatformAdminSession } from '../auth/tokenStore';
 import { describeApiError, describeTwoFactorError } from '../api/describeApiError';
 import { useI18n } from '../i18n/I18nProvider';
@@ -110,17 +112,13 @@ export function TwoFactorSetup({ client, challengeToken, expiresAtUtc, onExpired
   // Clipboard access can fail silently for reasons the person never sees — no HTTPS, denied
   // permission, no clipboard API at all. Claiming "Copied" regardless would be a false all-clear:
   // they'd close this screen believing the codes are saved when they aren't. Only report success
-  // once the promise actually resolves; otherwise say so and point at manual selection instead.
+  // once the write actually succeeds; otherwise say so and point at manual selection instead.
   async function copyCodes(codes: string[]) {
-    try {
-      if (navigator.clipboard === undefined) {
-        throw new Error('Clipboard API unavailable');
-      }
-      await navigator.clipboard.writeText(codes.join('\n'));
+    if (await copyText(codes.join('\n'))) {
       setCopyFailed(false);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-    } catch {
+    } else {
       setCopied(false);
       setCopyFailed(true);
     }
@@ -240,11 +238,10 @@ export function TwoFactorSetup({ client, challengeToken, expiresAtUtc, onExpired
           />
         </div>
 
-        <button type="submit" className="ui-btn ui-btn--primary ui-btn--block" disabled={isConfirming || code.trim().length === 0}>
-          {isConfirming ? <Loader2 className="ui-spinner" aria-hidden="true" /> : null}
+        <Button type="submit" block busy={isConfirming} disabled={code.trim().length === 0}>
           {t('auth.twoFactor.setup.confirm')}
           {isConfirming ? null : <ArrowRight aria-hidden="true" />}
-        </button>
+        </Button>
 
         <button type="button" className="ui-password-toggle" onClick={onCancel} disabled={isConfirming}>
           {t('auth.twoFactor.action.back')}

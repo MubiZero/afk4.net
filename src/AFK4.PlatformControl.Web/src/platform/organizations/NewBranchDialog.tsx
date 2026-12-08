@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
-import { Field } from '@/components/ui/field';
+import { Field } from '@afk4/ui/react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
@@ -37,7 +37,7 @@ function readPlanLimit(error: unknown): PlanLimitExceeded | null {
 
 export function NewBranchDialog({ client, organizationId, onClose, onCreated }: Props) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
   const [slug, setSlug] = useState('');
@@ -74,7 +74,7 @@ export function NewBranchDialog({ client, organizationId, onClose, onCreated }: 
         // отсутствие прав человеку одинаково бесполезно.
         setError(describeApiError(cause, t));
       }
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }
@@ -93,7 +93,7 @@ export function NewBranchDialog({ client, organizationId, onClose, onCreated }: 
       }
     >
       <div className="mgmt-form">
-        {error !== null ? <p className="pc-error-text">{error}</p> : null}
+        {error !== null ? <p className="ui-field-error">{error}</p> : null}
         <Field label={t('platform.organization.branches.name')} htmlFor="branch-name">
           <Input id="branch-name" value={name} onChange={event => setName(event.target.value)} />
         </Field>

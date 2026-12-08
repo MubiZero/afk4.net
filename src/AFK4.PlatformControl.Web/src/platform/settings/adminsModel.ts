@@ -1,3 +1,4 @@
+import { PlatformAdminDirectoryErrorCodeNames } from '@afk4/contracts';
 import { PlatformApiError } from '@/api/platformTransport';
 import { describeApiError } from '@/api/describeApiError';
 import type { PlatformAdminListItem } from '@/api/types';
@@ -73,11 +74,11 @@ export function roleLabelKey(role: string): MessageKey {
 // only keys off the HTTP status, which can't tell three different 409s apart — so admin actions
 // resolve their own message from the body's error code first, falling back to the generic mapping.
 const ERROR_CODE_KEY: Record<string, MessageKey> = {
-  last_full_admin: 'platform.settings.error.lastFullAdmin',
-  self_demotion: 'platform.settings.error.selfAction',
-  conflict: 'platform.settings.error.conflict',
-  unknown_role: 'platform.settings.error.unknownRole',
-  not_found: 'platform.settings.error.notFound'
+  [PlatformAdminDirectoryErrorCodeNames.LastFullAdmin]: 'platform.settings.error.lastFullAdmin',
+  [PlatformAdminDirectoryErrorCodeNames.SelfDemotion]: 'platform.settings.error.selfAction',
+  [PlatformAdminDirectoryErrorCodeNames.Conflict]: 'platform.settings.error.conflict',
+  [PlatformAdminDirectoryErrorCodeNames.UnknownRole]: 'platform.settings.error.unknownRole',
+  [PlatformAdminDirectoryErrorCodeNames.NotFound]: 'platform.settings.error.notFound'
 };
 
 export function describeAdminActionError(cause: unknown, t: Translate): string {

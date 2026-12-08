@@ -3,7 +3,9 @@ using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Loyalty;
 using AFK4.Platform.Api.Pos;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Inventory;
+using AFK4.Shared.Contracts.Loyalty;
 using AFK4.Shared.Contracts.Sessions;
 using AFK4.Shared.Contracts.Shop;
 using Microsoft.EntityFrameworkCore;
@@ -36,7 +38,7 @@ public sealed class EfShopOrderWorkflow(
             .FirstOrDefaultAsync(cancellationToken);
         if (session is null)
         {
-            return new(false, "no_active_session", null);
+            return new(false, ShopOrderErrorCodeNames.NoActiveSession, null);
         }
 
         var seatName = await dbContext.Seats.AsNoTracking()
@@ -115,11 +117,11 @@ public sealed class EfShopOrderWorkflow(
 
         if (expectedVersion is { } expected && expected != order.Version)
         {
-            return new(false, false, true, "version_conflict", order.Version, order);
+            return new(false, false, true, CommonErrorCodeNames.VersionConflict, order.Version, order);
         }
 
         return order.Status == ShopOrderStatusNames.Delivered
-            ? new(false, false, false, "invalid_transition", null, order)
+            ? new(false, false, false, ShopOrderErrorCodeNames.InvalidTransition, null, order)
             : new(true, false, false, null, null, order);
     }
 
@@ -137,9 +139,9 @@ public sealed class EfShopOrderWorkflow(
             return new(false, true, false, null, null, null);
         }
 
-        return order.Status is ShopOrderStatusNames.Placed or ShopOrderStatusNames.Cancelled
+        return ShopOrderProjection.PlayerCanCancel(order.Status) || order.Status == ShopOrderStatusNames.Cancelled
             ? new(true, false, false, null, null, order)
-            : new(false, false, false, "invalid_transition", null, order);
+            : new(false, false, false, ShopOrderErrorCodeNames.InvalidTransition, null, order);
     }
 
     public async Task<ShopCancellationContextResult> ResolveLinkedSaleAsync(
@@ -283,7 +285,7 @@ public sealed class EfShopOrderWorkflow(
             .SingleOrDefaultAsync(candidate => candidate.ShopOrderId == orderId && candidate.BranchId == branchId, cancellationToken);
         if (order is null) return ShopOrderActionResult.Missing();
         if (expectedVersion is { } expected && expected != order.Version) return ShopOrderActionResult.VersionConflict(order.Version);
-        if (order.Status != fromStatus) return ShopOrderActionResult.Business("invalid_transition");
+        if (order.Status != fromStatus) return ShopOrderActionResult.Business(ShopOrderErrorCodeNames.InvalidTransition);
 
         var now = timeProvider.GetUtcNow();
         order.Status = toStatus;
@@ -303,7 +305,7 @@ public sealed class EfShopOrderWorkflow(
                 order.SessionId,
                 order.TotalMinorUnits,
                 order.CurrencyCode,
-                $"cashback:shop:{order.ShopOrderId:D}",
+                CashbackSourceNames.Reason(CashbackSourceNames.Shop, order.ShopOrderId),
                 now,
                 cancellationToken);
             if (cashback is not null) dbContext.LedgerEntries.Add(cashback);

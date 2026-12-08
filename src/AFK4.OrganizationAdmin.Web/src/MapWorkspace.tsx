@@ -4,7 +4,7 @@ import { WifiOff } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
 import { FilterChip, SectionHeader } from '@afk4/ui/react';
 import { projectOperatorError } from './apiErrors';
-import { useDeferredFlag } from './useDeferredFlag';
+import { useDeferredFlag } from '@afk4/ui/react';
 import { offlineBannerText, type OperatorFloorMapState } from './floorMapState';
 import type { OperatorAuthSession } from './authClient';
 import type { Feedback, MapFilterId, PcControlActionId, PcControlActionOptions, PcControlActionResult, SeatActionRequest, SeatActionResult } from './operatorTypes';

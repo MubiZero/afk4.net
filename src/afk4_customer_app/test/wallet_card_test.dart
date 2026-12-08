@@ -64,7 +64,7 @@ void main() {
     await tester.pumpWidget(harness(clientWith(FakeHttpClient((_) => ('[]', 200)))));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('200,50'), findsOneWidget);
+    expect(find.textContaining('200,5'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
     expect(find.text('Пополнить баланс'), findsOneWidget);
   });
@@ -123,7 +123,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await openTopUp(tester);
-    await tester.tap(find.widgetWithText(ActionChip, '100,00 с.'));
+    await tester.tap(find.widgetWithText(ActionChip, '100 с.'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Внести на стойке'));
     await tester.pumpAndSettle();
@@ -190,7 +190,7 @@ void main() {
     await tester.pumpWidget(harness(clientWith(FakeHttpClient((_) => (_intentListJson(), 200)))));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('50,00'), findsOneWidget);
+    expect(find.textContaining('50'), findsOneWidget);
     expect(find.textContaining('ждёт зачисления'), findsOneWidget);
   });
 
@@ -228,7 +228,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Удержано под бронь'), findsOneWidget);
-    expect(find.textContaining('50,00 с.'), findsOneWidget);
+    expect(find.textContaining('50 с.'), findsOneWidget);
     expect(find.text('Вернётся на баланс, если бронь отменят.'), findsOneWidget);
   });
 
@@ -302,8 +302,8 @@ void main() {
     await tester.pumpWidget(harness(clientWith(http), wallet: 10000, debt: 3000));
     await tester.pumpAndSettle();
 
-    expect(find.text('Погасить 30,00 с.'), findsOneWidget);
-    await tester.tap(find.text('Погасить 30,00 с.'));
+    expect(find.text('Погасить 30 с.'), findsOneWidget);
+    await tester.tap(find.text('Погасить 30 с.'));
     await tester.pumpAndSettle();
 
     expect(http.paths, contains('/api/me/wallet/debt-payment'));
@@ -324,10 +324,10 @@ void main() {
     await tester.pumpWidget(harness(clientWith(http), wallet: 10000, debt: 3000));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Погасить 30,00 с.'));
+    await tester.tap(find.text('Погасить 30 с.'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Долг уже меньше введённой суммы — обновите экран'), findsOneWidget);
+    expect(find.text('Долг уже меньше введённой суммы, обновите экран'), findsOneWidget);
   });
 
   testWidgets('на кошельке не хватает — сервер называет причину кодом', (tester) async {
@@ -340,7 +340,7 @@ void main() {
     await tester.pumpWidget(harness(clientWith(http), wallet: 10000, debt: 3000));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Погасить 30,00 с.'));
+    await tester.tap(find.text('Погасить 30 с.'));
     await tester.pumpAndSettle();
 
     expect(find.text('На балансе не хватает денег на этот платёж'), findsOneWidget);
@@ -353,7 +353,7 @@ void main() {
     await tester.pumpWidget(harness(clientWith(http), wallet: 1000, debt: 3000));
     await tester.pumpAndSettle();
 
-    expect(find.text('Погасить 10,00 с.'), findsOneWidget);
+    expect(find.text('Погасить 10 с.'), findsOneWidget);
   });
 
   // Пустой кошелёк: платить нечем, и обещать кнопкой нечего — остаётся стойка.
@@ -362,7 +362,7 @@ void main() {
     await tester.pumpWidget(harness(clientWith(http), wallet: 0, debt: 3000));
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(OutlinedButton, 'Погасить 0,00 с.'), findsNothing);
+    expect(find.widgetWithText(OutlinedButton, 'Погасить 0 с.'), findsNothing);
     expect(find.text('Погасить долг можно на стойке клуба'), findsOneWidget);
   });
 

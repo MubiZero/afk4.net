@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { displayPhone } from '@afk4/formatting';
-import { majorToMinor, minorToMajor } from '@afk4/money';
+import { displayPhone, toDateTimeLocalValue } from '@afk4/formatting';
+import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
 import { Trophy } from 'lucide-react';
 import { MgmtTable } from './management/kit/MgmtTable';
 import { MgmtDrawer } from './management/kit/MgmtDrawer';
@@ -41,23 +41,10 @@ const EMPTY = {
   capacity: '0'
 };
 
-function toLocalInput(iso: string): string {
-  const date = new Date(iso);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-/// Взнос вводят в сомони, а хранится он в дирамах: клуб не должен считать нули за нас.
-function toMinorUnits(value: string): number | null {
-  const normalized = value.trim().replace(',', '.');
-  if (normalized === '') return 0;
-  const parsed = Number(normalized);
-  if (!Number.isFinite(parsed) || parsed < 0) return null;
-  return majorToMinor(parsed);
-}
-
-function fromMinorUnits(minorUnits: number): string {
-  return minorToMajor(minorUnits).toFixed(2);
+/// Взнос вводят в сомони, а хранится он в дирамах. Пустой взнос значит «бесплатно» (0), а не ошибку:
+/// так форма и стартует. Мусор вместо суммы даёт null.
+function parseEntryFee(value: string): number | null {
+  return value.trim() === '' ? 0 : parseMoneyInput(value);
 }
 
 /// События клуба: турнир по пятницам, ночь игры, чемпионат зала.
@@ -153,8 +140,8 @@ export function EventsWorkspace({
       title: item.title,
       description: item.description,
       discipline: item.discipline,
-      startsAt: toLocalInput(item.startsAtUtc),
-      entryFee: fromMinorUnits(item.entryFee.minorUnits),
+      startsAt: toDateTimeLocalValue(item.startsAtUtc),
+      entryFee: formatMoneyInput(item.entryFee.minorUnits),
       capacity: String(item.capacity)
     });
     setSelectedId(item.tournamentId);
@@ -176,7 +163,7 @@ export function EventsWorkspace({
       setError(t('op.events.errorStartRequired'));
       return;
     }
-    const entryFeeMinorUnits = toMinorUnits(form.entryFee);
+    const entryFeeMinorUnits = parseEntryFee(form.entryFee);
     if (entryFeeMinorUnits === null) {
       setError(t('op.events.errorFee'));
       return;

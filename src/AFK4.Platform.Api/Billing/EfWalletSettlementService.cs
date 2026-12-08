@@ -43,7 +43,7 @@ public sealed class EfWalletSettlementService(PlatformDbContext dbContext) : IWa
             return WalletSettlementResult.Reject("player_not_found");
         }
 
-        var normalizedCurrency = currencyCode.Trim().ToUpperInvariant();
+        var normalizedCurrency = CurrencyCodes.Normalize(currencyCode);
         var rawCurrencies = await dbContext.LedgerEntries
             .AsNoTracking()
             .Where(entry =>
@@ -90,7 +90,7 @@ public sealed class EfWalletSettlementService(PlatformDbContext dbContext) : IWa
             .Sum(entry => entry.Entity.AmountMinorUnits);
         if (balance < amountMinorUnits)
         {
-            return WalletSettlementResult.Reject("insufficient_funds");
+            return WalletSettlementResult.Reject(BillingErrorCodeNames.InsufficientFunds);
         }
 
         var debit = BillingEntryFactory.Create(

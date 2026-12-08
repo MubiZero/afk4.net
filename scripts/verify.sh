@@ -120,7 +120,10 @@ ensure_postgres() {
 
   docker run -d --name $PG_CONTAINER -p 127.0.0.1:$PG_PORT:5432 \\
     -e POSTGRES_DB=$PG_DB -e POSTGRES_USER=$PG_USER \\
-    -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17-alpine
+    -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17-alpine -c max_connections=300
+
+Подключений нужно больше стандартных ста: здесь тесты API идут одним прогоном, а не четырьмя
+частями со своими базами, как в CI, и на ста падают с «too many clients already».
 EOF
   return 1
 }
@@ -153,7 +156,7 @@ lane_dotnet() {
     tests/AFK4.Localization.Tests tests/AFK4.SetupWizard.Tests \
     tests/AFK4.Update.Publisher.Tests; do
     echo "── $project"
-    dotnet test --project "$project" --no-build --nologo -v q -p:NuGetAudit=false
+    scripts/run-dotnet-tests.sh "$project"
   done
 }
 

@@ -419,7 +419,7 @@ public sealed class EfReservationSessionCoordinatorTests
             BranchId = TestIds.BranchId,
             VersionNumber = 1,
             CurrencyCode = "TJS",
-            PricePerMinuteMinorUnits = 100,
+            PricePerHourMinorUnits = 6000,
             MinimumBillableMinutes = 30,
             RoundingIncrementMinutes = 5,
             EffectiveFromUtc = Now.AddDays(-1),

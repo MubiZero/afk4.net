@@ -77,7 +77,7 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
     final remaining = fixed
         ? projectRemainingSeconds(session.remainingSeconds ?? 0, widget.fetchedAt, now: now)
         : null;
-    final clock = formatClock(remaining ?? elapsedSeconds(session.startedAtUtc, now: now));
+    final clock = formatCountdown(remaining ?? elapsedSeconds(session.startedAtUtc, now: now));
     final urgency = remaining == null ? RemainingUrgency.calm : remainingUrgency(remaining);
     final alarming = urgency != RemainingUrgency.calm;
 
@@ -127,7 +127,7 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
                   padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s1),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusPill),
                   ),
                   child: Text(session.seatName, style: theme.textTheme.labelLarge),
                 ),

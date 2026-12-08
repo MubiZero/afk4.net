@@ -22,9 +22,9 @@ public static class PlayerDashboardProjector
         var wallet = await LedgerBalanceProjector.GetWalletSummaryAsync(
             dbContext, playerAccountId, cancellationToken);
 
-        var walletBalance = wallet?.WalletBalance ?? new MoneyDto("TJS", 0);
-        var heldBalance = wallet?.HeldBalance ?? new MoneyDto("TJS", 0);
-        var debtBalance = wallet?.DebtBalance ?? new MoneyDto("TJS", 0);
+        var walletBalance = wallet?.WalletBalance ?? new MoneyDto(CurrencyCodes.Default, 0);
+        var heldBalance = wallet?.HeldBalance ?? new MoneyDto(CurrencyCodes.Default, 0);
+        var debtBalance = wallet?.DebtBalance ?? new MoneyDto(CurrencyCodes.Default, 0);
 
         var session = await dbContext.Sessions
             .AsNoTracking()
@@ -64,7 +64,7 @@ public static class PlayerDashboardProjector
 
         var seatName = place?.Name ?? string.Empty;
         var startedAtUtc = session.StartedAtUtc ?? now;
-        var currencyCode = "TJS";
+        var currencyCode = CurrencyCodes.Default;
 
         // Тариф читается один раз на оба режима: у сессии с оплаченным временем цена не менее
         // важна, чем у открытой, — по ней человек решает, продлевать ли, и сравнивает с кошельком.
@@ -86,8 +86,8 @@ public static class PlayerDashboardProjector
             }
         }
 
-        // Цена за час, а не за минуту: клуб продаёт часы, и в них же человек считает.
-        var pricePerHour = version is null ? (long?)null : version.PricePerMinuteMinorUnits * 60;
+        // Цена показывается за час: клуб продаёт часы, и в них же человек считает.
+        var pricePerHour = version?.PricePerHourMinorUnits;
 
         // Fixed session: expose remaining time, no accrued cost.
         if (session.EndsAtUtc is not null)
@@ -104,7 +104,7 @@ public static class PlayerDashboardProjector
         if (version is not null)
         {
             var pricing = new TariffPricing(
-                version.PricePerMinuteMinorUnits,
+                version.PricePerHourMinorUnits,
                 version.MinimumBillableMinutes,
                 version.RoundingIncrementMinutes,
                 version.CurrencyCode);

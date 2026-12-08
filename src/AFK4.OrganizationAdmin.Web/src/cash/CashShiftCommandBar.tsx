@@ -1,3 +1,4 @@
+import { parseMoneyInput } from '@afk4/money';
 import { useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Lock, ArrowDownToLine, ArrowUpFromLine, Unlock, FileText } from 'lucide-react';
@@ -5,7 +6,6 @@ import { Button } from '@afk4/ui/react';
 import {
   createAuthenticatedOperatorClients,
   parseMoneyInputMinorUnits,
-  parseNonNegativeMoneyInputMinorUnits
 } from '../operatorHelpers';
 import { projectOperatorError } from '../apiErrors';
 import { retryKeys } from '../unsettledKeys';
@@ -197,7 +197,7 @@ export function CashShiftCommandBar({
 
   const submitOpen = () =>
     run(t('op.cash.action.open'), async (actions) => {
-      const minor = parseNonNegativeMoneyInputMinorUnits(startingCash);
+      const minor = parseMoneyInput(startingCash);
       if (minor === null) throw new Error(t('op.cash.open.startingCashLabel'));
       const branchId = backend!.branchId;
       const opening = {
@@ -226,11 +226,11 @@ export function CashShiftCommandBar({
       setMovementReason(t('op.cash.movement.defaultReason'));
     });
 
-  // counted=0 валиден (реально пустая касса), поэтому parseNonNegativeMoneyInputMinorUnits
+  // counted=0 валиден (реально пустая касса), поэтому parseMoneyInput
   const submitClose = () =>
     run(t('op.cash.action.close'), async (actions) => {
       setSignOffDemanded(false);
-      const minor = parseNonNegativeMoneyInputMinorUnits(countedCash);
+      const minor = parseMoneyInput(countedCash);
       if (minor === null || shiftId === null) throw new Error(t('op.cash.close.countedLabel'));
       const closing = {
         organizationId: backend!.session.organizationId,

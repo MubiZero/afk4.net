@@ -2,14 +2,14 @@ import { describe, expect, it } from 'bun:test';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { I18nProvider, useI18n } from './I18nProvider';
 import { activeLocaleTag } from './core';
+import { formatMinorUnits } from './money';
 
 function Probe() {
-  const { t, locale, setLocale, formatCurrency } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   return (
     <div>
       <span>nav:{t('nav.overview')}</span>
       <span>loc:{locale}</span>
-      <span>money:{formatCurrency(4250, 'TJS')}</span>
       <button onClick={() => setLocale('en')}>en</button>
     </div>
   );
@@ -60,5 +60,13 @@ describe('activeLocaleTag', () => {
     expect(activeLocaleTag()).toBe('en-US');
     render(<I18nProvider initialLocale="tg"><Probe /></I18nProvider>);
     expect(activeLocaleTag()).toBe('tg-TJ');
+  });
+
+  it('сумма пишется так, как пишет числа язык интерфейса', () => {
+    render(<I18nProvider initialLocale="ru"><Probe /></I18nProvider>);
+    expect(formatMinorUnits(2250, 'TJS')).toBe('22,5 с.');
+    expect(formatMinorUnits(1000, 'GBP')).toBe('10 GBP');
+    render(<I18nProvider initialLocale="en"><Probe /></I18nProvider>);
+    expect(formatMinorUnits(2250, 'TJS')).toBe('22.5 с.');
   });
 });

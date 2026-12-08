@@ -2,6 +2,7 @@ using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Loyalty;
 using AFK4.Platform.Api.Sessions;
 using AFK4.Platform.Api.Shifts;
+using AFK4.Shared.Contracts.Loyalty;
 using AFK4.Shared.Contracts.Shifts;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Payments;
@@ -17,7 +18,6 @@ public sealed class SessionBillingService(
     ILoyaltyAccrualService loyaltyAccrualService,
     TimeProvider timeProvider) : ISessionBillingService
 {
-    private const string DefaultCurrencyCode = "TJS";
 
     public Task<SessionBillingValidationResult> ValidateStartAsync(
         Guid organizationId,
@@ -144,7 +144,7 @@ public sealed class SessionBillingService(
                 TariffVersionId: null,
                 BillableSeconds: checked(durationMinutes * 60),
                 AmountMinorUnits: 0,
-                DefaultCurrencyCode);
+                CurrencyCodes.Default);
         }
 
         // Гость платит наличными у стойки: аккаунта нет, ни кошелька, ни долга, зато есть смена, в
@@ -286,7 +286,7 @@ public sealed class SessionBillingService(
             var walletBalance = await GetBalanceAsync(playerAccountId!.Value, LedgerAccountTypeNames.Wallet, cancellationToken);
             if (walletBalance < calculation.Amount.MinorUnits)
             {
-                return Invalid("Insufficient wallet balance.", "insufficient_funds");
+                return Invalid("Insufficient wallet balance.", BillingErrorCodeNames.InsufficientFunds);
             }
         }
 
@@ -342,7 +342,7 @@ public sealed class SessionBillingService(
 
         if (remaining.IncludedSeconds + remaining.BonusSeconds < requestedSeconds)
         {
-            return Invalid("Insufficient package time remaining.", "insufficient_package_time");
+            return Invalid("Insufficient package time remaining.", BillingErrorCodeNames.InsufficientPackageTime);
         }
 
         return new SessionBillingValidationResult(
@@ -556,7 +556,7 @@ public sealed class SessionBillingService(
             sessionId,
             validation.AmountMinorUnits,
             validation.CurrencyCode,
-            $"cashback:session:{sessionId:D}",
+            CashbackSourceNames.Reason(CashbackSourceNames.Session, sessionId),
             now,
             cancellationToken);
         if (cashback is not null)
@@ -655,7 +655,7 @@ public sealed class SessionBillingService(
                 TariffVersionId: null,
                 BillableSeconds: 0,
                 AmountMinorUnits: 0,
-                DefaultCurrencyCode);
+                CurrencyCodes.Default);
         }
 
         // A guest/unbilled session carries a non-GUID tariff rule id; nothing accrues.
@@ -668,7 +668,7 @@ public sealed class SessionBillingService(
                 TariffVersionId: null,
                 BillableSeconds: 0,
                 AmountMinorUnits: 0,
-                DefaultCurrencyCode);
+                CurrencyCodes.Default);
         }
 
         var version = await dbContext.TariffVersions
@@ -705,7 +705,7 @@ public sealed class SessionBillingService(
 
         var startedAtUtc = session.StartedAtUtc ?? session.RequestedAtUtc;
         var pricing = new TariffPricing(
-            version.PricePerMinuteMinorUnits,
+            version.PricePerHourMinorUnits,
             version.MinimumBillableMinutes,
             version.RoundingIncrementMinutes,
             version.CurrencyCode);
@@ -890,7 +890,7 @@ public sealed class SessionBillingService(
         string requestedCurrencyCode,
         CancellationToken cancellationToken)
     {
-        var requested = requestedCurrencyCode.Trim().ToUpperInvariant();
+        var requested = CurrencyCodes.Normalize(requestedCurrencyCode);
         var rawCurrencies = await dbContext.LedgerEntries
             .AsNoTracking()
             .Where(entry => entry.PlayerAccountId == playerAccountId)
@@ -934,7 +934,7 @@ public sealed class SessionBillingService(
             TariffVersionId: null,
             BillableSeconds: 0,
             AmountMinorUnits: 0,
-            DefaultCurrencyCode,
+            CurrencyCodes.Default,
             code);
     }
 }

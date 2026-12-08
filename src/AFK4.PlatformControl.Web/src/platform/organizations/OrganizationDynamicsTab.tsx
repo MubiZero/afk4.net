@@ -1,3 +1,4 @@
+import { formatMinorUnits } from '@afk4/i18n';
 import { useState } from 'react';
 import {
   CartesianGrid,
@@ -9,11 +10,11 @@ import {
   YAxis
 } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select } from '@/components/ui/select';
+import { Select } from '@afk4/ui/react';
 import { EmptyState, ErrorState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonChart, SkeletonRows, SkeletonTiles } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonChart, SkeletonRows, SkeletonTiles } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatMoney, majorToMinor } from '@afk4/money';
+import { majorToMinor } from '@afk4/money';
 import type { BranchDynamicsApi } from '@/api/platformClients/branchDynamics';
 import type { BranchDynamics, OrganizationBranch } from '@/api/types';
 import { countAliveDays, toDynamicsSeries } from './dynamicsModel';
@@ -48,21 +49,21 @@ export function OrganizationDynamicsTab({ client, organizationId, branches }: {
       {branches.length > 1 ? (
         <label className="ui-field">
           <span>{i18n.t('platform.dynamics.branch.label')}</span>
-          <Select value={branchId} onChange={event => setSelectedBranchId(event.target.value)}>
-            {branches.map(branch => (
-              <option key={branch.branchId} value={branch.branchId}>{branch.name}</option>
-            ))}
-          </Select>
+          <Select
+            value={branchId}
+            onChange={setSelectedBranchId}
+            options={branches.map(branch => ({ value: branch.branchId, label: branch.name }))}
+          />
         </label>
       ) : null}
 
       {state.status === 'loading' ? (
-        <Loading>
+        <DeferredSkeleton>
           <SkeletonTiles count={3} className="pc-analytics-summary" tileClassName="pc-analytics-tile" labelClassName="pc-analytics-tile-label" valueClassName="pc-analytics-tile-value" />
           <SkeletonRows rows={3} rowClassName="pc-kv" />
           <SkeletonCard><SkeletonChart height={DYNAMICS_CHART_HEIGHT} /></SkeletonCard>
           <SkeletonCard><SkeletonChart height={DYNAMICS_CHART_HEIGHT} /></SkeletonCard>
-        </Loading>
+        </DeferredSkeleton>
       ) : null}
       {state.status === 'error' ? (
         <ErrorState title={i18n.t('platform.dynamics.error')} message={state.message} retryLabel={state.canRetry ? i18n.t('platform.dynamics.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />
@@ -91,7 +92,7 @@ function DynamicsContent({ i18n, data }: { i18n: ReturnType<typeof useI18n>; dat
       <div className="pc-analytics-summary">
         <SummaryTile
           label={t('platform.dynamics.summary.revenue')}
-          value={formatMoney(data.totalRevenue.minorUnits, data.totalRevenue.currencyCode)}
+          value={formatMinorUnits(data.totalRevenue.minorUnits, data.totalRevenue.currencyCode)}
         />
         <SummaryTile
           label={t('platform.dynamics.summary.sessions')}
@@ -127,7 +128,7 @@ function DynamicsContent({ i18n, data }: { i18n: ReturnType<typeof useI18n>; dat
                 <XAxis dataKey="date" stroke="var(--text-tertiary)" fontSize={12} />
                 <YAxis stroke="var(--text-tertiary)" fontSize={12} />
                 <Tooltip
-                  formatter={value => formatMoney(majorToMinor(Number(value)), data.totalRevenue.currencyCode)}
+                  formatter={value => formatMinorUnits(majorToMinor(Number(value)), data.totalRevenue.currencyCode)}
                   contentStyle={{ background: 'var(--surface-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)' }}
                 />
                 <Line type="monotone" dataKey="revenue" stroke="var(--accent)" name={t('platform.dynamics.series.revenue')} />

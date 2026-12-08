@@ -1,11 +1,13 @@
+import { AdLimits } from '@afk4/contracts';
 import { useRef, useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
-import { ErrorBanner, Field } from '@/components/ui/field';
+import { Field } from '@afk4/ui/react';
+import { ErrorBanner } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/I18nProvider';
-import { AD_LIMITS, IMAGE_MAX_MB, validateCreativeForm, type CreativeForm, type CreativeFormField } from './adsModel';
+import { IMAGE_MAX_MB, validateCreativeForm, type CreativeForm, type CreativeFormField } from './adsModel';
 import { AdImagePreview } from './AdImages';
 import { useFieldErrors } from '../useFieldErrors';
 import type { ImageResult } from '../mediaErrors';
@@ -73,19 +75,19 @@ export function CreativeFormDialog({ mode, form, pending, error, onChange, onSub
         </p>
         <p className="mgmt-drawer-hint">{t('platform.ads.creative.form.languageHint')}</p>
 
-        <Field label={t('platform.ads.creative.field.titleTg')} htmlFor={FIELD_IDS.title} hint={count(form.title, AD_LIMITS.titleMax)} error={errorOf('title')}>
+        <Field label={t('platform.ads.creative.field.titleTg')} htmlFor={FIELD_IDS.title} hint={count(form.title, AdLimits.TitleMax)} error={errorOf('title')}>
           <Input {...controlProps('title')} lang="tg" value={form.title} onChange={event => onChange({ ...form, title: event.target.value })} />
         </Field>
 
-        <Field label={t('platform.ads.creative.field.bodyTg')} htmlFor={FIELD_IDS.body} hint={count(form.body, AD_LIMITS.bodyMax)} error={errorOf('body')}>
+        <Field label={t('platform.ads.creative.field.bodyTg')} htmlFor={FIELD_IDS.body} hint={count(form.body, AdLimits.BodyMax)} error={errorOf('body')}>
           <Textarea {...controlProps('body')} lang="tg" rows={3} value={form.body} onChange={event => onChange({ ...form, body: event.target.value })} />
         </Field>
 
-        <Field label={t('platform.ads.creative.field.titleRu')} htmlFor={FIELD_IDS.titleRu} hint={count(form.titleRu, AD_LIMITS.titleMax)} error={errorOf('titleRu')}>
+        <Field label={t('platform.ads.creative.field.titleRu')} htmlFor={FIELD_IDS.titleRu} hint={count(form.titleRu, AdLimits.TitleMax)} error={errorOf('titleRu')}>
           <Input {...controlProps('titleRu')} lang="ru" value={form.titleRu} onChange={event => onChange({ ...form, titleRu: event.target.value })} />
         </Field>
 
-        <Field label={t('platform.ads.creative.field.bodyRu')} htmlFor={FIELD_IDS.bodyRu} hint={count(form.bodyRu, AD_LIMITS.bodyMax)} error={errorOf('bodyRu')}>
+        <Field label={t('platform.ads.creative.field.bodyRu')} htmlFor={FIELD_IDS.bodyRu} hint={count(form.bodyRu, AdLimits.BodyMax)} error={errorOf('bodyRu')}>
           <Textarea {...controlProps('bodyRu')} lang="ru" rows={3} value={form.bodyRu} onChange={event => onChange({ ...form, bodyRu: event.target.value })} />
         </Field>
 
@@ -123,7 +125,7 @@ export function CreativeFormDialog({ mode, form, pending, error, onChange, onSub
           />
           {uploading ? <span className="mgmt-drawer-hint">{t('platform.media.loading')}</span> : null}
         </div>
-        {uploadError !== null ? <p className="pc-error-text" role="alert">{uploadError}</p> : null}
+        {uploadError !== null ? <p className="ui-field-error" role="alert">{uploadError}</p> : null}
         <AdImagePreview url={form.imageUrl} />
       </div>
     </Dialog>

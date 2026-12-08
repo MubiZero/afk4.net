@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Tariffs;
+
 namespace AFK4.Platform.Api.Billing;
 
 /// <summary>
@@ -24,7 +26,7 @@ namespace AFK4.Platform.Api.Billing;
 public static class TariffSchedule
 {
     /// <summary>Машинный код: тариф существует, но на это время не действует.</summary>
-    public const string OutsideHoursCode = "tariff_outside_its_hours";
+    public const string OutsideHoursCode = TariffErrorCodeNames.OutsideItsHours;
 
     /// <summary>Машинный код: расписание задано неверно.</summary>
     public const string InvalidScheduleCode = "invalid_tariff_schedule";

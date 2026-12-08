@@ -1,18 +1,16 @@
+import { formatMinorUnits } from '@afk4/i18n';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { RowActions } from '@afk4/ui/react';
-import { Select } from '@/components/ui/select';
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
+import { RowActions, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@afk4/ui/react';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonTable } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useAttemptKey } from '@/api/useAttemptKey';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatMoney } from '@afk4/money';
 import type { InvoicesApi } from '@/api/platformClients/invoices';
 import type { InvoiceListItem } from '@/api/types';
 import { useInvoices } from './useInvoices';
@@ -24,7 +22,7 @@ type Action = { kind: 'markPaid' | 'void'; invoice: InvoiceListItem };
 
 export function InvoicesTab({ client, canManage = true }: { client: InvoicesApi; canManage?: boolean }) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const state = useInvoices(client);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
@@ -39,16 +37,16 @@ export function InvoicesTab({ client, canManage = true }: { client: InvoicesApi;
       const key = attempt.forSubject({ action: action.kind, invoiceId: action.invoice.invoiceId, reason });
       if (action.kind === 'markPaid') {
         await client.markInvoicePaid(action.invoice.invoiceId, reason.length > 0 ? reason : null, key);
-        toast({ title: t('platform.billing.markPaid.done'), variant: 'success' });
+        toast.success(t('platform.billing.markPaid.done'));
       } else {
         await client.voidInvoice(action.invoice.invoiceId, reason, key);
-        toast({ title: t('platform.billing.void.done'), variant: 'success' });
+        toast.success(t('platform.billing.void.done'));
       }
       attempt.done();
       setAction(null);
       if (state.status === 'ready') state.retry();
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }
@@ -64,17 +62,19 @@ export function InvoicesTab({ client, canManage = true }: { client: InvoicesApi;
         value={query}
         onChange={event => setQuery(event.target.value)}
       />
-      <Select aria-label={t('platform.billing.column.status')} value={status} onChange={event => setStatus(event.target.value)}>
-        {INVOICE_STATUS_FILTERS.map(value => (
-          <option key={value} value={value}>
-            {value === 'all' ? t('platform.billing.filter.allStatuses') : t(INVOICE_STATUS_LABEL[value])}
-          </option>
-        ))}
-      </Select>
+      <Select
+        aria-label={t('platform.billing.column.status')}
+        value={status}
+        onChange={setStatus}
+        options={INVOICE_STATUS_FILTERS.map(value => ({
+          value,
+          label: value === 'all' ? t('platform.billing.filter.allStatuses') : t(INVOICE_STATUS_LABEL[value])
+        }))}
+      />
     </div>
   );
 
-  if (state.status === 'loading') return <>{filters}<Loading><SkeletonTable columns={7} /></Loading></>;
+  if (state.status === 'loading') return <>{filters}<DeferredSkeleton><SkeletonTable columns={7} /></DeferredSkeleton></>;
   if (state.status === 'error') return <ErrorState message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />;
 
   const rows = filterInvoices(state.data, { query, status });
@@ -107,7 +107,7 @@ export function InvoicesTab({ client, canManage = true }: { client: InvoicesApi;
                 <TableCell className="ui-num">#{invoice.number}</TableCell>
                 <TableCell>{invoice.organizationName}</TableCell>
                 <TableCell>{INVOICE_KIND_LABEL[invoice.kind] !== undefined ? t(INVOICE_KIND_LABEL[invoice.kind]) : invoice.kind}</TableCell>
-                <TableCell className="ui-num">{formatMoney(invoice.amountMinorUnits, invoice.currencyCode)}</TableCell>
+                <TableCell className="ui-num">{formatMinorUnits(invoice.amountMinorUnits, invoice.currencyCode)}</TableCell>
                 <TableCell>
                   <Badge variant={INVOICE_STATUS_VARIANT[invoice.status] ?? 'outline'}>
                     {INVOICE_STATUS_LABEL[invoice.status] !== undefined ? t(INVOICE_STATUS_LABEL[invoice.status]) : invoice.status}

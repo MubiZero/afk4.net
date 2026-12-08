@@ -1,28 +1,14 @@
 import type { ReactNode } from 'react';
+import { BRAND_COLORS, BRAND_COLOR_LABEL_KEYS, Select } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
-import { MediaPurposeNames } from '@afk4/contracts';
+import { MediaPurposeNames, SupportedLocales } from '@afk4/contracts';
 import { MediaUpload } from '../../components/MediaUpload';
 import { GalleryUpload, type GalleryPhoto } from '../../components/GalleryUpload';
 import type { OperatorBackendContext } from '../../operatorTypes';
 import type { BranchWorkingHoursDay } from '../../api/clients/settings';
 import { WorkingHoursEditor } from './WorkingHoursEditor';
 import { SkeletonControl, SkeletonLine } from '../../LoadingSkeleton';
-
-// Та же палитра, что в мастере установки: цвет выбирают один раз при установке, а меняют — здесь,
-// и два разных набора образцов означали бы, что выбранное при установке тут не найти.
-const BRAND_COLORS = ['#C8FF00', '#FF3B30', '#FF9F0A', '#30D158', '#0A84FF', '#BF5AF2', '#FF375F', '#64D2FF'];
-
-const BRAND_COLOR_LABEL_KEYS: Record<string, MessageKey> = {
-  '#C8FF00': 'setup.wizard.branding.color.lime',
-  '#FF3B30': 'setup.wizard.branding.color.red',
-  '#FF9F0A': 'setup.wizard.branding.color.orange',
-  '#30D158': 'setup.wizard.branding.color.green',
-  '#0A84FF': 'setup.wizard.branding.color.blue',
-  '#BF5AF2': 'setup.wizard.branding.color.purple',
-  '#FF375F': 'setup.wizard.branding.color.pink',
-  '#64D2FF': 'setup.wizard.branding.color.sky'
-};
 
 export interface ClubProfileForm {
   name: string;
@@ -59,9 +45,9 @@ export interface ClubBrandForm {
 
 const TIME_ZONES = ['Asia/Dushanbe', 'Asia/Tashkent', 'Asia/Almaty', 'Asia/Bishkek', 'Europe/Moscow', 'Asia/Yekaterinburg'];
 const LOCALES: Array<{ value: string; key: MessageKey }> = [
-  { value: 'ru', key: 'op.club.locale.ru' },
-  { value: 'tg', key: 'op.club.locale.tg' },
-  { value: 'en', key: 'op.club.locale.en' }
+  { value: SupportedLocales.Russian, key: 'op.club.locale.ru' },
+  { value: SupportedLocales.Tajik, key: 'op.club.locale.tg' },
+  { value: SupportedLocales.English, key: 'op.club.locale.en' }
 ];
 
 interface ClubProfileFieldsProps {
@@ -226,14 +212,10 @@ export function ClubProfileFields({ form, brand, currencyCode, backend, disabled
           <div className="mgmt-section-title"><span>{t('op.club.section.settings')}</span></div>
           <div className="club-field-grid">
             <label>{t('op.club.field.timezone')}
-              <select value={form.timeZone} disabled={disabled} onChange={(e) => onField('timeZone', e.currentTarget.value)}>
-                {TIME_ZONES.map((tz) => <option key={tz} value={tz}>{tz}</option>)}
-              </select>
+              <Select value={form.timeZone} disabled={disabled} onChange={(timeZone) => onField('timeZone', timeZone)} options={TIME_ZONES.map((tz) => ({ value: tz, label: tz }))} />
             </label>
             <label>{t('op.club.field.locale')}
-              <select value={form.locale} disabled={disabled} onChange={(e) => onField('locale', e.currentTarget.value)}>
-                {LOCALES.map((l) => <option key={l.value} value={l.value}>{t(l.key)}</option>)}
-              </select>
+              <Select value={form.locale} disabled={disabled} onChange={(locale) => onField('locale', locale)} options={LOCALES.map((l) => ({ value: l.value, label: t(l.key) }))} />
             </label>
             <label>{t('op.settings.profile.currency')}
               <input value={currencyCode} readOnly />

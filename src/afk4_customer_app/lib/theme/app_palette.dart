@@ -49,8 +49,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color ratingOnMedia;
 
   static const AppPalette dark = AppPalette(
-    success: PlayerTokensDark.successApp,
-    income: PlayerTokensDark.income,
+    success: PlayerTokensDark.success,
+    income: PlayerTokensDark.success,
     rating: PlayerTokensDark.rating,
     onMedia: PlayerTokensDark.onMedia,
     onMediaMuted: PlayerTokensDark.onMediaMuted,
@@ -61,8 +61,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// Светлые значения темнее тёмных: это те же смыслы, подобранные под белый лист, а не
   /// другой набор цветов.
   static const AppPalette light = AppPalette(
-    success: PlayerTokensLight.successApp,
-    income: PlayerTokensLight.income,
+    success: PlayerTokensLight.success,
+    income: PlayerTokensLight.success,
     rating: PlayerTokensLight.rating,
     onMedia: PlayerTokensLight.onMedia,
     onMediaMuted: PlayerTokensLight.onMediaMuted,

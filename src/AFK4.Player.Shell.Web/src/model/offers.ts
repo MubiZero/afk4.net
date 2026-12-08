@@ -1,3 +1,4 @@
+import { BillingErrorCodeNames, PlanLimitNames, PlayerOfferErrorCodeNames, SessionErrorCodeNames, TariffErrorCodeNames } from '@afk4/contracts';
 import type {
   PlayerDurationOfferDto,
   PlayerPackageOfferDto,
@@ -33,14 +34,6 @@ export function clubTime(isoUtc: string, timeZone: string | undefined, locale: L
   }
 }
 
-export function durationKey(minutes: number): { key: MessageKey; values: Record<string, number> } {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours === 0) return { key: 'playerShell.duration.minutes', values: { minutes: rest } };
-  if (rest === 0) return { key: 'playerShell.duration.hours', values: { hours } };
-  return { key: 'playerShell.duration.hoursMinutes', values: { hours, minutes: rest } };
-}
-
 /**
  * Тело старта. Код посадки пуст: токен оболочки привязан к ПК, а код вход по QR уже погасил. По
  * пакету тариф не передаётся — у пакета своя, уже заплаченная цена.
@@ -71,16 +64,16 @@ export function startErrorKey(reason: unknown): { key: MessageKey; reload: boole
   }
 
   switch (reason.code) {
-    case 'insufficient_balance':
+    case BillingErrorCodeNames.InsufficientBalance:
       return { key: 'playerShell.chooseTime.error.insufficient', reload: true };
-    case 'tariff_outside_its_hours':
-    case 'invalid_tariff':
+    case TariffErrorCodeNames.OutsideItsHours:
+    case PlayerOfferErrorCodeNames.InvalidTariff:
       return { key: 'playerShell.chooseTime.error.tariffClosed', reload: true };
-    case 'device_in_maintenance':
+    case SessionErrorCodeNames.DeviceInMaintenance:
       return { key: 'playerShell.chooseTime.error.maintenance', reload: false };
-    case 'device_outside_plan':
+    case PlanLimitNames.DeviceOutsidePlanCode:
       return { key: 'playerShell.chooseTime.error.outsidePlan', reload: false };
-    case 'seat_occupied':
+    case SessionErrorCodeNames.SeatOccupied:
       return { key: 'playerShell.chooseTime.error.taken', reload: false };
     default:
       return { key: 'playerShell.chooseTime.error.generic', reload: true };

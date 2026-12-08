@@ -7,11 +7,14 @@ using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Payments;
 using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Platform.Api.Platform.Entitlements;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Reservations;
 using AFK4.Platform.Api.Players;
 using AFK4.Platform.Api.Sessions;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Devices;
+using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Shared.Contracts.Platform.Features;
@@ -116,14 +119,14 @@ internal static class PlayerSelfServiceEndpoints
             {
                 PhoneVerificationStartStatus.Sent => Results.Ok(
                     new PlayerPhoneVerificationStartedResponse(result.ExpiresInSeconds, result.ResendAfterSeconds)),
-                PhoneVerificationStartStatus.InvalidPhone => Results.BadRequest(new { error = "invalid_phone" }),
+                PhoneVerificationStartStatus.InvalidPhone => Results.BadRequest(new { error = PhoneVerificationErrorCodeNames.InvalidPhone }),
                 PhoneVerificationStartStatus.CooldownActive => Results.Json(
-                    new { error = "cooldown_active", resendAfterSeconds = result.ResendAfterSeconds },
+                    new { error = PhoneVerificationErrorCodeNames.CooldownActive, resendAfterSeconds = result.ResendAfterSeconds },
                     statusCode: StatusCodes.Status429TooManyRequests),
                 PhoneVerificationStartStatus.RateLimited => Results.Json(
-                    new { error = "rate_limited" }, statusCode: StatusCodes.Status429TooManyRequests),
+                    new { error = PhoneVerificationErrorCodeNames.RateLimited }, statusCode: StatusCodes.Status429TooManyRequests),
                 PhoneVerificationStartStatus.SmsFailed => Results.Json(
-                    new { error = "sms_unavailable" }, statusCode: StatusCodes.Status502BadGateway),
+                    new { error = PhoneVerificationErrorCodeNames.SmsUnavailable }, statusCode: StatusCodes.Status502BadGateway),
                 _ => Results.StatusCode(StatusCodes.Status500InternalServerError),
             };
         }).RequireRateLimiting("player-me");
@@ -147,16 +150,16 @@ internal static class PlayerSelfServiceEndpoints
             {
                 PhoneConfirmStatus.Confirmed => Results.Ok(new PlayerPhoneConfirmedResponse(result.VerifiedPhone!)),
                 PhoneConfirmStatus.InvalidCode => Results.Json(
-                    new { error = "invalid_code", remainingAttempts = result.RemainingAttempts },
+                    new { error = PhoneVerificationErrorCodeNames.InvalidCode, remainingAttempts = result.RemainingAttempts },
                     statusCode: StatusCodes.Status400BadRequest),
                 PhoneConfirmStatus.Expired => Results.Json(
-                    new { error = "code_expired" }, statusCode: StatusCodes.Status410Gone),
+                    new { error = PhoneVerificationErrorCodeNames.CodeExpired }, statusCode: StatusCodes.Status410Gone),
                 PhoneConfirmStatus.NoActiveCode => Results.Json(
-                    new { error = "no_active_code" }, statusCode: StatusCodes.Status410Gone),
+                    new { error = PhoneVerificationErrorCodeNames.NoActiveCode }, statusCode: StatusCodes.Status410Gone),
                 PhoneConfirmStatus.TooManyAttempts => Results.Json(
-                    new { error = "too_many_attempts" }, statusCode: StatusCodes.Status429TooManyRequests),
+                    new { error = PhoneVerificationErrorCodeNames.TooManyAttempts }, statusCode: StatusCodes.Status429TooManyRequests),
                 PhoneConfirmStatus.PhoneAlreadyInUse => Results.Json(
-                    new { error = "phone_already_in_use" }, statusCode: StatusCodes.Status409Conflict),
+                    new { error = PhoneVerificationErrorCodeNames.PhoneAlreadyInUse }, statusCode: StatusCodes.Status409Conflict),
                 _ => Results.StatusCode(StatusCodes.Status500InternalServerError),
             };
         }).RequireRateLimiting("player-me");
@@ -258,10 +261,9 @@ internal static class PlayerSelfServiceEndpoints
             PlayerContextAccessor playerContextAccessor,
             PlatformPersonContextAccessor personContextAccessor,
             EfPlayerClubMembershipService clubMembership,
-            AFK4.Platform.Api.Payments.Eskhata.IEskhataMerchantClientFactory eskhataClientFactory,
+            PlayerTopUpIntentService topUpIntentService,
             IOrganizationEntitlements entitlements,
             PlatformDbContext dbContext,
-            TimeProvider timeProvider,
             CancellationToken cancellationToken) =>
         {
             // Клуб известен до счёта. Порядок здесь важен: отказ клуба и кривая сумма не должны
@@ -280,17 +282,10 @@ internal static class PlayerSelfServiceEndpoints
                 return featureDenial;
             }
 
-            if (request.AmountMinorUnits <= 0)
+            var validationError = PlayerTopUpIntentService.Validate(request);
+            if (validationError is not null)
             {
-                return Results.BadRequest(new { Error = "Amount must be greater than zero." });
-            }
-
-            var method = string.IsNullOrWhiteSpace(request.Method)
-                ? "counter"
-                : request.Method.Trim().ToLowerInvariant();
-            if (method != "counter" && method != "eskhata")
-            {
-                return Results.BadRequest(new { Error = "Method must be 'counter' or 'eskhata'." });
+                return Results.BadRequest(new { Error = validationError });
             }
 
             var clubDenial = await OpenClubAccountIfNeededAsync(
@@ -314,110 +309,15 @@ internal static class PlayerSelfServiceEndpoints
                 return Results.Unauthorized();
             }
 
-            var currencyCode = string.IsNullOrWhiteSpace(request.CurrencyCode)
-                ? "TJS"
-                : request.CurrencyCode.Trim().ToUpperInvariant();
-
-            // Повтор той же попытки — не вторая заявка. Ответ мог потеряться уже после того, как
-            // заявка встала, а для онлайн-оплаты — после того, как банк завёл заказ: второе
-            // нажатие давало кассиру вторую ожидающую оплату, а игроку второй счёт в банке.
-            var attemptHash = string.IsNullOrWhiteSpace(request.IdempotencyKey)
-                ? null
-                : BillingCommandIdempotencyKeyHasher.Hash(request.IdempotencyKey);
-            if (attemptHash is not null)
+            var result = await topUpIntentService.CreateAsync(player, account, request, cancellationToken);
+            return result.Status switch
             {
-                var already = await dbContext.PaymentIntents
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(
-                        candidate => candidate.PlayerAccountId == player.PlayerAccountId &&
-                            candidate.IdempotencyKeyHash == attemptHash,
-                        cancellationToken);
-                if (already is not null)
-                {
-                    // Та же заявка и тем же возрастом: сутки спустя повтор попытки видит её
-                    // просроченной ровно так же, как её видит список кошелька.
-                    return Results.Ok(ToPlayerTopUpIntentDto(
-                        already,
-                        isExpired: already.State == "pending" &&
-                            already.CreatedAtUtc < timeProvider.GetUtcNow().AddHours(-24)));
-                }
-            }
-
-            var now = timeProvider.GetUtcNow();
-            var intent = new PaymentIntentEntity
-            {
-                IdempotencyKeyHash = attemptHash,
-                PaymentIntentId = Guid.NewGuid(),
-                PlayerAccountId = player.PlayerAccountId,
-                OrganizationId = player.OrganizationId,
-                BranchId = account.HomeBranchId,
-                AmountMinorUnits = request.AmountMinorUnits,
-                CurrencyCode = currencyCode,
-                Purpose = "wallet_topup",
-                State = "pending",
-                Method = method,
-                FulfilledByLedgerEntryId = null,
-                CreatedAtUtc = now,
-                FulfilledAtUtc = null
+                PlayerTopUpIntentStatus.BadRequest => Results.BadRequest(new { result.Error }),
+                PlayerTopUpIntentStatus.Conflict => Results.Json(
+                    new { result.Error },
+                    statusCode: StatusCodes.Status409Conflict),
+                _ => Results.Ok(result.Intent)
             };
-
-            if (method == "eskhata")
-            {
-                var eskhataClient = await eskhataClientFactory.CreateForOrganizationAsync(
-                    intent.OrganizationId, cancellationToken);
-                if (eskhataClient is null)
-                {
-                    return Results.Json(
-                        new { Error = "online_payment_unavailable" },
-                        statusCode: StatusCodes.Status409Conflict);
-                }
-
-                var merchantId = await ResolveEskhataMerchantIdAsync(
-                    dbContext, intent.OrganizationId, cancellationToken);
-                if (merchantId is null)
-                {
-                    return Results.Json(
-                        new { Error = "online_payment_unavailable" },
-                        statusCode: StatusCodes.Status409Conflict);
-                }
-
-                AFK4.Platform.Api.Payments.Eskhata.EskhataCreateOrderResult order;
-                try
-                {
-                    order = await eskhataClient.CreateOrderAsync(
-                        intent.PaymentIntentId.ToString("N"),
-                        intent.AmountMinorUnits,
-                        intent.CurrencyCode == "TJS" ? "972" : intent.CurrencyCode,
-                        "AFK4 wallet top-up",
-                        merchantId.Value,
-                        cancellationToken);
-                }
-                catch (Exception exception) when (exception is HttpRequestException ||
-                    (exception is TaskCanceledException && !cancellationToken.IsCancellationRequested))
-                {
-                    // Банк отказал в заказе или не ответил за срок клиента (15 с). Самая частая причина при orderTypeId=3 — «отсутствует
-                    // свободная касса»: кассу выдаёт банк из своего пула, и пул бывает пуст
-                    // (проверено живой сверкой 24.08.2026, отпускает через полминуты). Это «занято,
-                    // подождите», а не «сломалось»: пятисотка звала бы человека повторять одно и то
-                    // же, вместо того чтобы подождать минуту или подойти к стойке.
-                    //
-                    // Заявка при этом не сохраняется: платить по ней нечем, а в списке кошелька она
-                    // выглядела бы как ожидающая оплата.
-                    return Results.Json(
-                        new { Error = "online_payment_busy" },
-                        statusCode: StatusCodes.Status409Conflict);
-                }
-
-                intent.GatewayPaymentId = order.OrderId;
-                intent.GatewayPayUrl = order.InvoiceUrl;
-                intent.GatewayQrPayload = order.Qr;
-                intent.GatewayPosId = order.PosId;
-            }
-
-            dbContext.PaymentIntents.Add(intent);
-            await dbContext.SaveChangesAsync(cancellationToken);
-
-            return Results.Ok(ToPlayerTopUpIntentDto(intent));
         }).RequireRateLimiting("player-me").OpensClubAccount();
 
         // Чем клуб принимает деньги. Спрашивается до того, как человек выбрал способ: кнопка,
@@ -442,7 +342,7 @@ internal static class PlayerSelfServiceEndpoints
             var online = planAllows
                 && await eskhataClientFactory.CreateForOrganizationAsync(
                     player.OrganizationId, cancellationToken) is not null
-                && await ResolveEskhataMerchantIdAsync(
+                && await PlayerTopUpIntentService.ResolveEskhataMerchantIdAsync(
                     dbContext, player.OrganizationId, cancellationToken) is not null;
 
             // Стойка есть всегда: это наличные в кассе, им не нужен ни банк, ни тариф.
@@ -513,7 +413,6 @@ internal static class PlayerSelfServiceEndpoints
             }
 
             var now = timeProvider.GetUtcNow();
-            var expiryCutoff = now.AddHours(-24);
 
             var intents = await dbContext.PaymentIntents
                 .AsNoTracking()
@@ -521,9 +420,9 @@ internal static class PlayerSelfServiceEndpoints
                 .OrderByDescending(intent => intent.CreatedAtUtc)
                 .ToListAsync(cancellationToken);
 
-            var dtos = intents.Select(intent => ToPlayerTopUpIntentDto(
+            var dtos = intents.Select(intent => PlayerTopUpIntentService.ToDto(
                 intent,
-                isExpired: intent.State == "pending" && intent.CreatedAtUtc < expiryCutoff))
+                isExpired: PaymentIntentPolicy.IsExpired(intent, now)))
                 .ToList();
 
             return Results.Ok(dtos);
@@ -559,7 +458,7 @@ internal static class PlayerSelfServiceEndpoints
                 return Results.NotFound(new { Error = "Top-up request was not found." });
             }
 
-            if (intent.State != "pending" && intent.State != "cancelled")
+            if (intent.State != PaymentIntentStateNames.Pending && intent.State != PaymentIntentStateNames.Cancelled)
             {
                 return Results.Conflict(new { Error = "Only a pending top-up request can be cancelled." });
             }
@@ -568,7 +467,7 @@ internal static class PlayerSelfServiceEndpoints
             //
             // А вот завершение, успевшее между чтением выше и этой записью, — ошибка: игрок увидел
             // бы отменённую заявку при пополненном кошельке. Условие живёт внутри самой записи.
-            if (intent.State == "pending"
+            if (intent.State == PaymentIntentStateNames.Pending
                 && !await PaymentIntentClaim.TryMoveFromPendingAsync(
                     dbContext, intent, PaymentIntentClaim.Cancelled, null, cancellationToken))
             {
@@ -577,7 +476,7 @@ internal static class PlayerSelfServiceEndpoints
 
             // Ответ несёт саму заявку, как отмена заказа и брони: экрану нужно новое состояние, а
             // не пустота, за которой пришлось бы идти вторым запросом.
-            return Results.Ok(ToPlayerTopUpIntentDto(intent));
+            return Results.Ok(PlayerTopUpIntentService.ToDto(intent));
         }).RequireRateLimiting("player-me");
 
         // Intentionally no online_topup feature gate on this route. The intent behind it was
@@ -607,25 +506,25 @@ internal static class PlayerSelfServiceEndpoints
             var intent = await dbContext.PaymentIntents.SingleOrDefaultAsync(
                 x => x.PaymentIntentId == intentId && x.PlayerAccountId == player.PlayerAccountId,
                 cancellationToken);
-            if (intent is null || intent.Method != "eskhata")
+            if (intent is null || intent.Method != TopUpMethodNames.Eskhata)
             {
                 return Results.NotFound();
             }
 
-            if (intent.State == "fulfilled")
+            if (intent.State == PaymentIntentStateNames.Fulfilled)
             {
-                return Results.Ok(new { payment = "paid" });
+                return Results.Ok(new BankPaymentStatusDto(BankPaymentStatusNames.Paid));
             }
-            if (intent.State is "cancelled" or "expired")
+            if (intent.State is PaymentIntentStateNames.Cancelled or PaymentIntentStateNames.Expired)
             {
-                return Results.Ok(new { payment = "failed" });
+                return Results.Ok(new BankPaymentStatusDto(BankPaymentStatusNames.Failed));
             }
 
             var eskhataClient = await eskhataClientFactory.CreateForOrganizationAsync(
                 intent.OrganizationId, cancellationToken);
             if (eskhataClient is null)
             {
-                return Results.Ok(new { payment = "pending" });
+                return Results.Ok(new BankPaymentStatusDto(BankPaymentStatusNames.Pending));
             }
 
             var status = await AFK4.Platform.Api.Payments.Eskhata.EskhataSettlement.FetchStatusAsync(
@@ -637,16 +536,16 @@ internal static class PlayerSelfServiceEndpoints
                 return await AFK4.Platform.Api.Payments.Eskhata.EskhataSettlement.SettleConfirmedAsync(
                         billingCommandService, dbContext, intent, timeProvider.GetUtcNow(),
                         loggerFactory.CreateLogger(AFK4.Platform.Api.Payments.Eskhata.EskhataSettlement.LogCategory))
-                    ? Results.Ok(new { payment = "paid" })
-                    : Results.Ok(new { payment = "pending" });
+                    ? Results.Ok(new BankPaymentStatusDto(BankPaymentStatusNames.Paid))
+                    : Results.Ok(new BankPaymentStatusDto(BankPaymentStatusNames.Pending));
             }
 
             if (status is "CANCELED" or "REFUNDED")
             {
-                return Results.Ok(new { payment = "failed" });
+                return Results.Ok(new BankPaymentStatusDto(BankPaymentStatusNames.Failed));
             }
 
-            return Results.Ok(new { payment = "pending" });
+            return Results.Ok(new BankPaymentStatusDto(BankPaymentStatusNames.Pending));
         }).RequireRateLimiting("player-me");
 
         app.MapPost("/api/me/reservations", async (
@@ -837,7 +736,7 @@ internal static class PlayerSelfServiceEndpoints
 
                 // Отказ по деньгам, по числу мест и по решению клуба — машинные коды, интерфейсы
                 // их переводят.
-                return result.Error is "insufficient_funds" or PlayerReservationGroupLimits.InvalidSeatCountCode
+                return result.Error is BillingErrorCodeNames.InsufficientFunds or PlayerReservationGroupLimits.InvalidSeatCountCode
                     || PlayerBookingRules.IsClubRuleRefusal(result.Error)
                     ? Results.Conflict(new { Error = result.Error })
                     : Results.BadRequest(new { Error = result.Error });
@@ -1092,7 +991,7 @@ internal static class PlayerSelfServiceEndpoints
                       d.EnrollmentState == DeviceEnrollmentStateNames.Approved
                 orderby a.AttachedAtUtc descending
                 select a).FirstOrDefaultAsync(cancellationToken);
-            if (assignment is null) return Results.NotFound(new { error = "device_not_assigned" });
+            if (assignment is null) return Results.NotFound(new { error = PlayerOfferErrorCodeNames.DeviceNotAssigned });
 
             // По пакету тариф не нужен: у пакета своя цена, уже заплаченная, а минуты и остаток
             // проверяет тот же путь списания, что у стойки.
@@ -1101,25 +1000,25 @@ internal static class PlayerSelfServiceEndpoints
             TariffComputation? charge = null;
             if (byPackage)
             {
-                if (request.DurationMinutes <= 0) return Results.BadRequest(new { error = "invalid_duration" });
+                if (request.DurationMinutes <= 0) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidDuration });
             }
             else
             {
                 if (!Guid.TryParse(request.TariffRuleVersionId, out var parsedTariffVersionId))
-                    return Results.BadRequest(new { error = "invalid_tariff" });
+                    return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidTariff });
                 tariffVersionId = parsedTariffVersionId;
 
                 var version = await dbContext.TariffVersions.AsNoTracking().SingleOrDefaultAsync(
                     v => v.OrganizationId == organizationId &&
                          v.BranchId == assignment.BranchId &&
                          v.TariffVersionId == parsedTariffVersionId, cancellationToken);
-                if (version is null) return Results.BadRequest(new { error = "invalid_tariff" });
+                if (version is null) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidTariff });
 
                 var pricing = new TariffPricing(
-                    version.PricePerMinuteMinorUnits, version.MinimumBillableMinutes,
+                    version.PricePerHourMinorUnits, version.MinimumBillableMinutes,
                     version.RoundingIncrementMinutes, version.CurrencyCode);
                 charge = TariffBilling.ComputeForMinutes(request.DurationMinutes, pricing);
-                if (charge is null) return Results.BadRequest(new { error = "invalid_duration" });
+                if (charge is null) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidDuration });
             }
 
             // Счёт открывается последним шагом перед делом, и филиал берётся из привязки машины,
@@ -1139,7 +1038,7 @@ internal static class PlayerSelfServiceEndpoints
                     dbContext, player.PlayerAccountId, cancellationToken);
                 var walletBalance = wallet?.WalletBalance.MinorUnits ?? 0;
                 if (walletBalance < charge.AmountMinorUnits)
-                    return Results.Conflict(new { error = "insufficient_balance" });
+                    return Results.Conflict(new { error = BillingErrorCodeNames.InsufficientBalance });
             }
 
             var startRequest = new StartGuestSessionRequest(
@@ -1204,7 +1103,7 @@ internal static class PlayerSelfServiceEndpoints
             }
 
             var wallet = await LedgerBalanceProjector.GetWalletSummaryAsync(dbContext, player.PlayerAccountId, cancellationToken);
-            var balance = wallet?.WalletBalance ?? new MoneyDto("TJS", 0);
+            var balance = wallet?.WalletBalance ?? new MoneyDto(CurrencyCodes.Default, 0);
 
             if (session.TariffRuleVersionId.StartsWith("package:", StringComparison.Ordinal))
             {
@@ -1224,10 +1123,10 @@ internal static class PlayerSelfServiceEndpoints
                      && v.BranchId == session.BranchId
                      && v.TariffVersionId == tariffVersionId,
                 cancellationToken);
-            if (version is null) return Results.BadRequest(new { error = "invalid_tariff" });
+            if (version is null) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidTariff });
 
             var pricing = new TariffPricing(
-                version.PricePerMinuteMinorUnits, version.MinimumBillableMinutes,
+                version.PricePerHourMinorUnits, version.MinimumBillableMinutes,
                 version.RoundingIncrementMinutes, version.CurrencyCode);
             return Results.Ok(new PlayerExtendOffersDto(
                 sessionId,
@@ -1256,7 +1155,7 @@ internal static class PlayerSelfServiceEndpoints
 
             if (string.IsNullOrWhiteSpace(request.IdempotencyKey))
             {
-                return Results.BadRequest(new { error = "idempotency_key_required" });
+                return Results.BadRequest(new { error = CommonErrorCodeNames.IdempotencyKeyRequired });
             }
 
             // Токены на ПК выдаются личности, а у старого клубного входа её нет.
@@ -1298,7 +1197,7 @@ internal static class PlayerSelfServiceEndpoints
                       d.EnrollmentState == DeviceEnrollmentStateNames.Approved
                 orderby a.AttachedAtUtc descending
                 select a).FirstOrDefaultAsync(cancellationToken);
-            if (assignment is null) return Results.NotFound(new { error = "device_not_assigned" });
+            if (assignment is null) return Results.NotFound(new { error = PlayerOfferErrorCodeNames.DeviceNotAssigned });
 
             var clubDenial = await OpenClubAccountIfNeededAsync(
                 playerContextAccessor, personContextAccessor, clubMembership,
@@ -1390,24 +1289,24 @@ internal static class PlayerSelfServiceEndpoints
             if (replay is not null && replay.Session.SessionId == sessionId) return Results.Ok(replay);
 
             if (!Guid.TryParse(session.TariffRuleVersionId, out var tariffVersionId))
-                return Results.BadRequest(new { error = "invalid_tariff" });
+                return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidTariff });
 
             var version = await dbContext.TariffVersions.AsNoTracking().SingleOrDefaultAsync(
                 v => v.OrganizationId == session.OrganizationId &&
                      v.BranchId == session.BranchId &&
                      v.TariffVersionId == tariffVersionId, cancellationToken);
-            if (version is null) return Results.BadRequest(new { error = "invalid_tariff" });
+            if (version is null) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidTariff });
 
             var pricing = new TariffPricing(
-                version.PricePerMinuteMinorUnits, version.MinimumBillableMinutes,
+                version.PricePerHourMinorUnits, version.MinimumBillableMinutes,
                 version.RoundingIncrementMinutes, version.CurrencyCode);
             var charge = TariffBilling.ComputeForExtension(request.AdditionalMinutes, pricing);
-            if (charge is null) return Results.BadRequest(new { error = "invalid_duration" });
+            if (charge is null) return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidDuration });
 
             var wallet = await LedgerBalanceProjector.GetWalletSummaryAsync(
                 dbContext, player.PlayerAccountId, cancellationToken);
             if ((wallet?.WalletBalance.MinorUnits ?? 0) < charge.AmountMinorUnits)
-                return Results.Conflict(new { error = "insufficient_balance" });
+                return Results.Conflict(new { error = BillingErrorCodeNames.InsufficientBalance });
 
             var extendRequest = new ExtendSessionRequest(
                 AdditionalMinutes: request.AdditionalMinutes,
@@ -1446,7 +1345,7 @@ internal static class PlayerSelfServiceEndpoints
 
             if (string.IsNullOrWhiteSpace(request.IdempotencyKey))
             {
-                return Results.BadRequest(new { error = "idempotency_key_required" });
+                return Results.BadRequest(new { error = CommonErrorCodeNames.IdempotencyKeyRequired });
             }
 
             var session = await dbContext.Sessions.AsNoTracking().SingleOrDefaultAsync(
@@ -1472,7 +1371,7 @@ internal static class PlayerSelfServiceEndpoints
             if (endResult.Conflict) return Results.Conflict(new { error = endResult.Error });
             if (!endResult.Succeeded) return Results.BadRequest(new { error = endResult.Error });
 
-            var quote = endResult.EarlyEnd ?? PlayerEarlyEndQuote.Nothing("TJS");
+            var quote = endResult.EarlyEnd ?? PlayerEarlyEndQuote.Nothing(CurrencyCodes.Default);
             return Results.Ok(new PlayerSelfEndSessionResponse(
                 quote.BilledMinutes,
                 new MoneyDto(quote.CurrencyCode, quote.Money.RefundMinorUnits),
@@ -1546,7 +1445,7 @@ internal static class PlayerSelfServiceEndpoints
                 Label = seatRow.Name,
                 ZoneName = dbContext.Zones.Where(zone => zone.ZoneId == seatRow.ZoneId).Select(zone => zone.Name).FirstOrDefault()
             }).FirstOrDefaultAsync(cancellationToken);
-        if (seat is null) return Results.NotFound(new { error = "device_not_assigned" });
+        if (seat is null) return Results.NotFound(new { error = PlayerOfferErrorCodeNames.DeviceNotAssigned });
 
         var now = timeProvider.GetUtcNow();
         var timeZoneId = await dbContext.Branches.AsNoTracking()
@@ -1562,7 +1461,7 @@ internal static class PlayerSelfServiceEndpoints
             ? null
             : await LedgerBalanceProjector.GetWalletSummaryAsync(dbContext, player.PlayerAccountId, cancellationToken);
         var tariffs = await referenceData.GetTariffOptionsAsync(organizationId.Value, seat.BranchId, cancellationToken);
-        var currency = wallet?.WalletBalance.CurrencyCode ?? tariffs.FirstOrDefault()?.CurrencyCode ?? "TJS";
+        var currency = wallet?.WalletBalance.CurrencyCode ?? tariffs.FirstOrDefault()?.CurrencyCode ?? CurrencyCodes.Default;
         var balance = wallet?.WalletBalance.MinorUnits ?? 0;
 
         var packages = new List<PlayerPackageOfferDto>();
@@ -1679,7 +1578,7 @@ internal static class PlayerSelfServiceEndpoints
             return null;
         }
 
-        var keyHash = SessionCommandIdempotencyKeyHasher.Hash(idempotencyKey);
+        var keyHash = IdempotencyRules.HashKey(idempotencyKey);
         var now = timeProvider.GetUtcNow();
         var stored = await dbContext.SessionCommandIdempotency
             .AsNoTracking()
@@ -1695,7 +1594,7 @@ internal static class PlayerSelfServiceEndpoints
             return null;
         }
 
-        var response = JsonSerializer.Deserialize<SessionCommandResponse>(stored, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var response = JsonSerializer.Deserialize<SessionCommandResponse>(stored, JsonSerializerOptions.Web);
         if (response is null)
         {
             return null;
@@ -1767,36 +1666,5 @@ internal static class PlayerSelfServiceEndpoints
             account.MarketingOptIn,
             homeBranchId,
             branchName);
-    }
-
-    /// <summary>
-    /// Заявка на пополнение так, как её видит игрок. Собирается в одном месте: тех же полей
-    /// ждут создание, повтор попытки и отмена, а три копии однажды разъедутся.
-    /// </summary>
-    private static PlayerTopUpIntentDto ToPlayerTopUpIntentDto(
-        PaymentIntentEntity intent,
-        bool isExpired = false) =>
-        new(
-            intent.PaymentIntentId,
-            intent.AmountMinorUnits,
-            intent.CurrencyCode,
-            intent.State,
-            intent.Purpose,
-            intent.Method,
-            intent.CreatedAtUtc,
-            intent.FulfilledAtUtc,
-            IsExpired: isExpired,
-            PayUrl: intent.GatewayPayUrl,
-            Comment: intent.GatewayComment,
-            GatewayExpiresAtUtc: intent.GatewayExpiresAtUtc,
-            Qr: intent.GatewayQrPayload,
-            DeepLink: AFK4.Platform.Api.Payments.Eskhata.EskhataDeepLink.FromInvoiceUrl(intent.GatewayPayUrl));
-
-    private static async Task<int?> ResolveEskhataMerchantIdAsync(
-        PlatformDbContext db, Guid organizationId, CancellationToken cancellationToken)
-    {
-        var config = await db.EskhataMerchantConfigs.AsNoTracking()
-            .SingleOrDefaultAsync(c => c.OrganizationId == organizationId && c.BranchId == null, cancellationToken);
-        return config?.MerchantId;
     }
 }

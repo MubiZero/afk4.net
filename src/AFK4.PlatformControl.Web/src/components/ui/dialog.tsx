@@ -1,57 +1,12 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-import { CloseButton } from '@afk4/ui/react';
+import type { ComponentProps } from 'react';
+import { Dialog as KitDialog } from '@afk4/ui/react';
 import { useI18n } from '@/i18n/I18nProvider';
-import { useDialogFocus } from './dialogFocus';
 
-// Модальное окно панели — та же .panel-modal из @afk4/ui, что и в Organization Admin: портал в
-// body, закрытие по Escape и по клику вне окна.
-//
-// Кнопка закрытия — общий ✕ кита (@afk4/ui/react). Сама обёртка окна пока живёт здесь и в Панели
-// своей копией: у окон разная работа с фокусом, и сводить их — отдельная задача, не эта.
-export function Dialog({ open, title, description, tone, onClose, children, footer }: {
+// Окно кита (то же, что в Панели) с подписью ✕ из словаря Control.
+export function Dialog({ open, description, ...props }: Omit<ComponentProps<typeof KitDialog>, 'closeLabel' | 'subtitle'> & {
   open: boolean;
-  title: string;
   description?: string;
-  tone?: 'warning' | 'danger';
-  onClose: () => void;
-  children?: ReactNode;
-  footer?: ReactNode;
 }) {
   const { t } = useI18n();
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useDialogFocus(dialogRef, open);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
-
-  if (!open) return null;
-
-  return createPortal(
-    <div
-      className="panel-modal-backdrop"
-      onPointerDown={event => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div ref={dialogRef} tabIndex={-1} className={tone === undefined ? 'panel-modal' : `panel-modal ${tone}`} role="dialog" aria-modal="true" aria-label={title}>
-        <header className="panel-modal-head">
-          <div className="panel-modal-title">
-            <strong>{title}</strong>
-            {description !== undefined ? <span>{description}</span> : null}
-          </div>
-          <CloseButton label={t('common.close')} onClick={onClose} data-dialog-close="" />
-        </header>
-        <div className="panel-modal-body">{children}</div>
-        {footer !== undefined ? <div className="panel-modal-foot">{footer}</div> : null}
-      </div>
-    </div>,
-    document.body
-  );
+  return open ? <KitDialog closeLabel={t('common.close')} subtitle={description} {...props} /> : null;
 }

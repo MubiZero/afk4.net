@@ -1,6 +1,7 @@
-import { useEffect, useId, type ReactNode } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { X } from 'lucide-react';
+import { useDialogFocus, useEscapeToClose } from '@afk4/ui/react';
 
 interface SheetProps {
   title: string;
@@ -17,20 +18,16 @@ export function Sheet({ title, onClose, closeDisabled = false, compact = false, 
   const { t } = useI18n();
   const titleId = useId();
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !closeDisabled) onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [closeDisabled, onClose]);
+  const sheetRef = useRef<HTMLElement>(null);
+  useDialogFocus(sheetRef, true);
+  useEscapeToClose(onClose, !closeDisabled);
 
   return (
     <div className={compact ? 'sheet-backdrop sheet-backdrop--center' : 'sheet-backdrop'}>
-      <section className={compact ? 'sheet sheet--compact' : 'sheet'} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <section ref={sheetRef} tabIndex={-1} className={compact ? 'sheet sheet--compact' : 'sheet'} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className="sheet__head">
           <h2 id={titleId} className="sheet__title">{title}</h2>
-          <button type="button" className="sheet__close" onClick={onClose} disabled={closeDisabled} aria-label={t('playerShell.sheet.close')}>
+          <button type="button" data-dialog-close="" className="sheet__close" onClick={onClose} disabled={closeDisabled} aria-label={t('playerShell.sheet.close')}>
             <X aria-hidden="true" />
           </button>
         </header>

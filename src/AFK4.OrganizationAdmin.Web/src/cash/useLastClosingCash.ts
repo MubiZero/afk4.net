@@ -1,5 +1,6 @@
+import { formatMoneyInput } from '@afk4/money';
 import { useEffect, useState } from 'react';
-import { createAuthenticatedOperatorClients, formatMoneyInputMinorUnits } from '../operatorHelpers';
+import { createAuthenticatedOperatorClients } from '../operatorHelpers';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { ShiftRevenueListDto } from '../operatorApiClients';
 
@@ -53,7 +54,7 @@ export function usePrefillStartingCash(
   const lastClosingCash = useLastClosingCash(backend, enabled, injected);
   useEffect(() => {
     if (lastClosingCash !== null) {
-      setStartingCash((current) => current === '0' ? formatMoneyInputMinorUnits(lastClosingCash) : current);
+      setStartingCash((current) => current === '0' ? formatMoneyInput(lastClosingCash) : current);
     }
   }, [lastClosingCash]);
 }

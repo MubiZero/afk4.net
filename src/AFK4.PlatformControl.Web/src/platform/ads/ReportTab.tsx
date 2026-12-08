@@ -2,11 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardToolbar } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonTable } from '@/components/ui/skeletons';
-import { IconButton } from '@afk4/ui/react';
+import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
+import { IconButton, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@afk4/ui/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { AdsApi } from '@/api/platformClients/ads';
 import type { AdImpressionRowDto } from '@/api/types';
@@ -86,20 +84,22 @@ export function ReportTab({ client, now = new Date() }: {
             <Input type="date" value={draft.to} onChange={event => change({ to: event.target.value })} />
           </Filter>
           <Filter label={t('platform.ads.report.campaign')}>
-            <Select value={draft.campaignId} onChange={event => change({ campaignId: event.target.value })}>
-              <option value="">{t('platform.ads.report.allCampaigns')}</option>
-              {(campaigns.status === 'ready' ? campaigns.data : []).map(campaign => (
-                <option key={campaign.campaignId} value={campaign.campaignId}>{campaign.name}</option>
-              ))}
-            </Select>
+            <Select
+              value={draft.campaignId}
+              onChange={campaignId => change({ campaignId })}
+              options={[
+                { value: '', label: t('platform.ads.report.allCampaigns') },
+                ...(campaigns.status === 'ready' ? campaigns.data : []).map(campaign => ({ value: campaign.campaignId, label: campaign.name }))
+              ]}
+            />
           </Filter>
         </div>
-        {rangeError !== null ? <p className="pc-error-text" role="alert">{rangeError}</p> : null}
+        {rangeError !== null ? <p className="ui-field-error" role="alert">{rangeError}</p> : null}
 
         {report.status === 'error' ? (
           <ErrorState title={t('platform.ads.report.error.load')} message={report.message} retryLabel={report.canRetry ? t('state.retry') : undefined} onRetry={report.canRetry ? report.retry : undefined} />
         ) : report.status === 'loading' ? (
-          <Loading><SkeletonTable columns={8} rows={6} /></Loading>
+          <DeferredSkeleton><SkeletonTable columns={8} rows={6} /></DeferredSkeleton>
         ) : report.data.length === 0 ? (
           applied.campaignId !== '' ? (
             <EmptyState message={t('platform.ads.report.emptyFiltered')} next={{ label: t('state.empty.resetFilter'), onClick: resetCampaign }} />
@@ -160,5 +160,5 @@ function ReportTable({ rows, formatNumber }: {
 }
 
 function Filter({ label, children }: { label: string; children: ReactNode }) {
-  return <label><span>{label}</span>{children}</label>;
+  return <label className="ui-field"><span>{label}</span>{children}</label>;
 }

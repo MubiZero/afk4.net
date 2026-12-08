@@ -1,12 +1,14 @@
+import { AdLimits } from '@afk4/contracts';
 import { useState } from 'react';
 import type { AdModerationCheckName } from '@afk4/contracts';
 import { Dialog } from '@/components/ui/dialog';
-import { ErrorBanner, Field, fieldErrorId } from '@/components/ui/field';
+import { Field, fieldErrorId } from '@afk4/ui/react';
+import { ErrorBanner } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { AdCreativeDto } from '@/api/types';
-import { AD_LIMITS, formatWordingFlags, moderationCheckLabelKey, moderationChecksFor } from './adsModel';
+import { formatWordingFlags, moderationCheckLabelKey, moderationChecksFor } from './adsModel';
 import { AdCardPreview } from './AdCreativePreview';
 
 const REASON_ID = 'moderation-reason';
@@ -40,7 +42,7 @@ export function ModerationDialog({ mode, creative, advertiserName, category, pen
   const [reason, setReason] = useState('');
 
   const trimmed = reason.trim();
-  const reasonTooLong = trimmed.length > AD_LIMITS.reasonMax;
+  const reasonTooLong = trimmed.length > AdLimits.ReasonMax;
   const checks = moderationChecksFor(category);
   const allConfirmed = checks.every(check => confirmed.has(check));
   const canConfirm = !pending && (mode === 'approve' ? allConfirmed : trimmed !== '' && !reasonTooLong);
@@ -110,7 +112,7 @@ export function ModerationDialog({ mode, creative, advertiserName, category, pen
               label={t('platform.ads.moderation.reason')}
               htmlFor={REASON_ID}
               hint={t('platform.ads.moderation.reasonHint')}
-              error={reasonTooLong ? t('platform.ads.error.reasonTooLong', { max: AD_LIMITS.reasonMax }) : undefined}
+              error={reasonTooLong ? t('platform.ads.error.reasonTooLong', { max: AdLimits.ReasonMax }) : undefined}
             >
               <Textarea
                 id={REASON_ID}

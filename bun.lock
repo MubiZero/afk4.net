@@ -42,7 +42,9 @@
       "name": "@afk4/i18n",
       "version": "0.1.0",
       "dependencies": {
+        "@afk4/contracts": "workspace:*",
         "@afk4/formatting": "workspace:*",
+        "@afk4/money": "workspace:*",
         "intl-messageformat": "^11.2.8",
       },
       "devDependencies": {
@@ -79,6 +81,7 @@
       "name": "@afk4/ui",
       "version": "0.1.0",
       "dependencies": {
+        "@afk4/i18n": "workspace:*",
         "@afk4/money": "workspace:*",
       },
       "devDependencies": {
@@ -96,6 +99,7 @@
       "peerDependencies": {
         "lucide-react": ">=1",
         "react": ">=19",
+        "react-dom": ">=19",
       },
     },
     "src/AFK4.OrganizationAdmin.Web": {
@@ -169,6 +173,7 @@
         "@afk4/i18n": "workspace:*",
         "@afk4/money": "workspace:*",
         "@afk4/tokens": "workspace:*",
+        "@afk4/ui": "workspace:*",
         "@fontsource/golos-text": "^5.3.0",
         "@fontsource/jetbrains-mono": "^5.3.0",
         "lucide-react": "^1.61.0",

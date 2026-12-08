@@ -1,5 +1,0 @@
-{
-  "subject": "Бронь через час — {{club}}, {{time}}",
-  "bodyText": "{{club}}: ждём вас в {{time}}.",
-  "bodyHtml": ""
-}

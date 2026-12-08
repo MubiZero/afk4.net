@@ -277,7 +277,7 @@ public sealed class EfSessionStartWorkflowTests
             BranchId = TestIds.BranchId,
             VersionNumber = 1,
             CurrencyCode = "TJS",
-            PricePerMinuteMinorUnits = 10,
+            PricePerHourMinorUnits = 600,
             MinimumBillableMinutes = 1,
             RoundingIncrementMinutes = 1,
             EffectiveFromUtc = Now.AddYears(-1)

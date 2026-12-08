@@ -1,0 +1,36 @@
+{
+  "_comment": "Общие примеры для packages/formatting (bun test в packages/i18n, где живут строки) и src/afk4_customer_app/lib/format/date_time.dart, lib/dashboard/live_session.dart (flutter test). Правишь правило, правь оба порта.",
+  "duration": [
+    { "minutes": 0, "rounding": "floor", "ru": "0 мин", "en": "0 min", "tg": "0 дақ" },
+    { "minutes": 1, "rounding": "floor", "ru": "1 мин", "en": "1 min", "tg": "1 дақ" },
+    { "minutes": 45, "rounding": "floor", "ru": "45 мин", "en": "45 min", "tg": "45 дақ" },
+    { "minutes": 59, "rounding": "floor", "ru": "59 мин", "en": "59 min", "tg": "59 дақ" },
+    { "minutes": 60, "rounding": "floor", "ru": "1 ч", "en": "1 h", "tg": "1 соат" },
+    { "minutes": 90, "rounding": "floor", "ru": "1 ч 30 мин", "en": "1 h 30 min", "tg": "1 соат 30 дақ" },
+    { "minutes": 125, "rounding": "floor", "ru": "2 ч 5 мин", "en": "2 h 5 min", "tg": "2 соат 5 дақ" },
+    { "minutes": 180, "rounding": "floor", "ru": "3 ч", "en": "3 h", "tg": "3 соат" },
+    { "minutes": 1500, "rounding": "floor", "ru": "25 ч", "en": "25 h", "tg": "25 соат" },
+    { "minutes": -5, "rounding": "floor", "ru": "0 мин", "en": "0 min", "tg": "0 дақ" },
+    { "minutes": 89.5, "rounding": "floor", "ru": "1 ч 29 мин", "en": "1 h 29 min", "tg": "1 соат 29 дақ" },
+    { "minutes": 89.2, "rounding": "ceil", "ru": "1 ч 30 мин", "en": "1 h 30 min", "tg": "1 соат 30 дақ" },
+    { "minutes": 0.2, "rounding": "ceil", "ru": "1 мин", "en": "1 min", "tg": "1 дақ" },
+    { "minutes": 59.01, "rounding": "ceil", "ru": "1 ч", "en": "1 h", "tg": "1 соат" },
+    { "minutes": 89.5, "rounding": "round", "ru": "1 ч 30 мин", "en": "1 h 30 min", "tg": "1 соат 30 дақ" },
+    { "minutes": 89.4, "rounding": "round", "ru": "1 ч 29 мин", "en": "1 h 29 min", "tg": "1 соат 29 дақ" },
+    { "minutes": 0.4, "rounding": "round", "ru": "0 мин", "en": "0 min", "tg": "0 дақ" }
+  ],
+  "countdown": [
+    { "seconds": 0, "expected": "00:00" },
+    { "seconds": 9, "expected": "00:09" },
+    { "seconds": 59, "expected": "00:59" },
+    { "seconds": 60, "expected": "01:00" },
+    { "seconds": 252, "expected": "04:12" },
+    { "seconds": 3599, "expected": "59:59" },
+    { "seconds": 3600, "expected": "1:00:00" },
+    { "seconds": 3909, "expected": "1:05:09" },
+    { "seconds": 36000, "expected": "10:00:00" },
+    { "seconds": 360000, "expected": "100:00:00" },
+    { "seconds": -5, "expected": "00:00" },
+    { "seconds": 4.9, "expected": "00:04" }
+  ]
+}

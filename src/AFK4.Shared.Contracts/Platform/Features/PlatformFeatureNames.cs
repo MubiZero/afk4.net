@@ -9,6 +9,12 @@ public static class PlatformFeatureNames
     /// <summary>Код отказа, когда фича выключена. Фразу собирает клиент.</summary>
     public const string DisabledCode = "feature_disabled";
 
+    /// <summary>
+    /// Тот же отказ в поле <c>error</c>: его читает приложение игрока, где сообщение отказа — это
+    /// поле, а <see cref="DisabledCode"/> едет рядом в <c>code</c>.
+    /// </summary>
+    public const string DisabledError = "FeatureDisabled";
+
     public const string OnlineBooking = "online_booking";
 
     public const string Loyalty = "loyalty";

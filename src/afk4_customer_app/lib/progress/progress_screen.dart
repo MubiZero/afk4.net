@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
 import '../api/player_api_client.dart';
+import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../shell/app_scaffold.dart';
 import '../shell/load_failure.dart';
@@ -98,7 +99,6 @@ class LevelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final hours = (data.playedMinutes / 60).floor();
     final toNext = data.minutesToNextLevel;
 
     return Container(
@@ -130,7 +130,7 @@ class LevelCard extends StatelessWidget {
           ),
           const SizedBox(height: Space.s2),
           Text(
-            l.customerProgressHours('$hours', data.visitCount),
+            l.customerProgressHours(formatDurationMinutes(l, data.playedMinutes), data.visitCount),
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: Space.s1),
@@ -139,7 +139,7 @@ class LevelCard extends StatelessWidget {
             // подсчёт, который вот-вот сорвётся.
             toNext == null
                 ? l.customerProgressMaxLevel
-                : l.customerProgressToNext('${((toNext + 59) / 60).floor()}'),
+                : l.customerProgressToNext(formatDurationMinutes(l, toNext, rounding: DurationRounding.ceil)),
             style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
           ),
         ],
@@ -179,7 +179,7 @@ class _AchievementTile extends StatelessWidget {
               shape: BoxShape.circle,
               color: accent.withValues(alpha: unlocked ? 0.18 : 0.08),
             ),
-            child: Icon(_iconFor(achievement.code), size: 20, color: accent),
+            child: Icon(_iconFor(achievement.code), size: IconSize.lg, color: accent),
           ),
           const SizedBox(width: Space.s3),
           Expanded(
@@ -214,32 +214,32 @@ class _AchievementTile extends StatelessWidget {
   /// Незнакомый код (сервер новее приложения) показывается своим кодом, а не прячется:
   /// пропавшее достижение выглядело бы как потерянное.
   static String _titleFor(L l, String code) => switch (code) {
-        'first_visit' => l.customerAchievementFirstVisit,
-        'regular' => l.customerAchievementRegular,
-        'veteran' => l.customerAchievementVeteran,
-        'night_owl' => l.customerAchievementNightOwl,
-        'marathon' => l.customerAchievementMarathon,
-        'reviewer' => l.customerAchievementReviewer,
+        PlayerAchievementCodes.firstVisit => l.customerAchievementFirstVisit,
+        PlayerAchievementCodes.regular => l.customerAchievementRegular,
+        PlayerAchievementCodes.veteran => l.customerAchievementVeteran,
+        PlayerAchievementCodes.nightOwl => l.customerAchievementNightOwl,
+        PlayerAchievementCodes.marathon => l.customerAchievementMarathon,
+        PlayerAchievementCodes.reviewer => l.customerAchievementReviewer,
         _ => code,
       };
 
   static String _hintFor(L l, String code) => switch (code) {
-        'first_visit' => l.customerAchievementFirstVisitHint,
-        'regular' => l.customerAchievementRegularHint,
-        'veteran' => l.customerAchievementVeteranHint,
-        'night_owl' => l.customerAchievementNightOwlHint,
-        'marathon' => l.customerAchievementMarathonHint,
-        'reviewer' => l.customerAchievementReviewerHint,
+        PlayerAchievementCodes.firstVisit => l.customerAchievementFirstVisitHint,
+        PlayerAchievementCodes.regular => l.customerAchievementRegularHint,
+        PlayerAchievementCodes.veteran => l.customerAchievementVeteranHint,
+        PlayerAchievementCodes.nightOwl => l.customerAchievementNightOwlHint,
+        PlayerAchievementCodes.marathon => l.customerAchievementMarathonHint,
+        PlayerAchievementCodes.reviewer => l.customerAchievementReviewerHint,
         _ => '',
       };
 
   static IconData _iconFor(String code) => switch (code) {
-        'first_visit' => Icons.flag_outlined,
-        'regular' => Icons.repeat_rounded,
-        'veteran' => Icons.workspace_premium_outlined,
-        'night_owl' => Icons.nightlight_outlined,
-        'marathon' => Icons.timer_outlined,
-        'reviewer' => Icons.rate_review_outlined,
+        PlayerAchievementCodes.firstVisit => Icons.flag_outlined,
+        PlayerAchievementCodes.regular => Icons.repeat_rounded,
+        PlayerAchievementCodes.veteran => Icons.workspace_premium_outlined,
+        PlayerAchievementCodes.nightOwl => Icons.nightlight_outlined,
+        PlayerAchievementCodes.marathon => Icons.timer_outlined,
+        PlayerAchievementCodes.reviewer => Icons.rate_review_outlined,
         _ => Icons.emoji_events_outlined,
       };
 }

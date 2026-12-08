@@ -6,11 +6,11 @@ public sealed record SessionEnforcementResult(string Status, string Message, str
 {
     public static SessionEnforcementResult Accepted(string message, string outcome)
     {
-        return new SessionEnforcementResult("Accepted", message, outcome);
+        return new SessionEnforcementResult(DeviceCommandStatusNames.Accepted, message, outcome);
     }
 
     public static SessionEnforcementResult Rejected(string message, string outcome)
     {
-        return new SessionEnforcementResult("Rejected", message, outcome);
+        return new SessionEnforcementResult(DeviceCommandStatusNames.Rejected, message, outcome);
     }
 }

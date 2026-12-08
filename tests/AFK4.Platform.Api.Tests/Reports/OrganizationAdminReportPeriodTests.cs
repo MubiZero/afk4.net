@@ -17,6 +17,18 @@ public sealed class OrganizationAdminReportPeriodTests
         Assert.Equal("Asia/Dushanbe", period.TimeZone);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("Not/AZone")]
+    public void Resolve_WithUnknownBranchTimezone_FallsBackToUtcLikeTheRestOfTheProject(string timeZoneId)
+    {
+        // Раньше отчёт падал 500 на незнакомом поясе, а остальные части молча брали UTC.
+        var period = OrganizationAdminReportPeriod.Resolve(new DateOnly(2026, 7, 29), new DateOnly(2026, 7, 29), timeZoneId);
+
+        Assert.Equal(DateTimeOffset.Parse("2026-07-29T00:00:00Z"), period.FromUtc);
+        Assert.Equal(DateTimeOffset.Parse("2026-07-30T00:00:00Z"), period.ToUtc);
+    }
+
     [Fact]
     public void PreviousOf_IsTheSameNumberOfDaysRightBefore()
     {

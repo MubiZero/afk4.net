@@ -3,6 +3,7 @@ using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Payments.Eskhata;
 using Microsoft.EntityFrameworkCore;
+using AFK4.Shared.Contracts.Players;
 
 namespace AFK4.Platform.Api.Endpoints;
 
@@ -58,7 +59,7 @@ internal static class EskhataPaymentEndpoints
             }
 
             var intent = await db.PaymentIntents.SingleOrDefaultAsync(x => x.PaymentIntentId == intentId, ct);
-            if (intent is null || intent.Method != "eskhata")
+            if (intent is null || intent.Method != TopUpMethodNames.Eskhata)
             {
                 return Results.Ok();
             }
@@ -66,7 +67,7 @@ internal static class EskhataPaymentEndpoints
             {
                 return Results.Ok(); // не совпал заказ → игнор
             }
-            if (intent.State == "fulfilled")
+            if (intent.State == PaymentIntentStateNames.Fulfilled)
             {
                 return Results.Ok(); // идемпотентность
             }

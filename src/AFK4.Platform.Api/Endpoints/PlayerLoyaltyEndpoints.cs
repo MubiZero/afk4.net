@@ -38,7 +38,7 @@ internal static class PlayerLoyaltyEndpoints
                 .Take(20)
                 .ToListAsync(ct);
 
-            var currency = entries.Count > 0 ? entries[0].CurrencyCode : "TJS";
+            var currency = entries.Count > 0 ? entries[0].CurrencyCode : CurrencyCodes.Default;
             var recent = entries
                 .Select(e => new CashbackEntryDto(e.AmountMinorUnits, e.CurrencyCode, e.Reason, e.CreatedAtUtc))
                 .ToList();

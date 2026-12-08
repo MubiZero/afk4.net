@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { Check, Clock, Copy, TriangleAlert, Wallet, X } from 'lucide-react';
+import { e164Phone, formatDuration, formatLocal, formatLocalWithPrefix, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
 import { useI18n } from '@afk4/i18n';
 import type { SeatSummary } from '../operatorData';
 import { formatMinorUnits, formatTime, zoneLabel, type PlayerClientItem } from '../operatorHelpers';
-import { formatLocal, localPhoneDigits } from '../phoneFormat';
 import { Skeleton } from '../operatorPrimitives';
-import { Button, Inspector, StatusBadge, useBlockedReason, type Fact, type RowAction, type StatusTone } from '@afk4/ui/react';
-import { useDeferredFlag } from '../useDeferredFlag';
-import { PanelSelect } from '../PanelSelect';
+import { Button, copyText, Inspector, Select, StatusBadge, useBlockedReason, type Fact, type RowAction, type StatusTone } from '@afk4/ui/react';
+import { useDeferredFlag } from '@afk4/ui/react';
 import { ClientPicker } from './ClientPicker';
 import { DateTimePicker } from './DateTimePicker';
 import { bookingDetailActions, bookingStateLabelKey, type BookingItem } from './bookingModel';
@@ -91,15 +90,17 @@ function groupSeatsByZone(seats: SeatSummary[]): SeatSummary[] {
 function CopyablePhone({ phone }: { phone: string }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
-  const e164 = `+992${localPhoneDigits(phone)}`;
+  const e164 = e164Phone(phone);
   const copy = () => {
-    void navigator.clipboard?.writeText(e164);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    void copyText(e164).then((ok) => {
+      if (!ok) return;
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
   };
   return (
     <button type="button" className="booking-phone-copy" onClick={copy} aria-label={t('op.booking.detail.copyPhone')}>
-      <span className="ui-num">+992 {formatLocal(phone)}</span>
+      <span className="ui-num">{formatLocalWithPrefix(phone)}</span>
       {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
     </button>
   );
@@ -142,17 +143,6 @@ export function BookingDrawer(props: BookingDrawerProps) {
     .filter((seat): seat is SeatSummary => seat !== undefined);
   const hasGroupConflict = groupSeats.some((seat) => groupConflicts.has(seat.id));
 
-  // Человекочитаемая длительность: «2 часа 30 минут» (часы опускаем при <60 мин).
-  const humanizeDuration = (totalMinutes: number): string => {
-    const safe = Math.max(0, Math.round(totalMinutes));
-    const hours = Math.floor(safe / 60);
-    const minutes = safe % 60;
-    const parts: string[] = [];
-    if (hours > 0) parts.push(t('op.booking.durationHourFull', { count: hours }));
-    if (minutes > 0 || hours === 0) parts.push(t('op.booking.durationMinFull', { count: minutes }));
-    return parts.join(' ');
-  };
-
   // Сводка создаваемой брони: место · до HH:MM · длительность.
   const summarySeat = allSeats.find((seat) => seat.id === draft.seatId) ?? null;
   const summaryStart = new Date(draft.startsAt);
@@ -194,8 +184,8 @@ export function BookingDrawer(props: BookingDrawerProps) {
         ) : (
           <div className="booking-field">
             <span>{t('op.booking.create.seat')}</span>
-            <PanelSelect
-              ariaLabel={t('op.booking.create.seat')}
+            <Select
+              aria-label={t('op.booking.create.seat')}
               value={draft.seatId}
               placeholder={t('op.booking.create.seatNone')}
               disabled={busy || allSeats.length === 0}
@@ -230,7 +220,7 @@ export function BookingDrawer(props: BookingDrawerProps) {
         <div className="booking-field">
           <span>{t('clients.field.phone')}</span>
           <div className="booking-phone-field">
-            <span className="booking-phone-prefix" aria-hidden="true">+992</span>
+            <span className="booking-phone-prefix" aria-hidden="true">{PHONE_PREFIX}</span>
             <input
               type="tel"
               inputMode="tel"
@@ -254,7 +244,7 @@ export function BookingDrawer(props: BookingDrawerProps) {
         <div className="booking-field">
           <span className="booking-field-head">
             {t('op.booking.create.duration')}
-            <em className="booking-duration-human">{humanizeDuration(draft.durationMinutes)}</em>
+            <em className="booking-duration-human">{formatDuration(draft.durationMinutes, t, 'round')}</em>
           </span>
           <div className="booking-duration-field">
             <input type="number" min={15} step={15} value={draft.durationMinutes} disabled={busy} onChange={(e) => props.onChangeDraft({ durationMinutes: Number(e.target.value) || 60 })} />
@@ -269,7 +259,7 @@ export function BookingDrawer(props: BookingDrawerProps) {
               className={draft.durationMinutes === minutes ? 'active' : undefined}
               disabled={busy}
               onClick={() => props.onChangeDraft({ durationMinutes: minutes })}
-            >{t('op.booking.durationMin', { count: minutes })}</button>
+            >{formatDuration(minutes, t)}</button>
           ))}
         </div>
         {conflict && (
@@ -295,7 +285,7 @@ export function BookingDrawer(props: BookingDrawerProps) {
               <strong>{isGroup
                 ? t('op.booking.create.seats', { count: groupSeats.length })
                 : summarySeat ? `${zoneLabel(summarySeat.zone, t)} · ${summarySeat.name}` : t('op.booking.create.seatNone')}</strong>
-              <span>{formatTime(summaryStart.toISOString())}–{formatTime(summaryEnd.toISOString())} · {humanizeDuration(draft.durationMinutes)}</span>
+              <span>{formatTime(summaryStart.toISOString())}–{formatTime(summaryEnd.toISOString())} · {formatDuration(draft.durationMinutes, t, 'round')}</span>
             </div>
           </div>
         )}
@@ -368,7 +358,7 @@ export function BookingDrawer(props: BookingDrawerProps) {
       className="booking-inspector"
       title={selected.customerName}
       status={<StatusBadge tone={STATUS_TONE[selected.tone] ?? 'neutral'}>{t(bookingStateLabelKey(selected.state))}</StatusBadge>}
-      subtitle={[selected.zoneName ? zoneLabel(selected.zoneName, t) : '', selected.seatName, t('op.booking.durationMin', { count: selected.durationMinutes })].filter(Boolean).join(' · ')}
+      subtitle={[selected.zoneName ? zoneLabel(selected.zoneName, t) : '', selected.seatName, formatDuration(selected.durationMinutes, t)].filter(Boolean).join(' · ')}
       menu={{ label: t('op.booking.menu.open'), actions: menu }}
       close={close}
       figure={{
@@ -409,8 +399,8 @@ export function BookingDrawer(props: BookingDrawerProps) {
       {canManage && (
         <div className="booking-field">
           <span>{t('op.booking.move.seat')}</span>
-          <PanelSelect
-            ariaLabel={t('op.booking.move.seat')}
+          <Select
+            aria-label={t('op.booking.move.seat')}
             value=""
             placeholder={movePlaceholder}
             disabled={busy || moveTargets.status !== 'ready' || moveTargets.seats.length === 0}

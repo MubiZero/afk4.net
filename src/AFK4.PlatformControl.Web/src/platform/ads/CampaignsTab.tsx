@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Card, CardContent, CardToolbar } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@afk4/ui/react';
 import { ErrorState, EmptyState, PartialFailure } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonTable } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonTable } from '@/components/ui/skeletons';
 import { useToast } from '@/components/ui/toast';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { AdsApi } from '@/api/platformClients/ads';
@@ -33,7 +33,7 @@ export function CampaignsTab({ client, organizationsClient, onOpenCampaign, onOp
   onOpenAdvertisers: () => void;
 }) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const campaigns = useLoadable(async () => {
     const loaded = await client.listCampaigns();
     return Array.isArray(loaded) ? loaded : [];
@@ -68,7 +68,7 @@ export function CampaignsTab({ client, organizationsClient, onOpenCampaign, onOp
     setSaveError(null);
     try {
       const created = await client.createCampaign(requestFromCampaignForm(form));
-      toast({ title: t('platform.ads.campaigns.created'), variant: 'success' });
+      toast.success(t('platform.ads.campaigns.created'));
       setForm(null);
       // Следующий шаг у новой кампании один — креатив, и живёт он на её странице.
       onOpenCampaign(created.campaignId);
@@ -84,12 +84,12 @@ export function CampaignsTab({ client, organizationsClient, onOpenCampaign, onOp
   }
   if (campaigns.status === 'loading') {
     return (
-      <Loading>
+      <DeferredSkeleton>
         <SkeletonCard action>
           <p className="mgmt-drawer-hint">{t('platform.ads.campaigns.description')}</p>
           <SkeletonTable columns={7} />
         </SkeletonCard>
-      </Loading>
+      </DeferredSkeleton>
     );
   }
 

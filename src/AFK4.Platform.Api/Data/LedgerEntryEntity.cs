@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Billing;
+
 namespace AFK4.Platform.Api.Data;
 
 public sealed class LedgerEntryEntity
@@ -25,7 +27,7 @@ public sealed class LedgerEntryEntity
 
     public int QuantitySeconds { get; set; }
 
-    public string CurrencyCode { get; set; } = "TJS";
+    public string CurrencyCode { get; set; } = CurrencyCodes.Default;
 
     public string Description { get; set; } = string.Empty;
 

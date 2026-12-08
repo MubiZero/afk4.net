@@ -1,10 +1,12 @@
+import { ClubReviewErrorCodeNames, ReviewLimits } from '@afk4/contracts';
 import { useCallback, useEffect, useId, useState } from 'react';
 import type { PlayerShellStateDto, PlayerVisitReceiptDto } from '@afk4/contracts';
+import { formatDuration } from '@afk4/formatting';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { formatMoney } from '@afk4/money';
 import { CheckCircle2, Star } from 'lucide-react';
 import { PlayerApiError, getJson, postJson } from '../api/playerApi';
-import { INTL_LOCALES, durationKey } from '../model/offers';
+import { INTL_LOCALES } from '../model/offers';
 import { SUMMARY_TOKEN_WINDOW_MS, playedMinutes, type EndedVisit } from '../model/visit';
 import { SeatBadge } from '../ui/SeatBadge';
 import { TipPanel } from './summary/TipPanel';
@@ -13,7 +15,6 @@ import { TipPanel } from './summary/TipPanel';
 export const SUMMARY_SECONDS = 25;
 
 /** Предел комментария — тот же, что у сервера. */
-const COMMENT_MAX = 1000;
 
 interface SummaryScreenProps {
   state: PlayerShellStateDto;
@@ -68,10 +69,7 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
 
   const currency = receipt?.currencyCode ?? visit.selfEnd?.refunded.currencyCode ?? 'TJS';
   const money = (minorUnits: number, code = currency) => formatMoney(minorUnits, code, INTL_LOCALES[locale]);
-  const duration = (minutes: number) => {
-    const { key, values } = durationKey(minutes);
-    return t(key, values);
-  };
+  const duration = (minutes: number) => formatDuration(minutes, t);
 
   const played = playedMinutes(receipt, visit);
   const billed = visit.selfEnd?.billedMinutes ?? null;
@@ -86,7 +84,7 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
       setRatingState('sent');
     } catch (reason) {
       // Оценка за этот визит уже есть — например, с телефона: для человека это то же «спасибо».
-      setRatingState(reason instanceof PlayerApiError && reason.code === 'already_reviewed' ? 'sent' : 'failed');
+      setRatingState(reason instanceof PlayerApiError && reason.code === ClubReviewErrorCodeNames.AlreadyReviewed ? 'sent' : 'failed');
     }
   };
 
@@ -145,19 +143,19 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
               </div>
               {rating > 0 ? (
                 <>
-                  <label className="field rating__comment" htmlFor={commentId}>
-                    <span className="field__label">{t('playerShell.rating.comment')}</span>
+                  <label className="ui-field rating__comment" htmlFor={commentId}>
+                    <span className="ui-field-label">{t('playerShell.rating.comment')}</span>
                     <textarea
                       id={commentId}
-                      className="field__input"
+                      className="ui-textarea"
                       rows={2}
-                      maxLength={COMMENT_MAX}
+                      maxLength={ReviewLimits.CommentMax}
                       value={comment}
                       onChange={(event) => setComment(event.currentTarget.value)}
                     />
                   </label>
                   {/* Главная на итоге одна — «Играть ещё»; отправка оценки рядом с полем обводкой. */}
-                  <button type="button" className="btn btn--ghost" disabled={ratingState === 'sending'} onClick={() => void sendRating()}>
+                  <button type="button" className="ui-btn" disabled={ratingState === 'sending'} onClick={() => void sendRating()}>
                     {ratingState === 'sending' ? t('playerShell.rating.sending') : t('playerShell.rating.send')}
                   </button>
                 </>
@@ -171,8 +169,8 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
       {baseUrl ? <TipPanel baseUrl={baseUrl} sessionId={visit.sessionId} onHold={hold} /> : null}
 
       <footer className="summary__actions">
-        <button type="button" className="btn btn--ghost" onClick={onLeave}>{t('playerShell.signOut')}</button>
-        <button type="button" className="btn btn--primary" onClick={onPlayMore}>{t('playerShell.summary.again')}</button>
+        <button type="button" className="ui-btn" onClick={onLeave}>{t('playerShell.signOut')}</button>
+        <button type="button" className="ui-btn ui-btn--primary" onClick={onPlayMore}>{t('playerShell.summary.again')}</button>
       </footer>
     </main>
   );

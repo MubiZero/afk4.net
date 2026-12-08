@@ -294,7 +294,7 @@ public sealed class EfOperatorReferenceDataService(
             .Where(branch => branch.OrganizationId == organizationId && branch.BranchId == branchId)
             .Select(branch => branch.PreferredTimeZone)
             .SingleOrDefaultAsync(cancellationToken);
-        var zone = BranchLocalTime.ResolveZone(timeZoneId ?? "UTC");
+        var zone = BranchLocalTime.ResolveZone(timeZoneId);
 
         return rows
             .GroupBy(row => row.Tariff.TariffId)
@@ -307,7 +307,7 @@ public sealed class EfOperatorReferenceDataService(
                 row.Version.TariffVersionId.ToString("D"),
                 row.Version.VersionNumber,
                 row.Version.CurrencyCode,
-                row.Version.PricePerMinuteMinorUnits,
+                row.Version.PricePerHourMinorUnits,
                 row.Version.MinimumBillableMinutes,
                 row.Version.RoundingIncrementMinutes,
                 row.Version.EffectiveFromUtc,

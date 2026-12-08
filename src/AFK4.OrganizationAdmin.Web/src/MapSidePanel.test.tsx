@@ -93,7 +93,7 @@ function playerPackage(playerAccountId: string, playerPackageId: string, name: s
 function tariffOptions() {
   return [{
     tariffId: 'tariff-1', tariffVersionId: 'tariff-version-1', tariffRuleVersionId: 'standard-v1',
-    name: 'Standard', currencyCode: 'TJS', pricePerMinuteMinorUnits: 50,
+    name: 'Standard', currencyCode: 'TJS', pricePerHourMinorUnits: 3000,
     minimumBillableMinutes: 15, roundingIncrementMinutes: 5
   }];
 }
@@ -222,7 +222,7 @@ describe('MapSidePanel new session client picker', () => {
       if (url.pathname.endsWith('/tariffs/options')) {
         return json([{
           tariffId: 'tariff-1', tariffVersionId: 'tariff-version-1', tariffRuleVersionId: 'standard-v1',
-          name: 'Standard', currencyCode: 'TJS', pricePerMinuteMinorUnits: 50,
+          name: 'Standard', currencyCode: 'TJS', pricePerHourMinorUnits: 3000,
           minimumBillableMinutes: 15, roundingIncrementMinutes: 5
         }]);
       }
@@ -490,7 +490,7 @@ describe('MapSidePanel: одна главная кнопка по положен
   it('пауза после отключения света — причина названа, снимается той же кнопкой', async () => {
     const onSeatAction = mock(async (_request: SeatActionRequest) => ({}));
     renderWith(seat({ sessionState: 'Paused', sessionPauseReason: 'power', remainingSeconds: 1800 }), { onSeatAction });
-    expect(screen.getByText('Пауза: отключали свет — время гостя сохранено')).toBeInTheDocument();
+    expect(screen.getByText('Пауза: отключали свет, время гостя сохранено')).toBeInTheDocument();
     fireEvent.click(primaryButton()!);
     await waitFor(() => expect(onSeatAction.mock.calls[0]?.[0]).toMatchObject({ type: 'resume' }));
   });

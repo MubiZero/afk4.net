@@ -60,7 +60,7 @@ describe('AnalyticsTab', () => {
     render(<I18nProvider><AnalyticsTab client={client} /></I18nProvider>);
 
     await waitFor(() => expect(screen.getByText(
-      'История клубов ведётся с момента включения этой аналитики: в первом месяце окна все платящие клубы показаны как «пришедшие» — это не всплеск роста, а старт учёта.'
+      'История клубов ведётся с момента включения этой аналитики: в первом месяце окна все платящие клубы показаны как «пришедшие». Это не всплеск роста, а старт учёта.'
     )).toBeInTheDocument());
   });
 
@@ -82,7 +82,7 @@ describe('AnalyticsTab', () => {
     const client = { getOverview: mock().mockResolvedValue(overview()) };
     render(<I18nProvider><AnalyticsTab client={client} /></I18nProvider>);
 
-    await waitFor(() => expect(screen.getByText('Данных пока нет — первые цифры появятся, когда пройдут сутки')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Данных пока нет. Первые цифры появятся, когда пройдут сутки')).toBeInTheDocument());
   });
 
   it('shows an error state with retry — and never the empty-data text — when the request fails', async () => {
@@ -91,6 +91,6 @@ describe('AnalyticsTab', () => {
 
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'Повторить' })).toBeInTheDocument();
-    expect(screen.queryByText('Данных пока нет — первые цифры появятся, когда пройдут сутки')).not.toBeInTheDocument();
+    expect(screen.queryByText('Данных пока нет. Первые цифры появятся, когда пройдут сутки')).not.toBeInTheDocument();
   });
 });

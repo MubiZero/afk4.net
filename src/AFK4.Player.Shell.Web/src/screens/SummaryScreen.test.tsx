@@ -111,7 +111,7 @@ describe('итог визита', () => {
     );
 
     expect(await screen.findByText('Сыграно 22 мин')).toBeInTheDocument();
-    expect(screen.getByText('По тарифу — 1 ч')).toBeInTheDocument();
+    expect(screen.getByText('По тарифу: 1 ч')).toBeInTheDocument();
   });
 
   it('оценка уходит звёздами и комментарием, потом «спасибо»', async () => {
@@ -168,7 +168,7 @@ describe('итог визита', () => {
     expect(screen.getByText(/^С баланса спишется 10\s?с\.$/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Оставить чаевые' }));
 
-    expect(await screen.findByText(/^Спасибо. 10\s?с\. — Шерзод\.$/)).toBeTruthy();
+    expect(await screen.findByText(/^Спасибо. 10\s?с\. получит Шерзод\.$/)).toBeTruthy();
     const body = posted.at(-1) as { amount: { minorUnits: number }; idempotencyKey: string };
     expect(body.amount.minorUnits).toBe(1_000);
     expect(body.idempotencyKey).toBeTruthy();

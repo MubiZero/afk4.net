@@ -1,3 +1,4 @@
+using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Diagnostics;
@@ -13,8 +14,8 @@ public sealed class EfBranchDiagnosticsService(
 {
     private static readonly HashSet<string> FailedCommandStatuses = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Failed",
-        "Rejected"
+        DeviceCommandStatusNames.Failed,
+        DeviceCommandStatusNames.Rejected
     };
 
     public async Task<BranchDiagnosticsDto> GetAsync(
@@ -136,7 +137,7 @@ public sealed class EfBranchDiagnosticsService(
                     .Select(device => device.LastHeartbeatAtUtc)
                     .Max()),
             new CommandDiagnosticsSummaryDto(
-                PendingCommands: commands.Count(command => string.Equals(command.Status, "Pending", StringComparison.OrdinalIgnoreCase)),
+                PendingCommands: commands.Count(command => string.Equals(command.Status, DeviceCommandStatusNames.Pending, StringComparison.OrdinalIgnoreCase)),
                 FailedCommands: failedCommands.Count,
                 RecentFailures: recentFailedCommands),
             new UpdateDiagnosticsSummaryDto(

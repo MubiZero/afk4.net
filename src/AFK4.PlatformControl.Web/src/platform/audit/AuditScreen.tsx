@@ -3,11 +3,10 @@ import type { AuditApi } from '@/api/platformClients/audit';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
 import { Page } from '@/components/layout/Page';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
+import { Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@afk4/ui/react';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState, ErrorState } from '@/components/ui/states';
-import { Loading, SkeletonTable } from '@/components/ui/skeletons';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useLoadable } from '../useLoadable';
 import { auditOutcomeLabel, auditOutcomeVariant, auditSourceLabel, auditTargetLabel } from '@/platform/audit/auditModel';
@@ -63,12 +62,14 @@ export function AuditScreen({ client, organizationsClient, filters, onFiltersCha
         {/* Пока список клубов в пути или не доехал, остаётся ввод идентификатора: фильтр по ссылке
             из адресной строки должен работать и без списка. */}
         {organizations.status === 'ready' ? (
-          <Select value={draft.organizationId} onChange={e => change({ organizationId: e.target.value })}>
-            <option value="">{t('platform.audit.organization.all')}</option>
-            {organizations.data.map(organization => (
-              <option key={organization.organizationId} value={organization.organizationId}>{organization.name}</option>
-            ))}
-          </Select>
+          <Select
+            value={draft.organizationId}
+            onChange={organizationId => change({ organizationId })}
+            options={[
+              { value: '', label: t('platform.audit.organization.all') },
+              ...organizations.data.map(organization => ({ value: organization.organizationId, label: organization.name }))
+            ]}
+          />
         ) : (
           <Input value={draft.organizationId} onChange={e => setDraft({ ...draft, organizationId: e.target.value.trim() })} onBlur={() => change({})} onKeyDown={e => { if (e.key === 'Enter') change({}); }} />
         )}
@@ -77,19 +78,21 @@ export function AuditScreen({ client, organizationsClient, filters, onFiltersCha
       {/* Исходов ровно три, и писались они руками по-английски: опечатка давала пустой журнал
           без единого намёка, что дело в фильтре. */}
       <Filter label={t('platform.audit.outcome')}>
-        <Select value={draft.outcome} onChange={e => change({ outcome: e.target.value })}>
-          <option value="">{t('journal.outcome.all')}</option>
-          {OUTCOME_OPTIONS.map(outcome => (
-            <option key={outcome} value={outcome}>{auditOutcomeLabel(outcome, t)}</option>
-          ))}
-        </Select>
+        <Select
+          value={draft.outcome}
+          onChange={outcome => change({ outcome })}
+          options={[
+            { value: '', label: t('journal.outcome.all') },
+            ...OUTCOME_OPTIONS.map(outcome => ({ value: outcome, label: auditOutcomeLabel(outcome, t) }))
+          ]}
+        />
       </Filter>
       <Filter label={t('platform.audit.from')}><Input type="date" value={draft.from} onChange={e => change({ from: e.target.value })} /></Filter>
       <Filter label={t('platform.audit.to')}><Input type="date" value={draft.to} onChange={e => change({ to: e.target.value })} /></Filter>
     </div>
   )}>
     {state.status === 'error' ? <ErrorState title={t('platform.audit.error')} message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />
-      : state.status === 'loading' ? <Loading><SkeletonTable columns={6} rows={6} /></Loading>
+      : state.status === 'loading' ? <DeferredSkeleton><SkeletonTable columns={6} rows={6} /></DeferredSkeleton>
       // Пустой журнал и фильтр, под который ничего не подошло, — разные ответы: у второго есть выход.
       : (state.data.records ?? []).length === 0 ? (hasFilters(filters)
         ? <EmptyState message={t('state.empty.filtered')} next={{ label: t('state.empty.resetFilter'), onClick: () => onFiltersChange(NO_FILTERS) }} />
@@ -103,5 +106,5 @@ export function AuditScreen({ client, organizationsClient, filters, onFiltersCha
 }
 
 function Filter({ label, children }: { label: string; children: ReactNode }) {
-  return <label><span>{label}</span>{children}</label>;
+  return <label className="ui-field"><span>{label}</span>{children}</label>;
 }

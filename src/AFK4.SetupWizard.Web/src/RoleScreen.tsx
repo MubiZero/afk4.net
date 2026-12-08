@@ -3,7 +3,7 @@ import { ArrowRight, Briefcase, Check, Monitor } from 'lucide-react';
 import { Button } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import type { WizardRole } from './wizardApi';
-import { handleRadioGroupKeys, radioTabIndex } from './radioGroup';
+import { handleRadioGroupKeys, radioTabIndex } from '@afk4/ui/react';
 import { WizardStepLayout } from './WizardStepLayout';
 
 // Порядок здесь и порядок кнопок ниже — одно и то же: по нему ходят стрелки.

@@ -70,7 +70,7 @@
   display: grid;
   gap: 2px;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .pc-ad-ru-title {
@@ -95,7 +95,7 @@
   padding: 8px 12px;
   background: var(--warning-soft-bg);
   color: var(--warning-text);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
   line-height: 1.4;
 }
@@ -115,7 +115,7 @@
 .mgmt-form fieldset.pc-ad-compliance legend {
   margin-bottom: 6px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -186,7 +186,7 @@
 .mgmt-form fieldset.pc-org-picker legend {
   margin-bottom: 6px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 

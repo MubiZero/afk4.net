@@ -77,7 +77,7 @@ powershell -ExecutionPolicy Bypass -File scripts/configure-pilot-branch.ps1 `
   -AdminPassword '<password>' `
   -SeatCount 20 `
   -TariffName 'Standard' `
-  -PricePerMinuteMinorUnits 100 `
+  -PricePerHourMinorUnits 6000 `
   -ProductCategoryName 'Drinks' `
   -ProductName 'Water 0.5' `
   -ProductSku 'WATER-05' `

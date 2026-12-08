@@ -5,7 +5,7 @@ public sealed record TariffVersionDto(
     Guid TariffId,
     int VersionNumber,
     string CurrencyCode,
-    long PricePerMinuteMinorUnits,
+    long PricePerHourMinorUnits,
     int MinimumBillableMinutes,
     int RoundingIncrementMinutes,
     DateTimeOffset EffectiveFromUtc,

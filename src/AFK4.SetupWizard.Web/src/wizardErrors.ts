@@ -1,3 +1,11 @@
+import {
+  InstallErrorCodeNames,
+  PhoneVerificationErrorCodeNames,
+  PlanLimitNames,
+  StaffAuthErrorCodeNames,
+  StaffInviteErrorCodeNames,
+  TariffErrorCodeNames
+} from '@afk4/contracts';
 import type { MessageKey } from '@afk4/i18n';
 import { HostBridgeRequestError, isHostBridgeUnavailableError } from './hostBridge';
 
@@ -27,14 +35,14 @@ const CODE_KEYS = {
   wizard_platform_address_unusable: 'setup.wizard.device.error.platformAddress',
 
   // Коды сервера: почему он отказал. Эти причины человек за мастером правит сам.
-  too_many_password_attempts: 'setup.wizard.error.tooManyPasswordAttempts',
-  tariff_name_taken: 'setup.wizard.error.tariffNameTaken',
-  seat_occupied: 'setup.wizard.error.seatOccupied',
-  seat_session_active: 'setup.wizard.error.seatSessionActive',
-  invalid_phone: 'setup.wizard.error.invalidPhone',
-  staff_phone_taken: 'setup.wizard.error.staffPhoneTaken',
-  staff_username_taken: 'setup.wizard.error.staffUserNameTaken',
-  plan_limit_reached: 'setup.wizard.error.planLimitReached'
+  [StaffAuthErrorCodeNames.TooManyPasswordAttempts]: 'setup.wizard.error.tooManyPasswordAttempts',
+  [TariffErrorCodeNames.NameTaken]: 'setup.wizard.error.tariffNameTaken',
+  [InstallErrorCodeNames.SeatOccupied]: 'setup.wizard.error.seatOccupied',
+  [InstallErrorCodeNames.SeatSessionActive]: 'setup.wizard.error.seatSessionActive',
+  [PhoneVerificationErrorCodeNames.InvalidPhone]: 'setup.wizard.error.invalidPhone',
+  [StaffInviteErrorCodeNames.PhoneTaken]: 'setup.wizard.error.staffPhoneTaken',
+  [StaffInviteErrorCodeNames.UserNameTaken]: 'setup.wizard.error.staffUserNameTaken',
+  [PlanLimitNames.ReachedCode]: 'setup.wizard.error.planLimitReached'
 } as const satisfies Record<string, MessageKey>;
 
 /**

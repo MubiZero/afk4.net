@@ -1,5 +1,5 @@
 import type { MessageKey } from '@afk4/i18n';
-import { majorToMinor, minorToMajor } from '@/lib/money';
+import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
 import type { OrganizationSubscription, UpdateSubscriptionRequest } from '@/api/types';
 
 export const SUBSCRIPTION_STATUS_OPTIONS = ['trial', 'active', 'past_due', 'cancelled'] as const;
@@ -34,13 +34,13 @@ export function subscriptionToForm(subscription: OrganizationSubscription): Subs
     billingInterval: subscription.billingInterval,
     status: subscription.status,
     cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
-    amount: String(minorToMajor(subscription.amountMinorUnits)),
+    amount: formatMoneyInput(subscription.amountMinorUnits),
     currentPeriodEnd: subscription.currentPeriodEndUtc.slice(0, 10),
     discountKind,
     discountValue: discountKind === 'percent'
       ? String(subscription.discountPercent)
       : discountKind === 'amount'
-        ? String(minorToMajor(subscription.discountAmountMinorUnits ?? 0))
+        ? formatMoneyInput(subscription.discountAmountMinorUnits ?? 0)
         : '',
     discountUntil: subscription.discountUntilUtc?.slice(0, 10) ?? '',
     discountReason: subscription.discountReason ?? ''
@@ -51,8 +51,7 @@ export function subscriptionToForm(subscription: OrganizationSubscription): Subs
 /// сервера на языке его полей («DiscountPercent must be between 1 and 100») человеку за панелью
 /// ничего не объясняет, а до отправки мы можем сказать то же самое по-человечески.
 export function validateSubscriptionForm(form: SubscriptionForm): MessageKey | null {
-  const amount = parseDecimal(form.amount);
-  if (amount === null || amount < 0) {
+  if (parseMoneyInput(form.amount) === null) {
     return 'platform.organization.subscriptionForm.error.amount';
   }
 
@@ -65,14 +64,14 @@ export function validateSubscriptionForm(form: SubscriptionForm): MessageKey | n
   }
 
   if (form.discountKind === 'percent') {
-    const percent = parseDecimal(form.discountValue);
-    if (percent === null || !Number.isInteger(percent) || percent < 1 || percent > 100) {
+    const percent = parseDiscountPercent(form.discountValue);
+    if (percent === null || percent < 1 || percent > 100) {
       return 'platform.organization.subscriptionForm.error.discountPercent';
     }
   }
 
   if (form.discountKind === 'amount') {
-    const value = parseDecimal(form.discountValue);
+    const value = parseMoneyInput(form.discountValue);
     if (value === null || value <= 0) {
       return 'platform.organization.subscriptionForm.error.discountAmount';
     }
@@ -89,10 +88,9 @@ export function subscriptionFormToRequest(
   form: SubscriptionForm,
   subscription: OrganizationSubscription
 ): UpdateSubscriptionRequest {
-  const amountMinorUnits = majorToMinor(parseDecimal(form.amount) ?? 0);
+  const amountMinorUnits = parseMoneyInput(form.amount) ?? 0;
   const hadDiscount = subscription.discountPercent !== null || subscription.discountAmountMinorUnits !== null;
-  const discountValue = parseDecimal(form.discountValue);
-
+  
   return {
     planCode: form.planCode !== subscription.planCode ? form.planCode : null,
     billingInterval: form.billingInterval !== subscription.billingInterval ? form.billingInterval : null,
@@ -104,8 +102,8 @@ export function subscriptionFormToRequest(
       : null,
     paymentGraceUntilUtc: null,
     clearPaymentGrace: null,
-    discountPercent: form.discountKind === 'percent' && discountValue !== null ? discountValue : null,
-    discountAmountMinorUnits: form.discountKind === 'amount' && discountValue !== null ? majorToMinor(discountValue) : null,
+    discountPercent: form.discountKind === 'percent' ? parseDiscountPercent(form.discountValue) : null,
+    discountAmountMinorUnits: form.discountKind === 'amount' ? parseMoneyInput(form.discountValue) : null,
     discountUntilUtc: form.discountKind !== 'none' && form.discountUntil.length > 0
       ? new Date(`${form.discountUntil}T00:00:00Z`).toISOString()
       : null,
@@ -118,7 +116,7 @@ export function subscriptionFormToRequest(
   };
 }
 
-function parseDecimal(value: string): number | null {
-  const parsed = Number.parseFloat(value.replace(',', '.'));
-  return Number.isFinite(parsed) ? parsed : null;
+/// Процент скидки только целый: «12,5» и «12abc» не процент.
+function parseDiscountPercent(value: string): number | null {
+  return /^\s*\d+\s*$/.test(value) ? Number(value) : null;
 }

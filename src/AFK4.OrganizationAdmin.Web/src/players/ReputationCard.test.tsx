@@ -16,7 +16,7 @@ function renderCard(state: ReputationState, ask = () => {}) {
 describe('ReputationCard', () => {
   it('без номера и без личности объясняет, почему спрашивать нечего, и не предлагает кнопку', () => {
     renderCard({ status: 'noPhone' });
-    expect(screen.getByText('Ни номера, ни личности — сеть не поймёт, о ком спрашивать.')).toBeInTheDocument();
+    expect(screen.getByText('Ни номера, ни личности: сеть не поймёт, о ком спрашивать.')).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
   });
 
@@ -61,7 +61,7 @@ describe('ReputationCard', () => {
 
   it('отказ показывает настоящую причину и даёт спросить ещё раз', () => {
     const ask = mock(() => {});
-    renderCard({ status: 'failed', detail: 'Слишком много запросов подряд — подождите минуту.' }, ask);
+    renderCard({ status: 'failed', detail: 'Слишком много запросов подряд. Подождите минуту.' }, ask);
     expect(screen.getByRole('alert')).toHaveTextContent('Слишком много запросов подряд');
     screen.getByRole('button', { name: 'Спросить ещё раз' }).click();
     expect(ask).toHaveBeenCalledTimes(1);

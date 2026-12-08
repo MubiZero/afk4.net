@@ -36,7 +36,7 @@ describe('Сеть → Реклама', () => {
     const tajik = within(card).getByText('Интернети бемаҳдуд');
     const russian = within(card).getByText('Безлимит — Для игроков');
     expect(tajik.compareDocumentPosition(russian) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(card).getByText(/^1\s?240 показов · 186 мин на экране$/)).toBeInTheDocument();
+    expect(within(card).getByText(/^1\s?240 показов · 3 ч 6 мин на экране$/)).toBeInTheDocument();
     expect(within(card).getByText(/^Продавец: ООО «Сомон Телеком» · ИНН 123456789 · Душанбе · Подлежит обязательной сертификации · Предложение действует до/))
       .toBeInTheDocument();
     expect(screen.getByText(/распространитель рекламы/)).toBeInTheDocument();
@@ -83,7 +83,7 @@ describe('Сеть → Реклама', () => {
     await waitFor(() => expect(client.reportPlatformAd).toHaveBeenCalledWith('c1', 'minors', 'Ночью у детей'));
     expect(await screen.findByText('Жалоба отправлена. AFK4 проверит рекламу и ответит.')).toBeInTheDocument();
     const after = screen.getByText('Интернети бемаҳдуд').closest('li')!;
-    expect(within(after).getByText('Жалоба отправлена — AFK4 проверит')).toBeInTheDocument();
+    expect(within(after).getByText('Жалоба отправлена, AFK4 проверит')).toBeInTheDocument();
     expect(within(after).queryByRole('button', { name: 'Пожаловаться' })).toBeNull();
   });
 });

@@ -1,5 +1,4 @@
 using System.Net.Sockets;
-using System.Text.Json;
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Devices;
@@ -14,21 +13,6 @@ namespace AFK4.Platform.Api.Endpoints;
 
 internal static partial class EndpointHelpers
 {
-    /// <summary>
-    /// На связи ли машина прямо сейчас.
-    ///
-    /// Флаг <c>IsOnline</c> в базе залипает: его ставит каждое сердцебиение, а снимают только
-    /// руками при удалении устройства. Машина, у которой выдернули сеть или питание, оставалась
-    /// «в сети» навсегда — и список устройств показывал зелёный значок связи у мёртвого ПК.
-    /// Правда — во времени последнего сердцебиения; ровно так уже считает карта зала.
-    /// </summary>
-    public static bool IsDeviceOnline(DeviceEntity device, DateTimeOffset now, int staleHeartbeatSeconds)
-    {
-        return device.IsOnline
-            && device.LastHeartbeatAtUtc is { } lastHeartbeatAtUtc
-            && lastHeartbeatAtUtc >= now - TimeSpan.FromSeconds(staleHeartbeatSeconds);
-    }
-
     public static async Task<IReadOnlyList<DeviceInventoryItemDto>> LoadBranchDeviceInventoryAsync(
         PlatformDbContext dbContext,
         Guid organizationId,
@@ -128,7 +112,7 @@ internal static partial class EndpointHelpers
             .ToDictionaryAsync(group => group.DeviceId, group => group.Count, cancellationToken);
         var pendingCommandCounts = await dbContext.DeviceCommands
             .AsNoTracking()
-            .Where(command => deviceIds.Contains(command.DeviceId) && command.Status == "Pending")
+            .Where(command => deviceIds.Contains(command.DeviceId) && command.Status == DeviceCommandStatusNames.Pending)
             .GroupBy(command => command.DeviceId)
             .Select(group => new { DeviceId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(group => group.DeviceId, group => group.Count, cancellationToken);
@@ -140,7 +124,7 @@ internal static partial class EndpointHelpers
             .ToListAsync(cancellationToken);
         var failedCommandCounts = await dbContext.DeviceCommands
             .AsNoTracking()
-            .Where(command => deviceIds.Contains(command.DeviceId) && (command.Status == "Failed" || command.Status == "Rejected"))
+            .Where(command => deviceIds.Contains(command.DeviceId) && (command.Status == DeviceCommandStatusNames.Failed || command.Status == DeviceCommandStatusNames.Rejected))
             .GroupBy(command => command.DeviceId)
             .Select(group => new { DeviceId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(group => group.DeviceId, group => group.Count, cancellationToken);
@@ -165,7 +149,7 @@ internal static partial class EndpointHelpers
                 ShellVersion: device.ShellVersion,
                 EnrolledAtUtc: device.EnrolledAtUtc,
                 LastHeartbeatAtUtc: device.LastHeartbeatAtUtc,
-                IsOnline: IsDeviceOnline(device, onlineWindow.NowUtc, onlineWindow.StaleHeartbeatSeconds),
+                IsOnline: DeviceLiveness.IsOnline(device, onlineWindow.NowUtc, onlineWindow.StaleHeartbeatSeconds),
                 IsLocked: device.IsLocked,
                 SeatId: seat?.SeatId,
                 SeatName: seat?.Name,
@@ -474,185 +458,5 @@ internal static partial class EndpointHelpers
                 .Group(DeviceHubGroups.Branch(device.BranchId))
                 .SendAsync(DeviceRealtimeEvents.DeviceStatusChanged, status, cancellationToken);
         }
-    }
-
-    public static async Task<IResult> CompleteReconciliationAsync(
-        PlatformDbContext dbContext,
-        IDeviceCommandDispatchService commandDispatchService,
-        DeviceSessionSnapshotRequest request,
-        string action,
-        string reason,
-        SessionEntity? session,
-        SessionLeaseDto? lease,
-        bool dispatchCommand,
-        DateTimeOffset recordedAtUtc,
-        CancellationToken cancellationToken)
-    {
-        var sessionId = session?.SessionId ?? request.ActiveSessionId ?? request.ActiveLease?.SessionId;
-
-        var shouldDispatchCommand = dispatchCommand &&
-            (action != "lock" ||
-                sessionId is null ||
-                !await HasInFlightOrAcceptedLockCommandAsync(
-                    dbContext,
-                    request.DeviceId,
-                    sessionId.Value,
-                    cancellationToken));
-
-        if (shouldDispatchCommand)
-        {
-            var payload = CreateReconciliationCommandPayload(action, reason, sessionId, lease);
-            await commandDispatchService.DispatchAsync(
-                request.DeviceId,
-                new CreateDeviceCommandRequest(action, payload),
-                cancellationToken);
-        }
-
-        if (session is not null)
-        {
-            dbContext.SessionEvents.Add(new SessionEventEntity
-            {
-                SessionEventId = Guid.NewGuid(),
-                SessionId = session.SessionId,
-                OrganizationId = session.OrganizationId,
-                BranchId = session.BranchId,
-                EventType = "device-reconciled",
-                ActorStaffUserId = null,
-                DeviceId = request.DeviceId,
-                CreatedAtUtc = recordedAtUtc,
-                DetailsJson = JsonSerializer.Serialize(new
-                {
-                    action,
-                    reason,
-                    request.ActiveSessionId,
-                    request.ObservedAtUtc,
-                    request.PendingLocalEventCount
-                })
-            });
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
-
-        return Results.Ok(new SessionReconciliationResponse(
-            Action: action,
-            Reason: reason,
-            SessionId: sessionId,
-            Lease: lease));
-    }
-
-    public static async Task<bool> HasInFlightOrAcceptedLockCommandAsync(
-        PlatformDbContext dbContext,
-        Guid deviceId,
-        Guid sessionId,
-        CancellationToken cancellationToken)
-    {
-        var commands = await dbContext.DeviceCommands
-            .AsNoTracking()
-            .Where(command =>
-                command.DeviceId == deviceId &&
-                command.Type == DeviceCommandTypeNames.Lock &&
-                (command.Status == "Pending" ||
-                    command.Status == "Accepted" ||
-                    command.Status == "Completed"))
-            .Select(command => command.PayloadJson)
-            .ToListAsync(cancellationToken);
-
-        return commands.Any(payloadJson => TryReadCommandSessionId(payloadJson) == sessionId);
-    }
-
-    public static Guid? TryReadCommandSessionId(string payloadJson)
-    {
-        try
-        {
-            using var document = JsonDocument.Parse(payloadJson);
-            return document.RootElement.TryGetProperty("sessionId", out var sessionIdElement) &&
-                sessionIdElement.ValueKind == JsonValueKind.String &&
-                Guid.TryParse(sessionIdElement.GetString(), out var sessionId)
-                    ? sessionId
-                    : null;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
-
-    public static Dictionary<string, string> CreateReconciliationCommandPayload(
-        string action,
-        string reason,
-        Guid? sessionId,
-        SessionLeaseDto? lease)
-    {
-        var payload = new Dictionary<string, string>
-        {
-            ["reason"] = reason
-        };
-
-        if (sessionId is not null)
-        {
-            payload["sessionId"] = sessionId.Value.ToString("D");
-        }
-
-        if (action == "unlock" && lease is not null)
-        {
-            payload["sessionLease"] = JsonSerializer.Serialize(lease, new JsonSerializerOptions(JsonSerializerDefaults.Web));
-        }
-
-        return payload;
-    }
-
-    public static bool LocalLeaseMatches(
-        DeviceSessionSnapshotRequest request,
-        SessionEntity cloudSession,
-        SessionLeaseDto currentLease,
-        DateTimeOffset now)
-    {
-        var localLease = request.ActiveLease;
-
-        return localLease is not null &&
-            request.ActiveSessionId == cloudSession.SessionId &&
-            localLease.SessionId == cloudSession.SessionId &&
-            localLease.OrganizationId == cloudSession.OrganizationId &&
-            localLease.BranchId == cloudSession.BranchId &&
-            localLease.DeviceId == cloudSession.DeviceId &&
-            localLease.SeatId == cloudSession.SeatId &&
-            localLease.Sequence == currentLease.Sequence &&
-            string.Equals(localLease.Signature, currentLease.Signature, StringComparison.Ordinal) &&
-            localLease.ExpiresAtUtc > now;
-    }
-
-    public static async Task<SessionLeaseDto?> LoadCurrentLeaseAsync(
-        PlatformDbContext dbContext,
-        SessionEntity session,
-        CancellationToken cancellationToken)
-    {
-        var leaseEntity = session.CurrentLeaseId is null
-            ? await dbContext.SessionLeases
-                .Where(lease => lease.SessionId == session.SessionId)
-                .OrderByDescending(lease => lease.Sequence)
-                .FirstOrDefaultAsync(cancellationToken)
-            : await dbContext.SessionLeases
-                .SingleOrDefaultAsync(lease => lease.SessionLeaseId == session.CurrentLeaseId, cancellationToken);
-
-        if (leaseEntity is null)
-        {
-            return null;
-        }
-
-        var lease = JsonSerializer.Deserialize<SessionLeaseDto>(
-            leaseEntity.PayloadJson,
-            new JsonSerializerOptions(JsonSerializerDefaults.Web));
-
-        return lease ?? new SessionLeaseDto(
-            SessionId: leaseEntity.SessionId,
-            OrganizationId: leaseEntity.OrganizationId,
-            BranchId: leaseEntity.BranchId,
-            SeatId: leaseEntity.SeatId,
-            DeviceId: leaseEntity.DeviceId,
-            State: leaseEntity.State,
-            Sequence: leaseEntity.Sequence,
-            IssuedAtUtc: leaseEntity.IssuedAtUtc,
-            ExpiresAtUtc: leaseEntity.ExpiresAtUtc,
-            SignatureAlgorithm: leaseEntity.SignatureAlgorithm,
-            Signature: leaseEntity.Signature);
     }
 }

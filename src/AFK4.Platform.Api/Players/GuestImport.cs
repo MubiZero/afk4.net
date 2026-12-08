@@ -1,10 +1,9 @@
 using System.Data;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Players;
 using Microsoft.EntityFrameworkCore;
@@ -21,8 +20,6 @@ public sealed class GuestImport(PlatformDbContext db, TimeProvider clock)
 {
     private const string Operation = "guest-import";
 
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     private sealed record Line(int Row, string Phone, string Name, long Balance, long Bonus);
 
     /// <summary>
@@ -32,10 +29,10 @@ public sealed class GuestImport(PlatformDbContext db, TimeProvider clock)
     public async Task<(GuestImportResultDto Result, bool Replayed)> RunAsync(
         Guid organizationId, Guid branchId, Guid actorStaffUserId, GuestImportRequest request, CancellationToken ct)
     {
-        var keyHash = BillingCommandIdempotencyKeyHasher.Hash(request.IdempotencyKey);
+        var keyHash = IdempotencyRules.HashKey(request.IdempotencyKey);
         if (!request.DryRun && await ReplayAsync(organizationId, branchId, keyHash, ct) is { } replay) return (replay, true);
 
-        var currency = request.CurrencyCode.Trim().ToUpperInvariant();
+        var currency = CurrencyCodes.Normalize(request.CurrencyCode);
         var issues = new List<GuestImportIssueDto>();
         var lines = new List<Line>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -43,7 +40,7 @@ public sealed class GuestImport(PlatformDbContext db, TimeProvider clock)
         {
             var row = request.Rows[index];
             var number = index + 1;
-            var phone = NormalizePhone(row.Phone);
+            var phone = PhoneNumberNormalizer.Normalize(row.Phone);
             if (phone is null) { issues.Add(new(number, GuestImportIssueNames.InvalidPhone)); continue; }
             var name = row.Name?.Trim() ?? string.Empty;
             if (name.Length == 0) { issues.Add(new(number, GuestImportIssueNames.MissingName)); continue; }
@@ -64,7 +61,7 @@ public sealed class GuestImport(PlatformDbContext db, TimeProvider clock)
             .Where(player => player.OrganizationId == organizationId && player.PhoneNumber != null)
             .ToListAsync(ct);
         var byPhone = existing
-            .GroupBy(player => NormalizePhone(player.PhoneNumber) ?? string.Empty)
+            .GroupBy(player => PhoneNumberNormalizer.Normalize(player.PhoneNumber) ?? string.Empty)
             .Where(group => group.Key.Length > 0)
             .ToDictionary(group => group.Key, group => group.OrderBy(player => player.CreatedAtUtc).First());
         var imported = (await db.LedgerEntries.AsNoTracking()
@@ -92,7 +89,7 @@ public sealed class GuestImport(PlatformDbContext db, TimeProvider clock)
                 player = new PlayerAccountEntity
                 {
                     PlayerAccountId = Guid.NewGuid(), OrganizationId = organizationId, HomeBranchId = branchId,
-                    DisplayName = line.Name, PhoneNumber = "+" + line.Phone, IsActive = true, CreatedAtUtc = now
+                    DisplayName = line.Name, PhoneNumber = PhoneNumberNormalizer.ToE164(line.Phone), IsActive = true, CreatedAtUtc = now
                 };
                 if (!request.DryRun) db.PlayerAccounts.Add(player);
                 byPhone[line.Phone] = player;
@@ -115,24 +112,12 @@ public sealed class GuestImport(PlatformDbContext db, TimeProvider clock)
         db.BillingCommandIdempotency.Add(new BillingCommandIdempotencyEntity
         {
             BillingCommandIdempotencyId = Guid.NewGuid(), OrganizationId = organizationId, BranchId = branchId, Operation = Operation,
-            IdempotencyKeyHash = keyHash, RequestHash = Hash(request), ResponseJson = JsonSerializer.Serialize(result, Json),
+            IdempotencyKeyHash = keyHash, RequestHash = IdempotencyRules.HashRequest(request with { DryRun = false }), ResponseJson = JsonSerializer.Serialize(result, JsonSerializerOptions.Web),
             CreatedAtUtc = now, ExpiresAtUtc = now.AddDays(7)
         });
         await db.SaveChangesAsync(ct);
         await transaction!.CommitAsync(ct);
         return (result, false);
-    }
-
-    /// <summary>
-    /// Номер в выгрузке прежней программы бывает местным — девять цифр таджикского мобильного без
-    /// кода страны. Такой получает +992; остальное — как в регистрации: код страны обязателен.
-    /// </summary>
-    public static string? NormalizePhone(string? raw)
-    {
-        if (string.IsNullOrWhiteSpace(raw)) return null;
-        var digits = new string(raw.Where(char.IsAsciiDigit).ToArray());
-        if (digits.Length == 9) digits = "992" + digits;
-        return PhoneNumberNormalizer.Normalize(digits);
     }
 
     private void AddOpening(PlayerAccountEntity player, Guid organizationId, Guid branchId, Guid actor, long amount,
@@ -153,9 +138,6 @@ public sealed class GuestImport(PlatformDbContext db, TimeProvider clock)
         var stored = await db.BillingCommandIdempotency.AsNoTracking().SingleOrDefaultAsync(record =>
             record.OrganizationId == organizationId && record.BranchId == branchId && record.Operation == Operation
             && record.IdempotencyKeyHash == keyHash, ct);
-        return stored is null ? null : JsonSerializer.Deserialize<GuestImportResultDto>(stored.ResponseJson, Json);
+        return stored is null ? null : JsonSerializer.Deserialize<GuestImportResultDto>(stored.ResponseJson, JsonSerializerOptions.Web);
     }
-
-    private static string Hash(GuestImportRequest request) =>
-        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(request with { DryRun = false }, Json))));
 }

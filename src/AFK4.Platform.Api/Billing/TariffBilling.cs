@@ -6,7 +6,7 @@ namespace AFK4.Platform.Api.Billing;
 /// the live accrued-cost display and the checkout charge.
 /// </summary>
 public readonly record struct TariffPricing(
-    long PricePerMinuteMinorUnits,
+    long PricePerHourMinorUnits,
     int MinimumBillableMinutes,
     int RoundingIncrementMinutes,
     string CurrencyCode);
@@ -46,7 +46,7 @@ public static class TariffBilling
 
         try
         {
-            var amountMinorUnits = checked(billableMinutes * pricing.PricePerMinuteMinorUnits);
+            var amountMinorUnits = AmountForMinutes(pricing.PricePerHourMinorUnits, billableMinutes);
             return new TariffComputation(billableMinutes, amountMinorUnits, pricing.CurrencyCode);
         }
         catch (OverflowException)
@@ -54,6 +54,13 @@ public static class TariffBilling
             return null;
         }
     }
+
+    /// <summary>
+    /// Единственное место, где цена за час превращается в сумму за минуты: целые дирамы, половина
+    /// округляется вверх. Бросает <see cref="OverflowException"/> на переполнении.
+    /// </summary>
+    public static long AmountForMinutes(long pricePerHourMinorUnits, int minutes) =>
+        checked((minutes * pricePerHourMinorUnits + 30) / 60);
 
     /// <summary>
     /// Цена продления идущей сессии. Минимум тарифа — минимум сессии, его оплатили на старте: к

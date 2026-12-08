@@ -76,7 +76,7 @@ void main() {
   testWidgets('причина отказа называется словами', (tester) async {
     for (final (status, message) in [
       (400, 'Проверьте номер телефона'),
-      (429, 'Код уже отправлен — подождите немного'),
+      (429, 'Код уже отправлен, подождите немного'),
       (502, 'SMS не отправилась. Попробуйте позже'),
     ]) {
       await tester.pumpWidget(
@@ -156,7 +156,7 @@ void main() {
     await tester.tap(find.text('Подтвердить'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Код устарел — запросите новый'), findsOneWidget);
+    expect(find.text('Код устарел, запросите новый'), findsOneWidget);
     expect(find.text('Прислать код'), findsOneWidget);
   });
 

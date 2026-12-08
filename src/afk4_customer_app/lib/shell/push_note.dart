@@ -43,7 +43,7 @@ class PushNote extends StatelessWidget {
           ),
         IconButton(
           onPressed: onDismiss,
-          icon: const Icon(Icons.close, size: 18),
+          icon: const Icon(Icons.close, size: IconSize.md),
           color: theme.colorScheme.onSecondaryContainer,
           tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
         ),

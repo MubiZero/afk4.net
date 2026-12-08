@@ -9,8 +9,8 @@ public sealed record ShopOrderDto(
     Guid SeatId,
     Guid PlayerAccountId,
     string PlayerDisplayName,
-    // `placed` и `accepted` — заказ ещё в работе, за ним есть смысл следить и его ещё можно
-    // отменить. После «принесли» отменять нечего. Одно из ShopOrderStatusNames.
+    // `placed` и `accepted` — заказ ещё в работе, за ним есть смысл следить. После «принесли»
+    // следить не за чем. Одно из ShopOrderStatusNames.
     string Status,
     MoneyDto Total,
     IReadOnlyList<ShopOrderLineDto> Lines,
@@ -24,4 +24,7 @@ public sealed record ShopOrderDto(
     Guid? PosSaleId = null,
     // Имя места на стене — «PC-12»: туда и несут заказ. Без него лента на стойке могла показать
     // только идентификатор места, который вслух никто не произносит.
-    string? SeatName = null);
+    string? SeatName = null,
+    // Может ли сам игрок отменить заказ сейчас. Правило считает сервер, клиент его не угадывает:
+    // кнопку «Отменить» показывают только при true.
+    bool CanCancel = false);

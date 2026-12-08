@@ -1,5 +1,5 @@
 import type { PosProductDto, StockMovementDto } from '../operatorApiClients';
-import { readMoney, readNumber, readString } from '../operatorHelpers';
+import { toDateInputValue } from '../operatorHelpers';
 
 export type MovementType = 'purchase' | 'sale' | 'refund' | 'adjustment';
 export type JournalTypeFilter = 'all' | MovementType;
@@ -22,24 +22,24 @@ export interface JournalRow {
 const DAY_MS = 86_400_000;
 
 export function mapMovementsToRows(movements: StockMovementDto[], catalog: PosProductDto[]): JournalRow[] {
-  const byId = new Map(catalog.map((product) => [readString(product, 'productId'), product]));
+  const byId = new Map(catalog.map((product) => [product.productId, product]));
   return movements.map((movement) => {
-    const productId = readString(movement, 'productId');
+    const productId = movement.productId;
     const product = byId.get(productId);
-    const quantityDelta = readNumber(movement, 'quantityDelta', 0);
-    const unitCostMinorUnits = readMoney(movement, 'unitCost')?.minorUnits ?? 0;
+    const quantityDelta = movement.quantityDelta;
+    const unitCostMinorUnits = movement.unitCost.minorUnits;
     return {
-      id: readString(movement, 'stockMovementId'),
+      id: movement.stockMovementId,
       productId,
-      name: product ? readString(product, 'name', productId) : productId,
-      sku: product ? readString(product, 'sku') : '',
-      type: readString(movement, 'movementType'),
+      name: product ? (product.name || productId) : productId,
+      sku: product ? product.sku : '',
+      type: movement.movementType,
       quantityDelta,
       unitCostMinorUnits,
       sumMinorUnits: Math.abs(quantityDelta) * unitCostMinorUnits,
-      reason: readString(movement, 'reason'),
-      who: readString(movement, 'createdByDisplayName'),
-      createdAtUtc: readString(movement, 'createdAtUtc'),
+      reason: movement.reason,
+      who: movement.createdByDisplayName ?? '',
+      createdAtUtc: movement.createdAtUtc,
     };
   });
 }
@@ -68,11 +68,11 @@ export function filterByType(rows: JournalRow[], filter: JournalTypeFilter): Jou
 
 export function filterByPeriod(rows: JournalRow[], period: JournalPeriod, nowMs: number): JournalRow[] {
   if (period === 'all') return rows;
-  const startOfUtcDay = nowMs - (nowMs % DAY_MS);
-  const threshold = period === 'today' ? startOfUtcDay : nowMs - 7 * DAY_MS;
+  const today = clubDayKey(nowMs);
   return rows.filter((row) => {
     const ms = Date.parse(row.createdAtUtc);
-    return Number.isFinite(ms) && ms >= threshold;
+    if (!Number.isFinite(ms)) return false;
+    return period === 'today' ? clubDayKey(ms) === today : ms >= nowMs - 7 * DAY_MS;
   });
 }
 
@@ -81,12 +81,20 @@ export interface DayGroup {
   rows: JournalRow[];
 }
 
-// Группировка по UTC-календарному дню; дни — от новых к старым, строки внутри — как пришли (бэк отдаёт desc).
+/**
+ * День по часам клуба (часы ПК, как во всей Панели), а не по UTC: иначе продажа с 00:00 до 05:00 по Душанбе
+ * уезжала во «вчера».
+ */
+export function clubDayKey(ms: number): string {
+  return toDateInputValue(new Date(ms));
+}
+
+// Дни от новых к старым, строки внутри как пришли (бэк отдаёт desc).
 export function groupByDay(rows: JournalRow[]): DayGroup[] {
   const groups: DayGroup[] = [];
   const index = new Map<string, DayGroup>();
   for (const row of rows) {
-    const dayKey = row.createdAtUtc.slice(0, 10);
+    const dayKey = clubDayKey(Date.parse(row.createdAtUtc));
     let group = index.get(dayKey);
     if (!group) {
       group = { dayKey, rows: [] };

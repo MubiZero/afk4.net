@@ -3,6 +3,11 @@ import 'package:flutter/material.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 
+
+/// Насколько вперёд календарь брони даёт выбрать день. Сервер дальних броней не запрещает; год —
+/// граница здравого смысла, чтобы листать было куда, но не до бесконечности.
+const Duration bookingHorizon = Duration(days: 365);
+
 /// Выбор даты и времени одним нажатием: сначала день, следом час.
 ///
 /// На телефоне это системные диалоги, а не поле ввода: набирать дату руками неудобно и
@@ -61,7 +66,7 @@ class DateTimeField extends StatelessWidget {
       context: context,
       initialDate: initial.isBefore(firstAllowed) ? firstAllowed : initial,
       firstDate: DateTime(firstAllowed.year, firstAllowed.month, firstAllowed.day),
-      lastDate: firstAllowed.add(const Duration(days: 365)),
+      lastDate: firstAllowed.add(bookingHorizon),
     );
     if (day == null || !context.mounted) return;
 

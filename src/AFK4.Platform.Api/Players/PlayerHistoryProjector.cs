@@ -1,5 +1,6 @@
 using AFK4.Platform.Api.Common;
 using AFK4.Platform.Api.Data;
+using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Sessions;
@@ -66,7 +67,7 @@ public static class PlayerHistoryProjector
             var hasReceipt = receiptBySession.TryGetValue(session.SessionId, out var receipt);
             var grandTotal = hasReceipt ? receipt!.TotalMinorUnits : posTotal;
             var timeCharge = grandTotal - posTotal;
-            var currency = hasReceipt ? receipt!.CurrencyCode : "TJS";
+            var currency = hasReceipt ? receipt!.CurrencyCode : CurrencyCodes.Default;
 
             items.Add(new PlayerVisitDto(
                 session.SessionId,

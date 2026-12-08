@@ -1,4 +1,5 @@
 import type { TariffOptionDto } from '@afk4/contracts';
+import { priceForMinutes } from '@afk4/money';
 
 /** Номер сессии у записей кассы, которые не о сессии: продажа и смена. */
 export const NO_SESSION = '00000000-0000-0000-0000-000000000000';
@@ -45,7 +46,7 @@ export interface OfflineSession {
   deviceAddress: string;
   tariffRuleVersionId: string;
   tariffName: string;
-  pricePerMinuteMinorUnits: number;
+  pricePerHourMinorUnits: number;
   roundingIncrementMinutes: number;
   currencyCode: string;
   startedAtUtc: string;
@@ -72,7 +73,7 @@ export function foldOfflineSessions(records: OfflineJournalRecord[], tariffs: Ta
         deviceAddress: record.deviceAddress,
         tariffRuleVersionId: record.tariffRuleVersionId ?? '',
         tariffName: record.tariffName ?? tariff?.name ?? '',
-        pricePerMinuteMinorUnits: tariff?.pricePerMinuteMinorUnits ?? 0,
+        pricePerHourMinorUnits: tariff?.pricePerHourMinorUnits ?? 0,
         roundingIncrementMinutes: tariff?.roundingIncrementMinutes ?? 1,
         currencyCode: record.currencyCode ?? 'TJS',
         startedAtUtc: record.occurredAtUtc,
@@ -130,11 +131,11 @@ export function liveOfflineSessionsBySeat(sessions: Map<string, OfflineSession>,
  * Цена продления по правилам сервера (TariffBilling.ComputeForExtension): минимум тарифа уже оплачен на
  * старте, остаётся шаг округления вверх.
  */
-export function extensionPrice(session: Pick<OfflineSession, 'pricePerMinuteMinorUnits' | 'roundingIncrementMinutes'>, minutes: number): number {
+export function extensionPrice(session: Pick<OfflineSession, 'pricePerHourMinorUnits' | 'roundingIncrementMinutes'>, minutes: number): number {
   if (!(minutes > 0)) return 0;
   const step = session.roundingIncrementMinutes;
   const billable = step > 1 ? Math.ceil(minutes / step) * step : minutes;
-  return billable * session.pricePerMinuteMinorUnits;
+  return priceForMinutes(session.pricePerHourMinorUnits, billable);
 }
 
 /**

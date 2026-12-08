@@ -1,3 +1,4 @@
+import { Switch } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { currencySymbol } from '@afk4/money';
 import { LoadFailureState } from '../../../operatorPrimitives';
@@ -36,17 +37,7 @@ export function BirthdayGiftSection({ controller: c, currencyCode, hasBackend }:
     <>
       <div className={`payset-rule${c.enabled ? ' is-on' : ''}`}>
         <div className="payset-rule-top">
-          <label className="payset-switch">
-            <input
-              type="checkbox"
-              aria-label={t('op.birthdayGift.enabled')}
-              checked={c.enabled}
-              disabled={c.disabled}
-              onChange={(event) => c.setEnabled(event.currentTarget.checked)}
-            />
-            <span className="payset-track" />
-            <span className="payset-knob" />
-          </label>
+          <Switch aria-label={t('op.birthdayGift.enabled')} checked={c.enabled} disabled={c.disabled} onCheckedChange={c.setEnabled} />
           <div className="payset-rule-text">
             <div className="payset-rule-name">{t('op.birthdayGift.enabled')}</div>
             <div className="payset-rule-hint">{t('op.birthdayGift.enabledHint')}</div>

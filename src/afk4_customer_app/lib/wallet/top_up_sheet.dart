@@ -14,15 +14,21 @@ import '../shell/app_sheet.dart';
 import '../shell/group_header.dart';
 import '../theme/space.dart';
 import '../shell/status_badge.dart';
+import '../shell/api_error_text.dart';
+import '../shell/poll.dart';
 
 /// Чем кончилось пополнение. Заявку на стойку ещё понесёт администратор, а онлайн-оплата
 /// закрывается уже зачисленными деньгами — и говорить о них одинаково значит отправить
 /// заплатившего человека выяснять к стойке.
 enum TopUpOutcome { requested, paid }
 
+/// Тост после листа пополнения: одни и те же слова, откуда бы лист ни открыли.
+String topUpOutcomeText(L l, TopUpOutcome outcome) =>
+    outcome == TopUpOutcome.paid ? l.customerWalletPaid : l.customerWalletSent;
+
 /// Потолок одной заявки. Нужен не против богатых, а против ввода вроде `1e308`: он
 /// превращается в бесконечность, а та уезжает на сервер как `null`.
-const double maxTopUpMajor = 1000000;
+const int maxTopUpMajor = 1000000;
 
 /// Суммы, которые набирают чаще всего. Набирать их пальцем на телефоне — лишнее трение
 /// там, где хватает одного касания.
@@ -69,8 +75,7 @@ class TopUpSheet extends StatefulWidget {
 class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
   /// Сколько ждём ответа банка, прежде чем отпустить человека. Дольше пяти минут держать
   /// экран незачем: деньги, ушедшие позже, всё равно зачислит вебхук банка.
-  static const Duration _bankWait = Duration(minutes: 5);
-  static const Duration _pollEvery = Duration(seconds: 3);
+  final Poll _poll = Poll(every: const Duration(seconds: 3), limit: const Duration(minutes: 5));
 
   final TextEditingController _amount = TextEditingController();
   bool _pending = false;
@@ -84,8 +89,6 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
 
   /// Заявка, за которой сейчас следим, и время, до которого ждём банк.
   PlayerTopUpIntentDto? _awaiting;
-  DateTime? _deadline;
-  Timer? _poll;
 
   /// Зал, который назвал игрок. Ответ виден в той же форме, где его дали, и уходит наверх —
   /// чтобы бронь не спросила то же самое второй раз.
@@ -110,7 +113,7 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll.stop();
     WidgetsBinding.instance.removeObserver(this);
     _amount.dispose();
     super.dispose();
@@ -138,26 +141,26 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
 
   Future<void> _submit({bool online = false}) async {
     final l = L.of(context);
-    final major = double.tryParse(_amount.text.trim().replaceAll(',', '.'));
-    if (major == null || !major.isFinite || major <= 0 || major > maxTopUpMajor) {
+    final minorUnits = parseMoneyInput(_amount.text);
+    if (minorUnits == null || minorUnits <= 0 || minorUnits > maxTopUpMajor * 100) {
       _say(l.customerWalletAmountError);
       return;
     }
+    final method = online ? TopUpMethodNames.eskhata : TopUpMethodNames.counter;
 
     setState(() {
       _pending = true;
       _error = null;
     });
     try {
-      final minorUnits = majorToMinor(major);
       final intent = await widget.api.createTopUpIntent(
         amountMinorUnits: minorUnits,
         currencyCode: widget.currencyCode,
         branchId: _branchId,
-        method: online ? 'eskhata' : 'counter',
+        method: method,
         // Повтор после обрыва несёт тот же ключ: иначе у кассира будет вторая заявка на те же
         // деньги, а в банке — второй заказ. Другая сумма или другой способ — другая попытка.
-        idempotencyKey: _attempt.forSubject('$minorUnits:${online ? 'eskhata' : 'counter'}'),
+        idempotencyKey: _attempt.forSubject('$minorUnits:$method'),
       );
       if (!mounted) return;
       if (online) {
@@ -173,16 +176,15 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
         setState(() => _pending = false);
         // Клуб закрыл счёт — это решение клуба, а не сбой отправки: «попробуйте ещё раз» звало бы
         // человека повторять то, что не выйдет ни с какого раза.
-        _say(switch (error.message) {
-          'club_account_closed' => l.customerClubErrClosed,
-          'network_banned' => l.customerBanTitle,
-          // Клуб перестал принимать онлайн, пока лист был открыт: стойка при этом работает.
-          'online_payment_unavailable' => l.customerWalletOnlineUnavailable,
-          // Касса банка занята — это ожидание, а не поломка: через минуту она освободится, а
-          // стойка принимает деньги прямо сейчас.
-          'online_payment_busy' => l.customerWalletOnlineBusy,
-          _ => l.customerWalletSendError,
-        });
+        _say(error.describe(l,
+            codes: {
+              // Клуб перестал принимать онлайн, пока лист был открыт: стойка при этом работает.
+              PaymentIntentErrorCodeNames.onlinePaymentUnavailable: l.customerWalletOnlineUnavailable,
+              // Касса банка занята — это ожидание, а не поломка: через минуту она освободится, а
+              // стойка принимает деньги прямо сейчас.
+              PaymentIntentErrorCodeNames.onlinePaymentBusy: l.customerWalletOnlineBusy,
+            },
+            fallback: l.customerWalletSendError));
       }
     } catch (_) {
       // Любой другой сбой тоже обязан вернуть кнопки: незакрытое «Отправляем…» человек читает
@@ -211,11 +213,8 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
       return;
     }
 
-    setState(() {
-      _awaiting = intent;
-      _deadline = DateTime.now().add(_bankWait);
-    });
-    _poll = Timer.periodic(_pollEvery, (_) => unawaited(_checkPayment()));
+    setState(() => _awaiting = intent);
+    _poll.start(() => unawaited(_checkPayment()));
   }
 
   /// Одна попытка открыть ссылку. Телефон без приложения банка отвечает на `eskhata://` не
@@ -253,19 +252,19 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
     if (!mounted) return;
 
     final l = L.of(context);
-    if (payment == 'paid') {
+    if (payment == BankPaymentStatusNames.paid) {
       _stopWaiting();
       _attempt.done();
       Navigator.of(context).pop(TopUpOutcome.paid);
       return;
     }
-    if (payment == 'failed') {
+    if (payment == BankPaymentStatusNames.failed) {
       _stopWaiting();
       setState(() => _pending = false);
       _say(l.customerWalletOnlineFailed);
       return;
     }
-    if (_deadline != null && DateTime.now().isAfter(_deadline!)) {
+    if (_poll.timedOut) {
       // Ждать дольше незачем: ушедшие деньги зачислит вебхук банка, и человеку об этом
       // говорят прямо, а не оставляют гадать.
       _stopWaiting();
@@ -275,21 +274,24 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
   }
 
   void _stopWaiting() {
-    _poll?.cancel();
-    _poll = null;
+    _poll.stop();
     _awaiting = null;
-    _deadline = null;
   }
 
   /// Причина — текстом в самом листе, над кнопками. Тост всплывал под листом, и лист его
   /// закрывал: человек видел, что кнопка снова нажимается, и не видел почему.
   void _say(String message) => setState(() => _error = message);
 
-  String _stateLabel(L l, PlayerTopUpIntentDto intent) {
-    if (intent.state == 'fulfilled') return l.customerWalletStateFulfilled;
-    if (intent.isExpired) return l.customerWalletStateExpired;
-    return l.customerWalletStatePending;
-  }
+  /// Состояние заявки словами и цветом. «Ждём» остаётся только тому, что и правда ждёт денег:
+  /// отменённая и истёкшая заявки раньше показывались как ожидающие.
+  (String, StatusTone) _stateView(L l, PlayerTopUpIntentDto intent) =>
+      switch (intent.state) {
+        PaymentIntentStateNames.fulfilled => (l.customerWalletStateFulfilled, StatusTone.positive),
+        PaymentIntentStateNames.cancelled => (l.customerWalletStateCancelled, StatusTone.neutral),
+        PaymentIntentStateNames.expired => (l.customerWalletStateExpired, StatusTone.neutral),
+        _ when intent.isExpired => (l.customerWalletStateExpired, StatusTone.neutral),
+        _ => (l.customerWalletStatePending, StatusTone.waiting),
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -342,7 +344,7 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
           for (final intent in widget.intents)
             Padding(
               padding: const EdgeInsets.only(bottom: Space.s2),
-              child: _IntentRow(intent: intent, stateLabel: _stateLabel(l, intent)),
+              child: _IntentRow(intent: intent, state: _stateView(l, intent)),
             ),
         ],
       ],
@@ -380,10 +382,10 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
 }
 
 class _IntentRow extends StatelessWidget {
-  const _IntentRow({required this.intent, required this.stateLabel});
+  const _IntentRow({required this.intent, required this.state});
 
   final PlayerTopUpIntentDto intent;
-  final String stateLabel;
+  final (String, StatusTone) state;
 
   @override
   Widget build(BuildContext context) {
@@ -392,14 +394,7 @@ class _IntentRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(child: Text(formatMoney(intent.amountMinorUnits, intent.currencyCode, locale: locale))),
-        StatusBadge(
-          label: stateLabel,
-          tone: switch (intent) {
-            PlayerTopUpIntentDto(state: 'fulfilled') => StatusTone.positive,
-            PlayerTopUpIntentDto(isExpired: true) => StatusTone.neutral,
-            _ => StatusTone.waiting,
-          },
-        ),
+        StatusBadge(label: state.$1, tone: state.$2),
       ],
     );
   }

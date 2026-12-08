@@ -1,5 +1,8 @@
+import { ProtectionProfileLimits } from '@afk4/contracts';
 import { useEffect, useState } from 'react';
+import { Select } from '@afk4/ui/react';
 import { AppWindow, Eraser, Globe, HardDrive, Power } from 'lucide-react';
+import { formatDuration } from '@afk4/formatting';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { ManagementScreen, type SaveState } from '../../ManagementScreen';
 import { SetupFieldsSkeleton, SetupRuleSkeleton, SetupSection, SetupSectionSkeleton } from '../../kit/SetupSection';
@@ -294,21 +297,20 @@ export function ProtectionDestination({ backend, onDirtyChange }: DestinationPro
         <SetupSection Icon={Power} title={t('op.protection.zone.screen')} lead={t('op.protection.zone.screen.lead')}>
           <div className="payset-field">
             <label htmlFor="protection-idle">{t('op.protection.idle')}</label>
-            <select
+            <Select
               id="protection-idle"
               value={form.idleShutdownMinutes}
               disabled={disabled}
-              onChange={(event) => onField('idleShutdownMinutes', event.currentTarget.value)}
-            >
-              <option value="">{t('op.protection.idle.off')}</option>
-              {/* Сервер принимает любое значение из своего окна; выставленное через API вне списка
-                  показываем как есть, а не пустым выбором, который при сохранении его бы стёр. */}
-              {[...new Set([...idleShutdownOptions, ...(form.idleShutdownMinutes ? [Number(form.idleShutdownMinutes)] : [])])]
-                .sort((a, b) => a - b)
-                .map((minutes) => (
-                  <option key={minutes} value={String(minutes)}>{t('op.protection.idle.after', { minutes })}</option>
-                ))}
-            </select>
+              onChange={(minutes) => onField('idleShutdownMinutes', minutes)}
+              options={[
+                { value: '', label: t('op.protection.idle.off') },
+                // Сервер принимает любое значение из своего окна; выставленное через API вне списка
+                // показываем как есть, а не пустым выбором, который при сохранении его бы стёр.
+                ...[...new Set([...idleShutdownOptions, ...(form.idleShutdownMinutes ? [Number(form.idleShutdownMinutes)] : [])])]
+                  .sort((a, b) => a - b)
+                  .map((minutes) => ({ value: String(minutes), label: t('op.protection.idle.after', { duration: formatDuration(minutes, t) }) }))
+              ]}
+            />
             <p className="payset-field-hint">{t('op.protection.idle.hint')}</p>
           </div>
 
@@ -345,7 +347,7 @@ export function ProtectionDestination({ backend, onDirtyChange }: DestinationPro
             <textarea
               id="protection-rules"
               rows={5}
-              maxLength={2000}
+              maxLength={ProtectionProfileLimits.MaxClubRulesLength}
               placeholder={t('op.protection.rules.placeholder')}
               value={form.clubRules}
               disabled={disabled}

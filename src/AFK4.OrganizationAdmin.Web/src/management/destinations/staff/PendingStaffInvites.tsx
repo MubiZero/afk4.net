@@ -7,7 +7,7 @@ import { projectOperatorError } from '../../../apiErrors';
 import { createAuthenticatedOperatorClients, staffRoleLabel } from '../../../operatorHelpers';
 import type { Feedback } from '../../../operatorTypes';
 import type { DestinationProps } from '../types';
-import { displayPhone } from '../../../phoneFormat';
+import { displayPhone } from '@afk4/formatting';
 import { RowActionsMenu } from '../../kit/RowActionsMenu';
 
 /**

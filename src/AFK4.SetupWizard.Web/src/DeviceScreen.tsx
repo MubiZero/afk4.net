@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowRight, Loader2 } from 'lucide-react';
-import { Button } from '@afk4/ui/react';
+import { ArrowRight } from 'lucide-react';
+import { Button, Select } from '@afk4/ui/react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { wizardErrorMessage } from './wizardErrors';
 import { WizardStepLayout } from './WizardStepLayout';
@@ -187,12 +187,9 @@ export function DeviceScreen({
       onBack={() => onBack({ displayName, seatChoice: selectableSeats.length > 0 ? seatChoice : null })}
       backDisabled={busy}
       primary={(
-        <Button type="submit" variant="primary" disabled={!canEnroll || busy}>
+        <Button type="submit" variant="primary" busy={busy} disabled={!canEnroll}>
           {busy ? (
-            <>
-              <Loader2 size={16} className="ui-spinner" aria-hidden />
-              {t('setup.wizard.device.action.enrolling')}
-            </>
+            t('setup.wizard.device.action.enrolling')
           ) : (
             <>
               {t('setup.wizard.device.action.enroll')}
@@ -219,25 +216,32 @@ export function DeviceScreen({
           </div>
         )}
 
+        {/* Подпись не <label>: список раскрывается внутри поля, и клик по пункту всплыл бы к подписи,
+            а та нажала бы кнопку списка и открыла его снова. */}
         {selectableSeats.length > 0 && (
-          <label className="ui-field">
-            <span className="ui-field-label">{t('setup.wizard.device.seat.label')}</span>
-            <select value={seatChoice} onChange={(event) => setSeatChoice(event.target.value)}>
-              {selectableSeats.map((seat) => (
-                <option key={seat.seatId} value={seat.seatId}>
-                  {seat.zoneName} · {seat.seatId === previousSeat?.seatId
+          <div className="ui-field">
+            <span className="ui-field-label" id="device-seat-label">{t('setup.wizard.device.seat.label')}</span>
+            <Select
+              aria-labelledby="device-seat-label"
+              aria-describedby="device-seat-hint"
+              value={seatChoice}
+              onChange={setSeatChoice}
+              options={[
+                ...selectableSeats.map((seat) => ({
+                  value: seat.seatId,
+                  label: `${seat.zoneName} · ${seat.seatId === previousSeat?.seatId
                     ? t('setup.wizard.device.seat.previous', { name: seat.pcName })
-                    : seat.pcName}
-                </option>
-              ))}
-              <option value={NEW_SEAT}>{t('setup.wizard.device.seat.new')}</option>
-            </select>
-            <span className="ui-field-hint">
+                    : seat.pcName}`
+                })),
+                { value: NEW_SEAT, label: t('setup.wizard.device.seat.new') }
+              ]}
+            />
+            <span className="ui-field-hint" id="device-seat-hint">
               {previousSeat !== null && seatChoice === previousSeat.seatId
                 ? t('setup.wizard.device.seat.previousHint')
                 : t('setup.wizard.device.seat.hint')}
             </span>
-          </label>
+          </div>
         )}
 
         <label className="ui-field">

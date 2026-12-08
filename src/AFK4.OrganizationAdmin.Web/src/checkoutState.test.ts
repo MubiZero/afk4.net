@@ -5,32 +5,17 @@ import {
   formatBilledDuration,
   getAvailableCheckoutMethods,
   initialCheckoutDrafts,
-  parseCheckoutAmount,
   validateCheckoutPayments,
   type CheckoutPaymentDraft
 } from './checkoutState';
 
 const t = createTranslator('ru');
 
-describe('parseCheckoutAmount', () => {
-  it('parses major units to minor units and accepts a comma decimal', () => {
-    expect(parseCheckoutAmount('22.50')).toBe(2250);
-    expect(parseCheckoutAmount('22,50')).toBe(2250);
-    expect(parseCheckoutAmount(' 5 ')).toBe(500);
-  });
-
-  it('rejects blank or malformed input', () => {
-    expect(parseCheckoutAmount('')).toBeNull();
-    expect(parseCheckoutAmount('abc')).toBeNull();
-    expect(parseCheckoutAmount('1.234')).toBeNull();
-  });
-});
-
 describe('formatBilledDuration', () => {
   it('formats minutes-only and hours+minutes', () => {
-    expect(formatBilledDuration(2700, t)).toBe('45м');
-    expect(formatBilledDuration(5400, t)).toBe('1ч 30м');
-    expect(formatBilledDuration(3600, t)).toBe('1ч 0м');
+    expect(formatBilledDuration(2700, t)).toBe('45 мин');
+    expect(formatBilledDuration(5400, t)).toBe('1 ч 30 мин');
+    expect(formatBilledDuration(3600, t)).toBe('1 ч');
   });
 });
 

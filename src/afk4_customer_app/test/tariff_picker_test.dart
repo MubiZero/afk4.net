@@ -31,7 +31,7 @@ String _tariffsJson(int count) => jsonEncode([
           'tariffRuleVersionId': 'v$index',
           'versionNumber': 1,
           'currencyCode': 'TJS',
-          'pricePerMinuteMinorUnits': 25,
+          'pricePerHourMinorUnits': 1500,
           'minimumBillableMinutes': 0,
           'roundingIncrementMinutes': 1,
           'effectiveFromUtc': '2026-01-01T00:00:00Z',
@@ -52,7 +52,7 @@ String _scheduledTariffJson({
         'tariffRuleVersionId': 'v1',
         'versionNumber': 1,
         'currencyCode': 'TJS',
-        'pricePerMinuteMinorUnits': 25,
+        'pricePerHourMinorUnits': 1500,
         'minimumBillableMinutes': 0,
         'roundingIncrementMinutes': 1,
         'effectiveFromUtc': '2026-01-01T00:00:00Z',
@@ -151,7 +151,7 @@ void main() {
     await fillTimes(tester);
 
     expect(find.textContaining('К оплате'), findsOneWidget);
-    expect(find.textContaining('15,00'), findsOneWidget);
+    expect(find.textContaining('15'), findsOneWidget);
   });
 
   testWidgets('цену считает сервер, а не приложение', (tester) async {
@@ -178,8 +178,8 @@ void main() {
     await openForm(tester);
     await fillTimes(tester);
 
-    expect(find.textContaining('минимум 120 минут'), findsOneWidget);
-    expect(find.textContaining('30,00'), findsOneWidget);
+    expect(find.textContaining('минимум 2 ч'), findsOneWidget);
+    expect(find.textContaining('30'), findsOneWidget);
   });
 
   testWidgets('снятый с публикации тариф просит выбрать другой', (tester) async {

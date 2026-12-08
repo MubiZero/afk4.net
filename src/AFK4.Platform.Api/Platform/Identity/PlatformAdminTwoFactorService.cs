@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Security;
+using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Platform.Auth;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,8 +29,6 @@ public sealed class PlatformAdminTwoFactorService(
     TimeProvider timeProvider)
 {
     private static readonly TimeSpan ChallengeLifetime = TimeSpan.FromMinutes(2);
-    private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
-    private const int MaxFailedAttempts = 5;
     private const int TotpSecretByteLength = 20;
     private const int RecoveryCodeCount = 10;
     private const int RecoveryCodeByteLength = 5; // 5 bytes -> 10 hex chars
@@ -172,9 +171,9 @@ public sealed class PlatformAdminTwoFactorService(
         if (!succeeded)
         {
             user.FailedTwoFactorAttempts++;
-            if (user.FailedTwoFactorAttempts >= MaxFailedAttempts)
+            if (user.FailedTwoFactorAttempts >= CredentialLockoutLimits.MaxFailedAttempts)
             {
-                user.TwoFactorLockedUntilUtc = now.Add(LockoutDuration);
+                user.TwoFactorLockedUntilUtc = now.Add(CredentialLockoutLimits.LockoutDuration);
             }
 
             await dbContext.SaveChangesAsync(cancellationToken);

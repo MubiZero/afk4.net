@@ -24,4 +24,7 @@ public static class DeviceCommandStatusNames
     public const string Failed = "Failed";
 
     public const string Completed = "Completed";
+
+    /// <summary>Агент команду выполнил: принял или довёл до конца.</summary>
+    public static readonly IReadOnlyList<string> AcceptedOrCompleted = [Accepted, Completed];
 }

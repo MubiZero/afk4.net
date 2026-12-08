@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { useI18n, type MessageKey } from '@afk4/i18n';
+import { useI18n, type MessageKey, describePasswordResetError } from '@afk4/i18n';
 import { PIN_LENGTH, isWellFormedPin, keepPinDigits } from '@afk4/contracts';
 import { forgotPasswordByEmail, forgotPasswordByPhone, resetPasswordByEmail, resetPasswordByPhone, StaffAuthApiError } from './authClient';
 import { AuthFrame } from './AuthFrame';
-import { localPhoneDigits, formatLocal, fullPhoneDigits } from './phoneFormat';
+import { formatLocal, fullPhoneDigits, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
 import { isRecord } from './operatorHelpers';
 
 type Channel = 'email' | 'phone';
@@ -133,7 +133,7 @@ export function ForgotPassword({ onBackToSignIn, initialPhone = null }: { onBack
             <label className="ui-field">
               <span className="ui-field-label">{t('auth.forgot.phone.field')}</span>
               <div className="ui-phone-field">
-                <span className="ui-phone-prefix" aria-hidden>+992</span>
+                <span className="ui-phone-prefix" aria-hidden>{PHONE_PREFIX}</span>
                 <input
                   className="ui-phone-input"
                   type="tel"
@@ -167,27 +167,14 @@ export function ForgotPassword({ onBackToSignIn, initialPhone = null }: { onBack
 }
 
 // Аутентификация идёт напрямую по HTTP (StaffAuthApi) — читаем разобранное тело ответа бэка
-// (см. AuthEndpoints.cs: `{ error: 'invalid_code', remainingAttempts }` и т.п.), а не
+// (AuthEndpoints.cs: `{ error, remainingAttempts }`), а не
 // bridge-специфичный код нативного моста (тот путь тут больше не участвует).
 function projectResetError(cause: unknown, t: (key: MessageKey) => string): string {
   if (cause instanceof StaffAuthApiError) {
     const body = cause.body;
     const code = isRecord(body) && typeof body.error === 'string' ? body.error : null;
     const remainingAttempts = isRecord(body) && typeof body.remainingAttempts === 'number' ? body.remainingAttempts : null;
-    switch (code) {
-      case 'invalid_phone':
-        return t('auth.forgot.phone.error.invalidPhone');
-      case 'invalid_code':
-        return remainingAttempts === null
-          ? t('auth.forgot.phone.error.invalidCode')
-          : `${t('auth.forgot.phone.error.invalidCode')} ${t('auth.forgot.phone.error.remaining')}: ${remainingAttempts}`;
-      case 'code_expired':
-        return t('auth.forgot.phone.error.expired');
-      case 'too_many_attempts':
-        return t('auth.forgot.phone.error.tooMany');
-      default:
-        return t('auth.forgot.phone.error.generic');
-    }
+    return describePasswordResetError(code, remainingAttempts, t);
   }
   return t('auth.forgot.phone.error.generic');
 }

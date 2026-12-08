@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Billing;
+
 namespace AFK4.Platform.Api.Data;
 
 public sealed class OrganizationSubscriptionEntity
@@ -10,7 +12,7 @@ public sealed class OrganizationSubscriptionEntity
     public DateTimeOffset CurrentPeriodEndUtc { get; set; }
     public DateTimeOffset? NextInvoiceUtc { get; set; }
     public long AmountMinorUnits { get; set; }
-    public string CurrencyCode { get; set; } = "TJS";
+    public string CurrencyCode { get; set; } = CurrencyCodes.Default;
     public string BillingInterval { get; set; } = "monthly";
     public bool CancelAtPeriodEnd { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }

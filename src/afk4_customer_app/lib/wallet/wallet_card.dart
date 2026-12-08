@@ -11,6 +11,7 @@ import 'top_up_sheet.dart';
 import '../shell/app_sheet.dart';
 import '../shell/actions.dart';
 import '../theme/space.dart';
+import '../shell/api_error_text.dart';
 
 /// Деньги игрока одним блоком: сколько на кошельке, есть ли долг и что с пополнением.
 ///
@@ -72,7 +73,7 @@ class _WalletCardState extends State<WalletCard> {
   /// отменённая на стойке заявка ещё сутки висела у игрока как ожидающая — до тех пор, пока её
   /// не признавали просроченной по времени создания.
   PlayerTopUpIntentDto? get _awaiting =>
-      _intents.where((intent) => intent.state == 'pending' && !intent.isExpired).firstOrNull;
+      _intents.where((intent) => intent.state == PaymentIntentStateNames.pending && !intent.isExpired).firstOrNull;
 
   bool _cancellingIntent = false;
   bool _payingDebt = false;
@@ -107,21 +108,17 @@ class _WalletCardState extends State<WalletCard> {
       if (!mounted) return;
       await widget.onToppedUp?.call();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.customerWalletDebtPaid)),
-      );
+      showToast(context, l.customerWalletDebtPaid);
     } on PlayerApiException catch (error) {
       if (!mounted) return;
       // Сумма считается из показанных на экране остатков долга и кошелька; пока запрос летит,
       // оба могли уже измениться — сервер называет причину кодом, а не только «не удалось».
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(switch ((error.isOffline, error.message)) {
-          (true, _) => l.customerErrorOffline,
-          (_, 'insufficient_funds') => l.customerWalletDebtPayErrFunds,
-          (_, 'debt_payment_exceeds_balance') => l.customerWalletDebtPayErrExceeds,
-          _ => l.customerWalletDebtPayError,
-        }),
-      ));
+      showToast(context, error.describe(l,
+            codes: {
+              BillingErrorCodeNames.insufficientFunds: l.customerWalletDebtPayErrFunds,
+              BillingErrorCodeNames.debtPaymentExceedsBalance: l.customerWalletDebtPayErrExceeds,
+            },
+            fallback: l.customerWalletDebtPayError));
     } finally {
       if (mounted) setState(() => _payingDebt = false);
     }
@@ -135,14 +132,10 @@ class _WalletCardState extends State<WalletCard> {
       if (!mounted) return;
       await _refreshIntents();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.customerWalletPendingCancelled)),
-      );
-    } on PlayerApiException {
+      showToast(context, l.customerWalletPendingCancelled);
+    } on PlayerApiException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.customerWalletPendingCancelError)),
-      );
+      showToast(context, error.describe(l, fallback: l.customerWalletPendingCancelError));
     } finally {
       if (mounted) setState(() => _cancellingIntent = false);
     }
@@ -169,9 +162,7 @@ class _WalletCardState extends State<WalletCard> {
     );
     if (outcome == null || !mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(outcome == TopUpOutcome.paid ? l.customerWalletPaid : l.customerWalletSent),
-    ));
+    showToast(context, topUpOutcomeText(l, outcome));
     await widget.onToppedUp?.call();
     await _refreshIntents();
   }
@@ -214,7 +205,7 @@ class _WalletCardState extends State<WalletCard> {
             Row(
               children: [
                 Icon(Icons.account_balance_wallet_outlined,
-                    size: 18, color: theme.colorScheme.primary),
+                    size: IconSize.md, color: theme.colorScheme.primary),
                 const SizedBox(width: Space.s2),
                 Text(
                   l.customerDashboardBalance,

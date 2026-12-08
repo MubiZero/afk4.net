@@ -1,3 +1,4 @@
+import { GuestImportLimits } from '@afk4/contracts';
 import { useMemo, useState, type ChangeEvent } from 'react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import type { GuestImportResultDto } from '@afk4/contracts';
@@ -85,7 +86,7 @@ export function GuestImportModal({
         <p className="mgmt-drawer-hint">{t('op.players.import.format')}</p>
         <div className="mgmt-form-grid">
           <label>{t('op.players.import.source')}
-            <input value={source} maxLength={60} placeholder="SmartShell" disabled={busy || done !== null} onChange={(event) => setSource(event.currentTarget.value)} />
+            <input value={source} maxLength={GuestImportLimits.SourceMax} placeholder="SmartShell" disabled={busy || done !== null} onChange={(event) => setSource(event.currentTarget.value)} />
           </label>
           <label>{t('op.players.import.file')}
             <input type="file" accept=".csv,.txt,text/csv,text/plain" disabled={busy || done !== null} onChange={(event) => void readFile(event)} />

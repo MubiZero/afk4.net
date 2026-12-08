@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../api/contracts.dart';
 import '../api/idempotency.dart';
 import '../api/player_api_client.dart';
+import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../loyalty/loyalty_screen.dart';
 import '../money/money.dart';
@@ -301,7 +302,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     setState(() => _pendingReview = null);
     if (sent == true) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.customerReviewDone)));
+      showToast(context, l.customerReviewDone);
     }
   }
 
@@ -348,9 +349,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (!mounted) return;
     // Куда садиться — единственное, что игроку сейчас нужно знать: он стоит посреди зала.
     if (seatName != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.customerPlayStarted(seatName))),
-      );
+      showToast(context, l.customerPlayStarted(seatName));
     }
     await _refresh();
   }
@@ -449,9 +448,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (minutes == null || !mounted) return;
 
     unawaited(HapticFeedback.lightImpact());
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(l.customerSessionExtendDone(extendDurationLabel(l, minutes))),
-    ));
+    showToast(context, l.customerSessionExtendDone(formatDurationMinutes(l, minutes)));
     await _refresh();
   }
 
@@ -469,9 +466,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       (_) => TopUpSheet(api: widget.api, currencyCode: currencyCode, intents: const []),
     );
     if (outcome == null || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(outcome == TopUpOutcome.paid ? l.customerWalletPaid : l.customerWalletSent),
-    ));
+    showToast(context, topUpOutcomeText(l, outcome));
     await _refresh();
   }
 
@@ -497,27 +492,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
       PlayerEndQuoteDto(:final refund) when refund.minorUnits > 0 =>
         l.customerSessionEndQuoteRefund(formatMoney(refund.minorUnits, refund.currencyCode, locale: locale)),
       PlayerEndQuoteDto(:final packageMinutesReturned) when packageMinutesReturned > 0 =>
-        l.customerSessionEndQuotePackage(extendDurationLabel(l, packageMinutesReturned)),
+        l.customerSessionEndQuotePackage(formatDurationMinutes(l, packageMinutesReturned)),
       _ => l.customerSessionEndQuoteNothing,
     };
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l.customerSessionEndTitle),
-        content: Text(quoteLine == null ? l.customerSessionEndBody : '${l.customerSessionEndBody}\n\n$quoteLine'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l.customerSessionEndCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l.customerSessionEndConfirm),
-          ),
-        ],
-      ),
+    final confirmed = await confirmAction(
+      context,
+      title: l.customerSessionEndTitle,
+      body: quoteLine == null ? l.customerSessionEndBody : '${l.customerSessionEndBody}\n\n$quoteLine',
+      cancelLabel: l.customerSessionEndCancel,
+      confirmLabel: l.customerSessionEndConfirm,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     try {
       final ended = await widget.api.endSession(
@@ -527,15 +512,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _endAttempt.done();
       if (!mounted) return;
       unawaited(HapticFeedback.lightImpact());
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(ended.refunded.minorUnits > 0
+      showToast(context, ended.refunded.minorUnits > 0
             ? l.customerSessionEndRefunded(
                 formatMoney(ended.refunded.minorUnits, ended.refunded.currencyCode, locale: locale))
-            : l.customerSessionEndNoRefund),
-      ));
+            : l.customerSessionEndNoRefund);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.customerSessionEndFailed)));
+      showToast(context, l.customerSessionEndFailed);
     }
     await _refresh();
   }
@@ -702,7 +685,7 @@ class _DashboardSkeleton extends StatelessWidget {
         children: [
           SkeletonBox(height: 72),
           SizedBox(height: Space.s3),
-          SkeletonBox(height: 168, radius: 24),
+          SkeletonBox(height: 168, radius: AppTheme.radiusCard),
           SizedBox(height: Space.s4),
           Row(
             children: [
@@ -751,7 +734,7 @@ class _BalanceStrip extends StatelessWidget {
         child: Row(
           children: [
             Icon(Icons.account_balance_wallet_outlined,
-                size: 20, color: theme.colorScheme.primary),
+                size: IconSize.lg, color: theme.colorScheme.primary),
             const SizedBox(width: Space.s3),
             Expanded(
               child: Column(
@@ -812,7 +795,7 @@ class _StaleBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.cloud_off_outlined, size: 18, color: theme.colorScheme.onSurfaceVariant),
+          Icon(Icons.cloud_off_outlined, size: IconSize.md, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: Space.s2),
           Expanded(
             child: Text(
@@ -853,9 +836,9 @@ class _StartPlayingCard extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                color: theme.colorScheme.primary.withValues(alpha: AppTheme.softTintAlpha),
               ),
-              child: Icon(Icons.sports_esports_outlined, color: theme.colorScheme.primary, size: 28),
+              child: Icon(Icons.sports_esports_outlined, color: theme.colorScheme.primary, size: IconSize.xl),
             ),
             const SizedBox(height: Space.s3),
             Text(

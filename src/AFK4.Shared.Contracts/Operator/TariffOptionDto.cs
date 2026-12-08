@@ -20,7 +20,7 @@ public sealed record TariffOptionDto(
     string TariffRuleVersionId,
     int VersionNumber,
     string CurrencyCode,
-    long PricePerMinuteMinorUnits,
+    long PricePerHourMinorUnits,
     int MinimumBillableMinutes,
     int RoundingIncrementMinutes,
     DateTimeOffset EffectiveFromUtc,

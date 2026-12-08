@@ -33,7 +33,8 @@ public static class MoneyFormatting
         return $"{amount} {Symbol(currencyCode)}";
     }
 
-    private static string Symbol(string currencyCode) => currencyCode.ToUpperInvariant() switch
+    /// <summary>Знак валюты после суммы; незнакомая валюта показывается своим кодом.</summary>
+    public static string Symbol(string currencyCode) => currencyCode.ToUpperInvariant() switch
     {
         "TJS" => "с.",
         "USD" => "$",

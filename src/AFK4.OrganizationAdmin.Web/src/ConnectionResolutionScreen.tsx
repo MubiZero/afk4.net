@@ -1,3 +1,4 @@
+import { OperatorConnectionErrorCodeNames } from '@afk4/contracts';
 import { useState, type FormEvent } from 'react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import {
@@ -117,11 +118,11 @@ export function ConnectionResolutionScreen({ resolver, onResolved }: ConnectionR
 // сервера — «OrganizationSlug must contain only lowercase letters…» — доезжала до него дословно
 // и читалась как поломка программы. Теперь причину называет код отказа.
 const CONNECT_ERROR_KEYS: Record<string, MessageKey> = {
-  connection_input_missing: 'operator.connect.error.inputMissing',
-  connection_input_ambiguous: 'operator.connect.error.inputAmbiguous',
-  connection_slug_invalid: 'operator.connect.error.slugInvalid',
-  setup_code_required: 'operator.connect.error.setupCodeRequired',
-  setup_code_not_usable: 'operator.connect.error.setupCodeExpired'
+  [OperatorConnectionErrorCodeNames.InputMissing]: 'operator.connect.error.inputMissing',
+  [OperatorConnectionErrorCodeNames.InputAmbiguous]: 'operator.connect.error.inputAmbiguous',
+  [OperatorConnectionErrorCodeNames.SlugInvalid]: 'operator.connect.error.slugInvalid',
+  [OperatorConnectionErrorCodeNames.SetupCodeRequired]: 'operator.connect.error.setupCodeRequired',
+  [OperatorConnectionErrorCodeNames.SetupCodeNotUsable]: 'operator.connect.error.setupCodeExpired'
 };
 
 function buildResolutionMessage(error: ConnectionResolutionError, t: Translate): string {

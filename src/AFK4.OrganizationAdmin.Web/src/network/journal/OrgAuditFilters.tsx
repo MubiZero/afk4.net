@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { JSX } from 'react';
 import { Download } from 'lucide-react';
+import { Select } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { presetRange, isoToDateInput, dateInputToFromUtc, dateInputToToUtc, type DateRange, type RangePreset } from './dateRange';
 
@@ -72,11 +73,15 @@ export function OrgAuditFilters({ range, onRangeChange, onApply, onReset, onExpo
         </label>
         <label>
           {t('op.network.journal.filter.outcome')}
-          <select value={outcome} onChange={(e) => setOutcome(e.currentTarget.value)}>
-            <option value="all">{t('op.network.journal.outcome.all')}</option>
-            <option value="Succeeded">{t('op.network.journal.outcome.succeeded')}</option>
-            <option value="Denied">{t('op.network.journal.outcome.denied')}</option>
-          </select>
+          <Select
+            value={outcome}
+            onChange={setOutcome}
+            options={[
+              { value: 'all', label: t('op.network.journal.outcome.all') },
+              { value: 'Succeeded', label: t('op.network.journal.outcome.succeeded') },
+              { value: 'Denied', label: t('op.network.journal.outcome.denied') }
+            ]}
+          />
         </label>
       </div>
       <div className="mgmt-form-actions">

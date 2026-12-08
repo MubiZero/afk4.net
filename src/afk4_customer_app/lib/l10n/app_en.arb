@@ -14,6 +14,17 @@
   "bookingRejectMaintenance": "The hall is closed for maintenance",
   "bookingRejectNoSeats": "No seats left for that time",
   "bookingRejectOther": "In your own words",
+  "commonDuration": "{hours, plural, =0 {{minutes} min} other {{minutes, plural, =0 {{hours} h} other {{hours} h {minutes} min}}}}",
+  "@commonDuration": {
+    "placeholders": {
+      "hours": {
+        "type": "num"
+      },
+      "minutes": {
+        "type": "num"
+      }
+    }
+  },
   "customerAchievementFirstVisit": "First visit",
   "customerAchievementFirstVisitHint": "Play at the club once",
   "customerAchievementMarathon": "Marathon",
@@ -39,11 +50,11 @@
     }
   },
   "customerBanTitle": "The platform closed your network access",
-  "customerBranchErrGone": "That hall is no longer part of the network — pick another one.",
+  "customerBranchErrGone": "That hall is no longer part of the network. Pick another one.",
   "customerBranchErrRequired": "Choose the hall you are coming to first.",
   "customerBranchHint": "The club opens your balance and visit history at this hall.",
   "customerBranchTitle": "Which hall are you coming to?",
-  "customerClubErrClosed": "The club has closed your account — only an administrator can seat you here.",
+  "customerClubErrClosed": "The club has closed your account. Only an administrator can seat you here.",
   "customerClubDetailsChoose": "Choose this club",
   "customerClubDetailsDayOff": "closed",
   "customerClubDetailsHalls": "Halls in the network",
@@ -107,7 +118,7 @@
     }
   },
   "customerClubPickerNearby": "Near me",
-  "customerClubPickerNearbyDenied": "Without location access the nearest clubs can't be shown — pick a city",
+  "customerClubPickerNearbyDenied": "Without location access the nearest clubs can't be shown. Pick a city",
   "customerClubPickerNearbyUnavailable": "Couldn't work out where you are. Pick a city",
   "customerClubPickerNoFreeSeats": "No free seats",
   "customerClubPickerNoRating": "No ratings yet",
@@ -295,7 +306,7 @@
   "customerFriendsDecline": "Decline",
   "customerFriendsDismiss": "Cancel",
   "customerFriendsErrGeneric": "That did not work. Try again",
-  "customerFriendsErrRequestGone": "That request is gone — it was withdrawn or already answered",
+  "customerFriendsErrRequestGone": "That request is gone: it was withdrawn or already answered",
   "customerFriendsErrSelf": "That is your own number",
   "customerFriendsInHall": "{club}, {hall}",
   "@customerFriendsInHall": {
@@ -328,25 +339,6 @@
   "customerFriendsTitle": "Friends",
   "customerFriendsVisibility": "Let friends see where I play",
   "customerFriendsVisibilityOffHint": "Your friends stay, but nobody sees you at a club.",
-  "customerHistoryDurationHoursMinutes": "{hours} h {minutes} min",
-  "@customerHistoryDurationHoursMinutes": {
-    "placeholders": {
-      "hours": {
-        "type": "String"
-      },
-      "minutes": {
-        "type": "String"
-      }
-    }
-  },
-  "customerHistoryDurationMinutes": "{minutes} min",
-  "@customerHistoryDurationMinutes": {
-    "placeholders": {
-      "minutes": {
-        "type": "String"
-      }
-    }
-  },
   "customerHistoryLoadError": "Couldn't load your history.",
   "customerHistoryNoPurchases": "No purchases yet",
   "customerHistoryNoVisits": "No visits yet",
@@ -397,7 +389,7 @@
   "customerNotificationsEmpty": "Nothing has arrived yet. Whatever the club sends you will show up here.",
   "customerNotificationsError": "Notifications could not be loaded.",
   "customerNotificationsTitle": "Notifications",
-  "customerOfflineStale": "No connection — the data may be out of date",
+  "customerOfflineStale": "No connection, the data may be out of date",
   "customerPackagesBonus": "+{bonus} free",
   "@customerPackagesBonus": {
     "placeholders": {
@@ -439,14 +431,6 @@
       }
     }
   },
-  "customerPackagesHours": "{hours} h",
-  "@customerPackagesHours": {
-    "placeholders": {
-      "hours": {
-        "type": "String"
-      }
-    }
-  },
   "customerPackagesLeft": "{duration} left",
   "@customerPackagesLeft": {
     "placeholders": {
@@ -470,13 +454,13 @@
       }
     }
   },
-  "customerPcSignInBusy": "Someone else's session is running on this PC — pick a free one.",
+  "customerPcSignInBusy": "Someone else's session is running on this PC. Pick a free one.",
   "customerPcSignInCameraDenied": "No camera access. Allow it in the phone settings or type the code below.",
-  "customerPcSignInCameraFailed": "The camera didn't start — type the code below.",
+  "customerPcSignInCameraFailed": "The camera didn't start. Type the code below.",
   "customerPcSignInClose": "Done",
   "customerPcSignInCodeLabel": "Code from the PC screen",
   "customerPcSignInDone": "You're signed in on the PC",
-  "customerPcSignInDoneHint": "Choose the time on the PC screen — it's paid from your balance at this club.",
+  "customerPcSignInDoneHint": "Choose the time on the PC screen. It's paid from your balance at this club.",
   "customerPcSignInDoneSeat": "You're signed in on {seat}",
   "@customerPcSignInDoneSeat": {
     "placeholders": {
@@ -487,9 +471,9 @@
   },
   "customerPcSignInExpired": "The PC didn't respond. Check that its screen shows the QR code and try again.",
   "customerPcSignInFailed": "Couldn't sign in on the PC. Try again or sign in on the PC itself with your number and PIN.",
-  "customerPcSignInHint": "Point the camera at the QR code on a free PC's screen — the PC signs you in, no phone number or PIN to type.",
-  "customerPcSignInInvalid": "The code didn't work. Scan the QR code again — it changes every couple of minutes.",
-  "customerPcSignInMaintenance": "This PC is under maintenance — pick another one.",
+  "customerPcSignInHint": "Point the camera at the QR code on a free PC's screen. The PC signs you in, no phone number or PIN to type.",
+  "customerPcSignInInvalid": "The code didn't work. Scan the QR code again: it changes every couple of minutes.",
+  "customerPcSignInMaintenance": "This PC is under maintenance. Pick another one.",
   "customerPcSignInNeedsAccount": "To sign in on a PC, sign in to the app with your phone number.",
   "customerPcSignInNext": "Next",
   "customerPcSignInNotReady": "This PC isn't set up in the hall yet. Ask the administrator.",
@@ -516,14 +500,14 @@
       }
     }
   },
-  "customerPhoneErrCooldown": "A code was just sent — please wait a moment",
-  "customerPhoneErrExpired": "The code expired — request a new one",
+  "customerPhoneErrCooldown": "A code was just sent. Please wait a moment",
+  "customerPhoneErrExpired": "The code expired. Request a new one",
   "customerPhoneErrGeneric": "Could not confirm the number",
   "customerPhoneErrInUse": "Another player of this club already uses that number",
   "customerPhoneErrInvalidCode": "Wrong code",
   "customerPhoneErrInvalidPhone": "Check the phone number",
   "customerPhoneErrSms": "The SMS could not be sent. Try later",
-  "customerPhoneErrTooManyAttempts": "Too many attempts — request a new code",
+  "customerPhoneErrTooManyAttempts": "Too many attempts. Request a new code",
   "customerPhoneIntro": "We will text you a code to confirm the number is yours.",
   "customerPhoneNumber": "Phone number",
   "customerPhoneResend": "Send the code again",
@@ -559,7 +543,7 @@
   "customerPinErrRepeat": "The PINs don't match",
   "customerPinErrSave": "Couldn't save the PIN",
   "customerPinField": "New PIN",
-  "customerPinForgot": "Forgot your PIN? Just set a new one — we won't ask for the old one.",
+  "customerPinForgot": "Forgot your PIN? Just set a new one, we won't ask for the old one.",
   "customerPinIntro": "Type it with your phone number on the PC screen and take a seat yourself, without the staff.",
   "customerPinRepeat": "Repeat the PIN",
   "customerPinRule": "{min} digits",
@@ -572,10 +556,10 @@
   },
   "customerPinSave": "Save",
   "customerPinSaving": "Saving…",
-  "customerPinScope": "The PIN works in every club. You don't need it for the app — you sign in here with an SMS code.",
+  "customerPinScope": "The PIN works in every club. You don't need it for the app: you sign in here with an SMS code.",
   "customerPinSet": "Set a PIN",
   "customerPinStateSet": "PIN is set",
-  "customerPinStateUnset": "No PIN yet — for now the staff seats you at a PC",
+  "customerPinStateUnset": "No PIN yet, so for now the staff seats you at a PC",
   "customerPinTitle": "PIN for sitting down at a PC",
   "customerPlayChooseOnPc": "Choose the time on the PC screen",
   "customerPlayConfirm": "Start for {amount}",
@@ -587,20 +571,20 @@
     }
   },
   "customerPlayDuration": "How long",
-  "customerPlayErrDeviceGone": "This PC is not connected to the platform — ask an admin",
+  "customerPlayErrDeviceGone": "This PC is not connected to the platform. Ask an admin",
   "customerPlayErrFunds": "Your balance doesn't cover this time",
   "customerPlayErrGeneric": "Couldn't start the session. Try again.",
-  "customerPlayErrMaintenance": "This PC is under maintenance — pick another one or ask at the counter",
-  "customerPlayErrOutsidePlan": "This PC isn't taking new sessions right now — pick another one or ask the admin.",
+  "customerPlayErrMaintenance": "This PC is under maintenance. Pick another one or ask at the counter",
+  "customerPlayErrOutsidePlan": "This PC isn't taking new sessions right now. Pick another one or ask the admin.",
   "customerPlayErrTaken": "That seat was just taken; pick another",
-  "customerPlayErrCode": "That code did not work. Check the screen — it changes every couple of minutes.",
+  "customerPlayErrCode": "That code did not work. Check the screen: it changes every couple of minutes.",
   "customerPlayLoadError": "Couldn't load the seats",
   "customerPlayNoSeats": "No free seats",
   "customerPlayNoSeatsHint": "Ask at the desk; they'll tell you when one frees up.",
   "customerPlayNoTariffs": "The club has not set prices yet",
-  "customerPlayNoTariffsHint": "You cannot start a session from the app. Ask at the desk — an attendant will seat you.",
+  "customerPlayNoTariffsHint": "You cannot start a session from the app. Ask at the desk and an attendant will seat you.",
   "customerPlayPickTariff": "Pick a rate",
-  "customerPlayPinNeeded": "The PC will ask for your number and PIN — set it now so you don't have to walk back to the desk",
+  "customerPlayPinNeeded": "The PC will ask for your number and PIN. Set it now so you don't have to walk back to the desk",
   "customerPlaySeatsFree": "Free seats: {count}",
   "@customerPlaySeatsFree": {
     "placeholders": {
@@ -624,15 +608,15 @@
   "customerProfileBirthdayChange": "Change",
   "customerProfileBirthdayClear": "Remove",
   "customerProfileBirthdayHint": "Optional. The club will see the date to congratulate you and, if it has a gift, add it to your balance. A game rated above your age won't launch on the club's PCs.",
-  "customerProfileBirthdayInvalid": "That date can't be accepted — check the year.",
+  "customerProfileBirthdayInvalid": "That date can't be accepted. Check the year.",
   "customerProfileBirthdaySet": "Add",
   "customerProfileBirthdayTitle": "Birthday",
   "customerProfileBirthdayUnset": "Not set",
   "customerProfileChangePhone": "Change the number",
   "customerProfileDeleteBlockedBalance": "There is still money on your balance. Collect it at the club counter, then come back here.",
-  "customerProfileDeleteBlockedDebt": "You still owe the club. Clear the debt — from your balance or at the counter.",
+  "customerProfileDeleteBlockedDebt": "You still owe the club. Clear the debt from your balance or at the counter.",
   "customerProfileDeleteBlockedSession": "Your session is running right now. End it and try again.",
-  "customerProfileDeleteBody": "You will be signed out, and your name and number will stop identifying you. The club keeps its operation records — that is its accounting. The account cannot be restored, but you can register again with the same number.",
+  "customerProfileDeleteBody": "You will be signed out, and your name and number will stop identifying you. The club keeps its operation records: that is its accounting. The account cannot be restored, but you can register again with the same number.",
   "customerProfileDeleteConfirm": "Delete",
   "customerProfileDeleteError": "The account could not be deleted. Try again.",
   "customerProfileDeleteTitle": "Delete your account?",
@@ -645,8 +629,8 @@
   "customerProfileLanguage": "Language",
   "customerProfileLoadError": "Failed to load the profile.",
   "customerProfileMarketing": "Receive promo emails",
-  "customerProfilePhoneNote": "Number confirmed — codes and notifications go here",
-  "customerProfilePhoneUnverified": "Number not confirmed — online top-up and booking are closed",
+  "customerProfilePhoneNote": "Number confirmed. Codes and notifications go here",
+  "customerProfilePhoneUnverified": "Number not confirmed: online top-up and booking are closed",
   "customerProfilePoweredBy": "Powered by AFK4.NET",
   "customerProfilePush": "Phone notifications",
   "customerProfilePushNote": "Session end, booking, top-up and orders",
@@ -661,10 +645,10 @@
   "customerProfileVerifyPhone": "Confirm the number",
   "customerProgressAchievements": "Achievements",
   "customerProgressError": "Could not load your record",
-  "customerProgressHours": "{hours} h at a PC · {count, plural, one {{count} visit} other {{count} visits}}",
+  "customerProgressHours": "{duration} at a PC · {count, plural, one {{count} visit} other {{count} visits}}",
   "@customerProgressHours": {
     "placeholders": {
-      "hours": {
+      "duration": {
         "type": "String"
       },
       "count": {
@@ -693,10 +677,10 @@
   },
   "customerProgressMaxLevel": "Top level reached",
   "customerProgressTitle": "Your record",
-  "customerProgressToNext": "{hours} h to the next level",
+  "customerProgressToNext": "{duration} to the next level",
   "@customerProgressToNext": {
     "placeholders": {
-      "hours": {
+      "duration": {
         "type": "String"
       }
     }
@@ -747,7 +731,7 @@
       }
     }
   },
-  "customerReferralStepShare": "Give your friend your code — they enter it in the app",
+  "customerReferralStepShare": "Give your friend your code, they enter it in the app",
   "customerReferralStepTopUp": "Your friend tops up their balance by {amount} or more",
   "@customerReferralStepTopUp": {
     "placeholders": {
@@ -784,11 +768,11 @@
   "customerReservationsEndBeforeStart": "The end must be later than the start",
   "customerReservationsErrDisabled": "The club isn't taking bookings from the app right now",
   "customerReservationsErrLimit": "You already have an active booking. Wait for it or cancel it",
-  "customerReservationsErrPrepay": "Not enough money for the prepayment — top up your balance",
+  "customerReservationsErrPrepay": "Not enough money for the prepayment. Top up your balance",
   "customerReservationsGate": "To book online, confirm your phone number.",
   "customerReservationsGroupNoFunds": "Your balance is short for the whole group. Top it up or book fewer seats.",
   "customerReservationsGroupNoSeats": "The hall does not have that many free PCs at this time. Book fewer seats or pick another time.",
-  "customerReservationsGroupSeatNote": "The club assigns the PCs — you will get them in the confirmation. Your group will sit together if the hall has free PCs.",
+  "customerReservationsGroupSeatNote": "The club assigns the PCs, you will get them in the confirmation. Your group will sit together if the hall has free PCs.",
   "customerReservationsGroupTooMany": "One booking takes at most {max} seats. Arrange a bigger group with the club.",
   "@customerReservationsGroupTooMany": {
     "placeholders": {
@@ -831,24 +815,16 @@
     }
   },
   "customerReservationsPriceFailed": "Couldn't work out the price",
-  "customerReservationsPriceMinimum": "This rate bills a minimum of {minutes}",
+  "customerReservationsPriceMinimum": "This rate bills a minimum of {duration}",
   "@customerReservationsPriceMinimum": {
     "placeholders": {
-      "minutes": {
+      "duration": {
         "type": "String"
       }
     }
   },
-  "customerReservationsPriceMinutes": "{count, plural, one {{count} minute} other {{count} minutes}}",
-  "@customerReservationsPriceMinutes": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "customerReservationsRejectMoneyBack": "The money came back in full.",
-  "customerReservationsRejectNoReason": "The club gave no reason — ask at the desk.",
+  "customerReservationsRejectNoReason": "The club gave no reason. Ask at the desk.",
   "customerReservationsRespondBy": "The club will answer by {time}",
   "@customerReservationsRespondBy": {
     "placeholders": {
@@ -857,27 +833,27 @@
       }
     }
   },
-  "customerReservationsRespondLeft": "{minutes, plural, one {{minutes} minute left} other {{minutes} minutes left}}",
+  "customerReservationsRespondLeft": "{duration} left",
   "@customerReservationsRespondLeft": {
     "placeholders": {
-      "minutes": {
-        "type": "num"
+      "duration": {
+        "type": "String"
       }
     }
   },
-  "customerReservationsRespondOver": "The club did not answer in time — the request will be cancelled and the money returned.",
+  "customerReservationsRespondOver": "The club did not answer in time. The request will be cancelled and the money returned.",
   "customerReservationsRespondSoon": "less than a minute left",
-  "customerReservationsRuleManual": "A member of staff reviews each request — usually within {minutes} min.",
+  "customerReservationsRuleManual": "A member of staff reviews each request, usually within {duration}.",
   "@customerReservationsRuleManual": {
     "placeholders": {
-      "minutes": {
+      "duration": {
         "type": "String"
       }
     }
   },
   "customerReservationsRuleOff": "This club doesn't take bookings from the app. Call the front desk.",
   "customerReservationsRulePrepay": "Your first bookings need prepayment: the amount is held on your balance.",
-  "customerReservationsSeatNote": "The club assigns the seat — you will see it in the confirmation.",
+  "customerReservationsSeatNote": "The club assigns the seat, you will see it in the confirmation.",
   "customerReservationsSeats": "How many seats",
   "customerReservationsSeatsAlone": "Booking for one",
   "customerReservationsSeatsCompany": "Booking for a group",
@@ -898,7 +874,7 @@
   "customerReservationsTitle": "Bookings",
   "customerReviewDone": "Thanks, your review is in",
   "customerReviewDuplicate": "You have already reviewed this visit",
-  "customerReviewErrTooLong": "The review is too long — shorten it",
+  "customerReviewErrTooLong": "The review is too long. Shorten it",
   "customerReviewErrVisitGone": "No such visit: you can review only your own finished visit",
   "customerReviewError": "Could not send the review",
   "customerReviewInviteAction": "Rate it",
@@ -929,7 +905,7 @@
     }
   },
   "customerReviewsClubReply": "Club reply",
-  "customerReviewsEmpty": "No reviews yet — yours would be the first",
+  "customerReviewsEmpty": "No reviews yet. Yours would be the first",
   "customerReviewsError": "Could not load the reviews",
   "customerReviewsHidden": "The club hid the text of this review; the rating stays.",
   "customerReviewsRating": "Rating {rating} of 5",
@@ -973,7 +949,7 @@
     }
   },
   "customerSessionEndTitle": "Finish the session?",
-  "customerSessionErrDuration": "That much time is not available — pick another length",
+  "customerSessionErrDuration": "That much time is not available. Pick another length",
   "customerSessionExtendAction": "Add time",
   "customerSessionExtendConfirm": "Add {duration}",
   "@customerSessionExtendConfirm": {
@@ -991,28 +967,12 @@
       }
     }
   },
-  "customerSessionExtendErrBalance": "Your balance doesn't cover this — top it up.",
+  "customerSessionExtendErrBalance": "Your balance doesn't cover this. Top it up.",
   "customerSessionExtendErrGeneric": "Couldn't add the time. Try again.",
   "customerSessionExtendErrGone": "The session has already ended",
   "customerSessionExtendHint": "The time is charged to your balance at the current session's rate.",
-  "customerSessionExtendHours": "{count, plural, one {{count} hour} other {{count} hours}}",
-  "@customerSessionExtendHours": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "customerSessionExtendLoadFailed": "Couldn't get the extension prices.",
-  "customerSessionExtendMinutes": "{count, plural, one {{count} minute} other {{count} minutes}}",
-  "@customerSessionExtendMinutes": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "customerSessionExtendNothingAffordable": "Not enough money to extend — top up your balance.",
+  "customerSessionExtendNothingAffordable": "Not enough money to extend. Top up your balance.",
   "customerSessionExtendPending": "Adding time…",
   "customerSessionExtendSummary": "Until {time}. {amount} will be charged, {balance} will be left on your balance.",
   "@customerSessionExtendSummary": {
@@ -1040,7 +1000,7 @@
     }
   },
   "customerShopCancel": "Cancel the order",
-  "customerShopCancelErrStarted": "The order is already being made — it cannot be cancelled",
+  "customerShopCancelErrStarted": "The order is already being made, it cannot be cancelled",
   "customerShopCancelError": "Couldn't cancel the order",
   "customerShopCartEmpty": "Pick what to bring you",
   "customerShopEmpty": "Nothing to order right now",
@@ -1104,7 +1064,7 @@
       }
     }
   },
-  "customerSigninCodeTooMany": "Too many attempts — request a new code",
+  "customerSigninCodeTooMany": "Too many attempts. Request a new code",
   "customerSigninFailed": "Couldn't sign you in. Try again.",
   "customerSigninFinish": "Continue",
   "customerSigninIntro": "Enter your phone number and we'll text you a code. One account works in every club.",
@@ -1140,7 +1100,7 @@
       }
     }
   },
-  "customerWalletDebtPayErrExceeds": "The debt is already smaller than this amount — refresh the screen",
+  "customerWalletDebtPayErrExceeds": "The debt is already smaller than this amount. Refresh the screen",
   "customerWalletDebtPayErrFunds": "Your balance doesn't cover this payment",
   "customerWalletDebtPayError": "The debt could not be cleared. Try again.",
   "customerWalletDebtPayNote": "You can clear it from your balance or at the club counter.",
@@ -1158,7 +1118,7 @@
   "customerWalletOnlineNoApp": "The payment page could not be opened. Try again or pay at the desk.",
   "customerWalletOnlineNote": "An online payment lands on your balance right away. A counter request is credited by the desk.",
   "customerWalletOnlinePay": "Pay online",
-  "customerWalletOnlineSlow": "The bank has not answered yet. If the payment went through, the money arrives on its own — check the balance in a couple of minutes.",
+  "customerWalletOnlineSlow": "The bank has not answered yet. If the payment went through, the money arrives on its own. Check the balance in a couple of minutes.",
   "customerWalletOnlineUnavailable": "This club is not taking online payments right now. Pay at the desk.",
   "customerWalletOnlineWaiting": "Waiting for the bank…",
   "customerWalletPaid": "The money is on your balance",
@@ -1177,6 +1137,7 @@
   "customerWalletRequesting": "Sending…",
   "customerWalletSendError": "Couldn't send the request",
   "customerWalletSent": "Top-up request sent",
+  "customerWalletStateCancelled": "Cancelled",
   "customerWalletStateExpired": "Expired",
   "customerWalletStateFulfilled": "Credited",
   "customerWalletStatePending": "Pending",
@@ -1200,12 +1161,12 @@
       }
     }
   },
-  "ledgerHoldReleaseCancelled": "Booking cancelled — money returned",
-  "ledgerHoldReleaseMoved": "Booking moved — previous amount returned",
-  "ledgerHoldReleaseNoShow": "No-show — held money released",
-  "ledgerHoldReleaseRejected": "Club declined the booking — money returned",
-  "ledgerHoldReleaseRequestExpired": "Club did not answer the booking — money returned",
-  "ledgerHoldReleaseSeated": "Booking started — held money returned",
+  "ledgerHoldReleaseCancelled": "Booking cancelled, money returned",
+  "ledgerHoldReleaseMoved": "Booking moved, previous amount returned",
+  "ledgerHoldReleaseNoShow": "No-show, held money released",
+  "ledgerHoldReleaseRejected": "Club declined the booking, money returned",
+  "ledgerHoldReleaseRequestExpired": "Club did not answer the booking, money returned",
+  "ledgerHoldReleaseSeated": "Booking started, held money returned",
   "ledgerTypeBirthdayBonus": "Birthday gift",
   "ledgerTypeBonusConsumption": "Time from a bonus",
   "ledgerTypeBonusGrant": "Bonus grant",

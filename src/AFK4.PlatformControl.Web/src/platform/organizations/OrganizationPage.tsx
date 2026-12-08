@@ -4,7 +4,7 @@ import { Page } from '@/components/layout/Page';
 import { TabBoundary } from '@/components/shared/TabBoundary';
 import { Tabs } from '@afk4/ui/react';
 import { ErrorState, ForbiddenState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonControl, SkeletonLine, SkeletonRows, SkeletonTabs } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonControl, SkeletonLine, SkeletonRows, SkeletonTabs } from '@/components/ui/skeletons';
 import { useI18n, type MessageKey } from '@/i18n/I18nProvider';
 import type { OrganizationTab } from '@/routing/platformRoute';
 import { useOrganizationDetail } from './useOrganizationDetail';
@@ -81,8 +81,8 @@ export function OrganizationPage({ client, organizationId, tab, access, initialI
   if (state.status === 'loading') {
     return (
       // Название и короткое имя клиента ждут так же, как тело: 180 мс тишины, потом заглушка.
-      <Page back={back} width="full" title={<Loading><SkeletonLine width="12em" /></Loading>}>
-        <Loading><OrganizationPageSkeleton tabCount={visibleTabs.length} /></Loading>
+      <Page back={back} width="full" title={<DeferredSkeleton><SkeletonLine width="12em" /></DeferredSkeleton>}>
+        <DeferredSkeleton><OrganizationPageSkeleton tabCount={visibleTabs.length} /></DeferredSkeleton>
       </Page>
     );
   }

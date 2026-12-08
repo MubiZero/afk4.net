@@ -1,18 +1,18 @@
-import { ShellBridgeRequestTypeNames, type ShellSystemStateDto } from '@afk4/contracts';
+import { ShellBridgeRequestTypeNames, SupportedLocales, type ShellSystemStateDto } from '@afk4/contracts';
 import { useI18n, type Locale } from '@afk4/i18n';
 import { Wifi, WifiOff } from 'lucide-react';
 import { requestHost } from '../host/shellHost';
 import { SystemControls } from './SystemControls';
-import { useClock } from './useSecondTick';
+import { useClock } from '@afk4/ui/react';
 
 /**
  * Системная строка: без проводника её нет больше нигде (спека, §3). Язык, связь и часы клуба.
  * Названия языков — на самих языках, как их ищет человек, поэтому они не в каталоге строк.
  */
 const LANGUAGES: { locale: Locale; label: string }[] = [
-  { locale: 'ru', label: 'Рус' },
-  { locale: 'tg', label: 'Тоҷ' },
-  { locale: 'en', label: 'Eng' }
+  { locale: SupportedLocales.Russian, label: 'Рус' },
+  { locale: SupportedLocales.Tajik, label: 'Тоҷ' },
+  { locale: SupportedLocales.English, label: 'Eng' }
 ];
 
 interface SystemBarProps {

@@ -1,16 +1,14 @@
+import { formatMinorUnits } from '@afk4/i18n';
 import { useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
-import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
-import { useBlockedReason } from '@afk4/ui/react';
+import { Field, Select, useBlockedReason } from '@afk4/ui/react';
 import { describeApiError } from '@/api/describeApiError';
 import { useAttemptKey } from '@/api/useAttemptKey';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatMoney } from '@afk4/money';
-import { majorToMinor } from '@/lib/money';
+import { parseMoneyInput } from '@afk4/money';
 import type { InvoicesApi } from '@/api/platformClients/invoices';
 import type { Invoice } from '@/api/types';
 import { INVOICE_KIND_LABEL } from '@/platform/billing/billingModel';
@@ -31,7 +29,7 @@ export function ManualInvoiceDialog({ client, organizationId, currencyCode, onCl
   onCreated: (invoice: Invoice) => void;
 }) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [kind, setKind] = useState<string>('one_off');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
@@ -39,13 +37,13 @@ export function ManualInvoiceDialog({ client, organizationId, currencyCode, onCl
   const [pending, setPending] = useState(false);
   const attempt = useAttemptKey();
 
-  const amountValue = Number.parseFloat(amount.replace(',', '.'));
-  const amountValid = Number.isFinite(amountValue) && amountValue > 0;
+  const amountMinor = parseMoneyInput(amount);
+  const amountValid = amountMinor !== null && amountMinor > 0;
   const descriptionValid = description.trim().length > 0;
   // Пустое поле видно и так, а «0» или «сто» выглядят заполненными — их и называем.
   const amountBlocked = useBlockedReason(amount.trim() !== '' && !amountValid ? t('platform.organization.invoiceDialog.blocked.amount') : null);
   const isCredit = kind === 'credit';
-  const formattedAmount = amountValid && currencyCode !== null ? formatMoney(majorToMinor(amountValue), currencyCode) : null;
+  const formattedAmount = amountValid && currencyCode !== null ? formatMinorUnits(amountMinor, currencyCode) : null;
   const amountHint = isCredit
     ? [formattedAmount, t('platform.organization.invoiceDialog.amountCreditHint')].filter(part => part !== null).join(' · ')
     : formattedAmount ?? undefined;
@@ -56,7 +54,7 @@ export function ManualInvoiceDialog({ client, organizationId, currencyCode, onCl
     try {
       // Сумму всегда вводят положительной, а знак ставит вид счёта: минус в поле — верный способ
       // однажды стереть настоящий долг опечаткой.
-      const minorUnits = majorToMinor(amountValue) * (isCredit ? -1 : 1);
+      const minorUnits = amountMinor * (isCredit ? -1 : 1);
       const request = {
         kind,
         amountMinorUnits: minorUnits,
@@ -66,9 +64,9 @@ export function ManualInvoiceDialog({ client, organizationId, currencyCode, onCl
       const invoice = await client.createInvoice(organizationId, request, attempt.forSubject({ organizationId, ...request }));
       attempt.done();
       onCreated(invoice);
-      toast({ title: t('platform.organization.invoiceDialog.created'), variant: 'success' });
+      toast.success(t('platform.organization.invoiceDialog.created'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }
@@ -90,9 +88,12 @@ export function ManualInvoiceDialog({ client, organizationId, currencyCode, onCl
     >
       <div className="mgmt-form">
         <Field label={t('platform.organization.invoiceDialog.kind')} htmlFor="invoice-kind">
-          <Select id="invoice-kind" value={kind} onChange={event => setKind(event.target.value)}>
-            {KIND_OPTIONS.map(option => <option key={option} value={option}>{t(INVOICE_KIND_LABEL[option])}</option>)}
-          </Select>
+          <Select
+            id="invoice-kind"
+            value={kind}
+            onChange={setKind}
+            options={KIND_OPTIONS.map(option => ({ value: option, label: t(INVOICE_KIND_LABEL[option]) }))}
+          />
         </Field>
 
         <Field

@@ -42,57 +42,6 @@
   border-top: 1px solid var(--border-soft);
 }
 
-/* ── Навигатор дат ────────────────────────────────────────────────────────── */
-.booking-date-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: 0;
-  height: 27px;
-  border: 1px solid var(--border-default);
-  border-radius: 5px;
-  background: var(--surface-card);
-  overflow: hidden;
-}
-
-.booking-date-nav button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 100%;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 16px;
-  transition: background 100ms ease, color 100ms ease;
-}
-
-.booking-date-nav button:hover {
-  background: var(--surface-hover);
-  color: var(--text-strong);
-}
-
-.booking-date-nav button:focus-visible {
-  outline: 2px solid rgba(var(--accent-rgb), 0.82);
-  outline-offset: -2px;
-}
-
-.booking-date-nav button:active {
-  background: var(--surface-sunken);
-  transform: scale(0.96);
-}
-
-.booking-date-nav strong {
-  padding: 0 10px;
-  border-left: 1px solid var(--border-default);
-  border-right: 1px solid var(--border-default);
-  color: var(--text-primary);
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
 /* Кнопка «+ Бронь» в шапке — переопределяет generic screen-actions button.
    Уже объявлена в 06-map-grid.css; дублировать не нужно. */
 
@@ -126,7 +75,7 @@
 
 .booking-lane-title span {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -207,7 +156,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -222,7 +171,7 @@
    подсказкой (которую вдобавок вытесняла заметка брони). */
 .booking-lane-phone {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
 }
 
@@ -447,7 +396,7 @@
 .booking-zone-head span {
   overflow: hidden;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -458,7 +407,7 @@
 /* Счётчик мест зоны — сразу после названия, через разделитель «·» (не уезжает вправо). */
 .booking-zone-head strong {
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 700;
 }
 
@@ -866,7 +815,7 @@
 }
 
 /* ── Поле формы в drawer ──────────────────────────────────────────────────── */
-/* label + input/select стопкой: метка сверху, контрол снизу. */
+/* label + input стопкой: метка сверху, контрол снизу. */
 .booking-field {
   display: grid;
   gap: 4px;
@@ -877,8 +826,7 @@
   letter-spacing: 0.02em;
 }
 
-.booking-field input,
-.booking-field select {
+.booking-field input {
   height: 32px;
   min-width: 0;
   border: 1px solid var(--border-default);
@@ -887,32 +835,29 @@
   background: var(--surface-sunken);
   color: var(--text-primary);
   color-scheme: dark;
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 500;
   transition: border-color 100ms ease, box-shadow 100ms ease;
   outline: none;
 }
 
-.booking-field input:hover:not(:disabled),
-.booking-field select:hover:not(:disabled) {
+.booking-field input:hover:not(:disabled) {
   border-color: var(--border-strong);
 }
 
-.booking-field input:focus,
-.booking-field select:focus {
+.booking-field input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.22);
 }
 
-.booking-field input:disabled,
-.booking-field select:disabled {
+.booking-field input:disabled {
   opacity: 0.54;
   cursor: not-allowed;
 }
 
-/* Кастомный дропдаун (PanelSelect) в полях drawer — выравниваем под соседние input'ы:
+/* Дропдаун (Select) в полях drawer — выравниваем под соседние input'ы:
    та же высота 32px и утопленный фон, чтобы поля читались одним рядом. */
-.booking-field .panel-select-trigger {
+.booking-field .ui-dropdown-trigger {
   height: 32px;
   background: var(--surface-sunken);
 }
@@ -961,7 +906,7 @@
   border: none;
   background: transparent;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 500;
   outline: none;
 }
@@ -1042,7 +987,7 @@
 .booking-client-option strong {
   overflow: hidden;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1083,7 +1028,7 @@
   flex: none;
   padding: 0 6px 0 9px;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -1094,7 +1039,7 @@
   border: none;
   background: transparent;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 500;
   outline: none;
   padding-right: 9px;
@@ -1129,7 +1074,7 @@
   border: none;
   background: transparent;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 500;
   outline: none;
   padding: 0 4px 0 9px;
@@ -1144,7 +1089,7 @@
   flex: none;
   padding: 0 9px 0 2px;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -1219,14 +1164,14 @@
   min-width: 0;
   overflow: hidden;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Время — два дропдауна (PanelSelect) часы:минуты. */
+/* Время — два дропдауна (Select) часы:минуты. */
 .booking-dtp-time {
   display: inline-flex;
   align-items: center;
@@ -1238,24 +1183,24 @@
   width: 56px;
 }
 
-.booking-dtp-select .panel-select-trigger {
+.booking-dtp-select .ui-dropdown-trigger {
   height: 32px;
   padding: 0 6px;
   background: var(--surface-sunken);
 }
 
-.booking-dtp-select .panel-select-list {
+.booking-dtp-select .ui-dropdown-list {
   max-height: 168px;
   overflow-x: hidden;
 }
 
 /* Компактные часы/минуты: число по центру, без галочки (узкий список) — иначе горизонтальный скролл. */
-.booking-dtp-select .panel-select-option {
+.booking-dtp-select .ui-dropdown-option {
   justify-content: center;
   padding: 7px 4px;
 }
 
-.booking-dtp-select .panel-select-option svg {
+.booking-dtp-select .ui-dropdown-option svg {
   display: none;
 }
 
@@ -1300,7 +1245,7 @@
   border-radius: 10px;
   color: var(--text-primary);
   background: color-mix(in srgb, var(--warning) 10%, transparent);
-  font-size: 12px;
+  font-size: var(--text-caption);
   line-height: 1.45;
 }
 
@@ -1328,7 +1273,7 @@
   min-height: 34px;
   margin-top: 10px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   cursor: pointer;
 }
 
@@ -1383,7 +1328,7 @@
 .booking-summary strong {
   overflow: hidden;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1470,10 +1415,9 @@
     animation: none;
   }
   .booking-block,
-  .booking-date-nav button,
-  .booking-duration-quick button,
-  .booking-dtp-date button,
-  .booking-row-track {
+.booking-duration-quick button,
+.booking-dtp-date button,
+.booking-row-track {
     transition: none;
   }
 }
@@ -1507,7 +1451,7 @@
   gap: 8px;
   min-height: 28px;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   cursor: pointer;
 }
 

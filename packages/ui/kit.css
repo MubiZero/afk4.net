@@ -141,7 +141,6 @@
   font-weight: 700;
 }
 
-/* Reserved for later slices: .ui-field-error (inline field errors — screen currently uses toast), .ui-btn--lg. */
 /* счётчик с меткой+значением (шапка); label/value скоуплены как ПРЯМЫЕ дети — вложенный
    <span class="ui-money"> внутри <strong>{value}</strong> не должен ловить стиль метки. */
 .ui-chip--count {
@@ -223,19 +222,34 @@
  * `wizard-field` в мастере (44px/16px), с разными фонами и разной обводкой. Отличала их
  * плотность, а не замысел, — и она теперь приходит токенами экрана.
  *
- * Капс-микролейбл просит широкий трекинг, иначе буквы слипаются; это свойство самого приёма,
- * а не плотности, поэтому одинаково везде. */
+ * Подпись поля одна и та же в мастере, на входе, в формах Панели (.mgmt-form) и в Platform
+ * Control (label.ui-field): обычным регистром, как подписи колонок. Капс-микролейбл жил только в
+ * части экранов, и одно и то же поле выглядело в соседних окнах по-разному. */
 .ui-field { position: relative; display: grid; gap: var(--field-gap); }
 .ui-field > label,
-.ui-field-label {
+.ui-field-label,
+label.ui-field,
+.mgmt-form label {
   color: var(--text-secondary);
   font-size: var(--field-label-font);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+}
+/* Подпись-обёртка: текст подписи, под ним контрол, ниже подсказка или ошибка. */
+label.ui-field,
+.mgmt-form label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--field-gap);
+  min-width: 0;
+}
+/* Жирная только подпись: значение в поле и подсказка под ним идут обычным весом. */
+:is(label.ui-field, .mgmt-form label) :is(input, select, textarea, .ui-dropdown, .ui-field-hint, .ui-field-error, .mgmt-drawer-hint) {
+  font-weight: 400;
 }
 .ui-field > input,
-.ui-field > select,
+.ui-field .ui-dropdown-trigger,
+.mgmt-form input:not([type="checkbox"]),
+.mgmt-form .ui-dropdown-trigger,
 .ui-password > input {
   height: var(--control-h);
   min-width: 0;
@@ -257,24 +271,32 @@
 /* Наведение у поля было только на экране входа, а в консоли — нет: курсор над полем ничем не
    отличался от курсора над подписью, и поле читалось как текст, а не как то, что можно править. */
 .ui-field > input:hover:not(:disabled),
-.ui-field > select:hover:not(:disabled),
+.ui-field .ui-dropdown-trigger:hover:not(:disabled),
+.mgmt-form input:not([type="checkbox"]):hover:not(:disabled),
+.mgmt-form .ui-dropdown-trigger:hover:not(:disabled),
 .ui-password > input:hover:not(:disabled) { border-color: var(--border-accent); }
 .ui-field > input:focus,
-.ui-field > select:focus,
+.ui-field .ui-dropdown-trigger:focus,
+.mgmt-form input:not([type="checkbox"]):focus,
+.mgmt-form .ui-dropdown-trigger:focus,
 .ui-password > input:focus {
   border-color: var(--accent);
   box-shadow: var(--focus-ring);
 }
 .ui-field > input:disabled,
-.ui-field > select:disabled,
+.ui-field .ui-dropdown-trigger:disabled,
+.mgmt-form input:not([type="checkbox"]):disabled,
+.mgmt-form .ui-dropdown-trigger:disabled,
 .ui-password > input:disabled {
   color: var(--text-quaternary);
   background: var(--surface-muted);
   cursor: not-allowed;
 }
 .ui-field > input[aria-invalid="true"],
+.mgmt-form input[aria-invalid="true"],
 .ui-password > input[aria-invalid="true"] { border-color: var(--danger); }
 .ui-field > input[aria-invalid="true"]:focus,
+.mgmt-form input[aria-invalid="true"]:focus,
 .ui-password > input[aria-invalid="true"]:focus { box-shadow: var(--focus-ring-danger); }
 
 /* Подсказка под полем держит высоту всегда: без неё появление ошибки дёргает вёрстку. */
@@ -293,7 +315,7 @@
 .ui-blocked-reason {
   margin: var(--space-1) 0 0;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   line-height: 1.4;
 }
 
@@ -386,7 +408,7 @@
 .ui-password-toggle:hover { color: var(--text-primary); }
 .ui-password-toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
-.ui-field-error { color: var(--danger-text); font-size: var(--text-xs); }
+.ui-field-error { color: var(--danger-text); font-size: var(--text-caption); }
 
 /* ============ Media upload ============ */
 /* Reusable image-upload widget (branch logo etc. — see components/MediaUpload.tsx). Native
@@ -558,7 +580,7 @@
   .ui-chip,
   .ui-card--interactive,
   .ui-field > input,
-  .ui-field > select,
+  .ui-field .ui-dropdown-trigger,
   .ui-ledger-refund {
     transition-duration: 0.01ms;
   }
@@ -573,18 +595,20 @@
 /* ============ Standalone controls ============ */
 /* `.ui-field > input` покрывает поле ВНУТРИ обёртки с лейблом. Отдельно стоящие контролы —
    поиск в шапке таблицы, фильтр-селект, поле в модалке — нуждаются в тех же метриках без
-   обёртки, иначе каждый экран изобретает свои размеры. */
+   обёртки, иначе каждый экран изобретает свои размеры. Метрики — токены плотности, как у поля в
+   обёртке: в мастере селект был 36px рядом с полями по 44px. */
 .ui-input,
 .ui-select,
-.ui-textarea {
+.ui-textarea,
+.mgmt-form textarea {
   width: 100%;
   min-width: 0;
   border: 1px solid var(--border-control);
-  border-radius: var(--radius-sm);
+  border-radius: var(--control-radius);
   background: var(--surface-sunken);
   color: var(--text-primary);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--control-font);
   outline: 0;
   transition: border-color var(--duration-fast) var(--ease-out),
     box-shadow var(--duration-fast) var(--ease-out);
@@ -592,44 +616,137 @@
 
 .ui-input,
 .ui-select {
-  height: var(--control-md);
-  padding: 0 var(--space-3);
+  height: var(--control-h);
+  padding: 0 var(--control-pad);
 }
 
-.ui-textarea {
+.ui-textarea,
+.mgmt-form textarea {
   min-height: 92px;
   padding: var(--space-2) var(--space-3);
   resize: vertical;
 }
 
 .ui-input::placeholder,
-.ui-textarea::placeholder {
+.ui-textarea::placeholder,
+.mgmt-form textarea::placeholder {
   color: var(--text-placeholder);
 }
 
 .ui-input:hover:not(:disabled),
 .ui-select:hover:not(:disabled),
-.ui-textarea:hover:not(:disabled) { border-color: var(--border-accent); }
+.ui-textarea:hover:not(:disabled),
+.mgmt-form textarea:hover:not(:disabled) { border-color: var(--border-accent); }
 
 .ui-input:focus-visible,
 .ui-select:focus-visible,
-.ui-textarea:focus-visible {
+.ui-textarea:focus-visible,
+.mgmt-form textarea:focus-visible {
   border-color: var(--accent);
   box-shadow: var(--focus-ring);
 }
 
 .ui-input:disabled,
 .ui-select:disabled,
-.ui-textarea:disabled {
+.ui-textarea:disabled,
+.mgmt-form textarea:disabled {
   background: var(--surface-muted);
   color: var(--text-quaternary);
   cursor: not-allowed;
 }
 
-/* Нативный select рисует попап по color-scheme; без этого в светлой теме выпадающий список
-   остаётся тёмным, потому что :root объявляет color-scheme: dark. */
-.ui-select { color-scheme: dark; }
-:root[data-theme="light"] .ui-select { color-scheme: light; }
+/* Выпадающий список кита (react/Select.tsx): кнопка в метриках .ui-select, список в цветах темы.
+   Нативный попап ОС тему и акцент не берёт. */
+.ui-dropdown {
+  position: relative;
+  min-width: 0;
+}
+
+.ui-dropdown-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ui-dropdown--sm .ui-dropdown-trigger {
+  height: var(--control-sm);
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.ui-dropdown-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-dropdown-value.is-placeholder { color: var(--text-placeholder); }
+
+.ui-dropdown-caret {
+  flex: none;
+  color: var(--text-tertiary);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.ui-dropdown-trigger[aria-expanded='true'] .ui-dropdown-caret { transform: rotate(180deg); }
+
+.ui-dropdown-list {
+  position: absolute;
+  z-index: var(--z-menu);
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-elevated);
+  animation: soft-enter 140ms var(--ease-out);
+}
+
+.ui-dropdown-list:focus-visible { outline: none; }
+
+.ui-dropdown-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.ui-dropdown-option.is-active {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.ui-dropdown-option.is-selected {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.ui-dropdown-option.is-selected.is-active { background: var(--accent-soft); }
+
+.ui-dropdown-option[aria-disabled='true'] {
+  color: var(--text-quaternary);
+  cursor: default;
+}
+
+.ui-dropdown-option svg {
+  flex: none;
+  color: var(--accent-text);
+}
 
 /* Квадратная кнопка под одну иконку — закрыть, меню, обновить. */
 .ui-btn--icon {
@@ -696,10 +813,13 @@
   .ui-input,
   .ui-select,
   .ui-textarea,
+  .ui-dropdown-caret,
   .ui-switch,
   .ui-switch::after {
     transition-duration: 0.01ms;
   }
+
+  .ui-dropdown-list { animation: none; }
 }
 
 /* Одна плашка ошибки на всё.
@@ -872,7 +992,7 @@
   position: absolute;
   top: calc(100% + var(--space-1));
   right: 0;
-  z-index: 20;
+  z-index: var(--z-menu);
   display: flex;
   flex-direction: column;
   min-width: 208px;

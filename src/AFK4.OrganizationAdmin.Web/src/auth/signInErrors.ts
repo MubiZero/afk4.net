@@ -1,4 +1,4 @@
-import { StaffAuthErrorCodeNames, StaffSignInStepNames, type StaffSignInStepName } from '@afk4/contracts';
+import { PhoneVerificationErrorCodeNames, StaffAuthErrorCodeNames, StaffSignInStepNames, type StaffSignInStepName } from '@afk4/contracts';
 import { StaffAuthApiError } from './staffAuthApi';
 import { isRecord, type TFunc } from '../operatorHelpers';
 
@@ -40,7 +40,7 @@ export function projectFirstSignInError(cause: unknown, t: TFunc): string {
   }
 
   const code = errorCode(cause);
-  if (code === 'invalid_code') {
+  if (code === PhoneVerificationErrorCodeNames.InvalidCode) {
     const remaining = isRecord(cause.body) && typeof cause.body.remainingAttempts === 'number'
       ? cause.body.remainingAttempts
       : null;
@@ -51,7 +51,7 @@ export function projectFirstSignInError(cause: unknown, t: TFunc): string {
         ? t('op.auth.firstSignIn.wrongCodeNoCount')
         : t('op.auth.firstSignIn.wrongCode', { count: remaining });
   }
-  if (code === 'code_expired' || code === 'too_many_attempts') {
+  if (code === PhoneVerificationErrorCodeNames.CodeExpired || code === PhoneVerificationErrorCodeNames.TooManyAttempts) {
     return t('op.auth.firstSignIn.expired');
   }
   if (cause.status === 409) {

@@ -5854,7 +5854,7 @@ namespace AFK4.Platform.Api.Data.Migrations
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uuid");
 
-                    b.Property<long>("PricePerMinuteMinorUnits")
+                    b.Property<long>("PricePerHourMinorUnits")
                         .HasColumnType("bigint");
 
                     b.Property<DateTimeOffset?>("RetiredAtUtc")

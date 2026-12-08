@@ -30,7 +30,7 @@ class NewClubNote extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.storefront_outlined, size: 18, color: theme.colorScheme.primary),
+                Icon(Icons.storefront_outlined, size: IconSize.md, color: theme.colorScheme.primary),
                 const SizedBox(width: Space.s2),
                 Expanded(
                   child: Text(l.customerClubsNoAccount, style: theme.textTheme.titleMedium),

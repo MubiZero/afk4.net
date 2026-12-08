@@ -18,22 +18,21 @@ export function formatNumber(value: number, locale: string, options?: Intl.Numbe
   return new Intl.NumberFormat(numberLocale(locale), options).format(value);
 }
 
-/** Format a major-unit amount as a localised currency string (`style: 'currency'`,
- * no fractional digits — the project convention shared by the platform i18n provider). */
-export function formatCurrency(amount: number, currencyCode: string, locale: string): string {
-  return new Intl.NumberFormat(numberLocale(locale), {
-    style: 'currency',
-    currency: currencyCode,
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
 /** Format an ISO string or `Date` with the given locale and `Intl.DateTimeFormat`
  * options. Returns the formatter output; callers handle empty/invalid inputs.
  * Tajik (`tg`, `tg-TJ`) is formatted here, not by `Intl` — see {@link formatTajikDate}. */
 export function formatDateParts(value: Date | string, locale: string, options: Intl.DateTimeFormatOptions): string {
   const date = typeof value === 'string' ? new Date(value) : value;
   return isTajikLocale(locale) ? formatTajikDate(date, options) : new Intl.DateTimeFormat(locale, options).format(date);
+}
+
+/**
+ * Время суток без даты: «13:05» в местном часовом поясе. Разряды двузначные, а 24 часа или AM/PM
+ * решает язык: ручной `padStart` знал только 24 часа. Непонятная дата здесь бросает RangeError
+ * (как у `Intl`): проверять её, пустую и «нет времени» должен вызывающий.
+ */
+export function formatClock(value: Date | string, locale: string): string {
+  return formatDateParts(value, locale, { hour: '2-digit', minute: '2-digit' });
 }
 
 export function isTajikLocale(locale: string): boolean {
@@ -79,9 +78,14 @@ function formatTajikDate(date: Date, options: Intl.DateTimeFormatOptions): strin
  * Это не Intl-примитив, а правило продукта: клубы пока только таджикские, и код страны
  * фиксирован. Когда появится второй код, отсюда и начнётся его добавление — в одном месте.
  */
+const PHONE_COUNTRY_CODE = '992';
+
+/** Префикс перед полем ввода и перед номером для чтения: «+992». */
+export const PHONE_PREFIX = `+${PHONE_COUNTRY_CODE}`;
+
 export function localPhoneDigits(value: string): string {
   const digits = value.replace(/\D/g, '');
-  return (digits.startsWith('992') ? digits.slice(3) : digits).slice(0, 9);
+  return (digits.startsWith(PHONE_COUNTRY_CODE) ? digits.slice(PHONE_COUNTRY_CODE.length) : digits).slice(0, 9);
 }
 
 /** Маска локальной части «93 738 00 70» (2-3-2-2). Префикс +992 живёт вне поля ввода. */
@@ -93,7 +97,17 @@ export function formatLocal(value: string): string {
 
 /** Полные цифры на сервер: фиксированный код 992 и девять локальных. */
 export function fullPhoneDigits(value: string): string {
-  return `992${localPhoneDigits(value)}`;
+  return `${PHONE_COUNTRY_CODE}${localPhoneDigits(value)}`;
+}
+
+/** Номер в формате E.164 для отправки на сервер: «+992930000010». */
+export function e164Phone(value: string): string {
+  return `+${fullPhoneDigits(value)}`;
+}
+
+/** Локальный номер для чтения с префиксом: «+992 93 738 00 70». Для номера, который уже в нашей стране. */
+export function formatLocalWithPrefix(value: string): string {
+  return `${PHONE_PREFIX} ${formatLocal(value)}`;
 }
 
 /**
@@ -103,7 +117,12 @@ export function fullPhoneDigits(value: string): string {
  */
 export function displayPhone(value: string): string {
   const digits = value.replace(/\D/g, '');
-  return digits.length === 12 && digits.startsWith('992') ? `+992 ${formatLocal(digits)}` : value;
+  return digits.length === 12 && digits.startsWith(PHONE_COUNTRY_CODE) ? formatLocalWithPrefix(digits) : value;
+}
+
+/** Минута суток как «09:30»: так время видит человек, а сервер хранит число от 0. Границы суток проверяет вызывающий. */
+export function formatMinuteOfDay(minute: number): string {
+  return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 }
 
 /**
@@ -112,4 +131,57 @@ export function displayPhone(value: string): string {
  */
 export function groupCode(code: string): string {
   return /^\d{6}$/.test(code) ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
+}
+
+export type DurationRounding = 'floor' | 'ceil' | 'round';
+
+/** Перевод одной строки «часы и минуты»: ключ `common.duration` каталога, значения — целые. */
+export type DurationTranslate = (key: 'common.duration', values: { hours: number; minutes: number }) => string;
+
+/**
+ * Длительность словами: «45 мин», «2 ч», «1 ч 30 мин». Один вид на телефоне, на ПК игрока и у стойки.
+ *
+ * Минуты могут прийти дробными (секунды / 60), поэтому округление выбирает вызывающий и называет его
+ * явно: «осталось» округляют вверх (`ceil`: не обещать игроку меньше, чем есть), «прошло» вниз
+ * (`floor`: не приписывать лишнего), счёт к оплате к ближайшей минуте (`round`). Целые минуты
+ * проходят без изменений при любом способе.
+ */
+export function formatDuration(minutes: number, t: DurationTranslate, rounding: DurationRounding = 'floor'): string {
+  const total = Number.isFinite(minutes) ? Math.max(0, Math[rounding](minutes)) : 0;
+  return t('common.duration', { hours: Math.floor(total / 60), minutes: total % 60 });
+}
+
+/**
+ * Обратный отсчёт и «прошло»: «05:09», а с часа — «1:05:09». Часы без ведущего нуля, минуты и секунды
+ * всегда двумя цифрами. Секунды дробные и отрицательные сводятся к целому не меньше нуля.
+ */
+export function formatCountdown(seconds: number): string {
+  const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  const hours = Math.floor(total / 3600);
+  const mm = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+  const ss = String(total % 60).padStart(2, '0');
+  return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+/**
+ * Значение для `<input type="datetime-local">`: «2026-06-01T13:05» в местном времени читающего,
+ * без часового пояса, с точностью до минут — ровно так поле его принимает и отдаёт. Пусто и
+ * непонятная дата дают '' (пустое поле), а не «NaN-NaN»: так поле не ломается на пустой дате.
+ *
+ * Жило в пяти копиях (Панель: новости, события, тарифы, бронь; Control), и на мусоре они
+ * расходились: пустая строка, «NaN-NaN» и «сейчас».
+ */
+export function toDateTimeLocalValue(value: Date | string | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '';
+  const date = typeof value === 'string' ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** Обратное к `toDateTimeLocalValue`: значение поля (местное время) → ISO в UTC, или `null`, если поле пустое или дата непонятна. */
+export function fromDateTimeLocalValue(value: string): string | null {
+  if (value === '') return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }

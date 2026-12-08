@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '@afk4/i18n';
-import { billingLabel, initials, matchesLifecycleScope, matchesMapFilter, resolveReasonInput, serverBillingMode, shouldReloadFloorMapAfterDeviceStatus, shouldShowBillingBanner, tariffPriceForMinutes } from './operatorHelpers';
+import { formatMoney, initials, matchesLifecycleScope, matchesMapFilter, resolveReasonInput, serverBillingMode, shouldReloadFloorMapAfterDeviceStatus, shouldShowBillingBanner, tariffPriceForMinutes } from './operatorHelpers';
 import type { OrganizationBillingStatusDto } from './operatorApiClients';
 import type { OperatorAuthSession } from './authClient';
 import type { SeatSummary } from './operatorData';
 import type { SessionLifecycleChangedDto } from './operatorRealtime';
-
-const t = createTranslator('ru');
 
 describe('initials', () => {
   it('берёт первые буквы слов, пропуская кавычки и знаки', () => {
@@ -57,25 +55,6 @@ describe('shouldShowBillingBanner', () => {
 
   it('hides the banner while the status has not loaded yet', () => {
     expect(shouldShowBillingBanner(false, null)).toBe(false);
-  });
-});
-
-describe('billingLabel', () => {
-  // Every billing token the floor-map data layer can emit must localize to a real
-  // label — none may silently fall through to "not set".
-  it.each([
-    ['Wallet', 'Баланс'],
-    ['Package', 'Пакет'],
-    ['Постоплата', 'Постоплата'],
-    ['Fast guest', 'Гость'],
-    ['Открытый счёт', 'Открытый счёт'],
-    ['Cash', 'Наличные']
-  ])('maps the %s token to its label', (token, expected) => {
-    expect(billingLabel(token, t)).toBe(expected);
-  });
-
-  it('falls back to "not set" only for the explicit N/A token', () => {
-    expect(billingLabel('N/A', t)).toBe('Не задан');
   });
 });
 
@@ -188,7 +167,7 @@ describe('подписи команд ПК', () => {
 // Гостю называют сумму и берут её из кассы, поэтому цена в Панели обязана совпадать с серверной
 // (TariffBilling.ComputeForMinutes). Правила те же, что проверены на сервере в TariffBillingTests.
 describe('tariffPriceForMinutes', () => {
-  const tariff = { pricePerMinuteMinorUnits: 50, minimumBillableMinutes: 30, roundingIncrementMinutes: 15 };
+  const tariff = { pricePerHourMinorUnits: 3000, minimumBillableMinutes: 30, roundingIncrementMinutes: 15 };
 
   it('applies the minimum first and the rounding step after', () => {
     expect(tariffPriceForMinutes(tariff, 60)).toBe(3000);
@@ -223,4 +202,9 @@ describe('shouldReloadFloorMapAfterDeviceStatus', () => {
     expect(shouldReloadFloorMapAfterDeviceStatus({ ...seat, isKioskAbsent: true }, status)).toBe(true);
     expect(shouldReloadFloorMapAfterDeviceStatus({ ...seat, isKioskAbsent: true }, { ...status, isKioskAbsent: true })).toBe(false);
   });
+});
+
+it('formatMoney treats null/missing as zero in the fallback currency', () => {
+  expect(formatMoney(null, 'TJS')).toBe('0 с.');
+  expect(formatMoney({ currencyCode: 'TJS', minorUnits: 1200 }, 'USD')).toBe('12 с.');
 });

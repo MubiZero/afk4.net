@@ -31,7 +31,6 @@ public sealed class OfflineJournalIngest(
     private const int MaxMinutes = 240;
 
     private static readonly string[] LiveStates = [SessionStateNames.Active, SessionStateNames.Paused, SessionStateNames.Ending];
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>Права, которые нужны записям кассы сверх посадки гостя: эндпоинт проверяет их заранее.</summary>
     public static readonly string[] CashPermissions =
@@ -80,7 +79,7 @@ public sealed class OfflineJournalIngest(
             Kind = record.Kind,
             SessionId = record.SessionId,
             OccurredAtUtc = record.OccurredAtUtc,
-            PayloadJson = JsonSerializer.Serialize(record, Json),
+            PayloadJson = JsonSerializer.Serialize(record, JsonSerializerOptions.Web),
             Status = rejection is null ? OfflineJournalStatusNames.Applied : OfflineJournalStatusNames.Rejected,
             RejectionCode = rejection,
             UploadedByStaffUserId = staffUserId,
@@ -305,7 +304,7 @@ public sealed class OfflineJournalIngest(
             ActorStaffUserId = staffUserId,
             DeviceId = session.DeviceId,
             CreatedAtUtc = at,
-            DetailsJson = JsonSerializer.Serialize(new { offline = true, recordId = record.Id, record.Minutes, record.ChargeMinorUnits }, Json)
+            DetailsJson = JsonSerializer.Serialize(new { offline = true, recordId = record.Id, record.Minutes, record.ChargeMinorUnits }, JsonSerializerOptions.Web)
         });
 
     private Task<bool> IsDuplicateAsync(Guid branchId, string recordId, CancellationToken cancellationToken)
@@ -339,6 +338,6 @@ public sealed class OfflineJournalIngest(
                 : record.SessionId.ToString("D"),
             AuditOutcome.Succeeded,
             "PlatformApi",
-            JsonSerializer.Serialize(new { offline = true, recordId = record.Id, record.OccurredAtUtc, record.Minutes, record.ChargeMinorUnits, record.CashMinorUnits }, Json)),
+            JsonSerializer.Serialize(new { offline = true, recordId = record.Id, record.OccurredAtUtc, record.Minutes, record.ChargeMinorUnits, record.CashMinorUnits }, JsonSerializerOptions.Web)),
             cancellationToken);
 }

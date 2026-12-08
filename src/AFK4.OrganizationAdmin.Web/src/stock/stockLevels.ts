@@ -1,4 +1,3 @@
-import { readString, readNumber, readBoolean, readMoney } from '../operatorHelpers';
 import type { PosProductDto } from '../api/clients/pos';
 import type { PosCategoryDirectory } from '../posCategoryDirectory';
 
@@ -34,16 +33,16 @@ export function stockValueMinorUnits(item: StockItem): number {
 // был бы платой ни за что. Ленте они нужны — она его и передаёт.
 export function mapCatalogToStock(catalog: PosProductDto[], categories?: PosCategoryDirectory): StockItem[] {
   return catalog
-    .filter((product) => readBoolean(product, 'trackStock'))
+    .filter((product) => product.trackStock)
     .map((product) => ({
-      productId: readString(product, 'productId'),
-      name: readString(product, 'name'),
-      sku: readString(product, 'sku', ''),
-      category: categories?.get(readString(product, 'categoryId'))?.name ?? '',
-      stockOnHand: readNumber(product, 'stockOnHand', 0),
-      reorderThreshold: readNumber(product, 'reorderThreshold', 0),
-      avgCostMinorUnits: readNumber(product, 'avgCostMinorUnits', 0),
-      priceMinorUnits: readMoney(product, 'price')?.minorUnits ?? 0,
+      productId: product.productId,
+      name: product.name,
+      sku: product.sku,
+      category: categories?.get(product.categoryId)?.name ?? '',
+      stockOnHand: product.stockOnHand,
+      reorderThreshold: product.reorderThreshold ?? 0,
+      avgCostMinorUnits: product.avgCostMinorUnits ?? 0,
+      priceMinorUnits: product.price.minorUnits,
     }));
 }
 

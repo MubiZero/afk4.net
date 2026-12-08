@@ -1,3 +1,4 @@
+using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Notifications;
@@ -103,7 +104,7 @@ public sealed class BirthdayGiftRunner(
         var granted = 0;
         foreach (var candidate in candidates)
         {
-            var localNow = TimeZoneInfo.ConvertTime(now, ZoneOf(candidate.PreferredTimeZone));
+            var localNow = TimeZoneInfo.ConvertTime(now, BranchLocalTime.ResolveZone(candidate.PreferredTimeZone));
             var today = DateOnly.FromDateTime(localNow.DateTime);
             var birthday = PlayerBirthdays.BirthdayIn(today.Year, candidate.BirthDate);
             if (birthday != today || localNow.Hour < BirthdayGifts.GrantFromLocalHour)
@@ -203,17 +204,6 @@ public sealed class BirthdayGiftRunner(
         return (gift.PlayerBirthdayGiftId, gift.AmountMinorUnits, currency);
     }
 
-    private static TimeZoneInfo ZoneOf(string? timeZoneId)
-    {
-        try
-        {
-            return string.IsNullOrWhiteSpace(timeZoneId) ? TimeZoneInfo.Utc : TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-        }
-        catch (Exception exception) when (exception is TimeZoneNotFoundException or InvalidTimeZoneException)
-        {
-            return TimeZoneInfo.Utc;
-        }
-    }
 }
 
 /// <summary>Тикает <see cref="BirthdayGiftRunner"/> раз в полчаса: подарок уходит утром дня рождения.</summary>

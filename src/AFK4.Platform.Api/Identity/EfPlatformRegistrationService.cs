@@ -63,7 +63,7 @@ public sealed class EfPlatformRegistrationService(
                 Category: NotificationCategory.Transactional,
                 Recipient: new NotificationRecipient(
                     Locale: notificationOptions.DefaultLocale,
-                    PhoneNumber: "+" + normalizedPhone),
+                    PhoneNumber: PhoneNumberNormalizer.ToE164(normalizedPhone)),
                 Tokens: new Dictionary<string, string>
                 {
                     ["code"] = code,
@@ -104,7 +104,7 @@ public sealed class EfPlatformRegistrationService(
                 checkResult.RemainingAttempts);
         }
 
-        var phoneNumber = "+" + normalizedPhone;
+        var phoneNumber = PhoneNumberNormalizer.ToE164(normalizedPhone);
         var now = timeProvider.GetUtcNow();
 
         var person = await db.PlatformPersons.FirstOrDefaultAsync(

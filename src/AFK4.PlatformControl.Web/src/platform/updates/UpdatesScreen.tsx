@@ -1,17 +1,16 @@
-import { cloneElement, useRef, useState, type FormEvent, type ReactElement } from 'react';
+import { cloneElement, useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
 import type { UpdatesApi } from '@/api/platformClients/updates';
 import type { PlatformUpdatePackage, PlatformUpdateRollout } from '@/api/types';
 import { Page } from '@/components/layout/Page';
 import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { RowActions, type RowAction } from '@afk4/ui/react';
+import { RowActions, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type RowAction } from '@afk4/ui/react';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { EmptyState, ErrorState } from '@/components/ui/states';
-import { Loading, SkeletonTable } from '@/components/ui/skeletons';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
@@ -43,7 +42,7 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
   canManageRollouts: boolean;
 }) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   // Каталог пакетов и раскатки грузятся порознь: отказ раскаток не стирает каталог, а повтор
   // перезапрашивает только то, что не пришло.
   const packagesState = useLoadable(() => client.listPackages());
@@ -71,7 +70,7 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
     try {
       const organizations = await organizationsClient.listOrganizations();
       if (organizations.length === 0) {
-        toast({ title: t('platform.updates.publish.noOrganizations'), variant: 'error' });
+        toast.error(t('platform.updates.publish.noOrganizations'));
         return;
       }
       await client.createRollout({
@@ -87,9 +86,9 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
       });
       setPublishTarget(null);
       reload();
-      toast({ title: t('platform.updates.publish.done'), variant: 'success' });
+      toast.success(t('platform.updates.publish.done'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPublishing(false);
     }
@@ -101,9 +100,9 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
       await client.changeRolloutState(action.rollout.updateRolloutId, action.next, reason);
       setRolloutAction(null);
       reload();
-      toast({ title: t('platform.updates.rollout.changed'), variant: 'success' });
+      toast.success(t('platform.updates.rollout.changed'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setChangingRollout(false);
     }
@@ -126,7 +125,7 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
     actions: canManagePackages ? <Button onClick={() => setPackageFormOpen(true)}>{t('platform.updates.packages.register')}</Button> : undefined
   };
   if (packagesState.status === 'loading' || (rolloutsState.status === 'loading' && !rolloutsAnswered.current)) {
-    return <Page {...pageHead}><Loading><SkeletonTable columns={6} /></Loading></Page>;
+    return <Page {...pageHead}><DeferredSkeleton><SkeletonTable columns={6} /></DeferredSkeleton></Page>;
   }
   const packages = packagesState.data;
   // Без раскаток экран не знает, опубликована ли сборка: «Опубликовать» и рычаги раскатки
@@ -330,8 +329,17 @@ function PackageDialog({ open, onOpenChange, client, onSaved }: {
   onSaved: () => void;
 }) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [component, setComponent] = useState<string>(UPDATE_COMPONENTS[0]!.name);
+  const [channel, setChannel] = useState<string>(UPDATE_CHANNELS[0]!.name);
+
+  // Форма каждый раз открывается с первых значений списков, как открывалась с defaultValue.
+  useEffect(() => {
+    if (!open) return;
+    setComponent(UPDATE_COMPONENTS[0]!.name);
+    setChannel(UPDATE_CHANNELS[0]!.name);
+  }, [open]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -339,9 +347,9 @@ function PackageDialog({ open, onOpenChange, client, onSaved }: {
     setBusy(true);
     try {
       await client.registerPackage({
-        component: value(data, 'component'),
+        component,
         version: value(data, 'version'),
-        channel: value(data, 'channel'),
+        channel,
         artifactUri: value(data, 'artifactUri'),
         sha256: value(data, 'sha256'),
         signature: value(data, 'signature'),
@@ -351,9 +359,9 @@ function PackageDialog({ open, onOpenChange, client, onSaved }: {
       });
       onOpenChange(false);
       onSaved();
-      toast({ title: t('platform.updates.package.registered'), variant: 'success' });
+      toast.success(t('platform.updates.package.registered'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setBusy(false);
     }
@@ -364,18 +372,18 @@ function PackageDialog({ open, onOpenChange, client, onSaved }: {
       <form className="mgmt-form" onSubmit={submit}>
         <div className="mgmt-form-grid">
           <NativeField label={t('platform.updates.field.component')} name="component">
-            <select name="component" className="ui-select" defaultValue={UPDATE_COMPONENTS[0]!.name}>
-              {UPDATE_COMPONENTS.map(component => (
-                <option key={component.name} value={component.name}>{t(component.labelKey)}</option>
-              ))}
-            </select>
+            <Select
+              value={component}
+              onChange={setComponent}
+              options={UPDATE_COMPONENTS.map(option => ({ value: option.name, label: t(option.labelKey) }))}
+            />
           </NativeField>
           <NativeField label={t('platform.updates.field.channel')} name="channel">
-            <select name="channel" className="ui-select" defaultValue={UPDATE_CHANNELS[0]!.name}>
-              {UPDATE_CHANNELS.map(channel => (
-                <option key={channel.name} value={channel.name}>{t(channel.labelKey)}</option>
-              ))}
-            </select>
+            <Select
+              value={channel}
+              onChange={setChannel}
+              options={UPDATE_CHANNELS.map(option => ({ value: option.name, label: t(option.labelKey) }))}
+            />
           </NativeField>
           <NativeField label={t('platform.updates.field.version')} name="version"><Input name="version" required /></NativeField>
           <NativeField label={t('platform.updates.field.size')} name="sizeBytes"><Input name="sizeBytes" type="number" min="1" required /></NativeField>
@@ -400,7 +408,7 @@ function StateDialog({ target, onOpenChange, client, onSaved }: {
   onSaved: () => void;
 }) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -413,9 +421,9 @@ function StateDialog({ target, onOpenChange, client, onSaved }: {
       onOpenChange(false);
       setReason('');
       onSaved();
-      toast({ title: t('platform.updates.state.changed'), variant: 'success' });
+      toast.success(t('platform.updates.state.changed'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setBusy(false);
     }

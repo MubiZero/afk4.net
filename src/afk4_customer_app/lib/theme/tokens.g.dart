@@ -47,13 +47,11 @@ abstract final class PlayerTokensDark {
   static const Color warningText = Color(0xFFFFC873);
   static const Color warningSoftBg = Color(0xFF2A2010);
   static const Color warningSoftBorder = Color(0xFF5A4418);
-  static const Color success = Color(0xFF4ADE80);
-  static const Color successText = Color(0xFF86EFAC);
-  static const Color successSoftBg = Color(0xFF13301F);
-  static const Color successSoftBorder = Color(0xFF1F5135);
+  static const Color success = Color(0xFF2CC592);
+  static const Color successText = Color(0xFF6EE7B7);
+  static const Color successSoftBg = Color(0xFF0F2E24);
+  static const Color successSoftBorder = Color(0xFF1A5240);
   static const Color statusOffline = Color(0xFF64748B);
-  static const Color successApp = Color(0xFF2CC592);
-  static const Color income = Color(0xFF2CC592);
   static const Color rating = Color(0xFFFFC53D);
   static const Color onMedia = Color(0xFFFFFFFF);
   static const Color onMediaMuted = Color(0xB3FFFFFF);
@@ -74,8 +72,7 @@ abstract final class PlayerTokensLight {
   static const Color textOnAccent = Color(0xFFFFFFFF);
   static const Color accent = Color(0xFF087A53);
   static const Color danger = Color(0xFFB91C1C);
-  static const Color successApp = Color(0xFF067A59);
-  static const Color income = Color(0xFF067A59);
+  static const Color success = Color(0xFF067A59);
   static const Color rating = Color(0xFFB7791F);
   static const Color onMedia = Color(0xFFFFFFFF);
   static const Color onMediaMuted = Color(0xB3FFFFFF);

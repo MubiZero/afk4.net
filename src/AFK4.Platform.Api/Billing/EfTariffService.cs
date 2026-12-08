@@ -1,7 +1,9 @@
 using System.Data;
 using System.Text.Json;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Tariffs;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,7 +15,6 @@ public sealed class EfTariffService(
 {
     private const string TariffCreateOperation = "tariff-create";
     private const string TariffVersionCreateOperation = "tariff-version-create";
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<BillingCommandServiceResult<TariffDto>> CreateTariffAsync(
         Guid branchId,
@@ -125,9 +126,9 @@ public sealed class EfTariffService(
             return idempotency;
         }
 
-        if (request.PricePerMinuteMinorUnits <= 0)
+        if (request.PricePerHourMinorUnits <= 0)
         {
-            return BillingCommandServiceResult<TariffVersionDto>.Invalid("Price per minute must be positive.");
+            return BillingCommandServiceResult<TariffVersionDto>.Invalid("Price per hour must be positive.");
         }
 
         if (request.MinimumBillableMinutes <= 0)
@@ -201,8 +202,8 @@ public sealed class EfTariffService(
                 OrganizationId = request.OrganizationId,
                 BranchId = branchId,
                 VersionNumber = nextVersionNumber,
-                CurrencyCode = request.CurrencyCode.Trim().ToUpperInvariant(),
-                PricePerMinuteMinorUnits = request.PricePerMinuteMinorUnits,
+                CurrencyCode = CurrencyCodes.Normalize(request.CurrencyCode),
+                PricePerHourMinorUnits = request.PricePerHourMinorUnits,
                 MinimumBillableMinutes = request.MinimumBillableMinutes,
                 RoundingIncrementMinutes = request.RoundingIncrementMinutes,
                 EffectiveFromUtc = request.EffectiveFromUtc,
@@ -329,9 +330,9 @@ public sealed class EfTariffService(
             return BillingCommandServiceResult<TariffVersionDto>.Invalid("Organization id is required.");
         }
 
-        if (request.PricePerMinuteMinorUnits <= 0)
+        if (request.PricePerHourMinorUnits <= 0)
         {
-            return BillingCommandServiceResult<TariffVersionDto>.Invalid("Price per minute must be positive.");
+            return BillingCommandServiceResult<TariffVersionDto>.Invalid("Price per hour must be positive.");
         }
 
         if (request.MinimumBillableMinutes <= 0)
@@ -371,10 +372,10 @@ public sealed class EfTariffService(
             return BillingCommandServiceResult<TariffVersionDto>.Ok(ToDto(version));
         }
 
-        var normalizedCurrencyCode = request.CurrencyCode.Trim().ToUpperInvariant();
+        var normalizedCurrencyCode = CurrencyCodes.Normalize(request.CurrencyCode);
         var materialChange =
             !string.Equals(version.CurrencyCode, normalizedCurrencyCode, StringComparison.Ordinal) ||
-            version.PricePerMinuteMinorUnits != request.PricePerMinuteMinorUnits ||
+            version.PricePerHourMinorUnits != request.PricePerHourMinorUnits ||
             version.MinimumBillableMinutes != request.MinimumBillableMinutes ||
             version.RoundingIncrementMinutes != request.RoundingIncrementMinutes ||
             version.EffectiveFromUtc != request.EffectiveFromUtc;
@@ -416,7 +417,7 @@ public sealed class EfTariffService(
         }
 
         version.CurrencyCode = normalizedCurrencyCode;
-        version.PricePerMinuteMinorUnits = request.PricePerMinuteMinorUnits;
+        version.PricePerHourMinorUnits = request.PricePerHourMinorUnits;
         version.MinimumBillableMinutes = request.MinimumBillableMinutes;
         version.RoundingIncrementMinutes = request.RoundingIncrementMinutes;
         version.EffectiveFromUtc = request.EffectiveFromUtc;
@@ -475,7 +476,7 @@ public sealed class EfTariffService(
     private static TariffPricing ToPricing(TariffVersionEntity version)
     {
         return new TariffPricing(
-            version.PricePerMinuteMinorUnits,
+            version.PricePerHourMinorUnits,
             version.MinimumBillableMinutes,
             version.RoundingIncrementMinutes,
             version.CurrencyCode);
@@ -494,8 +495,8 @@ public sealed class EfTariffService(
             return BillingCommandServiceResult<TResponse>.Invalid("Idempotency key is required.");
         }
 
-        var requestHash = HashRequest(request);
-        var idempotencyKeyHash = BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey);
+        var requestHash = IdempotencyRules.HashRequest(request);
+        var idempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey);
         var existing = await dbContext.BillingCommandIdempotency
             .AsNoTracking()
             .SingleOrDefaultAsync(
@@ -515,10 +516,10 @@ public sealed class EfTariffService(
         {
             return BillingCommandServiceResult<TResponse>.RequestConflict(
                 "Idempotency key was already used for a different request.",
-                "idempotency_conflict");
+                CommonErrorCodeNames.IdempotencyConflict);
         }
 
-        var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonOptions);
+        var response = JsonSerializer.Deserialize<TResponse>(existing.ResponseJson, JsonSerializerOptions.Web);
 
         return response is null
             ? BillingCommandServiceResult<TResponse>.Invalid("Stored idempotent response could not be read.")
@@ -540,11 +541,11 @@ public sealed class EfTariffService(
             OrganizationId = organizationId,
             BranchId = branchId,
             Operation = operation,
-            IdempotencyKeyHash = BillingCommandIdempotencyKeyHasher.Hash(idempotencyKey),
-            RequestHash = HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonOptions),
+            IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
+            RequestHash = IdempotencyRules.HashRequest(request),
+            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
             CreatedAtUtc = now,
-            ExpiresAtUtc = now.AddDays(1)
+            ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });
     }
 
@@ -655,7 +656,7 @@ public sealed class EfTariffService(
             version.TariffId,
             version.VersionNumber,
             version.CurrencyCode,
-            version.PricePerMinuteMinorUnits,
+            version.PricePerHourMinorUnits,
             version.MinimumBillableMinutes,
             version.RoundingIncrementMinutes,
             version.EffectiveFromUtc,
@@ -675,10 +676,5 @@ public sealed class EfTariffService(
             trimmed.All(character =>
                 (character >= 'A' && character <= 'Z') ||
                 (character >= 'a' && character <= 'z'));
-    }
-
-    private static string HashRequest<TRequest>(TRequest request)
-    {
-        return BillingCommandIdempotencyKeyHasher.Hash(JsonSerializer.Serialize(request, JsonOptions));
     }
 }

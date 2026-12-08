@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import { copyText, Field } from '@afk4/ui/react';
 import { Button } from '@/components/ui/button';
-import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useI18n } from '@/i18n/I18nProvider';
 
@@ -23,12 +23,11 @@ export function AccessCodeHandoff({ code, activationUrl, idPrefix }: {
   const [failed, setFailed] = useState(false);
 
   async function copy(what: 'link' | 'code', value: string) {
-    try {
-      await navigator.clipboard.writeText(value);
+    if (await copyText(value)) {
       setFailed(false);
       setCopied(what);
       setTimeout(() => setCopied(null), 1500);
-    } catch {
+    } else {
       // Буфер обмена может быть закрыт настройками браузера или отсутствовать вовсе. Молчать
       // тут нельзя: человек уверен, что код у него в буфере, закрывает окно — и кода больше нет.
       setFailed(true);

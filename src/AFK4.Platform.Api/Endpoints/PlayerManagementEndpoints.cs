@@ -392,7 +392,7 @@ internal static class PlayerManagementEndpoints
                 // Номер, который не может принадлежать никому, ничего ни о ком не выдаёт —
                 // поэтому отличаться этому ответу можно. Поиска по части номера через платформу
                 // нет: по своим игрокам клуб ищет клубным поиском, чужих через платформу не ищет.
-                return Results.BadRequest(new { Error = "invalid_phone" });
+                return Results.BadRequest(new { Error = PhoneVerificationErrorCodeNames.InvalidPhone });
             }
 
             // Идентификатор личности в записи не хранится намеренно: свой аудит клуб читает сам,
@@ -404,7 +404,7 @@ internal static class PlayerManagementEndpoints
                 new
                 {
                     Lookup = "exact_phone",
-                    Phone = "+" + PhoneNumberNormalizer.Normalize(request.PhoneNumber)
+                    Phone = PhoneNumberNormalizer.ToE164(PhoneNumberNormalizer.Normalize(request.PhoneNumber))
                 },
                 cancellationToken);
 

@@ -103,7 +103,7 @@ public sealed class EfStaffPhonePasswordResetService(
             Category: NotificationCategory.Transactional,
             Recipient: new NotificationRecipient(
                 Locale: notificationOptions.DefaultLocale,
-                PhoneNumber: "+" + normalizedPhone,
+                PhoneNumber: PhoneNumberNormalizer.ToE164(normalizedPhone),
                 StaffUserId: staff.StaffUserId),
             Tokens: new Dictionary<string, string>
             {

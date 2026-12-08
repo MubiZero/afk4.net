@@ -1,3 +1,4 @@
+using AFK4.Platform.Api.Platform.Analytics;
 namespace AFK4.Platform.Api.Reports;
 
 public sealed record OrganizationAdminReportPeriod(
@@ -19,7 +20,7 @@ public sealed record OrganizationAdminReportPeriod(
             throw new ArgumentOutOfRangeException(nameof(toDate), "The report range cannot exceed 366 days.");
         }
 
-        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+        var timeZone = BranchLocalTime.ResolveZone(timeZoneId);
         var fromUtc = ResolveUtcMidnight(fromDate, timeZone);
         var toUtc = ResolveUtcMidnight(toDate.AddDays(1), timeZone);
         return new OrganizationAdminReportPeriod(fromDate, toDate, timeZone.Id, fromUtc, toUtc);

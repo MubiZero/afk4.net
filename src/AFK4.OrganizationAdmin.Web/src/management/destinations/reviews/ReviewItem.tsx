@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import { EyeOff, Star } from 'lucide-react';
-import { ReviewHideReasonNames } from '@afk4/contracts';
+import { ReviewHideReasonNames, ReviewLimits } from '@afk4/contracts';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { projectOperatorError } from '../../../apiErrors';
 import type { BranchReviewDto, ReviewHideReasonName } from '../../../api/clients/reviews';
-
-/** Предел ответа — зеркало `ReviewLimits.ReplyMax` (статические пределы кодоген не переносит). */
-export const REPLY_MAX = 1000;
 
 const REASON_KEY: Record<ReviewHideReasonName, MessageKey> = {
   [ReviewHideReasonNames.Insult]: 'op.reviews.hide.reason.insult',
@@ -99,7 +96,7 @@ export function ReviewItem({ review, actions }: { review: BranchReviewDto; actio
           <textarea
             id={`review-reply-${review.reviewId}`}
             rows={3}
-            maxLength={REPLY_MAX}
+            maxLength={ReviewLimits.ReplyMax}
             autoFocus
             placeholder={t('op.reviews.reply.placeholder')}
             value={mode.draft}

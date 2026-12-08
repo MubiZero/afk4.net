@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { formatNumber as fmtNumber, formatCurrency as fmtCurrency, formatDateParts } from '@afk4/formatting';
+import { SupportedLocales } from '@afk4/contracts';
+import { formatNumber as fmtNumber, formatDateParts } from '@afk4/formatting';
 import { IntlMessageFormat } from 'intl-messageformat';
 import type { Locale, MessageKey } from './messages';
 
@@ -14,7 +15,6 @@ interface I18nContextValue {
   setLocale: (l: Locale) => void;
   t: (key: MessageKey, values?: Record<string, string | number>) => string;
   formatNumber: (n: number) => string;
-  formatCurrency: (amount: number, currencyCode: string) => string;
   formatDate: (iso: string) => string;
 }
 const I18nContext = createContext<I18nContextValue | null>(null);
@@ -22,7 +22,10 @@ const LOCALE_TAG: Record<Locale, string> = { ru: 'ru-RU', en: 'en-US', tg: 'tg-T
 // Locale fallback (decision P6): tg → ru → key, en → key, ru → key. ru is this
 // market's lingua franca, so an untranslated tg string degrades to ru, never EN.
 const LOCALE_FALLBACK: Record<Locale, readonly Locale[]> = { ru: [], en: [], tg: ['ru'] };
-const DEFAULT_LOCALE: Locale = 'ru';
+const DEFAULT_LOCALE: Locale = SupportedLocales.Russian;
+
+/** Языки интерфейса в порядке переключателя: тот же список, на котором сервер шлёт SMS и пуши. */
+export const SUPPORTED_LOCALES: readonly Locale[] = Object.values(SupportedLocales);
 
 // Язык интерфейса для форматирования вне React: суммы и время в помощниках Панели вызываются из
 // сотни мест, и протаскивать в каждое язык из useI18n — шум без пользы. Язык один на приложение;
@@ -76,10 +79,11 @@ export function createCatalogTranslator(catalog: Catalog, locale: Locale) {
 const STORAGE_KEY = 'afk4.locale';
 
 export function isLocale(value: unknown): value is Locale {
-  return value === 'ru' || value === 'en' || value === 'tg';
+  return (SUPPORTED_LOCALES as readonly unknown[]).includes(value);
 }
 
-function readStoredLocale(): Locale {
+/** Язык, выбранный в прошлый раз (или `ru`): провайдеру с отложенной загрузкой каталога он нужен до первого показа. */
+export function readStoredLocale(): Locale {
   try {
     const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
     return isLocale(stored) ? stored : DEFAULT_LOCALE; // clamp unknown/stale values to ru
@@ -99,19 +103,33 @@ function writeStoredLocale(locale: Locale): void {
 export function I18nCatalogProvider({
   catalog,
   children,
-  initialLocale
+  initialLocale,
+  beforeLocaleChange
 }: {
   catalog: Catalog;
   children: ReactNode;
   initialLocale?: Locale;
+  /**
+   * Для каталога, который подгружает языки по требованию: язык меняется, когда это обещание
+   * выполнено (и `catalog` уже обновлён), а не раньше, иначе на кадр мелькнули бы сырые ключи.
+   * Сбой загрузки язык не блокирует: строки упадут на запасной язык или ключ, а не зависнут.
+   */
+  beforeLocaleChange?: (locale: Locale) => Promise<void>;
 }) {
   // Explicit prop wins (tests, server-seeded value); otherwise the persisted choice, else ru.
   const [locale, setLocaleState] = useState<Locale>(() => initialLocale ?? readStoredLocale());
 
-  const setLocale = useCallback((l: Locale) => {
-    setLocaleState(l);
-    writeStoredLocale(l);
-  }, []);
+  const setLocale = useCallback(
+    (l: Locale) => {
+      const apply = () => {
+        setLocaleState(l);
+        writeStoredLocale(l);
+      };
+      if (beforeLocaleChange === undefined) apply();
+      else void beforeLocaleChange(l).then(apply, apply);
+    },
+    [beforeLocaleChange]
+  );
 
   // Читалка выбирает голос и правила чтения по атрибуту lang, а не по тексту на экране: без
   // этого русский интерфейс панели зачитывался английским голосом (в разметке стояло lang="en"),
@@ -125,18 +143,14 @@ export function I18nCatalogProvider({
   const t = useMemo(() => createCatalogTranslator(catalog, locale), [catalog, locale]);
 
   const formatNumber = useCallback((n: number) => fmtNumber(n, LOCALE_TAG[locale]), [locale]);
-  const formatCurrency = useCallback(
-    (amount: number, currencyCode: string) => fmtCurrency(amount, currencyCode, LOCALE_TAG[locale]),
-    [locale]
-  );
   const formatDate = useCallback(
     (iso: string) => formatDateParts(iso, LOCALE_TAG[locale], { dateStyle: 'medium', timeStyle: 'short' }),
     [locale]
   );
 
   const value = useMemo(
-    () => ({ locale, setLocale, t, formatNumber, formatCurrency, formatDate }),
-    [locale, setLocale, t, formatNumber, formatCurrency, formatDate]
+    () => ({ locale, setLocale, t, formatNumber, formatDate }),
+    [locale, setLocale, t, formatNumber, formatDate]
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

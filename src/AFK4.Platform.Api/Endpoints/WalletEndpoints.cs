@@ -75,7 +75,7 @@ internal static class WalletEndpoints
             }
 
             // Idempotency guard: already fulfilled → return current state, no second credit.
-            if (intent.State == "fulfilled")
+            if (intent.State == PaymentIntentStateNames.Fulfilled)
             {
                 return Results.Ok(new PlayerTopUpIntentDto(
                     intent.PaymentIntentId,
@@ -89,17 +89,23 @@ internal static class WalletEndpoints
                     IsExpired: false));
             }
 
-            // Expiry guard: pending but >24h old → 409 Conflict.
-            if (intent.State == "pending" && intent.CreatedAtUtc < timeProvider.GetUtcNow().AddHours(-24))
+            if (PaymentIntentPolicy.IsExpired(intent, timeProvider.GetUtcNow()))
             {
                 return Results.Conflict(new { Error = "Payment intent has expired." });
             }
 
             // Only a still-pending intent may be credited. Any other state (e.g. "cancelled",
             // set by DcTopUpEndpoints' cancel action) must be rejected here, not silently credited.
-            if (intent.State != "pending")
+            if (intent.State != PaymentIntentStateNames.Pending)
             {
                 return Results.Conflict(new { Error = "Payment intent is not pending." });
+            }
+
+            // Eskhata и dcgate зачисляет шлюз по оплате; подтвердить их на стойке значило бы
+            // зачислить деньги, которых может и не быть.
+            if (intent.Method is not (TopUpMethodNames.Counter or TopUpMethodNames.Dc))
+            {
+                return Results.Conflict(new { Error = "This payment intent is credited by its payment gateway.", Code = "intent_paid_online" });
             }
 
             var player = await LoadPlayerForStaffAsync(
@@ -132,21 +138,20 @@ internal static class WalletEndpoints
                 TopUpIntentCreditReason,
                 intent.PaymentIntentId.ToString("N"));
 
-            var billingResult = await billingCommandService.TopUpWalletAsync(
-                intent.PlayerAccountId,
+            AuditOnCommit<WalletSummaryDto> fulfilAudit = _ => [StaffAudit(
+                staffContext.OrganizationId,
                 intent.BranchId,
                 staffContext.StaffUserId,
-                topUpRequest,
-                cancellationToken,
-                auditOnCommit: _ => [StaffAudit(
-                    staffContext.OrganizationId,
-                    intent.BranchId,
-                    staffContext.StaffUserId,
-                    AuditActionNames.FulfilPaymentIntent,
-                    "PaymentIntent",
-                    intentId.ToString("D"),
-                    AuditOutcome.Succeeded,
-                    new { intent.AmountMinorUnits, intent.CurrencyCode })]);
+                AuditActionNames.FulfilPaymentIntent,
+                "PaymentIntent",
+                intentId.ToString("D"),
+                AuditOutcome.Succeeded,
+                new { intent.AmountMinorUnits, intent.CurrencyCode })];
+            var billingResult = intent.Method == TopUpMethodNames.Dc
+                ? await billingCommandService.CreditCardTransferTopUpAsync(
+                    intent.PlayerAccountId, intent.BranchId, staffContext.StaffUserId, topUpRequest, cancellationToken, fulfilAudit)
+                : await billingCommandService.TopUpWalletAsync(
+                    intent.PlayerAccountId, intent.BranchId, staffContext.StaffUserId, topUpRequest, cancellationToken, fulfilAudit);
 
             if (!billingResult.Succeeded)
             {
@@ -206,7 +211,7 @@ internal static class WalletEndpoints
             }
 
             var organizationId = authorization.StaffContext!.OrganizationId;
-            var stateFilter = string.IsNullOrWhiteSpace(status) ? "pending" : status;
+            var stateFilter = string.IsNullOrWhiteSpace(status) ? PaymentIntentStateNames.Pending : status;
 
             var intents = await dbContext.PaymentIntents
                 .AsNoTracking()

@@ -7,12 +7,8 @@ public sealed class StaffAuthenticationMiddleware(RequestDelegate next)
         IStaffTokenService tokenService,
         IStaffContextAccessor staffContextAccessor)
     {
-        var authorization = httpContext.Request.Headers.Authorization.ToString();
-        const string bearerPrefix = "Bearer ";
-
-        if (authorization.StartsWith(bearerPrefix, StringComparison.OrdinalIgnoreCase))
+        if (BearerToken.Read(httpContext) is { } token)
         {
-            var token = authorization[bearerPrefix.Length..].Trim();
             staffContextAccessor.Current = await tokenService.ValidateAsync(token, httpContext.RequestAborted);
         }
 

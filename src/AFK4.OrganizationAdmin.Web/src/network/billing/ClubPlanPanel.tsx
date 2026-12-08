@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { copyText } from '@afk4/ui/react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { ClubPlanKindNames, type ClubPlanDto } from '@afk4/contracts';
 import { Money } from '../../operatorPrimitives';
-import { formatMinorUnits } from '../../currencyFormat';
+import { formatMinorUnits } from '@afk4/i18n';
 import { projectOperatorError } from '../../apiErrors';
 import { SkeletonTiles } from '../../LoadingSkeleton';
 import { FreePlanDevices, type FreePlanDevicesClient } from './FreePlanDevices';
@@ -213,7 +214,7 @@ function ReferralBlock({ plan }: { plan: ClubPlanDto }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const copy = () => {
-    navigator.clipboard?.writeText(plan.referralCode ?? '').then(() => setCopied(true)).catch(() => {});
+    void copyText(plan.referralCode ?? '').then((ok) => setCopied(ok));
   };
 
   return (

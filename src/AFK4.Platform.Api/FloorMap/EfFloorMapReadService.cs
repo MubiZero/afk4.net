@@ -1,5 +1,6 @@
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Devices;
 using AFK4.Platform.Api.Diagnostics;
 using AFK4.Platform.Api.Platform.Entitlements;
 using AFK4.Platform.Api.Sessions;
@@ -167,7 +168,7 @@ public sealed class EfFloorMapReadService(
         sessionsBySeat.TryGetValue(seat.SeatId, out var activeSession);
         var isConsole = device?.Role == DeviceRoleNames.Console;
         // У консоли нет агента и нет «на связи»: вопрос о связи к ней не относится.
-        var isDeviceOnline = device is null || isConsole ? (bool?)null : IsHeartbeatFresh(device, now);
+        var isDeviceOnline = device is null || isConsole ? (bool?)null : DeviceLiveness.IsOnline(device, now, diagnosticsOptions.StaleHeartbeatSeconds);
         var (accruedCostMinorUnits, currencyCode) = GetAccruedCost(activeSession, tariffVersionsById, now);
 
         return new SeatStatusDto(
@@ -314,7 +315,7 @@ public sealed class EfFloorMapReadService(
 
         var startedAtUtc = activeSession.StartedAtUtc ?? now;
         var pricing = new TariffPricing(
-            version.PricePerMinuteMinorUnits,
+            version.PricePerHourMinorUnits,
             version.MinimumBillableMinutes,
             version.RoundingIncrementMinutes,
             version.CurrencyCode);
@@ -381,16 +382,5 @@ public sealed class EfFloorMapReadService(
         }
 
         return device.IsLocked ? SeatStateNames.Locked : SeatStateNames.Free;
-    }
-
-    private bool IsHeartbeatFresh(DeviceEntity device, DateTimeOffset now)
-    {
-        if (!device.IsOnline || device.LastHeartbeatAtUtc is null)
-        {
-            return false;
-        }
-
-        var staleCutoff = now - TimeSpan.FromSeconds(diagnosticsOptions.StaleHeartbeatSeconds);
-        return device.LastHeartbeatAtUtc >= staleCutoff;
     }
 }

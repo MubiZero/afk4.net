@@ -9,7 +9,7 @@ import {
   type PlayerShellStateDto
 } from '@afk4/contracts';
 import { useI18n, type MessageKey } from '@afk4/i18n';
-import { formatLocal, fullPhoneDigits, localPhoneDigits } from '@afk4/formatting';
+import { groupCode, formatLocal, fullPhoneDigits, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
 import { requestHost } from '../host/shellHost';
 import { AssistButton } from '../ui/AssistButton';
 import { QrCode } from '../ui/QrCode';
@@ -82,14 +82,14 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
 
       <form className="sign-in__column" onSubmit={submit} noValidate>
         <h2 id="sign-in-title" className="sign-in__title">{t('playerShell.signIn.title')}</h2>
-        <div className="field">
-          <label className="field__label" htmlFor={phoneId}>{t('playerShell.signIn.phone')}</label>
+        <div className="ui-field">
+          <label className="ui-field-label" htmlFor={phoneId}>{t('playerShell.signIn.phone')}</label>
           <span className="field__phone">
-            <span className="field__prefix mono" aria-hidden="true">+992</span>
+            <span className="field__prefix mono" aria-hidden="true">{PHONE_PREFIX}</span>
             <input
               id={phoneId}
               ref={phoneField}
-              className="field__input mono"
+              className="ui-input mono"
               inputMode="tel"
               autoComplete="off"
               value={formatLocal(phone)}
@@ -97,11 +97,11 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
             />
           </span>
         </div>
-        <div className="field">
-          <label className="field__label" htmlFor={pinId}>{t('playerShell.signIn.pin')}</label>
+        <div className="ui-field">
+          <label className="ui-field-label" htmlFor={pinId}>{t('playerShell.signIn.pin')}</label>
           <input
             id={pinId}
-            className="field__input field__input--pin mono"
+            className="ui-input field__input--pin mono"
             type="password"
             inputMode="numeric"
             autoComplete="off"
@@ -111,7 +111,7 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
           />
         </div>
         {error ? <p className="banner banner--danger" role="alert">{t(error)}</p> : null}
-        <button type="submit" className="btn btn--primary btn--wide" disabled={!ready}>
+        <button type="submit" className="ui-btn ui-btn--primary ui-btn--block" disabled={!ready}>
           {submitting ? t('playerShell.signIn.submitting') : t('playerShell.signIn.submit')}
         </button>
       </form>
@@ -123,7 +123,7 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
             {/* Клуб — в самом QR: у игрока в приложении может быть открыт другой клуб сети, а код
                 посадки сервер ищет внутри клуба. */}
             <QrCode value={pcSignInUrl(code, state.organizationId)} label={t('playerShell.signIn.qrTitle')} />
-            <p>{t('playerShell.signIn.qrHint', { code: formatSeatingCode(code) })}</p>
+            <p>{t('playerShell.signIn.qrHint', { code: groupCode(code) })}</p>
           </div>
         ) : null}
         <AssistButton />
@@ -145,11 +145,6 @@ function ClubRules({ text }: { text: string }) {
       <p className="sign-in__rules-text">{text}</p>
     </details>
   );
-}
-
-/** «418 207» — две тройки читаются и набираются легче шести цифр подряд. */
-export function formatSeatingCode(code: string): string {
-  return code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
 }
 
 export function signInErrorKey(reason: unknown): MessageKey {

@@ -11,7 +11,6 @@ namespace AFK4.Platform.Api.Reports;
 
 public sealed class EfReportService(PlatformDbContext dbContext) : IReportService
 {
-    private const string DefaultCurrencyCode = "TJS";
     private const string PaymentKindPayment = "payment";
     private const string PaymentKindRefund = "refund";
     private const int DefaultLimit = 50;
@@ -127,7 +126,7 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 .Select(sale => sale.CurrencyCode)
                 .Distinct()
                 .ToListAsync(cancellationToken))
-            .Select(NormalizeCurrency)
+            .Select(CurrencyCodes.Normalize)
             .Distinct(StringComparer.Ordinal)
             .OrderBy(currency => currency, StringComparer.Ordinal)
             .ToList();
@@ -222,7 +221,7 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 Money(currencyCode, netCostMinorUnits));
         }).ToList();
 
-        var resultCurrencyCode = allRows.FirstOrDefault()?.Total.CurrencyCode ?? DefaultCurrencyCode;
+        var resultCurrencyCode = allRows.FirstOrDefault()?.Total.CurrencyCode ?? CurrencyCodes.Default;
         var grossSalesTotal = CheckedSum(allRows.Select(row => row.PaidAmount.MinorUnits));
         var refundsTotal = CheckedSum(allRows.Select(row => row.RefundAmount.MinorUnits));
         var grossCostOfGoodsTotal = CheckedSum(allRows.Select(row => row.GrossCostOfGoods.MinorUnits));
@@ -289,7 +288,7 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
             var entries = ledgerEntries
                 .Where(entry => entry.SessionId == session.SessionId)
                 .ToList();
-            var currencyCode = entries.FirstOrDefault()?.CurrencyCode ?? DefaultCurrencyCode;
+            var currencyCode = entries.FirstOrDefault()?.CurrencyCode ?? CurrencyCodes.Default;
             var gameplayRevenue = entries.Sum(entry => entry.EntryType switch
             {
                 LedgerEntryTypeNames.GameplayCharge => Math.Abs(entry.AmountMinorUnits),
@@ -322,7 +321,7 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 session.EndsAtUtc);
         }).ToList();
 
-        var resultCurrencyCode = allRows.FirstOrDefault()?.GameplayRevenue.CurrencyCode ?? DefaultCurrencyCode;
+        var resultCurrencyCode = allRows.FirstOrDefault()?.GameplayRevenue.CurrencyCode ?? CurrencyCodes.Default;
         var rows = allRows.Take(limit).ToList();
 
         return new GameplayTimeReportResultDto(
@@ -424,7 +423,7 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
             .OrderByDescending(row => row.CreatedAtUtc)
             .ThenByDescending(row => row.OperationId)
             .ToList();
-        var resultCurrencyCode = allRows.FirstOrDefault()?.CashImpact.CurrencyCode ?? DefaultCurrencyCode;
+        var resultCurrencyCode = allRows.FirstOrDefault()?.CashImpact.CurrencyCode ?? CurrencyCodes.Default;
         var cashInTotal = allRows
             .Where(row => row.CashImpact.MinorUnits > 0)
             .Sum(row => row.CashImpact.MinorUnits);
@@ -707,13 +706,10 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
     private static bool IsCurrency(string actual, string expected)
     {
         return string.Equals(
-            NormalizeCurrency(actual),
-            NormalizeCurrency(expected),
+            CurrencyCodes.Normalize(actual),
+            CurrencyCodes.Normalize(expected),
             StringComparison.Ordinal);
     }
-
-    private static string NormalizeCurrency(string currencyCode) =>
-        currencyCode.Trim().ToUpperInvariant();
 
     private static long CheckedSum(IEnumerable<long> values)
     {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { PlayerApiError } from '../api/playerApi';
-import { clubTime, durationKey, packageMinuteOptions, startErrorKey } from './offers';
+import { clubTime, packageMinuteOptions, startErrorKey } from './offers';
 
 describe('предложения времени', () => {
   it('из пакета — те же часы, пока хватает, и всё оставшееся', () => {
@@ -8,12 +8,6 @@ describe('предложения времени', () => {
     expect(packageMinuteOptions(300)).toEqual([60, 120, 180, 300]);
     expect(packageMinuteOptions(45)).toEqual([45]);
     expect(packageMinuteOptions(0)).toEqual([]);
-  });
-
-  it('длительность — часами и минутами', () => {
-    expect(durationKey(120)).toEqual({ key: 'playerShell.duration.hours', values: { hours: 2 } });
-    expect(durationKey(200)).toEqual({ key: 'playerShell.duration.hoursMinutes', values: { hours: 3, minutes: 20 } });
-    expect(durationKey(30)).toEqual({ key: 'playerShell.duration.minutes', values: { minutes: 30 } });
   });
 
   it('«до скольки» — по часам клуба, а не ПК', () => {

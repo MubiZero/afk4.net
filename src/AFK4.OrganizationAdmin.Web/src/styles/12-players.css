@@ -63,7 +63,7 @@
   background: var(--surface-sunken);
   color: var(--text-primary);
   color-scheme: dark;
-  font-size: 12px;
+  font-size: var(--text-caption);
   transition: border-color 100ms ease, box-shadow 100ms ease;
 }
 
@@ -136,7 +136,7 @@
 .clients-packages-section > p[role="alert"] {
   margin: 0;
   color: var(--danger-text);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 /* ── Reduced motion ───────────────────────────────────────────────────────────── */
@@ -201,10 +201,10 @@
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 120ms ease, background 120ms ease, color 120ms ease, transform 120ms ease;
+  transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease, color var(--duration-fast) ease, transform var(--duration-fast) ease;
 }
 
 .clients-segment button:hover:not(:disabled):not(.active) {
@@ -251,7 +251,7 @@
 
 .clients-refund-summary span {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .clients-refund-summary strong {
@@ -336,7 +336,7 @@
   border-radius: 50%;
   background: var(--surface-accent-soft);
   color: var(--accent-bright);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 700;
 }
 
@@ -450,7 +450,7 @@
 
 .cc-visit {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 /* Репутация в сети — общая секция карточки клиента и карточки заявки. Живёт в players-стилях,
@@ -526,7 +526,7 @@
   margin: 0;
   padding: 12px 0;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   text-align: center;
 }
 
@@ -559,7 +559,7 @@
 
 .dc-topup-hint {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .dc-topup-actions {

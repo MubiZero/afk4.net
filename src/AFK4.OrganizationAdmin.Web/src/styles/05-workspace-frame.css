@@ -13,29 +13,22 @@
   animation-delay: 0.24s;
 }
 
-.dashboard-skeleton-now {
-  grid-area: now;
+/* Заглушка, пока подгружается код раздела (WorkspaceLoading). */
+.workspace-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+  min-height: 0;
 }
 
-.dashboard-skeleton-queue {
-  grid-area: queue;
-  animation-delay: 0.12s;
+.workspace-loading-head {
+  height: var(--control-md);
+  width: 42%;
+  margin-bottom: var(--space-2);
 }
 
-.dashboard-skeleton-control {
-  grid-area: control;
-  animation-delay: 0.24s;
+.workspace-loading-row {
+  height: 44px;
+  border-radius: var(--radius-md);
 }
-
-.dashboard-skeleton-pulse {
-  grid-area: pulse;
-  animation-delay: 0.36s;
-}
-
-.dashboard-skeleton-now,
-.dashboard-skeleton-queue,
-.dashboard-skeleton-control,
-.dashboard-skeleton-pulse {
-  border-radius: 7px;
-}
-

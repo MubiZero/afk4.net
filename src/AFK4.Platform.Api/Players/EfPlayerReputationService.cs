@@ -62,7 +62,7 @@ public sealed class EfPlayerReputationService(PlatformDbContext db, TimeProvider
             return null;
         }
 
-        var phoneNumber = "+" + normalized;
+        var phoneNumber = PhoneNumberNormalizer.ToE164(normalized);
         var person = await db.PlatformPersons
             .AsNoTracking()
             .Where(candidate => candidate.PhoneNumber == phoneNumber)

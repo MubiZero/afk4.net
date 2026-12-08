@@ -125,7 +125,7 @@
 
 .pulse-name span {
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .pulse-summary {

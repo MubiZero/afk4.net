@@ -1,3 +1,4 @@
+import { PlatformMediaRoutes } from '@afk4/contracts';
 import type { PlatformTransport } from '../platformTransport';
 import type { CatalogGameDto, PlatformMediaUploadedDto, UpsertCatalogGameRequest } from '../types';
 import { uploadPlatformImage } from './media';
@@ -24,7 +25,7 @@ export class GamesApi {
 
   /** Картинка магазина Steam по номеру приложения — копией в нашем хранилище. 404 — у Steam её нет. */
   public steamCover(steamAppId: string): Promise<PlatformMediaUploadedDto> {
-    return this.transport.send<PlatformMediaUploadedDto>('POST', '/api/platform/games/steam-cover', { steamAppId });
+    return this.transport.send<PlatformMediaUploadedDto>('POST', PlatformMediaRoutes.SteamCover, { steamAppId });
   }
 
   public uploadCover(file: File): Promise<PlatformMediaUploadedDto> {

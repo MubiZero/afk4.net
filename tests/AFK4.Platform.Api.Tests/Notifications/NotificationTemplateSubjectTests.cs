@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using AFK4.Platform.Api.Notifications;
+using AFK4.Shared.Contracts.Notifications;
 
 namespace AFK4.Platform.Api.Tests.Notifications;
 
@@ -64,6 +65,6 @@ public sealed class NotificationTemplateSubjectTests
     {
         var subject = new EmbeddedTemplateProvider("ru").Get(templateKey, locale).Subject;
 
-        Assert.DoesNotContain("{{code}}", subject, StringComparison.Ordinal);
+        Assert.DoesNotContain("{code}", subject, StringComparison.Ordinal);
     }
 }

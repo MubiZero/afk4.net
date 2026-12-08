@@ -1,4 +1,6 @@
+using AFK4.Localization;
 using AFK4.Platform.Api.Notifications;
+using AFK4.Shared.Contracts.Notifications;
 
 namespace AFK4.Platform.Api.Tests.Notifications;
 
@@ -50,5 +52,37 @@ public sealed class EmbeddedTemplateProviderTests
             Provider.EnsureKeysPresent(["notification.test", "ghost.key"]));
 
         Assert.Contains("ghost.key", exception.Message, StringComparison.Ordinal);
+    }
+
+    // Мёртвый текст уведомления: ключ notify.* в каталоге, которого не читает ни один шаблон из
+    // реестра (шаблон удалили или переименовали, а три перевода остались).
+    [Fact]
+    public void Catalog_HasNoNotificationKeysOutsideTheRegistry()
+    {
+        var known = NotificationTemplateKeys.All
+            .SelectMany(key => new[] { "subject", "text", "html" }.Select(part => $"{EmbeddedTemplateProvider.KeyPrefix}{key}.{part}"))
+            .ToHashSet(StringComparer.Ordinal);
+
+        var orphans = LocalizationService.ReadEmbeddedCatalogs()
+            .SelectMany(catalog => catalog.Value.Keys)
+            .Where(key => key.StartsWith(EmbeddedTemplateProvider.KeyPrefix, StringComparison.Ordinal) && !known.Contains(key))
+            .Distinct()
+            .ToArray();
+
+        Assert.Empty(orphans);
+    }
+
+    [Fact]
+    public void EveryRegistryTemplateExistsInEveryLocale()
+    {
+        var catalogs = LocalizationService.ReadEmbeddedCatalogs();
+        var missing = Locales.Supported
+            .SelectMany(locale => NotificationTemplateKeys.All
+                .Where(key => !catalogs[locale].Keys
+                    .Any(catalogKey => catalogKey.StartsWith($"{EmbeddedTemplateProvider.KeyPrefix}{key}.", StringComparison.Ordinal)))
+                .Select(key => $"{locale}:{key}"))
+            .ToArray();
+
+        Assert.Empty(missing);
     }
 }

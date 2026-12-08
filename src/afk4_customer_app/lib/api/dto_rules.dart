@@ -15,7 +15,7 @@ enum SessionDurationMode { open, fixed }
 extension ActiveSessionRules on ActiveSessionDto {
   /// Режим сессии словом с провода — разобранный в перечисление, чтобы экран не сверял строки.
   SessionDurationMode get mode =>
-      durationMode == 'fixed' ? SessionDurationMode.fixed : SessionDurationMode.open;
+      durationMode == SessionDurationModes.fixed ? SessionDurationMode.fixed : SessionDurationMode.open;
 }
 
 extension MeRules on MeDto {
@@ -31,9 +31,9 @@ extension MeRules on MeDto {
 }
 
 extension PlayerBookingRulesRules on PlayerBookingRulesDto {
-  bool get bookingOff => acceptanceMode == 'off';
+  bool get bookingOff => acceptanceMode == BranchBookingAcceptanceModes.off;
 
-  bool get reviewedByStaff => acceptanceMode == 'manual';
+  bool get reviewedByStaff => acceptanceMode == BranchBookingAcceptanceModes.manual;
 }
 
 extension TariffOptionRules on TariffOptionDto {
@@ -80,18 +80,15 @@ extension PlayerReservationRules on PlayerReservationDto {
 }
 
 extension ShopOrderRules on ShopOrderDto {
-  /// Отменить можно, пока заказ не выдан: после «принесли» отменять нечего.
-  bool get isCancellable => status == ShopOrderStatusNames.placed || status == ShopOrderStatusNames.accepted;
-
   /// Заказ ещё в работе — за ним есть смысл следить.
   bool get isOpen => status == ShopOrderStatusNames.placed || status == ShopOrderStatusNames.accepted;
 }
 
 extension CashbackEntryRules on CashbackEntryDto {
-  /// Источник начисления: `topup`, `shop`, `session` или null, если причина незнакомая.
+  /// Источник начисления (одно из [CashbackSourceNames]) или null, если причина незнакомая.
   String? get source {
     final parts = reason.split(':');
-    return parts.length >= 2 && parts[0] == 'cashback' ? parts[1] : null;
+    return parts.length >= 2 && parts[0] == LedgerEntryTypeNames.cashback ? parts[1] : null;
   }
 }
 

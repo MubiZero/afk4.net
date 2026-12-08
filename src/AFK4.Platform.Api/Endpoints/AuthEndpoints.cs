@@ -166,9 +166,12 @@ internal static class AuthEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
+            // Выход гасит именно тот access, которым подписан запрос, поэтому строку из заголовка
+            // читаем здесь: контекст сотрудника его уже не несёт, а отзывать все токены владельца —
+            // значит выкинуть его же со второй машины.
             var revoked = await tokenService.RevokeAsync(
                 request,
-                ReadBearerToken(httpContext),
+                BearerToken.Read(httpContext),
                 cancellationToken);
 
             return revoked ? Results.NoContent() : Results.Unauthorized();
@@ -225,7 +228,7 @@ internal static class AuthEndpoints
         {
             var revoked = await personTokenService.RevokeAsync(
                 request.RefreshToken,
-                ReadBearerToken(httpContext),
+                BearerToken.Read(httpContext),
                 cancellationToken);
 
             return revoked ? Results.NoContent() : Results.Unauthorized();
@@ -278,14 +281,14 @@ internal static class AuthEndpoints
             {
                 PhoneVerificationStartStatus.Sent => Results.Ok(
                     new StaffPhoneVerificationStartedResponse(result.ExpiresInSeconds, result.ResendAfterSeconds)),
-                PhoneVerificationStartStatus.InvalidPhone => Results.BadRequest(new { error = "invalid_phone" }),
+                PhoneVerificationStartStatus.InvalidPhone => Results.BadRequest(new { error = PhoneVerificationErrorCodeNames.InvalidPhone }),
                 PhoneVerificationStartStatus.CooldownActive => Results.Json(
-                    new { error = "cooldown_active", resendAfterSeconds = result.ResendAfterSeconds },
+                    new { error = PhoneVerificationErrorCodeNames.CooldownActive, resendAfterSeconds = result.ResendAfterSeconds },
                     statusCode: StatusCodes.Status429TooManyRequests),
                 PhoneVerificationStartStatus.RateLimited => Results.Json(
-                    new { error = "rate_limited" }, statusCode: StatusCodes.Status429TooManyRequests),
+                    new { error = PhoneVerificationErrorCodeNames.RateLimited }, statusCode: StatusCodes.Status429TooManyRequests),
                 PhoneVerificationStartStatus.SmsFailed => Results.Json(
-                    new { error = "sms_unavailable" }, statusCode: StatusCodes.Status502BadGateway),
+                    new { error = PhoneVerificationErrorCodeNames.SmsUnavailable }, statusCode: StatusCodes.Status502BadGateway),
                 _ => Results.StatusCode(StatusCodes.Status500InternalServerError),
             };
         });
@@ -308,16 +311,16 @@ internal static class AuthEndpoints
             {
                 PhoneConfirmStatus.Confirmed => Results.Ok(new StaffPhoneConfirmedResponse(result.VerifiedPhone!)),
                 PhoneConfirmStatus.InvalidCode => Results.Json(
-                    new { error = "invalid_code", remainingAttempts = result.RemainingAttempts },
+                    new { error = PhoneVerificationErrorCodeNames.InvalidCode, remainingAttempts = result.RemainingAttempts },
                     statusCode: StatusCodes.Status400BadRequest),
                 PhoneConfirmStatus.Expired => Results.Json(
-                    new { error = "code_expired" }, statusCode: StatusCodes.Status410Gone),
+                    new { error = PhoneVerificationErrorCodeNames.CodeExpired }, statusCode: StatusCodes.Status410Gone),
                 PhoneConfirmStatus.NoActiveCode => Results.Json(
-                    new { error = "no_active_code" }, statusCode: StatusCodes.Status410Gone),
+                    new { error = PhoneVerificationErrorCodeNames.NoActiveCode }, statusCode: StatusCodes.Status410Gone),
                 PhoneConfirmStatus.TooManyAttempts => Results.Json(
-                    new { error = "too_many_attempts" }, statusCode: StatusCodes.Status429TooManyRequests),
+                    new { error = PhoneVerificationErrorCodeNames.TooManyAttempts }, statusCode: StatusCodes.Status429TooManyRequests),
                 PhoneConfirmStatus.PhoneAlreadyInUse => Results.Json(
-                    new { error = "phone_already_in_use" }, statusCode: StatusCodes.Status409Conflict),
+                    new { error = PhoneVerificationErrorCodeNames.PhoneAlreadyInUse }, statusCode: StatusCodes.Status409Conflict),
                 _ => Results.StatusCode(StatusCodes.Status500InternalServerError),
             };
         });
@@ -347,7 +350,7 @@ internal static class AuthEndpoints
             {
                 ForgotPasswordByPhoneStatus.Accepted => Results.Ok(
                     new { expiresInSeconds = result.ExpiresInSeconds, resendAfterSeconds = result.ResendAfterSeconds }),
-                ForgotPasswordByPhoneStatus.InvalidPhone => Results.BadRequest(new { error = "invalid_phone" }),
+                ForgotPasswordByPhoneStatus.InvalidPhone => Results.BadRequest(new { error = PhoneVerificationErrorCodeNames.InvalidPhone }),
                 _ => Results.StatusCode(StatusCodes.Status500InternalServerError),
             };
         }).RequireRateLimiting("staff-reset");
@@ -369,29 +372,17 @@ internal static class AuthEndpoints
             {
                 ResetPasswordByPhoneStatus.Success => Results.Ok(new { message = "Password updated." }),
                 ResetPasswordByPhoneStatus.InvalidCode => Results.Json(
-                    new { error = "invalid_code", remainingAttempts = result.RemainingAttempts },
+                    new { error = PhoneVerificationErrorCodeNames.InvalidCode, remainingAttempts = result.RemainingAttempts },
                     statusCode: StatusCodes.Status400BadRequest),
                 ResetPasswordByPhoneStatus.Expired => Results.Json(
-                    new { error = "code_expired" }, statusCode: StatusCodes.Status410Gone),
+                    new { error = PhoneVerificationErrorCodeNames.CodeExpired }, statusCode: StatusCodes.Status410Gone),
                 ResetPasswordByPhoneStatus.NoActiveCode => Results.Json(
-                    new { error = "code_expired" }, statusCode: StatusCodes.Status410Gone),
+                    new { error = PhoneVerificationErrorCodeNames.CodeExpired }, statusCode: StatusCodes.Status410Gone),
                 ResetPasswordByPhoneStatus.TooManyAttempts => Results.Json(
-                    new { error = "too_many_attempts" }, statusCode: StatusCodes.Status429TooManyRequests),
+                    new { error = PhoneVerificationErrorCodeNames.TooManyAttempts }, statusCode: StatusCodes.Status429TooManyRequests),
                 _ => Results.StatusCode(StatusCodes.Status500InternalServerError),
             };
         }).RequireRateLimiting("staff-reset");
 
-    }
-
-    // Выход гасит именно тот access, которым подписан запрос, поэтому строку из заголовка читаем
-    // здесь: контекст сотрудника его уже не несёт, а отзывать все токены владельца — значит
-    // выкинуть его же со второй машины.
-    private static string? ReadBearerToken(HttpContext httpContext)
-    {
-        const string bearerPrefix = "Bearer ";
-        var authorization = httpContext.Request.Headers.Authorization.ToString();
-        return authorization.StartsWith(bearerPrefix, StringComparison.OrdinalIgnoreCase)
-            ? authorization[bearerPrefix.Length..].Trim()
-            : null;
     }
 }

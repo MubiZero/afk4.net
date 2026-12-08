@@ -38,7 +38,7 @@ class ClubMap extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.map_outlined, size: 40, color: theme.colorScheme.onSurfaceVariant),
+              Icon(Icons.map_outlined, size: IconSize.state, color: theme.colorScheme.onSurfaceVariant),
               const SizedBox(height: Space.s3),
               Text(
                 l.customerClubPickerMapEmpty,
@@ -152,7 +152,7 @@ class _Pin extends StatelessWidget {
                 ),
               ],
             ),
-            child: Icon(Icons.sports_esports, size: 18, color: theme.colorScheme.onPrimary),
+            child: Icon(Icons.sports_esports, size: IconSize.md, color: theme.colorScheme.onPrimary),
           ),
         ),
       ),

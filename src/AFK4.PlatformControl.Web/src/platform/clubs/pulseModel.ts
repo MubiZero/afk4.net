@@ -1,3 +1,4 @@
+import { formatDuration } from '@afk4/formatting';
 import type { MessageKey } from '@/i18n/I18nProvider';
 import type { PulseAlert, PulseAlertLevel, PulseClub, PulseOrganization } from '@/api/types';
 
@@ -31,10 +32,10 @@ export function alertDetailText(alert: PulseAlert, t: Translate): string | undef
   if (alert.kind === 'agent_silent') {
     return alert.detailValue === null
       ? t('platform.clubs.alert.detail.agentSilentNever')
-      : t('platform.clubs.alert.detail.agentSilentMinutesAgo', { minutes: alert.detailValue });
+      : t('platform.clubs.alert.detail.agentSilentMinutesAgo', { duration: formatDuration(alert.detailValue, t) });
   }
   if (alert.kind === 'shift_not_closed' && alert.detailValue !== null) {
-    return t('platform.clubs.alert.detail.shiftOpenHours', { hours: Math.floor(alert.detailValue / 60) });
+    return t('platform.clubs.alert.detail.shiftOpenHours', { duration: formatDuration(alert.detailValue, t) });
   }
   if (alert.kind === 'rollout_failed' && alert.detailValue !== null) {
     return t('platform.clubs.alert.detail.rolloutFailedDeviceCount', { count: alert.detailValue });

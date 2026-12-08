@@ -19,7 +19,6 @@ internal static class ClubReviewEndpoints
     /// «как вам вчера?» звучит нелепо, а оценка по такой памяти ничего не стоит.
     private static readonly TimeSpan RecentVisit = TimeSpan.FromDays(14);
 
-    private const int MaxCommentLength = 1000;
     private const int PublicPageSize = 20;
 
     /// <summary>Страница отзывов в Панели: больше публичной — клубу нужна вся история, а не витрина.</summary>
@@ -275,9 +274,9 @@ internal static class ClubReviewEndpoints
             }
 
             var comment = string.IsNullOrWhiteSpace(request.Comment) ? null : request.Comment.Trim();
-            if (comment is { Length: > MaxCommentLength })
+            if (comment is { Length: > ReviewLimits.CommentMax })
             {
-                return Results.BadRequest(new { error = "comment_too_long" });
+                return Results.BadRequest(new { error = ClubReviewErrorCodeNames.CommentTooLong });
             }
 
             // Отзыв пишут о своём визите. Чужая сессия отсюда неотличима от несуществующей —
@@ -300,7 +299,7 @@ internal static class ClubReviewEndpoints
                 .AnyAsync(review => review.SessionId == request.SessionId, cancellationToken);
             if (alreadyReviewed)
             {
-                return Results.Conflict(new { error = "already_reviewed" });
+                return Results.Conflict(new { error = ClubReviewErrorCodeNames.AlreadyReviewed });
             }
 
             dbContext.ClubReviews.Add(new ClubReviewEntity

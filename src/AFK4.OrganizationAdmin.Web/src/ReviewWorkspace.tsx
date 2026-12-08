@@ -10,14 +10,12 @@ import {
   emptyFeedback,
   formatTime,
   operatorDisplayNameLabel,
-  readArray,
-  readString,
   requireBackend
 } from './operatorHelpers';
 import { useFeedbackToasts } from './useFeedbackToasts';
 import { CashRegisterRows, CashTerminalSplit } from './cash/CashTerminalFrame';
 import { EmptyState, Money, PartialLoadFailure } from './operatorPrimitives';
-import { Button, Tabs } from '@afk4/ui/react';
+import { Button, Select, Tabs } from '@afk4/ui/react';
 
 type ReviewSegment = 'queue' | 'history' | 'audit';
 
@@ -84,7 +82,7 @@ export function ReviewWorkspace({ currencyCode, backend }: { currencyCode: strin
     try {
       const apiClients = shared ?? createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
       const feed = await apiClients.moneyActions.listPending(nextBackend.branchId);
-      setRequests(readArray<MoneyActionRequestDto>(feed, 'requests'));
+      setRequests(feed.requests);
     } catch (error) {
       const detail = projectOperatorError(error, t).detail;
       setLoadError(detail);
@@ -107,7 +105,7 @@ export function ReviewWorkspace({ currencyCode, backend }: { currencyCode: strin
       const staff = await apiClients.settings.getStaffUsers(nextBackend.branchId);
       const names: Record<string, string> = {};
       for (const user of staff) {
-        names[readString(user, 'staffUserId').toLowerCase()] = operatorDisplayNameLabel(readString(user, 'displayName'), t);
+        names[user.staffUserId.toLowerCase()] = operatorDisplayNameLabel(user.displayName, t);
       }
       setStaffNames(names);
     } catch (error) {
@@ -199,7 +197,7 @@ export function ReviewWorkspace({ currencyCode, backend }: { currencyCode: strin
     }
   };
 
-  const auditRecords = readArray<AuditRecordDto>(auditResult, 'records');
+  const auditRecords = auditResult?.records ?? [];
   const decisionRecords = auditRecords.filter((record) => /approv|reject|money.action/i.test(record.action));
   const staffOptions = Object.entries(staffNames);
   const selectedRequest = requests.find((request) => request.moneyActionRequestId === selectedRequestId) ?? null;
@@ -258,12 +256,14 @@ export function ReviewWorkspace({ currencyCode, backend }: { currencyCode: strin
           <div className="review-audit-filters">
             <label>
               {t('operators.col.name')}
-              <select value={auditActor} onChange={(event) => setAuditActor(event.currentTarget.value)}>
-                <option value="">{t('op.review.allStaff')}</option>
-                {staffOptions.map(([staffUserId, name]) => (
-                  <option key={staffUserId} value={staffUserId}>{name}</option>
-                ))}
-              </select>
+              <Select
+                value={auditActor}
+                onChange={setAuditActor}
+                options={[
+                  { value: '', label: t('op.review.allStaff') },
+                  ...staffOptions.map(([staffUserId, name]) => ({ value: staffUserId, label: name }))
+                ]}
+              />
             </label>
             <label>{t('op.review.amountFrom')}<input inputMode="numeric" value={auditMinAmount} onChange={(event) => setAuditMinAmount(event.currentTarget.value)} placeholder={t('op.review.amountMin')} /></label>
             <label>{t('op.review.amountTo')}<input inputMode="numeric" value={auditMaxAmount} onChange={(event) => setAuditMaxAmount(event.currentTarget.value)} placeholder={t('op.review.amountMax')} /></label>

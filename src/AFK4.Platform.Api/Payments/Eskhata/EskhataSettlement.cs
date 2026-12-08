@@ -2,6 +2,7 @@ using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Platform.Health;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Players;
 using Microsoft.EntityFrameworkCore;
 
 namespace AFK4.Platform.Api.Payments.Eskhata;
@@ -17,6 +18,10 @@ internal static class EskhataSettlement
     /// <summary>Категория журнала онлайн-оплат: одна на вебхук, опрос и сверку, чтобы их строки фильтровались вместе.</summary>
     public const string LogCategory = "AFK4.Payments.Eskhata";
 
+    /// <summary>Банк ждёт валюту числовым кодом ISO 4217: сомони — 972.</summary>
+    public static string BankCurrency(string currencyCode) =>
+        currencyCode == CurrencyCodes.Default ? "972" : currencyCode;
+
     /// <summary>Статус заказа подписанным запросом к банку — единственное, чему здесь верят.</summary>
     public static Task<string?> FetchStatusAsync(
         IEskhataMerchantClient client, PaymentIntentEntity intent, CancellationToken cancellationToken) =>
@@ -24,7 +29,7 @@ internal static class EskhataSettlement
             intent.PaymentIntentId.ToString("N"),
             intent.GatewayPaymentId ?? "",
             intent.AmountMinorUnits,
-            intent.CurrencyCode == "TJS" ? "972" : intent.CurrencyCode,
+            BankCurrency(intent.CurrencyCode),
             intent.GatewayPosId ?? 0,
             cancellationToken);
 
@@ -82,7 +87,7 @@ public sealed class EskhataReconciliationHostedService(
 
     // Свежие заявки ведёт опрос приложения; старше суток заявка просрочена и для игрока.
     private static readonly TimeSpan MinAge = TimeSpan.FromMinutes(2);
-    private static readonly TimeSpan MaxAge = TimeSpan.FromHours(24);
+    private static readonly TimeSpan MaxAge = PaymentIntentPolicy.PendingLifetime;
 
     // ponytail: сотня свежайших за прогон; при тысячах открытых заявок в сутки старые не дождутся
     // очереди — тогда курсор по CreatedAtUtc.
@@ -103,7 +108,7 @@ public sealed class EskhataReconciliationHostedService(
         var oldest = now - MaxAge;
         // Отменённые тоже: игрок мог отменить заявку и всё равно оплатить уже показанный QR.
         var open = await dbContext.PaymentIntents
-            .Where(intent => intent.Method == "eskhata" &&
+            .Where(intent => intent.Method == TopUpMethodNames.Eskhata &&
                 intent.GatewayPaymentId != null &&
                 (intent.State == PaymentIntentClaim.Pending || intent.State == PaymentIntentClaim.Cancelled) &&
                 intent.CreatedAtUtc >= oldest &&

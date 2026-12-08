@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
+import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../shell/group_header.dart';
 import '../money/money.dart';
@@ -15,7 +16,7 @@ import '../theme/space.dart';
 String? tariffScheduleLabel(TariffOptionDto tariff, L l) {
   final from = tariff.appliesFromMinuteOfDay;
   final to = tariff.appliesToMinuteOfDay;
-  final hours = from != null && to != null && from != to ? '${_hhmm(from)}–${_hhmm(to)}' : null;
+  final hours = from != null && to != null && from != to ? '${formatMinuteOfDay(from)}–${formatMinuteOfDay(to)}' : null;
 
   const everyDay = 0;
   const allDays = 0x7F;
@@ -32,9 +33,6 @@ String? tariffScheduleLabel(TariffOptionDto tariff, L l) {
   if (hours == null && days == null) return null;
   return [days, hours].whereType<String>().join(' ');
 }
-
-String _hhmm(int minuteOfDay) =>
-    '${(minuteOfDay ~/ 60).toString().padLeft(2, '0')}:${(minuteOfDay % 60).toString().padLeft(2, '0')}';
 
 String _dayName(int index, L l) => switch (index) {
       0 => l.customerTariffDayMon,
@@ -130,7 +128,7 @@ class TariffPicker extends StatelessWidget {
           if (quote!.hasMinimum)
             Text(
               l.customerReservationsPriceMinimum(
-                l.customerReservationsPriceMinutes(quote!.billableMinutes),
+                formatDurationMinutes(l, quote!.billableMinutes),
               ),
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),

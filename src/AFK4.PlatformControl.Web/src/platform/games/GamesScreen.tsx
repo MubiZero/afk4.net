@@ -3,9 +3,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Page } from '@/components/layout/Page';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@afk4/ui/react';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonTable } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonTable } from '@/components/ui/skeletons';
 import { useToast } from '@/components/ui/toast';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { GamesApi } from '@/api/platformClients/games';
@@ -32,7 +32,7 @@ interface Draft {
 
 export function GamesScreen({ client }: { client: Client }) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const state = useLoadable(async () => {
     const loaded = await client.listGames();
     return Array.isArray(loaded) ? loaded : [];
@@ -63,7 +63,7 @@ export function GamesScreen({ client }: { client: Client }) {
       } else {
         await client.updateGame(draft.catalogGameId, request);
       }
-      toast({ title: t(draft.catalogGameId === null ? 'platform.games.created' : 'platform.games.saved'), variant: 'success' });
+      toast.success(t(draft.catalogGameId === null ? 'platform.games.created' : 'platform.games.saved'));
       setDraft(null);
       state.retry();
     } catch (cause) {
@@ -84,12 +84,12 @@ export function GamesScreen({ client }: { client: Client }) {
   if (state.status === 'loading') {
     return (
       <Page {...pageHead}>
-        <Loading>
+        <DeferredSkeleton>
           <SkeletonCard>
             <p className="mgmt-drawer-hint">{t('platform.games.description')}</p>
             <SkeletonTable columns={6} />
           </SkeletonCard>
-        </Loading>
+        </DeferredSkeleton>
       </Page>
     );
   }

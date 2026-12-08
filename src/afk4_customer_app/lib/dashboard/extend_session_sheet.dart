@@ -12,17 +12,11 @@ import '../shell/app_sheet.dart';
 import '../shell/load_failure.dart';
 import '../shell/skeleton.dart';
 import '../theme/space.dart';
+import '../shell/api_error_text.dart';
 
 /// Предвыбранный вариант. Пустой выбор заставил бы игрока принимать решение с нуля, а час —
 /// то, что берут чаще всего; переключить его — одно касание.
 const int defaultExtendMinutes = 60;
-
-/// Продолжительность словами: до часа — в минутах, дальше — в часах.
-///
-/// Оба сообщения плюральные целиком, а не «число + слово рядом»: в русском «1 час»,
-/// «2 часа», «5 часов» — три разные формы, и склейка их не даёт.
-String extendDurationLabel(L l, int minutes) =>
-    minutes < 60 ? l.customerSessionExtendMinutes(minutes) : l.customerSessionExtendHours(minutes ~/ 60);
 
 /// Лист продления идущей сессии.
 ///
@@ -111,18 +105,18 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
       if (!mounted) return;
       setState(() {
         _pending = false;
-        _shortOfMoney = error.message == 'insufficient_balance';
-        _error = switch ((error.statusCode, error.message)) {
-          // Раньше любой 409 объявлялся нехваткой денег, хотя сервер кладёт в тело свою причину:
-          // тариф кончился, столько времени взять нельзя, сессию уже нельзя продлить.
-          (_, _) when error.isOffline => l.customerErrorOffline,
-          (_, 'insufficient_balance') => l.customerSessionExtendErrBalance,
-          (_, 'invalid_tariff') => l.customerTariffGone,
-          (_, 'tariff_outside_its_hours') => l.customerTariffOutsideHours,
-          (_, 'invalid_duration') => l.customerSessionErrDuration,
-          (404, _) => l.customerSessionExtendErrGone,
-          _ => l.customerSessionExtendErrGeneric,
-        };
+        _shortOfMoney = error.message == BillingErrorCodeNames.insufficientBalance;
+        // Раньше любой 409 объявлялся нехваткой денег, хотя сервер кладёт в тело свою причину:
+        // тариф кончился, столько времени взять нельзя, сессию уже нельзя продлить.
+        _error = error.describe(l,
+            codes: {
+              BillingErrorCodeNames.insufficientBalance: l.customerSessionExtendErrBalance,
+              PlayerOfferErrorCodeNames.invalidTariff: l.customerTariffGone,
+              TariffErrorCodeNames.outsideItsHours: l.customerTariffOutsideHours,
+              PlayerOfferErrorCodeNames.invalidDuration: l.customerSessionErrDuration,
+            },
+            statuses: {404: l.customerSessionExtendErrGone},
+            fallback: l.customerSessionExtendErrGeneric);
       });
       // Отказ обычно значит, что цены или баланс уже не те: варианты перечитываются.
       if (!error.isOffline && error.statusCode != 404) await _load();
@@ -183,7 +177,7 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
             children: [
               for (final option in offers.options)
                 ChoiceChip(
-                  label: Text(extendDurationLabel(l, option.minutes)),
+                  label: Text(formatDurationMinutes(l, option.minutes)),
                   selected: choice?.minutes == option.minutes,
                   // На что не хватает — видно, но не нажать: отказ после нажатия хуже.
                   onSelected: _pending || !option.affordable
@@ -232,7 +226,7 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
                       _pending
                           ? l.customerSessionExtendPending
                           : l.customerSessionExtendConfirm(
-                              extendDurationLabel(l, choice?.minutes ?? defaultExtendMinutes)),
+                              formatDurationMinutes(l, choice?.minutes ?? defaultExtendMinutes)),
                       _pending || choice == null ? null : () => _submit(choice),
                     )
                   : null,

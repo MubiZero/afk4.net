@@ -201,7 +201,7 @@
 
 .mgmt-drawer-subtitle {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .mgmt-drawer-body {
@@ -250,15 +250,6 @@
   gap: 12px;
 }
 
-.mgmt-form label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-}
-
 .mgmt-form label.mgmt-form-wide {
   grid-column: 1 / -1;
 }
@@ -277,7 +268,7 @@
 .mgmt-form fieldset.mgmt-role-set legend {
   margin-bottom: 8px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -298,7 +289,7 @@
 .mgmt-form fieldset.staff-network-list legend {
   margin-bottom: 8px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -351,7 +342,7 @@
 .mgmt-form fieldset.mgmt-schedule-set legend {
   margin-bottom: 8px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -377,39 +368,7 @@
   color: var(--accent-on-soft);
 }
 
-.mgmt-form input:not([type="checkbox"]),
-.mgmt-form select {
-  height: var(--control-md);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 0 12px;
-  background: var(--surface-sunken);
-  color: var(--text-primary);
-  font-size: var(--text-sm);
-}
-
-.mgmt-form input:not([type="checkbox"]):focus-visible,
-.mgmt-form select:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.mgmt-form textarea {
-  min-height: 96px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 12px;
-  background: var(--surface-sunken);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--text-sm);
-  resize: vertical;
-}
-
-.mgmt-form textarea:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
+/* Поля и подписи формы рисует кит (kit.css, «Поле ввода»): одно правило на все приложения. */
 
 .mgmt-form input:read-only {
   color: var(--text-secondary);
@@ -510,7 +469,7 @@
 .mgmt-drawer-hint {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 /* Inline status pair in a table cell (напр. онлайн/офлайн · заблокирован/разблокирован). */
@@ -545,7 +504,7 @@
 }
 .mgmt-meta-label {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 .mgmt-meta-value {
@@ -595,7 +554,7 @@
 .staff-pending-state {
   overflow: hidden;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

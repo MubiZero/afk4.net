@@ -247,8 +247,8 @@ describe('respondCountdown', () => {
   const pending = (respondByMs: number | null) => ({ state: 'pending', respondByMs });
 
   it('меньше часа — минуты и секунды', () => {
-    expect(respondCountdown(pending(now + 4 * 60_000 + 12_000), now)).toEqual({ label: '4:12', overdue: false });
-    expect(respondCountdown(pending(now + 9_000), now)).toEqual({ label: '0:09', overdue: false });
+    expect(respondCountdown(pending(now + 4 * 60_000 + 12_000), now)).toEqual({ label: '04:12', overdue: false });
+    expect(respondCountdown(pending(now + 9_000), now)).toEqual({ label: '00:09', overdue: false });
   });
 
   it('длинный срок не путается с минутами: часы отдельным разрядом', () => {
@@ -257,8 +257,8 @@ describe('respondCountdown', () => {
   });
 
   it('срок вышел, а заявка ещё здесь — так и говорим', () => {
-    expect(respondCountdown(pending(now - 1_000), now)).toEqual({ label: '0:00', overdue: true });
-    expect(respondCountdown(pending(now), now)).toEqual({ label: '0:00', overdue: true });
+    expect(respondCountdown(pending(now - 1_000), now)).toEqual({ label: '00:00', overdue: true });
+    expect(respondCountdown(pending(now), now)).toEqual({ label: '00:00', overdue: true });
   });
 
   it('у заявки без срока и у любой не ждущей ответа брони отсчёта нет', () => {

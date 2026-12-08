@@ -6,6 +6,7 @@ using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Reservations;
 using AFK4.Platform.Api.Shifts;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Reservations;
 using Microsoft.EntityFrameworkCore;
 
 namespace AFK4.Platform.Api.Tests.AntiFraud;

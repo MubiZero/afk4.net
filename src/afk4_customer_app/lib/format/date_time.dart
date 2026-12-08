@@ -61,6 +61,21 @@ String formatTimeRange(L l, DateTime start, DateTime end, String locale, {DateTi
   return '$from — $to';
 }
 
+/// Минута суток строкой «HH:mm»: 600 → «10:00». Так сервер пишет окна тарифов и часы работы.
+String formatMinuteOfDay(int minuteOfDay) =>
+    '${(minuteOfDay ~/ 60).toString().padLeft(2, '0')}:${(minuteOfDay % 60).toString().padLeft(2, '0')}';
+
+/// Обратно: «HH:mm» → минута суток. null — строки нет или она не в этом формате.
+int? parseMinuteOfDay(String? time) {
+  if (time == null) return null;
+  final parts = time.split(':');
+  if (parts.length != 2) return null;
+  final hours = int.tryParse(parts[0]);
+  final minutes = int.tryParse(parts[1]);
+  if (hours == null || minutes == null) return null;
+  return hours * 60 + minutes;
+}
+
 DateTime _dayOnly(DateTime value) => DateTime(value.year, value.month, value.day);
 
 /// `intl` не знает таджикского и на нём падает — для времени откат на русский (часы и минуты —
@@ -68,20 +83,26 @@ DateTime _dayOnly(DateTime value) => DateTime(value.year, value.month, value.day
 String dateLocale(String locale) =>
     Intl.verifiedLocale(locale, DateFormat.localeExists, onFailure: (_) => 'ru')!;
 
-/// Сколько длился визит, с точностью до минуты. Незакрытый визит считается по текущий момент.
-/// Единицы берутся из каталога строк: «ч» и «мин» на английском интерфейсе выглядят так же
-/// нелепо, как «h» и «min» на русском.
+/// Сколько длился визит, с точностью до минуты вниз. Незакрытый визит считается по текущий момент.
 String formatVisitDuration(L l, DateTime start, DateTime? end, {DateTime? now}) {
   final finish = end ?? now ?? DateTime.now();
   return formatDurationMinutes(l, finish.difference(start).inMinutes);
 }
 
-/// Длительность словами — часы и минуты. Отдельно от визита: столько же времени бывает и в
-/// движении по кошельку, а «1 ч 30 мин» человек читает одинаково в обоих местах.
-String formatDurationMinutes(L l, int minutes) {
-  final total = minutes < 0 ? 0 : minutes;
-  final hours = total ~/ 60;
-  return hours > 0
-      ? l.customerHistoryDurationHoursMinutes('$hours', '${total % 60}')
-      : l.customerHistoryDurationMinutes('$total');
+/// Как округлять дробные минуты. «Осталось» округляют вверх, «прошло» вниз, счёт к оплате к
+/// ближайшей: вызов называет способ явно, а не получает его по умолчанию тихо.
+enum DurationRounding { floor, ceil, round }
+
+/// Длительность словами: «45 мин», «2 ч», «1 ч 30 мин». Порт `formatDuration` из `@afk4/formatting`
+/// (общие примеры в `packages/formatting/test-vectors.json`): одна строка на телефоне, на ПК игрока
+/// и у стойки. Единицы берутся из каталога: «ч» и «мин» на английском интерфейсе выглядят так же
+/// нелепо, как «h» и «min» на русском.
+String formatDurationMinutes(L l, num minutes, {DurationRounding rounding = DurationRounding.floor}) {
+  final rounded = switch (rounding) {
+    DurationRounding.floor => minutes.floor(),
+    DurationRounding.ceil => minutes.ceil(),
+    DurationRounding.round => minutes.round(),
+  };
+  final total = rounded < 0 ? 0 : rounded;
+  return l.commonDuration(total ~/ 60, total % 60);
 }

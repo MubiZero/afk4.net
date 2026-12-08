@@ -35,27 +35,31 @@ describe('journalModel', () => {
     expect(filterByType(rows, 'sale')).toHaveLength(1);
   });
 
-  it('filterByPeriod today/week по UTC относительно nowMs', () => {
-    const now = Date.parse('2026-06-25T12:00:00Z');
+  // Время задано по часам ПК (new Date(y, m, d, h)), чтобы тест не зависел от пояса машины.
+  const local = (day: number, hour: number) => new Date(2026, 5, day, hour).toISOString();
+
+  it('filterByPeriod today/week по часам клуба относительно nowMs', () => {
+    const now = new Date(2026, 5, 25, 12).getTime();
     const rows = mapMovementsToRows([
-      mv({ reason: 'a', createdAtUtc: '2026-06-25T08:00:00Z' }), // сегодня
-      mv({ reason: 'b', createdAtUtc: '2026-06-22T08:00:00Z' }), // 3 дня назад
-      mv({ reason: 'c', createdAtUtc: '2026-06-10T08:00:00Z' }), // >7 дней
+      mv({ reason: 'a', createdAtUtc: local(25, 8) }), // сегодня
+      mv({ reason: 'night', createdAtUtc: local(25, 2) }), // сегодня ночью: в UTC+5 это ещё «вчера» по UTC
+      mv({ reason: 'b', createdAtUtc: local(22, 8) }), // 3 дня назад
+      mv({ reason: 'c', createdAtUtc: local(10, 8) }), // >7 дней
     ], catalog);
-    expect(filterByPeriod(rows, 'today', now).map((r) => r.reason)).toEqual(['a']);
-    expect(filterByPeriod(rows, 'week', now).map((r) => r.reason).sort()).toEqual(['a', 'b']);
-    expect(filterByPeriod(rows, 'all', now)).toHaveLength(3);
+    expect(filterByPeriod(rows, 'today', now).map((r) => r.reason).sort()).toEqual(['a', 'night']);
+    expect(filterByPeriod(rows, 'week', now).map((r) => r.reason).sort()).toEqual(['a', 'b', 'night']);
+    expect(filterByPeriod(rows, 'all', now)).toHaveLength(4);
   });
 
-  it('groupByDay группирует по UTC-дню, новые дни первыми', () => {
+  it('groupByDay группирует по дню клуба, новые дни первыми', () => {
     const rows = mapMovementsToRows([
-      mv({ reason: 'a', createdAtUtc: '2026-06-25T08:00:00Z' }),
-      mv({ reason: 'b', createdAtUtc: '2026-06-24T08:00:00Z' }),
-      mv({ reason: 'c', createdAtUtc: '2026-06-25T20:00:00Z' }),
+      mv({ reason: 'a', createdAtUtc: local(25, 8) }),
+      mv({ reason: 'b', createdAtUtc: local(24, 8) }),
+      mv({ reason: 'c', createdAtUtc: local(25, 1) }),
     ], catalog);
     const groups = groupByDay(rows);
     expect(groups[0].dayKey).toBe('2026-06-25');
-    expect(groups[0].rows).toHaveLength(2);
+    expect(groups[0].rows.map((r) => r.reason).sort()).toEqual(['a', 'c']);
     expect(groups[1].dayKey).toBe('2026-06-24');
   });
 

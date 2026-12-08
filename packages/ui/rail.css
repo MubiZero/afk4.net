@@ -102,7 +102,7 @@
   background: transparent;
   color: var(--text-tertiary);
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease;
+  transition: background var(--duration-fast) ease, color var(--duration-fast) ease;
 }
 
 .rail-account-trigger:hover,
@@ -144,7 +144,7 @@
 
 .rail-account-menu {
   position: fixed;
-  z-index: 60;
+  z-index: var(--z-menu);
   width: 212px;
   display: grid;
   gap: 2px;
@@ -189,7 +189,7 @@
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease;
+  transition: background var(--duration-fast) ease, color var(--duration-fast) ease;
 }
 
 .rail-account-item svg {

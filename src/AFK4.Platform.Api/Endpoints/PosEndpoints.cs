@@ -6,10 +6,13 @@ using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Inventory;
 using AFK4.Platform.Api.Pos;
 using AFK4.Platform.Api.Shifts;
+using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Inventory;
 using AFK4.Shared.Contracts.Payments;
 using AFK4.Shared.Contracts.Pos;
+using AFK4.Shared.Contracts.Shifts;
 using Microsoft.EntityFrameworkCore;
 using static AFK4.Platform.Api.Endpoints.EndpointHelpers;
 
@@ -776,7 +779,7 @@ internal static class PosEndpoints
 
             if (string.IsNullOrWhiteSpace(request.IdempotencyKey))
             {
-                return Results.BadRequest(new { Error = "idempotency_key_required" });
+                return Results.BadRequest(new { Error = CommonErrorCodeNames.IdempotencyKeyRequired });
             }
 
             var result = await settlementService.SettleAsync(
@@ -1061,21 +1064,21 @@ internal static class PosEndpoints
 
         var error = result.Error switch
         {
-            "wallet_player_required" or "wallet_player_invalid" => "player_required_for_wallet",
-            "insufficient_stock" => "out_of_stock",
-            "version_conflict" => "version_conflict",
-            "idempotency_conflict" => "idempotency_conflict",
-            "mixed_currency" => "mixed_currency",
-            "invalid_payment_split" => "invalid_payment_split",
-            "open_shift_required" => "open_shift_required",
-            "sale_not_payable" => "sale_not_payable",
-            "insufficient_funds" => "insufficient_funds",
-            "product_unavailable" => "product_unavailable",
-            _ => "settlement_failed"
+            "wallet_player_required" or "wallet_player_invalid" => PosErrorCodeNames.PlayerRequiredForWallet,
+            PosErrorCodeNames.InsufficientStock => PosErrorCodeNames.OutOfStock,
+            CommonErrorCodeNames.VersionConflict => CommonErrorCodeNames.VersionConflict,
+            CommonErrorCodeNames.IdempotencyConflict => CommonErrorCodeNames.IdempotencyConflict,
+            PosErrorCodeNames.MixedCurrency => PosErrorCodeNames.MixedCurrency,
+            PosErrorCodeNames.InvalidPaymentSplit => PosErrorCodeNames.InvalidPaymentSplit,
+            ShiftErrorCodeNames.OpenShiftRequired => ShiftErrorCodeNames.OpenShiftRequired,
+            PosErrorCodeNames.SaleNotPayable => PosErrorCodeNames.SaleNotPayable,
+            BillingErrorCodeNames.InsufficientFunds => BillingErrorCodeNames.InsufficientFunds,
+            PosErrorCodeNames.ProductUnavailable => PosErrorCodeNames.ProductUnavailable,
+            _ => PosErrorCodeNames.SettlementFailed
         };
 
-        return error is "version_conflict" or "idempotency_conflict" or "open_shift_required" or "sale_not_payable" or
-            "insufficient_funds" or "out_of_stock" or "product_unavailable"
+        return error is CommonErrorCodeNames.VersionConflict or CommonErrorCodeNames.IdempotencyConflict or ShiftErrorCodeNames.OpenShiftRequired or PosErrorCodeNames.SaleNotPayable or
+            BillingErrorCodeNames.InsufficientFunds or PosErrorCodeNames.OutOfStock or PosErrorCodeNames.ProductUnavailable
             ? Results.Conflict(new { Error = error })
             : Results.BadRequest(new { Error = error });
     }

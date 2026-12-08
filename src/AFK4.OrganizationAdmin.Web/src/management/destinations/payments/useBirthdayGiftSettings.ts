@@ -1,3 +1,4 @@
+import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import type { SaveState } from '../../ManagementScreen';
@@ -5,8 +6,6 @@ import { projectOperatorError, type OperatorErrorProjection } from '../../../api
 import {
   createAuthenticatedOperatorClients,
   emptyFeedback,
-  formatMoneyInputMinorUnits,
-  parseNonNegativeMoneyInputMinorUnits
 } from '../../../operatorHelpers';
 import { useFeedbackToasts } from '../../../useFeedbackToasts';
 import type { Feedback, OperatorBackendContext } from '../../../operatorTypes';
@@ -48,7 +47,7 @@ export function useBirthdayGiftSettings(
 
   const applySettings = useCallback((settings: BirthdayGiftSettingsDto) => {
     setOn(settings.enabled);
-    setAmount(formatMoneyInputMinorUnits(settings.amountMinorUnits));
+    setAmount(formatMoneyInput(settings.amountMinorUnits));
     setRecentVisitDays(String(settings.recentVisitDays));
   }, []);
 
@@ -79,7 +78,7 @@ export function useBirthdayGiftSettings(
   const save = async () => {
     if (backend === null) return;
     const label = t('op.birthdayGift.feedbackLabel');
-    const amountMinor = parseNonNegativeMoneyInputMinorUnits(amount);
+    const amountMinor = parseMoneyInput(amount);
     if (amountMinor === null) {
       setFeedback({ label, state: 'failed', detail: t('op.birthdayGift.amountError') });
       return;

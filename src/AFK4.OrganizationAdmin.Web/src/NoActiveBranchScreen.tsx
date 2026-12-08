@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { AlertTriangle, Building2, LoaderCircle, LogOut, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Building2, LogOut, RefreshCw } from 'lucide-react';
+import { Button } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { projectOperatorError } from './apiErrors';
 import { AuthFrame } from './AuthFrame';
@@ -64,17 +65,10 @@ export function NoActiveBranchScreen(props:
         )}
 
         {isStaff && (
-          <button
-            type="button"
-            className="ui-btn ui-btn--primary ui-btn--block"
-            disabled={checking}
-            onClick={() => void runRecheck()}
-          >
-            {checking
-              ? <LoaderCircle className="ui-spinner" size={16} aria-hidden="true" />
-              : <RefreshCw size={16} aria-hidden="true" />}
+          <Button variant="primary" block busy={checking} onClick={() => void runRecheck()}>
+            {checking ? null : <RefreshCw size={16} aria-hidden="true" />}
             <span>{t(checking ? 'op.noBranch.checking' : 'op.noBranch.recheck')}</span>
-          </button>
+          </Button>
         )}
 
         <button type="button" className="shift-gate-signout" onClick={props.onLeave}>

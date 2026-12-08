@@ -15,6 +15,16 @@ it('source locale catalogs contain no duplicate keys and early-start copy keeps 
   }
 });
 
+// Правило текстов интерфейса: без длинного тире. Одиночное «—» остаётся знаком «нет значения».
+it('locale values contain no em dash except a bare no-value placeholder', () => {
+  for (const locale of ['ru', 'en', 'tg']) {
+    const offenders = Object.entries(readLocale(locale))
+      .filter(([, value]) => value.includes('—') && value.trim() !== '—')
+      .map(([key]) => key);
+    expect({ locale, offenders }).toEqual({ locale, offenders: [] });
+  }
+});
+
 it('ru, en and tg have identical key sets (catalog parity)', () => {
   const ruKeys = Object.keys(messages.ru).sort();
   expect(Object.keys(messages.en).sort()).toEqual(ruKeys);
@@ -110,6 +120,8 @@ const TG_IDENTICAL_TO_RU_ALLOWED = new Set<string>([
     'setup.wizard.finished.summary.branch', 'setup.wizard.stepper.branch', 'platform.organization.tab.history', 'platform.settings.column.twoFactor',
     // Чистый шаблон склейки «{day}, {time}» — переводить в нём нечего.
     'customer.common.dayAtTime',
+    // Чистая склейка «{name} · {duration}»: длительность подставляется из общего `common.duration`.
+    'op.players.package.timeBank', 'op.helper.player.packageLabel',
     // «ПК» — канон термина, и таджикский каталог уже пользуется им как есть («Номи ПК»).
     // В английском это 'PC', то есть совпадение с ru здесь — перевод, а не копия ради паритета.
     'setup.wizard.hall.prefixDefault',
@@ -117,7 +129,10 @@ const TG_IDENTICAL_TO_RU_ALLOWED = new Set<string>([
     // переведённых ключей, в самом шаблоне переводить нечего.
     'op.booking.block.a11y',
     // «Чек» — то же слово и в таджикском: каталог уже пишет «Чек ёфт нашуд», «Чекро бор кардан».
-    'customer.receipt.title'
+    'customer.receipt.title',
+    // Тексты уведомлений из одних подстановок: тема объявления платформы — её заголовок, ответ на
+    // отзыв — «клуб: ответ». Слова приходят готовыми, переводить в шаблоне нечего.
+    'notify.platform.announcement.subject', 'notify.player.review_replied.text'
 ]);
 
 it('tg has no silent ru-copies (untranslated strings posing as Tajik)', () => {

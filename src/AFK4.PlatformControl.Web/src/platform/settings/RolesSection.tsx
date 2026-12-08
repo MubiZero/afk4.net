@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonRows } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonRows } from '@/components/ui/skeletons';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useToast } from '@/components/ui/toast';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -38,7 +38,7 @@ function draftFrom(role: PlatformRole): Draft {
 
 export function RolesSection({ client }: { client: Client }) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   // Роли и перечень прав грузятся порознь. Перечень нужен только редактору состава, а сами
   // роли — кто какую носит и сколько человек — читаются и без него: его отказ не должен
   // прятать раздел, и повтор перезапрашивает только его.
@@ -73,10 +73,10 @@ export function RolesSection({ client }: { client: Client }) {
       } else {
         await client.createRole(draft.roleName.trim().toLowerCase(), payload);
       }
-      toast({ title: t('platform.settings.roles.saved'), variant: 'success' });
+      toast.success(t('platform.settings.roles.saved'));
       reload();
     } catch (cause) {
-      toast({ title: describeRoleActionError(cause, t), variant: 'error' });
+      toast.error(describeRoleActionError(cause, t));
     } finally {
       setPending(false);
     }
@@ -87,10 +87,10 @@ export function RolesSection({ client }: { client: Client }) {
     setPending(true);
     try {
       await client.deleteRole(deleteTarget.roleName);
-      toast({ title: t('platform.settings.roles.deleted'), variant: 'success' });
+      toast.success(t('platform.settings.roles.deleted'));
       reload();
     } catch (cause) {
-      toast({ title: describeRoleActionError(cause, t), variant: 'error' });
+      toast.error(describeRoleActionError(cause, t));
     } finally {
       setPending(false);
     }
@@ -99,12 +99,12 @@ export function RolesSection({ client }: { client: Client }) {
   if (state.status === 'error') return <ErrorState title={t('platform.settings.roles.error.load')} message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? reload : undefined} />;
   if (state.status === 'loading') {
     return (
-      <Loading>
+      <DeferredSkeleton>
         <SkeletonCard action>
           <p className="mgmt-drawer-hint">{t('platform.settings.roles.description')}</p>
           <SkeletonRows rows={3} rowClassName="pc-kv" trailing />
         </SkeletonCard>
-      </Loading>
+      </DeferredSkeleton>
     );
   }
 
@@ -190,7 +190,7 @@ export function RolesSection({ client }: { client: Client }) {
                   retryLabel={permissionsState.canRetry ? t('state.retry') : undefined}
                   onRetry={permissionsState.canRetry ? permissionsState.retry : undefined}
                 />
-              ) : permissionsState.status === 'loading' ? <Loading><SkeletonRows rows={4} rowClassName="pc-kv" /></Loading> : (
+              ) : permissionsState.status === 'loading' ? <DeferredSkeleton><SkeletonRows rows={4} rowClassName="pc-kv" /></DeferredSkeleton> : (
                 <fieldset>
                   <legend>{t('platform.settings.roles.permissions')}</legend>
                   <p className="mgmt-drawer-hint">{t('platform.settings.roles.permissionsHint')}</p>

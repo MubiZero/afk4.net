@@ -17,6 +17,8 @@ import '../shell/app_sheet.dart';
 import '../shell/actions.dart';
 import '../theme/space.dart';
 import '../shell/load_failure.dart';
+import '../money/money.dart';
+import '../theme/app_theme.dart';
 
 /// Раздел денег: сколько есть, как пополнить и куда ушло.
 ///
@@ -32,7 +34,7 @@ class WalletScreen extends StatefulWidget {
     required this.features,
     this.accountOpen = true,
     this.branch = const BranchChoice(),
-    this.currencyCode = 'TJS',
+    this.currencyCode = defaultCurrencyCode,
     this.onPhoneVerified,
     this.onAccountOpened,
     this.active = true,
@@ -135,9 +137,7 @@ class _WalletScreenState extends State<WalletScreen> {
     );
     if (outcome == null || !mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(outcome == TopUpOutcome.paid ? l.customerWalletPaid : l.customerWalletSent),
-    ));
+    showToast(context, topUpOutcomeText(l, outcome));
     // Заявкой счёт и открылся — оболочке пора перечитать клубы, иначе раздел останется
     // пустым при уже существующем кошельке.
     await widget.onAccountOpened?.call();
@@ -208,7 +208,7 @@ class _WalletScreenState extends State<WalletScreen> {
                     // баланса не затрагиваются.
                     ? LoadFailure(message: l.customerDashboardLoadError, onRetry: _load)
                     : data == null
-                    ? const SkeletonBox(height: 188, radius: 24)
+                    ? const SkeletonBox(height: 188, radius: AppTheme.radiusCard)
                     : WalletCard(
                         api: widget.api,
                         walletBalance: data.walletBalance,

@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Players;
+
 namespace AFK4.Platform.Api.Identity;
 
 /// <summary>
@@ -41,15 +43,12 @@ public sealed class PlayerAuthenticationMiddleware(RequestDelegate next)
             return;
         }
 
-        var authorization = httpContext.Request.Headers.Authorization.ToString();
-        const string bearerPrefix = "Bearer ";
-        if (!authorization.StartsWith(bearerPrefix, StringComparison.OrdinalIgnoreCase))
+        if (BearerToken.Read(httpContext) is not { } token)
         {
             await next(httpContext);
             return;
         }
 
-        var token = authorization[bearerPrefix.Length..].Trim();
         var person = await personTokenService.ValidateAsync(token, httpContext.RequestAborted);
         if (person is null)
         {
@@ -69,7 +68,7 @@ public sealed class PlayerAuthenticationMiddleware(RequestDelegate next)
         {
             httpContext.Response.StatusCode = StatusCodes.Status403Forbidden;
             await httpContext.Response.WriteAsJsonAsync(
-                new { error = "network_banned" }, httpContext.RequestAborted);
+                new { error = PlayerAccessErrorCodeNames.NetworkBanned }, httpContext.RequestAborted);
             return;
         }
 
@@ -110,7 +109,7 @@ public sealed class PlayerAuthenticationMiddleware(RequestDelegate next)
             // человек читает до первого действия и который счёта не открывает вовсе.
             httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
             await httpContext.Response.WriteAsJsonAsync(
-                new { error = "club_not_selected" }, httpContext.RequestAborted);
+                new { error = PlayerAccessErrorCodeNames.ClubNotSelected }, httpContext.RequestAborted);
             return;
         }
 

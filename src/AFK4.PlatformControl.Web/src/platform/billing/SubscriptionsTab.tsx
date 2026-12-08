@@ -1,12 +1,11 @@
+import { formatMinorUnits } from '@afk4/i18n';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Select } from '@/components/ui/select';
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
+import { Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@afk4/ui/react';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonTable } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatMoney } from '@afk4/money';
 import type { SubscriptionsApi } from '@/api/platformClients/subscriptions';
 import { useSubscriptions } from './useSubscriptions';
 import {
@@ -30,17 +29,19 @@ export function SubscriptionsTab({ client }: { client: SubscriptionsApi }) {
         value={query}
         onChange={event => setQuery(event.target.value)}
       />
-      <Select aria-label={t('platform.billing.column.status')} value={status} onChange={event => setStatus(event.target.value)}>
-        {SUBSCRIPTION_STATUS_FILTERS.map(value => (
-          <option key={value} value={value}>
-            {value === 'all' ? t('platform.billing.filter.allStatuses') : t(SUBSCRIPTION_STATUS_LABEL[value])}
-          </option>
-        ))}
-      </Select>
+      <Select
+        aria-label={t('platform.billing.column.status')}
+        value={status}
+        onChange={setStatus}
+        options={SUBSCRIPTION_STATUS_FILTERS.map(value => ({
+          value,
+          label: value === 'all' ? t('platform.billing.filter.allStatuses') : t(SUBSCRIPTION_STATUS_LABEL[value])
+        }))}
+      />
     </div>
   );
 
-  if (state.status === 'loading') return <>{filters}<Loading><SkeletonTable columns={6} /></Loading></>;
+  if (state.status === 'loading') return <>{filters}<DeferredSkeleton><SkeletonTable columns={6} /></DeferredSkeleton></>;
   if (state.status === 'error') return <ErrorState message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />;
 
   const rows = filterSubscriptions(state.data, { query, status });
@@ -75,7 +76,7 @@ export function SubscriptionsTab({ client }: { client: SubscriptionsApi }) {
                     {SUBSCRIPTION_STATUS_LABEL[subscription.status] !== undefined ? t(SUBSCRIPTION_STATUS_LABEL[subscription.status]) : subscription.status}
                   </Badge>
                 </TableCell>
-                <TableCell className="ui-num">{formatMoney(subscription.amountMinorUnits, subscription.currencyCode)}</TableCell>
+                <TableCell className="ui-num">{formatMinorUnits(subscription.amountMinorUnits, subscription.currencyCode)}</TableCell>
                 <TableCell>{INTERVAL_LABEL[subscription.billingInterval] !== undefined ? t(INTERVAL_LABEL[subscription.billingInterval]) : subscription.billingInterval}</TableCell>
                 <TableCell>{formatDate(subscription.currentPeriodEndUtc)}</TableCell>
               </TableRow>

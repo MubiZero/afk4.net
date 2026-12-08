@@ -97,6 +97,52 @@ abstract final class AdModerationNames {
   static const String rejected = 'rejected';
 }
 
+/// Словарь: Ads/AdContracts.cs
+abstract final class AdRoutes {
+  static const String advertisers = '/api/platform/ads/advertisers';
+  static const String campaigns = '/api/platform/ads/campaigns';
+  static const String report = '/api/platform/ads/report';
+  static const String complaints = '/api/platform/ads/complaints';
+}
+
+/// Отметка «агент прочитал настройку и взялся за работу». Агент кладёт файл в свой каталог
+/// состояния, как только убедился, что настройка пригодна; мастер установки перед запуском службы
+/// файл стирает и ждёт, пока он появится.
+/// Запущенная служба — ещё не принятая настройка: агент с негодной настройкой (адрес без https,
+/// нет ключа устройства) тихо простаивает и не выходит на связь, а `sc start` при этом
+/// отвечает успехом. Без отметки мастер говорил «ПК подключён» про машину, которая молчит.
+///
+/// Словарь: Install/AgentReadyMarker.cs
+abstract final class AgentReadyMarker {
+  static const String fileName = 'agent-ready';
+}
+
+/// Машинные коды отказа. Прозу собирает клиент: конкретная причина, доехавшая до экрана, — это
+/// разница между «поправь окно показа» и «что-то пошло не так».
+///
+/// Словарь: Platform/Announcements/AnnouncementContracts.cs
+abstract final class AnnouncementErrorCodes {
+  static const String invalidAnnouncement = 'invalid_announcement';
+  static const String unknownPlan = 'unknown_plan';
+  static const String unknownOrganization = 'unknown_organization';
+  static const String publishedAudienceLocked = 'published_audience_locked';
+  static const String withdrawnAnnouncement = 'withdrawn_announcement';
+  static const String invalidTransition = 'invalid_transition';
+  static const String conflict = 'conflict';
+}
+
+/// Что банк думает об онлайн-оплате заявки.
+///
+/// Словарь: Players/PlayerTopUpIntentDto.cs
+abstract final class BankPaymentStatusNames {
+  /// Оплачено, и деньги уже на кошельке: раньше зачисления этот ответ не приходит.
+  static const String paid = 'paid';
+  /// Оплата не состоялась: банк отменил или вернул деньги, либо заявку закрыли.
+  static const String failed = 'failed';
+  /// Пока неизвестно: спросить ещё раз через несколько секунд.
+  static const String pending = 'pending';
+}
+
 /// Машинные имена отказов по деньгам игрока (возврат, ручная коррекция, гашение долга). См.
 /// Tariffs.TariffErrorCodeNames — та же причина: касса и приложение игрока работают
 /// на трёх языках, а английская фраза сервера в интерфейс попадать не должна.
@@ -109,6 +155,13 @@ abstract final class BillingErrorCodeNames {
   static const String correctionReasonTooShort = 'correction_reason_too_short';
   /// Долг уже меньше суммы платежа — кто-то погасил его первым.
   static const String debtPaymentExceedsBalance = 'debt_payment_exceeds_balance';
+  /// На кошельке не хватает денег: заказ в баре, пакет, бронь, расчёт и гашение долга.
+  static const String insufficientFunds = 'insufficient_funds';
+  /// То же «не хватает денег», но так отвечают старт и продление сессии из приложения игрока и
+  /// оболочки. Имя другое по давней привычке клиентов; одно из двух придётся выбрать отдельно.
+  static const String insufficientBalance = 'insufficient_balance';
+  /// В пакете игрока осталось меньше минут, чем нужно для сессии.
+  static const String insufficientPackageTime = 'insufficient_package_time';
 }
 
 /// Словарь: Platform/Billing/BillingIntervalNames.cs
@@ -130,6 +183,25 @@ abstract final class BillingModeNames {
   static const String prepaidCash = 'prepaid_cash';
 }
 
+/// Словарь: Platform/Billing/BillingTermsContracts.cs
+abstract final class BillingTermsRoutes {
+  static const String terms = '/api/platform/billing/terms';
+}
+
+/// Как филиал принимает брони из приложения. Решение клуба, а не платформы: платформенный
+/// рубильник онлайн-броней — это право организации на функцию целиком, а здесь филиал говорит,
+/// что он делает с заявками, которые до него дошли.
+///
+/// Словарь: Branches/BranchBookingAcceptanceModes.cs
+abstract final class BranchBookingAcceptanceModes {
+  /// Клуб подтверждает брони сам, без администратора.
+  static const String auto = 'auto';
+  /// Каждую заявку смотрит администратор.
+  static const String manual = 'manual';
+  /// Брони из приложения филиал не принимает вовсе.
+  static const String off = 'off';
+}
+
 /// Что оператор может найти одной строкой из палитры. Строки, а не enum: контракт переживает
 /// клиентов, и старый клиент, встретив незнакомый вид, просто его не покажет.
 ///
@@ -140,6 +212,20 @@ abstract final class BranchSearchKindNames {
   static const String reservation = 'reservation';
   static const String receipt = 'receipt';
   static const String order = 'order';
+}
+
+/// За что начислен кешбэк. Причина записи журнала (CashbackEntryDto.Reason) собирается как
+/// `cashback:{источник}` или `cashback:{источник}:{id}`: первая часть — LedgerEntryTypeNames.Cashback,
+/// вторая — одно из этих значений. Приложение по нему подписывает начисление.
+///
+/// Словарь: Loyalty/CashbackSourceNames.cs
+abstract final class CashbackSourceNames {
+  /// За пополнение кошелька.
+  static const String topUp = 'topup';
+  /// За заказ в баре.
+  static const String shop = 'shop';
+  /// За оплаченное время сессии.
+  static const String session = 'session';
 }
 
 /// Причины движений кассы, которые пишет сам сервер, — кодом, а не русской фразой: Панель
@@ -189,11 +275,43 @@ abstract final class ClubPlanKindNames {
   static const String legacy = 'legacy';
 }
 
+/// Отказы в отзыве о клубе.
+///
+/// Словарь: Reviews/ClubReviewErrorCodeNames.cs
+abstract final class ClubReviewErrorCodeNames {
+  static const String alreadyReviewed = 'already_reviewed';
+  static const String commentTooLong = 'comment_too_long';
+}
+
+/// Коды отказа, общие для многих команд: повтор запроса, гонка версий, чужая организация.
+/// Живут здесь, а не в каждом сервисе строкой: экраны переводят их по этим константам.
+///
+/// Словарь: Common/CommonErrorCodeNames.cs
+abstract final class CommonErrorCodeNames {
+  /// Тот же ключ повтора пришёл с другим запросом.
+  static const String idempotencyConflict = 'idempotency_conflict';
+  /// Команда с деньгами пришла без ключа повтора.
+  static const String idempotencyKeyRequired = 'idempotency_key_required';
+  /// Запись изменили с тех пор, как экран её прочитал.
+  static const String versionConflict = 'version_conflict';
+  /// Ссылка ведёт в другую организацию.
+  static const String organizationMismatch = 'organization_mismatch';
+}
+
 /// Словарь: Consoles/ConsoleSeatContracts.cs
 abstract final class ConsoleSeatErrorCodeNames {
   /// На месте уже стоит ПК или консоль.
   static const String seatTaken = 'console_seat_taken';
   static const String seatNotFound = 'console_seat_not_found';
+}
+
+/// Валюта денег клуба. Сегодня все клубы считают в сомони, и запись без своей валюты (новый
+/// кошелёк, пустой отчёт, заявка без кода) получает её отсюда.
+///
+/// Словарь: Billing/CurrencyCodes.cs
+abstract final class CurrencyCodes {
+  /// Сомони.
+  static const String default_ = 'TJS';
 }
 
 /// Почему сервер не принял команду администратора.
@@ -327,6 +445,11 @@ abstract final class DeviceCommandTypeNames {
   static const String policyRefresh = 'policy-refresh';
 }
 
+/// Словарь: Devices/DeviceCredentialHeaders.cs
+abstract final class DeviceCredentialHeaders {
+  static const String credentialSecret = 'X-AFK4-Device-Credential';
+}
+
 /// Словарь: Install/DeviceEnrollmentStateNames.cs
 abstract final class DeviceEnrollmentStateNames {
   static const String approved = 'approved';
@@ -373,6 +496,26 @@ abstract final class DevicePlayerSignInErrorCodeNames {
   static const String deviceInMaintenance = 'device_in_maintenance';
 }
 
+/// Словарь: Devices/DeviceRealtimeEvents.cs
+abstract final class DeviceRealtimeEvents {
+  static const String deviceStatusChanged = 'deviceStatusChanged';
+  static const String deviceCommand = 'deviceCommand';
+  static const String deviceCommandResult = 'deviceCommandResult';
+  static const String deviceRegistered = 'deviceRegistered';
+  static const String sessionLifecycleChanged = 'sessionLifecycleChanged';
+  static const String reservationChanged = 'reservationChanged';
+  static const String shopOrderCreated = 'shopOrderCreated';
+  static const String shopOrderUpdated = 'shopOrderUpdated';
+  /// Устройству: человек отсканировал QR с монитора, забери заявку на вход.
+  static const String playerSignInClaimed = 'playerSignInClaimed';
+}
+
+/// Словарь: Devices/DeviceRealtimeMethods.cs
+abstract final class DeviceRealtimeMethods {
+  static const String registerDeviceAsync = 'RegisterDeviceAsync';
+  static const String reportCommandResultAsync = 'ReportCommandResultAsync';
+}
+
 /// Словарь: Install/DeviceRoleNames.cs
 abstract final class DeviceRoleNames {
   static const String gamingPc = 'gaming_pc';
@@ -410,6 +553,26 @@ abstract final class DiskHealthNames {
   static const String healthy = 'healthy';
   static const String warning = 'warning';
   static const String unhealthy = 'unhealthy';
+}
+
+/// Ступень лестницы, на которой принято решение о фиче.
+///
+/// Словарь: Platform/Features/FeatureContracts.cs
+abstract final class FeatureDecisionLevels {
+  static const String override = 'override';
+  static const String plan = 'plan';
+  static const String default_ = 'default';
+}
+
+/// Коды отказов. Ответ на заявку по чужому номеру намеренно одинаков всегда — по нему нельзя
+/// узнать, зарегистрирован ли номер в сети.
+///
+/// Словарь: Friends/FriendDtos.cs
+abstract final class FriendRefusalCodes {
+  static const String self = 'friend_self';
+  static const String alreadyFriends = 'friend_already';
+  static const String requestExists = 'friend_request_exists';
+  static const String noSuchRequest = 'friend_request_unknown';
 }
 
 /// Что с дружбой прямо сейчас.
@@ -494,6 +657,19 @@ abstract final class InstallErrorCodeNames {
   static const String installCodeInvalid = 'install_code_invalid';
 }
 
+/// Пути установочного потока, общие для мастера и сервера. Один источник правды намеренно: пока
+/// путь жил строкой в двух местах, мастер слал на `/api/install/auth/*`, сервер отвечал только
+/// под `/api/organizations/{id}/install/auth/*`, и обе стороны были покрыты зелёными тестами —
+/// каждая проверяла себя, а не стык. На живом API это было 404.
+/// Организацию эндпоинты берут из токена, но в пути она обязательна: в этом проекте у всех
+/// организационных маршрутов канонический префикс, и он стережётся архитектурным тестом.
+///
+/// Словарь: Install/InstallRoutes.cs
+abstract final class InstallRoutes {
+  /// Тихая установка по коду: организации в пути нет — её называет сам код.
+  static const String codeEnroll = '/api/install/code/enroll';
+}
+
 /// Машинные имена отказов по каталогу склада: категории, товары, штрихкоды. См.
 /// Pos.PosErrorCodeNames — та же причина: имя или код уже заняты соседней записью,
 /// и форма не проверяет это заранее.
@@ -506,6 +682,7 @@ abstract final class InventoryErrorCodeNames {
   static const String skuTaken = 'product_sku_taken';
   /// Этот штрихкод уже привязан к другому товару.
   static const String barcodeAlreadyBound = 'barcode_already_bound';
+  static const String currencyMismatch = 'inventory_currency_mismatch';
 }
 
 /// Словарь: Platform/Billing/InvoiceKindNames.cs
@@ -575,6 +752,21 @@ abstract final class LedgerEntryTypeNames {
   static const String birthdayBonus = 'birthday_bonus';
 }
 
+/// Словарь: Updates/LocalUpdateCoordinationMessage.cs
+abstract final class LocalUpdateCoordinationOperations {
+  static const String queryState = 'query-state';
+  static const String requestShutdown = 'request-shutdown';
+}
+
+/// Словарь: Updates/LocalUpdateCoordinationMessage.cs
+abstract final class LocalUpdateCoordinationStatuses {
+  static const String notRunning = 'not-running';
+  static const String idle = 'idle';
+  static const String criticalCommandActive = 'critical-command-active';
+  static const String shutdownAcknowledged = 'shutdown-acknowledged';
+  static const String rejected = 'rejected';
+}
+
 /// Словарь: Media/MediaPurposeNames.cs
 abstract final class MediaPurposeNames {
   static const String branchLogo = 'branch-logo';
@@ -589,6 +781,89 @@ abstract final class MediaPurposeNames {
   static const String newsImage = 'news-image';
   /// Фото товара бара — для витрины ПК и меню бара.
   static const String productImage = 'product-image';
+}
+
+/// The closed registry of notification template keys. Callers reference these constants rather
+/// than literal strings so a typo is a compile error, and the server's EmbeddedTemplateProvider
+/// validates All at startup so a template missing from locales/*.json (keys notify.*) is a startup error rather
+/// than a silent runtime drop. Trigger integrations (§7 of the spec) add their keys here.
+/// Лежит в контрактах, потому что ключ ходит по сети: приложение игрока по
+/// PlayerNotificationDto.TemplateKey и по пушу выбирает значок и экран.
+///
+/// Словарь: Notifications/NotificationTemplateKeys.cs
+abstract final class NotificationTemplateKeys {
+  /// Trivial end-to-end probe template shipped with the core backbone (Stage 1).
+  static const String test = 'notification.test';
+  /// Self-service password reset for a staff/owner account (Stage 3).
+  static const String staffPasswordReset = 'staff.password_reset';
+  /// SMS phone verification code for staff registration (Phase B).
+  static const String staffPhoneVerification = 'staff.phone_verification';
+  /// SMS phone verification code for a player confirming their own number.
+  static const String playerPhoneVerification = 'player.phone_verification';
+  /// SMS sign-in code for a player entering without a PIN.
+  static const String playerSignInCode = 'player.sign_in_code';
+  /// SMS password-reset code for a staff/owner account (Phase D).
+  static const String staffPasswordResetSms = 'staff.password_reset_sms';
+  /// Owner invite email carrying the invite code/link (Stage 3).
+  static const String organizationOwnerInvite = 'owner.invite';
+  /// Staff invite email carrying the invite code; invitee sets their own password on accept (Stage 3, additive).
+  static const String staffInvite = 'staff.invite';
+  /// Приглашение сотрудника коротким кодом. Основной путь: почта есть не у каждого.
+  static const String staffInviteSms = 'staff.invite_sms';
+  /// Invoice issued to the organization owner (Stage 4 billing trigger).
+  static const String invoiceIssued = 'invoice.issued';
+  /// Invoice payment receipt to the organization owner (Stage 4 billing trigger).
+  static const String invoicePaid = 'invoice.paid';
+  /// Invoice overdue dunning notice to the organization owner (Stage 4 billing trigger).
+  static const String invoiceOverdue = 'invoice.overdue';
+  /// Pre-due reminder sent ahead of the invoice due date (Stage 4 billing trigger).
+  static const String invoiceDueSoon = 'invoice.due_soon';
+  /// Shift cash-variance alert to the organization owner (Stage 5 operational trigger).
+  static const String shiftDiscrepancy = 'shift.discrepancy';
+  /// Low-stock alert to the organization owner when stock-on-hand reaches the reorder threshold (Stage 5 operational trigger).
+  static const String lowStock = 'inventory.low_stock';
+  /// Daily owner summary digest — revenue, shifts and cash discrepancies for the prior day (Stage 5 digest trigger).
+  static const String ownerDailySummary = 'owner.daily_summary';
+  /// Ответы бота AFK4.NET в Telegram: чат привязан, отвязан, ссылка не подошла.
+  static const String telegramLinked = 'telegram.linked';
+  static const String telegramUnlinked = 'telegram.unlinked';
+  static const String telegramLinkExpired = 'telegram.link_expired';
+  /// Итоги закрытой смены и сводка филиала за вчера — в Telegram тем, кто подключил отчёты.
+  static const String shiftClosed = 'shift.closed';
+  static const String branchDailySummary = 'branch.daily_summary';
+  /// В клубе отключали свет: ПК выключились разом, гостям вернули время (Telegram).
+  static const String powerOutage = 'branch.power_outage';
+  /// ПК критично болен (docs/operations/pc-health.md): диск отказывает или видеокарта перегревается.
+  static const String deviceDiskFailing = 'device.disk_failing';
+  static const String deviceGpuOverheating = 'device.gpu_overheating';
+  /// Platform announcement (severity warning or above) delivered to the organization owner (Wave D §3).
+  static const String platformAnnouncement = 'platform.announcement';
+  /// Scheduled report digest — a recurring CSV report delivered to the owner as an attachment (Stage 5 digest trigger).
+  static const String scheduledReport = 'report.scheduled';
+  /// Пуш игроку: до конца оплаченного времени осталось немного, ещё можно продлить.
+  static const String playerSessionEnding = 'player.session_ending';
+  /// Пуш игроку: до брони остался час.
+  static const String playerReservationSoon = 'player.reservation_soon';
+  /// Пуш игроку: заявку на пополнение подтвердили, деньги на балансе.
+  static const String playerBalanceToppedUp = 'player.balance_topped_up';
+  /// Пуш игроку: заказ из бара собран и его несут за место.
+  static const String playerOrderReady = 'player.order_ready';
+  /// Пуш игроку: клуб подтвердил заявку на бронь.
+  static const String playerReservationConfirmed = 'player.reservation_confirmed';
+  /// Пуш игроку: клуб отказал в брони, деньги разморожены.
+  static const String playerReservationRejected = 'player.reservation_rejected';
+  /// Пуш игроку: клуб подарил деньги на день рождения.
+  static const String playerBirthdayGift = 'player.birthday_gift';
+  /// Пуш игроку: клуб впервые ответил на его отзыв.
+  static const String playerReviewReplied = 'player.review_replied';
+}
+
+/// Словарь: Platform/Organizations/OffboardingContracts.cs
+abstract final class OffboardingErrorCodes {
+  static const String notDeletionPending = 'not_deletion_pending';
+  static const String purgeNotDue = 'purge_not_due';
+  static const String slugMismatch = 'slug_mismatch';
+  static const String organizationPurged = 'organization_purged';
 }
 
 /// Словарь: Sessions/OfflineJournalContracts.cs
@@ -653,6 +928,12 @@ abstract final class OperatorConnectionErrorCodeNames {
   static const String setupCodeRequired = 'setup_code_required';
   /// Кодом подключения уже воспользовались или его отозвали.
   static const String setupCodeNotUsable = 'setup_code_not_usable';
+}
+
+/// Словарь: Platform/Operator/ResolveOperatorConnectionResponse.cs
+abstract final class OperatorConnectionResolutionSources {
+  static const String slug = 'slug';
+  static const String setupCode = 'setup_code';
 }
 
 /// Словарь: Identity/AccountActivation/OrganizationOwnerInviteStatusNames.cs
@@ -814,11 +1095,60 @@ abstract final class PackageErrorCodeNames {
   static const String nameTaken = 'package_name_taken';
 }
 
+/// Отказы онлайн-пополнения.
+///
+/// Словарь: Payments/PaymentIntentErrorCodeNames.cs
+abstract final class PaymentIntentErrorCodeNames {
+  static const String onlinePaymentUnavailable = 'online_payment_unavailable';
+  static const String onlinePaymentBusy = 'online_payment_busy';
+}
+
+/// Состояния заявки на пополнение.
+///
+/// Словарь: Players/PlayerTopUpIntentDto.cs
+abstract final class PaymentIntentStateNames {
+  /// Ждёт денег: оплаты в банке или внесения на стойке.
+  static const String pending = 'pending';
+  /// Деньги зачислены на кошелёк.
+  static const String fulfilled = 'fulfilled';
+  /// Заявку отменил игрок или стойка; деньги по ней не зачисляются.
+  static const String cancelled = 'cancelled';
+  /// Срок вышел. Сегодня сервер состояние не пишет: просроченная заявка остаётся
+  /// Pending, а срок отдаёт полем IsExpired. Значение понимают оба конца, чтобы
+  /// явная запись такого состояния не превратилась у клиента в «ждём».
+  static const String expired = 'expired';
+}
+
 /// Словарь: Payments/PaymentMethodNames.cs
 abstract final class PaymentMethodNames {
   static const String cash = 'cash';
   static const String cardManual = 'card_manual';
   static const String wallet = 'wallet';
+}
+
+/// Причины отказа при проверке телефона кодом из SMS: вход, регистрация, сброс пароля, приглашение
+/// сотрудника. Клиенты подбирают по ним слова на своём языке; раньше каждый сравнивал строки сам.
+///
+/// Словарь: Identity/PhoneVerificationErrorCodeNames.cs
+abstract final class PhoneVerificationErrorCodeNames {
+  /// Номер не похож на телефон.
+  static const String invalidPhone = 'invalid_phone';
+  /// Код неверный; рядом в ответе приходит `remainingAttempts`.
+  static const String invalidCode = 'invalid_code';
+  /// Код истёк или не запрашивался: нужен новый.
+  static const String codeExpired = 'code_expired';
+  /// Попытки кончились: нужен новый код.
+  static const String tooManyAttempts = 'too_many_attempts';
+  /// Активного кода нет: его не запрашивали или он уже использован.
+  static const String noActiveCode = 'no_active_code';
+  /// Новый код просят слишком рано; рядом в ответе `resendAfterSeconds`.
+  static const String cooldownActive = 'cooldown_active';
+  /// Слишком много запросов кода с этого номера.
+  static const String rateLimited = 'rate_limited';
+  /// SMS сейчас не уходят.
+  static const String smsUnavailable = 'sms_unavailable';
+  /// Номер уже привязан к другому аккаунту.
+  static const String phoneAlreadyInUse = 'phone_already_in_use';
 }
 
 /// Машинные имена лимитов тарифа и код отказа. Фразу для человека собирает клиент —
@@ -836,6 +1166,22 @@ abstract final class PlanLimitNames {
   static const String devices = 'devices';
   static const String concurrentSessions = 'concurrent_sessions';
   static const String staffUsersPerBranch = 'staff_users_per_branch';
+}
+
+/// Отказы управления сотрудниками платформы и активации их учёток.
+///
+/// Словарь: Platform/Auth/PlatformAdminDirectoryErrorCodeNames.cs
+abstract final class PlatformAdminDirectoryErrorCodeNames {
+  static const String notFound = 'not_found';
+  static const String unknownRole = 'unknown_role';
+  static const String invalidInvitationLifetime = 'invalid_invitation_lifetime';
+  /// На платформе должен остаться хотя бы один полный администратор.
+  static const String lastFullAdmin = 'last_full_admin';
+  static const String selfDemotion = 'self_demotion';
+  /// Запись успели изменить параллельно: повторить действие.
+  static const String conflict = 'conflict';
+  /// Данные учётки не прошли проверку. Без подробностей: ответ не должен ничего говорить о коде.
+  static const String invalidDetails = 'invalid_details';
 }
 
 /// Словарь: Platform/Auth/PlatformAdminPermissionNames.cs
@@ -890,6 +1236,18 @@ abstract final class PlatformAdminRoleNames {
   static const String platformSupport = 'platform_support';
 }
 
+/// Отказы шага 2FA сотрудника платформы. Раньше все три были голым 401/429, и экран не мог
+/// сказать, начинать ли вход заново или просто ввести код ещё раз.
+///
+/// Словарь: Platform/Auth/PlatformAdminTwoFactorErrorCodeNames.cs
+abstract final class PlatformAdminTwoFactorErrorCodeNames {
+  /// Сессия входа истекла: начать с пароля.
+  static const String challengeExpired = 'two_factor_challenge_expired';
+  static const String codeInvalid = 'two_factor_code_invalid';
+  /// Попытки кончились; рядом в ответе `lockedUntilUtc`.
+  static const String locked = 'two_factor_locked';
+}
+
 /// Машинные имена отказов платформенного контура.
 /// Причина та же, по которой они появились у офбординга (<see
 /// cref="Organizations.OffboardingErrorCodes"/>): текст отказа сервер пишет по-английски и
@@ -941,6 +1299,9 @@ abstract final class PlatformErrorCodeNames {
 abstract final class PlatformFeatureNames {
   /// Код отказа, когда фича выключена. Фразу собирает клиент.
   static const String disabledCode = 'feature_disabled';
+  /// Тот же отказ в поле `error`: его читает приложение игрока, где сообщение отказа — это
+  /// поле, а DisabledCode едет рядом в `code`.
+  static const String disabledError = 'FeatureDisabled';
   static const String onlineBooking = 'online_booking';
   static const String loyalty = 'loyalty';
   static const String onlineTopUp = 'online_topup';
@@ -972,10 +1333,31 @@ abstract final class PlatformMediaPurposeNames {
   static const String adCreative = 'ad-creative';
 }
 
+/// Словарь: Media/MediaPurposeNames.cs
+abstract final class PlatformMediaRoutes {
+  static const String upload = '/api/platform/media';
+  static const String steamCover = '/api/platform/games/steam-cover';
+}
+
 /// Словарь: Platform/Health/PlatformHealthContracts.cs
 abstract final class PlatformQueueNames {
   static const String notifications = 'notifications';
   static const String billingOutbox = 'billing_outbox';
+}
+
+/// Машинные коды отказа. Фразу для человека собирает панель: конкретная причина, доехавшая до
+/// экрана, — это разница между «почини вот это» и «что-то пошло не так».
+///
+/// Словарь: Platform/Auth/PlatformRoleContracts.cs
+abstract final class PlatformRoleErrorCodes {
+  static const String roleNameTaken = 'role_name_taken';
+  static const String unknownPermission = 'unknown_permission';
+  static const String permissionNotHeldByActor = 'permission_not_held_by_actor';
+  static const String selfLockout = 'self_lockout';
+  static const String builtInRole = 'built_in_role';
+  static const String roleInUse = 'role_in_use';
+  static const String conflict = 'conflict';
+  static const String invalidRole = 'invalid_role';
 }
 
 /// Словарь: Platform/Updates/PlatformUpdateContracts.cs
@@ -985,12 +1367,109 @@ abstract final class PlatformUpdateTargetKindNames {
   static const String device = 'device';
 }
 
+/// Отказы входа игрока в клуб: запрос не дошёл до ручки.
+///
+/// Словарь: Players/PlayerAccessErrorCodeNames.cs
+abstract final class PlayerAccessErrorCodeNames {
+  /// У игрока нет карточки в этом клубе.
+  static const String clubNotSelected = 'club_not_selected';
+  /// Сеть клубов закрыла игроку вход.
+  static const String networkBanned = 'network_banned';
+}
+
+/// Почему игрок пока не может удалить аккаунт.
+///
+/// Словарь: Players/PlayerAccountDeletionBlockerNames.cs
+abstract final class PlayerAccountDeletionBlockerNames {
+  static const String activeSession = 'active_session';
+  static const String outstandingDebt = 'outstanding_debt';
+  static const String remainingBalance = 'remaining_balance';
+}
+
+/// Словарь: Players/PlayerAchievementsDto.cs
+abstract final class PlayerAchievementCodes {
+  static const String firstVisit = 'first_visit';
+  static const String regular = 'regular';
+  static const String veteran = 'veteran';
+  static const String nightOwl = 'night_owl';
+  static const String marathon = 'marathon';
+  static const String reviewer = 'reviewer';
+}
+
+/// Отказы игроку в брони из приложения.
+///
+/// Словарь: Reservations/PlayerBookingErrorCodeNames.cs
+abstract final class PlayerBookingErrorCodeNames {
+  /// Филиал не принимает брони из приложения.
+  static const String bookingDisabled = 'booking_disabled';
+  /// Клуб просит незнакомого гостя выбрать тариф и заморозить деньги.
+  static const String prepaymentRequired = 'prepayment_required';
+  /// У новичка уже есть столько активных броней, сколько клуб ему позволяет.
+  static const String activeReservationLimit = 'active_reservation_limit';
+  static const String invalidSeatCount = 'invalid_seat_count';
+  /// Свободных ПК на это время не осталось.
+  static const String noSeatsAvailable = 'no_seats_available';
+}
+
+/// Словарь: Players/PlayerClubMembershipErrors.cs
+abstract final class PlayerClubMembershipErrors {
+  static const String personNotFound = 'person_not_found';
+  static const String organizationNotFound = 'organization_not_found';
+  static const String branchRequired = 'branch_required';
+  static const String branchNotFound = 'branch_not_found';
+  /// Клуб закрыл человеку карточку. Оператору при деактивации обещано, что денежные операции и
+  /// вход на место станут недоступны, — значит ни первое действие, ни PIN у ПК не имеют права
+  /// открыть эту дверь заново.
+  static const String clubAccountClosed = 'club_account_closed';
+}
+
+/// Отборы справочника клиентов; пустой отбор — все, включая неактивных.
+///
+/// Словарь: Operator/PlayerDirectorySegments.cs
+abstract final class PlayerDirectorySegments {
+  static const String debt = 'debt';
+  static const String inactive = 'inactive';
+}
+
+/// Отказы игроку на старт, продление и расчёт цены.
+///
+/// Словарь: Players/PlayerOfferErrorCodeNames.cs
+abstract final class PlayerOfferErrorCodeNames {
+  static const String invalidTariff = 'invalid_tariff';
+  static const String invalidDuration = 'invalid_duration';
+  /// ПК не привязан к месту.
+  static const String deviceNotAssigned = 'device_not_assigned';
+}
+
 /// Словарь: Players/PlayerOfferContracts.cs
 abstract final class PlayerOfferUnavailableReasonNames {
   /// Сессия начата по пакету: её продлевают новым стартом по пакету, а не деньгами.
   static const String packageSession = 'package_session';
   /// Сессия не предоплаченная — у стойки или открытым счётом; продлевает администратор.
   static const String notPrepaid = 'not_prepaid';
+}
+
+/// Отказы правки профиля игрока.
+///
+/// Словарь: Players/PlayerProfileErrorCodeNames.cs
+abstract final class PlayerProfileErrorCodeNames {
+  static const String invalidDisplayName = 'invalid_display_name';
+  static const String unsupportedLocale = 'unsupported_locale';
+  static const String invalidBirthDate = 'invalid_birth_date';
+  static const String invalidPin = 'invalid_pin';
+}
+
+/// Почему за место нельзя сесть. Значения уходят в приложение как есть.
+///
+/// Словарь: Players/PlayerSeatDto.cs
+abstract final class PlayerSeatUnavailableReasons {
+  static const String session = 'session';
+  static const String reservation = 'reservation';
+  static const String offline = 'offline';
+  /// ПК на обслуживании: техник его открыл, сесть за него нельзя.
+  static const String maintenance = 'maintenance';
+  /// ПК сверх предела бесплатного тарифа: новые сессии на нём не запускаются.
+  static const String outsidePlan = 'outside_plan';
 }
 
 /// Словарь: Shell/PlayerShellStateNames.cs
@@ -1002,6 +1481,15 @@ abstract final class PlayerShellStateNames {
   static const String maintenance = 'maintenance';
   static const String offline = 'offline';
   static const String error = 'error';
+}
+
+/// Словарь: Shell/PlayerShellWarningKinds.cs
+abstract final class PlayerShellWarningKinds {
+  static const String none = 'none';
+  static const String lowTime = 'low_time';
+  static const String lowBalance = 'low_balance';
+  static const String creditLimit = 'credit_limit';
+  static const String connectivity = 'connectivity';
 }
 
 /// Словарь: Devices/PlayerSignInClaimDeviceContracts.cs
@@ -1038,6 +1526,18 @@ abstract final class PosErrorCodeNames {
   static const String notRefundable = 'pos_sale_not_refundable';
   /// Категорию товара скрыли, пока чек уже собирали, — продать его нельзя.
   static const String categoryHidden = 'product_category_hidden';
+  static const String invalidPaymentSplit = 'invalid_payment_split';
+  static const String mixedCurrency = 'mixed_currency';
+  static const String playerRequiredForWallet = 'player_required_for_wallet';
+  static const String outOfStock = 'out_of_stock';
+  /// Внутренний отказ склада; наружу уходит как OutOfStock.
+  static const String insufficientStock = 'insufficient_stock';
+  static const String saleNotPayable = 'sale_not_payable';
+  static const String saleNotFound = 'sale_not_found';
+  static const String productUnavailable = 'product_unavailable';
+  static const String settlementFailed = 'settlement_failed';
+  static const String paymentSnapshotInvalid = 'payment_snapshot_invalid';
+  static const String saleSnapshotInvalid = 'sale_snapshot_invalid';
 }
 
 /// Словарь: Pos/PosSaleStateNames.cs
@@ -1099,6 +1599,35 @@ abstract final class PulseAlertLevelNames {
   static const String critical = 'critical';
 }
 
+/// Коды отказа. Машинные: их переводят интерфейсы, а не сервер.
+///
+/// Словарь: Loyalty/ReferralErrorCodes.cs
+abstract final class ReferralErrorCodes {
+  static const String disabled = 'referral_disabled';
+  static const String unknownCode = 'referral_unknown_code';
+  static const String ownCode = 'referral_own_code';
+  static const String alreadyClaimed = 'referral_already_claimed';
+  static const String windowClosed = 'referral_window_closed';
+}
+
+/// Почему клуб отказал в заявке. Код, а не свободный текст: его читает игрок на своём языке, и
+/// по нему же видно, отказывает ли филиал по одной и той же причине третий вечер подряд.
+/// Причин намеренно мало и они про вечер, а не про человека. «Клиент нам не нужен» здесь нет и не
+/// будет: локальный запрет игроку — отдельная работа и отдельный разговор, и смешивать его с
+/// отказом в конкретной заявке значит прятать запрет за словом «нет мест».
+///
+/// Словарь: Reservations/RejectReasonCodes.cs
+abstract final class RejectReasonCodes {
+  /// Мест на это время не осталось.
+  static const String noSeats = 'no_seats';
+  /// Зал закрыт: техработы, уборка, ремонт.
+  static const String maintenance = 'maintenance';
+  /// В это время в зале закрытое мероприятие.
+  static const String event = 'event';
+  /// Причина своими словами. Без слов бессмысленна — их требует и сервер.
+  static const String other = 'other';
+}
+
 /// How often a report schedule fires and the size of the window each run covers.
 ///
 /// Словарь: Reports/ReportScheduleNames.cs
@@ -1106,6 +1635,21 @@ abstract final class ReportScheduleFrequencyNames {
   static const String daily = 'daily';
   static const String weekly = 'weekly';
   static const String monthly = 'monthly';
+}
+
+/// Почему бронь изменилась. Отдельно от состояния: «отменена» бывает решением игрока и молчанием
+/// клуба, и полоса на экране показывает их по-разному.
+///
+/// Словарь: Reservations/ReservationChangedDto.cs
+abstract final class ReservationChangeKinds {
+  static const String created = 'created';
+  static const String confirmed = 'confirmed';
+  static const String rejected = 'rejected';
+  static const String cancelled = 'cancelled';
+  static const String seated = 'seated';
+  static const String noShow = 'no_show';
+  /// Клуб не ответил в обещанный срок — решение принял таймер, а не человек.
+  static const String expired = 'expired';
 }
 
 /// Машинные имена отказов по броням. См. Shifts.ShiftErrorCodeNames — та же причина:
@@ -1138,6 +1682,30 @@ abstract final class ReservationErrorCodeNames {
   static const String noShowNotAllowed = 'reservation_no_show_not_allowed';
   /// На это время место уже занято другой активной бронью.
   static const String seatBooked = 'reservation_seat_booked';
+  /// Брони с таким номером нет: её успели удалить или номер чужой.
+  static const String notFound = 'reservation_not_found';
+  /// По брони уже начата сессия: второй раз посадить нельзя.
+  static const String alreadyStarted = 'reservation_already_started';
+  /// Посадить можно только подтверждённую бронь.
+  static const String confirmationRequired = 'reservation_confirmation_required';
+  static const String expired = 'reservation_expired';
+}
+
+/// Почему холд сняли. Пишется в журнал, чтобы деньги можно было объяснить без догадок.
+///
+/// Словарь: Reservations/ReservationHoldCauses.cs
+abstract final class ReservationHoldCauses {
+  static const String cancelled = 'cancelled';
+  static const String seated = 'seated';
+  static const String noShow = 'no_show';
+  /// Клуб не ответил на заявку в обещанный срок. Возврат всегда полный.
+  static const String requestExpired = 'request_expired';
+  /// Клуб отказал в заявке. Возврат тоже всегда полный: игрок ничего не нарушал.
+  static const String rejected = 'rejected';
+  /// Бронь перенесли, и её цена пересчитана. Старая заморозка снимается целиком, новая ставится
+  /// на новую сумму: держать заморозку под вчерашнюю цену значит однажды посадить человека за
+  /// ПК, за который заморожено меньше, чем он стоит.
+  static const String moved = 'moved';
 }
 
 /// Словарь: Reservations/ReservationSourceNames.cs
@@ -1214,6 +1782,16 @@ abstract final class SeatStateNames {
   static const String offline = 'Offline';
 }
 
+/// How a session's billable time is bounded. Open is an open tab
+/// (postpaid's natural mode) with no end boundary; Fixed reserves a
+/// known duration up front and ends at `StartedAtUtc + DurationMinutes`.
+///
+/// Словарь: Sessions/SessionDurationModes.cs
+abstract final class SessionDurationModes {
+  static const String open = 'open';
+  static const String fixed = 'fixed';
+}
+
 /// Машинные имена отказов по управлению сессией. См. Reservations.ReservationErrorCodeNames
 /// — та же причина: карта пола обновляется по SignalR, но между тем, что видит стойка, и тем, что
 /// уже случилось на сервере, всегда есть зазор в доли секунды, и отказ в него нужно назвать.
@@ -1238,6 +1816,27 @@ abstract final class SessionErrorCodeNames {
   static const String priceChanged = 'price_changed';
   /// Наличными платит гость без аккаунта; клиенту клуба этот режим не подходит.
   static const String cashBillingGuestOnly = 'cash_billing_guest_only';
+  /// На этом месте или ПК уже идёт сессия: перенос и посадка по брони некуда.
+  static const String seatUnavailable = 'seat_unavailable';
+  /// Сессию изменили с тех пор, как экран её прочитал.
+  static const String staleVersion = 'stale_version';
+  /// На месте или ПК уже идёт сессия.
+  static const String seatOccupied = 'seat_occupied';
+  static const String startInvalid = 'session_start_invalid';
+  static const String startConflict = 'session_start_conflict';
+  /// Клуб закрыл ПК этого места на обслуживание.
+  static const String deviceInMaintenance = 'device_in_maintenance';
+}
+
+/// Словарь: Sessions/SessionLifecycleChangedDto.cs
+abstract final class SessionLifecycleKinds {
+  static const String started = 'started';
+  static const String extended = 'extended';
+  static const String transferred = 'transferred';
+  static const String ended = 'ended';
+  static const String paused = 'paused';
+  static const String resumed = 'resumed';
+  static const String checkout = 'checkout';
 }
 
 /// С чего началась сессия. Раньше на этот вопрос отвечали догадкой по косвенным признакам —
@@ -1266,6 +1865,17 @@ abstract final class SessionPauseReasonNames {
   /// В клубе отключали свет дольше получаса: время гостя возвращено, сессия ждёт его. Такую паузу не
   /// закрывает правило долгой паузы — гость мог уйти переждать.
   static const String power = 'power';
+}
+
+/// Что сервер велит ПК после сверки сессии. Запереть и отпереть совпадают с типами команд
+/// (`DeviceCommandTypeNames`): сервер тут же отправляет ПК команду того же типа.
+///
+/// Словарь: Sessions/SessionReconciliationActionNames.cs
+abstract final class SessionReconciliationActionNames {
+  static const String lock = 'lock';
+  static const String unlock = 'unlock';
+  /// ПК прав, менять нечего.
+  static const String continue_ = 'continue';
 }
 
 /// Словарь: Sessions/SessionStateNames.cs
@@ -1445,6 +2055,17 @@ abstract final class ShellPipeRequestTypeNames {
   static const String closeApp = 'app.close';
 }
 
+/// Картинки для экрана игрока — обложки игр и витрина. Агент кладёт их в общую папку ПК,
+/// хост отдаёт её странице отдельным виртуальным хостом, только на чтение: без сети экран
+/// показывает то, что уже скачано.
+///
+/// Словарь: Shell/ShellShowcaseAssets.cs
+abstract final class ShellShowcaseAssets {
+  static const String virtualHost = 'showcase.afk4.local';
+  static const String coversFolder = 'covers';
+  static const String cardsFolder = 'cards';
+}
+
 /// Машинные имена отказов по сменам и кассе. См. Tariffs.TariffErrorCodeNames — та же
 /// причина: у кассы эти отказы самые частые, а без кода до кассира доезжала английская фраза
 /// сервера вместе с сырым телом ответа.
@@ -1465,12 +2086,26 @@ abstract final class ShiftErrorCodeNames {
   static const String signOffNotAuthorized = 'shift_sign_off_not_authorized';
   /// Внесение и изъятие наличных возможны только при открытой смене.
   static const String cashMovementNeedsOpenShift = 'cash_movement_needs_open_shift';
+  /// Операция с наличными без открытой смены.
+  static const String openShiftRequired = 'open_shift_required';
 }
 
 /// Словарь: Shifts/ShiftStateNames.cs
 abstract final class ShiftStateNames {
   static const String open = 'open';
   static const String closed = 'closed';
+}
+
+/// Машинные имена отказов по заказам бара. Английская фраза сервера в интерфейс не попадает: игрок
+/// читает текст на своём языке, выбранный по этому коду.
+///
+/// Словарь: Shop/ShopOrderErrorCodeNames.cs
+abstract final class ShopOrderErrorCodeNames {
+  /// Заказ уже не в том состоянии, из которого можно сделать это действие: его принял бар или
+  /// отменили раньше. Игрок отменяет только то, что бар ещё не взял в работу.
+  static const String invalidTransition = 'invalid_transition';
+  static const String placementContextInvalid = 'placement_context_invalid';
+  static const String noActiveSession = 'no_active_session';
 }
 
 /// Словарь: Shop/ShopOrderStatusNames.cs
@@ -1501,6 +2136,38 @@ abstract final class StaffAuthErrorCodeNames {
   /// Пять промахов подряд — вход в эту учётную запись закрыт на четверть часа. Отдельно от
   /// обычного «неверно»: там человек ищет опечатку, здесь ждёт.
   static const String tooManyPasswordAttempts = 'too_many_password_attempts';
+}
+
+/// Пути входа сотрудника **до** того, как известна организация. По той же причине, что
+/// Install.InstallRoutes и StaffRoutes: строка, живущая в двух
+/// местах, однажды уже развела мастер и сервер.
+/// Здесь она разводила их прямо сейчас: мастер слал на эти корневые адреса, а сервер отвечал
+/// только под `/api/organizations/{id}/auth/staff/*`. Обе стороны были покрыты зелёными
+/// тестами — каждая проверяла себя, — а на живом API мастер получал 404 на первом же экране.
+/// Почему корень, а не канонический префикс организации: мастер ставит первый ПК в клубе и
+/// узнаёт организацию **из ответа на вход**. Требовать её в пути — значит требовать знать
+/// ответ до вопроса. Тот же довод уже принят для сброса пароля
+/// (`/api/auth/staff/forgot-password*`), который живёт в корне с самого начала.
+/// Организационные копии этих маршрутов остаются: их знают установленные в поле сборки
+/// Organization Admin, которые организацию как раз знают — она записана на машине.
+///
+/// Словарь: Identity/StaffAuthRoutes.cs
+abstract final class StaffAuthRoutes {
+  /// Вход в названную организацию: она приходит в теле запроса.
+  static const String signIn = '/api/auth/staff/sign-in';
+  /// Вход по логину или почте без организации. Один ответ — токен; несколько — 409 со списком
+  /// клубов, из которого человек выбирает и возвращается сюда через SignIn.
+  static const String signInByLogin = '/api/auth/staff/sign-in-by-login';
+  /// Вход по подтверждённому телефону. Номер уникален по сети, поэтому организация выводится
+  /// из него самого и в пути не нужна.
+  static const String signInByPhone = '/api/auth/staff/sign-in-by-phone';
+  /// Первый шаг входа по номеру: что спросить дальше — ПИН или код первого входа. Номер уникален
+  /// по сети, поэтому организация не нужна и здесь.
+  static const String nextStep = '/api/auth/staff/next-step';
+  /// Проверить код первого входа, не принимая приглашение.
+  static const String checkInvite = '/api/staff/invites/check';
+  /// Принять приглашение: код первого входа и новый ПИН. Ответ сразу несёт вход.
+  static const String acceptInvite = '/api/staff/invites/accept';
 }
 
 /// Машинные имена отказов при приглашении сотрудника. См.
@@ -1566,6 +2233,16 @@ abstract final class SubscriptionStatusNames {
   static const String cancelled = 'cancelled';
 }
 
+/// Языки, на которых система разговаривает с человеком. Список один на весь продукт: язык, который
+/// можно выбрать в профиле, но нельзя отрендерить в SMS, — это молчаливая подмена выбора на русский.
+///
+/// Словарь: Localization/SupportedLocales.cs
+abstract final class SupportedLocales {
+  static const String russian = 'ru';
+  static const String english = 'en';
+  static const String tajik = 'tg';
+}
+
 /// Машинные имена отказов по тарифам. См. Install.InstallErrorCodeNames — та же
 /// причина: отказ нужно назвать на языке того, кто его читает.
 ///
@@ -1577,6 +2254,8 @@ abstract final class TariffErrorCodeNames {
   static const String versionInUse = 'tariff_version_in_use';
   /// Выбранный тариф сняли с публикации или он принадлежит другому филиалу.
   static const String notAvailable = 'tariff_not_available';
+  /// Тариф существует, но на это время не действует: окно «с» и «по» закрыто.
+  static const String outsideItsHours = 'tariff_outside_its_hours';
 }
 
 /// Словарь: Tips/TipContracts.cs
@@ -1602,6 +2281,32 @@ abstract final class TipUnavailableReasonNames {
   static const String alreadyTipped = 'already_tipped';
   static const String notEnoughBalance = 'not_enough_balance';
   static const String invalidAmount = 'invalid_amount';
+}
+
+/// Чем платят по заявке на пополнение.
+///
+/// Словарь: Players/PlayerTopUpIntentDto.cs
+abstract final class TopUpMethodNames {
+  /// Деньги вносят на стойке, заявку подтверждает кассир. Способ по умолчанию.
+  static const String counter = 'counter';
+  /// Платят из приложения банка Эсхата; деньги зачисляет подтверждение банка.
+  static const String eskhata = 'eskhata';
+  /// Перевод по ссылке DC, которую заводит кассир; подтверждает он же на стойке.
+  static const String dc = 'dc';
+}
+
+/// Коды отказов, по которым клиент собирает фразу. Текст отказа — дело клиента, а код — общий
+/// язык сервера и приложения.
+///
+/// Словарь: Tournaments/TournamentStateNames.cs
+abstract final class TournamentRefusalCodes {
+  static const String notPublished = 'tournament_not_published';
+  static const String alreadyStarted = 'tournament_already_started';
+  static const String full = 'tournament_full';
+  static const String alreadyRegistered = 'tournament_already_registered';
+  static const String notRegistered = 'tournament_not_registered';
+  static const String insufficientFunds = 'insufficient_funds';
+  static const String cancelled = 'tournament_cancelled';
 }
 
 /// Что с записью игрока на событие.
@@ -1688,6 +2393,226 @@ abstract final class UpdateStatusNames {
 abstract final class UpdateTargetKindNames {
   static const String branch = 'branch';
   static const String device = 'device';
+}
+
+/// Правило: Ads/ClubAdsContracts.cs
+abstract final class AdComplaintLimits {
+  static const int commentMax = 500;
+  static const int resolutionMax = 500;
+}
+
+/// Правило: Ads/AdContracts.cs
+abstract final class AdLimits {
+  static const int nameMax = 160;
+  static const int contactMax = 400;
+  static const int titleMax = 120;
+  static const int bodyMax = 280;
+  static const int imageUrlMax = 2048;
+  static const int maxCities = 50;
+  static const int maxOrganizations = 200;
+  static const int reasonMax = 400;
+  static const int legalNameMax = 200;
+  static const int addressMax = 300;
+  /// ИНН в Таджикистане — девять цифр, единый идентификационный номер — десять; запас на иностранных.
+  static const int taxIdMinDigits = 9;
+  static const int taxIdMaxDigits = 14;
+  static const int permitMax = 120;
+  /// Копия картинки, которую сервер хранит и отдаёт ПК вместо чужого адреса.
+  static const int imageMaxBytes = 2097152;
+  /// Больше в пачке с одного ПК за час не бывает: карточка стоит 9 секунд.
+  static const int maxBatchItems = 500;
+  static const int maxImpressionsPerItem = 10000;
+  static const int reportMaxDays = 92;
+}
+
+/// Правило: Platform/Billing/BillingTermsContracts.cs
+abstract final class BillingTermsLimits {
+  static const int maxTrialDays = 90;
+  static const int maxPromisedPaymentDays = 30;
+  static const int maxFallbackAfterOverdueDays = 60;
+}
+
+/// Правило: Ads/ClubAdsContracts.cs
+abstract final class ClubAdsLimits {
+  static const int windowDays = 30;
+}
+
+/// Значения по умолчанию; действующие условия платформа меняет в BillingTermsDto.
+///
+/// Правило: Platform/Billing/ClubPlanContracts.cs
+abstract final class ClubPlanLimits {
+  static const int trialDays = 30;
+  static const int promisedPaymentDays = 7;
+  /// Сколько дней после срока оплаты клуб живёт на своём тарифе, прежде чем уйти на бесплатный.
+  static const int fallbackAfterOverdueDays = 14;
+  static const int freeDevices = 10;
+  static const int pricePerDeviceMinorUnits = 1000;
+}
+
+/// Правило: Consoles/ConsoleSeatContracts.cs
+abstract final class ConsoleSeatLimits {
+  static const int displayNameMax = 80;
+}
+
+/// Блокировка после неверных попыток: пароль сотрудника и администратора платформы, PIN игрока,
+/// второй фактор. Одно правило, чтобы подсказка «попробуйте через 15 минут» была верна везде.
+/// Порог не про подбор, а про человека, промахнувшегося раскладкой: исправиться он успевает.
+///
+/// Правило: Identity/CredentialLockoutLimits.cs
+abstract final class CredentialLockoutLimits {
+  /// Сколько неверных попыток подряд до блокировки.
+  static const int maxFailedAttempts = 5;
+  /// На сколько минут вход закрывается после последней неверной попытки.
+  static const int lockoutMinutes = 15;
+}
+
+/// Правило: Games/GameLibraryContracts.cs
+abstract final class GameLibraryLimits {
+  static const int maxGamesPerBranch = 300;
+  static const int maxNameLength = 120;
+  static const int maxDescriptionLength = 2000;
+  static const int maxGenreLength = 60;
+  static const int maxLaunchTargetLength = 200;
+  static const int maxPathLength = 512;
+  static const int maxArgumentsLength = 512;
+  static const int maxCoverUrlLength = 1024;
+  static const int maxAge = 21;
+  /// Возрастные отметки, которые формы предлагают на выбор. Отметка только видна игроку — даты
+  /// рождения у него нет, — поэтому мелкая сетка не нужна. Сервер принимает любое число от 0 до
+  /// MaxAge: значение вне списка, заведённое раньше, форма показывает как есть.
+  static const List<int> ageMarks = <int>[0, 6, 12, 16, 18];
+}
+
+/// Правило: Players/GuestImportContracts.cs
+abstract final class GuestImportLimits {
+  static const int maxRows = 5000;
+  static const int nameMax = 120;
+  static const int sourceMax = 60;
+  /// Больше миллиона сомони на карточке гостя — почти наверняка ошибка выгрузки.
+  static const int maxAmountMinorUnits = 100000000;
+}
+
+/// Правило: Install/InstallCodeContracts.cs
+abstract final class InstallCodeLimits {
+  static const int minLifetimeHours = 1;
+  /// Неделя: столько живёт образ диска, который раскатывают на зал.
+  static const int maxLifetimeHours = 168;
+  static const int minDevices = 1;
+  static const int maxDevices = 200;
+}
+
+/// Форма PIN — ровно шесть цифр, и это единственное правило входа во всей системе: им садится за
+/// ПК гость, им же входят сотрудник клуба, владелец и администратор платформы. Раньше у каждой
+/// двери было своё представление о длине, и совпадали они только на бумаге.
+/// Цифры именно ASCII: «٦٦٦٦٦٦» — тоже цифры, но набрать их второй раз на чужой раскладке человек
+/// не сможет, а `char.IsDigit` их пропускает.
+/// Живёт в контрактах, потому что то же правило показывают экраны, прежде чем звать сервер: два
+/// разных представления о длине разъехались бы на первой правке.
+///
+/// Правило: Identity/PinContracts.cs
+abstract final class PinFormat {
+  static const int length = 6;
+}
+
+/// Возраст по дню рождения, который сервер принимает. Младше — это ошибка ввода, а не игрок клуба;
+/// старше — тоже. Календарь в приложении не даёт выбрать то, что сервер отвергнет как
+/// PlayerProfileErrorCodeNames.InvalidBirthDate.
+///
+/// Правило: Players/PlayerBirthDateLimits.cs
+abstract final class PlayerBirthDateLimits {
+  static const int minAge = 5;
+  static const int maxAge = 110;
+}
+
+/// Границы брони на компанию.
+/// Верхняя граница не про вместимость клуба — её проверяет не эта величина, — а про то, что каждое
+/// место группы замораживает деньги отдельной записью журнала. Без потолка одна кнопка в приложении
+/// умеет разом заморозить весь кошелёк и наплодить строк, а компания больше восьми человек в
+/// киберклубе договаривается голосом, а не через форму.
+///
+/// Правило: Reservations/PlayerReservationGroupLimits.cs
+abstract final class PlayerReservationGroupLimits {
+  static const int minSeats = 1;
+  static const int maxSeats = 8;
+}
+
+/// Правило: Devices/ProtectionProfileContracts.cs
+abstract final class ProtectionProfileLimits {
+  static const int minIdleShutdownMinutes = 5;
+  static const int maxIdleShutdownMinutes = 720;
+  static const int maxClubRulesLength = 2000;
+  static const int minutesPerDay = 1440;
+}
+
+/// Правило: Reviews/ClubReviewDtos.cs
+abstract final class ReviewLimits {
+  static const int replyMax = 1000;
+  /// Отзыв игрока после визита.
+  static const int commentMax = 1000;
+}
+
+/// Как выглядит код посадки с монитора ПК и как его читают из набранного. Шесть цифр — столько
+/// человек удерживает в голове между экраном и телефоном. Набранное принимается как есть:
+/// пробелы и дефисы («123 456») к делу не относятся и отбрасываются.
+/// Живёт в контрактах, потому что то же правило применяют экраны, прежде чем звать сервер:
+/// приложение, которое требует «ровно шесть цифр подряд», отвергнет код, который сервер принял бы.
+///
+/// Правило: Devices/SeatingCodeFormat.cs
+abstract final class SeatingCodeFormat {
+  static const int length = 6;
+}
+
+/// Сроки офлайн-аренды, о которых договариваются сервер и агент на ПК.
+///
+/// Правило: Sessions/SessionLeaseLimits.cs
+abstract final class SessionLeaseLimits {
+  /// Окно офлайна в минутах, пока ни клуб, ни сервер не сказали иного.
+  static const int defaultGraceMinutes = 15;
+  /// Нижняя граница окна офлайна: меньше минуты ПК запирался бы при любой заминке сети.
+  static const int minGraceMinutes = 1;
+  /// Верхняя граница окна офлайна: без связи ПК не работает бесплатно дольше двух часов.
+  static const int maxGraceMinutes = 120;
+  /// За сколько секунд до конца аренды сервер выдаёт новую, а агент при сбое сердцебиения
+  /// начинает стучаться чаще.
+  static const int refreshThresholdSeconds = 300;
+}
+
+/// Правило: Showcase/ShowcaseContracts.cs
+abstract final class ShowcaseLimits {
+  static const int maxCards = 14;
+  static const int maxNews = 6;
+  static const int maxTariffs = 3;
+  static const int maxProducts = 4;
+  static const int maxPackages = 4;
+  /// Экран крупный: длинная новость целиком не влезет, а на ПК её дочитают в приложении.
+  static const int maxBodyLength = 280;
+  static const int tournamentHorizonDays = 14;
+  static const int barHitWindowDays = 30;
+  /// Одна продажа за месяц — не хит, а случайность.
+  static const int barHitMinimumUnits = 3;
+  /// Реклама — после каждых двух карточек клуба; без карточек клуба — не больше трёх.
+  static const int clubCardsPerAd = 2;
+  static const int maxAdsWithoutClubCards = 3;
+}
+
+/// Правило: Tips/TipContracts.cs
+abstract final class TipLimits {
+  /// Суммы чаевых в минорных единицах валюты кошелька: 5, 10 и 20.
+  static const List<int> presetMinorUnits = <int>[500, 1000, 2000];
+}
+
+/// Шаблоны цели запуска. Из этих строк сервер строит свои проверки, а экраны получают их
+/// генератором: форма называет ошибку у поля, а не отказом после «Сохранить».
+///
+/// Шаблоны: Games/GameLibraryContracts.cs
+abstract final class GameLibraryPatterns {
+  /// Что подставится в командную строку лаунчера. Только буквы, цифры и немногие знаки: из
+  /// Панели не должен приехать аргумент, который сломает строку запуска на всём зале.
+  static final RegExp launcherTarget = RegExp(r'^[A-Za-z0-9_.:-]{1,200}$');
+  /// AppID игры в Steam: только цифры.
+  static final RegExp steamAppId = RegExp(r'^[0-9]{1,10}$');
+  /// Полный путь Windows к exe: `C:\Games\Game\game.exe`.
+  static final RegExp windowsExe = RegExp(r'^[A-Za-z]:\\[^"<>|?*\r\n]+\.exe$', caseSensitive: false);
 }
 
 /// Контракт: Identity/AccountActivation/AcceptOrganizationOwnerInviteRequest.cs
@@ -2559,6 +3484,27 @@ class AuthenticatedInstallEnrollRequest {
         'displayName': displayName,
         'machineName': machineName,
         'devicePublicKey': devicePublicKey,
+      };
+}
+
+/// Ответ на вопрос «что с оплатой в банке».
+///
+/// Контракт: Players/PlayerTopUpIntentDto.cs
+class BankPaymentStatusDto {
+  const BankPaymentStatusDto({
+    required this.payment,
+  });
+
+
+  /// Одно из BankPaymentStatusNames.
+  final String payment;
+
+  factory BankPaymentStatusDto.fromJson(Map<String, dynamic> json) => BankPaymentStatusDto(
+        payment: json['payment'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'payment': payment,
       };
 }
 
@@ -3479,7 +4425,8 @@ class CashbackEntryDto {
   final int amountMinorUnits;
   final String currencyCode;
 
-  /// Служебная причина вида `cashback:topup` или `cashback:shop:{id}`. Разбирается на экране в
+  /// Служебная причина вида `cashback:topup` или `cashback:shop:{id}`; вторая часть — источник
+  /// начисления, словарь источников лежит рядом. Разбирается на экране в
   /// человеческую подпись: показывать игроку внутреннее имя события незачем.
   final String reason;
   final DateTime createdAtUtc;
@@ -5750,7 +6697,7 @@ class CreateTariffVersionRequest {
     required this.organizationId,
     required this.tariffId,
     required this.currencyCode,
-    required this.pricePerMinuteMinorUnits,
+    required this.pricePerHourMinorUnits,
     required this.minimumBillableMinutes,
     required this.roundingIncrementMinutes,
     required this.effectiveFromUtc,
@@ -5760,7 +6707,7 @@ class CreateTariffVersionRequest {
   final String organizationId;
   final String tariffId;
   final String currencyCode;
-  final int pricePerMinuteMinorUnits;
+  final int pricePerHourMinorUnits;
   final int minimumBillableMinutes;
   final int roundingIncrementMinutes;
   final DateTime effectiveFromUtc;
@@ -5770,7 +6717,7 @@ class CreateTariffVersionRequest {
         organizationId: json['organizationId'] as String,
         tariffId: json['tariffId'] as String,
         currencyCode: json['currencyCode'] as String,
-        pricePerMinuteMinorUnits: (json['pricePerMinuteMinorUnits'] as num).toInt(),
+        pricePerHourMinorUnits: (json['pricePerHourMinorUnits'] as num).toInt(),
         minimumBillableMinutes: (json['minimumBillableMinutes'] as num).toInt(),
         roundingIncrementMinutes: (json['roundingIncrementMinutes'] as num).toInt(),
         effectiveFromUtc: DateTime.parse(json['effectiveFromUtc'] as String),
@@ -5781,7 +6728,7 @@ class CreateTariffVersionRequest {
         'organizationId': organizationId,
         'tariffId': tariffId,
         'currencyCode': currencyCode,
-        'pricePerMinuteMinorUnits': pricePerMinuteMinorUnits,
+        'pricePerHourMinorUnits': pricePerHourMinorUnits,
         'minimumBillableMinutes': minimumBillableMinutes,
         'roundingIncrementMinutes': roundingIncrementMinutes,
         'effectiveFromUtc': effectiveFromUtc.toIso8601String(),
@@ -11091,6 +12038,8 @@ class OperatorTopUpIntentDto {
   final int amountMinorUnits;
   final String currencyCode;
   final String state;
+
+  /// Одно из TopUpMethodNames.
   final String method;
   final DateTime createdAtUtc;
   final String? seatName;
@@ -15689,10 +16638,13 @@ class PlayerTopUpIntentDto {
   final String paymentIntentId;
   final int amountMinorUnits;
   final String currencyCode;
+
+  /// Одно из PaymentIntentStateNames. Клиент обязан понимать все: незнакомое состояние нельзя
+  /// показывать как «ждём».
   final String state;
   final String purpose;
 
-  /// `counter` — деньги вносят на стойке, `eskhata` — платят из приложения банка.
+  /// Одно из TopUpMethodNames.
   final String method;
   final DateTime createdAtUtc;
   final DateTime? fulfilledAtUtc;
@@ -15744,7 +16696,7 @@ class PlayerTopUpIntentDto {
 
 /// Player requests a wallet top-up.
 /// CurrencyCode defaults to "TJS" when null or blank.
-/// Method ∈ { "counter", "dcgate", "eskhata" }; null/blank → "counter" (operator-confirmed at the desk).
+/// Method — TopUpMethodNames.Counter или TopUpMethodNames.Eskhata; null/blank → Counter (operator-confirmed at the desk).
 /// BranchId — филиал, в который человек придёт. Он нужен только в первом действии в клубе, где
 /// счёта ещё нет: у сети с несколькими филиалами сервер не гадает, куда записать счёт. Поле
 /// необязательное — клуб с одним филиалом называть нечего, а у человека со счётом филиал уже
@@ -19829,6 +20781,7 @@ class ShopOrderDto {
     required this.version,
     this.posSaleId,
     this.seatName,
+    this.canCancel,
   });
 
   final String id;
@@ -19837,8 +20790,8 @@ class ShopOrderDto {
   final String playerAccountId;
   final String playerDisplayName;
 
-  /// `placed` и `accepted` — заказ ещё в работе, за ним есть смысл следить и его ещё можно
-  /// отменить. После «принесли» отменять нечего. Одно из ShopOrderStatusNames.
+  /// `placed` и `accepted` — заказ ещё в работе, за ним есть смысл следить. После «принесли»
+  /// следить не за чем. Одно из ShopOrderStatusNames.
   final String status;
   final MoneyDto total;
   final List<ShopOrderLineDto> lines;
@@ -19856,6 +20809,10 @@ class ShopOrderDto {
   /// только идентификатор места, который вслух никто не произносит.
   final String? seatName;
 
+  /// Может ли сам игрок отменить заказ сейчас. Правило считает сервер, клиент его не угадывает:
+  /// кнопку «Отменить» показывают только при true.
+  final bool? canCancel;
+
   factory ShopOrderDto.fromJson(Map<String, dynamic> json) => ShopOrderDto(
         id: json['id'] as String,
         branchId: json['branchId'] as String,
@@ -19872,6 +20829,7 @@ class ShopOrderDto {
         version: (json['version'] as num).toInt(),
         posSaleId: json['posSaleId'] == null ? null : json['posSaleId'] as String,
         seatName: json['seatName'] == null ? null : json['seatName'] as String,
+        canCancel: json['canCancel'] == null ? null : json['canCancel'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
@@ -19890,6 +20848,7 @@ class ShopOrderDto {
         'version': version,
         'posSaleId': posSaleId,
         'seatName': seatName,
+        'canCancel': canCancel,
       };
 }
 
@@ -21338,7 +22297,7 @@ class TariffOptionDto {
     required this.tariffRuleVersionId,
     required this.versionNumber,
     required this.currencyCode,
-    required this.pricePerMinuteMinorUnits,
+    required this.pricePerHourMinorUnits,
     required this.minimumBillableMinutes,
     required this.roundingIncrementMinutes,
     required this.effectiveFromUtc,
@@ -21355,7 +22314,7 @@ class TariffOptionDto {
   final String tariffRuleVersionId;
   final int versionNumber;
   final String currencyCode;
-  final int pricePerMinuteMinorUnits;
+  final int pricePerHourMinorUnits;
   final int minimumBillableMinutes;
   final int roundingIncrementMinutes;
   final DateTime effectiveFromUtc;
@@ -21379,7 +22338,7 @@ class TariffOptionDto {
         tariffRuleVersionId: json['tariffRuleVersionId'] as String,
         versionNumber: (json['versionNumber'] as num).toInt(),
         currencyCode: json['currencyCode'] as String,
-        pricePerMinuteMinorUnits: (json['pricePerMinuteMinorUnits'] as num).toInt(),
+        pricePerHourMinorUnits: (json['pricePerHourMinorUnits'] as num).toInt(),
         minimumBillableMinutes: (json['minimumBillableMinutes'] as num).toInt(),
         roundingIncrementMinutes: (json['roundingIncrementMinutes'] as num).toInt(),
         effectiveFromUtc: DateTime.parse(json['effectiveFromUtc'] as String),
@@ -21397,7 +22356,7 @@ class TariffOptionDto {
         'tariffRuleVersionId': tariffRuleVersionId,
         'versionNumber': versionNumber,
         'currencyCode': currencyCode,
-        'pricePerMinuteMinorUnits': pricePerMinuteMinorUnits,
+        'pricePerHourMinorUnits': pricePerHourMinorUnits,
         'minimumBillableMinutes': minimumBillableMinutes,
         'roundingIncrementMinutes': roundingIncrementMinutes,
         'effectiveFromUtc': effectiveFromUtc.toIso8601String(),
@@ -21450,7 +22409,7 @@ class TariffVersionDto {
     required this.tariffId,
     required this.versionNumber,
     required this.currencyCode,
-    required this.pricePerMinuteMinorUnits,
+    required this.pricePerHourMinorUnits,
     required this.minimumBillableMinutes,
     required this.roundingIncrementMinutes,
     required this.effectiveFromUtc,
@@ -21462,7 +22421,7 @@ class TariffVersionDto {
   final String tariffId;
   final int versionNumber;
   final String currencyCode;
-  final int pricePerMinuteMinorUnits;
+  final int pricePerHourMinorUnits;
   final int minimumBillableMinutes;
   final int roundingIncrementMinutes;
   final DateTime effectiveFromUtc;
@@ -21474,7 +22433,7 @@ class TariffVersionDto {
         tariffId: json['tariffId'] as String,
         versionNumber: (json['versionNumber'] as num).toInt(),
         currencyCode: json['currencyCode'] as String,
-        pricePerMinuteMinorUnits: (json['pricePerMinuteMinorUnits'] as num).toInt(),
+        pricePerHourMinorUnits: (json['pricePerHourMinorUnits'] as num).toInt(),
         minimumBillableMinutes: (json['minimumBillableMinutes'] as num).toInt(),
         roundingIncrementMinutes: (json['roundingIncrementMinutes'] as num).toInt(),
         effectiveFromUtc: DateTime.parse(json['effectiveFromUtc'] as String),
@@ -21487,7 +22446,7 @@ class TariffVersionDto {
         'tariffId': tariffId,
         'versionNumber': versionNumber,
         'currencyCode': currencyCode,
-        'pricePerMinuteMinorUnits': pricePerMinuteMinorUnits,
+        'pricePerHourMinorUnits': pricePerHourMinorUnits,
         'minimumBillableMinutes': minimumBillableMinutes,
         'roundingIncrementMinutes': roundingIncrementMinutes,
         'effectiveFromUtc': effectiveFromUtc.toIso8601String(),
@@ -23407,7 +24366,7 @@ class UpdateTariffVersionRequest {
   const UpdateTariffVersionRequest({
     required this.organizationId,
     required this.currencyCode,
-    required this.pricePerMinuteMinorUnits,
+    required this.pricePerHourMinorUnits,
     required this.minimumBillableMinutes,
     required this.roundingIncrementMinutes,
     required this.effectiveFromUtc,
@@ -23416,7 +24375,7 @@ class UpdateTariffVersionRequest {
 
   final String organizationId;
   final String currencyCode;
-  final int pricePerMinuteMinorUnits;
+  final int pricePerHourMinorUnits;
   final int minimumBillableMinutes;
   final int roundingIncrementMinutes;
   final DateTime effectiveFromUtc;
@@ -23425,7 +24384,7 @@ class UpdateTariffVersionRequest {
   factory UpdateTariffVersionRequest.fromJson(Map<String, dynamic> json) => UpdateTariffVersionRequest(
         organizationId: json['organizationId'] as String,
         currencyCode: json['currencyCode'] as String,
-        pricePerMinuteMinorUnits: (json['pricePerMinuteMinorUnits'] as num).toInt(),
+        pricePerHourMinorUnits: (json['pricePerHourMinorUnits'] as num).toInt(),
         minimumBillableMinutes: (json['minimumBillableMinutes'] as num).toInt(),
         roundingIncrementMinutes: (json['roundingIncrementMinutes'] as num).toInt(),
         effectiveFromUtc: DateTime.parse(json['effectiveFromUtc'] as String),
@@ -23435,7 +24394,7 @@ class UpdateTariffVersionRequest {
   Map<String, dynamic> toJson() => {
         'organizationId': organizationId,
         'currencyCode': currencyCode,
-        'pricePerMinuteMinorUnits': pricePerMinuteMinorUnits,
+        'pricePerHourMinorUnits': pricePerHourMinorUnits,
         'minimumBillableMinutes': minimumBillableMinutes,
         'roundingIncrementMinutes': roundingIncrementMinutes,
         'effectiveFromUtc': effectiveFromUtc.toIso8601String(),

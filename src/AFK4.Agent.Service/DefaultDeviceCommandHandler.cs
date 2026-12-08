@@ -52,7 +52,7 @@ public sealed class DefaultDeviceCommandHandler(
 
             return CreateResult(
                 command,
-                status: "Failed",
+                status: DeviceCommandStatusNames.Failed,
                 message: $"Agent could not carry out the command: {exception.Message}",
                 outcome: DeviceCommandOutcomeNames.CommandExecutionFailed);
         }
@@ -67,7 +67,7 @@ public sealed class DefaultDeviceCommandHandler(
     private async Task<DeviceCommandResultDto> ExecuteAsync(DeviceCommandDto command, CancellationToken cancellationToken)
     {
         var agentOptions = options.Value;
-        var status = "Accepted";
+        var status = DeviceCommandStatusNames.Accepted;
         var message = "Command accepted.";
         var outcome = DeviceCommandOutcomeNames.Accepted;
 
@@ -76,7 +76,7 @@ public sealed class DefaultDeviceCommandHandler(
             var leaseResult = TryReadAndValidateLease(command);
             if (leaseResult.Lease is null)
             {
-                status = "Rejected";
+                status = DeviceCommandStatusNames.Rejected;
                 message = leaseResult.Error ?? "Session lease is invalid.";
                 outcome = leaseResult.Outcome ?? DeviceCommandOutcomeNames.LeaseInvalid;
             }
@@ -113,7 +113,7 @@ public sealed class DefaultDeviceCommandHandler(
             }
             else
             {
-                status = "Rejected";
+                status = DeviceCommandStatusNames.Rejected;
                 message = $"Unknown warning reason '{reason}'.";
                 outcome = DeviceCommandOutcomeNames.WarningReasonUnknown;
                 logger.LogWarning("Warn command carried an unknown reason '{Reason}'; nothing was shown to the player.", reason);
@@ -130,7 +130,7 @@ public sealed class DefaultDeviceCommandHandler(
         {
             // Отвечать «принято» на команду, которую агент не умеет исполнять, — врать серверу:
             // в журнале она значилась бы выполненной. Оператор увидит отказ и причину.
-            status = "Rejected";
+            status = DeviceCommandStatusNames.Rejected;
             message = $"Agent does not implement command type '{command.Type}'.";
             outcome = DeviceCommandOutcomeNames.CommandNotImplemented;
             logger.LogWarning("Device command type '{CommandType}' is not implemented by this agent.", command.Type);

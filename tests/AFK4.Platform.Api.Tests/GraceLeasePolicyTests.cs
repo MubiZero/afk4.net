@@ -17,15 +17,15 @@ public sealed class GraceLeasePolicyTests
     [InlineData(0)]
     [InlineData(-5)]
     public void Resolve_BelowMinimum_ClampsToMinimum(int branchOverride) =>
-        Assert.Equal(GraceLeasePolicy.MinGraceMinutes, GraceLeasePolicy.Resolve(branchOverride, globalDefaultMinutes: 15));
+        Assert.Equal(SessionLeaseLimits.MinGraceMinutes, GraceLeasePolicy.Resolve(branchOverride, globalDefaultMinutes: 15));
 
     [Fact]
     public void Resolve_AboveMaximum_ClampsToMaximum() =>
-        Assert.Equal(GraceLeasePolicy.MaxGraceMinutes, GraceLeasePolicy.Resolve(branchOverrideMinutes: 500, globalDefaultMinutes: 15));
+        Assert.Equal(SessionLeaseLimits.MaxGraceMinutes, GraceLeasePolicy.Resolve(branchOverrideMinutes: 500, globalDefaultMinutes: 15));
 
     [Fact]
     public void Resolve_GlobalDefaultAlsoClamped() =>
-        Assert.Equal(GraceLeasePolicy.MaxGraceMinutes, GraceLeasePolicy.Resolve(branchOverrideMinutes: null, globalDefaultMinutes: 9999));
+        Assert.Equal(SessionLeaseLimits.MaxGraceMinutes, GraceLeasePolicy.Resolve(branchOverrideMinutes: null, globalDefaultMinutes: 9999));
 
     private static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-09-30T10:00:00Z");
 

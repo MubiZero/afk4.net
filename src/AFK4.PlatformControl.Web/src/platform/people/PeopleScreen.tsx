@@ -9,7 +9,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatLocal } from '@afk4/formatting';
+import { formatLocalWithPrefix } from '@afk4/formatting';
 import type { MessageKey } from '@afk4/i18n';
 import { PlatformApiError } from '@/api/platformTransport';
 import type { NetworkPeopleApi } from '@/api/platformClients/people';
@@ -26,7 +26,7 @@ type Client = Pick<NetworkPeopleApi, 'lookupPerson' | 'banPerson' | 'liftBan'>;
  */
 export function PeopleScreen({ client }: { client: Client }) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [phone, setPhone] = useState('');
   const [person, setPerson] = useState<NetworkPerson | null>(null);
   const [searched, setSearched] = useState(false);
@@ -43,7 +43,7 @@ export function PeopleScreen({ client }: { client: Client }) {
       setPerson(null);
       // «Не нашли» — это ответ, а не сбой: экран говорит его сам, без красного тоста.
       if (!(cause instanceof PlatformApiError) || cause.status !== 404) {
-        toast({ title: describeError(cause, t), variant: 'error' });
+        toast.error(describeError(cause, t));
       }
     } finally {
       setSearched(true);
@@ -56,11 +56,11 @@ export function PeopleScreen({ client }: { client: Client }) {
     setPending(true);
     try {
       setPerson(await action());
-      toast({ title: t(successKey), variant: 'success' });
+      toast.success(t(successKey));
       setBanning(false);
       setLifting(false);
     } catch (cause) {
-      toast({ title: describeError(cause, t), variant: 'error' });
+      toast.error(describeError(cause, t));
     } finally {
       setPending(false);
     }
@@ -92,7 +92,7 @@ export function PeopleScreen({ client }: { client: Client }) {
           ? (searched ? <EmptyState message={t('platform.people.notFound')} next="formAbove" /> : null)
           : (
             <div className="mgmt-form">
-              <p className="ui-num">+992 {formatLocal(person.phoneNumber)}</p>
+              <p className="ui-num">{formatLocalWithPrefix(person.phoneNumber)}</p>
               <p>{person.displayName}</p>
               <p className="mgmt-drawer-hint">
                 {t('platform.people.registeredAt', { date: formatDate(person.registeredAtUtc) })}

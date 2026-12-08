@@ -65,6 +65,10 @@ public sealed class DcTopUpEndpointsTests
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         var balance = await WalletTestHelper.GetBalanceMinorAsync(db, playerId);
         Assert.Equal(5000, balance); // зачислено ровно раз
+        // Перевод на карту не лежит в ящике: запись без смены, иначе закрытие покажет недостачу.
+        Assert.All(
+            await db.LedgerEntries.Where(entry => entry.PlayerAccountId == playerId).ToListAsync(),
+            entry => Assert.Null(entry.ShiftId));
     }
 
     [Fact]

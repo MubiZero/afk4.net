@@ -1,3 +1,4 @@
+import { GameLibraryLimits } from '@afk4/contracts';
 import { describe, expect, it } from 'bun:test';
 import type { CatalogGameDto } from '../../../api/clients/games';
 import { buildGameRequest, emptyGameForm, formFromCatalog, moved, validateGame } from './gamesModel';
@@ -38,13 +39,20 @@ describe('gamesModel', () => {
 
   // Та же проверка, что на сервере: человек узнаёт об ошибке у поля.
   it('checks the launch the way the server does', () => {
-    expect(validateGame({ ...emptyGameForm, name: 'Dota 2', launchTarget: 'dota' })).toBe('op.games.error.steam');
+    expect(validateGame({ ...emptyGameForm, name: 'Dota 2', launchTarget: 'dota' })?.key).toBe('op.games.error.steam');
     expect(validateGame({ ...emptyGameForm, name: 'Dota 2', launchTarget: '570' })).toBeNull();
-    expect(validateGame({ ...emptyGameForm, name: 'LoL', launchKind: 'riot', launchTarget: 'league of legends' })).toBe('op.games.error.target');
-    expect(validateGame({ ...emptyGameForm, name: 'Своя', launchKind: 'exe' })).toBe('op.games.error.pathRequired');
-    expect(validateGame({ ...emptyGameForm, name: 'Своя', launchKind: 'exe', executablePath: 'D:\\Games\\own.bat' })).toBe('op.games.error.path');
+    expect(validateGame({ ...emptyGameForm, name: 'LoL', launchKind: 'riot', launchTarget: 'league of legends' })?.key).toBe('op.games.error.target');
+    expect(validateGame({ ...emptyGameForm, name: 'Своя', launchKind: 'exe' })?.key).toBe('op.games.error.pathRequired');
+    expect(validateGame({ ...emptyGameForm, name: 'Своя', launchKind: 'exe', executablePath: 'D:\\Games\\own.bat' })?.key).toBe('op.games.error.path');
     expect(validateGame({ ...emptyGameForm, name: 'Своя', launchKind: 'exe', executablePath: 'D:\\Games\\own.exe' })).toBeNull();
-    expect(validateGame({ ...emptyGameForm, name: ' ' })).toBe('op.games.error.name');
+    expect(validateGame({ ...emptyGameForm, name: ' ' })?.key).toBe('op.games.error.name');
+  });
+
+  // Сервер принимает возраст до GameLibraryLimits.MaxAge, и форма не пропускает больше.
+  it('checks the age against the server bound', () => {
+    expect(validateGame({ ...emptyGameForm, name: 'Dota 2', launchTarget: '570', minAge: String(GameLibraryLimits.MaxAge) })).toBeNull();
+    expect(validateGame({ ...emptyGameForm, name: 'Dota 2', launchTarget: '570', minAge: String(GameLibraryLimits.MaxAge + 1) }))
+      .toEqual({ key: 'op.games.error.age', values: { max: GameLibraryLimits.MaxAge } });
   });
 
   // Свой путь к exe заменяет лаунчер: цель лаунчера тогда не нужна.

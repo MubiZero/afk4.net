@@ -30,9 +30,12 @@ mock.module('./operatorHelpers', () => ({
     players: {
       searchPlayers,
       createPlayer,
-      getWalletSummary: mock(async () => ({
+      getWalletSummary: mock(async (playerAccountId: string) => ({
+        playerAccountId,
         walletBalance: { currencyCode: 'TJS', minorUnits: 1000 },
-        debtBalance: { currencyCode: 'TJS', minorUnits: 0 }
+        heldBalance: { currencyCode: 'TJS', minorUnits: 0 },
+        debtBalance: { currencyCode: 'TJS', minorUnits: 0 },
+        recentEntries: []
       })),
       getPlayerPackages: mock(async () => [])
     }

@@ -3,12 +3,12 @@ import { useI18n } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
 import { minorToMajor } from '@afk4/money';
 import { ArrowDownToLine, ClipboardList } from 'lucide-react';
-import { useDeferredFlag } from '../useDeferredFlag';
+import { useDeferredFlag } from '@afk4/ui/react';
 import { EmptyState, Money, PartialLoadFailure } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { StockHero } from './StockHero';
 import { signedCount } from './stockModel';
-import { Button } from '@afk4/ui/react';
+import { Button, downloadTextFile } from '@afk4/ui/react';
 import { createAuthenticatedOperatorClients, stockMovementTypeLabel } from '../operatorHelpers';
 import { projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
 import { hasAnyPermission, permissionNames } from '../operatorPermissions';
@@ -16,7 +16,7 @@ import type { PosProductDto, StockMovementDto } from '../operatorApiClients';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { OperatorAuthSession } from '../authClient';
 import {
-  mapMovementsToRows, filterByType, filterByPeriod, groupByDay, summarize, buildCsv, movementStatusTone,
+  mapMovementsToRows, filterByType, filterByPeriod, groupByDay, clubDayKey, summarize, buildCsv, movementStatusTone,
   type JournalTypeFilter, type JournalPeriod, type MovementType,
 } from './journalModel';
 import { formatDateParts } from '@afk4/formatting';
@@ -127,11 +127,13 @@ export function JournalWorkspace({
   const summary = summarize(periodRows);
 
   const dayLabel = (dayKey: string): string => {
-    const todayKey = new Date(nowMs).toISOString().slice(0, 10);
-    const yesterdayKey = new Date(nowMs - 86_400_000).toISOString().slice(0, 10);
-    if (dayKey === todayKey) return t('op.stock.journal.today');
-    if (dayKey === yesterdayKey) return t('op.stock.journal.yesterday');
-    return dayOf(new Date(`${dayKey}T00:00:00Z`));
+    const today = new Date(nowMs);
+    if (dayKey === clubDayKey(nowMs)) return t('op.stock.journal.today');
+    if (dayKey === clubDayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1).getTime())) {
+      return t('op.stock.journal.yesterday');
+    }
+    const [year, month, day] = dayKey.split('-').map(Number);
+    return dayOf(new Date(year, month - 1, day));
   };
 
   const exportCsv = () => {
@@ -145,13 +147,7 @@ export function JournalWorkspace({
       formatMoney: (minor) => minorToMajor(minor).toFixed(2),
       formatDateTime: (iso) => new Date(iso).toISOString().replace('T', ' ').slice(0, 16),
     });
-    const blob = new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `stock-journal-${new Date(nowMs).toISOString().slice(0, 10)}.csv`;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    downloadTextFile(`stock-journal-${new Date(nowMs).toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8');
   };
 
   const capReached = movements.length >= MOVEMENT_LIMIT;

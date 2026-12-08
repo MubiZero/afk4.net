@@ -1,5 +1,6 @@
+import { formatCountdown } from '@afk4/formatting';
 import { useI18n } from '@afk4/i18n';
-import { formatSupportCountdown, useSupportSessionCountdown } from './useSupportSessionCountdown';
+import { useSupportSessionCountdown } from './useSupportSessionCountdown';
 import type { SupportSession } from './supportSession';
 
 // Non-dismissible strip pinned above the shell for the whole duration of a support session — the
@@ -21,7 +22,7 @@ export function SupportModeBanner({ session, onExit }: {
       <span className="support-mode-banner-club">{session.organizationName}</span>
       <span className="support-mode-banner-reason">{session.reason}</span>
       <span className="support-mode-banner-time">
-        {t('op.support.banner.timeLeft', { time: formatSupportCountdown(remainingMs) })}
+        {t('op.support.banner.timeLeft', { time: formatCountdown(remainingMs / 1000) })}
       </span>
       <span className="support-mode-banner-audit">{t('op.support.banner.audit')}</span>
       <button type="button" className="support-mode-banner-exit" onClick={onExit}>

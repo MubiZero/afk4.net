@@ -109,6 +109,8 @@ public sealed class EfShopOrderServiceTransitionTests
         var accepted = await service.Workflow.AcceptAsync(Branch, order.Id, Staff, order.Version, CancellationToken.None);
         Assert.True(accepted.Succeeded);
         Assert.Equal(ShopOrderStatusNames.Accepted, accepted.Order!.Status);
+        Assert.True(order.CanCancel);
+        Assert.False(accepted.Order.CanCancel);
 
         var delivered = await service.Workflow.DeliverAsync(Branch, order.Id, Staff, accepted.Order.Version, CancellationToken.None);
         Assert.True(delivered.Succeeded);

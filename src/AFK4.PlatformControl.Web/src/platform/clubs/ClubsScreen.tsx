@@ -4,7 +4,7 @@ import { Page } from '@/components/layout/Page';
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@afk4/ui/react';
 import { EmptyState, ErrorState } from '@/components/ui/states';
-import { Loading, SkeletonLine } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonLine } from '@/components/ui/skeletons';
 import { useI18n, type MessageKey } from '@/i18n/I18nProvider';
 import type { PlatformApiClient } from '@/api/platformApi';
 import type { PulseOrganization } from '@/api/types';
@@ -68,7 +68,7 @@ export function ClubsScreen({ client, view, onViewChange, onOpenOrganization, on
       ) : null}
 
       {state.status === 'loading' ? (
-        <Loading><ClubsListSkeleton /></Loading>
+        <DeferredSkeleton><ClubsListSkeleton /></DeferredSkeleton>
       ) : state.status === 'error' ? (
         <ErrorState message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />
       ) : (

@@ -65,21 +65,21 @@ internal sealed record DevSeedOptions(string ConnectionString, string OperatorPa
     // рабочий нельзя даже по невнимательности.
     private const string DefaultOperatorPassword = "000000";
 
-    private static readonly string[] LocalHosts = ["localhost", "127.0.0.1", "::1"];
-
-    /// <summary>Локальный хост или база, названная учебной (<c>_dev</c>, <c>_test</c>), — только такую сид трогает.</summary>
+    /// <summary>Только база, названная учебной (<c>_dev</c>, <c>_test</c>), на любом хосте.</summary>
+    /// <remarks>
+    /// Хост не в счёт: боевая база за ssh-туннелем тоже выглядит как <c>localhost</c>,
+    /// а сид по умолчанию её удаляет.
+    /// </remarks>
     public static bool IsDisposableDatabase(string connectionString, out string refusal)
     {
         var builder = new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
         var database = builder.Database ?? string.Empty;
-        var hosts = (builder.Host ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var local = hosts.Length > 0 && hosts.All(host => LocalHosts.Contains(host, StringComparer.OrdinalIgnoreCase));
         var namedDisposable = database.EndsWith("_dev", StringComparison.OrdinalIgnoreCase)
             || database.EndsWith("_test", StringComparison.OrdinalIgnoreCase);
 
-        refusal = local || namedDisposable
+        refusal = namedDisposable
             ? string.Empty
-            : $"DevSeed refuses database '{database}' on '{builder.Host}': it is neither local nor named *_dev/*_test. "
+            : $"DevSeed refuses database '{database}' on '{builder.Host}': its name does not end with _dev or _test. "
                 + "Seeding writes demo accounts and, by default, drops the database.";
         return refusal.Length == 0;
     }
@@ -397,9 +397,9 @@ internal sealed class LocalDevSeed(PlatformDbContext dbContext, string operatorP
             Tariff(nightTariffId, "Ночной", true));
 
         dbContext.TariffVersions.AddRange(
-            TariffVersion(standardVersionId, standardTariffId, 1, 100, 10, 5),
-            TariffVersion(StableGuid(8102), vipTariffId, 1, 160, 10, 5),
-            TariffVersion(StableGuid(8103), nightTariffId, 1, 70, 60, 15));
+            TariffVersion(standardVersionId, standardTariffId, 1, 6000, 10, 5),
+            TariffVersion(StableGuid(8102), vipTariffId, 1, 9600, 10, 5),
+            TariffVersion(StableGuid(8103), nightTariffId, 1, 4200, 60, 15));
 
         dbContext.PackageDefinitions.AddRange(
             Package(StableGuid(8201), "3 часа", 28000, 3 * 3600, 15 * 60, 14),
@@ -419,7 +419,7 @@ internal sealed class LocalDevSeed(PlatformDbContext dbContext, string operatorP
         CreatedAtUtc = now.AddDays(-6)
     };
 
-    private TariffVersionEntity TariffVersion(Guid versionId, Guid tariffId, int version, long pricePerMinute, int minimumMinutes, int roundingMinutes) => new()
+    private TariffVersionEntity TariffVersion(Guid versionId, Guid tariffId, int version, long pricePerHour, int minimumMinutes, int roundingMinutes) => new()
     {
         TariffVersionId = versionId,
         TariffId = tariffId,
@@ -427,7 +427,7 @@ internal sealed class LocalDevSeed(PlatformDbContext dbContext, string operatorP
         BranchId = BranchId,
         VersionNumber = version,
         CurrencyCode = CurrencyCode,
-        PricePerMinuteMinorUnits = pricePerMinute,
+        PricePerHourMinorUnits = pricePerHour,
         MinimumBillableMinutes = minimumMinutes,
         RoundingIncrementMinutes = roundingMinutes,
         EffectiveFromUtc = now.AddDays(-5),

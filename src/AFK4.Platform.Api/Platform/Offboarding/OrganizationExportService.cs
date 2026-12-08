@@ -505,7 +505,7 @@ public sealed class OrganizationExportService(PlatformDbContext dbContext)
                 version.TariffId,
                 version.VersionNumber,
                 version.CurrencyCode,
-                version.PricePerMinuteMinorUnits,
+                version.PricePerHourMinorUnits,
                 version.MinimumBillableMinutes,
                 version.EffectiveFromUtc,
                 version.RetiredAtUtc
@@ -513,7 +513,7 @@ public sealed class OrganizationExportService(PlatformDbContext dbContext)
             .ToArrayAsync(cancellationToken);
 
         return Csv(
-            ["tariff_id", "branch_id", "name", "is_active", "version", "currency", "price_per_minute", "minimum_minutes", "effective_from", "retired_at"],
+            ["tariff_id", "branch_id", "name", "is_active", "version", "currency", "price_per_hour", "minimum_minutes", "effective_from", "retired_at"],
             versions.Select(version =>
             {
                 var tariff = tariffById.GetValueOrDefault(version.TariffId);
@@ -525,7 +525,7 @@ public sealed class OrganizationExportService(PlatformDbContext dbContext)
                     tariff is null ? string.Empty : tariff.IsActive ? "true" : "false",
                     version.VersionNumber.ToString(CultureInfo.InvariantCulture),
                     version.CurrencyCode,
-                    Money(version.PricePerMinuteMinorUnits),
+                    Money(version.PricePerHourMinorUnits),
                     version.MinimumBillableMinutes.ToString(CultureInfo.InvariantCulture),
                     Timestamp(version.EffectiveFromUtc),
                     version.RetiredAtUtc is null ? string.Empty : Timestamp(version.RetiredAtUtc.Value)

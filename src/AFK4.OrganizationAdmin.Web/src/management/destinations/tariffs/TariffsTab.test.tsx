@@ -52,7 +52,7 @@ const tariffs: TariffOptionDto[] = [{
   tariffId,
   tariffVersionId,
   name: 'Стандарт',
-  pricePerMinuteMinorUnits: 150, // 150/min => 9000/hour => 90.00 TJS
+  pricePerHourMinorUnits: 9000, // 90.00 TJS в час
   minimumBillableMinutes: 15,
   roundingIncrementMinutes: 5,
   isActive: true,
@@ -92,31 +92,6 @@ describe('TariffsTab', () => {
     expect(screen.getByRole('textbox', { name: 'Название тарифа' })).toHaveValue('Стандарт');
   });
 
-  // Список и форма читали пропавшее поле по-разному (0 в списке, 15/5 в форме) — «Сохранить» без
-  // единой правки тихо подменяло бы настоящее значение резервным. Контракт делает оба поля
-  // обязательными, так что сервер их не пропускает, но резерв на защитном чтении должен совпадать.
-  it('list and drawer fall back to the same minimum/rounding minutes when the server omits them', () => {
-    const incomplete = [{
-      tariffId,
-      tariffVersionId,
-      name: 'Без полей',
-      pricePerMinuteMinorUnits: 100,
-      isActive: true,
-      currencyCode: 'TJS',
-      effectiveFromUtc: '2026-01-01T00:00:00Z'
-    } as never];
-    wrap(
-      <TariffsTab tariffs={incomplete} currencyCode="TJS" backend={null} canManageTariffs={false} onReload={onReload} onFeedback={onFeedback} />
-    );
-    const row = screen.getByRole('button', { name: /Без полей/ });
-    expect(within(row).getByText('15 мин')).toBeTruthy();
-    expect(within(row).getByText('по 5 мин')).toBeTruthy();
-
-    fireEvent.click(row);
-    expect(screen.getByRole('textbox', { name: 'Минимум, мин' })).toHaveValue('15');
-    expect(screen.getByRole('textbox', { name: 'Шаг округления, мин' })).toHaveValue('5');
-  });
-
   it('"+ Тариф" opens the create modal and submits createTariff + createTariffVersion', async () => {
     wrap(<TariffsTab tariffs={tariffs} currencyCode="TJS" backend={backend as never} canManageTariffs onReload={onReload} onFeedback={onFeedback} />);
     fireEvent.click(screen.getByRole('button', { name: '+ Тариф' }));
@@ -130,7 +105,7 @@ describe('TariffsTab', () => {
     expect(createTariffVersion).toHaveBeenCalledWith('b1', 't-new', expect.objectContaining({
       organizationId: 'org',
       currencyCode: 'TJS',
-      pricePerMinuteMinorUnits: 150 // 90.00/hour -> 1.50/min -> 150 minor units
+      pricePerHourMinorUnits: 9000 // 90.00 в час как есть
     }));
     await waitFor(() => expect(onReload).toHaveBeenCalled());
   });
@@ -149,7 +124,7 @@ describe('TariffsTab', () => {
     }));
     await waitFor(() => expect(updateTariffVersion).toHaveBeenCalledWith('b1', tariffId, tariffVersionId, expect.objectContaining({
       organizationId: 'org',
-      pricePerMinuteMinorUnits: 150,
+      pricePerHourMinorUnits: 9000,
       isActive: true
     })));
   });

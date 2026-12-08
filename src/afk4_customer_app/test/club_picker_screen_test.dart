@@ -8,7 +8,6 @@ import 'package:afk4_customer_app/organization/club_card.dart';
 import 'package:afk4_customer_app/organization/club_details_sheet.dart';
 import 'package:afk4_customer_app/organization/club_map.dart';
 import 'package:afk4_customer_app/organization/club_picker_screen.dart';
-import 'package:afk4_customer_app/organization/opening_hours.dart';
 import 'package:afk4_customer_app/organization/nearby_location.dart';
 import 'package:afk4_customer_app/organization/organization.dart';
 import 'package:afk4_customer_app/organization/organization_directory.dart';
@@ -132,13 +131,13 @@ void main() {
           address: 'пр. Рудаки, 1',
           description: 'Зал с новыми видеокартами',
           workingHours: [
-            OpeningDay(dayOfWeek: 1, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            OpeningDay(dayOfWeek: 2, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            OpeningDay(dayOfWeek: 3, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            OpeningDay(dayOfWeek: 4, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            OpeningDay(dayOfWeek: 5, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            OpeningDay(dayOfWeek: 6, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            OpeningDay(dayOfWeek: 7, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+            BranchWorkingHoursDayDto(dayOfWeek: 1, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+            BranchWorkingHoursDayDto(dayOfWeek: 2, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+            BranchWorkingHoursDayDto(dayOfWeek: 3, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+            BranchWorkingHoursDayDto(dayOfWeek: 4, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+            BranchWorkingHoursDayDto(dayOfWeek: 5, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+            BranchWorkingHoursDayDto(dayOfWeek: 6, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+            BranchWorkingHoursDayDto(dayOfWeek: 7, isClosed: false, openTime: '10:00', closeTime: '23:00'),
           ],
         ),
         ClubPlace(
@@ -179,13 +178,13 @@ void main() {
           name: 'На Рудаки',
           city: 'Душанбе',
           workingHours: [
-            OpeningDay(dayOfWeek: 1, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            OpeningDay(dayOfWeek: 2, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            OpeningDay(dayOfWeek: 3, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            OpeningDay(dayOfWeek: 4, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            OpeningDay(dayOfWeek: 5, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            OpeningDay(dayOfWeek: 6, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            OpeningDay(dayOfWeek: 7, isClosed: true),
+            BranchWorkingHoursDayDto(dayOfWeek: 1, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+            BranchWorkingHoursDayDto(dayOfWeek: 2, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+            BranchWorkingHoursDayDto(dayOfWeek: 3, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+            BranchWorkingHoursDayDto(dayOfWeek: 4, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+            BranchWorkingHoursDayDto(dayOfWeek: 5, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+            BranchWorkingHoursDayDto(dayOfWeek: 6, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+            BranchWorkingHoursDayDto(dayOfWeek: 7, isClosed: true),
           ],
         ),
       ],
@@ -212,13 +211,13 @@ void main() {
   // туда, где есть куда сесть.
   group('свободные места на карточке', () {
     const week = [
-      OpeningDay(dayOfWeek: 1, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-      OpeningDay(dayOfWeek: 2, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-      OpeningDay(dayOfWeek: 3, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-      OpeningDay(dayOfWeek: 4, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-      OpeningDay(dayOfWeek: 5, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-      OpeningDay(dayOfWeek: 6, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-      OpeningDay(dayOfWeek: 7, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+      BranchWorkingHoursDayDto(dayOfWeek: 1, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+      BranchWorkingHoursDayDto(dayOfWeek: 2, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+      BranchWorkingHoursDayDto(dayOfWeek: 3, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+      BranchWorkingHoursDayDto(dayOfWeek: 4, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+      BranchWorkingHoursDayDto(dayOfWeek: 5, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+      BranchWorkingHoursDayDto(dayOfWeek: 6, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+      BranchWorkingHoursDayDto(dayOfWeek: 7, isClosed: false, openTime: '10:00', closeTime: '23:00'),
     ];
 
     Organization clubWith({required int seats, required int free}) => Organization(
@@ -325,7 +324,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Душанбе, пр. Рудаки, 1'), findsOneWidget);
-    expect(find.text('от 15,00 с. в час'), findsOneWidget);
+    expect(find.text('от 15 с. в час'), findsOneWidget);
     expect(find.text('40 мест'), findsOneWidget);
     expect(find.text('4,6'), findsOneWidget);
   });
@@ -566,7 +565,7 @@ void main() {
 
     expect(find.text('Ваши клубы'), findsOneWidget);
     expect(find.text('Все клубы'), findsOneWidget);
-    expect(find.textContaining('120,00 с.'), findsOneWidget);
+    expect(find.textContaining('120 с.'), findsOneWidget);
     expect(find.textContaining('Удержано под бронь'), findsOneWidget);
   });
 

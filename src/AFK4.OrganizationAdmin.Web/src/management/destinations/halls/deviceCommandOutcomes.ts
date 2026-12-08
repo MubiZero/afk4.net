@@ -1,9 +1,12 @@
+import type { DeviceCommandOutcomeName } from '@afk4/contracts';
 import type { MessageKey } from '@afk4/i18n';
 
 // Чем закончилась команда на ПК. Агент присылает машинное имя исхода (DeviceCommandOutcomeNames),
 // а словами о нём говорит уже клуб — на своём языке. Раньше приезжала готовая английская фраза
-// вроде «Workstation locked (nothing)», и администратор читал её как есть.
-const OUTCOME_LABELS: Record<string, MessageKey> = {
+// вроде «Workstation locked (nothing)», и администратор читал её как есть. Таблица полная по
+// типу: исход, который агент завёл, а экран не подписал, — ошибка компиляции, а не пустая строка
+// журнала.
+const OUTCOME_LABELS: Record<DeviceCommandOutcomeName, MessageKey> = {
   accepted: 'op.helper.cmdOutcome.accepted',
   'lease-accepted': 'op.helper.cmdOutcome.leaseAccepted',
   'lease-refreshed': 'op.helper.cmdOutcome.leaseRefreshed',
@@ -33,5 +36,5 @@ const OUTCOME_LABELS: Record<string, MessageKey> = {
 
 export function commandOutcomeLabelKey(outcome: string | null | undefined): MessageKey | null {
   if (!outcome) return null;
-  return OUTCOME_LABELS[outcome] ?? null;
+  return Object.hasOwn(OUTCOME_LABELS, outcome) ? OUTCOME_LABELS[outcome as DeviceCommandOutcomeName] : null;
 }

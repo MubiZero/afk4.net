@@ -25,9 +25,16 @@ class PlayerApiException implements Exception {
         _ => null,
       };
 
+  /// Сколько попыток ввести код из SMS осталось. null — сервер не сказал или попыток нет:
+  /// «осталось 0» человеку ничего не объясняет, ему нужен новый код.
+  int? get attemptsLeft => switch (detailAsInt('remainingAttempts')) {
+        final int left when left > 0 => left,
+        _ => null,
+      };
+
   /// Клуб выбран, а счёта в нём у человека ещё нет. Это не сбой: счёт открывается первым
   /// действием — бронью или пополнением, — и до него в клубе просто нечего показывать.
-  bool get isNoAccountInClub => statusCode == 409 && message == 'club_not_selected';
+  bool get isNoAccountInClub => statusCode == 409 && message == PlayerAccessErrorCodeNames.clubNotSelected;
 
   /// Запрос не дошёл до сервера: связи нет, она оборвалась или ответа не дождались. Отличать
   /// это от отказа обязательно — «попробуйте ещё раз» уместно только здесь.
@@ -306,6 +313,13 @@ class PlayerApiClient {
     final list = await getJsonList('/api/me/branches/${Uri.encodeComponent(branchId)}/tariffs');
     return list.map((item) => _parse(item, TariffOptionDto.fromJson)).toList();
   }
+
+  /// Что можно купить, сев за ПК с этим кодом: тарифы, варианты времени и готовые суммы. Всё
+  /// считает сервер тем же расчётом, что и списание, — приложение ничего не угадывает. Неверный
+  /// код считается попыткой, как и при старте: 400 `seating_code_invalid`, 429 при переборе.
+  Future<PlayerStartOffersDto> getStartOffers(String seatingCode) async => _parse(
+      await getJson('/api/me/this-pc/start-offers?seatingCode=${Uri.encodeQueryComponent(seatingCode)}'),
+      PlayerStartOffersDto.fromJson);
 
   /// Пакеты часов в прайсе филиала. Пустой список — клуб не продаёт пакеты, и это не ошибка.
   Future<List<PackageOptionDto>> getPackages(String branchId) async {
@@ -678,7 +692,7 @@ class PlayerApiClient {
     required String currencyCode,
     required String idempotencyKey,
     String? branchId,
-    String method = 'counter',
+    String method = TopUpMethodNames.counter,
   }) async {
     final body = await sendJson('POST', '/api/me/wallet/top-up-intent', {
       'amountMinorUnits': amountMinorUnits,
@@ -698,12 +712,12 @@ class PlayerApiClient {
     return _parse(await sendJson('GET', '/api/me/wallet/top-up-methods'), PlayerTopUpMethodsDto.fromJson);
   }
 
-  /// Что банк думает о заявке: `paid`, `failed` или `pending`. Ответ «оплачено» приходит
+  /// Что банк думает о заявке: одно из [BankPaymentStatusNames]. Ответ «оплачено» приходит
   /// только после того, как деньги зачислены в кошелёк.
   Future<String> eskhataPaymentStatus(String paymentIntentId) async {
     final body = await sendJson(
         'POST', '/api/me/wallet/top-up-intents/$paymentIntentId/eskhata-status');
-    return body['payment'] as String? ?? 'pending';
+    return body['payment'] as String? ?? BankPaymentStatusNames.pending;
   }
 
   /// Сообщить серверу, куда слать пуши. Ответ пустой — проверяем только, что он не отказ:

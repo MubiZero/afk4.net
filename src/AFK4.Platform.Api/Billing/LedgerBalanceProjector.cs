@@ -11,7 +11,6 @@ public sealed record ClubBalances(long WalletMinorUnits, long HeldMinorUnits, lo
 
 public static class LedgerBalanceProjector
 {
-    private const string DefaultCurrencyCode = "TJS";
 
     public static async Task<WalletSummaryDto?> GetWalletSummaryAsync(
         PlatformDbContext dbContext,
@@ -40,7 +39,7 @@ public static class LedgerBalanceProjector
                 $"Cannot project wallet summary for player account '{playerAccountId}' because ledger entries contain multiple currencies.");
         }
 
-        var currencyCode = currencyCodes.SingleOrDefault() ?? DefaultCurrencyCode;
+        var currencyCode = currencyCodes.SingleOrDefault() ?? CurrencyCodes.Default;
 
         var entries = await dbContext.LedgerEntries
             .AsNoTracking()

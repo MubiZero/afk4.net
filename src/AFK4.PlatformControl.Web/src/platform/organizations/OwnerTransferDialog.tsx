@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
-import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
-import { useBlockedReason } from '@afk4/ui/react';
+import { Field, useBlockedReason } from '@afk4/ui/react';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
@@ -22,7 +21,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 
 export function OwnerTransferDialog({ client, organizationId, onClose, onTransferred }: Props) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const [newOwnerEmail, setNewOwnerEmail] = useState('');
   const [reason, setReason] = useState('');
   const [pending, setPending] = useState(false);
@@ -40,9 +39,9 @@ export function OwnerTransferDialog({ client, organizationId, onClose, onTransfe
     try {
       await client.transferOwner(organizationId, { newOwnerEmail: newOwnerEmail.trim(), reason: reason.trim() });
       onTransferred();
-      toast({ title: t('platform.organization.ownerTransferDialog.updated'), variant: 'success' });
+      toast.success(t('platform.organization.ownerTransferDialog.updated'));
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }

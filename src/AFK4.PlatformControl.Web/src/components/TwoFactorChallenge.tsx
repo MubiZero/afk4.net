@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { AlertTriangle, ArrowRight, Loader2 } from 'lucide-react';
+import { AlertTriangle, ArrowRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { describeTwoFactorError } from '../api/describeApiError';
 import { useI18n } from '../i18n/I18nProvider';
 import { useChallengeExpiry } from './useChallengeExpiry';
@@ -81,11 +82,10 @@ export function TwoFactorChallenge({ onSubmit, onCancel, expiresAtUtc, onExpired
           />
         </div>
 
-        <button type="submit" className="ui-btn ui-btn--primary ui-btn--block" disabled={isSubmitting || code.trim().length === 0}>
-          {isSubmitting ? <Loader2 className="ui-spinner" aria-hidden="true" /> : null}
+        <Button type="submit" block busy={isSubmitting} disabled={code.trim().length === 0}>
           {isSubmitting ? t('auth.twoFactor.action.confirming') : t('auth.twoFactor.action.confirm')}
           {isSubmitting ? null : <ArrowRight aria-hidden="true" />}
-        </button>
+        </Button>
 
         <button type="button" className="ui-password-toggle" onClick={onCancel} disabled={isSubmitting}>
           {t('auth.twoFactor.action.back')}

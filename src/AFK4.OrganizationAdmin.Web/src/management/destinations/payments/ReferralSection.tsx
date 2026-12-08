@@ -1,3 +1,4 @@
+import { Switch } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { currencySymbol } from '@afk4/money';
 import { LoadFailureState } from '../../../operatorPrimitives';
@@ -41,17 +42,7 @@ export function ReferralSection({ controller: c, currencyCode, hasBackend }: Pro
     <>
       <div className={`payset-rule${c.enabled ? ' is-on' : ''}`}>
         <div className="payset-rule-top">
-          <label className="payset-switch">
-            <input
-              type="checkbox"
-              aria-label={t('op.referral.enabled')}
-              checked={c.enabled}
-              disabled={c.disabled}
-              onChange={(event) => c.setEnabled(event.currentTarget.checked)}
-            />
-            <span className="payset-track" />
-            <span className="payset-knob" />
-          </label>
+          <Switch aria-label={t('op.referral.enabled')} checked={c.enabled} disabled={c.disabled} onCheckedChange={c.setEnabled} />
           <div className="payset-rule-text">
             <div className="payset-rule-name">{t('op.referral.enabled')}</div>
             <div className="payset-rule-hint">{t('op.referral.enabledHint')}</div>

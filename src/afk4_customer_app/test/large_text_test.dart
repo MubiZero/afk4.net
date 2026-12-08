@@ -203,13 +203,41 @@ Object? _route(String path, {required bool session}) => switch (path) {
               'tariffRuleVersionId': 'r$id',
               'versionNumber': 1,
               'currencyCode': 'TJS',
-              'pricePerMinuteMinorUnits': 25,
+              'pricePerHourMinorUnits': 1500,
               'minimumBillableMinutes': 30,
               'roundingIncrementMinutes': 5,
               'effectiveFromUtc': '2026-01-01T00:00:00Z',
               'appliesNow': true,
             },
         ],
+      '/api/me/this-pc/start-offers' => {
+          'seatLabel': 'ПК-02',
+          'zoneName': 'Зал',
+          'timeZone': 'Asia/Dushanbe',
+          'balance': _money(45000),
+          'packages': [],
+          'tariffs': [
+            for (final (id, name) in [('tv1', 'Стандарт'), ('tv2', 'VIP с мягким креслом')])
+              {
+                'tariffVersionId': id,
+                'tariffRuleVersionId': 'r$id',
+                'name': name,
+                'pricePerHour': _money(1500),
+                'appliesNow': true,
+                'options': [
+                  for (final minutes in [60, 120, 180, 300])
+                    {
+                      'minutes': minutes,
+                      'billableMinutes': minutes,
+                      'endsAtUtc': _iso(Duration(minutes: minutes)),
+                      'amount': _money(1500 * minutes ~/ 60),
+                      'balanceAfter': _money(45000 - 1500 * minutes ~/ 60),
+                      'affordable': true,
+                    },
+                ],
+              },
+          ],
+        },
       '/api/me/reservations/quote' => {
           'tariffVersionId': 'tv1',
           'tariffName': 'Стандарт',

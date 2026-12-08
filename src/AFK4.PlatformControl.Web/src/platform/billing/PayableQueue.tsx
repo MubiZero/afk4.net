@@ -1,3 +1,4 @@
+import { formatMinorUnits } from '@afk4/i18n';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -5,12 +6,11 @@ import { RowActions } from '@afk4/ui/react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { ErrorState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonRows } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonRows } from '@/components/ui/skeletons';
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useAttemptKey } from '@/api/useAttemptKey';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatMoney } from '@afk4/money';
 import type { InvoicesApi } from '@/api/platformClients/invoices';
 import type { InvoiceListItem } from '@/api/types';
 import { useInvoices } from './useInvoices';
@@ -22,7 +22,7 @@ type Action = { kind: 'markPaid' | 'void'; invoice: InvoiceListItem };
 // подписок: он отвечал на вопрос «что вообще есть», а не на рабочий «кто не заплатил».
 export function PayableQueue({ client, canManage }: { client: InvoicesApi; canManage: boolean }) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const state = useInvoices(client);
   const [action, setAction] = useState<Action | null>(null);
   const [pending, setPending] = useState(false);
@@ -35,16 +35,16 @@ export function PayableQueue({ client, canManage }: { client: InvoicesApi; canMa
       const key = attempt.forSubject({ action: action.kind, invoiceId: action.invoice.invoiceId, reason });
       if (action.kind === 'markPaid') {
         await client.markInvoicePaid(action.invoice.invoiceId, reason.length > 0 ? reason : null, key);
-        toast({ title: t('platform.billing.markPaid.done'), variant: 'success' });
+        toast.success(t('platform.billing.markPaid.done'));
       } else {
         await client.voidInvoice(action.invoice.invoiceId, reason, key);
-        toast({ title: t('platform.billing.void.done'), variant: 'success' });
+        toast.success(t('platform.billing.void.done'));
       }
       attempt.done();
       setAction(null);
       if (state.status === 'ready') state.retry();
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }
@@ -52,11 +52,11 @@ export function PayableQueue({ client, canManage }: { client: InvoicesApi; canMa
 
   if (state.status === 'loading') {
     return (
-      <Loading>
+      <DeferredSkeleton>
         <SkeletonCard description>
           <SkeletonRows as="ul" rows={3} className="pc-queue" rowClassName="pc-queue-row" trailing={canManage} />
         </SkeletonCard>
-      </Loading>
+      </DeferredSkeleton>
     );
   }
   if (state.status === 'error') return <ErrorState message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />;
@@ -74,7 +74,7 @@ export function PayableQueue({ client, canManage }: { client: InvoicesApi; canMa
           <div className="pc-debt-summary">
             <Badge variant="warning">{t('platform.billing.queue.count', { count: queue.length })}</Badge>
             <span className="pc-debt-summary-amount ui-money">
-              {totals.map(total => formatMoney(total.amountMinorUnits, total.currencyCode)).join(' · ')}
+              {totals.map(total => formatMinorUnits(total.amountMinorUnits, total.currencyCode)).join(' · ')}
             </span>
           </div>
         ) : null}
@@ -94,7 +94,7 @@ export function PayableQueue({ client, canManage }: { client: InvoicesApi; canMa
                 <Badge variant={INVOICE_STATUS_VARIANT[invoice.status] ?? 'outline'}>
                   {INVOICE_STATUS_LABEL[invoice.status] !== undefined ? t(INVOICE_STATUS_LABEL[invoice.status]) : invoice.status}
                 </Badge>
-                <span className="pc-queue-amount ui-money">{formatMoney(invoice.amountMinorUnits, invoice.currencyCode)}</span>
+                <span className="pc-queue-amount ui-money">{formatMinorUnits(invoice.amountMinorUnits, invoice.currencyCode)}</span>
                 {canManage ? (
                   // Аннулирование — необратимое и редкое: в «⋯», а не красной кнопкой рядом с оплатой.
                   <span className="pc-cell-actions">

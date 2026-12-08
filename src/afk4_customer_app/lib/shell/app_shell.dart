@@ -16,6 +16,7 @@ import '../push/push_service.dart';
 import '../profile/profile_screen.dart';
 import '../reservations/reservations_screen.dart';
 import '../wallet/wallet_screen.dart';
+import '../money/money.dart';
 import 'network_ban_note.dart';
 import 'push_note.dart';
 
@@ -253,7 +254,7 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final booking = _enabled('online_booking');
+    final booking = _enabled(PlatformFeatureNames.onlineBooking);
     final place = _placeName ?? widget.organization.name;
 
     final sections = <(AppSection, Widget screen, NavigationDestination tab)>[
@@ -316,7 +317,7 @@ class _AppShellState extends State<AppShell> {
           features: _features,
           accountOpen: _accountOpen,
           branch: _branch,
-          currencyCode: widget.organization.currencyCode ?? 'TJS',
+          currencyCode: widget.organization.currencyCode ?? defaultCurrencyCode,
           onPhoneVerified: () => setState(() => _phoneVerifiedNow = true),
           onAccountOpened: widget.onAccountOpened,
           active: _section == AppSection.wallet,

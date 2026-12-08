@@ -40,6 +40,17 @@ export interface ContractNames {
   values: { name: string; value: string; doc: string[] }[];
 }
 
+/**
+ * Числовые правила: `public static class ReviewLimits { public const int ReplyMax = 1000; }`. Экраны
+ * проверяют то же самое до отправки, поэтому число должно приезжать отсюда, а не жить копией.
+ */
+export interface ContractConstants {
+  name: string;
+  file: string;
+  doc: string[];
+  values: { name: string; type: 'int' | 'long'; value: number | number[]; doc: string[] }[];
+}
+
 function sourceFiles(dir: string, found: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     if (entry === 'bin' || entry === 'obj') continue;
@@ -230,22 +241,83 @@ export function parseContracts(contractsRoot: string): ContractRecord[] {
 }
 
 /**
- * Классы `*Names` — словари кодов, которые ходят по сети строками: состояния, типы, причины.
- * Берутся только `public const string`: остальное в таком классе (список «все», проверка) —
- * производное от значений, а не значение с провода.
+ * Верхний уровень тела класса: всё, что внутри вложенных фигурных скобок (тела методов,
+ * инициализаторы), вырезано. Иначе константа из соседнего метода сошла бы за член класса.
+ * Скобки внутри строк и комментариев не считаются: маршрут `"/api/{id}"` — значение, а не блок.
+ */
+function topLevel(body: string): string {
+  let depth = 0;
+  let result = '';
+  let index = 0;
+  while (index < body.length) {
+    let end = index + 1;
+    if (body.startsWith('//', index)) {
+      end = body.indexOf('\n', index);
+      if (end < 0) end = body.length;
+    } else if (body[index] === '"' || body.startsWith('@"', index) || body.startsWith('$"', index)) {
+      const verbatim = body[index] === '@';
+      end = body.indexOf('"', index) + 1;
+      while (end < body.length) {
+        if (!verbatim && body[end] === '\\') end += 2;
+        else if (body[end] === '"' && verbatim && body[end + 1] === '"') end += 2;
+        else if (body[end] === '"') { end += 1; break; }
+        else end += 1;
+      }
+    } else if (body[index] === '{') {
+      depth += 1;
+    } else if (body[index] === '}') {
+      depth -= 1;
+      index = end;
+      continue;
+    }
+    if (depth === 0) result += body.slice(index, end);
+    index = end;
+  }
+  return result;
+}
+
+/** Классы с особым разбором: числа (`*Limits`, `*Format`) и шаблоны (`*Patterns`). */
+const NOT_A_DICTIONARY = /(?:Limits|Format|Patterns)$/;
+
+/**
+ * Словари кодов, которые ходят по сети строками: состояния, типы, причины, коды отказов, маршруты.
+ *
+ * Класс `*Names` — словарь по имени: из него берутся `public const string`, а остальное (список
+ * «все», проверка) — производное от значений, а не значение с провода. Любой другой статический
+ * класс тоже словарь, если все его константы — строки: `SupportedLocales`, `AdRoutes`,
+ * `PlayerShellWarningKinds`. Раньше генератор брал только `*Names`, и клиенты держали копии
+ * остальных классов руками. Класс, где строка соседствует с числом (`ShellPipeProtocol`), —
+ * не словарь, а описание протокола: он остаётся серверным.
  */
 export function parseNames(contractsRoot: string): ContractNames[] {
   const found: ContractNames[] = [];
   for (const file of sourceFiles(contractsRoot)) {
     const source = readFileSync(file, 'utf8');
     const relative = file.slice(contractsRoot.length + 1).split(sep).join('/');
-    for (const match of source.matchAll(/public\s+static\s+class\s+([A-Za-z0-9_]+Names)\s*\{/g)) {
+    for (const match of source.matchAll(/public\s+static\s+class\s+([A-Za-z0-9_]+)\s*\{/g)) {
+      const name = match[1];
+      if (NOT_A_DICTIONARY.test(name)) continue;
       const open = match.index! + match[0].length - 1;
-      const body = source.slice(open + 1, matching(source, open, '{', '}'));
-      const values = [...body.matchAll(/public\s+const\s+string\s+([A-Za-z0-9_]+)\s*=\s*"([^"]*)"\s*;/g)]
-        .map((constant) => ({ name: constant[1], value: constant[2], doc: docAbove(body, constant.index!) }));
+      const body = topLevel(source.slice(open + 1, matching(source, open, '{', '}')));
+      const constants = [...body.matchAll(/public\s+const\s+([A-Za-z0-9_.]+)\s+([A-Za-z0-9_]+)\s*=\s*([^;]+);/g)];
+      const byName = name.endsWith('Names');
+      if (!byName && (constants.length === 0 || constants.some((constant) => constant[1] !== 'string'))) continue;
+      const values: ContractNames['values'] = [];
+      for (const constant of constants) {
+        if (constant[1] !== 'string') continue;
+        const expression = constant[3].trim();
+        // `nameof(RegisterDeviceAsync)` — это и есть строка «RegisterDeviceAsync».
+        const literal = /^"([^"\\]*)"$/.exec(expression) ?? /^nameof\(([A-Za-z0-9_]+)\)$/.exec(expression);
+        if (literal === null) {
+          // Строка из выражения (`= Other.Code`, `$"..."`) в словаре по имени молча пропускалась
+          // всегда; в новом словаре это отказ: клиент получил бы класс без половины значений.
+          if (byName) continue;
+          throw new Error(`${name} (${relative}): константа ${constant[2]} — не строковый литерал, генератор её не перенесёт.`);
+        }
+        values.push({ name: constant[2], value: literal[1], doc: docAbove(body, constant.index!) });
+      }
       if (values.length === 0) continue;
-      found.push({ name: match[1], file: relative, doc: docAbove(source, match.index!), values });
+      found.push({ name, file: relative, doc: docAbove(source, match.index!), values });
     }
   }
   const byName = new Map<string, string>();
@@ -253,6 +325,105 @@ export function parseNames(contractsRoot: string): ContractNames[] {
     const other = byName.get(names.name);
     if (other !== undefined) throw new Error(`Словарь ${names.name} объявлен дважды: ${other} и ${names.file}.`);
     byName.set(names.name, names.file);
+  }
+  return found.sort((left, right) => left.name.localeCompare(right.name));
+}
+
+/**
+ * Шаблоны проверки: `public static class GameLibraryPatterns { public const string SteamAppId = @"^[0-9]+$"; }`.
+ * Сервер строит из той же строки `[GeneratedRegex]`, экраны — `RegExp`, и правило ввода живёт в
+ * одном месте. Флаг пишется соседней константой `XOptions` типа `RegexOptions` — её же получает
+ * атрибут на сервере. Понятен только `IgnoreCase`: остальные флаги в JS и Dart означают другое или
+ * не существуют, и молча их потерять хуже, чем отказаться.
+ */
+export interface ContractPatterns {
+  name: string;
+  file: string;
+  doc: string[];
+  values: { name: string; source: string; ignoreCase: boolean; doc: string[] }[];
+}
+
+/** Тело строкового литерала C#: дословного (`@"..."`, кавычка удвоена) или обычного (escape как в JSON). */
+function stringLiteral(expression: string, where: string): string {
+  const text = expression.trim();
+  const verbatim = /^@"((?:[^"]|"")*)"$/.exec(text);
+  if (verbatim !== null) return verbatim[1].replace(/""/g, '"');
+  if (/^"(?:[^"\\]|\\.)*"$/.test(text)) return JSON.parse(text) as string;
+  throw new Error(`${where}: «${expression}» — не строковый литерал.`);
+}
+
+export function parsePatterns(contractsRoot: string): ContractPatterns[] {
+  const found: ContractPatterns[] = [];
+  for (const file of sourceFiles(contractsRoot)) {
+    const source = readFileSync(file, 'utf8');
+    const relative = file.slice(contractsRoot.length + 1).split(sep).join('/');
+    for (const match of source.matchAll(/public\s+static\s+class\s+([A-Za-z0-9_]+Patterns)\s*\{/g)) {
+      const open = match.index! + match[0].length - 1;
+      const body = topLevel(source.slice(open + 1, matching(source, open, '{', '}')));
+      const where = `${match[1]} (${relative})`;
+      const constants = [...body.matchAll(/public\s+const\s+([A-Za-z0-9_.]+)\s+([A-Za-z0-9_]+)\s*=\s*([^;]+);/g)];
+      const options = new Map<string, string>();
+      const values: ContractPatterns['values'] = [];
+      for (const constant of constants) {
+        if (constant[1] === 'RegexOptions') {
+          options.set(constant[2], constant[3].trim());
+          continue;
+        }
+        if (constant[1] !== 'string') throw new Error(`${where}: константа ${constant[2]} типа ${constant[1]} — в классе шаблонов только строки и RegexOptions.`);
+        values.push({ name: constant[2], source: stringLiteral(constant[3], where), ignoreCase: false, doc: docAbove(body, constant.index!) });
+      }
+      for (const [optionName, expression] of options) {
+        const pattern = values.find((value) => `${value.name}Options` === optionName);
+        if (pattern === undefined) throw new Error(`${where}: ${optionName} не называет шаблон — ждётся имя шаблона и Options.`);
+        if (expression !== 'RegexOptions.IgnoreCase') throw new Error(`${where}: ${optionName} = ${expression}; генератор переносит только RegexOptions.IgnoreCase.`);
+        pattern.ignoreCase = true;
+      }
+      if (values.length === 0) continue;
+      found.push({ name: match[1], file: relative, doc: docAbove(source, match.index!), values });
+    }
+  }
+  return found.sort((left, right) => left.name.localeCompare(right.name));
+}
+
+/** `24 * 60`, `100_000_000`, `2 * 1024 * 1024`: только числа, `_`, `+`, `*` и скобки. */
+function numericExpression(expression: string, where: string): number {
+  const text = expression.replace(/_/g, '').trim();
+  if (!/^[\d\s+*()]+$/.test(text)) throw new Error(`${where}: константа «${expression}» не число и не произведение чисел.`);
+  const value = Function(`"use strict"; return (${text});`)() as number;
+  if (!Number.isSafeInteger(value)) throw new Error(`${where}: «${expression}» выходит за точные целые JavaScript.`);
+  return value;
+}
+
+/**
+ * Классы `*Limits` и `*Format`: целые константы и списки целых (`IReadOnlyList<long> X = [1, 2]`).
+ * Остальное в таком классе (TimeSpan, проверки) — производное или серверное, на провод не идёт.
+ */
+export function parseConstants(contractsRoot: string): ContractConstants[] {
+  const found: ContractConstants[] = [];
+  for (const file of sourceFiles(contractsRoot)) {
+    const source = readFileSync(file, 'utf8');
+    const relative = file.slice(contractsRoot.length + 1).split(sep).join('/');
+    for (const match of source.matchAll(/public\s+static\s+class\s+([A-Za-z0-9_]+(?:Limits|Format))\s*\{/g)) {
+      const open = match.index! + match[0].length - 1;
+      const body = source.slice(open + 1, matching(source, open, '{', '}'));
+      const where = `${match[1]} (${relative})`;
+      const values: ContractConstants['values'] = [];
+      for (const constant of body.matchAll(/public\s+const\s+(int|long)\s+([A-Za-z0-9_]+)\s*=\s*([^;]+);/g)) {
+        values.push({ name: constant[2], type: constant[1] as 'int' | 'long', value: numericExpression(constant[3], where), doc: docAbove(body, constant.index!) });
+      }
+      for (const list of body.matchAll(/public\s+static\s+readonly\s+IReadOnlyList<(int|long)>\s+([A-Za-z0-9_]+)\s*=\s*\[([^\]]*)\]\s*;/g)) {
+        const items = list[3].split(',').map((item) => item.trim()).filter((item) => item.length > 0).map((item) => numericExpression(item, where));
+        values.push({ name: list[2], type: list[1] as 'int' | 'long', value: items, doc: docAbove(body, list.index!) });
+      }
+      if (values.length === 0) continue;
+      found.push({ name: match[1], file: relative, doc: docAbove(source, match.index!), values });
+    }
+  }
+  const byName = new Map<string, string>();
+  for (const constants of found) {
+    const other = byName.get(constants.name);
+    if (other !== undefined) throw new Error(`Класс ${constants.name} объявлен дважды: ${other} и ${constants.file}.`);
+    byName.set(constants.name, constants.file);
   }
   return found.sort((left, right) => left.name.localeCompare(right.name));
 }

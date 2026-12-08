@@ -19,21 +19,12 @@ import '../shell/actions.dart';
 import '../shell/empty_state.dart';
 import '../theme/space.dart';
 import '../shell/app_scaffold.dart';
+import '../shell/api_error_text.dart';
 
 /// Часы пакета для показа. Секунды — единица сервера, человек считает часами, и «5 ч»
 /// читается там, где «18000 с» не значит ничего. Неполный час показывается с минутами,
 /// потому что пакет на 90 минут — обычное дело.
-///
-/// Единицы берутся из тех же строк, что и длительность визита в истории: два разных «мин»
-/// в одном приложении — это два места, где перевод разъедется.
-String formatPackageDuration(L l, int seconds) {
-  final totalMinutes = seconds ~/ 60;
-  final hours = totalMinutes ~/ 60;
-  final minutes = totalMinutes % 60;
-  if (hours == 0) return l.customerHistoryDurationMinutes('$minutes');
-  if (minutes == 0) return l.customerPackagesHours('$hours');
-  return l.customerHistoryDurationHoursMinutes('$hours', '$minutes');
-}
+String formatPackageDuration(L l, int seconds) => formatDurationMinutes(l, seconds ~/ 60);
 
 /// Пакеты часов: предоплата вперёд, час дешевле поминутного тарифа.
 ///
@@ -100,11 +91,20 @@ class _PackagesScreenState extends State<PackagesScreen> {
 
   Future<void> _buy(PackageOptionDto offer) async {
     final l = L.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => _ConfirmDialog(offer: offer),
+    final locale = Localizations.localeOf(context).languageCode;
+    final confirmed = await confirmAction(
+      context,
+      title: offer.name,
+      // Сумма и время в вопросе, а не только в карточке: подтверждают то, что видят в
+      // подтверждении.
+      body: l.customerPackagesConfirm(
+        formatMoney(offer.priceMinorUnits, offer.currencyCode, locale: locale),
+        formatPackageDuration(l, offer.totalSeconds),
+      ),
+      cancelLabel: l.customerPackagesCancel,
+      confirmLabel: l.customerPackagesBuy,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     setState(() {
       _buyingId = offer.packageDefinitionId;
@@ -124,20 +124,15 @@ class _PackagesScreenState extends State<PackagesScreen> {
         _buyingId = null;
         _walletChanged = true;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.customerPackagesBought(offer.name))),
-      );
+      showToast(context, l.customerPackagesBought(offer.name));
       await _load();
     } on PlayerApiException catch (error) {
       if (!mounted) return;
       setState(() {
         _buyingId = null;
-        _error = switch (error.message) {
-          _ when error.isOffline => l.customerErrorOffline,
-          'insufficient_funds' => l.customerPackagesErrFunds,
-          'FeatureDisabled' => l.customerErrorFeatureOff,
-          _ => l.customerPackagesErrGeneric,
-        };
+        _error = error.describe(l,
+            codes: {BillingErrorCodeNames.insufficientFunds: l.customerPackagesErrFunds},
+            fallback: l.customerPackagesErrGeneric);
       });
     } catch (_) {
       // Любой другой сбой обязан вернуть кнопку в рабочее состояние: висящее «Покупаем…»
@@ -222,38 +217,6 @@ class _PackagesScreenState extends State<PackagesScreen> {
               child: _MinePackageCard(package: package, locale: locale, clock: widget.clock),
             ),
         ],
-      ],
-    );
-  }
-}
-
-class _ConfirmDialog extends StatelessWidget {
-  const _ConfirmDialog({required this.offer});
-
-  final PackageOptionDto offer;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = L.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
-
-    return AlertDialog(
-      title: Text(offer.name),
-      // Сумма и время в вопросе, а не только в карточке: подтверждают то, что видят в
-      // подтверждении.
-      content: Text(l.customerPackagesConfirm(
-        formatMoney(offer.priceMinorUnits, offer.currencyCode, locale: locale),
-        formatPackageDuration(l, offer.totalSeconds),
-      )),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l.customerPackagesCancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l.customerPackagesBuy),
-        ),
       ],
     );
   }

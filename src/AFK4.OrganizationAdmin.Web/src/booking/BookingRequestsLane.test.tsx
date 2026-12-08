@@ -34,15 +34,15 @@ const renderLane = (requests: BookingItem[]) =>
   );
 
 describe('BookingRequestsLane', () => {
-  it('заявка носит свой срок с собой: «ответить за 4:12»', () => {
+  it('заявка носит свой срок с собой: «ответить за 04:12»', () => {
     renderLane([request()]);
-    expect(screen.getByText('Ответить за 4:12')).toBeInTheDocument();
+    expect(screen.getByText('Ответить за 04:12')).toBeInTheDocument();
   });
 
   it('последняя минута обещания меняет тон карточки', () => {
     const { container } = renderLane([request({ respondByMs: NOW + 45_000 })]);
     expect(container.querySelector('.booking-lane-card')).toHaveClass('is-urgent');
-    expect(screen.getByText('Ответить за 0:45')).toBeInTheDocument();
+    expect(screen.getByText('Ответить за 00:45')).toBeInTheDocument();
   });
 
   it('просроченная заявка не притворяется живой', () => {

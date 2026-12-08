@@ -20,7 +20,6 @@ namespace AFK4.Platform.Api.Platform.Analytics;
 /// </summary>
 public static class BranchRevenue
 {
-    public const string DefaultCurrencyCode = "TJS";
 
     /// <summary>Вклад одной записи журнала в игровую выручку.</summary>
     public static long GameplayImpact(string entryType, long amountMinorUnits, bool hasSession) => entryType switch

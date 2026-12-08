@@ -210,7 +210,7 @@ describe('AdCampaignPage', () => {
     expect(within(dialog).getByRole('checkbox', { name: /^Несовершеннолетние \(ст\. 21\)/ })).toBeInTheDocument();
     expect(within(dialog).getByRole('checkbox', { name: /^Достоверно \(ст\. 7\)/ })).toBeInTheDocument();
     expect(within(dialog).getByRole('checkbox', { name: /^Этично \(ст\. 6, 8, 9, 10\)/ })).toBeInTheDocument();
-    expect(within(dialog).getByRole('checkbox', { name: /^Текст на картинке — на таджикском/ })).toBeInTheDocument();
+    expect(within(dialog).getByRole('checkbox', { name: /^Текст на картинке: на таджикском/ })).toBeInTheDocument();
     expect(confirm).toBeDisabled();
 
     // Пять из шести — всё ещё нельзя: сервер не одобрит без каждой строки.
@@ -277,7 +277,7 @@ describe('AdCampaignPage', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Одобрить' }));
 
     const alert = await within(dialog).findByRole('alert');
-    expect(alert).toHaveTextContent('Картинку не удалось скачать для хранения — проверьте адрес. Подойдёт PNG, JPEG или WebP до 2 МБ.');
+    expect(alert).toHaveTextContent('Картинку не удалось скачать для хранения. Проверьте адрес. Подойдёт PNG, JPEG или WebP до 2 МБ.');
     expect(alert).not.toHaveTextContent('could not be downloaded');
     expect(within(creativeRow('Тахфиф ба ноутбукҳо')).getByText('Ждёт проверки')).toBeInTheDocument();
   });
@@ -343,7 +343,7 @@ describe('AdCampaignPage', () => {
 
     const row = creativeRow('Тахфиф ба ноутбукҳо');
     // Правки у одобренного нет вовсе, а почему — строкой над таблицей.
-    expect(screen.getByText('Одобренный креатив не меняется: игроки видели именно его, и отчёт показов считает его. Нужна правка — добавьте новый креатив.')).toBeVisible();
+    expect(screen.getByText('Одобренный креатив не меняется: игроки видели именно его, и отчёт показов считает его. Для правки добавьте новый креатив.')).toBeVisible();
     expect(within(row).queryByRole('button', { name: 'Одобрить' })).not.toBeInTheDocument();
     await userEvent.click(within(row).getByRole('button', { name: /^Ещё действия/ }));
     expect(within(row).queryByRole('menuitem', { name: 'Изменить' })).not.toBeInTheDocument();
@@ -440,9 +440,9 @@ describe('AdCampaignPage', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
 
     expect(client.createCreative).not.toHaveBeenCalled();
-    expect(within(dialog).getByText('Укажите заголовок на таджикском — реклама идёт на государственном языке.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Укажите заголовок на таджикском: реклама идёт на государственном языке.')).toBeInTheDocument();
     expect(within(dialog).getByLabelText(/^Заголовок на таджикском/)).toHaveFocus();
-    expect(within(dialog).getByText('Картинка — ссылка, которая начинается с https://.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Картинка должна быть ссылкой, которая начинается с https://.')).toBeInTheDocument();
 
     await userEvent.type(within(dialog).getByLabelText(/^Заголовок на таджикском/), 'Интернет 100 Мбит/с');
     await userEvent.clear(image);

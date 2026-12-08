@@ -1,20 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'bun:test';
-import { displayPhone, formatCurrency, formatDateParts, formatLocal, formatNumber, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale } from './index';
+import { displayPhone, formatMinuteOfDay, e164Phone, formatLocalWithPrefix, PHONE_PREFIX, type DurationRounding, formatClock, formatCountdown, formatDateParts, formatDuration, formatLocal, formatNumber, fromDateTimeLocalValue, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale, toDateTimeLocalValue } from './index';
 
 it('formats numbers with locale grouping and options', () => {
   // ru-RU groups thousands with a non-breaking space (U+00A0); normalise any
   // whitespace to a regular space so the assertion does not hinge on the glyph.
   expect(formatNumber(1234.5, 'ru-RU', { maximumFractionDigits: 0 }).replace(/\s/g, ' ')).toBe('1 235');
   expect(formatNumber(1234.5, 'en-US', { maximumFractionDigits: 1 })).toBe('1,234.5');
-});
-
-it('formats currency with no fractional digits', () => {
-  // ru-RU currency formatting uses a non-breaking space and a trailing code/symbol;
-  // assert on stable substrings rather than exact glyphs.
-  const out = formatCurrency(4250, 'TJS', 'ru-RU');
-  expect(out).toContain('4');
-  expect(out).toContain('250');
-  expect(out).not.toContain(',00');
 });
 
 it('formats date parts from an ISO string', () => {
@@ -25,6 +17,12 @@ it('formats date parts from an ISO string', () => {
 it('accepts a Date instance', () => {
   const out = formatDateParts(new Date('2026-06-01T00:00:00.000Z'), 'ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
   expect(out).toBe('01.06.2026');
+});
+
+it('formats a clock time as two-digit hours and minutes', () => {
+  expect(formatClock(new Date(2026, 5, 1, 3, 5), 'ru-RU')).toBe('03:05');
+  expect(formatClock(new Date(2026, 5, 1, 0, 7).toISOString(), 'ru-RU')).toBe('00:07');
+  expect(formatClock(new Date(2026, 5, 1, 13, 5), 'tg-TJ')).toBe('13:05');
 });
 
 // Маска телефона переехала сюда из двух приложений сразу: у админки клуба и у мастера установки
@@ -53,10 +51,24 @@ describe('телефон Таджикистана', () => {
   it('на сервер уходит код страны и девять цифр', () => {
     expect(fullPhoneDigits('93 738 00 70')).toBe('992937380070');
     expect(fullPhoneDigits('+992937380070')).toBe('992937380070');
+    expect(e164Phone('93 738 00 70')).toBe('+992937380070');
+  });
+
+  it('локальный номер для чтения идёт с префиксом страны', () => {
+    expect(PHONE_PREFIX).toBe('+992');
+    expect(formatLocalWithPrefix('937380070')).toBe('+992 93 738 00 70');
   });
 });
 
 // Браузеры не знают таджикского (tg-TJ → en-US): месяцы шли по-английски, время — с AM/PM.
+describe('минута суток', () => {
+  it('пишется как ЧЧ:ММ с ведущими нулями', () => {
+    expect(formatMinuteOfDay(0)).toBe('00:00');
+    expect(formatMinuteOfDay(570)).toBe('09:30');
+    expect(formatMinuteOfDay(23 * 60 + 59)).toBe('23:59');
+  });
+});
+
 describe('таджикские даты', () => {
   const at = new Date('2026-10-31T09:05:00.000Z');
 
@@ -99,4 +111,75 @@ it('числа и суммы для таджикского — как по-ру�
   expect(numberLocale('en-US')).toBe('en-US');
   expect(formatNumber(1234.5, 'tg-TJ')).toBe(formatNumber(1234.5, 'ru-RU'));
   expect(formatNumber(1234.5, 'en-US')).toBe('1,234.5');
+});
+
+// Общие примеры с Flutter-портом (lib/dashboard/live_session.dart): читает и `flutter test`.
+const vectors = JSON.parse(readFileSync(new URL('../test-vectors.json', import.meta.url), 'utf8')) as {
+  countdown: Array<{ seconds: number; expected: string }>;
+};
+
+describe('обратный отсчёт', () => {
+  it('«05:09», с часа «1:05:09», не меньше нуля', () => {
+    for (const { seconds, expected } of vectors.countdown) expect([seconds, formatCountdown(seconds)]).toEqual([seconds, expected]);
+  });
+
+  it('не число считает нулём', () => {
+    expect(formatCountdown(Number.NaN)).toBe('00:00');
+  });
+});
+
+describe('длительность', () => {
+  // Строки живут в каталоге (packages/i18n/src/duration.test.ts проверяет их вместе с общими примерами);
+  // здесь только то, как минуты делятся на часы и минуты и как округляются дробные.
+  const split = (minutes: number, rounding?: DurationRounding) =>
+    formatDuration(minutes, (_key, { hours, minutes: rest }) => `${hours}:${rest}`, rounding);
+
+  it('делит на часы и минуты', () => {
+    expect(split(0)).toBe('0:0');
+    expect(split(90)).toBe('1:30');
+    expect(split(1500)).toBe('25:0');
+  });
+
+  it('округление называет вызывающий: вверх для «осталось», вниз для «прошло»', () => {
+    expect(split(59.2, 'ceil')).toBe('1:0');
+    expect(split(59.8, 'floor')).toBe('0:59');
+    expect(split(59.5, 'round')).toBe('1:0');
+    expect(split(59.4, 'round')).toBe('0:59');
+  });
+
+  it('отрицательное и не число — ноль', () => {
+    expect(split(-3)).toBe('0:0');
+    expect(split(Number.NaN)).toBe('0:0');
+  });
+});
+
+// Часовой пояс машины не важен: поле datetime-local говорит на местном времени, и Date строим из местных частей.
+describe('значение поля datetime-local', () => {
+  it('пишет местное время до минут, с нулями слева', () => {
+    expect(toDateTimeLocalValue(new Date(2026, 0, 5, 3, 7, 59))).toBe('2026-01-05T03:07');
+  });
+
+  it('читает ISO-строку так же, как Date', () => {
+    const iso = new Date(2026, 5, 1, 13, 5).toISOString();
+    expect(toDateTimeLocalValue(iso)).toBe('2026-06-01T13:05');
+  });
+
+  it('пустое и непонятное превращает в пустое поле', () => {
+    expect(toDateTimeLocalValue('')).toBe('');
+    expect(toDateTimeLocalValue(null)).toBe('');
+    expect(toDateTimeLocalValue(undefined)).toBe('');
+    expect(toDateTimeLocalValue('не дата')).toBe('');
+    expect(toDateTimeLocalValue(new Date(Number.NaN))).toBe('');
+  });
+
+  it('значение поля превращает в ISO того же момента, а пустое и непонятное в null', () => {
+    expect(fromDateTimeLocalValue('2026-06-01T13:05')).toBe(new Date(2026, 5, 1, 13, 5).toISOString());
+    expect(fromDateTimeLocalValue('')).toBeNull();
+    expect(fromDateTimeLocalValue('не дата')).toBeNull();
+  });
+
+  it('туда и обратно возвращает то же значение', () => {
+    const value = '2026-12-31T23:59';
+    expect(toDateTimeLocalValue(fromDateTimeLocalValue(value))).toBe(value);
+  });
 });

@@ -1,8 +1,9 @@
+import { parseMoneyInput } from '@afk4/money';
 import { useI18n } from '@afk4/i18n';
 import { Lock } from 'lucide-react';
-import { Button } from '@afk4/ui/react';
+import { Button, Select } from '@afk4/ui/react';
 import { PanelModal } from '../PanelModal';
-import { formatMoney, parseNonNegativeMoneyInputMinorUnits } from '../operatorHelpers';
+import { formatMoney } from '../operatorHelpers';
 import { Money } from '../operatorPrimitives';
 
 /**
@@ -57,7 +58,7 @@ export function CloseShiftModal({
   busy: boolean;
 }) {
   const { t } = useI18n();
-  const countedMinor = parseNonNegativeMoneyInputMinorUnits(counted);
+  const countedMinor = parseMoneyInput(counted);
   const difference =
     countedMinor === null || expectedCash === null
       ? null
@@ -109,17 +110,16 @@ export function CloseShiftModal({
                 : t('op.cash.close.signOffRequired', { tolerance: toleranceMinorUnits / 100 })}
             </p>
             <label htmlFor="close-shift-signoff">{t('op.cash.close.signOffLabel')}</label>
-            <select
+            <Select
               id="close-shift-signoff"
               value={signOffStaffUserId}
               disabled={busy}
-              onChange={(event) => onChangeSignOffStaffUserId(event.currentTarget.value)}
-            >
-              <option value="">{t('op.cash.close.signOffPlaceholder')}</option>
-              {signOffCandidates.map((candidate) => (
-                <option key={candidate.staffUserId} value={candidate.staffUserId}>{candidate.displayName}</option>
-              ))}
-            </select>
+              onChange={onChangeSignOffStaffUserId}
+              options={[
+                { value: '', label: t('op.cash.close.signOffPlaceholder') },
+                ...signOffCandidates.map((candidate) => ({ value: candidate.staffUserId, label: candidate.displayName }))
+              ]}
+            />
             {signOffCandidates.length === 0 && (
               <p className="ui-field-hint">{t('op.cash.close.signOffNobody')}</p>
             )}

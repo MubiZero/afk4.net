@@ -84,7 +84,7 @@ describe('экран сессии', () => {
 
     const names = ['Продлить', 'Встать раньше', 'Позвать администратора', 'Выйти'];
     const buttons = names.map((name) => screen.getByRole('button', { name }));
-    expect(buttons.every((button) => button.className.includes('btn--wide'))).toBe(true);
+    expect(buttons.every((button) => button.className.includes('ui-btn--block'))).toBe(true);
     expect(buttons.filter((button) => button.className.includes('btn--primary')).map((button) => button.textContent)).toEqual(['Продлить']);
   });
 
@@ -111,7 +111,7 @@ describe('экран сессии', () => {
   it('стойка посадила сюда чужую сессию, пока другой был вошедшим, — ему «Выйти», а не мёртвое «Войти»', () => {
     renderSession({ auth: { signedIn: true, displayName: 'Другой', playerAccountId: '00000000-0000-4000-8000-000000000099' } });
 
-    expect(screen.getByText('Эта сессия — другого игрока. Выйдите, чтобы он вошёл сам.')).toBeInTheDocument();
+    expect(screen.getByText('Эта сессия принадлежит другому игроку. Выйдите, чтобы он вошёл сам.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Выйти' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Войти' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Продлить' })).toBeNull();
@@ -191,7 +191,7 @@ describe('экран сессии', () => {
     serve((path, method) => path.endsWith('/api/me/shop/orders') ? { status: 200, body: [order] } : api(path, method));
     renderSession({ auth: owner });
 
-    const status = await screen.findByText('Стойка приняла заказ — скоро принесут');
+    const status = await screen.findByText('Стойка приняла заказ, скоро принесут');
     expect(screen.getByRole('tab', { name: 'Игры' })).toHaveAttribute('aria-selected', 'true');
 
     fireEvent.click(status);

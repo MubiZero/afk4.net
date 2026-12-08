@@ -80,7 +80,7 @@ public sealed class EfTariffServiceTests
         Assert.Equal(1, result.Response.VersionNumber);
         Assert.Null(result.Response.RetiredAtUtc);
         Assert.Equal("TJS", result.Response.CurrencyCode);
-        Assert.Equal(50, result.Response.PricePerMinuteMinorUnits);
+        Assert.Equal(3000, result.Response.PricePerHourMinorUnits);
         Assert.Equal(30, result.Response.MinimumBillableMinutes);
         Assert.Equal(15, result.Response.RoundingIncrementMinutes);
         Assert.Equal(FirstEffectiveFromUtc, result.Response.EffectiveFromUtc);
@@ -99,7 +99,7 @@ public sealed class EfTariffServiceTests
         var firstRequest = CreateVersionRequest(tariff.TariffId, idempotencyKey: "tariff-version-001");
         var secondRequest = CreateVersionRequest(
             tariff.TariffId,
-            pricePerMinuteMinorUnits: 60,
+            pricePerHourMinorUnits: 3600,
             effectiveFromUtc: DateTimeOffset.Parse("2026-05-13T12:00:00Z"),
             idempotencyKey: "tariff-version-002");
 
@@ -122,7 +122,7 @@ public sealed class EfTariffServiceTests
         var tariff = await SeedTariffAsync(db);
         var service = CreateService(db);
         var request = CreateVersionRequest(tariff.TariffId, idempotencyKey: "tariff-version-001");
-        var differentRequest = request with { PricePerMinuteMinorUnits = 60 };
+        var differentRequest = request with { PricePerHourMinorUnits = 3600 };
 
         await service.CreateTariffVersionAsync(TestIds.BranchId, ActorStaffUserId, request, CancellationToken.None);
         var conflict = await service.CreateTariffVersionAsync(TestIds.BranchId, ActorStaffUserId, differentRequest, CancellationToken.None);
@@ -142,7 +142,7 @@ public sealed class EfTariffServiceTests
         var service = CreateService(db);
         var request = CreateVersionRequest(
             tariff.TariffId,
-            pricePerMinuteMinorUnits: 60,
+            pricePerHourMinorUnits: 3600,
             effectiveFromUtc: DateTimeOffset.Parse(effectiveFromUtc),
             idempotencyKey: "tariff-version-002");
 
@@ -194,7 +194,7 @@ public sealed class EfTariffServiceTests
             new UpdateTariffVersionRequest(
                 TestIds.OrganizationId,
                 "usd",
-                75,
+                4500,
                 20,
                 10,
                 DateTimeOffset.Parse("2026-05-13T09:30:00Z"),
@@ -204,7 +204,7 @@ public sealed class EfTariffServiceTests
         Assert.True(update.Succeeded);
         Assert.NotNull(update.Response);
         Assert.Equal("USD", update.Response.CurrencyCode);
-        Assert.Equal(75, update.Response.PricePerMinuteMinorUnits);
+        Assert.Equal(4500, update.Response.PricePerHourMinorUnits);
         Assert.Equal(20, update.Response.MinimumBillableMinutes);
         Assert.Equal(10, update.Response.RoundingIncrementMinutes);
         Assert.Null(update.Response.RetiredAtUtc);
@@ -217,7 +217,7 @@ public sealed class EfTariffServiceTests
             new UpdateTariffVersionRequest(
                 TestIds.OrganizationId,
                 "USD",
-                75,
+                4500,
                 20,
                 10,
                 DateTimeOffset.Parse("2026-05-13T09:30:00Z"),
@@ -260,7 +260,7 @@ public sealed class EfTariffServiceTests
             new UpdateTariffVersionRequest(
                 TestIds.OrganizationId,
                 "TJS",
-                99,
+                5940,
                 30,
                 15,
                 Now,
@@ -273,7 +273,7 @@ public sealed class EfTariffServiceTests
         // код должен сказать, почему правка отклонена.
         Assert.Equal(TariffErrorCodeNames.VersionInUse, result.Code);
         var persisted = await db.TariffVersions.SingleAsync(candidate => candidate.TariffVersionId == version.TariffVersionId);
-        Assert.Equal(50, persisted.PricePerMinuteMinorUnits);
+        Assert.Equal(3000, persisted.PricePerHourMinorUnits);
     }
 
     [Fact]
@@ -321,7 +321,7 @@ public sealed class EfTariffServiceTests
             db,
             tariff.TariffId,
             versionNumber: 2,
-            pricePerMinuteMinorUnits: 60,
+            pricePerHourMinorUnits: 3600,
             effectiveFromUtc: Now.AddDays(1));
         var service = CreateService(db, Now);
 
@@ -346,7 +346,7 @@ public sealed class EfTariffServiceTests
         var version = await SeedTariffVersionAsync(
             db,
             tariff.TariffId,
-            pricePerMinuteMinorUnits: long.MaxValue,
+            pricePerHourMinorUnits: long.MaxValue,
             minimumBillableMinutes: 2,
             effectiveFromUtc: Now);
         var service = CreateService(db);
@@ -367,7 +367,7 @@ public sealed class EfTariffServiceTests
         var version = await SeedTariffVersionAsync(
             db,
             tariff.TariffId,
-            pricePerMinuteMinorUnits: 1,
+            pricePerHourMinorUnits: 60,
             minimumBillableMinutes: 1,
             roundingIncrementMinutes: 15,
             effectiveFromUtc: Now);
@@ -432,7 +432,7 @@ public sealed class EfTariffServiceTests
     [InlineData(50, 30, 15, "USDT")]
     [InlineData(50, 30, 15, "12$")]
     public async Task CreateTariffVersionAsync_RejectsInvalidValues(
-        long pricePerMinuteMinorUnits,
+        long pricePerHourMinorUnits,
         int minimumBillableMinutes,
         int roundingIncrementMinutes,
         string? currencyCode)
@@ -443,7 +443,7 @@ public sealed class EfTariffServiceTests
         var request = CreateVersionRequest(
             tariff.TariffId,
             currencyCode!,
-            pricePerMinuteMinorUnits,
+            pricePerHourMinorUnits,
             minimumBillableMinutes,
             roundingIncrementMinutes,
             FirstEffectiveFromUtc,
@@ -524,7 +524,7 @@ public sealed class EfTariffServiceTests
         PlatformDbContext db,
         Guid tariffId,
         int versionNumber = 1,
-        long pricePerMinuteMinorUnits = 50,
+        long pricePerHourMinorUnits = 3000,
         int minimumBillableMinutes = 30,
         int roundingIncrementMinutes = 15,
         DateTimeOffset? effectiveFromUtc = null,
@@ -538,7 +538,7 @@ public sealed class EfTariffServiceTests
             BranchId = TestIds.BranchId,
             VersionNumber = versionNumber,
             CurrencyCode = "TJS",
-            PricePerMinuteMinorUnits = pricePerMinuteMinorUnits,
+            PricePerHourMinorUnits = pricePerHourMinorUnits,
             MinimumBillableMinutes = minimumBillableMinutes,
             RoundingIncrementMinutes = roundingIncrementMinutes,
             EffectiveFromUtc = effectiveFromUtc ?? FirstEffectiveFromUtc,
@@ -555,7 +555,7 @@ public sealed class EfTariffServiceTests
     private static CreateTariffVersionRequest CreateVersionRequest(
         Guid tariffId,
         string currencyCode = "TJS",
-        long pricePerMinuteMinorUnits = 50,
+        long pricePerHourMinorUnits = 3000,
         int minimumBillableMinutes = 30,
         int roundingIncrementMinutes = 15,
         DateTimeOffset? effectiveFromUtc = null,
@@ -565,7 +565,7 @@ public sealed class EfTariffServiceTests
             TestIds.OrganizationId,
             tariffId,
             currencyCode,
-            pricePerMinuteMinorUnits,
+            pricePerHourMinorUnits,
             minimumBillableMinutes,
             roundingIncrementMinutes,
             effectiveFromUtc ?? FirstEffectiveFromUtc,

@@ -39,7 +39,7 @@ public sealed class OrganizationDirectoryEndpointTests
     private static async Task<Guid> SeedShowcaseAsync(
         PlatformApiFactory factory,
         string slug,
-        long pricePerMinuteMinorUnits = 50,
+        long pricePerHourMinorUnits = 3000,
         double? latitude = 38.5598,
         double? longitude = 68.7870,
         int seats = 3,
@@ -119,7 +119,7 @@ public sealed class OrganizationDirectoryEndpointTests
             BranchId = branchId,
             VersionNumber = 1,
             CurrencyCode = "TJS",
-            PricePerMinuteMinorUnits = pricePerMinuteMinorUnits,
+            PricePerHourMinorUnits = pricePerHourMinorUnits,
             MinimumBillableMinutes = 60,
             RoundingIncrementMinutes = 1,
             EffectiveFromUtc = effectiveFromUtc ?? created,
@@ -260,7 +260,7 @@ public sealed class OrganizationDirectoryEndpointTests
     {
         await using var factory = new PlatformApiFactory();
         await SeedOrgAsync(factory, "cyberx", "CyberX");
-        await SeedShowcaseAsync(factory, "cyberx", pricePerMinuteMinorUnits: 50, seats: 40);
+        await SeedShowcaseAsync(factory, "cyberx", pricePerHourMinorUnits: 3000, seats: 40);
         using var client = factory.CreateClient();
 
         var body = await client.GetFromJsonAsync<OrganizationDirectoryEntryDto[]>("/api/public/organizations");
@@ -341,10 +341,10 @@ public sealed class OrganizationDirectoryEndpointTests
     {
         await using var factory = new PlatformApiFactory();
         await SeedOrgAsync(factory, "retired", "Retired Price");
-        await SeedShowcaseAsync(factory, "retired", pricePerMinuteMinorUnits: 10,
+        await SeedShowcaseAsync(factory, "retired", pricePerHourMinorUnits: 600,
             retiredAtUtc: DateTimeOffset.Parse("2026-08-12T00:00:00Z"));
         await SeedOrgAsync(factory, "future", "Future Price");
-        await SeedShowcaseAsync(factory, "future", pricePerMinuteMinorUnits: 10,
+        await SeedShowcaseAsync(factory, "future", pricePerHourMinorUnits: 600,
             effectiveFromUtc: DateTimeOffset.UtcNow.AddDays(30));
         using var client = factory.CreateClient();
 
@@ -376,9 +376,9 @@ public sealed class OrganizationDirectoryEndpointTests
     {
         await using var factory = new PlatformApiFactory();
         await SeedOrgAsync(factory, "alpha", "Alpha");
-        await SeedShowcaseAsync(factory, "alpha", pricePerMinuteMinorUnits: 50, seats: 10);
+        await SeedShowcaseAsync(factory, "alpha", pricePerHourMinorUnits: 3000, seats: 10);
         await SeedOrgAsync(factory, "beta", "Beta");
-        await SeedShowcaseAsync(factory, "beta", pricePerMinuteMinorUnits: 80, seats: 4);
+        await SeedShowcaseAsync(factory, "beta", pricePerHourMinorUnits: 4800, seats: 4);
         using var client = factory.CreateClient();
 
         var body = await client.GetFromJsonAsync<OrganizationDirectoryEntryDto[]>("/api/public/organizations");

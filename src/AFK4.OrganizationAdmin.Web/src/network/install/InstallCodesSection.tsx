@@ -1,7 +1,9 @@
+import { InstallCodeLimits } from '@afk4/contracts';
 import { useCallback, useEffect, useState } from 'react';
 import type { JSX } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Check, Copy } from 'lucide-react';
+import { copyText, Select } from '@afk4/ui/react';
 import { CriticalActionConfirmation, EmptyState, PartialLoadFailure, Skeleton } from '../../operatorPrimitives';
 import { projectOperatorError } from '../../apiErrors';
 import type { InstallCodeDto } from '../../api/clients/installCodes';
@@ -9,7 +11,6 @@ import type { createAuthenticatedOperatorClients } from '../../operatorHelpers';
 import {
   DEFAULT_INSTALL_CODE_DEVICES,
   INSTALL_CODE_LIFETIMES,
-  MAX_INSTALL_CODE_DEVICES,
   installerFileName,
   parseDeviceCount,
   silentInstallCommand
@@ -102,13 +103,11 @@ export function InstallCodesSection({
 
   const copy = (what: 'code' | 'command', text: string) => {
     // Буфер обмена бывает закрыт — тогда текст остаётся выделяемым, и его копируют руками.
-    navigator.clipboard?.writeText(text).then(
-      () => {
-        setCopied(what);
-        setTimeout(() => setCopied(null), 1500);
-      },
-      () => undefined
-    );
+    void copyText(text).then((ok) => {
+      if (!ok) return;
+      setCopied(what);
+      setTimeout(() => setCopied(null), 1500);
+    });
   };
 
   const selectBranch = (next: string) => {
@@ -137,19 +136,21 @@ export function InstallCodesSection({
           <div className="mgmt-form network-install-codes-form">
             <label>
               {t('op.network.install.codes.branch')}
-              <select value={branchId ?? ''} disabled={busy} onChange={(event) => selectBranch(event.target.value)}>
-                {branches.map((branch) => (
-                  <option key={branch.branchId} value={branch.branchId}>{branch.name}</option>
-                ))}
-              </select>
+              <Select
+                value={branchId ?? ''}
+                disabled={busy}
+                onChange={selectBranch}
+                options={branches.map((branch) => ({ value: branch.branchId, label: branch.name }))}
+              />
             </label>
             <label>
               {t('op.network.install.codes.lifetime')}
-              <select value={lifetimeHours} disabled={busy} onChange={(event) => setLifetimeHours(Number(event.target.value))}>
-                {INSTALL_CODE_LIFETIMES.map((option) => (
-                  <option key={option.hours} value={option.hours}>{t(option.labelKey)}</option>
-                ))}
-              </select>
+              <Select
+                value={String(lifetimeHours)}
+                disabled={busy}
+                onChange={(hours) => setLifetimeHours(Number(hours))}
+                options={INSTALL_CODE_LIFETIMES.map((option) => ({ value: String(option.hours), label: t(option.labelKey) }))}
+              />
             </label>
             <label>
               {t('op.network.install.codes.devices')}
@@ -157,7 +158,7 @@ export function InstallCodesSection({
                 type="number"
                 inputMode="numeric"
                 min={1}
-                max={MAX_INSTALL_CODE_DEVICES}
+                max={InstallCodeLimits.MaxDevices}
                 value={deviceCount}
                 disabled={busy}
                 aria-invalid={devices === null}
@@ -177,7 +178,7 @@ export function InstallCodesSection({
           </div>
           {devices === null && (
             <p className="network-install-codes-hint">
-              {t('op.network.install.codes.devicesRange', { max: MAX_INSTALL_CODE_DEVICES })}
+              {t('op.network.install.codes.devicesRange', { max: InstallCodeLimits.MaxDevices })}
             </p>
           )}
 

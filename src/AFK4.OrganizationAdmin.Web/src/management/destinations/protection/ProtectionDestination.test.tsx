@@ -1,6 +1,7 @@
 import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
+import { chooseOption } from '@afk4/ui/react/testing';
 import { ToastProvider } from '../../../operatorToast';
 import { PlatformApiError } from '../../../platformApi';
 import type { BranchProtectionProfileDto } from '../../../api/clients/settings';
@@ -114,7 +115,7 @@ describe('ProtectionDestination', () => {
   it('выключение при простое и правила клуба уходят в профиль', async () => {
     renderScreen();
 
-    fireEvent.change(await screen.findByLabelText('Выключать свободный ПК'), { target: { value: '60' } });
+    chooseOption(await screen.findByRole('combobox', { name: 'Выключать свободный ПК' }), 'Через 1 ч без людей');
     fireEvent.change(screen.getByLabelText('Правила клуба'), { target: { value: 'Наушники — у администратора.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 

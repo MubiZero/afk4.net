@@ -123,7 +123,7 @@ describe('AnnouncementsScreen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 
     // Именно в тосте: подсказка в форме говорит о том же, но она была на экране и до отказа.
-    const toast = await screen.findByRole('status');
+    const toast = await screen.findByRole('alert');
     expect(toast).toHaveTextContent('важность и получателей менять нельзя');
   });
 });

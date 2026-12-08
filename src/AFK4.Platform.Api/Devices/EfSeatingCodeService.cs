@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using AFK4.Platform.Api.Data;
+using AFK4.Shared.Contracts.Devices;
 using Microsoft.EntityFrameworkCore;
 
 namespace AFK4.Platform.Api.Devices;
@@ -66,8 +67,8 @@ public sealed class EfSeatingCodeService(PlatformDbContext dbContext, TimeProvid
     public async Task<Guid?> FindDeviceAsync(
         Guid organizationId, string? typedCode, CancellationToken cancellationToken)
     {
-        var code = SeatingCodePolicy.Normalize(typedCode);
-        if (code.Length != SeatingCodePolicy.Digits)
+        var code = SeatingCodeFormat.Normalize(typedCode);
+        if (code.Length != SeatingCodeFormat.Length)
         {
             return null;
         }
@@ -95,7 +96,7 @@ public sealed class EfSeatingCodeService(PlatformDbContext dbContext, TimeProvid
     /// </summary>
     public async Task<bool> TryConsumeAsync(Guid deviceId, string? typedCode, CancellationToken cancellationToken)
     {
-        var code = SeatingCodePolicy.Normalize(typedCode);
+        var code = SeatingCodeFormat.Normalize(typedCode);
         var now = timeProvider.GetUtcNow();
         var row = await dbContext.DeviceSeatingCodes.FirstOrDefaultAsync(
             candidate => candidate.DeviceId == deviceId && candidate.Code == code && candidate.ExpiresAtUtc > now,
@@ -147,5 +148,5 @@ public sealed class EfSeatingCodeService(PlatformDbContext dbContext, TimeProvid
     }
 
     private static string RandomCode() =>
-        RandomNumberGenerator.GetInt32(0, 1_000_000).ToString($"D{SeatingCodePolicy.Digits}");
+        RandomNumberGenerator.GetInt32(0, 1_000_000).ToString($"D{SeatingCodeFormat.Length}");
 }

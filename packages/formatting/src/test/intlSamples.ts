@@ -1,6 +1,6 @@
 // Образцы дат и чисел экранов. Запускается отдельным процессом: `--miniblink` урезает родной Intl до одного `en`,
 // как в Miniblink, и ставит полифилы. Отдельный процесс — потому что полифилы подменяют глобальный Intl насовсем.
-import { formatCurrency, formatDateParts, formatNumber } from '../index';
+import { formatDateParts, formatNumber } from '../index';
 import { loadIntlPolyfills } from '../intlPolyfills';
 
 if (process.argv.includes('--miniblink')) {
@@ -18,7 +18,6 @@ console.log(JSON.stringify({
   number: formatNumber(1480.5, 'ru-RU'),
   tajikNumber: formatNumber(1480.5, 'tg-TJ'),
   enNumber: formatNumber(1480.5, 'en-US'),
-  currency: formatCurrency(4250, 'TJS', 'ru-RU'),
   date: formatDateParts(at, 'ru-RU', { dateStyle: 'medium', timeStyle: 'short' }),
   showcase: formatDateParts(at, 'ru-RU', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }),
   offerUntil: formatDateParts(at, 'ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }),

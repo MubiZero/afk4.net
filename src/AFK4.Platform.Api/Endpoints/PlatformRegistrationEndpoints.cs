@@ -23,7 +23,7 @@ internal static class PlatformRegistrationEndpoints
             {
                 PhoneVerificationStartStatus.Sent => Results.Ok(
                     new RegistrationStartedResponse(result.ExpiresInSeconds, result.ResendAfterSeconds)),
-                PhoneVerificationStartStatus.InvalidPhone => Results.BadRequest(new { error = "invalid_phone" }),
+                PhoneVerificationStartStatus.InvalidPhone => Results.BadRequest(new { error = PhoneVerificationErrorCodeNames.InvalidPhone }),
                 _ => Results.StatusCode(StatusCodes.Status500InternalServerError),
             };
         }).RequireRateLimiting("register-public");
@@ -40,14 +40,14 @@ internal static class PlatformRegistrationEndpoints
             {
                 PlatformRegistrationConfirmStatus.SignedIn => Results.Ok(result.Session),
                 PlatformRegistrationConfirmStatus.InvalidCode => Results.Json(
-                    new { error = "invalid_code", remainingAttempts = result.RemainingAttempts },
+                    new { error = PhoneVerificationErrorCodeNames.InvalidCode, remainingAttempts = result.RemainingAttempts },
                     statusCode: StatusCodes.Status400BadRequest),
                 PlatformRegistrationConfirmStatus.Expired => Results.Json(
-                    new { error = "code_expired" }, statusCode: StatusCodes.Status410Gone),
+                    new { error = PhoneVerificationErrorCodeNames.CodeExpired }, statusCode: StatusCodes.Status410Gone),
                 PlatformRegistrationConfirmStatus.NoActiveCode => Results.Json(
-                    new { error = "no_active_code" }, statusCode: StatusCodes.Status410Gone),
+                    new { error = PhoneVerificationErrorCodeNames.NoActiveCode }, statusCode: StatusCodes.Status410Gone),
                 PlatformRegistrationConfirmStatus.TooManyAttempts => Results.Json(
-                    new { error = "too_many_attempts" }, statusCode: StatusCodes.Status429TooManyRequests),
+                    new { error = PhoneVerificationErrorCodeNames.TooManyAttempts }, statusCode: StatusCodes.Status429TooManyRequests),
                 // Здесь ответ уже можно давать честный: код из SMS доказал, что номер этот.
                 PlatformRegistrationConfirmStatus.PersonDeactivated => Results.Json(
                     new { error = "account_disabled" }, statusCode: StatusCodes.Status403Forbidden),

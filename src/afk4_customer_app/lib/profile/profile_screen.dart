@@ -5,6 +5,7 @@ import '../api/player_api_client.dart';
 import '../format/date_time.dart';
 import '../push/push_service.dart';
 import '../l10n/app_localizations.dart';
+import '../format/phone.dart';
 import '../phone/phone_verification_sheet.dart';
 import '../shell/app_scaffold.dart';
 import '../shell/load_failure.dart';
@@ -15,6 +16,7 @@ import '../shell/actions.dart';
 import '../shell/skeleton.dart';
 import '../theme/space.dart';
 import '../shell/group_header.dart';
+import '../shell/api_error_text.dart';
 
 /// Профиль: кто вошёл, чем садиться за ПК, на каком языке говорить, в каком оформлении
 /// показываться, и выходы — из аккаунта и из клуба.
@@ -80,27 +82,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// а деньги и долг остаются вопросом к клубу, а не к кнопке.
   Future<void> _confirmDelete() async {
     final l = L.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l.customerProfileDeleteTitle),
-        content: Text(l.customerProfileDeleteBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l.customerCommonCancel),
-          ),
-          // Восстановить учётную запись нельзя — единственное по-настоящему необратимое действие
-          // в приложении, и подтверждение у него красное и залитое, а не тихая ссылка.
-          FilledButton(
-            style: irreversibleConfirmStyle(dialogContext),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l.customerProfileDeleteConfirm),
-          ),
-        ],
-      ),
+    final confirmed = await confirmAction(
+      context,
+      title: l.customerProfileDeleteTitle,
+      body: l.customerProfileDeleteBody,
+      cancelLabel: l.customerCommonCancel,
+      confirmLabel: l.customerProfileDeleteConfirm,
+      // Восстановить учётную запись нельзя — единственное по-настоящему необратимое действие
+      // в приложении, и подтверждение у него красное и залитое, а не тихая ссылка.
+      irreversible: true,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     await _delete();
   }
 
@@ -116,13 +108,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       // Причина отказа приходит кодом, и каждая из них — разный следующий шаг человека: забрать
       // остаток, погасить долг или встать из-за ПК. Одна надпись «не удалось» не помогла бы ни в
       // одном из трёх случаев.
-      final message = switch (error.message) {
-        'remaining_balance' => l.customerProfileDeleteBlockedBalance,
-        'outstanding_debt' => l.customerProfileDeleteBlockedDebt,
-        'active_session' => l.customerProfileDeleteBlockedSession,
-        _ => l.customerProfileDeleteError,
-      };
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      final message = error.describe(l,
+          codes: {
+            PlayerAccountDeletionBlockerNames.remainingBalance: l.customerProfileDeleteBlockedBalance,
+            PlayerAccountDeletionBlockerNames.outstandingDebt: l.customerProfileDeleteBlockedDebt,
+            PlayerAccountDeletionBlockerNames.activeSession: l.customerProfileDeleteBlockedSession,
+          },
+          fallback: l.customerProfileDeleteError);
+      showToast(context, message);
     } finally {
       if (mounted) setState(() => _deleting = false);
     }
@@ -227,9 +220,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       await widget.api.updateMe(displayName: person.displayName, preferredLocale: code);
       await widget.onPersonChanged?.call();
-      if (mounted) _say(l.customerProfileSaved);
+      if (mounted) showToast(context, l.customerProfileSaved);
     } on PlayerApiException catch (error) {
-      if (mounted) _say(_saveProblem(l, error));
+      if (mounted) showToast(context, _saveProblem(l, error));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -245,9 +238,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       if (!mounted) return;
       setState(() => _profile = updated);
-      _say(l.customerProfileSaved);
+      showToast(context, l.customerProfileSaved);
     } on PlayerApiException catch (error) {
-      if (mounted) _say(_saveProblem(l, error));
+      if (mounted) showToast(context, _saveProblem(l, error));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -255,12 +248,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   /// Причина отказа словами: сервер отличает негодное имя от неподдержанного языка, и человеку
   /// от этого сразу видно, что именно поправить.
-  static String _saveProblem(L l, PlayerApiException error) => switch (error.message) {
-        _ when error.isOffline => l.customerErrorOffline,
-        'invalid_display_name' => l.customerProfileErrName,
-        'unsupported_locale' => l.customerProfileErrLocale,
-        _ => l.customerProfileSaveError,
-      };
+  static String _saveProblem(L l, PlayerApiException error) => error.describe(l,
+      codes: {
+        PlayerProfileErrorCodeNames.invalidDisplayName: l.customerProfileErrName,
+        PlayerProfileErrorCodeNames.unsupportedLocale: l.customerProfileErrLocale,
+      },
+      fallback: l.customerProfileSaveError);
 
   /// Смена номера — та же процедура, что и первое подтверждение: код приходит на НОВЫЙ номер,
   /// и владение им доказывается прежде, чем он станет основным.
@@ -272,7 +265,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     if (confirmed != true || !mounted) return;
 
-    _say(l.customerPhoneDone);
+    showToast(context, l.customerPhoneDone);
     widget.onPhoneVerified?.call();
     await widget.onPersonChanged?.call();
     if (mounted) await _load();
@@ -287,7 +280,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     if (saved != true || !mounted) return;
 
-    _say(l.customerPinDone);
+    showToast(context, l.customerPinDone);
     await widget.onPersonChanged?.call();
   }
 
@@ -298,9 +291,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
+      // Календарь открывается на взрослом годе: игроки клуба чаще всего взрослые, и листать от
+      // сегодняшнего дня назад два десятка лет никому не нужно.
       initialDate: current != null ? DateTime.parse(current) : DateTime(now.year - 18, now.month, now.day),
-      firstDate: DateTime(now.year - 110),
-      lastDate: DateTime(now.year - 5, now.month, now.day),
+      firstDate: DateTime(now.year - PlayerBirthDateLimits.maxAge),
+      lastDate: DateTime(now.year - PlayerBirthDateLimits.minAge, now.month, now.day),
       initialDatePickerMode: DatePickerMode.year,
       helpText: l.customerProfileBirthdayTitle,
     );
@@ -316,22 +311,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       await widget.api.setBirthDate(birthDate);
       await widget.onPersonChanged?.call();
-      if (mounted) _say(l.customerProfileSaved);
+      if (mounted) showToast(context, l.customerProfileSaved);
     } on PlayerApiException catch (error) {
       if (!mounted) return;
-      _say(switch (error.message) {
-        _ when error.isOffline => l.customerErrorOffline,
-        'invalid_birth_date' => l.customerProfileBirthdayInvalid,
-        _ => l.customerProfileSaveError,
-      });
+      showToast(context, error.describe(l,
+          codes: {PlayerProfileErrorCodeNames.invalidBirthDate: l.customerProfileBirthdayInvalid},
+          fallback: l.customerProfileSaveError));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
-  void _say(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -381,7 +371,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Text(displayName, style: theme.textTheme.headlineSmall),
           const SizedBox(height: Space.s1),
           Text(
-            phoneNumber ?? '—',
+            phoneNumber == null ? '—' : displayPhone(phoneNumber),
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           // Подтверждённость номера — не украшение: от неё зависят пополнение и брони,
@@ -479,9 +469,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           // аудитории.
           SegmentedButton<String>(
             segments: [
-              ButtonSegment(value: 'ru', label: Text(l.customerProfileLangRu)),
-              ButtonSegment(value: 'tg', label: Text(l.customerProfileLangTg)),
-              ButtonSegment(value: 'en', label: Text(l.customerProfileLangEn)),
+              ButtonSegment(value: SupportedLocales.russian, label: Text(l.customerProfileLangRu)),
+              ButtonSegment(value: SupportedLocales.tajik, label: Text(l.customerProfileLangTg)),
+              ButtonSegment(value: SupportedLocales.english, label: Text(l.customerProfileLangEn)),
             ],
             selected: {current},
             onSelectionChanged: _saving ? null : (selection) => _chooseLanguage(selection.first),

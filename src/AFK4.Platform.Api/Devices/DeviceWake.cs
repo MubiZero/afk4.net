@@ -29,7 +29,7 @@ public static class DeviceWake
                 "This PC has never reported its network address, so it cannot be woken."));
         }
 
-        var aliveSince = timeProvider.GetUtcNow().AddMinutes(-1);
+        var aliveSince = timeProvider.GetUtcNow() - DeviceLiveness.AwakeWithin;
         var helper = await dbContext.Devices
             .AsNoTracking()
             .Where(candidate => candidate.OrganizationId == target.OrganizationId

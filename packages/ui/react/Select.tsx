@@ -1,0 +1,195 @@
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { Check, ChevronDown } from 'lucide-react';
+import { cx } from './cx';
+import { useDismiss } from './useDismiss';
+
+export interface SelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+// Выпадающий список кита вместо нативного <select>: попап ОС не берёт тему и акцент приложения
+// (белый список на тёмном фоне). Клавиатура как у нативного: стрелки, Home/End, Enter/пробел,
+// Escape, поиск по первым буквам; фокус после выбора возвращается на кнопку.
+// `id` уходит на кнопку, поэтому <label htmlFor> подписывает список, как и раньше.
+export function Select({
+  value,
+  options,
+  onChange,
+  disabled = false,
+  placeholder,
+  id,
+  className,
+  size,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+  'aria-describedby': ariaDescribedBy,
+  'aria-invalid': ariaInvalid
+}: {
+  value: string;
+  options: readonly SelectOption[];
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  placeholder?: string;
+  id?: string;
+  className?: string;
+  size?: 'sm';
+  'aria-label'?: string;
+  'aria-labelledby'?: string;
+  'aria-describedby'?: string;
+  'aria-invalid'?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const typed = useRef({ text: '', at: 0 });
+  const baseId = useId();
+  const listboxId = `${baseId}-listbox`;
+  const optionId = (index: number) => `${baseId}-option-${index}`;
+
+  const selected = options.find(option => option.value === value);
+  const enabled = (index: number) => options[index] !== undefined && options[index].disabled !== true;
+  const canOpen = !disabled && options.some(option => option.disabled !== true);
+
+  useDismiss(open, () => setOpen(false), [rootRef], { closeOnEscape: false });
+
+  // На открытии подсвечен уже выбранный пункт, и он прокручен в середину списка.
+  useEffect(() => {
+    if (!open) return;
+    const selectedIndex = options.findIndex(option => option.value === value);
+    const index = selectedIndex >= 0 ? selectedIndex : options.findIndex(option => option.disabled !== true);
+    setActiveIndex(index);
+    const list = listRef.current;
+    list?.focus();
+    const item = list?.children[index] as HTMLElement | undefined;
+    if (list && item) list.scrollTop = item.offsetTop - list.clientHeight / 2 + item.clientHeight / 2;
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (open) (listRef.current?.children[activeIndex] as HTMLElement | undefined)?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, activeIndex]);
+
+  const close = () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  const commit = (index: number) => {
+    if (!enabled(index)) return;
+    if (options[index].value !== value) onChange(options[index].value);
+    close();
+  };
+
+  // Шаг по стрелке перескакивает неактивные пункты; у края списка остаётся на месте.
+  const step = (from: number, delta: 1 | -1) => {
+    for (let index = from + delta; index >= 0 && index < options.length; index += delta) {
+      if (enabled(index)) return index;
+    }
+    return from;
+  };
+
+  const typeahead = (key: string) => {
+    const now = Date.now();
+    const text = now - typed.current.at < 700 ? typed.current.text + key.toLocaleLowerCase() : key.toLocaleLowerCase();
+    typed.current = { text, at: now };
+    const order = [...options.keys()].map(offset => (activeIndex + (text.length === 1 ? 1 : 0) + offset) % options.length);
+    const match = order.find(index => enabled(index) && options[index].label.toLocaleLowerCase().startsWith(text));
+    if (match !== undefined) setActiveIndex(match);
+  };
+
+  const onTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (!canOpen) return;
+    if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
+      event.preventDefault();
+      setOpen(true);
+    }
+  };
+
+  const onListKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+    const keys: Record<string, () => void> = {
+      // Escape закрывает только список, а не окно, в котором он стоит.
+      Escape: () => { event.stopPropagation(); close(); },
+      ArrowDown: () => setActiveIndex(index => step(index, 1)),
+      ArrowUp: () => setActiveIndex(index => step(index, -1)),
+      Home: () => setActiveIndex(step(-1, 1)),
+      End: () => setActiveIndex(step(options.length, -1)),
+      Enter: () => commit(activeIndex),
+      ' ': () => commit(activeIndex)
+    };
+    if (event.key === 'Tab') {
+      setOpen(false);
+      return;
+    }
+    const action = keys[event.key];
+    if (action !== undefined) {
+      event.preventDefault();
+      action();
+    } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      typeahead(event.key);
+    }
+  };
+
+  return (
+    <div ref={rootRef} className={cx('ui-dropdown', size === 'sm' && 'ui-dropdown--sm', className)}>
+      <button
+        ref={triggerRef}
+        id={id}
+        type="button"
+        className="ui-select ui-dropdown-trigger"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
+        aria-describedby={ariaDescribedBy}
+        aria-invalid={ariaInvalid}
+        disabled={disabled}
+        onClick={() => { if (canOpen) setOpen(current => !current); }}
+        onKeyDown={onTriggerKeyDown}
+      >
+        <span className={cx('ui-dropdown-value', !selected && 'is-placeholder')}>{selected?.label ?? placeholder ?? ''}</span>
+        <ChevronDown size={15} aria-hidden="true" className="ui-dropdown-caret" />
+      </button>
+      {open && (
+        <ul
+          ref={listRef}
+          id={listboxId}
+          className="ui-dropdown-list"
+          role="listbox"
+          aria-label={ariaLabel}
+          aria-labelledby={ariaLabel === undefined ? ariaLabelledBy : undefined}
+          aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
+          tabIndex={-1}
+          onKeyDown={onListKeyDown}
+        >
+          {options.map((option, index) => {
+            const isSelected = option.value === value;
+            return (
+              <li
+                key={option.value}
+                id={optionId(index)}
+                role="option"
+                aria-selected={isSelected}
+                aria-disabled={option.disabled === true || undefined}
+                className={cx('ui-dropdown-option', index === activeIndex && 'is-active', isSelected && 'is-selected')}
+                onPointerEnter={() => { if (enabled(index)) setActiveIndex(index); }}
+                onClick={event => {
+                  // Пункт стоит внутри <label> формы: без отмены браузер «нажмёт» подписанную кнопку и откроет список снова.
+                  event.preventDefault();
+                  commit(index);
+                }}
+              >
+                <span>{option.label}</span>
+                {isSelected && <Check size={14} aria-hidden="true" />}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

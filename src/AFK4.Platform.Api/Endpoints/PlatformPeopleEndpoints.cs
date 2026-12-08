@@ -2,6 +2,7 @@ using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Platform.Identity;
+using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Platform.Auth;
 using AFK4.Shared.Contracts.Platform.People;
 using Microsoft.EntityFrameworkCore;
@@ -39,10 +40,10 @@ public static class PlatformPeopleEndpoints
             var normalized = PhoneNumberNormalizer.Normalize(request.PhoneNumber);
             if (normalized is null)
             {
-                return Results.BadRequest(new { error = "invalid_phone" });
+                return Results.BadRequest(new { error = PhoneVerificationErrorCodeNames.InvalidPhone });
             }
 
-            var phoneNumber = "+" + normalized;
+            var phoneNumber = PhoneNumberNormalizer.ToE164(normalized);
             var person = await dbContext.PlatformPersons
                 .AsNoTracking()
                 .SingleOrDefaultAsync(candidate => candidate.PhoneNumber == phoneNumber, cancellationToken);

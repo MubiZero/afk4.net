@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Platform.Billing;
+using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Platform.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Audit;
@@ -231,7 +232,7 @@ public sealed class EfPlatformOrganizationService(
             CurrentPeriodEndUtc = subscriptionInterval == "yearly" ? now.AddYears(1) : now.AddMonths(1),
             NextInvoiceUtc = subscriptionInterval == "yearly" ? now.AddYears(1) : now.AddMonths(1),
             AmountMinorUnits = catalogPlan?.PriceMinorUnits ?? 0,
-            CurrencyCode = catalogPlan?.CurrencyCode ?? "TJS",
+            CurrencyCode = catalogPlan?.CurrencyCode ?? CurrencyCodes.Default,
             BillingInterval = subscriptionInterval,
             CancelAtPeriodEnd = false,
             CreatedAtUtc = now,

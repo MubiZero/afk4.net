@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Billing;
+
 namespace AFK4.Platform.Api.Data;
 
 public sealed class PaymentIntentEntity
@@ -12,15 +14,15 @@ public sealed class PaymentIntentEntity
 
     public long AmountMinorUnits { get; set; }
 
-    public string CurrencyCode { get; set; } = "TJS";
+    public string CurrencyCode { get; set; } = CurrencyCodes.Default;
 
     public string Purpose { get; set; } = "wallet_topup";
 
-    // pending | fulfilled | cancelled | expired
-    public string State { get; set; } = "pending";
+    // Одно из PaymentIntentStateNames.
+    public string State { get; set; } = AFK4.Shared.Contracts.Players.PaymentIntentStateNames.Pending;
 
-    // counter | eskhata | dc
-    public string Method { get; set; } = "counter";
+    // Одно из TopUpMethodNames.
+    public string Method { get; set; } = AFK4.Shared.Contracts.Players.TopUpMethodNames.Counter;
 
     // FulfilledByLedgerEntryId is left null (v1): TopUpWalletAsync returns
     // WalletSummaryDto, not the created ledger entry id. Double-credit is guarded by

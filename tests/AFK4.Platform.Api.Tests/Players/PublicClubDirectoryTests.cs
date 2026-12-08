@@ -39,9 +39,9 @@ public sealed class PublicClubDirectoryTests
         await using var db = NewContext();
         var organizationId = AddClub(db, "CyberX");
         db.TariffVersions.AddRange(
-            Tariff(organizationId, 1_000, retired: false),
-            Tariff(organizationId, 500, retired: true),
-            Tariff(organizationId, 800, retired: false));
+            Tariff(organizationId, 60_000, retired: false),
+            Tariff(organizationId, 30_000, retired: true),
+            Tariff(organizationId, 48_000, retired: false));
         await db.SaveChangesAsync();
 
         var entry = Assert.Single(await PublicClubDirectory.GetAsync(
@@ -49,7 +49,7 @@ public sealed class PublicClubDirectoryTests
             null, Now, CancellationToken.None));
 
         // Снятая с публикации версия дешевле, но на кассе её никто не назовёт.
-        Assert.Equal(800 * 60, entry.PricePerHourFromMinorUnits);
+        Assert.Equal(48_000, entry.PricePerHourFromMinorUnits);
         Assert.Equal("TJS", entry.CurrencyCode);
     }
 
@@ -66,12 +66,12 @@ public sealed class PublicClubDirectoryTests
         return organizationId;
     }
 
-    private static TariffVersionEntity Tariff(Guid organizationId, long pricePerMinute, bool retired) => new()
+    private static TariffVersionEntity Tariff(Guid organizationId, long pricePerHour, bool retired) => new()
     {
         TariffVersionId = Guid.NewGuid(),
         OrganizationId = organizationId,
         BranchId = Guid.NewGuid(),
-        PricePerMinuteMinorUnits = pricePerMinute,
+        PricePerHourMinorUnits = pricePerHour,
         CurrencyCode = "TJS",
         EffectiveFromUtc = Now.AddDays(-1),
         RetiredAtUtc = retired ? Now.AddHours(-1) : null

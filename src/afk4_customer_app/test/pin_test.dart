@@ -85,7 +85,7 @@ void main() {
 
     await enterPin(tester, '12', '12');
 
-    expect(find.text('ПИН-код — это 6 цифр'), findsOneWidget);
+    expect(find.text('ПИН-код: 6 цифр'), findsOneWidget);
     expect(http.paths, isEmpty);
   });
 
@@ -106,7 +106,7 @@ void main() {
 
     await enterPin(tester, '432109', '432109');
 
-    expect(find.text('ПИН-код — это 6 цифр'), findsOneWidget);
+    expect(find.text('ПИН-код: 6 цифр'), findsOneWidget);
   });
 
   // Старый PIN не спрашивается: потребовать его значило бы запереть выход тому, кто забыл.
@@ -123,7 +123,7 @@ void main() {
         profileHarness(FakeHttpClient((_) => (_profileJson, 200)), person: _person()));
     await tester.pumpAndSettle();
 
-    expect(find.text('ПИН-код не задан — за ПК вас пока сажает администратор'), findsOneWidget);
+    expect(find.text('ПИН-код не задан, за ПК вас пока сажает администратор'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, 'Задать ПИН-код'), findsOneWidget);
   });
 

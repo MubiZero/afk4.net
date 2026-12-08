@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Select } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import type { PackageOptionDto, PlayerPackageDto } from './operatorApiClients';
 import type { OperatorBackendContext } from './operatorTypes';
@@ -64,9 +65,13 @@ export function PackagePurchasePanel({ backend, player, options, shiftOpen, onPu
 
   return <section className="pos-package-purchase">
     <strong>{t('op.pos.packages.title')}</strong>
-    <select className="ui-select" aria-label={t('op.pos.packages.selectLabel')} value={selected?.packageDefinitionId ?? ''} disabled={busy || options.length === 0} onChange={(event) => setSelectedId(event.currentTarget.value)}>
-      {options.map((option) => <option key={option.packageDefinitionId} value={option.packageDefinitionId}>{option.name} · {formatMinorUnits(option.priceMinorUnits, option.currencyCode)}</option>)}
-    </select>
+    <Select
+      aria-label={t('op.pos.packages.selectLabel')}
+      value={selected?.packageDefinitionId ?? ''}
+      disabled={busy || options.length === 0}
+      onChange={setSelectedId}
+      options={options.map((option) => ({ value: option.packageDefinitionId, label: `${option.name} · ${formatMinorUnits(option.priceMinorUnits, option.currencyCode)}` }))}
+    />
     {shiftOpen === false && <p>{t('op.pos.packages.shiftRequired')}</p>}
     {errorDetail && <p role="alert">{errorDetail}</p>}
     {purchasedName !== null && <p role="status">{refreshFailure === null

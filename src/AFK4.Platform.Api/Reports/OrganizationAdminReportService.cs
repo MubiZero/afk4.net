@@ -40,7 +40,7 @@ public sealed class OrganizationAdminReportService(
         var failedMoneyAttention = failedMoneyRecords.Select(row => new OrganizationAdminReportAttentionDto(
                 "money_operation_failed", "Money operation needs review", row.Action,
                 row.TargetId == null ? null : Guid.TryParse(row.TargetId, out var targetId) ? targetId : null,
-                row.AmountMinorUnits == null ? null : new MoneyDto("TJS", row.AmountMinorUnits.Value)))
+                row.AmountMinorUnits == null ? null : new MoneyDto(CurrencyCodes.Default, row.AmountMinorUnits.Value)))
             .ToList();
         var attention = failedMoneyAttention.Concat(discrepancyAttention).ToList();
         var activeShift = await dbContext.Shifts.AsNoTracking()
@@ -69,8 +69,8 @@ public sealed class OrganizationAdminReportService(
         for (var offset = 6; offset >= 0; offset--)
         {
             var date = toDate.AddDays(-offset);
-            var posRevenue = trendGoods.Where(row => LocalDate(row.AtUtc, trendTimeZone) == date).Sum(row => row.AmountMinorUnits);
-            var gameplayRevenue = trendGameplay.Where(row => LocalDate(row.CreatedAtUtc, trendTimeZone) == date).Sum(row => GameplayImpact(row.EntryType, row.AmountMinorUnits));
+            var posRevenue = trendGoods.Where(row => BranchLocalTime.LocalDate(row.AtUtc, trendTimeZone) == date).Sum(row => row.AmountMinorUnits);
+            var gameplayRevenue = trendGameplay.Where(row => BranchLocalTime.LocalDate(row.CreatedAtUtc, trendTimeZone) == date).Sum(row => GameplayImpact(row.EntryType, row.AmountMinorUnits));
             trend.Add(new(date, Money(sales.NetSalesTotal.CurrencyCode, posRevenue + gameplayRevenue)));
         }
 
@@ -244,7 +244,4 @@ public sealed class OrganizationAdminReportService(
     // Записи игры уже выбраны с сессией (GameplayMoneyAsync), поэтому возврат здесь — всегда возврат за игру.
     private static long GameplayImpact(string entryType, long amountMinorUnits) =>
         BranchRevenue.GameplayImpact(entryType, amountMinorUnits, hasSession: true);
-
-    private static DateOnly LocalDate(DateTimeOffset timestamp, TimeZoneInfo timeZone) =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(timestamp, timeZone).DateTime);
 }

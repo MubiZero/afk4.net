@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Notifications;
+using AFK4.Shared.Contracts.Notifications;
 using AFK4.Shared.Contracts.Platform.Announcements;
 using AFK4.Platform.Api.Identity;
 using AFK4.Shared.Contracts.Platform.Organizations;

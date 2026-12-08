@@ -88,8 +88,7 @@
   display: flex;
   flex-direction: column;
 }
-.cash-shift-screen,
-.cash-stock-screen {
+.cash-shift-screen {
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -99,9 +98,9 @@
 .cash-head-commands { display: flex; align-items: center; flex: none; gap: var(--space-2); }
 
 .cash-shift-form { display: flex; flex-direction: column; gap: var(--space-2); }
-.cash-shift-form label { font-size: 12px; color: var(--text-secondary); }
+.cash-shift-form label { font-size: var(--text-caption); color: var(--text-secondary); }
 .cash-shift-form input,
-.cash-shift-form select {
+.cash-shift-form .ui-dropdown-trigger {
   min-height: var(--control-md);
   font: inherit;
   font-size: var(--text-sm);
@@ -114,35 +113,9 @@
 .cash-close-reconcile { display: flex; flex-direction: column; gap: var(--space-1); }
 .cash-close-reconcile > div { display: flex; justify-content: space-between; font-size: 13px; }
 .cash-close-reconcile .attention strong { color: var(--danger); }
-.cash-close-impact { margin: 0; font-size: 12px; color: var(--text-secondary); }
+.cash-close-impact { margin: 0; font-size: var(--text-caption); color: var(--text-secondary); }
 
 /* S1: вкладка «Смена» — кокпит кассира. Парящие панели (язык консоли) + герой-цифры для главного. */
-/* align-items: stretch (по умолчанию) — карточки ряда равной высоты, без рваного низа. */
-.cash-shift-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-3); }
-/* padding/border-radius/background/box-shadow — идентичны .ui-card + .ui-card--elevated.
-   border-soft остаётся (атом .ui-card даёт border-default — другой токен, отличительное). */
-.cash-shift-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  border: 1px solid var(--border-soft);
-}
-.cash-shift-card h2 { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); font-weight: 700; }
-
-/* Герой-цифра = моно-тоталайзер (язык денег консоли): выручка смены / расхождение. */
-.cash-shift-hero {
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-xl);
-  font-weight: 600;
-  line-height: 1.05;
-}
-.cash-shift-hero-block { display: flex; flex-direction: column; gap: 2px; }
-.cash-shift-hero-label { text-transform: uppercase; letter-spacing: 0.05em; font-size: 11px; color: var(--text-tertiary); font-weight: 600; }
-.cash-shift-hero-block.attention .cash-shift-hero { color: var(--danger); }
-.cash-shift-hero-block.ok .cash-shift-hero { color: var(--accent-text); }
-.cash-shift-hero-block.muted .cash-shift-hero { font-family: inherit; font-size: var(--text-base); color: var(--text-tertiary); }
-
 .cash-shift-rows { display: flex; flex-direction: column; gap: var(--space-1); }
 .cash-shift-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); font-size: 13px; }
 .cash-shift-row > span { color: var(--text-tertiary); }
@@ -150,40 +123,14 @@
 .cash-shift-row.attention strong { color: var(--danger); }
 
 .cash-shift-movements { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.cash-shift-movements li { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: var(--space-2); font-size: 12px; }
+.cash-shift-movements li { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: var(--space-2); font-size: var(--text-caption); }
 .cash-shift-movements li > span { color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 .cash-shift-movements li strong { color: var(--text-secondary); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cash-shift-movements li b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .cash-shift-movements li.out b { color: var(--danger); }
 
-.cash-shift-exports { display: flex; flex-direction: column; gap: var(--space-1); }
-.cash-shift-exports button {
-  display: inline-flex; align-items: center; gap: var(--space-2);
-  min-height: var(--control-md); padding: 0 var(--space-2);
-  border: 1px solid var(--border-soft); border-radius: 6px;
-  background: var(--surface-elevated); color: var(--text-primary); cursor: pointer;
-  transition: border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
-}
-.cash-shift-exports button:hover { border-color: var(--accent); color: var(--accent-bright); }
-.cash-shift-exports button:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
-
 /* История смен — ряды с hairline-разделителями (дата / заработано / расхождение), не буллиты. */
 .cash-shift-history { margin-top: var(--space-3); }
-.cash-shift-hist-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.cash-shift-hist-row {
-  display: grid;
-  grid-template-columns: 120px 1fr 1fr;
-  align-items: baseline;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-top: 1px solid var(--border-soft);
-}
-.cash-shift-hist-row:first-child { border-top: 0; }
-.cash-shift-hist-date { color: var(--text-secondary); font-variant-numeric: tabular-nums; font-size: 13px; }
-.cash-shift-hist-cell { display: inline-flex; align-items: baseline; gap: var(--space-2); font-size: 13px; }
-.cash-shift-hist-cell em { color: var(--text-tertiary); font-style: normal; text-transform: uppercase; letter-spacing: 0.04em; font-size: 10px; }
-.cash-shift-hist-cell b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.cash-shift-hist-cell.attention b { color: var(--danger); }
 
 .cash-shift-empty, .cash-shift-empty-note { color: var(--text-secondary); font-size: 13px; }
 
@@ -210,7 +157,7 @@
 .cash-shift-export-menu > summary::-webkit-details-marker { display: none; }
 .cash-shift-export-menu > summary:hover,
 .cash-shift-export-menu > summary:focus-visible { border-color: var(--accent); color: var(--text-primary); outline: none; }
-.cash-shift-export-popover { position: absolute; z-index: 12; top: calc(100% + var(--space-2)); right: 0; display: flex; width: 270px; flex-direction: column; gap: 2px; padding: var(--space-2); border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-elevated); box-shadow: var(--shadow-elevated); }
+.cash-shift-export-popover { position: absolute; z-index: var(--z-menu); top: calc(100% + var(--space-2)); right: 0; display: flex; width: 270px; flex-direction: column; gap: 2px; padding: var(--space-2); border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-elevated); box-shadow: var(--shadow-elevated); }
 .cash-shift-export-popover button { display: flex; min-height: var(--control-md); align-items: center; gap: var(--space-2); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-primary); font-size: 13px; text-align: left; cursor: pointer; }
 .cash-shift-export-popover button:hover { background: var(--surface-hover); color: var(--accent-bright); }
 
@@ -221,7 +168,7 @@
 .cash-shift-revenue-strip > div:first-child { border-left: 0; }
 .cash-shift-revenue-strip span { color: var(--text-secondary); font-size: 13px; }
 .cash-shift-revenue-strip strong { color: var(--text-primary); font-size: 15px; font-variant-numeric: tabular-nums; }
-.cash-shift-revenue-strip small { color: var(--text-tertiary); font-size: 12px; }
+.cash-shift-revenue-strip small { color: var(--text-tertiary); font-size: var(--text-caption); }
 .cash-shift-revenue-total strong { font-family: inherit; font-size: var(--text-sm); font-weight: 700; }
 
 .cash-shift-movement-ledger { display: flex; min-height: 320px; flex: 1; flex-direction: column; overflow: hidden; }
@@ -230,7 +177,7 @@
 .cash-shift-movement-ledger h2,
 .cash-shift-history-panel h2 { margin: 0; font-size: 16px; font-weight: 700; }
 .cash-shift-movement-ledger > header > span,
-.cash-shift-history-panel > header > span { color: var(--text-tertiary); font-size: 12px; }
+.cash-shift-history-panel > header > span { color: var(--text-tertiary); font-size: var(--text-caption); }
 .cash-shift-movements li { display: grid; grid-template-columns: 82px 150px minmax(220px, 1fr) minmax(140px, .55fr) 120px; align-items: center; column-gap: var(--space-3); }
 .cash-shift-movements { gap: 0; }
 .cash-shift-movements li { min-height: 52px; padding: 0 var(--space-4); border-top: 1px solid var(--border-soft); font-size: 15px; }
@@ -258,11 +205,11 @@
 .cash-shift-history-detail > strong { display: block; margin-top: var(--space-1); font-size: 20px; }
 .cash-shift-history-detail dl { display: grid; gap: var(--space-1); margin: var(--space-3) 0 0; }
 .cash-shift-history-detail dl > div { display: flex; justify-content: space-between; gap: var(--space-3); }
-.cash-shift-history-detail dt { color: var(--text-secondary); font-size: 12px; }
-.cash-shift-history-detail dd { margin: 0; font-size: 12px; }
+.cash-shift-history-detail dt { color: var(--text-secondary); font-size: var(--text-caption); }
+.cash-shift-history-detail dd { margin: 0; font-size: var(--text-caption); }
 .cash-shift-empty-note { margin: 0; padding: var(--space-4); }
 .cash-shift-no-open { position: relative; padding: var(--space-5); }
-.cash-shift-no-open > span { color: var(--text-tertiary); font-size: 12px; }
+.cash-shift-no-open > span { color: var(--text-tertiary); font-size: var(--text-caption); }
 .cash-shift-no-open h2 { margin: var(--space-2) 0 0; font-size: 22px; }
 .cash-shift-no-open p { max-width: 60ch; margin: var(--space-2) 0 0; color: var(--text-secondary); font-size: 14px; }
 .cash-shift-no-open-actions { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
@@ -299,14 +246,6 @@
   background: var(--surface-elevated);
   box-shadow: var(--shadow-card);
 }
-/* Стат-строка: «Итого по кассе» — лид (крупная моно-цифра), внесено/изъято рядом. */
-.cash-ledger-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-4); }
-.cash-ledger-stat { display: flex; flex-direction: column; gap: 2px; }
-.cash-ledger-stat em { font-style: normal; text-transform: uppercase; letter-spacing: 0.05em; font-size: 10px; color: var(--text-tertiary); font-weight: 600; }
-.cash-ledger-stat b { color: var(--text-primary); font-variant-numeric: tabular-nums; font-size: var(--text-base); font-weight: 600; }
-.cash-ledger-stat--lead b { font-size: var(--text-xl); }
-.cash-ledger-stat--out b { color: var(--danger); }
-
 .cash-ledger-search { display: flex; align-items: center; gap: var(--space-2); }
 .cash-ledger-search input {
   flex: 1;
@@ -321,7 +260,7 @@
   color: var(--text-primary);
 }
 .cash-ledger-search input:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
-.cash-ledger-search select {
+.cash-ledger-search .ui-dropdown-trigger {
   min-height: var(--control-md);
   font: inherit;
   font-size: var(--text-sm);
@@ -331,11 +270,8 @@
   background: var(--surface-sunken);
   color: var(--text-primary);
 }
-.cash-ledger-search select:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.cash-ledger-search .ui-dropdown-trigger:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
 .cash-ledger-result-count { flex: none; color: var(--text-tertiary); font-size: 11px; white-space: nowrap; }
-
-/* Список-обёртка: ряды теперь на общей .ui-ledger-* грамматике (02-ui-kit.css), тут только list-reset. */
-.cash-ledger-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 
 .cash-operations-terminal { display: flex; min-height: 100%; flex-direction: column; gap: var(--space-2); }
 .cash-operations-terminal > .cash-terminal-split { flex: 1; min-height: 380px; }
@@ -350,14 +286,14 @@
 .cash-operation-inspector dl > div { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(0, 1.4fr); gap: var(--space-2); padding: var(--space-2) 0; border-bottom: 1px solid var(--border-soft); }
 .cash-operation-inspector dt { color: var(--text-tertiary); font-size: 11px; }
 .cash-operation-inspector dd { margin: 0; overflow-wrap: anywhere; color: var(--text-primary); font-size: 11px; text-align: right; }
-.cash-inspector-empty { margin: 0; padding: var(--space-4); color: var(--text-tertiary); font-size: 12px; }
+.cash-inspector-empty { margin: 0; padding: var(--space-4); color: var(--text-tertiary); font-size: var(--text-caption); }
 .cash-ledger-failure { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); }
-.cash-ledger-failure .workspace-error { margin: 0; }
+
 .cash-ledger-failure button { min-height: var(--control-md); padding: 0 var(--space-3); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--surface-elevated); color: var(--text-primary); cursor: pointer; }
 
 /* S2: форма X/Z-отчёта в модалке. */
 .cash-report { display: flex; flex-direction: column; gap: var(--space-3); }
-.cash-report-time { margin: 0; font-size: 12px; color: var(--text-secondary); }
+.cash-report-time { margin: 0; font-size: var(--text-caption); color: var(--text-secondary); }
 .cash-report-section { display: flex; flex-direction: column; gap: var(--space-1); }
 .cash-report-section h3 { margin: 0 0 var(--space-1); font-size: 13px; color: var(--text-secondary); font-weight: 600; }
 
@@ -404,32 +340,28 @@
   background: var(--surface-elevated);
   box-shadow: var(--shadow-card);
 }
-.cash-receipts .pos-receipt-list { padding: 0; }
 
 .cash-receipts-terminal { display: flex; min-height: 100%; flex-direction: column; gap: var(--space-2); }
 .cash-receipts-terminal > .cash-terminal-split { flex: 1; min-height: 400px; }
 .cash-receipt-row { display: grid; grid-template-columns: 56px 90px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: 50px; padding: var(--space-2) var(--space-3); }
 .cash-receipt-row > span { color: var(--text-tertiary); font-size: 11px; font-variant-numeric: tabular-nums; }
-.cash-receipt-row > strong { color: var(--text-primary); font-size: 12px; }
+.cash-receipt-row > strong { color: var(--text-primary); font-size: var(--text-caption); }
 .cash-receipt-row > em { overflow: hidden; color: var(--text-secondary); font-size: 11px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
 .cash-receipt-row > b { color: var(--text-primary); font-size: 13px; font-variant-numeric: tabular-nums; }
-.cash-receipt-detail-state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin: 0; padding: var(--space-4); color: var(--text-secondary); font-size: 12px; }
-.cash-receipt-detail-state strong { color: var(--danger); font-size: 13px; }
-.cash-receipt-detail-state small { color: var(--text-tertiary); }
-.cash-receipt-detail-state button { min-height: var(--control-md); padding: 0 var(--space-3); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--surface-elevated); color: var(--text-primary); cursor: pointer; }
+
 .cash-receipt-inspector { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
 .cash-receipt-inspector-head { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: var(--space-1) var(--space-3); }
 .cash-receipt-inspector-head > span { grid-column: 1 / -1; color: var(--text-tertiary); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.cash-receipt-inspector-head > strong { color: var(--accent-text); font-size: 12px; }
+.cash-receipt-inspector-head > strong { color: var(--accent-text); font-size: var(--text-caption); }
 .cash-receipt-inspector-head > b { color: var(--text-primary); font-size: var(--text-xl); font-variant-numeric: tabular-nums; }
 .cash-receipt-inspector section { display: flex; flex-direction: column; border-top: 1px solid var(--border-soft); }
 .cash-receipt-inspector section h3 { margin: 0; padding: var(--space-2) 0; color: var(--text-tertiary); font-size: 10px; letter-spacing: .055em; text-transform: uppercase; }
 .cash-receipt-inspector .pos-receipt-detail { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: var(--space-1) var(--space-3); padding: var(--space-3); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--surface-muted); }
 .cash-receipt-inspector .pos-receipt-detail > span { color: var(--text-tertiary); font-size: 10px; font-weight: 700; letter-spacing: .055em; text-transform: uppercase; }
-.cash-receipt-inspector .pos-receipt-detail > strong { color: var(--text-primary); font-size: 12px; }
+.cash-receipt-inspector .pos-receipt-detail > strong { color: var(--text-primary); font-size: var(--text-caption); }
 .cash-receipt-inspector .pos-receipt-detail > p { grid-column: 1 / -1; margin: 0; color: var(--text-secondary); font-size: 11px; }
 .cash-receipt-line,
-.cash-receipt-payment { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--border-soft); font-size: 12px; }
+.cash-receipt-payment { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--border-soft); font-size: var(--text-caption); }
 .cash-receipt-line > span { display: flex; min-width: 0; flex-direction: column; color: var(--text-primary); }
 .cash-receipt-line small { color: var(--text-tertiary); }
 .cash-receipt-line > strong,

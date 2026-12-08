@@ -43,6 +43,19 @@ void main() {
       expect(parsePcSignInLink(' 482913 ')?.code, '482913');
     });
 
+    // Код вставляют из сообщения или набирают с пробелом; сервер такой принимает, а приложение
+    // раньше отвергало.
+    test('набранный код чистится от пробелов и дефисов, как на сервере', () {
+      expect(parsePcSignInLink('123 456', typed: true)?.code, '123456');
+      expect(parsePcSignInLink('123-456', typed: true)?.code, '123456');
+      expect(parsePcSignInLink('12345', typed: true), isNull);
+    });
+
+    test('с камеры чужой текст с шестью цифрами кодом не считается', () {
+      expect(parsePcSignInLink('WIFI:S:club;T:WPA;P:123456;;'), isNull);
+      expect(parsePcSignInLink('123 456'), isNull);
+    });
+
     // Чужой QR не должен превращаться в заявку на вход.
     test('чужие QR и неполные коды не принимает', () {
       expect(parsePcSignInLink('https://evil.example/s/482913'), isNull);

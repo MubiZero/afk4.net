@@ -38,7 +38,7 @@ param(
     [string]$CurrencyCode = "TJS",
 
     [ValidateRange(1, [int]::MaxValue)]
-    [long]$PricePerMinuteMinorUnits = 100,
+    [long]$PricePerHourMinorUnits = 6000,
 
     [ValidateRange(1, 1440)]
     [int]$MinimumBillableMinutes = 1,
@@ -233,7 +233,7 @@ $tariffVersion = Invoke-Afk4Json `
         organizationId = $OrganizationId
         tariffId = $tariff.tariffId
         currencyCode = $CurrencyCode
-        pricePerMinuteMinorUnits = $PricePerMinuteMinorUnits
+        pricePerHourMinorUnits = $PricePerHourMinorUnits
         minimumBillableMinutes = $MinimumBillableMinutes
         roundingIncrementMinutes = $RoundingIncrementMinutes
         effectiveFromUtc = (Get-Date).ToUniversalTime().ToString("o")

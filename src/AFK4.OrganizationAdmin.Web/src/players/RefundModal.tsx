@@ -1,8 +1,9 @@
+import { formatMoneyInput } from '@afk4/money';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Undo2 } from 'lucide-react';
 import type { LedgerEntryDto } from '../operatorApiClients';
-import { formatMinorUnits, formatMoneyInputMinorUnits, parseMoneyInputMinorUnits } from '../operatorHelpers';
+import { formatMinorUnits, parseMoneyInputMinorUnits } from '../operatorHelpers';
 import { PanelModal } from '../PanelModal';
 import { projectLedgerEntry } from './playersModel';
 
@@ -29,8 +30,8 @@ export function RefundModal({
   const view = projectLedgerEntry(entry, t);
   const originalMinorUnits = Math.abs(view.amountMinorUnits);
   const amount = formatMinorUnits(originalMinorUnits, view.currencyCode || currencyCode);
-  const [refundAmount, setRefundAmount] = useState(() => formatMoneyInputMinorUnits(originalMinorUnits));
-  useEffect(() => setRefundAmount(formatMoneyInputMinorUnits(originalMinorUnits)), [originalMinorUnits]);
+  const [refundAmount, setRefundAmount] = useState(() => formatMoneyInput(originalMinorUnits));
+  useEffect(() => setRefundAmount(formatMoneyInput(originalMinorUnits)), [originalMinorUnits]);
   const refundMinorUnits = parseMoneyInputMinorUnits(refundAmount);
   const amountValid = refundMinorUnits !== null && refundMinorUnits > 0 && refundMinorUnits <= originalMinorUnits;
 

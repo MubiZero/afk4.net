@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
-import { BellRing, Check, Loader2, Plus, TriangleAlert, Wifi, WifiOff } from 'lucide-react';
-import { useI18n, type MessageKey } from '@afk4/i18n';
+import { BellRing, Check, Plus, TriangleAlert, Wifi, WifiOff } from 'lucide-react';
+import { formatClock, formatDuration } from '@afk4/formatting';
+import { activeLocaleTag, type MessageKey, useI18n } from '@afk4/i18n';
 import { healthIssueKey } from './management/destinations/halls/DeviceHealthReadings';
-import { Button, Inspector, Money, StatusBadge, useBlockedReason, type Fact, type RowAction, type StatusTone } from '@afk4/ui/react';
+import { Button, Inspector, Money, Select, Spinner, StatusBadge, useBlockedReason, type Fact, type RowAction, type StatusTone } from '@afk4/ui/react';
 import { projectOperatorError } from './apiErrors';
 import { formatBilledDuration } from './checkoutState';
 import { type PaymentPartDto, type PlayerSearchResultDto, type SessionCheckoutQuoteResponse } from './operatorApiClients';
@@ -34,7 +35,6 @@ import {
 import { CriticalActionConfirmation } from './operatorPrimitives';
 import { PanelModal } from './PanelModal';
 import { PaymentDialog, type PaymentBillLine } from './PaymentDialog';
-import { PanelSelect } from './PanelSelect';
 import { PcCommandDialog } from './pc/PcCommandDialog';
 import { planBulk, type BulkPlan } from './pc/pcBulk';
 import { DANGEROUS_PC_COMMANDS, PC_COMMAND_CONFIRM } from './pc/pcCommandCopy';
@@ -56,7 +56,7 @@ function formatSessionClock(iso: string | null | undefined): string | null {
     return null;
   }
 
-  return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+  return formatClock(at, activeLocaleTag());
 }
 
 /**
@@ -71,7 +71,7 @@ function ActionFeedback({ feedback }: { feedback: Feedback }) {
   if (feedback.state === 'pending') {
     return (
       <div className="action-feedback pending" role="status" aria-live="polite">
-        <Loader2 size={15} className="ui-spinner" aria-hidden="true" />
+        <Spinner size={15} />
         <span>{feedback.label}</span>
       </div>
     );
@@ -272,7 +272,7 @@ function GuestExtendDialog({
 
   return (
     <PanelModal title={t('op.map.panel.guestExtendTitle')} subtitle={seat.name} onClose={onCancel} tone="warning">
-      <p className="checkout-subtitle">{t('op.map.panel.guestExtendBody', { minutes })}</p>
+      <p className="checkout-subtitle">{t('op.map.panel.guestExtendBody', { duration: formatDuration(minutes, t) })}</p>
       {quote === null && error === null && <p className="checkout-loading">{t('op.map.panel.checkoutLoading')}</p>}
       {error !== null && <p className="checkout-error" role="alert">{error}</p>}
       {quote !== null && (
@@ -694,7 +694,7 @@ export function MapSidePanel({
 
       {state === 'pending' ? (
         <p className="seat-pending-line" role="status">
-          <Loader2 size={14} className="ui-spinner" aria-hidden="true" />
+          <Spinner size={14} />
           {commandLabel(seat.command, t)}
         </p>
       ) : state === 'closed' ? (
@@ -755,8 +755,9 @@ export function MapSidePanel({
       )}
       {dialog === 'transfer' && (
         <PanelModal title={t('op.map.panel.transferTitle')} subtitle={seat.name} onClose={() => setDialog(null)}>
-          <PanelSelect
-            ariaLabel={t('op.map.panel.transferTo')}
+          <Select
+            size="sm"
+            aria-label={t('op.map.panel.transferTo')}
             value={targetSeatId}
             placeholder={t('op.map.panel.noFreePc')}
             options={transferCandidates.map((candidate) => ({ value: candidate.id, label: candidate.name }))}

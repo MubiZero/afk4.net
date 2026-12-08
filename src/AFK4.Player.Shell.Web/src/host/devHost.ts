@@ -1,8 +1,20 @@
 import {
+  BankPaymentStatusNames,
+  BillingErrorCodeNames,
+  DevicePlayerSignInErrorCodeNames,
+  DeviceSessionOwnerKindNames,
+  PaymentIntentStateNames,
+  PlatformFeatureNames,
   PlayerShellStateNames,
+  SessionLeaseLimits,
   ShellBridgeEventTypeNames,
   ShellBridgeRequestTypeNames,
+  ShopOrderErrorCodeNames,
   ShopOrderStatusNames,
+  ShowcaseCardKindNames,
+  TariffErrorCodeNames,
+  TipUnavailableReasonNames,
+  TopUpMethodNames,
   type PlayerShellStateDto,
   type ShellAuthStateDto,
   type PlayerExtendOffersDto,
@@ -47,26 +59,26 @@ const DEV_PHOTO = `data:image/svg+xml,${encodeURIComponent(
 )}`;
 
 const DEV_SHOWCASE = (minutes: (count: number) => string): PlayerShellStateDto['showcase'] => [
-  { cardId: 'news:dev', kind: 'news', title: 'Ночь CS2 в пятницу', body: 'С 22:00 до утра — турнир на пять команд, призы от клуба и пицца в перерывах.', imageUrl: DEV_PHOTO },
-  { cardId: 'tariff:dev', kind: 'tariff', title: 'Ночной', price: { currencyCode: 'TJS', minorUnits: 600 }, timeWindow: '22:00–06:00' },
+  { cardId: 'news:dev', kind: ShowcaseCardKindNames.News, title: 'Ночь CS2 в пятницу', body: 'С 22:00 до утра — турнир на пять команд, призы от клуба и пицца в перерывах.', imageUrl: DEV_PHOTO },
+  { cardId: 'tariff:dev', kind: ShowcaseCardKindNames.Tariff, title: 'Ночной', price: { currencyCode: 'TJS', minorUnits: 600 }, timeWindow: '22:00–06:00' },
   // Реклама платформы — каждой третьей, как у клуба на бесплатном тарифе.
   // Реклама по закону: таджикский первым, русский ниже, пометки продавца, сертификации и срока.
   {
-    cardId: 'ad:dev', kind: 'ad', title: 'Интернети бемаҳдуд барои як моҳ', body: 'Интернет барои бозӣ бе маҳдудияти трафик.',
+    cardId: 'ad:dev', kind: ShowcaseCardKindNames.Ad, title: 'Интернети бемаҳдуд барои як моҳ', body: 'Интернет барои бозӣ бе маҳдудияти трафик.',
     secondaryTitle: 'Безлимит на месяц', secondaryBody: 'Интернет для игр без ограничений по трафику.', advertiser: 'Сомон Телеком',
     seller: { legalName: 'ООО «Сомон Телеком»', taxId: '123456789', address: 'Душанбе, пр. Рудаки 1' },
     offerUntilUtc: '2026-10-31T00:00:00Z'
   },
-  { cardId: 'tournament:dev', kind: 'tournament', title: 'Кубок зала', subtitle: 'Dota 2', startsAtUtc: minutes(60 * 50) },
+  { cardId: 'tournament:dev', kind: ShowcaseCardKindNames.Tournament, title: 'Кубок зала', subtitle: 'Dota 2', startsAtUtc: minutes(60 * 50) },
   {
-    cardId: 'packages:dev', kind: 'packages', title: '',
+    cardId: 'packages:dev', kind: ShowcaseCardKindNames.Packages, title: '',
     packages: [
       { name: '3 часа', price: { currencyCode: 'TJS', minorUnits: 2500 }, minutes: 180 },
       { name: '5 часов', price: { currencyCode: 'TJS', minorUnits: 4000 }, minutes: 300 },
       { name: 'Ночь', price: { currencyCode: 'TJS', minorUnits: 5000 }, minutes: 480 }
     ]
   },
-  { cardId: 'bar_hit:dev', kind: 'bar_hit', title: 'Кола 0,5', price: { currencyCode: 'TJS', minorUnits: 1000 } }
+  { cardId: 'bar_hit:dev', kind: ShowcaseCardKindNames.BarHit, title: 'Кола 0,5', price: { currencyCode: 'TJS', minorUnits: 1000 } }
 ];
 
 /** Сколько минут до конца у сценариев с идущей сессией, если сессию не начинали и не продлевали. */
@@ -104,9 +116,9 @@ export function devScenarioState(scenario: DevScenario, nowMs = Date.now(), rema
     apiBaseUrl: 'https://api.example.test/',
     seatLabel: 'ПК 07',
     zoneName: 'Общий зал',
-    sessionOwnerKind: 'none',
+    sessionOwnerKind: DeviceSessionOwnerKindNames.None,
     sessionOwnerPlayerAccountId: null,
-    features: ['player_shop', 'loyalty', 'online_topup'],
+    features: [PlatformFeatureNames.PlayerShop, PlatformFeatureNames.Loyalty, PlatformFeatureNames.OnlineTopUp],
     showcase: DEV_SHOWCASE(minutes)
   };
 
@@ -114,15 +126,15 @@ export function devScenarioState(scenario: DevScenario, nowMs = Date.now(), rema
     ...base,
     state,
     sessionId: '00000000-0000-4000-8000-000000000010',
-    // Аренда — 15 минут, как у сервера; отсчёт идёт от конца сессии. Раньше практика клала конец
+    // Аренда — как у сервера по умолчанию; отсчёт идёт от конца сессии. Раньше практика клала конец
     // сессии в срок аренды — и баг отсчёта от аренды в браузере был не виден.
-    leaseExpiresAtUtc: minutes(Math.min(15, untilMinutes)),
+    leaseExpiresAtUtc: minutes(Math.min(SessionLeaseLimits.DefaultGraceMinutes, untilMinutes)),
     remainingSeconds: Math.round(untilMinutes * 60),
     sessionStartedAtUtc: minutes(-40),
     sessionEndsAtUtc: minutes(untilMinutes),
     seatingCode: null,
     seatingCodeExpiresAtUtc: null,
-    sessionOwnerKind: 'player',
+    sessionOwnerKind: DeviceSessionOwnerKindNames.Player,
     sessionOwnerPlayerAccountId: '00000000-0000-4000-8000-000000000020',
     launchedApps: [{ launchId: '00000000-0000-4000-8000-000000000030', appId: 'cs2', displayName: 'Counter-Strike 2', processIds: [4242] }]
   });
@@ -246,7 +258,7 @@ export function installDevHost(): DevHostControl {
                 type: 'host:response',
                 requestId: request.requestId,
                 ok: false,
-                error: { code: 'sign_in_refused', message: 'refused' }
+                error: { code: DevicePlayerSignInErrorCodeNames.SignInRefused, message: 'refused' }
               });
             }
             break;
@@ -355,13 +367,13 @@ function installDevApi(session: DevSessionControl): void {
     if (url.pathname === '/api/me/sessions/start' && post) {
       const { tariffRuleVersionId, durationMinutes, playerPackageId } = body() as { tariffRuleVersionId: string; durationMinutes: number; playerPackageId: string | null };
       if (playerPackageId) {
-        if (durationMinutes > devPackageMinutes) return failure(409, 'insufficient_balance');
+        if (durationMinutes > devPackageMinutes) return failure(409, BillingErrorCodeNames.InsufficientPackageTime);
         devPackageMinutes -= durationMinutes;
       } else {
         const tariff = devStartOffers(Date.now()).tariffs.find((candidate) => candidate.tariffRuleVersionId === tariffRuleVersionId);
-        if (!tariff || !tariff.appliesNow) return failure(409, 'tariff_outside_its_hours');
+        if (!tariff || !tariff.appliesNow) return failure(409, TariffErrorCodeNames.OutsideItsHours);
         const amount = (durationMinutes / 60) * tariff.pricePerHour.minorUnits;
-        if (amount > devBalance) return failure(409, 'insufficient_balance');
+        if (amount > devBalance) return failure(409, BillingErrorCodeNames.InsufficientBalance);
         devBalance -= amount;
       }
       setTimeout(() => session.beginSession(durationMinutes), 600);
@@ -384,7 +396,7 @@ function installDevApi(session: DevSessionControl): void {
         });
       }
       const amount = (body().amount as { minorUnits: number }).minorUnits;
-      if (amount > devBalance) return failure(409, 'insufficient_balance');
+      if (amount > devBalance) return failure(409, TipUnavailableReasonNames.NotEnoughBalance);
       devBalance -= amount;
       return json({ amount: TJS(amount), balanceAfter: TJS(devBalance), recipientName: 'Шерзод' });
     }
@@ -401,8 +413,8 @@ function installDevApi(session: DevSessionControl): void {
       const { amountMinorUnits } = body() as { amountMinorUnits: number };
       devTopUp = { amount: amountMinorUnits, asked: 0 };
       return json({
-        paymentIntentId: crypto.randomUUID(), amountMinorUnits, currencyCode: 'TJS', state: 'pending', purpose: 'top_up',
-        method: 'eskhata', createdAtUtc: new Date().toISOString(), fulfilledAtUtc: null, isExpired: false,
+        paymentIntentId: crypto.randomUUID(), amountMinorUnits, currencyCode: 'TJS', state: PaymentIntentStateNames.Pending, purpose: 'top_up',
+        method: TopUpMethodNames.Eskhata, createdAtUtc: new Date().toISOString(), fulfilledAtUtc: null, isExpired: false,
         qr: 'https://pay.example.test/afk4-dev-top-up'
       });
     }
@@ -411,16 +423,16 @@ function installDevApi(session: DevSessionControl): void {
       if (devTopUp && ++devTopUp.asked >= 3) {
         devBalance += devTopUp.amount;
         devTopUp = null;
-        return json({ payment: 'paid' });
+        return json({ payment: BankPaymentStatusNames.Paid });
       }
-      return json({ payment: 'pending' });
+      return json({ payment: BankPaymentStatusNames.Pending });
     }
     if (url.pathname === '/api/me/shop/catalog') {
       return json(DEV_CATALOG);
     }
     if (url.pathname === '/api/me/shop/orders' && post) {
       const order = devOrder((body() as { lines: { productId: string; quantity: number }[] }).lines);
-      if (order.total.minorUnits > devBalance) return failure(409, 'insufficient_funds');
+      if (order.total.minorUnits > devBalance) return failure(409, BillingErrorCodeNames.InsufficientFunds);
       devBalance -= order.total.minorUnits;
       devOrders = [order, ...devOrders];
       // Стойка приняла заказ через несколько секунд, а потом принесли — как настоящая.
@@ -439,8 +451,10 @@ function installDevApi(session: DevSessionControl): void {
     if (url.pathname.startsWith('/api/me/shop/orders/') && url.pathname.endsWith('/cancel') && post) {
       const id = url.pathname.split('/')[5];
       const order = devOrders.find((existing) => existing.id === id);
-      // Заказ, который уже готовят, отменить нельзя — как ответит стойка.
-      if (!order || order.status !== ShopOrderStatusNames.Placed) return failure(409, 'order_not_cancellable');
+      // Заказ, который уже готовят, отменить нельзя — как ответит стойка. Уже отменённый отменяется
+      // повторно без ошибки: так сервер переживает повтор запроса после обрыва связи.
+      if (order?.status === ShopOrderStatusNames.Cancelled) return json(order);
+      if (!order || order.status !== ShopOrderStatusNames.Placed) return failure(409, ShopOrderErrorCodeNames.InvalidTransition);
       devBalance += order.total.minorUnits;
       devOrders = devOrders.map((existing) => (existing.id === id ? { ...existing, status: ShopOrderStatusNames.Cancelled } : existing));
       return json(devOrders.find((existing) => existing.id === id));
@@ -451,7 +465,7 @@ function installDevApi(session: DevSessionControl): void {
     if (url.pathname.endsWith('/extend') && post) {
       const minutes = body().additionalMinutes as number;
       const amount = (minutes / 60) * 1_000;
-      if (amount > devBalance) return failure(409, 'insufficient_balance');
+      if (amount > devBalance) return failure(409, BillingErrorCodeNames.InsufficientBalance);
       devBalance -= amount;
       session.extendSession(minutes);
       return json({});
@@ -479,6 +493,11 @@ function json(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 }
 
+// Те же варианты, что у сервера (PlayerOffers.StartDurations и ExtendDurations): совпадение стережёт
+// devHost.test.ts, потому что числа не входят в сгенерированные контракты.
+export const DEV_START_MINUTES = [60, 120, 180, 300];
+export const DEV_EXTEND_MINUTES = [30, 60, 120, 180];
+
 const TJS = (minorUnits: number) => ({ currencyCode: 'TJS', minorUnits });
 
 export function devStartOffers(nowMs: number, balance = 4_500, packageMinutes = 200): PlayerStartOffersDto {
@@ -496,7 +515,7 @@ export function devStartOffers(nowMs: number, balance = 4_500, packageMinutes = 
         pricePerHour: TJS(perHour),
         appliesNow: true,
         startsAtUtc: null,
-        options: [60, 120, 180, 300].map((minutes) => {
+        options: DEV_START_MINUTES.map((minutes) => {
           const amount = (minutes / 60) * perHour;
           return {
             minutes,
@@ -528,7 +547,7 @@ export function devExtendOffers(nowMs: number, balance = 4_500, endsAt = nowMs +
   return {
     sessionId: '00000000-0000-4000-8000-000000000010',
     balance: TJS(balance),
-    options: [30, 60, 120, 180].map((minutes) => {
+    options: DEV_EXTEND_MINUTES.map((minutes) => {
       const amount = (minutes / 60) * 1_000;
       return {
         minutes,

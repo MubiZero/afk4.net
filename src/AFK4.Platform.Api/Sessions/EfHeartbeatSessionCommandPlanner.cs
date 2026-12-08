@@ -16,9 +16,6 @@ public sealed class EfHeartbeatSessionCommandPlanner(
 {
     private const string HeartbeatLeaseEventType = "session-lease-refreshed-by-heartbeat";
     private const string SessionEndedEventType = "session-ended";
-    private static readonly TimeSpan RefreshThreshold = TimeSpan.FromMinutes(5);
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-    private static readonly string[] AcceptedTerminalStatuses = ["Accepted", "Completed"];
     private static readonly string[] PlanningSessionStates =
     [
         SessionStateNames.Active,
@@ -33,9 +30,9 @@ public sealed class EfHeartbeatSessionCommandPlanner(
     ];
     private static readonly string[] InFlightOrAcceptedLockStatuses =
     [
-        "Pending",
-        "Accepted",
-        "Completed"
+        DeviceCommandStatusNames.Pending,
+        DeviceCommandStatusNames.Accepted,
+        DeviceCommandStatusNames.Completed
     ];
 
     public async Task<IReadOnlyList<HeartbeatSessionCommandPlan>> PlanAsync(
@@ -133,7 +130,7 @@ public sealed class EfHeartbeatSessionCommandPlanner(
         // каждые десять минут значило бы писать новую строку на каждое сердцебиение у самого конца.
         var paidEndUtc = GraceLeasePolicy.PaidEnd(session.State, session.EndsAtUtc, now);
         var leaseIsNearExpiry = heartbeat.ActiveSessionLeaseExpiresAtUtc is not { } leaseExpiresAtUtc ||
-            (leaseExpiresAtUtc <= now.Add(RefreshThreshold) && (paidEndUtc is null || leaseExpiresAtUtc < paidEndUtc));
+            (leaseExpiresAtUtc <= now.Add(SessionLeaseLimits.RefreshThreshold) && (paidEndUtc is null || leaseExpiresAtUtc < paidEndUtc));
         var leaseIsMissingOrStale = latestLeaseSequence == 0 ||
             heartbeat.ActiveSessionLeaseSequence is null ||
             heartbeat.ActiveSessionLeaseSequence.Value < latestLeaseSequence;
@@ -183,7 +180,7 @@ public sealed class EfHeartbeatSessionCommandPlanner(
         return new Dictionary<string, string>(payload)
         {
             ["sessionId"] = session.SessionId.ToString("D"),
-            ["sessionLease"] = JsonSerializer.Serialize(lease, JsonOptions)
+            ["sessionLease"] = JsonSerializer.Serialize(lease, JsonSerializerOptions.Web)
         };
     }
 
@@ -221,7 +218,7 @@ public sealed class EfHeartbeatSessionCommandPlanner(
             .AsNoTracking()
             .Where(command =>
                 command.DeviceId == deviceId &&
-                command.Status == "Pending" &&
+                command.Status == DeviceCommandStatusNames.Pending &&
                 SessionCommandTypes.Contains(command.Type))
             .Select(command => command.PayloadJson)
             .ToListAsync(cancellationToken);
@@ -255,7 +252,7 @@ public sealed class EfHeartbeatSessionCommandPlanner(
             .Where(command =>
                 command.DeviceId == session.DeviceId &&
                 command.Type == DeviceCommandTypeNames.Lock &&
-                AcceptedTerminalStatuses.Contains(command.Status))
+                DeviceCommandStatusNames.AcceptedOrCompleted.Contains(command.Status))
             .OrderByDescending(command => command.UpdatedAtUtc)
             .ToListAsync(cancellationToken);
 
@@ -298,7 +295,7 @@ public sealed class EfHeartbeatSessionCommandPlanner(
                     acceptedLockCommand.CommandId,
                     acceptedLockCommand.Status,
                     acceptedLockCommand.Message
-                }, JsonOptions)
+                }, JsonSerializerOptions.Web)
             });
         }
 
@@ -341,12 +338,8 @@ public sealed class EfHeartbeatSessionCommandPlanner(
         CancellationToken cancellationToken)
     {
         var previousSequence = await LoadLatestLeaseSequenceAsync(session.SessionId, cancellationToken);
-        var branchGraceMinutes = await dbContext.Branches
-            .AsNoTracking()
-            .Where(branch => branch.BranchId == session.BranchId)
-            .Select(branch => branch.GraceLeaseMinutes)
-            .FirstOrDefaultAsync(cancellationToken);
-        var effectiveGraceMinutes = GraceLeasePolicy.Resolve(branchGraceMinutes, leaseOptions.Value.LeaseMinutes);
+        var effectiveGraceMinutes = await GraceLeasePolicy.ResolveForBranchAsync(
+            dbContext, session.BranchId, leaseOptions.Value, cancellationToken);
         var lease = leaseSigner.Sign(
             session.SessionId,
             session.OrganizationId,
@@ -376,7 +369,7 @@ public sealed class EfHeartbeatSessionCommandPlanner(
                 reason,
                 lease.Sequence,
                 lease.ExpiresAtUtc
-            }, JsonOptions),
+            }, JsonSerializerOptions.Web),
             CreatedAtUtc = now
         });
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -400,7 +393,7 @@ public sealed class EfHeartbeatSessionCommandPlanner(
             ExpiresAtUtc = lease.ExpiresAtUtc,
             SignatureAlgorithm = lease.SignatureAlgorithm,
             Signature = lease.Signature,
-            PayloadJson = JsonSerializer.Serialize(lease, JsonOptions),
+            PayloadJson = JsonSerializer.Serialize(lease, JsonSerializerOptions.Web),
             RevokedAtUtc = null
         };
     }
@@ -413,7 +406,7 @@ public sealed class EfHeartbeatSessionCommandPlanner(
         return new Dictionary<string, string>
         {
             ["sessionId"] = sessionId.ToString("D"),
-            ["sessionLease"] = JsonSerializer.Serialize(lease, JsonOptions),
+            ["sessionLease"] = JsonSerializer.Serialize(lease, JsonSerializerOptions.Web),
             ["reason"] = reason
         };
     }

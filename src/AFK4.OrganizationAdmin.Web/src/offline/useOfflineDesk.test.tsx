@@ -14,7 +14,7 @@ import { OfflineSeatActions } from './OfflineSeatActions';
 import { OfflineCashScreen } from './OfflineCashScreen';
 
 const tariff = {
-  tariffRuleVersionId: 'tariff-v1', name: 'Дневной', currencyCode: 'TJS', pricePerMinuteMinorUnits: 200,
+  tariffRuleVersionId: 'tariff-v1', name: 'Дневной', currencyCode: 'TJS', pricePerHourMinorUnits: 12000,
   minimumBillableMinutes: 60, roundingIncrementMinutes: 15, appliesOnDaysMask: 0, appliesFromMinuteOfDay: null, appliesToMinuteOfDay: null
 } as unknown as TariffOptionDto;
 

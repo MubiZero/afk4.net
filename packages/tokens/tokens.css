@@ -43,10 +43,10 @@
   --control-font: var(--text-sm);
   --control-radius: var(--radius-sm);
   --control-pad: var(--space-3);
-  --field-label-font: var(--text-xs);
+  --field-label-font: var(--text-caption);
   --alert-min-h: 38px;
   --alert-pad: var(--space-2) var(--space-3);
-  --alert-font: 12px;
+  --alert-font: var(--text-caption);
   --control-gap: var(--space-1);
   --field-gap: var(--space-1);
   --field-hint-min-h: 15px;
@@ -55,6 +55,16 @@
      приложения: их было пять (292/300/304/372/380), и глаз, переходя из раздела в раздел, каждый
      раз искал край заново. */
   --inspector-w: 360px;
+
+  /* Слои поверх страницы. Мелкие значения 1–6 внутри компонента (липкая шапка таблицы, линия «сейчас»
+     на ленте) остаются локальными: они не выходят за свой контейнер. Порядок: меню < окно < тост <
+     палитра команд < рамка окна. Раньше окно кита сидело на 50, меню места на 60, панель аккаунта на
+     1000, и поповер заказа вылезал поверх окна. */
+  --z-menu: 40;
+  --z-modal: 100;
+  --z-toast: 110;
+  --z-palette: 120;
+  --z-window-chrome: 200;
 
   /* Motion */
   --duration-fast: 120ms;
@@ -75,6 +85,8 @@
 
   /* Type scale */
   --text-xs: 11px;
+  /* Подписи и вторичные строки плотных экранов: 12px — самый частый размер между 11 и 13. */
+  --text-caption: 12px;
   --text-sm: 13px;
   --text-base: 14px;
   --text-md: 16px;
@@ -91,13 +103,26 @@
   --control-font: var(--text-base);
   --control-radius: var(--radius-md);
   --control-pad: 18px;
-  --field-label-font: var(--text-xs);
+  --field-label-font: var(--text-caption);
   --alert-min-h: 40px;
   --alert-pad: 10px 14px;
   --alert-font: var(--text-sm);
   --control-gap: var(--space-2);
   --field-gap: 10px;
   --field-hint-min-h: 16px;
+}
+
+/* Экран на ПК клуба: игрок смотрит с расстояния и попадает пальцем или мышью с дивана. Размеры в rem,
+ * а rem оболочки растёт с шириной экрана (18px на 1080p): кнопка 56px на 1080p и крупнее на 2K. */
+[data-density='kiosk'] {
+  --control-h: 3.2rem;
+  --control-font: 1rem;
+  --control-radius: 1.1rem;
+  --control-pad: 1.6rem;
+  --field-label-font: 1rem;
+  --control-gap: 0.6rem;
+  --field-gap: 0.4rem;
+  --field-hint-min-h: 1.2rem;
 }
 
 [data-theme="dark"] {
@@ -160,10 +185,10 @@
   --warning-text: #fcd34d;
   --warning-soft-bg: #2a1f0a;
   --warning-soft-border: #5a3f18;
-  --success: #4ade80;
-  --success-text: #86efac;
-  --success-soft-bg: #15311f;
-  --success-soft-border: #1f5135;
+  --success: #2cc592;
+  --success-text: #6ee7b7;
+  --success-soft-bg: #0f2e24;
+  --success-soft-border: #1a5240;
   /* Места «нет связи» и «на обслуживании»: спокойный серый, а не тревога. Жил литералом #64748b в
      пяти правилах карты и броней. */
   --status-offline: #64748b;
@@ -227,10 +252,10 @@
   --warning-text: #92400e;
   --warning-soft-bg: #fffbeb;
   --warning-soft-border: #fde68a;
-  --success: #16a34a;
-  --success-text: #166534;
-  --success-soft-bg: #ecfdf3;
-  --success-soft-border: #bbf7d0;
+  --success: #067a59;
+  --success-text: #065f46;
+  --success-soft-bg: #ecfdf5;
+  --success-soft-border: #a7f3d0;
   --status-offline: #64748b;
 
   --shadow-card: 0 1px 0 rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.08);
@@ -302,17 +327,13 @@
   --warning-text: #ffc873;
   --warning-soft-bg: #2a2010;
   --warning-soft-border: #5a4418;
-  --success: #4ade80;
-  --success-text: #86efac;
-  --success-soft-bg: #13301f;
-  --success-soft-border: #1f5135;
+  --success: #2cc592;
+  --success-text: #6ee7b7;
+  --success-soft-bg: #0f2e24;
+  --success-soft-border: #1a5240;
   --status-offline: #64748b;
 
-  /* Смысловые цвета приложения игрока (AppPalette). Отличаются от --success выше: на телефоне
-     «всё в порядке» и «деньги прибыли» набраны фирменным изумрудом, а не веб-зелёным. Решение
-     по расхождению за владельцем: пока значения те, что были в приложении до токенов. */
-  --success-app: #2cc592;
-  --income: #2cc592;
+  /* Звезда рейтинга в приложении игрока. «Всё в порядке» и «деньги пришли» берут --success. */
   --rating: #ffc53d;
   /* Подпись и звезда поверх фото зала: кадр одинаков в обеих темах, поэтому и цвета одни. */
   --on-media: #ffffff;
@@ -345,8 +366,7 @@
   --text-on-accent: #ffffff;
   --accent: #087a53;
   --danger: #b91c1c;
-  --success-app: #067a59;
-  --income: #067a59;
+  --success: #067a59;
   --rating: #b7791f;
   --on-media: #ffffff;
   --on-media-muted: rgba(255, 255, 255, 0.70);

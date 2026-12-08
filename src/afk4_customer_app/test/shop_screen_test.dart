@@ -41,6 +41,8 @@ Map<String, dynamic> _order({
       'playerAccountId': 'a1',
       'playerDisplayName': 'Далер',
       'status': status,
+      // Правило отмены считает сервер (ShopOrderProjection.PlayerCanCancel): только `placed`.
+      'canCancel': status == 'placed',
       // Сервер отдаёт это поле всегда (ShopOrderDto.PlacedAtUtc не обнуляемое) — заглушка обязана
       // повторять ответ, а не то подмножество, которым пользуется экран сегодня.
       'placedAtUtc': placedAtUtc,
@@ -90,7 +92,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Кола'), findsOneWidget);
-    expect(find.textContaining('12,00'), findsOneWidget);
+    expect(find.textContaining('12'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -121,7 +123,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Заказать за'), findsOneWidget);
-    expect(find.textContaining('12,00'), findsWidgets);
+    expect(find.textContaining('12'), findsWidgets);
     await unmount(tester);
   });
 
@@ -217,7 +219,7 @@ void main() {
     await tester.tap(find.text('Отменить заказ'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Заказ уже готовят — отменить его нельзя'), findsOneWidget);
+    expect(find.text('Заказ уже готовят, отменить его нельзя'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -229,6 +231,8 @@ void main() {
 
     expect(find.text('Администратор несёт заказ'), findsOneWidget);
     expect(find.text('Кола'), findsNothing);
+    // Принятый заказ сервер отменять не даёт: кнопки нет, а не «нажми и получи ошибку».
+    expect(find.text('Отменить заказ'), findsNothing);
     await unmount(tester);
   });
 

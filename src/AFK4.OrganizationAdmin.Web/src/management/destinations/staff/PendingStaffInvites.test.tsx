@@ -65,8 +65,8 @@ describe('PendingStaffInvites', () => {
 
     expect(await screen.findByText('Ждут первого входа · 3')).toBeInTheDocument();
     expect(screen.getByText(/Код действует до/)).toBeInTheDocument();
-    expect(screen.getByText('Код истёк — выдайте новый')).toBeInTheDocument();
-    expect(screen.getByText('Три неверных кода — этот больше не пустит')).toBeInTheDocument();
+    expect(screen.getByText('Код истёк, выдайте новый')).toBeInTheDocument();
+    expect(screen.getByText('Три неверных кода: этот больше не пустит')).toBeInTheDocument();
   });
 
   // Новый код — то же добавление с теми же данными: сервер гасит старый код сам.

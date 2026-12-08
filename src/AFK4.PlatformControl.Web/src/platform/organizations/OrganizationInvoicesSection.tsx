@@ -1,15 +1,15 @@
+import { formatMinorUnits } from '@afk4/i18n';
 import { useState } from 'react';
 import { Card, CardContent, CardToolbar } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { RowActions } from '@afk4/ui/react';
 import { Badge } from '@/components/ui/badge';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonRows } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonRows } from '@/components/ui/skeletons';
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useAttemptKey } from '@/api/useAttemptKey';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatMoney } from '@afk4/money';
 import type { InvoicesApi } from '@/api/platformClients/invoices';
 import type { Invoice } from '@/api/types';
 import { INVOICE_STATUS_VARIANT, INVOICE_STATUS_LABEL } from '@/platform/billing/billingModel';
@@ -36,7 +36,7 @@ export function OrganizationInvoicesSection({ client, organizationId, canManage 
   canManageInvoices?: boolean;
 }) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const state = useLoadable(() => client.listOrganizationInvoices(organizationId), [organizationId]);
   const [pending, setPending] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
@@ -48,10 +48,10 @@ export function OrganizationInvoicesSection({ client, organizationId, canManage 
     try {
       await client.generateInvoice(organizationId, attempt.forSubject({ action: 'generate', organizationId }));
       attempt.done();
-      toast({ title: t('platform.billing.generate.done'), variant: 'success' });
+      toast.success(t('platform.billing.generate.done'));
       state.retry();
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }
@@ -64,16 +64,16 @@ export function OrganizationInvoicesSection({ client, organizationId, canManage 
       const key = attempt.forSubject({ action: action.kind, invoiceId: action.invoice.invoiceId, reason });
       if (action.kind === 'markPaid') {
         await client.markInvoicePaid(action.invoice.invoiceId, reason.length > 0 ? reason : null, key);
-        toast({ title: t('platform.billing.markPaid.done'), variant: 'success' });
+        toast.success(t('platform.billing.markPaid.done'));
       } else {
         await client.voidInvoice(action.invoice.invoiceId, reason, key);
-        toast({ title: t('platform.billing.void.done'), variant: 'success' });
+        toast.success(t('platform.billing.void.done'));
       }
       attempt.done();
       setAction(null);
       state.retry();
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }
@@ -97,7 +97,7 @@ export function OrganizationInvoicesSection({ client, organizationId, canManage 
         {state.status === 'error' ? (
           <ErrorState message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />
         ) : state.status === 'loading' ? (
-          <Loading><SkeletonRows rows={2} rowClassName="pc-list-row" trailing={canManageInvoices} /></Loading>
+          <DeferredSkeleton><SkeletonRows rows={2} rowClassName="pc-list-row" trailing={canManageInvoices} /></DeferredSkeleton>
         ) : state.data.length === 0 ? (
           <EmptyState message={t('platform.organization.invoices.empty')} next="calm" />
         ) : (
@@ -105,7 +105,7 @@ export function OrganizationInvoicesSection({ client, organizationId, canManage 
             <div key={inv.invoiceId} className="pc-list-row">
               <span className="ui-num">#{inv.number} · {formatDate(inv.issuedAtUtc)}</span>
               <span className="pc-cell-actions">
-                <span className="ui-num">{formatMoney(inv.amountMinorUnits, inv.currencyCode)}</span>
+                <span className="ui-num">{formatMinorUnits(inv.amountMinorUnits, inv.currencyCode)}</span>
                 <Badge variant={INVOICE_STATUS_VARIANT[inv.status] ?? 'outline'}>{INVOICE_STATUS_LABEL[inv.status] ? t(INVOICE_STATUS_LABEL[inv.status]) : inv.status}</Badge>
                 {canManageInvoices && actionable(inv.status) ? (
                   <>

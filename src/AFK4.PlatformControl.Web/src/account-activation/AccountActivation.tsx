@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { AccountActivationApi, AccountActivationKind } from './accountActivationApi';
-import { PIN_LENGTH, isWellFormedPin, keepPinDigits } from '@afk4/contracts';
+import { isWellFormedPin, keepPinDigits, PIN_LENGTH, PlatformAdminDirectoryErrorCodeNames } from '@afk4/contracts';
 import { describeApiError } from '../api/describeApiError';
 import { PlatformApiError } from '../api/platformApi';
 import { useI18n } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/messages';
-import { ErrorBanner, Field } from '../components/ui/field';
+import { Field } from '@afk4/ui/react';
+import { ErrorBanner } from '../components/ui/field';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { BrandLogo } from '../components/shell/BrandLogo';
@@ -124,7 +125,7 @@ type Translate = (key: MessageKey) => string;
 // статус, иначе обе причины слились бы в одну надпись «код не найден» и человек правил бы код,
 // когда на самом деле короткий пароль.
 function describeActivationError(cause: unknown, t: Translate): string {
-  if (cause instanceof PlatformApiError && cause.errorCode === 'invalid_details') {
+  if (cause instanceof PlatformApiError && cause.errorCode === PlatformAdminDirectoryErrorCodeNames.InvalidDetails) {
     return t('auth.accept.error.detailsRejected');
   }
   return describeApiError(cause, t, {

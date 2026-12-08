@@ -1,3 +1,4 @@
+import { ShiftErrorCodeNames } from '@afk4/contracts';
 import { PlatformApiError } from '../platformApi';
 import type { StaffUserDto } from '../operatorApiClients';
 
@@ -36,7 +37,7 @@ export function isSignOffRequired(error: unknown): boolean {
   if (!(error instanceof PlatformApiError)) return false;
   try {
     const parsed = JSON.parse(error.body) as { code?: unknown; error?: unknown };
-    return parsed.code === 'shift_sign_off_required' || parsed.error === 'shift_sign_off_required';
+    return parsed.code === ShiftErrorCodeNames.SignOffRequired || parsed.error === ShiftErrorCodeNames.SignOffRequired;
   } catch {
     return false;
   }

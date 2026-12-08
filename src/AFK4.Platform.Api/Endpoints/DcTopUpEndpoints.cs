@@ -3,9 +3,11 @@ using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Payments;
 using AFK4.Platform.Api.Payments.Dc;
 using AFK4.Platform.Api.Security;
+using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Payments;
 using Microsoft.EntityFrameworkCore;
+using AFK4.Shared.Contracts.Players;
 
 namespace AFK4.Platform.Api.Endpoints;
 
@@ -42,8 +44,7 @@ internal static class DcTopUpEndpoints
                 .SingleOrDefaultAsync(p => p.PlayerAccountId == request.PlayerAccountId && p.OrganizationId == orgId, ct);
             if (player is null) return Results.NotFound(new { Error = "Player was not found." });
 
-            var currencyCode = string.IsNullOrWhiteSpace(request.CurrencyCode)
-                ? "TJS" : request.CurrencyCode.Trim().ToUpperInvariant();
+            var currencyCode = CurrencyCodes.NormalizeOrDefault(request.CurrencyCode);
 
             var intentId = Guid.NewGuid();
             var reference = intentId.ToString("N")[..8];
@@ -61,8 +62,8 @@ internal static class DcTopUpEndpoints
                 AmountMinorUnits = request.AmountMinorUnits,
                 CurrencyCode = currencyCode,
                 Purpose = "wallet_topup",
-                State = "pending",
-                Method = "dc",
+                State = PaymentIntentStateNames.Pending,
+                Method = TopUpMethodNames.Dc,
                 GatewayPayUrl = payUrl,
                 GatewayComment = comment,
                 CreatedAtUtc = now
@@ -89,7 +90,7 @@ internal static class DcTopUpEndpoints
             var orgId = authorization.StaffContext!.OrganizationId;
             var intent = await db.PaymentIntents.SingleOrDefaultAsync(
                 i => i.PaymentIntentId == intentId && i.OrganizationId == orgId && i.BranchId == branchId, ct);
-            if (intent is null || intent.Method != "dc")
+            if (intent is null || intent.Method != TopUpMethodNames.Dc)
                 return Results.NotFound(new { Error = "DC top-up was not found." });
             // Условие «всё ещё ожидает» — часть самой записи: отдельная проверка перед ней оставляла
             // зазор, в который помещалось завершение со стойки.

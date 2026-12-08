@@ -1,3 +1,4 @@
+import { AdRoutes } from '@afk4/contracts';
 import type { PlatformTransport } from '../platformTransport';
 import { uploadPlatformImage } from './media';
 import type {
@@ -13,17 +14,6 @@ import type {
   UpsertAdCreativeRequest,
   UpsertAdvertiserRequest
 } from '../types';
-
-/**
- * Зеркало `AdRoutes` из контрактов: генератор переносит в TypeScript словари и записи, а
- * статические классы с адресами — нет. Совпадение держит тест, читающий C#.
- */
-export const AD_ROUTES = {
-  advertisers: '/api/platform/ads/advertisers',
-  campaigns: '/api/platform/ads/campaigns',
-  report: '/api/platform/ads/report',
-  complaints: '/api/platform/ads/complaints'
-} as const;
 
 export interface AdReportQuery {
   /** День по UTC, `2026-09-25`. */
@@ -42,23 +32,23 @@ export class AdsApi {
   public constructor(private readonly transport: PlatformTransport) {}
 
   public listAdvertisers(): Promise<AdvertiserDto[]> {
-    return this.transport.send<AdvertiserDto[]>('GET', AD_ROUTES.advertisers);
+    return this.transport.send<AdvertiserDto[]>('GET', AdRoutes.Advertisers);
   }
 
   public createAdvertiser(request: UpsertAdvertiserRequest): Promise<AdvertiserDto> {
-    return this.transport.send<AdvertiserDto>('POST', AD_ROUTES.advertisers, request);
+    return this.transport.send<AdvertiserDto>('POST', AdRoutes.Advertisers, request);
   }
 
   public updateAdvertiser(advertiserId: string, request: UpsertAdvertiserRequest): Promise<AdvertiserDto> {
-    return this.transport.send<AdvertiserDto>('PUT', `${AD_ROUTES.advertisers}/${encodeURIComponent(advertiserId)}`, request);
+    return this.transport.send<AdvertiserDto>('PUT', `${AdRoutes.Advertisers}/${encodeURIComponent(advertiserId)}`, request);
   }
 
   public listCampaigns(): Promise<AdCampaignDto[]> {
-    return this.transport.send<AdCampaignDto[]>('GET', AD_ROUTES.campaigns);
+    return this.transport.send<AdCampaignDto[]>('GET', AdRoutes.Campaigns);
   }
 
   public createCampaign(request: UpsertAdCampaignRequest): Promise<AdCampaignDto> {
-    return this.transport.send<AdCampaignDto>('POST', AD_ROUTES.campaigns, request);
+    return this.transport.send<AdCampaignDto>('POST', AdRoutes.Campaigns, request);
   }
 
   public updateCampaign(campaignId: string, request: UpsertAdCampaignRequest): Promise<AdCampaignDto> {
@@ -97,22 +87,22 @@ export class AdsApi {
   }
 
   public listComplaints(open: boolean): Promise<AdComplaintDto[]> {
-    return this.transport.send<AdComplaintDto[]>('GET', `${AD_ROUTES.complaints}?open=${open ? 'true' : 'false'}`);
+    return this.transport.send<AdComplaintDto[]>('GET', `${AdRoutes.Complaints}?open=${open ? 'true' : 'false'}`);
   }
 
   public resolveComplaint(complaintId: string, resolution: string): Promise<AdComplaintDto> {
-    return this.transport.send<AdComplaintDto>('POST', `${AD_ROUTES.complaints}/${encodeURIComponent(complaintId)}/resolve`, { resolution });
+    return this.transport.send<AdComplaintDto>('POST', `${AdRoutes.Complaints}/${encodeURIComponent(complaintId)}/resolve`, { resolution });
   }
 
   public report(query: AdReportQuery): Promise<AdImpressionRowDto[]> {
     const params = new URLSearchParams({ from: query.from, to: query.to });
     if (query.campaignId !== null && query.campaignId !== '') params.set('campaignId', query.campaignId);
-    return this.transport.send<AdImpressionRowDto[]>('GET', `${AD_ROUTES.report}?${params}`);
+    return this.transport.send<AdImpressionRowDto[]>('GET', `${AdRoutes.Report}?${params}`);
   }
 }
 
 function campaignPath(campaignId: string): string {
-  return `${AD_ROUTES.campaigns}/${encodeURIComponent(campaignId)}`;
+  return `${AdRoutes.Campaigns}/${encodeURIComponent(campaignId)}`;
 }
 
 function creativePath(campaignId: string, creativeId: string): string {

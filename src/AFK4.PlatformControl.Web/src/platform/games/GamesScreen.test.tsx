@@ -1,6 +1,7 @@
 import { describe, expect, it, mock } from 'bun:test';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { chooseOption } from '@afk4/ui/react/testing';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { ToastProvider } from '@/components/ui/toast';
 import { PlatformApiError } from '@/api/platformTransport';
@@ -102,7 +103,7 @@ describe('GamesScreen', () => {
     const dialog = screen.getByRole('dialog', { name: 'Новая игра' });
     await userEvent.type(within(dialog).getByLabelText('Название'), '  Dota 2 ');
     await userEvent.type(within(dialog).getByLabelText('Жанр'), 'MOBA');
-    await userEvent.selectOptions(within(dialog).getByLabelText('Возраст'), '12');
+    chooseOption(within(dialog).getByRole('combobox', { name: /^Возраст/ }), '12+');
     await userEvent.type(within(dialog).getByLabelText(/^AppID Steam/), '570');
     await userEvent.type(within(dialog).getByLabelText(/^Обложка/), 'https://cdn.example.com/dota2.jpg');
     await userEvent.click(within(dialog).getByRole('switch', { name: 'Опубликовать' }));
@@ -188,7 +189,7 @@ describe('GamesScreen', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
 
     expect(client.createGame).not.toHaveBeenCalled();
-    expect(within(dialog).getByText('AppID Steam — число до 10 цифр, например 730.')).toBeInTheDocument();
+    expect(within(dialog).getByText('AppID Steam: число до 10 цифр, например 730.')).toBeInTheDocument();
     expect(target).toHaveAttribute('aria-invalid', 'true');
     expect(target).toHaveFocus();
   });
@@ -230,7 +231,7 @@ describe('GamesScreen', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Добавить игру' }));
     const dialog = screen.getByRole('dialog', { name: 'Новая игра' });
-    await userEvent.selectOptions(within(dialog).getByLabelText(/^Способ запуска/), 'riot');
+    chooseOption(within(dialog).getByRole('combobox', { name: /^Способ запуска/ }), 'Riot');
 
     expect(within(dialog).getByLabelText(/^Продукт Riot/)).toBeInTheDocument();
     expect(within(dialog).getByText(/league_of_legends или valorant/)).toBeInTheDocument();
@@ -245,9 +246,9 @@ describe('GamesScreen', () => {
     await userEvent.click(within(rowOf('Fortnite')).getByRole('button', { name: 'Изменить' }));
     const dialog = screen.getByRole('dialog', { name: 'Изменить игру' });
     expect(within(dialog).getByLabelText('Название')).toHaveValue('Fortnite');
-    expect(within(dialog).getByLabelText(/^Способ запуска/)).toHaveValue('epic');
+    expect(within(dialog).getByRole('combobox', { name: /^Способ запуска/ })).toHaveTextContent('Epic Games');
     expect(within(dialog).getByLabelText(/^Имя приложения Epic/)).toHaveValue('Fortnite');
-    expect(within(dialog).getByLabelText('Возраст')).toHaveValue('');
+    expect(within(dialog).getByRole('combobox', { name: /^Возраст/ })).toHaveTextContent('Без отметки');
     expect(within(dialog).getByRole('switch', { name: 'Опубликовать' })).not.toBeChecked();
 
     // Публикация — переключатель в той же форме: отдельной кнопки у строки нет.

@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace AFK4.Platform.Api.Notifications;
 
 /// <summary>
-/// Default <see cref="NotificationRenderer"/>. Substitutes every <c>{{token}}</c> placeholder
+/// Default <see cref="NotificationRenderer"/>. Substitutes every <c>{token}</c> placeholder (the catalog's format)
 /// from the supplied tokens; an unresolved placeholder is a hard error (never a half-rendered
 /// message). Interpolated values are HTML-escaped in the HTML body only.
 /// </summary>
@@ -36,6 +36,6 @@ public sealed partial class NotificationRenderer
         });
     }
 
-    [GeneratedRegex(@"\{\{\s*(?<key>[\w.]+)\s*\}\}", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\{\s*(?<key>[\w.]+)\s*\}", RegexOptions.CultureInvariant)]
     private static partial Regex PlaceholderPattern();
 }

@@ -2,12 +2,11 @@ import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Page } from '@/components/layout/Page';
 import { Button } from '@/components/ui/button';
-import { RowActions } from '@afk4/ui/react';
+import { RowActions, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@afk4/ui/react';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonTable } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonTable } from '@/components/ui/skeletons';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useToast } from '@/components/ui/toast';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -22,7 +21,7 @@ import {
   severityLabelKey,
   statusLabelKey
 } from './announcementsModel';
-import { fromLocalInput, toLocalInput } from '@/lib/localDateTime';
+import { fromDateTimeLocalValue, toDateTimeLocalValue } from '@afk4/formatting';
 import { useLoadable } from '../useLoadable';
 
 type Client = Pick<AnnouncementsApi,
@@ -47,8 +46,8 @@ function emptyDraft(): Draft {
     title: '',
     body: '',
     severity: 'info',
-    showFrom: toLocalInput(now.toISOString()),
-    showUntil: toLocalInput(week.toISOString()),
+    showFrom: toDateTimeLocalValue(now.toISOString()),
+    showUntil: toDateTimeLocalValue(week.toISOString()),
     audienceKind: 'all',
     planCodes: ''
   };
@@ -60,8 +59,8 @@ function draftFrom(announcement: PlatformAnnouncement): Draft {
     title: announcement.title,
     body: announcement.body,
     severity: announcement.severity,
-    showFrom: toLocalInput(announcement.showFromUtc),
-    showUntil: toLocalInput(announcement.showUntilUtc),
+    showFrom: toDateTimeLocalValue(announcement.showFromUtc),
+    showUntil: toDateTimeLocalValue(announcement.showUntilUtc),
     audienceKind: announcement.audienceKind,
     planCodes: announcement.audiencePlanCodes.join(', ')
   };
@@ -69,7 +68,7 @@ function draftFrom(announcement: PlatformAnnouncement): Draft {
 
 export function AnnouncementsScreen({ client }: { client: Client }) {
   const { t, formatDate } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const state = useLoadable(async () => {
     const loaded = await client.listAnnouncements();
     return Array.isArray(loaded) ? loaded : [];
@@ -94,10 +93,10 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
 
   async function save() {
     if (draft === null || pending) return;
-    const showFromUtc = fromLocalInput(draft.showFrom);
-    const showUntilUtc = fromLocalInput(draft.showUntil);
+    const showFromUtc = fromDateTimeLocalValue(draft.showFrom);
+    const showUntilUtc = fromDateTimeLocalValue(draft.showUntil);
     if (showFromUtc === null || showUntilUtc === null) {
-      toast({ title: t('platform.announcements.error.invalid'), variant: 'error' });
+      toast.error(t('platform.announcements.error.invalid'));
       return;
     }
 
@@ -120,10 +119,10 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
       } else {
         await client.updateAnnouncement(draft.announcementId, request);
       }
-      toast({ title: t('platform.announcements.saved'), variant: 'success' });
+      toast.success(t('platform.announcements.saved'));
       reload();
     } catch (cause) {
-      toast({ title: describeAnnouncementError(cause, t), variant: 'error' });
+      toast.error(describeAnnouncementError(cause, t));
     } finally {
       setPending(false);
     }
@@ -134,10 +133,10 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
     setPending(true);
     try {
       await action();
-      toast({ title: t(successKey), variant: 'success' });
+      toast.success(t(successKey));
       reload();
     } catch (cause) {
-      toast({ title: describeAnnouncementError(cause, t), variant: 'error' });
+      toast.error(describeAnnouncementError(cause, t));
     } finally {
       setPending(false);
     }
@@ -154,12 +153,12 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
   if (announcements === null) {
     return (
       <Page {...pageHead}>
-        <Loading>
+        <DeferredSkeleton>
           <SkeletonCard>
             <p className="mgmt-drawer-hint">{t('platform.announcements.description')}</p>
             <SkeletonTable columns={7} />
           </SkeletonCard>
-        </Loading>
+        </DeferredSkeleton>
       </Page>
     );
   }
@@ -261,16 +260,12 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
 
             <label>
               {t('platform.announcements.field.severity')}
-              <select
-                className="ui-input"
+              <Select
                 value={draft.severity}
                 disabled={locked}
-                onChange={event => setDraft({ ...draft, severity: event.target.value })}
-              >
-                {SEVERITIES.map(severity => (
-                  <option key={severity} value={severity}>{t(severityLabelKey(severity))}</option>
-                ))}
-              </select>
+                onChange={severity => setDraft({ ...draft, severity })}
+                options={SEVERITIES.map(severity => ({ value: severity, label: t(severityLabelKey(severity)) }))}
+              />
             </label>
 
             <label>
@@ -292,16 +287,12 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
 
             <label>
               {t('platform.announcements.field.audience')}
-              <select
-                className="ui-input"
+              <Select
                 value={draft.audienceKind}
                 disabled={locked}
-                onChange={event => setDraft({ ...draft, audienceKind: event.target.value })}
-              >
-                {AUDIENCE_KINDS.map(kind => (
-                  <option key={kind} value={kind}>{t(audienceLabelKey(kind))}</option>
-                ))}
-              </select>
+                onChange={audienceKind => setDraft({ ...draft, audienceKind })}
+                options={AUDIENCE_KINDS.map(kind => ({ value: kind, label: t(audienceLabelKey(kind)) }))}
+              />
             </label>
             {draft.audienceKind === 'plans' ? (
               <label>

@@ -4,10 +4,9 @@ import { Page } from '@/components/layout/Page';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonLine, SkeletonTable } from '@/components/ui/skeletons';
-import { RowActions, useBlockedReason } from '@afk4/ui/react';
+import { DeferredSkeleton, SkeletonCard, SkeletonLine, SkeletonTable } from '@/components/ui/skeletons';
+import { RowActions, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useBlockedReason } from '@afk4/ui/react';
 import { useToast } from '@/components/ui/toast';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
@@ -72,7 +71,7 @@ export function AdCampaignPage({ client, organizationsClient, campaignId, onBack
   onBack: () => void;
 }) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   // Отдельного адреса у кампании на сервере нет: список короткий, кампания берётся из него.
   const state = useLoadable(async () => {
     const loaded = await client.listCampaigns();
@@ -99,11 +98,11 @@ export function AdCampaignPage({ client, organizationsClient, campaignId, onBack
 
   if (state.status === 'loading') {
     return (
-      <Page back={back} title={<Loading><SkeletonLine width="12em" /></Loading>}>
-        <Loading>
+      <Page back={back} title={<DeferredSkeleton><SkeletonLine width="12em" /></DeferredSkeleton>}>
+        <DeferredSkeleton>
           <SkeletonCard />
           <SkeletonCard action><SkeletonTable columns={3} rows={2} /></SkeletonCard>
-        </Loading>
+        </DeferredSkeleton>
       </Page>
     );
   }
@@ -137,7 +136,7 @@ export function AdCampaignPage({ client, organizationsClient, campaignId, onBack
     setDialogError(null);
     try {
       applyCampaign(await action());
-      toast({ title: t(doneKey), variant: 'success' });
+      toast.success(t(doneKey));
       setDialog(null);
     } catch (cause) {
       setDialogError(describeAdError(cause, t));
@@ -153,9 +152,9 @@ export function AdCampaignPage({ client, organizationsClient, campaignId, onBack
     setPending(true);
     try {
       applyCampaign(await client.setCampaignState(campaignId, next));
-      toast({ title: t(stateDoneKey(next)), variant: 'success' });
+      toast.success(t(stateDoneKey(next)));
     } catch (cause) {
-      toast({ title: describeAdError(cause, t), variant: 'error' });
+      toast.error(describeAdError(cause, t));
       // Такой отказ значит, что креативы на экране устарели: креатив сняли с показа в другой вкладке.
       if (cause instanceof PlatformApiError && cause.errorCode === AdErrorCodeNames.NotApproved) state.retry();
     } finally {

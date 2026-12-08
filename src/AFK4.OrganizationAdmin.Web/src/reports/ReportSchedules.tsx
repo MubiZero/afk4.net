@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
+import { Select } from '@afk4/ui/react';
 import { ReportScreen } from './ReportRangeControls';
 import { useI18n } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
@@ -139,15 +140,11 @@ export function ReportSchedules({ backend }: { backend: OperatorBackendContext |
       <div className="mgmt-form">
         <label>
           {t('op.reports.schedule.reportLabel')}
-          <select value={reportType} disabled={busy} onChange={(event) => setReportType(event.currentTarget.value)}>
-            {REPORT_TYPES.map((type) => <option key={type.value} value={type.value}>{t(type.labelKey)}</option>)}
-          </select>
+          <Select value={reportType} disabled={busy} onChange={setReportType} options={REPORT_TYPES.map((type) => ({ value: type.value, label: t(type.labelKey) }))} />
         </label>
         <label>
           {t('op.reports.schedule.frequencyLabel')}
-          <select value={frequency} disabled={busy} onChange={(event) => setFrequency(event.currentTarget.value)}>
-            {FREQUENCIES.map((item) => <option key={item.value} value={item.value}>{t(item.labelKey)}</option>)}
-          </select>
+          <Select value={frequency} disabled={busy} onChange={setFrequency} options={FREQUENCIES.map((item) => ({ value: item.value, label: t(item.labelKey) }))} />
         </label>
         {alreadyScheduled && (
           <p className="mgmt-drawer-hint">
@@ -179,14 +176,14 @@ export function ReportSchedules({ backend }: { backend: OperatorBackendContext |
                   : t('op.reports.schedule.pausedMark')}
               </span>
               <span className="mgmt-status-pair">
-                <select
+                <Select
+                  size="sm"
                   aria-label={t('op.reports.schedule.frequencyOf', { report: t(reportTypeLabelKey(schedule.reportType)) })}
                   value={schedule.frequency}
                   disabled={busy}
-                  onChange={(event) => void update(schedule, { frequency: event.currentTarget.value })}
-                >
-                  {FREQUENCIES.map((item) => <option key={item.value} value={item.value}>{t(item.labelKey)}</option>)}
-                </select>
+                  onChange={(next) => void update(schedule, { frequency: next })}
+                  options={FREQUENCIES.map((item) => ({ value: item.value, label: t(item.labelKey) }))}
+                />
                 <button
                   type="button"
                   className="ui-btn ui-btn--sm"

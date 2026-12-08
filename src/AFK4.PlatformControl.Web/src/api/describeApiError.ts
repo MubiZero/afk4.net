@@ -1,3 +1,4 @@
+import { OffboardingErrorCodes, PlatformAdminTwoFactorErrorCodeNames, PlatformErrorCodeNames } from '@afk4/contracts';
 import { PlatformApiError, PlatformStaleClientError } from './platformApi';
 import { TransportErrorCodes } from './platformTransport';
 import type { MessageKey } from '@/i18n/messages';
@@ -14,31 +15,31 @@ type Translate = (key: MessageKey, values?: Record<string, string | number>) => 
  */
 const CODE_KEYS: Record<string, MessageKey> = {
   // Счета
-  invoice_period_already_billed: 'platform.error.invoicePeriodAlreadyBilled',
-  invoice_already_paid: 'platform.error.invoiceAlreadyPaid',
-  invoice_already_void: 'platform.error.invoiceAlreadyVoid',
-  paid_invoice_cannot_be_voided: 'platform.error.paidInvoiceCannotBeVoided',
-  credit_note_not_payable: 'platform.error.creditNoteNotPayable',
-  invoice_numbering_conflict: 'platform.error.invoiceNumberingConflict',
+  [PlatformErrorCodeNames.InvoicePeriodAlreadyBilled]: 'platform.error.invoicePeriodAlreadyBilled',
+  [PlatformErrorCodeNames.InvoiceAlreadyPaid]: 'platform.error.invoiceAlreadyPaid',
+  [PlatformErrorCodeNames.InvoiceAlreadyVoid]: 'platform.error.invoiceAlreadyVoid',
+  [PlatformErrorCodeNames.PaidInvoiceCannotBeVoided]: 'platform.error.paidInvoiceCannotBeVoided',
+  [PlatformErrorCodeNames.CreditNoteNotPayable]: 'platform.error.creditNoteNotPayable',
+  [PlatformErrorCodeNames.InvoiceNumberingConflict]: 'platform.error.invoiceNumberingConflict',
 
   // Подписка
-  subscription_period_end_not_after_start: 'platform.error.subscriptionPeriodEnd',
-  subscription_grace_not_in_future: 'platform.error.subscriptionGrace',
-  subscription_trial_needs_period_end: 'platform.error.subscriptionTrialPeriodEnd',
-  subscription_plan_not_found: 'platform.error.subscriptionPlanNotFound',
+  [PlatformErrorCodeNames.SubscriptionPeriodEndNotAfterStart]: 'platform.error.subscriptionPeriodEnd',
+  [PlatformErrorCodeNames.SubscriptionGraceNotInFuture]: 'platform.error.subscriptionGrace',
+  [PlatformErrorCodeNames.SubscriptionTrialNeedsPeriodEnd]: 'platform.error.subscriptionTrialPeriodEnd',
+  [PlatformErrorCodeNames.SubscriptionPlanNotFound]: 'platform.error.subscriptionPlanNotFound',
 
   // Организации и филиалы
-  organization_slug_taken: 'platform.error.organizationSlugTaken',
-  branch_slug_taken: 'platform.error.branchSlugTaken',
-  owner_username_taken: 'platform.error.ownerUserNameTaken',
-  owner_invite_no_email: 'platform.error.ownerInviteNoEmail',
-  owner_invite_expired: 'platform.error.ownerInviteExpired',
+  [PlatformErrorCodeNames.OrganizationSlugTaken]: 'platform.error.organizationSlugTaken',
+  [PlatformErrorCodeNames.BranchSlugTaken]: 'platform.error.branchSlugTaken',
+  [PlatformErrorCodeNames.OwnerUserNameTaken]: 'platform.error.ownerUserNameTaken',
+  [PlatformErrorCodeNames.OwnerInviteNoEmail]: 'platform.error.ownerInviteNoEmail',
+  [PlatformErrorCodeNames.OwnerInviteExpired]: 'platform.error.ownerInviteExpired',
 
   // Уход клуба с платформы — эти коды разбирались отдельным словарём в offboardingModel.
-  not_deletion_pending: 'platform.offboarding.error.notLeaving',
-  purge_not_due: 'platform.offboarding.error.notDue',
-  slug_mismatch: 'platform.offboarding.error.slugMismatch',
-  organization_purged: 'platform.offboarding.error.alreadyPurged'
+  [OffboardingErrorCodes.NotDeletionPending]: 'platform.offboarding.error.notLeaving',
+  [OffboardingErrorCodes.PurgeNotDue]: 'platform.offboarding.error.notDue',
+  [OffboardingErrorCodes.SlugMismatch]: 'platform.offboarding.error.slugMismatch',
+  [OffboardingErrorCodes.OrganizationPurged]: 'platform.offboarding.error.alreadyPurged'
 };
 
 /**
@@ -108,11 +109,11 @@ export function describeTwoFactorError(
   formatDateTime: (iso: string) => string
 ): TwoFactorErrorOutcome {
   if (cause instanceof PlatformApiError) {
-    if (cause.errorCode === 'two_factor_challenge_expired') return { kind: 'expired' };
-    if (cause.errorCode === 'two_factor_code_invalid') {
+    if (cause.errorCode === PlatformAdminTwoFactorErrorCodeNames.ChallengeExpired) return { kind: 'expired' };
+    if (cause.errorCode === PlatformAdminTwoFactorErrorCodeNames.CodeInvalid) {
       return { kind: 'message', text: t('auth.twoFactor.error.invalidCode') };
     }
-    if (cause.errorCode === 'two_factor_locked' || cause.status === 429) {
+    if (cause.errorCode === PlatformAdminTwoFactorErrorCodeNames.Locked || cause.status === 429) {
       const lockedUntilUtc = readLockedUntilUtc(cause);
       return {
         kind: 'message',

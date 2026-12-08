@@ -1,14 +1,14 @@
+import { formatMinorUnits } from '@afk4/i18n';
 import { useState } from 'react';
 import { Card, CardContent, CardToolbar } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@afk4/ui/react';
 import { ErrorState, EmptyState } from '@/components/ui/states';
-import { Loading, SkeletonCard, SkeletonTable } from '@/components/ui/skeletons';
+import { DeferredSkeleton, SkeletonCard, SkeletonTable } from '@/components/ui/skeletons';
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
-import { formatMoney } from '@afk4/money';
 import type { PlansApi } from '@/api/platformClients/plans';
 import type { SubscriptionPlan } from '@/api/types';
 import { usePlans } from './usePlans';
@@ -18,7 +18,7 @@ import { emptyPlanForm, planToForm, planFormToCreateRequest, planFormToUpdateReq
 
 export function PlansTab({ client, canManage = true }: { client: PlansApi; canManage?: boolean }) {
   const { t } = useI18n();
-  const { toast } = useToast();
+  const toast = useToast();
   const state = usePlans(client);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [mode, setMode] = useState<'create' | 'edit'>('create');
@@ -39,21 +39,21 @@ export function PlansTab({ client, canManage = true }: { client: PlansApi; canMa
     try {
       if (mode === 'create') {
         await client.createPlan(planFormToCreateRequest(form));
-        toast({ title: t('platform.billing.planForm.created'), variant: 'success' });
+        toast.success(t('platform.billing.planForm.created'));
       } else {
         await client.updatePlanCatalog(form.planCode, planFormToUpdateRequest(form));
-        toast({ title: t('platform.billing.planForm.updated'), variant: 'success' });
+        toast.success(t('platform.billing.planForm.updated'));
       }
       setDialogOpen(false);
       if (state.status === 'ready') state.retry();
     } catch (cause) {
-      toast({ title: describeApiError(cause, t), variant: 'error' });
+      toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
     }
   }
 
-  if (state.status === 'loading') return <Loading><SkeletonCard action={canManage}><SkeletonTable columns={5} /></SkeletonCard></Loading>;
+  if (state.status === 'loading') return <DeferredSkeleton><SkeletonCard action={canManage}><SkeletonTable columns={5} /></SkeletonCard></DeferredSkeleton>;
   if (state.status === 'error') return <ErrorState message={state.message} retryLabel={state.canRetry ? t('state.retry') : undefined} onRetry={state.canRetry ? state.retry : undefined} />;
 
   return (
@@ -85,11 +85,11 @@ export function PlansTab({ client, canManage = true }: { client: PlansApi; canMa
                 <TableRow key={plan.planCode}>
                   {/* Код тарифа — служебный ключ; он виден в форме тарифа, где его и сверяют. */}
                   <TableCell><strong>{plan.name}</strong></TableCell>
-                  <TableCell className="ui-num">{formatMoney(plan.priceMinorUnits, plan.currencyCode)}</TableCell>
+                  <TableCell className="ui-num">{formatMinorUnits(plan.priceMinorUnits, plan.currencyCode)}</TableCell>
                   <TableCell className="ui-num">
                     {(plan.pricePerDeviceMinorUnits ?? 0) > 0
                       ? t('platform.billing.plans.perDevice', {
-                          price: formatMoney(plan.pricePerDeviceMinorUnits ?? 0, plan.currencyCode),
+                          price: formatMinorUnits(plan.pricePerDeviceMinorUnits ?? 0, plan.currencyCode),
                           included: plan.includedDevices ?? 0
                         })
                       : '—'}

@@ -1,4 +1,5 @@
 using AFK4.Agent.Service.Shell;
+using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Sessions;
 
 namespace AFK4.Agent.Service.Enforcement;
@@ -45,7 +46,7 @@ public sealed class OfflineSeatCommands(
                     : await coordinator.UnlockAsync(lease, cancellationToken);
             shellStateSignal?.Notify();
 
-            var accepted = string.Equals(result.Status, "Accepted", StringComparison.Ordinal);
+            var accepted = string.Equals(result.Status, DeviceCommandStatusNames.Accepted, StringComparison.Ordinal);
             return Response(accepted, accepted ? null : result.Message);
         }
         finally
