@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import { useI18n } from '@afk4/i18n';
 import { useLoadable, usePolling } from '@afk4/ui/react';
-import type { StaffTelegramLinkDto, StaffTelegramStatusDto } from '@afk4/contracts';
+import type { StaffTelegramLinkDto, } from '@afk4/contracts';
 import { authenticatedPlatformApi, formatDateTime } from './operatorHelpers';
 import { createOperatorApiClients } from './operatorApiClients';
 import { DeferredSkeleton, SkeletonLine } from './LoadingSkeleton';

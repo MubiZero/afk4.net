@@ -3,7 +3,7 @@ import { HardDriveDownload } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
 import { Button, useLoadable, useToast } from '@afk4/ui/react';
 import { projectOperatorError } from '../../../apiErrors';
-import type { BranchGameCacheDto, createGamesClient } from '../../../api/clients/games';
+import type { createGamesClient } from '../../../api/clients/games';
 
 const PRIVATE_IPV4 = /^(10\.\d{1,3}|172\.(1[6-9]|2\d|3[01])|192\.168)\.\d{1,3}\.\d{1,3}$/;
 const GIB = 1024 ** 3;

@@ -7,7 +7,7 @@ import { ClubProfileFields, ClubProfileSkeleton, type ClubBrandForm, type ClubPr
 import { ClubPlayerPreview } from '../../settings/club/ClubPlayerPreview';
 import { normalizeWorkingHours } from '../../settings/club/workingHours';
 import { mapProfileToForm, buildUpdateBranchProfileRequest } from '../../settings/club/branchProfileRequest';
-import { projectOperatorError, type OperatorErrorProjection } from '../../apiErrors';
+import { projectOperatorError, } from '../../apiErrors';
 import {
   createAuthenticatedOperatorClients,
   emptyFeedback,

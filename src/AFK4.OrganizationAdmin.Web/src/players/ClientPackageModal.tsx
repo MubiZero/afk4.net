@@ -5,7 +5,7 @@ import { DeferredSkeleton } from '../LoadingSkeleton';
 import { createAuthenticatedOperatorClients } from '../operatorHelpers';
 import { projectOperatorError } from '../apiErrors';
 import { side } from '../partialLoad';
-import type { PackageOptionDto, PlayerPackageDto } from '../operatorApiClients';
+import type { PlayerPackageDto } from '../operatorApiClients';
 import type { PlayerClientItem } from '../operatorHelpers';
 import type { OperatorBackendContext } from '../operatorTypes';
 import { Dialog, useLoadable } from '@afk4/ui/react';

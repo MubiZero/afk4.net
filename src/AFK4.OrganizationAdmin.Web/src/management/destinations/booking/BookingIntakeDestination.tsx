@@ -8,7 +8,7 @@ import { ManagementScreen, type SaveState } from '../../ManagementScreen';
 import { SetupFieldsSkeleton, SetupRuleSkeleton, SetupSection, SetupSectionSkeleton } from '../../kit/SetupSection';
 import { SkeletonLine } from '../../../LoadingSkeleton';
 import { RuleSwitch } from '../../kit/RuleSwitch';
-import { projectOperatorError, type OperatorErrorProjection } from '../../../apiErrors';
+import { projectOperatorError, } from '../../../apiErrors';
 import { createAuthenticatedOperatorClients, emptyFeedback } from '../../../operatorHelpers';
 import { useFeedbackToasts } from '../../../useFeedbackToasts';
 import type { Feedback, LoadStatus } from '../../../operatorTypes';
