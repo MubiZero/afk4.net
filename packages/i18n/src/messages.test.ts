@@ -129,7 +129,10 @@ const TG_IDENTICAL_TO_RU_ALLOWED = new Set<string>([
     // переведённых ключей, в самом шаблоне переводить нечего.
     'op.booking.block.a11y',
     // «Чек» — то же слово и в таджикском: каталог уже пишет «Чек ёфт нашуд», «Чекро бор кардан».
-    'customer.receipt.title'
+    'customer.receipt.title',
+    // Тексты уведомлений из одних подстановок: тема объявления платформы — её заголовок, ответ на
+    // отзыв — «клуб: ответ». Слова приходят готовыми, переводить в шаблоне нечего.
+    'notify.platform.announcement.subject', 'notify.player.review_replied.text'
 ]);
 
 it('tg has no silent ru-copies (untranslated strings posing as Tajik)', () => {

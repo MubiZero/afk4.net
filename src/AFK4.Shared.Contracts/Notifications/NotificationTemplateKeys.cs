@@ -3,7 +3,7 @@ namespace AFK4.Shared.Contracts.Notifications;
 /// <summary>
 /// The closed registry of notification template keys. Callers reference these constants rather
 /// than literal strings so a typo is a compile error, and the server's EmbeddedTemplateProvider
-/// validates <see cref="All"/> at startup so a missing template file is a startup error rather
+/// validates <see cref="All"/> at startup so a template missing from locales/*.json (keys notify.*) is a startup error rather
 /// than a silent runtime drop. Trigger integrations (§7 of the spec) add their keys here.
 /// Лежит в контрактах, потому что ключ ходит по сети: приложение игрока по
 /// PlayerNotificationDto.TemplateKey и по пушу выбирает значок и экран.

@@ -1,19 +1,21 @@
-using System.Reflection;
-using System.Text.Json;
+using AFK4.Localization;
 
 namespace AFK4.Platform.Api.Notifications;
 
 /// <summary>
-/// <see cref="EmbeddedTemplateProvider"/> backed by embedded resource files under
-/// <c>Notifications/Templates/{locale}/{key}.json</c>. Each file holds <c>subject</c>,
-/// <c>bodyText</c> and <c>bodyHtml</c>. A requested locale with no template falls back to the
-/// configured default locale (D12); a key missing even in the default locale is a hard error.
+/// Notification templates from the shared catalog <c>locales/*.json</c>: the template
+/// <c>player.order_ready</c> is the keys <c>notify.player.order_ready.subject</c>, <c>.text</c> and
+/// <c>.html</c> (an absent part is empty, an SMS has only <c>.text</c>). A requested locale with no
+/// template falls back to the configured default locale (D12); a key missing even in the default
+/// locale is a hard error.
 /// </summary>
 public sealed class EmbeddedTemplateProvider
 {
-    private const string ResourceRoot = "AFK4.Platform.Api.Notifications.Templates";
+    public const string KeyPrefix = "notify.";
 
-    private readonly Assembly assembly = typeof(EmbeddedTemplateProvider).Assembly;
+    private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Catalogs =
+        LocalizationService.ReadEmbeddedCatalogs();
+
     private readonly string defaultLocale;
 
     public EmbeddedTemplateProvider(string defaultLocale)
@@ -52,23 +54,26 @@ public sealed class EmbeddedTemplateProvider
         }
     }
 
-    private NotificationTemplate? TryLoad(string templateKey, string locale)
+    private static NotificationTemplate? TryLoad(string templateKey, string locale)
     {
-        var resourceName = $"{ResourceRoot}.{locale}.{templateKey}.json";
-        using var stream = assembly.GetManifestResourceStream(resourceName);
-        if (stream is null)
+        if (!Catalogs.TryGetValue(locale, out var catalog))
         {
             return null;
         }
 
-        var document = JsonSerializer.Deserialize<TemplateDocument>(stream, JsonSerializerOptions.Web)
-            ?? throw new InvalidOperationException($"Notification template '{resourceName}' is empty or invalid.");
+        string? Part(string part) => catalog.GetValueOrDefault($"{KeyPrefix}{templateKey}.{part}");
+
+        var subject = Part("subject");
+        var text = Part("text");
+        var html = Part("html");
+        if (subject is null && text is null && html is null)
+        {
+            return null;
+        }
 
         return new NotificationTemplate(
-            Subject: document.Subject ?? string.Empty,
-            BodyText: document.BodyText ?? string.Empty,
-            BodyHtml: document.BodyHtml ?? string.Empty);
+            Subject: subject ?? string.Empty,
+            BodyText: text ?? string.Empty,
+            BodyHtml: html ?? string.Empty);
     }
-
-    private sealed record TemplateDocument(string? Subject, string? BodyText, string? BodyHtml);
 }

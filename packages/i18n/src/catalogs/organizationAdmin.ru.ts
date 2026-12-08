@@ -1,4 +1,4 @@
-// AUTO-GENERATED from locales/*.json (all keys except customer., playerShell., platform., setup. (keeping platform.messages., setup.wizard.branding.color.)). Do not edit by hand.
+// AUTO-GENERATED from locales/*.json (all keys except customer., playerShell., platform., setup., notify. (keeping platform.messages., setup.wizard.branding.color.)). Do not edit by hand.
 
 export const organizationAdminRu: Readonly<Record<string, string>> = {
   "a11y.clubMap": "Карта клубов",

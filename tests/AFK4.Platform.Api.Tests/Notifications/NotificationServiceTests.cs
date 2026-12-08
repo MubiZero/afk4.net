@@ -61,7 +61,7 @@ public sealed class NotificationServiceTests
         Assert.Equal("Email", row.Channel);
         Assert.Equal(NotificationOutboxStatus.Pending, row.Status);
         Assert.Equal("player@example.com", row.RecipientAddress);
-        Assert.Equal("Сброс пароля в AFK4.net", row.Subject);
+        Assert.Equal("Сброс ПИН-кода в AFK4.net", row.Subject);
         Assert.Contains("Sam", row.BodyText, StringComparison.Ordinal);
         Assert.Contains("123456", row.BodyText, StringComparison.Ordinal);
         Assert.Equal(Now, row.CreatedUtc);
@@ -129,7 +129,7 @@ public sealed class NotificationServiceTests
 
         var row = await db.NotificationOutbox.SingleAsync();
         Assert.Equal("ru", row.Locale);
-        Assert.Equal("Сброс пароля в AFK4.net", row.Subject);
+        Assert.Equal("Сброс ПИН-кода в AFK4.net", row.Subject);
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public sealed class NotificationServiceTests
         await service.SendAsync(Request(locale: "en"), CancellationToken.None);
 
         var row = await db.NotificationOutbox.SingleAsync();
-        Assert.Equal("Reset your AFK4.net password", row.Subject);
+        Assert.Equal("Reset your AFK4.net PIN", row.Subject);
     }
 
     [Fact]

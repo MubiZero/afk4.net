@@ -31,17 +31,19 @@ public sealed class LocalizationService
     /// Builds a service from the embedded shared catalog (<c>locales/{ru,en,tg}.json</c>,
     /// the same source of truth as the React surfaces).
     /// </summary>
-    public static LocalizationService LoadEmbedded(string initialLocale)
+    public static LocalizationService LoadEmbedded(string initialLocale) =>
+        new(ReadEmbeddedCatalogs(), initialLocale);
+
+    /// <summary>
+    /// The embedded shared catalog as plain <c>locale → (key → value)</c> dictionaries, for callers
+    /// that resolve keys with their own fallback (the server's notification templates).
+    /// </summary>
+    public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> ReadEmbeddedCatalogs()
     {
         var assembly = typeof(LocalizationService).Assembly;
-        var catalogs = new Dictionary<string, IReadOnlyDictionary<string, string>>();
-
-        foreach (var locale in Locales.Supported)
-        {
-            catalogs[locale] = ReadCatalog(assembly, $"AFK4.Localization.Catalog.{locale}.json");
-        }
-
-        return new LocalizationService(catalogs, initialLocale);
+        return Locales.Supported.ToDictionary(
+            locale => locale,
+            locale => ReadCatalog(assembly, $"AFK4.Localization.Catalog.{locale}.json"));
     }
 
     private static IReadOnlyDictionary<string, string> ReadCatalog(Assembly assembly, string resourceName)

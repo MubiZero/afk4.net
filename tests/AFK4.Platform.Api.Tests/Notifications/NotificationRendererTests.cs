@@ -10,9 +10,9 @@ public sealed class NotificationRendererTests
     public void Render_SubstitutesTokensInSubjectTextAndHtml()
     {
         var template = new NotificationTemplate(
-            Subject: "Hello {{name}}",
-            BodyText: "Your code is {{code}}.",
-            BodyHtml: "<p>Your code is {{code}}.</p>");
+            Subject: "Hello {name}",
+            BodyText: "Your code is {code}.",
+            BodyHtml: "<p>Your code is {code}.</p>");
         var tokens = new Dictionary<string, string> { ["name"] = "Sam", ["code"] = "1234" };
 
         var rendered = Renderer.Render(template, tokens);
@@ -26,9 +26,9 @@ public sealed class NotificationRendererTests
     public void Render_HtmlEscapesInterpolatedValuesInHtmlBodyOnly()
     {
         var template = new NotificationTemplate(
-            Subject: "Re: {{title}}",
-            BodyText: "Hi {{title}}",
-            BodyHtml: "<p>Hi {{title}}</p>");
+            Subject: "Re: {title}",
+            BodyText: "Hi {title}",
+            BodyHtml: "<p>Hi {title}</p>");
         var tokens = new Dictionary<string, string> { ["title"] = "<b>&you</b>" };
 
         var rendered = Renderer.Render(template, tokens);
@@ -41,7 +41,7 @@ public sealed class NotificationRendererTests
     [Fact]
     public void Render_ReplacesAllOccurrencesOfAToken()
     {
-        var template = new NotificationTemplate("{{x}}-{{x}}", "{{x}}{{x}}", "{{x}}");
+        var template = new NotificationTemplate("{x}-{x}", "{x}{x}", "{x}");
 
         var rendered = Renderer.Render(template, new Dictionary<string, string> { ["x"] = "9" });
 
@@ -53,7 +53,7 @@ public sealed class NotificationRendererTests
     [Fact]
     public void Render_IgnoresExtraTokensNotReferencedByTemplate()
     {
-        var template = new NotificationTemplate("Hi {{name}}", "Hi {{name}}", "<p>Hi {{name}}</p>");
+        var template = new NotificationTemplate("Hi {name}", "Hi {name}", "<p>Hi {name}</p>");
         var tokens = new Dictionary<string, string> { ["name"] = "Sam", ["unused"] = "x" };
 
         var rendered = Renderer.Render(template, tokens);
@@ -64,7 +64,7 @@ public sealed class NotificationRendererTests
     [Fact]
     public void Render_ThrowsWhenTemplatePlaceholderHasNoToken()
     {
-        var template = new NotificationTemplate("Hi {{missing}}", string.Empty, string.Empty);
+        var template = new NotificationTemplate("Hi {missing}", string.Empty, string.Empty);
 
         var exception = Assert.Throws<InvalidOperationException>(() =>
             Renderer.Render(template, new Dictionary<string, string>()));
