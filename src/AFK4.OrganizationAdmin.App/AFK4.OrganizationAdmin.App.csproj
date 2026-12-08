@@ -31,7 +31,7 @@
 
   <ItemGroup>
     <!-- DPAPI (подключение к клубу и ключ офлайн-аренд): на Windows 7 работает так же, как на 11. -->
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.13" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
   </ItemGroup>
 
   <Import Project="..\AFK4.WebHost\Miniblink.targets" />
