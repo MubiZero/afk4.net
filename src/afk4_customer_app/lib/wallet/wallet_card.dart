@@ -65,15 +65,17 @@ class _WalletCardState extends State<WalletCard> {
     _refreshIntents();
   }
 
-  bool get _topUpEnabled => widget.features == null || widget.features!.contains(PlatformFeatureNames.onlineTopUp);
+  bool get _topUpEnabled =>
+      widget.features == null || widget.features!.contains(PlatformFeatureNames.onlineTopUp);
 
   /// Заявка, которой игрок ещё ждёт. Именно она отвечает на вопрос «я же пополнял».
   ///
   /// Ждущей считается только незавершённая. Раньше здесь стояло «любая, кроме исполненной», и
   /// отменённая на стойке заявка ещё сутки висела у игрока как ожидающая — до тех пор, пока её
   /// не признавали просроченной по времени создания.
-  PlayerTopUpIntentDto? get _awaiting =>
-      _intents.where((intent) => intent.state == PaymentIntentStateNames.pending && !intent.isExpired).firstOrNull;
+  PlayerTopUpIntentDto? get _awaiting => _intents
+      .where((intent) => intent.state == PaymentIntentStateNames.pending && !intent.isExpired)
+      .firstOrNull;
 
   bool _cancellingIntent = false;
   bool _payingDebt = false;
@@ -84,13 +86,11 @@ class _WalletCardState extends State<WalletCard> {
   /// Сколько можно закрыть прямо сейчас: весь долг, если денег хватает, иначе весь остаток.
   /// Частичное гашение — не поблажка: долг в две тысячи при тысяче на кошельке иначе нельзя
   /// тронуть вовсе.
-  int get _debtPaymentMinorUnits =>
-      widget.debtBalance.minorUnits < widget.walletBalance.minorUnits
-          ? widget.debtBalance.minorUnits
-          : widget.walletBalance.minorUnits;
+  int get _debtPaymentMinorUnits => widget.debtBalance.minorUnits < widget.walletBalance.minorUnits
+      ? widget.debtBalance.minorUnits
+      : widget.walletBalance.minorUnits;
 
-  bool get _canPayDebt =>
-      widget.debtBalance.minorUnits > 0 && _debtPaymentMinorUnits > 0;
+  bool get _canPayDebt => widget.debtBalance.minorUnits > 0 && _debtPaymentMinorUnits > 0;
 
   Future<void> _payDebt() async {
     final l = L.of(context);
@@ -113,12 +113,17 @@ class _WalletCardState extends State<WalletCard> {
       if (!mounted) return;
       // Сумма считается из показанных на экране остатков долга и кошелька; пока запрос летит,
       // оба могли уже измениться — сервер называет причину кодом, а не только «не удалось».
-      showToast(context, error.describe(l,
-            codes: {
-              BillingErrorCodeNames.insufficientFunds: l.customerWalletDebtPayErrFunds,
-              BillingErrorCodeNames.debtPaymentExceedsBalance: l.customerWalletDebtPayErrExceeds,
-            },
-            fallback: l.customerWalletDebtPayError));
+      showToast(
+        context,
+        error.describe(
+          l,
+          codes: {
+            BillingErrorCodeNames.insufficientFunds: l.customerWalletDebtPayErrFunds,
+            BillingErrorCodeNames.debtPaymentExceedsBalance: l.customerWalletDebtPayErrExceeds,
+          },
+          fallback: l.customerWalletDebtPayError,
+        ),
+      );
     } finally {
       if (mounted) setState(() => _payingDebt = false);
     }
@@ -167,7 +172,6 @@ class _WalletCardState extends State<WalletCard> {
     await _refreshIntents();
   }
 
-
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
@@ -204,20 +208,27 @@ class _WalletCardState extends State<WalletCard> {
           children: [
             Row(
               children: [
-                Icon(Icons.account_balance_wallet_outlined,
-                    size: IconSize.md, color: theme.colorScheme.primary),
+                Icon(
+                  Icons.account_balance_wallet_outlined,
+                  size: IconSize.md,
+                  color: theme.colorScheme.primary,
+                ),
                 const SizedBox(width: Space.s2),
                 Text(
                   l.customerDashboardBalance,
-                  style: theme.textTheme.labelLarge
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: Space.s3),
             Text(
-              formatMoney(widget.walletBalance.minorUnits, widget.walletBalance.currencyCode,
-                  locale: locale),
+              formatMoney(
+                widget.walletBalance.minorUnits,
+                widget.walletBalance.currencyCode,
+                locale: locale,
+              ),
               style: theme.textTheme.displaySmall,
             ),
             // Придержанное показывается, только когда оно есть: строка «придержано 0» на
@@ -227,13 +238,15 @@ class _WalletCardState extends State<WalletCard> {
               Text(
                 '${l.customerWalletHeld}: '
                 '${formatMoney(widget.heldBalance.minorUnits, widget.heldBalance.currencyCode, locale: locale)}',
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
               Text(
                 l.customerWalletHeldNote,
-                style:
-                    theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
             // Долг показывается, только когда он есть: строка «Долг: 0» на главной пугает зря.
@@ -248,8 +261,9 @@ class _WalletCardState extends State<WalletCard> {
               ),
               Text(
                 _canPayDebt ? l.customerWalletDebtPayNote : l.customerDashboardDebtNote,
-                style:
-                    theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
               // Деньги на кошельке есть, а долг закрыть было нечем: надпись отправляла на стойку
               // клуба, хотя платить можно было отсюда.
@@ -258,7 +272,11 @@ class _WalletCardState extends State<WalletCard> {
                 SecondaryButton(
                   action: AppAction(
                     l.customerWalletDebtPay(
-                      formatMoney(_debtPaymentMinorUnits, widget.debtBalance.currencyCode, locale: locale),
+                      formatMoney(
+                        _debtPaymentMinorUnits,
+                        widget.debtBalance.currencyCode,
+                        locale: locale,
+                      ),
                     ),
                     _payingDebt ? null : _payDebt,
                   ),
@@ -271,8 +289,9 @@ class _WalletCardState extends State<WalletCard> {
                 l.customerWalletPendingHint(
                   formatMoney(awaiting.amountMinorUnits, awaiting.currencyCode, locale: locale),
                 ),
-                style:
-                    theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
               // Передумать было нельзя: заявка висела сутки и отвечала «да» на вопрос «я же
               // пополнял», пока её не признавали просроченной.

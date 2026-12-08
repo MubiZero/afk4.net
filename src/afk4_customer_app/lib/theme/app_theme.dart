@@ -86,8 +86,8 @@ class AppTheme {
 
   /// Свет под акцентными поверхностями — то, чем тёмный интерфейс отличается от чёрного.
   static List<BoxShadow> accentGlow(Color color) => [
-        BoxShadow(color: color.withValues(alpha: 0.28), blurRadius: 28, offset: const Offset(0, 12)),
-      ];
+    BoxShadow(color: color.withValues(alpha: 0.28), blurRadius: 28, offset: const Offset(0, 12)),
+  ];
 
   /// Цвет клуба из его брендинга. `null` — цвет не задан или записан не цветом: тогда
   /// приложение остаётся фирменно зелёным, а не красится в случайное значение из базы.
@@ -131,7 +131,8 @@ class AppTheme {
       backgroundsFor: (accent) => [
         dark ? _darkCanvas : _lightCanvas,
         ...sheets,
-        for (final sheet in sheets) Color.alphaBlend(accent.withValues(alpha: softTintAlpha), sheet),
+        for (final sheet in sheets)
+          Color.alphaBlend(accent.withValues(alpha: softTintAlpha), sheet),
       ],
     );
   }
@@ -144,8 +145,9 @@ class AppTheme {
     required List<Color> Function(Color candidate) backgroundsFor,
   }) {
     var fitted = color;
-    bool readable(Color candidate) => backgroundsFor(candidate)
-        .every((background) => _contrast(candidate, background) >= _textContrast);
+    bool readable(Color candidate) => backgroundsFor(
+      candidate,
+    ).every((background) => _contrast(candidate, background) >= _textContrast);
     bool canMove() => lighten ? fitted.lightness < 1 : fitted.lightness > 0;
     while (!readable(fitted.toColor()) && canMove()) {
       fitted = fitted.withLightness((fitted.lightness + (lighten ? 0.01 : -0.01)).clamp(0.0, 1.0));
@@ -166,8 +168,8 @@ class AppTheme {
   /// красном (0,21) порог 0,42 выбирал белую надпись с 4:1 вместо тёмной с 4,7:1.
   static Color onAccentFor(Color accent) =>
       _contrast(_darkOnAccent, accent) >= _contrast(_lightOnAccent, accent)
-          ? _darkOnAccent
-          : _lightOnAccent;
+      ? _darkOnAccent
+      : _lightOnAccent;
 
   /// [clubColor] — акцент из брендинга клуба; `null` оставляет фирменный emerald.
   static ThemeData dark({Color? clubColor}) {
@@ -330,9 +332,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, minTouchTarget),
           foregroundColor: text,
-          backgroundColor: brightness == Brightness.dark
-              ? _darkControlWash
-              : Colors.transparent,
+          backgroundColor: brightness == Brightness.dark ? _darkControlWash : Colors.transparent,
           side: BorderSide(color: border),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusControl)),
@@ -419,9 +419,7 @@ class AppTheme {
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
-          backgroundColor: brightness == Brightness.dark
-              ? _darkControlWash
-              : surface,
+          backgroundColor: brightness == Brightness.dark ? _darkControlWash : surface,
           selectedBackgroundColor: accent,
           selectedForegroundColor: onAccent,
           foregroundColor: textMuted,
@@ -454,7 +452,10 @@ class AppTheme {
     final shaped = base.copyWith(
       displaySmall: base.displaySmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -1.4),
       headlineLarge: base.headlineLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -1),
-      headlineMedium: base.headlineMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.8),
+      headlineMedium: base.headlineMedium?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.8,
+      ),
       headlineSmall: base.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.5),
       titleLarge: base.titleLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.4),
       titleMedium: base.titleMedium?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -0.2),

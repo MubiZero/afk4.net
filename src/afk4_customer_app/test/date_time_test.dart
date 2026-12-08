@@ -11,15 +11,19 @@ import 'package:afk4_customer_app/l10n/localization_setup.dart';
 /// Строки длительности живут в каталоге, поэтому берём их через настоящий `L`.
 Future<L> localizations(WidgetTester tester, Locale locale) async {
   late L result;
-  await tester.pumpWidget(MaterialApp(
-    locale: locale,
-    localizationsDelegates: appLocalizationsDelegates,
-    supportedLocales: appSupportedLocales,
-    home: Builder(builder: (context) {
-      result = L.of(context);
-      return const SizedBox.shrink();
-    }),
-  ));
+  await tester.pumpWidget(
+    MaterialApp(
+      locale: locale,
+      localizationsDelegates: appLocalizationsDelegates,
+      supportedLocales: appSupportedLocales,
+      home: Builder(
+        builder: (context) {
+          result = L.of(context);
+          return const SizedBox.shrink();
+        },
+      ),
+    ),
+  );
   return result;
 }
 
@@ -29,7 +33,10 @@ void main() {
   testWidgets('длительность больше часа показывается часами и минутами', (tester) async {
     final l = await localizations(tester, const Locale('ru'));
 
-    expect(formatVisitDuration(l, _start, _start.add(const Duration(hours: 2, minutes: 30))), '2 ч 30 мин');
+    expect(
+      formatVisitDuration(l, _start, _start.add(const Duration(hours: 2, minutes: 30))),
+      '2 ч 30 мин',
+    );
   });
 
   testWidgets('короткий визит показывается одними минутами', (tester) async {
@@ -47,7 +54,9 @@ void main() {
 
   // Общие примеры с `formatDuration` из `@afk4/formatting`: те же читает `bun test` в packages/i18n.
   testWidgets('длительность пишется как в вебе на трёх языках', (tester) async {
-    final vectors = jsonDecode(File('../../packages/formatting/test-vectors.json').readAsStringSync()) as Map<String, dynamic>;
+    final vectors =
+        jsonDecode(File('../../packages/formatting/test-vectors.json').readAsStringSync())
+            as Map<String, dynamic>;
     for (final code in ['ru', 'en', 'tg']) {
       final l = await localizations(tester, Locale(code));
       for (final v in (vectors['duration'] as List).cast<Map<String, dynamic>>()) {
@@ -64,7 +73,10 @@ void main() {
   testWidgets('незакрытый визит считается по текущий момент', (tester) async {
     final l = await localizations(tester, const Locale('ru'));
 
-    expect(formatVisitDuration(l, _start, null, now: _start.add(const Duration(minutes: 20))), '20 мин');
+    expect(
+      formatVisitDuration(l, _start, null, now: _start.add(const Duration(minutes: 20))),
+      '20 мин',
+    );
   });
 
   // intl таджикского не знает: раньше дата в таджикском интерфейсе выходила по-русски («12 авг.»).
@@ -75,7 +87,10 @@ void main() {
 
     expect(formatDateTime(l, _start, 'tg', now: now), contains('${local.day} август'));
     expect(formatDateTime(l, _start, 'tg', now: now), isNot(contains('авг.')));
-    expect(formatDateTime(l, DateTime.utc(2025, 12, 3, 10), 'tg', now: now), contains('декабр 2025'));
+    expect(
+      formatDateTime(l, DateTime.utc(2025, 12, 3, 10), 'tg', now: now),
+      contains('декабр 2025'),
+    );
     expect(dateLocale('tg'), 'ru');
   });
 
@@ -104,7 +119,13 @@ void main() {
     final now = DateTime(2026, 8, 12, 18, 0);
 
     expect(
-      formatTimeRange(l, DateTime(2026, 8, 13, 14, 0), DateTime(2026, 8, 13, 16, 0), 'ru', now: now),
+      formatTimeRange(
+        l,
+        DateTime(2026, 8, 13, 14, 0),
+        DateTime(2026, 8, 13, 16, 0),
+        'ru',
+        now: now,
+      ),
       'Завтра, 14:00 — 16:00',
     );
     expect(

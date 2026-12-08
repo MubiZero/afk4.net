@@ -90,9 +90,7 @@ class ClubCard extends StatelessWidget {
                                 formatMoney(
                                   club.pricePerHourFromMinorUnits!,
                                   club.currencyCode ?? defaultCurrencyCode,
-                                  locale: Localizations.localeOf(
-                                    context,
-                                  ).languageCode,
+                                  locale: Localizations.localeOf(context).languageCode,
                                 ),
                               ),
                         highlighted: club.pricePerHourFromMinorUnits != null,
@@ -101,9 +99,7 @@ class ClubCard extends StatelessWidget {
                       if (club.places.length > 1)
                         _Chip(
                           icon: Icons.apartment_outlined,
-                          label: l.customerClubPickerMorePlaces(
-                            club.places.length - 1,
-                          ),
+                          label: l.customerClubPickerMorePlaces(club.places.length - 1),
                         ),
                     ],
                   ),
@@ -132,11 +128,7 @@ class ClubCard extends StatelessWidget {
 ///
 /// «40 мест» отвечает не на тот вопрос: сорок мест бывает и в забитом зале, а игрок выбирает
 /// клуб, чтобы в него поехать. Пусто — клуб не сказал даже, сколько у него мест.
-List<Widget>? _seatsChip(
-  BuildContext context,
-  Organization club,
-  DateTime now,
-) {
+List<Widget>? _seatsChip(BuildContext context, Organization club, DateTime now) {
   final l = L.of(context);
   final open = club.seatsOpenNow(now);
 
@@ -153,16 +145,10 @@ List<Widget>? _seatsChip(
 
   return [
     open.free == 0
-        ? _Chip(
-            icon: Icons.do_not_disturb_on_outlined,
-            label: l.customerClubPickerNoFreeSeats,
-          )
+        ? _Chip(icon: Icons.do_not_disturb_on_outlined, label: l.customerClubPickerNoFreeSeats)
         : _Chip(
             icon: Icons.desktop_windows_outlined,
-            label: l.customerClubPickerFreeSeats(
-              '${open.free}',
-              '${open.total}',
-            ),
+            label: l.customerClubPickerFreeSeats('${open.free}', '${open.total}'),
             highlighted: true,
           ),
   ];
@@ -216,9 +202,8 @@ class _CoverState extends State<_Cover> {
                 photos[index],
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => _CoverFallback(club: widget.club),
-                loadingBuilder: (context, child, progress) => progress == null
-                    ? child
-                    : _CoverFallback(club: widget.club),
+                loadingBuilder: (context, child, progress) =>
+                    progress == null ? child : _CoverFallback(club: widget.club),
               ),
             ),
           // Затемнение и подписи не перехватывают касания: под ними лента фото, и жест
@@ -264,10 +249,7 @@ class _CoverState extends State<_Cover> {
           Positioned(
             top: 12 - (AppTheme.minTouchTarget - _RatingBadge.visualHeight) / 2,
             right: 12,
-            child: _RatingBadge(
-              club: widget.club,
-              onOpenReviews: widget.onOpenReviews,
-            ),
+            child: _RatingBadge(club: widget.club, onOpenReviews: widget.onOpenReviews),
           ),
         ],
       ),
@@ -329,11 +311,7 @@ class _CoverFallback extends StatelessWidget {
       ),
       child: Center(
         child: logo != null && logo.isNotEmpty
-            ? Image.network(
-                logo,
-                height: 56,
-                errorBuilder: (_, _, _) => _Monogram(club: club),
-              )
+            ? Image.network(logo, height: 56, errorBuilder: (_, _, _) => _Monogram(club: club))
             : _Monogram(club: club),
       ),
     );
@@ -407,9 +385,7 @@ class _RatingBadge extends StatelessWidget {
               const SizedBox(width: Space.s2),
               Text(
                 '·  ${club.reviewCount}',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: palette.onMediaMuted,
-                ),
+                style: theme.textTheme.labelSmall?.copyWith(color: palette.onMediaMuted),
               ),
             ],
           ],
@@ -432,11 +408,7 @@ class _RatingBadge extends StatelessWidget {
     return Semantics(
       button: true,
       label: l.customerReviewsTitle,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onOpenReviews,
-        child: area,
-      ),
+      child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onOpenReviews, child: area),
     );
   }
 }
@@ -466,20 +438,14 @@ class _AddressLine extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          Icons.place_outlined,
-          size: IconSize.sm,
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
+        Icon(Icons.place_outlined, size: IconSize.sm, color: theme.colorScheme.onSurfaceVariant),
         const SizedBox(width: Space.s2),
         Expanded(
           child: Text(
             distance == null ? text : '$text · $distance',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
         ),
       ],
@@ -544,18 +510,14 @@ class _OpeningLine extends StatelessWidget {
           Icon(
             open ? Icons.schedule : Icons.lock_clock,
             size: IconSize.sm,
-            color: open
-                ? theme.colorScheme.primary
-                : theme.colorScheme.onSurfaceVariant,
+            color: open ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(width: Space.s2),
           Expanded(
             child: Text(
               text,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: open
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.onSurfaceVariant,
+                color: open ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -566,11 +528,7 @@ class _OpeningLine extends StatelessWidget {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.icon,
-    required this.label,
-    this.highlighted = false,
-  });
+  const _Chip({required this.icon, required this.label, this.highlighted = false});
 
   final IconData icon;
   final String label;
@@ -579,9 +537,7 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = highlighted
-        ? theme.colorScheme.primary
-        : theme.colorScheme.onSurfaceVariant;
+    final color = highlighted ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -601,10 +557,7 @@ class _Chip extends StatelessWidget {
             // На крупном шрифте длинная подпись переносится внутри ярлыка, а не вылезает за
             // карточку.
             Flexible(
-              child: Text(
-                label,
-                style: theme.textTheme.labelMedium?.copyWith(color: color),
-              ),
+              child: Text(label, style: theme.textTheme.labelMedium?.copyWith(color: color)),
             ),
           ],
         ),

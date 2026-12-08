@@ -18,14 +18,14 @@ const bool demoMode = bool.fromEnvironment('AFK4_DEMO');
 void main() => runApp(demoMode ? buildDemoApp() : buildApp());
 
 CustomerApp buildApp({Locale? locale}) => CustomerApp(
-      locale: locale,
-      directory: OrganizationDirectory(baseUrl: apiBase),
-      api: PlayerApiClient(baseUrl: apiBase),
-      // На вебе и в тестах Firebase недоступен — там служба сама сообщает, что не поддержана,
-      // и переключатель уведомлений не показывается.
-      pushTokens: FirebasePushTokens(),
-      pushMessages: FirebasePushMessages(),
-    );
+  locale: locale,
+  directory: OrganizationDirectory(baseUrl: apiBase),
+  api: PlayerApiClient(baseUrl: apiBase),
+  // На вебе и в тестах Firebase недоступен — там служба сама сообщает, что не поддержана,
+  // и переключатель уведомлений не показывается.
+  pushTokens: FirebasePushTokens(),
+  pushMessages: FirebasePushMessages(),
+);
 
 CustomerApp buildDemoApp({Locale? locale}) {
   final backend = DemoBackend();

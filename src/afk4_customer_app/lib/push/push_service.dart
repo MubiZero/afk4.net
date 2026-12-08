@@ -11,8 +11,8 @@ import 'push_tokens.dart';
 /// а не просто прячется флажком в приложении. Приложение, которое нельзя заткнуть, удаляют.
 class PushService {
   PushService({required PlayerApiClient api, required PushTokens tokens})
-      : _api = api,
-        _tokens = tokens;
+    : _api = api,
+      _tokens = tokens;
 
   static const String _enabledKey = 'afk4.player.push.enabled';
   static const String _tokenKey = 'afk4.player.push.token';

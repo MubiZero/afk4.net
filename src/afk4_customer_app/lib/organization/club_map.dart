@@ -20,10 +20,10 @@ class ClubMap extends StatelessWidget {
   final ValueChanged<Organization> onSelected;
 
   List<(Organization, ClubPlace)> get _points => [
-        for (final club in clubs)
-          for (final place in club.places)
-            if (place.hasPoint) (club, place),
-      ];
+    for (final club in clubs)
+      for (final place in club.places)
+        if (place.hasPoint) (club, place),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -38,12 +38,18 @@ class ClubMap extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.map_outlined, size: IconSize.state, color: theme.colorScheme.onSurfaceVariant),
+              Icon(
+                Icons.map_outlined,
+                size: IconSize.state,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
               const SizedBox(height: Space.s3),
               Text(
                 l.customerClubPickerMapEmpty,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -77,7 +83,10 @@ class ClubMap extends StatelessWidget {
                 interactionOptions: const InteractionOptions(
                   // Вращение выключено: на карте города оно только сбивает, а вернуть север
                   // на место игроку нечем.
-                  flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag | InteractiveFlag.doubleTapZoom,
+                  flags:
+                      InteractiveFlag.pinchZoom |
+                      InteractiveFlag.drag |
+                      InteractiveFlag.doubleTapZoom,
                 ),
               ),
               children: [
@@ -112,7 +121,6 @@ class ClubMap extends StatelessWidget {
       ),
     );
   }
-
 }
 
 /// Точка клуба. Подпись рядом с точкой не рисуем: на карте города подписи налезают друг на
@@ -152,7 +160,11 @@ class _Pin extends StatelessWidget {
                 ),
               ],
             ),
-            child: Icon(Icons.sports_esports, size: IconSize.md, color: theme.colorScheme.onPrimary),
+            child: Icon(
+              Icons.sports_esports,
+              size: IconSize.md,
+              color: theme.colorScheme.onPrimary,
+            ),
           ),
         ),
       ),
@@ -178,13 +190,13 @@ class _MapFooter extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s2),
         child: Row(
           children: [
-            Expanded(
-              child: Text(hint, style: theme.textTheme.labelMedium),
-            ),
+            Expanded(child: Text(hint, style: theme.textTheme.labelMedium)),
             // Авторство карты. Требование лицензии OpenStreetMap, а не украшение.
             Text(
               '© OpenStreetMap',
-              style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),

@@ -90,9 +90,12 @@ class _ReferralScreenState extends State<ReferralScreen> {
       unawaited(HapticFeedback.lightImpact());
       setState(() => _claiming = false);
       _codeController.clear();
-      showToast(context, name == null || name.isEmpty
+      showToast(
+        context,
+        name == null || name.isEmpty
             ? l.customerReferralClaimedPlain
-            : l.customerReferralClaimed(name));
+            : l.customerReferralClaimed(name),
+      );
       await _load();
     } on PlayerApiException catch (error) {
       if (!mounted) return;
@@ -100,15 +103,17 @@ class _ReferralScreenState extends State<ReferralScreen> {
         _claiming = false;
         // Каждая причина названа своим словом: выход из «это ваш код» и из «окно закрылось»
         // разный, и общая «не получилось» отправляет игрока гадать.
-        _claimError = error.describe(l,
-            codes: {
-              ReferralErrorCodes.ownCode: l.customerReferralErrOwnCode,
-              ReferralErrorCodes.alreadyClaimed: l.customerReferralErrAlready,
-              ReferralErrorCodes.windowClosed: l.customerReferralErrWindow,
-              ReferralErrorCodes.unknownCode: l.customerReferralErrUnknown,
-              ReferralErrorCodes.disabled: l.customerReferralOff,
-            },
-            fallback: l.customerReferralErrGeneric);
+        _claimError = error.describe(
+          l,
+          codes: {
+            ReferralErrorCodes.ownCode: l.customerReferralErrOwnCode,
+            ReferralErrorCodes.alreadyClaimed: l.customerReferralErrAlready,
+            ReferralErrorCodes.windowClosed: l.customerReferralErrWindow,
+            ReferralErrorCodes.unknownCode: l.customerReferralErrUnknown,
+            ReferralErrorCodes.disabled: l.customerReferralOff,
+          },
+          fallback: l.customerReferralErrGeneric,
+        );
       });
     } catch (_) {
       if (!mounted) return;
@@ -123,7 +128,12 @@ class _ReferralScreenState extends State<ReferralScreen> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     return Scaffold(
-      appBar: nestedAppBar(context, title: l.customerReferralTitle, place: widget.place, placeLogoUrl: widget.placeLogoUrl),
+      appBar: nestedAppBar(
+        context,
+        title: l.customerReferralTitle,
+        place: widget.place,
+        placeLogoUrl: widget.placeLogoUrl,
+      ),
       body: RefreshIndicator(onRefresh: _load, child: _body(l)),
     );
   }
@@ -246,7 +256,9 @@ class _CodeCard extends StatelessWidget {
             style: theme.textTheme.displaySmall?.copyWith(letterSpacing: 4),
           ),
           const SizedBox(height: Space.s3),
-          SecondaryButton(action: AppAction(l.customerReferralCopy, onCopy, icon: Icons.copy_outlined)),
+          SecondaryButton(
+            action: AppAction(l.customerReferralCopy, onCopy, icon: Icons.copy_outlined),
+          ),
         ],
       ),
     );
@@ -293,18 +305,17 @@ class _StatsRow extends StatelessWidget {
     final theme = Theme.of(context);
 
     Widget cell(String value, String label) => Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(value, style: theme.textTheme.titleLarge),
-              Text(
-                label,
-                style:
-                    theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-            ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(value, style: theme.textTheme.titleLarge),
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
-        );
+        ],
+      ),
+    );
 
     return Row(
       children: [

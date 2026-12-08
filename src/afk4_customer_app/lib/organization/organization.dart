@@ -77,32 +77,32 @@ class Organization {
       Organization.fromDto(OrganizationDirectoryEntryDto.fromJson(json));
 
   factory Organization.fromDto(OrganizationDirectoryEntryDto dto) => Organization(
-        organizationId: dto.organizationId,
-        slug: dto.slug,
-        name: dto.name,
-        logoUrl: dto.logoUrl,
-        accentColor: dto.accentColor,
-        places: [for (final place in dto.places ?? const <ClubPlaceDto>[]) ClubPlace.fromDto(place)],
-        pricePerHourFromMinorUnits: dto.pricePerHourFromMinorUnits,
-        currencyCode: dto.currencyCode,
-        seatCount: dto.seatCount ?? 0,
-        rating: dto.rating,
-        reviewCount: dto.reviewCount ?? 0,
-      );
+    organizationId: dto.organizationId,
+    slug: dto.slug,
+    name: dto.name,
+    logoUrl: dto.logoUrl,
+    accentColor: dto.accentColor,
+    places: [for (final place in dto.places ?? const <ClubPlaceDto>[]) ClubPlace.fromDto(place)],
+    pricePerHourFromMinorUnits: dto.pricePerHourFromMinorUnits,
+    currencyCode: dto.currencyCode,
+    seatCount: dto.seatCount ?? 0,
+    rating: dto.rating,
+    reviewCount: dto.reviewCount ?? 0,
+  );
 
   Map<String, dynamic> toJson() => OrganizationDirectoryEntryDto(
-        organizationId: organizationId,
-        slug: slug,
-        name: name,
-        logoUrl: logoUrl,
-        accentColor: accentColor,
-        places: [for (final place in places) place.toDto()],
-        pricePerHourFromMinorUnits: pricePerHourFromMinorUnits,
-        currencyCode: currencyCode,
-        seatCount: seatCount,
-        rating: rating,
-        reviewCount: reviewCount,
-      ).toJson();
+    organizationId: organizationId,
+    slug: slug,
+    name: name,
+    logoUrl: logoUrl,
+    accentColor: accentColor,
+    places: [for (final place in places) place.toDto()],
+    pricePerHourFromMinorUnits: pricePerHourFromMinorUnits,
+    currencyCode: currencyCode,
+    seatCount: seatCount,
+    rating: rating,
+    reviewCount: reviewCount,
+  ).toJson();
 
   @override
   bool operator ==(Object other) =>
@@ -179,41 +179,40 @@ class ClubPlace {
   String get displayName => name.isNotEmpty ? name : city;
 
   /// Адрес зала целиком — вместе с городом. Так его читают там, где имя зала не показано.
-  String get fullAddress =>
-      [city, address ?? ''].where((part) => part.isNotEmpty).join(', ');
+  String get fullAddress => [city, address ?? ''].where((part) => part.isNotEmpty).join(', ');
 
   /// Адрес под названием зала. Город не повторяется, когда он и есть название.
   String get addressUnderName => name.isNotEmpty ? fullAddress : (address ?? '');
 
   factory ClubPlace.fromDto(ClubPlaceDto dto) => ClubPlace(
-        branchId: dto.branchId,
-        name: dto.name,
-        city: dto.city,
-        address: dto.address,
-        description: dto.description,
-        coverImageUrl: dto.coverImageUrl,
-        photoUrls: dto.photoUrls ?? const [],
-        latitude: dto.latitude,
-        longitude: dto.longitude,
-        workingHours: dto.workingHours ?? const [],
-        zones: dto.zones ?? const [],
-        seatCount: dto.seatCount ?? 0,
-        freeSeatCount: dto.freeSeatCount,
-      );
+    branchId: dto.branchId,
+    name: dto.name,
+    city: dto.city,
+    address: dto.address,
+    description: dto.description,
+    coverImageUrl: dto.coverImageUrl,
+    photoUrls: dto.photoUrls ?? const [],
+    latitude: dto.latitude,
+    longitude: dto.longitude,
+    workingHours: dto.workingHours ?? const [],
+    zones: dto.zones ?? const [],
+    seatCount: dto.seatCount ?? 0,
+    freeSeatCount: dto.freeSeatCount,
+  );
 
   ClubPlaceDto toDto() => ClubPlaceDto(
-        branchId: branchId,
-        name: name,
-        city: city,
-        address: address,
-        description: description,
-        coverImageUrl: coverImageUrl,
-        photoUrls: photoUrls,
-        latitude: latitude,
-        longitude: longitude,
-        workingHours: workingHours,
-        zones: zones,
-        seatCount: seatCount,
-        freeSeatCount: freeSeatCount,
-      );
+    branchId: branchId,
+    name: name,
+    city: city,
+    address: address,
+    description: description,
+    coverImageUrl: coverImageUrl,
+    photoUrls: photoUrls,
+    latitude: latitude,
+    longitude: longitude,
+    workingHours: workingHours,
+    zones: zones,
+    seatCount: seatCount,
+    freeSeatCount: freeSeatCount,
+  );
 }

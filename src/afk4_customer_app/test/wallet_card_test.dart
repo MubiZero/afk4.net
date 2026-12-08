@@ -10,7 +10,8 @@ import 'package:afk4_customer_app/wallet/wallet_card.dart';
 
 import 'support/fake_http.dart';
 
-Map<String, dynamic> _intent({String state = 'pending', bool expired = false, int amount = 5000}) => {
+Map<String, dynamic> _intent({String state = 'pending', bool expired = false, int amount = 5000}) =>
+    {
       'paymentIntentId': 'i1',
       'amountMinorUnits': amount,
       'currencyCode': 'TJS',
@@ -33,22 +34,21 @@ Widget harness(
   int wallet = 120050,
   int held = 0,
   int debt = 0,
-}) =>
-    MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: Scaffold(
-        body: WalletCard(
-          api: api,
-          walletBalance: MoneyDto(currencyCode: currencyCode, minorUnits: wallet),
-          heldBalance: MoneyDto(currencyCode: currencyCode, minorUnits: held),
-          debtBalance: MoneyDto(currencyCode: currencyCode, minorUnits: debt),
-          phoneVerified: phoneVerified,
-          features: features,
-        ),
-      ),
-    );
+}) => MaterialApp(
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: Scaffold(
+    body: WalletCard(
+      api: api,
+      walletBalance: MoneyDto(currencyCode: currencyCode, minorUnits: wallet),
+      heldBalance: MoneyDto(currencyCode: currencyCode, minorUnits: held),
+      debtBalance: MoneyDto(currencyCode: currencyCode, minorUnits: debt),
+      phoneVerified: phoneVerified,
+      features: features,
+    ),
+  ),
+);
 
 PlayerApiClient clientWith(FakeHttpClient inner) =>
     PlayerApiClient(baseUrl: 'https://api', httpClient: inner);
@@ -74,9 +74,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Долг'), findsNothing);
 
-    await tester.pumpWidget(
-      harness(clientWith(FakeHttpClient((_) => ('[]', 200))), debt: 5000),
-    );
+    await tester.pumpWidget(harness(clientWith(FakeHttpClient((_) => ('[]', 200))), debt: 5000));
     await tester.pumpAndSettle();
     expect(find.textContaining('Долг'), findsOneWidget);
     // Деньги на кошельке есть, поэтому карточка предлагает закрыть долг отсюда, а не отправляет
@@ -85,8 +83,9 @@ void main() {
   });
 
   testWidgets('заявка уходит на сервер в минорных единицах', (tester) async {
-    final http = FakeHttpClient((request) =>
-        request.method == 'POST' ? (jsonEncode(_intent()), 200) : ('[]', 200));
+    final http = FakeHttpClient(
+      (request) => request.method == 'POST' ? (jsonEncode(_intent()), 200) : ('[]', 200),
+    );
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
 
@@ -102,8 +101,9 @@ void main() {
   // Валюта заявки бралась из константы «TJS», и клуб на других деньгах получал бы просьбу
   // зачислить чужую валюту.
   testWidgets('заявка идёт в валюте кошелька, а не в зашитой', (tester) async {
-    final http = FakeHttpClient((request) =>
-        request.method == 'POST' ? (jsonEncode(_intent()), 200) : ('[]', 200));
+    final http = FakeHttpClient(
+      (request) => request.method == 'POST' ? (jsonEncode(_intent()), 200) : ('[]', 200),
+    );
     await tester.pumpWidget(harness(clientWith(http), currencyCode: 'USD'));
     await tester.pumpAndSettle();
 
@@ -117,8 +117,9 @@ void main() {
 
   // Набирать «100» пальцем — лишнее трение там, где хватает одного касания.
   testWidgets('быстрая сумма подставляется одним касанием', (tester) async {
-    final http = FakeHttpClient((request) =>
-        request.method == 'POST' ? (jsonEncode(_intent()), 200) : ('[]', 200));
+    final http = FakeHttpClient(
+      (request) => request.method == 'POST' ? (jsonEncode(_intent()), 200) : ('[]', 200),
+    );
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
 
@@ -154,7 +155,8 @@ void main() {
   // тоже не было: дверь была заперта с обеих сторон.
   testWidgets('неподтверждённый телефон объясняет запрет и даёт выход', (tester) async {
     await tester.pumpWidget(
-        harness(clientWith(FakeHttpClient((_) => ('[]', 200))), phoneVerified: false));
+      harness(clientWith(FakeHttpClient((_) => ('[]', 200))), phoneVerified: false),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Пополнить баланс'), findsNothing);
@@ -168,7 +170,8 @@ void main() {
 
   testWidgets('выключенное клубу пополнение прячет кнопку целиком', (tester) async {
     await tester.pumpWidget(
-        harness(clientWith(FakeHttpClient((_) => ('[]', 200))), features: const []));
+      harness(clientWith(FakeHttpClient((_) => ('[]', 200))), features: const []),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Пополнить баланс'), findsNothing);
@@ -179,7 +182,9 @@ void main() {
   // из-за сетевого сбоя значит соврать игроку, что возможности нет; запись всё равно
   // проверяет сервер.
   testWidgets('неизвестный список возможностей оставляет пополнение доступным', (tester) async {
-    await tester.pumpWidget(harness(clientWith(FakeHttpClient((_) => ('[]', 200))), features: null));
+    await tester.pumpWidget(
+      harness(clientWith(FakeHttpClient((_) => ('[]', 200))), features: null),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Пополнить баланс'), findsOneWidget);
@@ -195,8 +200,9 @@ void main() {
   });
 
   testWidgets('зачисленная заявка карточку не занимает', (tester) async {
-    await tester.pumpWidget(harness(
-        clientWith(FakeHttpClient((_) => (_intentListJson(state: 'fulfilled'), 200)))));
+    await tester.pumpWidget(
+      harness(clientWith(FakeHttpClient((_) => (_intentListJson(state: 'fulfilled'), 200)))),
+    );
     await tester.pumpAndSettle();
 
     expect(find.textContaining('ждёт зачисления'), findsNothing);
@@ -204,7 +210,8 @@ void main() {
 
   testWidgets('заявки перечислены в листе суммой и состоянием', (tester) async {
     await tester.pumpWidget(
-        harness(clientWith(FakeHttpClient((_) => (_intentListJson(expired: true), 200)))));
+      harness(clientWith(FakeHttpClient((_) => (_intentListJson(expired: true), 200)))),
+    );
     await tester.pumpAndSettle();
 
     await openTopUp(tester);
@@ -214,8 +221,7 @@ void main() {
   });
 
   testWidgets('недоступный список заявок не ломает саму карточку', (tester) async {
-    await tester
-        .pumpWidget(harness(clientWith(FakeHttpClient((_) => ('{"error":"boom"}', 500)))));
+    await tester.pumpWidget(harness(clientWith(FakeHttpClient((_) => ('{"error":"boom"}', 500)))));
     await tester.pumpAndSettle();
 
     expect(find.text('Пополнить баланс'), findsOneWidget);
@@ -294,7 +300,7 @@ void main() {
             'heldBalance': {'currencyCode': 'TJS', 'minorUnits': 0},
             'debtBalance': {'currencyCode': 'TJS', 'minorUnits': 0},
           }),
-          200
+          200,
         );
       }
       return ('[]', 200);

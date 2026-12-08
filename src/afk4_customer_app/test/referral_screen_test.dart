@@ -21,27 +21,28 @@ String _referralJson({
   int earned = 0,
   bool hasClaimedCode = false,
   bool canClaimCode = true,
-}) =>
-    jsonEncode({
-      'enabled': enabled,
-      'code': code,
-      'referrerBonusMinorUnits': referrerBonus,
-      'inviteeBonusMinorUnits': inviteeBonus,
-      'minimumTopUpMinorUnits': minimumTopUp,
-      'currencyCode': 'TJS',
-      'invitedCount': invited,
-      'rewardedCount': rewarded,
-      'earnedMinorUnits': earned,
-      'hasClaimedCode': hasClaimedCode,
-      'canClaimCode': canClaimCode,
-    });
+}) => jsonEncode({
+  'enabled': enabled,
+  'code': code,
+  'referrerBonusMinorUnits': referrerBonus,
+  'inviteeBonusMinorUnits': inviteeBonus,
+  'minimumTopUpMinorUnits': minimumTopUp,
+  'currencyCode': 'TJS',
+  'invitedCount': invited,
+  'rewardedCount': rewarded,
+  'earnedMinorUnits': earned,
+  'hasClaimedCode': hasClaimedCode,
+  'canClaimCode': canClaimCode,
+});
 
 Widget harness(FakeHttpClient http) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: ReferralScreen(api: PlayerApiClient(baseUrl: 'https://api', httpClient: http)),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: ReferralScreen(
+    api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+  ),
+);
 
 FakeHttpClient _serve(String referral, {(String, int)? claim}) =>
     FakeHttpClient((request) => request.method == 'GET' ? (referral, 200) : (claim ?? ('{}', 500)));
@@ -91,15 +92,14 @@ void main() {
 
   testWidgets('код кладётся в буфер обмена', (tester) async {
     final copied = <String>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          copied.add((call.arguments as Map)['text'] as String);
-        }
-        return null;
-      },
-    );
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
+      call,
+    ) async {
+      if (call.method == 'Clipboard.setData') {
+        copied.add((call.arguments as Map)['text'] as String);
+      }
+      return null;
+    });
 
     await tester.pumpWidget(harness(_serve(_referralJson())));
     await tester.pumpAndSettle();
@@ -113,10 +113,14 @@ void main() {
   // «Пришло друзей» и «дошло до пополнения» — разные числа, и второе объясняет, почему денег
   // меньше, чем друзей.
   testWidgets('статистика различает пришедших и дошедших до пополнения', (tester) async {
-    await tester.pumpWidget(harness(_serve(
-      // Числа заведомо не из ряда 1-3: им же подписаны кружки шагов «как это работает».
-      _referralJson(invited: 7, rewarded: 4, earned: 5000),
-    )));
+    await tester.pumpWidget(
+      harness(
+        _serve(
+          // Числа заведомо не из ряда 1-3: им же подписаны кружки шагов «как это работает».
+          _referralJson(invited: 7, rewarded: 4, earned: 5000),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('7'), findsOneWidget);
@@ -126,10 +130,7 @@ void main() {
   });
 
   testWidgets('чужой код уходит на сервер и подтверждается именем', (tester) async {
-    final http = _serve(
-      _referralJson(),
-      claim: ('{"referrerDisplayName":"Фарух"}', 200),
-    );
+    final http = _serve(_referralJson(), claim: ('{"referrerDisplayName":"Фарух"}', 200));
     await tester.pumpWidget(harness(http));
     await tester.pumpAndSettle();
 
@@ -142,10 +143,9 @@ void main() {
   // Каждая причина отказа названа своим словом: выход из «это ваш код» и из «окно закрылось»
   // разный, и общая «не получилось» отправляет игрока гадать.
   testWidgets('свой собственный код назван своей причиной', (tester) async {
-    await tester.pumpWidget(harness(_serve(
-      _referralJson(),
-      claim: ('{"error":"referral_own_code"}', 409),
-    )));
+    await tester.pumpWidget(
+      harness(_serve(_referralJson(), claim: ('{"error":"referral_own_code"}', 409))),
+    );
     await tester.pumpAndSettle();
 
     await claimCode(tester, 'K7M4QP');
@@ -154,10 +154,9 @@ void main() {
   });
 
   testWidgets('закрытое окно названо своей причиной', (tester) async {
-    await tester.pumpWidget(harness(_serve(
-      _referralJson(),
-      claim: ('{"error":"referral_window_closed"}', 409),
-    )));
+    await tester.pumpWidget(
+      harness(_serve(_referralJson(), claim: ('{"error":"referral_window_closed"}', 409))),
+    );
     await tester.pumpAndSettle();
 
     await claimCode(tester, 'ABC234');
@@ -166,9 +165,9 @@ void main() {
   });
 
   testWidgets('пришедший по приглашению второй раз код не вводит', (tester) async {
-    await tester.pumpWidget(harness(_serve(
-      _referralJson(hasClaimedCode: true, canClaimCode: false),
-    )));
+    await tester.pumpWidget(
+      harness(_serve(_referralJson(hasClaimedCode: true, canClaimCode: false))),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Вы пришли по приглашению друга'), findsOneWidget);
@@ -176,9 +175,9 @@ void main() {
   });
 
   testWidgets('когда окно закрылось, поле ввода уступает объяснению', (tester) async {
-    await tester.pumpWidget(harness(_serve(
-      _referralJson(hasClaimedCode: false, canClaimCode: false),
-    )));
+    await tester.pumpWidget(
+      harness(_serve(_referralJson(hasClaimedCode: false, canClaimCode: false))),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(TextField), findsNothing);

@@ -9,7 +9,7 @@ import 'player_session.dart';
 /// доступ к кошельку игрока стоит дороже удобства.
 class PlayerSessionStore {
   const PlayerSessionStore({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const FlutterSecureStorage();
 
   final FlutterSecureStorage _storage;
 

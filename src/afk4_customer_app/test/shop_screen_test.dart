@@ -10,21 +10,21 @@ import 'package:afk4_customer_app/shop/shop_screen.dart';
 import 'support/fake_http.dart';
 
 String _catalogJson() => jsonEncode([
-      {
-        'productId': 'p1',
-        'name': 'Кола',
-        'sku': 'COLA',
-        'price': {'currencyCode': 'TJS', 'minorUnits': 1200},
-        'stockOnHand': 40,
-      },
-      {
-        'productId': 'p2',
-        'name': 'Бургер',
-        'sku': 'BURG',
-        'price': {'currencyCode': 'TJS', 'minorUnits': 3500},
-        'stockOnHand': 2,
-      },
-    ]);
+  {
+    'productId': 'p1',
+    'name': 'Кола',
+    'sku': 'COLA',
+    'price': {'currencyCode': 'TJS', 'minorUnits': 1200},
+    'stockOnHand': 40,
+  },
+  {
+    'productId': 'p2',
+    'name': 'Бургер',
+    'sku': 'BURG',
+    'price': {'currencyCode': 'TJS', 'minorUnits': 3500},
+    'stockOnHand': 2,
+  },
+]);
 
 Map<String, dynamic> _order({
   String status = 'placed',
@@ -32,39 +32,39 @@ Map<String, dynamic> _order({
   String id = 'o1',
   String placedAtUtc = '2026-09-14T10:00:00Z',
 }) => {
-      'id': id,
-      // Кому и куда заказ — на экране игрока не показывается, но в ответе есть всегда:
-      // заглушка обязана повторять ответ, а не то подмножество, которым пользуется экран
-      // сегодня.
-      'branchId': 'b1',
-      'seatId': 's1',
-      'playerAccountId': 'a1',
-      'playerDisplayName': 'Далер',
-      'status': status,
-      // Правило отмены считает сервер (ShopOrderProjection.PlayerCanCancel): только `placed`.
-      'canCancel': status == 'placed',
-      // Сервер отдаёт это поле всегда (ShopOrderDto.PlacedAtUtc не обнуляемое) — заглушка обязана
-      // повторять ответ, а не то подмножество, которым пользуется экран сегодня.
-      'placedAtUtc': placedAtUtc,
-      'version': 1,
-      'total': {'currencyCode': 'TJS', 'minorUnits': total},
-      'lines': [
-        {
-          'productId': 'p1',
-          'name': 'Кола',
-          'unitPrice': {'currencyCode': 'TJS', 'minorUnits': 1200},
-          'quantity': 1,
-          'lineTotal': {'currencyCode': 'TJS', 'minorUnits': 1200},
-        },
-      ],
-    };
+  'id': id,
+  // Кому и куда заказ — на экране игрока не показывается, но в ответе есть всегда:
+  // заглушка обязана повторять ответ, а не то подмножество, которым пользуется экран
+  // сегодня.
+  'branchId': 'b1',
+  'seatId': 's1',
+  'playerAccountId': 'a1',
+  'playerDisplayName': 'Далер',
+  'status': status,
+  // Правило отмены считает сервер (ShopOrderProjection.PlayerCanCancel): только `placed`.
+  'canCancel': status == 'placed',
+  // Сервер отдаёт это поле всегда (ShopOrderDto.PlacedAtUtc не обнуляемое) — заглушка обязана
+  // повторять ответ, а не то подмножество, которым пользуется экран сегодня.
+  'placedAtUtc': placedAtUtc,
+  'version': 1,
+  'total': {'currencyCode': 'TJS', 'minorUnits': total},
+  'lines': [
+    {
+      'productId': 'p1',
+      'name': 'Кола',
+      'unitPrice': {'currencyCode': 'TJS', 'minorUnits': 1200},
+      'quantity': 1,
+      'lineTotal': {'currencyCode': 'TJS', 'minorUnits': 1200},
+    },
+  ],
+};
 
 Widget harness(PlayerApiClient api, {bool sessionActive = true}) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: ShopScreen(api: api, sessionActive: sessionActive),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: ShopScreen(api: api, sessionActive: sessionActive),
+);
 
 PlayerApiClient clientWith(FakeHttpClient http) =>
     PlayerApiClient(baseUrl: 'https://api', httpClient: http);
@@ -77,14 +77,14 @@ FakeHttpClient _serve({
   String orders = '[]',
   (String, int)? place,
   (String, int)? cancel,
-}) =>
-    FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/shop/catalog' => (catalog, 200),
-          '/api/me/shop/orders' =>
-            request.method == 'POST' ? (place ?? ('{}', 500)) : (orders, 200),
-          '/api/me/shop/orders/o1/cancel' => cancel ?? ('{}', 500),
-          _ => ('[]', 200),
-        });
+}) => FakeHttpClient(
+  (request) => switch (request.url.path) {
+    '/api/me/shop/catalog' => (catalog, 200),
+    '/api/me/shop/orders' => request.method == 'POST' ? (place ?? ('{}', 500)) : (orders, 200),
+    '/api/me/shop/orders/o1/cancel' => cancel ?? ('{}', 500),
+    _ => ('[]', 200),
+  },
+);
 
 void main() {
   testWidgets('меню показывает позиции и цены', (tester) async {
@@ -138,7 +138,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(http.bodies.single['lines'], [
-      {'productId': 'p1', 'quantity': 1}
+      {'productId': 'p1', 'quantity': 1},
     ]);
     // Как и продление, заказ платный: повтор потерянного ответа не должен списать дважды.
     expect(http.bodies.single['idempotencyKey'], isA<String>());
@@ -173,10 +173,7 @@ void main() {
   });
 
   testWidgets('нехватка денег названа своей причиной', (tester) async {
-    final http = _serve(
-      catalog: _catalogJson(),
-      place: ('{"error":"insufficient_funds"}', 409),
-    );
+    final http = _serve(catalog: _catalogJson(), place: ('{"error":"insufficient_funds"}', 409));
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
 
@@ -225,7 +222,10 @@ void main() {
 
   // Заказ мог быть оформлен раньше — с этого телефона или из лаунчера за ПК.
   testWidgets('незакрытый заказ показывается вместо меню при открытии', (tester) async {
-    final http = _serve(catalog: _catalogJson(), orders: jsonEncode([_order(status: 'accepted')]));
+    final http = _serve(
+      catalog: _catalogJson(),
+      orders: jsonEncode([_order(status: 'accepted')]),
+    );
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
 
@@ -238,14 +238,16 @@ void main() {
 
   testWidgets('состояние заказа обновляется само, без действий игрока', (tester) async {
     var orderCalls = 0;
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/shop/catalog' => (_catalogJson(), 200),
-          '/api/me/shop/orders' => (
-              jsonEncode([_order(status: ++orderCalls == 1 ? 'placed' : 'delivered')]),
-              200
-            ),
-          _ => ('[]', 200),
-        });
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/shop/catalog' => (_catalogJson(), 200),
+        '/api/me/shop/orders' => (
+          jsonEncode([_order(status: ++orderCalls == 1 ? 'placed' : 'delivered')]),
+          200,
+        ),
+        _ => ('[]', 200),
+      },
+    );
 
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
@@ -288,17 +290,13 @@ void main() {
   // Меню открыто и до игры — цены смотрят заранее. Но заказ несут за конкретный ПК, и об
   // этом говорит кнопка, а не отказ сервера после оформления.
   testWidgets('без сессии кнопка заказа называет недостающий шаг', (tester) async {
-    await tester.pumpWidget(harness(
-      clientWith(_serve(catalog: _catalogJson())),
-      sessionActive: false,
-    ));
+    await tester.pumpWidget(
+      harness(clientWith(_serve(catalog: _catalogJson())), sessionActive: false),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Заказать можно только во время сессии'), findsOneWidget);
-    expect(
-      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
-      isNull,
-    );
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
   });
 
   // Сервер отдавал все заказы игрока, а приложение оставляло один незакрытый и выбрасывало

@@ -17,15 +17,14 @@ String _profileJson({
   String? locale,
   bool marketing = false,
   bool phoneVerified = true,
-}) =>
-    jsonEncode({
-      'playerAccountId': 'p1',
-      'displayName': name,
-      'phoneNumber': phone,
-      'phoneVerified': phoneVerified,
-      'preferredLocale': locale,
-      'marketingOptIn': marketing,
-    });
+}) => jsonEncode({
+  'playerAccountId': 'p1',
+  'displayName': name,
+  'phoneNumber': phone,
+  'phoneVerified': phoneVerified,
+  'preferredLocale': locale,
+  'marketingOptIn': marketing,
+});
 
 Widget harness(
   FakeHttpClient http, {
@@ -33,25 +32,25 @@ Widget harness(
   VoidCallback? onChangeClub,
   ValueChanged<Locale>? onLocaleChanged,
   Locale locale = const Locale('ru'),
-}) =>
-    MaterialApp(
-      locale: locale,
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: ProfileScreen(
-        api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
-        onSignOut: onSignOut ?? () {},
-        onChangeClub: onChangeClub ?? () {},
-        onLocaleChanged: onLocaleChanged ?? (_) {},
-      ),
-    );
+}) => MaterialApp(
+  locale: locale,
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: ProfileScreen(
+    api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+    onSignOut: onSignOut ?? () {},
+    onChangeClub: onChangeClub ?? () {},
+    onLocaleChanged: onLocaleChanged ?? (_) {},
+  ),
+);
 
 void main() {
   // От подтверждённости зависят пополнение и брони — профиль обязан показывать состояние,
   // а не только сам номер.
   testWidgets('неподтверждённый номер назван неподтверждённым и зовёт подтвердить', (tester) async {
     await tester.pumpWidget(
-        harness(FakeHttpClient((_) => (_profileJson(phoneVerified: false), 200))));
+      harness(FakeHttpClient((_) => (_profileJson(phoneVerified: false), 200))),
+    );
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Номер не подтверждён'), findsOneWidget);
@@ -85,8 +84,9 @@ void main() {
   // Веб оставлял вечный скелет: непонятно, грузится или сломалось.
   testWidgets('сбой загрузки виден и лечится повтором', (tester) async {
     var attempt = 0;
-    final http = FakeHttpClient((_) =>
-        ++attempt == 1 ? ('{"error":"boom"}', 500) : (_profileJson(), 200));
+    final http = FakeHttpClient(
+      (_) => ++attempt == 1 ? ('{"error":"boom"}', 500) : (_profileJson(), 200),
+    );
     await tester.pumpWidget(harness(http));
     await tester.pumpAndSettle();
     expect(find.text('Не удалось загрузить профиль.'), findsOneWidget);
@@ -124,8 +124,9 @@ void main() {
   // Язык — настройка интерфейса: заминка в сети не повод показывать игроку чужой язык.
   testWidgets('язык применяется даже когда сервер не ответил', (tester) async {
     Locale? applied;
-    final http = FakeHttpClient((request) =>
-        request.method == 'GET' ? (_profileJson(), 200) : ('{"error":"boom"}', 500));
+    final http = FakeHttpClient(
+      (request) => request.method == 'GET' ? (_profileJson(), 200) : ('{"error":"boom"}', 500),
+    );
     await tester.pumpWidget(harness(http, onLocaleChanged: (locale) => applied = locale));
     await tester.pumpAndSettle();
 
@@ -137,8 +138,9 @@ void main() {
   });
 
   testWidgets('согласие на рассылку шлёт только изменённое поле', (tester) async {
-    final http = FakeHttpClient((request) =>
-        (_profileJson(marketing: request.method != 'GET'), 200));
+    final http = FakeHttpClient(
+      (request) => (_profileJson(marketing: request.method != 'GET'), 200),
+    );
     await tester.pumpWidget(harness(http));
     await tester.pumpAndSettle();
 
@@ -151,11 +153,13 @@ void main() {
   testWidgets('выход и смена клуба зовут свои обработчики', (tester) async {
     var signedOut = false;
     var changedClub = false;
-    await tester.pumpWidget(harness(
-      FakeHttpClient((_) => (_profileJson(), 200)),
-      onSignOut: () => signedOut = true,
-      onChangeClub: () => changedClub = true,
-    ));
+    await tester.pumpWidget(
+      harness(
+        FakeHttpClient((_) => (_profileJson(), 200)),
+        onSignOut: () => signedOut = true,
+        onChangeClub: () => changedClub = true,
+      ),
+    );
     await tester.pumpAndSettle();
 
     // Выходы стоят в самом низу профиля: на невысоком экране до них надо доскроллить, и с
@@ -188,8 +192,9 @@ void main() {
   testWidgets('удаление спрашивается и уводит из приложения', (tester) async {
     var signedOut = false;
     late final FakeHttpClient http;
-    http = FakeHttpClient((request) =>
-        request.method == 'DELETE' ? ('', 204) : (_profileJson(), 200));
+    http = FakeHttpClient(
+      (request) => request.method == 'DELETE' ? ('', 204) : (_profileJson(), 200),
+    );
     await tester.pumpWidget(harness(http, onSignOut: () => signedOut = true));
     await tester.pumpAndSettle();
 
@@ -229,20 +234,24 @@ void main() {
   // бы ни в одном из трёх случаев.
   testWidgets('отказ называет причину, а не «что-то пошло не так»', (tester) async {
     for (final (code, expected) in [
-      ('remaining_balance', 'На балансе остались деньги. Заберите их на стойке клуба и возвращайтесь сюда.'),
+      (
+        'remaining_balance',
+        'На балансе остались деньги. Заберите их на стойке клуба и возвращайтесь сюда.',
+      ),
       ('outstanding_debt', 'За вами числится долг. Погасите его с баланса или на стойке клуба.'),
       ('active_session', 'Сейчас идёт ваша сессия. Завершите её и попробуйте снова.'),
     ]) {
-      final http = FakeHttpClient((request) => request.method == 'DELETE'
-          ? (jsonEncode({'error': code}), 409)
-          : (_profileJson(), 200));
+      final http = FakeHttpClient(
+        (request) =>
+            request.method == 'DELETE' ? (jsonEncode({'error': code}), 409) : (_profileJson(), 200),
+      );
       await tester.pumpWidget(harness(http));
       await tester.pumpAndSettle();
 
       // Кнопка стоит в самом низу настроек — до неё надо доскроллить, как доскроллит человек.
-    await tester.ensureVisible(find.text('Удалить учётную запись'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Удалить учётную запись'));
+      await tester.ensureVisible(find.text('Удалить учётную запись'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Удалить учётную запись'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Удалить'));
       await tester.pumpAndSettle();
@@ -252,7 +261,6 @@ void main() {
       await tester.pumpAndSettle();
     }
   });
-
 
   // Профиль перечитывает себя после подтверждения номера и при возврате на вкладку. Раньше он
   // на это время подменял содержимое спиннером: человек видел свои данные секунду назад, а
@@ -279,7 +287,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Иван Петров'), findsOneWidget);
   });
-
 }
 
 /// Родитель, который закрывает и снова открывает вкладку профиля: именно так экран получает
@@ -298,27 +305,27 @@ class _ReopenableState extends State<_Reopenable> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        locale: const Locale('ru'),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: appSupportedLocales,
-        home: Scaffold(
-          body: Column(
-            children: [
-              TextButton(
-                onPressed: () => setState(() => _open = !_open),
-                child: const Text('Закрыть/открыть'),
-              ),
-              Expanded(
-                child: ProfileScreen(
-                  api: PlayerApiClient(baseUrl: 'https://api', httpClient: widget.http),
-                  accountOpen: _open,
-                  onSignOut: () {},
-                  onChangeClub: () {},
-                  onLocaleChanged: (_) {},
-                ),
-              ),
-            ],
+    locale: const Locale('ru'),
+    localizationsDelegates: appLocalizationsDelegates,
+    supportedLocales: appSupportedLocales,
+    home: Scaffold(
+      body: Column(
+        children: [
+          TextButton(
+            onPressed: () => setState(() => _open = !_open),
+            child: const Text('Закрыть/открыть'),
           ),
-        ),
-      );
+          Expanded(
+            child: ProfileScreen(
+              api: PlayerApiClient(baseUrl: 'https://api', httpClient: widget.http),
+              accountOpen: _open,
+              onSignOut: () {},
+              onChangeClub: () {},
+              onLocaleChanged: (_) {},
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

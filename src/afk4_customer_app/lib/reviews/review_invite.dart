@@ -44,8 +44,9 @@ class ReviewInvite extends StatelessWidget {
               Expanded(
                 child: Text(
                   l.customerReviewInviteTitle,
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(color: theme.colorScheme.onSecondaryContainer),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: theme.colorScheme.onSecondaryContainer,
+                  ),
                 ),
               ),
             ],

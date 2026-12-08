@@ -253,6 +253,7 @@ lane_flutter() {
   set -e
   cd src/afk4_customer_app
   flutter pub get
+  dart format --output=none --set-exit-if-changed $(git ls-files '*.dart' | grep -v -e lib/api/contracts.dart -e lib/theme/tokens.g.dart)
   flutter analyze
   flutter test
   if [ "$fast" = 0 ]; then

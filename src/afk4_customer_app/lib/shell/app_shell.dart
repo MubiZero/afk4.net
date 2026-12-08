@@ -230,8 +230,7 @@ class _AppShellState extends State<AppShell> {
   /// Список клубов не спросился (`me == null`) — считаем, что счёт есть: разделы сами
   /// разберутся с ответом сервера, а спрятать всё из-за сетевого сбоя было бы враньём.
   bool get _accountOpen =>
-      widget.me == null ||
-      widget.me!.clubAt(widget.organization.organizationId) != null;
+      widget.me == null || widget.me!.clubAt(widget.organization.organizationId) != null;
 
   /// Где игрок собирается играть. Залы берутся из каталога клубов — того же ответа, из
   /// которого игрок выбирал сам клуб. Со счётом выбора нет: сервер уже знает зал, и обещать
@@ -244,8 +243,7 @@ class _AppShellState extends State<AppShell> {
           onChosen: (branchId) => setState(() => _chosenBranchId = branchId),
         );
 
-  bool _enabled(String feature) =>
-      _features == null || _features!.contains(feature);
+  bool _enabled(String feature) => _features == null || _features!.contains(feature);
 
   bool get _phoneVerified => _phoneVerifiedNow || widget.session.phoneVerified;
 
@@ -262,16 +260,13 @@ class _AppShellState extends State<AppShell> {
         AppSection.home,
         DashboardScreen(
           api: widget.api,
-          displayName:
-              widget.me?.person.displayName ?? widget.session.displayName,
+          displayName: widget.me?.person.displayName ?? widget.session.displayName,
           organization: widget.organization,
           phoneVerified: _phoneVerified,
           features: _features,
           accountOpen: _accountOpen,
           onPhoneVerified: () => setState(() => _phoneVerifiedNow = true),
-          onOpenReservations: booking
-              ? () => _open(AppSection.reservations)
-              : null,
+          onOpenReservations: booking ? () => _open(AppSection.reservations) : null,
           onOpenWallet: () => _open(AppSection.wallet),
           openShopRequest: _openShopRequest,
           openNotificationsRequest: _openNotificationsRequest,
@@ -289,26 +284,26 @@ class _AppShellState extends State<AppShell> {
         ),
       ),
       (
-          AppSection.reservations,
-          ReservationsScreen(
-            bookingEnabled: booking,
-            api: widget.api,
-            phoneVerified: _phoneVerified,
-            accountOpen: _accountOpen,
-            branch: _branch,
-            onPhoneVerified: () => setState(() => _phoneVerifiedNow = true),
-            onAccountOpened: widget.onAccountOpened,
-            active: _section == AppSection.reservations,
-            place: place,
-            placeLogoUrl: widget.organization.logoUrl,
-            clock: widget.clock,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.event_outlined),
-            selectedIcon: const Icon(Icons.event),
-            label: l.customerNavReservations,
-          ),
+        AppSection.reservations,
+        ReservationsScreen(
+          bookingEnabled: booking,
+          api: widget.api,
+          phoneVerified: _phoneVerified,
+          accountOpen: _accountOpen,
+          branch: _branch,
+          onPhoneVerified: () => setState(() => _phoneVerifiedNow = true),
+          onAccountOpened: widget.onAccountOpened,
+          active: _section == AppSection.reservations,
+          place: place,
+          placeLogoUrl: widget.organization.logoUrl,
+          clock: widget.clock,
         ),
+        NavigationDestination(
+          icon: const Icon(Icons.event_outlined),
+          selectedIcon: const Icon(Icons.event),
+          label: l.customerNavReservations,
+        ),
+      ),
       (
         AppSection.wallet,
         WalletScreen(
@@ -394,9 +389,7 @@ class _AppShellState extends State<AppShell> {
         // Волосяная линия сверху: без неё панель сливается с прокрученным под неё списком, и
         // непонятно, где кончается содержимое и начинается навигация.
         decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: Theme.of(context).colorScheme.outline),
-          ),
+          border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outline)),
         ),
         child: NavigationBar(
           selectedIndex: selected,

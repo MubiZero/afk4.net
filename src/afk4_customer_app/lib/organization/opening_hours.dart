@@ -81,16 +81,24 @@ BranchWorkingHoursDayDto? _dayFor(List<BranchWorkingHoursDayDto> schedule, int w
 ///
 /// null — расписания нет или оно записано не по формату. Придумать за клуб часы работы значит
 /// отправить игрока к закрытой двери, поэтому в этом случае лучше промолчать.
-({String text, bool open})? openingNowLabel(L l, List<BranchWorkingHoursDayDto> schedule, DateTime now) {
+({String text, bool open})? openingNowLabel(
+  L l,
+  List<BranchWorkingHoursDayDto> schedule,
+  DateTime now,
+) {
   if (schedule.isEmpty) return null;
 
   final status = openingStatusAt(schedule, now);
   return switch (status.kind) {
-    OpeningStatusKind.openUntil =>
-      (text: l.customerClubPickerOpenUntil(status.time ?? ''), open: true),
+    OpeningStatusKind.openUntil => (
+      text: l.customerClubPickerOpenUntil(status.time ?? ''),
+      open: true,
+    ),
     OpeningStatusKind.openAllDay => (text: l.customerClubPickerOpenAllDay, open: true),
-    OpeningStatusKind.opensAt =>
-      (text: l.customerClubPickerOpensAt(status.time ?? ''), open: false),
+    OpeningStatusKind.opensAt => (
+      text: l.customerClubPickerOpensAt(status.time ?? ''),
+      open: false,
+    ),
     OpeningStatusKind.closedToday => (text: l.customerClubPickerClosedToday, open: false),
     OpeningStatusKind.unknown => null,
   };

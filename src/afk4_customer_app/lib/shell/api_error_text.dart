@@ -22,11 +22,11 @@ extension ApiErrorText on PlayerApiException {
   }
 
   String? _sharedCode(L l) => switch (message) {
-        // Запрет платформы и закрытый клубом счёт не лечатся повтором ни на каком экране:
-        // «попробуйте ещё раз» звало бы повторять то, что не выйдет ни с какого раза.
-        PlayerAccessErrorCodeNames.networkBanned => l.customerBanTitle,
-        PlayerClubMembershipErrors.clubAccountClosed => l.customerClubErrClosed,
-        PlatformFeatureNames.disabledError => l.customerErrorFeatureOff,
-        _ => null,
-      };
+    // Запрет платформы и закрытый клубом счёт не лечатся повтором ни на каком экране:
+    // «попробуйте ещё раз» звало бы повторять то, что не выйдет ни с какого раза.
+    PlayerAccessErrorCodeNames.networkBanned => l.customerBanTitle,
+    PlayerClubMembershipErrors.clubAccountClosed => l.customerClubErrClosed,
+    PlatformFeatureNames.disabledError => l.customerErrorFeatureOff,
+    _ => null,
+  };
 }

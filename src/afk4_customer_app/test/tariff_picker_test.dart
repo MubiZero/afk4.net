@@ -12,38 +12,34 @@ import 'support/fake_http.dart';
 final _now = DateTime(2026, 8, 12, 12, 0, 0);
 
 String _profileJson({String? branchId = 'branch-1'}) => jsonEncode({
-      'playerAccountId': 'p1',
-      'displayName': 'Иван',
-      'phoneNumber': '+992900000000',
-      'phoneVerified': true,
-      'preferredLocale': null,
-      'marketingOptIn': false,
-      'homeBranchId': branchId,
-      'homeBranchName': 'CyberX на Рудаки',
-    });
+  'playerAccountId': 'p1',
+  'displayName': 'Иван',
+  'phoneNumber': '+992900000000',
+  'phoneVerified': true,
+  'preferredLocale': null,
+  'marketingOptIn': false,
+  'homeBranchId': branchId,
+  'homeBranchName': 'CyberX на Рудаки',
+});
 
 String _tariffsJson(int count) => jsonEncode([
-      for (var index = 1; index <= count; index++)
-        {
-          'tariffId': 't$index',
-          'tariffVersionId': 'v$index',
-          'name': index == 1 ? 'Дневной' : 'Ночной',
-          'tariffRuleVersionId': 'v$index',
-          'versionNumber': 1,
-          'currencyCode': 'TJS',
-          'pricePerHourMinorUnits': 1500,
-          'minimumBillableMinutes': 0,
-          'roundingIncrementMinutes': 1,
-          'effectiveFromUtc': '2026-01-01T00:00:00Z',
-        },
-    ]);
+  for (var index = 1; index <= count; index++)
+    {
+      'tariffId': 't$index',
+      'tariffVersionId': 'v$index',
+      'name': index == 1 ? 'Дневной' : 'Ночной',
+      'tariffRuleVersionId': 'v$index',
+      'versionNumber': 1,
+      'currencyCode': 'TJS',
+      'pricePerHourMinorUnits': 1500,
+      'minimumBillableMinutes': 0,
+      'roundingIncrementMinutes': 1,
+      'effectiveFromUtc': '2026-01-01T00:00:00Z',
+    },
+]);
 
 /// Тариф с расписанием: утренний, по будням.
-String _scheduledTariffJson({
-  int? from = 8 * 60,
-  int? to = 16 * 60,
-  int daysMask = 0,
-}) =>
+String _scheduledTariffJson({int? from = 8 * 60, int? to = 16 * 60, int daysMask = 0}) =>
     jsonEncode([
       {
         'tariffId': 't1',
@@ -63,13 +59,13 @@ String _scheduledTariffJson({
     ]);
 
 String _quoteJson({int requested = 60, int billable = 60, int amount = 1500}) => jsonEncode({
-      'tariffVersionId': 'v1',
-      'tariffName': 'Дневной',
-      'requestedMinutes': requested,
-      'billableMinutes': billable,
-      'amountMinorUnits': amount,
-      'currencyCode': 'TJS',
-    });
+  'tariffVersionId': 'v1',
+  'tariffName': 'Дневной',
+  'requestedMinutes': requested,
+  'billableMinutes': billable,
+  'amountMinorUnits': amount,
+  'currencyCode': 'TJS',
+});
 
 /// Сервер раздела броней: список, профиль с филиалом, прайс и расчёт.
 FakeHttpClient _serve({
@@ -77,26 +73,26 @@ FakeHttpClient _serve({
   String tariffs = '[]',
   (String, int)? quote,
   (String, int)? create,
-}) =>
-    FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/profile' => (profile.isEmpty ? _profileJson() : profile, 200),
-          '/api/me/branches/branch-1/tariffs' => (tariffs, 200),
-          '/api/me/reservations/quote' => quote ?? (_quoteJson(), 200),
-          '/api/me/reservations' =>
-            request.method == 'POST' ? (create ?? ('{}', 500)) : ('[]', 200),
-          _ => ('[]', 200),
-        });
+}) => FakeHttpClient(
+  (request) => switch (request.url.path) {
+    '/api/me/profile' => (profile.isEmpty ? _profileJson() : profile, 200),
+    '/api/me/branches/branch-1/tariffs' => (tariffs, 200),
+    '/api/me/reservations/quote' => quote ?? (_quoteJson(), 200),
+    '/api/me/reservations' => request.method == 'POST' ? (create ?? ('{}', 500)) : ('[]', 200),
+    _ => ('[]', 200),
+  },
+);
 
 Widget harness(FakeHttpClient http) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: ReservationsScreen(
-        api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
-        phoneVerified: true,
-        clock: () => _now,
-      ),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: ReservationsScreen(
+    api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+    phoneVerified: true,
+    clock: () => _now,
+  ),
+);
 
 final _confirm = find.byWidgetPredicate(
   (widget) => widget is Text && (widget.data == 'OK' || widget.data == 'ОК'),
@@ -183,10 +179,7 @@ void main() {
   });
 
   testWidgets('снятый с публикации тариф просит выбрать другой', (tester) async {
-    final http = _serve(
-      tariffs: _tariffsJson(1),
-      quote: ('{"error":"invalid_tariff"}', 404),
-    );
+    final http = _serve(tariffs: _tariffsJson(1), quote: ('{"error":"invalid_tariff"}', 404));
     await tester.pumpWidget(harness(http));
     await tester.pumpAndSettle();
     await openForm(tester);
@@ -213,7 +206,7 @@ void main() {
           'estimatedCostMinorUnits': 1500,
           'currencyCode': 'TJS',
         }),
-        200
+        200,
       ),
     );
     await tester.pumpWidget(harness(http));
@@ -243,10 +236,7 @@ void main() {
   // Отказ по деньгам и занятое время — разные новости: из первого выход в пополнение,
   // из второго — в другое время.
   testWidgets('нехватка денег на бронь названа своей причиной', (tester) async {
-    final http = _serve(
-      tariffs: _tariffsJson(1),
-      create: ('{"error":"insufficient_funds"}', 400),
-    );
+    final http = _serve(tariffs: _tariffsJson(1), create: ('{"error":"insufficient_funds"}', 400));
     await tester.pumpWidget(harness(http));
     await tester.pumpAndSettle();
     await openForm(tester);
@@ -277,9 +267,7 @@ void main() {
   });
 
   testWidgets('у тарифа по будням в подписи стоят дни', (tester) async {
-    await tester.pumpWidget(harness(_serve(
-      tariffs: _scheduledTariffJson(daysMask: 0x1F),
-    )));
+    await tester.pumpWidget(harness(_serve(tariffs: _scheduledTariffJson(daysMask: 0x1F))));
     await tester.pumpAndSettle();
     await openForm(tester);
 
@@ -289,9 +277,7 @@ void main() {
   // Обычный круглосуточный тариф подписи не получает: приписка к каждому только зашумила бы
   // список.
   testWidgets('тариф без расписания остаётся просто названием', (tester) async {
-    await tester.pumpWidget(harness(_serve(
-      tariffs: _scheduledTariffJson(from: null, to: null),
-    )));
+    await tester.pumpWidget(harness(_serve(tariffs: _scheduledTariffJson(from: null, to: null))));
     await tester.pumpAndSettle();
     await openForm(tester);
 
@@ -301,10 +287,14 @@ void main() {
   // Выход отсюда — другой тариф или другое время, и общая «не удалось» не подсказывает ни того,
   // ни другого.
   testWidgets('отказ по часам тарифа назван своей причиной', (tester) async {
-    await tester.pumpWidget(harness(_serve(
-      tariffs: _scheduledTariffJson(),
-      create: ('{"error":"tariff_outside_its_hours"}', 400),
-    )));
+    await tester.pumpWidget(
+      harness(
+        _serve(
+          tariffs: _scheduledTariffJson(),
+          create: ('{"error":"tariff_outside_its_hours"}', 400),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     await openForm(tester);
     await fillTimes(tester);
@@ -316,10 +306,14 @@ void main() {
 
   // Тариф сняли с публикации между тем, как лист открылся, и нажатием «Забронировать».
   testWidgets('отказ по снятому с публикации тарифу назван своей причиной', (tester) async {
-    await tester.pumpWidget(harness(_serve(
-      tariffs: _scheduledTariffJson(from: null, to: null),
-      create: ('{"error":"tariff_not_available"}', 400),
-    )));
+    await tester.pumpWidget(
+      harness(
+        _serve(
+          tariffs: _scheduledTariffJson(from: null, to: null),
+          create: ('{"error":"tariff_not_available"}', 400),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     await openForm(tester);
     await fillTimes(tester);

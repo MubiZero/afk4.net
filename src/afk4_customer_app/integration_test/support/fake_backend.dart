@@ -68,8 +68,8 @@ class FakeBackend extends http.BaseClient {
   static bool _allowedWithoutAccount(String method, String path) =>
       (method == 'GET' && path == '/api/me') ||
       path.endsWith('/booking-rules') ||
-      (method == 'POST' && (path == '/api/me/reservations' ||
-          path == '/api/me/wallet/top-up-intent'));
+      (method == 'POST' &&
+          (path == '/api/me/reservations' || path == '/api/me/wallet/top-up-intent'));
 
   (String, int) _route(
     String method,
@@ -99,24 +99,23 @@ class FakeBackend extends http.BaseClient {
       ('GET', '/api/public/organizations') => (jsonEncode([_club]), 200),
       // Дверь одна и для нового человека, и для давнего — и клуба она не называет.
       ('POST', '/api/public/register/start') => (
-          '{"expiresInSeconds":300,"resendAfterSeconds":60}',
-          200,
-        ),
-      ('POST', '/api/public/register/confirm') => body['code'] == smsCode
-          ? (jsonEncode(_session), 200)
-          : ('{"error":"invalid_code"}', 400),
+        '{"expiresInSeconds":300,"resendAfterSeconds":60}',
+        200,
+      ),
+      ('POST', '/api/public/register/confirm') =>
+        body['code'] == smsCode ? (jsonEncode(_session), 200) : ('{"error":"invalid_code"}', 400),
       ('GET', '/api/me') => (jsonEncode(_me), 200),
       ('GET', '/api/me/dashboard') => (jsonEncode(_dashboard), 200),
       ('GET', '/api/me/branches/$rudakiBranchId/tariffs') => ('[]', 200),
       ('GET', '/api/me/branches/$somoniBranchId/tariffs') => ('[]', 200),
       ('GET', '/api/me/branches/$rudakiBranchId/booking-rules') => (
-          jsonEncode(_bookingRules(rudakiBranchId)),
-          200,
-        ),
+        jsonEncode(_bookingRules(rudakiBranchId)),
+        200,
+      ),
       ('GET', '/api/me/branches/$somoniBranchId/booking-rules') => (
-          jsonEncode(_bookingRules(somoniBranchId)),
-          200,
-        ),
+        jsonEncode(_bookingRules(somoniBranchId)),
+        200,
+      ),
       ('GET', '/api/me/features') => ('{"features":["online_booking","online_topup"]}', 200),
       ('GET', '/api/me/profile') => (jsonEncode(_profile), 200),
       ('GET', '/api/me/reservations') => (jsonEncode(reservations), 200),
@@ -200,42 +199,42 @@ class FakeBackend extends http.BaseClient {
   /// Кто я и где у меня счета. Общей суммы денег нет: у каждого клуба своя касса. Пока счёта
   /// в клубе нет, список клубов пуст — приложение по нему и понимает, что клуб игрока не знает.
   Map<String, dynamic> get _me => {
-        'person': {
-          'platformPersonId': 'pp1',
-          'phoneNumber': '+992900000000',
-          'displayName': playerName,
-          'preferredLocale': 'ru',
-          'phoneVerified': true,
-          'pinSet': false,
-          'networkBanned': false,
+    'person': {
+      'platformPersonId': 'pp1',
+      'phoneNumber': '+992900000000',
+      'displayName': playerName,
+      'preferredLocale': 'ru',
+      'phoneVerified': true,
+      'pinSet': false,
+      'networkBanned': false,
+    },
+    'clubs': [
+      if (accountBranchId != null)
+        {
+          'organizationId': organizationId,
+          'organizationName': clubName,
+          'playerAccountId': 'p1',
+          'homeBranchId': accountBranchId,
+          'currencyCode': 'TJS',
+          'walletBalanceMinorUnits': 120050,
+          'heldMinorUnits': 4500,
+          'debtMinorUnits': 0,
+          'visitCount': 3,
         },
-        'clubs': [
-          if (accountBranchId != null)
-            {
-              'organizationId': organizationId,
-              'organizationName': clubName,
-              'playerAccountId': 'p1',
-              'homeBranchId': accountBranchId,
-              'currencyCode': 'TJS',
-              'walletBalanceMinorUnits': 120050,
-              'heldMinorUnits': 4500,
-              'debtMinorUnits': 0,
-              'visitCount': 3,
-            },
-        ],
-      };
+    ],
+  };
 
   /// Зал смотрит заявки руками и предоплаты с этого игрока не требует. Спрашивается до счёта:
   /// новичку это нужнее всего.
   static Map<String, dynamic> _bookingRules(String branchId) => {
-        'branchId': branchId,
-        'acceptanceMode': 'manual',
-        'respondWithinMinutes': respondWithinMinutes,
-        'prepaymentRequired': false,
-        'activeReservations': 0,
-        'maxActiveReservations': null,
-        'holdSeatAfterStartMinutes': 20,
-      };
+    'branchId': branchId,
+    'acceptanceMode': 'manual',
+    'respondWithinMinutes': respondWithinMinutes,
+    'prepaymentRequired': false,
+    'activeReservations': 0,
+    'maxActiveReservations': null,
+    'holdSeatAfterStartMinutes': 20,
+  };
 
   static const Map<String, dynamic> _dashboard = {
     'walletBalance': {'currencyCode': 'TJS', 'minorUnits': 120050},
@@ -245,13 +244,13 @@ class FakeBackend extends http.BaseClient {
   };
 
   Map<String, dynamic> get _profile => {
-        'playerAccountId': 'p1',
-        'displayName': playerName,
-        'phoneNumber': '+992900000000',
-        'phoneVerified': true,
-        'preferredLocale': null,
-        'marketingOptIn': false,
-        'homeBranchId': accountBranchId,
-        'homeBranchName': accountBranchId == somoniBranchId ? somoniName : rudakiName,
-      };
+    'playerAccountId': 'p1',
+    'displayName': playerName,
+    'phoneNumber': '+992900000000',
+    'phoneVerified': true,
+    'preferredLocale': null,
+    'marketingOptIn': false,
+    'homeBranchId': accountBranchId,
+    'homeBranchName': accountBranchId == somoniBranchId ? somoniName : rudakiName,
+  };
 }

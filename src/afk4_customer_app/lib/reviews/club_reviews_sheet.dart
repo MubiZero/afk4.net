@@ -69,7 +69,9 @@ class _ClubReviewsSheetState extends State<ClubReviewsSheet> {
             const SizedBox(height: Space.s1),
             Text(
               widget.club.name,
-              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: Space.s4),
             if (_failed)
@@ -169,7 +171,9 @@ class _ReviewTile extends StatelessWidget {
               children: [
                 Text(
                   L.of(context).customerReviewsClubReply,
-                  style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(height: Space.s1),
                 Text(review.clubReply!, style: theme.textTheme.bodyMedium),

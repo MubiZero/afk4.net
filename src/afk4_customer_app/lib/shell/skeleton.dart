@@ -86,18 +86,18 @@ class ListSkeleton extends StatelessWidget {
   /// переполняют её.
   @override
   Widget build(BuildContext context) => Semantics(
-        label: label,
-        child: SingleChildScrollView(
-          physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(Space.screen),
-          child: Column(
-            children: [
-              for (var index = 0; index < rows; index++) ...[
-                if (index > 0) const SizedBox(height: Space.s3),
-                SkeletonBox(height: rowHeight),
-              ],
-            ],
-          ),
-        ),
-      );
+    label: label,
+    child: SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(Space.screen),
+      child: Column(
+        children: [
+          for (var index = 0; index < rows; index++) ...[
+            if (index > 0) const SizedBox(height: Space.s3),
+            SkeletonBox(height: rowHeight),
+          ],
+        ],
+      ),
+    ),
+  );
 }

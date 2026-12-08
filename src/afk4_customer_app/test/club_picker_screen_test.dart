@@ -75,34 +75,36 @@ Widget harness(
   List<MyClubDto> myClubs = const [],
   String? selectedOrganizationId,
   NearbyLocation? location,
-}) =>
-    MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: ClubPickerScreen(
-        directory: directory,
-        onSelected: onSelected ?? (_) {},
-        myClubs: myClubs,
-        selectedOrganizationId: selectedOrganizationId,
-        location: location ??
-            _StubLocation((outcome: NearbyOutcome.unavailable, point: null)),
-      ),
-    );
+}) => MaterialApp(
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: ClubPickerScreen(
+    directory: directory,
+    onSelected: onSelected ?? (_) {},
+    myClubs: myClubs,
+    selectedOrganizationId: selectedOrganizationId,
+    location: location ?? _StubLocation((outcome: NearbyOutcome.unavailable, point: null)),
+  ),
+);
 
 /// Счёт игрока в клубе, как его отдаёт `/api/me`.
-MyClubDto _myClub({String? organizationId, String name = 'CyberX', int wallet = 12000, int held = 0}) =>
-    MyClubDto.fromJson({
-      'organizationId': organizationId ?? _cyberx.organizationId,
-      'organizationName': name,
-      'playerAccountId': 'p1',
-      'homeBranchId': 'b1',
-      'currencyCode': 'TJS',
-      'walletBalanceMinorUnits': wallet,
-      'heldMinorUnits': held,
-      'debtMinorUnits': 0,
-      'visitCount': 3,
-    });
+MyClubDto _myClub({
+  String? organizationId,
+  String name = 'CyberX',
+  int wallet = 12000,
+  int held = 0,
+}) => MyClubDto.fromJson({
+  'organizationId': organizationId ?? _cyberx.organizationId,
+  'organizationName': name,
+  'playerAccountId': 'p1',
+  'homeBranchId': 'b1',
+  'currencyCode': 'TJS',
+  'walletBalanceMinorUnits': wallet,
+  'heldMinorUnits': held,
+  'debtMinorUnits': 0,
+  'visitCount': 3,
+});
 
 void main() {
   testWidgets('показывает клубы из каталога', (tester) async {
@@ -118,7 +120,9 @@ void main() {
 
   // Сеть — не первый её зал. Адрес, часы и описание принадлежат конкретному залу, и выданные
   // за весь клуб они зовут игрока по адресу одного зала к часам другого.
-  testWidgets('карточка сети говорит про залы, а не про адрес и часы первого из них', (tester) async {
+  testWidgets('карточка сети говорит про залы, а не про адрес и часы первого из них', (
+    tester,
+  ) async {
     const network = Organization(
       organizationId: '55555555-5555-5555-5555-555555555555',
       slug: 'cyberx',
@@ -131,32 +135,64 @@ void main() {
           address: 'пр. Рудаки, 1',
           description: 'Зал с новыми видеокартами',
           workingHours: [
-            BranchWorkingHoursDayDto(dayOfWeek: 1, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            BranchWorkingHoursDayDto(dayOfWeek: 2, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            BranchWorkingHoursDayDto(dayOfWeek: 3, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            BranchWorkingHoursDayDto(dayOfWeek: 4, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            BranchWorkingHoursDayDto(dayOfWeek: 5, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            BranchWorkingHoursDayDto(dayOfWeek: 6, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            BranchWorkingHoursDayDto(dayOfWeek: 7, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+            BranchWorkingHoursDayDto(
+              dayOfWeek: 1,
+              isClosed: false,
+              openTime: '10:00',
+              closeTime: '23:00',
+            ),
+            BranchWorkingHoursDayDto(
+              dayOfWeek: 2,
+              isClosed: false,
+              openTime: '10:00',
+              closeTime: '23:00',
+            ),
+            BranchWorkingHoursDayDto(
+              dayOfWeek: 3,
+              isClosed: false,
+              openTime: '10:00',
+              closeTime: '23:00',
+            ),
+            BranchWorkingHoursDayDto(
+              dayOfWeek: 4,
+              isClosed: false,
+              openTime: '10:00',
+              closeTime: '23:00',
+            ),
+            BranchWorkingHoursDayDto(
+              dayOfWeek: 5,
+              isClosed: false,
+              openTime: '10:00',
+              closeTime: '23:00',
+            ),
+            BranchWorkingHoursDayDto(
+              dayOfWeek: 6,
+              isClosed: false,
+              openTime: '10:00',
+              closeTime: '23:00',
+            ),
+            BranchWorkingHoursDayDto(
+              dayOfWeek: 7,
+              isClosed: false,
+              openTime: '10:00',
+              closeTime: '23:00',
+            ),
           ],
         ),
-        ClubPlace(
-          branchId: 'b2',
-          name: 'В Худжанде',
-          city: 'Худжанд',
-          address: 'ул. Ленина, 5',
-        ),
+        ClubPlace(branchId: 'b2', name: 'В Худжанде', city: 'Худжанд', address: 'ул. Ленина, 5'),
       ],
     );
 
-    await tester.pumpWidget(MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: Scaffold(
-        body: ClubCard(club: network, onTap: () {}, clock: () => DateTime(2026, 8, 12, 14)),
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: Scaffold(
+          body: ClubCard(club: network, onTap: () {}, clock: () => DateTime(2026, 8, 12, 14)),
+        ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('2 зала · Душанбе, Худжанд'), findsOneWidget);
@@ -178,12 +214,42 @@ void main() {
           name: 'На Рудаки',
           city: 'Душанбе',
           workingHours: [
-            BranchWorkingHoursDayDto(dayOfWeek: 1, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            BranchWorkingHoursDayDto(dayOfWeek: 2, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            BranchWorkingHoursDayDto(dayOfWeek: 3, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            BranchWorkingHoursDayDto(dayOfWeek: 4, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            BranchWorkingHoursDayDto(dayOfWeek: 5, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-            BranchWorkingHoursDayDto(dayOfWeek: 6, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+            BranchWorkingHoursDayDto(
+              dayOfWeek: 1,
+              isClosed: false,
+              openTime: '10:00',
+              closeTime: '23:00',
+            ),
+            BranchWorkingHoursDayDto(
+              dayOfWeek: 2,
+              isClosed: false,
+              openTime: '10:00',
+              closeTime: '23:00',
+            ),
+            BranchWorkingHoursDayDto(
+              dayOfWeek: 3,
+              isClosed: false,
+              openTime: '10:00',
+              closeTime: '23:00',
+            ),
+            BranchWorkingHoursDayDto(
+              dayOfWeek: 4,
+              isClosed: false,
+              openTime: '10:00',
+              closeTime: '23:00',
+            ),
+            BranchWorkingHoursDayDto(
+              dayOfWeek: 5,
+              isClosed: false,
+              openTime: '10:00',
+              closeTime: '23:00',
+            ),
+            BranchWorkingHoursDayDto(
+              dayOfWeek: 6,
+              isClosed: false,
+              openTime: '10:00',
+              closeTime: '23:00',
+            ),
             BranchWorkingHoursDayDto(dayOfWeek: 7, isClosed: true),
           ],
         ),
@@ -191,11 +257,13 @@ void main() {
     );
 
     Widget card(DateTime now) => MaterialApp(
-          locale: const Locale('ru'),
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: appSupportedLocales,
-          home: Scaffold(body: ClubCard(club: club, onTap: () {}, clock: () => now)),
-        );
+      locale: const Locale('ru'),
+      localizationsDelegates: appLocalizationsDelegates,
+      supportedLocales: appSupportedLocales,
+      home: Scaffold(
+        body: ClubCard(club: club, onTap: () {}, clock: () => now),
+      ),
+    );
 
     // 2026-08-12 — среда.
     await tester.pumpWidget(card(DateTime(2026, 8, 12, 14)));
@@ -211,38 +279,75 @@ void main() {
   // туда, где есть куда сесть.
   group('свободные места на карточке', () {
     const week = [
-      BranchWorkingHoursDayDto(dayOfWeek: 1, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-      BranchWorkingHoursDayDto(dayOfWeek: 2, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-      BranchWorkingHoursDayDto(dayOfWeek: 3, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-      BranchWorkingHoursDayDto(dayOfWeek: 4, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-      BranchWorkingHoursDayDto(dayOfWeek: 5, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-      BranchWorkingHoursDayDto(dayOfWeek: 6, isClosed: false, openTime: '10:00', closeTime: '23:00'),
-      BranchWorkingHoursDayDto(dayOfWeek: 7, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+      BranchWorkingHoursDayDto(
+        dayOfWeek: 1,
+        isClosed: false,
+        openTime: '10:00',
+        closeTime: '23:00',
+      ),
+      BranchWorkingHoursDayDto(
+        dayOfWeek: 2,
+        isClosed: false,
+        openTime: '10:00',
+        closeTime: '23:00',
+      ),
+      BranchWorkingHoursDayDto(
+        dayOfWeek: 3,
+        isClosed: false,
+        openTime: '10:00',
+        closeTime: '23:00',
+      ),
+      BranchWorkingHoursDayDto(
+        dayOfWeek: 4,
+        isClosed: false,
+        openTime: '10:00',
+        closeTime: '23:00',
+      ),
+      BranchWorkingHoursDayDto(
+        dayOfWeek: 5,
+        isClosed: false,
+        openTime: '10:00',
+        closeTime: '23:00',
+      ),
+      BranchWorkingHoursDayDto(
+        dayOfWeek: 6,
+        isClosed: false,
+        openTime: '10:00',
+        closeTime: '23:00',
+      ),
+      BranchWorkingHoursDayDto(
+        dayOfWeek: 7,
+        isClosed: false,
+        openTime: '10:00',
+        closeTime: '23:00',
+      ),
     ];
 
     Organization clubWith({required int seats, required int free}) => Organization(
-          organizationId: '55555555-5555-5555-5555-555555555555',
-          slug: 'cyberx',
-          name: 'CyberX',
+      organizationId: '55555555-5555-5555-5555-555555555555',
+      slug: 'cyberx',
+      name: 'CyberX',
+      seatCount: seats,
+      places: [
+        ClubPlace(
+          branchId: 'b1',
+          name: 'На Рудаки',
+          city: 'Душанбе',
+          workingHours: week,
           seatCount: seats,
-          places: [
-            ClubPlace(
-              branchId: 'b1',
-              name: 'На Рудаки',
-              city: 'Душанбе',
-              workingHours: week,
-              seatCount: seats,
-              freeSeatCount: free,
-            ),
-          ],
-        );
+          freeSeatCount: free,
+        ),
+      ],
+    );
 
     Widget card(Organization club, DateTime now) => MaterialApp(
-          locale: const Locale('ru'),
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: appSupportedLocales,
-          home: Scaffold(body: ClubCard(club: club, onTap: () {}, clock: () => now)),
-        );
+      locale: const Locale('ru'),
+      localizationsDelegates: appLocalizationsDelegates,
+      supportedLocales: appSupportedLocales,
+      home: Scaffold(
+        body: ClubCard(club: club, onTap: () {}, clock: () => now),
+      ),
+    );
 
     testWidgets('у открытого клуба видно, сколько мест свободно', (tester) async {
       await tester.pumpWidget(card(clubWith(seats: 40, free: 12), DateTime(2026, 8, 12, 14)));
@@ -348,10 +453,9 @@ void main() {
 
   testWidgets('нажатие на клуб отдаёт его наверх', (tester) async {
     Organization? picked;
-    await tester.pumpWidget(harness(
-      _StubDirectory(clubs: const [_cyberx]),
-      onSelected: (club) => picked = club,
-    ));
+    await tester.pumpWidget(
+      harness(_StubDirectory(clubs: const [_cyberx]), onSelected: (club) => picked = club),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byType(ClubCard));
@@ -364,10 +468,9 @@ void main() {
   // фотографий забирает себе только движение вбок.
   testWidgets('нажатие по фото зала тоже открывает клуб', (tester) async {
     Organization? picked;
-    await tester.pumpWidget(harness(
-      _StubDirectory(clubs: const [_cyberx]),
-      onSelected: (club) => picked = club,
-    ));
+    await tester.pumpWidget(
+      harness(_StubDirectory(clubs: const [_cyberx]), onSelected: (club) => picked = club),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.descendant(of: find.byType(ClubCard), matching: find.byType(PageView)));
@@ -447,10 +550,9 @@ void main() {
   // Из подробностей клуб выбирается сразу: возвращаться в список ради одной кнопки незачем.
   testWidgets('выбор из подробностей отдаёт клуб наверх', (tester) async {
     Organization? picked;
-    await tester.pumpWidget(harness(
-      _StubDirectory(clubs: const [_cyberx]),
-      onSelected: (club) => picked = club,
-    ));
+    await tester.pumpWidget(
+      harness(_StubDirectory(clubs: const [_cyberx]), onSelected: (club) => picked = club),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Подробнее'));
@@ -538,7 +640,10 @@ void main() {
     await tester.pumpWidget(harness(_StubDirectory(clubs: const [_cyberx])));
     await tester.pumpAndSettle();
 
-    expect(find.descendant(of: find.byType(ClubCard), matching: find.byType(PageView)), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(ClubCard), matching: find.byType(PageView)),
+      findsOneWidget,
+    );
     expect(tester.widget<PageView>(find.byType(PageView)).childrenDelegate.estimatedChildCount, 1);
   });
 
@@ -548,19 +653,15 @@ void main() {
     await tester.pumpWidget(harness(_StubDirectory(clubs: const [_arena])));
     await tester.pumpAndSettle();
 
-    expect(
-      find.descendant(of: find.byType(ClubCard), matching: find.text('A')),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: find.byType(ClubCard), matching: find.text('A')), findsOneWidget);
   });
 
   // Аккаунт один на всю сеть, а деньги у каждого клуба свои: список своих клубов с их
   // остатками — единственное место, где это видно целиком.
   testWidgets('свои клубы идут первыми и со своими деньгами', (tester) async {
-    await tester.pumpWidget(harness(
-      _StubDirectory(clubs: const [_cyberx, _arena]),
-      myClubs: [_myClub(held: 4500)],
-    ));
+    await tester.pumpWidget(
+      harness(_StubDirectory(clubs: const [_cyberx, _arena]), myClubs: [_myClub(held: 4500)]),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Ваши клубы'), findsOneWidget);
@@ -581,12 +682,14 @@ void main() {
   // передумал переходить.
   testWidgets('текущий клуб помечен и возвращает в себя', (tester) async {
     Organization? chosen;
-    await tester.pumpWidget(harness(
-      _StubDirectory(clubs: const [_cyberx, _arena]),
-      myClubs: [_myClub()],
-      selectedOrganizationId: _cyberx.organizationId,
-      onSelected: (club) => chosen = club,
-    ));
+    await tester.pumpWidget(
+      harness(
+        _StubDirectory(clubs: const [_cyberx, _arena]),
+        myClubs: [_myClub()],
+        selectedOrganizationId: _cyberx.organizationId,
+        onSelected: (club) => chosen = club,
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Вы здесь'), findsOneWidget);
@@ -600,10 +703,7 @@ void main() {
 
   // Клуб, снявшийся с витрины, строкой не показывается: она вела бы в никуда.
   testWidgets('свой клуб без карточки в каталоге не показывается строкой', (tester) async {
-    await tester.pumpWidget(harness(
-      _StubDirectory(clubs: const [_arena]),
-      myClubs: [_myClub()],
-    ));
+    await tester.pumpWidget(harness(_StubDirectory(clubs: const [_arena]), myClubs: [_myClub()]));
     await tester.pumpAndSettle();
 
     expect(find.text('Ваши клубы'), findsNothing);
@@ -616,9 +716,7 @@ void main() {
       organizationId: '99999999-9999-9999-9999-999999999999',
       slug: 'arena',
       name: 'Арена',
-      places: [
-        ClubPlace(branchId: 'b9', name: 'Центр', city: 'Худжанд', address: 'ул. Ленина, 5'),
-      ],
+      places: [ClubPlace(branchId: 'b9', name: 'Центр', city: 'Худжанд', address: 'ул. Ленина, 5')],
     );
     await tester.pumpWidget(harness(_StubDirectory(clubs: const [_cyberx, inKhujand])));
     await tester.pumpAndSettle();
@@ -644,8 +742,9 @@ void main() {
 
   /// Клубы рядом — по нажатию, а не при открытии экрана: доступ к местоположению спрашивают
   /// тогда, когда человек сам о нём попросил.
-  testWidgets('местоположение спрашивают только по нажатию и раскладывают витрину по близости',
-      (tester) async {
+  testWidgets('местоположение спрашивают только по нажатию и раскладывают витрину по близости', (
+    tester,
+  ) async {
     const nearby = Organization(
       organizationId: '77777777-7777-7777-7777-777777777777',
       slug: 'nearby',
@@ -681,10 +780,9 @@ void main() {
       point: const LatLng(38.5598, 68.7870),
     ));
 
-    await tester.pumpWidget(harness(
-      _StubDirectory(clubs: const [far, nearby]),
-      location: location,
-    ));
+    await tester.pumpWidget(
+      harness(_StubDirectory(clubs: const [far, nearby]), location: location),
+    );
     await tester.pumpAndSettle();
 
     // Экран открылся — местоположение не спрашивали.
@@ -703,10 +801,7 @@ void main() {
   /// к выбору города, а не показываем пустую витрину.
   testWidgets('отказ в доступе к местоположению объясняется и не ломает витрину', (tester) async {
     final location = _StubLocation((outcome: NearbyOutcome.denied, point: null));
-    await tester.pumpWidget(harness(
-      _StubDirectory(clubs: const [_cyberx]),
-      location: location,
-    ));
+    await tester.pumpWidget(harness(_StubDirectory(clubs: const [_cyberx]), location: location));
     await tester.pumpAndSettle();
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'Рядом со мной'));
@@ -733,7 +828,9 @@ void main() {
   // Витрина прокручивается целиком: заголовок и подзаголовок уходят вверх, а поиск остаётся
   // под пальцем. Раньше вся эта шапка стояла неподвижно и съедала полэкрана.
   testWidgets('при прокрутке витрины уходит заголовок, а поиск остаётся', (tester) async {
-    await tester.pumpWidget(harness(_StubDirectory(clubs: const [_cyberx, _arena, _cyberx, _arena])));
+    await tester.pumpWidget(
+      harness(_StubDirectory(clubs: const [_cyberx, _arena, _cyberx, _arena])),
+    );
     await tester.pumpAndSettle();
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));

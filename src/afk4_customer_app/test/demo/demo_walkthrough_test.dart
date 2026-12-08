@@ -27,11 +27,13 @@ void main() {
   }
 
   testWidgets('вход и обход всех вкладок без пропущенных маршрутов', (tester) async {
-    await tester.pumpWidget(CustomerApp(
-      locale: const Locale('ru'),
-      directory: OrganizationDirectory(baseUrl: '', httpClient: backend),
-      api: PlayerApiClient(baseUrl: '', httpClient: backend),
-    ));
+    await tester.pumpWidget(
+      CustomerApp(
+        locale: const Locale('ru'),
+        directory: OrganizationDirectory(baseUrl: '', httpClient: backend),
+        api: PlayerApiClient(baseUrl: '', httpClient: backend),
+      ),
+    );
     await settle(tester);
 
     await tester.tap(find.text(DemoData.clubName));

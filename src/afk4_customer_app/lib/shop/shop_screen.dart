@@ -144,7 +144,9 @@ class _ShopScreenState extends State<ShopScreen> {
   }
 
   String get _currencyCode =>
-      _catalog?.firstOrNull?.price.currencyCode ?? _order?.total.currencyCode ?? defaultCurrencyCode;
+      _catalog?.firstOrNull?.price.currencyCode ??
+      _order?.total.currencyCode ??
+      defaultCurrencyCode;
 
   void _changeQuantity(ShopCatalogItemDto product, int delta) {
     final next = (_cart[product.productId] ?? 0) + delta;
@@ -184,16 +186,18 @@ class _ShopScreenState extends State<ShopScreen> {
       if (!mounted) return;
       setState(() {
         _placing = false;
-        _error = error.describe(l,
-            codes: {
-              BillingErrorCodeNames.insufficientFunds: l.customerShopErrFunds,
-              PosErrorCodeNames.outOfStock: l.customerShopErrStock,
-              PosErrorCodeNames.productUnavailable: l.customerShopErrUnavailable,
-              // Оба кода про одно: сессии нет, нести заказ некуда.
-              ShopOrderErrorCodeNames.placementContextInvalid: l.customerShopErrNoSession,
-              ShopOrderErrorCodeNames.noActiveSession: l.customerShopErrNoSession,
-            },
-            fallback: l.customerShopErrGeneric);
+        _error = error.describe(
+          l,
+          codes: {
+            BillingErrorCodeNames.insufficientFunds: l.customerShopErrFunds,
+            PosErrorCodeNames.outOfStock: l.customerShopErrStock,
+            PosErrorCodeNames.productUnavailable: l.customerShopErrUnavailable,
+            // Оба кода про одно: сессии нет, нести заказ некуда.
+            ShopOrderErrorCodeNames.placementContextInvalid: l.customerShopErrNoSession,
+            ShopOrderErrorCodeNames.noActiveSession: l.customerShopErrNoSession,
+          },
+          fallback: l.customerShopErrGeneric,
+        );
       });
     } catch (_) {
       // См. лист продления: любой другой сбой тоже обязан вернуть кнопку в рабочее состояние,
@@ -219,9 +223,14 @@ class _ShopScreenState extends State<ShopScreen> {
       if (!mounted) return;
       // Заказ уже приняли на кухне — это не сбой отмены, а её невозможность: «не удалось
       // отменить, попробуйте ещё раз» звало бы жать кнопку, которая не сработает никогда.
-      showToast(context, error.describe(l,
-            codes: {ShopOrderErrorCodeNames.invalidTransition: l.customerShopCancelErrStarted},
-            fallback: l.customerShopCancelError));
+      showToast(
+        context,
+        error.describe(
+          l,
+          codes: {ShopOrderErrorCodeNames.invalidTransition: l.customerShopCancelErrStarted},
+          fallback: l.customerShopCancelError,
+        ),
+      );
       // Состояние заказа на экране устарело — потому отмена и не прошла.
       await _refreshOrder();
     }
@@ -239,7 +248,12 @@ class _ShopScreenState extends State<ShopScreen> {
     final l = L.of(context);
 
     return Scaffold(
-      appBar: nestedAppBar(context, title: l.customerActionsOrder, place: widget.place, placeLogoUrl: widget.placeLogoUrl),
+      appBar: nestedAppBar(
+        context,
+        title: l.customerActionsOrder,
+        place: widget.place,
+        placeLogoUrl: widget.placeLogoUrl,
+      ),
       body: _body(l),
       bottomNavigationBar: _order == null && (_catalog?.isNotEmpty ?? false) ? _checkout(l) : null,
     );
@@ -263,18 +277,27 @@ class _ShopScreenState extends State<ShopScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(formatMoney(order.total.minorUnits, order.total.currencyCode, locale: locale)),
+                      Text(
+                        formatMoney(
+                          order.total.minorUnits,
+                          order.total.currencyCode,
+                          locale: locale,
+                        ),
+                      ),
                       Text(
                         formatDateTime(l, order.placedAtUtc, locale),
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 StatusBadge(
                   label: _pastStatus(l, order.status),
-                  tone: order.status == ShopOrderStatusNames.delivered ? StatusTone.positive : StatusTone.neutral,
+                  tone: order.status == ShopOrderStatusNames.delivered
+                      ? StatusTone.positive
+                      : StatusTone.neutral,
                 ),
               ],
             ),
@@ -284,9 +307,9 @@ class _ShopScreenState extends State<ShopScreen> {
   }
 
   String _pastStatus(L l, String status) => switch (status) {
-        ShopOrderStatusNames.delivered => l.customerShopStatusDelivered,
-        _ => l.customerShopStatusCancelled,
-      };
+    ShopOrderStatusNames.delivered => l.customerShopStatusDelivered,
+    _ => l.customerShopStatusCancelled,
+  };
 
   Widget _body(L l) {
     final order = _order;
@@ -343,16 +366,16 @@ class _ShopScreenState extends State<ShopScreen> {
         hint: _placing
             ? null
             : !widget.sessionActive
-                ? l.customerShopErrNoSession
-                : empty
-                    ? l.customerShopCartEmpty
-                    : null,
+            ? l.customerShopErrNoSession
+            : empty
+            ? l.customerShopCartEmpty
+            : null,
         primary: AppAction(
           _placing
               ? l.customerShopPlacing
               : empty
-                  ? l.customerShopPlaceAction
-                  : l.customerShopPlace(formatMoney(total, _currencyCode, locale: locale)),
+              ? l.customerShopPlaceAction
+              : l.customerShopPlace(formatMoney(total, _currencyCode, locale: locale)),
           _placing || empty || !widget.sessionActive ? null : _place,
         ),
       ),
@@ -399,8 +422,9 @@ class _ProductTile extends StatelessWidget {
                 if (scarce)
                   Text(
                     l.customerShopLastItems(product.stockOnHand),
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
               ],
             ),
@@ -427,11 +451,11 @@ class _OrderCard extends StatelessWidget {
   final VoidCallback onBackToMenu;
 
   String _status(L l) => switch (order.status) {
-        ShopOrderStatusNames.placed => l.customerShopStatusPlaced,
-        ShopOrderStatusNames.accepted => l.customerShopStatusAccepted,
-        ShopOrderStatusNames.delivered => l.customerShopStatusDelivered,
-        _ => l.customerShopStatusCancelled,
-      };
+    ShopOrderStatusNames.placed => l.customerShopStatusPlaced,
+    ShopOrderStatusNames.accepted => l.customerShopStatusAccepted,
+    ShopOrderStatusNames.delivered => l.customerShopStatusDelivered,
+    _ => l.customerShopStatusCancelled,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -466,8 +490,13 @@ class _OrderCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(child: Text('${line.name} × ${line.quantity}')),
-                      Text(formatMoney(line.lineTotal.minorUnits, line.lineTotal.currencyCode,
-                          locale: locale)),
+                      Text(
+                        formatMoney(
+                          line.lineTotal.minorUnits,
+                          line.lineTotal.currencyCode,
+                          locale: locale,
+                        ),
+                      ),
                     ],
                   ),
                 ),

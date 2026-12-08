@@ -65,7 +65,12 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
     final l = L.of(context);
 
     return Scaffold(
-      appBar: nestedAppBar(context, title: l.customerLoyaltyTitle, place: widget.place, placeLogoUrl: widget.placeLogoUrl),
+      appBar: nestedAppBar(
+        context,
+        title: l.customerLoyaltyTitle,
+        place: widget.place,
+        placeLogoUrl: widget.placeLogoUrl,
+      ),
       body: RefreshIndicator(onRefresh: _load, child: _body(l)),
     );
   }
@@ -98,19 +103,22 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
             _Rule(
               icon: Icons.account_balance_wallet_outlined,
               text: l.customerLoyaltyRuleTopUp(
-                  formatBasisPoints(data.topUpPercentBasisPoints, locale: locale)),
+                formatBasisPoints(data.topUpPercentBasisPoints, locale: locale),
+              ),
             ),
           if (data.shopEnabled && data.shopPercentBasisPoints > 0)
             _Rule(
               icon: Icons.local_cafe_outlined,
               text: l.customerLoyaltyRuleShop(
-                  formatBasisPoints(data.shopPercentBasisPoints, locale: locale)),
+                formatBasisPoints(data.shopPercentBasisPoints, locale: locale),
+              ),
             ),
           if (data.sessionEnabled && data.sessionPercentBasisPoints > 0)
             _Rule(
               icon: Icons.sports_esports_outlined,
               text: l.customerLoyaltyRuleSession(
-                  formatBasisPoints(data.sessionPercentBasisPoints, locale: locale)),
+                formatBasisPoints(data.sessionPercentBasisPoints, locale: locale),
+              ),
             ),
           const SizedBox(height: Space.s2),
           // Главное о кешбэке: это не баллы, а деньги. Без этой строки игрок копит непонятно что.
@@ -212,13 +220,13 @@ class _EntryRow extends StatelessWidget {
   final CashbackEntryDto entry;
 
   String _source(L l) => switch (entry.source) {
-        CashbackSourceNames.topUp => l.customerLoyaltySourceTopUp,
-        CashbackSourceNames.shop => l.customerLoyaltySourceShop,
-        CashbackSourceNames.session => l.customerLoyaltySourceSession,
-        // Незнакомый источник — не повод показывать служебную строку: смысл начисления
-        // всё равно один, кешбэк.
-        _ => l.customerLoyaltyTitle,
-      };
+    CashbackSourceNames.topUp => l.customerLoyaltySourceTopUp,
+    CashbackSourceNames.shop => l.customerLoyaltySourceShop,
+    CashbackSourceNames.session => l.customerLoyaltySourceSession,
+    // Незнакомый источник — не повод показывать служебную строку: смысл начисления
+    // всё равно один, кешбэк.
+    _ => l.customerLoyaltyTitle,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -237,8 +245,9 @@ class _EntryRow extends StatelessWidget {
               Text(_source(l), style: theme.textTheme.bodyLarge),
               Text(
                 formatDateTime(l, entry.createdAtUtc, locale),
-                style:
-                    theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),

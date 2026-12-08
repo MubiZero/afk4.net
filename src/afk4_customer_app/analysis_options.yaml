@@ -18,6 +18,10 @@ analyzer:
     - linux/**
 include: package:flutter_lints/flutter.yaml
 
+# Ширина строки для `dart format`; генерируемые contracts.dart и tokens.g.dart форматтер не трогает.
+formatter:
+  page_width: 100
+
 linter:
   # The lint rules applied to this project can be customized in the
   # section below to disable rules from the `package:flutter_lints/flutter.yaml`

@@ -91,10 +91,7 @@ class CursorListView<T> extends StatelessWidget {
             WidgetsBinding.instance.addPostFrameCallback((_) => controller.loadMore());
           }
           return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(Space.s4),
-              child: CircularProgressIndicator(),
-            ),
+            child: Padding(padding: EdgeInsets.all(Space.s4), child: CircularProgressIndicator()),
           );
         }
         return itemBuilder(context, controller.items[index]);

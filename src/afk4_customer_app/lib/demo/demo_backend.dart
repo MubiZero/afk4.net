@@ -17,34 +17,38 @@ import 'demo_data.dart';
 /// [unhandled]. Доменный 404 («такой брони нет») остаётся обычным ответом и дырой не считается.
 class DemoBackend extends http.BaseClient {
   DemoBackend({this.latency = const Duration(milliseconds: 150), DateTime Function()? clock})
-      : _clock = clock ?? DateTime.now {
+    : _clock = clock ?? DateTime.now {
     final now = _now;
     final tomorrow = DateTime.utc(now.year, now.month, now.day + 1, 14);
-    _hold(PlayerReservationDto(
-      reservationId: 'res-demo',
-      seatId: '$rudakiBranchId-seat-7',
-      seatName: 'ПК 07',
-      startsAtUtc: tomorrow,
-      endsAtUtc: tomorrow.add(const Duration(hours: 3)),
-      state: 'confirmed',
-      tariffVersionId: 'tv-t1',
-      tariffName: 'Общий зал',
-      estimatedCostMinorUnits: 3 * 60 * 14,
-      currencyCode: DemoData.currency,
-    ));
-    _packages.add(PlayerPackageDto(
-      playerPackageId: 'pkg-demo',
-      packageDefinitionId: DemoData.packages.first.packageDefinitionId,
-      playerAccountId: DemoData.playerAccountId,
-      name: DemoData.packages.first.name,
-      purchasedPrice: DemoData.money(2500),
-      includedSeconds: 3 * 3600,
-      bonusSeconds: 0,
-      remainingIncludedSeconds: 2 * 3600 + 20 * 60,
-      remainingBonusSeconds: 0,
-      purchasedAtUtc: now.subtract(const Duration(days: 2)),
-      expiresAtUtc: now.add(const Duration(days: 12)),
-    ));
+    _hold(
+      PlayerReservationDto(
+        reservationId: 'res-demo',
+        seatId: '$rudakiBranchId-seat-7',
+        seatName: 'ПК 07',
+        startsAtUtc: tomorrow,
+        endsAtUtc: tomorrow.add(const Duration(hours: 3)),
+        state: 'confirmed',
+        tariffVersionId: 'tv-t1',
+        tariffName: 'Общий зал',
+        estimatedCostMinorUnits: 3 * 60 * 14,
+        currencyCode: DemoData.currency,
+      ),
+    );
+    _packages.add(
+      PlayerPackageDto(
+        playerPackageId: 'pkg-demo',
+        packageDefinitionId: DemoData.packages.first.packageDefinitionId,
+        playerAccountId: DemoData.playerAccountId,
+        name: DemoData.packages.first.name,
+        purchasedPrice: DemoData.money(2500),
+        includedSeconds: 3 * 3600,
+        bonusSeconds: 0,
+        remainingIncludedSeconds: 2 * 3600 + 20 * 60,
+        remainingBonusSeconds: 0,
+        purchasedAtUtc: now.subtract(const Duration(days: 2)),
+        expiresAtUtc: now.add(const Duration(days: 12)),
+      ),
+    );
     _ledger.addAll([
       _entry('top_up', 10000, now.subtract(const Duration(days: 2))),
       _entry('package_purchase', -2500, now.subtract(const Duration(days: 2))),
@@ -138,12 +142,18 @@ class DemoBackend extends http.BaseClient {
     final receipt = RegExp(r'^/api/me/visits/([^/]+)/receipt$').firstMatch(path);
     if (receipt != null) return (_receipt(receipt.group(1)!).toJson(), 200);
 
-    if (RegExp(r'^/api/public/organizations/[^/]+/reviews$').hasMatch(path)) return (_reviews.toJson(), 200);
+    if (RegExp(r'^/api/public/organizations/[^/]+/reviews$').hasMatch(path))
+      return (_reviews.toJson(), 200);
 
     return switch ((method, path)) {
       ('GET', '/api/public/organizations') => ([DemoData.organization], 200),
-      ('POST', '/api/public/register/start') =>
-        (const PlayerCodeSignInStartedResponse(expiresInSeconds: 300, resendAfterSeconds: 60).toJson(), 200),
+      ('POST', '/api/public/register/start') => (
+        const PlayerCodeSignInStartedResponse(
+          expiresInSeconds: 300,
+          resendAfterSeconds: 60,
+        ).toJson(),
+        200,
+      ),
       ('POST', '/api/public/register/confirm') =>
         body['code'] == smsCode ? (_signedIn, 200) : ({'error': 'invalid_code'}, 400),
       ('POST', '/api/public/player/refresh') => (_signedIn, 200),
@@ -151,16 +161,16 @@ class DemoBackend extends http.BaseClient {
       ('GET', '/api/me') => (_me.toJson(), 200),
       ('GET', '/api/me/dashboard') => (_dashboard.toJson(), 200),
       ('GET', '/api/me/features') => (
-          {
-            'features': [
-              PlatformFeatureNames.onlineBooking,
-              PlatformFeatureNames.onlineTopUp,
-              PlatformFeatureNames.playerShop,
-              PlatformFeatureNames.loyalty,
-            ]
-          },
-          200
-        ),
+        {
+          'features': [
+            PlatformFeatureNames.onlineBooking,
+            PlatformFeatureNames.onlineTopUp,
+            PlatformFeatureNames.playerShop,
+            PlatformFeatureNames.loyalty,
+          ],
+        },
+        200,
+      ),
       ('GET', '/api/me/profile') => (_profile.toJson(), 200),
       ('PATCH', '/api/me/profile') => _updateProfile(body),
       ('PUT', '/api/me/pin') => (null, 204),
@@ -173,8 +183,10 @@ class DemoBackend extends http.BaseClient {
       ('GET', '/api/me/wallet/ledger') => (_page(_ledger.reversed.map((e) => e.toJson())), 200),
       ('GET', '/api/me/wallet/top-up-intents') => ([for (final t in _topUps) t.toJson()], 200),
       // Пилот идёт на наличных (план пилота §0): онлайн-оплаты в показе нет, только стойка.
-      ('GET', '/api/me/wallet/top-up-methods') =>
-        (const PlayerTopUpMethodsDto(counter: true, online: false).toJson(), 200),
+      ('GET', '/api/me/wallet/top-up-methods') => (
+        const PlayerTopUpMethodsDto(counter: true, online: false).toJson(),
+        200,
+      ),
       ('POST', '/api/me/wallet/top-up-intent') => _topUp(body),
       ('GET', '/api/me/packages') => ([for (final p in _packages) p.toJson()], 200),
       ('GET', '/api/me/loyalty') => (_loyalty.toJson(), 200),
@@ -182,14 +194,18 @@ class DemoBackend extends http.BaseClient {
       ('GET', '/api/me/shop/catalog') => ([for (final i in DemoData.shop) i.toJson()], 200),
       ('GET', '/api/me/shop/orders') => ([for (final o in _orders) o.toJson()], 200),
       ('POST', '/api/me/shop/orders') => _placeOrder(body),
-      ('GET', '/api/me/notifications') =>
-        (const PlayerNotificationsDto(notifications: [], unreadCount: 0).toJson(), 200),
+      ('GET', '/api/me/notifications') => (
+        const PlayerNotificationsDto(notifications: [], unreadCount: 0).toJson(),
+        200,
+      ),
       ('POST', '/api/me/notifications/read') => (null, 204),
       ('GET', '/api/me/reviews/pending') => (null, 204),
       ('GET', '/api/me/achievements') => (_achievements.toJson(), 200),
       ('GET', '/api/me/referral') => (_referral.toJson(), 200),
-      ('GET', '/api/me/friends') =>
-        (const FriendsDto(friends: [], incoming: [], outgoing: [], showsPresence: true).toJson(), 200),
+      ('GET', '/api/me/friends') => (
+        const FriendsDto(friends: [], incoming: [], outgoing: [], showsPresence: true).toJson(),
+        200,
+      ),
       ('POST', '/api/me/devices') => (null, 204),
       ('POST', '/api/me/devices/sign-in-claims') => _claimPc(),
       ('POST', '/api/me/sessions/start') => _startSession(body),
@@ -207,17 +223,17 @@ class DemoBackend extends http.BaseClient {
       ('GET', 'seats') => ([for (final s in DemoData.seats(branchId)) s.toJson()], 200),
       ('GET', 'tournaments') => (const [], 200),
       ('GET', 'booking-rules') => (
-          PlayerBookingRulesDto(
-            branchId: branchId,
-            acceptanceMode: 'auto',
-            respondWithinMinutes: 15,
-            prepaymentRequired: false,
-            activeReservations: _activeReservations,
-            maxActiveReservations: maxActiveReservations,
-            holdSeatAfterStartMinutes: 20,
-          ).toJson(),
-          200
-        ),
+        PlayerBookingRulesDto(
+          branchId: branchId,
+          acceptanceMode: 'auto',
+          respondWithinMinutes: 15,
+          prepaymentRequired: false,
+          activeReservations: _activeReservations,
+          maxActiveReservations: maxActiveReservations,
+          holdSeatAfterStartMinutes: 20,
+        ).toJson(),
+        200,
+      ),
       _ => (null, 501),
     };
   }
@@ -249,7 +265,8 @@ class DemoBackend extends http.BaseClient {
   }
 
   /// Как TariffBilling.AmountForMinutes на сервере: цена за час, половина единицы округляется вверх.
-  static int _cost(TariffOptionDto tariff, int minutes) => (minutes * tariff.pricePerHourMinorUnits + 30) ~/ 60;
+  static int _cost(TariffOptionDto tariff, int minutes) =>
+      (minutes * tariff.pricePerHourMinorUnits + 30) ~/ 60;
 
   (Object?, int) _begin(TariffOptionDto tariff, int minutes, {required String seatName}) {
     final cost = _cost(tariff, minutes);
@@ -265,31 +282,41 @@ class DemoBackend extends http.BaseClient {
       tariff: tariff,
     );
     _session = session;
-    return ({'session': {'sessionId': session.id, 'seatId': session.seatId}}, 200);
+    return (
+      {
+        'session': {'sessionId': session.id, 'seatId': session.seatId},
+      },
+      200,
+    );
   }
 
-  (Object?, int) _sessionRoute(String method, String sessionId, String action, Map<String, dynamic> body) {
+  (Object?, int) _sessionRoute(
+    String method,
+    String sessionId,
+    String action,
+    Map<String, dynamic> body,
+  ) {
     final session = _session;
     if (session == null || session.id != sessionId) return ({'error': 'session_not_found'}, 404);
     return switch ((method, action)) {
       ('GET', 'extend-offers') => (
-          PlayerExtendOffersDto(
-            sessionId: session.id,
-            balance: DemoData.money(walletBalance),
-            options: [
-              for (final minutes in const [30, 60, 120])
-                PlayerDurationOfferDto(
-                  minutes: minutes,
-                  billableMinutes: minutes,
-                  endsAtUtc: session.endsAt.add(Duration(minutes: minutes)),
-                  amount: DemoData.money(_cost(session.tariff, minutes)),
-                  balanceAfter: DemoData.money(walletBalance - _cost(session.tariff, minutes)),
-                  affordable: _cost(session.tariff, minutes) <= walletBalance,
-                ),
-            ],
-          ).toJson(),
-          200
-        ),
+        PlayerExtendOffersDto(
+          sessionId: session.id,
+          balance: DemoData.money(walletBalance),
+          options: [
+            for (final minutes in const [30, 60, 120])
+              PlayerDurationOfferDto(
+                minutes: minutes,
+                billableMinutes: minutes,
+                endsAtUtc: session.endsAt.add(Duration(minutes: minutes)),
+                amount: DemoData.money(_cost(session.tariff, minutes)),
+                balanceAfter: DemoData.money(walletBalance - _cost(session.tariff, minutes)),
+                affordable: _cost(session.tariff, minutes) <= walletBalance,
+              ),
+          ],
+        ).toJson(),
+        200,
+      ),
       ('POST', 'extend') => _extend(session, (body['additionalMinutes'] as num?)?.toInt() ?? 0),
       ('GET', 'end-quote') => (_endQuote(session).toJson(), 200),
       ('POST', 'end') => _end(session),
@@ -322,8 +349,11 @@ class DemoBackend extends http.BaseClient {
     if (quote.refund.minorUnits > 0) _ledger.add(_entry('refund', quote.refund.minorUnits, _now));
     _session = null;
     return (
-      PlayerSelfEndSessionResponse(billedMinutes: quote.billedMinutes, refunded: quote.refund).toJson(),
-      200
+      PlayerSelfEndSessionResponse(
+        billedMinutes: quote.billedMinutes,
+        refunded: quote.refund,
+      ).toJson(),
+      200,
     );
   }
 
@@ -333,9 +363,9 @@ class DemoBackend extends http.BaseClient {
   }
 
   TariffOptionDto _tariff(String? id) => DemoData.tariffs(_now).firstWhere(
-        (t) => t.tariffRuleVersionId == id || t.tariffVersionId == id,
-        orElse: () => DemoData.tariffs(_now).first,
-      );
+    (t) => t.tariffRuleVersionId == id || t.tariffVersionId == id,
+    orElse: () => DemoData.tariffs(_now).first,
+  );
 
   // ---- Брони: деньги замораживаются при создании и отпускаются отменой ----
 
@@ -354,9 +384,9 @@ class DemoBackend extends http.BaseClient {
 
   ReservationQuoteDto _quote(Map<String, dynamic> body) {
     final tariff = _tariff(body['tariffVersionId'] as String?);
-    final minutes = DateTime.parse(body['endsAtUtc'] as String)
-        .difference(DateTime.parse(body['startsAtUtc'] as String))
-        .inMinutes;
+    final minutes = DateTime.parse(
+      body['endsAtUtc'] as String,
+    ).difference(DateTime.parse(body['startsAtUtc'] as String)).inMinutes;
     final seats = (body['seatCount'] as num?)?.toInt();
     return ReservationQuoteDto(
       tariffVersionId: tariff.tariffVersionId,
@@ -369,7 +399,11 @@ class DemoBackend extends http.BaseClient {
     );
   }
 
-  (Object?, int) _createReservation(Map<String, dynamic> body, {String? groupId, int seatNumber = 11}) {
+  (Object?, int) _createReservation(
+    Map<String, dynamic> body, {
+    String? groupId,
+    int seatNumber = 11,
+  }) {
     // Лимит считается на брони одного человека; компания (группа) идёт одним решением.
     if (groupId == null && _activeReservations >= maxActiveReservations) {
       return ({'error': 'reservation_limit_reached'}, 409);
@@ -404,7 +438,9 @@ class DemoBackend extends http.BaseClient {
     final created = [
       for (var i = 0; i < seats; i++)
         PlayerReservationDto.fromJson(
-            _createReservation(body, groupId: groupId, seatNumber: 12 + i).$1! as Map<String, dynamic>),
+          _createReservation(body, groupId: groupId, seatNumber: 12 + i).$1!
+              as Map<String, dynamic>,
+        ),
     ];
     return (
       PlayerReservationGroupDto(
@@ -413,7 +449,7 @@ class DemoBackend extends http.BaseClient {
         totalEstimatedCostMinorUnits: total,
         currencyCode: DemoData.currency,
       ).toJson(),
-      200
+      200,
     );
   }
 
@@ -444,7 +480,10 @@ class DemoBackend extends http.BaseClient {
   }
 
   (Object?, int) _cancelGroup(String groupId) {
-    final ids = [for (final r in _reservations) if (r.reservationGroupId == groupId) r.reservationId];
+    final ids = [
+      for (final r in _reservations)
+        if (r.reservationGroupId == groupId) r.reservationId,
+    ];
     if (ids.isEmpty) return ({'error': 'reservation_not_found'}, 404);
     return ([for (final id in ids) _cancelReservation(id).$1], 200);
   }
@@ -452,8 +491,11 @@ class DemoBackend extends http.BaseClient {
   (Object?, int) _moveReservation(String id, Map<String, dynamic> body) {
     final index = _reservations.indexWhere((r) => r.reservationId == id);
     if (index < 0) return ({'error': 'reservation_not_found'}, 404);
-    final moved = _withState(_reservations[index], 'confirmed',
-        startsAt: DateTime.parse(body['startsAtUtc'] as String));
+    final moved = _withState(
+      _reservations[index],
+      'confirmed',
+      startsAt: DateTime.parse(body['startsAtUtc'] as String),
+    );
     _reservations[index] = moved;
     return (moved.toJson(), 200);
   }
@@ -490,7 +532,8 @@ class DemoBackend extends http.BaseClient {
     }
   }
 
-  PlayerTopUpIntentDto _intentWithState(PlayerTopUpIntentDto t, String state) => PlayerTopUpIntentDto(
+  PlayerTopUpIntentDto _intentWithState(PlayerTopUpIntentDto t, String state) =>
+      PlayerTopUpIntentDto(
         paymentIntentId: t.paymentIntentId,
         amountMinorUnits: t.amountMinorUnits,
         currencyCode: t.currencyCode,
@@ -602,45 +645,45 @@ class DemoBackend extends http.BaseClient {
   }
 
   Map<String, dynamic> get _signedIn => {
-        'playerAccountId': DemoData.playerAccountId,
-        'organizationId': organizationId,
-        'platformPersonId': DemoData.platformPersonId,
-        'preferredLocale': _preferredLocale,
-        'profileCompleted': true,
-        'displayName': _displayName,
-        'phoneVerified': true,
-        'accessToken': accessToken,
-        'accessTokenExpiresAtUtc': '2099-01-01T00:00:00Z',
-        'refreshToken': 'demo-refresh',
-        'refreshTokenExpiresAtUtc': '2099-01-01T00:00:00Z',
-      };
+    'playerAccountId': DemoData.playerAccountId,
+    'organizationId': organizationId,
+    'platformPersonId': DemoData.platformPersonId,
+    'preferredLocale': _preferredLocale,
+    'profileCompleted': true,
+    'displayName': _displayName,
+    'phoneVerified': true,
+    'accessToken': accessToken,
+    'accessTokenExpiresAtUtc': '2099-01-01T00:00:00Z',
+    'refreshToken': 'demo-refresh',
+    'refreshTokenExpiresAtUtc': '2099-01-01T00:00:00Z',
+  };
 
   int get _heldTotal => _held.values.fold(0, (sum, v) => sum + v);
 
   MeDto get _me => MeDto(
-        person: MePersonDto(
-          platformPersonId: DemoData.platformPersonId,
-          phoneNumber: DemoData.phone,
-          displayName: _displayName,
-          preferredLocale: _preferredLocale,
-          phoneVerified: true,
-          pinSet: true,
-          networkBanned: false,
-        ),
-        clubs: [
-          MyClubDto(
-            organizationId: organizationId,
-            organizationName: DemoData.clubName,
-            playerAccountId: DemoData.playerAccountId,
-            homeBranchId: rudakiBranchId,
-            currencyCode: DemoData.currency,
-            walletBalanceMinorUnits: walletBalance,
-            heldMinorUnits: _heldTotal,
-            debtMinorUnits: 0,
-            visitCount: 3,
-          ),
-        ],
-      );
+    person: MePersonDto(
+      platformPersonId: DemoData.platformPersonId,
+      phoneNumber: DemoData.phone,
+      displayName: _displayName,
+      preferredLocale: _preferredLocale,
+      phoneVerified: true,
+      pinSet: true,
+      networkBanned: false,
+    ),
+    clubs: [
+      MyClubDto(
+        organizationId: organizationId,
+        organizationName: DemoData.clubName,
+        playerAccountId: DemoData.playerAccountId,
+        homeBranchId: rudakiBranchId,
+        currencyCode: DemoData.currency,
+        walletBalanceMinorUnits: walletBalance,
+        heldMinorUnits: _heldTotal,
+        debtMinorUnits: 0,
+        visitCount: 3,
+      ),
+    ],
+  );
 
   PlayerDashboardDto get _dashboard {
     final session = _session;
@@ -666,73 +709,83 @@ class DemoBackend extends http.BaseClient {
   }
 
   PlayerProfileDto get _profile => PlayerProfileDto(
-        playerAccountId: DemoData.playerAccountId,
-        displayName: _displayName,
-        phoneNumber: DemoData.phone,
-        phoneVerified: true,
-        preferredLocale: _preferredLocale,
-        marketingOptIn: false,
-        homeBranchId: rudakiBranchId,
-        homeBranchName: 'Орбита на Рудаки',
-      );
+    playerAccountId: DemoData.playerAccountId,
+    displayName: _displayName,
+    phoneNumber: DemoData.phone,
+    phoneVerified: true,
+    preferredLocale: _preferredLocale,
+    marketingOptIn: false,
+    homeBranchId: rudakiBranchId,
+    homeBranchName: 'Орбита на Рудаки',
+  );
 
   PlayerLoyaltyDto get _loyalty => PlayerLoyaltyDto(
-        topUpEnabled: true,
-        topUpPercentBasisPoints: 500,
-        shopEnabled: false,
-        shopPercentBasisPoints: 0,
-        sessionEnabled: false,
-        sessionPercentBasisPoints: 0,
-        totalEarned: DemoData.money(250),
-        recent: [
-          CashbackEntryDto(
-              amountMinorUnits: 250,
-              currencyCode: DemoData.currency,
-              reason: 'top_up',
-              createdAtUtc: _now.subtract(const Duration(days: 2))),
-        ],
-      );
+    topUpEnabled: true,
+    topUpPercentBasisPoints: 500,
+    shopEnabled: false,
+    shopPercentBasisPoints: 0,
+    sessionEnabled: false,
+    sessionPercentBasisPoints: 0,
+    totalEarned: DemoData.money(250),
+    recent: [
+      CashbackEntryDto(
+        amountMinorUnits: 250,
+        currencyCode: DemoData.currency,
+        reason: 'top_up',
+        createdAtUtc: _now.subtract(const Duration(days: 2)),
+      ),
+    ],
+  );
 
   ClubReviewsPageDto get _reviews => ClubReviewsPageDto(
-        rating: 4.7,
-        reviewCount: 126,
-        items: [
-          for (final (i, (name, stars, text)) in const [
-            ('Сухроб', 5, 'Быстрые ПК, админ помог с аккаунтом Steam.'),
-            ('Мадина', 5, 'Чисто, тихо, хороший VIP.'),
-            ('Алишер', 4, 'Вечером бывает шумно, но играть удобно.'),
-          ].indexed)
-            ClubReviewDto(
-              reviewId: 'review-$i',
-              authorName: name,
-              rating: stars,
-              comment: text,
-              createdAtUtc: _now.subtract(Duration(days: 3 + i * 4)),
-            ),
-        ],
-      );
+    rating: 4.7,
+    reviewCount: 126,
+    items: [
+      for (final (i, (name, stars, text)) in const [
+        ('Сухроб', 5, 'Быстрые ПК, админ помог с аккаунтом Steam.'),
+        ('Мадина', 5, 'Чисто, тихо, хороший VIP.'),
+        ('Алишер', 4, 'Вечером бывает шумно, но играть удобно.'),
+      ].indexed)
+        ClubReviewDto(
+          reviewId: 'review-$i',
+          authorName: name,
+          rating: stars,
+          comment: text,
+          createdAtUtc: _now.subtract(Duration(days: 3 + i * 4)),
+        ),
+    ],
+  );
 
-  PlayerAchievementsDto get _achievements =>
-      const PlayerAchievementsDto(level: 2, visitCount: 3, playedMinutes: 600, minutesToNextLevel: 300, achievements: []);
+  PlayerAchievementsDto get _achievements => const PlayerAchievementsDto(
+    level: 2,
+    visitCount: 3,
+    playedMinutes: 600,
+    minutesToNextLevel: 300,
+    achievements: [],
+  );
 
   PlayerReferralDto get _referral => const PlayerReferralDto(
-        enabled: false,
-        referrerBonusMinorUnits: 0,
-        inviteeBonusMinorUnits: 0,
-        minimumTopUpMinorUnits: 0,
-        currencyCode: DemoData.currency,
-        invitedCount: 0,
-        rewardedCount: 0,
-        earnedMinorUnits: 0,
-        hasClaimedCode: false,
-        canClaimCode: false,
-      );
+    enabled: false,
+    referrerBonusMinorUnits: 0,
+    inviteeBonusMinorUnits: 0,
+    minimumTopUpMinorUnits: 0,
+    currencyCode: DemoData.currency,
+    invitedCount: 0,
+    rewardedCount: 0,
+    earnedMinorUnits: 0,
+    hasClaimedCode: false,
+    canClaimCode: false,
+  );
 
-  Map<String, dynamic> _page(Iterable<Object?> items) => {'items': items.toList(), 'nextCursor': null};
+  Map<String, dynamic> _page(Iterable<Object?> items) => {
+    'items': items.toList(),
+    'nextCursor': null,
+  };
 
   /// Остаток после строки — тот, что есть на момент записи: строки пишутся сразу после
   /// движения денег.
-  PlayerLedgerEntryDto _entry(String type, int amount, DateTime at, {int seconds = 0}) => PlayerLedgerEntryDto(
+  PlayerLedgerEntryDto _entry(String type, int amount, DateTime at, {int seconds = 0}) =>
+      PlayerLedgerEntryDto(
         ledgerEntryId: 'led-${_seq++}',
         entryType: type,
         amount: DemoData.money(amount),
@@ -742,8 +795,9 @@ class DemoBackend extends http.BaseClient {
       );
 
   PlayerVisitReceiptDto _receipt(String sessionId) {
-    final visit = DemoData.visits(_now).firstWhere((v) => v.sessionId == sessionId,
-        orElse: () => DemoData.visits(_now).first);
+    final visit = DemoData.visits(
+      _now,
+    ).firstWhere((v) => v.sessionId == sessionId, orElse: () => DemoData.visits(_now).first);
     return PlayerVisitReceiptDto(
       receiptNumber: 'ORB-${visit.sessionId.hashCode.abs() % 100000}',
       createdAtUtc: visit.endedAtUtc ?? _now,
@@ -755,10 +809,11 @@ class DemoBackend extends http.BaseClient {
       posLines: [
         if (visit.posTotalMinorUnits > 0)
           PlayerPurchaseLineDto(
-              productName: 'Coca-Cola 0,5',
-              quantity: visit.posTotalMinorUnits ~/ 800,
-              unitPriceMinorUnits: 800,
-              lineTotalMinorUnits: visit.posTotalMinorUnits ~/ 800 * 800),
+            productName: 'Coca-Cola 0,5',
+            quantity: visit.posTotalMinorUnits ~/ 800,
+            unitPriceMinorUnits: 800,
+            lineTotalMinorUnits: visit.posTotalMinorUnits ~/ 800 * 800,
+          ),
       ],
       posTotalMinorUnits: visit.posTotalMinorUnits,
       grandTotalMinorUnits: visit.grandTotalMinorUnits,

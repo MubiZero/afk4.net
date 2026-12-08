@@ -14,7 +14,12 @@ import 'empty_state.dart';
 /// идёт звонить, а причина — его собственный интернет в подвале. Текст про связь он проверит
 /// сам за секунду.
 class LoadFailure extends StatelessWidget {
-  const LoadFailure({super.key, required this.message, required this.onRetry, this.isOffline = false});
+  const LoadFailure({
+    super.key,
+    required this.message,
+    required this.onRetry,
+    this.isOffline = false,
+  });
 
   /// Отказ из-за связи: `PlayerApiException.isOffline` у пойманной ошибки.
   factory LoadFailure.offline({Key? key, required String message, required VoidCallback onRetry}) =>
@@ -44,10 +49,7 @@ class LoadFailure extends StatelessWidget {
             const SizedBox(height: Space.s3),
             Text(message, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
             const SizedBox(height: Space.s4),
-            OutlinedButton(
-              onPressed: onRetry,
-              child: Text(L.of(context).customerCommonRetry),
-            ),
+            OutlinedButton(onPressed: onRetry, child: Text(L.of(context).customerCommonRetry)),
           ],
         ),
       ),

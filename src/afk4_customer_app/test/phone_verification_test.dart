@@ -12,30 +12,30 @@ import 'support/fake_http.dart';
 String _started() => jsonEncode({'expiresInSeconds': 300, 'resendAfterSeconds': 60});
 
 Widget harness(FakeHttpClient http, {ValueChanged<bool?>? onClosed}) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: Center(
-            child: ElevatedButton(
-              onPressed: () async {
-                final result = await showModalBottomSheet<bool>(
-                  context: context,
-                  isScrollControlled: true,
-                  builder: (_) => PhoneVerificationSheet(
-                    api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
-                    initialPhone: '+992937380070',
-                  ),
-                );
-                onClosed?.call(result);
-              },
-              child: const Text('открыть'),
-            ),
-          ),
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: Builder(
+    builder: (context) => Scaffold(
+      body: Center(
+        child: ElevatedButton(
+          onPressed: () async {
+            final result = await showModalBottomSheet<bool>(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => PhoneVerificationSheet(
+                api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+                initialPhone: '+992937380070',
+              ),
+            );
+            onClosed?.call(result);
+          },
+          child: const Text('открыть'),
         ),
       ),
-    );
+    ),
+  ),
+);
 
 Future<void> open(WidgetTester tester) async {
   await tester.tap(find.text('открыть'));
@@ -45,10 +45,12 @@ Future<void> open(WidgetTester tester) async {
 void main() {
   testWidgets('код запрашивается на номер и подтверждается', (tester) async {
     bool? result;
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/phone/start-verification' => (_started(), 200),
-          _ => (jsonEncode({'phone': '+992937380070'}), 200),
-        });
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/phone/start-verification' => (_started(), 200),
+        _ => (jsonEncode({'phone': '+992937380070'}), 200),
+      },
+    );
     await tester.pumpWidget(harness(http, onClosed: (value) => result = value));
     await open(tester);
 
@@ -79,8 +81,7 @@ void main() {
       (429, 'Код уже отправлен, подождите немного'),
       (502, 'SMS не отправилась. Попробуйте позже'),
     ]) {
-      await tester.pumpWidget(
-          harness(FakeHttpClient((_) => ('{"error":"nope"}', status))));
+      await tester.pumpWidget(harness(FakeHttpClient((_) => ('{"error":"nope"}', status))));
       await open(tester);
 
       await tester.tap(find.text('Прислать код'));
@@ -92,10 +93,11 @@ void main() {
   });
 
   testWidgets('неверный код называется неверным, а не общей ошибкой', (tester) async {
-    final http = FakeHttpClient((request) =>
-        request.url.path == '/api/me/phone/start-verification'
-            ? (_started(), 200)
-            : ('{"error":"invalid_code"}', 400));
+    final http = FakeHttpClient(
+      (request) => request.url.path == '/api/me/phone/start-verification'
+          ? (_started(), 200)
+          : ('{"error":"invalid_code"}', 400),
+    );
     await tester.pumpWidget(harness(http));
     await open(tester);
 
@@ -111,10 +113,11 @@ void main() {
   // Сервер считает попытки. Скрыть остаток значит оставить человека гадать, есть ли у него
   // ещё право на ошибку — и не знать, что следующая закроет ввод до нового кода.
   testWidgets('оставшиеся попытки названы числом', (tester) async {
-    final http = FakeHttpClient((request) =>
-        request.url.path == '/api/me/phone/start-verification'
-            ? (_started(), 200)
-            : ('{"error":"invalid_code","remainingAttempts":2}', 400));
+    final http = FakeHttpClient(
+      (request) => request.url.path == '/api/me/phone/start-verification'
+          ? (_started(), 200)
+          : ('{"error":"invalid_code","remainingAttempts":2}', 400),
+    );
     await tester.pumpWidget(harness(http));
     await open(tester);
 
@@ -130,7 +133,9 @@ void main() {
   /// Код уже отправлен, и сервер называет, сколько ждать. Экран обязан показать ввод и отсчёт,
   /// а не оставить человека на шаге номера с расплывчатым «подождите немного».
   testWidgets('действующий запрет на повтор показывает отсчёт, а не общую фразу', (tester) async {
-    final http = FakeHttpClient((_) => ('{"error":"cooldown_active","resendAfterSeconds":45}', 429));
+    final http = FakeHttpClient(
+      (_) => ('{"error":"cooldown_active","resendAfterSeconds":45}', 429),
+    );
     await tester.pumpWidget(harness(http));
     await open(tester);
 
@@ -143,10 +148,11 @@ void main() {
 
   // Устаревший код нельзя починить повторным вводом — только новым кодом.
   testWidgets('устаревший код возвращает к запросу нового', (tester) async {
-    final http = FakeHttpClient((request) =>
-        request.url.path == '/api/me/phone/start-verification'
-            ? (_started(), 200)
-            : ('{"error":"code_expired"}', 410));
+    final http = FakeHttpClient(
+      (request) => request.url.path == '/api/me/phone/start-verification'
+          ? (_started(), 200)
+          : ('{"error":"code_expired"}', 410),
+    );
     await tester.pumpWidget(harness(http));
     await open(tester);
 

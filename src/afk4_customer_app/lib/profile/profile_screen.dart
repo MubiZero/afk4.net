@@ -108,13 +108,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
       // Причина отказа приходит кодом, и каждая из них — разный следующий шаг человека: забрать
       // остаток, погасить долг или встать из-за ПК. Одна надпись «не удалось» не помогла бы ни в
       // одном из трёх случаев.
-      final message = error.describe(l,
-          codes: {
-            PlayerAccountDeletionBlockerNames.remainingBalance: l.customerProfileDeleteBlockedBalance,
-            PlayerAccountDeletionBlockerNames.outstandingDebt: l.customerProfileDeleteBlockedDebt,
-            PlayerAccountDeletionBlockerNames.activeSession: l.customerProfileDeleteBlockedSession,
-          },
-          fallback: l.customerProfileDeleteError);
+      final message = error.describe(
+        l,
+        codes: {
+          PlayerAccountDeletionBlockerNames.remainingBalance: l.customerProfileDeleteBlockedBalance,
+          PlayerAccountDeletionBlockerNames.outstandingDebt: l.customerProfileDeleteBlockedDebt,
+          PlayerAccountDeletionBlockerNames.activeSession: l.customerProfileDeleteBlockedSession,
+        },
+        fallback: l.customerProfileDeleteError,
+      );
       showToast(context, message);
     } finally {
       if (mounted) setState(() => _deleting = false);
@@ -248,12 +250,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   /// Причина отказа словами: сервер отличает негодное имя от неподдержанного языка, и человеку
   /// от этого сразу видно, что именно поправить.
-  static String _saveProblem(L l, PlayerApiException error) => error.describe(l,
-      codes: {
-        PlayerProfileErrorCodeNames.invalidDisplayName: l.customerProfileErrName,
-        PlayerProfileErrorCodeNames.unsupportedLocale: l.customerProfileErrLocale,
-      },
-      fallback: l.customerProfileSaveError);
+  static String _saveProblem(L l, PlayerApiException error) => error.describe(
+    l,
+    codes: {
+      PlayerProfileErrorCodeNames.invalidDisplayName: l.customerProfileErrName,
+      PlayerProfileErrorCodeNames.unsupportedLocale: l.customerProfileErrLocale,
+    },
+    fallback: l.customerProfileSaveError,
+  );
 
   /// Смена номера — та же процедура, что и первое подтверждение: код приходит на НОВЫЙ номер,
   /// и владение им доказывается прежде, чем он станет основным.
@@ -293,14 +297,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       // Календарь открывается на взрослом годе: игроки клуба чаще всего взрослые, и листать от
       // сегодняшнего дня назад два десятка лет никому не нужно.
-      initialDate: current != null ? DateTime.parse(current) : DateTime(now.year - 18, now.month, now.day),
+      initialDate: current != null
+          ? DateTime.parse(current)
+          : DateTime(now.year - 18, now.month, now.day),
       firstDate: DateTime(now.year - PlayerBirthDateLimits.maxAge),
       lastDate: DateTime(now.year - PlayerBirthDateLimits.minAge, now.month, now.day),
       initialDatePickerMode: DatePickerMode.year,
       helpText: l.customerProfileBirthdayTitle,
     );
     if (picked == null || !mounted) return;
-    final iso = '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-'
+    final iso =
+        '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-'
         '${picked.day.toString().padLeft(2, '0')}';
     await _saveBirthDate(iso);
   }
@@ -314,14 +321,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (mounted) showToast(context, l.customerProfileSaved);
     } on PlayerApiException catch (error) {
       if (!mounted) return;
-      showToast(context, error.describe(l,
+      showToast(
+        context,
+        error.describe(
+          l,
           codes: {PlayerProfileErrorCodeNames.invalidBirthDate: l.customerProfileBirthdayInvalid},
-          fallback: l.customerProfileSaveError));
+          fallback: l.customerProfileSaveError,
+        ),
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -335,15 +346,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: sectionPadding,
           sliver: SliverList.list(
             children: switch (_state) {
-              _Load.loading => [
-                  ListSkeleton(rows: 4, rowHeight: 96, label: l.a11yLoadingProfile),
-                ],
+              _Load.loading => [ListSkeleton(rows: 4, rowHeight: 96, label: l.a11yLoadingProfile)],
               _Load.failed => [
-                  if (_offline)
-                    LoadFailure.offline(message: l.customerErrorOffline, onRetry: _load)
-                  else
-                    LoadFailure(message: l.customerProfileLoadError, onRetry: _load),
-                ],
+                if (_offline)
+                  LoadFailure.offline(message: l.customerErrorOffline, onRetry: _load)
+                else
+                  LoadFailure(message: l.customerProfileLoadError, onRetry: _load),
+              ],
               _Load.ready => _body(l, theme, _profile),
             },
           ),
@@ -412,8 +421,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: Space.s1),
             Text(
               l.customerPinIntro,
-              style:
-                  theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: Space.s3),
             SecondaryButton(
@@ -440,13 +448,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: Space.s1),
             Text(
               l.customerProfileBirthdayHint,
-              style:
-                  theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: Space.s3),
             SecondaryButton(
               action: AppAction(
-                person.birthDate != null ? l.customerProfileBirthdayChange : l.customerProfileBirthdaySet,
+                person.birthDate != null
+                    ? l.customerProfileBirthdayChange
+                    : l.customerProfileBirthdaySet,
                 _saving ? null : () => _chooseBirthDate(person.birthDate),
               ),
             ),
@@ -575,9 +584,9 @@ class _Group extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(Space.s4),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-        ),
-      );
+    child: Padding(
+      padding: const EdgeInsets.all(Space.s4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    ),
+  );
 }

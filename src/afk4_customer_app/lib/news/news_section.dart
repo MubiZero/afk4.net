@@ -104,8 +104,14 @@ class _NewsCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  formatDateTime(L.of(context), item.publishedAtUtc, Localizations.localeOf(context).languageCode),
-                  style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  formatDateTime(
+                    L.of(context),
+                    item.publishedAtUtc,
+                    Localizations.localeOf(context).languageCode,
+                  ),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(height: Space.s1),
                 Text(item.title, style: theme.textTheme.titleSmall),

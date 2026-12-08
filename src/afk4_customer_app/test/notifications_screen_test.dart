@@ -11,30 +11,31 @@ import 'package:afk4_customer_app/push/push_notification.dart';
 import 'support/fake_http.dart';
 
 String _feedJson({int unread = 1, List<Map<String, dynamic>>? items}) => jsonEncode({
-      'notifications': items ??
-          [
-            {
-              'notificationId': 'n1',
-              'templateKey': 'player.order_ready',
-              'subject': 'Заказ готов',
-              'body': 'Кола ждёт вас на PC-01.',
-              'branchId': null,
-              'createdAtUtc': '2026-09-14T10:00:00Z',
-              'isUnread': true,
-            },
-          ],
-      'unreadCount': unread,
-    });
+  'notifications':
+      items ??
+      [
+        {
+          'notificationId': 'n1',
+          'templateKey': 'player.order_ready',
+          'subject': 'Заказ готов',
+          'body': 'Кола ждёт вас на PC-01.',
+          'branchId': null,
+          'createdAtUtc': '2026-09-14T10:00:00Z',
+          'isUnread': true,
+        },
+      ],
+  'unreadCount': unread,
+});
 
 Widget harness(FakeHttpClient http, {VoidCallback? onRead}) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: NotificationsScreen(
-        api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
-        onRead: onRead,
-      ),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: NotificationsScreen(
+    api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+    onRead: onRead,
+  ),
+);
 
 /// Открывает NotificationsScreen как обычный экран — поверх стартовой страницы,
 /// нажатием которую можно проверить, что список закрылся тем же переходом, что и живой пуш.
@@ -66,8 +67,9 @@ void main() {
   // Пуш был единственным способом узнать о событии: пропущенный прочитать было негде.
   testWidgets('список показывает присланное и помечает прочитанным при открытии', (tester) async {
     var read = false;
-    final http = FakeHttpClient((request) =>
-        request.method == 'POST' ? ('', 204) : (_feedJson(), 200));
+    final http = FakeHttpClient(
+      (request) => request.method == 'POST' ? ('', 204) : (_feedJson(), 200),
+    );
     await tester.pumpWidget(harness(http, onRead: () => read = true));
     await tester.pumpAndSettle();
 
@@ -79,8 +81,9 @@ void main() {
 
   // Отметка ставится после показа: упавшая отметка не должна прятать уже загруженный список.
   testWidgets('неудачная отметка не отбирает список', (tester) async {
-    final http = FakeHttpClient((request) =>
-        request.method == 'POST' ? ('{}', 500) : (_feedJson(), 200));
+    final http = FakeHttpClient(
+      (request) => request.method == 'POST' ? ('{}', 500) : (_feedJson(), 200),
+    );
     await tester.pumpWidget(harness(http));
     await tester.pumpAndSettle();
 
@@ -89,8 +92,10 @@ void main() {
   });
 
   testWidgets('пустой список объясняет, что здесь будет', (tester) async {
-    final http = FakeHttpClient((request) =>
-        request.method == 'POST' ? ('', 204) : (_feedJson(unread: 0, items: const []), 200));
+    final http = FakeHttpClient(
+      (request) =>
+          request.method == 'POST' ? ('', 204) : (_feedJson(unread: 0, items: const []), 200),
+    );
     await tester.pumpWidget(harness(http));
     await tester.pumpAndSettle();
 
@@ -112,8 +117,9 @@ void main() {
   // заказом — нажатие обязано быть тем же переходом, а не тупиком.
   testWidgets('нажатие на строку ведёт туда же, куда вёл бы тот же пуш', (tester) async {
     PushDestination? opened;
-    final http =
-        FakeHttpClient((request) => request.method == 'POST' ? ('', 204) : (_feedJson(), 200));
+    final http = FakeHttpClient(
+      (request) => request.method == 'POST' ? ('', 204) : (_feedJson(), 200),
+    );
     await tester.pumpWidget(_pushedHarness(http, onOpenDestination: (d) => opened = d));
     await tester.tap(find.text('открыть уведомления'));
     await tester.pumpAndSettle();
@@ -131,22 +137,26 @@ void main() {
   // наугад хуже отсутствия перехода вовсе.
   testWidgets('событие без раздела не нажимается', (tester) async {
     var opened = false;
-    final http = FakeHttpClient((request) => request.method == 'POST'
-        ? ('', 204)
-        : (
-            _feedJson(items: [
-              {
-                'notificationId': 'n2',
-                'templateKey': 'staff.invite',
-                'subject': 'Служебное сообщение',
-                'body': 'Это не про игрока.',
-                'branchId': null,
-                'createdAtUtc': '2026-09-14T10:00:00Z',
-                'isUnread': true,
-              },
-            ]),
-            200
-          ));
+    final http = FakeHttpClient(
+      (request) => request.method == 'POST'
+          ? ('', 204)
+          : (
+              _feedJson(
+                items: [
+                  {
+                    'notificationId': 'n2',
+                    'templateKey': 'staff.invite',
+                    'subject': 'Служебное сообщение',
+                    'body': 'Это не про игрока.',
+                    'branchId': null,
+                    'createdAtUtc': '2026-09-14T10:00:00Z',
+                    'isUnread': true,
+                  },
+                ],
+              ),
+              200,
+            ),
+    );
     await tester.pumpWidget(_pushedHarness(http, onOpenDestination: (_) => opened = true));
     await tester.tap(find.text('открыть уведомления'));
     await tester.pumpAndSettle();

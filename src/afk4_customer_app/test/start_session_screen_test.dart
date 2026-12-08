@@ -14,42 +14,41 @@ Map<String, dynamic> _seat({
   required String name,
   bool available = true,
   String? reason,
-}) =>
-    {
-      'seatId': id,
-      'deviceId': 'device-$id',
-      'seatName': name,
-      'zoneName': 'Зал A',
-      'isAvailable': available,
-      'unavailableReason': reason,
-    };
+}) => {
+  'seatId': id,
+  'deviceId': 'device-$id',
+  'seatName': name,
+  'zoneName': 'Зал A',
+  'isAvailable': available,
+  'unavailableReason': reason,
+};
 
 String _tariffsJson() => jsonEncode([
-      {
-        'tariffId': 't1',
-        'tariffVersionId': 'v1',
-        'name': 'Дневной',
-        'tariffRuleVersionId': 'v1',
-        'versionNumber': 1,
-        'currencyCode': 'TJS',
-        'pricePerHourMinorUnits': 1500,
-        'minimumBillableMinutes': 0,
-        'roundingIncrementMinutes': 1,
-        'effectiveFromUtc': '2026-01-01T00:00:00Z',
-      },
-    ]);
+  {
+    'tariffId': 't1',
+    'tariffVersionId': 'v1',
+    'name': 'Дневной',
+    'tariffRuleVersionId': 'v1',
+    'versionNumber': 1,
+    'currencyCode': 'TJS',
+    'pricePerHourMinorUnits': 1500,
+    'minimumBillableMinutes': 0,
+    'roundingIncrementMinutes': 1,
+    'effectiveFromUtc': '2026-01-01T00:00:00Z',
+  },
+]);
 
 Map<String, dynamic> _money(int minor) => {'currencyCode': 'TJS', 'minorUnits': minor};
 
 /// Ответ сервера «что можно купить, сев за этот ПК»: цены и набор времени назначает он.
 Map<String, dynamic> _option(int minutes, {int pricePerHour = 1500}) => {
-      'minutes': minutes,
-      'billableMinutes': minutes,
-      'endsAtUtc': '2026-09-14T12:00:00Z',
-      'amount': _money(pricePerHour * minutes ~/ 60),
-      'balanceAfter': _money(100000),
-      'affordable': true,
-    };
+  'minutes': minutes,
+  'billableMinutes': minutes,
+  'endsAtUtc': '2026-09-14T12:00:00Z',
+  'amount': _money(pricePerHour * minutes ~/ 60),
+  'balanceAfter': _money(100000),
+  'affordable': true,
+};
 
 Map<String, dynamic> _offerTariff(
   String id,
@@ -57,24 +56,23 @@ Map<String, dynamic> _offerTariff(
   bool appliesNow = true,
   List<int> minutes = const [60, 120, 180, 300],
   int pricePerHour = 1500,
-}) =>
-    {
-      'tariffVersionId': id,
-      'tariffRuleVersionId': id,
-      'name': name,
-      'pricePerHour': _money(pricePerHour),
-      'appliesNow': appliesNow,
-      'options': appliesNow ? [for (final m in minutes) _option(m, pricePerHour: pricePerHour)] : [],
-    };
+}) => {
+  'tariffVersionId': id,
+  'tariffRuleVersionId': id,
+  'name': name,
+  'pricePerHour': _money(pricePerHour),
+  'appliesNow': appliesNow,
+  'options': appliesNow ? [for (final m in minutes) _option(m, pricePerHour: pricePerHour)] : [],
+};
 
 String _offersJson({List<Map<String, dynamic>>? tariffs}) => jsonEncode({
-      'seatLabel': 'PC-01',
-      'zoneName': 'Зал A',
-      'timeZone': 'Asia/Dushanbe',
-      'balance': _money(100000),
-      'tariffs': tariffs ?? [_offerTariff('v1', 'Дневной')],
-      'packages': [],
-    });
+  'seatLabel': 'PC-01',
+  'zoneName': 'Зал A',
+  'timeZone': 'Asia/Dushanbe',
+  'balance': _money(100000),
+  'tariffs': tariffs ?? [_offerTariff('v1', 'Дневной')],
+  'packages': [],
+});
 
 FakeHttpClient _serve({
   String seats = '[]',
@@ -82,14 +80,15 @@ FakeHttpClient _serve({
   String? tariffs,
   String? offers,
   (String, int)? offersError,
-}) =>
-    FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/branches/branch-1/seats' => (seats, 200),
-          '/api/me/branches/branch-1/tariffs' => (tariffs ?? _tariffsJson(), 200),
-          '/api/me/this-pc/start-offers' => offersError ?? (offers ?? _offersJson(), 200),
-          '/api/me/sessions/start' => start ?? ('{}', 500),
-          _ => ('[]', 200),
-        });
+}) => FakeHttpClient(
+  (request) => switch (request.url.path) {
+    '/api/me/branches/branch-1/seats' => (seats, 200),
+    '/api/me/branches/branch-1/tariffs' => (tariffs ?? _tariffsJson(), 200),
+    '/api/me/this-pc/start-offers' => offersError ?? (offers ?? _offersJson(), 200),
+    '/api/me/sessions/start' => start ?? ('{}', 500),
+    _ => ('[]', 200),
+  },
+);
 
 /// Второй шаг «Сесть за ПК»: код с монитора уже прочитан на первом, здесь только тариф и время.
 Widget harness(
@@ -97,32 +96,31 @@ Widget harness(
   void Function(SitDownOutcome?)? onClosed,
   bool? pinSet,
   String code = '482913',
-}) =>
-    MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: TextButton(
-            onPressed: () async {
-              final result = await Navigator.of(context).push<SitDownOutcome>(
-                MaterialPageRoute(
-                  builder: (_) => StartSessionScreen(
-                    api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
-                    branchId: 'branch-1',
-                    seatingCode: code,
-                    pinSet: pinSet,
-                  ),
-                ),
-              );
-              onClosed?.call(result);
-            },
-            child: const Text('открыть'),
-          ),
-        ),
+}) => MaterialApp(
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: Builder(
+    builder: (context) => Scaffold(
+      body: TextButton(
+        onPressed: () async {
+          final result = await Navigator.of(context).push<SitDownOutcome>(
+            MaterialPageRoute(
+              builder: (_) => StartSessionScreen(
+                api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+                branchId: 'branch-1',
+                seatingCode: code,
+                pinSet: pinSet,
+              ),
+            ),
+          );
+          onClosed?.call(result);
+        },
+        child: const Text('открыть'),
       ),
-    );
+    ),
+  ),
+);
 
 Future<void> open(WidgetTester tester) async {
   await tester.tap(find.text('открыть'));
@@ -133,7 +131,10 @@ void main() {
   // Клуб не завёл цены — начать игру из приложения нельзя. Раньше блок тарифов просто исчезал,
   // а кнопка оставалась серой: экран выглядел сломанным, хотя дело в настройках клуба.
   testWidgets('без тарифов экран объясняет, почему играть нельзя', (tester) async {
-    final http = _serve(seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]), offers: _offersJson(tariffs: []));
+    final http = _serve(
+      seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
+      offers: _offersJson(tariffs: []),
+    );
     await tester.pumpWidget(harness(http));
     await open(tester);
 
@@ -164,12 +165,16 @@ void main() {
   });
 
   testWidgets('цена времени приходит от сервера и стоит на кнопке', (tester) async {
-    final http = _serve(seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]));
+    final http = _serve(
+      seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
+    );
     await tester.pumpWidget(harness(http));
     await open(tester);
 
     // Код с монитора уходит с запросом: он же и доказывает, за каким ПК человек стоит.
-    final offersRequest = http.requests.firstWhere((r) => r.url.path == '/api/me/this-pc/start-offers');
+    final offersRequest = http.requests.firstWhere(
+      (r) => r.url.path == '/api/me/this-pc/start-offers',
+    );
     expect(offersRequest.url.queryParameters['seatingCode'], '482913');
     // Своей арифметики и отдельного расчёта цены в приложении нет.
     expect(http.paths, isNot(contains('/api/me/reservations/quote')));
@@ -179,7 +184,9 @@ void main() {
 
   // Варианты времени назначает сервер: приложение раньше держало свои три и не знало про пять часов.
   testWidgets('варианты времени и цены берутся из ответа сервера, включая 5 часов', (tester) async {
-    final http = _serve(seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]));
+    final http = _serve(
+      seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
+    );
     await tester.pumpWidget(harness(http));
     await open(tester);
 
@@ -195,7 +202,11 @@ void main() {
   testWidgets('сервер сузил набор времени, и лишнего на экране нет', (tester) async {
     final http = _serve(
       seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
-      offers: _offersJson(tariffs: [_offerTariff('v1', 'Дневной', minutes: [60, 120])]),
+      offers: _offersJson(
+        tariffs: [
+          _offerTariff('v1', 'Дневной', minutes: [60, 120]),
+        ],
+      ),
     );
     await tester.pumpWidget(harness(http));
     await open(tester);
@@ -225,11 +236,19 @@ void main() {
       offers: _offersJson(tariffs: [_offerTariff('v1', 'Утренний', appliesNow: false)]),
       tariffs: jsonEncode([
         {
-          'tariffId': 't1', 'tariffVersionId': 'v1', 'name': 'Утренний',
-          'tariffRuleVersionId': 'v1', 'versionNumber': 1, 'currencyCode': 'TJS',
-          'pricePerHourMinorUnits': 1500, 'minimumBillableMinutes': 0,
-          'roundingIncrementMinutes': 1, 'effectiveFromUtc': '2026-01-01T00:00:00Z',
-          'appliesOnDaysMask': 0, 'appliesFromMinuteOfDay': 480, 'appliesToMinuteOfDay': 960,
+          'tariffId': 't1',
+          'tariffVersionId': 'v1',
+          'name': 'Утренний',
+          'tariffRuleVersionId': 'v1',
+          'versionNumber': 1,
+          'currencyCode': 'TJS',
+          'pricePerHourMinorUnits': 1500,
+          'minimumBillableMinutes': 0,
+          'roundingIncrementMinutes': 1,
+          'effectiveFromUtc': '2026-01-01T00:00:00Z',
+          'appliesOnDaysMask': 0,
+          'appliesFromMinuteOfDay': 480,
+          'appliesToMinuteOfDay': 960,
           'appliesNow': false,
         },
       ]),
@@ -242,10 +261,9 @@ void main() {
     expect(find.textContaining('Сейчас недоступен'), findsOneWidget);
 
     // На экране есть и другие чипы (места, длительность) — берём именно тарифный.
-    final chip = tester.widget<ChoiceChip>(find.ancestor(
-      of: find.textContaining('Утренний'),
-      matching: find.byType(ChoiceChip),
-    ));
+    final chip = tester.widget<ChoiceChip>(
+      find.ancestor(of: find.textContaining('Утренний'), matching: find.byType(ChoiceChip)),
+    );
     expect(chip.onSelected, isNull);
   });
 
@@ -369,10 +387,9 @@ void main() {
     final http = _serve(
       seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
       // Два тарифа — предвыбирать нечего, игрок должен выбрать сам.
-      offers: _offersJson(tariffs: [
-        _offerTariff('v1', 'Дневной'),
-        _offerTariff('v2', 'Ночной', pricePerHour: 900),
-      ]),
+      offers: _offersJson(
+        tariffs: [_offerTariff('v1', 'Дневной'), _offerTariff('v2', 'Ночной', pricePerHour: 900)],
+      ),
     );
     await tester.pumpWidget(harness(http));
     await open(tester);
@@ -401,7 +418,9 @@ void main() {
   /// Про ПИН человек узнавал, только дойдя до ПК: экран лаунчера просит номер и код, которого
   /// нет, — и обещание «начните игру без оператора» кончалось дорогой к стойке.
   testWidgets('без ПИН-кода экран предупреждает и предлагает задать его здесь', (tester) async {
-    final http = _serve(seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]));
+    final http = _serve(
+      seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
+    );
     await tester.pumpWidget(harness(http, pinSet: false));
     await open(tester);
 
@@ -416,7 +435,9 @@ void main() {
 
   // Профиль ещё не прочитан: пугать предупреждением о том, чего мы не знаем, хуже молчания.
   testWidgets('пока про ПИН неизвестно, экран о нём молчит', (tester) async {
-    final http = _serve(seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]));
+    final http = _serve(
+      seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
+    );
     await tester.pumpWidget(harness(http));
     await open(tester);
 
@@ -426,7 +447,9 @@ void main() {
   // Выбирать на телефоне не обязательно: тот же прайс есть на экране ПК, и кому-то удобнее
   // решать, уже сев. Тогда телефон только впускает — это решает первый шаг.
   testWidgets('время можно выбрать на самом ПК', (tester) async {
-    final http = _serve(seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]));
+    final http = _serve(
+      seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
+    );
     SitDownOutcome? closedWith;
     await tester.pumpWidget(harness(http, onClosed: (result) => closedWith = result));
     await open(tester);

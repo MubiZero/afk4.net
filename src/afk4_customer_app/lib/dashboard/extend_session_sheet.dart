@@ -108,15 +108,17 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
         _shortOfMoney = error.message == BillingErrorCodeNames.insufficientBalance;
         // Раньше любой 409 объявлялся нехваткой денег, хотя сервер кладёт в тело свою причину:
         // тариф кончился, столько времени взять нельзя, сессию уже нельзя продлить.
-        _error = error.describe(l,
-            codes: {
-              BillingErrorCodeNames.insufficientBalance: l.customerSessionExtendErrBalance,
-              PlayerOfferErrorCodeNames.invalidTariff: l.customerTariffGone,
-              TariffErrorCodeNames.outsideItsHours: l.customerTariffOutsideHours,
-              PlayerOfferErrorCodeNames.invalidDuration: l.customerSessionErrDuration,
-            },
-            statuses: {404: l.customerSessionExtendErrGone},
-            fallback: l.customerSessionExtendErrGeneric);
+        _error = error.describe(
+          l,
+          codes: {
+            BillingErrorCodeNames.insufficientBalance: l.customerSessionExtendErrBalance,
+            PlayerOfferErrorCodeNames.invalidTariff: l.customerTariffGone,
+            TariffErrorCodeNames.outsideItsHours: l.customerTariffOutsideHours,
+            PlayerOfferErrorCodeNames.invalidDuration: l.customerSessionErrDuration,
+          },
+          statuses: {404: l.customerSessionExtendErrGone},
+          fallback: l.customerSessionExtendErrGeneric,
+        );
       });
       // Отказ обычно значит, что цены или баланс уже не те: варианты перечитываются.
       if (!error.isOffline && error.statusCode != 404) await _load();
@@ -138,7 +140,8 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
     final locale = Localizations.localeOf(context).languageCode;
     final offers = _offers;
     final choice = _choice;
-    String money(MoneyDto value) => formatMoney(value.minorUnits, value.currencyCode, locale: locale);
+    String money(MoneyDto value) =>
+        formatMoney(value.minorUnits, value.currencyCode, locale: locale);
 
     final unavailable = switch (offers?.unavailableReason) {
       PlayerOfferUnavailableReasonNames.packageSession => l.customerSessionExtendUnavailablePackage,
@@ -183,9 +186,9 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
                   onSelected: _pending || !option.affordable
                       ? null
                       : (_) => setState(() {
-                            _choice = option;
-                            _error = null;
-                          }),
+                          _choice = option;
+                          _error = null;
+                        }),
                 ),
             ],
           ),
@@ -226,7 +229,8 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
                       _pending
                           ? l.customerSessionExtendPending
                           : l.customerSessionExtendConfirm(
-                              formatDurationMinutes(l, choice?.minutes ?? defaultExtendMinutes)),
+                              formatDurationMinutes(l, choice?.minutes ?? defaultExtendMinutes),
+                            ),
                       _pending || choice == null ? null : () => _submit(choice),
                     )
                   : null,

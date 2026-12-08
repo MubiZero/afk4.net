@@ -200,7 +200,9 @@ void main() {
         Scaffold(
           body: QuickActions(
             moreLabel: 'Ещё',
-            actions: [for (final label in ['A', 'B', 'C', 'D', 'E']) action(label)],
+            actions: [
+              for (final label in ['A', 'B', 'C', 'D', 'E']) action(label),
+            ],
           ),
         ),
       ),

@@ -122,10 +122,7 @@ class LevelCard extends StatelessWidget {
             children: [
               Icon(Icons.military_tech_outlined, color: theme.colorScheme.primary),
               const SizedBox(width: Space.s2),
-              Text(
-                l.customerProgressLevel('${data.level}'),
-                style: theme.textTheme.headlineSmall,
-              ),
+              Text(l.customerProgressLevel('${data.level}'), style: theme.textTheme.headlineSmall),
             ],
           ),
           const SizedBox(height: Space.s2),
@@ -139,7 +136,9 @@ class LevelCard extends StatelessWidget {
             // подсчёт, который вот-вот сорвётся.
             toNext == null
                 ? l.customerProgressMaxLevel
-                : l.customerProgressToNext(formatDurationMinutes(l, toNext, rounding: DurationRounding.ceil)),
+                : l.customerProgressToNext(
+                    formatDurationMinutes(l, toNext, rounding: DurationRounding.ceil),
+                  ),
             style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
           ),
         ],
@@ -190,8 +189,9 @@ class _AchievementTile extends StatelessWidget {
                 const SizedBox(height: Space.s1),
                 Text(
                   _hintFor(l, achievement.code),
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -202,8 +202,9 @@ class _AchievementTile extends StatelessWidget {
           else
             Text(
               l.customerProgressLocked('${achievement.progress}', '${achievement.target}'),
-              style: theme.textTheme.labelMedium
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
         ],
       ),
@@ -214,32 +215,32 @@ class _AchievementTile extends StatelessWidget {
   /// Незнакомый код (сервер новее приложения) показывается своим кодом, а не прячется:
   /// пропавшее достижение выглядело бы как потерянное.
   static String _titleFor(L l, String code) => switch (code) {
-        PlayerAchievementCodes.firstVisit => l.customerAchievementFirstVisit,
-        PlayerAchievementCodes.regular => l.customerAchievementRegular,
-        PlayerAchievementCodes.veteran => l.customerAchievementVeteran,
-        PlayerAchievementCodes.nightOwl => l.customerAchievementNightOwl,
-        PlayerAchievementCodes.marathon => l.customerAchievementMarathon,
-        PlayerAchievementCodes.reviewer => l.customerAchievementReviewer,
-        _ => code,
-      };
+    PlayerAchievementCodes.firstVisit => l.customerAchievementFirstVisit,
+    PlayerAchievementCodes.regular => l.customerAchievementRegular,
+    PlayerAchievementCodes.veteran => l.customerAchievementVeteran,
+    PlayerAchievementCodes.nightOwl => l.customerAchievementNightOwl,
+    PlayerAchievementCodes.marathon => l.customerAchievementMarathon,
+    PlayerAchievementCodes.reviewer => l.customerAchievementReviewer,
+    _ => code,
+  };
 
   static String _hintFor(L l, String code) => switch (code) {
-        PlayerAchievementCodes.firstVisit => l.customerAchievementFirstVisitHint,
-        PlayerAchievementCodes.regular => l.customerAchievementRegularHint,
-        PlayerAchievementCodes.veteran => l.customerAchievementVeteranHint,
-        PlayerAchievementCodes.nightOwl => l.customerAchievementNightOwlHint,
-        PlayerAchievementCodes.marathon => l.customerAchievementMarathonHint,
-        PlayerAchievementCodes.reviewer => l.customerAchievementReviewerHint,
-        _ => '',
-      };
+    PlayerAchievementCodes.firstVisit => l.customerAchievementFirstVisitHint,
+    PlayerAchievementCodes.regular => l.customerAchievementRegularHint,
+    PlayerAchievementCodes.veteran => l.customerAchievementVeteranHint,
+    PlayerAchievementCodes.nightOwl => l.customerAchievementNightOwlHint,
+    PlayerAchievementCodes.marathon => l.customerAchievementMarathonHint,
+    PlayerAchievementCodes.reviewer => l.customerAchievementReviewerHint,
+    _ => '',
+  };
 
   static IconData _iconFor(String code) => switch (code) {
-        PlayerAchievementCodes.firstVisit => Icons.flag_outlined,
-        PlayerAchievementCodes.regular => Icons.repeat_rounded,
-        PlayerAchievementCodes.veteran => Icons.workspace_premium_outlined,
-        PlayerAchievementCodes.nightOwl => Icons.nightlight_outlined,
-        PlayerAchievementCodes.marathon => Icons.timer_outlined,
-        PlayerAchievementCodes.reviewer => Icons.rate_review_outlined,
-        _ => Icons.emoji_events_outlined,
-      };
+    PlayerAchievementCodes.firstVisit => Icons.flag_outlined,
+    PlayerAchievementCodes.regular => Icons.repeat_rounded,
+    PlayerAchievementCodes.veteran => Icons.workspace_premium_outlined,
+    PlayerAchievementCodes.nightOwl => Icons.nightlight_outlined,
+    PlayerAchievementCodes.marathon => Icons.timer_outlined,
+    PlayerAchievementCodes.reviewer => Icons.rate_review_outlined,
+    _ => Icons.emoji_events_outlined,
+  };
 }

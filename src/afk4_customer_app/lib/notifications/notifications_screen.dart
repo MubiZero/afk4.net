@@ -76,17 +76,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   IconData _icon(String templateKey) => switch (templateKey) {
-        NotificationTemplateKeys.playerBalanceToppedUp => Icons.account_balance_wallet_outlined,
-        NotificationTemplateKeys.playerOrderReady => Icons.restaurant_outlined,
-        NotificationTemplateKeys.playerReservationSoon ||
-        NotificationTemplateKeys.playerReservationConfirmed ||
-        NotificationTemplateKeys.playerReservationRejected =>
-          Icons.event_outlined,
-        NotificationTemplateKeys.playerReviewReplied => Icons.rate_review_outlined,
-        NotificationTemplateKeys.playerSessionEnding => Icons.timer_outlined,
-        NotificationTemplateKeys.playerBirthdayGift => Icons.cake_outlined,
-        _ => Icons.notifications_outlined,
-      };
+    NotificationTemplateKeys.playerBalanceToppedUp => Icons.account_balance_wallet_outlined,
+    NotificationTemplateKeys.playerOrderReady => Icons.restaurant_outlined,
+    NotificationTemplateKeys.playerReservationSoon ||
+    NotificationTemplateKeys.playerReservationConfirmed ||
+    NotificationTemplateKeys.playerReservationRejected => Icons.event_outlined,
+    NotificationTemplateKeys.playerReviewReplied => Icons.rate_review_outlined,
+    NotificationTemplateKeys.playerSessionEnding => Icons.timer_outlined,
+    NotificationTemplateKeys.playerBirthdayGift => Icons.cake_outlined,
+    _ => Icons.notifications_outlined,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -108,7 +107,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             )
           else if (_items.isEmpty)
             SliverFillRemaining(
-              child: EmptyState(icon: Icons.notifications_none_outlined, title: l.customerNotificationsEmpty),
+              child: EmptyState(
+                icon: Icons.notifications_none_outlined,
+                title: l.customerNotificationsEmpty,
+              ),
             )
           else
             SliverList.separated(
@@ -132,8 +134,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       const SizedBox(height: Space.s1),
                       Text(
                         formatDateTime(l, item.createdAtUtc, locale),
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),

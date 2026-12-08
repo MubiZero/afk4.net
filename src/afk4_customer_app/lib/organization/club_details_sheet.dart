@@ -81,11 +81,13 @@ class ClubDetailsSheet extends StatelessWidget {
                   if (club.pricePerHourFromMinorUnits != null)
                     _Line(
                       icon: Icons.payments_outlined,
-                      text: l.customerClubPickerPriceFrom(formatMoney(
-                        club.pricePerHourFromMinorUnits!,
-                        club.currencyCode ?? defaultCurrencyCode,
-                        locale: locale,
-                      )),
+                      text: l.customerClubPickerPriceFrom(
+                        formatMoney(
+                          club.pricePerHourFromMinorUnits!,
+                          club.currencyCode ?? defaultCurrencyCode,
+                          locale: locale,
+                        ),
+                      ),
                       accent: true,
                     ),
                   if (only != null) _HallDetails(hall: only, clock: clock),
@@ -110,7 +112,6 @@ class ClubDetailsSheet extends StatelessWidget {
       ),
     );
   }
-
 }
 
 /// Зал сети свёрнутой строкой: название, адрес и ответ на «открыт ли он сейчас». Зоны и
@@ -154,8 +155,9 @@ class _HallTile extends StatelessWidget {
                 if (address.isNotEmpty)
                   Text(
                     address,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 if (now != null)
                   Text(
@@ -206,8 +208,7 @@ class _HallDetails extends StatelessWidget {
         else
           // Свободные места показываются только у открытого зала: ночью свободны все, и
           // «свободно 20 из 20» позвало бы игрока к запертой двери.
-          for (final zone in hall.zones)
-            _ZoneRow(zone: zone, showFree: hall.isOpenAt(clock())),
+          for (final zone in hall.zones) _ZoneRow(zone: zone, showFree: hall.isOpenAt(clock())),
         const SizedBox(height: Space.s4),
         GroupHeader(l.customerClubDetailsHours),
         if (hall.workingHours.isEmpty)
@@ -256,7 +257,9 @@ class _Line extends StatelessWidget {
         children: [
           Icon(icon, size: IconSize.sm, color: color),
           const SizedBox(width: Space.s2),
-          Expanded(child: Text(text, style: theme.textTheme.bodyMedium?.copyWith(color: color))),
+          Expanded(
+            child: Text(text, style: theme.textTheme.bodyMedium?.copyWith(color: color)),
+          ),
         ],
       ),
     );
@@ -294,8 +297,8 @@ class _ZoneRow extends StatelessWidget {
                   free == null
                       ? l.customerClubDetailsZoneSeats(zone.seatCount)
                       : free == 0
-                          ? l.customerClubPickerNoFreeSeats
-                          : l.customerClubPickerFreeSeats('$free', '${zone.seatCount}'),
+                      ? l.customerClubPickerNoFreeSeats
+                      : l.customerClubPickerFreeSeats('$free', '${zone.seatCount}'),
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: free != null && free > 0
                         ? theme.colorScheme.primary
@@ -364,12 +367,12 @@ class _Schedule extends StatelessWidget {
   }
 
   static String _weekdayName(L l, int dayOfWeek) => switch (dayOfWeek) {
-        1 => l.customerWeekday1,
-        2 => l.customerWeekday2,
-        3 => l.customerWeekday3,
-        4 => l.customerWeekday4,
-        5 => l.customerWeekday5,
-        6 => l.customerWeekday6,
-        _ => l.customerWeekday7,
-      };
+    1 => l.customerWeekday1,
+    2 => l.customerWeekday2,
+    3 => l.customerWeekday3,
+    4 => l.customerWeekday4,
+    5 => l.customerWeekday5,
+    6 => l.customerWeekday6,
+    _ => l.customerWeekday7,
+  };
 }

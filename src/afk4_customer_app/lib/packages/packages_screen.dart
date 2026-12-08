@@ -130,9 +130,11 @@ class _PackagesScreenState extends State<PackagesScreen> {
       if (!mounted) return;
       setState(() {
         _buyingId = null;
-        _error = error.describe(l,
-            codes: {BillingErrorCodeNames.insufficientFunds: l.customerPackagesErrFunds},
-            fallback: l.customerPackagesErrGeneric);
+        _error = error.describe(
+          l,
+          codes: {BillingErrorCodeNames.insufficientFunds: l.customerPackagesErrFunds},
+          fallback: l.customerPackagesErrGeneric,
+        );
       });
     } catch (_) {
       // Любой другой сбой обязан вернуть кнопку в рабочее состояние: висящее «Покупаем…»
@@ -155,7 +157,12 @@ class _PackagesScreenState extends State<PackagesScreen> {
         if (!didPop) Navigator.of(context).pop(_walletChanged);
       },
       child: Scaffold(
-        appBar: nestedAppBar(context, title: l.customerPackagesTitle, place: widget.place, placeLogoUrl: widget.placeLogoUrl),
+        appBar: nestedAppBar(
+          context,
+          title: l.customerPackagesTitle,
+          place: widget.place,
+          placeLogoUrl: widget.placeLogoUrl,
+        ),
         body: RefreshIndicator(onRefresh: _load, child: _body(l)),
       ),
     );
@@ -280,7 +287,10 @@ class _OfferCard extends StatelessWidget {
             ),
           const SizedBox(height: Space.s3),
           PrimaryButton(
-            action: AppAction(busy ? l.customerPackagesBuying : l.customerPackagesBuy, anyBusy ? null : onBuy),
+            action: AppAction(
+              busy ? l.customerPackagesBuying : l.customerPackagesBuy,
+              anyBusy ? null : onBuy,
+            ),
           ),
         ],
       ),
@@ -289,11 +299,7 @@ class _OfferCard extends StatelessWidget {
 }
 
 class _MinePackageCard extends StatelessWidget {
-  const _MinePackageCard({
-    required this.package,
-    required this.locale,
-    required this.clock,
-  });
+  const _MinePackageCard({required this.package, required this.locale, required this.clock});
 
   final PlayerPackageDto package;
   final String locale;
@@ -325,8 +331,8 @@ class _MinePackageCard extends StatelessWidget {
             usable
                 ? l.customerPackagesLeft(formatPackageDuration(l, package.remainingSeconds))
                 : package.isSpent
-                    ? l.customerPackagesUsedUp
-                    : l.customerPackagesExpired,
+                ? l.customerPackagesUsedUp
+                : l.customerPackagesExpired,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: usable ? success : theme.colorScheme.onSurfaceVariant,
             ),
@@ -334,7 +340,8 @@ class _MinePackageCard extends StatelessWidget {
           if (package.expiresAtUtc != null && usable)
             Text(
               l.customerPackagesValidUntil(
-                  formatDateTime(l, package.expiresAtUtc!, locale, now: now)),
+                formatDateTime(l, package.expiresAtUtc!, locale, now: now),
+              ),
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
         ],

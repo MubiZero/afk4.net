@@ -70,8 +70,11 @@ class _PinSheetState extends State<PinSheet> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = error.describe(l,
-            statuses: {400: l.customerPinErrFormat('${PinPolicy.length}')}, fallback: l.customerPinErrSave);
+        _error = error.describe(
+          l,
+          statuses: {400: l.customerPinErrFormat('${PinPolicy.length}')},
+          fallback: l.customerPinErrSave,
+        );
       });
     }
   }
@@ -126,7 +129,10 @@ class _PinSheetState extends State<PinSheet> {
       ],
       actions: ActionStack(
         error: _error,
-        primary: AppAction(_saving ? l.customerPinSaving : l.customerPinSave, _saving ? null : _save),
+        primary: AppAction(
+          _saving ? l.customerPinSaving : l.customerPinSave,
+          _saving ? null : _save,
+        ),
       ),
     );
   }

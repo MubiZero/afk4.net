@@ -84,13 +84,15 @@ class _FriendsScreenState extends State<FriendsScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = error.describe(l,
-            codes: {
-              FriendRefusalCodes.self: l.customerFriendsErrSelf,
-              // Заявку отозвали или на неё уже ответили с другого экрана — повтор ничего не изменит.
-              FriendRefusalCodes.noSuchRequest: l.customerFriendsErrRequestGone,
-            },
-            fallback: l.customerFriendsErrGeneric);
+        _error = error.describe(
+          l,
+          codes: {
+            FriendRefusalCodes.self: l.customerFriendsErrSelf,
+            // Заявку отозвали или на неё уже ответили с другого экрана — повтор ничего не изменит.
+            FriendRefusalCodes.noSuchRequest: l.customerFriendsErrRequestGone,
+          },
+          fallback: l.customerFriendsErrGeneric,
+        );
       });
     } catch (_) {
       if (!mounted) return;
@@ -163,7 +165,8 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 name: request.displayName,
                 busy: _busy,
                 onAccept: () => _run(() => widget.api.acceptFriendRequest(request.friendRequestId)),
-                onDecline: () => _run(() => widget.api.declineFriendRequest(request.friendRequestId)),
+                onDecline: () =>
+                    _run(() => widget.api.declineFriendRequest(request.friendRequestId)),
               ),
             ),
           const SizedBox(height: Space.s6),
@@ -193,7 +196,9 @@ class _FriendsScreenState extends State<FriendsScreen> {
               padding: const EdgeInsets.only(bottom: Space.s1),
               child: Text(
                 request.displayName,
-                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
         ],
@@ -316,11 +321,17 @@ class _RequestRow extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: TextButton(onPressed: busy ? null : onDecline, child: Text(l.customerFriendsDecline)),
+                child: TextButton(
+                  onPressed: busy ? null : onDecline,
+                  child: Text(l.customerFriendsDecline),
+                ),
               ),
               const SizedBox(width: Space.s2),
               Expanded(
-                child: FilledButton(onPressed: busy ? null : onAccept, child: Text(l.customerFriendsAccept)),
+                child: FilledButton(
+                  onPressed: busy ? null : onAccept,
+                  child: Text(l.customerFriendsAccept),
+                ),
               ),
             ],
           ),

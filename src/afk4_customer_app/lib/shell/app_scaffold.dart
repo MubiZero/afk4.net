@@ -50,7 +50,8 @@ SliverAppBar appHeader(
 
   return SliverAppBar(
     pinned: true,
-    expandedHeight: 54 +
+    expandedHeight:
+        54 +
         titleBlock +
         (eyebrow == null ? 0 : scale.scale(20)) +
         (place == null ? 0 : scale.scale(22)) +
@@ -113,14 +114,13 @@ AppBar nestedAppBar(
   String? place,
   String? placeLogoUrl,
   List<Widget>? actions,
-}) =>
-    AppBar(
-      centerTitle: false,
-      toolbarHeight: _compactHeight(place),
-      actions: actions,
-      title: _CompactTitle(title: title, place: place, placeLogoUrl: placeLogoUrl),
-      flexibleSpace: const _HeaderBackground(),
-    );
+}) => AppBar(
+  centerTitle: false,
+  toolbarHeight: _compactHeight(place),
+  actions: actions,
+  title: _CompactTitle(title: title, place: place, placeLogoUrl: placeLogoUrl),
+  flexibleSpace: const _HeaderBackground(),
+);
 
 /// Строка клуба над заголовком добавляет высоты, а не сжимает заголовок.
 double _compactHeight(String? place) => place == null ? kToolbarHeight : kToolbarHeight + 18;
@@ -135,14 +135,14 @@ class _HeaderBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: Theme.of(context).canvasColor.withValues(alpha: 0.55)),
-            child: child ?? const SizedBox.expand(),
-          ),
-        ),
-      );
+    child: BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: Theme.of(context).canvasColor.withValues(alpha: 0.55)),
+        child: child ?? const SizedBox.expand(),
+      ),
+    ),
+  );
 }
 
 /// Заголовок компактной шапки: строка клуба и название экрана, тем же шрифтом, что у свёрнутой
@@ -213,7 +213,11 @@ class _PlaceMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final fallback = Icon(Icons.place_outlined, size: IconSize.xs, color: theme.colorScheme.primary);
+    final fallback = Icon(
+      Icons.place_outlined,
+      size: IconSize.xs,
+      color: theme.colorScheme.primary,
+    );
     final url = logoUrl;
     if (url == null || url.isEmpty) return fallback;
 

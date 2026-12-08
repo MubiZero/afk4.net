@@ -12,28 +12,32 @@ import 'support/fake_http.dart';
 
 PlayerApiClient _api(FakeHttpClient http) {
   final api = PlayerApiClient(baseUrl: 'https://api', httpClient: http);
-  api.updateSession(PlayerSession(
-    displayName: 'Азиз',
-    phoneVerified: true,
-    accessToken: 'token',
-    accessTokenExpiresAtUtc: DateTime.utc(2030),
-    refreshToken: 'refresh',
-    refreshTokenExpiresAtUtc: DateTime.utc(2030),
-  ));
+  api.updateSession(
+    PlayerSession(
+      displayName: 'Азиз',
+      phoneVerified: true,
+      accessToken: 'token',
+      accessTokenExpiresAtUtc: DateTime.utc(2030),
+      refreshToken: 'refresh',
+      refreshTokenExpiresAtUtc: DateTime.utc(2030),
+    ),
+  );
   return api;
 }
 
 Widget _harness(PlayerApiClient api, PcSignInLink link) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: PcSignInScreen(api: api, initialLink: link, enableCamera: false),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: PcSignInScreen(api: api, initialLink: link, enableCamera: false),
+);
 
 void main() {
   group('parsePcSignInLink', () {
     test('читает код и клуб из QR на мониторе', () {
-      final link = parsePcSignInLink('https://afk4.net/s/482913?o=11111111-1111-1111-1111-111111111111');
+      final link = parsePcSignInLink(
+        'https://afk4.net/s/482913?o=11111111-1111-1111-1111-111111111111',
+      );
       expect(link?.code, '482913');
       expect(link?.organizationId, '11111111-1111-1111-1111-111111111111');
     });
@@ -65,16 +69,20 @@ void main() {
   });
 
   testWidgets('ПК забрал заявку — «Вы вошли на ПК 07», клуб — из QR', (tester) async {
-    final http = FakeHttpClient((_) => (
-          jsonEncode({
-            'claimId': 'c1',
-            'status': 'redeemed',
-            'expiresAtUtc': '2030-01-01T00:00:00Z',
-            'seatLabel': 'ПК 07',
-          }),
-          200
-        ));
-    await tester.pumpWidget(_harness(_api(http), const PcSignInLink('482913', organizationId: 'org-2')));
+    final http = FakeHttpClient(
+      (_) => (
+        jsonEncode({
+          'claimId': 'c1',
+          'status': 'redeemed',
+          'expiresAtUtc': '2030-01-01T00:00:00Z',
+          'seatLabel': 'ПК 07',
+        }),
+        200,
+      ),
+    );
+    await tester.pumpWidget(
+      _harness(_api(http), const PcSignInLink('482913', organizationId: 'org-2')),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Вы вошли на ПК 07'), findsOneWidget);
@@ -115,7 +123,7 @@ void main() {
           'expiresAtUtc': '2030-01-01T00:00:00Z',
           'seatLabel': 'ПК 07',
         }),
-        200
+        200,
       );
     });
     await tester.pumpWidget(_harness(_api(http), const PcSignInLink('482913')));
@@ -137,21 +145,25 @@ void main() {
   // Одна дверь вместо двух: код с монитора ведёт к тарифу на телефоне, когда телефону есть из
   // чего выбрать — зал известен и QR этого же клуба.
   testWidgets('код своего клуба при известном зале ведёт к выбору тарифа', (tester) async {
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/branches/b1/seats' => (
-              jsonEncode([
-                {'seatId': 's1', 'seatName': 'ПК 07', 'zoneName': 'Зал', 'isAvailable': true}
-              ]),
-              200
-            ),
-          _ => ('[]', 200),
-        });
-    await tester.pumpWidget(MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: PcSignInScreen(api: _api(http), enableCamera: false, branchId: 'b1'),
-    ));
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/branches/b1/seats' => (
+          jsonEncode([
+            {'seatId': 's1', 'seatName': 'ПК 07', 'zoneName': 'Зал', 'isAvailable': true},
+          ]),
+          200,
+        ),
+        _ => ('[]', 200),
+      },
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: PcSignInScreen(api: _api(http), enableCamera: false, branchId: 'b1'),
+      ),
+    );
     await tester.enterText(find.byType(TextField), '482913');
     await tester.tap(find.text('Дальше'));
     await tester.pumpAndSettle();
@@ -162,21 +174,25 @@ void main() {
 
   // Зал неизвестен — на телефоне не из чего выбрать тариф, и ПК просто впускает игрока.
   testWidgets('без зала код сразу впускает на ПК', (tester) async {
-    final http = FakeHttpClient((_) => (
-          jsonEncode({
-            'claimId': 'c1',
-            'status': 'redeemed',
-            'expiresAtUtc': '2030-01-01T00:00:00Z',
-            'seatLabel': 'ПК 07',
-          }),
-          200
-        ));
-    await tester.pumpWidget(MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: PcSignInScreen(api: _api(http), enableCamera: false),
-    ));
+    final http = FakeHttpClient(
+      (_) => (
+        jsonEncode({
+          'claimId': 'c1',
+          'status': 'redeemed',
+          'expiresAtUtc': '2030-01-01T00:00:00Z',
+          'seatLabel': 'ПК 07',
+        }),
+        200,
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: PcSignInScreen(api: _api(http), enableCamera: false),
+      ),
+    );
     await tester.enterText(find.byType(TextField), '482913');
     await tester.tap(find.text('Дальше'));
     await tester.pumpAndSettle();

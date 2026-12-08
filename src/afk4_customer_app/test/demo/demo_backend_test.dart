@@ -13,7 +13,6 @@ void main() {
     backend = DemoBackend(latency: Duration.zero, clock: () => now);
   });
 
-
   Future<(int, dynamic)> call(String method, String path, [Object? body]) async {
     final request = http.Request(method, Uri.parse('http://demo$path'))
       ..headers['Authorization'] = 'Bearer ${DemoBackend.accessToken}'
@@ -29,18 +28,30 @@ void main() {
   Future<int> balance() async => balanceOf((await call('GET', '/api/me/dashboard')).$2);
 
   test('вход любым номером и кодом 1111', () async {
-    final (started, _) = await call('POST', '/api/public/register/start', {'phoneNumber': '+992930000000'});
+    final (started, _) = await call('POST', '/api/public/register/start', {
+      'phoneNumber': '+992930000000',
+    });
     expect(started, 200);
-    final (wrong, _) = await call('POST', '/api/public/register/confirm', {'phoneNumber': '+992930000000', 'code': '0000'});
+    final (wrong, _) = await call('POST', '/api/public/register/confirm', {
+      'phoneNumber': '+992930000000',
+      'code': '0000',
+    });
     expect(wrong, 400);
-    final (ok, _) = await call('POST', '/api/public/register/confirm', {'phoneNumber': '+992930000000', 'code': DemoBackend.smsCode});
+    final (ok, _) = await call('POST', '/api/public/register/confirm', {
+      'phoneNumber': '+992930000000',
+      'code': DemoBackend.smsCode,
+    });
     expect(ok, 200);
   });
 
   test('пополнение у стойки ждёт администратора, через 5 с деньги на балансе', () async {
     final was = await balance();
-    final (status, intent) = await call('POST', '/api/me/wallet/top-up-intent',
-        {'amountMinorUnits': 5000, 'currencyCode': 'TJS', 'method': 'counter', 'idempotencyKey': 'k1'});
+    final (status, intent) = await call('POST', '/api/me/wallet/top-up-intent', {
+      'amountMinorUnits': 5000,
+      'currencyCode': 'TJS',
+      'method': 'counter',
+      'idempotencyKey': 'k1',
+    });
     expect(status, 200);
     expect(PlayerTopUpIntentDto.fromJson(intent as Map<String, dynamic>).state, 'pending');
     expect(await balance(), was);
@@ -56,8 +67,11 @@ void main() {
   });
 
   test('ожидающее пополнение можно отменить', () async {
-    final (_, intent) = await call('POST', '/api/me/wallet/top-up-intent',
-        {'amountMinorUnits': 5000, 'method': 'counter', 'idempotencyKey': 'k2'});
+    final (_, intent) = await call('POST', '/api/me/wallet/top-up-intent', {
+      'amountMinorUnits': 5000,
+      'method': 'counter',
+      'idempotencyKey': 'k2',
+    });
     final id = (intent as Map)['paymentIntentId'];
     final (status, cancelled) = await call('DELETE', '/api/me/wallet/top-up-intents/$id');
     expect(status, 200);
@@ -66,13 +80,22 @@ void main() {
 
   test('бар и бонусы включены', () async {
     final (_, body) = await call('GET', '/api/me/features');
-    expect((body as Map)['features'],
-        containsAll([PlatformFeatureNames.playerShop, PlatformFeatureNames.loyalty, PlatformFeatureNames.onlineBooking]));
+    expect(
+      (body as Map)['features'],
+      containsAll([
+        PlatformFeatureNames.playerShop,
+        PlatformFeatureNames.loyalty,
+        PlatformFeatureNames.onlineBooking,
+      ]),
+    );
   });
 
   test('вход на ПК по коду: заявка принята сразу, идёт сессия, деньги списаны', () async {
     final was = await balance();
-    final (status, claim) = await call('POST', '/api/me/devices/sign-in-claims', {'seatingCode': '418207', 'idempotencyKey': 'c1'});
+    final (status, claim) = await call('POST', '/api/me/devices/sign-in-claims', {
+      'seatingCode': '418207',
+      'idempotencyKey': 'c1',
+    });
     expect(status, 200);
     final dto = PlayerSignInClaimDto.fromJson(claim as Map<String, dynamic>);
     expect(dto.status, 'redeemed');
@@ -87,42 +110,69 @@ void main() {
 
   test('старт сессии с телефона списывает по тарифу, денег мало — 409', () async {
     final was = await balance();
-    final (ok, _) = await call('POST', '/api/me/sessions/start',
-        {'seatingCode': '418207', 'tariffRuleVersionId': 'trv-t1', 'durationMinutes': 60, 'idempotencyKey': 's1'});
+    final (ok, _) = await call('POST', '/api/me/sessions/start', {
+      'seatingCode': '418207',
+      'tariffRuleVersionId': 'trv-t1',
+      'durationMinutes': 60,
+      'idempotencyKey': 's1',
+    });
     expect(ok, 200);
     expect(await balance(), was - 60 * 14);
     final (_, dashboard) = await call('GET', '/api/me/dashboard');
-    final sessionId = PlayerDashboardDto.fromJson(dashboard as Map<String, dynamic>).activeSession!.sessionId;
-    final (tooMuch, _) = await call('POST', '/api/me/sessions/$sessionId/extend', {'additionalMinutes': 6000, 'idempotencyKey': 'e0'});
+    final sessionId = PlayerDashboardDto.fromJson(
+      dashboard as Map<String, dynamic>,
+    ).activeSession!.sessionId;
+    final (tooMuch, _) = await call('POST', '/api/me/sessions/$sessionId/extend', {
+      'additionalMinutes': 6000,
+      'idempotencyKey': 'e0',
+    });
     expect(tooMuch, 409);
   });
 
   test('продление: предложения с ценой, списание и больше времени', () async {
-    await call('POST', '/api/me/sessions/start',
-        {'seatingCode': '1', 'tariffRuleVersionId': 'trv-t1', 'durationMinutes': 60, 'idempotencyKey': 's2'});
+    await call('POST', '/api/me/sessions/start', {
+      'seatingCode': '1',
+      'tariffRuleVersionId': 'trv-t1',
+      'durationMinutes': 60,
+      'idempotencyKey': 's2',
+    });
     final (_, dashboard) = await call('GET', '/api/me/dashboard');
     final session = PlayerDashboardDto.fromJson(dashboard as Map<String, dynamic>).activeSession!;
     final (_, offers) = await call('GET', '/api/me/sessions/${session.sessionId}/extend-offers');
     final options = PlayerExtendOffersDto.fromJson(offers as Map<String, dynamic>).options;
     expect(options.map((o) => o.minutes), [30, 60, 120]);
     final was = await balance();
-    final (status, _) = await call('POST', '/api/me/sessions/${session.sessionId}/extend', {'additionalMinutes': 30, 'idempotencyKey': 'e1'});
+    final (status, _) = await call('POST', '/api/me/sessions/${session.sessionId}/extend', {
+      'additionalMinutes': 30,
+      'idempotencyKey': 'e1',
+    });
     expect(status, 204);
     expect(await balance(), was - 30 * 14);
     final (_, after) = await call('GET', '/api/me/dashboard');
-    expect(PlayerDashboardDto.fromJson(after as Map<String, dynamic>).activeSession!.remainingSeconds, 90 * 60);
+    expect(
+      PlayerDashboardDto.fromJson(after as Map<String, dynamic>).activeSession!.remainingSeconds,
+      90 * 60,
+    );
   });
 
   test('встать раньше: остаток возвращается, сессии больше нет', () async {
-    await call('POST', '/api/me/sessions/start',
-        {'seatingCode': '1', 'tariffRuleVersionId': 'trv-t1', 'durationMinutes': 60, 'idempotencyKey': 's3'});
+    await call('POST', '/api/me/sessions/start', {
+      'seatingCode': '1',
+      'tariffRuleVersionId': 'trv-t1',
+      'durationMinutes': 60,
+      'idempotencyKey': 's3',
+    });
     final (_, dashboard) = await call('GET', '/api/me/dashboard');
-    final sessionId = PlayerDashboardDto.fromJson(dashboard as Map<String, dynamic>).activeSession!.sessionId;
+    final sessionId = PlayerDashboardDto.fromJson(
+      dashboard as Map<String, dynamic>,
+    ).activeSession!.sessionId;
     now = now.add(const Duration(minutes: 20));
     final (_, quote) = await call('GET', '/api/me/sessions/$sessionId/end-quote');
     expect(PlayerEndQuoteDto.fromJson(quote as Map<String, dynamic>).refund.minorUnits, 40 * 14);
     final was = await balance();
-    final (status, _) = await call('POST', '/api/me/sessions/$sessionId/end', {'idempotencyKey': 'x1'});
+    final (status, _) = await call('POST', '/api/me/sessions/$sessionId/end', {
+      'idempotencyKey': 'x1',
+    });
     expect(status, 200);
     expect(await balance(), was + 40 * 14);
     final (_, after) = await call('GET', '/api/me/dashboard');
@@ -146,12 +196,12 @@ void main() {
   test('бронь замораживает деньги по выбранному тарифу, активных не больше трёх', () async {
     final starts = now.add(const Duration(days: 2));
     Future<int> book(int i) async => (await call('POST', '/api/me/reservations', {
-          'branchId': DemoBackend.rudakiBranchId,
-          'tariffVersionId': 'tv-t2',
-          'startsAtUtc': starts.add(Duration(hours: i * 3)).toIso8601String(),
-          'endsAtUtc': starts.add(Duration(hours: i * 3 + 1)).toIso8601String(),
-          'idempotencyKey': 'rr$i',
-        })).$1;
+      'branchId': DemoBackend.rudakiBranchId,
+      'tariffVersionId': 'tv-t2',
+      'startsAtUtc': starts.add(Duration(hours: i * 3)).toIso8601String(),
+      'endsAtUtc': starts.add(Duration(hours: i * 3 + 1)).toIso8601String(),
+      'idempotencyKey': 'rr$i',
+    })).$1;
     final (_, quote) = await call('POST', '/api/me/reservations/quote', {
       'tariffVersionId': 'tv-t2',
       'startsAtUtc': starts.toIso8601String(),
@@ -160,7 +210,10 @@ void main() {
     expect(ReservationQuoteDto.fromJson(quote as Map<String, dynamic>).amountMinorUnits, 60 * 20);
     expect(await book(0), 200);
     final (_, dashboard) = await call('GET', '/api/me/dashboard');
-    expect(PlayerDashboardDto.fromJson(dashboard as Map<String, dynamic>).heldBalance.minorUnits, greaterThanOrEqualTo(60 * 20));
+    expect(
+      PlayerDashboardDto.fromJson(dashboard as Map<String, dynamic>).heldBalance.minorUnits,
+      greaterThanOrEqualTo(60 * 20),
+    );
     expect(await book(1), 200); // третья активная вместе с засеянной
     expect(await book(2), 409);
   });
@@ -169,13 +222,18 @@ void main() {
     final (_, list) = await call('GET', '/api/me/reservations');
     final id = ((list as List).first as Map)['reservationId'];
     final moved = now.add(const Duration(days: 3));
-    final (status, body) = await call('PATCH', '/api/me/reservations/$id', {'startsAtUtc': moved.toIso8601String()});
+    final (status, body) = await call('PATCH', '/api/me/reservations/$id', {
+      'startsAtUtc': moved.toIso8601String(),
+    });
     expect(status, 200);
     expect(PlayerReservationDto.fromJson(body as Map<String, dynamic>).startsAtUtc, moved);
     final (cancel, _) = await call('DELETE', '/api/me/reservations/$id');
     expect(cancel, 200);
     final (_, dashboard) = await call('GET', '/api/me/dashboard');
-    expect(PlayerDashboardDto.fromJson(dashboard as Map<String, dynamic>).heldBalance.minorUnits, 0);
+    expect(
+      PlayerDashboardDto.fromJson(dashboard as Map<String, dynamic>).heldBalance.minorUnits,
+      0,
+    );
   });
 
   test('бронь на компанию и её отмена', () async {
@@ -189,14 +247,19 @@ void main() {
     expect(status, 200);
     final dto = PlayerReservationGroupDto.fromJson(group as Map<String, dynamic>);
     expect(dto.reservations, hasLength(3));
-    final (cancel, _) = await call('DELETE', '/api/me/reservations/group/${dto.reservationGroupId}');
+    final (cancel, _) = await call(
+      'DELETE',
+      '/api/me/reservations/group/${dto.reservationGroupId}',
+    );
     expect(cancel, 200);
   });
 
   test('бар: заказ к месту и его отмена возвращает деньги', () async {
     final was = await balance();
     final (status, order) = await call('POST', '/api/me/shop/orders', {
-      'lines': [{'productId': 'shop-1', 'quantity': 2}],
+      'lines': [
+        {'productId': 'shop-1', 'quantity': 2},
+      ],
       'idempotencyKey': 'o1',
     });
     expect(status, 200);
@@ -207,7 +270,10 @@ void main() {
   });
 
   test('отзывы клуба, профиль и ПИН отвечают', () async {
-    final (reviews, page) = await call('GET', '/api/public/organizations/${DemoBackend.organizationId}/reviews');
+    final (reviews, page) = await call(
+      'GET',
+      '/api/public/organizations/${DemoBackend.organizationId}/reviews',
+    );
     expect(reviews, 200);
     expect(ClubReviewsPageDto.fromJson(page as Map<String, dynamic>).items, isNotEmpty);
     expect((await call('PATCH', '/api/me/profile', {'preferredLocale': 'tg'})).$1, 200);
@@ -215,12 +281,17 @@ void main() {
   });
 
   test('покупка пакета дороже баланса — 409, баланс не уходит в минус', () async {
-    final (status, _) = await call('POST',
-        '/api/me/branches/${DemoBackend.rudakiBranchId}/packages/${DemoBackend.nightPackageId}/purchase',
-        {'idempotencyKey': 'p1'});
+    final (status, _) = await call(
+      'POST',
+      '/api/me/branches/${DemoBackend.rudakiBranchId}/packages/${DemoBackend.nightPackageId}/purchase',
+      {'idempotencyKey': 'p1'},
+    );
     expect(status, 409);
     final (_, dashboard) = await call('GET', '/api/me/dashboard');
-    expect(PlayerDashboardDto.fromJson(dashboard as Map<String, dynamic>).walletBalance.minorUnits, greaterThanOrEqualTo(0));
+    expect(
+      PlayerDashboardDto.fromJson(dashboard as Map<String, dynamic>).walletBalance.minorUnits,
+      greaterThanOrEqualTo(0),
+    );
   });
 
   test('неизвестный путь — 501 demo_unsupported и запись в unhandled', () async {

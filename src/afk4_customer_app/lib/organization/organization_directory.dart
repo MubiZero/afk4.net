@@ -14,22 +14,21 @@ class OrganizationDirectoryException implements Exception {
   /// читает как поломку клуба и звонит в поддержку, а причина — его собственный интернет.
   /// Пустой statusCode сам по себе этого не говорит: его же получает ответ, который пришёл,
   /// но не разобрался.
-  const OrganizationDirectoryException.offline()
-      : statusCode = null,
-        isOffline = true;
+  const OrganizationDirectoryException.offline() : statusCode = null, isOffline = true;
 
   final int? statusCode;
   final bool isOffline;
 
   @override
-  String toString() => 'OrganizationDirectoryException(statusCode: $statusCode, offline: $isOffline)';
+  String toString() =>
+      'OrganizationDirectoryException(statusCode: $statusCode, offline: $isOffline)';
 }
 
 /// Публичный каталог клубов. Читается до входа: у мобильного приложения нет поддомена, из
 /// которого веб-сборка берёт организацию, а войти без неё нельзя.
 class OrganizationDirectory {
   OrganizationDirectory({required this.baseUrl, http.Client? httpClient})
-      : _http = httpClient ?? http.Client();
+    : _http = httpClient ?? http.Client();
 
   final String baseUrl;
   final http.Client _http;
@@ -84,7 +83,8 @@ class OrganizationDirectory {
 
     try {
       return ClubReviewsPageDto.fromJson(
-          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>);
+        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+      );
     } catch (_) {
       throw const OrganizationDirectoryException(null);
     }

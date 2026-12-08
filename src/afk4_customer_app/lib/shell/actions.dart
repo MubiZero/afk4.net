@@ -236,10 +236,10 @@ class PinnedActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(Space.screen, Space.s2, Space.screen, Space.s4),
-          child: child,
-        ),
-      );
+    top: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(Space.screen, Space.s2, Space.screen, Space.s4),
+      child: child,
+    ),
+  );
 }

@@ -14,57 +14,63 @@ Map<String, dynamic> _friend({
   String name = 'Далер',
   String? club,
   String? hall,
-}) =>
-    {
-      'platformPersonId': id,
-      'displayName': name,
-      if (club != null) 'presence': {'organizationName': club, 'branchName': hall ?? ''},
-    };
+}) => {
+  'platformPersonId': id,
+  'displayName': name,
+  if (club != null) 'presence': {'organizationName': club, 'branchName': hall ?? ''},
+};
 
 Map<String, dynamic> _request({String id = 'r1', String name = 'Ясин'}) => {
-      'friendRequestId': id,
-      'platformPersonId': 'p3',
-      'displayName': name,
-      // Сервер отдаёт это поле всегда (FriendRequestDto.CreatedAtUtc не обнуляемое) — заглушка
-      // повторяет ответ целиком, а не то подмножество, которым пользуется экран сегодня.
-      'createdAtUtc': '2026-09-14T10:00:00Z',
-    };
+  'friendRequestId': id,
+  'platformPersonId': 'p3',
+  'displayName': name,
+  // Сервер отдаёт это поле всегда (FriendRequestDto.CreatedAtUtc не обнуляемое) — заглушка
+  // повторяет ответ целиком, а не то подмножество, которым пользуется экран сегодня.
+  'createdAtUtc': '2026-09-14T10:00:00Z',
+};
 
 String _view({
   List<Map<String, dynamic>> friends = const [],
   List<Map<String, dynamic>> incoming = const [],
   List<Map<String, dynamic>> outgoing = const [],
   bool showsPresence = true,
-}) =>
-    jsonEncode({
-      'friends': friends,
-      'incoming': incoming,
-      'outgoing': outgoing,
-      'showsPresence': showsPresence,
-    });
+}) => jsonEncode({
+  'friends': friends,
+  'incoming': incoming,
+  'outgoing': outgoing,
+  'showsPresence': showsPresence,
+});
 
 Widget harness(PlayerApiClient api) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: FriendsScreen(api: api),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: FriendsScreen(api: api),
+);
 
 PlayerApiClient clientWith(FakeHttpClient http) =>
     PlayerApiClient(baseUrl: 'https://api', httpClient: http);
 
 FakeHttpClient _serve({String? list, String? afterAction}) => FakeHttpClient((request) {
-      if (request.url.path == '/api/me/friends' && request.method == 'GET') {
-        return (list ?? _view(), 200);
-      }
-      return (afterAction ?? list ?? _view(), 200);
-    });
+  if (request.url.path == '/api/me/friends' && request.method == 'GET') {
+    return (list ?? _view(), 200);
+  }
+  return (afterAction ?? list ?? _view(), 200);
+});
 
 void main() {
   testWidgets('друг в зале показан вместе с клубом и залом', (tester) async {
-    await tester.pumpWidget(harness(clientWith(_serve(
-      list: _view(friends: [_friend(club: 'CyberX', hall: 'На Рудаки')]),
-    ))));
+    await tester.pumpWidget(
+      harness(
+        clientWith(
+          _serve(
+            list: _view(
+              friends: [_friend(club: 'CyberX', hall: 'На Рудаки')],
+            ),
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Далер'), findsOneWidget);
@@ -89,7 +95,9 @@ void main() {
   testWidgets('пришедшая заявка принимается и отклоняется', (tester) async {
     final http = _serve(
       list: _view(incoming: [_request()]),
-      afterAction: _view(friends: [_friend(id: 'p3', name: 'Ясин')]),
+      afterAction: _view(
+        friends: [_friend(id: 'p3', name: 'Ясин')],
+      ),
     );
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
@@ -104,7 +112,10 @@ void main() {
   });
 
   testWidgets('заявка по номеру уходит и поле очищается', (tester) async {
-    final http = _serve(list: _view(), afterAction: _view(outgoing: [_request(name: 'Далер')]));
+    final http = _serve(
+      list: _view(),
+      afterAction: _view(outgoing: [_request(name: 'Далер')]),
+    );
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
 
@@ -120,9 +131,9 @@ void main() {
   // Свой номер — единственный отказ, который приложение показывает словами: про чужие номера
   // сервер молчит намеренно.
   testWidgets('свой номер объясняется, а не выглядит общим сбоем', (tester) async {
-    final http = FakeHttpClient((request) => request.method == 'GET'
-        ? (_view(), 200)
-        : ('{"error":"friend_self"}', 409));
+    final http = FakeHttpClient(
+      (request) => request.method == 'GET' ? (_view(), 200) : ('{"error":"friend_self"}', 409),
+    );
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
 

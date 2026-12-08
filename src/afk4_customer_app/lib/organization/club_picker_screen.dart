@@ -128,10 +128,7 @@ class _ClubPickerScreenState extends State<ClubPickerScreen> {
   }
 
   void _openReviews(Organization club) {
-    showAppSheet<void>(
-      context,
-      (_) => ClubReviewsSheet(directory: widget.directory, club: club),
-    );
+    showAppSheet<void>(context, (_) => ClubReviewsSheet(directory: widget.directory, club: club));
   }
 
   void _openDetails(Organization club) {
@@ -246,9 +243,7 @@ class _ClubPickerScreenState extends State<ClubPickerScreen> {
 
   /// Есть ли вообще у кого-то координаты: без них «рядом со мной» нечем считать.
   bool get _anyClubHasPoint => switch (_load) {
-    _Ready(clubs: final clubs) => clubs.any(
-      (club) => club.places.any((place) => place.hasPoint),
-    ),
+    _Ready(clubs: final clubs) => clubs.any((club) => club.places.any((place) => place.hasPoint)),
     _ => false,
   };
 
@@ -265,18 +260,19 @@ class _ClubPickerScreenState extends State<ClubPickerScreen> {
     });
 
     if (result.point != null) return;
-    showToast(context, result.outcome == NearbyOutcome.denied
-            ? l.customerClubPickerNearbyDenied
-            : l.customerClubPickerNearbyUnavailable);
+    showToast(
+      context,
+      result.outcome == NearbyOutcome.denied
+          ? l.customerClubPickerNearbyDenied
+          : l.customerClubPickerNearbyUnavailable,
+    );
   }
 
   /// Клубы выбранного города. Сеть считается «в городе», если там есть хотя бы один её зал.
   List<Organization> _inCity(List<Organization> clubs) {
     final city = _city;
     if (city == null) return _byDistance(clubs);
-    return clubs
-        .where((club) => club.places.any((place) => place.city == city))
-        .toList();
+    return clubs.where((club) => club.places.any((place) => place.city == city)).toList();
   }
 
   /// Ближние первыми — когда игрок сам попросил. Клубы без координат уходят вниз: выдать их за
@@ -407,57 +403,65 @@ class _ClubPickerScreenState extends State<ClubPickerScreen> {
   List<Widget> _buildBody(L l) {
     Widget fill(Widget child) => SliverFillRemaining(child: child);
     return switch (_load) {
-      _Loading() => [SliverToBoxAdapter(child: ListSkeleton(rows: 2, rowHeight: 180, label: l.customerCommonLoading))],
+      _Loading() => [
+        SliverToBoxAdapter(
+          child: ListSkeleton(rows: 2, rowHeight: 180, label: l.customerCommonLoading),
+        ),
+      ],
       _Failed(offline: final offline) => [
-          fill(offline
+        fill(
+          offline
               ? LoadFailure.offline(message: l.customerErrorOffline, onRetry: _fetch)
-              : LoadFailure(message: l.customerClubPickerError, onRetry: _fetch)),
-        ],
+              : LoadFailure(message: l.customerClubPickerError, onRetry: _fetch),
+        ),
+      ],
       _Ready(clubs: final clubs) when clubs.isEmpty => [
-          fill(EmptyState(icon: Icons.storefront_outlined, title: l.customerClubPickerEmpty)),
-        ],
+        fill(EmptyState(icon: Icons.storefront_outlined, title: l.customerClubPickerEmpty)),
+      ],
       _Ready(clubs: final clubs) when _inCity(clubs).isEmpty => [
-          fill(EmptyState(
+        fill(
+          EmptyState(
             icon: Icons.storefront_outlined,
             title: l.customerClubPickerEmpty,
             action: SecondaryButton(
               action: AppAction(l.customerClubPickerAllCities, () => setState(() => _city = null)),
             ),
-          )),
-        ],
+          ),
+        ),
+      ],
       _Ready(clubs: final clubs) => switch (_view) {
-          _View.list => [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, Space.s6),
-                sliver: SliverList.list(
-                  children: [
-                    ..._myClubsSection(l, clubs),
-                    for (final club in _inCity(clubs)) ...[
-                      ClubCard(
-                        club: club,
-                        distanceMeters: _distanceMeters(club),
-                        onTap: () => widget.onSelected(club),
-                        onOpenReviews: () => _openReviews(club),
-                        onOpenDetails: () => _openDetails(club),
-                      ),
-                      const SizedBox(height: Space.s4),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          // Карта показывает то же, что список: выбранный город сужает оба, иначе переключение
-          // вида молча отменяло бы фильтр. Высота — остаток экрана; шапка витрины уезжает
-          // вверх, и карта занимает его целиком.
-          _View.map => [
-              SliverFillRemaining(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, Space.s6),
-                  child: ClubMap(clubs: _inCity(clubs), onSelected: widget.onSelected),
-                ),
-              ),
-            ],
-        },
+        _View.list => [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, Space.s6),
+            sliver: SliverList.list(
+              children: [
+                ..._myClubsSection(l, clubs),
+                for (final club in _inCity(clubs)) ...[
+                  ClubCard(
+                    club: club,
+                    distanceMeters: _distanceMeters(club),
+                    onTap: () => widget.onSelected(club),
+                    onOpenReviews: () => _openReviews(club),
+                    onOpenDetails: () => _openDetails(club),
+                  ),
+                  const SizedBox(height: Space.s4),
+                ],
+              ],
+            ),
+          ),
+        ],
+        // Карта показывает то же, что список: выбранный город сужает оба, иначе переключение
+        // вида молча отменяло бы фильтр. Высота — остаток экрана; шапка витрины уезжает
+        // вверх, и карта занимает его целиком.
+        _View.map => [
+          SliverFillRemaining(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, Space.s6),
+              child: ClubMap(clubs: _inCity(clubs), onSelected: widget.onSelected),
+            ),
+          ),
+        ],
+      },
     };
   }
 }
@@ -480,12 +484,12 @@ class _PinnedSearch extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => ColoredBox(
-        color: background,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.screen, vertical: Space.s2),
-          child: Align(alignment: Alignment.center, child: child),
-        ),
-      );
+    color: background,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Space.screen, vertical: Space.s2),
+      child: Align(alignment: Alignment.center, child: child),
+    ),
+  );
 
   @override
   bool shouldRebuild(_PinnedSearch oldDelegate) =>
@@ -508,11 +512,7 @@ class _SectionTitle extends StatelessWidget {
 /// Свой клуб строкой: название, остаток кошелька и переход. Придержанное показывается
 /// отдельно — иначе игрок не поймёт, почему остаток меньше, чем он помнит.
 class _MyClubRow extends StatelessWidget {
-  const _MyClubRow({
-    required this.club,
-    required this.here,
-    required this.onOpen,
-  });
+  const _MyClubRow({required this.club, required this.here, required this.onOpen});
 
   final MyClubDto club;
   final bool here;
@@ -532,13 +532,7 @@ class _MyClubRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              formatMoney(
-                club.walletBalanceMinorUnits,
-                club.currencyCode,
-                locale: locale,
-              ),
-            ),
+            Text(formatMoney(club.walletBalanceMinorUnits, club.currencyCode, locale: locale)),
             if (club.heldMinorUnits > 0)
               Text(
                 '${l.customerWalletHeld}: '
@@ -552,9 +546,7 @@ class _MyClubRow extends StatelessWidget {
         trailing: here
             ? Text(
                 l.customerClubsHere,
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: theme.colorScheme.primary,
-                ),
+                style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
               )
             : TextButton(onPressed: onOpen, child: Text(l.customerClubsOpen)),
         // Нажимается и текущий клуб — это и есть дорога назад для того, кто передумал

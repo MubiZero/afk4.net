@@ -24,8 +24,9 @@ class PurchasesTab extends StatefulWidget {
 }
 
 class _PurchasesTabState extends State<PurchasesTab> {
-  late final CursorListController<PlayerPurchaseDto> _list =
-      CursorListController((cursor) => widget.api.getPurchases(cursor: cursor));
+  late final CursorListController<PlayerPurchaseDto> _list = CursorListController(
+    (cursor) => widget.api.getPurchases(cursor: cursor),
+  );
 
   @override
   void dispose() {
@@ -70,7 +71,9 @@ class _PurchaseCard extends StatelessWidget {
               children: [
                 Text(
                   formatDateTime(l, purchase.createdAtUtc, locale),
-                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 Text(
                   formatMoney(purchase.totalMinorUnits, purchase.currencyCode, locale: locale),

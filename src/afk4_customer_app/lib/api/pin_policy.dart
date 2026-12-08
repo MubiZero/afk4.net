@@ -13,6 +13,5 @@ class PinPolicy {
   /// Ровно шесть цифр и ничего кроме — то же, что проверит сервер. Цифры именно ASCII:
   /// арабо-индийские выглядят цифрами, но второй раз на другой раскладке их не набрать.
   static bool isWellFormed(String pin) =>
-      pin.length == length &&
-      pin.codeUnits.every((unit) => unit >= 0x30 && unit <= 0x39);
+      pin.length == length && pin.codeUnits.every((unit) => unit >= 0x30 && unit <= 0x39);
 }

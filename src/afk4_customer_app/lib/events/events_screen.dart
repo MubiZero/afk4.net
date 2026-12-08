@@ -83,14 +83,18 @@ class _EventsScreenState extends State<EventsScreen> {
       body: event.isFree
           ? l.customerEventsConfirmFree
           : l.customerEventsConfirmPaid(
-              formatMoney(event.entryFee.minorUnits, event.entryFee.currencyCode, locale: locale)),
+              formatMoney(event.entryFee.minorUnits, event.entryFee.currencyCode, locale: locale),
+            ),
       cancelLabel: l.customerEventsDismiss,
       confirmLabel: l.customerEventsRegister,
     );
     if (!confirmed || !mounted) return;
 
-    await _run(event, () => widget.api.registerForEvent(event.tournamentId),
-        toast: l.customerEventsRegisteredToast(event.title));
+    await _run(
+      event,
+      () => widget.api.registerForEvent(event.tournamentId),
+      toast: l.customerEventsRegisteredToast(event.title),
+    );
   }
 
   Future<void> _cancel(PlayerTournamentDto event) async {
@@ -102,7 +106,8 @@ class _EventsScreenState extends State<EventsScreen> {
       body: event.isFree
           ? l.customerEventsCancelConfirmFree
           : l.customerEventsCancelConfirmPaid(
-              formatMoney(event.entryFee.minorUnits, event.entryFee.currencyCode, locale: locale)),
+              formatMoney(event.entryFee.minorUnits, event.entryFee.currencyCode, locale: locale),
+            ),
       cancelLabel: l.customerEventsDismiss,
       confirmLabel: l.customerEventsCancel,
       // Место могут занять сразу после отмены: вернуть его не получится.
@@ -110,13 +115,20 @@ class _EventsScreenState extends State<EventsScreen> {
     );
     if (!confirmed || !mounted) return;
 
-    await _run(event, () => widget.api.cancelEventRegistration(event.tournamentId),
-        toast: l.customerEventsCancelledToast(event.title));
+    await _run(
+      event,
+      () => widget.api.cancelEventRegistration(event.tournamentId),
+      toast: l.customerEventsCancelledToast(event.title),
+    );
   }
 
   /// Общий ход записи и снятия: обе кнопки трогают деньги, обе обязаны вернуться в рабочее
   /// состояние при любом сбое — висящая кнопка читается как зависшее списание.
-  Future<void> _run(PlayerTournamentDto event, Future<PlayerTournamentDto> Function() action, {required String toast}) async {
+  Future<void> _run(
+    PlayerTournamentDto event,
+    Future<PlayerTournamentDto> Function() action, {
+    required String toast,
+  }) async {
     final l = L.of(context);
     setState(() {
       _busyId = event.tournamentId;
@@ -137,18 +149,20 @@ class _EventsScreenState extends State<EventsScreen> {
       if (!mounted) return;
       setState(() {
         _busyId = null;
-        _error = error.describe(l,
-            codes: {
-              BillingErrorCodeNames.insufficientFunds: l.customerEventsErrFunds,
-              TournamentRefusalCodes.full: l.customerEventsErrFull,
-              TournamentRefusalCodes.alreadyStarted: l.customerEventsErrStarted,
-              TournamentRefusalCodes.cancelled: l.customerEventsErrCancelled,
-              // Взнос за это событие уже списан: «попробуйте ещё раз» звало бы заплатить второй раз.
-              TournamentRefusalCodes.alreadyRegistered: l.customerEventsErrAlreadyIn,
-              TournamentRefusalCodes.notRegistered: l.customerEventsErrNotIn,
-              TournamentRefusalCodes.notPublished: l.customerEventsErrUnpublished,
-            },
-            fallback: l.customerEventsErrGeneric);
+        _error = error.describe(
+          l,
+          codes: {
+            BillingErrorCodeNames.insufficientFunds: l.customerEventsErrFunds,
+            TournamentRefusalCodes.full: l.customerEventsErrFull,
+            TournamentRefusalCodes.alreadyStarted: l.customerEventsErrStarted,
+            TournamentRefusalCodes.cancelled: l.customerEventsErrCancelled,
+            // Взнос за это событие уже списан: «попробуйте ещё раз» звало бы заплатить второй раз.
+            TournamentRefusalCodes.alreadyRegistered: l.customerEventsErrAlreadyIn,
+            TournamentRefusalCodes.notRegistered: l.customerEventsErrNotIn,
+            TournamentRefusalCodes.notPublished: l.customerEventsErrUnpublished,
+          },
+          fallback: l.customerEventsErrGeneric,
+        );
       });
       // Отказ почти всегда значит, что список устарел: мест не осталось или событие отменили.
       await _load();
@@ -171,7 +185,12 @@ class _EventsScreenState extends State<EventsScreen> {
         if (!didPop) Navigator.of(context).pop(_walletChanged);
       },
       child: Scaffold(
-        appBar: nestedAppBar(context, title: l.customerEventsTitle, place: widget.place, placeLogoUrl: widget.placeLogoUrl),
+        appBar: nestedAppBar(
+          context,
+          title: l.customerEventsTitle,
+          place: widget.place,
+          placeLogoUrl: widget.placeLogoUrl,
+        ),
         body: RefreshIndicator(onRefresh: _load, child: _body(l)),
       ),
     );
@@ -279,7 +298,12 @@ class EventCard extends StatelessWidget {
                 text: event.isFree
                     ? l.customerEventsFree
                     : l.customerEventsFee(
-                        formatMoney(event.entryFee.minorUnits, event.entryFee.currencyCode, locale: locale)),
+                        formatMoney(
+                          event.entryFee.minorUnits,
+                          event.entryFee.currencyCode,
+                          locale: locale,
+                        ),
+                      ),
                 accent: !event.isFree,
               ),
               // «Осталось N мест» — только когда потолок есть: у события без ограничения такая
@@ -303,7 +327,11 @@ class EventCard extends StatelessWidget {
           else if (event.isRegistered)
             Row(
               children: [
-                Icon(Icons.check_circle_outline, size: IconSize.md, color: theme.colorScheme.primary),
+                Icon(
+                  Icons.check_circle_outline,
+                  size: IconSize.md,
+                  color: theme.colorScheme.primary,
+                ),
                 const SizedBox(width: Space.s2),
                 Expanded(
                   child: Text(

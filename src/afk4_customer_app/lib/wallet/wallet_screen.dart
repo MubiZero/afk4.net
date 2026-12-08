@@ -120,7 +120,8 @@ class _WalletScreenState extends State<WalletScreen> {
 
   /// Список возможностей не загрузился (`null`) — считаем пополнение включённым: право на
   /// запись всё равно проверяет сервер, а спрятанная из-за сбоя кнопка выглядит как поломка.
-  bool get _topUpEnabled => widget.features == null || widget.features!.contains(PlatformFeatureNames.onlineTopUp);
+  bool get _topUpEnabled =>
+      widget.features == null || widget.features!.contains(PlatformFeatureNames.onlineTopUp);
 
   /// Первое пополнение в клубе: счёта ещё нет, поэтому ни остатка, ни прошлых заявок здесь
   /// не бывает — только сумма и зал, в котором клуб заведёт кошелёк.
@@ -165,24 +166,28 @@ class _WalletScreenState extends State<WalletScreen> {
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s4),
-              sliver: SliverList.list(children: [
-                const NewClubNote(),
-                if (_topUpEnabled && widget.phoneVerified) ...[
-                  const SizedBox(height: Space.s4),
-                  PrimaryButton(action: AppAction(l.customerWalletTopUp, _openFirstTopUp, icon: Icons.add)),
-                ]
-                // Тупик: в клубе, где счёта ещё нет, гейт с подтверждением жил только внутри
-                // карточки кошелька — то есть у тех, у кого счёт уже открыт. Новичок с
-                // неподтверждённым номером видел два абзаца текста и ни одной кнопки.
-                else if (_topUpEnabled) ...[
-                  const SizedBox(height: Space.s4),
-                  VerifyPhoneGate(
-                    api: widget.api,
-                    explanation: l.customerWalletGate,
-                    onVerified: widget.onPhoneVerified,
-                  ),
+              sliver: SliverList.list(
+                children: [
+                  const NewClubNote(),
+                  if (_topUpEnabled && widget.phoneVerified) ...[
+                    const SizedBox(height: Space.s4),
+                    PrimaryButton(
+                      action: AppAction(l.customerWalletTopUp, _openFirstTopUp, icon: Icons.add),
+                    ),
+                  ]
+                  // Тупик: в клубе, где счёта ещё нет, гейт с подтверждением жил только внутри
+                  // карточки кошелька — то есть у тех, у кого счёт уже открыт. Новичок с
+                  // неподтверждённым номером видел два абзаца текста и ни одной кнопки.
+                  else if (_topUpEnabled) ...[
+                    const SizedBox(height: Space.s4),
+                    VerifyPhoneGate(
+                      api: widget.api,
+                      explanation: l.customerWalletGate,
+                      onVerified: widget.onPhoneVerified,
+                    ),
+                  ],
                 ],
-              ]),
+              ),
             ),
           ],
         ),

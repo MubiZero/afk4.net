@@ -56,16 +56,18 @@ class _StubTokens implements PushTokens {
 
 PlayerApiClient buildApi(http.Client client) {
   final api = PlayerApiClient(baseUrl: 'https://api.test', httpClient: client);
-  api.updateSession(PlayerSession(
-    playerAccountId: 'p1',
-    organizationId: 'o1',
-    displayName: 'Иван',
-    phoneVerified: true,
-    accessToken: 'access',
-    accessTokenExpiresAtUtc: DateTime.utc(2030),
-    refreshToken: 'refresh',
-    refreshTokenExpiresAtUtc: DateTime.utc(2030),
-  ));
+  api.updateSession(
+    PlayerSession(
+      playerAccountId: 'p1',
+      organizationId: 'o1',
+      displayName: 'Иван',
+      phoneVerified: true,
+      accessToken: 'access',
+      accessTokenExpiresAtUtc: DateTime.utc(2030),
+      refreshToken: 'refresh',
+      refreshTokenExpiresAtUtc: DateTime.utc(2030),
+    ),
+  );
   return api;
 }
 

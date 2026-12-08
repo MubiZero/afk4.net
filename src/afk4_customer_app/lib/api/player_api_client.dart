@@ -20,21 +20,22 @@ class PlayerApiException implements Exception {
 
   /// Целое число из тела отказа. null — поля нет или оно не число.
   int? detailAsInt(String field) => switch (details[field]) {
-        final int value => value,
-        final double value => value.toInt(),
-        _ => null,
-      };
+    final int value => value,
+    final double value => value.toInt(),
+    _ => null,
+  };
 
   /// Сколько попыток ввести код из SMS осталось. null — сервер не сказал или попыток нет:
   /// «осталось 0» человеку ничего не объясняет, ему нужен новый код.
   int? get attemptsLeft => switch (detailAsInt('remainingAttempts')) {
-        final int left when left > 0 => left,
-        _ => null,
-      };
+    final int left when left > 0 => left,
+    _ => null,
+  };
 
   /// Клуб выбран, а счёта в нём у человека ещё нет. Это не сбой: счёт открывается первым
   /// действием — бронью или пополнением, — и до него в клубе просто нечего показывать.
-  bool get isNoAccountInClub => statusCode == 409 && message == PlayerAccessErrorCodeNames.clubNotSelected;
+  bool get isNoAccountInClub =>
+      statusCode == 409 && message == PlayerAccessErrorCodeNames.clubNotSelected;
 
   /// Запрос не дошёл до сервера: связи нет, она оборвалась или ответа не дождались. Отличать
   /// это от отказа обязательно — «попробуйте ещё раз» уместно только здесь.
@@ -56,9 +57,9 @@ class PlayerApiClient {
     PlayerSession? session,
     void Function(PlayerSession?)? onSessionChanged,
     this.timeout = const Duration(seconds: 20),
-  })  : _http = httpClient ?? http.Client(),
-        _session = session,
-        _onSessionChanged = onSessionChanged;
+  }) : _http = httpClient ?? http.Client(),
+       _session = session,
+       _onSessionChanged = onSessionChanged;
 
   final String baseUrl;
   final http.Client _http;
@@ -97,18 +98,15 @@ class PlayerApiClient {
   ///
   /// 400 — номер не похож на номер, 429 — слишком часто.
   Future<PlayerCodeSignInStartedResponse> startSignIn(String phoneNumber) async => _parse(
-        await _post('/api/public/register/start', {'phoneNumber': phoneNumber}),
-        PlayerCodeSignInStartedResponse.fromJson,
-      );
+    await _post('/api/public/register/start', {'phoneNumber': phoneNumber}),
+    PlayerCodeSignInStartedResponse.fromJson,
+  );
 
   /// Код из SMS в обмен на сессию. Он же подтверждает номер: прочитать код с этого телефона
   /// — то же доказательство, которого требует подтверждение.
   ///
   /// 400 — код неверен, 410 — устарел или его не запрашивали, 403 — аккаунт закрыт.
-  Future<PlayerSession> confirmSignIn({
-    required String phoneNumber,
-    required String code,
-  }) async {
+  Future<PlayerSession> confirmSignIn({required String phoneNumber, required String code}) async {
     final body = await _post('/api/public/register/confirm', {
       'phoneNumber': phoneNumber,
       'code': code,
@@ -137,9 +135,9 @@ class PlayerApiClient {
   ///
   /// 400 `invalid_birth_date` — дата в будущем или возраст вне 5–110 лет.
   Future<MePersonDto> setBirthDate(String? birthDate) async => _parse(
-        await sendJson('PUT', '/api/me/birth-date', {'birthDate': birthDate}),
-        MePersonDto.fromJson,
-      );
+    await sendJson('PUT', '/api/me/birth-date', {'birthDate': birthDate}),
+    MePersonDto.fromJson,
+  );
 
   /// Задаёт сетевой PIN — тот, которым игрок садится за ПК. Старый не спрашивается: этот
   /// маршрут и есть ответ забывшему его.
@@ -158,9 +156,9 @@ class PlayerApiClient {
   /// Правила брони филиала — посчитанные под этого игрока: принимает ли клуб заявки, сколько
   /// ждать ответа, нужна ли предоплата именно ему.
   Future<PlayerBookingRulesDto> getBookingRules(String branchId) async => _parse(
-        await getJson('/api/me/branches/${Uri.encodeComponent(branchId)}/booking-rules'),
-        PlayerBookingRulesDto.fromJson,
-      );
+    await getJson('/api/me/branches/${Uri.encodeComponent(branchId)}/booking-rules'),
+    PlayerBookingRulesDto.fromJson,
+  );
 
   Future<Map<String, dynamic>> getJson(String path) async {
     var response = await _send('GET', path);
@@ -198,14 +196,15 @@ class PlayerApiClient {
     return features.cast<String>();
   }
 
-  Future<CursorPage<PlayerVisitDto>> getVisits({String? cursor}) async =>
-      _parse(await getJson(_withCursor('/api/me/visits', cursor)),
-          (body) => CursorPage.fromJson(body, PlayerVisitDto.fromJson));
+  Future<CursorPage<PlayerVisitDto>> getVisits({String? cursor}) async => _parse(
+    await getJson(_withCursor('/api/me/visits', cursor)),
+    (body) => CursorPage.fromJson(body, PlayerVisitDto.fromJson),
+  );
 
   Future<PlayerVisitReceiptDto> getVisitReceipt(String sessionId) async => _parse(
-        await getJson('/api/me/visits/${Uri.encodeComponent(sessionId)}/receipt'),
-        PlayerVisitReceiptDto.fromJson,
-      );
+    await getJson('/api/me/visits/${Uri.encodeComponent(sessionId)}/receipt'),
+    PlayerVisitReceiptDto.fromJson,
+  );
 
   /// Визит, о котором ещё не спрашивали. null — спрашивать не о чем: сервер отвечает на это
   /// пустым 204, и превращать его в ошибку значило бы показывать сбой там, где всё в порядке.
@@ -222,27 +221,28 @@ class PlayerApiClient {
     required String sessionId,
     required int rating,
     String? comment,
-  }) async =>
-      _parse(
-        await sendJson('POST', '/api/me/reviews', {
-          'sessionId': sessionId,
-          'rating': rating,
-          if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim(),
-        }),
-        ClubReviewsPageDto.fromJson,
-      );
+  }) async => _parse(
+    await sendJson('POST', '/api/me/reviews', {
+      'sessionId': sessionId,
+      'rating': rating,
+      if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim(),
+    }),
+    ClubReviewsPageDto.fromJson,
+  );
 
   /// Стаж игрока: уровень и достижения.
   Future<PlayerAchievementsDto> getAchievements() async =>
       _parse(await getJson('/api/me/achievements'), PlayerAchievementsDto.fromJson);
 
-  Future<CursorPage<PlayerPurchaseDto>> getPurchases({String? cursor}) async =>
-      _parse(await getJson(_withCursor('/api/me/purchases', cursor)),
-          (body) => CursorPage.fromJson(body, PlayerPurchaseDto.fromJson));
+  Future<CursorPage<PlayerPurchaseDto>> getPurchases({String? cursor}) async => _parse(
+    await getJson(_withCursor('/api/me/purchases', cursor)),
+    (body) => CursorPage.fromJson(body, PlayerPurchaseDto.fromJson),
+  );
 
-  Future<CursorPage<PlayerLedgerEntryDto>> getWalletLedger({String? cursor}) async =>
-      _parse(await getJson(_withCursor('/api/me/wallet/ledger', cursor)),
-          (body) => CursorPage.fromJson(body, PlayerLedgerEntryDto.fromJson));
+  Future<CursorPage<PlayerLedgerEntryDto>> getWalletLedger({String? cursor}) async => _parse(
+    await getJson(_withCursor('/api/me/wallet/ledger', cursor)),
+    (body) => CursorPage.fromJson(body, PlayerLedgerEntryDto.fromJson),
+  );
 
   static String _withCursor(String path, String? cursor) =>
       cursor == null ? path : '$path?cursor=${Uri.encodeQueryComponent(cursor)}';
@@ -262,9 +262,9 @@ class PlayerApiClient {
   /// Просит прислать код на номер. Ошибки различимы по коду состояния: 400 — номер не похож
   /// на номер, 429 — рано или слишком часто, 502 — SMS не ушла.
   Future<PlayerCodeSignInStartedResponse> startPhoneVerification(String phone) async => _parse(
-        await sendJson('POST', '/api/me/phone/start-verification', {'phone': phone}),
-        PlayerCodeSignInStartedResponse.fromJson,
-      );
+    await sendJson('POST', '/api/me/phone/start-verification', {'phone': phone}),
+    PlayerCodeSignInStartedResponse.fromJson,
+  );
 
   /// Подтверждает номер кодом. 400 — код неверен, 410 — устарел или его нет, 409 — номер уже
   /// занят другим игроком клуба.
@@ -318,8 +318,11 @@ class PlayerApiClient {
   /// считает сервер тем же расчётом, что и списание, — приложение ничего не угадывает. Неверный
   /// код считается попыткой, как и при старте: 400 `seating_code_invalid`, 429 при переборе.
   Future<PlayerStartOffersDto> getStartOffers(String seatingCode) async => _parse(
-      await getJson('/api/me/this-pc/start-offers?seatingCode=${Uri.encodeQueryComponent(seatingCode)}'),
-      PlayerStartOffersDto.fromJson);
+    await getJson(
+      '/api/me/this-pc/start-offers?seatingCode=${Uri.encodeQueryComponent(seatingCode)}',
+    ),
+    PlayerStartOffersDto.fromJson,
+  );
 
   /// Пакеты часов в прайсе филиала. Пустой список — клуб не продаёт пакеты, и это не ошибка.
   Future<List<PackageOptionDto>> getPackages(String branchId) async {
@@ -336,27 +339,36 @@ class PlayerApiClient {
   /// Ответ одинаков для любого чужого номера — по нему нельзя узнать, есть ли этот номер в
   /// сети. 409 бывает только на свой собственный номер (`friend_self`).
   Future<FriendsDto> sendFriendRequest(String phoneNumber) async => _parse(
-      await sendJson('POST', '/api/me/friends/requests', {'phoneNumber': phoneNumber}),
-      FriendsDto.fromJson);
+    await sendJson('POST', '/api/me/friends/requests', {'phoneNumber': phoneNumber}),
+    FriendsDto.fromJson,
+  );
 
   Future<FriendsDto> acceptFriendRequest(String friendRequestId) async => _parse(
-      await sendJson(
-          'POST', '/api/me/friends/requests/${Uri.encodeComponent(friendRequestId)}/accept'),
-      FriendsDto.fromJson);
+    await sendJson(
+      'POST',
+      '/api/me/friends/requests/${Uri.encodeComponent(friendRequestId)}/accept',
+    ),
+    FriendsDto.fromJson,
+  );
 
   Future<FriendsDto> declineFriendRequest(String friendRequestId) async => _parse(
-      await sendJson(
-          'POST', '/api/me/friends/requests/${Uri.encodeComponent(friendRequestId)}/decline'),
-      FriendsDto.fromJson);
+    await sendJson(
+      'POST',
+      '/api/me/friends/requests/${Uri.encodeComponent(friendRequestId)}/decline',
+    ),
+    FriendsDto.fromJson,
+  );
 
   Future<FriendsDto> removeFriend(String platformPersonId) async => _parse(
-      await sendJson('DELETE', '/api/me/friends/${Uri.encodeComponent(platformPersonId)}'),
-      FriendsDto.fromJson);
+    await sendJson('DELETE', '/api/me/friends/${Uri.encodeComponent(platformPersonId)}'),
+    FriendsDto.fromJson,
+  );
 
   /// Показывать ли друзьям, что я сейчас в зале. Один переключатель на всех.
   Future<FriendsDto> setPresenceVisible(bool showsPresence) async => _parse(
-      await sendJson('PATCH', '/api/me/friends/presence', {'showsPresence': showsPresence}),
-      FriendsDto.fromJson);
+    await sendJson('PATCH', '/api/me/friends/presence', {'showsPresence': showsPresence}),
+    FriendsDto.fromJson,
+  );
 
   /// События зала: турниры и вечера, на которые ещё можно записаться, плюс отменённые из
   /// тех, на которые игрок шёл, — весть об отмене обязана до него дойти.
@@ -372,14 +384,18 @@ class PlayerApiClient {
   /// уже есть, `tournament_cancelled` — клуб событие отменил.
   Future<PlayerTournamentDto> registerForEvent(String tournamentId) async {
     final body = await sendJson(
-      'POST', '/api/me/tournaments/${Uri.encodeComponent(tournamentId)}/registration');
+      'POST',
+      '/api/me/tournaments/${Uri.encodeComponent(tournamentId)}/registration',
+    );
     return _parse(body, PlayerTournamentDto.fromJson);
   }
 
   /// Сняться с события. До начала — взнос возвращается целиком.
   Future<PlayerTournamentDto> cancelEventRegistration(String tournamentId) async {
     final body = await sendJson(
-      'DELETE', '/api/me/tournaments/${Uri.encodeComponent(tournamentId)}/registration');
+      'DELETE',
+      '/api/me/tournaments/${Uri.encodeComponent(tournamentId)}/registration',
+    );
     return _parse(body, PlayerTournamentDto.fromJson);
   }
 
@@ -462,16 +478,15 @@ class PlayerApiClient {
     required DateTime startsAtUtc,
     required DateTime endsAtUtc,
     int seatCount = 1,
-  }) async =>
-      _parse(
-        await sendJson('POST', '/api/me/reservations/quote', {
-          'tariffVersionId': tariffVersionId,
-          'startsAtUtc': startsAtUtc.toUtc().toIso8601String(),
-          'endsAtUtc': endsAtUtc.toUtc().toIso8601String(),
-          'seatCount': seatCount,
-        }),
-        ReservationQuoteDto.fromJson,
-      );
+  }) async => _parse(
+    await sendJson('POST', '/api/me/reservations/quote', {
+      'tariffVersionId': tariffVersionId,
+      'startsAtUtc': startsAtUtc.toUtc().toIso8601String(),
+      'endsAtUtc': endsAtUtc.toUtc().toIso8601String(),
+      'seatCount': seatCount,
+    }),
+    ReservationQuoteDto.fromJson,
+  );
 
   /// Бронь на компанию: несколько мест на одно время одним действием. Мест здесь количество —
   /// конкретную машину назначает клуб.
@@ -503,7 +518,9 @@ class PlayerApiClient {
   /// Отменяет всю компанию разом: передумали идти все.
   Future<List<PlayerReservationDto>> cancelReservationGroup(String reservationGroupId) async {
     final list = await getJsonListVia(
-        'DELETE', '/api/me/reservations/group/${Uri.encodeComponent(reservationGroupId)}');
+      'DELETE',
+      '/api/me/reservations/group/${Uri.encodeComponent(reservationGroupId)}',
+    );
     return list.map((item) => _parse(item, PlayerReservationDto.fromJson)).toList();
   }
 
@@ -515,34 +532,35 @@ class PlayerApiClient {
     String? seatId,
     int? expectedVersion,
   }) async {
-    final body = await sendJson(
-      'PATCH',
-      '/api/me/reservations/${Uri.encodeComponent(reservationId)}',
-      {
-        'startsAtUtc': startsAtUtc.toUtc().toIso8601String(),
-        'seatId': ?seatId,
-        'expectedVersion': ?expectedVersion,
-      },
-    );
+    final body =
+        await sendJson('PATCH', '/api/me/reservations/${Uri.encodeComponent(reservationId)}', {
+          'startsAtUtc': startsAtUtc.toUtc().toIso8601String(),
+          'seatId': ?seatId,
+          'expectedVersion': ?expectedVersion,
+        });
     return _parse(body, PlayerReservationDto.fromJson);
   }
 
   Future<PlayerReservationDto> cancelReservation(String reservationId) async {
     final body = await sendJson(
-        'DELETE', '/api/me/reservations/${Uri.encodeComponent(reservationId)}');
+      'DELETE',
+      '/api/me/reservations/${Uri.encodeComponent(reservationId)}',
+    );
     return _parse(body, PlayerReservationDto.fromJson);
   }
 
   /// Варианты продления с ценой от сервера: сколько спишется, до скольки и что останется.
   /// Цену клиент не считает — округления и окна тарифа знает только сервер.
   Future<PlayerExtendOffersDto> getExtendOffers(String sessionId) async => _parse(
-      await getJson('/api/me/sessions/${Uri.encodeComponent(sessionId)}/extend-offers'),
-      PlayerExtendOffersDto.fromJson);
+    await getJson('/api/me/sessions/${Uri.encodeComponent(sessionId)}/extend-offers'),
+    PlayerExtendOffersDto.fromJson,
+  );
 
   /// Сколько вернётся, если встать сейчас: тот же расчёт, что при раннем выходе, без записи.
   Future<PlayerEndQuoteDto> getEndQuote(String sessionId) async => _parse(
-      await getJson('/api/me/sessions/${Uri.encodeComponent(sessionId)}/end-quote'),
-      PlayerEndQuoteDto.fromJson);
+    await getJson('/api/me/sessions/${Uri.encodeComponent(sessionId)}/end-quote'),
+    PlayerEndQuoteDto.fromJson,
+  );
 
   /// Продлевает идущую сессию. Деньги списываются сразу, поэтому запрос несёт ключ
   /// идемпотентности — см. `AttemptKey`. Ответ сервера не разбирается: главный экран
@@ -618,9 +636,9 @@ class PlayerApiClient {
   }
 
   Future<ShopOrderDto> cancelShopOrder(String orderId) async => _parse(
-        await sendJson('POST', '/api/me/shop/orders/${Uri.encodeComponent(orderId)}/cancel'),
-        ShopOrderDto.fromJson,
-      );
+    await sendJson('POST', '/api/me/shop/orders/${Uri.encodeComponent(orderId)}/cancel'),
+    ShopOrderDto.fromJson,
+  );
 
   /// Уведомления игрока: те же события, что уходят пушем, включая недоехавшие.
   Future<PlayerNotificationsDto> getNotifications() async =>
@@ -643,9 +661,11 @@ class PlayerApiClient {
     if (current == null) return;
 
     try {
-      await _send('POST', '/api/public/player/sign-out', body: {
-        'refreshToken': current.refreshToken,
-      });
+      await _send(
+        'POST',
+        '/api/public/player/sign-out',
+        body: {'refreshToken': current.refreshToken},
+      );
     } on PlayerApiException {
       // Сеть легла — токены доживут свой срок, но с экрана человек уйдёт.
     }
@@ -676,9 +696,9 @@ class PlayerApiClient {
 
   /// Отказаться от собственной незавершённой заявки. В ответ приходит она же — уже отменённой.
   Future<PlayerTopUpIntentDto> cancelTopUpIntent(String intentId) async => _parse(
-        await sendJson('DELETE', '/api/me/wallet/top-up-intents/${Uri.encodeComponent(intentId)}'),
-        PlayerTopUpIntentDto.fromJson,
-      );
+    await sendJson('DELETE', '/api/me/wallet/top-up-intents/${Uri.encodeComponent(intentId)}'),
+    PlayerTopUpIntentDto.fromJson,
+  );
 
   Future<List<PlayerTopUpIntentDto>> getTopUpIntents() async {
     final list = await getJsonList('/api/me/wallet/top-up-intents');
@@ -709,14 +729,19 @@ class PlayerApiClient {
   /// Чем клуб принимает деньги. Спрашивается до того, как игрок выбрал способ: кнопка,
   /// которая откажет, хуже отсутствующей кнопки.
   Future<PlayerTopUpMethodsDto> topUpMethods() async {
-    return _parse(await sendJson('GET', '/api/me/wallet/top-up-methods'), PlayerTopUpMethodsDto.fromJson);
+    return _parse(
+      await sendJson('GET', '/api/me/wallet/top-up-methods'),
+      PlayerTopUpMethodsDto.fromJson,
+    );
   }
 
   /// Что банк думает о заявке: одно из [BankPaymentStatusNames]. Ответ «оплачено» приходит
   /// только после того, как деньги зачислены в кошелёк.
   Future<String> eskhataPaymentStatus(String paymentIntentId) async {
     final body = await sendJson(
-        'POST', '/api/me/wallet/top-up-intents/$paymentIntentId/eskhata-status');
+      'POST',
+      '/api/me/wallet/top-up-intents/$paymentIntentId/eskhata-status',
+    );
     return body['payment'] as String? ?? BankPaymentStatusNames.pending;
   }
 
@@ -725,19 +750,18 @@ class PlayerApiClient {
   /// Язык здесь не называется: пуш уходит на языке аккаунта, который человек выбирает в
   /// профиле. Язык телефона на это не влияет — иначе один и тот же человек читал бы письмо
   /// на одном языке, а уведомление о том же событии на другом.
-  Future<void> registerDevice({
-    required String pushToken,
-    required String platform,
-  }) async {
-    var response = await _send('POST', '/api/me/devices', body: {
-      'pushToken': pushToken,
-      'platform': platform,
-    });
+  Future<void> registerDevice({required String pushToken, required String platform}) async {
+    var response = await _send(
+      'POST',
+      '/api/me/devices',
+      body: {'pushToken': pushToken, 'platform': platform},
+    );
     if (response.statusCode == 401 && await _refreshOnce()) {
-      response = await _send('POST', '/api/me/devices', body: {
-        'pushToken': pushToken,
-        'platform': platform,
-      });
+      response = await _send(
+        'POST',
+        '/api/me/devices',
+        body: {'pushToken': pushToken, 'platform': platform},
+      );
     }
     if (response.statusCode >= 400) {
       throw _failure(response);
@@ -746,8 +770,7 @@ class PlayerApiClient {
 
   /// Снять устройство — при выходе из аккаунта и при отключении уведомлений.
   Future<void> unregisterDevice(String pushToken) async {
-    final response =
-        await _send('DELETE', '/api/me/devices/${Uri.encodeComponent(pushToken)}');
+    final response = await _send('DELETE', '/api/me/devices/${Uri.encodeComponent(pushToken)}');
     if (response.statusCode >= 400 && response.statusCode != 401) {
       throw _failure(response);
     }
@@ -859,9 +882,11 @@ class PlayerApiClient {
     final current = _session;
     if (current == null) return false;
 
-    final response = await _send('POST', '/api/public/player/refresh', body: {
-      'refreshToken': current.refreshToken,
-    });
+    final response = await _send(
+      'POST',
+      '/api/public/player/refresh',
+      body: {'refreshToken': current.refreshToken},
+    );
 
     if (response.statusCode == 401 || response.statusCode == 403) {
       // Токена больше нет: он отозван, истёк или учётную запись закрыли. Оставить его значит
@@ -877,9 +902,9 @@ class PlayerApiClient {
       return false;
     }
 
-    updateSession(PlayerSession.fromJson(
-      jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
-    ));
+    updateSession(
+      PlayerSession.fromJson(jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>),
+    );
     return true;
   }
 
@@ -915,11 +940,7 @@ class PlayerApiClient {
     try {
       final parsed = jsonDecode(utf8.decode(response.bodyBytes));
       if (parsed is Map<String, dynamic> && parsed['error'] is String) {
-        return PlayerApiException(
-          response.statusCode,
-          parsed['error'] as String,
-          details: parsed,
-        );
+        return PlayerApiException(response.statusCode, parsed['error'] as String, details: parsed);
       }
     } catch (_) {
       // Тело не JSON — пусть будет код состояния.

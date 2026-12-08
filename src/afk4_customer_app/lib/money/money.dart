@@ -30,12 +30,7 @@ const String defaultCurrencyCode = 'TJS';
 
 /// Короткие знаки валют вместо ISO-кодов: «120 с.» читается, «120 TJS» — это жаргон.
 /// Незнакомая валюта показывается своим кодом.
-const Map<String, String> currencySymbols = {
-  'TJS': 'с.',
-  'USD': r'$',
-  'EUR': '€',
-  'RUB': '₽',
-};
+const Map<String, String> currencySymbols = {'TJS': 'с.', 'USD': r'$', 'EUR': '€', 'RUB': '₽'};
 
 String currencySymbol(String currencyCode) =>
     currencySymbols[currencyCode.toUpperCase()] ?? currencyCode;

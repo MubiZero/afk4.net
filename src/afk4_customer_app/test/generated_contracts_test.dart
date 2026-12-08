@@ -22,14 +22,17 @@ void main() {
   });
 
   test('главный экран игрока: пустая сессия остаётся пустой, а не нулём', () {
-    final dashboard = PlayerDashboardDto.fromJson(jsonDecode('''
+    final dashboard = PlayerDashboardDto.fromJson(
+      jsonDecode('''
       {
         "walletBalance": {"currencyCode": "TJS", "minorUnits": 15000},
         "heldBalance": {"currencyCode": "TJS", "minorUnits": 5000},
         "debtBalance": {"currencyCode": "TJS", "minorUnits": 0},
         "activeSession": null
       }
-    ''') as Map<String, dynamic>);
+    ''')
+          as Map<String, dynamic>,
+    );
 
     expect(dashboard.walletBalance.minorUnits, 15000);
     expect(dashboard.heldBalance.minorUnits, 5000);
@@ -37,7 +40,8 @@ void main() {
   });
 
   test('сессия: необязательные поля тарифа приходят пустыми и остаются пустыми', () {
-    final session = ActiveSessionDto.fromJson(jsonDecode('''
+    final session = ActiveSessionDto.fromJson(
+      jsonDecode('''
       {
         "sessionId": "11111111-1111-4111-8111-111111111111",
         "seatId": "22222222-2222-4222-8222-222222222222",
@@ -51,7 +55,9 @@ void main() {
         "pricePerHourMinorUnits": null,
         "zoneName": "Зал"
       }
-    ''') as Map<String, dynamic>);
+    ''')
+          as Map<String, dynamic>,
+    );
 
     expect(session.seatName, 'PC-01');
     expect(session.startedAtUtc.toUtc().hour, 5);
@@ -62,7 +68,8 @@ void main() {
   });
 
   test('новость игрока читается тем именем, которым её отдаёт сервер', () {
-    final news = PlayerNewsItemDto.fromJson(jsonDecode('''
+    final news = PlayerNewsItemDto.fromJson(
+      jsonDecode('''
       {
         "id": "33333333-3333-4333-8333-333333333333",
         "title": "Турнир в субботу",
@@ -70,7 +77,9 @@ void main() {
         "imageUrl": null,
         "publishedAtUtc": "2026-08-10T09:00:00+00:00"
       }
-    ''') as Map<String, dynamic>);
+    ''')
+          as Map<String, dynamic>,
+    );
 
     expect(news.title, 'Турнир в субботу');
     expect(news.publishedAtUtc.toUtc().year, 2026);
@@ -91,7 +100,8 @@ void main() {
           ],
           "nextCursor": "eyJ4IjoxfQ"
         }
-      ''') as Map<String, dynamic>,
+      ''')
+          as Map<String, dynamic>,
       PlayerLedgerEntryDto.fromJson,
     );
 
@@ -106,9 +116,6 @@ void main() {
       quantity: 2,
     );
 
-    expect(line.toJson(), {
-      'productId': '55555555-5555-4555-8555-555555555555',
-      'quantity': 2,
-    });
+    expect(line.toJson(), {'productId': '55555555-5555-4555-8555-555555555555', 'quantity': 2});
   });
 }

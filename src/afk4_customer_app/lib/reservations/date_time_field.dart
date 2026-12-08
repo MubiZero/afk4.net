@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 
-
 /// Насколько вперёд календарь брони даёт выбрать день. Сервер дальних броней не запрещает; год —
 /// граница здравого смысла, чтобы листать было куда, но не до бесконечности.
 const Duration bookingHorizon = Duration(days: 365);

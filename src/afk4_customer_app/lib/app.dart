@@ -155,7 +155,12 @@ class _CustomerAppState extends State<CustomerApp> {
         maxScaleFactor: maxTextScale,
         child: AmbientBackground(
           child: widget.demo
-              ? Column(children: [const DemoBanner(), Expanded(child: child ?? const SizedBox.shrink())])
+              ? Column(
+                  children: [
+                    const DemoBanner(),
+                    Expanded(child: child ?? const SizedBox.shrink()),
+                  ],
+                )
               : child ?? const SizedBox.shrink(),
         ),
       ),
@@ -249,9 +254,14 @@ class _RootState extends State<_Root> {
   /// Только на телефоне: в браузере и в тестах ссылками приложение не открывают.
   void _listenForPcLinks() {
     if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
-    unawaited(_appLinks.getInitialLink().then((uri) {
-      if (uri != null) _onLink(uri);
-    }).catchError((Object _) {}));
+    unawaited(
+      _appLinks
+          .getInitialLink()
+          .then((uri) {
+            if (uri != null) _onLink(uri);
+          })
+          .catchError((Object _) {}),
+    );
     _linkSubscription = _appLinks.uriLinkStream.listen(_onLink, onError: (Object _) {});
   }
 
@@ -270,7 +280,9 @@ class _RootState extends State<_Root> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       Navigator.of(context).push<void>(
-        MaterialPageRoute(builder: (_) => PcSignInScreen(api: widget.api, initialLink: link)),
+        MaterialPageRoute(
+          builder: (_) => PcSignInScreen(api: widget.api, initialLink: link),
+        ),
       );
     });
   }

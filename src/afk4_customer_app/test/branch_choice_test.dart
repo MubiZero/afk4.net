@@ -29,28 +29,28 @@ const _somoni = ClubPlace(
 );
 
 String _rulesJson({String branchId = 'b-somoni', String mode = 'manual'}) => jsonEncode({
-      'branchId': branchId,
-      'acceptanceMode': mode,
-      'respondWithinMinutes': 15,
-      'prepaymentRequired': false,
-      'activeReservations': 0,
-      'maxActiveReservations': null,
-      'holdSeatAfterStartMinutes': 20,
-    });
+  'branchId': branchId,
+  'acceptanceMode': mode,
+  'respondWithinMinutes': 15,
+  'prepaymentRequired': false,
+  'activeReservations': 0,
+  'maxActiveReservations': null,
+  'holdSeatAfterStartMinutes': 20,
+});
 
 /// Сервер сети с двумя залами. Правила приёма отвечают по любому из них: до открытия счёта
 /// их и спрашивают — именно этим маршрутом.
-FakeHttpClient _serve({(String, int)? create, (String, int)? topUp}) =>
-    FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/branches/b-rudaki/booking-rules' => (_rulesJson(branchId: 'b-rudaki'), 200),
-          '/api/me/branches/b-somoni/booking-rules' => (_rulesJson(), 200),
-          '/api/me/reservations' =>
-            request.method == 'POST' ? (create ?? ('{}', 500)) : ('[]', 200),
-          '/api/me/reservations/group' => create ?? ('{}', 500),
-          '/api/me/wallet/top-up-intent' => topUp ?? ('{}', 500),
-          '/api/me/wallet/top-up-intents' => ('[]', 200),
-          _ => ('[]', 200),
-        });
+FakeHttpClient _serve({(String, int)? create, (String, int)? topUp}) => FakeHttpClient(
+  (request) => switch (request.url.path) {
+    '/api/me/branches/b-rudaki/booking-rules' => (_rulesJson(branchId: 'b-rudaki'), 200),
+    '/api/me/branches/b-somoni/booking-rules' => (_rulesJson(), 200),
+    '/api/me/reservations' => request.method == 'POST' ? (create ?? ('{}', 500)) : ('[]', 200),
+    '/api/me/reservations/group' => create ?? ('{}', 500),
+    '/api/me/wallet/top-up-intent' => topUp ?? ('{}', 500),
+    '/api/me/wallet/top-up-intents' => ('[]', 200),
+    _ => ('[]', 200),
+  },
+);
 
 const String _reservationJson = '''
 {"reservationId":"r1","seatId":null,"seatName":null,
@@ -71,33 +71,32 @@ Widget _reservations(
   FakeHttpClient http, {
   required BranchChoice branch,
   bool accountOpen = false,
-}) =>
-    MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: ReservationsScreen(
-        api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
-        phoneVerified: true,
-        accountOpen: accountOpen,
-        branch: branch,
-        clock: () => _now,
-      ),
-    );
+}) => MaterialApp(
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: ReservationsScreen(
+    api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+    phoneVerified: true,
+    accountOpen: accountOpen,
+    branch: branch,
+    clock: () => _now,
+  ),
+);
 
 Widget _wallet(FakeHttpClient http, {required BranchChoice branch}) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: WalletScreen(
-        api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
-        phoneVerified: true,
-        features: const ['online_topup'],
-        accountOpen: false,
-        branch: branch,
-        clock: () => _now,
-      ),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: WalletScreen(
+    api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+    phoneVerified: true,
+    features: const ['online_topup'],
+    accountOpen: false,
+    branch: branch,
+    clock: () => _now,
+  ),
+);
 
 final _confirm = find.byWidgetPredicate(
   (widget) => widget is Text && (widget.data == 'OK' || widget.data == 'ОК'),
@@ -135,10 +134,9 @@ BranchChoice _chosen(String branchId) =>
 void main() {
   group('зал в сети из нескольких залов', () {
     testWidgets('спрашивается перед первой бронью', (tester) async {
-      await tester.pumpWidget(_reservations(
-        _serve(),
-        branch: const BranchChoice(halls: [_rudaki, _somoni]),
-      ));
+      await tester.pumpWidget(
+        _reservations(_serve(), branch: const BranchChoice(halls: [_rudaki, _somoni])),
+      );
       await tester.pumpAndSettle();
       await _openForm(tester);
 
@@ -150,10 +148,9 @@ void main() {
     // Кнопка гаснет, а не отвечает отказом после нажатия: сервер на бронь без зала отвечает
     // тем самым 409, из-за которого этот выбор и появился.
     testWidgets('до ответа игрока бронировать нечем', (tester) async {
-      await tester.pumpWidget(_reservations(
-        _serve(),
-        branch: const BranchChoice(halls: [_rudaki, _somoni]),
-      ));
+      await tester.pumpWidget(
+        _reservations(_serve(), branch: const BranchChoice(halls: [_rudaki, _somoni])),
+      );
       await tester.pumpAndSettle();
       await _openForm(tester);
 
@@ -164,10 +161,9 @@ void main() {
     // предоплату и ручной приём заранее, а не из отказа по первой брони.
     testWidgets('названный зал сразу отвечает правилами приёма', (tester) async {
       final http = _serve();
-      await tester.pumpWidget(_reservations(
-        http,
-        branch: const BranchChoice(halls: [_rudaki, _somoni]),
-      ));
+      await tester.pumpWidget(
+        _reservations(http, branch: const BranchChoice(halls: [_rudaki, _somoni])),
+      );
       await tester.pumpAndSettle();
       await _openForm(tester);
       await tester.tap(find.text('На Сомони'));
@@ -243,10 +239,7 @@ void main() {
     // его серверу всё равно надо: счёт открывается именно в нём.
     testWidgets('единственный зал уезжает сам, без вопроса', (tester) async {
       final http = _serve(create: (_reservationJson, 200));
-      await tester.pumpWidget(_reservations(
-        http,
-        branch: const BranchChoice(halls: [_rudaki]),
-      ));
+      await tester.pumpWidget(_reservations(http, branch: const BranchChoice(halls: [_rudaki])));
       await tester.pumpAndSettle();
       await _openForm(tester);
 
@@ -263,27 +256,31 @@ void main() {
     // У игрока со счётом зал уже записан, и присланный его не переписывает: спрашивать —
     // значит обещать выбор, которого нет.
     testWidgets('игрока со счётом ни о чём не спрашивают', (tester) async {
-      final http = FakeHttpClient((request) => switch (request.url.path) {
-            '/api/me/profile' => (
-                jsonEncode({
-                  'displayName': 'Иван',
-                  'phoneNumber': '+992900000000',
-                  'phoneVerified': true,
-                  'preferredLocale': null,
-                  'marketingOptIn': false,
-                  'homeBranchId': 'b-rudaki',
-                }),
-                200,
-              ),
-            '/api/me/reservations' =>
-              request.method == 'POST' ? (_reservationJson, 200) : ('[]', 200),
-            _ => ('[]', 200),
-          });
-      await tester.pumpWidget(_reservations(
-        http,
-        accountOpen: true,
-        branch: const BranchChoice(halls: [_rudaki, _somoni]),
-      ));
+      final http = FakeHttpClient(
+        (request) => switch (request.url.path) {
+          '/api/me/profile' => (
+            jsonEncode({
+              'displayName': 'Иван',
+              'phoneNumber': '+992900000000',
+              'phoneVerified': true,
+              'preferredLocale': null,
+              'marketingOptIn': false,
+              'homeBranchId': 'b-rudaki',
+            }),
+            200,
+          ),
+          '/api/me/reservations' =>
+            request.method == 'POST' ? (_reservationJson, 200) : ('[]', 200),
+          _ => ('[]', 200),
+        },
+      );
+      await tester.pumpWidget(
+        _reservations(
+          http,
+          accountOpen: true,
+          branch: const BranchChoice(halls: [_rudaki, _somoni]),
+        ),
+      );
       await tester.pumpAndSettle();
       await _openForm(tester);
 

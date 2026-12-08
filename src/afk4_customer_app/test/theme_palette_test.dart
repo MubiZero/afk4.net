@@ -92,8 +92,10 @@ void main() {
     // Худший случай — затемнение над белым кадром.
     final scrimOverWhite = Color.alphaBlend(dark.mediaScrim, Colors.white);
     expect(contrast(dark.onMedia, scrimOverWhite), greaterThanOrEqualTo(4.5));
-    expect(contrast(Color.alphaBlend(dark.onMediaMuted, scrimOverWhite), scrimOverWhite),
-        greaterThanOrEqualTo(4.5));
+    expect(
+      contrast(Color.alphaBlend(dark.onMediaMuted, scrimOverWhite), scrimOverWhite),
+      greaterThanOrEqualTo(4.5),
+    );
     expect(contrast(dark.ratingOnMedia, scrimOverWhite), greaterThanOrEqualTo(3));
   });
 
@@ -120,31 +122,35 @@ void main() {
         'expiresAtUtc': '2026-09-01T10:00:00Z',
       },
     ]);
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/packages' => (mine, 200),
-          _ => ('[]', 200),
-        });
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/packages' => (mine, 200),
+        _ => ('[]', 200),
+      },
+    );
 
-    for (final theme in [
-      AppTheme.dark(clubColor: _redClub),
-      AppTheme.light(clubColor: _redClub),
-    ]) {
-      await tester.pumpWidget(MaterialApp(
-        theme: theme,
-        locale: const Locale('ru'),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: appSupportedLocales,
-        home: PackagesScreen(
-          api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
-          branchId: 'b1',
-          clock: () => DateTime(2026, 8, 15, 12),
+    for (final theme in [AppTheme.dark(clubColor: _redClub), AppTheme.light(clubColor: _redClub)]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          locale: const Locale('ru'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: appSupportedLocales,
+          home: PackagesScreen(
+            api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+            branchId: 'b1',
+            clock: () => DateTime(2026, 8, 15, 12),
+          ),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
 
       final left = tester.widget<Text>(find.textContaining('Осталось'));
-      expect(left.style?.color, theme.extension<AppPalette>()!.success,
-          reason: '${theme.brightness}');
+      expect(
+        left.style?.color,
+        theme.extension<AppPalette>()!.success,
+        reason: '${theme.brightness}',
+      );
     }
   });
 }

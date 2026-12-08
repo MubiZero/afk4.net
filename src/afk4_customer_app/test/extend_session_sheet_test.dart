@@ -9,7 +9,8 @@ import 'package:afk4_customer_app/l10n/localization_setup.dart';
 
 import 'support/fake_http.dart';
 
-Widget harness(PlayerApiClient api, {void Function(int?)? onClosed, VoidCallback? onTopUp}) => MaterialApp(
+Widget harness(PlayerApiClient api, {void Function(int?)? onClosed, VoidCallback? onTopUp}) =>
+    MaterialApp(
       locale: const Locale('ru'),
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: appSupportedLocales,
@@ -32,24 +33,26 @@ Widget harness(PlayerApiClient api, {void Function(int?)? onClosed, VoidCallback
 Map<String, dynamic> _money(int minor) => {'currencyCode': 'TJS', 'minorUnits': minor};
 
 Map<String, dynamic> _option(int minutes, int amount, {bool affordable = true}) => {
-      'minutes': minutes,
-      'billableMinutes': minutes,
-      'endsAtUtc': DateTime.utc(2026, 9, 28, 18).add(Duration(minutes: minutes)).toIso8601String(),
-      'amount': _money(amount),
-      'balanceAfter': _money(5000 - amount),
-      'affordable': affordable,
-    };
+  'minutes': minutes,
+  'billableMinutes': minutes,
+  'endsAtUtc': DateTime.utc(2026, 9, 28, 18).add(Duration(minutes: minutes)).toIso8601String(),
+  'amount': _money(amount),
+  'balanceAfter': _money(5000 - amount),
+  'affordable': affordable,
+};
 
 String _offers({String? unavailableReason, List<Map<String, dynamic>>? options}) => jsonEncode({
-      'sessionId': 's1',
-      'balance': _money(5000),
-      'options': options ?? [_option(30, 1500), _option(60, 3000), _option(120, 6000, affordable: false)],
-      'unavailableReason': unavailableReason,
-    });
+  'sessionId': 's1',
+  'balance': _money(5000),
+  'options':
+      options ?? [_option(30, 1500), _option(60, 3000), _option(120, 6000, affordable: false)],
+  'unavailableReason': unavailableReason,
+});
 
 /// Цены — с сервера; POST продления отвечает кодом [status] и телом [body].
-FakeHttpClient _serve({int status = 200, String body = '{}', String? offers}) => FakeHttpClient((request) =>
-    request.method == 'GET' ? (offers ?? _offers(), 200) : (body, status));
+FakeHttpClient _serve({int status = 200, String body = '{}', String? offers}) => FakeHttpClient(
+  (request) => request.method == 'GET' ? (offers ?? _offers(), 200) : (body, status),
+);
 
 Future<void> openSheet(WidgetTester tester) async {
   await tester.tap(find.text('открыть'));
@@ -95,10 +98,12 @@ void main() {
   testWidgets('продление уходит на сервер с выбранными минутами и ключом', (tester) async {
     final http = _serve();
     int? closedWith;
-    await tester.pumpWidget(harness(
-      PlayerApiClient(baseUrl: 'https://api', httpClient: http),
-      onClosed: (result) => closedWith = result,
-    ));
+    await tester.pumpWidget(
+      harness(
+        PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+        onClosed: (result) => closedWith = result,
+      ),
+    );
     await openSheet(tester);
 
     await tester.tap(find.text('30 мин'));
@@ -115,10 +120,16 @@ void main() {
   });
 
   testWidgets('сессию по пакету лист не продлевает деньгами, а объясняет почему', (tester) async {
-    await tester.pumpWidget(harness(PlayerApiClient(
-      baseUrl: 'https://api',
-      httpClient: _serve(offers: _offers(unavailableReason: 'package_session', options: [])),
-    )));
+    await tester.pumpWidget(
+      harness(
+        PlayerApiClient(
+          baseUrl: 'https://api',
+          httpClient: _serve(
+            offers: _offers(unavailableReason: 'package_session', options: []),
+          ),
+        ),
+      ),
+    );
     await openSheet(tester);
 
     expect(find.textContaining('продлевают новым стартом'), findsOneWidget);
@@ -128,10 +139,14 @@ void main() {
   // Деньги — самая частая причина отказа, и «что-то пошло не так» здесь бесполезно: игрок
   // должен понять, что дело в кошельке, и куда идти.
   testWidgets('нехватка денег объясняется словами про кошелёк', (tester) async {
-    await tester.pumpWidget(harness(PlayerApiClient(
-      baseUrl: 'https://api',
-      httpClient: _serve(status: 409, body: '{"error":"insufficient_balance"}'),
-    )));
+    await tester.pumpWidget(
+      harness(
+        PlayerApiClient(
+          baseUrl: 'https://api',
+          httpClient: _serve(status: 409, body: '{"error":"insufficient_balance"}'),
+        ),
+      ),
+    );
     await openSheet(tester);
     await tester.tap(find.text('Продлить на 1 ч'));
     await tester.pumpAndSettle();
@@ -142,10 +157,9 @@ void main() {
   });
 
   testWidgets('завершившаяся сессия названа завершившейся, а не общей ошибкой', (tester) async {
-    await tester.pumpWidget(harness(PlayerApiClient(
-      baseUrl: 'https://api',
-      httpClient: _serve(status: 404),
-    )));
+    await tester.pumpWidget(
+      harness(PlayerApiClient(baseUrl: 'https://api', httpClient: _serve(status: 404))),
+    );
     await openSheet(tester);
     await tester.tap(find.text('Продлить на 1 ч'));
     await tester.pumpAndSettle();
@@ -156,10 +170,14 @@ void main() {
   /// 409 бывает не только про деньги: тариф кончился, столько времени взять нельзя. Раньше
   /// любой конфликт объявлялся нехваткой денег, и человек шёл пополнять кошелёк зря.
   testWidgets('конфликт не про деньги не выдаётся за нехватку денег', (tester) async {
-    await tester.pumpWidget(harness(PlayerApiClient(
-      baseUrl: 'https://api',
-      httpClient: _serve(status: 409, body: '{"error":"invalid_tariff"}'),
-    )));
+    await tester.pumpWidget(
+      harness(
+        PlayerApiClient(
+          baseUrl: 'https://api',
+          httpClient: _serve(status: 409, body: '{"error":"invalid_tariff"}'),
+        ),
+      ),
+    );
     await openSheet(tester);
     await tester.tap(find.text('Продлить на 1 ч'));
     await tester.pumpAndSettle();
@@ -169,10 +187,9 @@ void main() {
   });
 
   testWidgets('прочий отказ сервера не выдаёт себя за успех', (tester) async {
-    await tester.pumpWidget(harness(PlayerApiClient(
-      baseUrl: 'https://api',
-      httpClient: _serve(status: 500),
-    )));
+    await tester.pumpWidget(
+      harness(PlayerApiClient(baseUrl: 'https://api', httpClient: _serve(status: 500))),
+    );
     await openSheet(tester);
     await tester.tap(find.text('Продлить на 1 ч'));
     await tester.pumpAndSettle();
@@ -185,7 +202,12 @@ void main() {
   testWidgets('не хватает на продление — лист ведёт к пополнению', (tester) async {
     var toppedUp = false;
     final http = _serve(offers: _offers(options: [_option(60, 9000, affordable: false)]));
-    await tester.pumpWidget(harness(PlayerApiClient(baseUrl: 'https://api', httpClient: http), onTopUp: () => toppedUp = true));
+    await tester.pumpWidget(
+      harness(
+        PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+        onTopUp: () => toppedUp = true,
+      ),
+    );
     await openSheet(tester);
 
     await tester.tap(find.text('Пополнить баланс'));

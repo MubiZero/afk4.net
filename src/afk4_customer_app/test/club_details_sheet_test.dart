@@ -48,7 +48,12 @@ const _sino = ClubPlace(
 );
 
 /// Зал, про который клуб не рассказал ничего, кроме адреса.
-const _bareHall = ClubPlace(branchId: 'b3', name: 'На Айни', city: 'Душанбе', address: 'ул. Айни, 7');
+const _bareHall = ClubPlace(
+  branchId: 'b3',
+  name: 'На Айни',
+  city: 'Душанбе',
+  address: 'ул. Айни, 7',
+);
 
 const _club = Organization(
   organizationId: '11111111-1111-1111-1111-111111111111',
@@ -73,17 +78,17 @@ const _network = Organization(
 final _mondayMorning = DateTime(2026, 8, 24, 11);
 
 Widget harness(Organization club, {VoidCallback? onChoose, DateTime? now}) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: Scaffold(
-        body: ClubDetailsSheet(
-          club: club,
-          onChoose: onChoose ?? () {},
-          clock: () => now ?? _mondayMorning,
-        ),
-      ),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: Scaffold(
+    body: ClubDetailsSheet(
+      club: club,
+      onChoose: onChoose ?? () {},
+      clock: () => now ?? _mondayMorning,
+    ),
+  ),
+);
 
 void main() {
   testWidgets('показывает описание, адрес и цену', (tester) async {
@@ -129,7 +134,12 @@ void main() {
         ClubZoneDto(name: 'VIP', seatCount: 10, freeSeatCount: 0),
       ],
       workingHours: [
-        BranchWorkingHoursDayDto(dayOfWeek: 1, isClosed: false, openTime: '10:00', closeTime: '23:00'),
+        BranchWorkingHoursDayDto(
+          dayOfWeek: 1,
+          isClosed: false,
+          openTime: '10:00',
+          closeTime: '23:00',
+        ),
       ],
     );
     const club = Organization(
@@ -154,7 +164,12 @@ void main() {
       city: 'Душанбе',
       zones: [ClubZoneDto(name: 'Основной зал', seatCount: 30, freeSeatCount: 30)],
       workingHours: [
-        BranchWorkingHoursDayDto(dayOfWeek: 1, isClosed: false, openTime: '12:00', closeTime: '23:00'),
+        BranchWorkingHoursDayDto(
+          dayOfWeek: 1,
+          isClosed: false,
+          openTime: '12:00',
+          closeTime: '23:00',
+        ),
       ],
     );
     const club = Organization(

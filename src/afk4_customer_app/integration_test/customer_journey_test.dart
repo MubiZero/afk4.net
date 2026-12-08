@@ -39,11 +39,11 @@ void main() {
   });
 
   Widget app() => CustomerApp(
-        // Язык задан явно: сценарий читает подписи, а язык раннера не наш выбор.
-        locale: const Locale('ru'),
-        directory: OrganizationDirectory(baseUrl: 'https://api', httpClient: backend),
-        api: PlayerApiClient(baseUrl: 'https://api', httpClient: backend),
-      );
+    // Язык задан явно: сценарий читает подписи, а язык раннера не наш выбор.
+    locale: const Locale('ru'),
+    directory: OrganizationDirectory(baseUrl: 'https://api', httpClient: backend),
+    api: PlayerApiClient(baseUrl: 'https://api', httpClient: backend),
+  );
 
   /// Соглашается с предложенными значениями в системных диалогах даты и времени.
   /// Подпись кнопки зависит от языка («ОК» кириллицей на русском), поэтому ищется по обоим.
@@ -66,8 +66,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('игрок выбирает клуб, входит по коду, называет зал, бронирует и выходит',
-      (tester) async {
+  testWidgets('игрок выбирает клуб, входит по коду, называет зал, бронирует и выходит', (
+    tester,
+  ) async {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
 

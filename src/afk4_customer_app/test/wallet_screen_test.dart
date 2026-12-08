@@ -71,18 +71,23 @@ String _dashboard({int wallet = 120050, int held = 0, int debt = 0}) => jsonEnco
   'activeSession': null,
 });
 
-FakeHttpClient _serve({String? visits, String? purchases, String? receipt, String? dashboard, String? ledger}) =>
-    FakeHttpClient((request) {
-      final path = request.url.path;
-      if (path.endsWith('/receipt')) {
-        return (receipt ?? '{"error":"missing"}', receipt == null ? 404 : 200);
-      }
-      if (path == '/api/me/dashboard') return (dashboard ?? _dashboard(), 200);
-      if (path == '/api/me/visits') return (visits ?? _page([]), 200);
-      if (path == '/api/me/purchases') return (purchases ?? _page([]), 200);
-      if (path == '/api/me/wallet/ledger') return (ledger ?? _page([]), 200);
-      return ('[]', 200);
-    });
+FakeHttpClient _serve({
+  String? visits,
+  String? purchases,
+  String? receipt,
+  String? dashboard,
+  String? ledger,
+}) => FakeHttpClient((request) {
+  final path = request.url.path;
+  if (path.endsWith('/receipt')) {
+    return (receipt ?? '{"error":"missing"}', receipt == null ? 404 : 200);
+  }
+  if (path == '/api/me/dashboard') return (dashboard ?? _dashboard(), 200);
+  if (path == '/api/me/visits') return (visits ?? _page([]), 200);
+  if (path == '/api/me/purchases') return (purchases ?? _page([]), 200);
+  if (path == '/api/me/wallet/ledger') return (ledger ?? _page([]), 200);
+  return ('[]', 200);
+});
 
 void main() {
   // Деньги и их движение — один вопрос игрока, поэтому и раздел один: остаток сверху,
@@ -134,11 +139,13 @@ void main() {
   // Раньше жест обновлял только список, а цифра баланса оставалась прежней.
   testWidgets('потянуть список вниз — перечитывается и остаток', (tester) async {
     var balance = 120050;
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/dashboard' => (_dashboard(wallet: balance), 200),
-          '/api/me/visits' => (_page([_visit()]), 200),
-          _ => (_page([]), 200),
-        });
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/dashboard' => (_dashboard(wallet: balance), 200),
+        '/api/me/visits' => (_page([_visit()]), 200),
+        _ => (_page([]), 200),
+      },
+    );
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
     expect(find.textContaining('200,5'), findsOneWidget);
@@ -176,22 +183,30 @@ void main() {
   // Визиты и покупки построены не на деньгах: пополнение, кэшбек и бонус за друга не видны там
   // нигде. Человек видел, за что списали, и не видел, откуда пришло, — кошелёк не сходился.
   testWidgets('движения по кошельку названы словами и со знаком', (tester) async {
-    await tester.pumpWidget(harness(clientWith(_serve(ledger: _page([
-      {
-        'ledgerEntryId': 'l1',
-        'entryType': 'top_up',
-        'amount': {'currencyCode': 'TJS', 'minorUnits': 20000},
-        'quantitySeconds': 0,
-        'createdAtUtc': '2026-09-12T07:00:00Z',
-      },
-      {
-        'ledgerEntryId': 'l2',
-        'entryType': 'reservation_no_show_fee',
-        'amount': {'currencyCode': 'TJS', 'minorUnits': -1500},
-        'quantitySeconds': 0,
-        'createdAtUtc': '2026-09-12T10:00:00Z',
-      },
-    ])))));
+    await tester.pumpWidget(
+      harness(
+        clientWith(
+          _serve(
+            ledger: _page([
+              {
+                'ledgerEntryId': 'l1',
+                'entryType': 'top_up',
+                'amount': {'currencyCode': 'TJS', 'minorUnits': 20000},
+                'quantitySeconds': 0,
+                'createdAtUtc': '2026-09-12T07:00:00Z',
+              },
+              {
+                'ledgerEntryId': 'l2',
+                'entryType': 'reservation_no_show_fee',
+                'amount': {'currencyCode': 'TJS', 'minorUnits': -1500},
+                'quantitySeconds': 0,
+                'createdAtUtc': '2026-09-12T10:00:00Z',
+              },
+            ]),
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Деньги'));
@@ -401,18 +416,20 @@ void main() {
 
   // Пополнить можно и в клубе, который игрока ещё не знает: этим счёт и открывается.
   testWidgets('клуб без счёта всё равно даёт пополнить', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: WalletScreen(
-        api: clientWith(_serve()),
-        phoneVerified: true,
-        features: const ['online_topup'],
-        accountOpen: false,
-        clock: () => _now,
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: WalletScreen(
+          api: clientWith(_serve()),
+          phoneVerified: true,
+          features: const ['online_topup'],
+          accountOpen: false,
+          clock: () => _now,
+        ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.widgetWithText(FilledButton, 'Пополнить баланс'));
@@ -425,18 +442,20 @@ void main() {
   /// Раньше гейт с подтверждением жил только внутри карточки кошелька — то есть у тех, у кого
   /// счёт уже открыт. Новичок с неподтверждённым номером упирался в текст без единой кнопки.
   testWidgets('в новом клубе неподтверждённый номер можно подтвердить отсюда', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: WalletScreen(
-        api: clientWith(_serve()),
-        phoneVerified: false,
-        features: const ['online_topup'],
-        accountOpen: false,
-        clock: () => _now,
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: WalletScreen(
+          api: clientWith(_serve()),
+          phoneVerified: false,
+          features: const ['online_topup'],
+          accountOpen: false,
+          clock: () => _now,
+        ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(OutlinedButton, 'Подтвердить номер'), findsOneWidget);
@@ -450,15 +469,23 @@ void main() {
   /// Сколько времени за списанием, сервер присылал всегда, а строка молчала: две «Списание за
   /// игру» за один вечер ничем не различались, и сойтись с кошельком было нечем.
   testWidgets('списание за игру называет, за сколько времени', (tester) async {
-    await tester.pumpWidget(harness(clientWith(_serve(ledger: _page([
-      {
-        'ledgerEntryId': 'l1',
-        'entryType': 'gameplay_charge',
-        'amount': {'currencyCode': 'TJS', 'minorUnits': -4500},
-        'quantitySeconds': 5400,
-        'createdAtUtc': '2026-09-12T07:00:00Z',
-      },
-    ])))));
+    await tester.pumpWidget(
+      harness(
+        clientWith(
+          _serve(
+            ledger: _page([
+              {
+                'ledgerEntryId': 'l1',
+                'entryType': 'gameplay_charge',
+                'amount': {'currencyCode': 'TJS', 'minorUnits': -4500},
+                'quantitySeconds': 5400,
+                'createdAtUtc': '2026-09-12T07:00:00Z',
+              },
+            ]),
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Деньги'));
@@ -469,22 +496,30 @@ void main() {
 
   // Выписка читается игроком, а не бухгалтером: «Сторно» и «Долг (постоплата)» — слова стойки.
   testWidgets('движения названы словами игрока, а не бухгалтерии', (tester) async {
-    await tester.pumpWidget(harness(clientWith(_serve(ledger: _page([
-      {
-        'ledgerEntryId': 'l1',
-        'entryType': 'reversal',
-        'amount': {'currencyCode': 'TJS', 'minorUnits': 1500},
-        'quantitySeconds': 0,
-        'createdAtUtc': '2026-09-12T07:00:00Z',
-      },
-      {
-        'ledgerEntryId': 'l2',
-        'entryType': 'postpaid_debt',
-        'amount': {'currencyCode': 'TJS', 'minorUnits': -2000},
-        'quantitySeconds': 0,
-        'createdAtUtc': '2026-09-12T08:00:00Z',
-      },
-    ])))));
+    await tester.pumpWidget(
+      harness(
+        clientWith(
+          _serve(
+            ledger: _page([
+              {
+                'ledgerEntryId': 'l1',
+                'entryType': 'reversal',
+                'amount': {'currencyCode': 'TJS', 'minorUnits': 1500},
+                'quantitySeconds': 0,
+                'createdAtUtc': '2026-09-12T07:00:00Z',
+              },
+              {
+                'ledgerEntryId': 'l2',
+                'entryType': 'postpaid_debt',
+                'amount': {'currencyCode': 'TJS', 'minorUnits': -2000},
+                'quantitySeconds': 0,
+                'createdAtUtc': '2026-09-12T08:00:00Z',
+              },
+            ]),
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Деньги'));
@@ -497,32 +532,40 @@ void main() {
   // Удержание под бронь видно, а у его снятия — почему вернулись деньги. Под суммой — остаток
   // после строки, чтобы выписка сходилась с балансом наверху.
   testWidgets('удержание под бронь и его возврат названы, у строк есть остаток', (tester) async {
-    await tester.pumpWidget(harness(clientWith(_serve(ledger: _page([
-      {
-        'ledgerEntryId': 'l2',
-        'entryType': 'reversal',
-        'amount': {'currencyCode': 'TJS', 'minorUnits': 1500},
-        'quantitySeconds': 0,
-        'createdAtUtc': '2026-09-12T09:00:00Z',
-        'holdReleaseCause': 'cancelled',
-        'walletBalanceAfter': {'currencyCode': 'TJS', 'minorUnits': 20000},
-      },
-      {
-        'ledgerEntryId': 'l1',
-        'entryType': 'reservation_hold',
-        'amount': {'currencyCode': 'TJS', 'minorUnits': -1500},
-        'quantitySeconds': 0,
-        'createdAtUtc': '2026-09-12T08:00:00Z',
-        'walletBalanceAfter': {'currencyCode': 'TJS', 'minorUnits': 18500},
-      },
-      {
-        'ledgerEntryId': 'l0',
-        'entryType': 'bonus_grant',
-        'amount': {'currencyCode': 'TJS', 'minorUnits': 0},
-        'quantitySeconds': 3600,
-        'createdAtUtc': '2026-09-12T07:00:00Z',
-      },
-    ])))));
+    await tester.pumpWidget(
+      harness(
+        clientWith(
+          _serve(
+            ledger: _page([
+              {
+                'ledgerEntryId': 'l2',
+                'entryType': 'reversal',
+                'amount': {'currencyCode': 'TJS', 'minorUnits': 1500},
+                'quantitySeconds': 0,
+                'createdAtUtc': '2026-09-12T09:00:00Z',
+                'holdReleaseCause': 'cancelled',
+                'walletBalanceAfter': {'currencyCode': 'TJS', 'minorUnits': 20000},
+              },
+              {
+                'ledgerEntryId': 'l1',
+                'entryType': 'reservation_hold',
+                'amount': {'currencyCode': 'TJS', 'minorUnits': -1500},
+                'quantitySeconds': 0,
+                'createdAtUtc': '2026-09-12T08:00:00Z',
+                'walletBalanceAfter': {'currencyCode': 'TJS', 'minorUnits': 18500},
+              },
+              {
+                'ledgerEntryId': 'l0',
+                'entryType': 'bonus_grant',
+                'amount': {'currencyCode': 'TJS', 'minorUnits': 0},
+                'quantitySeconds': 3600,
+                'createdAtUtc': '2026-09-12T07:00:00Z',
+              },
+            ]),
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Деньги'));
@@ -540,31 +583,37 @@ void main() {
   /// Сумма без состава — половина ответа на «за что»: чек рядом и давно работает, но добраться
   /// до него можно было только через другую вкладку и сопоставление по времени на глаз.
   testWidgets('строка про визит ведёт в его чек', (tester) async {
-    await tester.pumpWidget(harness(clientWith(_serve(
-      ledger: _page([
-        {
-          'ledgerEntryId': 'l1',
-          'entryType': 'gameplay_charge',
-          'amount': {'currencyCode': 'TJS', 'minorUnits': -4500},
-          'quantitySeconds': 5400,
-          'createdAtUtc': '2026-09-12T07:00:00Z',
-          'receiptSessionId': 's1',
-        },
-      ]),
-      receipt: jsonEncode({
-        'receiptNumber': 'Ч-000777',
-        'createdAtUtc': _now.toIso8601String(),
-        'sessionId': 's1',
-        'seatName': 'PC-07',
-        'startedAtUtc': _now.subtract(const Duration(hours: 2)).toIso8601String(),
-        'endedAtUtc': _now.toIso8601String(),
-        'timeChargeMinorUnits': 4500,
-        'posLines': <Map<String, dynamic>>[],
-        'posTotalMinorUnits': 0,
-        'grandTotalMinorUnits': 4500,
-        'currencyCode': 'TJS',
-      }),
-    ))));
+    await tester.pumpWidget(
+      harness(
+        clientWith(
+          _serve(
+            ledger: _page([
+              {
+                'ledgerEntryId': 'l1',
+                'entryType': 'gameplay_charge',
+                'amount': {'currencyCode': 'TJS', 'minorUnits': -4500},
+                'quantitySeconds': 5400,
+                'createdAtUtc': '2026-09-12T07:00:00Z',
+                'receiptSessionId': 's1',
+              },
+            ]),
+            receipt: jsonEncode({
+              'receiptNumber': 'Ч-000777',
+              'createdAtUtc': _now.toIso8601String(),
+              'sessionId': 's1',
+              'seatName': 'PC-07',
+              'startedAtUtc': _now.subtract(const Duration(hours: 2)).toIso8601String(),
+              'endedAtUtc': _now.toIso8601String(),
+              'timeChargeMinorUnits': 4500,
+              'posLines': <Map<String, dynamic>>[],
+              'posTotalMinorUnits': 0,
+              'grandTotalMinorUnits': 4500,
+              'currencyCode': 'TJS',
+            }),
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Деньги'));
@@ -577,24 +626,31 @@ void main() {
 
   // Ссылка, ведущая в «чека нет», хуже её отсутствия: сервер и не присылает визит без чека.
   testWidgets('строка без чека никуда не ведёт', (tester) async {
-    await tester.pumpWidget(harness(clientWith(_serve(ledger: _page([
-      {
-        'ledgerEntryId': 'l1',
-        'entryType': 'top_up',
-        'amount': {'currencyCode': 'TJS', 'minorUnits': 20000},
-        'quantitySeconds': 0,
-        'createdAtUtc': '2026-09-12T07:00:00Z',
-      },
-    ])))));
+    await tester.pumpWidget(
+      harness(
+        clientWith(
+          _serve(
+            ledger: _page([
+              {
+                'ledgerEntryId': 'l1',
+                'entryType': 'top_up',
+                'amount': {'currencyCode': 'TJS', 'minorUnits': 20000},
+                'quantitySeconds': 0,
+                'createdAtUtc': '2026-09-12T07:00:00Z',
+              },
+            ]),
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Деньги'));
     await tester.pumpAndSettle();
 
-    final row = tester.widget<InkWell>(find.ancestor(
-      of: find.text('Пополнение'),
-      matching: find.byType(InkWell),
-    ).first);
+    final row = tester.widget<InkWell>(
+      find.ancestor(of: find.text('Пополнение'), matching: find.byType(InkWell)).first,
+    );
     expect(row.onTap, isNull);
   });
 }

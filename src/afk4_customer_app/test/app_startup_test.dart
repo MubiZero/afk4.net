@@ -119,18 +119,18 @@ class _ExpiredTokenHttp extends http.BaseClient {
   }
 
   static http.StreamedResponse _respond(String body, int status) => http.StreamedResponse(
-        Stream.value(utf8.encode(body)),
-        status,
-        headers: const {'content-type': 'application/json; charset=utf-8'},
-      );
+    Stream.value(utf8.encode(body)),
+    status,
+    headers: const {'content-type': 'application/json; charset=utf-8'},
+  );
 }
 
 Widget buildApp({Locale? locale = const Locale('ru'), http.Client? httpClient}) => CustomerApp(
-      locale: locale,
-      directory: _StubDirectory(const [_cyberx]),
-      api: PlayerApiClient(baseUrl: 'https://api', httpClient: httpClient ?? _FakeHttp()),
-      sessionStore: const PlayerSessionStore(),
-    );
+  locale: locale,
+  directory: _StubDirectory(const [_cyberx]),
+  api: PlayerApiClient(baseUrl: 'https://api', httpClient: httpClient ?? _FakeHttp()),
+  sessionStore: const PlayerSessionStore(),
+);
 
 /// Снимает дерево: у главной экрана есть опрос раз в 30 секунд, и оставленный таймер
 /// валит тест как «pending timer».

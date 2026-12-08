@@ -41,7 +41,10 @@ PcSignInLink? parsePcSignInLink(String raw, {bool typed = false}) {
   final uri = Uri.tryParse(text.contains('://') ? text : 'https://$text');
   if (uri == null || !uri.host.endsWith('afk4.net')) return null;
   final segments = uri.pathSegments.where((segment) => segment.isNotEmpty).toList();
-  if (segments.length != 2 || segments[0] != 's' || SeatingCode.parseTyped(segments[1]) != segments[1]) return null;
+  if (segments.length != 2 ||
+      segments[0] != 's' ||
+      SeatingCode.parseTyped(segments[1]) != segments[1])
+    return null;
   final club = uri.queryParameters['o'];
   return PcSignInLink(segments[1], organizationId: club == null || club.isEmpty ? null : club);
 }
@@ -90,7 +93,10 @@ enum _Stage { scanning, sending, waiting, done, failed }
 
 class _PcSignInScreenState extends State<PcSignInScreen> {
   /// Сколько ждать, пока ПК заберёт заявку. Дольше — значит ПК не на связи, и честнее сказать это.
-  final Poll _poll = Poll(every: const Duration(milliseconds: 1500), limit: const Duration(seconds: 45));
+  final Poll _poll = Poll(
+    every: const Duration(milliseconds: 1500),
+    limit: const Duration(seconds: 45),
+  );
 
   final TextEditingController _code = TextEditingController();
   _Stage _stage = _Stage.scanning;
@@ -215,19 +221,21 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
     });
   }
 
-  static String _problemText(L l, PlayerApiException error) => error.describe(l,
-      codes: {
-        SeatingCodeErrorCodeNames.invalid: l.customerPcSignInInvalid,
-        SeatingCodeErrorCodeNames.attemptsExceeded: l.customerPcSignInTooMany,
-        DevicePlayerSignInErrorCodeNames.sessionNotYours: l.customerPcSignInBusy,
-        SeatingCodeErrorCodeNames.platformAccountRequired: l.customerPcSignInNeedsAccount,
-        PlayerOfferErrorCodeNames.deviceNotAssigned: l.customerPcSignInNotReady,
-        SessionErrorCodeNames.deviceInMaintenance: l.customerPcSignInMaintenance,
-        // ПК сверх бесплатного тарифа клуба: место есть, а сессию на нём не начать — та же
-        // фраза, что и на экране самостоятельной посадки.
-        PlanLimitNames.deviceOutsidePlanCode: l.customerPlayErrOutsidePlan,
-      },
-      fallback: l.customerPcSignInFailed);
+  static String _problemText(L l, PlayerApiException error) => error.describe(
+    l,
+    codes: {
+      SeatingCodeErrorCodeNames.invalid: l.customerPcSignInInvalid,
+      SeatingCodeErrorCodeNames.attemptsExceeded: l.customerPcSignInTooMany,
+      DevicePlayerSignInErrorCodeNames.sessionNotYours: l.customerPcSignInBusy,
+      SeatingCodeErrorCodeNames.platformAccountRequired: l.customerPcSignInNeedsAccount,
+      PlayerOfferErrorCodeNames.deviceNotAssigned: l.customerPcSignInNotReady,
+      SessionErrorCodeNames.deviceInMaintenance: l.customerPcSignInMaintenance,
+      // ПК сверх бесплатного тарифа клуба: место есть, а сессию на нём не начать — та же
+      // фраза, что и на экране самостоятельной посадки.
+      PlanLimitNames.deviceOutsidePlanCode: l.customerPlayErrOutsidePlan,
+    },
+    fallback: l.customerPcSignInFailed,
+  );
 
   void _submitTyped() {
     final link = parsePcSignInLink(_code.text, typed: true);
@@ -282,101 +290,101 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
       body: SafeArea(
         child: switch (_stage) {
           _Stage.scanning => ListView(
-              padding: const EdgeInsets.all(Space.screen),
-              children: [
-                Text(l.customerPcSignInHint, style: theme.textTheme.bodyMedium),
-                const SizedBox(height: Space.s4),
-                if (widget.enableCamera) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(Space.s4),
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: MobileScanner(
-                        onDetect: _onDetect,
-                        errorBuilder: (context, error) => Container(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.all(Space.s6),
-                          child: Text(
-                            error.errorCode == MobileScannerErrorCode.permissionDenied
-                                ? l.customerPcSignInCameraDenied
-                                : l.customerPcSignInCameraFailed,
-                            textAlign: TextAlign.center,
-                          ),
+            padding: const EdgeInsets.all(Space.screen),
+            children: [
+              Text(l.customerPcSignInHint, style: theme.textTheme.bodyMedium),
+              const SizedBox(height: Space.s4),
+              if (widget.enableCamera) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(Space.s4),
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: MobileScanner(
+                      onDetect: _onDetect,
+                      errorBuilder: (context, error) => Container(
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.all(Space.s6),
+                        child: Text(
+                          error.errorCode == MobileScannerErrorCode.permissionDenied
+                              ? l.customerPcSignInCameraDenied
+                              : l.customerPcSignInCameraFailed,
+                          textAlign: TextAlign.center,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: Space.s5),
-                ],
-                GroupHeader(l.customerPcSignInOrType),
-                TextField(
-                  controller: _code,
-                  keyboardType: TextInputType.number,
-                  maxLength: SeatingCodeFormat.length,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: InputDecoration(
-                    labelText: l.customerPcSignInCodeLabel,
-                    errorText: _problem,
-                    counterText: '',
-                  ),
-                  onSubmitted: (_) => _submitTyped(),
                 ),
+                const SizedBox(height: Space.s5),
               ],
-            ),
-          _Stage.sending || _Stage.waiting => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(Space.s6),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const CircularProgressIndicator(),
-                    const SizedBox(height: Space.s4),
-                    Text(
-                      _stage == _Stage.waiting && _seat != null
-                          ? l.customerPcSignInWaitingSeat(_seat!)
-                          : l.customerPcSignInWaiting,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleMedium,
-                    ),
-                  ],
+              GroupHeader(l.customerPcSignInOrType),
+              TextField(
+                controller: _code,
+                keyboardType: TextInputType.number,
+                maxLength: SeatingCodeFormat.length,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  labelText: l.customerPcSignInCodeLabel,
+                  errorText: _problem,
+                  counterText: '',
                 ),
+                onSubmitted: (_) => _submitTyped(),
+              ),
+            ],
+          ),
+          _Stage.sending || _Stage.waiting => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(Space.s6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: Space.s4),
+                  Text(
+                    _stage == _Stage.waiting && _seat != null
+                        ? l.customerPcSignInWaitingSeat(_seat!)
+                        : l.customerPcSignInWaiting,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ],
               ),
             ),
+          ),
           _Stage.done => _Outcome(
-              icon: Icons.check_circle_outline,
-              color: theme.colorScheme.primary,
-              title: _seat != null ? l.customerPcSignInDoneSeat(_seat!) : l.customerPcSignInDone,
-              body: l.customerPcSignInDoneHint,
-            ),
+            icon: Icons.check_circle_outline,
+            color: theme.colorScheme.primary,
+            title: _seat != null ? l.customerPcSignInDoneSeat(_seat!) : l.customerPcSignInDone,
+            body: l.customerPcSignInDoneHint,
+          ),
           _Stage.failed => _Outcome(
-              icon: Icons.error_outline,
-              color: theme.colorScheme.error,
-              title: _problem ?? l.customerPcSignInFailed,
-            ),
+            icon: Icons.error_outline,
+            color: theme.colorScheme.error,
+            title: _problem ?? l.customerPcSignInFailed,
+          ),
         },
       ),
       // Главное действие каждого шага — у низа экрана, под большим пальцем.
       bottomNavigationBar: switch (_stage) {
         _Stage.scanning => PinnedActions(
-            child: ActionStack(primary: AppAction(l.customerPcSignInNext, _submitTyped)),
-          ),
+          child: ActionStack(primary: AppAction(l.customerPcSignInNext, _submitTyped)),
+        ),
         _Stage.done => PinnedActions(
-            child: ActionStack(
-              primary: AppAction(l.customerPcSignInClose, () => Navigator.of(context).maybePop()),
-            ),
+          child: ActionStack(
+            primary: AppAction(l.customerPcSignInClose, () => Navigator.of(context).maybePop()),
           ),
+        ),
         _Stage.failed => PinnedActions(
-            child: ActionStack(
-              primary: AppAction(
-                l.customerCommonRetry,
-                () => setState(() {
-                  _stage = _Stage.scanning;
-                  _problem = null;
-                }),
-              ),
+          child: ActionStack(
+            primary: AppAction(
+              l.customerCommonRetry,
+              () => setState(() {
+                _stage = _Stage.scanning;
+                _problem = null;
+              }),
             ),
           ),
+        ),
         _ => null,
       },
     );
@@ -409,7 +417,9 @@ class _Outcome extends StatelessWidget {
               Text(
                 text,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ],

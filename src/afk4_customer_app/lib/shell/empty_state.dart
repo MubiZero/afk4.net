@@ -8,15 +8,15 @@ import '../theme/space.dart';
 /// с кнопкой в низкую вкладку не помещался и вылезал за край; прокрутка появляется только там,
 /// где высота ограничена, — в списке без границ она не нужна и сломала бы его.
 Widget centeredState(Widget child) => LayoutBuilder(
-      builder: (context, constraints) => constraints.hasBoundedHeight
-          ? SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: Center(child: child),
-              ),
-            )
-          : Center(child: child),
-    );
+  builder: (context, constraints) => constraints.hasBoundedHeight
+      ? SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(child: child),
+          ),
+        )
+      : Center(child: child),
+);
 
 /// Пусто — и что с этим делать.
 ///
@@ -51,13 +51,12 @@ class EmptyState extends StatelessWidget {
               Text(
                 text,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
-            if (action case final button?) ...[
-              const SizedBox(height: Space.s4),
-              button,
-            ],
+            if (action case final button?) ...[const SizedBox(height: Space.s4), button],
           ],
         ),
       ),

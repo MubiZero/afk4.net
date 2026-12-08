@@ -30,17 +30,21 @@ class NewClubNote extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.storefront_outlined, size: IconSize.md, color: theme.colorScheme.primary),
-                const SizedBox(width: Space.s2),
-                Expanded(
-                  child: Text(l.customerClubsNoAccount, style: theme.textTheme.titleMedium),
+                Icon(
+                  Icons.storefront_outlined,
+                  size: IconSize.md,
+                  color: theme.colorScheme.primary,
                 ),
+                const SizedBox(width: Space.s2),
+                Expanded(child: Text(l.customerClubsNoAccount, style: theme.textTheme.titleMedium)),
               ],
             ),
             const SizedBox(height: Space.s2),
             Text(
               l.customerClubsNoAccountHint,
-              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             if (onOpenWallet case final openWallet?) ...[
               const SizedBox(height: Space.s4),

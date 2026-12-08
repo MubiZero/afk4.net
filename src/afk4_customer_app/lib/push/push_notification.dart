@@ -47,24 +47,23 @@ enum PushDestination { home, reservations, wallet, shop, notifications }
 /// Куда ведёт событие. `null` — событие не про игрока или незнакомое: тогда нажатие просто
 /// открывает приложение, ничего не подменяя. Молча вести не туда хуже, чем не вести никуда.
 PushDestination? pushDestinationFor(String? template) => switch (template) {
-      // Продлить можно с главной, там же живая сессия с обратным отсчётом.
-      NotificationTemplateKeys.playerSessionEnding => PushDestination.home,
-      NotificationTemplateKeys.playerReservationSoon => PushDestination.reservations,
-      // Ответ клуба на заявку: и подтверждение, и отказ ведут в тот же раздел, где заявка
-      // ждала ответа и где видно, что стало с замороженными деньгами.
-      NotificationTemplateKeys.playerReservationConfirmed ||
-      NotificationTemplateKeys.playerReservationRejected =>
-        PushDestination.reservations,
-      NotificationTemplateKeys.playerBalanceToppedUp => PushDestination.wallet,
-      // Подарок на день рождения лёг на баланс — там его и видно.
-      NotificationTemplateKeys.playerBirthdayGift => PushDestination.wallet,
-      // Заказ живёт в магазине: там его состояние и отмена.
-      NotificationTemplateKeys.playerOrderReady => PushDestination.shop,
-      // Ответ клуба на отзыв. Отзывы клуба открываются только из каталога клубов, и им нужен
-      // клуб, а в пуше есть лишь филиал. Список уведомлений — место внутри приложения, где
-      // этот ответ лежит: начало ответа и клуб, который его написал.
-      NotificationTemplateKeys.playerReviewReplied => PushDestination.notifications,
-      // Объявление клуба или платформы читается на главной, в ленте новостей.
-      NotificationTemplateKeys.platformAnnouncement => PushDestination.home,
-      _ => null,
-    };
+  // Продлить можно с главной, там же живая сессия с обратным отсчётом.
+  NotificationTemplateKeys.playerSessionEnding => PushDestination.home,
+  NotificationTemplateKeys.playerReservationSoon => PushDestination.reservations,
+  // Ответ клуба на заявку: и подтверждение, и отказ ведут в тот же раздел, где заявка
+  // ждала ответа и где видно, что стало с замороженными деньгами.
+  NotificationTemplateKeys.playerReservationConfirmed ||
+  NotificationTemplateKeys.playerReservationRejected => PushDestination.reservations,
+  NotificationTemplateKeys.playerBalanceToppedUp => PushDestination.wallet,
+  // Подарок на день рождения лёг на баланс — там его и видно.
+  NotificationTemplateKeys.playerBirthdayGift => PushDestination.wallet,
+  // Заказ живёт в магазине: там его состояние и отмена.
+  NotificationTemplateKeys.playerOrderReady => PushDestination.shop,
+  // Ответ клуба на отзыв. Отзывы клуба открываются только из каталога клубов, и им нужен
+  // клуб, а в пуше есть лишь филиал. Список уведомлений — место внутри приложения, где
+  // этот ответ лежит: начало ответа и клуб, который его написал.
+  NotificationTemplateKeys.playerReviewReplied => PushDestination.notifications,
+  // Объявление клуба или платформы читается на главной, в ленте новостей.
+  NotificationTemplateKeys.platformAnnouncement => PushDestination.home,
+  _ => null,
+};
