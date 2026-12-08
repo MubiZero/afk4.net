@@ -41,7 +41,7 @@ String currencySymbol(String currencyCode) =>
 /// знаков, разряды и разделитель по языку интерфейса, знак валюты после числа, настоящий минус
 /// вместо дефиса. Правило и примеры общие с `formatMoney` в `@afk4/money`: одна сумма на телефоне,
 /// на ПК игрока и у стойки пишется одинаково.
-String formatMoney(int minorUnits, String currencyCode, {String locale = 'ru'}) {
+String formatMoney(int minorUnits, String currencyCode, {required String locale}) {
   final amount = NumberFormat('#,##0.##', numberLocale(locale)).format(minorToMajor(minorUnits));
   return '${amount.replaceAll('-', '\u2212')} ${currencySymbol(currencyCode)}';
 }
