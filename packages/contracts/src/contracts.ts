@@ -1741,6 +1741,20 @@ export const PlayerBookingErrorCodeNames = {
 } as const;
 export type PlayerBookingErrorCodeName = (typeof PlayerBookingErrorCodeNames)[keyof typeof PlayerBookingErrorCodeNames];
 
+/**
+ * Отказы правки карточки гостя на стойке.
+ *
+ * Словарь: Players/PlayerCardErrorCodeNames.cs
+ */
+export const PlayerCardErrorCodeNames = {
+  /**
+   * Карточка подшита к аккаунту AFK4, и её номер принадлежит человеку: он доказан SMS, а клуб
+   * его сменить не может. Сменить номер может только сам человек.
+   */
+  PhoneOwnedByPerson: 'phone_owned_by_person',
+} as const;
+export type PlayerCardErrorCodeName = (typeof PlayerCardErrorCodeNames)[keyof typeof PlayerCardErrorCodeNames];
+
 /** Словарь: Players/PlayerClubMembershipErrors.cs */
 export const PlayerClubMembershipErrors = {
   PersonNotFound: 'person_not_found',
@@ -7717,6 +7731,11 @@ export interface PlayerSearchResultDto {
    * возрастом проверит глазами.
    */
   birthDate?: IsoDate | null;
+  /**
+   * Имя из аккаунта AFK4 у подшитой карточки. Главным остаётся клубное DisplayName: стойка
+   * записала гостя так, как его узнаёт; это имя едет рядом, мелко. Null у карточки без личности.
+   */
+  accountDisplayName?: string | null;
 }
 
 /**

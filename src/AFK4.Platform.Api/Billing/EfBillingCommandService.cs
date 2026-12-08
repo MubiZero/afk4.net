@@ -121,8 +121,25 @@ public sealed class EfBillingCommandService(
             return BillingCommandServiceResult<PlayerAccountDto>.Missing("Player not found.");
         }
 
+        var phoneNumber = PhoneNumberNormalizer.ForCard(request.PhoneNumber);
+        if (player.PlatformPersonId is { } platformPersonId)
+        {
+            // Номер подшитой карточки принадлежит человеку: он доказан SMS. Сменить его здесь
+            // значит развести карточку и личность, а имя карточки при этом клубное и правится.
+            var personPhone = await dbContext.PlatformPersons
+                .Where(person => person.PlatformPersonId == platformPersonId)
+                .Select(person => person.PhoneNumber)
+                .SingleAsync(cancellationToken);
+            if (phoneNumber != personPhone)
+            {
+                return BillingCommandServiceResult<PlayerAccountDto>.RequestConflict(
+                    "The phone of a card linked to an AFK4 account belongs to that account.",
+                    PlayerCardErrorCodeNames.PhoneOwnedByPerson);
+            }
+        }
+
         player.DisplayName = request.DisplayName.Trim();
-        player.PhoneNumber = PhoneNumberNormalizer.ForCard(request.PhoneNumber);
+        player.PhoneNumber = phoneNumber;
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return BillingCommandServiceResult<PlayerAccountDto>.Ok(ToDto(player));

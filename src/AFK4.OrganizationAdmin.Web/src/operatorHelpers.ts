@@ -1000,6 +1000,9 @@ export type PlayerClientItem = {
   createdFromApp: boolean;
   // День рождения `yyyy-MM-dd`, если гость ввёл его в приложении (по желанию).
   birthDate?: string | null;
+  // Имя из аккаунта AFK4 у подшитой карточки, если оно отличается от клубного: заголовком
+  // остаётся клубное имя, это рисуется рядом, мелко.
+  accountName?: string | null;
 };
 
 export function projectPlayerClient(player: PlayerSearchResultDto, t: TFunc): PlayerClientItem {
@@ -1031,7 +1034,10 @@ export function projectPlayerClient(player: PlayerSearchResultDto, t: TFunc): Pl
     activePackageRemainingMinutes: player.activePackageRemainingMinutes,
     platformPersonId: player.platformPersonId || null,
     createdFromApp: player.createdFromApp === true,
-    birthDate: player.birthDate || null
+    birthDate: player.birthDate || null,
+    accountName: player.accountDisplayName && player.accountDisplayName !== player.displayName
+      ? player.accountDisplayName
+      : null
   };
 }
 

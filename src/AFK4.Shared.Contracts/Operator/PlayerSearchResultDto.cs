@@ -18,4 +18,7 @@ public sealed record PlayerSearchResultDto(
     bool CreatedFromApp = false,
     // День рождения, если гость ввёл его в приложении (по желанию): стойка поздравит, а игры с
     // возрастом проверит глазами.
-    DateOnly? BirthDate = null);
+    DateOnly? BirthDate = null,
+    // Имя из аккаунта AFK4 у подшитой карточки. Главным остаётся клубное DisplayName: стойка
+    // записала гостя так, как его узнаёт; это имя едет рядом, мелко. Null у карточки без личности.
+    string? AccountDisplayName = null);

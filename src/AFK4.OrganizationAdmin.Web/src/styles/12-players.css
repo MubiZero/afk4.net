@@ -367,6 +367,15 @@
   font-size: 11px;
 }
 
+/* Имя из аккаунта AFK4 рядом с клубным: тише телефона, чтобы заголовком оставалось имя клуба. */
+.client-account-name {
+  color: var(--text-tertiary);
+}
+
+.client-account-name::before {
+  content: " · ";
+}
+
 .cc-tag {
   flex: none;
   border: 1px solid var(--border-default);

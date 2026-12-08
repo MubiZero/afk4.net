@@ -1445,6 +1445,15 @@ abstract final class PlayerBookingErrorCodeNames {
   static const String noSeatsAvailable = 'no_seats_available';
 }
 
+/// Отказы правки карточки гостя на стойке.
+///
+/// Словарь: Players/PlayerCardErrorCodeNames.cs
+abstract final class PlayerCardErrorCodeNames {
+  /// Карточка подшита к аккаунту AFK4, и её номер принадлежит человеку: он доказан SMS, а клуб
+  /// его сменить не может. Сменить номер может только сам человек.
+  static const String phoneOwnedByPerson = 'phone_owned_by_person';
+}
+
 /// Словарь: Players/PlayerClubMembershipErrors.cs
 abstract final class PlayerClubMembershipErrors {
   static const String personNotFound = 'person_not_found';
@@ -15878,6 +15887,7 @@ class PlayerSearchResultDto {
     this.platformPersonId,
     this.createdFromApp,
     this.birthDate,
+    this.accountDisplayName,
   });
 
   final String playerAccountId;
@@ -15901,6 +15911,10 @@ class PlayerSearchResultDto {
   /// возрастом проверит глазами.
   final String? birthDate;
 
+  /// Имя из аккаунта AFK4 у подшитой карточки. Главным остаётся клубное DisplayName: стойка
+  /// записала гостя так, как его узнаёт; это имя едет рядом, мелко. Null у карточки без личности.
+  final String? accountDisplayName;
+
   factory PlayerSearchResultDto.fromJson(Map<String, dynamic> json) => PlayerSearchResultDto(
         playerAccountId: json['playerAccountId'] as String,
         displayName: json['displayName'] as String,
@@ -15916,6 +15930,7 @@ class PlayerSearchResultDto {
         platformPersonId: json['platformPersonId'] == null ? null : json['platformPersonId'] as String,
         createdFromApp: json['createdFromApp'] == null ? null : json['createdFromApp'] as bool,
         birthDate: json['birthDate'] == null ? null : json['birthDate'] as String,
+        accountDisplayName: json['accountDisplayName'] == null ? null : json['accountDisplayName'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -15933,6 +15948,7 @@ class PlayerSearchResultDto {
         'platformPersonId': platformPersonId,
         'createdFromApp': createdFromApp,
         'birthDate': birthDate,
+        'accountDisplayName': accountDisplayName,
       };
 }
 
