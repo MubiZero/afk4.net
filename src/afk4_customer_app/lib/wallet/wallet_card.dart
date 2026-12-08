@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/idempotency.dart';
 import '../api/player_api_client.dart';
@@ -176,7 +177,7 @@ class _WalletCardState extends State<WalletCard> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final awaiting = _awaiting;
 
     final dark = theme.brightness == Brightness.dark;
@@ -199,7 +200,7 @@ class _WalletCardState extends State<WalletCard> {
             surface,
           ],
         ),
-        boxShadow: dark ? AppTheme.accentGlow(accent.withValues(alpha: 0.35)) : null,
+        boxShadow: dark ? AppTheme.accentGlow(accent) : null,
       ),
       child: Padding(
         padding: const EdgeInsets.all(Space.s5),

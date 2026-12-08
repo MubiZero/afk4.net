@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
 import '../api/player_api_client.dart';
@@ -21,6 +22,9 @@ import '../shell/skeleton.dart';
 import '../theme/space.dart';
 import '../shell/status_badge.dart';
 import '../shell/api_error_text.dart';
+
+/// Высота плавающей кнопки с запасом: столько списку добавляется снизу.
+const _floatingButtonClearance = 72.0;
 
 /// Что не так со временем — до отправки. Сервер проверяет то же самое, но отвечает общей
 /// ошибкой, а игроку нужно знать, какое из двух полей чинить. null — всё в порядке.
@@ -199,7 +203,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
 
   Future<void> _cancel(ReservationEntry entry) async {
     final l = L.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final reservation = entry.first;
     final confirmed = await confirmAction(
       context,
@@ -383,7 +387,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
           ),
         // Плавающая кнопка «Забронировать» перекрывает последнюю карточку списка —
         // место под ней освобождается заранее.
-        const SliverToBoxAdapter(child: SizedBox(height: 72)),
+        const SliverToBoxAdapter(child: SizedBox(height: _floatingButtonClearance)),
       ],
     );
   }
@@ -611,7 +615,7 @@ class _ReservationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return Card(
       child: Padding(

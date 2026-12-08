@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
@@ -99,11 +100,7 @@ class _NewsCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  formatDateTime(
-                    L.of(context),
-                    item.publishedAtUtc,
-                    Localizations.localeOf(context).languageCode,
-                  ),
+                  formatDateTime(L.of(context), item.publishedAtUtc, context.languageCode),
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),

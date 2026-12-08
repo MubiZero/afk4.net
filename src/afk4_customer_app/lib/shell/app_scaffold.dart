@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import '../theme/space.dart';
 
 /// Шапка раздела: крупный заголовок, который сжимается при прокрутке.
@@ -222,7 +223,7 @@ class _PlaceMark extends StatelessWidget {
     if (url == null || url.isEmpty) return fallback;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(AppTheme.radiusMicro),
       child: Image.network(
         url,
         width: 16,

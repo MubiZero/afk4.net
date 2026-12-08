@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
 import '../api/player_api_client.dart';
@@ -78,7 +79,7 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
 
   Widget _body(L l, PlayerLoyaltyDto data) {
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return ListView(
       padding: const EdgeInsets.all(Space.s4),
@@ -144,7 +145,7 @@ class _EarnedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final dark = theme.brightness == Brightness.dark;
     // Накопленный кешбэк — деньги, которые уже пришли игроку, поэтому карточка светится цветом
     // прихода, а не акцентом клуба: у клуба с красным логотипом она иначе читалась бы долгом.
@@ -163,7 +164,7 @@ class _EarnedCard extends StatelessWidget {
             surface,
           ],
         ),
-        boxShadow: dark ? AppTheme.accentGlow(income.withValues(alpha: 0.28)) : null,
+        boxShadow: dark ? AppTheme.accentGlow(income) : null,
       ),
       padding: const EdgeInsets.all(Space.s5),
       child: Column(
@@ -222,7 +223,7 @@ class _EntryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
@@ -302,7 +303,7 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final online = _methods?.online ?? false;
     // Пока зал не назван, зачислять некуда: сервер ответит отказом, из-за которого этот вопрос
     // и появился.
@@ -393,7 +394,7 @@ class _IntentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return Row(
       children: [

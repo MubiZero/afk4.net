@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
 import '../api/idempotency.dart';
@@ -259,7 +260,7 @@ class _ShopScreenState extends State<ShopScreen> {
 
   Widget _pastOrders_(L l) {
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -343,7 +344,7 @@ class _ShopScreenState extends State<ShopScreen> {
   }
 
   Widget _checkout(L l) {
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final total = _cartTotalMinorUnits;
     final empty = total == 0;
 
@@ -383,7 +384,7 @@ class _ProductTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     // Предупреждение об остатке — только когда его правда мало. «Осталось 40 штук» ничего
     // не решает, а «осталась 1» меняет заказ.
     final scarce = product.stockOnHand > 0 && product.stockOnHand <= 3;
@@ -446,7 +447,7 @@ class _OrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -476,7 +477,7 @@ class _OrderCard extends StatelessWidget {
                     ],
                   ),
                 ),
-              const Divider(height: 24),
+              const Divider(height: Space.s6),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/locale_context.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 
@@ -31,7 +32,7 @@ class DateTimeField extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final chosen = value;
 
     return InkWell(

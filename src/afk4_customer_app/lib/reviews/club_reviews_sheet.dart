@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
@@ -78,7 +80,7 @@ class _ClubReviewsSheetState extends State<ClubReviewsSheet> {
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: reviews.items.length,
-                  separatorBuilder: (_, _) => const Divider(height: 24),
+                  separatorBuilder: (_, _) => const Divider(height: Space.s6),
                   itemBuilder: (context, index) => _ReviewTile(review: reviews.items[index]),
                 ),
               ),
@@ -98,7 +100,7 @@ class _ReviewTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -155,7 +157,9 @@ class _ReviewTile extends StatelessWidget {
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceContainerHighest,
               border: Border(left: BorderSide(color: theme.colorScheme.primary, width: 3)),
-              borderRadius: const BorderRadius.horizontal(right: Radius.circular(8)),
+              borderRadius: const BorderRadius.horizontal(
+                right: Radius.circular(AppTheme.radiusSmall),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/idempotency.dart';
 import '../api/player_api_client.dart';
@@ -359,7 +360,7 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
   }
 
   Widget _footer(L l) {
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final chosen = _chosen;
 
     return PinnedActions(

@@ -167,7 +167,9 @@ class _AchievementTile extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: accent.withValues(alpha: unlocked ? 0.18 : 0.08),
+              color: accent.withValues(
+                alpha: unlocked ? AppTheme.softTintAlpha : AppTheme.faintTintAlpha,
+              ),
             ),
             child: Icon(_iconFor(achievement.code), size: IconSize.lg, color: accent),
           ),

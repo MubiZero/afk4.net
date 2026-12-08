@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 import '../shell/app_card.dart';
 import '../shell/app_sheet.dart';
 import '../shell/pressable.dart';
@@ -139,7 +140,7 @@ class _Tile extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: theme.colorScheme.primary.withValues(alpha: 0.14),
+                  color: theme.colorScheme.primary.withValues(alpha: AppTheme.softTintAlpha),
                 ),
                 child: Icon(action.icon, size: IconSize.lg, color: theme.colorScheme.primary),
               ),

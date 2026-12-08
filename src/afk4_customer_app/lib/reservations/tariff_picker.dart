@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
 import '../format/date_time.dart';
@@ -78,7 +79,7 @@ class TariffPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     // Клуб не завёл прайс — это нормальная жизнь маленького клуба, а не поломка. Бронь
     // остаётся возможной, просто считают её на стойке.

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../format/date_time.dart';
@@ -363,7 +364,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// как отсюда выйти. Раньше настройка языка и кнопка выхода отличались друг от друга только
   /// текстом, и глазу не за что было зацепиться при беглом просмотре.
   List<Widget> _body(L l, ThemeData theme, PlayerProfileDto? profile) {
-    final current = Localizations.localeOf(context).languageCode;
+    final current = context.languageCode;
     final person = widget.person;
 
     // Имя и номер — человека, а не клубной карточки: в соседнем заведении они те же самые.

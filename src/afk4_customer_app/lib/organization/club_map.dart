@@ -8,6 +8,9 @@ import '../theme/app_theme.dart';
 import 'organization.dart';
 import '../theme/space.dart';
 
+/// Поля кадра карты. Снизу больше: там подсказка с авторством карты, и точка под ней не нажимается.
+const _fitPadding = EdgeInsets.fromLTRB(48, 48, 48, 88);
+
 /// Карта клубов. Список отвечает «какие клубы есть», карта — «какой из них рядом», и второй
 /// вопрос игрок задаёт чаще: до клуба надо доехать.
 ///
@@ -60,7 +63,7 @@ class ClubMap extends StatelessWidget {
     return Semantics(
       label: l.a11yClubMap,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMedia),
         child: Stack(
           children: [
             FlutterMap(
@@ -77,7 +80,7 @@ class ClubMap extends StatelessWidget {
                   ]),
                   // Снизу запас больше: там лежит подсказка с авторством карты, и точка,
                   // попавшая под неё, не нажимается.
-                  padding: const EdgeInsets.fromLTRB(48, 48, 48, 88),
+                  padding: _fitPadding,
                   maxZoom: 15,
                 ),
                 interactionOptions: const InteractionOptions(
@@ -183,8 +186,8 @@ class _MapFooter extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface.withValues(alpha: 0.86),
-        borderRadius: BorderRadius.circular(12),
+        color: theme.colorScheme.surface.withValues(alpha: AppTheme.panelAlpha),
+        borderRadius: BorderRadius.circular(AppTheme.radiusTile),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s2),

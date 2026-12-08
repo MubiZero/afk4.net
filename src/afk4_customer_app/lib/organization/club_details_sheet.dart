@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
@@ -42,7 +44,7 @@ class ClubDetailsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final halls = club.places;
     // Единственный зал сети — это и есть клуб. Список из одной строки и вопрос «в каком
     // зале» над ним были бы выбором без выбора, поэтому такой клуб читается как раньше.
@@ -338,7 +340,7 @@ class _Schedule extends StatelessWidget {
                       color: day.dayOfWeek == today
                           ? theme.colorScheme.onSurface
                           : theme.colorScheme.onSurfaceVariant,
-                      fontWeight: day.dayOfWeek == today ? FontWeight.w600 : null,
+                      fontWeight: day.dayOfWeek == today ? AppTheme.emphasisWeight : null,
                     ),
                   ),
                 ),
@@ -350,7 +352,7 @@ class _Schedule extends StatelessWidget {
                     color: day.isClosed
                         ? theme.colorScheme.onSurfaceVariant
                         : theme.colorScheme.onSurface,
-                    fontWeight: day.dayOfWeek == today ? FontWeight.w600 : null,
+                    fontWeight: day.dayOfWeek == today ? AppTheme.emphasisWeight : null,
                   ),
                 ),
               ],

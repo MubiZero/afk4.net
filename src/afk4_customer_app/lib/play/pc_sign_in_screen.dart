@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../theme/app_theme.dart';
 import '../api/contracts.dart';
 import '../api/idempotency.dart';
 import '../api/player_api_client.dart';
@@ -296,7 +297,7 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
               const SizedBox(height: Space.s4),
               if (widget.enableCamera) ...[
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(Space.s4),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                   child: AspectRatio(
                     aspectRatio: 1,
                     child: MobileScanner(

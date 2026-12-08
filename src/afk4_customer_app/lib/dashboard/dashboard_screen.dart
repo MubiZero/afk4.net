@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/idempotency.dart';
 import '../api/player_api_client.dart';
@@ -493,7 +494,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// раньше» и «мне вернули столько-то» это одно событие.
   Future<void> _endSession(ActiveSessionDto session) async {
     final l = L.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     // Сколько вернётся — до «Закончить», а не после: сервер считает это тем же расчётом, что и сам
     // ранний выход. Не ответил — диалог говорит общее правило, а не выдуманную сумму.
     PlayerEndQuoteDto? quote;
@@ -740,7 +741,7 @@ class _BalanceStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return Pressable(
       onPressed: onOpen,
@@ -813,7 +814,7 @@ class _StaleBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s2),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
       ),
       child: Row(
         children: [

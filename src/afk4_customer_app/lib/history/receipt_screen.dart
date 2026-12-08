@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../format/date_time.dart';
@@ -85,7 +86,7 @@ class _ReceiptBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     String money(int minorUnits) => formatMoney(minorUnits, receipt.currencyCode, locale: locale);
 
     return ListView(
@@ -117,14 +118,14 @@ class _ReceiptBody extends StatelessWidget {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const Divider(height: 24),
+                const Divider(height: Space.s6),
                 _Row(label: l.customerReceiptTime, value: money(receipt.timeChargeMinorUnits)),
                 for (final line in receipt.posLines)
                   _Row(
                     label: l.customerCommonLineQuantity(line.productName, '${line.quantity}'),
                     value: money(line.lineTotalMinorUnits),
                   ),
-                const Divider(height: 24),
+                const Divider(height: Space.s6),
                 _Row(
                   label: l.customerReceiptTotal,
                   value: money(receipt.grandTotalMinorUnits),

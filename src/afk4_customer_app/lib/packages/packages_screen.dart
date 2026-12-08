@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/app_theme.dart';
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
 import '../api/idempotency.dart';
@@ -89,7 +91,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
 
   Future<void> _buy(PackageOptionDto offer) async {
     final l = L.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final confirmed = await confirmAction(
       context,
       title: offer.name,
@@ -172,7 +174,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
   Widget _body(L l, List<PackageOptionDto> offers, List<PlayerPackageDto> mine) {
     final theme = Theme.of(context);
 
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final now = widget.clock();
     final active = mine.where((package) => package.isUsable(now)).toList();
     final spent = mine.where((package) => !package.isUsable(now)).toList();
@@ -304,7 +306,7 @@ class _MinePackageCard extends StatelessWidget {
 
     return AppCard(
       color: theme.colorScheme.surface,
-      borderColor: usable ? success.withValues(alpha: 0.5) : null,
+      borderColor: usable ? success.withValues(alpha: AppTheme.highlightOutlineAlpha) : null,
       padding: const EdgeInsets.all(Space.s4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

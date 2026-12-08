@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../format/date_time.dart';
@@ -91,7 +93,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return Scaffold(
       body: CustomScrollView(
@@ -127,7 +129,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   leading: Icon(_icon(item.templateKey)),
                   title: Text(
                     item.subject,
-                    style: item.isUnread ? const TextStyle(fontWeight: FontWeight.w600) : null,
+                    style: item.isUnread
+                        ? const TextStyle(fontWeight: AppTheme.emphasisWeight)
+                        : null,
                   ),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

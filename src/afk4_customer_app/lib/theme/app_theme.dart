@@ -68,6 +68,21 @@ class AppTheme {
   static const double radiusCard = 24;
   static const double radiusControl = 16;
 
+  /// Лист снизу: круче карточки, потому что поднимается над целым экраном.
+  static const double radiusSheet = 28;
+
+  /// Окно с картой или фото внутри экрана.
+  static const double radiusMedia = 20;
+
+  /// Плашка поверх карты или фото.
+  static const double radiusTile = 12;
+
+  /// Полоса-цитата и строка итога: мельче карточки, чтобы не спорить с ней.
+  static const double radiusSmall = 8;
+
+  /// Логотип клуба на мелком ярлыке.
+  static const double radiusMicro = 4;
+
   /// Скругление «таблеткой»: бейджи и плашки поверх фото закругляются целиком, какой бы
   /// высоты ни вышел текст.
   static const double radiusPill = 999;
@@ -75,6 +90,24 @@ class AppTheme {
   /// Подложка цветом под значком, бейджем или выбранной строкой: цвет узнаётся, а текст
   /// поверх читается как на обычном фоне.
   static const double softTintAlpha = 0.12;
+
+  /// Подложка неактивного значка и ярлыка места: слабее [softTintAlpha], но ещё видна.
+  static const double faintTintAlpha = 0.08;
+
+  /// Рамка-подсказка состояния («пакет действует», «ваш код»): цвет состояния, а не контур карточки.
+  static const double highlightOutlineAlpha = 0.5;
+
+  /// Плашка поверх карты: читается как панель, но карта под ней угадывается.
+  static const double panelAlpha = 0.86;
+
+  /// Неактивная точка в ряду (страницы галереи).
+  static const double dimmedAlpha = 0.38;
+
+  /// Подчёркнутый вес текста: строка «сегодня», непрочитанное, название клуба на фото.
+  static const FontWeight emphasisWeight = FontWeight.w600;
+
+  /// Самый плотный вес: буква-заглушка вместо фото.
+  static const FontWeight strongWeight = FontWeight.w700;
 
   /// Отклик наведения: поверхность чуть светлеет, не меняя цвета.
   static const double hoverAlpha = 0.04;
@@ -403,7 +436,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(radiusSheet)),
         ),
       ),
       dialogTheme: DialogThemeData(

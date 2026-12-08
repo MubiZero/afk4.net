@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
 import '../l10n/app_localizations.dart';
@@ -108,7 +109,7 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
             theme.colorScheme.surface,
           ],
         ),
-        boxShadow: dark ? AppTheme.accentGlow(signal.withValues(alpha: 0.30)) : null,
+        boxShadow: dark ? AppTheme.accentGlow(signal) : null,
       ),
       child: Padding(
         padding: const EdgeInsets.all(Space.s5),
@@ -129,7 +130,7 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s1),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
+                    color: theme.colorScheme.onSurface.withValues(alpha: AppTheme.faintTintAlpha),
                     borderRadius: BorderRadius.circular(AppTheme.radiusPill),
                   ),
                   child: Text(session.seatName, style: theme.textTheme.labelLarge),
@@ -173,7 +174,7 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
                     formatMoney(
                       session.pricePerHourMinorUnits!,
                       session.currencyCode,
-                      locale: Localizations.localeOf(context).languageCode,
+                      locale: context.languageCode,
                     ),
                   ),
                 ?session.zoneName,
@@ -197,7 +198,7 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
               Padding(
                 padding: const EdgeInsets.only(top: Space.s1),
                 child: Text(
-                  '≈ ${formatMoney(session.accruedCostMinorUnits!, session.currencyCode, locale: Localizations.localeOf(context).languageCode)} '
+                  '≈ ${formatMoney(session.accruedCostMinorUnits!, session.currencyCode, locale: context.languageCode)} '
                   '${l.customerDashboardAccrued}',
                   style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.primary),
                 ),

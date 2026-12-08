@@ -183,7 +183,7 @@ class _SignInScreenState extends State<SignInScreen> {
             children: [
               const SizedBox(height: Space.s3),
               const Align(alignment: Alignment.centerLeft, child: BrandMark()),
-              const SizedBox(height: 40),
+              const SizedBox(height: Space.s10),
               Text(
                 _step == _Step.profile ? l.customerSigninNameTitle : l.customerSigninTitle,
                 style: theme.textTheme.bodyLarge?.copyWith(

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../shell/group_header.dart';
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
@@ -393,10 +395,10 @@ class _ClubPickerScreenState extends State<ClubPickerScreen> {
     if (rows.isEmpty) return const [];
 
     return [
-      _SectionTitle(l.customerClubsMine),
+      GroupHeader(l.customerClubsMine),
       ...rows,
       const SizedBox(height: Space.s2),
-      _SectionTitle(l.customerClubsAll),
+      GroupHeader(l.customerClubsAll),
     ];
   }
 
@@ -492,19 +494,6 @@ class _PinnedSearch extends SliverPersistentHeaderDelegate {
       oldDelegate.child != child || oldDelegate.background != background;
 }
 
-/// Заголовок группы в списке клубов.
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Space.s3),
-    child: Text(text, style: Theme.of(context).textTheme.titleSmall),
-  );
-}
-
 /// Свой клуб строкой: название, остаток кошелька и переход. Придержанное показывается
 /// отдельно — иначе игрок не поймёт, почему остаток меньше, чем он помнит.
 class _MyClubRow extends StatelessWidget {
@@ -518,7 +507,7 @@ class _MyClubRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return Card(
       margin: const EdgeInsets.only(bottom: Space.s3),

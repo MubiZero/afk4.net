@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/locale_context.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
 import '../shell/pressable.dart';
@@ -90,7 +91,7 @@ class ClubCard extends StatelessWidget {
                                 formatMoney(
                                   club.pricePerHourFromMinorUnits!,
                                   club.currencyCode ?? defaultCurrencyCode,
-                                  locale: Localizations.localeOf(context).languageCode,
+                                  locale: context.languageCode,
                                 ),
                               ),
                         highlighted: club.pricePerHourFromMinorUnits != null,
@@ -230,7 +231,7 @@ class _CoverState extends State<_Cover> {
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleLarge?.copyWith(
                   color: palette.onMedia,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: AppTheme.emphasisWeight,
                 ),
               ),
             ),
@@ -278,7 +279,7 @@ class _PhotoDots extends StatelessWidget {
               height: 6,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: index == current ? onMedia : onMedia.withValues(alpha: 0.38),
+                color: index == current ? onMedia : onMedia.withValues(alpha: AppTheme.dimmedAlpha),
               ),
             ),
           ),
@@ -332,7 +333,7 @@ class _Monogram extends StatelessWidget {
       // бледная, и белая буква на ней пропала бы.
       style: theme.textTheme.displaySmall?.copyWith(
         color: theme.colorScheme.onSurface.withValues(alpha: 0.9),
-        fontWeight: FontWeight.w700,
+        fontWeight: AppTheme.strongWeight,
       ),
     );
   }
@@ -378,7 +379,7 @@ class _RatingBadge extends StatelessWidget {
             Text(
               rating == null
                   ? l.customerClubPickerNoRating
-                  : formatDecimal(rating, Localizations.localeOf(context).languageCode),
+                  : formatDecimal(rating, context.languageCode),
               style: theme.textTheme.labelMedium?.copyWith(color: palette.onMedia),
             ),
             if (rating != null && club.reviewCount > 0) ...[
@@ -432,7 +433,7 @@ class _AddressLine extends StatelessWidget {
     final distance = distanceMeters == null
         ? null
         : l.customerClubPickerDistanceKm(
-            formatDecimal(distanceMeters! / 1000, Localizations.localeOf(context).languageCode),
+            formatDecimal(distanceMeters! / 1000, context.languageCode),
           );
 
     return Row(

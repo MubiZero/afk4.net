@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/app_theme.dart';
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
@@ -153,7 +155,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
       );
     }
 
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     String money(int minor) => formatMoney(minor, data.currencyCode, locale: locale);
 
     return ListView(
@@ -229,7 +231,7 @@ class _CodeCard extends StatelessWidget {
 
     return AppCard(
       color: theme.colorScheme.surface,
-      borderColor: theme.colorScheme.primary.withValues(alpha: 0.5),
+      borderColor: theme.colorScheme.primary.withValues(alpha: AppTheme.highlightOutlineAlpha),
       padding: const EdgeInsets.all(Space.s5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -271,7 +273,7 @@ class _Step extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 12,
-            backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.18),
+            backgroundColor: theme.colorScheme.primary.withValues(alpha: AppTheme.softTintAlpha),
             child: Text(number, style: theme.textTheme.labelMedium),
           ),
           const SizedBox(width: Space.s3),

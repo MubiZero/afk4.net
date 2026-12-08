@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
 import '../api/player_api_client.dart';
@@ -75,7 +76,7 @@ class _EventsScreenState extends State<EventsScreen> {
 
   Future<void> _register(PlayerTournamentDto event) async {
     final l = L.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final confirmed = await confirmAction(
       context,
       title: l.customerEventsConfirmTitle(event.title),
@@ -96,7 +97,7 @@ class _EventsScreenState extends State<EventsScreen> {
 
   Future<void> _cancel(PlayerTournamentDto event) async {
     final l = L.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final confirmed = await confirmAction(
       context,
       title: l.customerEventsCancelConfirmTitle,
@@ -197,7 +198,7 @@ class _EventsScreenState extends State<EventsScreen> {
   Widget _body(L l, List<PlayerTournamentDto> events) {
     final theme = Theme.of(context);
 
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return ListView(
       padding: const EdgeInsets.all(Space.s4),
