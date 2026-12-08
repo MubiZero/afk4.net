@@ -71,7 +71,7 @@ export function MyAppsSheet({ apps, library, onClose }: MyAppsSheetProps) {
                 <span className="my-apps__name">{app.displayName}</span>
                 <button
                   type="button"
-                  className="btn btn--primary"
+                  className="ui-btn ui-btn--primary"
                   disabled={isClosing}
                   aria-label={`${t('playerShell.apps.return')}: ${app.displayName}`}
                   onClick={() => void comeBack(app)}
@@ -80,7 +80,7 @@ export function MyAppsSheet({ apps, library, onClose }: MyAppsSheetProps) {
                 </button>
                 <button
                   type="button"
-                  className="btn btn--ghost"
+                  className="ui-btn"
                   disabled={isClosing}
                   aria-label={`${t('playerShell.apps.close')}: ${app.displayName}`}
                   onClick={() => void close(app)}

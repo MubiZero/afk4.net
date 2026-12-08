@@ -3,11 +3,10 @@ import type { AuditApi } from '@/api/platformClients/audit';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
 import { Page } from '@/components/layout/Page';
 import { Input } from '@/components/ui/input';
-import { Select } from '@afk4/ui/react';
+import { Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@afk4/ui/react';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useLoadable } from '../useLoadable';
 import { auditOutcomeLabel, auditOutcomeVariant, auditSourceLabel, auditTargetLabel } from '@/platform/audit/auditModel';
@@ -107,5 +106,5 @@ export function AuditScreen({ client, organizationsClient, filters, onFiltersCha
 }
 
 function Filter({ label, children }: { label: string; children: ReactNode }) {
-  return <label><span>{label}</span>{children}</label>;
+  return <label className="ui-field"><span>{label}</span>{children}</label>;
 }

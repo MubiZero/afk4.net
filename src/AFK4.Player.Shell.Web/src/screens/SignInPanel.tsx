@@ -82,14 +82,14 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
 
       <form className="sign-in__column" onSubmit={submit} noValidate>
         <h2 id="sign-in-title" className="sign-in__title">{t('playerShell.signIn.title')}</h2>
-        <div className="field">
-          <label className="field__label" htmlFor={phoneId}>{t('playerShell.signIn.phone')}</label>
+        <div className="ui-field">
+          <label className="ui-field-label" htmlFor={phoneId}>{t('playerShell.signIn.phone')}</label>
           <span className="field__phone">
             <span className="field__prefix mono" aria-hidden="true">{PHONE_PREFIX}</span>
             <input
               id={phoneId}
               ref={phoneField}
-              className="field__input mono"
+              className="ui-input mono"
               inputMode="tel"
               autoComplete="off"
               value={formatLocal(phone)}
@@ -97,11 +97,11 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
             />
           </span>
         </div>
-        <div className="field">
-          <label className="field__label" htmlFor={pinId}>{t('playerShell.signIn.pin')}</label>
+        <div className="ui-field">
+          <label className="ui-field-label" htmlFor={pinId}>{t('playerShell.signIn.pin')}</label>
           <input
             id={pinId}
-            className="field__input field__input--pin mono"
+            className="ui-input field__input--pin mono"
             type="password"
             inputMode="numeric"
             autoComplete="off"
@@ -111,7 +111,7 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
           />
         </div>
         {error ? <p className="banner banner--danger" role="alert">{t(error)}</p> : null}
-        <button type="submit" className="btn btn--primary btn--wide" disabled={!ready}>
+        <button type="submit" className="ui-btn ui-btn--primary ui-btn--block" disabled={!ready}>
           {submitting ? t('playerShell.signIn.submitting') : t('playerShell.signIn.submit')}
         </button>
       </form>

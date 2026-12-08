@@ -133,8 +133,8 @@ export function TopUpPanel({
         {balance ? <p className="top-up__note">{t('playerShell.chooseTime.balance', { amount: money(balance.minorUnits) })}</p> : null}
         {/* Дело сделано — главная «Готово» возвращает к играм; пополнить ещё раз можно обводкой. */}
         <div className="top-up__done-actions">
-          <button type="button" className="btn btn--ghost" onClick={() => setStage({ kind: 'choose' })}>{t('playerShell.topUp.again')}</button>
-          {onDone ? <button type="button" className="btn btn--primary" onClick={onDone}>{t('playerShell.topUp.done')}</button> : null}
+          <button type="button" className="ui-btn" onClick={() => setStage({ kind: 'choose' })}>{t('playerShell.topUp.again')}</button>
+          {onDone ? <button type="button" className="ui-btn ui-btn--primary" onClick={onDone}>{t('playerShell.topUp.done')}</button> : null}
         </div>
       </div>
     );
@@ -150,7 +150,7 @@ export function TopUpPanel({
           <p className="top-up__amount mono">{money(stage.intent.amountMinorUnits)}</p>
           <p>{t('playerShell.topUp.scan')}</p>
           <p className="top-up__waiting" role="status">{t('playerShell.topUp.waiting')}</p>
-          <button type="button" className="btn btn--ghost" onClick={() => setStage({ kind: 'choose' })}>{t('playerShell.topUp.back')}</button>
+          <button type="button" className="ui-btn" onClick={() => setStage({ kind: 'choose' })}>{t('playerShell.topUp.back')}</button>
         </div>
       </div>
     );
@@ -179,11 +179,11 @@ export function TopUpPanel({
           </button>
         ))}
       </div>
-      <label className="field top-up__custom" htmlFor={customId}>
-        <span className="field__label">{t('playerShell.topUp.custom')}</span>
+      <label className="ui-field top-up__custom" htmlFor={customId}>
+        <span className="ui-field-label">{t('playerShell.topUp.custom')}</span>
         <input
           id={customId}
-          className="field__input"
+          className="ui-input"
           inputMode="decimal"
           value={custom}
           aria-invalid={customInvalid}
@@ -196,7 +196,7 @@ export function TopUpPanel({
       {customInvalid ? <p className="banner banner--danger" role="alert">{t('playerShell.topUp.invalidAmount')}</p> : null}
       {problem ? <p className="banner banner--danger" role="alert">{t(problem)}</p> : null}
       <div className="top-up__action">
-        <button type="button" className="btn btn--primary" disabled={!amountMinor || stage.kind !== 'choose'} onClick={() => void start()}>
+        <button type="button" className="ui-btn ui-btn--primary" disabled={!amountMinor || stage.kind !== 'choose'} onClick={() => void start()}>
           {stage.kind === 'creating'
             ? t('playerShell.topUp.creating')
             : amountMinor

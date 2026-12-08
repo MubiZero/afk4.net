@@ -121,7 +121,7 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
     <Page width="form" back={{ label: t('platform.organization.backToClubs'), onBack: onCancel }} title={t('platform.clubs.create')}>
     <form className="mgmt-form" onSubmit={handleSubmit}>
       {error !== null && (
-        <Card><CardContent className="pc-error-text">{error}</CardContent></Card>
+        <Card><CardContent className="ui-field-error">{error}</CardContent></Card>
       )}
 
       <Card>

@@ -7,6 +7,8 @@ import { Money, Num } from './numbers';
 import { SectionHeader } from './SectionHeader';
 import { Inspector } from './Inspector';
 import { useBlockedReason } from './BlockedReason';
+import { Field, fieldErrorId } from './Field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './Table';
 
 describe('Button', () => {
   it('maps a role onto the kit classes and is never a stray submit', () => {
@@ -178,5 +180,31 @@ describe('useBlockedReason', () => {
   it('says nothing when nothing blocks', () => {
     render(<Pay reason={null} />);
     expect(screen.getByRole('button', { name: 'Принять' })).not.toHaveAttribute('aria-describedby');
+  });
+});
+
+describe('Field', () => {
+  it('names the control by its label and keeps the error next to it', () => {
+    render(
+      <Field label="Название" htmlFor="name" error="Введите название.">
+        <input id="name" aria-describedby={fieldErrorId('name')} />
+      </Field>
+    );
+    const input = screen.getByRole('textbox', { name: /Название/ });
+    expect(input).toHaveAccessibleDescription('Введите название.');
+    expect(input.closest('label')?.className).toBe('ui-field');
+  });
+});
+
+describe('Table', () => {
+  it('is a real table in the kit panel, headers scoped to columns', () => {
+    const { container } = render(
+      <Table>
+        <TableHeader><TableRow><TableHead>Счёт</TableHead></TableRow></TableHeader>
+        <TableBody><TableRow><TableCell>№1</TableCell></TableRow></TableBody>
+      </Table>
+    );
+    expect(container.querySelector('.table-panel > table.pc-table')).not.toBeNull();
+    expect(screen.getByRole('columnheader', { name: 'Счёт' })).toHaveAttribute('scope', 'col');
   });
 });

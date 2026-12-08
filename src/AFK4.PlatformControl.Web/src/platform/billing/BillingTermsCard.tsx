@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Field } from '@/components/ui/field';
+import { Field } from '@afk4/ui/react';
 import { Input } from '@/components/ui/input';
 import { ErrorState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonCard, SkeletonControl } from '@/components/ui/skeletons';

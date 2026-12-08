@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
-import { ErrorBanner, Field } from '@/components/ui/field';
+import { ErrorBanner } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Select } from '@afk4/ui/react';
+import { Field, Select } from '@afk4/ui/react';
 import { Switch } from '@afk4/ui/react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -180,7 +180,7 @@ export function GameFormDialog({ mode, form, pending, error, onChange, onSubmit,
           />
           {coverBusy ? <span className="mgmt-drawer-hint">{t('platform.media.loading')}</span> : null}
         </div>
-        {coverError !== null ? <p className="pc-error-text" role="alert">{coverError}</p> : null}
+        {coverError !== null ? <p className="ui-field-error" role="alert">{coverError}</p> : null}
         {showCover && brokenCover !== coverUrl ? (
           <img
             className="pc-game-cover-preview"
@@ -189,7 +189,7 @@ export function GameFormDialog({ mode, form, pending, error, onChange, onSubmit,
             onError={() => setBrokenCover(coverUrl)}
           />
         ) : null}
-        {showCover && brokenCover === coverUrl ? <p className="pc-error-text">{t('platform.games.field.coverBroken')}</p> : null}
+        {showCover && brokenCover === coverUrl ? <p className="ui-field-error">{t('platform.games.field.coverBroken')}</p> : null}
 
         <label className="pc-check-row">
           <Switch checked={form.isPublished} onCheckedChange={checked => onChange({ ...form, isPublished: checked })} />

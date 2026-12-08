@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
-import { Field } from '@/components/ui/field';
+import { Field } from '@afk4/ui/react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
@@ -93,7 +93,7 @@ export function NewBranchDialog({ client, organizationId, onClose, onCreated }: 
       }
     >
       <div className="mgmt-form">
-        {error !== null ? <p className="pc-error-text">{error}</p> : null}
+        {error !== null ? <p className="ui-field-error">{error}</p> : null}
         <Field label={t('platform.organization.branches.name')} htmlFor="branch-name">
           <Input id="branch-name" value={name} onChange={event => setName(event.target.value)} />
         </Field>

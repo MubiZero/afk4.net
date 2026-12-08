@@ -84,7 +84,7 @@ describe('экран сессии', () => {
 
     const names = ['Продлить', 'Встать раньше', 'Позвать администратора', 'Выйти'];
     const buttons = names.map((name) => screen.getByRole('button', { name }));
-    expect(buttons.every((button) => button.className.includes('btn--wide'))).toBe(true);
+    expect(buttons.every((button) => button.className.includes('ui-btn--block'))).toBe(true);
     expect(buttons.filter((button) => button.className.includes('btn--primary')).map((button) => button.textContent)).toEqual(['Продлить']);
   });
 

@@ -73,10 +73,10 @@ export function TipPanel({
         <div className="tip__confirm">
           <p>{t('playerShell.tip.confirm', { amount: money(state.amount) })}</p>
           <div className="tip__actions">
-            <button type="button" className="btn btn--ghost" disabled={state.kind === 'sending'} onClick={() => setState({ kind: 'choose' })}>
+            <button type="button" className="ui-btn" disabled={state.kind === 'sending'} onClick={() => setState({ kind: 'choose' })}>
               {t('playerShell.tip.cancel')}
             </button>
-            <button type="button" className="btn btn--primary" disabled={state.kind === 'sending'} onClick={() => void send(state.amount)}>
+            <button type="button" className="ui-btn ui-btn--primary" disabled={state.kind === 'sending'} onClick={() => void send(state.amount)}>
               {state.kind === 'sending' ? t('playerShell.tip.sending') : t('playerShell.tip.send')}
             </button>
           </div>
@@ -87,7 +87,7 @@ export function TipPanel({
             <button
               key={preset.minorUnits}
               type="button"
-              className="btn btn--ghost tip__amount"
+              className="ui-btn tip__amount"
               // Не хватает баланса — сумма серая: нажать её значило бы получить отказ.
               disabled={preset.minorUnits > offer.balance.minorUnits}
               onClick={() => {

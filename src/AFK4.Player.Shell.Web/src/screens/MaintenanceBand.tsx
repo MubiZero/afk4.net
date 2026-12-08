@@ -50,7 +50,7 @@ export function MaintenanceBand({ state }: { state: PlayerShellStateDto }) {
       </strong>
       {detail ? <span className="maintenance-band__detail">{detail}</span> : null}
       {error ? <span className="maintenance-band__error" role="alert">{error}</span> : null}
-      <button type="button" className="btn btn--primary maintenance-band__return" onClick={returnToFloor} disabled={returning}>
+      <button type="button" className="ui-btn ui-btn--primary maintenance-band__return" onClick={returnToFloor} disabled={returning}>
         {returning ? <Loader2 className="spin" aria-hidden="true" /> : null}
         {t('playerShell.maintenance.return')}
       </button>

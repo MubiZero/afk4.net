@@ -89,11 +89,11 @@ export function ChooseTimeScreen({ state, auth }: { state: PlayerShellStateDto; 
           </span>
         ) : null}
         {topUpAvailable ? (
-          <button type="button" className="btn btn--ghost" onClick={() => setToppingUp(true)} disabled={starting}>
+          <button type="button" className="ui-btn" onClick={() => setToppingUp(true)} disabled={starting}>
             {t('playerShell.tabs.topUp')}
           </button>
         ) : null}
-        <button type="button" className="btn btn--ghost" onClick={signOut} disabled={leaving || starting}>
+        <button type="button" className="ui-btn" onClick={signOut} disabled={leaving || starting}>
           {t('playerShell.signOut')}
         </button>
       </header>
@@ -111,7 +111,7 @@ export function ChooseTimeScreen({ state, auth }: { state: PlayerShellStateDto; 
         ) : failed ? (
           <div className="banner banner--danger offers__failed" role="alert">
             <p>{t('playerShell.chooseTime.loadFailed')}</p>
-            <button type="button" className="btn btn--ghost" onClick={reload}>{t('playerShell.chooseTime.retry')}</button>
+            <button type="button" className="ui-btn" onClick={reload}>{t('playerShell.chooseTime.retry')}</button>
           </div>
         ) : (
           <OfferSkeleton />
@@ -122,7 +122,7 @@ export function ChooseTimeScreen({ state, auth }: { state: PlayerShellStateDto; 
         {error ? <p className="banner banner--danger choose-time__error" role="alert">{t(error)}</p> : null}
         <button
           type="button"
-          className="btn btn--primary choose-time__start"
+          className="ui-btn ui-btn--primary choose-time__start"
           disabled={!choice || starting}
           onClick={start}
         >

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
-import { ErrorBanner, Field } from '@/components/ui/field';
+import { ErrorBanner } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Select } from '@afk4/ui/react';
+import { Field, Select } from '@afk4/ui/react';
 import { Button } from '@/components/ui/button';
 import { AccessCodeHandoff } from '@/components/shared/AccessCodeHandoff';
 import { useI18n } from '@/i18n/I18nProvider';

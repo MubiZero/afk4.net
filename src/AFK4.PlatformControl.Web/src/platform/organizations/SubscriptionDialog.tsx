@@ -1,10 +1,9 @@
 import { formatMinorUnits } from '@afk4/i18n';
 import { useEffect, useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
-import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@afk4/ui/react';
+import { Field, Switch } from '@afk4/ui/react';
 import { Select } from '@afk4/ui/react';
 import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';

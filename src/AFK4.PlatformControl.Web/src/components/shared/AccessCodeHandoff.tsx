@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { copyText } from '@afk4/ui/react';
+import { copyText, Field } from '@afk4/ui/react';
 import { Button } from '@/components/ui/button';
-import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useI18n } from '@/i18n/I18nProvider';
 
