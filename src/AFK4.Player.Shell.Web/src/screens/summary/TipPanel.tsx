@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { MoneyDto, PlayerTipOfferDto, PlayerTipResponse } from '@afk4/contracts';
 import { TipUnavailableReasonNames } from '@afk4/contracts';
 import { useI18n } from '@afk4/i18n';
 import { formatMoney } from '@afk4/money';
-import { PlayerApiError, getJson, postJson } from '../../api/playerApi';
+import { ApiError, useAttemptKey } from '@afk4/http';
+import { getJson, postJson } from '../../api/playerApi';
 import { INTL_LOCALES } from '../../model/offers';
 
 const tipPath = (sessionId: string) => `/api/me/visits/${sessionId}/tip`;
@@ -33,7 +34,7 @@ export function TipPanel({
   const { t, locale } = useI18n();
   const [offer, setOffer] = useState<PlayerTipOfferDto | null>(null);
   const [state, setState] = useState<TipState>({ kind: 'choose' });
-  const idempotencyKey = useRef<string | null>(null);
+  const attempt = useAttemptKey();
   const money = (value: MoneyDto) => formatMoney(value.minorUnits, value.currencyCode, INTL_LOCALES[locale]);
 
   useEffect(() => {
@@ -49,16 +50,17 @@ export function TipPanel({
   const name = offer.recipientName ?? '';
 
   const send = async (amount: MoneyDto) => {
-    idempotencyKey.current ??= crypto.randomUUID();
     setState({ kind: 'sending', amount });
     try {
       const response = await postJson<PlayerTipResponse>(baseUrl, tipPath(sessionId), {
         amount,
-        idempotencyKey: idempotencyKey.current
+        idempotencyKey: attempt.forSubject(amount)
       });
+      attempt.settle();
       setState({ kind: 'sent', amount: response.amount });
     } catch (reason) {
-      setState({ kind: 'failed', amount, reason: reason instanceof PlayerApiError ? reason.code : null });
+      attempt.settle(reason);
+      setState({ kind: 'failed', amount, reason: reason instanceof ApiError ? reason.code : null });
     }
   };
 
@@ -91,7 +93,6 @@ export function TipPanel({
               // Не хватает баланса — сумма серая: нажать её значило бы получить отказ.
               disabled={preset.minorUnits > offer.balance.minorUnits}
               onClick={() => {
-                idempotencyKey.current = null;
                 setState({ kind: 'confirm', amount: preset });
               }}
             >

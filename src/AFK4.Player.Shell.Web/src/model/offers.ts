@@ -6,7 +6,7 @@ import type {
   PlayerTariffOfferDto
 } from '@afk4/contracts';
 import type { Locale, MessageKey } from '@afk4/i18n';
-import { PlayerApiError } from '../api/playerApi';
+import { ApiError } from '@afk4/http';
 import { formatDateParts } from '@afk4/formatting';
 
 /** Что выбрал игрок: вариант тарифа с готовой суммой или минуты из своего пакета. */
@@ -58,8 +58,8 @@ export function startRequest(choice: OfferChoice, idempotencyKey: string): Playe
 
 /** Отказ старта — словами, по коду сервера. После части отказов цены надо перечитать. */
 export function startErrorKey(reason: unknown): { key: MessageKey; reload: boolean } {
-  if (!(reason instanceof PlayerApiError)) {
-    // fetch падает TypeError, когда до сервера не дошли вовсе.
+  if (!(reason instanceof ApiError) || reason.status === 0) {
+    // Статус 0: до сервера не дошли или он не успел ответить.
     return { key: 'playerShell.chooseTime.error.offline', reload: false };
   }
 

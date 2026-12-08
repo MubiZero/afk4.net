@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useAttemptKey } from '@afk4/http';
 import type { MoneyDto, PlayerEndQuoteDto, PlayerSelfEndSessionResponse } from '@afk4/contracts';
 import { formatDuration } from '@afk4/formatting';
 import { useI18n, type MessageKey } from '@afk4/i18n';
@@ -25,7 +26,7 @@ export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarly
   const [failed, setFailed] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
-  const idempotencyKey = useRef<string>(crypto.randomUUID());
+  const attempt = useAttemptKey();
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -48,10 +49,13 @@ export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarly
     setSending(true);
     setError(null);
     try {
-      onEnded(await postJson<PlayerSelfEndSessionResponse>(baseUrl, `/api/me/sessions/${sessionId}/end`, {
-        idempotencyKey: idempotencyKey.current
-      }));
+      const ended = await postJson<PlayerSelfEndSessionResponse>(baseUrl, `/api/me/sessions/${sessionId}/end`, {
+        idempotencyKey: attempt.forSubject(sessionId)
+      });
+      attempt.settle();
+      onEnded(ended);
     } catch (reason) {
+      attempt.settle(reason);
       setError(sessionActionErrorKey(reason));
       setSending(false);
     }

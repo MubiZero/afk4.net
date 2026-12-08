@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useAttemptKey } from '@afk4/http';
 import { TopUpMethodNames, type BankPaymentStatusDto, type BankPaymentStatusName, type PlayerDashboardDto, type PlayerTopUpIntentDto, type PlayerTopUpMethodsDto } from '@afk4/contracts';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { formatMoney, majorToMinor } from '@afk4/money';
@@ -42,7 +43,7 @@ export function TopUpPanel({
   const [custom, setCustom] = useState('');
   const [stage, setStage] = useState<Stage>({ kind: 'choose' });
   const [problem, setProblem] = useState<MessageKey | null>(null);
-  const idempotencyKey = useRef(crypto.randomUUID());
+  const attempt = useAttemptKey();
   // Родитель передаёт новый колбэк на каждой перерисовке — таймер опроса банка из-за этого
   // перезапускаться не должен.
   const onPaidRef = useRef(onPaid);
@@ -84,33 +85,33 @@ export function TopUpPanel({
       if (!outcome) return;
       if (outcome.kind === 'paid') {
         setStage({ kind: 'paid', minorUnits: outcome.minorUnits });
-        idempotencyKey.current = crypto.randomUUID();
+        attempt.settle();
         void loadBalance();
         onPaidRef.current?.();
       } else {
         setProblem(outcome.key);
         setStage({ kind: 'choose' });
-        idempotencyKey.current = crypto.randomUUID();
+        attempt.settle();
       }
     }, pollMs);
     return () => window.clearInterval(timer);
-  }, [waiting, baseUrl, loadBalance, pollMs]);
+  }, [waiting, baseUrl, loadBalance, pollMs, attempt]);
 
   const start = async () => {
     if (!amountMinor || stage.kind !== 'choose') return;
     setProblem(null);
     setStage({ kind: 'creating' });
     try {
+      const request = { amountMinorUnits: amountMinor, currencyCode: null, method: TopUpMethodNames.Eskhata };
       const intent = await postJson<PlayerTopUpIntentDto>(baseUrl, '/api/me/wallet/top-up-intent', {
-        amountMinorUnits: amountMinor,
-        currencyCode: null,
-        method: TopUpMethodNames.Eskhata,
-        idempotencyKey: idempotencyKey.current
+        ...request,
+        idempotencyKey: attempt.forSubject(request)
       });
       const qr = topUpQrPayload(intent);
       if (!qr) throw new Error('The bank gave nothing to scan.');
       setStage({ kind: 'waiting', intent, qr, since: Date.now() });
-    } catch {
+    } catch (reason) {
+      attempt.settle(reason);
       setProblem('playerShell.topUp.busy');
       setStage({ kind: 'choose' });
     }

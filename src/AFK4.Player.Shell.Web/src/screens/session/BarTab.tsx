@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useAttemptKey } from '@afk4/http';
 import { ShopOrderStatusNames, type MoneyDto, type ShopCatalogItemDto, type ShopOrderDto } from '@afk4/contracts';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { formatMoney } from '@afk4/money';
@@ -40,7 +41,7 @@ export function BarTab({
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
-  const idempotencyKey = useRef(crypto.randomUUID());
+  const attempt = useAttemptKey();
 
   const money = (value: MoneyDto) => formatMoney(value.minorUnits, value.currencyCode, INTL_LOCALES[locale]);
 
@@ -67,18 +68,19 @@ export function BarTab({
     setPlacing(true);
     setError(null);
     try {
+      const lines = cartLines(cart);
       const order = await postJson<ShopOrderDto>(baseUrl, '/api/me/shop/orders', {
-        lines: cartLines(cart),
-        idempotencyKey: idempotencyKey.current
+        lines,
+        idempotencyKey: attempt.forSubject(lines)
       });
+      attempt.settle();
       onOrderChanged(order);
       setCart({});
-      idempotencyKey.current = crypto.randomUUID();
     } catch (reason) {
+      attempt.settle(reason);
       const key = barErrorKey(reason);
       setError(key);
       if (key === 'playerShell.bar.error.stock' || key === 'playerShell.bar.error.unavailable') {
-        idempotencyKey.current = crypto.randomUUID();
         void loadCatalog();
       }
     } finally {

@@ -7,7 +7,7 @@ import {
   type ShellAuthStateDto
 } from '@afk4/contracts';
 import type { MessageKey } from '@afk4/i18n';
-import { PlayerApiError } from '../api/playerApi';
+import { ApiError } from '@afk4/http';
 
 /**
  * Кто перед экраном идущей сессии — и что ему можно делать с деньгами.
@@ -44,7 +44,7 @@ export function extendUnavailableKey(reason: string | null | undefined): Message
 
 /** Отказ продления или раннего выхода — по коду сервера. */
 export function sessionActionErrorKey(reason: unknown): MessageKey {
-  if (!(reason instanceof PlayerApiError)) return 'playerShell.chooseTime.error.offline';
+  if (!(reason instanceof ApiError) || reason.status === 0) return 'playerShell.chooseTime.error.offline';
   switch (reason.code) {
     case BillingErrorCodeNames.InsufficientBalance:
       return 'playerShell.chooseTime.error.insufficient';
