@@ -26,6 +26,9 @@ public static class NotificationTemplateTokens
             [NotificationTemplateKeys.PowerOutage] = ["branchName", "time", "pcCount"],
             [NotificationTemplateKeys.DeviceDiskFailing] = ["branchName", "pcName", "detail"],
             [NotificationTemplateKeys.DeviceGpuOverheating] = ["branchName", "pcName", "detail"],
+            [NotificationTemplateKeys.DeviceOffline] = ["branchName", "pcNames", "pcCount", "time"],
+            [NotificationTemplateKeys.OfflineJournalSynced] =
+                ["branchName", "since", "till", "sessions", "extensions", "sales", "cash", "rejected", "rejectedCash"],
             [NotificationTemplateKeys.BranchDailySummary] =
                 ["branchName", "date", "revenue", "gameplay", "goods", "playedHours", "attentionCount"],
             [NotificationTemplateKeys.InvoiceIssued] = InvoiceTokens,

@@ -294,6 +294,8 @@ builder.Services.AddScoped<TelegramReports>();
 builder.Services.AddHostedService<TelegramUpdatesJob>();
 builder.Services.AddScoped<AFK4.Platform.Api.Devices.PcSchedule>();
 builder.Services.AddHostedService<AFK4.Platform.Api.Devices.PcScheduleHostedService>();
+builder.Services.AddScoped<AFK4.Platform.Api.Devices.DeviceOfflineAlerts>();
+builder.Services.AddHostedService<AFK4.Platform.Api.Devices.DeviceOfflineAlertsHostedService>();
 builder.Services.Configure<PushOptions>(
     builder.Configuration.GetSection(PushOptions.SectionName));
 builder.Services.AddHttpClient(PushClientRegistration.HttpClientName, (provider, http) =>

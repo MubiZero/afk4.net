@@ -43,6 +43,9 @@ public static class PlatformJobNames
     /// <summary>Расписание ПК клуба: включить по сети к открытию, выключить свободные к ночи.</summary>
     public const string PcSchedule = "pc_schedule";
 
+    /// <summary>Игровые ПК, замолчавшие надолго: владельцу в Telegram, один раз на молчание.</summary>
+    public const string DeviceOfflineAlerts = "device_offline_alerts";
+
     /// <summary>Доставка оповещений мимо очереди — результат тоже записывается как прогон.</summary>
     public const string AlertDelivery = "alert_delivery";
 
@@ -71,6 +74,7 @@ public static class PlatformJobNames
         OrphanMediaSweep,
         EskhataReconciliation,
         TelegramUpdates,
-        PcSchedule
+        PcSchedule,
+        DeviceOfflineAlerts
     ];
 }
