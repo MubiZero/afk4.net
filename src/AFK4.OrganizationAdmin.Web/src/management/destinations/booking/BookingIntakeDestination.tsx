@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useLoadable } from '@afk4/ui/react';
+import { useAdoptLoaded } from '../../../useAdoptLoaded';
 import { CalendarCheck, UserRoundSearch, CircleSlash } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
@@ -6,7 +8,7 @@ import { ManagementScreen, type SaveState } from '../../ManagementScreen';
 import { SetupFieldsSkeleton, SetupRuleSkeleton, SetupSection, SetupSectionSkeleton } from '../../kit/SetupSection';
 import { SkeletonLine } from '../../../LoadingSkeleton';
 import { RuleSwitch } from '../../kit/RuleSwitch';
-import { projectOperatorError, type OperatorErrorProjection } from '../../../apiErrors';
+import { projectOperatorError, } from '../../../apiErrors';
 import { createAuthenticatedOperatorClients, emptyFeedback } from '../../../operatorHelpers';
 import { useFeedbackToasts } from '../../../useFeedbackToasts';
 import type { Feedback, LoadStatus } from '../../../operatorTypes';
@@ -70,13 +72,10 @@ export function BookingIntakeDestination({ backend, onDirtyChange }: Destination
   const [form, setForm] = useState<BookingRulesForm>(bookingRulesDefaults);
   const [baseline, setBaseline] = useState<BookingRulesForm>(bookingRulesDefaults);
   const [updatedAtUtc, setUpdatedAtUtc] = useState<string | null>(null);
-  const [loadStatus, setLoadStatus] = useState<LoadStatus>(backend === null ? 'fixture' : 'loading');
-  const [loadFailure, setLoadFailure] = useState<OperatorErrorProjection | undefined>();
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(emptyFeedback);
-  const [reloadNonce, setReloadNonce] = useState(0);
   useFeedbackToasts(feedback);
 
   const apply = (settings: BranchBookingSettingsDto) => {
@@ -87,28 +86,17 @@ export function BookingIntakeDestination({ backend, onDirtyChange }: Destination
     setDirty(false);
   };
 
-  useEffect(() => {
-    if (backend === null) {
-      setLoadStatus('fixture');
-      return undefined;
-    }
-    let active = true;
-    setLoadStatus('loading');
-    setLoadFailure(undefined);
-    createAuthenticatedOperatorClients(backend.config, backend.session).settings
-      .getBookingSettings(backend.branchId)
-      .then((settings) => {
-        if (!active) return;
-        apply(settings);
-        setLoadStatus('backend');
-      })
-      .catch((error) => {
-        if (!active) return;
-        setLoadStatus('failed');
-        setLoadFailure(projectOperatorError(error, t));
-      });
-    return () => { active = false; };
-  }, [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, reloadNonce]);
+  const loaded = useLoadable(
+    () => createAuthenticatedOperatorClients(backend!.config, backend!.session).settings.getBookingSettings(backend!.branchId),
+    [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken],
+    { enabled: backend !== null, projectError: (error) => projectOperatorError(error, t) }
+  );
+  useAdoptLoaded(loaded.status === 'ready' ? loaded.data : null, apply);
+  const loadStatus: LoadStatus = backend === null ? 'fixture'
+    : loaded.status === 'ready' ? 'backend'
+    : loaded.status === 'error' ? 'failed'
+    : 'loading';
+  const loadFailure = loaded.status === 'error' ? loaded.error : undefined;
 
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
 
@@ -180,7 +168,7 @@ export function BookingIntakeDestination({ backend, onDirtyChange }: Destination
         </>
       }
       failure={loadFailure}
-      onRetry={() => setReloadNonce((nonce) => nonce + 1)}
+      onRetry={loaded.retry}
       save={{ state: saveState, onSave: () => void save(), onDiscard: discard, disabled }}
     >
       <p className="payset-origin-note">

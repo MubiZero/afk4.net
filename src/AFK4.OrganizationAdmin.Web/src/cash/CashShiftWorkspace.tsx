@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { formatDuration } from '@afk4/formatting';
 import { useI18n } from '@afk4/i18n';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import { ArrowRightLeft, Banknote, ChevronRight, Clock3, MoreHorizontal, ReceiptText } from 'lucide-react';
 import { createAuthenticatedOperatorClients, downloadTextFile, formatShortDate, formatTime } from '../operatorHelpers';
-import { projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
+import { projectOperatorError, } from '../apiErrors';
 import { EmptyState, Money, PartialLoadFailure } from '../operatorPrimitives';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { OperatorAuthSession } from '../authClient';
@@ -13,13 +13,16 @@ import { CashRegisterRows } from './CashTerminalFrame';
 import { ShiftTipsSection } from './ShiftTipsSection';
 import { OwedTipsSection } from './OwedTipsSection';
 import { DeferredSkeleton, SkeletonControl, SkeletonLine } from '../LoadingSkeleton';
-import { useShownFor } from '../useShownFor';
-import { Alert } from '@afk4/ui/react';
+import { side, type Side } from '../partialLoad';
+import { Alert, useLoadable } from '@afk4/ui/react';
 
 interface ShiftCockpitClient {
   current(branchId: string): Promise<ShiftRevenueDto | null>;
   history(branchId: string, limit?: number): Promise<{ shifts: ShiftRevenueDto[]; limit: number }>;
 }
+
+type ShiftData = { current: ShiftRevenueDto | null; history: Side<{ shifts: ShiftRevenueDto[]; limit: number }> };
+const NO_SHIFTS: ShiftRevenueDto[] = [];
 
 function formatElapsed(openedAtUtc: string, t: ReturnType<typeof useI18n>['t']): string {
   const openedAt = Date.parse(openedAtUtc);
@@ -67,43 +70,34 @@ export function CashShiftWorkspace({
   );
   const revenueClient = injectedRevenue ?? built?.shiftRevenue ?? null;
 
-  const [current, setCurrent] = useState<ShiftRevenueDto | null>(null);
-  const [history, setHistory] = useState<ShiftRevenueDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [historyError, setHistoryError] = useState<OperatorErrorProjection | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [selectedShiftId, setSelectedShiftId] = useState('');
-  const shown = useShownFor(branchId);
 
-  useEffect(() => {
-    if (revenueClient === null) return undefined;
-    let active = true;
-    if (!shown.isShown()) setLoading(true);
-    // Два запроса — две панели. Без текущей смены экран не знает, открыта ли она: её отказ
-    // по-прежнему занимает весь экран. Прошлые смены — справка рядом, и их отказ не должен
-    // стирать смену.
-    Promise.allSettled([
-      revenueClient.current(branchId),
-      revenueClient.history(branchId, 20)
-    ])
-      .then(([cur, hist]) => {
-        if (!active) return;
-        if (cur.status === 'fulfilled') { setCurrent(cur.value); setLoadError(null); }
-        else setLoadError(projectOperatorError(cur.reason, t).detail);
-        if (hist.status === 'fulfilled') { setHistory(closedShifts(hist.value.shifts)); setHistoryError(null); }
-        else setHistoryError(projectOperatorError(hist.reason, t));
-      })
-      .finally(() => { if (active) { setLoading(false); shown.markShown(); } });
-    return () => { active = false; };
-  }, [revenueClient, branchId, shiftNonce]);
+  // Два запроса — две панели. Без текущей смены экран не знает, открыта ли она: её отказ
+  // по-прежнему занимает весь экран. Прошлые смены — справка рядом, и их отказ не должен
+  // стирать смену, поэтому он едет в данных. Заглушка — только пока показывать нечего (первая
+  // загрузка, другой филиал); «смена перечитана» и действия кассира идут тихо поверх экрана.
+  const loaded = useLoadable<ShiftData, string>(
+    async () => {
+      const [current, history] = await Promise.all([
+        revenueClient!.current(branchId),
+        side(revenueClient!.history(branchId, 20))
+      ]);
+      return { current, history };
+    },
+    [revenueClient, branchId],
+    { enabled: revenueClient !== null, quietDeps: [shiftNonce], projectError: (reason) => projectOperatorError(reason, t).detail }
+  );
+  const loading = loaded.status === 'loading';
+  const loadError = loaded.status === 'error' ? loaded.error : null;
+  const current = loaded.status === 'ready' ? loaded.data.current : null;
+  const historySide = loaded.status === 'ready' ? loaded.data.history : null;
+  const history = historySide?.ok === true ? closedShifts(historySide.value.shifts) : NO_SHIFTS;
+  const historyError = historySide?.ok === false ? projectOperatorError(historySide.failure, t) : null;
 
-  const retryHistory = () => {
-    if (revenueClient === null) return;
-    setHistoryError(null);
-    revenueClient.history(branchId, 20)
-      .then((hist) => setHistory(closedShifts(hist.shifts)))
-      .catch((error) => setHistoryError(projectOperatorError(error, t)));
+  const retryHistory = async () => {
+    if (loaded.status !== 'ready' || revenueClient === null) return;
+    loaded.apply({ current: loaded.data.current, history: await side(revenueClient.history(branchId, 20)) });
   };
 
   const exportCsv = async (kind: 'shifts' | 'cash' | 'sales') => {

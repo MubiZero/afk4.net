@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { HardDriveDownload } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
-import { Button, useToast } from '@afk4/ui/react';
+import { Button, useLoadable, useToast } from '@afk4/ui/react';
 import { projectOperatorError } from '../../../apiErrors';
-import type { BranchGameCacheDto, createGamesClient } from '../../../api/clients/games';
+import type { createGamesClient } from '../../../api/clients/games';
 
 const PRIVATE_IPV4 = /^(10\.\d{1,3}|172\.(1[6-9]|2\d|3[01])|192\.168)\.\d{1,3}\.\d{1,3}$/;
 const GIB = 1024 ** 3;
@@ -24,20 +24,16 @@ export function GameCacheCard({
 }) {
   const { t } = useI18n();
   const toast = useToast();
-  const [cache, setCache] = useState<BranchGameCacheDto | null>(null);
-  const [address, setAddress] = useState('');
+  // Без статуса карточка просто пустая: библиотека игр ниже работает и без неё.
+  const loaded = useLoadable(() => client.cache(branchId), [client, branchId]);
+  // Набранный адрес живёт, пока его не сохранили; до первого ввода показан сохранённый.
+  const [typedAddress, setTypedAddress] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let disposed = false;
-    client.cache(branchId)
-      .then((loaded) => { if (!disposed) { setCache(loaded); setAddress(loaded.address ?? ''); } })
-      .catch(() => { /* Без статуса карточка просто пустая: библиотека игр ниже работает и без неё. */ });
-    return () => { disposed = true; };
-  }, [client, branchId]);
-
-  if (cache === null) return null;
+  if (loaded.status !== 'ready') return null;
+  const cache = loaded.data;
+  const address = typedAddress ?? cache.address ?? '';
 
   const enabled = cache.enabled ?? true;
   const trimmed = address.trim();
@@ -49,8 +45,8 @@ export function GameCacheCard({
     setError(null);
     try {
       const saved = await client.setCache(branchId, next);
-      setCache(saved);
-      setAddress(saved.address ?? '');
+      loaded.apply(saved);
+      setTypedAddress(null);
       toast.success(t(message));
     } catch (failure) {
       setError(projectOperatorError(failure, t).detail);
@@ -102,7 +98,7 @@ export function GameCacheCard({
                   value={address}
                   disabled={saving}
                   aria-invalid={!valid}
-                  onChange={(event) => setAddress(event.currentTarget.value)}
+                  onChange={(event) => setTypedAddress(event.currentTarget.value)}
                 />
                 <Button
                   variant="primary"

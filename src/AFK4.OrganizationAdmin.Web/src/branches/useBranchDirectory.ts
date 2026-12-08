@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useLoadable } from '@afk4/ui/react';
 
 export interface BranchDirectoryEntry {
   name: string;
@@ -14,27 +14,25 @@ export function useBranchDirectory(
   getProfile: (branchId: string) => Promise<BranchDirectoryEntry>,
   branchIds: readonly string[]
 ): Record<string, BranchDirectoryEntry> {
-  const [directory, setDirectory] = useState<Record<string, BranchDirectoryEntry>>({});
-
-  useEffect(() => {
-    let alive = true;
-    Promise.all(
-      branchIds.map(async (branchId) => {
-        try {
-          const profile = await getProfile(branchId);
-          return [branchId, { name: profile.name }] as const;
-        } catch {
-          return [branchId, { name: branchId }] as const;
-        }
-      })
-    ).then((entries) => {
-      if (alive) setDirectory(Object.fromEntries(entries));
-    });
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [branchIds.join(','), getProfile]);
-
-  return directory;
+  // Пока приходят имена новой пачки филиалов, остаётся прежний справочник.
+  const loaded = useLoadable(
+    async () => {
+      const entries = await Promise.all(
+        branchIds.map(async (branchId) => {
+          try {
+            const profile = await getProfile(branchId);
+            return [branchId, { name: profile.name }] as const;
+          } catch {
+            return [branchId, { name: branchId }] as const;
+          }
+        })
+      );
+      return Object.fromEntries(entries) as Record<string, BranchDirectoryEntry>;
+    },
+    [branchIds.join(','), getProfile],
+    { keepOnDepsChange: true }
+  );
+  return loaded.status === 'ready' ? loaded.data : NO_DIRECTORY;
 }
+
+const NO_DIRECTORY: Record<string, BranchDirectoryEntry> = {};

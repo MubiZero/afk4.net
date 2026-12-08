@@ -11,6 +11,11 @@ export type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promis
  */
 export const REQUEST_TIMEOUT_MS = 20_000;
 
+/** Сколько раз GET пробуют заново после временного сбоя (всего попыток на одну больше). */
+export const GET_RETRIES = 2;
+/** База задержки перед повтором; следующая вдвое длиннее, и к каждой добавляется случайный разброс. */
+export const RETRY_DELAY_MS = 300;
+
 export interface TransportOptions {
   fetchImpl?: FetchLike;
   /** Отмена вызывающим (устаревший поиск, ушедший экран). Не ошибка: пробрасывается как есть. */
@@ -37,6 +42,13 @@ export interface RequestOptions<T> extends TransportOptions {
   read?: (response: Response) => Promise<T>;
   /** Фраза для ошибки, когда сервер не назвал причину. */
   fallbackMessage?: string;
+  /**
+   * Сколько раз повторить GET после временного сбоя (нет сети, нет ответа в срок, 502/503/504).
+   * Для остальных методов игнорируется: повтор записи может выполнить её дважды. 0 отключает.
+   */
+  retries?: number;
+  /** База задержки перед повтором, мс. Каждая следующая вдвое больше, плюс случайный разброс. */
+  retryDelayMs?: number;
 }
 
 /**
@@ -45,7 +57,20 @@ export interface RequestOptions<T> extends TransportOptions {
  * Сбои до ответа (нет сети, молчит сервер) становятся ApiError со статусом 0: у экранов один
  * язык ошибок, а не «или ApiError, или TypeError браузера».
  */
-export function request<T = unknown>(options: RequestOptions<T>): Promise<T> {
+export async function request<T = unknown>(options: RequestOptions<T>): Promise<T> {
+  const retries = (options.method ?? 'GET') === 'GET' ? (options.retries ?? GET_RETRIES) : 0;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await requestOnce(options);
+    } catch (cause) {
+      if (attempt >= retries || !isTransient(cause) || options.signal?.aborted === true) throw cause;
+      await pause(backoff(attempt, options.retryDelayMs ?? RETRY_DELAY_MS), options.signal);
+    }
+  }
+}
+
+// Срок ожидания у каждой попытки свой: иначе повтор после «не дождались» не успел бы начаться.
+function requestOnce<T>(options: RequestOptions<T>): Promise<T> {
   return withDeadline(options, async (signal) => {
     const method = options.method ?? 'GET';
     const body = encodeBody(options.body);
@@ -73,6 +98,31 @@ export function request<T = unknown>(options: RequestOptions<T>): Promise<T> {
     if (options.nullStatuses?.includes(response.status)) return null as T;
     if (!response.ok) throw await ApiError.fromResponse(response, options.fallbackMessage);
     return (options.read ?? readJson)(response) as Promise<T>;
+  });
+}
+
+// Временный сбой: до сервера не дошли или он сам сказал «позже». 4xx и 500 повтор не лечит.
+function isTransient(cause: unknown): boolean {
+  return cause instanceof ApiError && (cause.status === 0 || cause.status === 502 || cause.status === 503 || cause.status === 504);
+}
+
+// Полный разброс (0..база·2^n): одновременно упавшие вкладки не возвращаются на сервер в один миг.
+function backoff(attempt: number, baseMs: number): number {
+  return Math.random() * baseMs * 2 ** attempt;
+}
+
+function pause(ms: number, signal: AbortSignal | undefined): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted === true) return reject(signal.reason);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal!.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
   });
 }
 

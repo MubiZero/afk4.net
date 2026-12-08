@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Boxes, Check, RotateCcw, Search } from 'lucide-react';
-import { useDeferredFlag, Alert, Button, useToast } from '@afk4/ui/react';
+import { useDeferredFlag, Alert, Button, useLoadable, useToast } from '@afk4/ui/react';
+import { useAdoptLoaded } from '../useAdoptLoaded';
 import { EmptyState, Money } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { StockHero } from './StockHero';
@@ -23,6 +24,8 @@ import {
 } from './inventoryModel';
 
 type TrackedProduct = PosProductDto & { barcodes: string[] };
+const NO_PRODUCTS: TrackedProduct[] = [];
+
 type PostState = { kind: 'idle' } | { kind: 'posting' } | { kind: 'done'; count: number } | { kind: 'error'; detail: string };
 
 export function InventoryWorkspace({
@@ -50,35 +53,29 @@ export function InventoryWorkspace({
     [backend?.config, backend?.session, canManage]
   );
 
-  const [catalog, setCatalog] = useState<TrackedProduct[]>([]);
   const [lines, setLines] = useState<CountLine[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [post, setPost] = useState<PostState>({ kind: 'idle' });
   const [reloadNonce, setReloadNonce] = useState(0);
   const inputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
 
-  const trackedCatalog = useMemo(() => catalog.filter((p) => p.trackStock), [catalog]);
+  const enabled = canManage && clients !== null && backend !== null;
+  // Пересчёт — черновик поверх каталога: каждый свежий каталог (после проведения, после списания
+  // на других вкладках) начинает его заново.
+  const loaded = useLoadable<TrackedProduct[], string>(
+    async () => (await clients!.pos.getCatalog(backend!.branchId)).map((p) => ({ ...p, barcodes: p.barcodes ?? [] })),
+    [clients, backend?.branchId],
+    { enabled, quietDeps: [reloadNonce, refreshNonce], projectError: (error) => projectOperatorError(error, t).detail }
+  );
+  const loading = enabled && loaded.status === 'loading';
+  const loadError = loaded.status === 'error' ? loaded.error : null;
+  const catalog = loaded.status === 'ready' ? loaded.data : NO_PRODUCTS;
+  useAdoptLoaded(loaded.status === 'ready' ? loaded.data : null, (projected) => {
+    setLines(mapCatalogToCountLines(projected));
+    setPost({ kind: 'idle' });
+  });
 
-  useEffect(() => {
-    if (!canManage || clients === null || backend === null) { setLoading(false); return; }
-    let alive = true;
-    setLoading(true);
-    setLoadError(null);
-    clients.pos.getCatalog(backend.branchId)
-      .then((loaded) => {
-        if (!alive) return;
-        const projected = (loaded as PosProductDto[]).map((p) => ({ ...p, barcodes: p.barcodes ?? [] }));
-        setCatalog(projected);
-        setLines(mapCatalogToCountLines(projected));
-        setPost({ kind: 'idle' });
-      })
-      .catch((error) => { if (alive) setLoadError(projectOperatorError(error, t).detail); })
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clients, backend?.branchId, canManage, reloadNonce, refreshNonce]);
+  const trackedCatalog = useMemo(() => catalog.filter((p) => p.trackStock), [catalog]);
 
   const onScan = useCallback((code: string) => {
     const found = matchByBarcode(trackedCatalog, code);

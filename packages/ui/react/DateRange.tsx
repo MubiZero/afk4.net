@@ -1,3 +1,5 @@
+import { Field } from './Field';
+
 /** Период в днях: «2026-06-01» по обеим границам, как отдаёт и принимает `<input type="date">`. */
 export interface DateRangeValue {
   from: string;
@@ -19,14 +21,12 @@ export function DateRange({ value, onChange, fromLabel, toLabel }: {
 }) {
   return (
     <>
-      <label className="ui-field">
-        <span>{fromLabel}</span>
+      <Field label={fromLabel}>
         <input type="date" className="ui-input" value={value.from} onChange={(event) => onChange({ from: event.target.value, to: value.to })} />
-      </label>
-      <label className="ui-field">
-        <span>{toLabel}</span>
+      </Field>
+      <Field label={toLabel}>
         <input type="date" className="ui-input" value={value.to} onChange={(event) => onChange({ from: value.from, to: event.target.value })} />
-      </label>
+      </Field>
     </>
   );
 }

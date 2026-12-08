@@ -148,7 +148,7 @@ describe('changing the report period refreshes quietly over the data on screen',
 
     fireEvent.change(fromField, { target: { value: '2026-07-01' } });
     await waitFor(() => expect(pending).toHaveLength(1));
-    await act(async () => { pending[0].resolve(new Response('{}', { status: 503, statusText: 'Service Unavailable', headers: { 'Content-Type': 'application/json' } })); });
+    await act(async () => { pending[0].resolve(new Response('{}', { status: 500, statusText: 'Internal Server Error', headers: { 'Content-Type': 'application/json' } })); });
 
     expect(await screen.findByText('Сервер вернул ошибку. Повторите позже.')).toBeInTheDocument();
     expect(dateInputs(container)[0]).toBe(fromField);

@@ -21,6 +21,14 @@ describe('useLoadable', () => {
     expect(projected.result.current.status === 'error' && projected.result.current.error).toBe('причина: boom');
   });
 
+  it('запрос, упавший синхронно, становится отказом, а не обрушивает экран', async () => {
+    const boom = new Error('нет клиента');
+    const { result } = renderHook(() => useLoadable<number>(() => { throw boom; }));
+
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(result.current.status === 'error' && result.current.error).toBe(boom);
+  });
+
   it('смена того, о чём спрашивали, загружает заново', async () => {
     const load = mock().mockResolvedValue(['ок']);
     const { rerender, result } = renderHook(({ id }: { id: string }) => useLoadable(() => load(id), [id]), { initialProps: { id: 'org-1' } });
