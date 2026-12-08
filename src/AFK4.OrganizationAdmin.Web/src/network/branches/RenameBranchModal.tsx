@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import type { JSX } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { PanelModal } from '../../PanelModal';
-import { Button } from '@afk4/ui/react';
+import { Button, Dialog } from '@afk4/ui/react';
 
 // Which branch is being renamed lives in the caller's closure (it already has renameTarget.branchId
 // to pass to updateBranchProfile) — this modal only edits the name/city fields, so it doesn't need
@@ -31,7 +30,7 @@ export function RenameBranchModal({ organizationId, initialName, initialCity, on
   }
 
   return (
-    <PanelModal title={t('op.network.branches.rename.title')} onClose={onClose} closeDisabled={busy}>
+    <Dialog title={t('op.network.branches.rename.title')} onClose={onClose} closeDisabled={busy}>
       <form className="mgmt-form" onSubmit={(e) => { e.preventDefault(); if (valid) void submit(); }}>
         <div className="mgmt-form-grid">
           <label>{t('op.network.branches.field.name')}
@@ -46,6 +45,6 @@ export function RenameBranchModal({ organizationId, initialName, initialCity, on
           <Button type="submit" variant="primary" disabled={busy || !valid}>{t('common.save')}</Button>
         </div>
       </form>
-    </PanelModal>
+    </Dialog>
   );
 }

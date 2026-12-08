@@ -2,9 +2,9 @@ import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
 import { chooseOption } from '@afk4/ui/react/testing';
-import { ToastProvider } from '../../../operatorToast';
 import { PlatformApiError } from '../../../platformApi';
 import type { BranchProtectionProfileDto } from '../../../api/clients/settings';
+import { ToastProvider } from '@afk4/ui/react';
 
 const organizationId = 'o1';
 

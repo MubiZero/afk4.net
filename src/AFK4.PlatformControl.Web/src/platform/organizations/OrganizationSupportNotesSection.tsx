@@ -4,13 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ErrorState, EmptyState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonLine } from '@/components/ui/skeletons';
-import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { SupportNotesApi } from '@/api/platformClients/supportNotes';
 import type { OrganizationSupportNote } from '@/api/types';
 import { useLoadable } from '../useLoadable';
-import { Field } from '@afk4/ui/react';
+import { Field, useToast } from '@afk4/ui/react';
 
 type Client = Pick<SupportNotesApi, 'listSupportNotes' | 'createSupportNote' | 'updateSupportNote'>;
 

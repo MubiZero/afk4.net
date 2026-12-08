@@ -1,10 +1,9 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { createAuthenticatedOperatorClients } from '../operatorHelpers';
-import { useToast } from '../operatorToast';
 import type { ProductBarcodeDto } from '../api/clients/settings';
 import type { OperatorBackendContext } from '../operatorTypes';
-import { Button } from '@afk4/ui/react';
+import { Button, useToast } from '@afk4/ui/react';
 
 // Секция «Штрих-коды» в карточке товара.
 // Монтируется только при наличии productId (сохранённый товар).

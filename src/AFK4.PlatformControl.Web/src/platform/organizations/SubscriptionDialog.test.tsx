@@ -2,9 +2,9 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { chooseOption } from '@afk4/ui/react/testing';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { SubscriptionDialog } from './SubscriptionDialog';
 import type { OrganizationSubscription, SubscriptionPlan, UpdateSubscriptionRequest } from '@/api/types';
+import { ToastProvider } from '@afk4/ui/react';
 
 afterEach(() => localStorage.removeItem('afk4.locale'));
 

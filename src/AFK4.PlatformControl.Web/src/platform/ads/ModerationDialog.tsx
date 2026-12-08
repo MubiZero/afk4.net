@@ -1,8 +1,7 @@
 import { AdLimits } from '@afk4/contracts';
 import { useState } from 'react';
 import type { AdModerationCheckName } from '@afk4/contracts';
-import { Dialog } from '@/components/ui/dialog';
-import { Field, fieldErrorId, Alert } from '@afk4/ui/react';
+import { Field, fieldErrorId, Alert, Dialog } from '@afk4/ui/react';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/I18nProvider';

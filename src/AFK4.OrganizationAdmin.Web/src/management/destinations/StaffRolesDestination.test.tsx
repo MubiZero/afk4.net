@@ -2,9 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { PIN_LENGTH } from '@afk4/contracts';
 import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from '../../operatorToast';
 import { permissionNames } from '../../operatorPermissions';
 import type { StaffUserDto } from '../../operatorApiClients';
+import { ToastProvider } from '@afk4/ui/react';
 
 const createStaffInvite = mock(async () => ({ staffInviteId: 'inv-1', code: 'ABCD-1234', expiresAtUtc: '2026-01-08T00:00:00Z' }));
 const updateStaffUserProfile = mock(async () => ({ staffUserId: 'u1', userName: 'operator1x', displayName: 'Марина Сидорова', roleNames: ['operator'], isActive: true }));

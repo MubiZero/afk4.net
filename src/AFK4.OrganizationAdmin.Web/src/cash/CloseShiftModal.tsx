@@ -1,8 +1,7 @@
 import { parseMoneyInput } from '@afk4/money';
 import { useI18n } from '@afk4/i18n';
 import { Lock } from 'lucide-react';
-import { Button, Select, Alert } from '@afk4/ui/react';
-import { PanelModal } from '../PanelModal';
+import { Button, Select, Alert, Dialog } from '@afk4/ui/react';
 import { formatMoney } from '../operatorHelpers';
 import { Money } from '../operatorPrimitives';
 
@@ -71,7 +70,7 @@ export function CloseShiftModal({
   const blocked = needsSignOff && signOffStaffUserId === '';
 
   return (
-    <PanelModal title={t('op.cash.close.title')} subtitle={t('op.cash.close.subtitle')} onClose={onClose} tone="danger" closeDisabled={busy}>
+    <Dialog title={t('op.cash.close.title')} subtitle={t('op.cash.close.subtitle')} onClose={onClose} tone="danger" closeDisabled={busy}>
       <form
         className="cash-shift-form"
         onSubmit={(event) => {
@@ -148,6 +147,6 @@ export function CloseShiftModal({
         </Button>
         <Button variant="ghost" block disabled={busy} onClick={onClose}>{t('common.cancel')}</Button>
       </form>
-    </PanelModal>
+    </Dialog>
   );
 }

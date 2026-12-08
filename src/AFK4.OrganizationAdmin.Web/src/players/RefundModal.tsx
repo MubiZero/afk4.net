@@ -4,9 +4,8 @@ import { useI18n } from '@afk4/i18n';
 import { Undo2 } from 'lucide-react';
 import type { LedgerEntryDto } from '../operatorApiClients';
 import { formatMinorUnits, parseMoneyInputMinorUnits } from '../operatorHelpers';
-import { PanelModal } from '../PanelModal';
 import { projectLedgerEntry } from './playersModel';
-import { Button } from '@afk4/ui/react';
+import { Button, Dialog } from '@afk4/ui/react';
 
 // Полный или частичный возврат операции со строки истории. tone=warning — опасное действие.
 // Реальный вызов и повторная серверная валидация суммы остаются в оркестраторе.
@@ -37,7 +36,7 @@ export function RefundModal({
   const amountValid = refundMinorUnits !== null && refundMinorUnits > 0 && refundMinorUnits <= originalMinorUnits;
 
   return (
-    <PanelModal
+    <Dialog
       title={t('op.players.refund.title')}
       subtitle={t('op.players.refund.subtitle')}
       onClose={onClose}
@@ -72,6 +71,6 @@ export function RefundModal({
           {t('op.players.refund.confirm')}
         </Button>
       </form>
-    </PanelModal>
+    </Dialog>
   );
 }

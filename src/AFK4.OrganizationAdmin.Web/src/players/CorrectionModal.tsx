@@ -1,8 +1,7 @@
 import { useI18n } from '@afk4/i18n';
 import { SlidersHorizontal } from 'lucide-react';
-import { PanelModal } from '../PanelModal';
 import { parseMoneyInputMinorUnits } from '../operatorHelpers';
-import { Button } from '@afk4/ui/react';
+import { Button, Dialog } from '@afk4/ui/react';
 
 export type CorrectionAccount = 'wallet' | 'debt' | 'package_time' | 'bonus_time';
 export type CorrectionDirection = 'credit' | 'debit';
@@ -51,7 +50,7 @@ export function CorrectionModal({
   const { t } = useI18n();
 
   return (
-    <PanelModal
+    <Dialog
       title={t('op.players.correction.title')}
       subtitle={t('op.players.correction.subtitle')}
       onClose={onClose}
@@ -111,6 +110,6 @@ export function CorrectionModal({
           {t('op.players.correction.submit')}
         </Button>
       </form>
-    </PanelModal>
+    </Dialog>
   );
 }

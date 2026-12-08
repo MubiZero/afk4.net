@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { PanelModal } from '../PanelModal';
 import { createAuthenticatedOperatorClients, requireBackend } from '../operatorHelpers';
 import { Money } from '../operatorPrimitives';
 import { projectOperatorError } from '../apiErrors';
 import { retryKeys } from '../unsettledKeys';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { StockItem } from './stockLevels';
-import { Field } from '@afk4/ui/react';
+import { Field, Dialog } from '@afk4/ui/react';
 
 export function WriteOffDialog({
   item,
@@ -61,7 +60,7 @@ export function WriteOffDialog({
   };
 
   return (
-    <PanelModal title={t('op.stock.writeoff.title')} subtitle={item.name} tone="warning" onClose={onClose}>
+    <Dialog title={t('op.stock.writeoff.title')} subtitle={item.name} tone="warning" onClose={onClose}>
       <div className="recv-field">
         <span>{t('op.stock.writeoff.available', { count: item.stockOnHand })}</span>
       </div>
@@ -81,6 +80,6 @@ export function WriteOffDialog({
           {submitting ? t('op.stock.writeoff.submitting') : t('op.stock.writeoff.submit')}
         </button>
       </div>
-    </PanelModal>
+    </Dialog>
   );
 }

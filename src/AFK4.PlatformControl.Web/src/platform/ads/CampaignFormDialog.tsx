@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Field, fieldErrorId, Select, Alert } from '@afk4/ui/react';
+import { Field, fieldErrorId, Select, Alert, Dialog } from '@afk4/ui/react';
 import { Button } from '@/components/ui/button';
 import { PartialFailure } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonRows } from '@/components/ui/skeletons';

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Megaphone } from 'lucide-react';
-import { PanelModal } from './PanelModal';
 import { createAuthenticatedOperatorClients } from './operatorHelpers';
 import { EmptyState } from './operatorPrimitives';
 import type { PlatformMessageDto } from './operatorApiClients';
 import type { OperatorBackendContext } from './operatorTypes';
+import { Dialog } from '@afk4/ui/react';
 
 export interface PlatformMessagesClient {
   list(): Promise<PlatformMessageDto[]>;
@@ -140,7 +140,7 @@ export function PlatformMessagesHistory({
   const { t } = useI18n();
 
   return (
-    <PanelModal
+    <Dialog
       title={t('platform.messages.title')}
       subtitle={t('platform.messages.description')}
       onClose={onClose}
@@ -176,6 +176,6 @@ export function PlatformMessagesHistory({
           ))}
         </ul>
       )}
-    </PanelModal>
+    </Dialog>
   );
 }

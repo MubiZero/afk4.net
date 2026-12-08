@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Field } from '@afk4/ui/react';
+import { Field, useToast } from '@afk4/ui/react';
 import { Input } from '@/components/ui/input';
 import { ErrorState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonCard, SkeletonControl } from '@/components/ui/skeletons';
-import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { PlansApi } from '@/api/platformClients/plans';

@@ -1,10 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from '../operatorToast';
 import { permissionNames } from '../operatorPermissions';
 import { supportPermissions } from '../support/supportWorkspaces';
 import { PlatformApiError } from '../platformApi';
+import { ToastProvider } from '@afk4/ui/react';
 
 // Task 2.1: ManagementWorkspace now loads the settings-domain data (zones/staff/catalog/
 // tariffs/packages/device lists) that the halls/tariffs/staff/goods destinations need, via

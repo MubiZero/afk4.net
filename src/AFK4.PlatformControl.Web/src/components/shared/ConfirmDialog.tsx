@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Field } from '@afk4/ui/react';
+import { Field, Dialog } from '@afk4/ui/react';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -29,7 +28,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
     <Dialog
       open={props.open}
       title={props.title}
-      description={props.description}
+      subtitle={props.description}
       tone={props.destructive === true ? 'danger' : undefined}
       onClose={() => props.onOpenChange(false)}
       footer={

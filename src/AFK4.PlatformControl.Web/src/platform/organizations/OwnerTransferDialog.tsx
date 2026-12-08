@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { isEmail } from '@afk4/formatting';
-import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { useToast } from '@/components/ui/toast';
-import { Field, useBlockedReason } from '@afk4/ui/react';
+import { Field, useBlockedReason, Dialog, useToast } from '@afk4/ui/react';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
@@ -51,7 +49,7 @@ export function OwnerTransferDialog({ client, organizationId, onClose, onTransfe
       open
       tone="danger"
       title={t('platform.organization.ownerTransferDialog.title')}
-      description={t('platform.organization.ownerTransferDialog.description')}
+      subtitle={t('platform.organization.ownerTransferDialog.description')}
       onClose={onClose}
       footer={
         <>

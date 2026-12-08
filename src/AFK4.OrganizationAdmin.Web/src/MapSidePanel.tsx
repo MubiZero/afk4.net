@@ -3,7 +3,7 @@ import { BellRing, Check, Plus, TriangleAlert, Wifi, WifiOff } from 'lucide-reac
 import { formatClock, formatDuration } from '@afk4/formatting';
 import { activeLocaleTag, type MessageKey, useI18n } from '@afk4/i18n';
 import { healthIssueKey } from './management/destinations/halls/DeviceHealthReadings';
-import { Button, Inspector, Money, Select, Spinner, StatusBadge, useBlockedReason, type Fact, type RowAction, type StatusTone } from '@afk4/ui/react';
+import { Button, Inspector, Money, Select, Spinner, StatusBadge, useBlockedReason, type Fact, type RowAction, type StatusTone, Dialog } from '@afk4/ui/react';
 import { projectOperatorError } from './apiErrors';
 import { formatBilledDuration } from './checkoutState';
 import { type PaymentPartDto, type PlayerSearchResultDto, type SessionCheckoutQuoteResponse } from './operatorApiClients';
@@ -33,7 +33,6 @@ import {
   zoneLabel
 } from './operatorHelpers';
 import { CriticalActionConfirmation } from './operatorPrimitives';
-import { PanelModal } from './PanelModal';
 import { PaymentDialog, type PaymentBillLine } from './PaymentDialog';
 import { PcCommandDialog } from './pc/PcCommandDialog';
 import { planBulk, type BulkPlan } from './pc/pcBulk';
@@ -199,7 +198,7 @@ function CheckoutDialog({
     : [];
 
   return (
-    <PanelModal
+    <Dialog
       title={t('op.map.panel.checkoutLabel')}
       subtitle={`${seat.name} · ${seat.playerDisplayName?.trim() || t('op.floor.player.guest')}`}
       onClose={onCancel}
@@ -227,7 +226,7 @@ function CheckoutDialog({
           onConfirm={onConfirm}
         />
       )}
-    </PanelModal>
+    </Dialog>
   );
 }
 
@@ -271,7 +270,7 @@ function GuestExtendDialog({
   }, [seat.activeSessionId, minutes, backend.config.platformBaseUrl, backend.session.accessToken]);
 
   return (
-    <PanelModal title={t('op.map.panel.guestExtendTitle')} subtitle={seat.name} onClose={onCancel} tone="warning">
+    <Dialog title={t('op.map.panel.guestExtendTitle')} subtitle={seat.name} onClose={onCancel} tone="warning">
       <p className="checkout-subtitle">{t('op.map.panel.guestExtendBody', { duration: formatDuration(minutes, t) })}</p>
       {quote === null && error === null && <p className="checkout-loading">{t('op.map.panel.checkoutLoading')}</p>}
       {error !== null && <p className="checkout-error" role="alert">{error}</p>}
@@ -288,7 +287,7 @@ function GuestExtendDialog({
           {quote === null ? t('op.checkout.finish') : t('op.checkout.confirmAmount', { amount: formatMinorUnits(quote.minorUnits, quote.currencyCode) })}
         </Button>
       </div>
-    </PanelModal>
+    </Dialog>
   );
 }
 
@@ -754,7 +753,7 @@ export function MapSidePanel({
         />
       )}
       {dialog === 'transfer' && (
-        <PanelModal title={t('op.map.panel.transferTitle')} subtitle={seat.name} onClose={() => setDialog(null)}>
+        <Dialog title={t('op.map.panel.transferTitle')} subtitle={seat.name} onClose={() => setDialog(null)}>
           <Select
             size="sm"
             aria-label={t('op.map.panel.transferTo')}
@@ -773,7 +772,7 @@ export function MapSidePanel({
               {t('op.map.panel.transferAction')}
             </Button>
           </div>
-        </PanelModal>
+        </Dialog>
       )}
       {commandPlan !== null && (
         <PcCommandDialog
@@ -784,7 +783,7 @@ export function MapSidePanel({
       )}
 
       {dialog === 'start' && (
-      <PanelModal
+      <Dialog
         title={t('op.map.panel.startSessionTitle')}
         subtitle={seat.name}
         onClose={() => setDialog(null)}
@@ -820,7 +819,7 @@ export function MapSidePanel({
             {startLabel}
           </Button>
         </div>
-      </PanelModal>
+      </Dialog>
       )}
     </Inspector>
   );

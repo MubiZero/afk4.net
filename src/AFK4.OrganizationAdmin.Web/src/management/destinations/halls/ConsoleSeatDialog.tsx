@@ -1,8 +1,7 @@
 import { ConsoleSeatLimits } from '@afk4/contracts';
 import { useState } from 'react';
-import { Select, Button } from '@afk4/ui/react';
+import { Select, Button, Dialog } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
-import { PanelModal } from '../../../PanelModal';
 
 type SeatOption = { seatId: string; label: string };
 
@@ -27,7 +26,7 @@ export function ConsoleSeatDialog({
   const canSubmit = !busy && seatId !== '' && name.trim() !== '';
 
   return (
-    <PanelModal title={t('op.settings.devices.console.title')} onClose={onClose} closeDisabled={busy}>
+    <Dialog title={t('op.settings.devices.console.title')} onClose={onClose} closeDisabled={busy}>
       <form
         className="mgmt-form"
         onSubmit={(event) => { event.preventDefault(); if (canSubmit) onSubmit(seatId, name.trim()); }}
@@ -57,6 +56,6 @@ export function ConsoleSeatDialog({
           <Button type="submit" variant="primary" disabled={!canSubmit}>{t('op.settings.devices.console.create')}</Button>
         </div>
       </form>
-    </PanelModal>
+    </Dialog>
   );
 }

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider, useToast } from './operatorToast';
+import { ToastProvider, useToast } from './Toast';
 
 const undoSpy = mock(() => {});
 
@@ -25,7 +25,7 @@ function Harness() {
 
 function renderHarness() {
   return render(
-    <I18nProvider>
+    <I18nProvider initialLocale="ru">
       <ToastProvider>
         <Harness />
       </ToastProvider>

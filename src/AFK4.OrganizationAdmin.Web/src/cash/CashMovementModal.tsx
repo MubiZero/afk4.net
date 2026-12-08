@@ -1,7 +1,6 @@
 import { useI18n } from '@afk4/i18n';
 import { ArrowDownToLine, ArrowUpFromLine } from 'lucide-react';
-import { Button } from '@afk4/ui/react';
-import { PanelModal } from '../PanelModal';
+import { Button, Dialog } from '@afk4/ui/react';
 
 // Презентационная модалка кассового движения. Направление (внесение/изъятие) задаётся снаружи
 // кнопкой и неизменно внутри модалки. Реальный вызов shifts.recordCashMovement — в оркестраторе.
@@ -28,7 +27,7 @@ export function CashMovementModal({
   const isIn = movementType === 'cash_in';
   const Icon = isIn ? ArrowDownToLine : ArrowUpFromLine;
   return (
-    <PanelModal
+    <Dialog
       title={isIn ? t('op.cash.movement.titleIn') : t('op.cash.movement.titleOut')}
       subtitle={t('op.cash.movement.subtitle')}
       onClose={onClose} closeDisabled={busy}
@@ -64,6 +63,6 @@ export function CashMovementModal({
         </Button>
         <Button variant="ghost" block disabled={busy} onClick={onClose}>{t('common.cancel')}</Button>
       </form>
-    </PanelModal>
+    </Dialog>
   );
 }

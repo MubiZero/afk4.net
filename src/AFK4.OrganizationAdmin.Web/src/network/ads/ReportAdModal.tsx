@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { AdComplaintReasonNames, type AdComplaintReasonName, type ClubAdDto, type ClubAdsDto, AdComplaintLimits } from '@afk4/contracts';
-import { PanelModal } from '../../PanelModal';
 import { projectOperatorError } from '../../apiErrors';
-import { Button, Field } from '@afk4/ui/react';
+import { Button, Field, Dialog } from '@afk4/ui/react';
 
 export interface ReportAdClient {
   reportPlatformAd(creativeId: string, reason: AdComplaintReasonName, comment: string | null): Promise<ClubAdsDto>;
@@ -49,7 +48,7 @@ export function ReportAdModal({ ad, client, onReported, onClose }: {
   };
 
   return (
-    <PanelModal title={t('op.ads.report.title')} subtitle={t('op.ads.report.subtitle', { advertiser: ad.advertiser })} onClose={onClose} closeDisabled={sending}>
+    <Dialog title={t('op.ads.report.title')} subtitle={t('op.ads.report.subtitle', { advertiser: ad.advertiser })} onClose={onClose} closeDisabled={sending}>
       <fieldset className="network-ad-report-reasons" disabled={sending}>
         <legend>{t('op.ads.report.reason')}</legend>
         {REASONS.map((value) => (
@@ -76,6 +75,6 @@ export function ReportAdModal({ ad, client, onReported, onClose }: {
           {t(sending ? 'op.ads.report.sending' : 'op.ads.report.send')}
         </Button>
       </div>
-    </PanelModal>
+    </Dialog>
   );
 }

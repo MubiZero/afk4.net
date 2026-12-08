@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from '../../../operatorToast';
 import { permissionNames } from '../../../operatorPermissions';
+import { ToastProvider } from '@afk4/ui/react';
 
 const listPendingDevices = mock(async () => [{
   deviceId: '11111111-1111-1111-1111-111111111111',

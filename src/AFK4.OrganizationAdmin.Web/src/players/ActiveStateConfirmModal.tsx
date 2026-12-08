@@ -1,7 +1,6 @@
 import { useI18n } from '@afk4/i18n';
 import { Power, PowerOff } from 'lucide-react';
-import { PanelModal } from '../PanelModal';
-import { Button } from '@afk4/ui/react';
+import { Button, Dialog } from '@afk4/ui/react';
 
 // Подтверждение деактивации/реактивации клиента. Деактивация — destructive (tone=danger);
 // реактивация мягче (tone=warning). Реальный toggle IsActive держит оркестратор.
@@ -20,7 +19,7 @@ export function ActiveStateConfirmModal({
   const isDeactivate = mode === 'deactivate';
 
   return (
-    <PanelModal
+    <Dialog
       title={isDeactivate ? t('op.players.deactivate.title') : t('op.players.reactivate.title')}
       subtitle={isDeactivate ? t('op.players.deactivate.subtitle') : t('op.players.reactivate.subtitle')}
       onClose={onClose}
@@ -39,6 +38,6 @@ export function ActiveStateConfirmModal({
           {isDeactivate ? t('op.players.deactivate.confirm') : t('op.players.reactivate.confirm')}
         </Button>
       </div>
-    </PanelModal>
+    </Dialog>
   );
 }

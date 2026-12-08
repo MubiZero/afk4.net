@@ -1,9 +1,8 @@
-import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { AdCreativeDto } from '@/api/types';
 import { AdCardPreview } from './AdCreativePreview';
-import { Alert } from '@afk4/ui/react';
+import { Alert, Dialog } from '@afk4/ui/react';
 
 /**
  * Снять креатив с показа. Обратного действия нет — поэтому спрашиваем, а не снимаем по одному

@@ -144,10 +144,11 @@ describe('Inspector', () => {
   it('is a region named by its title, with the menu and close in the head', () => {
     const onClose = mock(() => {});
     render(
+      <I18nProvider initialLocale="ru">
       <Inspector
         title="Фариза Назарова"
         subtitle="+992 93 100 20 30"
-        close={{ label: 'Закрыть карточку', onClose }}
+        close={{ onClose }}
         menu={{ label: 'Ещё', actions: [{ id: 'x', label: 'Ручная корректировка', onSelect: () => {} }] }}
         figure={{ label: 'Баланс', value: <Money minorUnits={45000} currencyCode="TJS" /> }}
       >
@@ -157,10 +158,11 @@ describe('Inspector', () => {
         />
         <Inspector.Facts items={[{ label: 'Тариф', value: 'Growth' }]} />
         <Inspector.Section label="Пакеты"><p>Ночной 5ч</p></Inspector.Section>
-      </Inspector>,
+      </Inspector>
+      </I18nProvider>,
     );
     expect(screen.getByRole('complementary', { name: 'Фариза Назарова' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Закрыть карточку' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Ещё' })).toBeInTheDocument();
     expect(screen.getByRole('term')).toHaveTextContent('Тариф');

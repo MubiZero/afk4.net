@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Boxes, Check, RotateCcw, Search } from 'lucide-react';
-import { useDeferredFlag, Alert, Button } from '@afk4/ui/react';
+import { useDeferredFlag, Alert, Button, useToast } from '@afk4/ui/react';
 import { EmptyState, Money } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { StockHero } from './StockHero';
@@ -13,7 +13,6 @@ import { retryKeys } from '../unsettledKeys';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import { matchByBarcode } from '../barcodeScanner';
 import { useBarcodeScanner } from '../useBarcodeScanner';
-import { useToast } from '../operatorToast';
 import type { PosProductDto } from '../operatorApiClients';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { OperatorAuthSession } from '../authClient';

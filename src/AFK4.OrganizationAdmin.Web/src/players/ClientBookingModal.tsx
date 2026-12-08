@@ -1,7 +1,6 @@
 import { useI18n } from '@afk4/i18n';
 import { CalendarClock } from 'lucide-react';
-import { Select, Button } from '@afk4/ui/react';
-import { PanelModal } from '../PanelModal';
+import { Select, Button, Dialog } from '@afk4/ui/react';
 
 export interface ClientBookingDraft {
   startsAt: string;
@@ -28,7 +27,7 @@ export function ClientBookingModal({ clientName, draft, seats, busy, onChange, o
   const { t } = useI18n();
 
   return (
-    <PanelModal
+    <Dialog
       title={t('op.players.booking.title')}
       subtitle={t('op.players.booking.subtitle', { name: clientName })}
       onClose={onClose}
@@ -81,6 +80,6 @@ export function ClientBookingModal({ clientName, draft, seats, busy, onChange, o
           </Button>
         </div>
       </form>
-    </PanelModal>
+    </Dialog>
   );
 }

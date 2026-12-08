@@ -1,9 +1,9 @@
 import { describe, expect, it, mock } from 'bun:test';
 import { render, screen, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { DebtSection, type DebtSectionAccess } from './DebtSection';
 import type { DebtRow } from '@/api/types';
+import { ToastProvider } from '@afk4/ui/react';
 
 const fullAccess: DebtSectionAccess = { canMarkPaid: true, canGrantGrace: true, canToggleStatus: true, canAddNote: true };
 const noAccess: DebtSectionAccess = { canMarkPaid: false, canGrantGrace: false, canToggleStatus: false, canAddNote: false };

@@ -2,12 +2,11 @@ import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
 import type { OrganizationDetail, OrganizationLimits } from '@/api/types';
-import { Field } from '@afk4/ui/react';
+import { Field, useToast } from '@afk4/ui/react';
 
 type Updater = Pick<OrganizationsApi, 'updateLimits'>;
 

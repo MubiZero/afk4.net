@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from '../../operatorToast';
 import type { PackageOptionDto, TariffOptionDto } from '../../operatorApiClients';
 import { TariffsPackagesDestination } from './TariffsPackagesDestination';
+import { ToastProvider } from '@afk4/ui/react';
 
 afterEach(() => cleanup());
 

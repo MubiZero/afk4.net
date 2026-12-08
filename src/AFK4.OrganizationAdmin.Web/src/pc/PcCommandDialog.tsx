@@ -1,10 +1,9 @@
 import { useId, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { PanelModal } from '../PanelModal';
 import { PC_MESSAGE_MAX_LENGTH } from './pcCommandOptions';
 import { DANGEROUS_PC_COMMANDS, PC_BULK_CONFIRM, type PcCommandOrLock } from './pcCommandCopy';
 import type { BulkPlan } from './pcBulk';
-import { Button } from '@afk4/ui/react';
+import { Button, Dialog } from '@afk4/ui/react';
 
 /**
  * «Точно?» для команды одному или нескольким ПК: кому она уйдёт, кому нет и почему. Сообщению —
@@ -32,7 +31,7 @@ export function PcCommandDialog({
   const danger = DANGEROUS_PC_COMMANDS.has(plan.command as PcCommandOrLock);
 
   return (
-    <PanelModal title={t(copy.title, { seat: who })} onClose={onCancel} tone={danger ? 'danger' : 'warning'}>
+    <Dialog title={t(copy.title, { seat: who })} onClose={onCancel} tone={danger ? 'danger' : 'warning'}>
       <p className="pc-dialog-impact">{t(copy.impact)}</p>
 
       {!single && plan.targets.length > 0 && (
@@ -79,6 +78,6 @@ export function PcCommandDialog({
           {t(copy.confirm)}
         </Button>
       </div>
-    </PanelModal>
+    </Dialog>
   );
 }

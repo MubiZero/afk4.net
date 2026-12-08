@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { SkeletonControl, SkeletonLine } from '../LoadingSkeleton';
+import { useI18n } from '@afk4/i18n';
 import { CloseButton } from '@afk4/ui/react';
 
 // Цифры полосы — без цвета: «Изъято» и «Возвраты» — обычные деньги смены, а не ошибка, и красным
@@ -29,19 +30,16 @@ export function CashTerminalSplit({
   inspector,
   inspectorOpen,
   inspectorLabel,
-  closeLabel,
   onCloseInspector
 }: {
   register: ReactNode;
   inspector: ReactNode;
   inspectorOpen: boolean;
-  /// Подпись панели для скринридера. Приходит пропсом, как и closeLabel: компонент
-  /// презентационный и каталога не знает. Раньше строка была вшита по-русски — единственный
-  /// такой случай во всём Organization Admin.
+  /// Подпись панели для скринридера: у каждого раздела кассы своя, поэтому приходит пропсом.
   inspectorLabel: string;
-  closeLabel: string;
   onCloseInspector: () => void;
 }) {
+  const { t } = useI18n();
   useEffect(() => {
     if (!inspectorOpen) return undefined;
     const closeOnEscape = (event: globalThis.KeyboardEvent) => {
@@ -55,7 +53,7 @@ export function CashTerminalSplit({
     <div className={`cash-terminal-split${inspectorOpen ? ' inspector-open' : ''}`}>
       <section className="cash-terminal-register">{register}</section>
       <aside className="cash-terminal-inspector" aria-label={inspectorLabel}>
-        <CloseButton className="cash-inspector-close" label={closeLabel} onClick={onCloseInspector} />
+        <CloseButton className="cash-inspector-close" label={t('common.close')} onClick={onCloseInspector} />
         {inspector}
       </aside>
     </div>

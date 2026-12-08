@@ -1,7 +1,6 @@
 import { useI18n } from '@afk4/i18n';
 import { Save } from 'lucide-react';
-import { PanelModal } from '../PanelModal';
-import { Button } from '@afk4/ui/react';
+import { Button, Dialog } from '@afk4/ui/react';
 
 // Правка профиля клиента (имя/телефон). Презентационный: реальный вызов updateProfile —
 // в оркестраторе. Submit заблокирован при пустом имени (имя обязательно, зеркало бэка).
@@ -26,7 +25,7 @@ export function EditProfileModal({
   const nameEmpty = name.trim().length === 0;
 
   return (
-    <PanelModal
+    <Dialog
       title={t('op.players.editProfile.title')}
       subtitle={t('op.players.editProfile.subtitle')}
       onClose={onClose}
@@ -59,6 +58,6 @@ export function EditProfileModal({
           {t('op.players.editProfile.submit')}
         </Button>
       </form>
-    </PanelModal>
+    </Dialog>
   );
 }

@@ -4,11 +4,11 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { chooseOption } from '@afk4/ui/react/testing';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { PlatformApiError } from '@/api/platformTransport';
 import type { AdComplaintDto, AdCampaignDto, AdCreativeDto, AdImpressionRowDto, AdvertiserDto, OrganizationSummary } from '@/api/types';
 import type { AdsTab } from '@/routing/platformRoute';
 import { AdsScreen, type AdsClient } from './AdsScreen';
+import { ToastProvider } from '@afk4/ui/react';
 
 const ADVERTISER_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 const CAMPAIGN_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';

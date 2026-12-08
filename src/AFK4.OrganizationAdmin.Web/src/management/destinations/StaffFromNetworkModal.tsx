@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { PanelModal } from '../../PanelModal';
 import { EmptyState, LoadFailureState } from '../../operatorPrimitives';
 import { DeferredSkeleton, SkeletonLine } from '../../LoadingSkeleton';
 import { projectOperatorError, type OperatorErrorProjection } from '../../apiErrors';
@@ -9,7 +8,7 @@ import { createAuthenticatedOperatorClients, operatorDisplayNameLabel, staffRole
 import type { OperatorBackendContext } from '../../operatorTypes';
 import type { StaffBranchCandidateDto, StaffUserDto } from '../../operatorApiClients';
 import { toggleRole } from './StaffRolesDestination';
-import { Button } from '@afk4/ui/react';
+import { Button, Dialog } from '@afk4/ui/react';
 
 /**
  * Добавить в филиал человека, который уже работает в сети.
@@ -127,8 +126,8 @@ export function StaffFromNetworkModal({ backend, onClose, onAdded }: {
   );
 
   return (
-    <PanelModal title={t('op.management.staff.network.title')} subtitle={t('op.management.staff.network.subtitle')} onClose={onClose} closeDisabled={busy}>
+    <Dialog title={t('op.management.staff.network.title')} subtitle={t('op.management.staff.network.subtitle')} onClose={onClose} closeDisabled={busy}>
       {body}
-    </PanelModal>
+    </Dialog>
   );
 }

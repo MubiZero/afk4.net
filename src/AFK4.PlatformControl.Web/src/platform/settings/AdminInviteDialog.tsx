@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Field, Select, Alert } from '@afk4/ui/react';
+import { Field, Select, Alert, Dialog } from '@afk4/ui/react';
 import { Button } from '@/components/ui/button';
 import { AccessCodeHandoff } from '@/components/shared/AccessCodeHandoff';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -81,7 +80,7 @@ export function AdminInviteDialog({ open, client, onOpenChange, onCreated }: {
     <Dialog
       open={open}
       title={t('platform.settings.invite.title')}
-      description={t('platform.settings.invite.description')}
+      subtitle={t('platform.settings.invite.description')}
       onClose={closeForm}
       footer={
         <>

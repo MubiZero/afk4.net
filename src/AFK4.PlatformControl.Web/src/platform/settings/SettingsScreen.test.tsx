@@ -2,9 +2,9 @@ import { describe, expect, it, mock } from 'bun:test';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { PlatformApiError } from '@/api/platformTransport';
 import { SettingsScreen } from './SettingsScreen';
+import { ToastProvider } from '@afk4/ui/react';
 
 describe('SettingsScreen', () => {
   it('показывает сотрудников платформы списком', async () => {

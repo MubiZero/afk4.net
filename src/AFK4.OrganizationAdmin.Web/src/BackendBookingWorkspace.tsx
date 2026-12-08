@@ -34,7 +34,7 @@ function roundToQuarter(date: Date): Date {
   return next;
 }
 import { ViewOnlyNotice } from './management/ViewOnlyNotice';
-import { useDeferredFlag, Alert } from '@afk4/ui/react';
+import { useDeferredFlag, Alert, Dialog } from '@afk4/ui/react';
 import { useFeedbackToasts } from './useFeedbackToasts';
 import {
   mapReservationsToItems,
@@ -53,7 +53,6 @@ import { BookingRequestsLane } from './booking/BookingRequestsLane';
 import { useReputation } from './players/useReputation';
 import type { SeatSummary } from './operatorData';
 import { e164Phone, formatDateParts, localPhoneDigits, toDateTimeLocalValue } from '@afk4/formatting';
-import { PanelModal } from './PanelModal';
 import { Button, Num, SectionHeader, useBlockedReason } from '@afk4/ui/react';
 import { Plus } from 'lucide-react';
 import { createSessionStartSelection, SessionStartForm, type SessionStartSelection } from './session/SessionStartForm';
@@ -875,7 +874,7 @@ export function BackendBookingWorkspace({
         )}
 
         {startDialogOpen && selectedItem && (
-          <PanelModal
+          <Dialog
             title={t('op.booking.start.title')}
             subtitle={`${selectedItem.seatName} · ${selectedItem.customerName}`}
             onClose={() => setStartDialogOpen(false)}
@@ -923,7 +922,7 @@ export function BackendBookingWorkspace({
                 onClick={() => void submitReservationStart()}>{t('op.booking.start.submit')}</button>
             </div>
             {startBlocked.hint}
-          </PanelModal>
+          </Dialog>
         )}
       </section>
     </main>

@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { OrganizationPage } from './OrganizationPage';
+import { ToastProvider } from '@afk4/ui/react';
 
 function client() {
   return {

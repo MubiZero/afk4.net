@@ -25,15 +25,13 @@ import {
   workspaceLoadStatusLabel
 } from './operatorHelpers';
 import { EmptyState, Money } from './operatorPrimitives';
-import { PanelModal } from './PanelModal';
 import { PaymentDialog, type PaymentBillLine } from './PaymentDialog';
 import { PlatformApiError } from './platformApi';
 import { isOutcomeUnknown, retryKeys } from './unsettledKeys';
-import { useToast } from './operatorToast';
 import { matchByBarcode } from './barcodeScanner';
 import { useBarcodeScanner } from './useBarcodeScanner';
 import { useFeedbackToasts } from './useFeedbackToasts';
-import { useBlockedReason, Button, IconButton } from '@afk4/ui/react';
+import { useBlockedReason, Button, IconButton, Dialog, useToast } from '@afk4/ui/react';
 import { PackagePurchasePanel } from './PackagePurchasePanel';
 
 type PosCatalogItem = {
@@ -865,7 +863,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
       </section>
 
       {payOpen && (
-        <PanelModal
+        <Dialog
           title={t('op.pos.checkout.title')}
           subtitle={selectedPosPlayer ? selectedPosPlayer.name : t('op.pos.cart.clientGuest')}
           closeDisabled={feedback.state === 'pending' || paymentCloseLocked}
@@ -901,7 +899,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
             }}
             onConfirm={acceptPayment}
           />
-        </PanelModal>
+        </Dialog>
       )}
     </Root>
   );

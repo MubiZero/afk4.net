@@ -1,9 +1,7 @@
 import { useState } from 'react';
-import { Dialog } from '@/components/ui/dialog';
-import { Field } from '@afk4/ui/react';
+import { Field, Dialog, useToast } from '@afk4/ui/react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { SubscriptionsApi } from '@/api/platformClients/subscriptions';
@@ -73,7 +71,7 @@ export function PaymentGraceDialog({ client, organizationId, currentGraceUntilUt
     <Dialog
       open
       title={t('platform.organization.paymentGraceDialog.title')}
-      description={t('platform.organization.paymentGraceDialog.description')}
+      subtitle={t('platform.organization.paymentGraceDialog.description')}
       onClose={onClose}
       footer={
         <>

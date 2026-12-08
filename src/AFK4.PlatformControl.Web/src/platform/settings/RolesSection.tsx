@@ -6,11 +6,11 @@ import { Input } from '@/components/ui/input';
 import { ErrorState, EmptyState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonCard, SkeletonRows } from '@/components/ui/skeletons';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
-import { useToast } from '@/components/ui/toast';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { RolesApi } from '@/api/platformClients/roles';
 import type { PlatformRole } from '@/api/types';
 import { useLoadable } from '../useLoadable';
+import { useToast } from '@afk4/ui/react';
 import {
   describePermission,
   describePermissionGroup,

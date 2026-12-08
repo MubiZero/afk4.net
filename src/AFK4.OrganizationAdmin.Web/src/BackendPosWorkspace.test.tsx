@@ -4,7 +4,7 @@ import { I18nProvider } from '@afk4/i18n';
 import { chooseOption } from '@afk4/ui/react/testing';
 import { optionLabels } from '@afk4/ui/react/testing';
 import { BackendPosWorkspace } from './BackendPosWorkspace';
-import { ToastProvider } from './operatorToast';
+import { ToastProvider } from '@afk4/ui/react';
 
 const originalFetch = globalThis.fetch;
 const backendProduct = {

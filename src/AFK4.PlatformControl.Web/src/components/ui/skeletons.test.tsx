@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, jest } from 'bun:test';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { DeferredSkeleton, SKELETON_DELAY_MS } from './skeletons';
 import { PlansTab } from '@/platform/billing/PlansTab';
 import { InvoicesTab } from '@/platform/billing/InvoicesTab';
@@ -13,6 +12,7 @@ import { UpdatesScreen } from '@/platform/updates/UpdatesScreen';
 import { OrganizationHistoryTab } from '@/platform/organizations/OrganizationHistoryTab';
 import { OrganizationHealthSection } from '@/platform/organizations/OrganizationHealthSection';
 import { SupportAccessSection } from '@/platform/organizations/SupportAccessSection';
+import { ToastProvider } from '@afk4/ui/react';
 
 afterEach(cleanup);
 

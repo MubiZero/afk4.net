@@ -1,7 +1,6 @@
 import { useI18n } from '@afk4/i18n';
 import { SendHorizonal } from 'lucide-react';
-import { PanelModal } from '../PanelModal';
-import { Button } from '@afk4/ui/react';
+import { Button, Dialog } from '@afk4/ui/react';
 
 /**
  * Развилка на отказе по порогу: операция не проведена, но её можно отправить старшему.
@@ -29,7 +28,7 @@ export function ApprovalRequestModal({
   const { t } = useI18n();
 
   return (
-    <PanelModal
+    <Dialog
       title={t('op.players.approval.title')}
       subtitle={t('op.players.approval.subtitle')}
       onClose={onClose}
@@ -43,6 +42,6 @@ export function ApprovalRequestModal({
           {t('op.players.approval.confirm')}
         </Button>
       </div>
-    </PanelModal>
+    </Dialog>
   );
 }

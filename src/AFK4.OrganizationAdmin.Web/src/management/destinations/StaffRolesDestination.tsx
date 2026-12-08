@@ -6,7 +6,6 @@ import { KeyRound, Pencil, Power, PowerOff, UserMinus, Users } from 'lucide-reac
 import { ManagementScreen, ScreenAction } from '../ManagementScreen';
 import { MgmtTable } from '../kit/MgmtTable';
 import type { RowAction } from '../kit/types';
-import { PanelModal } from '../../PanelModal';
 import { CriticalActionConfirmation } from '../../operatorPrimitives';
 import { projectOperatorError } from '../../apiErrors';
 import { hasPermission, ownerRoleName, permissionNames, staffRoleOptions } from '../../operatorPermissions';
@@ -19,7 +18,7 @@ import {
 } from '../../operatorHelpers';
 import { managementScreenState, type DestinationProps } from './types';
 import type { StaffUserDto } from '../../operatorApiClients';
-import { Button, Inspector, useBlockedReason } from '@afk4/ui/react';
+import { Button, Inspector, useBlockedReason, Dialog } from '@afk4/ui/react';
 import { ViewOnlyNotice } from '../ViewOnlyNotice';
 import { SkeletonTable } from '../../LoadingSkeleton';
 import { StaffFromNetworkModal } from './StaffFromNetworkModal';
@@ -458,7 +457,7 @@ export function StaffRolesDestination({
           <Inspector
             title={operatorDisplayNameLabel(selectedStaffUser.displayName, t)}
             subtitle={selectedStaffIsActive ? t('op.settings.staff.active') : t('op.settings.staff.inactive')}
-            close={{ label: t('common.close'), onClose: () => setSelectedStaffUserId(null) }}
+            close={{ onClose: () => setSelectedStaffUserId(null) }}
           >
             <div className="mgmt-drawer-section">
               <div className="mgmt-section-title"><span>{t('op.management.staff.profileSection.title')}</span></div>
@@ -574,7 +573,7 @@ export function StaffRolesDestination({
       )}
 
       {inviteOpen && (
-        <PanelModal title={t('op.management.staff.inviteModal.title')} onClose={() => setInviteOpen(false)} closeDisabled={busy}>
+        <Dialog title={t('op.management.staff.inviteModal.title')} onClose={() => setInviteOpen(false)} closeDisabled={busy}>
           <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitInvite(); }}>
             <div className="mgmt-form-grid">
               <label>{t('op.settings.staff.phone')}
@@ -618,7 +617,7 @@ export function StaffRolesDestination({
               <Button type="submit" variant="primary" disabled={busy || inviteRoleNames.length === 0}>{t('op.settings.action.inviteStaff')}</Button>
             </div>
           </form>
-        </PanelModal>
+        </Dialog>
       )}
 
       {networkOpen && backend !== null && (

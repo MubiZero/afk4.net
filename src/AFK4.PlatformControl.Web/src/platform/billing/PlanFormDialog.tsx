@@ -1,8 +1,7 @@
-import { Dialog } from '@/components/ui/dialog';
 import { OrganizationPlanCodeNames, PlatformFeatureNames } from '@afk4/contracts';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Field, Switch } from '@afk4/ui/react';
+import { Field, Switch, Dialog } from '@afk4/ui/react';
 import { Select, useBlockedReason } from '@afk4/ui/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { minorToMajor, majorToMinor } from '@/lib/money';
@@ -43,7 +42,7 @@ export function PlanFormDialog({ open, mode, form, pending, onChange, onSubmit, 
     <Dialog
       open={open}
       title={mode === 'create' ? t('platform.billing.planForm.createTitle') : t('platform.billing.planForm.editTitle')}
-      description={t('platform.billing.planForm.description')}
+      subtitle={t('platform.billing.planForm.description')}
       onClose={() => onOpenChange(false)}
       footer={
         <>

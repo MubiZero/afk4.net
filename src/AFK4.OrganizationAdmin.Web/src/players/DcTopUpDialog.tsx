@@ -2,14 +2,13 @@ import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import QRCode from 'qrcode';
 import { QrCode } from 'lucide-react';
-import { PanelModal } from '../PanelModal';
 import { Money } from '../operatorPrimitives';
 import { emptyFeedback, parseMoneyInputMinorUnits } from '../operatorHelpers';
 import { projectOperatorError } from '../apiErrors';
 import { useFeedbackToasts } from '../useFeedbackToasts';
 import type { Feedback } from '../operatorTypes';
 import type { CreateDcTopUpRequest, DcTopUpDto, Guid } from '../operatorApiClients';
-import { Button, Field } from '@afk4/ui/react';
+import { Button, Field, Dialog } from '@afk4/ui/react';
 
 // Диалог принимает только тот срез бэкенда, который реально использует (создать/отменить/
 // подтвердить намерение), а не весь auth-контекст (config+session) — так тест подставляет
@@ -138,7 +137,7 @@ export function DcTopUpDialog({
   const cancelLabel = useBusyLabel(cancelling, t('op.dc.topup.cancel'), '…');
 
   return (
-    <PanelModal title={t('op.dc.topup.open')} onClose={() => void cancelIntent()} closeDisabled={busy}>
+    <Dialog title={t('op.dc.topup.open')} onClose={() => void cancelIntent()} closeDisabled={busy}>
       {!intent ? (
         <form
           className="dc-topup-form"
@@ -180,6 +179,6 @@ export function DcTopUpDialog({
           </div>
         </div>
       )}
-    </PanelModal>
+    </Dialog>
   );
 }

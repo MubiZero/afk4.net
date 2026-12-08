@@ -1,8 +1,8 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from './operatorToast';
 import { playersSnapshotCache } from './players/playersSnapshot';
+import { ToastProvider } from '@afk4/ui/react';
 
 // bun's mock.module is not hoisted above static imports — register before importing the workspace.
 const people = [

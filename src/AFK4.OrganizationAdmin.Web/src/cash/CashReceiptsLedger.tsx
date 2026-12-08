@@ -313,7 +313,6 @@ export function CashReceiptsLedger({
       <CashTerminalSplit
           inspectorLabel={t('op.cash.inspector.aria')}
         inspectorOpen={selectedSaleId.length > 0 || detailState.status !== 'idle'}
-        closeLabel={t('common.close')}
         onCloseInspector={() => { detailRequest.current += 1; setSelectedSaleId(''); setDetailState({ status: 'idle', saleId: '', receiptId: '', error: null }); }}
         register={rows.length === 0 ? <EmptyState inline className="cash-shift-empty-note cash-ledger-empty" title={t('op.cash.receipts.empty')} next={{ kind: 'calm', hint: t('op.cash.receipts.emptyHint') }} /> : <CashRegisterRows rows={rows.slice(0, 30)} selectedId={selectedSaleId} getId={(row) => row.posSaleId} ariaLabel={t('op.cash.receipts.registerAria')} onSelect={(id) => { if (canView) void loadSaleDetail(id); }} renderRow={(row) => <div className="cash-receipt-row">
           <span>{formatTime(row.createdAtUtc)}</span>

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { cleanup, render, screen } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from '../operatorToast';
 import { CashSalesWorkspace } from './CashSalesWorkspace';
+import { ToastProvider } from '@afk4/ui/react';
 
 afterEach(cleanup);
 

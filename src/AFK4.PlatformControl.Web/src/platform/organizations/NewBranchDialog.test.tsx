@@ -1,10 +1,10 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { it, expect, mock } from 'bun:test';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { PlatformApiError } from '@/api/platformTransport';
 import { NewBranchDialog } from './NewBranchDialog';
 import type { OrganizationBranch } from '@/api/types';
+import { ToastProvider } from '@afk4/ui/react';
 
 function branch(overrides: Partial<OrganizationBranch> = {}): OrganizationBranch {
   return {

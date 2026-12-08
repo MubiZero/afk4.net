@@ -1,8 +1,8 @@
 import { describe, expect, it, mock } from 'bun:test';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { BillingTermsCard } from './BillingTermsCard';
+import { ToastProvider } from '@afk4/ui/react';
 
 describe('BillingTermsCard', () => {
   it('saves the terms the platform set, zero turning an offer off', async () => {

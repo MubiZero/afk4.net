@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { feedbackText } from './operatorHelpers';
-import { useToast } from './operatorToast';
 import type { Feedback } from './operatorTypes';
+import { useToast } from '@afk4/ui/react';
 
 // Единый канал результата действия — тост, самодельной пилюли-баннера над экраном больше
 // нет (см. memory operator-feedback-toast: пилюля молча зависала до следующего действия,

@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react';
-import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Field, Select, Alert } from '@afk4/ui/react';
+import { Field, Select, Alert, Dialog } from '@afk4/ui/react';
 import { Switch } from '@afk4/ui/react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/I18nProvider';

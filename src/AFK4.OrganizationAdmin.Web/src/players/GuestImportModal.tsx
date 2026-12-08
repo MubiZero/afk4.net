@@ -2,11 +2,10 @@ import { GuestImportLimits } from '@afk4/contracts';
 import { useMemo, useState, type ChangeEvent } from 'react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import type { GuestImportResultDto } from '@afk4/contracts';
-import { PanelModal } from '../PanelModal';
 import { Money } from '../operatorPrimitives';
 import { projectOperatorError } from '../apiErrors';
 import { decodeGuestFile, parseGuestFile, type ParsedGuestFile } from './guestImportCsv';
-import { Button } from '@afk4/ui/react';
+import { Button, Dialog } from '@afk4/ui/react';
 
 export interface GuestImportClient {
   importGuests(request: {
@@ -82,7 +81,7 @@ export function GuestImportModal({
 
   const summary = done ?? preview;
   return (
-    <PanelModal title={t('op.players.import.title')} subtitle={t('op.players.import.subtitle')} onClose={onClose} closeDisabled={busy}>
+    <Dialog title={t('op.players.import.title')} subtitle={t('op.players.import.subtitle')} onClose={onClose} closeDisabled={busy}>
       <div className="mgmt-form guest-import">
         <p className="mgmt-drawer-hint">{t('op.players.import.format')}</p>
         <div className="mgmt-form-grid">
@@ -138,6 +137,6 @@ export function GuestImportModal({
           ) : null}
         </div>
       </div>
-    </PanelModal>
+    </Dialog>
   );
 }

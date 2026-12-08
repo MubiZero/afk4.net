@@ -1,7 +1,6 @@
 import { useI18n } from '@afk4/i18n';
 import { UserRoundPlus } from 'lucide-react';
-import { PanelModal } from '../PanelModal';
-import { Button } from '@afk4/ui/react';
+import { Button, Dialog } from '@afk4/ui/react';
 
 // Создание клиента через готовую модалку (вместо вечно-раскрытой формы). Реальное действие
 // createPlayer держит оркестратор; здесь — контролируемые поля + сабмит.
@@ -22,7 +21,7 @@ export function NewClientModal({
 }) {
   const { t } = useI18n();
   return (
-    <PanelModal title={t('op.players.newClient.title')} subtitle={t('op.players.newClient.subtitle')} onClose={onClose}>
+    <Dialog title={t('op.players.newClient.title')} subtitle={t('op.players.newClient.subtitle')} onClose={onClose}>
       <form
         className="clients-new-form"
         onSubmit={(event) => {
@@ -49,6 +48,6 @@ export function NewClientModal({
           {t('op.players.newClient.submit')}
         </Button>
       </form>
-    </PanelModal>
+    </Dialog>
   );
 }
