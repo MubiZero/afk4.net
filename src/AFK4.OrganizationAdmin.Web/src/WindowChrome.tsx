@@ -1,7 +1,7 @@
 import { Maximize2, Minus, X } from 'lucide-react';
 import { type MouseEvent } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { postHostWindowCommand, postHostWindowResize, type HostWindowResizeEdge } from './hostBridge';
+import { postHostWindowCommand, postHostWindowResize, type HostWindowResizeEdge } from '@afk4/host-bridge';
 import { getOperatorConfig } from './operatorConfig';
 
 // Демо открыто во вкладке браузера: окна приложения нет — свернуть, закрыть и растянуть нечего.

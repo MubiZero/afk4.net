@@ -26,3 +26,4 @@ export { copyText } from './clipboard';
 export { useDismiss } from './useDismiss';
 export { useClock } from './useClock';
 export { handleRadioGroupKeys, radioTabIndex, rovingTarget } from './radioGroup';
+export { ThemeProvider, useTheme, type Theme } from './ThemeProvider';

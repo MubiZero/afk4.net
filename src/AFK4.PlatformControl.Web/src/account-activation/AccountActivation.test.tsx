@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, mock } from 'bun:test';
 import { cleanup } from '@testing-library/react';
-import { ThemeProvider } from '@/theme/ThemeProvider';
+import { ThemeProvider } from '@afk4/ui/react';
 import { PlatformApiError } from '../api/platformApi';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { AccountActivation } from './AccountActivation';

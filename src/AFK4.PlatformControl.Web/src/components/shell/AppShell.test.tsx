@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { buildPlatformNav } from '@/platform/nav';
-import { ThemeProvider } from '@/theme/ThemeProvider';
+import { ThemeProvider } from '@afk4/ui/react';
 import { AppShell } from './AppShell';
 
 function renderShell(onNavigate = mock(), onSignOut = mock()) {

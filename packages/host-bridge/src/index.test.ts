@@ -8,7 +8,10 @@ import {
   isHostBridgeUnavailableError,
   onHostMessage,
   postHostRequest,
+  postHostWindowCommand,
   postHostWindowMessage,
+  postHostWindowResize,
+  postHostWindowTheme,
   type HostBridgeMessageEvent
 } from './index';
 
@@ -208,5 +211,33 @@ describe('onHostMessage', () => {
     const unsubscribe = onHostMessage('state.changed', () => {});
 
     expect(() => unsubscribe()).not.toThrow();
+  });
+});
+
+describe('команды окна', () => {
+  afterEach(() => {
+    delete window.chrome;
+  });
+
+  it('шлёт команду, тему и край изменения размера под именами хоста', () => {
+    const postMessage = mock();
+    window.chrome = { webview: { postMessage } };
+
+    postHostWindowCommand('drag');
+    postHostWindowCommand('toggleMaximize');
+    postHostWindowTheme('light');
+    postHostWindowResize('bottom-right');
+
+    expect(postMessage.mock.calls.map(([message]) => message)).toEqual([
+      { type: 'window:drag' },
+      { type: 'window:toggleMaximize' },
+      { type: 'window:theme', theme: 'light' },
+      { type: 'window:resize', edge: 'bottom-right' }
+    ]);
+  });
+
+  it('вне WebView2 молчит, а не падает', () => {
+    expect(() => postHostWindowCommand('close')).not.toThrow();
+    expect(() => postHostWindowTheme('dark')).not.toThrow();
   });
 });

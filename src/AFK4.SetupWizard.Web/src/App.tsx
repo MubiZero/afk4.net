@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Moon, Sun } from 'lucide-react';
-import { SUPPORTED_LOCALES, useI18n, type Locale } from '@afk4/i18n';
+import { LOCALE_SHORT, nextLocale, useI18n } from '@afk4/i18n';
 import { CloseIcon, MaximizeIcon, MinimizeIcon, RestoreIcon } from './WindowIcons';
 import { BrandMark } from './BrandMark';
 import { BranchSelectionScreen } from './BranchSelectionScreen';
@@ -16,7 +16,7 @@ import { RoleScreen } from './RoleScreen';
 import { STEP_LABELS, Stepper, type WizardStep } from './Stepper';
 import { WizardErrorBoundary } from './WizardErrorBoundary';
 import { nextSetupStep, previousVisibleStep, visibleSteps } from './setupSteps';
-import { hostWebView, postHostWindowCommand, postHostWindowTheme } from './hostBridge';
+import { hostWebView, postHostWindowCommand } from './hostBridge';
 import {
   authenticatedInstallClient,
   brandingPresets,
@@ -39,6 +39,7 @@ import {
   type WizardSeat,
 } from './wizardApi';
 import { KioskRemoval } from './Kiosk';
+import { useTheme } from '@afk4/ui/react';
 
 /// Введённое на шагах, которые принадлежат филиалу: приглашённые, заведённые места и тариф есть
 /// у одного филиала, и на другом показывать их значило бы соврать, что там уже всё настроено.
@@ -101,12 +102,6 @@ function keepBranchDraft<K extends keyof BranchDrafts>(
   };
 }
 
-type Theme = 'light' | 'dark';
-
-// Кнопка языка циклит по SUPPORTED_LOCALES и показывает текущий код. Тоҷикӣ — это «TJ» по ISO 639,
-// но код локали у нас 'tg', поэтому в UI показываем «TJ» как привычную метку таджикского.
-const LOCALE_CODE: Record<Locale, string> = { ru: 'RU', en: 'EN', tg: 'TJ' };
-
 // Линейная позиция шага в потоке — задаёт направление перехода (вперёд/назад) для анимации
 // смены экрана. forgotPassword — ответвление от входа, поэтому стоит между входом и филиалом.
 const STEP_POSITION: Record<WizardStep, number> = {
@@ -122,26 +117,10 @@ const STEP_POSITION: Record<WizardStep, number> = {
   finished: 8,
 };
 
-const THEME_STORAGE_KEY = 'afk4.setupWizard.theme';
-
-function readInitialTheme(): Theme {
-  if (typeof window === 'undefined') return 'dark';
-  try {
-    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (stored === 'light' || stored === 'dark') return stored;
-  } catch {
-    // localStorage недоступен — игнорим
-  }
-  // Setup wizard ставят в киберклубе, часто ночью (правило 30 — контекст использования):
-  // тёмная тема — дефолтный baseline, чтобы не бить белым экраном по глазам.
-  // Явный выбор пользователя (localStorage) выше по приоритету и сохраняется.
-  return 'dark';
-}
-
 export function App() {
   const { t, locale, setLocale } = useI18n();
   const [state, setState] = useState<WizardState>(initialState);
-  const [theme, setTheme] = useState<Theme>(readInitialTheme);
+  const { theme, toggle: toggleTheme } = useTheme();
   // Реальное состояние окна приходит из хоста (StateChanged), а не угадывается — иначе кнопка
   // «развернуть/восстановить» рассинхронится при разворачивании двойным кликом / Win+↑.
   const [isMaximized, setIsMaximized] = useState(false);
@@ -194,11 +173,6 @@ export function App() {
     prevPositionRef.current = stepPosition;
   }, [stepPosition]);
 
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    postHostWindowTheme(theme);
-  }, [theme]);
-
   // Хост сообщает текущее состояние окна (развёрнуто/нет) — слушаем, чтобы иконка и подсказка
   // кнопки maximize всегда отражали реальность.
   useEffect(() => {
@@ -213,22 +187,6 @@ export function App() {
     webview.addEventListener('message', onMessage);
     return () => webview.removeEventListener?.('message', onMessage);
   }, []);
-
-  const setThemeTo = useCallback((next: Theme) => {
-    setTheme(next);
-    // Персистим только осознанный выбор пользователя — дефолт (dark) остаётся
-    // «невыбранным», чтобы будущая смена дефолта могла примениться.
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {
-      // persistence — best-effort
-    }
-  }, []);
-
-  const cycleLanguage = useCallback(() => {
-    const next = SUPPORTED_LOCALES[(SUPPORTED_LOCALES.indexOf(locale) + 1) % SUPPORTED_LOCALES.length];
-    setLocale(next);
-  }, [locale, setLocale]);
 
   // Закрытие во время установки требует подтверждения: первый клик «вооружает» кнопку, второй —
   // действительно прерывает. Вне установки закрываем сразу.
@@ -417,9 +375,9 @@ export function App() {
             className="wizard-toolbtn"
             aria-label={t('setup.wizard.titlebar.language.aria')}
             title={t('setup.wizard.titlebar.language.aria')}
-            onClick={cycleLanguage}
+            onClick={() => setLocale(nextLocale(locale))}
           >
-            {LOCALE_CODE[locale]}
+            {LOCALE_SHORT[locale]}
           </button>
 
           <button
@@ -435,7 +393,7 @@ export function App() {
                 ? t('setup.wizard.titlebar.themeToLight')
                 : t('setup.wizard.titlebar.themeToDark')
             }
-            onClick={() => setThemeTo(theme === 'dark' ? 'light' : 'dark')}
+            onClick={toggleTheme}
           >
             {theme === 'dark' ? <Moon size={15} aria-hidden /> : <Sun size={15} aria-hidden />}
           </button>

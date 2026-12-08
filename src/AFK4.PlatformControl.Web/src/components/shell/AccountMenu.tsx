@@ -1,12 +1,8 @@
 import { useRef, useState } from 'react';
-import { useDismiss } from '@afk4/ui/react';
+import { useDismiss, useTheme } from '@afk4/ui/react';
 import { LogOut, Moon, Sun, Languages } from 'lucide-react';
-import { SUPPORTED_LOCALES, useI18n } from '@/i18n/I18nProvider';
-import type { Locale } from '@/i18n/messages';
-import { useTheme } from '@/theme/ThemeProvider';
+import { LOCALE_NAME, nextLocale, useI18n } from '@afk4/i18n';
 import { describePermission } from '@/platform/settings/rolesModel';
-
-const LOCALE_LABEL: Record<Locale, string> = { ru: 'Русский', en: 'English', tg: 'Тоҷикӣ' };
 
 // Аккаунт живёт в подвале рейла, как в Organization Admin: имя, роль, тема, язык и выход.
 // Отдельного экрана «Профиль» нет — там нечего было делать, кроме как смотреть на свои права.
@@ -24,7 +20,7 @@ export function AccountMenu({ displayName, roleLabel, permissions, onSignOut }: 
 
   useDismiss(open, () => setOpen(false), [container]);
 
-  const nextLocale = SUPPORTED_LOCALES[(SUPPORTED_LOCALES.indexOf(locale) + 1) % SUPPORTED_LOCALES.length];
+  const next = nextLocale(locale);
 
   return (
     <div className="rail-account" ref={container}>
@@ -54,9 +50,9 @@ export function AccountMenu({ displayName, roleLabel, permissions, onSignOut }: 
             {t(theme === 'dark' ? 'shell.theme.light' : 'shell.theme.dark')}
           </button>
 
-          <button type="button" role="menuitem" className="rail-account-item" onClick={() => setLocale(nextLocale)}>
+          <button type="button" role="menuitem" className="rail-account-item" onClick={() => setLocale(next)}>
             <Languages size={15} aria-hidden="true" />
-            {LOCALE_LABEL[nextLocale]}
+            {LOCALE_NAME[next]}
           </button>
 
           <div className="ui-menu-sep" />
