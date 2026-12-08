@@ -149,6 +149,55 @@ public static class PlatformPeopleEndpoints
 
             return Results.Ok(ToDto(person));
         });
+        // Смена номера поддержкой: человек потерял SIM и подтвердить смену сам не может. Тот же сервис,
+        // что у смены в приложении: занятый номер, сессия за ПК и SMS на прежний номер те же.
+        app.MapPost("/api/platform/people/{platformPersonId:guid}/phone", async (
+            Guid platformPersonId,
+            ChangeNetworkPersonPhoneRequest request,
+            PlatformAdminAuthorizationService authorizationService,
+            PersonPhoneChangeService phoneChange,
+            IAuditRecordWriter auditRecordWriter,
+            CancellationToken cancellationToken) =>
+        {
+            var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageNetworkBans);
+            if (authorization.TryDeny(out var denial))
+            {
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter, authorization, AuditActionNames.ChangePersonPhone, platformPersonId,
+                        AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
+                }
+
+                return denial;
+            }
+
+            var reason = request.Reason?.Trim();
+            if (string.IsNullOrEmpty(reason) || reason.Length > MaxReasonLength)
+            {
+                return Results.BadRequest(new { error = "invalid_reason" });
+            }
+
+            // Проверку личности делает человек у стойки или на звонке, сервер её не видит. Поэтому
+            // отметка обязательна: без неё смена номера была бы передачей аккаунта первому позвонившему.
+            if (!request.IdentityConfirmed)
+            {
+                return Results.BadRequest(new { error = "identity_not_confirmed" });
+            }
+
+            var result = await phoneChange.ChangeBySupportAsync(
+                platformPersonId,
+                request.PhoneNumber,
+                reason,
+                authorization.PlatformAdminContext?.PlatformAdminUserId,
+                cancellationToken);
+            return result switch
+            {
+                { Status: PhoneChangeStatus.Changed, Person: { } person } => Results.Ok(ToDto(person)),
+                { Status: PhoneChangeStatus.PersonNotFound } => Results.NotFound(),
+                _ => MeEndpoints.PhoneChangeProblem(result),
+            };
+        });
     }
 
     private static NetworkPersonDto ToDto(PlatformPersonEntity person) =>

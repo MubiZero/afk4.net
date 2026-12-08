@@ -50,6 +50,7 @@ public static class NotificationTemplateTokens
             [NotificationTemplateKeys.PlayerBirthdayGift] = ["amount", "club"],
             [NotificationTemplateKeys.PlayerSessionEnding] = ["minutes", "seat"],
             [NotificationTemplateKeys.PlayerSignInCode] = ["code", "expiresInMinutes"],
+            [NotificationTemplateKeys.PlayerPhoneChanged] = [],
             [NotificationTemplateKeys.ScheduledReport] =
                 ["displayName", "organizationName", "reportType", "periodStart", "periodEnd"],
             [NotificationTemplateKeys.ShiftDiscrepancy] =

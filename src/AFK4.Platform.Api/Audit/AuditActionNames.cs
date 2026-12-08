@@ -478,6 +478,12 @@ public static class AuditActionNames
     // иначе панель платформы была бы способом молча проверять номера.
     public const string LookupNetworkPerson = "platform.people.lookup";
 
+    // Смена номера аккаунта: номер и есть ключ входа, поэтому пишется и сама смена, и отказы на ней
+    // (неверный PIN, занятый номер), по которым видно попытку угона.
+    public const string ChangeOwnPhone = "platform.people.phone.change_self";
+
+    public const string ChangePersonPhone = "platform.people.phone.change";
+
     public const string PlatformAdminInvited = "platform.admins.invited";
 
     public const string PlatformAdminUpdated = "platform.admins.updated";

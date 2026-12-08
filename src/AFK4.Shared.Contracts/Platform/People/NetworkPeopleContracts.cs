@@ -18,3 +18,10 @@ public sealed record NetworkPersonLookupRequest(string PhoneNumber);
 
 /// <summary>Причина обязательна: запрет без неё некому объяснить и не на каком основании снять.</summary>
 public sealed record SetNetworkBanRequest(string Reason);
+
+/// <summary>
+/// Смена номера поддержкой, когда SIM потеряна и подтвердить смену самому нечем. Причина
+/// обязательна, а <paramref name="IdentityConfirmed"/> — явная отметка сотрудника, что личность
+/// он проверил: без неё сервер смену не делает.
+/// </summary>
+public sealed record ChangeNetworkPersonPhoneRequest(string PhoneNumber, string Reason, bool IdentityConfirmed);

@@ -326,6 +326,7 @@ builder.Services.AddScoped<EfStaffPhoneVerificationService>();
 builder.Services.AddScoped<EfPlayerPhoneVerificationService>();
 builder.Services.AddScoped<PhoneKeyedOtpStore>();
 builder.Services.AddScoped<EfPlatformRegistrationService>();
+builder.Services.AddScoped<PersonPhoneChangeService>();
 builder.Services.AddScoped<EfStaffPhonePasswordResetService>();
 builder.Services.AddScoped<EfStaffInviteService>();
 builder.Services.AddScoped<IDailySummaryRunner, EfDailySummaryRunner>();
