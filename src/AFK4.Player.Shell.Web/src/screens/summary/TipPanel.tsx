@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MoneyDto, PlayerTipOfferDto, PlayerTipResponse } from '@afk4/contracts';
 import { TipUnavailableReasonNames } from '@afk4/contracts';
-import { useI18n } from '@afk4/i18n';
-import { formatMoney } from '@afk4/money';
+import { formatMinorUnits, useI18n } from '@afk4/i18n';
 import { PlayerApiError, getJson, postJson } from '../../api/playerApi';
-import { INTL_LOCALES } from '../../model/offers';
 
 const tipPath = (sessionId: string) => `/api/me/visits/${sessionId}/tip`;
 
@@ -30,11 +28,11 @@ export function TipPanel({
   // true — человек решает, итог не должен закрыться под рукой.
   onHold: (held: boolean) => void;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [offer, setOffer] = useState<PlayerTipOfferDto | null>(null);
   const [state, setState] = useState<TipState>({ kind: 'choose' });
   const idempotencyKey = useRef<string | null>(null);
-  const money = (value: MoneyDto) => formatMoney(value.minorUnits, value.currencyCode, INTL_LOCALES[locale]);
+  const money = (value: MoneyDto) => formatMinorUnits(value.minorUnits, value.currencyCode);
 
   useEffect(() => {
     getJson<PlayerTipOfferDto>(baseUrl, tipPath(sessionId)).then(setOffer).catch(() => {});

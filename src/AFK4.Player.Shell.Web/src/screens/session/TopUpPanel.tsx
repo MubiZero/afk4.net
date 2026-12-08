@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { TopUpMethodNames, type BankPaymentStatusDto, type BankPaymentStatusName, type PlayerDashboardDto, type PlayerTopUpIntentDto, type PlayerTopUpMethodsDto } from '@afk4/contracts';
-import { useI18n, type MessageKey } from '@afk4/i18n';
-import { formatMoney, majorToMinor } from '@afk4/money';
+import { formatMinorUnits, useI18n, type MessageKey } from '@afk4/i18n';
+import { majorToMinor } from '@afk4/money';
 import { usePolling } from '@afk4/ui/react';
 import { CheckCircle2 } from 'lucide-react';
 import { getJson, postJson } from '../../api/playerApi';
-import { INTL_LOCALES } from '../../model/offers';
 import { BANK_POLL_MS, TOP_UP_PRESETS_MAJOR, outcomeOf, parseMajorAmount } from '../../model/topUp';
 import { topUpQrPayload } from '../../topUpQrPayload';
 import { AssistButton } from '../../ui/AssistButton';
@@ -35,7 +34,7 @@ export function TopUpPanel({
   /** Как часто спрашивать банк; тесты не ждут по три секунды на вопрос. */
   pollMs?: number;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const customId = useId();
   const [methods, setMethods] = useState<PlayerTopUpMethodsDto | null>(null);
   const [balance, setBalance] = useState<PlayerDashboardDto['walletBalance'] | null>(null);
@@ -50,7 +49,7 @@ export function TopUpPanel({
   onPaidRef.current = onPaid;
 
   const currency = balance?.currencyCode ?? 'TJS';
-  const money = (minorUnits: number) => formatMoney(minorUnits, currency, INTL_LOCALES[locale]);
+  const money = (minorUnits: number) => formatMinorUnits(minorUnits, currency);
 
   const loadBalance = useCallback(async () => {
     try {

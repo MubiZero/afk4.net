@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MoneyDto, PlayerEndQuoteDto, PlayerSelfEndSessionResponse } from '@afk4/contracts';
 import { formatDuration } from '@afk4/formatting';
-import { useI18n, type MessageKey } from '@afk4/i18n';
-import { formatMoney } from '@afk4/money';
+import { formatMinorUnits, useI18n, type MessageKey } from '@afk4/i18n';
 import { getJson, postJson } from '../../api/playerApi';
-import { INTL_LOCALES } from '../../model/offers';
 import { sessionActionErrorKey } from '../../model/session';
 import { Sheet } from '../../ui/Sheet';
 
@@ -20,7 +18,7 @@ interface EndEarlySheetProps {
  * у самого выхода. Экран не обещает одну сумму, чтобы вернуть другую.
  */
 export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarlySheetProps) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [quote, setQuote] = useState<PlayerEndQuoteDto | null>(null);
   const [failed, setFailed] = useState(false);
   const [sending, setSending] = useState(false);
@@ -40,7 +38,7 @@ export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarly
     void load();
   }, [load]);
 
-  const money = (value: MoneyDto) => formatMoney(value.minorUnits, value.currencyCode, INTL_LOCALES[locale]);
+  const money = (value: MoneyDto) => formatMinorUnits(value.minorUnits, value.currencyCode);
   const duration = (minutes: number) => formatDuration(minutes, t);
 
   const end = async () => {

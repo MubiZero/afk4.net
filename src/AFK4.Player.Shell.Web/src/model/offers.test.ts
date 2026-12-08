@@ -14,6 +14,13 @@ describe('предложения времени', () => {
     expect(clubTime('2026-09-25T15:40:00Z', 'Asia/Dushanbe', 'ru')).toBe('20:40');
   });
 
+  // Язык тот же, что у остального интерфейса (@afk4/i18n): таджикское время не должно стать
+  // американским «8:40 PM», как это делает Intl, а английское читается так же, как в Панели.
+  it('время на таджикском двадцатичетырёхчасовое, на английском как в Панели', () => {
+    expect(clubTime('2026-09-25T15:40:00Z', 'Asia/Dushanbe', 'tg')).toBe('20:40');
+    expect(clubTime('2026-09-25T15:40:00Z', 'Asia/Dushanbe', 'en')).toBe('08:40 PM');
+  });
+
   it('отказы старта — своими словами, и после денежного цены перечитываются', () => {
     expect(startErrorKey(new PlayerApiError(409, 'insufficient_balance'))).toEqual({
       key: 'playerShell.chooseTime.error.insufficient',

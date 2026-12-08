@@ -1,5 +1,6 @@
 import { ShellBridgeRequestTypeNames, SupportedLocales, type ShellSystemStateDto } from '@afk4/contracts';
-import { useI18n, type Locale } from '@afk4/i18n';
+import { formatClock } from '@afk4/formatting';
+import { localeTag, useI18n, type Locale } from '@afk4/i18n';
 import { Wifi, WifiOff } from 'lucide-react';
 import { requestHost } from '../host/shellHost';
 import { SystemControls } from './SystemControls';
@@ -59,7 +60,7 @@ export function SystemBar({ online, system = null, onLocaleChosen }: SystemBarPr
         </span>
       )}
       <span className="system-bar__clock mono">
-        {new Date(now).toLocaleTimeString(locale === 'en' ? 'en-GB' : 'ru-RU', { hour: '2-digit', minute: '2-digit' })}
+        {formatClock(new Date(now), localeTag(locale))}
       </span>
     </footer>
   );

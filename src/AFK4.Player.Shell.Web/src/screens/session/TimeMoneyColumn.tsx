@@ -1,8 +1,7 @@
 import type { MoneyDto, PlayerShellStateDto, ShopOrderDto } from '@afk4/contracts';
-import { formatMoney } from '@afk4/money';
-import { useI18n } from '@afk4/i18n';
+import { formatMinorUnits, useI18n } from '@afk4/i18n';
 import { ORDER_STATUS_KEYS } from '../../model/bar';
-import { INTL_LOCALES, clubTime } from '../../model/offers';
+import { clubTime } from '../../model/offers';
 import type { SessionRole } from '../../model/session';
 import { AppWindow, LogOut } from 'lucide-react';
 import { AssistButton } from '../../ui/AssistButton';
@@ -90,7 +89,7 @@ export function TimeMoneyColumn({
       {balance ? (
         <p className="time-money__balance">
           <span className="time-money__label">{t('playerShell.session.balance')}</span>
-          <span className="time-money__balance-amount">{formatMoney(balance.minorUnits, balance.currencyCode, INTL_LOCALES[locale])}</span>
+          <span className="time-money__balance-amount">{formatMinorUnits(balance.minorUnits, balance.currencyCode)}</span>
         </p>
       ) : null}
 

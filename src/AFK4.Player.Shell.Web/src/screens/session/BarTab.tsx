@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ShopOrderStatusNames, type MoneyDto, type ShopCatalogItemDto, type ShopOrderDto } from '@afk4/contracts';
-import { useI18n, type MessageKey } from '@afk4/i18n';
-import { formatMoney } from '@afk4/money';
+import { formatMinorUnits, useI18n, type MessageKey } from '@afk4/i18n';
 import { Minus, Plus } from 'lucide-react';
 import { getJson, postJson } from '../../api/playerApi';
 import {
@@ -14,7 +13,6 @@ import {
   isOrderActive,
   type Cart
 } from '../../model/bar';
-import { INTL_LOCALES } from '../../model/offers';
 
 /**
  * Бар к месту (группа 1 решений по Панели): меню клуба, заказ с кошелька, статус и отмена, пока
@@ -33,7 +31,7 @@ export function BarTab({
   onOrderChanged: (order: ShopOrderDto) => void;
   reloadOrders: () => Promise<void>;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [catalog, setCatalog] = useState<ShopCatalogItemDto[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [cart, setCart] = useState<Cart>({});
@@ -42,7 +40,7 @@ export function BarTab({
   const [cancelling, setCancelling] = useState<string | null>(null);
   const idempotencyKey = useRef(crypto.randomUUID());
 
-  const money = (value: MoneyDto) => formatMoney(value.minorUnits, value.currencyCode, INTL_LOCALES[locale]);
+  const money = (value: MoneyDto) => formatMinorUnits(value.minorUnits, value.currencyCode);
 
   const loadCatalog = useCallback(async () => {
     setFailed(false);

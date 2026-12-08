@@ -2,11 +2,9 @@ import { ClubReviewErrorCodeNames, ReviewLimits } from '@afk4/contracts';
 import { useCallback, useEffect, useId, useState } from 'react';
 import type { PlayerShellStateDto, PlayerVisitReceiptDto } from '@afk4/contracts';
 import { formatDuration } from '@afk4/formatting';
-import { useI18n, type MessageKey } from '@afk4/i18n';
-import { formatMoney } from '@afk4/money';
+import { formatMinorUnits, useI18n, type MessageKey } from '@afk4/i18n';
 import { CheckCircle2, Star } from 'lucide-react';
 import { PlayerApiError, getJson, postJson } from '../api/playerApi';
-import { INTL_LOCALES } from '../model/offers';
 import { SUMMARY_TOKEN_WINDOW_MS, playedMinutes, type EndedVisit } from '../model/visit';
 import { SeatBadge } from '../ui/SeatBadge';
 import { TipPanel } from './summary/TipPanel';
@@ -34,7 +32,7 @@ type RatingState = 'idle' | 'sending' | 'sent' | 'failed';
  * человек не должен.
  */
 export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onLeave }: SummaryScreenProps) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const commentId = useId();
   const [receipt, setReceipt] = useState<PlayerVisitReceiptDto | null>(null);
   const [rating, setRating] = useState(0);
@@ -68,7 +66,7 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
   }, [onLeave, visit.endedAtMs]);
 
   const currency = receipt?.currencyCode ?? visit.selfEnd?.refunded.currencyCode ?? 'TJS';
-  const money = (minorUnits: number, code = currency) => formatMoney(minorUnits, code, INTL_LOCALES[locale]);
+  const money = (minorUnits: number, code = currency) => formatMinorUnits(minorUnits, code);
   const duration = (minutes: number) => formatDuration(minutes, t);
 
   const played = playedMinutes(receipt, visit);
