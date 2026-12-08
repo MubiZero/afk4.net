@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity.PhoneOtp;
 using AFK4.Platform.Api.Notifications;
@@ -26,11 +24,9 @@ public sealed class EfStaffPasswordResetService(
     IOptions<PhoneOtpOptions> otpOptions,
     IOptions<NotificationOptions> options)
 {
-    // Email delivery is slower than SMS, so the emailed code lives longer than the 5-minute SMS one.
-    private static readonly TimeSpan CodeLifetime = TimeSpan.FromMinutes(15);
-
     private readonly PasswordHasher<StaffUserEntity> passwordHasher = new();
     private readonly PhoneOtpOptions otpOptions = otpOptions.Value;
+    private readonly OtpCodes codes = new(db, new Sha256PhoneOtpHasher(), generator, timeProvider, otpOptions.Value);
     private readonly NotificationOptions options = options.Value;
 
     /// <summary>
@@ -50,38 +46,25 @@ public sealed class EfStaffPasswordResetService(
 
         var now = timeProvider.GetUtcNow();
 
-        // Same abuse limits as the SMS channel: a resend cooldown and an hourly send cap.
-        var recent = await db.PasswordResetTokens
-            .Where(token => token.StaffUserId == staff.StaffUserId)
-            .OrderByDescending(token => token.CreatedAtUtc)
-            .FirstOrDefaultAsync(cancellationToken);
-        if (recent is not null && now - recent.CreatedAtUtc < otpOptions.ResendCooldown)
-        {
-            return;
-        }
-
-        var sinceHourAgo = now - TimeSpan.FromHours(1);
-        var sendsLastHour = await db.PasswordResetTokens.CountAsync(
-            token => token.StaffUserId == staff.StaffUserId && token.CreatedAtUtc > sinceHourAgo,
+        // Те же пауза и часовой потолок, что у SMS; письмо живёт дольше SMS (EmailLifetime).
+        var issue = await codes.IssueAsync(
+            db.PasswordResetTokens,
+            token => token.StaffUserId == staff.StaffUserId,
+            otpOptions.EmailLifetime,
+            () => new PasswordResetTokenEntity
+            {
+                PasswordResetTokenId = Guid.NewGuid(),
+                StaffUserId = staff.StaffUserId,
+                OrganizationId = staff.OrganizationId,
+            },
             cancellationToken);
-        if (sendsLastHour >= otpOptions.MaxSendsPerHour)
+        if (issue.Status != PhoneOtpIssueStatus.Issued)
         {
             return;
         }
 
-        var code = generator.Generate();
-        var tokenId = Guid.NewGuid();
-        db.PasswordResetTokens.Add(new PasswordResetTokenEntity
-        {
-            PasswordResetTokenId = tokenId,
-            StaffUserId = staff.StaffUserId,
-            OrganizationId = staff.OrganizationId,
-            TokenHash = HashCode(code),
-            AttemptCount = 0,
-            CreatedAtUtc = now,
-            ExpiresAtUtc = now + CodeLifetime,
-        });
-        await db.SaveChangesAsync(cancellationToken);
+        var code = issue.Code!;
+        var tokenId = issue.Record!.PasswordResetTokenId;
 
         var request = new NotificationRequest(
             TemplateKey: NotificationTemplateKeys.StaffPasswordReset,
@@ -94,7 +77,7 @@ public sealed class EfStaffPasswordResetService(
             {
                 ["displayName"] = staff.DisplayName,
                 ["code"] = code,
-                ["expiresInMinutes"] = ((int)CodeLifetime.TotalMinutes).ToString(),
+                ["expiresInMinutes"] = ((int)otpOptions.EmailLifetime.TotalMinutes).ToString(),
             },
             IdempotencyKey: $"staff-password-reset:{tokenId:N}",
             OrganizationId: staff.OrganizationId);
@@ -122,34 +105,18 @@ public sealed class EfStaffPasswordResetService(
             return new ResetPasswordByEmailResult(ResetPasswordByEmailStatus.NoActiveCode, 0);
         }
 
-        var token = await db.PasswordResetTokens
-            .Where(candidate => candidate.StaffUserId == staff.StaffUserId && candidate.ConsumedAtUtc == null)
-            .OrderByDescending(candidate => candidate.CreatedAtUtc)
-            .FirstOrDefaultAsync(cancellationToken);
-        if (token is null)
+        var verification = await codes.VerifyAsync(
+            db.PasswordResetTokens,
+            candidate => candidate.StaffUserId == staff.StaffUserId,
+            code,
+            cancellationToken);
+        if (verification.Result.Status != PhoneOtpCheckStatus.Confirmed)
         {
-            return new ResetPasswordByEmailResult(ResetPasswordByEmailStatus.NoActiveCode, 0);
+            return new ResetPasswordByEmailResult(
+                ToResetStatus(verification.Result.Status), verification.Result.RemainingAttempts);
         }
 
-        if (token.ExpiresAtUtc <= now)
-        {
-            return new ResetPasswordByEmailResult(ResetPasswordByEmailStatus.Expired, 0);
-        }
-
-        if (token.AttemptCount >= otpOptions.MaxAttempts)
-        {
-            return new ResetPasswordByEmailResult(ResetPasswordByEmailStatus.TooManyAttempts, 0);
-        }
-
-        var enteredDigits = PhoneOtpCode.KeepDigits(code);
-        if (!token.TokenHash.SequenceEqual(HashCode(enteredDigits)))
-        {
-            token.AttemptCount++;
-            await db.SaveChangesAsync(cancellationToken);
-            var remaining = Math.Max(0, otpOptions.MaxAttempts - token.AttemptCount);
-            return new ResetPasswordByEmailResult(ResetPasswordByEmailStatus.InvalidCode, remaining);
-        }
-
+        var token = verification.Record!;
         token.ConsumedAtUtc = now;
         staff.PasswordHash = passwordHasher.HashPassword(staff, newPassword);
         await StaffTokenRevocation.RevokeActiveAsync(db, staff.OrganizationId, staff.StaffUserId, now, cancellationToken);
@@ -173,5 +140,11 @@ public sealed class EfStaffPasswordResetService(
             .FirstOrDefaultAsync(user => user.Email != null && user.Email.ToLower() == loweredEmail, cancellationToken);
     }
 
-    private static byte[] HashCode(string code) => SHA256.HashData(Encoding.UTF8.GetBytes(code));
+    private static ResetPasswordByEmailStatus ToResetStatus(PhoneOtpCheckStatus status) => status switch
+    {
+        PhoneOtpCheckStatus.Expired => ResetPasswordByEmailStatus.Expired,
+        PhoneOtpCheckStatus.TooManyAttempts => ResetPasswordByEmailStatus.TooManyAttempts,
+        PhoneOtpCheckStatus.InvalidCode => ResetPasswordByEmailStatus.InvalidCode,
+        _ => ResetPasswordByEmailStatus.NoActiveCode,
+    };
 }

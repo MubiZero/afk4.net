@@ -1,3 +1,5 @@
+using AFK4.Platform.Api.Identity.PhoneOtp;
+
 namespace AFK4.Platform.Api.Data;
 
 /// <summary>
@@ -8,7 +10,7 @@ namespace AFK4.Platform.Api.Data;
 /// и он же служит входом (см. <c>NormalizedPhone</c> в <see cref="StaffUserEntity"/>). Код
 /// шестизначный и хранится хешем; живёт сутки и умирает после трёх неверных попыток.
 /// </summary>
-public sealed class StaffInviteEntity
+public sealed class StaffInviteEntity : IOtpAttempts
 {
     public Guid StaffInviteId { get; set; }
 

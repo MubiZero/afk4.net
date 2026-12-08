@@ -18,6 +18,7 @@ public sealed class EfStaffPhoneVerificationService(
 {
     private readonly PhoneOtpOptions otpOptions = otpOptions.Value;
     private readonly NotificationOptions notificationOptions = notificationOptions.Value;
+    private readonly OtpCodes codes = new(db, hasher, generator, timeProvider, otpOptions.Value);
 
     public async Task<PhoneVerificationStartResult> StartAsync(
         Guid staffUserId, Guid organizationId, string rawPhone, CancellationToken cancellationToken)
@@ -28,48 +29,32 @@ public sealed class EfStaffPhoneVerificationService(
             return new PhoneVerificationStartResult(PhoneVerificationStartStatus.InvalidPhone, 0, 0, null);
         }
 
-        var now = timeProvider.GetUtcNow();
-
-        var recent = await db.StaffPhoneOtps
-            .Where(otp => otp.StaffUserId == staffUserId && otp.Purpose == StaffPhoneOtpPurpose.PhoneVerification)
-            .OrderByDescending(otp => otp.CreatedAtUtc)
-            .FirstOrDefaultAsync(cancellationToken);
-        if (recent is not null)
-        {
-            var sinceLast = now - recent.CreatedAtUtc;
-            if (sinceLast < otpOptions.ResendCooldown)
+        var issue = await codes.IssueAsync(
+            db.StaffPhoneOtps,
+            otp => otp.StaffUserId == staffUserId && otp.Purpose == StaffPhoneOtpPurpose.PhoneVerification,
+            otpOptions.Lifetime,
+            () => new StaffPhoneOtpEntity
             {
-                var wait = (int)Math.Ceiling((otpOptions.ResendCooldown - sinceLast).TotalSeconds);
-                return new PhoneVerificationStartResult(PhoneVerificationStartStatus.CooldownActive, 0, wait, null);
-            }
+                StaffPhoneOtpId = Guid.NewGuid(),
+                StaffUserId = staffUserId,
+                OrganizationId = organizationId,
+                Phone = normalizedPhone,
+                Purpose = StaffPhoneOtpPurpose.PhoneVerification,
+            },
+            cancellationToken);
+        if (issue.Status == PhoneOtpIssueStatus.CooldownActive)
+        {
+            return new PhoneVerificationStartResult(
+                PhoneVerificationStartStatus.CooldownActive, 0, issue.RetryAfterSeconds, null);
         }
 
-        var sinceHourAgo = now - TimeSpan.FromHours(1);
-        var sendsLastHour = await db.StaffPhoneOtps.CountAsync(
-            otp => otp.StaffUserId == staffUserId
-                && otp.Purpose == StaffPhoneOtpPurpose.PhoneVerification
-                && otp.CreatedAtUtc > sinceHourAgo,
-            cancellationToken);
-        if (sendsLastHour >= otpOptions.MaxSendsPerHour)
+        if (issue.Status == PhoneOtpIssueStatus.RateLimited)
         {
             return new PhoneVerificationStartResult(PhoneVerificationStartStatus.RateLimited, 0, 0, null);
         }
 
-        var code = generator.Generate();
-        var otpId = Guid.NewGuid();
-        db.StaffPhoneOtps.Add(new StaffPhoneOtpEntity
-        {
-            StaffPhoneOtpId = otpId,
-            StaffUserId = staffUserId,
-            OrganizationId = organizationId,
-            Phone = normalizedPhone,
-            Purpose = StaffPhoneOtpPurpose.PhoneVerification,
-            CodeHash = hasher.Hash(code),
-            CreatedAtUtc = now,
-            ExpiresAtUtc = now + otpOptions.Lifetime,
-            AttemptCount = 0,
-        });
-        await db.SaveChangesAsync(cancellationToken);
+        var code = issue.Code!;
+        var otpId = issue.Record!.StaffPhoneOtpId;
 
         var staff = await db.StaffUsers
             .AsNoTracking()
@@ -106,36 +91,19 @@ public sealed class EfStaffPhoneVerificationService(
     {
         var now = timeProvider.GetUtcNow();
 
-        var otp = await db.StaffPhoneOtps
-            .Where(candidate => candidate.StaffUserId == staffUserId
-                && candidate.Purpose == StaffPhoneOtpPurpose.PhoneVerification
-                && candidate.ConsumedAtUtc == null)
-            .OrderByDescending(candidate => candidate.CreatedAtUtc)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (otp is null)
+        var verification = await codes.VerifyAsync(
+            db.StaffPhoneOtps,
+            candidate => candidate.StaffUserId == staffUserId
+                && candidate.Purpose == StaffPhoneOtpPurpose.PhoneVerification,
+            code,
+            cancellationToken);
+        if (verification.Result.Status != PhoneOtpCheckStatus.Confirmed)
         {
-            return new PhoneConfirmResult(PhoneConfirmStatus.NoActiveCode, 0, null);
+            return new PhoneConfirmResult(
+                verification.Result.Status.ToConfirmStatus(), verification.Result.RemainingAttempts, null);
         }
 
-        if (otp.ExpiresAtUtc <= now)
-        {
-            return new PhoneConfirmResult(PhoneConfirmStatus.Expired, 0, null);
-        }
-
-        if (otp.AttemptCount >= otpOptions.MaxAttempts)
-        {
-            return new PhoneConfirmResult(PhoneConfirmStatus.TooManyAttempts, 0, null);
-        }
-
-        var enteredDigits = PhoneOtpCode.KeepDigits(code);
-        if (hasher.Hash(enteredDigits) != otp.CodeHash)
-        {
-            otp.AttemptCount++;
-            await db.SaveChangesAsync(cancellationToken);
-            var remaining = Math.Max(0, otpOptions.MaxAttempts - otp.AttemptCount);
-            return new PhoneConfirmResult(PhoneConfirmStatus.InvalidCode, remaining, null);
-        }
+        var otp = verification.Record!;
 
         // App-level uniqueness check (the DB partial-unique index is the production backstop;
         // EF InMemory doesn't enforce it, so we check here too — and it yields a clean error).
