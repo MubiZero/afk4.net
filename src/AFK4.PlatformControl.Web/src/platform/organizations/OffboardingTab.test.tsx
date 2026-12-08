@@ -119,7 +119,7 @@ describe('OffboardingTab', () => {
   it('объясняет отказ сервера его собственными словами', async () => {
     const client = makeClient({
       purge: mock(async () => {
-        throw new PlatformApiError(400, 'slug_mismatch', 'slug_mismatch', null, '');
+        throw new PlatformApiError(400, 'slug_mismatch', { code: 'slug_mismatch' });
       })
     });
     renderTab(client);

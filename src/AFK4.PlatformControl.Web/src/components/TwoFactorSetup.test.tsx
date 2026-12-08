@@ -127,7 +127,7 @@ describe('TwoFactorSetup', () => {
   it('истёкшая на сервере сессия при подтверждении ведёт назад, на пароль', async () => {
     let expiredCalls = 0;
     const client = buildClient({
-      completeSetup: async () => { throw new PlatformApiError(401, 'x', 'two_factor_challenge_expired'); }
+      completeSetup: async () => { throw new PlatformApiError(401, 'x', { code: 'two_factor_challenge_expired' }); }
     });
 
     render(

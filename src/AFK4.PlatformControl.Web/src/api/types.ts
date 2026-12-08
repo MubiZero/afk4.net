@@ -37,7 +37,7 @@ export type {
   UpsertCatalogGameRequest,
 } from '@afk4/contracts';
 
-export type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+export type { FetchLike } from '@afk4/http';
 
 export interface TwoFactorSetupResponse {
   secret: string;

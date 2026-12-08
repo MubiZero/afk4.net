@@ -85,7 +85,7 @@ it('does not ask the owner for a name', () => {
 // Обе неудачи активации администратора платформы приходят как 400. Если бы текст выбирался по
 // статусу, человеку с коротким паролем сообщили бы, что не подошёл код, и он правил бы не то.
 it('tells a rejected password apart from a rejected code, though both arrive as 400', async () => {
-  const accept = mock(async () => { throw new PlatformApiError(400, 'invalid_details', 'invalid_details'); });
+  const accept = mock(async () => { throw new PlatformApiError(400, 'invalid_details', { code: 'invalid_details' }); });
   renderScreen('platform-admin', accept as never);
 
   fireEvent.change(screen.getByLabelText('Логин или email'), { target: { value: 'support1' } });
@@ -98,7 +98,7 @@ it('tells a rejected password apart from a rejected code, though both arrive as 
 });
 
 it('reports an unusable code without claiming which way it is unusable', async () => {
-  const accept = mock(async () => { throw new PlatformApiError(400, 'invalid_invitation', 'invalid_invitation'); });
+  const accept = mock(async () => { throw new PlatformApiError(400, 'invalid_invitation', { code: 'invalid_invitation' }); });
   renderScreen('platform-admin', accept as never);
 
   fireEvent.change(screen.getByLabelText('Логин или email'), { target: { value: 'support1' } });

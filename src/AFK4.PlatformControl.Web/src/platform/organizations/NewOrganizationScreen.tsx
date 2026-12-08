@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { Select, useBlockedReason } from '@afk4/ui/react';
 import { describeApiError } from '@/api/describeApiError';
-import { useAttemptKey } from '@/api/useAttemptKey';
+import { useAttemptKey } from '@afk4/http';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
 import { OrganizationPlanCode, SubscriptionStatus, type CreateOrganizationResponse, type OrganizationLimits } from '@/api/types';
@@ -103,10 +103,12 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
         referralCode: form.referralCode.trim() === '' ? null : form.referralCode.trim()
       };
       const response = await client.createOrganization(request, attempt.forSubject(request));
-      attempt.done();
+      attempt.settle();
       toast.success(t('platform.newOrganization.created'));
       onCreated(response);
     } catch (cause) {
+      // Исход неизвестен (обрыв, 5xx): ключ остаётся, повтор не задвоит. Отказ сервера: ключ новый.
+      attempt.settle(cause);
       // 409 здесь — это всегда занятый ключ, и это ровно та конкретика, которая помогает
       // исправить форму. Остальные коды не несут для пользователя ничего сверх «не вышло».
       const message = describeApiError(cause, t, { 409: 'platform.newOrganization.error.slugTaken' });

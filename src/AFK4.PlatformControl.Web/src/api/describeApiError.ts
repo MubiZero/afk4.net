@@ -75,13 +75,13 @@ export function describeApiError(
     if (override !== undefined) return t(override);
     // Код точнее статуса: 409 «счёт уже оплачен» и 409 «номер занят параллельным запросом»
     // чинятся по-разному, и одно «конфликт» на оба ничего человеку не говорит.
-    const byCode = cause.errorCode !== null ? CODE_KEYS[cause.errorCode] : undefined;
+    const byCode = cause.code !== null ? CODE_KEYS[cause.code] : undefined;
     if (byCode !== undefined) return t(byCode);
     if (cause.status === 401 || cause.status === 403) return t('state.error.forbidden');
     // Статус 0 транспорт ставит, когда ответа не было вовсе. «Не дождались» и «не дозвонились» —
     // разные беды: в первом случае запрос ушёл и мог выполниться, во втором точно нет.
     if (cause.status === 0) {
-      return cause.errorCode === TransportErrorCodes.Timeout ? t('state.error.timeout') : t('state.error.network');
+      return cause.code === TransportErrorCodes.Timeout ? t('state.error.timeout') : t('state.error.network');
     }
     return t('state.error.server');
   }
@@ -109,11 +109,11 @@ export function describeTwoFactorError(
   formatDateTime: (iso: string) => string
 ): TwoFactorErrorOutcome {
   if (cause instanceof PlatformApiError) {
-    if (cause.errorCode === PlatformAdminTwoFactorErrorCodeNames.ChallengeExpired) return { kind: 'expired' };
-    if (cause.errorCode === PlatformAdminTwoFactorErrorCodeNames.CodeInvalid) {
+    if (cause.code === PlatformAdminTwoFactorErrorCodeNames.ChallengeExpired) return { kind: 'expired' };
+    if (cause.code === PlatformAdminTwoFactorErrorCodeNames.CodeInvalid) {
       return { kind: 'message', text: t('auth.twoFactor.error.invalidCode') };
     }
-    if (cause.errorCode === PlatformAdminTwoFactorErrorCodeNames.Locked || cause.status === 429) {
+    if (cause.code === PlatformAdminTwoFactorErrorCodeNames.Locked || cause.status === 429) {
       const lockedUntilUtc = readLockedUntilUtc(cause);
       return {
         kind: 'message',

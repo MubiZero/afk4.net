@@ -143,7 +143,7 @@ describe('RolesSection', () => {
   it('объясняет отказ, когда права нет у самого администратора', async () => {
     const client = makeClient({
       createRole: mock(async () => {
-        throw new PlatformApiError(403, 'permission_not_held_by_actor', 'permission_not_held_by_actor', null, '');
+        throw new PlatformApiError(403, 'permission_not_held_by_actor', { code: 'permission_not_held_by_actor' });
       })
     });
     renderSection(client);
@@ -162,7 +162,7 @@ describe('RolesSection', () => {
   it('объясняет отказ при попытке снять ключ от платформы у своей роли', async () => {
     const client = makeClient({
       updateRole: mock(async () => {
-        throw new PlatformApiError(409, 'self_lockout', 'self_lockout', null, '');
+        throw new PlatformApiError(409, 'self_lockout', { code: 'self_lockout' });
       })
     });
     renderSection(client);

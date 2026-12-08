@@ -113,7 +113,7 @@ describe('AnnouncementsScreen', () => {
     const client = makeClient({
       listAnnouncements: mock(async () => [announcement({ status: 'published' })]),
       updateAnnouncement: mock(async () => {
-        throw new PlatformApiError(409, 'published_audience_locked', 'published_audience_locked', null, '');
+        throw new PlatformApiError(409, 'published_audience_locked', { code: 'published_audience_locked' });
       })
     });
     renderScreen(client);

@@ -141,7 +141,7 @@ export function AdCampaignPage({ client, organizationsClient, campaignId, onBack
     } catch (cause) {
       setDialogError(describeAdError(cause, t));
       // Креатив одобрили в другой вкладке: список на экране устарел — перечитываем его тихо.
-      if (cause instanceof PlatformApiError && cause.errorCode === AdErrorCodeNames.CreativeLocked) reloadCampaign();
+      if (cause instanceof PlatformApiError && cause.code === AdErrorCodeNames.CreativeLocked) reloadCampaign();
     } finally {
       setPending(false);
     }
@@ -156,7 +156,7 @@ export function AdCampaignPage({ client, organizationsClient, campaignId, onBack
     } catch (cause) {
       toast.error(describeAdError(cause, t));
       // Такой отказ значит, что креативы на экране устарели: креатив сняли с показа в другой вкладке.
-      if (cause instanceof PlatformApiError && cause.errorCode === AdErrorCodeNames.NotApproved) state.retry();
+      if (cause instanceof PlatformApiError && cause.code === AdErrorCodeNames.NotApproved) state.retry();
     } finally {
       setPending(false);
     }

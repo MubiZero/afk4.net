@@ -30,7 +30,7 @@ describe('useLoadable', () => {
 
   it('называет причину отказа словами: сервер не ответил', async () => {
     const { result } = renderHook(
-      () => useLoadable(() => Promise.reject(new PlatformApiError(0, 'timed out', TransportErrorCodes.Timeout)), []),
+      () => useLoadable(() => Promise.reject(new PlatformApiError(0, 'timed out', { code: TransportErrorCodes.Timeout })), []),
       { wrapper });
 
     await waitFor(() => expect(result.current.status).toBe('error'));

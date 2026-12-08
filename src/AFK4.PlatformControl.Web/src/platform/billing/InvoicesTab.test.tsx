@@ -48,7 +48,7 @@ describe('InvoicesTab', () => {
       voidInvoice: ReturnType<typeof mock>;
     };
     client.markInvoicePaid = mock().mockRejectedValue(
-      new PlatformApiError(409, 'Invoice is already paid.', 'invoice_already_paid')
+      new PlatformApiError(409, 'Invoice is already paid.', { code: 'invoice_already_paid' })
     );
 
     render(

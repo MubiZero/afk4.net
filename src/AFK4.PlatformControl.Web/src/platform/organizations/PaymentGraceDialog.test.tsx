@@ -78,7 +78,7 @@ describe('PaymentGraceDialog', () => {
   // Прошедшая дата — самая частая ошибка в этой форме, и отказ должен называть именно её.
   it('называет причину отказа сервера', async () => {
     const { client } = setup(null, mock().mockRejectedValue(
-      new PlatformApiError(400, 'Payment grace must be in the future.', 'subscription_grace_not_in_future')
+      new PlatformApiError(400, 'Payment grace must be in the future.', { code: 'subscription_grace_not_in_future' })
     ));
 
     fireEvent.change(screen.getByLabelText('Отсрочка до'), { target: { value: '2020-01-01' } });
