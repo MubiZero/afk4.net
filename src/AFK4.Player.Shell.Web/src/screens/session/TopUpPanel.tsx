@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { TopUpMethodNames, type BankPaymentStatusDto, type BankPaymentStatusName, type PlayerDashboardDto, type PlayerTopUpIntentDto, type PlayerTopUpMethodsDto } from '@afk4/contracts';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { formatMoney, majorToMinor } from '@afk4/money';
+import { usePolling } from '@afk4/ui/react';
 import { CheckCircle2 } from 'lucide-react';
 import { getJson, postJson } from '../../api/playerApi';
 import { INTL_LOCALES } from '../../model/offers';
@@ -69,32 +70,29 @@ export function TopUpPanel({
   }, [baseUrl, loadBalance]);
 
   const waiting = stage.kind === 'waiting' ? stage : null;
-  useEffect(() => {
+  usePolling(async () => {
     if (!waiting) return;
-    const timer = window.setInterval(async () => {
-      let payment: BankPaymentStatusName;
-      try {
-        payment = (await postJson<BankPaymentStatusDto>(
-          baseUrl, `/api/me/wallet/top-up-intents/${waiting.intent.paymentIntentId}/eskhata-status`, {})).payment;
-      } catch {
-        // Обрыв связи — «пока не знаем»: следующий вопрос через несколько секунд.
-        return;
-      }
-      const outcome = outcomeOf(payment, Date.now() - waiting.since, waiting.intent.amountMinorUnits);
-      if (!outcome) return;
-      if (outcome.kind === 'paid') {
-        setStage({ kind: 'paid', minorUnits: outcome.minorUnits });
-        idempotencyKey.current = crypto.randomUUID();
-        void loadBalance();
-        onPaidRef.current?.();
-      } else {
-        setProblem(outcome.key);
-        setStage({ kind: 'choose' });
-        idempotencyKey.current = crypto.randomUUID();
-      }
-    }, pollMs);
-    return () => window.clearInterval(timer);
-  }, [waiting, baseUrl, loadBalance, pollMs]);
+    let payment: BankPaymentStatusName;
+    try {
+      payment = (await postJson<BankPaymentStatusDto>(
+        baseUrl, `/api/me/wallet/top-up-intents/${waiting.intent.paymentIntentId}/eskhata-status`, {})).payment;
+    } catch {
+      // Обрыв связи — «пока не знаем»: следующий вопрос через несколько секунд.
+      return;
+    }
+    const outcome = outcomeOf(payment, Date.now() - waiting.since, waiting.intent.amountMinorUnits);
+    if (!outcome) return;
+    if (outcome.kind === 'paid') {
+      setStage({ kind: 'paid', minorUnits: outcome.minorUnits });
+      idempotencyKey.current = crypto.randomUUID();
+      void loadBalance();
+      onPaidRef.current?.();
+    } else {
+      setProblem(outcome.key);
+      setStage({ kind: 'choose' });
+      idempotencyKey.current = crypto.randomUUID();
+    }
+  }, pollMs, waiting !== null);
 
   const start = async () => {
     if (!amountMinor || stage.kind !== 'choose') return;

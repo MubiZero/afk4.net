@@ -22,4 +22,6 @@ export { downloadBlob, downloadTextFile } from './download';
 export { copyText } from './clipboard';
 export { useDismiss } from './useDismiss';
 export { useClock } from './useClock';
+export { useLoadable, type Loadable, type LoadableOptions } from './useLoadable';
+export { usePolling } from './usePolling';
 export { handleRadioGroupKeys, radioTabIndex, rovingTarget } from './radioGroup';

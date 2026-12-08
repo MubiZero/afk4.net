@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { usePolling } from '@afk4/ui/react';
 import type { OperatorAuthSession } from '../authClient';
 import type { OrganizationBillingStatusDto } from '../operatorApiClients';
 import type { AuthStatus, OperatorConfig } from '../operatorTypes';
@@ -26,6 +27,8 @@ export function useBillingStatus(
   refreshMs: number = shellOperationalRefreshMs
 ): OrganizationBillingStatusDto | null {
   const [status, setStatus] = useState<OrganizationBillingStatusDto | null>(null);
+  // Опрос живёт отдельно от эффекта, а клиент и сессия — в нём: эффект кладёт сюда свой запрос.
+  const poll = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (authStatus !== 'signed-in' || authSession === null || !hasPermission(authSession, permissionNames.viewSubscription)) {
@@ -49,14 +52,16 @@ export function useBillingStatus(
     };
 
     loadStatus();
-    const intervalId = window.setInterval(loadStatus, refreshMs);
+    poll.current = loadStatus;
 
     return () => {
       disposed = true;
-      window.clearInterval(intervalId);
+      poll.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authStatus, authSession, config.platformBaseUrl, refreshMs]);
+  }, [authStatus, authSession, config.platformBaseUrl]);
+
+  usePolling(() => poll.current?.(), refreshMs);
 
   return status;
 }

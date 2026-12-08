@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { usePolling } from '@afk4/ui/react';
 import type { useI18n } from '@afk4/i18n';
 import { projectOperatorError } from './apiErrors';
 import type { OperatorAuthSession } from './authClient';
@@ -22,14 +23,14 @@ export interface ShellData {
 }
 
 // Operator shell KPI strip: current shift + today's dashboard summary. Refreshed event-driven from
-// the realtime hook (reconcileSignal) with a slow safety-net poll behind it.
+// the realtime hook (reconcileSignal) with a slow safety-net poll behind it (paused on a hidden tab).
 export function useShellData(
   authStatus: AuthStatus,
   authSession: OperatorAuthSession | null,
   config: OperatorConfig,
   t: Translate,
   // Bumped by the realtime hook on a session-lifecycle push or a reconnect; a change re-runs the
-  // effect, which reconciles the KPIs immediately and resets the safety-net poll.
+  // effect, which reconciles the KPIs immediately.
   reconcileSignal: number = 0,
   // Активный филиал (реактивный выбор из свитчера — Task 11). Заменяет замороженный 2-арг
   // resolveActiveBranchId(authSession, config.branchId), который игнорировал переключение.
@@ -39,6 +40,8 @@ export function useShellData(
   const [shellDashboardSummary, setShellDashboardSummary] = useState<OperatorDashboardSummaryDto | null>(null);
   const [shellLoadStatus, setShellLoadStatus] = useState<LoadStatus>('loading');
   const [shellLoadError, setShellLoadError] = useState<string | null>(null);
+  // Страховочный опрос живёт отдельно от эффекта, а запрос — в нём: эффект кладёт сюда свой.
+  const poll = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (authStatus !== 'signed-in' || authSession === null) {
@@ -112,14 +115,16 @@ export function useShellData(
     };
 
     void loadShellStatus();
-    const intervalId = window.setInterval(() => void loadShellStatus(), shellOperationalRefreshMs);
+    poll.current = () => void loadShellStatus();
 
     return () => {
       disposed = true;
-      window.clearInterval(intervalId);
+      poll.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authStatus, authSession, activeBranchId, config.platformBaseUrl, reconcileSignal]);
+
+  usePolling(() => poll.current?.(), shellOperationalRefreshMs);
 
   return { shellCurrentShift, shellDashboardSummary, shellLoadStatus, shellLoadError };
 }
