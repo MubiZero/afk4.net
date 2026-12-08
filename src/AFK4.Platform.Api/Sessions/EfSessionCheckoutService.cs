@@ -44,7 +44,7 @@ public sealed class EfSessionCheckoutService(
     IAuditRecordStager? auditRecordStager = null)
 {
     private const string CheckoutOperation = "session-checkout";
-    private const string SessionCheckoutReceiptType = "session_checkout";
+    private const string SessionCheckoutReceiptType = SessionVisitReceipt.ReceiptType;
 
     public async Task<SessionCheckoutResult> CheckoutAsync(
         Guid sessionId,
