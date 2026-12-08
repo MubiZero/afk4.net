@@ -1,6 +1,7 @@
 using System.Data;
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Tenancy;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Tournaments;
 using Microsoft.EntityFrameworkCore;
@@ -34,8 +35,8 @@ public sealed class EfTournamentService(PlatformDbContext dbContext, TimeProvide
         var validation = Validate(request.Title, request.StartsAtUtc, request.EntryFeeMinorUnits, request.Capacity);
         if (validation is not null) return TournamentResult<TournamentDto>.Refused(validation);
 
-        var branchExists = await dbContext.Branches.AsNoTracking()
-            .AnyAsync(branch => branch.BranchId == request.BranchId && branch.OrganizationId == organizationId, ct);
+        var branchExists = await BranchResolver.ExistsInOrganizationAsync(
+            dbContext, organizationId, request.BranchId, ct);
         if (!branchExists) return TournamentResult<TournamentDto>.Missing();
 
         var now = timeProvider.GetUtcNow();

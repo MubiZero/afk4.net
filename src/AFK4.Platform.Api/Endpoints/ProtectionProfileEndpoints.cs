@@ -3,6 +3,7 @@ using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Devices;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Platform.Tenancy;
+using AFK4.Platform.Api.Tenancy;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -43,7 +44,7 @@ internal static class ProtectionProfileEndpoints
             }
 
             var organizationId = authorization.StaffContext!.OrganizationId;
-            if (!await BranchBelongsAsync(dbContext, organizationId, branchId, cancellationToken))
+            if (!await BranchResolver.ExistsInOrganizationAsync(dbContext, organizationId, branchId, cancellationToken))
             {
                 return Results.NotFound();
             }
@@ -91,7 +92,7 @@ internal static class ProtectionProfileEndpoints
                 return Results.BadRequest(new { Error = validationError });
             }
 
-            if (!await BranchBelongsAsync(dbContext, organizationId, branchId, cancellationToken))
+            if (!await BranchResolver.ExistsInOrganizationAsync(dbContext, organizationId, branchId, cancellationToken))
             {
                 return Results.NotFound();
             }
@@ -180,10 +181,4 @@ internal static class ProtectionProfileEndpoints
             return Results.NoContent();
         });
     }
-
-    private static Task<bool> BranchBelongsAsync(
-        PlatformDbContext dbContext, Guid organizationId, Guid branchId, CancellationToken cancellationToken) =>
-        dbContext.Branches.AsNoTracking().AnyAsync(
-            candidate => candidate.OrganizationId == organizationId && candidate.BranchId == branchId,
-            cancellationToken);
 }

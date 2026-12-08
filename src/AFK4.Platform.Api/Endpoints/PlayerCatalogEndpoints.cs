@@ -5,6 +5,7 @@ using AFK4.Platform.Api.Diagnostics;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Platform.Entitlements;
 using AFK4.Platform.Api.Reservations;
+using AFK4.Platform.Api.Tenancy;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Install;
@@ -30,7 +31,7 @@ internal static class PlayerCatalogEndpoints
         {
             var player = playerContextAccessor.Current;
             if (player is null) return Results.Unauthorized();
-            if (!await BranchInOrgAsync(dbContext, branchId, player.OrganizationId, ct)) return Results.NotFound();
+            if (!await BranchResolver.ExistsInOrganizationAsync(dbContext, player.OrganizationId, branchId, ct)) return Results.NotFound();
             return Results.Ok(await referenceData.GetTariffOptionsAsync(player.OrganizationId, branchId, ct));
         }).RequireRateLimiting("player-me");
 
@@ -43,7 +44,7 @@ internal static class PlayerCatalogEndpoints
         {
             var player = playerContextAccessor.Current;
             if (player is null) return Results.Unauthorized();
-            if (!await BranchInOrgAsync(dbContext, branchId, player.OrganizationId, ct)) return Results.NotFound();
+            if (!await BranchResolver.ExistsInOrganizationAsync(dbContext, player.OrganizationId, branchId, ct)) return Results.NotFound();
             return Results.Ok(await referenceData.GetPackageOptionsAsync(player.OrganizationId, branchId, ct));
         }).RequireRateLimiting("player-me");
 
@@ -66,7 +67,7 @@ internal static class PlayerCatalogEndpoints
                 return Results.BadRequest(new { error = CommonErrorCodeNames.IdempotencyKeyRequired });
             }
 
-            if (!await BranchInOrgAsync(dbContext, branchId, player.OrganizationId, ct)) return Results.NotFound();
+            if (!await BranchResolver.ExistsInOrganizationAsync(dbContext, player.OrganizationId, branchId, ct)) return Results.NotFound();
 
             var result = await packageService.PurchasePackageAsPlayerAsync(
                 player.PlayerAccountId,
@@ -129,7 +130,7 @@ internal static class PlayerCatalogEndpoints
             var player = playerContextAccessor.Current;
             var organizationId = player?.OrganizationId ?? personContextAccessor.Current?.SelectedOrganizationId;
             if (organizationId is null) return Results.Unauthorized();
-            if (!await BranchInOrgAsync(dbContext, branchId, organizationId.Value, ct)) return Results.NotFound();
+            if (!await BranchResolver.ExistsInOrganizationAsync(dbContext, organizationId.Value, branchId, ct)) return Results.NotFound();
 
             var rules = await PlayerBookingRules.EvaluateAsync(
                 dbContext,
@@ -157,7 +158,7 @@ internal static class PlayerCatalogEndpoints
         {
             var player = playerContextAccessor.Current;
             if (player is null) return Results.Unauthorized();
-            if (!await BranchInOrgAsync(dbContext, branchId, player.OrganizationId, ct)) return Results.NotFound();
+            if (!await BranchResolver.ExistsInOrganizationAsync(dbContext, player.OrganizationId, branchId, ct)) return Results.NotFound();
 
             var now = timeProvider.GetUtcNow();
             var onlineWindow = DeviceOnlineWindow.At(now, diagnosticsOptions);
@@ -290,9 +291,4 @@ internal static class PlayerCatalogEndpoints
                 request.SeatCount));
         }).RequireRateLimiting("player-me");
     }
-
-    private static Task<bool> BranchInOrgAsync(
-        PlatformDbContext db, Guid branchId, Guid orgId, CancellationToken ct) =>
-        db.Branches.AsNoTracking()
-            .AnyAsync(b => b.BranchId == branchId && b.OrganizationId == orgId, ct);
 }

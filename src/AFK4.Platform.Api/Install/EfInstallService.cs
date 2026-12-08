@@ -7,6 +7,7 @@ using AFK4.Platform.Api.FloorMap;
 using AFK4.Platform.Api.Platform.Entitlements;
 using AFK4.Platform.Api.Platform.Tenancy;
 using AFK4.Platform.Api.Sessions;
+using AFK4.Platform.Api.Tenancy;
 using AFK4.Shared.Contracts.FloorMap;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Shared.Contracts.Platform.Organizations;
@@ -698,9 +699,8 @@ public sealed class EfInstallService(
                 organizationStatus.Status, organizationStatus.Reason, organizationId, staffUserId: staffUserId);
         }
 
-        var branchExists = await dbContext.Branches.AnyAsync(
-            branch => branch.OrganizationId == organizationId && branch.BranchId == branchId,
-            cancellationToken);
+        var branchExists = await BranchResolver.ExistsInOrganizationAsync(
+            dbContext, organizationId, branchId, cancellationToken);
         if (!branchExists)
         {
             return InstallOperationResult<InstallCreateSeatResponse>.BadRequest(

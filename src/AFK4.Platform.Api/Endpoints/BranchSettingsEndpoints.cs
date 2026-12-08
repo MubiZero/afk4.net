@@ -3,6 +3,7 @@ using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Branches;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
+using AFK4.Platform.Api.Tenancy;
 using AFK4.Shared.Contracts.Branches;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Localization;
@@ -206,9 +207,7 @@ internal static class BranchSettingsEndpoints
             }
 
             var organizationId = authorization.StaffContext!.OrganizationId;
-            if (!await dbContext.Branches.AsNoTracking().AnyAsync(
-                candidate => candidate.OrganizationId == organizationId && candidate.BranchId == branchId,
-                cancellationToken))
+            if (!await BranchResolver.ExistsInOrganizationAsync(dbContext, organizationId, branchId, cancellationToken))
             {
                 return Results.NotFound();
             }
@@ -261,9 +260,7 @@ internal static class BranchSettingsEndpoints
                 return Results.BadRequest(new { Error = validationError });
             }
 
-            if (!await dbContext.Branches.AsNoTracking().AnyAsync(
-                candidate => candidate.OrganizationId == organizationId && candidate.BranchId == branchId,
-                cancellationToken))
+            if (!await BranchResolver.ExistsInOrganizationAsync(dbContext, organizationId, branchId, cancellationToken))
             {
                 return Results.NotFound();
             }

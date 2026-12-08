@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Tenancy;
 using AFK4.Shared.Contracts.Install;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,9 +33,8 @@ public sealed class EfInstallCodeService(PlatformDbContext dbContext, TimeProvid
                 staffUserId);
         }
 
-        var branchExists = await dbContext.Branches.AnyAsync(
-            branch => branch.OrganizationId == organizationId && branch.BranchId == branchId,
-            cancellationToken);
+        var branchExists = await BranchResolver.ExistsInOrganizationAsync(
+            dbContext, organizationId, branchId, cancellationToken);
         if (!branchExists)
         {
             return InstallOperationResult<InstallCodeDto>.NotFound("Branch was not found.");
