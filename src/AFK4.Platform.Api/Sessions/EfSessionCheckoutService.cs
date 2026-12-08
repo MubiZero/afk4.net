@@ -318,6 +318,8 @@ public sealed class EfSessionCheckoutService(
 
                 sale.State = PosSaleStateNames.Paid;
                 sale.PaidAtUtc = now;
+                // Бар, заказанный в прошлую смену, оплачен в этой: и деньги, и выручка чека — здесь.
+                sale.ShiftId = shiftId;
             }
 
             productIdsToNotify = saleLines.Values

@@ -170,14 +170,15 @@ public sealed class ShiftRevenueReportTests
     public async Task GetCurrentShiftRevenue_SubtractsRefundsForPlayedTime_ButNotARefundOfATopUp()
     {
         // Приёмка 30.09.2026: «Заработано» смены считало только списания, возврат за неигранное не
-        // вычитало: 663 против 164 в Сводке. Возврат по пополнению (без сессии) заработка не касается.
+        // вычитало: 663 против 164 в Сводке. Возврат пополнения заработка не касается.
         await using var db = CreateDbContext();
         var shiftId = Guid.Parse("55555555-5555-4555-8555-555555555555");
         var sessionId = Guid.NewGuid();
         SeedOpenShift(db, shiftId, startingCash: 0);
-        SeedLedger(db, shiftId, LedgerEntryTypeNames.GameplayCharge, -6000, sessionId);
-        SeedLedger(db, shiftId, LedgerEntryTypeNames.Refund, 5900, sessionId);
-        SeedLedger(db, shiftId, LedgerEntryTypeNames.Refund, -700);
+        var charge = SeedLedger(db, shiftId, LedgerEntryTypeNames.GameplayCharge, -6000, sessionId);
+        SeedLedger(db, shiftId, LedgerEntryTypeNames.Refund, 5900, sessionId, reverses: charge);
+        var topUp = SeedLedger(db, shiftId, LedgerEntryTypeNames.TopUp, 700);
+        SeedLedger(db, shiftId, LedgerEntryTypeNames.Refund, -700, reverses: topUp);
         await db.SaveChangesAsync();
         var service = new EfReportService(db);
 
@@ -226,14 +227,19 @@ public sealed class ShiftRevenueReportTests
             OpenedAtUtc = Opened, ClosedAtUtc = Opened.AddHours(8)
         });
 
-    private static void SeedLedger(PlatformDbContext db, Guid shiftId, string entryType, long amount, Guid? sessionId = null) =>
+    private static Guid SeedLedger(
+        PlatformDbContext db, Guid shiftId, string entryType, long amount, Guid? sessionId = null, Guid? reverses = null)
+    {
+        var id = Guid.NewGuid();
         db.LedgerEntries.Add(new LedgerEntryEntity
         {
-            LedgerEntryId = Guid.NewGuid(), OrganizationId = OrgId, BranchId = BranchId,
+            LedgerEntryId = id, OrganizationId = OrgId, BranchId = BranchId,
             ShiftId = shiftId, PlayerAccountId = Guid.NewGuid(), SessionId = sessionId, EntryType = entryType,
-            AccountType = "wallet", AmountMinorUnits = amount, CurrencyCode = Tjs,
+            AccountType = "wallet", AmountMinorUnits = amount, CurrencyCode = Tjs, ReversesLedgerEntryId = reverses,
             CreatedByStaffUserId = StaffId, CreatedAtUtc = Opened.AddHours(1)
         });
+        return id;
+    }
 
     private static void SeedPosSale(PlatformDbContext db, Guid shiftId, long total, bool paid) =>
         db.PosSales.Add(new PosSaleEntity

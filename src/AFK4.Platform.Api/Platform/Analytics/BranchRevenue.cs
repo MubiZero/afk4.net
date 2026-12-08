@@ -1,41 +1,98 @@
+using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Billing;
 
 namespace AFK4.Platform.Api.Platform.Analytics;
 
 /// <summary>
-/// Что считается выручкой филиала. Правило одно на «Сводку» Панели, отчёт владельца и суточные снимки
-/// платформы; деньги считаются по дню, когда они прошли (решение владельца 2026-09-23).
+/// Что считается выручкой филиала. Правило одно на «Сводку» Панели, отчёт смены, отчёт владельца и
+/// суточные снимки платформы; деньги считаются тогда, когда они прошли (решение владельца 2026-09-23):
+/// в «Сводке» и снимках по дню, в отчёте смены по смене, в которую записаны.
 ///
 /// <list type="bullet">
-/// <item><b>Игра</b> — журнал сессий: списание за игру (+), возникший постоплатный долг (+), возврат за игру (−).
-/// Возврат пополнения кошелька (запись без сессии) выручкой не был и вычитаться не должен.</item>
-/// <item><b>Товары</b> — чеки бара: сумма чека в день оплаты (+), в день возврата (−). Неоплаченный чек
+/// <item><b>Игра</b> — журнал: списание за игру (+), возникший постоплатный долг (+), покупка пакета (+).
+/// Пакет — проданное вперёд время: деньги клуб получил в момент покупки, поэтому списание минут пакета
+/// денег не несёт и второй раз не считается.</item>
+/// <item><b>Неявка</b> — удержанная за неявку предоплата брони (+). Деньги клуба, но не проданное время:
+/// отчёт смены показывает её отдельной строкой, «Сводка» — внутри игры.</item>
+/// <item><b>Возврат</b> (возврат и сторно) вычитается, если отменяет запись, которая была выручкой, и
+/// попадает туда же, куда она. Возврат пополнения, кешбэка, заморозки брони выручкой не был и не
+/// вычитается. Раньше правило смотрело на «есть ли у возврата сессия»: возврат пакета или неявки
+/// (сессии у них нет) из выручки не вычитался вовсе.</item>
+/// <item><b>Товары</b> — чеки бара: сумма чека при оплате (+), при возврате (−). Неоплаченный чек
 /// (черновик, аннулирован) в выручку не входит.</item>
 /// </list>
 ///
 /// Платежи (<c>payments</c>) в правиле не участвуют. Раньше «Сводка» складывала все платежи и списания за
-/// игру: наличная оплата гостевой сессии пишется и тем и другим, и игра считалась дважды. Отчёт владельца
-/// брал только платежи с чеком и терял бар, оплаченный при расчёте сессии (такой платёж привязан к сессии,
-/// а не к чеку). Платёж — это способ, которым пришли деньги, а не то, за что.
+/// игру: наличная оплата гостевой сессии пишется и тем и другим, и игра считалась дважды. Платёж — это
+/// способ, которым пришли деньги, а не то, за что. Пополнение кошелька — тоже не выручка: выручкой
+/// становится то, на что кошелёк потрачен.
 /// </summary>
 public static class BranchRevenue
 {
+    /// <summary>Записи журнала, из которых складывается выручка: для отбора в SQL.</summary>
+    public static readonly string[] LedgerEntryTypes =
+    [
+        LedgerEntryTypeNames.GameplayCharge,
+        LedgerEntryTypeNames.PostpaidDebt,
+        LedgerEntryTypeNames.PackagePurchase,
+        LedgerEntryTypeNames.ReservationNoShowFee,
+        LedgerEntryTypeNames.Refund,
+        LedgerEntryTypeNames.Reversal
+    ];
 
-    /// <summary>Вклад одной записи журнала в игровую выручку.</summary>
-    public static long GameplayImpact(string entryType, long amountMinorUnits, bool hasSession) => entryType switch
+    /// <summary>
+    /// Вклад одной записи журнала в выручку. <paramref name="reversedEntryType"/> — тип записи, которую
+    /// отменяет возврат или сторно (<c>ReversesLedgerEntryId</c>); у остальных записей не нужен.
+    /// </summary>
+    public static long LedgerImpact(string entryType, long amountMinorUnits, string? reversedEntryType) => entryType switch
     {
-        LedgerEntryTypeNames.GameplayCharge => Math.Abs(amountMinorUnits),
+        LedgerEntryTypeNames.GameplayCharge
+            or LedgerEntryTypeNames.PackagePurchase
+            or LedgerEntryTypeNames.ReservationNoShowFee => Math.Abs(amountMinorUnits),
         // Погашение долга приходит той же записью с отрицательной суммой — выручка была зачтена,
         // когда долг возник.
         LedgerEntryTypeNames.PostpaidDebt => Math.Max(0, amountMinorUnits),
-        LedgerEntryTypeNames.Refund when hasSession => -Math.Abs(amountMinorUnits),
+        LedgerEntryTypeNames.Refund or LedgerEntryTypeNames.Reversal
+            when reversedEntryType is not null && IsEarning(reversedEntryType) => -Math.Abs(amountMinorUnits),
         _ => 0
     };
 
-    public static long Gameplay(IEnumerable<(string Kind, long AmountMinorUnits, bool HasSession)> entries) =>
-        entries.Sum(entry => GameplayImpact(entry.Kind, entry.AmountMinorUnits, entry.HasSession));
+    /// <summary>Входит ли запись (или запись, которую она отменяет) в строку «неявка».</summary>
+    public static bool IsNoShow(string entryType, string? reversedEntryType) =>
+        (reversedEntryType ?? entryType) == LedgerEntryTypeNames.ReservationNoShowFee;
 
-    /// <summary>Движения денег по одному чеку: оплата в свой день, возврат в свой.</summary>
+    private static bool IsEarning(string entryType) =>
+        entryType is LedgerEntryTypeNames.GameplayCharge
+            or LedgerEntryTypeNames.PostpaidDebt
+            or LedgerEntryTypeNames.PackagePurchase
+            or LedgerEntryTypeNames.ReservationNoShowFee;
+
+    /// <summary>
+    /// Записи журнала из <paramref name="scope"/>, которые могут двигать выручку, вместе с типом
+    /// отменяемой записи — одним запросом. <paramref name="ledger"/> — весь журнал: отменённая запись
+    /// может лежать за пределами окна (возврат сегодня за пакет, купленный на прошлой неделе).
+    /// </summary>
+    public static IQueryable<RevenueLedgerEntry> RevenueEntries(
+        this IQueryable<LedgerEntryEntity> scope,
+        IQueryable<LedgerEntryEntity> ledger) =>
+        scope
+            .Where(entry => LedgerEntryTypes.Contains(entry.EntryType))
+            .Select(entry => new RevenueLedgerEntry(
+                entry.BranchId,
+                entry.ShiftId,
+                entry.CreatedByStaffUserId,
+                entry.CreatedAtUtc,
+                entry.EntryType,
+                entry.AmountMinorUnits,
+                entry.CurrencyCode,
+                entry.ReversesLedgerEntryId == null
+                    ? null
+                    : ledger
+                        .Where(reversed => reversed.LedgerEntryId == entry.ReversesLedgerEntryId)
+                        .Select(reversed => reversed.EntryType)
+                        .FirstOrDefault()));
+
+    /// <summary>Движения денег по одному чеку: оплата в свой момент, возврат в свой.</summary>
     public static IEnumerable<(DateTimeOffset AtUtc, long AmountMinorUnits)> GoodsMovements(
         DateTimeOffset? paidAtUtc,
         DateTimeOffset? refundedAtUtc,
@@ -52,4 +109,20 @@ public static class BranchRevenue
             yield return (refunded, -totalMinorUnits);
         }
     }
+}
+
+/// <summary>Запись журнала в том объёме, в каком её видит правило выручки.</summary>
+public sealed record RevenueLedgerEntry(
+    Guid BranchId,
+    Guid? ShiftId,
+    Guid CreatedByStaffUserId,
+    DateTimeOffset CreatedAtUtc,
+    string EntryType,
+    long AmountMinorUnits,
+    string CurrencyCode,
+    string? ReversedEntryType)
+{
+    public long Impact => BranchRevenue.LedgerImpact(EntryType, AmountMinorUnits, ReversedEntryType);
+
+    public bool IsNoShow => BranchRevenue.IsNoShow(EntryType, ReversedEntryType);
 }

@@ -367,6 +367,22 @@ public sealed class EfPosSettlementService(
                 return BillingCommandServiceResult<PosSaleDto>.Invalid(paymentError);
             }
 
+            // Деньги возврата уходят из ящика той смены, что сейчас у стойки. Раньше возврат писался в смену
+            // продажи, даже закрытую: подписанный Z-отчёт менялся задним числом, а сегодняшний ящик ждал
+            // наличных, которые уже отдали.
+            var refundShift = await dbContext.Shifts
+                .AsNoTracking()
+                .Where(candidate =>
+                    candidate.OrganizationId == sale.OrganizationId &&
+                    candidate.BranchId == sale.BranchId &&
+                    candidate.State == ShiftStateNames.Open)
+                .OrderByDescending(candidate => candidate.OpenedAtUtc)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (refundShift is null || !CurrencyEquals(refundShift.CurrencyCode, sale.CurrencyCode))
+            {
+                return BillingCommandServiceResult<PosSaleDto>.Invalid(ShiftErrorCodeNames.OpenShiftRequired);
+            }
+
             var walletDebits = new Dictionary<Guid, LedgerEntryEntity>();
             foreach (var payment in originalPayments.Where(payment => payment.PaymentMethod == PaymentMethodNames.Wallet))
             {
@@ -457,7 +473,7 @@ public sealed class EfPosSettlementService(
                     OrganizationId = sale.OrganizationId,
                     BranchId = sale.BranchId,
                     PosSaleId = sale.PosSaleId,
-                    ShiftId = sale.ShiftId,
+                    ShiftId = refundShift.ShiftId,
                     CreatedByStaffUserId = actorStaffUserId,
                     PaymentKind = PaymentKindNames.Refund,
                     Provider = payment.Provider,

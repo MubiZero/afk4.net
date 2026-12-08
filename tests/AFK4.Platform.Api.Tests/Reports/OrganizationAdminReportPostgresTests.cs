@@ -101,14 +101,15 @@ public sealed class OrganizationAdminReportPostgresTests
         {
             SeedClub(seed);
             var leftEarly = PlayedSession(seed, 6_000, LocalMidnight.AddHours(15));
-            // Час за 60, встал через минуту: возврат 59 — в той же смене, что и списание.
+            var charge = seed.LedgerEntries.Local.Single(entry => entry.SessionId == leftEarly).LedgerEntryId;
+            // Час за 60, встал через минуту: возврат 59 — в той же смене, что и списание, и отменяет его.
             seed.LedgerEntries.Add(new LedgerEntryEntity
             {
                 LedgerEntryId = Guid.NewGuid(), OrganizationId = OrgId, BranchId = BranchId, ShiftId = ShiftId,
                 PlayerAccountId = Guid.NewGuid(), SessionId = leftEarly, EntryType = LedgerEntryTypeNames.Refund,
                 AccountType = LedgerAccountTypeNames.Wallet, AmountMinorUnits = 5_900, CurrencyCode = "TJS",
                 Description = LedgerEntryTypeNames.Refund, Reason = "early-end", CreatedByStaffUserId = CashierId,
-                CreatedAtUtc = LocalMidnight.AddHours(15).AddMinutes(1)
+                ReversesLedgerEntryId = charge, CreatedAtUtc = LocalMidnight.AddHours(15).AddMinutes(1)
             });
             PlayedSession(seed, 2_000, LocalMidnight.AddHours(17));
             await seed.SaveChangesAsync();
@@ -208,7 +209,7 @@ public sealed class OrganizationAdminReportPostgresTests
         return sessionId;
     }
 
-    private sealed class ReportSchema : IAsyncDisposable
+    internal sealed class ReportSchema : IAsyncDisposable
     {
         private readonly string rootConnectionString;
         private readonly string name;
