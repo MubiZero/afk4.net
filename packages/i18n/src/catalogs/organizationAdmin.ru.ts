@@ -91,7 +91,6 @@ export const organizationAdminRu: Readonly<Record<string, string>> = {
   "auth.forgot.phone.codeField": "Код из SMS",
   "auth.forgot.phone.done": "ПИН-код изменён. Войдите с новым.",
   "auth.forgot.phone.error.expired": "Срок действия кода истёк. Запросите новый.",
-  "auth.forgot.phone.error.fields": "Введите код и новый ПИН-код из {min} цифр.",
   "auth.forgot.phone.error.generic": "Не удалось сменить ПИН-код.",
   "auth.forgot.phone.error.invalidCode": "Неверный код.",
   "auth.forgot.phone.error.invalidPhone": "Проверьте номер телефона.",

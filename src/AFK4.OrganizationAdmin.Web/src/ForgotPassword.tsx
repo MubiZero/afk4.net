@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { useI18n, type MessageKey, describePasswordResetError } from '@afk4/i18n';
-import { PIN_LENGTH, isWellFormedPin, keepPinDigits } from '@afk4/contracts';
+import { isWellFormedPin, } from '@afk4/contracts';
 import { forgotPasswordByEmail, forgotPasswordByPhone, resetPasswordByEmail, resetPasswordByPhone, StaffAuthApiError } from './authClient';
 import { AuthFrame } from './AuthFrame';
 import { fullPhoneDigits, isCompleteLocalPhone } from '@afk4/formatting';
 import { isRecord } from './operatorHelpers';
-import { Alert, Button, Field, PhoneField } from '@afk4/ui/react';
+import { Alert, Button, Field, PhoneField, ResetCodeForm } from '@afk4/ui/react';
 
 type Channel = 'email' | 'phone';
 type Step = 'request' | 'verify' | 'done';
@@ -60,10 +60,7 @@ export function ForgotPassword({ onBackToSignIn, initialPhone = null }: { onBack
 
   async function submitReset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!code.trim() || !isWellFormedPin(newPassword)) {
-      setError(t('auth.forgot.phone.error.fields', { min: PIN_LENGTH }));
-      return;
-    }
+    if (!code.trim() || !isWellFormedPin(newPassword)) return;
     setIsBusy(true); setError(null);
     try {
       if (channel === 'email') {
@@ -103,19 +100,16 @@ export function ForgotPassword({ onBackToSignIn, initialPhone = null }: { onBack
             <Button variant="primary" block onClick={onBackToSignIn}>{t('auth.forgot.phone.toSignIn')}</Button>
           </section>
         ) : step === 'verify' ? (
-          <form className="auth-form" onSubmit={submitReset}>
-            <p className="auth-hint">{channel === 'email' ? t('auth.forgot.email.sent') : t('auth.forgot.phone.sent')}</p>
-            <Field label={channel === 'email' ? t('auth.reset.field.token') : t('auth.forgot.phone.codeField')}>
-              <input value={code} onChange={(e) => setCode(e.currentTarget.value)} inputMode="numeric" autoComplete="one-time-code" disabled={isBusy} />
-            </Field>
-            <Field label={t('auth.forgot.phone.newPassword')} htmlFor="reset-pin">
-              <input id="reset-pin" type="password" value={newPassword} onChange={(e) => setNewPassword(keepPinDigits(e.currentTarget.value))} inputMode="numeric" maxLength={PIN_LENGTH} autoComplete="new-password" disabled={isBusy} aria-describedby="reset-pin-hint" />
-              <span id="reset-pin-hint" className="ui-field-hint">{t('auth.forgot.newPassword.hint', { min: PIN_LENGTH })}</span>
-            </Field>
-            <Button type="submit" variant="primary" block disabled={isBusy}>
-              {isBusy ? t('auth.forgot.phone.resetting') : t('auth.forgot.phone.reset')}
-            </Button>
-          </form>
+          <ResetCodeForm
+            className="auth-form"
+            channel={channel}
+            code={code}
+            onCodeChange={setCode}
+            newPassword={newPassword}
+            onNewPasswordChange={setNewPassword}
+            busy={isBusy}
+            onSubmit={submitReset}
+          />
         ) : channel === 'email' ? (
           <form className="auth-form" onSubmit={submitRequest}>
             <Field label={t('auth.forgot.email.field')}>

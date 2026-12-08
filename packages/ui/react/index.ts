@@ -12,6 +12,7 @@ export { SectionHeader, type HeaderCounts } from './SectionHeader';
 export { Inspector, type Fact } from './Inspector';
 export { useBlockedReason } from './BlockedReason';
 export { Field, fieldErrorId } from './Field';
+export { ResetCodeForm } from './ResetCodeForm';
 export { PhoneField, type PhoneFieldProps } from './PhoneField';
 export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './Table';
 export { Dialog, useDialogFocus, useEscapeToClose } from './Dialog';

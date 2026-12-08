@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Button, Alert, Field, PhoneField } from '@afk4/ui/react';
+import { Button, Alert, Field, PhoneField, ResetCodeForm } from '@afk4/ui/react';
 import { useI18n, type MessageKey, describePasswordResetError } from '@afk4/i18n';
-import { PIN_LENGTH, isWellFormedPin, keepPinDigits } from '@afk4/contracts';
+import { isWellFormedPin, } from '@afk4/contracts';
 import {
   forgotPasswordByEmail,
   forgotPasswordByPhone,
@@ -140,39 +140,16 @@ export function ForgotPasswordScreen({ onBack }: ForgotPasswordScreenProps) {
     >
 
       {step === 'verify' ? (
-        <form className="wizard-form" onSubmit={submitReset} noValidate>
-          <p className="ui-field-hint">
-            {channel === 'email' ? t('auth.forgot.email.sent') : t('auth.forgot.phone.sent')}
-          </p>
-          <Field label={channel === 'email' ? t('auth.reset.field.token') : t('auth.forgot.phone.codeField')}>
-            <input
-              value={code}
-              onChange={(event) => { setCode(event.target.value); clearError(); }}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              autoFocus
-              disabled={isBusy}
-              aria-describedby="reset-code-hint"
-            />
-            <span id="reset-code-hint" className="ui-field-hint">{t('auth.forgot.code.hint', { min: PIN_LENGTH })}</span>
-          </Field>
-          <Field label={t('auth.forgot.phone.newPassword')}>
-            <input
-              type="password"
-              value={newPassword}
-              onChange={(event) => { setNewPassword(keepPinDigits(event.target.value)); clearError(); }}
-              inputMode="numeric"
-              maxLength={PIN_LENGTH}
-              autoComplete="new-password"
-              disabled={isBusy}
-              aria-describedby="reset-password-hint"
-            />
-            <span id="reset-password-hint" className="ui-field-hint">{t('auth.forgot.newPassword.hint', { min: PIN_LENGTH })}</span>
-          </Field>
-          <Button type="submit" variant="primary" busy={isBusy} disabled={!canReset}>
-            <span>{isBusy ? t('auth.forgot.phone.resetting') : t('auth.forgot.phone.reset')}</span>
-          </Button>
-        </form>
+        <ResetCodeForm
+          className="wizard-form"
+          channel={channel}
+          code={code}
+          onCodeChange={(value) => { setCode(value); clearError(); }}
+          newPassword={newPassword}
+          onNewPasswordChange={(pin) => { setNewPassword(pin); clearError(); }}
+          busy={isBusy}
+          onSubmit={submitReset}
+        />
       ) : channel === 'email' ? (
         <form className="wizard-form" onSubmit={submitRequest} noValidate>
           <Field label={t('auth.forgot.email.field')}>

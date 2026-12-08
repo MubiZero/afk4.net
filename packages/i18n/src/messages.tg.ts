@@ -90,7 +90,6 @@ export const tg = {
   "auth.forgot.phone.codeField": "Рамз аз SMS",
   "auth.forgot.phone.done": "PIN иваз шуд. Бо PIN-и нав ворид шавед.",
   "auth.forgot.phone.error.expired": "Мӯҳлати рамз гузашт. Рамзи навро дархост кунед.",
-  "auth.forgot.phone.error.fields": "Рамз ва PIN-и нави аз {min} рақам иборатро ворид кунед.",
   "auth.forgot.phone.error.generic": "PIN иваз карда нашуд.",
   "auth.forgot.phone.error.invalidCode": "Рамз нодуруст аст.",
   "auth.forgot.phone.error.invalidPhone": "Рақами телефонро санҷед.",

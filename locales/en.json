@@ -89,7 +89,6 @@
   "auth.forgot.phone.codeField": "Code from SMS",
   "auth.forgot.phone.done": "PIN changed. Sign in with the new one.",
   "auth.forgot.phone.error.expired": "The code has expired. Request a new one.",
-  "auth.forgot.phone.error.fields": "Enter the code and a new PIN of {min} digits.",
   "auth.forgot.phone.error.generic": "Couldn't change the PIN.",
   "auth.forgot.phone.error.invalidCode": "Wrong code.",
   "auth.forgot.phone.error.invalidPhone": "Check the phone number.",
