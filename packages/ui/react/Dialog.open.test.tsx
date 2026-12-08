@@ -1,9 +1,8 @@
-// src/components/ui/dialog.test.tsx
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { afterEach, it, expect, mock } from 'bun:test';
 import { useState } from 'react';
-import { Dialog } from './dialog';
-import { I18nProvider } from '@/i18n/I18nProvider';
+import { I18nProvider } from '@afk4/i18n';
+import { Dialog } from './Dialog';
 
 afterEach(cleanup);
 
@@ -17,7 +16,7 @@ const focusedName = () => {
 function Harness() {
   const [open, setOpen] = useState(false);
   return (
-    <I18nProvider>
+    <I18nProvider initialLocale="ru">
       <button type="button" onClick={() => setOpen(true)}>Открыть</button>
       <Dialog open={open} title="Смена тарифа" onClose={() => setOpen(false)}>
         <input aria-label="Название" />
@@ -59,7 +58,7 @@ it('returns focus to the control that opened it', () => {
 it('still closes on Escape', () => {
   const onClose = mock();
   render(
-    <I18nProvider>
+    <I18nProvider initialLocale="ru">
       <Dialog open title="Смена тарифа" onClose={onClose}>
         <input aria-label="Название" />
       </Dialog>

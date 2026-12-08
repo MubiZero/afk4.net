@@ -6,7 +6,6 @@ import { Archive, ArchiveRestore, Package, Pencil } from 'lucide-react';
 import { ManagementScreen, ScreenAction } from '../ManagementScreen';
 import { MgmtTable } from '../kit/MgmtTable';
 import type { RowAction } from '../kit/types';
-import { PanelModal } from '../../PanelModal';
 import { CriticalActionConfirmation, Money } from '../../operatorPrimitives';
 import { ProductBarcodesSection } from '../../settings/ProductBarcodesSection';
 import { MediaUpload } from '../../components/MediaUpload';
@@ -22,7 +21,7 @@ import type { PosProductCategoryDto, PosProductDto } from '../../operatorApiClie
 import { managementScreenState, type DestinationProps } from './types';
 import { deriveCategoryOptions, type CategoryOption } from './goods/categoryModel';
 import { CategoriesPanel, categoriesGrid } from './goods/CategoriesPanel';
-import { Button, Inspector, Select } from '@afk4/ui/react';
+import { Button, Inspector, Select, Dialog } from '@afk4/ui/react';
 import { SkeletonTable } from '../../LoadingSkeleton';
 
 type Product = PosProductDto;
@@ -443,13 +442,13 @@ export function GoodsDestination({
             title={selectedProduct.name || t('op.settings.pos.productFallback')}
             subtitle={selectedProductIsActive ? t('op.management.goods.statusActive') : t('op.management.goods.statusDelisted')}
             menu={drawerActions.length > 0 ? { label: t('op.management.crud.rowMenu'), actions: drawerActions } : undefined}
-            close={{ label: t('common.close'), onClose: () => setSelectedProductId(null) }}
+            close={{ onClose: () => setSelectedProductId(null) }}
             footer={
               canManagePosCatalog ? (
                 <div className="mgmt-form-actions">
-                  <button type="button" className="ui-btn ui-btn--primary" disabled={busy} onClick={() => void submitEdit()}>
+                  <Button variant="primary" disabled={busy} onClick={() => void submitEdit()}>
                     {t('common.save')}
-                  </button>
+                  </Button>
                 </div>
               ) : undefined
             }
@@ -534,7 +533,7 @@ export function GoodsDestination({
       </div>
 
       {createOpen && (
-        <PanelModal title={t('op.management.goods.productModal.createTitle')} onClose={() => setCreateOpen(false)} closeDisabled={busy}>
+        <Dialog title={t('op.management.goods.productModal.createTitle')} onClose={() => setCreateOpen(false)} closeDisabled={busy}>
           <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitCreate(); }}>
             <div className="mgmt-form-grid">
               {categoryOptions.length > 0 && <div className="mgmt-form-wide">
@@ -589,11 +588,11 @@ export function GoodsDestination({
               </label>
             </div>
             <div className="mgmt-form-actions">
-              <button type="button" className="ui-btn" onClick={() => setCreateOpen(false)} disabled={busy}>{t('common.cancel')}</button>
-              <button type="submit" className="ui-btn ui-btn--primary" disabled={busy}>{t('op.settings.action.createProduct')}</button>
+              <Button onClick={() => setCreateOpen(false)} disabled={busy}>{t('common.cancel')}</Button>
+              <Button type="submit" variant="primary" disabled={busy}>{t('op.settings.action.createProduct')}</Button>
             </div>
           </form>
-        </PanelModal>
+        </Dialog>
       )}
 
       {delistAction && (

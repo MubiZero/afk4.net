@@ -5,6 +5,7 @@ import { projectOperatorError } from '../../../apiErrors';
 import { createAuthenticatedOperatorClients, emptyFeedback } from '../../../operatorHelpers';
 import { useFeedbackToasts } from '../../../useFeedbackToasts';
 import type { Feedback, OperatorBackendContext } from '../../../operatorTypes';
+import { Button } from '@afk4/ui/react';
 
 interface Props {
   backend: OperatorBackendContext;
@@ -96,9 +97,9 @@ export function EskhataGatewayForm({ backend }: Props) {
           <div className="payset-method-title">{t('op.eskhata.title')}</div>
           <div className="payset-method-sub">{summary}</div>
         </div>
-        <button type="button" className="ui-btn" onClick={() => setExpanded((v) => !v)}>
+        <Button onClick={() => setExpanded((v) => !v)}>
           {expanded ? t('common.cancel') : t('op.eskhata.configure')}
-        </button>
+        </Button>
       </div>
 
       {expanded && (
@@ -140,14 +141,13 @@ export function EskhataGatewayForm({ backend }: Props) {
             </div>
 
             <div className="mgmt-form-actions">
-              <button
-                type="button"
-                className="ui-btn ui-btn--primary"
+              <Button
+                variant="primary"
                 disabled={saving || !valid}
                 onClick={() => void save()}
               >
                 {t('common.save')}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

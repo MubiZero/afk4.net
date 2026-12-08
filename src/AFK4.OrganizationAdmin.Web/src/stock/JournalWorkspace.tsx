@@ -3,7 +3,7 @@ import { useI18n } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
 import { minorToMajor } from '@afk4/money';
 import { ArrowDownToLine, ClipboardList } from 'lucide-react';
-import { useDeferredFlag } from '@afk4/ui/react';
+import { useDeferredFlag, Alert } from '@afk4/ui/react';
 import { EmptyState, Money, PartialLoadFailure } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { StockHero } from './StockHero';
@@ -106,7 +106,7 @@ export function JournalWorkspace({
   const showSkeleton = useDeferredFlag(loading);
 
   if (!canView) {
-    return <section className="stock-journal"><p className="ui-alert ui-alert--spaced">{t('op.stock.journal.noPermission')}</p></section>;
+    return <section className="stock-journal"><Alert spaced role="status">{t('op.stock.journal.noPermission')}</Alert></section>;
   }
   if (loading && movements.length === 0) {
     return showSkeleton
@@ -114,7 +114,7 @@ export function JournalWorkspace({
       : <div className="stock-layout" />;
   }
   if (loadError) {
-    return <div className="stock-layout"><section className="stock-journal"><p className="ui-alert ui-alert--spaced" role="alert">{loadError}</p></section></div>;
+    return <div className="stock-layout"><section className="stock-journal"><Alert spaced>{loadError}</Alert></section></div>;
   }
 
   const allRows = mapMovementsToRows(movements, catalog);

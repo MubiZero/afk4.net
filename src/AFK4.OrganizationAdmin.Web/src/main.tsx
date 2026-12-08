@@ -5,7 +5,8 @@ import { loadPanelLocale } from './panelCatalog';
 import { App } from './App';
 import { loadIntlPolyfills } from '@afk4/formatting/intl-polyfills';
 import { readStoredLocale } from '@afk4/i18n';
-import { OperatorThemeProvider } from './operatorTheme';
+import { postHostWindowTheme } from '@afk4/host-bridge';
+import { ThemeProvider } from '@afk4/ui/react';
 import { getOperatorConfig } from './operatorConfig';
 import { redeemSupportTicket, writeSupportSession } from './support/supportSession';
 import { SupportAccessErrorScreen } from './support/SupportAccessErrorScreen';
@@ -17,9 +18,9 @@ function mount(children: ReactElement): void {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <PanelI18nProvider>
-        <OperatorThemeProvider>
+        <ThemeProvider storageKey="afk4.organization-admin.theme" onApply={postHostWindowTheme}>
           {children}
-        </OperatorThemeProvider>
+        </ThemeProvider>
       </PanelI18nProvider>
     </StrictMode>
   );

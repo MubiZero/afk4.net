@@ -27,6 +27,17 @@ const DEFAULT_LOCALE: Locale = SupportedLocales.Russian;
 /** Языки интерфейса в порядке переключателя: тот же список, на котором сервер шлёт SMS и пуши. */
 export const SUPPORTED_LOCALES: readonly Locale[] = Object.values(SupportedLocales);
 
+/** Метка на кнопке языка: код, а не слово. Тоҷикӣ — «TJ», хотя код локали 'tg': так принято у людей. */
+export const LOCALE_SHORT: Readonly<Record<Locale, string>> = { ru: 'RU', en: 'EN', tg: 'TJ' };
+
+/** Название языка на нём самом, как его ищет человек в списке. */
+export const LOCALE_NAME: Readonly<Record<Locale, string>> = { ru: 'Русский', en: 'English', tg: 'Тоҷикӣ' };
+
+/** Следующий язык по кругу переключателя: кнопка одна, а языков три. */
+export function nextLocale(current: Locale): Locale {
+  return SUPPORTED_LOCALES[(SUPPORTED_LOCALES.indexOf(current) + 1) % SUPPORTED_LOCALES.length];
+}
+
 // Язык интерфейса для форматирования вне React: суммы и время в помощниках Панели вызываются из
 // сотни мест, и протаскивать в каждое язык из useI18n — шум без пользы. Язык один на приложение;
 // провайдер обновляет его при каждой отрисовке, а смена языка перерисовывает всё дерево.

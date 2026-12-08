@@ -9,11 +9,12 @@ import {
   type PlayerShellStateDto
 } from '@afk4/contracts';
 import { useI18n, type MessageKey } from '@afk4/i18n';
-import { groupCode, formatLocal, fullPhoneDigits, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
+import { groupCode, fullPhoneDigits, isCompleteLocalPhone } from '@afk4/formatting';
 import { requestHost } from '../host/shellHost';
 import { AssistButton } from '../ui/AssistButton';
 import { QrCode } from '../ui/QrCode';
 import { SeatBadge } from '../ui/SeatBadge';
+import { Button, Field, PhoneField } from '@afk4/ui/react';
 
 interface SignInPanelProps {
   state: PlayerShellStateDto;
@@ -37,7 +38,6 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
   const phoneField = useRef<HTMLInputElement>(null);
-  const phoneId = useId();
   const pinId = useId();
 
   // Фокус — один раз, при открытии. Над идущей сессией родитель каждую секунду отдаёт новый
@@ -54,7 +54,7 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const ready = localPhoneDigits(phone).length === 9 && isWellFormedPin(pin) && !submitting;
+  const ready = isCompleteLocalPhone(phone) && isWellFormedPin(pin) && !submitting;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -82,23 +82,14 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
 
       <form className="sign-in__column" onSubmit={submit} noValidate>
         <h2 id="sign-in-title" className="sign-in__title">{t('playerShell.signIn.title')}</h2>
-        <div className="ui-field">
-          <label className="ui-field-label" htmlFor={phoneId}>{t('playerShell.signIn.phone')}</label>
-          <span className="field__phone">
-            <span className="field__prefix mono" aria-hidden="true">{PHONE_PREFIX}</span>
-            <input
-              id={phoneId}
-              ref={phoneField}
-              className="ui-input mono"
-              inputMode="tel"
-              autoComplete="off"
-              value={formatLocal(phone)}
-              onChange={(event) => setPhone(localPhoneDigits(event.target.value))}
-            />
-          </span>
-        </div>
-        <div className="ui-field">
-          <label className="ui-field-label" htmlFor={pinId}>{t('playerShell.signIn.pin')}</label>
+        <PhoneField
+          ref={phoneField}
+          label={t('playerShell.signIn.phone')}
+          value={phone}
+          onChange={setPhone}
+          autoComplete="off"
+        />
+        <Field label={t('playerShell.signIn.pin')} htmlFor={pinId}>
           <input
             id={pinId}
             className="ui-input field__input--pin mono"
@@ -109,11 +100,11 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
             value={pin}
             onChange={(event) => setPin(keepPinDigits(event.target.value))}
           />
-        </div>
+        </Field>
         {error ? <p className="banner banner--danger" role="alert">{t(error)}</p> : null}
-        <button type="submit" className="ui-btn ui-btn--primary ui-btn--block" disabled={!ready}>
+        <Button type="submit" variant="primary" block disabled={!ready}>
           {submitting ? t('playerShell.signIn.submitting') : t('playerShell.signIn.submit')}
-        </button>
+        </Button>
       </form>
 
       <div className="sign-in__column sign-in__column--phone">

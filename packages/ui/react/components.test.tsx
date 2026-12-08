@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, mock } from 'bun:test';
+import { I18nProvider } from '@afk4/i18n';
+import { Alert } from './Alert';
 import { Button, CloseButton, IconButton } from './Button';
 import { CountChip, FilterChip, StatusBadge } from './chips';
 import { EmptyState, LoadFailure } from './states';
@@ -8,6 +10,7 @@ import { SectionHeader } from './SectionHeader';
 import { Inspector } from './Inspector';
 import { useBlockedReason } from './BlockedReason';
 import { Field, fieldErrorId } from './Field';
+import { PhoneField } from './PhoneField';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './Table';
 
 describe('Button', () => {
@@ -141,10 +144,11 @@ describe('Inspector', () => {
   it('is a region named by its title, with the menu and close in the head', () => {
     const onClose = mock(() => {});
     render(
+      <I18nProvider initialLocale="ru">
       <Inspector
         title="Фариза Назарова"
         subtitle="+992 93 100 20 30"
-        close={{ label: 'Закрыть карточку', onClose }}
+        close={{ onClose }}
         menu={{ label: 'Ещё', actions: [{ id: 'x', label: 'Ручная корректировка', onSelect: () => {} }] }}
         figure={{ label: 'Баланс', value: <Money minorUnits={45000} currencyCode="TJS" /> }}
       >
@@ -154,10 +158,11 @@ describe('Inspector', () => {
         />
         <Inspector.Facts items={[{ label: 'Тариф', value: 'Growth' }]} />
         <Inspector.Section label="Пакеты"><p>Ночной 5ч</p></Inspector.Section>
-      </Inspector>,
+      </Inspector>
+      </I18nProvider>,
     );
     expect(screen.getByRole('complementary', { name: 'Фариза Назарова' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Закрыть карточку' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Ещё' })).toBeInTheDocument();
     expect(screen.getByRole('term')).toHaveTextContent('Тариф');
@@ -190,9 +195,15 @@ describe('Field', () => {
         <input id="name" aria-describedby={fieldErrorId('name')} />
       </Field>
     );
-    const input = screen.getByRole('textbox', { name: /Название/ });
+    // Ошибка не входит в имя поля: имя — только подпись.
+    const input = screen.getByRole('textbox', { name: 'Название' });
     expect(input).toHaveAccessibleDescription('Введите название.');
-    expect(input.closest('label')?.className).toBe('ui-field');
+    expect(input.parentElement?.className).toBe('ui-field');
+  });
+
+  it('without htmlFor the label wraps the control and nesting links them', () => {
+    render(<Field label="Заметка"><textarea /></Field>);
+    expect(screen.getByRole('textbox', { name: 'Заметка' }).closest('label')?.className).toBe('ui-field');
   });
 });
 
@@ -206,5 +217,39 @@ describe('Table', () => {
     );
     expect(container.querySelector('.table-panel > table.pc-table')).not.toBeNull();
     expect(screen.getByRole('columnheader', { name: 'Счёт' })).toHaveAttribute('scope', 'col');
+  });
+});
+
+describe('Alert', () => {
+  it('error is announced at once, a warning politely; icon and dismiss are opt-in', () => {
+    const onDismiss = mock(() => {});
+    const { rerender } = render(<Alert spaced>Не вышло</Alert>);
+    expect(screen.getByRole('alert')).toHaveClass('ui-alert', 'ui-alert--spaced');
+    expect(screen.getByRole('alert').querySelector('svg')).toBeNull();
+    rerender(<Alert tone="warning" icon>Есть последствия</Alert>);
+    expect(screen.getByRole('status')).toHaveClass('ui-alert--warning');
+    expect(screen.getByRole('status').querySelector('svg')).not.toBeNull();
+    rerender(<I18nProvider initialLocale="ru"><Alert onDismiss={onDismiss}>Не вышло</Alert></I18nProvider>);
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('PhoneField', () => {
+  it('prefixes the country code, masks the number and gives raw input back formatted', () => {
+    const onChange = mock((_value: string) => {});
+    render(<PhoneField label="Телефон" value="937380070" onChange={onChange} />);
+    const input = screen.getByRole('textbox', { name: 'Телефон' });
+    expect(input).toHaveValue('93 738 00 70');
+    expect(screen.getByText('+992')).toHaveClass('ui-phone-prefix');
+    fireEvent.change(input, { target: { value: '+992 90 111' } });
+    expect(onChange).toHaveBeenCalledWith('90 111');
+  });
+
+  it('a hint marks the field invalid and describes it', () => {
+    render(<PhoneField label="Телефон" value="93" onChange={() => {}} hint="Номер неполный" />);
+    const input = screen.getByRole('textbox', { name: 'Телефон' });
+    expect(input).toBeInvalid();
+    expect(input).toHaveAccessibleDescription('Номер неполный');
   });
 });

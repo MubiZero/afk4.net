@@ -35,7 +35,7 @@ function roundToQuarter(date: Date): Date {
   return next;
 }
 import { ViewOnlyNotice } from './management/ViewOnlyNotice';
-import { useDeferredFlag } from '@afk4/ui/react';
+import { useDeferredFlag, Alert, Dialog } from '@afk4/ui/react';
 import { useFeedbackToasts } from './useFeedbackToasts';
 import {
   mapReservationsToItems,
@@ -54,7 +54,6 @@ import { BookingRequestsLane } from './booking/BookingRequestsLane';
 import { useReputation } from './players/useReputation';
 import type { SeatSummary } from './operatorData';
 import { e164Phone, formatDateParts, localPhoneDigits, toDateTimeLocalValue } from '@afk4/formatting';
-import { PanelModal } from './PanelModal';
 import { Button, Num, SectionHeader, useBlockedReason } from '@afk4/ui/react';
 import { Plus } from 'lucide-react';
 import { createSessionStartSelection, SessionStartForm, type SessionStartSelection } from './session/SessionStartForm';
@@ -788,16 +787,16 @@ export function BackendBookingWorkspace({
       <ViewOnlyNotice reason={backend !== null && !canManageReservations ? t('op.booking.viewOnly') : null} />
 
       {loadStatus === 'failed' && (
-        <p className="ui-alert ui-alert--spaced" role="alert">{loadError ?? t('op.booking.load.failed')}</p>
+        <Alert spaced>{loadError ?? t('op.booking.load.failed')}</Alert>
       )}
 
       {/* Упёрлись в предел выдачи: молчать об этом нельзя — день выглядел бы свободнее, чем он есть. */}
       {dayIsTruncated && (
-        <p className="ui-alert ui-alert--spaced" role="status">{t('op.booking.truncated', { count: DAY_RESERVATION_LIMIT })}</p>
+        <Alert spaced role="status">{t('op.booking.truncated', { count: DAY_RESERVATION_LIMIT })}</Alert>
       )}
 
       {loadStatus !== 'failed' && sessionsFailed && (
-        <p className="ui-alert ui-alert--spaced" role="alert">{t('op.booking.sessions.failed')}</p>
+        <Alert spaced>{t('op.booking.sessions.failed')}</Alert>
       )}
 
       <BookingRequestsLane
@@ -866,7 +865,7 @@ export function BackendBookingWorkspace({
         )}
 
         {startDialogOpen && selectedItem && (
-          <PanelModal
+          <Dialog
             title={t('op.booking.start.title')}
             subtitle={`${selectedItem.seatName} · ${selectedItem.customerName}`}
             onClose={() => setStartDialogOpen(false)}
@@ -914,7 +913,7 @@ export function BackendBookingWorkspace({
                 onClick={() => void submitReservationStart()}>{t('op.booking.start.submit')}</button>
             </div>
             {startBlocked.hint}
-          </PanelModal>
+          </Dialog>
         )}
       </section>
     </main>

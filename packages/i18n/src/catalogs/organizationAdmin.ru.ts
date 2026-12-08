@@ -91,7 +91,6 @@ export const organizationAdminRu: Readonly<Record<string, string>> = {
   "auth.forgot.phone.codeField": "Код из SMS",
   "auth.forgot.phone.done": "ПИН-код изменён. Войдите с новым.",
   "auth.forgot.phone.error.expired": "Срок действия кода истёк. Запросите новый.",
-  "auth.forgot.phone.error.fields": "Введите код и новый ПИН-код из {min} цифр.",
   "auth.forgot.phone.error.generic": "Не удалось сменить ПИН-код.",
   "auth.forgot.phone.error.invalidCode": "Неверный код.",
   "auth.forgot.phone.error.invalidPhone": "Проверьте номер телефона.",
@@ -158,6 +157,7 @@ export const organizationAdminRu: Readonly<Record<string, string>> = {
   "common.close": "Закрыть",
   "common.confirm": "Подтвердить",
   "common.duration": "{hours, plural, =0 {{minutes} мин} other {{minutes, plural, =0 {{hours} ч} other {{hours} ч {minutes} мин}}}}",
+  "common.notifications": "Уведомления",
   "common.retry": "Повторить",
   "common.save": "Сохранить",
   "common.saving": "Сохранение…",
@@ -2960,8 +2960,6 @@ export const organizationAdminRu: Readonly<Record<string, string>> = {
   "op.tips.enabled": "Чаевые на экране ПК",
   "op.tips.enabledHint": "После сессии игрок увидит «Чаевые Шерзоду: 5 · 10 · 20». Получает тот, кто открыл смену.",
   "op.tips.moneyHint": "Чаевые не выручка клуба: клуб должен их администратору. Выдать их из кассы можно в конце смены, в разделе «Касса → Смена».",
-  "op.toast.close": "Закрыть",
-  "op.toast.region": "Уведомления",
   "operator.connect.action.resolving": "Проверяем",
   "operator.connect.action.submit": "Продолжить",
   "operator.connect.error.generic": "Не удалось подключить Панель AFK4.NET к клубу.",
@@ -3036,6 +3034,5 @@ export const organizationAdminRu: Readonly<Record<string, string>> = {
   "tariffs.col.name": "Название",
   "tariffs.col.price": "Цена за час",
   "tariffs.col.rounding": "Округление, мин",
-  "toast.region": "Уведомления",
   "venue.title": "Зал и ПК"
 };

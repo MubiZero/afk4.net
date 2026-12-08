@@ -16,6 +16,7 @@ import {
   type Cart
 } from '../../model/bar';
 import { INTL_LOCALES } from '../../model/offers';
+import { Button } from '@afk4/ui/react';
 
 /**
  * Бар к месту (группа 1 решений по Панели): меню клуба, заказ с кошелька, статус и отмена, пока
@@ -121,9 +122,9 @@ export function BarTab({
           </p>
           <p className={`bar-order__status bar-order__status--${order.status}`}>{t(ORDER_STATUS_KEYS[order.status] ?? 'playerShell.bar.status.placed')}</p>
           {order.status === ShopOrderStatusNames.Placed ? (
-            <button type="button" className="ui-btn" disabled={cancelling === order.id} onClick={() => void cancel(order)}>
+            <Button disabled={cancelling === order.id} onClick={() => void cancel(order)}>
               {t('playerShell.bar.cancel')}
-            </button>
+            </Button>
           ) : null}
         </article>
       ))}
@@ -173,7 +174,7 @@ export function BarTab({
       ) : failed ? (
         <div className="banner banner--danger offers__failed" role="alert">
           <p>{t('playerShell.bar.loadFailed')}</p>
-          <button type="button" className="ui-btn" onClick={() => void loadCatalog()}>{t('playerShell.chooseTime.retry')}</button>
+          <Button onClick={() => void loadCatalog()}>{t('playerShell.chooseTime.retry')}</Button>
         </div>
       ) : (
         <ul className="bar__menu" aria-hidden="true">
@@ -184,13 +185,13 @@ export function BarTab({
       {error ? <p className="banner banner--danger" role="alert">{t(error)}</p> : null}
       {catalog && catalog.length > 0 ? (
         <footer className="bar__action">
-          <button type="button" className="ui-btn ui-btn--primary" disabled={totalMinor === 0 || placing} onClick={() => void place()}>
+          <Button variant="primary" disabled={totalMinor === 0 || placing} onClick={() => void place()}>
             {placing
               ? t('playerShell.bar.placing')
               : totalMinor === 0
                 ? t('playerShell.bar.pick')
                 : t('playerShell.bar.place', { amount: money({ currencyCode: currency, minorUnits: totalMinor }) })}
-          </button>
+          </Button>
         </footer>
       ) : null}
     </div>

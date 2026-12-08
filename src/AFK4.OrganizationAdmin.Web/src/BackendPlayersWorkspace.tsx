@@ -16,7 +16,7 @@ import {
 } from './operatorHelpers';
 import { fixturePlayers, projectPlayerClient, buildClientSegments, buildClientOverview, buildClientContextMap, matchesSegment, withWallet, type PlayerClientItem, type ClientSegmentId, type ClientLiveContext } from './players/playersModel';
 import { fetchPlayersData, playersSnapshotCache } from './players/playersSnapshot';
-import { Button, Money, SectionHeader } from '@afk4/ui/react';
+import { Button, Money, SectionHeader, Dialog } from '@afk4/ui/react';
 import { UserRoundPlus } from 'lucide-react';
 import { useFeedbackToasts } from './useFeedbackToasts';
 import { ClientsTable } from './players/ClientsTable';
@@ -24,7 +24,6 @@ import { ClientDrawer } from './players/ClientDrawer';
 import { useReputation } from './players/useReputation';
 import { HistorySection } from './players/HistorySection';
 import { fullPhoneDigits } from '@afk4/formatting';
-import { PanelModal } from './PanelModal';
 import { NewClientModal } from './players/NewClientModal';
 import { GuestImportModal } from './players/GuestImportModal';
 import { ClientBookingModal, type ClientBookingDraft } from './players/ClientBookingModal';
@@ -1017,7 +1016,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
       </div>
 
       {historyModalOpen && selectedClient !== null && (
-        <PanelModal title={t('op.players.wallet.allHistory')} subtitle={selectedClient.name} onClose={() => setHistoryModalOpen(false)}>
+        <Dialog title={t('op.players.wallet.allHistory')} subtitle={selectedClient.name} onClose={() => setHistoryModalOpen(false)}>
           <HistorySection
             entries={ledgerEntries}
             currencyCode={currencyCode}
@@ -1029,7 +1028,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
             canRefund={canRefundLedger}
             onRefund={(entry) => setRefundTarget(entry)}
           />
-        </PanelModal>
+        </Dialog>
       )}
 
       {sessionModalOpen && backend !== null && selectedClient?.playerAccountId && (

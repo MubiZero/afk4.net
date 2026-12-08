@@ -3,8 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Select } from '@afk4/ui/react';
-import { useToast } from '@/components/ui/toast';
+import { Select, Field, useToast } from '@afk4/ui/react';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { DeferredSkeleton, SkeletonControl, SkeletonLine } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -98,8 +97,7 @@ export function SupportAccessSection({ client, organizationId, openUrl = default
       <CardContent>
         <p role="alert">{t('platform.supportAccess.warning')}</p>
 
-        <label className="ui-field">
-          <span>{t('platform.supportAccess.reasonLabel')}</span>
+        <Field label={t('platform.supportAccess.reasonLabel')}>
           <Textarea
             aria-label={t('platform.supportAccess.reasonLabel')}
             rows={2}
@@ -108,17 +106,16 @@ export function SupportAccessSection({ client, organizationId, openUrl = default
             onChange={e => setReason(e.target.value)}
           />
           <span className="mgmt-drawer-hint">{t('platform.supportAccess.reasonHint')}</span>
-        </label>
+        </Field>
 
-        <label className="ui-field">
-          <span>{t('platform.supportAccess.lifetimeLabel')}</span>
+        <Field label={t('platform.supportAccess.lifetimeLabel')}>
           <Select
             aria-label={t('platform.supportAccess.lifetimeLabel')}
             value={String(lifetimeMinutes)}
             onChange={value => setLifetimeMinutes(Number(value))}
             options={LIFETIME_OPTIONS.map(minutes => ({ value: String(minutes), label: formatDuration(minutes, t) }))}
           />
-        </label>
+        </Field>
 
         <div>
           <Button disabled={issuing || reasonTooShort} onClick={() => void issue()}>

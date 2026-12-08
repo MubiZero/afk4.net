@@ -5,10 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ErrorState, EmptyState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonCard, SkeletonTable } from '@/components/ui/skeletons';
-import { Dialog } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
-import { useToast } from '@/components/ui/toast';
-import { RowActions, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type RowAction, useBlockedReason } from '@afk4/ui/react';
+import { RowActions, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type RowAction, useBlockedReason, Dialog, useToast } from '@afk4/ui/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { AdminsApi } from '@/api/platformClients/admins';
 import type { TwoFactorApi } from '@/api/platformClients/twoFactor';
@@ -273,7 +271,7 @@ export function SettingsScreen({ client, twoFactorClient, rolesClient, session }
       <Dialog
         open={revokeTarget !== null}
         title={t('platform.settings.invite.revokeConfirm.title')}
-        description={t('platform.settings.invite.revokeConfirm.body')}
+        subtitle={t('platform.settings.invite.revokeConfirm.body')}
         tone="danger"
         onClose={() => setRevokeTarget(null)}
         footer={

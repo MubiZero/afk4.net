@@ -8,6 +8,7 @@ import { getJson, postJson } from '../../api/playerApi';
 import { INTL_LOCALES, clubTime } from '../../model/offers';
 import { extendUnavailableKey, sessionActionErrorKey } from '../../model/session';
 import { Sheet } from '../../ui/Sheet';
+import { Button } from '@afk4/ui/react';
 
 interface ExtendSheetProps {
   baseUrl: string;
@@ -113,7 +114,7 @@ export function ExtendSheet({ baseUrl, sessionId, onClose, onExtended }: ExtendS
       ) : failed ? (
         <div className="banner banner--danger offers__failed" role="alert">
           <p>{t('playerShell.chooseTime.loadFailed')}</p>
-          <button type="button" className="ui-btn" onClick={() => void load()}>{t('playerShell.chooseTime.retry')}</button>
+          <Button onClick={() => void load()}>{t('playerShell.chooseTime.retry')}</Button>
         </div>
       ) : (
         <div className="offer-group__options" aria-hidden="true">
@@ -124,13 +125,13 @@ export function ExtendSheet({ baseUrl, sessionId, onClose, onExtended }: ExtendS
       {error ? <p className="banner banner--danger" role="alert">{t(error)}</p> : null}
       {!unavailable ? (
         <footer className="sheet__actions">
-          <button type="button" className="ui-btn ui-btn--primary" disabled={!choice || sending} onClick={() => void extend()}>
+          <Button variant="primary" disabled={!choice || sending} onClick={() => void extend()}>
             {sending
               ? t('playerShell.extend.extending')
               : choice
                 ? t('playerShell.extend.confirm', { amount: money(choice.amount) })
                 : t('playerShell.extend.pick')}
-          </button>
+          </Button>
         </footer>
       ) : null}
     </Sheet>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import type { ClubPlanDevicesDto } from '@afk4/contracts';
 import { projectOperatorError } from '../../apiErrors';
+import { Button } from '@afk4/ui/react';
 
 export interface FreePlanDevicesClient {
   getDevices(): Promise<ClubPlanDevicesDto>;
@@ -92,13 +93,13 @@ export function FreePlanDevices({
         <div className="network-plan-actions">
           {editing ? (
             <>
-              <button type="button" className="ui-btn ui-btn--primary" disabled={saving} onClick={() => void save()}>
+              <Button variant="primary" disabled={saving} onClick={() => void save()}>
                 {t('op.network.plan.outside.save', { chosen: chosen.size, limit })}
-              </button>
-              <button type="button" className="ui-btn" disabled={saving} onClick={() => setChosen(null)}>{t('op.network.plan.outside.cancel')}</button>
+              </Button>
+              <Button disabled={saving} onClick={() => setChosen(null)}>{t('op.network.plan.outside.cancel')}</Button>
             </>
           ) : (
-            <button type="button" className="ui-btn" onClick={start}>{t('op.network.plan.outside.choose')}</button>
+            <Button onClick={start}>{t('op.network.plan.outside.choose')}</Button>
           )}
         </div>
       ) : null}

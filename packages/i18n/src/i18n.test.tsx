@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { I18nProvider, useI18n } from './I18nProvider';
-import { activeLocaleTag } from './core';
+import { activeLocaleTag, LOCALE_NAME, LOCALE_SHORT, nextLocale, SUPPORTED_LOCALES } from './core';
 import { formatMinorUnits } from './money';
 
 function Probe() {
@@ -68,5 +68,22 @@ describe('activeLocaleTag', () => {
     expect(formatMinorUnits(1000, 'GBP')).toBe('10 GBP');
     render(<I18nProvider initialLocale="en"><Probe /></I18nProvider>);
     expect(formatMinorUnits(2250, 'TJS')).toBe('22.5 с.');
+  });
+});
+
+describe('переключатель языка', () => {
+  it('идёт по кругу и возвращается к первому языку', () => {
+    expect(nextLocale('ru')).not.toBe('ru');
+    const visited = [SUPPORTED_LOCALES[0]];
+    for (let i = 1; i < SUPPORTED_LOCALES.length; i += 1) visited.push(nextLocale(visited[i - 1]));
+    expect(new Set(visited).size).toBe(SUPPORTED_LOCALES.length);
+    expect(nextLocale(visited[visited.length - 1])).toBe(SUPPORTED_LOCALES[0]);
+  });
+
+  it('у каждого языка есть метка и название', () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(LOCALE_SHORT[locale]).toMatch(/^[A-Z]{2}$/);
+      expect(LOCALE_NAME[locale].length).toBeGreaterThan(0);
+    }
   });
 });

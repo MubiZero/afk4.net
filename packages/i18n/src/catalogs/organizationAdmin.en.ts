@@ -91,7 +91,6 @@ export const organizationAdminEn: Readonly<Record<string, string>> = {
   "auth.forgot.phone.codeField": "Code from SMS",
   "auth.forgot.phone.done": "PIN changed. Sign in with the new one.",
   "auth.forgot.phone.error.expired": "The code has expired. Request a new one.",
-  "auth.forgot.phone.error.fields": "Enter the code and a new PIN of {min} digits.",
   "auth.forgot.phone.error.generic": "Couldn't change the PIN.",
   "auth.forgot.phone.error.invalidCode": "Wrong code.",
   "auth.forgot.phone.error.invalidPhone": "Check the phone number.",
@@ -158,6 +157,7 @@ export const organizationAdminEn: Readonly<Record<string, string>> = {
   "common.close": "Close",
   "common.confirm": "Confirm",
   "common.duration": "{hours, plural, =0 {{minutes} min} other {{minutes, plural, =0 {{hours} h} other {{hours} h {minutes} min}}}}",
+  "common.notifications": "Notifications",
   "common.retry": "Try again",
   "common.save": "Save",
   "common.saving": "Saving…",
@@ -2960,8 +2960,6 @@ export const organizationAdminEn: Readonly<Record<string, string>> = {
   "op.tips.enabled": "Tips on the PC screen",
   "op.tips.enabledHint": "After a session the player sees “Tip Sherzod: 5 · 10 · 20”. Whoever opened the shift receives it.",
   "op.tips.moneyHint": "Tips are not club revenue: the club owes them to the administrator. Pay them out of the drawer at the end of the shift in Cash → Shift.",
-  "op.toast.close": "Close",
-  "op.toast.region": "Notifications",
   "operator.connect.action.resolving": "Checking",
   "operator.connect.action.submit": "Continue",
   "operator.connect.error.generic": "Could not connect the AFK4.NET Panel to the club.",
@@ -3036,6 +3034,5 @@ export const organizationAdminEn: Readonly<Record<string, string>> = {
   "tariffs.col.name": "Name",
   "tariffs.col.price": "Price per hour",
   "tariffs.col.rounding": "Rounding, min",
-  "toast.region": "Notifications",
   "venue.title": "Floor & PCs"
 };

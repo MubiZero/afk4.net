@@ -7,6 +7,7 @@ import { projectOperatorError } from '../apiErrors';
 import { CriticalActionConfirmation, Money, PartialLoadFailure } from '../operatorPrimitives';
 import type { OperatorErrorProjection } from '../apiErrors';
 import type { OperatorAuthSession } from '../authClient';
+import { Button } from '@afk4/ui/react';
 
 interface TipsClient {
   forShift(shiftId: string): Promise<ShiftTipsDto>;
@@ -117,14 +118,13 @@ export function ShiftTipsSection({
             <em>{tip.reversed ? t('op.cash.tips.reversed') : ''}</em>
             <span>
               {canReverse && !tip.reversed ? (
-                <button
-                  type="button"
-                  className="ui-btn ui-btn--sm"
+                <Button
+                  size="sm"
                   disabled={busy}
                   onClick={() => setPending({ kind: 'reverse', ledgerEntryId: tip.ledgerEntryId, amount: tip.amount.minorUnits })}
                 >
                   {t('op.cash.tips.reverse')}
-                </button>
+                </Button>
               ) : null}
             </span>
             <b><Money minorUnits={tip.amount.minorUnits} currencyCode={tip.amount.currencyCode || currencyCode} /></b>
@@ -134,9 +134,9 @@ export function ShiftTipsSection({
       <footer>
         <span>{paidOut > 0 ? t('op.cash.tips.paidOut', { amount: money(paidOut) }) : t('op.cash.tips.notPaidOut')}</span>
         {canPayOut && unpaid > 0 ? (
-          <button type="button" className="ui-btn ui-btn--sm ui-btn--primary" disabled={busy} onClick={() => setPending({ kind: 'payout', amount: unpaid })}>
+          <Button variant="primary" size="sm" disabled={busy} onClick={() => setPending({ kind: 'payout', amount: unpaid })}>
             {t('op.cash.tips.payOut')} <Money minorUnits={unpaid} currencyCode={currencyCode} />
-          </button>
+          </Button>
         ) : null}
       </footer>
       {error && <p className="ui-inline-error" role="alert">{error}</p>}

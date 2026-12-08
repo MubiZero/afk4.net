@@ -1,9 +1,9 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { it, expect, beforeAll, mock } from 'bun:test';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { PlatformApiError } from '@/api/platformTransport';
 import { NewOrganizationScreen } from './NewOrganizationScreen';
+import { ToastProvider } from '@afk4/ui/react';
 
 beforeAll(() => {
   window.HTMLElement.prototype.hasPointerCapture = () => false;

@@ -4,8 +4,8 @@ import { I18nProvider } from '@afk4/i18n';
 import type { OperatorFloorMapState } from './floorMapState';
 import type { SeatSummary } from './operatorData';
 import type { OperatorBackendContext } from './operatorTypes';
-import { ToastProvider } from './operatorToast';
 import { BackendBookingWorkspace } from './BackendBookingWorkspace';
+import { ToastProvider } from '@afk4/ui/react';
 
 const originalFetch = globalThis.fetch;
 

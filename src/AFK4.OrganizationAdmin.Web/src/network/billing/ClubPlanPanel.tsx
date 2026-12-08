@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { copyText } from '@afk4/ui/react';
+import { copyText, Button } from '@afk4/ui/react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { ClubPlanKindNames, type ClubPlanDto } from '@afk4/contracts';
 import { Money } from '../../operatorPrimitives';
@@ -52,7 +52,7 @@ export function ClubPlanPanel({
     return (
       <div className="ui-inline-error" role="alert">
         <p>{t('op.network.plan.loadFailed')}</p>
-        <button type="button" className="ui-btn ui-btn--sm" onClick={() => setAttempt((count) => count + 1)}>{t('op.management.state.retry')}</button>
+        <Button size="sm" onClick={() => setAttempt((count) => count + 1)}>{t('op.management.state.retry')}</Button>
       </div>
     );
   }
@@ -143,19 +143,19 @@ export function ClubPlanPanel({
       {canManage ? (
         <div className="network-plan-actions">
           {plan.trialAvailable ? (
-            <button type="button" className="ui-btn ui-btn--primary" disabled={busy !== null} onClick={() => setConfirming('trial')}>
+            <Button variant="primary" disabled={busy !== null} onClick={() => setConfirming('trial')}>
               {t('op.network.plan.startTrial', { days: plan.trialDays ?? 30 })}
-            </button>
+            </Button>
           ) : null}
           {plan.canSwitchToPerPc ? (
-            <button type="button" className="ui-btn" disabled={busy !== null} onClick={() => setConfirming('perPc')}>
+            <Button disabled={busy !== null} onClick={() => setConfirming('perPc')}>
               {t('op.network.plan.switchToPerPc')}
-            </button>
+            </Button>
           ) : null}
           {plan.promisedPaymentAvailable ? (
-            <button type="button" className="ui-btn" disabled={busy !== null} onClick={() => setConfirming('promise')}>
+            <Button disabled={busy !== null} onClick={() => setConfirming('promise')}>
               {t('op.network.plan.promisePayment', { days: plan.promisedPaymentDays ?? 7 })}
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}
@@ -163,12 +163,12 @@ export function ClubPlanPanel({
         <div className="network-plan-confirm" role="group" aria-label={t(ACTION_LABEL[confirming], { days: confirming === 'trial' ? plan.trialDays ?? 30 : plan.promisedPaymentDays ?? 7 })}>
           <p>{confirmText(confirming)}</p>
           <div className="network-plan-actions">
-            <button type="button" className="ui-btn ui-btn--primary" disabled={busy !== null} onClick={() => void run(confirming)}>
+            <Button variant="primary" disabled={busy !== null} onClick={() => void run(confirming)}>
               {t('op.network.plan.confirm.yes')}
-            </button>
-            <button type="button" className="ui-btn" disabled={busy !== null} onClick={() => setConfirming(null)}>
+            </Button>
+            <Button disabled={busy !== null} onClick={() => setConfirming(null)}>
               {t('op.network.plan.confirm.no')}
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}
@@ -223,7 +223,7 @@ function ReferralBlock({ plan }: { plan: ClubPlanDto }) {
       <p>{t('op.network.referral.lead')}</p>
       <div className="network-plan-referral-code">
         <code>{plan.referralCode}</code>
-        <button type="button" className="ui-btn ui-btn--sm" onClick={copy}>{copied ? t('op.network.referral.copied') : t('op.network.referral.copy')}</button>
+        <Button size="sm" onClick={copy}>{copied ? t('op.network.referral.copied') : t('op.network.referral.copy')}</Button>
       </div>
       {(plan.referredClubs ?? 0) > 0 || (plan.freeMonths ?? 0) > 0 ? (
         <p className="network-plan-note">{t('op.network.referral.earned', { clubs: plan.referredClubs ?? 0, months: plan.freeMonths ?? 0 })}</p>

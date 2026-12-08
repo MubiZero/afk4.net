@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from '../../operatorToast';
 import { PlatformApiError } from '../../platformApi';
 import { UpdatesDestination } from './UpdatesDestination';
 import type { UpdateStatusClient } from './useUpdateStatus';
 import type { OrganizationAdminUpdatePreferenceDto, UpdateRolloutStatusDto } from '../../api/clients/updates';
+import { ToastProvider } from '@afk4/ui/react';
 
 const rollout: UpdateRolloutStatusDto = {
   updateRolloutId: 'rollout-1',

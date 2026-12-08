@@ -5,6 +5,7 @@ import { Skeleton } from '../../../operatorPrimitives';
 import { projectOperatorError } from '../../../apiErrors';
 import type { createAuthenticatedOperatorClients } from '../../../operatorHelpers';
 import { DeviceHealthReadings } from './DeviceHealthReadings';
+import { Button } from '@afk4/ui/react';
 
 type Clients = ReturnType<typeof createAuthenticatedOperatorClients>;
 
@@ -78,9 +79,9 @@ export function DeviceHardwareSection({ clients, deviceId, canAccept, onAccepted
             ))}
           </ul>
           {canAccept && (
-            <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" disabled={busy} onClick={() => void accept()}>
+            <Button variant="primary" size="sm" disabled={busy} onClick={() => void accept()}>
               {t('op.hardware.accept')}
-            </button>
+            </Button>
           )}
           <p className="mgmt-drawer-hint">{t('op.hardware.acceptHint')}</p>
         </div>

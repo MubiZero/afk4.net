@@ -9,11 +9,11 @@ import { SignIn } from './components/SignIn';
 import { AppShell } from './components/shell/AppShell';
 import { ForbiddenState } from './components/ui/states';
 import { DeferredSkeleton, SkeletonTable } from './components/ui/skeletons';
-import { TabBoundary as ScreenBoundary } from '@/components/shared/TabBoundary';
 import { Page } from './components/layout/Page';
 import { useI18n } from './i18n/I18nProvider';
 import { buildPlatformNav } from './platform/nav';
 import { GlobalSearch } from './platform/search/GlobalSearch';
+import { ErrorBoundary } from '@afk4/ui/react';
 import {
   pathForPlatformRoute,
   resolvePlatformRoute,
@@ -123,7 +123,8 @@ function PlatformArea({ client, route, session, navigate, onSignOut }: {
           разделов рейла роняло панель целиком — белый экран вместо «этот раздел не открылся».
           resetKey — сам раздел: переход в другой монтирует границу заново, и застрявшая ошибка
           не переезжает за человеком. */}
-      <ScreenBoundary
+      <ErrorBoundary
+        className="management-panel"
         resetKey={activePath(route)}
         message={t('platform.screenBoundary.error')}
         retryLabel={t('platform.screenBoundary.retry')}
@@ -169,7 +170,7 @@ function PlatformArea({ client, route, session, navigate, onSignOut }: {
         : route.kind === 'people' ? <PeopleScreen client={client.people} />
         : route.kind === 'health' ? <HealthScreen client={client.health} canSendTestEmail={can(session, 'health.test_email.send')} />
         : <UnavailableScreen />}</Suspense>
-      </ScreenBoundary>
+      </ErrorBoundary>
     </AppShell>
   );
 }

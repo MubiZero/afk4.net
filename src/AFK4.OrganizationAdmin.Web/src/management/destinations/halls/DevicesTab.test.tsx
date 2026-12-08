@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from '../../../operatorToast';
 import { permissionNames } from '../../../operatorPermissions';
 import type { DeviceInventoryItemDto } from '../../../operatorApiClients';
+import { ToastProvider } from '@afk4/ui/react';
 
 const getDeviceDetail = mock(async () => ({
   machineName: 'PC-VIP-01',

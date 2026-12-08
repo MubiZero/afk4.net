@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'bun:test';
-import { displayPhone, formatMinuteOfDay, e164Phone, formatLocalWithPrefix, PHONE_PREFIX, type DurationRounding, formatClock, formatCountdown, formatDateParts, formatDuration, formatLocal, formatNumber, fromDateTimeLocalValue, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale, toDateTimeLocalValue } from './index';
+import { isCompleteLocalPhone, isEmail, isIncompleteLocalPhone, displayPhone, formatMinuteOfDay, e164Phone, formatLocalWithPrefix, PHONE_PREFIX, type DurationRounding, formatClock, formatCountdown, formatDateParts, formatDuration, formatLocal, formatNumber, fromDateTimeLocalValue, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale, toDateTimeLocalValue } from './index';
 
 it('formats numbers with locale grouping and options', () => {
   // ru-RU groups thousands with a non-breaking space (U+00A0); normalise any
@@ -193,5 +193,28 @@ describe('значение поля datetime-local', () => {
   it('туда и обратно возвращает то же значение', () => {
     const value = '2026-12-31T23:59';
     expect(toDateTimeLocalValue(fromDateTimeLocalValue(value))).toBe(value);
+  });
+});
+
+describe('готовность телефона и почты', () => {
+  it('телефон готов на девяти цифрах, с кодом страны или без', () => {
+    expect(isCompleteLocalPhone('93 738 00 70')).toBe(true);
+    expect(isCompleteLocalPhone('+992 93 738 00 70')).toBe(true);
+    expect(isCompleteLocalPhone('93 738 00')).toBe(false);
+    expect(isCompleteLocalPhone('')).toBe(false);
+  });
+
+  it('подсказывать про неполный номер рано, пока поле пусто', () => {
+    expect(isIncompleteLocalPhone('')).toBe(false);
+    expect(isIncompleteLocalPhone('  ')).toBe(false);
+    expect(isIncompleteLocalPhone('93 7')).toBe(true);
+    expect(isIncompleteLocalPhone('93 738 00 70')).toBe(false);
+  });
+
+  it('почта: имя, собака, домен с зоной; пробелы по краям не мешают', () => {
+    expect(isEmail('a@b.tj')).toBe(true);
+    expect(isEmail(' a@b.tj ')).toBe(true);
+    expect(isEmail('a@b')).toBe(false);
+    expect(isEmail('a b@c.tj')).toBe(false);
   });
 });

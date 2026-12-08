@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, spyOn } from 'bun:test';
+import { afterEach, beforeEach, expect, it, mock, spyOn } from 'bun:test';
 import type { Mock } from 'bun:test';
-import { TabBoundary } from './TabBoundary';
+import { ErrorBoundary } from './ErrorBoundary';
 
 // React logs caught render errors to console.error even when an error boundary
 // handles them. Silence that expected noise for these tests only.
@@ -22,8 +22,8 @@ it('catches a render throw, shows the fallback, and leaves the passport and sibl
   render(
     <div>
       <div>Passport content</div>
-      <TabBoundary message="Section failed" retryLabel="Retry" resetKey="k"><Thrower /></TabBoundary>
-      <TabBoundary message="Section failed" retryLabel="Retry" resetKey="k"><div>Sibling tab content</div></TabBoundary>
+      <ErrorBoundary message="Section failed" retryLabel="Retry" resetKey="k"><Thrower /></ErrorBoundary>
+      <ErrorBoundary message="Section failed" retryLabel="Retry" resetKey="k"><div>Sibling tab content</div></ErrorBoundary>
     </div>
   );
 
@@ -37,7 +37,7 @@ it('catches a render throw, shows the fallback, and leaves the passport and sibl
 
 it('retries rendering the same children on demand', () => {
   const flag = { throwError: true };
-  render(<TabBoundary message="Section failed" retryLabel="Retry" resetKey="k"><FlagThrower flag={flag} /></TabBoundary>);
+  render(<ErrorBoundary message="Section failed" retryLabel="Retry" resetKey="k"><FlagThrower flag={flag} /></ErrorBoundary>);
 
   expect(screen.getByRole('alert')).toBeVisible();
 
@@ -50,7 +50,7 @@ it('retries rendering the same children on demand', () => {
 
 it('does not clear the failed state just because the children element identity changes', () => {
   const { rerender } = render(
-    <TabBoundary message="Section failed" retryLabel="Retry" resetKey="org-1:clubs"><Thrower /></TabBoundary>
+    <ErrorBoundary message="Section failed" retryLabel="Retry" resetKey="org-1:clubs"><Thrower /></ErrorBoundary>
   );
   expect(screen.getByRole('alert')).toBeVisible();
 
@@ -58,7 +58,7 @@ it('does not clear the failed state just because the children element identity c
   // re-render) — the boundary must keep showing the fallback rather than
   // silently retrying (and either flashing recovered content or looping).
   rerender(
-    <TabBoundary message="Section failed" retryLabel="Retry" resetKey="org-1:clubs"><div>New content</div></TabBoundary>
+    <ErrorBoundary message="Section failed" retryLabel="Retry" resetKey="org-1:clubs"><div>New content</div></ErrorBoundary>
   );
   expect(screen.getByRole('alert')).toBeVisible();
   expect(screen.queryByText('New content')).not.toBeInTheDocument();
@@ -66,13 +66,24 @@ it('does not clear the failed state just because the children element identity c
 
 it('resets the failed state when resetKey changes to a meaningfully different tab or organization', () => {
   const { rerender } = render(
-    <TabBoundary message="Section failed" retryLabel="Retry" resetKey="org-1:clubs"><Thrower /></TabBoundary>
+    <ErrorBoundary message="Section failed" retryLabel="Retry" resetKey="org-1:clubs"><Thrower /></ErrorBoundary>
   );
   expect(screen.getByRole('alert')).toBeVisible();
 
   rerender(
-    <TabBoundary message="Section failed" retryLabel="Retry" resetKey="org-1:invoices"><div>New content</div></TabBoundary>
+    <ErrorBoundary message="Section failed" retryLabel="Retry" resetKey="org-1:invoices"><div>New content</div></ErrorBoundary>
   );
   expect(screen.getByText('New content')).toBeVisible();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('without a retry label shows the bare message in the app\'s own class and reports the crash', () => {
+  const onCatch = mock((_error: unknown) => {});
+  render(<ErrorBoundary message="Экран перезапускается" className="shell-crash" onCatch={onCatch}><Thrower /></ErrorBoundary>);
+
+  const alert = screen.getByRole('alert');
+  expect(alert).toHaveClass('shell-crash');
+  expect(alert.textContent).toBe('Экран перезапускается');
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  expect(onCatch).toHaveBeenCalledTimes(1);
 });

@@ -4,8 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Page } from '@/components/layout/Page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useToast } from '@/components/ui/toast';
-import { Select, useBlockedReason } from '@afk4/ui/react';
+import { Select, useBlockedReason, Field, useToast } from '@afk4/ui/react';
 import { describeApiError } from '@/api/describeApiError';
 import { useAttemptKey } from '@afk4/http';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -154,8 +153,7 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
       <Card>
         <CardHeader><CardTitle>{t('platform.newOrganization.section.plan')}</CardTitle></CardHeader>
         <CardContent>
-          <label className="ui-field">
-            <span>{t('platform.newOrganization.field.planCode')}</span>
+          <Field label={t('platform.newOrganization.field.planCode')}>
             <Select
               value={form.planCode}
               onChange={value => update('planCode', value)}
@@ -164,9 +162,8 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
                 { value: OrganizationPlanCodeNames.PerPc, label: t('platform.plan.perPc') }
               ]}
             />
-          </label>
-          <label className="ui-field">
-            <span>{t('platform.newOrganization.field.subscriptionStatus')}</span>
+          </Field>
+          <Field label={t('platform.newOrganization.field.subscriptionStatus')}>
             <Select
               value={form.subscriptionStatus}
               onChange={value => update('subscriptionStatus', value)}
@@ -177,7 +174,7 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
                 { value: SubscriptionStatusNames.Cancelled, label: t('platform.newOrganization.sub.cancelled') }
               ]}
             />
-          </label>
+          </Field>
         </CardContent>
       </Card>
 
@@ -226,11 +223,10 @@ function LabeledInput({ label, hint, placeholder, value, onChange, type, require
   required?: boolean;
 }) {
   return (
-    <label className="ui-field">
-      <span>{label}</span>
+    <Field label={label}>
       <Input aria-label={label} type={type} placeholder={placeholder} value={value} required={required} onChange={e => onChange(e.target.value)} />
       {hint !== undefined && <span className="mgmt-drawer-hint">{hint}</span>}
-    </label>
+    </Field>
   );
 }
 

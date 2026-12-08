@@ -1,5 +1,5 @@
 import { useI18n } from '@afk4/i18n';
-import { Button, useBlockedReason } from '@afk4/ui/react';
+import { Button, useBlockedReason, Field } from '@afk4/ui/react';
 
 // Пополнение баланса у стойки: поле суммы и под ним главная кнопка карточки клиента во всю ширину.
 // Одна форма, чтобы Enter в поле пополнял. Остальные денежные действия — второстепенным рядом под
@@ -23,8 +23,7 @@ export function WalletZone({ topUpAmount, onChangeTopUpAmount, onTopUp, blockedR
         onTopUp();
       }}
     >
-      <div className="ui-field">
-        <label htmlFor="wallet-topup-amount">{t('op.players.actions.topUpAmountLabel')}</label>
+      <Field label={t('op.players.actions.topUpAmountLabel')} htmlFor="wallet-topup-amount">
         <input
           id="wallet-topup-amount"
           inputMode="decimal"
@@ -32,7 +31,7 @@ export function WalletZone({ topUpAmount, onChangeTopUpAmount, onTopUp, blockedR
           value={topUpAmount}
           onChange={(event) => onChangeTopUpAmount(event.currentTarget.value)}
         />
-      </div>
+      </Field>
       <Button type="submit" variant="primary" block disabled={blockedReason !== null} aria-describedby={blocked.describedBy}>{t('op.players.actions.topUpBtn')}</Button>
       {blocked.hint}
     </form>

@@ -112,7 +112,6 @@ export function CashOperationsLedger({
       <CashTerminalSplit
           inspectorLabel={t('op.cash.inspector.aria')}
         inspectorOpen={selected !== null}
-        closeLabel={t('common.close')}
         onCloseInspector={() => setSelectedId('')}
         register={<>
           <div className="cash-ledger-search">

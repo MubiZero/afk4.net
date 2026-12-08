@@ -91,7 +91,6 @@ export const organizationAdminTg: Readonly<Record<string, string>> = {
   "auth.forgot.phone.codeField": "Рамз аз SMS",
   "auth.forgot.phone.done": "PIN иваз шуд. Бо PIN-и нав ворид шавед.",
   "auth.forgot.phone.error.expired": "Мӯҳлати рамз гузашт. Рамзи навро дархост кунед.",
-  "auth.forgot.phone.error.fields": "Рамз ва PIN-и нави аз {min} рақам иборатро ворид кунед.",
   "auth.forgot.phone.error.generic": "PIN иваз карда нашуд.",
   "auth.forgot.phone.error.invalidCode": "Рамз нодуруст аст.",
   "auth.forgot.phone.error.invalidPhone": "Рақами телефонро санҷед.",
@@ -158,6 +157,7 @@ export const organizationAdminTg: Readonly<Record<string, string>> = {
   "common.close": "Пӯшидан",
   "common.confirm": "Тасдиқ кардан",
   "common.duration": "{hours, plural, =0 {{minutes} дақ} other {{minutes, plural, =0 {{hours} соат} other {{hours} соат {minutes} дақ}}}}",
+  "common.notifications": "Огоҳиномаҳо",
   "common.retry": "Такрор кардан",
   "common.save": "Нигоҳ доштан",
   "common.saving": "Нигоҳдорӣ…",
@@ -2960,8 +2960,6 @@ export const organizationAdminTg: Readonly<Record<string, string>> = {
   "op.tips.enabled": "Чойпулӣ дар экрани ПК",
   "op.tips.enabledHint": "Баъди сессия бозигар «Чойпулӣ ба Шерзод: 5 · 10 · 20»-ро мебинад. Касе мегирад, ки сменаро кушодааст.",
   "op.tips.moneyHint": "Чойпулӣ даромади клуб нест: клуб онро ба маъмур қарздор аст. Онро дар охири смена дар «Касса → Смена» аз касса додан мумкин аст.",
-  "op.toast.close": "Пӯшидан",
-  "op.toast.region": "Огоҳиномаҳо",
   "operator.connect.action.resolving": "Санҷиш",
   "operator.connect.action.submit": "Идома",
   "operator.connect.error.generic": "Панели AFK4.NET-ро ба клуб пайваст кардан нашуд.",
@@ -3036,6 +3034,5 @@ export const organizationAdminTg: Readonly<Record<string, string>> = {
   "tariffs.col.name": "Ном",
   "tariffs.col.price": "Нарх барои як соат",
   "tariffs.col.rounding": "Гирдкунӣ, дақ",
-  "toast.region": "Огоҳиномаҳо",
   "venue.title": "Толор ва ПК"
 };

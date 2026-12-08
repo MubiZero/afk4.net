@@ -152,7 +152,7 @@ export function BookingDrawer(props: BookingDrawerProps) {
   const hasBalance = draft.clientBalanceMinorUnits !== null;
   const inDebt = (draft.clientDebtMinorUnits ?? 0) > 0;
   const lowBalance = (draft.clientBalanceMinorUnits ?? 0) <= 0;
-  const close = { label: t('common.close'), disabled: busy, onClose: () => { if (!busy) props.onClose(); } };
+  const close = { disabled: busy, onClose: () => { if (!busy) props.onClose(); } };
 
   if (mode === 'create') {
     return (

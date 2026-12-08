@@ -3,9 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import App from './App';
 import { resolvePlatformRoute } from './routing/platformRoute';
 import { clearSession, writeSession, type PlatformAdminSession } from './auth/tokenStore';
-import { ToastProvider } from './components/ui/toast';
 import { I18nProvider } from './i18n/I18nProvider';
-import { ThemeProvider } from './theme/ThemeProvider';
+import { ThemeProvider, ToastProvider } from '@afk4/ui/react';
 
 const originalFetch = globalThis.fetch;
 

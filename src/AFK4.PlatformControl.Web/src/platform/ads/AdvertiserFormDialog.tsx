@@ -1,7 +1,5 @@
 import { AdLimits } from '@afk4/contracts';
-import { Dialog } from '@/components/ui/dialog';
-import { Field } from '@afk4/ui/react';
-import { ErrorBanner } from '@/components/ui/field';
+import { Field, Alert, Dialog } from '@afk4/ui/react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -49,7 +47,7 @@ export function AdvertiserFormDialog({ mode, form, pending, error, onChange, onS
       }
     >
       <div className="mgmt-form">
-        <ErrorBanner message={error} dismissLabel={t('common.close')} />
+        {error ? <Alert spaced icon>{error}</Alert> : null}
 
         <Field
           label={t('platform.ads.advertiser.field.name')}

@@ -160,7 +160,7 @@ export function ClientDrawer({
           onCorrect,
         }),
       }}
-      close={{ label: t('common.close'), onClose }}
+      close={{ onClose }}
       figure={{ label: t('op.players.wallet.balanceLabel'), value: <Money minorUnits={balanceMinorUnits} currencyCode={currencyCode} /> }}
     >
       {/* Неактивному деньги не проводят: ни пополнения, ни долга — только «Активировать» в «⋯». */}

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { I18nProvider } from '@afk4/i18n';
 import { CashMetricStrip, CashRegisterRows, CashTerminalSplit } from './CashTerminalFrame';
 
 afterEach(cleanup);
@@ -42,15 +43,15 @@ describe('CashRegisterRows', () => {
 describe('CashTerminalSplit', () => {
   it('renders a stable inspector and closes it explicitly', () => {
     const onClose = mock();
-    render(<CashTerminalSplit inspectorLabel="Детали выбранной записи" register={<div>Реестр</div>} inspector={<div>Деталь</div>} inspectorOpen closeLabel="Закрыть детали" onCloseInspector={onClose} />);
+    render(<I18nProvider initialLocale="ru"><CashTerminalSplit inspectorLabel="Детали выбранной записи" register={<div>Реестр</div>} inspector={<div>Деталь</div>} inspectorOpen onCloseInspector={onClose} /></I18nProvider>);
     expect(screen.getByLabelText('Детали выбранной записи')).toHaveTextContent('Деталь');
-    fireEvent.click(screen.getByRole('button', { name: 'Закрыть детали' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('closes an open inspector with Escape', () => {
     const onClose = mock(() => {});
-    render(<CashTerminalSplit inspectorLabel="Детали" register={<div>Register</div>} inspector={<div>Detail</div>} inspectorOpen closeLabel="Close" onCloseInspector={onClose} />);
+    render(<I18nProvider initialLocale="ru"><CashTerminalSplit inspectorLabel="Детали" register={<div>Register</div>} inspector={<div>Detail</div>} inspectorOpen onCloseInspector={onClose} /></I18nProvider>);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
   });

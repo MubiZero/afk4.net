@@ -2,7 +2,7 @@ import { describe, it, expect, mock, afterEach, afterAll } from 'bun:test';
 import { StrictMode } from 'react';
 import { act, render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from '../operatorToast';
+import { ToastProvider } from '@afk4/ui/react';
 
 const getCatalog = mock(async () => ([
   { productId: 'p1', name: 'Cola 0.5', sku: 'COLA-05', trackStock: true, stockOnHand: 12, reorderThreshold: 6, avgCostMinorUnits: 400, barcodes: ['111'], price: { currencyCode: 'TJS', minorUnits: 1000 } },

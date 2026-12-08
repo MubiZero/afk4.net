@@ -1,8 +1,8 @@
 import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from '../../../operatorToast';
 import type { BranchGameDto, CatalogGameDto } from '../../../api/clients/games';
+import { ToastProvider } from '@afk4/ui/react';
 
 const organizationId = 'o1';
 

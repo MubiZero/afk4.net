@@ -8,6 +8,7 @@ import type { Feedback, OperatorBackendContext } from '../operatorTypes';
 import type { OperatorTopUpIntentDto } from '../operatorApiClients';
 import { DeferredSkeleton, SkeletonControl, SkeletonLine } from '../LoadingSkeleton';
 import { useShownFor } from '../useShownFor';
+import { Button } from '@afk4/ui/react';
 
 interface TopUpQueueClient {
   listPending(branchId: string): Promise<OperatorTopUpIntentDto[]>;
@@ -129,14 +130,15 @@ export function CashTopUpRequests({
                 {t('op.cash.topups.waitingBank')}
               </span>
             ) : (
-              <button
-                type="button"
-                className="ui-btn ui-btn--primary ui-btn--sm cash-topup-confirm"
+              <Button
+                variant="primary"
+                size="sm"
+                className="cash-topup-confirm"
                 disabled={confirmingId !== null}
                 onClick={() => void confirm(intent)}
               >
                 {t('op.cash.topups.confirm')}
-              </button>
+              </Button>
             )}
           </article>
         );

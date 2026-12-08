@@ -8,6 +8,7 @@ import { getJson, postJson } from '../../api/playerApi';
 import { INTL_LOCALES } from '../../model/offers';
 import { sessionActionErrorKey } from '../../model/session';
 import { Sheet } from '../../ui/Sheet';
+import { Button } from '@afk4/ui/react';
 
 interface EndEarlySheetProps {
   baseUrl: string;
@@ -80,7 +81,7 @@ export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarly
       ) : failed ? (
         <div className="banner banner--danger offers__failed" role="alert">
           <p>{t('playerShell.chooseTime.loadFailed')}</p>
-          <button type="button" className="ui-btn" onClick={() => void load()}>{t('playerShell.chooseTime.retry')}</button>
+          <Button onClick={() => void load()}>{t('playerShell.chooseTime.retry')}</Button>
         </div>
       ) : (
         <ul className="sheet__facts" aria-hidden="true">
@@ -91,12 +92,12 @@ export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarly
 
       {error ? <p className="banner banner--danger" role="alert">{t(error)}</p> : null}
       <footer className="sheet__actions">
-        <button type="button" className="ui-btn" onClick={onClose} disabled={sending}>
+        <Button onClick={onClose} disabled={sending}>
           {t('playerShell.endEarly.cancel')}
-        </button>
-        <button type="button" className="ui-btn ui-btn--primary" disabled={!quote || sending} onClick={() => void end()}>
+        </Button>
+        <Button variant="primary" disabled={!quote || sending} onClick={() => void end()}>
           {sending ? t('playerShell.endEarly.ending') : t('playerShell.endEarly.confirm')}
-        </button>
+        </Button>
       </footer>
     </Sheet>
   );

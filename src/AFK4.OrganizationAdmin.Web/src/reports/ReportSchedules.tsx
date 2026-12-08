@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
-import { Select } from '@afk4/ui/react';
+import { Select, Button } from '@afk4/ui/react';
 import { ReportScreen } from './ReportRangeControls';
 import { useI18n } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
@@ -152,9 +152,9 @@ export function ReportSchedules({ backend }: { backend: OperatorBackendContext |
           </p>
         )}
         {actionError && <p role="alert">{actionError}</p>}
-        <button type="button" className="ui-btn ui-btn--primary" disabled={busy || alreadyScheduled} onClick={() => void create()}>
+        <Button variant="primary" disabled={busy || alreadyScheduled} onClick={() => void create()}>
           {t('op.reports.schedule.create')}
-        </button>
+        </Button>
       </div>
 
       {schedules.length === 0 ? (
@@ -184,17 +184,16 @@ export function ReportSchedules({ backend }: { backend: OperatorBackendContext |
                   onChange={(next) => void update(schedule, { frequency: next })}
                   options={FREQUENCIES.map((item) => ({ value: item.value, label: t(item.labelKey) }))}
                 />
-                <button
-                  type="button"
-                  className="ui-btn ui-btn--sm"
+                <Button
+                  size="sm"
                   disabled={busy}
                   onClick={() => void update(schedule, { isActive: !schedule.isActive })}
                 >
                   {schedule.isActive ? t('op.reports.schedule.pause') : t('op.reports.schedule.resume')}
-                </button>
-                <button type="button" className="ui-btn ui-btn--sm" disabled={busy} onClick={() => void remove(schedule)}>
+                </Button>
+                <Button size="sm" disabled={busy} onClick={() => void remove(schedule)}>
                   {t('op.reports.schedule.remove')}
-                </button>
+                </Button>
               </span>
             </li>
           ))}

@@ -3,11 +3,11 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { chooseOption } from '@afk4/ui/react/testing';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { PlatformApiError } from '@/api/platformTransport';
 import type { CatalogGameDto } from '@/api/types';
 import type { GamesApi } from '@/api/platformClients/games';
 import { GamesScreen } from './GamesScreen';
+import { ToastProvider } from '@afk4/ui/react';
 
 type Client = Pick<GamesApi, 'listGames' | 'createGame' | 'updateGame' | 'steamCover' | 'uploadCover'>;
 

@@ -2,10 +2,10 @@ import { describe, expect, it, mock } from 'bun:test';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { PlatformApiError } from '@/api/platformTransport';
 import type { AdCampaignDto, AdCreativeDto, ModerateAdCreativeRequest, UpsertAdCreativeRequest } from '@/api/types';
 import { AdCampaignPage, type AdCampaignClient } from './AdCampaignPage';
+import { ToastProvider } from '@afk4/ui/react';
 
 const CAMPAIGN_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const ADVERTISER_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';

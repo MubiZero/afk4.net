@@ -1,9 +1,9 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { createAuthenticatedOperatorClients } from '../operatorHelpers';
-import { useToast } from '../operatorToast';
 import type { ProductBarcodeDto } from '../api/clients/settings';
 import type { OperatorBackendContext } from '../operatorTypes';
+import { Button, useToast } from '@afk4/ui/react';
 
 // Секция «Штрих-коды» в карточке товара.
 // Монтируется только при наличии productId (сохранённый товар).
@@ -100,9 +100,9 @@ export function ProductBarcodesSection({
             onChange={(e) => setManualCode(e.currentTarget.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { void addCode(manualCode); } }}
           />
-          <button type="button" className="ui-btn" onClick={() => void addCode(manualCode)}>
+          <Button onClick={() => void addCode(manualCode)}>
             {t('op.barcode.add')}
-          </button>
+          </Button>
         </div>
       )}
     </div>

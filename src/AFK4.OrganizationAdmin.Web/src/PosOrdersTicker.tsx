@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { useDismiss } from '@afk4/ui/react';
+import { useDismiss, useToast } from '@afk4/ui/react';
 import { Check, ChevronRight, Clock, HandPlatter } from 'lucide-react';
 import { createAuthenticatedOperatorClients, formatMinorUnits } from './operatorHelpers';
 import { operatorAccessToken } from './authClient';
@@ -8,7 +8,6 @@ import { createOperatorRealtimeClient, createPreviewOperatorRealtimeClient } fro
 import { projectOperatorError } from './apiErrors';
 import type { OperatorBackendContext } from './operatorTypes';
 import type { ShopOrderDto } from './operatorApiClients';
-import { useToast } from './operatorToast';
 
 const isOpenStatus = (status: string) => status === 'placed' || status === 'accepted';
 const sortByPlacedAt = (orders: ShopOrderDto[]): ShopOrderDto[] =>

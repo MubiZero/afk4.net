@@ -1,8 +1,7 @@
 import type { PlatformApiClient } from '@/api/platformApi';
 import type { OrganizationOwnerInvite } from '@/api/types';
 import { Page } from '@/components/layout/Page';
-import { TabBoundary } from '@/components/shared/TabBoundary';
-import { Tabs } from '@afk4/ui/react';
+import { Tabs, ErrorBoundary } from '@afk4/ui/react';
 import { ErrorState, ForbiddenState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonCard, SkeletonControl, SkeletonLine, SkeletonRows, SkeletonTabs } from '@/components/ui/skeletons';
 import { useI18n, type MessageKey } from '@/i18n/I18nProvider';
@@ -100,7 +99,7 @@ export function OrganizationPage({ client, organizationId, tab, access, initialI
     );
   }
 
-  const boundaryProps = { message: t('platform.organization.tabBoundary.error'), retryLabel: t('platform.organization.tabBoundary.retry') };
+  const boundaryProps = { className: 'management-panel', message: t('platform.organization.tabBoundary.error'), retryLabel: t('platform.organization.tabBoundary.retry') };
   // Панели вкладок и так размонтируются при переключении (каждая — условная ветка), но граница
   // паспорта живёт всё время жизни экрана: её resetKey обязан следить за организацией, иначе
   // застрявшая ошибка переедет на следующего клиента.
@@ -120,8 +119,8 @@ export function OrganizationPage({ client, organizationId, tab, access, initialI
           <div role="tabpanel" className="pc-client-panel">
             {tab === 'clubs' ? (
               <>
-                <TabBoundary {...boundaryProps} resetKey={tabResetKey}><OrganizationHealthSection client={client.organizations} organizationId={organizationId} /></TabBoundary>
-                <TabBoundary {...boundaryProps} resetKey={tabResetKey}>
+                <ErrorBoundary {...boundaryProps} resetKey={tabResetKey}><OrganizationHealthSection client={client.organizations} organizationId={organizationId} /></ErrorBoundary>
+                <ErrorBoundary {...boundaryProps} resetKey={tabResetKey}>
                   <OrganizationClubsTab
                     client={client.pulse}
                     organizationsClient={client.organizations}
@@ -131,34 +130,34 @@ export function OrganizationPage({ client, organizationId, tab, access, initialI
                     canAddBranch={access.canAddBranch}
                     onBranchCreated={branch => apply({ ...organization, branches: [...organization.branches, branch] })}
                   />
-                </TabBoundary>
+                </ErrorBoundary>
               </>
             ) : null}
-            {tab === 'invoices' ? <TabBoundary {...boundaryProps} resetKey={tabResetKey}><OrganizationInvoicesSection
+            {tab === 'invoices' ? <ErrorBoundary {...boundaryProps} resetKey={tabResetKey}><OrganizationInvoicesSection
               client={client.invoices}
               organizationId={organizationId}
               canManage={access.canManageInvoices}
               canManageInvoices={access.canManageInvoices}
-            /></TabBoundary> : null}
+            /></ErrorBoundary> : null}
             {/* Статус клуба меняется только в паспорте справа (решение владельца 29.09): второй
                 переключатель статуса здесь предлагал то же самое другими словами. */}
-            {tab === 'limits' ? <TabBoundary {...boundaryProps} resetKey={tabResetKey}><OrganizationLimitsSection client={client.organizations} organization={organization} onUpdated={apply} /></TabBoundary> : null}
-            {tab === 'updates' ? <TabBoundary {...boundaryProps} resetKey={tabResetKey}><OrganizationUpdateChannelSection client={client.organizations} organization={organization} onUpdated={apply} /></TabBoundary> : null}
+            {tab === 'limits' ? <ErrorBoundary {...boundaryProps} resetKey={tabResetKey}><OrganizationLimitsSection client={client.organizations} organization={organization} onUpdated={apply} /></ErrorBoundary> : null}
+            {tab === 'updates' ? <ErrorBoundary {...boundaryProps} resetKey={tabResetKey}><OrganizationUpdateChannelSection client={client.organizations} organization={organization} onUpdated={apply} /></ErrorBoundary> : null}
             {tab === 'access' ? (
               <>
-                {access.canManageAccess ? <TabBoundary {...boundaryProps} resetKey={tabResetKey}><OrganizationOwnerInvitesSection client={client.organizationOwnerInvites} organizationId={organizationId} branches={organization.branches} initialInvite={initialInvite} /></TabBoundary> : null}
-                {access.canViewSupportNotes ? <TabBoundary {...boundaryProps} resetKey={tabResetKey}><OrganizationSupportNotesSection client={client.supportNotes} organizationId={organizationId} canWrite={access.canManageSupportNotes} /></TabBoundary> : null}
-                {access.canUseSupportAccess ? <TabBoundary {...boundaryProps} resetKey={tabResetKey}><SupportAccessSection client={client.supportAccess} organizationId={organizationId} /></TabBoundary> : null}
+                {access.canManageAccess ? <ErrorBoundary {...boundaryProps} resetKey={tabResetKey}><OrganizationOwnerInvitesSection client={client.organizationOwnerInvites} organizationId={organizationId} branches={organization.branches} initialInvite={initialInvite} /></ErrorBoundary> : null}
+                {access.canViewSupportNotes ? <ErrorBoundary {...boundaryProps} resetKey={tabResetKey}><OrganizationSupportNotesSection client={client.supportNotes} organizationId={organizationId} canWrite={access.canManageSupportNotes} /></ErrorBoundary> : null}
+                {access.canUseSupportAccess ? <ErrorBoundary {...boundaryProps} resetKey={tabResetKey}><SupportAccessSection client={client.supportAccess} organizationId={organizationId} /></ErrorBoundary> : null}
               </>
             ) : null}
-            {tab === 'history' ? <TabBoundary {...boundaryProps} resetKey={tabResetKey}><OrganizationHistoryTab client={client.audit} organizationId={organizationId} /></TabBoundary> : null}
-            {tab === 'dynamics' ? <TabBoundary {...boundaryProps} resetKey={tabResetKey}><OrganizationDynamicsTab client={client.branchDynamics} organizationId={organizationId} branches={organization.branches} /></TabBoundary> : null}
-            {tab === 'offboarding' ? <TabBoundary {...boundaryProps} resetKey={tabResetKey}><OffboardingTab client={client.offboarding} organizationId={organizationId} onPurged={onChanged} /></TabBoundary> : null}
-            {tab === 'features' ? <TabBoundary {...boundaryProps} resetKey={tabResetKey}><OrganizationFeaturesTab client={client.features} organizationId={organizationId} planCode={organization.planCode} canManage={access.canManageFeatures} /></TabBoundary> : null}
+            {tab === 'history' ? <ErrorBoundary {...boundaryProps} resetKey={tabResetKey}><OrganizationHistoryTab client={client.audit} organizationId={organizationId} /></ErrorBoundary> : null}
+            {tab === 'dynamics' ? <ErrorBoundary {...boundaryProps} resetKey={tabResetKey}><OrganizationDynamicsTab client={client.branchDynamics} organizationId={organizationId} branches={organization.branches} /></ErrorBoundary> : null}
+            {tab === 'offboarding' ? <ErrorBoundary {...boundaryProps} resetKey={tabResetKey}><OffboardingTab client={client.offboarding} organizationId={organizationId} onPurged={onChanged} /></ErrorBoundary> : null}
+            {tab === 'features' ? <ErrorBoundary {...boundaryProps} resetKey={tabResetKey}><OrganizationFeaturesTab client={client.features} organizationId={organizationId} planCode={organization.planCode} canManage={access.canManageFeatures} /></ErrorBoundary> : null}
           </div>
         </div>
 
-        <TabBoundary {...boundaryProps} resetKey={organizationId}>
+        <ErrorBoundary {...boundaryProps} resetKey={organizationId}>
           <ClientPassport
             client={{
               organizations: client.organizations,
@@ -171,7 +170,7 @@ export function OrganizationPage({ client, organizationId, tab, access, initialI
             access={access}
             onUpdated={apply}
           />
-        </TabBoundary>
+        </ErrorBoundary>
       </div>
     </Page>
   );

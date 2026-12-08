@@ -2,9 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@afk4/i18n';
 import { chooseOption } from '@afk4/ui/react/testing';
-import { ToastProvider } from '../../operatorToast';
 import { permissionNames } from '../../operatorPermissions';
 import type { PosProductDto } from '../../operatorApiClients';
+import { ToastProvider } from '@afk4/ui/react';
 
 const createProductCategory = mock(async () => ({ categoryId: 'cat-new' }));
 const createProduct = mock(async () => ({

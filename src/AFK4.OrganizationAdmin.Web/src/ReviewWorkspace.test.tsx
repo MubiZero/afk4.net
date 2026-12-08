@@ -1,8 +1,8 @@
 import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from './operatorToast';
 import { PlatformApiError } from './platformApi';
+import { ToastProvider } from '@afk4/ui/react';
 
 const pendingRequest = {
   moneyActionRequestId: 'ma-1', organizationId: 'o', branchId: 'b1', shiftId: 'sh-1',

@@ -531,27 +531,6 @@ button {
 
 
 
-.field__phone {
-  display: flex;
-  align-items: stretch;
-}
-
-.field__prefix {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 0.9rem;
-  border: 1px solid var(--border-control);
-  border-right: 0;
-  border-radius: var(--control-radius) 0 0 var(--control-radius);
-  background: var(--surface-card);
-  color: var(--text-secondary);
-}
-
-
-.field__phone .ui-input {
-  border-radius: 0 var(--control-radius) var(--control-radius) 0;
-}
-
 .field__input--pin {
   letter-spacing: 0.6em;
 }

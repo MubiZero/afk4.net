@@ -4,10 +4,10 @@ import { useI18n } from '@afk4/i18n';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { SeatSummary } from '../operatorData';
 import { createAuthenticatedOperatorClients, tariffPriceForMinutes } from '../operatorHelpers';
-import { useToast } from '../operatorToast';
 import { offlineDeskClient, type OfflineDeskClient } from './offlineDeskClient';
 import { readCategoryDirectory } from '../posCategoryDirectory';
 import { readOfflineDeskCache, writeOfflineDeskCache, type OfflineDeskCache, type OfflineProduct } from './offlineCache';
+import { useToast } from '@afk4/ui/react';
 import {
   currentOfflineShift,
   extensionPrice,

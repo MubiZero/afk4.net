@@ -1,7 +1,7 @@
 import { useState, type JSX } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { formatDateParts } from '@afk4/formatting';
-import { Money } from '@afk4/ui/react';
+import { Money, Button } from '@afk4/ui/react';
 import type { OperatorBackendContext, WorkspaceId } from '../operatorTypes';
 import { ReportBody, ReportFiguresSkeleton, ReportRangeControls, ReportScreen } from './ReportRangeControls';
 import { SkeletonLine } from '../LoadingSkeleton';
@@ -52,7 +52,7 @@ export function SummaryReport({ backend, onNavigate }: { backend: OperatorBacken
             {data.attentionTotalCount > data.attentionItems.length ? <p>{t('op.reports.summary.more', { count: data.attentionTotalCount - data.attentionItems.length })}</p> : null}
           </section>
           <section className="reports-trend"><div><strong>{t('op.reports.summary.trend')}</strong></div><div className="reports-trend-points">{data.trend.map((point) => <div key={point.date}><span>{trendDayLabel(point.date, locale)}</span><strong><Money minorUnits={point.netRevenue.minorUnits} currencyCode={point.netRevenue.currencyCode} /></strong></div>)}</div></section>
-          {data.activeShift ? <section className="reports-active-shift"><div><span>{t('op.reports.summary.provisional')}</span><strong>{t('op.reports.summary.activeShift')}</strong><small>{formatDate(data.activeShift.openedAtUtc)}</small></div><button type="button" className="ui-btn" onClick={() => onNavigate('cash')}>{t('op.reports.summary.goToShift')}</button></section> : null}
+          {data.activeShift ? <section className="reports-active-shift"><div><span>{t('op.reports.summary.provisional')}</span><strong>{t('op.reports.summary.activeShift')}</strong><small>{formatDate(data.activeShift.openedAtUtc)}</small></div><Button onClick={() => onNavigate('cash')}>{t('op.reports.summary.goToShift')}</Button></section> : null}
         </div> : null}
       </ReportBody>
     </ReportScreen>

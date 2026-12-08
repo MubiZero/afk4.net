@@ -4,6 +4,7 @@ import { ReviewHideReasonNames, ReviewLimits } from '@afk4/contracts';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { projectOperatorError } from '../../../apiErrors';
 import type { BranchReviewDto, ReviewHideReasonName } from '../../../api/clients/reviews';
+import { Button } from '@afk4/ui/react';
 
 const REASON_KEY: Record<ReviewHideReasonName, MessageKey> = {
   [ReviewHideReasonNames.Insult]: 'op.reviews.hide.reason.insult',
@@ -104,12 +105,12 @@ export function ReviewItem({ review, actions }: { review: BranchReviewDto; actio
             onChange={(event) => setMode({ kind: 'reply', draft: event.currentTarget.value })}
           />
           <div className="reviews-editor-actions">
-            <button type="submit" className="ui-btn ui-btn--sm ui-btn--primary" disabled={busy || mode.draft.trim() === ''}>
+            <Button type="submit" variant="primary" size="sm" disabled={busy || mode.draft.trim() === ''}>
               {t('op.reviews.reply.send')}
-            </button>
-            <button type="button" className="ui-btn ui-btn--sm" disabled={busy} onClick={() => setMode({ kind: 'idle' })}>
+            </Button>
+            <Button size="sm" disabled={busy} onClick={() => setMode({ kind: 'idle' })}>
               {t('op.reviews.cancel')}
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -140,12 +141,12 @@ export function ReviewItem({ review, actions }: { review: BranchReviewDto; actio
             </div>
           </fieldset>
           <div className="reviews-editor-actions">
-            <button type="submit" className="ui-btn ui-btn--sm ui-btn--danger" disabled={busy || mode.reason === null}>
+            <Button type="submit" variant="danger" size="sm" disabled={busy || mode.reason === null}>
               {t('op.reviews.hide.confirm')}
-            </button>
-            <button type="button" className="ui-btn ui-btn--sm" disabled={busy} onClick={() => setMode({ kind: 'idle' })}>
+            </Button>
+            <Button size="sm" disabled={busy} onClick={() => setMode({ kind: 'idle' })}>
               {t('op.reviews.cancel')}
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -154,12 +155,12 @@ export function ReviewItem({ review, actions }: { review: BranchReviewDto; actio
         <div className="reviews-confirm" role="group" aria-label={t('op.reviews.reply.remove')}>
           <p>{t('op.reviews.reply.removeConfirm')}</p>
           <div className="reviews-item-actions">
-            <button type="button" className="ui-btn ui-btn--sm ui-btn--danger" disabled={busy} onClick={() => void run(() => actions.reply(review, ''))}>
+            <Button variant="danger" size="sm" disabled={busy} onClick={() => void run(() => actions.reply(review, ''))}>
               {t('op.reviews.reply.remove')}
-            </button>
-            <button type="button" className="ui-btn ui-btn--sm" disabled={busy} onClick={() => setMode({ kind: 'idle' })}>
+            </Button>
+            <Button size="sm" disabled={busy} onClick={() => setMode({ kind: 'idle' })}>
               {t('op.reviews.cancel')}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -168,24 +169,24 @@ export function ReviewItem({ review, actions }: { review: BranchReviewDto; actio
 
       {actions && mode.kind === 'idle' && (
         <div className="reviews-item-actions">
-          <button type="button" className="ui-btn ui-btn--sm" onClick={() => setMode({ kind: 'reply', draft: review.reply ?? '' })}>
+          <Button size="sm" onClick={() => setMode({ kind: 'reply', draft: review.reply ?? '' })}>
             {review.reply ? t('op.reviews.reply.edit') : t('op.reviews.reply')}
-          </button>
+          </Button>
           {review.reply && (
-            <button type="button" className="ui-btn ui-btn--sm" disabled={busy} onClick={() => setMode({ kind: 'removeReply' })}>
+            <Button size="sm" disabled={busy} onClick={() => setMode({ kind: 'removeReply' })}>
               {t('op.reviews.reply.remove')}
-            </button>
+            </Button>
           )}
           {review.comment && (hidden
             ? (
-              <button type="button" className="ui-btn ui-btn--sm" disabled={busy} onClick={() => void run(() => actions.show(review))}>
+              <Button size="sm" disabled={busy} onClick={() => void run(() => actions.show(review))}>
                 {t('op.reviews.show')}
-              </button>
+              </Button>
             )
             : (
-              <button type="button" className="ui-btn ui-btn--sm" onClick={() => setMode({ kind: 'hide', reason: null })}>
+              <Button size="sm" onClick={() => setMode({ kind: 'hide', reason: null })}>
                 {t('op.reviews.hide')}
-              </button>
+              </Button>
             ))}
         </div>
       )}

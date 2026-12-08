@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '../i18n/I18nProvider';
-import { ThemeProvider } from '../theme/ThemeProvider';
+import { ThemeProvider } from '@afk4/ui/react';
 import { SignIn } from './SignIn';
 import { CLOCK_SKEW_TOLERANCE_MS } from './useChallengeExpiry';
 import type { PlatformApiClient } from '../api/platformApi';

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Select } from '@afk4/ui/react';
+import { Select, Button, Dialog } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
-import { PanelModal } from '../PanelModal';
 import { SessionStartForm, SessionStartSkeleton, createSessionStartSelection, type SessionStartSelection } from '../session/SessionStartForm';
 import { DeferredSkeleton, SkeletonControl, SkeletonLine } from '../LoadingSkeleton';
 import { createAuthenticatedOperatorClients, serverBillingMode } from '../operatorHelpers';
@@ -116,7 +115,7 @@ export function ClientSessionModal({ backend, player, currencyCode, onClose, onS
   };
 
   return (
-    <PanelModal
+    <Dialog
       title={t('op.players.session.title')}
       subtitle={player.name}
       onClose={onClose}
@@ -169,17 +168,16 @@ export function ClientSessionModal({ backend, player, currencyCode, onClose, onS
 
           <div className="critical-confirmation-actions">
             <button type="button" disabled={busy} onClick={onClose}>{t('common.cancel')}</button>
-            <button
-              type="button"
-              className="ui-btn ui-btn--primary"
+            <Button
+              variant="primary"
               disabled={busy || !formValid || selectedSeat === null}
               onClick={() => void start()}
             >
               {t('op.players.session.start')}
-            </button>
+            </Button>
           </div>
         </div>
       )}
-    </PanelModal>
+    </Dialog>
   );
 }

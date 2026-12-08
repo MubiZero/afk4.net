@@ -4,6 +4,7 @@ import type { LedgerEntryDto } from '../operatorApiClients';
 import { EmptyState, Skeleton } from '../operatorPrimitives';
 import { LedgerRow } from './LedgerRow';
 import { ledgerTypeLabel, projectLedgerEntry } from './playersModel';
+import { Button } from '@afk4/ui/react';
 
 // Курируемый набор ключевых типов для фильтр-чипов (метки — через ledgerTypeLabel → ledger.type.*).
 // Полный список значений в AFK4.Shared.Contracts/Billing/LedgerEntryTypeNames; здесь только частые.
@@ -119,9 +120,9 @@ export function HistorySection({
             })}
           </div>
           {!isMini && hasMore && (
-            <button type="button" className="ui-btn ui-btn--block clients-history-more" disabled={loading} onClick={onLoadMore}>
+            <Button block className="clients-history-more" disabled={loading} onClick={onLoadMore}>
               <RefreshCw size={14} aria-hidden="true" />{t('op.players.history.loadMore')}
-            </button>
+            </Button>
           )}
         </>
       )}

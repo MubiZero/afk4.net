@@ -1,6 +1,7 @@
 // Тосты обеих админок: до трёх на экране, остальные ждут; ошибка висит, пока её не закроют.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle2, Info, X, XCircle, type LucideIcon } from 'lucide-react';
+import { useI18n } from '@afk4/i18n';
 
 export type ToastTone = 'success' | 'error' | 'info';
 export interface ToastAction { label: string; onClick: () => void }
@@ -30,10 +31,8 @@ export function useToast(): ToastApi {
   return api;
 }
 
-// Подписи приходят пропсом: кит не зависит от словарей приложений.
-export interface ToastLabels { region: string; close: string }
-
-export function ToastProvider({ labels, children }: { labels: ToastLabels; children: ReactNode }) {
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
   const [toasts, setToasts] = useState<ActiveToast[]>([]);
   const seq = useRef(0);
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
@@ -91,16 +90,17 @@ export function ToastProvider({ labels, children }: { labels: ToastLabels; child
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className="toast-viewport" role="region" aria-label={labels.region}>
+      <div className="toast-viewport" role="region" aria-label={t('common.notifications')}>
         {visible.map((toast) => (
-          <ToastCard key={toast.id} toast={toast} closeLabel={labels.close} onDismiss={() => dismiss(toast.id)} />
+          <ToastCard key={toast.id} toast={toast} onDismiss={() => dismiss(toast.id)} />
         ))}
       </div>
     </ToastContext.Provider>
   );
 }
 
-function ToastCard({ toast, closeLabel, onDismiss }: { toast: ActiveToast; closeLabel: string; onDismiss: () => void }) {
+function ToastCard({ toast, onDismiss }: { toast: ActiveToast; onDismiss: () => void }) {
+  const { t } = useI18n();
   const Icon = TONE_ICON[toast.tone];
   const isError = toast.tone === 'error';
   return (
@@ -112,7 +112,7 @@ function ToastCard({ toast, closeLabel, onDismiss }: { toast: ActiveToast; close
           {toast.action.label}
         </button>
       ) : null}
-      <button type="button" className="toast-close" aria-label={closeLabel} onClick={onDismiss}>
+      <button type="button" className="toast-close" aria-label={t('common.close')} onClick={onDismiss}>
         <X size={16} aria-hidden="true" />
       </button>
     </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { useI18n } from '@afk4/i18n';
 import { CloseButton } from './Button';
 
 // Модальное окно забирает экран целиком, поэтому оно обязано забрать и фокус: иначе человек с
@@ -73,27 +74,35 @@ export function useEscapeToClose(onClose: () => void, enabled = true) {
   }, [enabled, onClose]);
 }
 
-// Центрированное окно .panel-modal поверх всего приложения (портал в body): закрытие по ✕,
-// Escape и клику по фону. Пока идёт необратимое действие (closeDisabled), закрыть нельзя ничем.
-export function Dialog({
-  title,
-  subtitle,
-  tone,
-  closeLabel,
-  closeDisabled = false,
-  onClose,
-  children,
-  footer
-}: {
+interface DialogProps {
   title: string;
   subtitle?: string;
   tone?: 'warning' | 'danger';
-  closeLabel: string;
   closeDisabled?: boolean;
   onClose: () => void;
   children?: ReactNode;
   footer?: ReactNode;
-}) {
+  /** Окно, которое экран держит всегда и показывает по флагу: так проще, чем `{open ? <Dialog/> : null}`. */
+  open?: boolean;
+}
+
+// Центрированное окно .panel-modal поверх всего приложения (портал в body): закрытие по ✕,
+// Escape и клику по фону. Пока идёт необратимое действие (closeDisabled), закрыть нельзя ничем.
+// Подпись ✕ — общее «Закрыть» из словаря, окно берёт её само.
+export function Dialog({ open = true, ...props }: DialogProps) {
+  return open ? <OpenDialog {...props} /> : null;
+}
+
+function OpenDialog({
+  title,
+  subtitle,
+  tone,
+  closeDisabled = false,
+  onClose,
+  children,
+  footer
+}: Omit<DialogProps, 'open'>) {
+  const { t } = useI18n();
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogFocus(dialogRef, true);
   useEscapeToClose(onClose, !closeDisabled);
@@ -113,7 +122,7 @@ export function Dialog({
             <strong>{title}</strong>
             {subtitle && <span>{subtitle}</span>}
           </div>
-          <CloseButton label={closeLabel} disabled={closeDisabled} onClick={onClose} data-dialog-close="" />
+          <CloseButton label={t('common.close')} disabled={closeDisabled} onClick={onClose} data-dialog-close="" />
         </header>
         <div className="panel-modal-body">{children}</div>
         {footer !== undefined && <div className="panel-modal-foot">{footer}</div>}

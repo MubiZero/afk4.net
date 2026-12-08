@@ -1,5 +1,6 @@
 import { Fragment, useId } from 'react';
 import type { ReactNode } from 'react';
+import { useI18n } from '@afk4/i18n';
 import { CloseButton } from './Button';
 import { RowActions, type RowAction } from './RowActions';
 import { cx } from './cx';
@@ -20,7 +21,7 @@ export function Inspector({ title, status, subtitle, menu, close, figure, footer
   subtitle?: ReactNode;
   menu?: { label: string; actions: RowAction[] };
   /** `disabled` — пока идёт команда: закрыть карточку посреди записи значит потерять её исход. */
-  close?: { label: string; onClose: () => void; disabled?: boolean };
+  close?: { onClose: () => void; disabled?: boolean };
   figure?: { label: string; value: ReactNode; hint?: ReactNode };
   /** Кнопка формы (обычно «Сохранить») — вне прокрутки тела, всегда на виду внизу панели, а не
    *  последней строкой под длинной формой, до которой надо доскроллить. */
@@ -42,7 +43,7 @@ export function Inspector({ title, status, subtitle, menu, close, figure, footer
         {menu !== undefined || close !== undefined ? (
           <div className="ui-inspector-head-actions">
             {menu !== undefined ? <RowActions label={menu.label} actions={menu.actions} /> : null}
-            {close !== undefined ? <CloseButton label={close.label} disabled={close.disabled} onClick={close.onClose} /> : null}
+            {close !== undefined ? <InspectorClose disabled={close.disabled} onClose={close.onClose} /> : null}
           </div>
         ) : null}
       </div>
@@ -111,3 +112,8 @@ function Section({ label, children }: { label: string; children: ReactNode }) {
 Inspector.Actions = Actions;
 Inspector.Facts = Facts;
 Inspector.Section = Section;
+
+function InspectorClose({ disabled, onClose }: { disabled?: boolean; onClose: () => void }) {
+  const { t } = useI18n();
+  return <CloseButton label={t('common.close')} disabled={disabled} onClick={onClose} />;
+}

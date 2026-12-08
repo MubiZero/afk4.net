@@ -88,6 +88,16 @@ export function localPhoneDigits(value: string): string {
   return (digits.startsWith(PHONE_COUNTRY_CODE) ? digits.slice(PHONE_COUNTRY_CODE.length) : digits).slice(0, 9);
 }
 
+/** Номер набран целиком: девять локальных цифр. Больше человек ввести не сможет, меньше — не дозвонишься. */
+export function isCompleteLocalPhone(value: string): boolean {
+  return localPhoneDigits(value).length === 9;
+}
+
+/** Что-то набрано, но не целиком: тут и пора подсказать, а пустое поле ругать рано. */
+export function isIncompleteLocalPhone(value: string): boolean {
+  return value.trim().length > 0 && !isCompleteLocalPhone(value);
+}
+
 /** Маска локальной части «93 738 00 70» (2-3-2-2). Префикс +992 живёт вне поля ввода. */
 export function formatLocal(value: string): string {
   const local = localPhoneDigits(value);
@@ -118,6 +128,13 @@ export function formatLocalWithPrefix(value: string): string {
 export function displayPhone(value: string): string {
   const digits = value.replace(/\D/g, '');
   return digits.length === 12 && digits.startsWith(PHONE_COUNTRY_CODE) ? formatLocalWithPrefix(digits) : value;
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
+
+/** Похоже на почту: «имя@домен.зона». Настоящий адрес проверяет письмо, здесь только ловим опечатку. */
+export function isEmail(value: string): boolean {
+  return EMAIL_PATTERN.test(value.trim());
 }
 
 /** Минута суток как «09:30»: так время видит человек, а сервер хранит число от 0. Границы суток проверяет вызывающий. */

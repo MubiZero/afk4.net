@@ -842,9 +842,21 @@ label.ui-field,
   color: var(--danger-text);
   font-size: var(--alert-font);
   font-weight: 700;
+  margin: 0;
 }
 
 .ui-alert svg { flex: 0 0 auto; }
+
+.ui-alert-dismiss {
+  margin-left: auto;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 
 /* Плашка внутри рабочей области отбивается от соседей; на экране входа и в мастере отступ
    задаёт сам экран. */
@@ -1047,4 +1059,19 @@ label.ui-field,
   .ui-menu-item {
     transition-duration: 0.01ms;
   }
+}
+
+/* Падение отрисовки (ErrorBoundary): приложение без адресной строки и без кнопки «обновить» не должно
+   оставлять человека с пустым белым окном — сообщение и «Попробовать ещё раз». */
+.ui-crash {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  max-width: 520px;
+  margin: auto;
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--text-secondary);
 }

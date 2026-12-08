@@ -6,6 +6,7 @@ import { formatMoney } from '@afk4/money';
 import { ApiError, useAttemptKey } from '@afk4/http';
 import { getJson, postJson } from '../../api/playerApi';
 import { INTL_LOCALES } from '../../model/offers';
+import { Button } from '@afk4/ui/react';
 
 const tipPath = (sessionId: string) => `/api/me/visits/${sessionId}/tip`;
 
@@ -75,21 +76,20 @@ export function TipPanel({
         <div className="tip__confirm">
           <p>{t('playerShell.tip.confirm', { amount: money(state.amount) })}</p>
           <div className="tip__actions">
-            <button type="button" className="ui-btn" disabled={state.kind === 'sending'} onClick={() => setState({ kind: 'choose' })}>
+            <Button disabled={state.kind === 'sending'} onClick={() => setState({ kind: 'choose' })}>
               {t('playerShell.tip.cancel')}
-            </button>
-            <button type="button" className="ui-btn ui-btn--primary" disabled={state.kind === 'sending'} onClick={() => void send(state.amount)}>
+            </Button>
+            <Button variant="primary" disabled={state.kind === 'sending'} onClick={() => void send(state.amount)}>
               {state.kind === 'sending' ? t('playerShell.tip.sending') : t('playerShell.tip.send')}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         <div className="tip__amounts" role="group" aria-label={t('playerShell.tip.title', { name })}>
           {offer.presets.map((preset) => (
-            <button
+            <Button
               key={preset.minorUnits}
-              type="button"
-              className="ui-btn tip__amount"
+              className="tip__amount"
               // Не хватает баланса — сумма серая: нажать её значило бы получить отказ.
               disabled={preset.minorUnits > offer.balance.minorUnits}
               onClick={() => {
@@ -97,7 +97,7 @@ export function TipPanel({
               }}
             >
               {money(preset)}
-            </button>
+            </Button>
           ))}
         </div>
       )}

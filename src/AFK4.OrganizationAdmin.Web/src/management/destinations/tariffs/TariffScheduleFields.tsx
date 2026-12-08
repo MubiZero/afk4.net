@@ -1,4 +1,5 @@
 import { useI18n } from '@afk4/i18n';
+import { Button } from '@afk4/ui/react';
 
 import {
   DAY_LABEL_KEYS,
@@ -64,16 +65,16 @@ export function TariffScheduleFields({
 
       <div className="mgmt-day-toggles" role="group" aria-label={t('op.management.tariffs.schedule.days')}>
         {DAY_LABEL_KEYS.map((labelKey, index) => (
-          <button
+          <Button
             key={labelKey}
-            type="button"
-            className={`ui-btn ui-btn--sm${isDaySelected(value.daysMask, index) ? ' is-selected' : ''}`}
+            size="sm"
+            className={isDaySelected(value.daysMask, index) ? 'is-selected' : undefined}
             aria-pressed={isDaySelected(value.daysMask, index)}
             disabled={disabled}
             onClick={() => onChange({ ...value, daysMask: toggleDay(value.daysMask, index) })}
           >
             {t(labelKey)}
-          </button>
+          </Button>
         ))}
       </div>
 

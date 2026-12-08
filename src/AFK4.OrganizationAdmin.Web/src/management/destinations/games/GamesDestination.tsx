@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Gamepad2, Trash2 } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
 import { ManagementScreen, ScreenAction } from '../../ManagementScreen';
-import { Button, Select } from '@afk4/ui/react';
+import { Button, Select, useToast } from '@afk4/ui/react';
 import { MgmtTable } from '../../kit/MgmtTable';
 import { MgmtDrawer } from '../../kit/MgmtDrawer';
 import { CriticalActionConfirmation, EmptyState } from '../../../operatorPrimitives';
@@ -11,7 +11,6 @@ import { DeferredSkeleton, SkeletonTable } from '../../../LoadingSkeleton';
 import { createAuthenticatedOperatorClients } from '../../../operatorHelpers';
 import { hasPermission, permissionNames } from '../../../operatorPermissions';
 import { projectOperatorError } from '../../../apiErrors';
-import { useToast } from '../../../operatorToast';
 import type { BranchGameDto, CatalogGameDto } from '../../../api/clients/games';
 import type { DestinationProps } from '../types';
 import {
@@ -289,9 +288,9 @@ export function GamesDestination({ backend, session, onDirtyChange }: Destinatio
             onClose={close}
             footer={canManage ? (
               <div className="mgmt-form-actions">
-                <button type="button" className="ui-btn ui-btn--primary" disabled={saving} onClick={() => void save()}>
+                <Button variant="primary" disabled={saving} onClick={() => void save()}>
                   {t('op.games.save')}
-                </button>
+                </Button>
               </div>
             ) : undefined}
           >

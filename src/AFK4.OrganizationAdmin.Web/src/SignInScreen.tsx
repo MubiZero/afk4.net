@@ -1,5 +1,5 @@
-import { AlertTriangle, ArrowLeft, ArrowRight } from 'lucide-react';
-import { Button, Spinner } from '@afk4/ui/react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { Button, Spinner, Alert, Field, PhoneField } from '@afk4/ui/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { PIN_LENGTH, StaffSignInStepNames, type StaffSignInStepName } from '@afk4/contracts';
@@ -10,7 +10,7 @@ import { isGuid } from './operatorHelpers';
 import { AuthFrame } from './AuthFrame';
 import { PinBoxes } from './auth/PinBoxes';
 import { projectFirstSignInError, projectPinSignInError, projectNextStepError } from './auth/signInErrors';
-import { formatLocal, formatLocalWithPrefix, fullPhoneDigits, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
+import { formatLocalWithPrefix, fullPhoneDigits, isCompleteLocalPhone, isEmail, isIncompleteLocalPhone } from '@afk4/formatting';
 
 /**
  * Вход в два шага: сначала номер, потом шесть клеток.
@@ -31,7 +31,6 @@ type Step =
   | { kind: 'newPin'; code: string }
   | { kind: 'repeatPin'; code: string; pin: string };
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export interface SignInActions {
   nextStep: (phoneNumber: string) => Promise<StaffSignInStepName>;
@@ -75,12 +74,13 @@ export function SignInScreen({
     setError(hostError);
   }, [hostError]);
 
-  const phoneComplete = localPhoneDigits(phone).length === 9;
+  
+  const phoneComplete = isCompleteLocalPhone(phone);
   const phoneNumber = fullPhoneDigits(phone);
   const trimmedLogin = login.trim();
-  const loginLooksLikeBadEmail = trimmedLogin.includes('@') && !EMAIL_RE.test(trimmedLogin);
+  const loginLooksLikeBadEmail = trimmedLogin.includes('@') && !isEmail(trimmedLogin);
   const identityHint =
-    step.kind === 'phone' && touched && phone.trim().length > 0 && !phoneComplete
+    step.kind === 'phone' && touched && isIncompleteLocalPhone(phone)
       ? t('op.auth.hint.phone')
       : step.kind === 'login' && touched && loginLooksLikeBadEmail
         ? t('op.auth.hint.email')
@@ -236,7 +236,7 @@ export function SignInScreen({
             ))}
           </div>
 
-          <ErrorAlert message={chooseClubError} />
+          {chooseClubError !== null && <Alert icon>{chooseClubError}</Alert>}
 
           <button
             type="button"
@@ -259,25 +259,26 @@ export function SignInScreen({
     return (
       <AuthPanel title={t('op.shell.signInTitle')} subtitle={t('op.auth.signInSubtitle')}>
         <form className="auth-form" onSubmit={byPhone ? submitPhone : submitLogin} noValidate>
-          <label className="ui-field">
-            <span className="ui-field-label">{byPhone ? t('op.auth.field.phone') : t('op.auth.field.credentials')}</span>
-            <div className={byPhone ? 'ui-phone-field' : undefined}>
-              {byPhone && <span className="ui-phone-prefix" aria-hidden>{PHONE_PREFIX}</span>}
+          {byPhone ? (
+            <PhoneField
+              label={t('op.auth.field.phone')}
+              value={phone}
+              onChange={(formatted) => { setPhone(formatted); setError(null); }}
+              onBlur={() => setTouched(true)}
+              hint={identityHint}
+              autoComplete="username"
+              autoFocus
+              disabled={isBusy}
+            />
+          ) : (
+            <Field label={t('op.auth.field.credentials')} htmlFor="operator-login">
               <input
-                // key пересоздаёт поле на смене способа — сбрасывает автозаполнение и маску.
-                key={step.kind}
-                className={byPhone ? 'ui-phone-input' : undefined}
-                type={byPhone ? 'tel' : 'text'}
-                inputMode={byPhone ? 'tel' : undefined}
-                value={byPhone ? phone : login}
-                onChange={(event) => {
-                  const value = event.currentTarget.value;
-                  if (byPhone) setPhone(formatLocal(value));
-                  else setLogin(value);
-                  setError(null);
-                }}
+                id="operator-login"
+                type="text"
+                value={login}
+                onChange={(event) => { setLogin(event.currentTarget.value); setError(null); }}
                 onBlur={() => setTouched(true)}
-                placeholder={byPhone ? '93 738 00 70' : 'name@example.com'}
+                placeholder="name@example.com"
                 autoComplete="username"
                 spellCheck={false}
                 autoFocus
@@ -285,13 +286,13 @@ export function SignInScreen({
                 aria-invalid={identityHint !== null}
                 aria-describedby={identityHint !== null ? 'operator-identity-hint' : undefined}
               />
-            </div>
-            {identityHint !== null && (
-              <span id="operator-identity-hint" className="ui-field-hint">{identityHint}</span>
-            )}
-          </label>
+              {identityHint !== null && (
+                <span id="operator-identity-hint" className="ui-field-hint">{identityHint}</span>
+              )}
+            </Field>
+          )}
 
-          <ErrorAlert message={error} />
+          {error !== null && <Alert icon>{error}</Alert>}
 
           <Button type="submit" variant="primary" block busy={isBusy} disabled={isChecking}>
             <span>{t('op.auth.next')}</span>
@@ -362,7 +363,7 @@ export function SignInScreen({
           )}
         </p>
 
-        <ErrorAlert id={errorId} message={error} />
+        {error !== null && <Alert id={errorId} icon>{error}</Alert>}
 
         {step.kind === 'pin' && (
           <button
@@ -431,12 +432,3 @@ function AuthPanel({ title, subtitle, children }: { title: string; subtitle: str
   );
 }
 
-function ErrorAlert({ id, message }: { id?: string; message: string | null }) {
-  if (message === null) return null;
-  return (
-    <div id={id} className="ui-alert" role="alert">
-      <AlertTriangle size={16} aria-hidden />
-      <span>{message}</span>
-    </div>
-  );
-}

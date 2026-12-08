@@ -4,12 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ErrorState, EmptyState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonLine } from '@/components/ui/skeletons';
-import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { SupportNotesApi } from '@/api/platformClients/supportNotes';
 import type { OrganizationSupportNote } from '@/api/types';
 import { useLoadable } from '../useLoadable';
+import { Field, useToast } from '@afk4/ui/react';
 
 type Client = Pick<SupportNotesApi, 'listSupportNotes' | 'createSupportNote' | 'updateSupportNote'>;
 
@@ -65,10 +65,9 @@ export function OrganizationSupportNotesSection({ client, organizationId, canWri
       <CardHeader><CardTitle>{t('platform.organization.section.notes')}</CardTitle></CardHeader>
       <CardContent>
         {canWrite ? <div>
-          <label className="ui-field">
-            <span>{t('platform.organization.notes.newNote')}</span>
+          <Field label={t('platform.organization.notes.newNote')}>
             <Textarea aria-label={t('platform.organization.notes.newNote')} rows={3} maxLength={4000} value={draft} onChange={e => setDraft(e.target.value)} />
-          </label>
+          </Field>
           <p className="mgmt-drawer-hint">{t('platform.organization.notes.hint')}</p>
           <div>
             <Button onClick={() => void create()} disabled={creating || draft.trim().length === 0}>{t('platform.organization.notes.add')}</Button>

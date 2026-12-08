@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { AlertTriangle, Building2, LogOut, RefreshCw } from 'lucide-react';
-import { Button } from '@afk4/ui/react';
+import { Building2, LogOut, RefreshCw } from 'lucide-react';
+import { Button, Alert } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { projectOperatorError } from './apiErrors';
 import { AuthFrame } from './AuthFrame';
@@ -58,10 +58,7 @@ export function NoActiveBranchScreen(props:
         )}
 
         {recheck.status === 'failed' && (
-          <div className="ui-alert" role="alert">
-            <AlertTriangle size={17} aria-hidden="true" />
-            <span>{recheck.detail}</span>
-          </div>
+          <Alert icon>{recheck.detail}</Alert>
         )}
 
         {isStaff && (

@@ -2,9 +2,8 @@ import { parseMoneyInput } from '@afk4/money';
 import { useState } from 'react';
 import { Minus, Plus, WifiOff } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
-import { Button, Money } from '@afk4/ui/react';
+import { Button, Money, useToast } from '@afk4/ui/react';
 import { formatTime } from '../operatorHelpers';
-import { useToast } from '../operatorToast';
 import type { OfflineProduct } from './offlineCache';
 import { useOfflineDeskContext, type OfflineDesk } from './useOfflineDesk';
 
