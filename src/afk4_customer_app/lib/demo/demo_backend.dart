@@ -248,8 +248,11 @@ class DemoBackend extends http.BaseClient {
     return _begin(tariff, minutes, seatName: 'ПК 07');
   }
 
+  /// Как TariffBilling.AmountForMinutes на сервере: цена за час, половина единицы округляется вверх.
+  static int _cost(TariffOptionDto tariff, int minutes) => (minutes * tariff.pricePerHourMinorUnits + 30) ~/ 60;
+
   (Object?, int) _begin(TariffOptionDto tariff, int minutes, {required String seatName}) {
-    final cost = minutes * tariff.pricePerMinuteMinorUnits;
+    final cost = _cost(tariff, minutes);
     if (cost > walletBalance) return ({'error': 'insufficient_funds'}, 409);
     walletBalance -= cost;
     _ledger.add(_entry('gameplay_charge', -cost, _now, seconds: minutes * 60));
@@ -268,7 +271,6 @@ class DemoBackend extends http.BaseClient {
   (Object?, int) _sessionRoute(String method, String sessionId, String action, Map<String, dynamic> body) {
     final session = _session;
     if (session == null || session.id != sessionId) return ({'error': 'session_not_found'}, 404);
-    final perMinute = session.tariff.pricePerMinuteMinorUnits;
     return switch ((method, action)) {
       ('GET', 'extend-offers') => (
           PlayerExtendOffersDto(
@@ -280,9 +282,9 @@ class DemoBackend extends http.BaseClient {
                   minutes: minutes,
                   billableMinutes: minutes,
                   endsAtUtc: session.endsAt.add(Duration(minutes: minutes)),
-                  amount: DemoData.money(minutes * perMinute),
-                  balanceAfter: DemoData.money(walletBalance - minutes * perMinute),
-                  affordable: minutes * perMinute <= walletBalance,
+                  amount: DemoData.money(_cost(session.tariff, minutes)),
+                  balanceAfter: DemoData.money(walletBalance - _cost(session.tariff, minutes)),
+                  affordable: _cost(session.tariff, minutes) <= walletBalance,
                 ),
             ],
           ).toJson(),
@@ -296,7 +298,7 @@ class DemoBackend extends http.BaseClient {
   }
 
   (Object?, int) _extend(_DemoSession session, int minutes) {
-    final cost = minutes * session.tariff.pricePerMinuteMinorUnits;
+    final cost = _cost(session.tariff, minutes);
     if (minutes <= 0) return ({'error': 'invalid_minutes'}, 400);
     if (cost > walletBalance) return ({'error': 'insufficient_funds'}, 409);
     walletBalance -= cost;
@@ -309,7 +311,7 @@ class DemoBackend extends http.BaseClient {
     final unused = session.endsAt.difference(_now).inMinutes;
     return PlayerEndQuoteDto(
       billedMinutes: _now.difference(session.startedAt).inMinutes,
-      refund: DemoData.money(unused * session.tariff.pricePerMinuteMinorUnits),
+      refund: DemoData.money(_cost(session.tariff, unused)),
       packageMinutesReturned: 0,
     );
   }
@@ -361,7 +363,7 @@ class DemoBackend extends http.BaseClient {
       tariffName: tariff.name,
       requestedMinutes: minutes,
       billableMinutes: minutes,
-      amountMinorUnits: minutes * tariff.pricePerMinuteMinorUnits * (seats ?? 1),
+      amountMinorUnits: _cost(tariff, minutes) * (seats ?? 1),
       currencyCode: DemoData.currency,
       seatCount: seats,
     );
@@ -657,7 +659,7 @@ class DemoBackend extends http.BaseClient {
               remainingSeconds: session.endsAt.difference(_now).inSeconds,
               currencyCode: DemoData.currency,
               tariffName: session.tariff.name,
-              pricePerHourMinorUnits: session.tariff.pricePerMinuteMinorUnits * 60,
+              pricePerHourMinorUnits: session.tariff.pricePerHourMinorUnits,
               zoneName: 'Общий зал',
             ),
     );

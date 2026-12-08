@@ -48,12 +48,12 @@ abstract final class DemoData {
       };
 
   static List<TariffOptionDto> tariffs(DateTime now) => [
-        _tariff('t1', 'Общий зал', 14, now),
-        _tariff('t2', 'VIP', 20, now),
-        _tariff('t3', 'Ночь', 10, now, featured: false),
+        _tariff('t1', 'Общий зал', 840, now),
+        _tariff('t2', 'VIP', 1200, now),
+        _tariff('t3', 'Ночь', 600, now, featured: false),
       ];
 
-  static TariffOptionDto _tariff(String id, String name, int perMinute, DateTime now, {bool featured = true}) =>
+  static TariffOptionDto _tariff(String id, String name, int perHour, DateTime now, {bool featured = true}) =>
       TariffOptionDto(
         tariffId: 'tariff-$id',
         tariffVersionId: 'tv-$id',
@@ -61,7 +61,7 @@ abstract final class DemoData {
         tariffRuleVersionId: 'trv-$id',
         versionNumber: 1,
         currencyCode: currency,
-        pricePerMinuteMinorUnits: perMinute,
+        pricePerHourMinorUnits: perHour,
         minimumBillableMinutes: 30,
         roundingIncrementMinutes: 5,
         effectiveFromUtc: now.subtract(const Duration(days: 30)),
