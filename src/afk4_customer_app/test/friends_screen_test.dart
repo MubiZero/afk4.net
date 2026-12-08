@@ -59,6 +59,24 @@ FakeHttpClient _serve({String? list, String? afterAction}) => FakeHttpClient((re
 });
 
 void main() {
+  // Один каркас сбоя на все экраны со списком: связь и поломка сервера называются по-разному.
+  testWidgets('нет связи называется связью, а не поломкой', (tester) async {
+    final http = FakeHttpClient((_) => throw StateError('no network'));
+    await tester.pumpWidget(harness(clientWith(http)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Нет связи с сервером. Проверьте интернет.'), findsOneWidget);
+    expect(find.byIcon(Icons.wifi_off_rounded), findsOneWidget);
+  });
+
+  testWidgets('отказ сервера называется загрузкой, а не связью', (tester) async {
+    await tester.pumpWidget(harness(clientWith(FakeHttpClient((_) => ('{}', 500)))));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Нет связи с сервером. Проверьте интернет.'), findsNothing);
+    expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
+  });
+
   testWidgets('друг в зале показан вместе с клубом и залом', (tester) async {
     await tester.pumpWidget(
       harness(

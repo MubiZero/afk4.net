@@ -27,8 +27,7 @@ class ProgressScreen extends StatefulWidget {
 
 class _ProgressScreenState extends State<ProgressScreen> {
   PlayerAchievementsDto? _data;
-  bool _failed = false;
-  bool _offline = false;
+  Object? _failure;
 
   @override
   void initState() {
@@ -37,17 +36,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _failed = false);
+    setState(() => _failure = null);
     try {
       final data = await widget.api.getAchievements();
       if (!mounted) return;
       setState(() => _data = data);
     } on PlayerApiException catch (error) {
       if (!mounted) return;
-      setState(() {
-        _offline = error.isOffline;
-        _failed = true;
-      });
+      setState(() => _failure = error);
     }
   }
 
@@ -65,10 +61,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
           padding: sectionPadding,
           sliver: SliverList.list(
             children: [
-              if (_failed && data == null)
-                _offline
-                    ? LoadFailure.offline(message: l.customerErrorOffline, onRetry: _load)
-                    : LoadFailure(message: l.customerProgressError, onRetry: _load)
+              if (_failure != null && data == null)
+                LoadFailure.fromError(_failure, message: l.customerProgressError, onRetry: _load)
               else if (data == null)
                 ListSkeleton(rows: 3, rowHeight: 88, label: l.customerCommonLoading)
               else ...[

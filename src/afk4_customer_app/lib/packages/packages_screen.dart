@@ -12,13 +12,11 @@ import '../l10n/app_localizations.dart';
 import '../money/money.dart';
 import '../theme/app_palette.dart';
 import '../theme/app_theme.dart';
-import '../shell/load_failure.dart';
+import '../shell/nested_screen.dart';
 import '../shell/group_header.dart';
-import '../shell/skeleton.dart';
 import '../shell/actions.dart';
 import '../shell/empty_state.dart';
 import '../theme/space.dart';
-import '../shell/app_scaffold.dart';
 import '../shell/api_error_text.dart';
 
 /// Часы пакета для показа. Секунды — единица сервера, человек считает часами, и «5 ч»
@@ -56,7 +54,7 @@ class PackagesScreen extends StatefulWidget {
 class _PackagesScreenState extends State<PackagesScreen> {
   List<PackageOptionDto>? _offers;
   List<PlayerPackageDto>? _mine;
-  bool _failed = false;
+  Object? _failure;
   String? _buyingId;
   String? _error;
 
@@ -81,11 +79,11 @@ class _PackagesScreenState extends State<PackagesScreen> {
       setState(() {
         _offers = offers;
         _mine = mine;
-        _failed = false;
+        _failure = null;
       });
-    } on PlayerApiException {
+    } on PlayerApiException catch (error) {
       if (!mounted) return;
-      setState(() => _failed = _offers == null);
+      setState(() => _failure = _offers == null ? error : null);
     }
   }
 
@@ -150,34 +148,29 @@ class _PackagesScreenState extends State<PackagesScreen> {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
+    final offers = _offers;
+    final mine = _mine;
 
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) Navigator.of(context).pop(_walletChanged);
       },
-      child: Scaffold(
-        appBar: nestedAppBar(
-          context,
-          title: l.customerPackagesTitle,
-          place: widget.place,
-          placeLogoUrl: widget.placeLogoUrl,
-        ),
-        body: RefreshIndicator(onRefresh: _load, child: _body(l)),
+      child: NestedScreen(
+        title: l.customerPackagesTitle,
+        place: widget.place,
+        placeLogoUrl: widget.placeLogoUrl,
+        loadError: l.customerPackagesLoadError,
+        failure: _failure,
+        onRetry: _load,
+        onRefresh: _load,
+        body: offers == null || mine == null ? null : _body(l, offers, mine),
       ),
     );
   }
 
-  Widget _body(L l) {
+  Widget _body(L l, List<PackageOptionDto> offers, List<PlayerPackageDto> mine) {
     final theme = Theme.of(context);
-    final offers = _offers;
-    final mine = _mine;
-
-    if (offers == null || mine == null) {
-      return _failed
-          ? LoadFailure(message: l.customerPackagesLoadError, onRetry: _load)
-          : ListSkeleton(label: l.customerCommonLoading);
-    }
 
     final locale = Localizations.localeOf(context).languageCode;
     final now = widget.clock();

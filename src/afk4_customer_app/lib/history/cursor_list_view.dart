@@ -45,9 +45,11 @@ class CursorListView<T> extends StatelessWidget {
         }
 
         if (controller.status == CursorListStatus.failed) {
-          return controller.offline
-              ? LoadFailure.offline(message: l.customerErrorOffline, onRetry: controller.load)
-              : LoadFailure(message: errorText, onRetry: controller.load);
+          return LoadFailure(
+            message: errorText,
+            onRetry: controller.load,
+            isOffline: controller.offline,
+          );
         }
 
         // Потянуть вниз обновляет список: жест, выученный на главной, должен работать и

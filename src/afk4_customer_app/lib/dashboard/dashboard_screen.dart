@@ -120,7 +120,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Timer? _poll;
   PlayerDashboardDto? _data;
   DateTime? _fetchedAt;
-  bool _failed = false;
+  Object? _failure;
 
   /// Сколько непрочитанного лежит в уведомлениях. Ноль — значка нет вовсе.
   int _unreadNotifications = 0;
@@ -317,7 +317,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       setState(() {
         _data = data;
         _fetchedAt = widget.clock();
-        _failed = false;
+        _failure = null;
         _stale = false;
       });
     } on PlayerApiException catch (error) {
@@ -326,7 +326,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       // баланс сообщением об ошибке. Ошибка видна, только пока показывать нечего — а когда
       // есть что показать, полоска сверху честно говорит, что цифры могли устареть.
       setState(() {
-        _failed = _data == null;
+        _failure = _data == null ? error : null;
         _stale = error.statusCode == null;
       });
     }
@@ -644,8 +644,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
               // новостей — сервер отвечает на них только своим игрокам.
               if (!widget.accountOpen)
                 NewClubNote(onOpenWallet: widget.onOpenWallet)
-              else if (data == null && _failed)
-                LoadFailure(message: l.customerDashboardLoadError, onRetry: _refresh)
+              else if (data == null && _failure != null)
+                LoadFailure.fromError(
+                  _failure,
+                  message: l.customerDashboardLoadError,
+                  onRetry: _refresh,
+                )
               else if (data == null)
                 Semantics(label: l.a11yLoadingDashboard, child: const _DashboardSkeleton())
               else ...[

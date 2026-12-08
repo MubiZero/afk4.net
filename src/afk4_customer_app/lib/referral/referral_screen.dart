@@ -8,12 +8,10 @@ import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
 import '../theme/app_theme.dart';
-import '../shell/load_failure.dart';
+import '../shell/nested_screen.dart';
 import '../shell/group_header.dart';
-import '../shell/skeleton.dart';
 import '../shell/actions.dart';
 import '../theme/space.dart';
-import '../shell/app_scaffold.dart';
 import '../shell/api_error_text.dart';
 
 /// «Приведи друга».
@@ -36,7 +34,7 @@ class ReferralScreen extends StatefulWidget {
 
 class _ReferralScreenState extends State<ReferralScreen> {
   PlayerReferralDto? _data;
-  bool _failed = false;
+  Object? _failure;
   final TextEditingController _codeController = TextEditingController();
   bool _claiming = false;
   String? _claimError;
@@ -59,10 +57,10 @@ class _ReferralScreenState extends State<ReferralScreen> {
       if (!mounted) return;
       setState(() {
         _data = data;
-        _failed = false;
+        _failure = null;
       });
-    } on PlayerApiException {
-      if (mounted) setState(() => _failed = _data == null);
+    } on PlayerApiException catch (error) {
+      if (mounted) setState(() => _failure = _data == null ? error : null);
     }
   }
 
@@ -127,26 +125,21 @@ class _ReferralScreenState extends State<ReferralScreen> {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    return Scaffold(
-      appBar: nestedAppBar(
-        context,
-        title: l.customerReferralTitle,
-        place: widget.place,
-        placeLogoUrl: widget.placeLogoUrl,
-      ),
-      body: RefreshIndicator(onRefresh: _load, child: _body(l)),
+    final data = _data;
+    return NestedScreen(
+      title: l.customerReferralTitle,
+      place: widget.place,
+      placeLogoUrl: widget.placeLogoUrl,
+      loadError: l.customerReferralLoadError,
+      failure: _failure,
+      onRetry: _load,
+      onRefresh: _load,
+      body: data == null ? null : _body(l, data),
     );
   }
 
-  Widget _body(L l) {
+  Widget _body(L l, PlayerReferralDto data) {
     final theme = Theme.of(context);
-    final data = _data;
-
-    if (data == null) {
-      return _failed
-          ? LoadFailure(message: l.customerReferralLoadError, onRetry: _load)
-          : ListSkeleton(label: l.customerCommonLoading);
-    }
 
     if (!data.enabled) {
       return ListView(

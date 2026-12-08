@@ -10,12 +10,11 @@ import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
 import '../theme/app_theme.dart';
-import '../shell/load_failure.dart';
+import '../shell/nested_screen.dart';
 import '../shell/actions.dart';
 import '../shell/empty_state.dart';
 import '../shell/skeleton.dart';
 import '../theme/space.dart';
-import '../shell/app_scaffold.dart';
 import '../shell/api_error_text.dart';
 
 /// События клуба: турнир по пятницам, ночь игры, чемпионат зала.
@@ -47,7 +46,7 @@ class EventsScreen extends StatefulWidget {
 
 class _EventsScreenState extends State<EventsScreen> {
   List<PlayerTournamentDto>? _events;
-  bool _failed = false;
+  Object? _failure;
   String? _busyId;
   String? _error;
 
@@ -66,11 +65,11 @@ class _EventsScreenState extends State<EventsScreen> {
       if (!mounted) return;
       setState(() {
         _events = events;
-        _failed = false;
+        _failure = null;
       });
-    } on PlayerApiException {
+    } on PlayerApiException catch (error) {
       if (!mounted) return;
-      setState(() => _failed = _events == null);
+      setState(() => _failure = _events == null ? error : null);
     }
   }
 
@@ -178,33 +177,29 @@ class _EventsScreenState extends State<EventsScreen> {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
+    final events = _events;
 
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) Navigator.of(context).pop(_walletChanged);
       },
-      child: Scaffold(
-        appBar: nestedAppBar(
-          context,
-          title: l.customerEventsTitle,
-          place: widget.place,
-          placeLogoUrl: widget.placeLogoUrl,
-        ),
-        body: RefreshIndicator(onRefresh: _load, child: _body(l)),
+      child: NestedScreen(
+        title: l.customerEventsTitle,
+        place: widget.place,
+        placeLogoUrl: widget.placeLogoUrl,
+        loadError: l.customerEventsLoadError,
+        failure: _failure,
+        onRetry: _load,
+        onRefresh: _load,
+        skeleton: ListSkeleton(rows: 2, rowHeight: 160, label: l.customerCommonLoading),
+        body: events == null ? null : _body(l, events),
       ),
     );
   }
 
-  Widget _body(L l) {
+  Widget _body(L l, List<PlayerTournamentDto> events) {
     final theme = Theme.of(context);
-    final events = _events;
-
-    if (events == null) {
-      return _failed
-          ? LoadFailure(message: l.customerEventsLoadError, onRetry: _load)
-          : ListSkeleton(rows: 2, rowHeight: 160, label: l.customerCommonLoading);
-    }
 
     final locale = Localizations.localeOf(context).languageCode;
 

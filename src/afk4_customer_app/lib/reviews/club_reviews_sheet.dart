@@ -25,8 +25,7 @@ class ClubReviewsSheet extends StatefulWidget {
 
 class _ClubReviewsSheetState extends State<ClubReviewsSheet> {
   ClubReviewsPageDto? _reviews;
-  bool _failed = false;
-  bool _offline = false;
+  Object? _failure;
 
   @override
   void initState() {
@@ -35,20 +34,14 @@ class _ClubReviewsSheetState extends State<ClubReviewsSheet> {
   }
 
   Future<void> _load() async {
-    setState(() {
-      _failed = false;
-      _offline = false;
-    });
+    setState(() => _failure = null);
     try {
       final reviews = await widget.directory.reviews(widget.club.organizationId);
       if (!mounted) return;
       setState(() => _reviews = reviews);
     } on OrganizationDirectoryException catch (error) {
       if (!mounted) return;
-      setState(() {
-        _offline = error.isOffline;
-        _failed = true;
-      });
+      setState(() => _failure = error);
     }
   }
 
@@ -74,10 +67,8 @@ class _ClubReviewsSheetState extends State<ClubReviewsSheet> {
               ),
             ),
             const SizedBox(height: Space.s4),
-            if (_failed)
-              _offline
-                  ? LoadFailure.offline(message: l.customerErrorOffline, onRetry: _load)
-                  : LoadFailure(message: l.customerReviewsError, onRetry: _load)
+            if (_failure != null)
+              LoadFailure.fromError(_failure, message: l.customerReviewsError, onRetry: _load)
             else if (reviews == null)
               ListSkeleton(rows: 2, rowHeight: 64, label: l.customerCommonLoading)
             else if (reviews.items.isEmpty)

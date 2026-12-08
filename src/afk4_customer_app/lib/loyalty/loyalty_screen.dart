@@ -8,11 +8,9 @@ import '../l10n/app_localizations.dart';
 import '../money/money.dart';
 import '../theme/app_palette.dart';
 import '../theme/app_theme.dart';
-import '../shell/load_failure.dart';
+import '../shell/nested_screen.dart';
 import '../shell/group_header.dart';
-import '../shell/skeleton.dart';
 import '../theme/space.dart';
-import '../shell/app_scaffold.dart';
 
 /// Проценты приходят в базисных пунктах: 500 — это 5%. Дробную часть показываем, только
 /// когда она есть, иначе «5,0%» выглядит как ошибка расчёта.
@@ -38,7 +36,7 @@ class LoyaltyScreen extends StatefulWidget {
 
 class _LoyaltyScreenState extends State<LoyaltyScreen> {
   PlayerLoyaltyDto? _data;
-  bool _failed = false;
+  Object? _failure;
 
   @override
   void initState() {
@@ -52,11 +50,11 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
       if (mounted) {
         setState(() {
           _data = data;
-          _failed = false;
+          _failure = null;
         });
       }
-    } on PlayerApiException {
-      if (mounted) setState(() => _failed = _data == null);
+    } on PlayerApiException catch (error) {
+      if (mounted) setState(() => _failure = _data == null ? error : null);
     }
   }
 
@@ -64,27 +62,22 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
   Widget build(BuildContext context) {
     final l = L.of(context);
 
-    return Scaffold(
-      appBar: nestedAppBar(
-        context,
-        title: l.customerLoyaltyTitle,
-        place: widget.place,
-        placeLogoUrl: widget.placeLogoUrl,
-      ),
-      body: RefreshIndicator(onRefresh: _load, child: _body(l)),
+    final data = _data;
+
+    return NestedScreen(
+      title: l.customerLoyaltyTitle,
+      place: widget.place,
+      placeLogoUrl: widget.placeLogoUrl,
+      loadError: l.customerLoyaltyLoadError,
+      failure: _failure,
+      onRetry: _load,
+      onRefresh: _load,
+      body: data == null ? null : _body(l, data),
     );
   }
 
-  Widget _body(L l) {
+  Widget _body(L l, PlayerLoyaltyDto data) {
     final theme = Theme.of(context);
-    final data = _data;
-
-    if (data == null) {
-      return _failed
-          ? LoadFailure(message: l.customerLoyaltyLoadError, onRetry: _load)
-          : ListSkeleton(label: l.customerCommonLoading);
-    }
-
     final locale = Localizations.localeOf(context).languageCode;
 
     return ListView(

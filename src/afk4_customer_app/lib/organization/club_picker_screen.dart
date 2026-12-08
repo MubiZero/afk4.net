@@ -409,11 +409,7 @@ class _ClubPickerScreenState extends State<ClubPickerScreen> {
         ),
       ],
       _Failed(offline: final offline) => [
-        fill(
-          offline
-              ? LoadFailure.offline(message: l.customerErrorOffline, onRetry: _fetch)
-              : LoadFailure(message: l.customerClubPickerError, onRetry: _fetch),
-        ),
+        fill(LoadFailure(message: l.customerClubPickerError, onRetry: _fetch, isOffline: offline)),
       ],
       _Ready(clubs: final clubs) when clubs.isEmpty => [
         fill(EmptyState(icon: Icons.storefront_outlined, title: l.customerClubPickerEmpty)),

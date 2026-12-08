@@ -72,7 +72,7 @@ enum _Load { loading, failed, ready }
 
 class _ProfileScreenState extends State<ProfileScreen> {
   _Load _state = _Load.loading;
-  bool _offline = false;
+  Object? _failure;
   PlayerProfileDto? _profile;
   bool _saving = false;
   bool _pushEnabled = false;
@@ -196,7 +196,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
       // Веб оставлял на экране вечный скелет: непонятно, грузится или сломалось.
       setState(() {
-        _offline = error.isOffline;
+        _failure = error;
         _state = _Load.failed;
       });
     }
@@ -348,10 +348,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: switch (_state) {
               _Load.loading => [ListSkeleton(rows: 4, rowHeight: 96, label: l.a11yLoadingProfile)],
               _Load.failed => [
-                if (_offline)
-                  LoadFailure.offline(message: l.customerErrorOffline, onRetry: _load)
-                else
-                  LoadFailure(message: l.customerProfileLoadError, onRetry: _load),
+                LoadFailure.fromError(
+                  _failure,
+                  message: l.customerProfileLoadError,
+                  onRetry: _load,
+                ),
               ],
               _Load.ready => _body(l, theme, _profile),
             },

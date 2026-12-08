@@ -38,7 +38,7 @@ enum _Load { loading, ready, failed }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
   _Load _state = _Load.loading;
-  bool _offline = false;
+  Object? _failure;
   List<PlayerNotificationDto> _items = const [];
 
   @override
@@ -68,7 +68,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     } on PlayerApiException catch (error) {
       if (mounted) {
         setState(() {
-          _offline = error.isOffline;
+          _failure = error;
           _state = _Load.failed;
         });
       }
@@ -101,9 +101,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             SliverToBoxAdapter(child: ListSkeleton(rows: 4, label: l.customerCommonLoading))
           else if (_state == _Load.failed)
             SliverFillRemaining(
-              child: _offline
-                  ? LoadFailure.offline(message: l.customerErrorOffline, onRetry: _load)
-                  : LoadFailure(message: l.customerNotificationsError, onRetry: _load),
+              child: LoadFailure.fromError(
+                _failure,
+                message: l.customerNotificationsError,
+                onRetry: _load,
+              ),
             )
           else if (_items.isEmpty)
             SliverFillRemaining(

@@ -11,15 +11,13 @@ import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
 import '../theme/app_theme.dart';
-import '../shell/load_failure.dart';
+import '../shell/nested_screen.dart';
 import '../shell/actions.dart';
 import '../shell/empty_state.dart';
 import '../shell/group_header.dart';
 import '../shell/quantity_stepper.dart';
-import '../shell/skeleton.dart';
 import '../theme/space.dart';
 import '../shell/status_badge.dart';
-import '../shell/app_scaffold.dart';
 import '../shell/api_error_text.dart';
 import '../shell/poll.dart';
 
@@ -58,7 +56,7 @@ class _ShopScreenState extends State<ShopScreen> {
   final Poll _poll = Poll(every: const Duration(seconds: 5));
 
   List<ShopCatalogItemDto>? _catalog;
-  bool _loadFailed = false;
+  Object? _loadFailure;
 
   /// Сколько чего в корзине. Товары без строки здесь просто не заказаны.
   final Map<String, int> _cart = {};
@@ -101,7 +99,7 @@ class _ShopScreenState extends State<ShopScreen> {
       if (!mounted) return;
       setState(() {
         _catalog = catalog;
-        _loadFailed = false;
+        _loadFailure = null;
         _order = orders.where((order) => order.isOpen).firstOrNull;
         // Закрытые заказы больше не выбрасываются. Сервер и раньше отдавал их все, а приложение
         // оставляло один незакрытый — и на вопрос «принесли мне вчерашний заказ или отменили?»
@@ -110,8 +108,8 @@ class _ShopScreenState extends State<ShopScreen> {
           ..sort((a, b) => b.placedAtUtc.compareTo(a.placedAtUtc));
       });
       if (_order != null) _startPolling();
-    } on PlayerApiException {
-      if (mounted) setState(() => _loadFailed = _catalog == null);
+    } on PlayerApiException catch (error) {
+      if (mounted) setState(() => _loadFailure = _catalog == null ? error : null);
     }
   }
 
@@ -247,13 +245,13 @@ class _ShopScreenState extends State<ShopScreen> {
   Widget build(BuildContext context) {
     final l = L.of(context);
 
-    return Scaffold(
-      appBar: nestedAppBar(
-        context,
-        title: l.customerActionsOrder,
-        place: widget.place,
-        placeLogoUrl: widget.placeLogoUrl,
-      ),
+    return NestedScreen(
+      title: l.customerActionsOrder,
+      place: widget.place,
+      placeLogoUrl: widget.placeLogoUrl,
+      loadError: l.customerShopLoadError,
+      failure: _loadFailure,
+      onRetry: _load,
       body: _body(l),
       bottomNavigationBar: _order == null && (_catalog?.isNotEmpty ?? false) ? _checkout(l) : null,
     );
@@ -311,7 +309,8 @@ class _ShopScreenState extends State<ShopScreen> {
     _ => l.customerShopStatusCancelled,
   };
 
-  Widget _body(L l) {
+  /// `null` — меню ещё не пришло: каркас покажет скелет или сбой.
+  Widget? _body(L l) {
     final order = _order;
     if (order != null) {
       return SingleChildScrollView(
@@ -321,11 +320,7 @@ class _ShopScreenState extends State<ShopScreen> {
     }
 
     final catalog = _catalog;
-    if (catalog == null) {
-      return _loadFailed
-          ? LoadFailure(message: l.customerShopLoadError, onRetry: _load)
-          : ListSkeleton(label: l.customerCommonLoading);
-    }
+    if (catalog == null) return null;
 
     if (catalog.isEmpty) {
       return EmptyState(

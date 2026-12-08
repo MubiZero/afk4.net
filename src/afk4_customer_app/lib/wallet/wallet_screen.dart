@@ -77,7 +77,7 @@ class WalletScreen extends StatefulWidget {
 
 class _WalletScreenState extends State<WalletScreen> {
   PlayerDashboardDto? _data;
-  bool _failed = false;
+  Object? _failure;
 
   @override
   void initState() {
@@ -106,15 +106,15 @@ class _WalletScreenState extends State<WalletScreen> {
       if (mounted) {
         setState(() {
           _data = data;
-          _failed = false;
+          _failure = null;
         });
       }
-    } on PlayerApiException {
+    } on PlayerApiException catch (error) {
       // Показанный остаток не стирается сбоем сети: цифра с прошлого удачного ответа полезнее
       // пустого места. А вот вечно мерцающий скелет на её месте — обещание карточки, которая
       // уже не придёт, поэтому вместо него встаёт строка с повтором. Списки под ней сообщают
       // о своих ошибках сами.
-      if (mounted) setState(() => _failed = _data == null);
+      if (mounted) setState(() => _failure = _data == null ? error : null);
     }
   }
 
@@ -208,10 +208,14 @@ class _WalletScreenState extends State<WalletScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s4),
-                child: data == null && _failed
+                child: data == null && _failure != null
                     // Своя ошибка и свой повтор: списки трат под ней живут отдельно и сбоем
                     // баланса не затрагиваются.
-                    ? LoadFailure(message: l.customerDashboardLoadError, onRetry: _load)
+                    ? LoadFailure.fromError(
+                        _failure,
+                        message: l.customerDashboardLoadError,
+                        onRetry: _load,
+                      )
                     : data == null
                     ? const SkeletonBox(height: 188, radius: AppTheme.radiusCard)
                     : WalletCard(

@@ -89,7 +89,7 @@ enum _Load { loading, failed, ready }
 
 class _ReservationsScreenState extends State<ReservationsScreen> {
   _Load _state = _Load.loading;
-  bool _offline = false;
+  Object? _failure;
   List<PlayerReservationDto> _reservations = const [];
 
   /// Как часто перерисовывается обратный отсчёт у заявки, ждущей ответа. Минута — шаг, в
@@ -170,7 +170,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       // Пустой список вместо ошибки — враньё: «броней нет» и «мы их не увидели» это разные
       // вещи, и на первом игрок спокойно уйдёт мимо своей брони.
       setState(() {
-        _offline = error.isOffline;
+        _failure = error;
         _state = _Load.failed;
       });
     }
@@ -338,10 +338,11 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                   rowHeight: 120,
                   label: l.a11yLoadingReservations,
                 ),
-                _Load.failed =>
-                  _offline
-                      ? LoadFailure.offline(message: l.customerErrorOffline, onRetry: _refresh)
-                      : LoadFailure(message: l.customerReservationsLoadError, onRetry: _refresh),
+                _Load.failed => LoadFailure.fromError(
+                  _failure,
+                  message: l.customerReservationsLoadError,
+                  onRetry: _refresh,
+                ),
                 // Пустой раздел объясняет, зачем он нужен, а не сообщает о пустоте: серая
                 // строка «броней пока нет» не отвечает на вопрос, что здесь делать.
                 _Load.ready when _reservations.isEmpty => EmptyState(

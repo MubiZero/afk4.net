@@ -42,7 +42,7 @@ class ExtendSessionSheet extends StatefulWidget {
 
 class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
   PlayerExtendOffersDto? _offers;
-  bool _loadFailed = false;
+  Object? _loadFailure;
   PlayerDurationOfferDto? _choice;
   bool _pending = false;
   String? _error;
@@ -61,7 +61,7 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
   }
 
   Future<void> _load() async {
-    setState(() => _loadFailed = false);
+    setState(() => _loadFailure = null);
     try {
       final offers = await widget.api.getExtendOffers(widget.sessionId);
       if (!mounted) return;
@@ -69,8 +69,8 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
         _offers = offers;
         _choice = _preselect(offers.options, _choice?.minutes ?? defaultExtendMinutes);
       });
-    } catch (_) {
-      if (mounted) setState(() => _loadFailed = true);
+    } catch (error) {
+      if (mounted) setState(() => _loadFailure = error);
     }
   }
 
@@ -156,7 +156,7 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
     return AppSheet(
       title: l.customerSessionExtendTitle,
       content: [
-        if (offers == null && !_loadFailed)
+        if (offers == null && _loadFailure == null)
           Semantics(
             label: l.customerCommonLoading,
             child: const Row(
@@ -170,7 +170,11 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
             ),
           )
         else if (offers == null)
-          LoadFailure(message: l.customerSessionExtendLoadFailed, onRetry: _load)
+          LoadFailure.fromError(
+            _loadFailure,
+            message: l.customerSessionExtendLoadFailed,
+            onRetry: _load,
+          )
         else if (unavailable != null)
           Text(unavailable, style: theme.textTheme.bodyMedium)
         else ...[

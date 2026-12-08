@@ -7,13 +7,11 @@ import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
-import '../shell/load_failure.dart';
+import '../shell/nested_screen.dart';
 import '../shell/group_header.dart';
-import '../shell/skeleton.dart';
 import '../shell/actions.dart';
 import '../shell/empty_state.dart';
 import '../theme/space.dart';
-import '../shell/app_scaffold.dart';
 import '../shell/api_error_text.dart';
 
 /// Друзья и «кто сейчас в зале».
@@ -31,7 +29,7 @@ class FriendsScreen extends StatefulWidget {
 
 class _FriendsScreenState extends State<FriendsScreen> {
   FriendsDto? _view;
-  bool _failed = false;
+  Object? _failure;
   bool _busy = false;
   String? _error;
   final _phone = TextEditingController();
@@ -54,11 +52,11 @@ class _FriendsScreenState extends State<FriendsScreen> {
       if (!mounted) return;
       setState(() {
         _view = view;
-        _failed = false;
+        _failure = null;
       });
-    } on PlayerApiException {
+    } on PlayerApiException catch (error) {
       if (!mounted) return;
-      setState(() => _failed = _view == null);
+      setState(() => _failure = _view == null ? error : null);
     }
   }
 
@@ -131,21 +129,20 @@ class _FriendsScreenState extends State<FriendsScreen> {
   Widget build(BuildContext context) {
     final l = L.of(context);
 
-    return Scaffold(
-      appBar: nestedAppBar(context, title: l.customerFriendsTitle),
-      body: RefreshIndicator(onRefresh: _load, child: _body(l)),
+    final view = _view;
+
+    return NestedScreen(
+      title: l.customerFriendsTitle,
+      loadError: l.customerFriendsLoadError,
+      failure: _failure,
+      onRetry: _load,
+      onRefresh: _load,
+      body: view == null ? null : _body(l, view),
     );
   }
 
-  Widget _body(L l) {
+  Widget _body(L l, FriendsDto view) {
     final theme = Theme.of(context);
-    final view = _view;
-
-    if (view == null) {
-      return _failed
-          ? LoadFailure(message: l.customerFriendsLoadError, onRetry: _load)
-          : ListSkeleton(label: l.customerCommonLoading);
-    }
 
     return ListView(
       padding: const EdgeInsets.all(Space.s4),

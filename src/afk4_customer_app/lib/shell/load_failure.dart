@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
+import '../organization/organization_directory.dart';
 import '../theme/space.dart';
 import 'empty_state.dart';
 
@@ -21,10 +23,16 @@ class LoadFailure extends StatelessWidget {
     this.isOffline = false,
   });
 
-  /// Отказ из-за связи: `PlayerApiException.isOffline` у пойманной ошибки.
-  factory LoadFailure.offline({Key? key, required String message, required VoidCallback onRetry}) =>
-      LoadFailure(key: key, message: message, onRetry: onRetry, isOffline: true);
+  /// Экран отдаёт пойманную ошибку, а связь от поломки отличает сама плашка: так «нет интернета»
+  /// называется одинаково на каждом экране, и ни один не может про него забыть.
+  factory LoadFailure.fromError(
+    Object? error, {
+    Key? key,
+    required String message,
+    required VoidCallback onRetry,
+  }) => LoadFailure(key: key, message: message, onRetry: onRetry, isOffline: isOfflineError(error));
 
+  /// Причина «своими словами экрана»; при [isOffline] её заменяет общий текст про связь.
   final String message;
   final VoidCallback onRetry;
   final bool isOffline;
@@ -47,7 +55,11 @@ class LoadFailure extends StatelessWidget {
               size: IconSize.state,
             ),
             const SizedBox(height: Space.s3),
-            Text(message, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
+            Text(
+              isOffline ? L.of(context).customerErrorOffline : message,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge,
+            ),
             const SizedBox(height: Space.s4),
             OutlinedButton(onPressed: onRetry, child: Text(L.of(context).customerCommonRetry)),
           ],
@@ -56,3 +68,11 @@ class LoadFailure extends StatelessWidget {
     );
   }
 }
+
+/// Запрос не дошёл из-за связи, а не получил отказ. Ошибки обоих клиентов (сервер игрока и каталог
+/// клубов) называют это одинаково, а чужую ошибку не принимают за обрыв связи.
+bool isOfflineError(Object? error) => switch (error) {
+  PlayerApiException(:final isOffline) => isOffline,
+  OrganizationDirectoryException(:final isOffline) => isOffline,
+  _ => false,
+};
