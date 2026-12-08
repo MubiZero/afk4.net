@@ -44,8 +44,9 @@ PcSignInLink? parsePcSignInLink(String raw, {bool typed = false}) {
   final segments = uri.pathSegments.where((segment) => segment.isNotEmpty).toList();
   if (segments.length != 2 ||
       segments[0] != 's' ||
-      SeatingCode.parseTyped(segments[1]) != segments[1])
+      SeatingCode.parseTyped(segments[1]) != segments[1]) {
     return null;
+  }
   final club = uri.queryParameters['o'];
   return PcSignInLink(segments[1], organizationId: club == null || club.isEmpty ? null : club);
 }

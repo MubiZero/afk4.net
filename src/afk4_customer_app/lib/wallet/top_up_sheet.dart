@@ -136,8 +136,9 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
     } on PlayerApiException {
       // Не узнали — предлагаем стойку: она работает всегда, и это честнее, чем показать
       // онлайн-оплату, о которой мы ничего не знаем.
-      if (mounted)
+      if (mounted) {
         setState(() => _methods = const PlayerTopUpMethodsDto(counter: true, online: false));
+      }
     }
   }
 

@@ -142,8 +142,9 @@ class DemoBackend extends http.BaseClient {
     final receipt = RegExp(r'^/api/me/visits/([^/]+)/receipt$').firstMatch(path);
     if (receipt != null) return (_receipt(receipt.group(1)!).toJson(), 200);
 
-    if (RegExp(r'^/api/public/organizations/[^/]+/reviews$').hasMatch(path))
+    if (RegExp(r'^/api/public/organizations/[^/]+/reviews$').hasMatch(path)) {
       return (_reviews.toJson(), 200);
+    }
 
     return switch ((method, path)) {
       ('GET', '/api/public/organizations') => ([DemoData.organization], 200),
@@ -348,8 +349,9 @@ class DemoBackend extends http.BaseClient {
   (Object?, int) _end(_DemoSession session) {
     final quote = _endQuote(session);
     walletBalance += quote.refund.minorUnits;
-    if (quote.refund.minorUnits > 0)
+    if (quote.refund.minorUnits > 0) {
       _ledger.add(_entry(LedgerEntryTypeNames.refund, quote.refund.minorUnits, _now));
+    }
     _session = null;
     return (
       PlayerSelfEndSessionResponse(
@@ -413,8 +415,9 @@ class DemoBackend extends http.BaseClient {
       return ({'error': 'reservation_limit_reached'}, 409);
     }
     final quote = _quote({...body}..remove('seatCount'));
-    if (quote.amountMinorUnits > walletBalance)
+    if (quote.amountMinorUnits > walletBalance) {
       return ({'error': BillingErrorCodeNames.insufficientFunds}, 409);
+    }
     walletBalance -= quote.amountMinorUnits;
     final created = PlayerReservationDto(
       reservationId: 'res-${_seq++}',
@@ -512,8 +515,9 @@ class DemoBackend extends http.BaseClient {
   (Object?, int) _topUp(Map<String, dynamic> body) {
     final amount = (body['amountMinorUnits'] as num?)?.toInt() ?? 0;
     if (amount <= 0) return ({'error': 'invalid_amount'}, 400);
-    if (body['method'] != TopUpMethodNames.counter)
+    if (body['method'] != TopUpMethodNames.counter) {
       return ({'error': PaymentIntentErrorCodeNames.onlinePaymentUnavailable}, 409);
+    }
     final intent = PlayerTopUpIntentDto(
       paymentIntentId: 'pay-${_seq++}',
       amountMinorUnits: amount,
@@ -532,8 +536,9 @@ class DemoBackend extends http.BaseClient {
     for (var i = 0; i < _topUps.length; i++) {
       final t = _topUps[i];
       if (t.state != PaymentIntentStateNames.pending ||
-          _now.difference(t.createdAtUtc) < counterAcceptsAfter)
+          _now.difference(t.createdAtUtc) < counterAcceptsAfter) {
         continue;
+      }
       _topUps[i] = _intentWithState(t, PaymentIntentStateNames.fulfilled);
       walletBalance += t.amountMinorUnits;
       _ledger.add(_entry(LedgerEntryTypeNames.topUp, t.amountMinorUnits, _now));
@@ -556,8 +561,9 @@ class DemoBackend extends http.BaseClient {
   (Object?, int) _cancelTopUp(String id) {
     final index = _topUps.indexWhere((t) => t.paymentIntentId == id);
     if (index < 0) return ({'error': 'top_up_not_found'}, 404);
-    if (_topUps[index].state != PaymentIntentStateNames.pending)
+    if (_topUps[index].state != PaymentIntentStateNames.pending) {
       return ({'error': 'top_up_not_pending'}, 409);
+    }
     _topUps[index] = _intentWithState(_topUps[index], PaymentIntentStateNames.cancelled);
     return (_topUps[index].toJson(), 200);
   }
@@ -565,8 +571,9 @@ class DemoBackend extends http.BaseClient {
   (Object?, int) _purchasePackage(String definitionId) {
     final offer = DemoData.packages.where((p) => p.packageDefinitionId == definitionId).firstOrNull;
     if (offer == null) return ({'error': 'package_not_found'}, 404);
-    if (offer.priceMinorUnits > walletBalance)
+    if (offer.priceMinorUnits > walletBalance) {
       return ({'error': BillingErrorCodeNames.insufficientFunds}, 409);
+    }
     walletBalance -= offer.priceMinorUnits;
     _ledger.add(_entry(LedgerEntryTypeNames.packagePurchase, -offer.priceMinorUnits, _now));
     final bought = PlayerPackageDto(
