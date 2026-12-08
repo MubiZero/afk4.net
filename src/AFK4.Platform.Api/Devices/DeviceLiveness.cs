@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Endpoints;
 
 namespace AFK4.Platform.Api.Devices;
 
@@ -32,7 +33,21 @@ public static class DeviceLiveness
     /// «в сети» навсегда, поэтому правда — во времени последнего сердцебиения.
     /// </summary>
     public static bool IsOnline(DeviceEntity device, DateTimeOffset now, int staleHeartbeatSeconds) =>
-        device.IsOnline
-        && device.LastHeartbeatAtUtc is { } lastHeartbeatAtUtc
-        && lastHeartbeatAtUtc >= now - TimeSpan.FromSeconds(staleHeartbeatSeconds);
+        IsOnline(device.IsOnline, device.LastHeartbeatAtUtc, new DeviceOnlineWindow(now, staleHeartbeatSeconds));
+
+    public static bool IsOnline(DeviceEntity device, DeviceOnlineWindow window) =>
+        IsOnline(device.IsOnline, device.LastHeartbeatAtUtc, window);
+
+    /// <summary>То же правило для запросов, где сущность целиком не нужна, а флаг и сердцебиение выбраны полями.</summary>
+    public static bool IsOnline(bool isOnlineFlag, DateTimeOffset? lastHeartbeatAtUtc, DeviceOnlineWindow window) =>
+        isOnlineFlag
+        && lastHeartbeatAtUtc is { } heartbeat
+        && heartbeat >= window.NowUtc - TimeSpan.FromSeconds(window.StaleHeartbeatSeconds);
+
+    /// <summary>То же правило внутри запроса к базе: фильтр по живым машинам.</summary>
+    public static IQueryable<DeviceEntity> OnlineDevices(this IQueryable<DeviceEntity> devices, DeviceOnlineWindow window)
+    {
+        var freshSince = window.NowUtc - TimeSpan.FromSeconds(window.StaleHeartbeatSeconds);
+        return devices.Where(device => device.IsOnline && device.LastHeartbeatAtUtc >= freshSince);
+    }
 }

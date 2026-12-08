@@ -117,8 +117,8 @@ public sealed class EfOperatorDashboardService(
         var totalSeats = seats.Count;
         // «На связи» — это свежее сердцебиение, а не залипший флаг в базе: иначе сводка считала
         // живыми машины, которые выключили неделю назад.
-        var onlineWindow = new DeviceOnlineWindow(timeProvider.GetUtcNow(), diagnosticsOptions.Value.StaleHeartbeatSeconds);
-        var onlineDevices = devices.Count(device => DeviceLiveness.IsOnline(device, onlineWindow.NowUtc, onlineWindow.StaleHeartbeatSeconds));
+        var onlineWindow = DeviceOnlineWindow.At(timeProvider.GetUtcNow(), diagnosticsOptions);
+        var onlineDevices = devices.Count(device => DeviceLiveness.IsOnline(device, onlineWindow));
         var offlineDevices = devices.Count - onlineDevices;
         var pendingCommands = commands.Count(command => IsStatus(command.Status, DeviceCommandStatusNames.Pending));
         var failedCommands = commands.Count(command => IsStatus(command.Status, DeviceCommandStatusNames.Failed) || IsStatus(command.Status, DeviceCommandStatusNames.Rejected));
@@ -268,7 +268,7 @@ public sealed class EfOperatorDashboardService(
         }
 
         foreach (var device in devices
-            .Where(device => !DeviceLiveness.IsOnline(device, onlineWindow.NowUtc, onlineWindow.StaleHeartbeatSeconds))
+            .Where(device => !DeviceLiveness.IsOnline(device, onlineWindow))
             .OrderBy(device => device.MachineName))
         {
             var seatId = assignmentByDeviceId.TryGetValue(device.DeviceId, out var assignment)

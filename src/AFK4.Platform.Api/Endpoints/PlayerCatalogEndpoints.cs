@@ -1,5 +1,7 @@
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Devices;
+using AFK4.Platform.Api.Diagnostics;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Platform.Entitlements;
 using AFK4.Platform.Api.Reservations;
@@ -11,6 +13,7 @@ using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Reservations;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace AFK4.Platform.Api.Endpoints;
 
@@ -162,6 +165,7 @@ internal static class PlayerCatalogEndpoints
             PlayerContextAccessor playerContextAccessor,
             PlatformDbContext dbContext,
             TimeProvider timeProvider,
+            IOptions<BranchDiagnosticsOptions> diagnosticsOptions,
             CancellationToken ct) =>
         {
             var player = playerContextAccessor.Current;
@@ -169,6 +173,7 @@ internal static class PlayerCatalogEndpoints
             if (!await BranchInOrgAsync(dbContext, branchId, player.OrganizationId, ct)) return Results.NotFound();
 
             var now = timeProvider.GetUtcNow();
+            var onlineWindow = DeviceOnlineWindow.At(now, diagnosticsOptions);
 
             var seats = await (
                 from assignment in dbContext.DeviceSeatAssignments.AsNoTracking()
@@ -190,6 +195,7 @@ internal static class PlayerCatalogEndpoints
                     SeatName = seat.Name,
                     ZoneName = zone.Name,
                     device.IsOnline,
+                    device.LastHeartbeatAtUtc,
                     InMaintenance = device.MaintenanceSinceUtc != null
                 }).ToListAsync(ct);
 
@@ -234,7 +240,7 @@ internal static class PlayerCatalogEndpoints
                         : seat.InMaintenance ? PlayerSeatUnavailableReasons.Maintenance
                         : outside.Contains(seat.DeviceId) ? PlayerSeatUnavailableReasons.OutsidePlan
                         : reserved.Contains(seat.SeatId) ? PlayerSeatUnavailableReasons.Reservation
-                        : !seat.IsOnline ? PlayerSeatUnavailableReasons.Offline
+                        : !DeviceLiveness.IsOnline(seat.IsOnline, seat.LastHeartbeatAtUtc, onlineWindow) ? PlayerSeatUnavailableReasons.Offline
                         : null;
                     return new PlayerSeatDto(
                         seat.SeatId, seat.SeatName, seat.ZoneName, reason is null, reason);

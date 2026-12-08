@@ -1,5 +1,7 @@
 using System.Text.Json;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Diagnostics;
+using AFK4.Platform.Api.Endpoints;
 using AFK4.Platform.Api.Games;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Notifications;
@@ -27,6 +29,7 @@ public sealed class DeviceHeartbeatService(
     EfDeviceBoundPlayerTokens deviceTokens,
     CachedOrganizationFeatures featureSnapshot,
     PlayerSignInClaimService signInClaims,
+    BranchDiagnosticsOptions diagnosticsOptions,
     TimeProvider timeProvider,
     PowerOutage? powerOutage = null)
 {
@@ -298,7 +301,8 @@ public sealed class DeviceHeartbeatService(
         var gameCacheAddress = !cacheEnabled || isCacheHostRole
             ? string.Empty
             : branchInfo!.GameCacheAddress
-                ?? (await BranchGameCache.HostAsync(dbContext, request.BranchId, cancellationToken))?.NetworkAddress
+                ?? (await BranchGameCache.HostAsync(
+                    dbContext, request.BranchId, DeviceOnlineWindow.At(timeProvider.GetUtcNow(), diagnosticsOptions), cancellationToken))?.NetworkAddress
                 ?? string.Empty;
 
         return new DeviceHeartbeatResponse(

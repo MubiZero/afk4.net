@@ -149,7 +149,7 @@ internal static partial class EndpointHelpers
                 ShellVersion: device.ShellVersion,
                 EnrolledAtUtc: device.EnrolledAtUtc,
                 LastHeartbeatAtUtc: device.LastHeartbeatAtUtc,
-                IsOnline: DeviceLiveness.IsOnline(device, onlineWindow.NowUtc, onlineWindow.StaleHeartbeatSeconds),
+                IsOnline: DeviceLiveness.IsOnline(device, onlineWindow),
                 IsLocked: device.IsLocked,
                 SeatId: seat?.SeatId,
                 SeatName: seat?.Name,
@@ -412,7 +412,7 @@ internal static partial class EndpointHelpers
         IHubContext<DeviceHub> hubContext,
         PlatformDbContext dbContext,
         IEnumerable<Guid> deviceIds,
-        DateTimeOffset observedAtUtc,
+        DeviceOnlineWindow onlineWindow,
         CancellationToken cancellationToken)
     {
         var ids = deviceIds.Distinct().ToArray();
@@ -445,9 +445,9 @@ internal static partial class EndpointHelpers
                 BranchId: device.BranchId,
                 DeviceId: device.DeviceId,
                 MachineName: device.MachineName,
-                IsOnline: device.IsOnline,
+                IsOnline: DeviceLiveness.IsOnline(device, onlineWindow),
                 IsLocked: device.IsLocked,
-                ObservedAtUtc: observedAtUtc,
+                ObservedAtUtc: onlineWindow.NowUtc,
                 DisplayName: string.IsNullOrWhiteSpace(device.DisplayName) ? device.MachineName : device.DisplayName,
                 Role: device.Role,
                 EnrollmentState: device.EnrollmentState,

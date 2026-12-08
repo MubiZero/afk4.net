@@ -1,10 +1,12 @@
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Diagnostics;
 using AFK4.Platform.Api.Games;
 using AFK4.Platform.Api.Identity;
 using AFK4.Shared.Contracts.Games;
 using AFK4.Shared.Contracts.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using static AFK4.Platform.Api.Endpoints.EndpointHelpers;
 
 namespace AFK4.Platform.Api.Endpoints;
@@ -19,18 +21,21 @@ internal static class GameCacheEndpoints
     public static void MapGameCacheEndpoints(this IEndpointRouteBuilder organizations)
     {
         organizations.MapGet("branches/{branchId:guid}/game-cache", async (
-            Guid branchId, StaffAuthorizationService authorizationService, PlatformDbContext dbContext, CancellationToken ct) =>
+            Guid branchId, StaffAuthorizationService authorizationService, PlatformDbContext dbContext,
+            TimeProvider timeProvider, IOptions<BranchDiagnosticsOptions> diagnosticsOptions, CancellationToken ct) =>
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(branchId, OrganizationPermissionNames.ManageGameLibrary, ct);
             if (authorization.TryDeny(out var denial)) return denial;
 
-            var dto = await ReadAsync(dbContext, authorization.StaffContext!.OrganizationId, branchId, ct);
+            var dto = await ReadAsync(
+                dbContext, authorization.StaffContext!.OrganizationId, branchId, DeviceOnlineWindow.At(timeProvider.GetUtcNow(), diagnosticsOptions), ct);
             return dto is null ? Results.NotFound() : Results.Ok(dto);
         }).AllowPlatformSupportAccess(OrganizationPermissionNames.ManageGameLibrary);
 
         organizations.MapPut("branches/{branchId:guid}/game-cache", async (
             Guid branchId, UpdateBranchGameCacheRequest request, StaffAuthorizationService authorizationService,
-            IAuditRecordWriter auditRecordWriter, PlatformDbContext dbContext, CancellationToken ct) =>
+            IAuditRecordWriter auditRecordWriter, PlatformDbContext dbContext,
+            TimeProvider timeProvider, IOptions<BranchDiagnosticsOptions> diagnosticsOptions, CancellationToken ct) =>
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(branchId, OrganizationPermissionNames.ManageGameLibrary, ct);
             if (!authorization.IsAuthenticated) return Results.Unauthorized();
@@ -67,11 +72,13 @@ internal static class GameCacheEndpoints
 
             await WriteAuditAsync(auditRecordWriter, staff.OrganizationId, branchId, staff.StaffUserId,
                 AuditActionNames.UpdateGameCache, "Branch", branchId.ToString("D"), AuditOutcome.Succeeded, new { address, request.Enabled }, ct);
-            return Results.Ok(await ReadAsync(dbContext, staff.OrganizationId, branchId, ct));
+            return Results.Ok(await ReadAsync(
+                dbContext, staff.OrganizationId, branchId, DeviceOnlineWindow.At(timeProvider.GetUtcNow(), diagnosticsOptions), ct));
         });
     }
 
-    private static async Task<BranchGameCacheDto?> ReadAsync(PlatformDbContext dbContext, Guid organizationId, Guid branchId, CancellationToken ct)
+    private static async Task<BranchGameCacheDto?> ReadAsync(
+        PlatformDbContext dbContext, Guid organizationId, Guid branchId, DeviceOnlineWindow onlineWindow, CancellationToken ct)
     {
         var branch = await dbContext.Branches.AsNoTracking()
             .Where(candidate => candidate.BranchId == branchId && candidate.OrganizationId == organizationId)
@@ -79,7 +86,7 @@ internal static class GameCacheEndpoints
             .SingleOrDefaultAsync(ct);
         if (branch is null) return null;
 
-        var host = branch.GameCacheDisabled || branch.GameCacheAddress is not null ? null : await BranchGameCache.HostAsync(dbContext, branchId, ct);
+        var host = branch.GameCacheDisabled || branch.GameCacheAddress is not null ? null : await BranchGameCache.HostAsync(dbContext, branchId, onlineWindow, ct);
 
         var reports = await dbContext.Devices.AsNoTracking()
             .Where(device => device.BranchId == branchId && device.GameCacheReachable != null)

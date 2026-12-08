@@ -26,7 +26,7 @@ internal static class DeviceEndpoints
         TimeProvider timeProvider,
         IOptions<BranchDiagnosticsOptions> diagnosticsOptions)
     {
-        return new DeviceOnlineWindow(timeProvider.GetUtcNow(), diagnosticsOptions.Value.StaleHeartbeatSeconds);
+        return DeviceOnlineWindow.At(timeProvider.GetUtcNow(), diagnosticsOptions);
     }
 
     /// <summary>Тело отказа команды ПК: код только там, где он есть, как было до выноса в службу.</summary>
@@ -428,6 +428,7 @@ internal static class DeviceEndpoints
             EfOrganizationStatusGuard organizationStatusGuard,
             IHubContext<DeviceHub> hubContext,
             TimeProvider timeProvider,
+            IOptions<BranchDiagnosticsOptions> diagnosticsOptions,
             CancellationToken cancellationToken) =>
         {
             if (deviceId != request.DeviceId)
@@ -466,7 +467,7 @@ internal static class DeviceEndpoints
                     ? observedAtUtc
                     : request.RequestedAtUtc;
                 await dbContext.SaveChangesAsync(cancellationToken);
-                await NotifyDeviceChangesAsync(hubContext, dbContext, [deviceId], observedAtUtc, cancellationToken);
+                await NotifyDeviceChangesAsync(hubContext, dbContext, [deviceId], DeviceOnlineWindow.At(observedAtUtc, diagnosticsOptions), cancellationToken);
             }
 
             return Results.Ok(new DeviceAssistanceStateDto(deviceId, device.AssistanceRequestedAtUtc));
@@ -484,6 +485,7 @@ internal static class DeviceEndpoints
             IAuditRecordWriter auditRecordWriter,
             IHubContext<DeviceHub> hubContext,
             TimeProvider timeProvider,
+            IOptions<BranchDiagnosticsOptions> diagnosticsOptions,
             CancellationToken cancellationToken) =>
         {
             if (deviceId != request.DeviceId)
@@ -530,7 +532,8 @@ internal static class DeviceEndpoints
                 SourceApp: "Agent",
                 DetailsJson: details),
                 cancellationToken);
-            await NotifyDeviceChangesAsync(hubContext, dbContext, [deviceId], timeProvider.GetUtcNow(), cancellationToken);
+            await NotifyDeviceChangesAsync(
+                hubContext, dbContext, [deviceId], OnlineWindow(timeProvider, diagnosticsOptions), cancellationToken);
             return Results.NoContent();
         });
 
@@ -648,6 +651,7 @@ internal static class DeviceEndpoints
             IAuditRecordWriter auditRecordWriter,
             IHubContext<DeviceHub> hubContext,
             TimeProvider timeProvider,
+            IOptions<BranchDiagnosticsOptions> diagnosticsOptions,
             CancellationToken cancellationToken) =>
         {
             var scope = await LoadDeviceMutationScopeAsync(
@@ -694,7 +698,7 @@ internal static class DeviceEndpoints
                 new { WaitedSeconds = waitedSeconds },
                 cancellationToken);
 
-            await NotifyDeviceChangesAsync(hubContext, dbContext, [deviceId], observedAtUtc, cancellationToken);
+            await NotifyDeviceChangesAsync(hubContext, dbContext, [deviceId], DeviceOnlineWindow.At(observedAtUtc, diagnosticsOptions), cancellationToken);
 
             return Results.Ok(new DeviceAssistanceStateDto(deviceId, null));
         })
@@ -860,7 +864,7 @@ internal static class DeviceEndpoints
                 ShellVersion: device.ShellVersion,
                 EnrolledAtUtc: device.EnrolledAtUtc,
                 LastHeartbeatAtUtc: device.LastHeartbeatAtUtc,
-                IsOnline: DeviceLiveness.IsOnline(device, timeProvider.GetUtcNow(), diagnosticsOptions.Value.StaleHeartbeatSeconds),
+                IsOnline: DeviceLiveness.IsOnline(device, OnlineWindow(timeProvider, diagnosticsOptions)),
                 IsLocked: device.IsLocked,
                 SeatId: seat?.SeatId,
                 SeatName: seat?.Name,
@@ -951,7 +955,7 @@ internal static class DeviceEndpoints
                 cancellationToken);
 
             var observedAtUtc = timeProvider.GetUtcNow();
-            await NotifyDeviceChangesAsync(hubContext, dbContext, [device.DeviceId], observedAtUtc, cancellationToken);
+            await NotifyDeviceChangesAsync(hubContext, dbContext, [device.DeviceId], DeviceOnlineWindow.At(observedAtUtc, diagnosticsOptions), cancellationToken);
 
             return Results.Ok(await LoadDeviceInventoryItemAsync(dbContext, device.DeviceId, OnlineWindow(timeProvider, diagnosticsOptions), cancellationToken));
         })
@@ -1038,7 +1042,7 @@ internal static class DeviceEndpoints
                 },
                 cancellationToken);
 
-            await NotifyDeviceChangesAsync(hubContext, dbContext, changedDeviceIds, now, cancellationToken);
+            await NotifyDeviceChangesAsync(hubContext, dbContext, changedDeviceIds, DeviceOnlineWindow.At(now, diagnosticsOptions), cancellationToken);
 
             return Results.Ok(await LoadDeviceInventoryItemAsync(dbContext, device.DeviceId, OnlineWindow(timeProvider, diagnosticsOptions), cancellationToken));
         })
@@ -1116,7 +1120,7 @@ internal static class DeviceEndpoints
                 cancellationToken);
 
             var observedAtUtc = timeProvider.GetUtcNow();
-            await NotifyDeviceChangesAsync(hubContext, dbContext, [device.DeviceId], observedAtUtc, cancellationToken);
+            await NotifyDeviceChangesAsync(hubContext, dbContext, [device.DeviceId], DeviceOnlineWindow.At(observedAtUtc, diagnosticsOptions), cancellationToken);
 
             return Results.Ok(await LoadDeviceInventoryItemAsync(dbContext, device.DeviceId, OnlineWindow(timeProvider, diagnosticsOptions), cancellationToken));
         })
@@ -1199,7 +1203,7 @@ internal static class DeviceEndpoints
                 },
                 cancellationToken);
 
-            await NotifyDeviceChangesAsync(hubContext, dbContext, changedDeviceIds, now, cancellationToken);
+            await NotifyDeviceChangesAsync(hubContext, dbContext, changedDeviceIds, DeviceOnlineWindow.At(now, diagnosticsOptions), cancellationToken);
 
             return Results.Ok(await LoadDeviceInventoryItemAsync(dbContext, device.DeviceId, OnlineWindow(timeProvider, diagnosticsOptions), cancellationToken));
         })
