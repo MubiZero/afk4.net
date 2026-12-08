@@ -440,19 +440,7 @@ internal static class MeEndpoints
         Guid playerAccountId,
         CancellationToken cancellationToken)
     {
-        var currencyCodes = await dbContext.LedgerEntries
-            .AsNoTracking()
-            .Where(entry => entry.PlayerAccountId == playerAccountId)
-            .Select(entry => entry.CurrencyCode)
-            .Distinct()
-            .ToListAsync(cancellationToken);
-
-        if (currencyCodes.Count > 1)
-        {
-            throw new InvalidOperationException(
-                $"Cannot show club balances for player account '{playerAccountId}' because ledger entries contain multiple currencies.");
-        }
-
-        return currencyCodes.SingleOrDefault() ?? CurrencyCodes.Default;
+        return await PlayerLedgerCurrency.OfAsync(dbContext, playerAccountId, cancellationToken)
+            ?? CurrencyCodes.Default;
     }
 }

@@ -43,32 +43,25 @@ public sealed class EfWalletSettlementService(PlatformDbContext dbContext) : IWa
             return WalletSettlementResult.Reject("player_not_found");
         }
 
-        var normalizedCurrency = CurrencyCodes.Normalize(currencyCode);
-        var rawCurrencies = await dbContext.LedgerEntries
-            .AsNoTracking()
-            .Where(entry =>
+        var resolution = await PlayerLedgerCurrency.ResolveForWriteAsync(
+            dbContext.LedgerEntries.Where(entry =>
                 entry.OrganizationId == organizationId &&
                 entry.BranchId == branchId &&
                 entry.PlayerAccountId == playerAccountId &&
-                entry.AccountType == LedgerAccountTypeNames.Wallet)
-            .Select(entry => entry.CurrencyCode)
-            .ToListAsync(cancellationToken);
-        var ledgerCurrencies = rawCurrencies
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        if (ledgerCurrencies.Count > 1)
+                entry.AccountType == LedgerAccountTypeNames.Wallet),
+            currencyCode,
+            cancellationToken);
+        if (resolution.Conflict == LedgerCurrencyConflict.MultipleCurrencies)
         {
             return WalletSettlementResult.Reject("ledger_currency_conflict");
         }
 
-        var ledgerCurrency = ledgerCurrencies.SingleOrDefault();
-        if (ledgerCurrency is not null &&
-            !string.Equals(ledgerCurrency, normalizedCurrency, StringComparison.OrdinalIgnoreCase))
+        if (resolution.Conflict == LedgerCurrencyConflict.RequestedMismatch)
         {
             return WalletSettlementResult.Reject("currency_mismatch");
         }
 
+        var normalizedCurrency = resolution.CurrencyCode;
         var balance = await dbContext.LedgerEntries
             .AsNoTracking()
             .Where(entry =>

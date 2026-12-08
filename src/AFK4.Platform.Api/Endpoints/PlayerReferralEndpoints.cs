@@ -1,3 +1,4 @@
+using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Loyalty;
@@ -104,12 +105,8 @@ internal static class PlayerReferralEndpoints
         Guid playerAccountId,
         CancellationToken ct)
     {
-        var fromLedger = await dbContext.LedgerEntries
-            .AsNoTracking()
-            .Where(entry => entry.PlayerAccountId == playerAccountId)
-            .Select(entry => entry.CurrencyCode)
-            .FirstOrDefaultAsync(ct);
-        if (!string.IsNullOrWhiteSpace(fromLedger))
+        var fromLedger = await PlayerLedgerCurrency.OfAsync(dbContext, playerAccountId, ct);
+        if (fromLedger is not null)
         {
             return fromLedger;
         }

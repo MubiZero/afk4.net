@@ -141,7 +141,7 @@ public sealed class EfTariffService(
             return BillingCommandServiceResult<TariffVersionDto>.Invalid("Rounding increment minutes must be positive.");
         }
 
-        if (!IsValidCurrencyCode(request.CurrencyCode))
+        if (!CurrencyCodes.IsValid(request.CurrencyCode))
         {
             return BillingCommandServiceResult<TariffVersionDto>.Invalid("Currency code must be exactly 3 alphabetic letters.");
         }
@@ -345,7 +345,7 @@ public sealed class EfTariffService(
             return BillingCommandServiceResult<TariffVersionDto>.Invalid("Rounding increment minutes must be positive.");
         }
 
-        if (!IsValidCurrencyCode(request.CurrencyCode))
+        if (!CurrencyCodes.IsValid(request.CurrencyCode))
         {
             return BillingCommandServiceResult<TariffVersionDto>.Invalid("Currency code must be exactly 3 alphabetic letters.");
         }
@@ -662,19 +662,5 @@ public sealed class EfTariffService(
             version.EffectiveFromUtc,
             version.RetiredAtUtc,
             version.CreatedAtUtc);
-    }
-
-    private static bool IsValidCurrencyCode(string? currencyCode)
-    {
-        if (string.IsNullOrWhiteSpace(currencyCode))
-        {
-            return false;
-        }
-
-        var trimmed = currencyCode.Trim();
-        return trimmed.Length == 3 &&
-            trimmed.All(character =>
-                (character >= 'A' && character <= 'Z') ||
-                (character >= 'a' && character <= 'z'));
     }
 }

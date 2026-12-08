@@ -26,20 +26,8 @@ public static class LedgerBalanceProjector
             return null;
         }
 
-        var currencyCodes = await dbContext.LedgerEntries
-            .AsNoTracking()
-            .Where(entry => entry.PlayerAccountId == playerAccountId)
-            .Select(entry => entry.CurrencyCode)
-            .Distinct()
-            .ToListAsync(cancellationToken);
-
-        if (currencyCodes.Count > 1)
-        {
-            throw new InvalidOperationException(
-                $"Cannot project wallet summary for player account '{playerAccountId}' because ledger entries contain multiple currencies.");
-        }
-
-        var currencyCode = currencyCodes.SingleOrDefault() ?? CurrencyCodes.Default;
+        var currencyCode = await PlayerLedgerCurrency.OfAsync(dbContext, playerAccountId, cancellationToken)
+            ?? CurrencyCodes.Default;
 
         var entries = await dbContext.LedgerEntries
             .AsNoTracking()

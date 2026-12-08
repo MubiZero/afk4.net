@@ -70,7 +70,7 @@ public sealed class EfPackageService(
             return BillingCommandServiceResult<PackageDefinitionDto>.Invalid("Package expiry days must be positive.");
         }
 
-        if (!IsValidCurrencyCode(request.Price.CurrencyCode))
+        if (!CurrencyCodes.IsValid(request.Price.CurrencyCode))
         {
             return BillingCommandServiceResult<PackageDefinitionDto>.Invalid("Currency code must be exactly 3 alphabetic letters.");
         }
@@ -805,35 +805,14 @@ public sealed class EfPackageService(
         string requestedCurrencyCode,
         CancellationToken cancellationToken)
     {
-        var normalizedRequestedCurrency = CurrencyCodes.Normalize(requestedCurrencyCode);
-        var rawCurrencies = await dbContext.LedgerEntries
-            .AsNoTracking()
-            .Where(entry => entry.PlayerAccountId == playerAccountId)
-            .Select(entry => entry.CurrencyCode)
-            .ToListAsync(cancellationToken);
-        var currencies = rawCurrencies
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        if (currencies.Count > 1)
-        {
-            return new LedgerCurrencyValidation<TResponse>(
-                BillingCommandServiceResult<TResponse>.Invalid("Player ledger contains multiple currencies."),
-                normalizedRequestedCurrency);
-        }
-
-        var existingCurrency = currencies.SingleOrDefault();
-        if (existingCurrency is not null &&
-            !string.Equals(existingCurrency, normalizedRequestedCurrency, StringComparison.OrdinalIgnoreCase))
-        {
-            return new LedgerCurrencyValidation<TResponse>(
-                BillingCommandServiceResult<TResponse>.Invalid("Requested currency must match the player ledger currency."),
-                existingCurrency.ToUpperInvariant());
-        }
+        var resolution = await PlayerLedgerCurrency.ResolveForWriteAsync(
+            dbContext.LedgerEntries.Where(entry => entry.PlayerAccountId == playerAccountId),
+            requestedCurrencyCode,
+            cancellationToken);
 
         return new LedgerCurrencyValidation<TResponse>(
-            Error: null,
-            CurrencyCode: existingCurrency?.ToUpperInvariant() ?? normalizedRequestedCurrency);
+            resolution.Error is { } error ? BillingCommandServiceResult<TResponse>.Invalid(error) : null,
+            resolution.CurrencyCode);
     }
 
     private static PackageDefinitionDto ToDto(PackageDefinitionEntity package)
@@ -883,7 +862,7 @@ public sealed class EfPackageService(
             return "Package expiry days must be positive.";
         }
 
-        if (!IsValidCurrencyCode(request.Price.CurrencyCode))
+        if (!CurrencyCodes.IsValid(request.Price.CurrencyCode))
         {
             return "Currency code must be exactly 3 alphabetic letters.";
         }
@@ -891,19 +870,6 @@ public sealed class EfPackageService(
         return null;
     }
 
-    private static bool IsValidCurrencyCode(string? currencyCode)
-    {
-        if (string.IsNullOrWhiteSpace(currencyCode))
-        {
-            return false;
-        }
-
-        var trimmed = currencyCode.Trim();
-        return trimmed.Length == 3 &&
-            trimmed.All(character =>
-                (character >= 'A' && character <= 'Z') ||
-                (character >= 'a' && character <= 'z'));
-    }
 
     private static string NormalizePackageName(string name)
     {
