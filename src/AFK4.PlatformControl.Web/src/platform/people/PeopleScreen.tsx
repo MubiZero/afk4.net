@@ -14,11 +14,12 @@ import { PlatformApiError } from '@/api/platformTransport';
 import type { NetworkPeopleApi } from '@/api/platformClients/people';
 import type { NetworkPerson } from '@/api/types';
 import { useToast } from '@afk4/ui/react';
+import { ChangePhoneDialog } from './ChangePhoneDialog';
 
-type Client = Pick<NetworkPeopleApi, 'lookupPerson' | 'banPerson' | 'liftBan'>;
+type Client = Pick<NetworkPeopleApi, 'lookupPerson' | 'banPerson' | 'liftBan' | 'changePhone'>;
 
 /**
- * Сетевой запрет — единственное решение платформы о живом игроке, а не о клубе.
+ * Сетевой запрет и смена номера потерявшему SIM — решения платформы о живом игроке, а не о клубе.
  *
  * Человека здесь находят по точному номеру и никак иначе: список людей сети — ровно то, чего в
  * панели платформы быть не должно. Клубное решение остаётся клубным: клуб закрывает у себя
@@ -33,6 +34,7 @@ export function PeopleScreen({ client }: { client: Client }) {
   const [pending, setPending] = useState(false);
   const [banning, setBanning] = useState(false);
   const [lifting, setLifting] = useState(false);
+  const [changingPhone, setChangingPhone] = useState(false);
 
   async function find() {
     if (pending || phone.trim().length === 0) return;
@@ -61,6 +63,18 @@ export function PeopleScreen({ client }: { client: Client }) {
       setLifting(false);
     } catch (cause) {
       toast.error(describeError(cause, t));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  /** Отказ уходит в окно смены: занятый номер и сессию за ПК поправляют там же, не закрывая его. */
+  async function changePhone(phoneNumber: string, reason: string) {
+    setPending(true);
+    try {
+      setPerson(await client.changePhone(person!.platformPersonId, phoneNumber, reason));
+      toast.success(t('platform.people.phone.toast'));
+      setChangingPhone(false);
     } finally {
       setPending(false);
     }
@@ -97,6 +111,10 @@ export function PeopleScreen({ client }: { client: Client }) {
               <p className="mgmt-drawer-hint">
                 {t('platform.people.registeredAt', { date: formatDate(person.registeredAtUtc) })}
               </p>
+
+              <Button variant="outline" disabled={pending} onClick={() => setChangingPhone(true)}>
+                {t('platform.people.phone.change')}
+              </Button>
 
               {person.networkBanAtUtc === null ? (
                 <>
@@ -145,6 +163,13 @@ export function PeopleScreen({ client }: { client: Client }) {
           onConfirm={() => void run(
             () => client.liftBan(person!.platformPersonId), 'platform.people.lifted.toast')}
           onOpenChange={open => setLifting(open)}
+        />
+
+        <ChangePhoneDialog
+          open={changingPhone && person !== null}
+          pending={pending}
+          onConfirm={change => changePhone(change.phoneNumber, change.reason)}
+          onOpenChange={open => setChangingPhone(open)}
         />
       </CardContent>
     </Card>
