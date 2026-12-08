@@ -1,6 +1,7 @@
 import { useI18n } from '@afk4/i18n';
 import { Power, PowerOff } from 'lucide-react';
 import { PanelModal } from '../PanelModal';
+import { Button } from '@afk4/ui/react';
 
 // Подтверждение деактивации/реактивации клиента. Деактивация — destructive (tone=danger);
 // реактивация мягче (tone=warning). Реальный toggle IsActive держит оркестратор.
@@ -29,15 +30,14 @@ export function ActiveStateConfirmModal({
         <p className="clients-confirm-impact">
           {isDeactivate ? t('op.players.deactivate.impact') : t('op.players.reactivate.impact')}
         </p>
-        <button
-          type="button"
-          className={`ui-btn ${isDeactivate ? 'ui-btn--danger' : 'ui-btn--primary'}`}
+        <Button
+          variant={isDeactivate ? 'danger' : 'primary'}
           disabled={busy}
           onClick={onConfirm}
         >
           {isDeactivate ? <PowerOff size={15} aria-hidden="true" /> : <Power size={15} aria-hidden="true" />}
           {isDeactivate ? t('op.players.deactivate.confirm') : t('op.players.reactivate.confirm')}
-        </button>
+        </Button>
       </div>
     </PanelModal>
   );

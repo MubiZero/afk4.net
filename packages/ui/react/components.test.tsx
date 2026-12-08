@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, mock } from 'bun:test';
+import { I18nProvider } from '@afk4/i18n';
+import { Alert } from './Alert';
 import { Button, CloseButton, IconButton } from './Button';
 import { CountChip, FilterChip, StatusBadge } from './chips';
 import { EmptyState, LoadFailure } from './states';
@@ -206,5 +208,20 @@ describe('Table', () => {
     );
     expect(container.querySelector('.table-panel > table.pc-table')).not.toBeNull();
     expect(screen.getByRole('columnheader', { name: 'Счёт' })).toHaveAttribute('scope', 'col');
+  });
+});
+
+describe('Alert', () => {
+  it('error is announced at once, a warning politely; icon and dismiss are opt-in', () => {
+    const onDismiss = mock(() => {});
+    const { rerender } = render(<Alert spaced>Не вышло</Alert>);
+    expect(screen.getByRole('alert')).toHaveClass('ui-alert', 'ui-alert--spaced');
+    expect(screen.getByRole('alert').querySelector('svg')).toBeNull();
+    rerender(<Alert tone="warning" icon>Есть последствия</Alert>);
+    expect(screen.getByRole('status')).toHaveClass('ui-alert--warning');
+    expect(screen.getByRole('status').querySelector('svg')).not.toBeNull();
+    rerender(<I18nProvider initialLocale="ru"><Alert onDismiss={onDismiss}>Не вышло</Alert></I18nProvider>);
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });

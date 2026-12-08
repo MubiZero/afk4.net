@@ -4,6 +4,7 @@ import { MediaPurposeNames } from '@afk4/contracts';
 import { createAuthenticatedOperatorClients } from '../operatorHelpers';
 import { projectOperatorError } from '../apiErrors';
 import type { OperatorBackendContext } from '../operatorTypes';
+import { Button } from '@afk4/ui/react';
 
 const ALLOWED_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
@@ -99,24 +100,21 @@ export function GalleryUpload({ value, onChange, branchId, backend, disabled }: 
             <li key={photo.url} className="gallery-upload-item">
               <img src={photo.url} alt="" className="gallery-upload-thumb" />
               <div className="gallery-upload-item-actions">
-                <button
-                  type="button" className="ui-btn ui-btn--sm"
+                <Button size="sm"
                   aria-label={t('op.club.gallery.moveEarlier')}
                   disabled={disabled || busy || index === 0}
                   onClick={() => move(index, -1)}
-                >‹</button>
-                <button
-                  type="button" className="ui-btn ui-btn--sm"
+                >‹</Button>
+                <Button size="sm"
                   aria-label={t('op.club.gallery.moveLater')}
                   disabled={disabled || busy || index === value.length - 1}
                   onClick={() => move(index, 1)}
-                >›</button>
-                <button
-                  type="button" className="ui-btn ui-btn--sm"
+                >›</Button>
+                <Button size="sm"
                   aria-label={t('op.media.upload.remove')}
                   disabled={disabled || busy}
                   onClick={() => handleRemove(index)}
-                >✕</button>
+                >✕</Button>
               </div>
             </li>
           ))}
@@ -124,14 +122,13 @@ export function GalleryUpload({ value, onChange, branchId, backend, disabled }: 
       )}
 
       <div className="media-upload-actions">
-        <button
-          type="button"
-          className="ui-btn ui-btn--sm"
+        <Button
+          size="sm"
           disabled={disabled || busy || full}
           onClick={() => inputRef.current?.click()}
         >
           {busy ? t('op.media.upload.uploading') : t('op.club.gallery.add')}
-        </button>
+        </Button>
         <span className="club-field-hint">
           {full ? t('op.club.gallery.full') : t('op.club.hint.gallery')}
         </span>

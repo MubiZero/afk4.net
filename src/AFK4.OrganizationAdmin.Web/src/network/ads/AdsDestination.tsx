@@ -13,6 +13,7 @@ import type { OperatorBackendContext } from '../../operatorTypes';
 import { SkeletonTiles } from '../../LoadingSkeleton';
 import { useSection } from '../useSection';
 import { ReportAdModal, type ReportAdClient } from './ReportAdModal';
+import { Button } from '@afk4/ui/react';
 
 export interface ClubAdsClient extends ReportAdClient {
   listPlatformAds(): Promise<ClubAdsDto>;
@@ -159,7 +160,7 @@ function AdCard({ ad, onReport }: { ad: ClubAdDto; onReport?: (ad: ClubAdDto) =>
             {ad.complaintOpen ? (
               <span className="network-ad-complained">{t('op.ads.report.open')}</span>
             ) : (
-              <button type="button" className="ui-btn ui-btn--sm" onClick={() => onReport(ad)}>{t('op.ads.report.button')}</button>
+              <Button size="sm" onClick={() => onReport(ad)}>{t('op.ads.report.button')}</Button>
             )}
           </div>
         ) : null}

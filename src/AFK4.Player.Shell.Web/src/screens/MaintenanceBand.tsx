@@ -5,6 +5,7 @@ import { useI18n } from '@afk4/i18n';
 import { Loader2, Wrench } from 'lucide-react';
 import { requestHost } from '../host/shellHost';
 import { clubTime } from '../model/offers';
+import { Button } from '@afk4/ui/react';
 
 /**
  * Полоса обслуживания (спека оболочки, §6.5). Хост сжимает окно в полосу над рабочим столом
@@ -50,10 +51,10 @@ export function MaintenanceBand({ state }: { state: PlayerShellStateDto }) {
       </strong>
       {detail ? <span className="maintenance-band__detail">{detail}</span> : null}
       {error ? <span className="maintenance-band__error" role="alert">{error}</span> : null}
-      <button type="button" className="ui-btn ui-btn--primary maintenance-band__return" onClick={returnToFloor} disabled={returning}>
+      <Button variant="primary" className="maintenance-band__return" onClick={returnToFloor} disabled={returning}>
         {returning ? <Loader2 className="spin" aria-hidden="true" /> : null}
         {t('playerShell.maintenance.return')}
-      </button>
+      </Button>
     </div>
   );
 }

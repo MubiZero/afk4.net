@@ -1,7 +1,7 @@
 import { parseMoneyInput } from '@afk4/money';
 import { useI18n } from '@afk4/i18n';
 import { Lock } from 'lucide-react';
-import { Button, Select } from '@afk4/ui/react';
+import { Button, Select, Alert } from '@afk4/ui/react';
 import { PanelModal } from '../PanelModal';
 import { formatMoney } from '../operatorHelpers';
 import { Money } from '../operatorPrimitives';
@@ -104,11 +104,11 @@ export function CloseShiftModal({
         />
         {needsSignOff && (
           <section className="cash-close-signoff">
-            <p className="ui-alert" role="alert">
+            <Alert>
               {toleranceMinorUnits === null
                 ? t('op.cash.close.signOffDemanded')
                 : t('op.cash.close.signOffRequired', { tolerance: toleranceMinorUnits / 100 })}
-            </p>
+            </Alert>
             <label htmlFor="close-shift-signoff">{t('op.cash.close.signOffLabel')}</label>
             <Select
               id="close-shift-signoff"
@@ -133,12 +133,12 @@ export function CloseShiftModal({
           </section>
         )}
         {unpaidTips ? (
-          <p className="ui-alert ui-alert--warning" role="status">
+          <Alert tone="warning">
             {t('op.cash.close.unpaidTips', {
               amount: formatMoney({ currencyCode, minorUnits: unpaidTips.minorUnits }, currencyCode),
               name: unpaidTips.name || t('op.cash.shift.operatorFallback')
             })}
-          </p>
+          </Alert>
         ) : null}
         <p className="cash-close-impact">{t('op.cash.close.impact')}</p>
         {/* Закрытую смену не открыть заново — кнопка опасная, а не главная заливкой. */}

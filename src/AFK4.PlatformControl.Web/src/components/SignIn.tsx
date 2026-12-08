@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { AlertTriangle, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PIN_LENGTH, keepPinDigits } from '@afk4/contracts';
 import { PlatformApiClient } from '../api/platformApi';
@@ -8,6 +8,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { BrandLogo } from './shell/BrandLogo';
 import { TwoFactorChallenge } from './TwoFactorChallenge';
 import { TwoFactorSetup } from './TwoFactorSetup';
+import { Alert } from '@afk4/ui/react';
 
 export interface SignInProps {
   client: PlatformApiClient;
@@ -131,10 +132,7 @@ export function SignIn({ client, onSignedIn }: SignInProps) {
 
           <form className="auth-form" onSubmit={handleSubmit} noValidate>
             {error !== null ? (
-              <div className="ui-alert" role="alert">
-                <AlertTriangle size={16} aria-hidden="true" />
-                <span>{error}</span>
-              </div>
+              <Alert icon>{error}</Alert>
             ) : null}
 
             <div className="ui-field">

@@ -9,6 +9,7 @@ import { createAuthenticatedOperatorClients, operatorDisplayNameLabel, staffRole
 import type { OperatorBackendContext } from '../../operatorTypes';
 import type { StaffBranchCandidateDto, StaffUserDto } from '../../operatorApiClients';
 import { toggleRole } from './StaffRolesDestination';
+import { Button } from '@afk4/ui/react';
 
 /**
  * Добавить в филиал человека, который уже работает в сети.
@@ -117,10 +118,10 @@ export function StaffFromNetworkModal({ backend, onClose, onAdded }: {
       </fieldset>
       {submitError !== null && <p className="mgmt-drawer-hint" role="alert">{submitError}</p>}
       <div className="mgmt-form-actions">
-        <button type="button" className="ui-btn" onClick={onClose} disabled={busy}>{t('common.cancel')}</button>
-        <button type="submit" className="ui-btn ui-btn--primary" disabled={busy || selectedId === null || roleNames.length === 0}>
+        <Button onClick={onClose} disabled={busy}>{t('common.cancel')}</Button>
+        <Button type="submit" variant="primary" disabled={busy || selectedId === null || roleNames.length === 0}>
           {t('op.management.staff.network.submit')}
-        </button>
+        </Button>
       </div>
     </form>
   );

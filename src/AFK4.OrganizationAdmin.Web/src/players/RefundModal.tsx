@@ -6,6 +6,7 @@ import type { LedgerEntryDto } from '../operatorApiClients';
 import { formatMinorUnits, parseMoneyInputMinorUnits } from '../operatorHelpers';
 import { PanelModal } from '../PanelModal';
 import { projectLedgerEntry } from './playersModel';
+import { Button } from '@afk4/ui/react';
 
 // Полный или частичный возврат операции со строки истории. tone=warning — опасное действие.
 // Реальный вызов и повторная серверная валидация суммы остаются в оркестраторе.
@@ -66,10 +67,10 @@ export function RefundModal({
           onChange={(event) => onChangeReason(event.currentTarget.value)}
         />
 
-        <button type="submit" className="ui-btn ui-btn--danger" disabled={busy || !amountValid}>
+        <Button type="submit" variant="danger" disabled={busy || !amountValid}>
           <Undo2 size={15} aria-hidden="true" />
           {t('op.players.refund.confirm')}
-        </button>
+        </Button>
       </form>
     </PanelModal>
   );

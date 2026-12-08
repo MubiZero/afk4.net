@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { AlertTriangle, LogOut, RefreshCw, Unlock } from 'lucide-react';
-import { Button, Spinner } from '@afk4/ui/react';
+import { LogOut, RefreshCw, Unlock } from 'lucide-react';
+import { Button, Spinner, Alert } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { AuthFrame } from './AuthFrame';
 import { parseMoneyInput } from '@afk4/money';
@@ -72,14 +72,11 @@ export function PostAuthShiftGate({
 
         {checkFailed && (
           <>
-            <div className="ui-alert" role="alert">
-              <AlertTriangle size={17} aria-hidden="true" />
-              <span>{controller.error}</span>
-            </div>
-            <button type="button" className="ui-btn ui-btn--primary ui-btn--block" onClick={controller.retry}>
+            <Alert icon>{controller.error}</Alert>
+            <Button variant="primary" block onClick={controller.retry}>
               <RefreshCw size={16} aria-hidden="true" />
               <span>{t('op.shiftGate.retry')}</span>
-            </button>
+            </Button>
           </>
         )}
 
@@ -109,10 +106,7 @@ export function PostAuthShiftGate({
               />
             </label>
             {(localError ?? controller.error) && (
-              <div className="ui-alert" role="alert">
-                <AlertTriangle size={17} aria-hidden="true" />
-                <span>{localError ?? controller.error}</span>
-              </div>
+              <Alert icon>{localError ?? controller.error}</Alert>
             )}
             <Button type="submit" variant="primary" block busy={opening}>
               {opening ? null : <Unlock size={16} aria-hidden="true" />}

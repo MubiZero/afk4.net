@@ -1,5 +1,5 @@
-import { AlertTriangle, ArrowLeft, ArrowRight } from 'lucide-react';
-import { Button, Spinner } from '@afk4/ui/react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { Button, Spinner, Alert } from '@afk4/ui/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { PIN_LENGTH, StaffSignInStepNames, type StaffSignInStepName } from '@afk4/contracts';
@@ -236,7 +236,7 @@ export function SignInScreen({
             ))}
           </div>
 
-          <ErrorAlert message={chooseClubError} />
+          {chooseClubError !== null && <Alert icon>{chooseClubError}</Alert>}
 
           <button
             type="button"
@@ -291,7 +291,7 @@ export function SignInScreen({
             )}
           </label>
 
-          <ErrorAlert message={error} />
+          {error !== null && <Alert icon>{error}</Alert>}
 
           <Button type="submit" variant="primary" block busy={isBusy} disabled={isChecking}>
             <span>{t('op.auth.next')}</span>
@@ -362,7 +362,7 @@ export function SignInScreen({
           )}
         </p>
 
-        <ErrorAlert id={errorId} message={error} />
+        {error !== null && <Alert id={errorId} icon>{error}</Alert>}
 
         {step.kind === 'pin' && (
           <button
@@ -431,12 +431,3 @@ function AuthPanel({ title, subtitle, children }: { title: string; subtitle: str
   );
 }
 
-function ErrorAlert({ id, message }: { id?: string; message: string | null }) {
-  if (message === null) return null;
-  return (
-    <div id={id} className="ui-alert" role="alert">
-      <AlertTriangle size={16} aria-hidden />
-      <span>{message}</span>
-    </div>
-  );
-}

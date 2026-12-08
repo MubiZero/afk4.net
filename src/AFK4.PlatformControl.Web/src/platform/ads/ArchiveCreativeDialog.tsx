@@ -1,9 +1,9 @@
 import { Dialog } from '@/components/ui/dialog';
-import { ErrorBanner } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { AdCreativeDto } from '@/api/types';
 import { AdCardPreview } from './AdCreativePreview';
+import { Alert } from '@afk4/ui/react';
 
 /**
  * Снять креатив с показа. Обратного действия нет — поэтому спрашиваем, а не снимаем по одному
@@ -35,7 +35,7 @@ export function ArchiveCreativeDialog({ creative, advertiserName, lastOnAir, pen
       }
     >
       <div className="pc-panel-body">
-        <ErrorBanner message={error} dismissLabel={t('common.close')} />
+        {error ? <Alert spaced icon>{error}</Alert> : null}
         <AdCardPreview creative={creative} advertiserName={advertiserName} />
         <p className="mgmt-drawer-hint">{t('platform.ads.creative.archiveHint')}</p>
         {lastOnAir ? <p className="pc-ad-flags" role="status">{t('platform.ads.creative.archiveLast')}</p> : null}

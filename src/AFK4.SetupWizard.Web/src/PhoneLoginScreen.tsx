@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
-import { Button } from '@afk4/ui/react';
+import { Button, Alert } from '@afk4/ui/react';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { PIN_LENGTH, isWellFormedPin, keepPinDigits } from '@afk4/contracts';
@@ -159,7 +159,7 @@ export function PhoneLoginScreen({ onDiscovered, onForgotPassword, initialIdenti
       >
 
         {request.kind === 'error' && (
-          <div role="alert" className="ui-alert">{request.message}</div>
+          <Alert>{request.message}</Alert>
         )}
 
         <div className="wizard-segment wizard-segment-stack" role="group">
@@ -276,9 +276,9 @@ export function PhoneLoginScreen({ onDiscovered, onForgotPassword, initialIdenti
         )}
 
         {request.kind === 'error' && (
-          <div role="alert" className="ui-alert">
+          <Alert>
             {request.message}
-          </div>
+          </Alert>
         )}
 
         <Button type="submit" variant="primary" busy={request.kind === 'loading'} disabled={!canSubmit}>

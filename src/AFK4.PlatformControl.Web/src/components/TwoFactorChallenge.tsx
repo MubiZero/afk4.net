@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { AlertTriangle, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { describeTwoFactorError } from '../api/describeApiError';
 import { useI18n } from '../i18n/I18nProvider';
 import { useChallengeExpiry } from './useChallengeExpiry';
+import { Alert } from '@afk4/ui/react';
 
 // The second step of sign-in for an admin who already has 2FA configured (see SignIn.tsx). The
 // same field accepts a TOTP code from an authenticator app or a one-time recovery code — the
@@ -60,10 +61,7 @@ export function TwoFactorChallenge({ onSubmit, onCancel, expiresAtUtc, onExpired
 
       <form className="auth-form" onSubmit={event => void handleSubmit(event)} noValidate>
         {error !== null ? (
-          <div className="ui-alert" role="alert">
-            <AlertTriangle size={16} aria-hidden="true" />
-            <span>{error}</span>
-          </div>
+          <Alert icon>{error}</Alert>
         ) : null}
 
         <div className="ui-field">

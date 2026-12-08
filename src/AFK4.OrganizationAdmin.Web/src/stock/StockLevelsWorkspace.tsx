@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { AlertTriangle, Boxes, PackageMinus, Plus } from 'lucide-react';
-import { useDeferredFlag } from '@afk4/ui/react';
+import { useDeferredFlag, Alert, Button } from '@afk4/ui/react';
 import { EmptyState, Money, PartialLoadFailure } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { createAuthenticatedOperatorClients } from '../operatorHelpers';
@@ -104,7 +104,7 @@ export function StockLevelsWorkspace({
   if (!canView) {
     return (
       <section className="cash-stock-levels">
-        <p className="ui-alert ui-alert--spaced">{t('op.stock.levels.noPermission')}</p>
+        <Alert spaced role="status">{t('op.stock.levels.noPermission')}</Alert>
       </section>
     );
   }
@@ -119,7 +119,7 @@ export function StockLevelsWorkspace({
     return (
       <div className="stock-layout">
         <section className="cash-stock-levels">
-          <p className="ui-alert ui-alert--spaced" role="alert">{loadError}</p>
+          <Alert spaced>{loadError}</Alert>
         </section>
       </div>
     );
@@ -294,9 +294,9 @@ export function StockLevelsWorkspace({
                 </div>
               );
             })}
-            <button type="button" className="ui-btn ui-btn--primary ui-btn--block" disabled={!onReceive} aria-describedby={receiveBlocked.describedBy} onClick={() => onReceive?.()}>
+            <Button variant="primary" block disabled={!onReceive} aria-describedby={receiveBlocked.describedBy} onClick={() => onReceive?.()}>
               {t('op.stock.summary.orderBtn')}
-            </button>
+            </Button>
             {receiveBlocked.hint}
           </section>
       </aside>

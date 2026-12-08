@@ -6,6 +6,7 @@ import { PanelModal } from '../PanelModal';
 import { Money } from '../operatorPrimitives';
 import { projectOperatorError } from '../apiErrors';
 import { decodeGuestFile, parseGuestFile, type ParsedGuestFile } from './guestImportCsv';
+import { Button } from '@afk4/ui/react';
 
 export interface GuestImportClient {
   importGuests(request: {
@@ -123,16 +124,16 @@ export function GuestImportModal({
         {error && <p className="ui-inline-error" role="alert">{error}</p>}
 
         <div className="mgmt-form-actions">
-          <button type="button" className="ui-btn" disabled={busy} onClick={onClose}>{t(done ? 'common.close' : 'common.cancel')}</button>
+          <Button disabled={busy} onClick={onClose}>{t(done ? 'common.close' : 'common.cancel')}</Button>
           {done === null ? (
             preview === null ? (
-              <button type="button" className="ui-btn ui-btn--primary" disabled={busy || parsed === null || parsed.rows.length === 0} onClick={() => void run(true)}>
+              <Button variant="primary" disabled={busy || parsed === null || parsed.rows.length === 0} onClick={() => void run(true)}>
                 {t('op.players.import.check')}
-              </button>
+              </Button>
             ) : (
-              <button type="button" className="ui-btn ui-btn--primary" disabled={busy || preview.created + preview.matched === 0} onClick={() => void run(false)}>
+              <Button variant="primary" disabled={busy || preview.created + preview.matched === 0} onClick={() => void run(false)}>
                 {t('op.players.import.commit', { count: preview.created + preview.matched })}
-              </button>
+              </Button>
             )
           ) : null}
         </div>

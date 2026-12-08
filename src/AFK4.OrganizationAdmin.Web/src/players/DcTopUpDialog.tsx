@@ -9,6 +9,7 @@ import { projectOperatorError } from '../apiErrors';
 import { useFeedbackToasts } from '../useFeedbackToasts';
 import type { Feedback } from '../operatorTypes';
 import type { CreateDcTopUpRequest, DcTopUpDto, Guid } from '../operatorApiClients';
+import { Button } from '@afk4/ui/react';
 
 // Диалог принимает только тот срез бэкенда, который реально использует (создать/отменить/
 // подтвердить намерение), а не весь auth-контекст (config+session) — так тест подставляет
@@ -157,10 +158,10 @@ export function DcTopUpDialog({
               onChange={(event) => setAmount(event.currentTarget.value)}
             />
           </div>
-          <button type="submit" className="ui-btn ui-btn--primary" disabled={creating || amountMinorUnits === null}>
+          <Button type="submit" variant="primary" disabled={creating || amountMinorUnits === null}>
             <QrCode size={15} aria-hidden="true" />
             {showQrLabel}
-          </button>
+          </Button>
         </form>
       ) : (
         <div className="dc-topup-qr">
@@ -171,12 +172,12 @@ export function DcTopUpDialog({
           <p className="dc-topup-hint">{t('op.dc.topup.hint')}</p>
 
           <div className="dc-topup-actions">
-            <button type="button" className="ui-btn ui-btn--primary" disabled={busy} onClick={() => void confirmReceived()}>
+            <Button variant="primary" disabled={busy} onClick={() => void confirmReceived()}>
               {receivedLabel}
-            </button>
-            <button type="button" className="ui-btn" disabled={busy} onClick={() => void cancelIntent()}>
+            </Button>
+            <Button disabled={busy} onClick={() => void cancelIntent()}>
               {cancelLabel}
-            </button>
+            </Button>
           </div>
         </div>
       )}

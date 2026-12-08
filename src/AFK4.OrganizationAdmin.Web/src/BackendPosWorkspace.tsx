@@ -33,7 +33,7 @@ import { useToast } from './operatorToast';
 import { matchByBarcode } from './barcodeScanner';
 import { useBarcodeScanner } from './useBarcodeScanner';
 import { useFeedbackToasts } from './useFeedbackToasts';
-import { useBlockedReason } from '@afk4/ui/react';
+import { useBlockedReason, Button, IconButton } from '@afk4/ui/react';
 import { PackagePurchasePanel } from './PackagePurchasePanel';
 
 type PosCatalogItem = {
@@ -824,30 +824,24 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
                   </div>
                   <b><Money minorUnits={item.priceMinorUnits * item.quantity} currencyCode={currencyCode} /></b>
                   <span className="pos-cart-row-actions">
-                    <button
-                      type="button"
-                      className="ui-btn ui-btn--icon ui-btn--sm"
-                      aria-label={t('op.pos.cart.decrease', { name: item.name })}
+                    <IconButton
+                      size="sm"
+                      label={t('op.pos.cart.decrease', { name: item.name })}
                       onClick={() => changeQuantity(item, -1)}
-                    >
-                      <Minus size={14} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="ui-btn ui-btn--icon ui-btn--sm"
-                      aria-label={t('op.pos.cart.increase', { name: item.name })}
+                      icon={<Minus size={14} aria-hidden="true" />}
+                    />
+                    <IconButton
+                      size="sm"
+                      label={t('op.pos.cart.increase', { name: item.name })}
                       onClick={() => changeQuantity(item, 1)}
-                    >
-                      <Plus size={14} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="ui-btn ui-btn--icon ui-btn--sm"
-                      aria-label={t('op.pos.cart.remove', { name: item.name })}
+                      icon={<Plus size={14} aria-hidden="true" />}
+                    />
+                    <IconButton
+                      size="sm"
+                      label={t('op.pos.cart.remove', { name: item.name })}
                       onClick={() => changeQuantity(item, -item.quantity)}
-                    >
-                      <X size={14} aria-hidden="true" />
-                    </button>
+                      icon={<X size={14} aria-hidden="true" />}
+                    />
                   </span>
                 </article>
               ))
@@ -860,12 +854,12 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
               <span>{t('op.pos.cart.total')}</span>
               <strong><Money minorUnits={cartTotalMinorUnits} currencyCode={currencyCode} /></strong>
             </div>
-            <button type="button" className="ui-btn ui-btn--primary ui-btn--lg pos-primary-action" disabled={!canAcceptPayment || feedback.state === 'pending'} onClick={() => {
+            <Button variant="primary" size="lg" className="pos-primary-action" disabled={!canAcceptPayment || feedback.state === 'pending'} onClick={() => {
               paymentAttemptRef.current = { saleId: null, settlement: null };
               setPayOpen(true);
-            }}>{t('op.pos.payment.acceptBtn')}</button>
+            }}>{t('op.pos.payment.acceptBtn')}</Button>
             {paymentBlockedKey !== null && <p className="pos-tender-blocked" role="status">{t(paymentBlockedKey)}</p>}
-            <button type="button" className="ui-btn pos-secondary-action" disabled={cartItems.length === 0} onClick={() => setCartItems([])}>{t('op.pos.payment.clearCartBtn')}</button>
+            <Button className="pos-secondary-action" disabled={cartItems.length === 0} onClick={() => setCartItems([])}>{t('op.pos.payment.clearCartBtn')}</Button>
           </div>
         </section>
       </section>

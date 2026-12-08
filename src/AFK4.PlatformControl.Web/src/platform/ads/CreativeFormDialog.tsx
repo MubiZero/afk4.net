@@ -1,8 +1,7 @@
 import { AdLimits } from '@afk4/contracts';
 import { useRef, useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
-import { Field } from '@afk4/ui/react';
-import { ErrorBanner } from '@/components/ui/field';
+import { Field, Alert } from '@afk4/ui/react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -68,7 +67,7 @@ export function CreativeFormDialog({ mode, form, pending, error, onChange, onSub
       }
     >
       <div className="mgmt-form">
-        <ErrorBanner message={error} dismissLabel={t('common.close')} />
+        {error ? <Alert spaced icon>{error}</Alert> : null}
         {/* Правка снимает одобрение — сказать это нужно до «Сохранить», а не тостом после. */}
         <p className="mgmt-drawer-hint">
           {t(mode === 'create' ? 'platform.ads.creative.form.newHint' : 'platform.ads.creative.form.remoderateHint')}

@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { Button } from '@afk4/ui/react';
 
 interface Props {
   children: ReactNode;
@@ -42,9 +43,9 @@ export class WizardErrorBoundary extends Component<Props, State> {
     return (
       <div className="wizard-crash" role="alert">
         <p>{this.props.message}</p>
-        <button type="button" className="ui-btn" onClick={() => this.setState({ hasError: false })}>
+        <Button onClick={() => this.setState({ hasError: false })}>
           {this.props.retryLabel}
-        </button>
+        </Button>
       </div>
     );
   }

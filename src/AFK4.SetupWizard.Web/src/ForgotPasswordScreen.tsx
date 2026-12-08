@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Button } from '@afk4/ui/react';
+import { Button, Alert } from '@afk4/ui/react';
 import { useI18n, type MessageKey, describePasswordResetError } from '@afk4/i18n';
 import { PIN_LENGTH, isWellFormedPin, keepPinDigits } from '@afk4/contracts';
 import {
@@ -239,9 +239,9 @@ export function ForgotPasswordScreen({ onBack }: ForgotPasswordScreenProps) {
       )}
 
       {error && (
-        <div role="alert" className="ui-alert">
+        <Alert>
           {error}
-        </div>
+        </Alert>
       )}
 
     </WizardStepLayout>

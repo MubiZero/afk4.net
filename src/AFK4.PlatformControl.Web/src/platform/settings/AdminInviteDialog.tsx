@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
-import { ErrorBanner } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Field, Select } from '@afk4/ui/react';
+import { Field, Select, Alert } from '@afk4/ui/react';
 import { Button } from '@/components/ui/button';
 import { AccessCodeHandoff } from '@/components/shared/AccessCodeHandoff';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -92,7 +91,7 @@ export function AdminInviteDialog({ open, client, onOpenChange, onCreated }: {
       }
     >
       <div className="mgmt-form">
-        <ErrorBanner message={error} dismissLabel={t('common.close')} onDismiss={() => setError(null)} />
+        {error ? <Alert spaced icon onDismiss={() => setError(null)}>{error}</Alert> : null}
         <Field label={t('platform.settings.invite.roleLabel')} htmlFor="invite-role">
           <Select
             id="invite-role"

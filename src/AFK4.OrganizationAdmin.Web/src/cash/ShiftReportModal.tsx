@@ -4,6 +4,7 @@ import { PanelModal } from '../PanelModal';
 import { formatTime } from '../operatorHelpers';
 import { Money } from '../operatorPrimitives';
 import type { ShiftReportData } from './shiftReport';
+import { Button } from '@afk4/ui/react';
 
 // Презентационная форма отчёта по смене: X (промежуточный, смена открыта) или Z (итог закрытия).
 // Read-only; печать — снаружи через onPrint (cash/shiftReport.printShiftReport).
@@ -57,10 +58,10 @@ export function ShiftReportModal({
           </div>
         </section>
 
-        <button type="button" className="ui-btn ui-btn--primary ui-btn--lg ui-btn--block" onClick={onPrint}>
+        <Button variant="primary" size="lg" block onClick={onPrint}>
           <Printer size={15} aria-hidden="true" />
           {t('op.cash.report.print')}
-        </button>
+        </Button>
       </div>
     </PanelModal>
   );

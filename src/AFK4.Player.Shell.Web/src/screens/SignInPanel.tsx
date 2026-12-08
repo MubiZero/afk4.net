@@ -14,6 +14,7 @@ import { requestHost } from '../host/shellHost';
 import { AssistButton } from '../ui/AssistButton';
 import { QrCode } from '../ui/QrCode';
 import { SeatBadge } from '../ui/SeatBadge';
+import { Button } from '@afk4/ui/react';
 
 interface SignInPanelProps {
   state: PlayerShellStateDto;
@@ -111,9 +112,9 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
           />
         </div>
         {error ? <p className="banner banner--danger" role="alert">{t(error)}</p> : null}
-        <button type="submit" className="ui-btn ui-btn--primary ui-btn--block" disabled={!ready}>
+        <Button type="submit" variant="primary" block disabled={!ready}>
           {submitting ? t('playerShell.signIn.submitting') : t('playerShell.signIn.submit')}
-        </button>
+        </Button>
       </form>
 
       <div className="sign-in__column sign-in__column--phone">

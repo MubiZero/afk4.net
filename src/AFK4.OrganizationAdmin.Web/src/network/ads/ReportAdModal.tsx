@@ -3,6 +3,7 @@ import { useI18n, type MessageKey } from '@afk4/i18n';
 import { AdComplaintReasonNames, type AdComplaintReasonName, type ClubAdDto, type ClubAdsDto, AdComplaintLimits } from '@afk4/contracts';
 import { PanelModal } from '../../PanelModal';
 import { projectOperatorError } from '../../apiErrors';
+import { Button } from '@afk4/ui/react';
 
 export interface ReportAdClient {
   reportPlatformAd(creativeId: string, reason: AdComplaintReasonName, comment: string | null): Promise<ClubAdsDto>;
@@ -71,10 +72,10 @@ export function ReportAdModal({ ad, client, onReported, onClose }: {
       {tooLong ? <p className="ui-inline-error" role="alert">{t('op.ads.report.commentTooLong', { max: AdComplaintLimits.CommentMax })}</p> : null}
       {error ? <p className="ui-inline-error" role="alert">{error}</p> : null}
       <div className="mgmt-form-actions">
-        <button type="button" className="ui-btn" disabled={sending} onClick={onClose}>{t('common.cancel')}</button>
-        <button type="button" className="ui-btn ui-btn--primary" disabled={sending || reason === null || tooLong} onClick={() => void send()}>
+        <Button disabled={sending} onClick={onClose}>{t('common.cancel')}</Button>
+        <Button variant="primary" disabled={sending || reason === null || tooLong} onClick={() => void send()}>
           {t(sending ? 'op.ads.report.sending' : 'op.ads.report.send')}
-        </button>
+        </Button>
       </div>
     </PanelModal>
   );

@@ -28,6 +28,7 @@ import { useFeedbackToasts } from '../useFeedbackToasts';
 import { CashMetricStrip, CashRegisterRows, CashTerminalSkeleton, CashTerminalSplit } from './CashTerminalFrame';
 import { DeferredSkeleton, SkeletonControl, SkeletonLine } from '../LoadingSkeleton';
 import { useShownFor } from '../useShownFor';
+import { Alert } from '@afk4/ui/react';
 
 type ReceiptDetailState = {
   status: 'idle' | 'loading' | 'ready' | 'failed';
@@ -300,7 +301,7 @@ export function CashReceiptsLedger({
       </DeferredSkeleton>
     );
   }
-  if (loadError) return <p className="ui-alert ui-alert--spaced" role="alert">{loadError}</p>;
+  if (loadError) return <Alert spaced>{loadError}</Alert>;
 
   return (
     <section className="cash-receipts-terminal">

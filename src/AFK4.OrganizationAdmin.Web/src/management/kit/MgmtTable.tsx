@@ -3,6 +3,7 @@ import { Search } from 'lucide-react';
 import { EmptyState, Skeleton, type EmptyStateNext } from '../../operatorPrimitives';
 import { RowActionsMenu } from './RowActionsMenu';
 import type { MgmtColumn, RowAction } from './types';
+import { Button } from '@afk4/ui/react';
 
 interface MgmtTableProps<T> {
   columns: MgmtColumn<T>[];
@@ -71,26 +72,23 @@ export function MgmtTable<T>({
           )}
           <div className="tt-spacer" />
           {toolbar.secondary && (
-            <button
-              type="button"
-              className="ui-btn"
+            <Button
               disabled={toolbar.secondary.disabled}
               onClick={toolbar.secondary.onClick}
             >
               {toolbar.secondary.icon}
               {toolbar.secondary.label}
-            </button>
+            </Button>
           )}
           {primary && (
-            <button
-              type="button"
-              className="ui-btn ui-btn--primary"
+            <Button
+              variant="primary"
               disabled={primary.disabled}
               onClick={primary.onClick}
             >
               {primary.icon}
               {primary.label}
-            </button>
+            </Button>
           )}
         </div>
       )}

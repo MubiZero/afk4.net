@@ -1,6 +1,6 @@
 import { useI18n } from '@afk4/i18n';
 import { CalendarClock } from 'lucide-react';
-import { Select } from '@afk4/ui/react';
+import { Select, Button } from '@afk4/ui/react';
 import { PanelModal } from '../PanelModal';
 
 export interface ClientBookingDraft {
@@ -74,11 +74,11 @@ export function ClientBookingModal({ clientName, draft, seats, busy, onChange, o
           ]}
         />
         <div className="mgmt-form-actions">
-          <button type="button" className="ui-btn" disabled={busy} onClick={onClose}>{t('common.cancel')}</button>
-          <button type="submit" className="ui-btn ui-btn--primary" disabled={busy || draft.startsAt === ''}>
+          <Button disabled={busy} onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="submit" variant="primary" disabled={busy || draft.startsAt === ''}>
             <CalendarClock size={14} aria-hidden="true" />
             {t('op.booking.create.submit')}
-          </button>
+          </Button>
         </div>
       </form>
     </PanelModal>

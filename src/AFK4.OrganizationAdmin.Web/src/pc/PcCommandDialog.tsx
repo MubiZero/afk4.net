@@ -4,6 +4,7 @@ import { PanelModal } from '../PanelModal';
 import { PC_MESSAGE_MAX_LENGTH } from './pcCommandOptions';
 import { DANGEROUS_PC_COMMANDS, PC_BULK_CONFIRM, type PcCommandOrLock } from './pcCommandCopy';
 import type { BulkPlan } from './pcBulk';
+import { Button } from '@afk4/ui/react';
 
 /**
  * «Точно?» для команды одному или нескольким ПК: кому она уйдёт, кому нет и почему. Сообщению —
@@ -69,15 +70,14 @@ export function PcCommandDialog({
       )}
 
       <div className="pc-dialog-actions">
-        <button type="button" className="ui-btn" onClick={onCancel}>{t('common.cancel')}</button>
-        <button
-          type="button"
-          className={`ui-btn ${danger ? 'ui-btn--danger' : 'ui-btn--primary'}`}
+        <Button onClick={onCancel}>{t('common.cancel')}</Button>
+        <Button
+          variant={danger ? 'danger' : 'primary'}
           disabled={!ready}
           onClick={() => onConfirm(isMessage ? text.trim() : undefined)}
         >
           {t(copy.confirm)}
-        </button>
+        </Button>
       </div>
     </PanelModal>
   );

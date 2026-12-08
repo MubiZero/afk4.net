@@ -1,7 +1,8 @@
-import { AlertTriangle } from 'lucide-react';
+
 import { useI18n } from '@afk4/i18n';
 import { OperatorOrganizationStatus, type ResolveOperatorConnectionResponse } from './connectionResolver';
 import { WindowControls, WindowResizeHandles, handleWindowDragStart, handleWindowTitleDoubleClick } from './WindowChrome';
+import { Alert } from '@afk4/ui/react';
 
 export function BlockedOrganizationScreen({
   resolution,
@@ -43,14 +44,11 @@ export function BlockedOrganizationScreen({
             </p>
           </header>
 
-          <div className="ui-alert" role="alert">
-            <AlertTriangle size={16} />
-            <span>
+          <Alert icon>
               {isDeletionPending
                 ? t('op.shell.club.deletionMsg')
                 : t('op.shell.club.suspendedMsg')}
-            </span>
-          </div>
+            </Alert>
 
           <button type="button" className="primary-wide" onClick={onChangeConnection}>
             {t('op.shell.club.changeConnection')}

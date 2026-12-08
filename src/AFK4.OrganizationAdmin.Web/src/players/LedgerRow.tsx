@@ -3,6 +3,7 @@ import { formatDuration } from '@afk4/formatting';
 import { useI18n } from '@afk4/i18n';
 import { Money } from '../operatorPrimitives';
 import type { LedgerEntryView } from './playersModel';
+import { Button } from '@afk4/ui/react';
 
 export function LedgerRow({
   view,
@@ -37,10 +38,10 @@ export function LedgerRow({
           ? <Money minorUnits={view.amountMinorUnits} currencyCode={view.currencyCode || currencyCode} signed />
           : <span>{view.quantitySeconds < 0 ? '\u2212' : ''}{formatDuration(minutes, t, 'round')}</span>}
         {showRefund && (
-          <button type="button" className="ui-btn ui-btn--ghost ui-btn--sm ui-ledger-refund" onClick={onRefund}>
+          <Button variant="ghost" size="sm" className="ui-ledger-refund" onClick={onRefund}>
             <Undo2 size={13} aria-hidden="true" />
             {t('op.players.refund.rowBtn')}
-          </button>
+          </Button>
         )}
       </div>
     </div>

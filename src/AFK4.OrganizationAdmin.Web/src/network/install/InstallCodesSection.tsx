@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { JSX } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Check, Copy } from 'lucide-react';
-import { copyText, Select } from '@afk4/ui/react';
+import { copyText, Select, Alert, Button } from '@afk4/ui/react';
 import { CriticalActionConfirmation, EmptyState, PartialLoadFailure, Skeleton } from '../../operatorPrimitives';
 import { projectOperatorError } from '../../apiErrors';
 import type { InstallCodeDto } from '../../api/clients/installCodes';
@@ -166,14 +166,13 @@ export function InstallCodesSection({
               />
             </label>
             <div className="mgmt-form-actions">
-              <button
-                type="button"
-                className="ui-btn ui-btn--primary"
+              <Button
+                variant="primary"
                 disabled={busy || branchId === null || devices === null}
                 onClick={() => void issue()}
               >
                 {t('op.network.install.codes.issue')}
-              </button>
+              </Button>
             </div>
           </div>
           {devices === null && (
@@ -182,25 +181,25 @@ export function InstallCodesSection({
             </p>
           )}
 
-          {actionError !== null && <p className="ui-alert ui-alert--spaced" role="alert">{actionError}</p>}
+          {actionError !== null && <Alert spaced>{actionError}</Alert>}
 
           {issued?.code && command !== null && (
             <div className="network-install-codes-issued" aria-live="polite">
               <p className="network-install-codes-once">{t('op.network.install.codes.shownOnce')}</p>
               <div className="network-install-codes-copy">
                 <code className="network-install-codes-value">{issued.code}</code>
-                <button type="button" className="ui-btn ui-btn--sm" onClick={() => copy('code', issued.code!)}>
+                <Button size="sm" onClick={() => copy('code', issued.code!)}>
                   {copied === 'code' ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
                   {copied === 'code' ? t('op.network.install.codes.copied') : t('op.network.install.codes.copyCode')}
-                </button>
+                </Button>
               </div>
               <span className="network-install-codes-label">{t('op.network.install.codes.command')}</span>
               <div className="network-install-codes-copy">
                 <code className="network-install-codes-command">{command}</code>
-                <button type="button" className="ui-btn ui-btn--sm" onClick={() => copy('command', command)}>
+                <Button size="sm" onClick={() => copy('command', command)}>
                   {copied === 'command' ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
                   {copied === 'command' ? t('op.network.install.codes.copied') : t('op.network.install.codes.copyCommand')}
-                </button>
+                </Button>
               </div>
               <p className="network-install-codes-hint">{t('op.network.install.codes.seatHint')}</p>
               <p className="network-install-codes-hint">{t('op.network.install.codes.afterHint')}</p>
@@ -235,9 +234,9 @@ export function InstallCodesSection({
                       max: code.maxDevices
                     })}
                   </span>
-                  <button type="button" className="ui-btn ui-btn--sm" disabled={busy} onClick={() => setRevokeTarget(code)}>
+                  <Button size="sm" disabled={busy} onClick={() => setRevokeTarget(code)}>
                     {t('op.network.install.codes.revoke')}
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>

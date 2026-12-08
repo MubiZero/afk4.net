@@ -3,6 +3,7 @@ import { ShellBridgeRequestTypeNames } from '@afk4/contracts';
 import { useI18n } from '@afk4/i18n';
 import { Bell } from 'lucide-react';
 import { requestHost } from '../host/shellHost';
+import { Button } from '@afk4/ui/react';
 
 type AssistState = 'idle' | 'sending' | 'sent' | 'failed';
 
@@ -31,10 +32,10 @@ export function AssistButton({ wide = false }: { wide?: boolean }) {
 
   return (
     <div className={wide ? 'assist assist--wide' : 'assist'}>
-      <button type="button" className={wide ? 'ui-btn ui-btn--block' : 'ui-btn'} onClick={call} disabled={state === 'sending'}>
+      <Button block={wide} onClick={call} disabled={state === 'sending'}>
         <Bell aria-hidden="true" />
         {t('playerShell.assist.call')}
-      </button>
+      </Button>
       {state === 'failed' ? <p className="banner banner--danger" role="alert">{t('playerShell.assist.failed')}</p> : null}
     </div>
   );

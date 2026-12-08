@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Select } from '@afk4/ui/react';
+import { Select, Button } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import type { PackageOptionDto, PlayerPackageDto } from './operatorApiClients';
 import type { OperatorBackendContext } from './operatorTypes';
@@ -77,7 +77,7 @@ export function PackagePurchasePanel({ backend, player, options, shiftOpen, onPu
     {purchasedName !== null && <p role="status">{refreshFailure === null
       ? t('op.pos.packages.purchased', { name: purchasedName })
       : t('op.pos.packages.purchasedRefreshFailed', { name: purchasedName, reason: refreshFailure })}</p>}
-    <button type="button" className="ui-btn ui-btn--primary" disabled={!allowed || busy} onClick={() => void submit()}>{t('op.pos.packages.purchase')}</button>
+    <Button variant="primary" disabled={!allowed || busy} onClick={() => void submit()}>{t('op.pos.packages.purchase')}</Button>
   </section>;
 }
 

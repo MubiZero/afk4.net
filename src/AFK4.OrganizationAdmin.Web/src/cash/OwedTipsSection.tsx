@@ -7,6 +7,7 @@ import { projectOperatorError } from '../apiErrors';
 import { CriticalActionConfirmation, Money, PartialLoadFailure } from '../operatorPrimitives';
 import type { OperatorErrorProjection } from '../apiErrors';
 import type { OperatorAuthSession } from '../authClient';
+import { Button } from '@afk4/ui/react';
 
 interface OwedTipsClient {
   owed(branchId: string): Promise<OwedShiftTipsDto[]>;
@@ -108,9 +109,9 @@ export function OwedTipsSection({
             <em />
             <span>
               {canPayOut ? (
-                <button type="button" className="ui-btn ui-btn--sm ui-btn--primary" disabled={busy} onClick={() => setPending(row)}>
+                <Button variant="primary" size="sm" disabled={busy} onClick={() => setPending(row)}>
                   {t('op.cash.tips.payOut')}
-                </button>
+                </Button>
               ) : null}
             </span>
             <b><Money minorUnits={row.owed.minorUnits} currencyCode={row.owed.currencyCode || currencyCode} /></b>

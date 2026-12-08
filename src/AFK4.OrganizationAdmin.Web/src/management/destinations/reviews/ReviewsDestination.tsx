@@ -10,6 +10,7 @@ import { hasPermission, permissionNames } from '../../../operatorPermissions';
 import type { BranchReviewDto, BranchReviewsPageDto } from '../../../api/clients/reviews';
 import type { DestinationProps } from '../types';
 import { ReviewItem, type ReviewActions } from './ReviewItem';
+import { Button } from '@afk4/ui/react';
 
 type Filter = { rating: number | null; withComment: boolean };
 
@@ -150,9 +151,9 @@ export function ReviewsDestination({ backend, session, onDirtyChange }: Destinat
             {t('op.reviews.withComment')}
           </label>
           {filter.rating !== null && (
-            <button type="button" className="ui-btn ui-btn--sm" onClick={() => setFilter({ ...filter, rating: null })}>
+            <Button size="sm" onClick={() => setFilter({ ...filter, rating: null })}>
               {t('op.reviews.allRatings')}
-            </button>
+            </Button>
           )}
         </div>
 
@@ -175,9 +176,9 @@ export function ReviewsDestination({ backend, session, onDirtyChange }: Destinat
         )}
 
         {page?.nextBefore && (
-          <button type="button" className="ui-btn reviews-more" disabled={loadingMore} onClick={() => void more()}>
+          <Button className="reviews-more" disabled={loadingMore} onClick={() => void more()}>
             {t('op.reviews.more')}
-          </button>
+          </Button>
         )}
       </div>
     );

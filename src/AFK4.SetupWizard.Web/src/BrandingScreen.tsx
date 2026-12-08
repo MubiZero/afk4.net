@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
-import { BRAND_COLORS, BRAND_COLOR_LABEL_KEYS, Button } from '@afk4/ui/react';
+import { BRAND_COLORS, BRAND_COLOR_LABEL_KEYS, Button, Alert } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { wizardErrorMessage } from './wizardErrors';
 import type { WizardBrandingPreset } from './wizardApi';
@@ -173,7 +173,7 @@ export function BrandingScreen({
             <img src={ownLogoUrl} alt={t('setup.wizard.branding.ownLogo')} />
           </span>
         )}
-        {uploadFailure === null ? null : <p className="ui-alert" role="alert">{uploadFailure}</p>}
+        {uploadFailure === null ? null : <Alert>{uploadFailure}</Alert>}
       </div>
 
       <div className="ui-field">
@@ -201,7 +201,7 @@ export function BrandingScreen({
         </div>
       </div>
 
-      {failure === null ? null : <p className="ui-alert" role="alert">{failure}</p>}
+      {failure === null ? null : <Alert>{failure}</Alert>}
 
     </WizardStepLayout>
   );

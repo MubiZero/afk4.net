@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react';
 import { WifiOff } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
-import { FilterChip, SectionHeader } from '@afk4/ui/react';
+import { FilterChip, SectionHeader, Alert } from '@afk4/ui/react';
 import { projectOperatorError } from './apiErrors';
 import { useDeferredFlag } from '@afk4/ui/react';
 import { offlineBannerText, type OperatorFloorMapState } from './floorMapState';
@@ -314,7 +314,7 @@ export function MapWorkspace({
         )}
       />
       {floorMap.loadStatus === 'failed' && (
-        <p className="ui-alert ui-alert--spaced" role="alert">{floorMap.error ?? t('op.map.loadError')}</p>
+        <Alert spaced>{floorMap.error ?? t('op.map.loadError')}</Alert>
       )}
       {/* Только настоящий обрыв связи: данные заморожены, «только просмотр». Устаревший снимок
           при живой связи не показываем — это тех-шум для админа. */}

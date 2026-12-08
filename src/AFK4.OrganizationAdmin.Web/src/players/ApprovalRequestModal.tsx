@@ -1,6 +1,7 @@
 import { useI18n } from '@afk4/i18n';
 import { SendHorizonal } from 'lucide-react';
 import { PanelModal } from '../PanelModal';
+import { Button } from '@afk4/ui/react';
 
 /**
  * Развилка на отказе по порогу: операция не проведена, но её можно отправить старшему.
@@ -37,10 +38,10 @@ export function ApprovalRequestModal({
       <div className="clients-confirm">
         <p className="clients-confirm-amount">{amountLabel}</p>
         <p className="clients-confirm-impact">{t('op.players.approval.impact')}</p>
-        <button type="button" className="ui-btn ui-btn--primary" disabled={busy} onClick={onConfirm}>
+        <Button variant="primary" disabled={busy} onClick={onConfirm}>
           <SendHorizonal size={15} aria-hidden="true" />
           {t('op.players.approval.confirm')}
-        </button>
+        </Button>
       </div>
     </PanelModal>
   );

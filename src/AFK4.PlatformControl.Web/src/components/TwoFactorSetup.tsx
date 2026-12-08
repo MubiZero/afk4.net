@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { copyText } from '@afk4/ui/react';
+import { copyText, Alert } from '@afk4/ui/react';
 import QRCode from 'qrcode';
-import { AlertTriangle, ArrowRight, Check, Copy } from 'lucide-react';
+import { ArrowRight, Check, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { PlatformAdminSession } from '../auth/tokenStore';
 import { describeApiError, describeTwoFactorError } from '../api/describeApiError';
@@ -135,10 +135,7 @@ export function TwoFactorSetup({ client, challengeToken, expiresAtUtc, onExpired
   if (step.kind === 'error') {
     return (
       <section className="auth-panel">
-        <div className="ui-alert" role="alert">
-          <AlertTriangle size={16} aria-hidden="true" />
-          <span>{step.message}</span>
-        </div>
+        <Alert icon>{step.message}</Alert>
         <button type="button" className="ui-password-toggle" onClick={onCancel}>
           {t('auth.twoFactor.action.back')}
         </button>
@@ -153,10 +150,7 @@ export function TwoFactorSetup({ client, challengeToken, expiresAtUtc, onExpired
           <h1>{t('auth.twoFactor.recovery.title')}</h1>
         </header>
 
-        <div className="ui-alert" role="alert">
-          <AlertTriangle size={16} aria-hidden="true" />
-          <span>{t('auth.twoFactor.recovery.warning')}</span>
-        </div>
+        <Alert icon>{t('auth.twoFactor.recovery.warning')}</Alert>
 
         <ul className="pc-mono" aria-label={t('auth.twoFactor.recovery.title')}>
           {step.codes.map(recoveryCode => <li key={recoveryCode}>{recoveryCode}</li>)}
@@ -168,10 +162,7 @@ export function TwoFactorSetup({ client, challengeToken, expiresAtUtc, onExpired
         </button>
 
         {copyFailed ? (
-          <div className="ui-alert" role="alert">
-            <AlertTriangle size={16} aria-hidden="true" />
-            <span>{t('auth.twoFactor.recovery.copyFailed')}</span>
-          </div>
+          <Alert icon>{t('auth.twoFactor.recovery.copyFailed')}</Alert>
         ) : null}
 
         <label className="ui-field">
@@ -185,15 +176,15 @@ export function TwoFactorSetup({ client, challengeToken, expiresAtUtc, onExpired
           </span>
         </label>
 
-        <button
-          type="button"
-          className="ui-btn ui-btn--primary ui-btn--block"
+        <Button
+          variant="default"
+          block
           disabled={!acknowledged}
           onClick={() => onComplete(step.session)}
         >
           {t('auth.twoFactor.recovery.continue')}
           <ArrowRight aria-hidden="true" />
-        </button>
+        </Button>
       </section>
     );
   }
@@ -217,10 +208,7 @@ export function TwoFactorSetup({ client, challengeToken, expiresAtUtc, onExpired
 
       <form className="auth-form" onSubmit={event => void handleConfirm(event)} noValidate>
         {confirmError !== null ? (
-          <div className="ui-alert" role="alert">
-            <AlertTriangle size={16} aria-hidden="true" />
-            <span>{confirmError}</span>
-          </div>
+          <Alert icon>{confirmError}</Alert>
         ) : null}
 
         <div className="ui-field">

@@ -292,18 +292,17 @@ export function NewsWorkspace({
             canManage ? (
               <div className="mgmt-form-actions">
                 {!isCreate && (
-                  <button
-                    type="button"
-                    className="ui-btn ui-btn--danger"
+                  <Button
+                    variant="danger"
                     disabled={saving}
                     onClick={() => setDeleteTarget(items.find((n) => n.id === form.id) ?? null)}
                   >
                     {t('op.news.delete')}
-                  </button>
+                  </Button>
                 )}
-                <button type="button" className="ui-btn ui-btn--primary" disabled={saving} onClick={() => void save()}>
+                <Button variant="primary" disabled={saving} onClick={() => void save()}>
                   {t('op.news.save')}
-                </button>
+                </Button>
               </div>
             ) : undefined
           }

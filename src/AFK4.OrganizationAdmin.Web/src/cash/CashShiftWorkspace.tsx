@@ -14,6 +14,7 @@ import { ShiftTipsSection } from './ShiftTipsSection';
 import { OwedTipsSection } from './OwedTipsSection';
 import { DeferredSkeleton, SkeletonControl, SkeletonLine } from '../LoadingSkeleton';
 import { useShownFor } from '../useShownFor';
+import { Alert } from '@afk4/ui/react';
 
 interface ShiftCockpitClient {
   current(branchId: string): Promise<ShiftRevenueDto | null>;
@@ -124,7 +125,7 @@ export function CashShiftWorkspace({
   };
 
   if (loading) return <DeferredSkeleton><CashShiftSkeleton /></DeferredSkeleton>;
-  if (loadError) return <main className="workspace-screen cash-shift-screen"><p className="ui-alert ui-alert--spaced" role="alert">{loadError}</p></main>;
+  if (loadError) return <main className="workspace-screen cash-shift-screen"><Alert spaced>{loadError}</Alert></main>;
 
   const selectedShift = history.find((shift) => shift.shiftId === selectedShiftId)
     ?? (current === null ? history[0] : null);

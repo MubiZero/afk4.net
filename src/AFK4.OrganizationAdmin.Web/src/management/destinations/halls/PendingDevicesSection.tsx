@@ -13,6 +13,7 @@ import {
 import type { BranchSettingsDto } from '../../../api/clients/settings';
 import type { DeviceInventoryItemDto } from '../../../operatorApiClients';
 import type { Feedback, OperatorBackendContext } from '../../../operatorTypes';
+import { Button } from '@afk4/ui/react';
 
 /**
  * Очередь новых ПК, ждущих решения человека, и переключатель, который её вообще включает.
@@ -195,9 +196,9 @@ export function PendingDevicesSection({
               <span>{device.machineName || t('op.settings.devices.deviceFallback')}</span>
               {canApproveDevice && (
                 <span className="mgmt-status-pair">
-                  <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" disabled={busy} onClick={() => void approve(device)}>
+                  <Button variant="primary" size="sm" disabled={busy} onClick={() => void approve(device)}>
                     {t('op.management.halls.pending.approve')}
-                  </button>
+                  </Button>
                   <RowActionsMenu
                     size="sm"
                     actions={[{

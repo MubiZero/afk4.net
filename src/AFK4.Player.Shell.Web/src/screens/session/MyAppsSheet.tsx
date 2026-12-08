@@ -8,6 +8,7 @@ import { useI18n, type MessageKey } from '@afk4/i18n';
 import { requestHost } from '../../host/shellHost';
 import { appActionErrorKey } from '../../model/launchedApps';
 import { Sheet } from '../../ui/Sheet';
+import { Button } from '@afk4/ui/react';
 
 interface MyAppsSheetProps {
   /** Запущенное игроком из библиотеки в этой сессии — от агента, без системных процессов. */
@@ -69,24 +70,21 @@ export function MyAppsSheet({ apps, library, onClose }: MyAppsSheetProps) {
                   ? <img className="my-apps__cover" src={cover} alt="" />
                   : <span className="my-apps__cover my-apps__cover--name" aria-hidden="true">{app.displayName.slice(0, 1)}</span>}
                 <span className="my-apps__name">{app.displayName}</span>
-                <button
-                  type="button"
-                  className="ui-btn ui-btn--primary"
+                <Button
+                  variant="primary"
                   disabled={isClosing}
                   aria-label={`${t('playerShell.apps.return')}: ${app.displayName}`}
                   onClick={() => void comeBack(app)}
                 >
                   {t('playerShell.apps.return')}
-                </button>
-                <button
-                  type="button"
-                  className="ui-btn"
+                </Button>
+                <Button
                   disabled={isClosing}
                   aria-label={`${t('playerShell.apps.close')}: ${app.displayName}`}
                   onClick={() => void close(app)}
                 >
                   {isClosing ? t('playerShell.apps.closing') : t('playerShell.apps.close')}
-                </button>
+                </Button>
               </li>
             );
           })}

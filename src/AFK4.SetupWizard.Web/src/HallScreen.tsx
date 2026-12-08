@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
-import { Button, Select } from '@afk4/ui/react';
+import { Button, Select, Alert } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import type { WizardZone } from './wizardApi';
 import { wizardErrorMessage } from './wizardErrors';
@@ -107,7 +107,7 @@ export function HallScreen({
       {zones.length === 0 && (
         /* Без зала заводить места негде: кнопка не нажимается, и раньше причину человек не
            узнавал ниоткуда — тот же случай уже объяснён на экране устройства. */
-        <div role="alert" className="ui-alert">{t('setup.wizard.hall.noZone')}</div>
+        <Alert>{t('setup.wizard.hall.noZone')}</Alert>
       )}
 
       {/* Форма — ради Enter: набрал число мест и жмёт Enter, как на входе и на экране
@@ -163,7 +163,7 @@ export function HallScreen({
 
       {failure === null ? null : (
         <>
-          <p className="ui-alert" role="alert">{failure}</p>
+          <Alert>{failure}</Alert>
           {/* Места заводятся по одному, и обрыв связи на середине оставляет часть заведёнными.
               Повтор безопасен: место с тем же именем сервер не задваивает, а возвращает
               существующее. Без этой строки человек боится нажать и идёт в панель считать руками. */}

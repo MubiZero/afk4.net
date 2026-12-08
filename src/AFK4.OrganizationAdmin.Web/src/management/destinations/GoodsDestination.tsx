@@ -447,9 +447,9 @@ export function GoodsDestination({
             footer={
               canManagePosCatalog ? (
                 <div className="mgmt-form-actions">
-                  <button type="button" className="ui-btn ui-btn--primary" disabled={busy} onClick={() => void submitEdit()}>
+                  <Button variant="primary" disabled={busy} onClick={() => void submitEdit()}>
                     {t('common.save')}
-                  </button>
+                  </Button>
                 </div>
               ) : undefined
             }
@@ -589,8 +589,8 @@ export function GoodsDestination({
               </label>
             </div>
             <div className="mgmt-form-actions">
-              <button type="button" className="ui-btn" onClick={() => setCreateOpen(false)} disabled={busy}>{t('common.cancel')}</button>
-              <button type="submit" className="ui-btn ui-btn--primary" disabled={busy}>{t('op.settings.action.createProduct')}</button>
+              <Button onClick={() => setCreateOpen(false)} disabled={busy}>{t('common.cancel')}</Button>
+              <Button type="submit" variant="primary" disabled={busy}>{t('op.settings.action.createProduct')}</Button>
             </div>
           </form>
         </PanelModal>

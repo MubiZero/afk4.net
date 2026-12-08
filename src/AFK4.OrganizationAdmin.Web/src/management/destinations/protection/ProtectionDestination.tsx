@@ -1,6 +1,6 @@
 import { ProtectionProfileLimits } from '@afk4/contracts';
 import { useEffect, useState } from 'react';
-import { Select } from '@afk4/ui/react';
+import { Select, Alert, Button } from '@afk4/ui/react';
 import { AppWindow, Eraser, Globe, HardDrive, Power } from 'lucide-react';
 import { formatDuration } from '@afk4/formatting';
 import { useI18n, type MessageKey } from '@afk4/i18n';
@@ -173,10 +173,10 @@ export function ProtectionDestination({ backend, onDirtyChange }: DestinationPro
       </p>
 
       {conflict ? (
-        <div className="ui-alert ui-alert--spaced" role="alert">
+        <Alert spaced>
           <span>{t('op.protection.conflict')}</span>
-          <button type="button" className="ui-btn ui-btn--sm" onClick={reloadAfterConflict}>{t('op.protection.conflict.reload')}</button>
-        </div>
+          <Button size="sm" onClick={reloadAfterConflict}>{t('op.protection.conflict.reload')}</Button>
+        </Alert>
       ) : null}
 
       <div className="payset-columns">

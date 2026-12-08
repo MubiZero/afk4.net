@@ -2,8 +2,7 @@ import { AdLimits } from '@afk4/contracts';
 import { useState } from 'react';
 import type { AdModerationCheckName } from '@afk4/contracts';
 import { Dialog } from '@/components/ui/dialog';
-import { Field, fieldErrorId } from '@afk4/ui/react';
-import { ErrorBanner } from '@/components/ui/field';
+import { Field, fieldErrorId, Alert } from '@afk4/ui/react';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -79,7 +78,7 @@ export function ModerationDialog({ mode, creative, advertiserName, category, pen
       }
     >
       <div className="pc-panel-body">
-        <ErrorBanner message={error} dismissLabel={t('common.close')} />
+        {error ? <Alert spaced icon>{error}</Alert> : null}
 
         <AdCardPreview creative={creative} advertiserName={advertiserName} />
 

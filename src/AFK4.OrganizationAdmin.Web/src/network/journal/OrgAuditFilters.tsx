@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { JSX } from 'react';
 import { Download } from 'lucide-react';
-import { Select } from '@afk4/ui/react';
+import { Select, Button } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { presetRange, isoToDateInput, dateInputToFromUtc, dateInputToToUtc, type DateRange, type RangePreset } from './dateRange';
 
@@ -41,9 +41,9 @@ export function OrgAuditFilters({ range, onRangeChange, onApply, onReset, onExpo
     <div className="network-journal-filters mgmt-form">
       <div className="network-journal-presets">
         {PRESETS.map((p) => (
-          <button key={p.preset} type="button" className="ui-btn" onClick={() => onRangeChange(presetRange(p.preset, new Date()))}>
+          <Button key={p.preset} onClick={() => onRangeChange(presetRange(p.preset, new Date()))}>
             {t(p.labelKey)}
-          </button>
+          </Button>
         ))}
       </div>
       <div className="mgmt-form-grid">
@@ -85,16 +85,16 @@ export function OrgAuditFilters({ range, onRangeChange, onApply, onReset, onExpo
         </label>
       </div>
       <div className="mgmt-form-actions">
-        <button type="button" className="ui-btn ui-btn--primary" onClick={() => onApply({ action, outcome, targetType })}>
+        <Button variant="primary" onClick={() => onApply({ action, outcome, targetType })}>
           {t('op.network.journal.filter.apply')}
-        </button>
-        <button type="button" className="ui-btn" onClick={reset}>
+        </Button>
+        <Button onClick={reset}>
           {t('op.network.journal.filter.reset')}
-        </button>
-        <button type="button" className="ui-btn" onClick={onExport} disabled={exportDisabled}>
+        </Button>
+        <Button onClick={onExport} disabled={exportDisabled}>
           <Download size={14} aria-hidden="true" />
           {t('op.network.journal.export')}
-        </button>
+        </Button>
       </div>
     </div>
   );

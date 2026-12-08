@@ -2,6 +2,7 @@ import { useI18n } from '@afk4/i18n';
 import { SlidersHorizontal } from 'lucide-react';
 import { PanelModal } from '../PanelModal';
 import { parseMoneyInputMinorUnits } from '../operatorHelpers';
+import { Button } from '@afk4/ui/react';
 
 export type CorrectionAccount = 'wallet' | 'debt' | 'package_time' | 'bonus_time';
 export type CorrectionDirection = 'credit' | 'debit';
@@ -105,10 +106,10 @@ export function CorrectionModal({
           onChange={(event) => onChangeReason(event.currentTarget.value)}
         />
 
-        <button type="submit" className="ui-btn ui-btn--primary" disabled={busy}>
+        <Button type="submit" variant="primary" disabled={busy}>
           <SlidersHorizontal size={15} aria-hidden="true" />
           {t('op.players.correction.submit')}
-        </button>
+        </Button>
       </form>
     </PanelModal>
   );

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, UserPlus } from 'lucide-react';
-import { Button, Select } from '@afk4/ui/react';
+import { Button, Select, Alert } from '@afk4/ui/react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import type { WizardStaffInvited } from './wizardApi';
 import { wizardErrorMessage } from './wizardErrors';
@@ -154,7 +154,7 @@ export function StaffScreen({
         </Button>
       </form>
 
-      {failure === null ? null : <p className="ui-alert" role="alert">{failure}</p>}
+      {failure === null ? null : <Alert>{failure}</Alert>}
 
       {invited.length > 0 ? (
         <ul className="wizard-staff-list">

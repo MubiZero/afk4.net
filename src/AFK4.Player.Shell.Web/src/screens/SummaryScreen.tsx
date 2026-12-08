@@ -10,6 +10,7 @@ import { INTL_LOCALES } from '../model/offers';
 import { SUMMARY_TOKEN_WINDOW_MS, playedMinutes, type EndedVisit } from '../model/visit';
 import { SeatBadge } from '../ui/SeatBadge';
 import { TipPanel } from './summary/TipPanel';
+import { Button } from '@afk4/ui/react';
 
 /** Итог держится 25 секунд тишины (спека, §3): прочесть и уйти; дальше ПК сам выводит вошедшего. */
 export const SUMMARY_SECONDS = 25;
@@ -155,9 +156,9 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
                     />
                   </label>
                   {/* Главная на итоге одна — «Играть ещё»; отправка оценки рядом с полем обводкой. */}
-                  <button type="button" className="ui-btn" disabled={ratingState === 'sending'} onClick={() => void sendRating()}>
+                  <Button disabled={ratingState === 'sending'} onClick={() => void sendRating()}>
                     {ratingState === 'sending' ? t('playerShell.rating.sending') : t('playerShell.rating.send')}
-                  </button>
+                  </Button>
                 </>
               ) : null}
               {ratingState === 'failed' ? <p className="banner banner--danger" role="alert">{t('playerShell.rating.failed')}</p> : null}
@@ -169,8 +170,8 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
       {baseUrl ? <TipPanel baseUrl={baseUrl} sessionId={visit.sessionId} onHold={hold} /> : null}
 
       <footer className="summary__actions">
-        <button type="button" className="ui-btn" onClick={onLeave}>{t('playerShell.signOut')}</button>
-        <button type="button" className="ui-btn ui-btn--primary" onClick={onPlayMore}>{t('playerShell.summary.again')}</button>
+        <Button onClick={onLeave}>{t('playerShell.signOut')}</Button>
+        <Button variant="primary" onClick={onPlayMore}>{t('playerShell.summary.again')}</Button>
       </footer>
     </main>
   );

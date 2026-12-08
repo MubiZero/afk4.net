@@ -3,6 +3,7 @@ import { useI18n } from '@afk4/i18n';
 import { createAuthenticatedOperatorClients } from '../operatorHelpers';
 import { projectOperatorError } from '../apiErrors';
 import type { OperatorBackendContext } from '../operatorTypes';
+import { Button } from '@afk4/ui/react';
 
 const ALLOWED_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
@@ -103,27 +104,26 @@ export function MediaUpload({ value, onChange, purpose, branchId, backend, disab
           формы до сохранения — это отменяемо, поэтому не красным. */}
       <div className="media-upload-actions">
         {uploading ? (
-          <button type="button" className="ui-btn ui-btn--sm" disabled>
+          <Button size="sm" disabled>
             {t('op.media.upload.uploading')}
-          </button>
+          </Button>
         ) : value !== null ? (
           <>
-            <button type="button" className="ui-btn ui-btn--sm" onClick={openPicker} disabled={disabled}>
+            <Button size="sm" onClick={openPicker} disabled={disabled}>
               {t('op.media.upload.replace')}
-            </button>
-            <button
-              type="button"
-              className="ui-btn ui-btn--sm"
+            </Button>
+            <Button
+              size="sm"
               onClick={handleRemove}
               disabled={disabled}
             >
               {t('op.media.upload.remove')}
-            </button>
+            </Button>
           </>
         ) : (
-          <button type="button" className="ui-btn ui-btn--sm" onClick={openPicker} disabled={disabled}>
+          <Button size="sm" onClick={openPicker} disabled={disabled}>
             {t('op.media.upload.cta')}
-          </button>
+          </Button>
         )}
       </div>
 

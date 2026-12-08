@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { AlertTriangle } from 'lucide-react';
 import { useI18n, type MessageKey, describePasswordResetError } from '@afk4/i18n';
 import { PIN_LENGTH, isWellFormedPin, keepPinDigits } from '@afk4/contracts';
 import { forgotPasswordByEmail, forgotPasswordByPhone, resetPasswordByEmail, resetPasswordByPhone, StaffAuthApiError } from './authClient';
 import { AuthFrame } from './AuthFrame';
 import { formatLocal, fullPhoneDigits, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
 import { isRecord } from './operatorHelpers';
+import { Alert, Button } from '@afk4/ui/react';
 
 type Channel = 'email' | 'phone';
 type Step = 'request' | 'verify' | 'done';
@@ -100,7 +100,7 @@ export function ForgotPassword({ onBackToSignIn, initialPhone = null }: { onBack
         {step === 'done' ? (
           <section className="auth-confirm">
             <p>{t('auth.forgot.phone.done')}</p>
-            <button type="button" className="ui-btn ui-btn--primary ui-btn--block" onClick={onBackToSignIn}>{t('auth.forgot.phone.toSignIn')}</button>
+            <Button variant="primary" block onClick={onBackToSignIn}>{t('auth.forgot.phone.toSignIn')}</Button>
           </section>
         ) : step === 'verify' ? (
           <form className="auth-form" onSubmit={submitReset}>
@@ -114,9 +114,9 @@ export function ForgotPassword({ onBackToSignIn, initialPhone = null }: { onBack
               <input id="reset-pin" type="password" value={newPassword} onChange={(e) => setNewPassword(keepPinDigits(e.currentTarget.value))} inputMode="numeric" maxLength={PIN_LENGTH} autoComplete="new-password" disabled={isBusy} aria-describedby="reset-pin-hint" />
               <span id="reset-pin-hint" className="ui-field-hint">{t('auth.forgot.newPassword.hint', { min: PIN_LENGTH })}</span>
             </div>
-            <button type="submit" className="ui-btn ui-btn--primary ui-btn--block" disabled={isBusy}>
+            <Button type="submit" variant="primary" block disabled={isBusy}>
               {isBusy ? t('auth.forgot.phone.resetting') : t('auth.forgot.phone.reset')}
-            </button>
+            </Button>
           </form>
         ) : channel === 'email' ? (
           <form className="auth-form" onSubmit={submitRequest}>
@@ -124,9 +124,9 @@ export function ForgotPassword({ onBackToSignIn, initialPhone = null }: { onBack
               <span className="ui-field-label">{t('auth.forgot.email.field')}</span>
               <input value={emailLogin} onChange={(e) => setEmailLogin(e.currentTarget.value)} autoComplete="username" disabled={isBusy} autoFocus />
             </label>
-            <button type="submit" className="ui-btn ui-btn--primary ui-btn--block" disabled={isBusy}>
+            <Button type="submit" variant="primary" block disabled={isBusy}>
               {isBusy ? t('auth.forgot.email.submitting') : t('auth.forgot.email.submit')}
-            </button>
+            </Button>
           </form>
         ) : (
           <form className="auth-form" onSubmit={submitRequest}>
@@ -147,17 +147,14 @@ export function ForgotPassword({ onBackToSignIn, initialPhone = null }: { onBack
                 />
               </div>
             </label>
-            <button type="submit" className="ui-btn ui-btn--primary ui-btn--block" disabled={isBusy}>
+            <Button type="submit" variant="primary" block disabled={isBusy}>
               {isBusy ? t('auth.forgot.phone.submitting') : t('auth.forgot.phone.submit')}
-            </button>
+            </Button>
           </form>
         )}
 
         {error && (
-          <div className="ui-alert" role="alert">
-            <AlertTriangle size={16} aria-hidden />
-            <span>{error}</span>
-          </div>
+          <Alert icon>{error}</Alert>
         )}
 
         <button type="button" className="auth-link" onClick={onBackToSignIn}>{t('auth.forgot.back')}</button>

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
-import { Button } from '@afk4/ui/react';
+import { Button, Alert } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { parseMoneyInput } from '@afk4/money';
 import { wizardErrorMessage } from './wizardErrors';
@@ -125,7 +125,7 @@ export function TariffScreen({
         </Button>
       </form>
 
-      {failure === null ? null : <p className="ui-alert" role="alert">{failure}</p>}
+      {failure === null ? null : <Alert>{failure}</Alert>}
       {created === null ? null : <p className="ui-field-hint">{t('setup.wizard.tariff.created', { name: created })}</p>}
 
     </WizardStepLayout>

@@ -392,9 +392,9 @@ export function TariffsTab({
             footer={
               canManageTariffs ? (
                 <div className="mgmt-form-actions">
-                  <button type="button" className="ui-btn ui-btn--primary" disabled={busy} onClick={() => void submitEdit()}>
+                  <Button variant="primary" disabled={busy} onClick={() => void submitEdit()}>
                     {t('common.save')}
-                  </button>
+                  </Button>
                 </div>
               ) : undefined
             }
@@ -461,8 +461,8 @@ export function TariffsTab({
               <TariffScheduleFields value={schedule} disabled={busy} onChange={setSchedule} />
             </div>
             <div className="mgmt-form-actions">
-              <button type="button" className="ui-btn" onClick={() => setCreateOpen(false)} disabled={busy}>{t('common.cancel')}</button>
-              <button type="submit" className="ui-btn ui-btn--primary" disabled={busy}>{t('op.settings.action.createTariff')}</button>
+              <Button onClick={() => setCreateOpen(false)} disabled={busy}>{t('common.cancel')}</Button>
+              <Button type="submit" variant="primary" disabled={busy}>{t('op.settings.action.createTariff')}</Button>
             </div>
           </form>
         </PanelModal>
