@@ -27,7 +27,7 @@ class DemoBackend extends http.BaseClient {
         seatName: 'ПК 07',
         startsAtUtc: tomorrow,
         endsAtUtc: tomorrow.add(const Duration(hours: 3)),
-        state: 'confirmed',
+        state: ReservationStateNames.confirmed,
         tariffVersionId: 'tv-t1',
         tariffName: 'Общий зал',
         estimatedCostMinorUnits: 3 * 60 * 14,
@@ -50,8 +50,8 @@ class DemoBackend extends http.BaseClient {
       ),
     );
     _ledger.addAll([
-      _entry('top_up', 10000, now.subtract(const Duration(days: 2))),
-      _entry('package_purchase', -2500, now.subtract(const Duration(days: 2))),
+      _entry(LedgerEntryTypeNames.topUp, 10000, now.subtract(const Duration(days: 2))),
+      _entry(LedgerEntryTypeNames.packagePurchase, -2500, now.subtract(const Duration(days: 2))),
     ]);
   }
 
@@ -155,7 +155,9 @@ class DemoBackend extends http.BaseClient {
         200,
       ),
       ('POST', '/api/public/register/confirm') =>
-        body['code'] == smsCode ? (_signedIn, 200) : ({'error': 'invalid_code'}, 400),
+        body['code'] == smsCode
+            ? (_signedIn, 200)
+            : ({'error': PhoneVerificationErrorCodeNames.invalidCode}, 400),
       ('POST', '/api/public/player/refresh') => (_signedIn, 200),
       ('POST', '/api/public/player/sign-out') => (null, 204),
       ('GET', '/api/me') => (_me.toJson(), 200),
@@ -225,7 +227,7 @@ class DemoBackend extends http.BaseClient {
       ('GET', 'booking-rules') => (
         PlayerBookingRulesDto(
           branchId: branchId,
-          acceptanceMode: 'auto',
+          acceptanceMode: BranchBookingAcceptanceModes.auto,
           respondWithinMinutes: 15,
           prepaymentRequired: false,
           activeReservations: _activeReservations,
@@ -245,7 +247,7 @@ class DemoBackend extends http.BaseClient {
   (Object?, int) _claimPc() {
     if (_session == null) {
       final (_, status) = _begin(_tariff('trv-t1'), 120, seatName: 'ПК 07');
-      if (status != 200) return ({'error': 'insufficient_funds'}, 409);
+      if (status != 200) return ({'error': BillingErrorCodeNames.insufficientFunds}, 409);
     }
     final claim = PlayerSignInClaimDto(
       claimId: 'claim-${_seq++}',
@@ -270,9 +272,9 @@ class DemoBackend extends http.BaseClient {
 
   (Object?, int) _begin(TariffOptionDto tariff, int minutes, {required String seatName}) {
     final cost = _cost(tariff, minutes);
-    if (cost > walletBalance) return ({'error': 'insufficient_funds'}, 409);
+    if (cost > walletBalance) return ({'error': BillingErrorCodeNames.insufficientFunds}, 409);
     walletBalance -= cost;
-    _ledger.add(_entry('gameplay_charge', -cost, _now, seconds: minutes * 60));
+    _ledger.add(_entry(LedgerEntryTypeNames.gameplayCharge, -cost, _now, seconds: minutes * 60));
     final session = _DemoSession(
       id: 'session-${_seq++}',
       seatId: '$rudakiBranchId-seat-7',
@@ -327,9 +329,9 @@ class DemoBackend extends http.BaseClient {
   (Object?, int) _extend(_DemoSession session, int minutes) {
     final cost = _cost(session.tariff, minutes);
     if (minutes <= 0) return ({'error': 'invalid_minutes'}, 400);
-    if (cost > walletBalance) return ({'error': 'insufficient_funds'}, 409);
+    if (cost > walletBalance) return ({'error': BillingErrorCodeNames.insufficientFunds}, 409);
     walletBalance -= cost;
-    _ledger.add(_entry('gameplay_charge', -cost, _now, seconds: minutes * 60));
+    _ledger.add(_entry(LedgerEntryTypeNames.gameplayCharge, -cost, _now, seconds: minutes * 60));
     session.endsAt = session.endsAt.add(Duration(minutes: minutes));
     return (null, 204);
   }
@@ -346,7 +348,8 @@ class DemoBackend extends http.BaseClient {
   (Object?, int) _end(_DemoSession session) {
     final quote = _endQuote(session);
     walletBalance += quote.refund.minorUnits;
-    if (quote.refund.minorUnits > 0) _ledger.add(_entry('refund', quote.refund.minorUnits, _now));
+    if (quote.refund.minorUnits > 0)
+      _ledger.add(_entry(LedgerEntryTypeNames.refund, quote.refund.minorUnits, _now));
     _session = null;
     return (
       PlayerSelfEndSessionResponse(
@@ -369,7 +372,8 @@ class DemoBackend extends http.BaseClient {
 
   // ---- Брони: деньги замораживаются при создании и отпускаются отменой ----
 
-  int get _activeReservations => _reservations.where((r) => r.state == 'confirmed').length;
+  int get _activeReservations =>
+      _reservations.where((r) => r.state == ReservationStateNames.confirmed).length;
 
   void _hold(PlayerReservationDto reservation) {
     _reservations.add(reservation);
@@ -409,13 +413,14 @@ class DemoBackend extends http.BaseClient {
       return ({'error': 'reservation_limit_reached'}, 409);
     }
     final quote = _quote({...body}..remove('seatCount'));
-    if (quote.amountMinorUnits > walletBalance) return ({'error': 'insufficient_funds'}, 409);
+    if (quote.amountMinorUnits > walletBalance)
+      return ({'error': BillingErrorCodeNames.insufficientFunds}, 409);
     walletBalance -= quote.amountMinorUnits;
     final created = PlayerReservationDto(
       reservationId: 'res-${_seq++}',
       startsAtUtc: DateTime.parse(body['startsAtUtc'] as String),
       endsAtUtc: DateTime.parse(body['endsAtUtc'] as String),
-      state: 'confirmed',
+      state: ReservationStateNames.confirmed,
       seatId: '$rudakiBranchId-seat-$seatNumber',
       seatName: 'ПК $seatNumber',
       tariffVersionId: quote.tariffVersionId,
@@ -425,7 +430,7 @@ class DemoBackend extends http.BaseClient {
       reservationGroupId: groupId,
     );
     _hold(created);
-    _ledger.add(_entry('reservation_hold', -quote.amountMinorUnits, _now));
+    _ledger.add(_entry(LedgerEntryTypeNames.reservationHold, -quote.amountMinorUnits, _now));
     return (created.toJson(), 200);
   }
 
@@ -433,7 +438,7 @@ class DemoBackend extends http.BaseClient {
   (Object?, int) _createGroup(Map<String, dynamic> body) {
     final seats = (body['seatCount'] as num?)?.toInt() ?? 1;
     final total = _quote(body).amountMinorUnits;
-    if (total > walletBalance) return ({'error': 'insufficient_funds'}, 409);
+    if (total > walletBalance) return ({'error': BillingErrorCodeNames.insufficientFunds}, 409);
     final groupId = 'group-${_seq++}';
     final created = [
       for (var i = 0; i < seats; i++)
@@ -472,10 +477,10 @@ class DemoBackend extends http.BaseClient {
 
   (Object?, int) _cancelReservation(String id) {
     final index = _reservations.indexWhere((r) => r.reservationId == id);
-    if (index < 0) return ({'error': 'reservation_not_found'}, 404);
-    final cancelled = _withState(_reservations.removeAt(index), 'cancelled');
+    if (index < 0) return ({'error': ReservationErrorCodeNames.notFound}, 404);
+    final cancelled = _withState(_reservations.removeAt(index), ReservationStateNames.cancelled);
     final released = _release(id);
-    if (released > 0) _ledger.add(_entry('refund', released, _now));
+    if (released > 0) _ledger.add(_entry(LedgerEntryTypeNames.refund, released, _now));
     return (cancelled.toJson(), 200);
   }
 
@@ -484,16 +489,16 @@ class DemoBackend extends http.BaseClient {
       for (final r in _reservations)
         if (r.reservationGroupId == groupId) r.reservationId,
     ];
-    if (ids.isEmpty) return ({'error': 'reservation_not_found'}, 404);
+    if (ids.isEmpty) return ({'error': ReservationErrorCodeNames.notFound}, 404);
     return ([for (final id in ids) _cancelReservation(id).$1], 200);
   }
 
   (Object?, int) _moveReservation(String id, Map<String, dynamic> body) {
     final index = _reservations.indexWhere((r) => r.reservationId == id);
-    if (index < 0) return ({'error': 'reservation_not_found'}, 404);
+    if (index < 0) return ({'error': ReservationErrorCodeNames.notFound}, 404);
     final moved = _withState(
       _reservations[index],
-      'confirmed',
+      ReservationStateNames.confirmed,
       startsAt: DateTime.parse(body['startsAtUtc'] as String),
     );
     _reservations[index] = moved;
@@ -507,14 +512,15 @@ class DemoBackend extends http.BaseClient {
   (Object?, int) _topUp(Map<String, dynamic> body) {
     final amount = (body['amountMinorUnits'] as num?)?.toInt() ?? 0;
     if (amount <= 0) return ({'error': 'invalid_amount'}, 400);
-    if (body['method'] != 'counter') return ({'error': 'online_payment_unavailable'}, 409);
+    if (body['method'] != TopUpMethodNames.counter)
+      return ({'error': PaymentIntentErrorCodeNames.onlinePaymentUnavailable}, 409);
     final intent = PlayerTopUpIntentDto(
       paymentIntentId: 'pay-${_seq++}',
       amountMinorUnits: amount,
       currencyCode: DemoData.currency,
-      state: 'pending',
+      state: PaymentIntentStateNames.pending,
       purpose: 'wallet_top_up',
-      method: 'counter',
+      method: TopUpMethodNames.counter,
       createdAtUtc: _now,
       isExpired: false,
     );
@@ -525,10 +531,12 @@ class DemoBackend extends http.BaseClient {
   void _settleCounterTopUps() {
     for (var i = 0; i < _topUps.length; i++) {
       final t = _topUps[i];
-      if (t.state != 'pending' || _now.difference(t.createdAtUtc) < counterAcceptsAfter) continue;
-      _topUps[i] = _intentWithState(t, 'fulfilled');
+      if (t.state != PaymentIntentStateNames.pending ||
+          _now.difference(t.createdAtUtc) < counterAcceptsAfter)
+        continue;
+      _topUps[i] = _intentWithState(t, PaymentIntentStateNames.fulfilled);
       walletBalance += t.amountMinorUnits;
-      _ledger.add(_entry('top_up', t.amountMinorUnits, _now));
+      _ledger.add(_entry(LedgerEntryTypeNames.topUp, t.amountMinorUnits, _now));
     }
   }
 
@@ -541,24 +549,26 @@ class DemoBackend extends http.BaseClient {
         purpose: t.purpose,
         method: t.method,
         createdAtUtc: t.createdAtUtc,
-        fulfilledAtUtc: state == 'fulfilled' ? _now : null,
+        fulfilledAtUtc: state == PaymentIntentStateNames.fulfilled ? _now : null,
         isExpired: false,
       );
 
   (Object?, int) _cancelTopUp(String id) {
     final index = _topUps.indexWhere((t) => t.paymentIntentId == id);
     if (index < 0) return ({'error': 'top_up_not_found'}, 404);
-    if (_topUps[index].state != 'pending') return ({'error': 'top_up_not_pending'}, 409);
-    _topUps[index] = _intentWithState(_topUps[index], 'cancelled');
+    if (_topUps[index].state != PaymentIntentStateNames.pending)
+      return ({'error': 'top_up_not_pending'}, 409);
+    _topUps[index] = _intentWithState(_topUps[index], PaymentIntentStateNames.cancelled);
     return (_topUps[index].toJson(), 200);
   }
 
   (Object?, int) _purchasePackage(String definitionId) {
     final offer = DemoData.packages.where((p) => p.packageDefinitionId == definitionId).firstOrNull;
     if (offer == null) return ({'error': 'package_not_found'}, 404);
-    if (offer.priceMinorUnits > walletBalance) return ({'error': 'insufficient_funds'}, 409);
+    if (offer.priceMinorUnits > walletBalance)
+      return ({'error': BillingErrorCodeNames.insufficientFunds}, 409);
     walletBalance -= offer.priceMinorUnits;
-    _ledger.add(_entry('package_purchase', -offer.priceMinorUnits, _now));
+    _ledger.add(_entry(LedgerEntryTypeNames.packagePurchase, -offer.priceMinorUnits, _now));
     final bought = PlayerPackageDto(
       playerPackageId: 'pkg-${_seq++}',
       packageDefinitionId: definitionId,
@@ -592,16 +602,16 @@ class DemoBackend extends http.BaseClient {
     ];
     if (lines.isEmpty) return ({'error': 'empty_order'}, 400);
     final total = lines.fold<int>(0, (sum, l) => sum + l.lineTotal.minorUnits);
-    if (total > walletBalance) return ({'error': 'insufficient_funds'}, 409);
+    if (total > walletBalance) return ({'error': BillingErrorCodeNames.insufficientFunds}, 409);
     walletBalance -= total;
-    _ledger.add(_entry('wallet_payment', -total, _now));
+    _ledger.add(_entry(LedgerEntryTypeNames.walletPayment, -total, _now));
     final order = ShopOrderDto(
       id: 'order-${_seq++}',
       branchId: rudakiBranchId,
       seatId: '$rudakiBranchId-seat-7',
       playerAccountId: DemoData.playerAccountId,
       playerDisplayName: _displayName,
-      status: 'placed',
+      status: ShopOrderStatusNames.placed,
       total: DemoData.money(total),
       lines: lines,
       placedAtUtc: _now,
@@ -616,16 +626,16 @@ class DemoBackend extends http.BaseClient {
     final index = _orders.indexWhere((o) => o.id == id);
     if (index < 0) return ({'error': 'order_not_found'}, 404);
     final o = _orders[index];
-    if (o.status != 'placed') return ({'error': 'order_not_cancellable'}, 409);
+    if (o.status != ShopOrderStatusNames.placed) return ({'error': 'order_not_cancellable'}, 409);
     walletBalance += o.total.minorUnits;
-    _ledger.add(_entry('refund', o.total.minorUnits, _now));
+    _ledger.add(_entry(LedgerEntryTypeNames.refund, o.total.minorUnits, _now));
     _orders[index] = ShopOrderDto(
       id: o.id,
       branchId: o.branchId,
       seatId: o.seatId,
       playerAccountId: o.playerAccountId,
       playerDisplayName: o.playerDisplayName,
-      status: 'cancelled',
+      status: ShopOrderStatusNames.cancelled,
       total: o.total,
       lines: o.lines,
       placedAtUtc: o.placedAtUtc,
@@ -698,7 +708,7 @@ class DemoBackend extends http.BaseClient {
               seatId: session.seatId,
               seatName: session.seatName,
               startedAtUtc: session.startedAt,
-              durationMode: 'fixed',
+              durationMode: SessionDurationModes.fixed,
               remainingSeconds: session.endsAt.difference(_now).inSeconds,
               currencyCode: DemoData.currency,
               tariffName: session.tariff.name,
