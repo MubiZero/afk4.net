@@ -3,6 +3,7 @@ using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Players;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Localization;
 using AFK4.Shared.Contracts.Notifications;
@@ -389,7 +390,7 @@ internal static class MeEndpoints
     }
 
     /// <summary>Столько же, сколько отведено под имя в <c>platform_persons</c>.</summary>
-    private const int MaxDisplayNameLength = 160;
+    private const int MaxDisplayNameLength = NameLimits.NameMax;
 
     /// <summary>Стаж считается так же, как на экране достижений: по закрытым визитам.</summary>
     private static MePersonDto PersonDto(PlatformPersonEntity person) => new(

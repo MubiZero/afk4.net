@@ -4,6 +4,7 @@ using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Notifications;
 using AFK4.Platform.Api.Players;
 using AFK4.Shared.Contracts.Identity;
+using AFK4.Shared.Contracts.Platform.Organizations;
 using AFK4.Shared.Contracts.Reviews;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
@@ -160,7 +161,7 @@ internal static class ClubReviewEndpoints
         {
             var isActive = await dbContext.Organizations
                 .AsNoTracking()
-                .AnyAsync(o => o.OrganizationId == organizationId && o.Status == "active", cancellationToken);
+                .AnyAsync(o => o.OrganizationId == organizationId && o.Status == OrganizationStatusNames.Active, cancellationToken);
             if (!isActive)
             {
                 return Results.NotFound();

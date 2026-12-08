@@ -1,6 +1,7 @@
 using AFK4.Platform.Api.Branches;
 using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Branding;
+using AFK4.Shared.Contracts.Platform.Organizations;
 using AFK4.Shared.Contracts.Reservations;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
@@ -62,7 +63,7 @@ public static class PublicClubDirectory
     {
         var organizations = dbContext.Organizations
             .AsNoTracking()
-            .Where(o => o.Status == "active");
+            .Where(o => o.Status == OrganizationStatusNames.Active);
 
         if (!string.IsNullOrEmpty(query))
         {

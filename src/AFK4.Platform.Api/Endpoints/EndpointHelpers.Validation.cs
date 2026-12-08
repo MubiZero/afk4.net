@@ -1,5 +1,6 @@
 using AFK4.Platform.Api.Identity;
 using AFK4.Shared.Contracts.Branches;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Reports;
 using Microsoft.EntityFrameworkCore;
@@ -97,9 +98,9 @@ internal static partial class EndpointHelpers
             return "UserName is required.";
         }
 
-        if (request.UserName.Trim().Length > 256)
+        if (request.UserName.Trim().Length > NameLimits.UserNameMax)
         {
-            return "UserName must contain 256 characters or fewer.";
+            return $"UserName must contain {NameLimits.UserNameMax} characters or fewer.";
         }
 
         if (string.IsNullOrWhiteSpace(request.DisplayName))
@@ -160,9 +161,9 @@ internal static partial class EndpointHelpers
             return "Name is required.";
         }
 
-        if (request.Name.Trim().Length > 160)
+        if (request.Name.Trim().Length > NameLimits.NameMax)
         {
-            return "Name must contain 160 characters or fewer.";
+            return $"Name must contain {NameLimits.NameMax} characters or fewer.";
         }
 
         if (string.IsNullOrWhiteSpace(request.City))

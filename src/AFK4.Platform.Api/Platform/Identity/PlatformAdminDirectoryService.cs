@@ -2,6 +2,7 @@ using System.Data;
 using System.Security.Cryptography;
 using System.Text;
 using AFK4.Platform.Api.Data;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Platform.Auth;
 using Microsoft.AspNetCore.Identity;
@@ -24,8 +25,8 @@ public sealed class PlatformAdminDirectoryService(
     public const int MinInvitationLifetimeHours = 1;
     public const int MaxInvitationLifetimeHours = 30 * 24;
 
-    public const int MaxUserNameLength = 256;
-    public const int MaxDisplayNameLength = 160;
+    public const int MaxUserNameLength = NameLimits.UserNameMax;
+    public const int MaxDisplayNameLength = NameLimits.NameMax;
 
     public async Task<IReadOnlyList<PlatformAdminListItem>> ListAsync(CancellationToken cancellationToken)
     {
