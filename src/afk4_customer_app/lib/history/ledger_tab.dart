@@ -173,9 +173,7 @@ class _LedgerRow extends StatelessWidget {
                   // подсчёта в уме. У строк про время остатка нет: кошелёк они не двигают.
                   if (entry.walletBalanceAfter case final balance?)
                     Text(
-                      l.ledgerBalanceAfter(
-                        formatMoney(balance.minorUnits, balance.currencyCode, locale: locale),
-                      ),
+                      l.ledgerBalanceAfter(balance.format(locale)),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

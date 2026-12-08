@@ -506,9 +506,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final quoteLine = switch (quote) {
       null => null,
       PlayerEndQuoteDto(:final refund) when refund.minorUnits > 0 =>
-        l.customerSessionEndQuoteRefund(
-          formatMoney(refund.minorUnits, refund.currencyCode, locale: locale),
-        ),
+        l.customerSessionEndQuoteRefund(refund.format(locale)),
       PlayerEndQuoteDto(:final packageMinutesReturned) when packageMinutesReturned > 0 =>
         l.customerSessionEndQuotePackage(formatDurationMinutes(l, packageMinutesReturned)),
       _ => l.customerSessionEndQuoteNothing,
@@ -535,9 +533,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       showToast(
         context,
         ended.refunded.minorUnits > 0
-            ? l.customerSessionEndRefunded(
-                formatMoney(ended.refunded.minorUnits, ended.refunded.currencyCode, locale: locale),
-              )
+            ? l.customerSessionEndRefunded(ended.refunded.format(locale))
             : l.customerSessionEndNoRefund,
       );
     } catch (_) {
@@ -774,14 +770,11 @@ class _BalanceStrip extends StatelessWidget {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  Text(
-                    formatMoney(balance.minorUnits, balance.currencyCode, locale: locale),
-                    style: theme.textTheme.titleLarge,
-                  ),
+                  Text(balance.format(locale), style: theme.textTheme.titleLarge),
                   if (held.minorUnits > 0)
                     Text(
                       '${l.customerWalletHeld}: '
-                      '${formatMoney(held.minorUnits, held.currencyCode, locale: locale)}',
+                      '${held.format(locale)}',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -791,7 +784,7 @@ class _BalanceStrip extends StatelessWidget {
                   if (debt.minorUnits > 0)
                     Text(
                       '${l.customerDashboardDebt}: '
-                      '${formatMoney(debt.minorUnits, debt.currencyCode, locale: locale)}',
+                      '${debt.format(locale)}',
                       style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
                     ),
                 ],

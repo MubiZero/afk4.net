@@ -369,9 +369,7 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
         hint: _starting || _tariffId != null ? null : l.customerPlayPickTariff,
         primary: AppAction(switch ((_starting, chosen)) {
           (true, _) => l.customerPlayStarting,
-          (_, final ready?) => l.customerPlayConfirm(
-            formatMoney(ready.amount.minorUnits, ready.amount.currencyCode, locale: locale),
-          ),
+          (_, final ready?) => l.customerPlayConfirm(ready.amount.format(locale)),
           _ => l.customerPlayTitle,
         }, _starting || chosen == null ? null : _start),
         tertiary: AppAction(l.customerPlayChooseOnPc, _starting ? null : _chooseOnPc),

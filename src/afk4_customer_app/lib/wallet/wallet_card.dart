@@ -223,21 +223,14 @@ class _WalletCardState extends State<WalletCard> {
               ],
             ),
             const SizedBox(height: Space.s3),
-            Text(
-              formatMoney(
-                widget.walletBalance.minorUnits,
-                widget.walletBalance.currencyCode,
-                locale: locale,
-              ),
-              style: theme.textTheme.displaySmall,
-            ),
+            Text(widget.walletBalance.format(locale), style: theme.textTheme.displaySmall),
             // Придержанное показывается, только когда оно есть: строка «придержано 0» на
             // главной — шум. Когда есть, объясняет, почему остаток меньше ожидаемого.
             if (widget.heldBalance.minorUnits > 0) ...[
               const SizedBox(height: Space.s1),
               Text(
                 '${l.customerWalletHeld}: '
-                '${formatMoney(widget.heldBalance.minorUnits, widget.heldBalance.currencyCode, locale: locale)}',
+                '${widget.heldBalance.format(locale)}',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -256,7 +249,7 @@ class _WalletCardState extends State<WalletCard> {
               const SizedBox(height: Space.s1),
               Text(
                 '${l.customerDashboardDebt}: '
-                '${formatMoney(widget.debtBalance.minorUnits, widget.debtBalance.currencyCode, locale: locale)}',
+                '${widget.debtBalance.format(locale)}',
                 style: TextStyle(color: theme.colorScheme.error),
               ),
               Text(

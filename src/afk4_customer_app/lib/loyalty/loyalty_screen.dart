@@ -174,10 +174,7 @@ class _EarnedCard extends StatelessWidget {
             style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: Space.s3),
-          Text(
-            formatMoney(total.minorUnits, total.currencyCode, locale: locale),
-            style: theme.textTheme.displaySmall,
-          ),
+          Text(total.format(locale), style: theme.textTheme.displaySmall),
         ],
       ),
     );

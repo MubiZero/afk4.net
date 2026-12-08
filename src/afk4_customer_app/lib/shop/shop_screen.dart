@@ -275,13 +275,7 @@ class _ShopScreenState extends State<ShopScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        formatMoney(
-                          order.total.minorUnits,
-                          order.total.currencyCode,
-                          locale: locale,
-                        ),
-                      ),
+                      Text(order.total.format(locale)),
                       Text(
                         formatDateTime(l, order.placedAtUtc, locale),
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -407,7 +401,7 @@ class _ProductTile extends StatelessWidget {
                 Text(product.name, style: theme.textTheme.titleMedium),
                 const SizedBox(height: Space.s1),
                 Text(
-                  formatMoney(product.price.minorUnits, product.price.currencyCode, locale: locale),
+                  product.price.format(locale),
                   style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.primary),
                 ),
                 if (scarce)
@@ -476,13 +470,7 @@ class _OrderCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(child: Text('${line.name} × ${line.quantity}')),
-                      Text(
-                        formatMoney(
-                          line.lineTotal.minorUnits,
-                          line.lineTotal.currencyCode,
-                          locale: locale,
-                        ),
-                      ),
+                      Text(line.lineTotal.format(locale)),
                     ],
                   ),
                 ),
@@ -491,10 +479,7 @@ class _OrderCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(l.customerShopTotal, style: theme.textTheme.titleMedium),
-                  Text(
-                    formatMoney(order.total.minorUnits, order.total.currencyCode, locale: locale),
-                    style: theme.textTheme.titleMedium,
-                  ),
+                  Text(order.total.format(locale), style: theme.textTheme.titleMedium),
                 ],
               ),
             ],

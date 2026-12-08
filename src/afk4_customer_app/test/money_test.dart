@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:afk4_customer_app/api/contracts.dart';
 import 'package:afk4_customer_app/money/money.dart';
 
 /// Общие примеры с `@afk4/money`: те же читает `bun test` в packages/money. Расходятся порты, падают оба.
@@ -63,5 +64,11 @@ void main() {
     expect(formatDecimal(4, 'tg'), '4,0');
     expect(formatDecimal(3.25, 'en'), '3.3');
     expect(formatDecimal(5, 'ru', pattern: '0.#'), '5');
+  });
+
+  test('сумма из ответа сервера форматируется так же, как по частям', () {
+    const price = MoneyDto(currencyCode: 'TJS', minorUnits: 120050);
+    expect(price.format('ru'), formatMoney(120050, 'TJS', locale: 'ru'));
+    expect(price.format('en'), formatMoney(120050, 'TJS', locale: 'en'));
   });
 }

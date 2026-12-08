@@ -81,9 +81,7 @@ class _EventsScreenState extends State<EventsScreen> {
       title: l.customerEventsConfirmTitle(event.title),
       body: event.isFree
           ? l.customerEventsConfirmFree
-          : l.customerEventsConfirmPaid(
-              formatMoney(event.entryFee.minorUnits, event.entryFee.currencyCode, locale: locale),
-            ),
+          : l.customerEventsConfirmPaid(event.entryFee.format(locale)),
       cancelLabel: l.customerEventsDismiss,
       confirmLabel: l.customerEventsRegister,
     );
@@ -104,9 +102,7 @@ class _EventsScreenState extends State<EventsScreen> {
       title: l.customerEventsCancelConfirmTitle,
       body: event.isFree
           ? l.customerEventsCancelConfirmFree
-          : l.customerEventsCancelConfirmPaid(
-              formatMoney(event.entryFee.minorUnits, event.entryFee.currencyCode, locale: locale),
-            ),
+          : l.customerEventsCancelConfirmPaid(event.entryFee.format(locale)),
       cancelLabel: l.customerEventsDismiss,
       confirmLabel: l.customerEventsCancel,
       // Место могут занять сразу после отмены: вернуть его не получится.
@@ -287,13 +283,7 @@ class EventCard extends StatelessWidget {
               _Tag(
                 text: event.isFree
                     ? l.customerEventsFree
-                    : l.customerEventsFee(
-                        formatMoney(
-                          event.entryFee.minorUnits,
-                          event.entryFee.currencyCode,
-                          locale: locale,
-                        ),
-                      ),
+                    : l.customerEventsFee(event.entryFee.format(locale)),
                 accent: !event.isFree,
               ),
               // «Осталось N мест» — только когда потолок есть: у события без ограничения такая

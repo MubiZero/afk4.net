@@ -140,8 +140,6 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
     final locale = Localizations.localeOf(context).languageCode;
     final offers = _offers;
     final choice = _choice;
-    String money(MoneyDto value) =>
-        formatMoney(value.minorUnits, value.currencyCode, locale: locale);
 
     final unavailable = switch (offers?.unavailableReason) {
       PlayerOfferUnavailableReasonNames.packageSession => l.customerSessionExtendUnavailablePackage,
@@ -202,8 +200,8 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
             Text(
               l.customerSessionExtendSummary(
                 DateFormat.Hm(dateLocale(locale)).format(choice.endsAtUtc.toLocal()),
-                money(choice.amount),
-                money(choice.balanceAfter),
+                choice.amount.format(locale),
+                choice.balanceAfter.format(locale),
               ),
               style: theme.textTheme.bodyMedium,
             )
