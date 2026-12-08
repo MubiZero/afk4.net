@@ -31,7 +31,7 @@ public sealed class HttpPlayerSignInClient(
     {
         var agentOptions = options.Value;
         return SendAsync(
-            $"/api/devices/{agentOptions.DeviceId:D}/player-sign-in",
+            DeviceRoutes.PlayerSignIn(agentOptions.DeviceId),
             new DevicePlayerSignInRequest(agentOptions.OrganizationId, agentOptions.BranchId, agentOptions.DeviceId, phone, pin),
             AgentJson.Default.DevicePlayerSignInRequest,
             cancellationToken);
@@ -41,7 +41,7 @@ public sealed class HttpPlayerSignInClient(
     {
         var agentOptions = options.Value;
         return SendAsync(
-            $"/api/devices/{agentOptions.DeviceId:D}/sign-in-claims/{claimId:D}/redeem",
+            DeviceRoutes.RedeemSignInClaim(agentOptions.DeviceId, claimId),
             new DeviceRedeemSignInClaimRequest(agentOptions.OrganizationId, agentOptions.BranchId, agentOptions.DeviceId),
             AgentJson.Default.DeviceRedeemSignInClaimRequest,
             cancellationToken);

@@ -100,7 +100,7 @@ public sealed class SetupWizardApiClient(HttpClient httpClient) : ISetupWizardAp
 
     public Task ForgotPasswordByEmailAsync(string userNameOrEmail, CancellationToken cancellationToken)
         => PostResetAsync(
-            "api/auth/staff/forgot-password",
+            StaffAuthRoutes.ForgotPassword,
             new StaffForgotPasswordRequest(userNameOrEmail),
             SetupWizardApiJson.Default.StaffForgotPasswordRequest,
             cancellationToken);
@@ -111,14 +111,14 @@ public sealed class SetupWizardApiClient(HttpClient httpClient) : ISetupWizardAp
         string newPassword,
         CancellationToken cancellationToken)
         => PostResetAsync(
-            "api/auth/staff/reset-password",
+            StaffAuthRoutes.ResetPassword,
             new StaffResetPasswordRequest(userNameOrEmail, code, newPassword),
             SetupWizardApiJson.Default.StaffResetPasswordRequest,
             cancellationToken);
 
     public Task ForgotPasswordByPhoneAsync(string phoneNumber, CancellationToken cancellationToken)
         => PostResetAsync(
-            "api/auth/staff/forgot-password-by-phone",
+            StaffAuthRoutes.ForgotPasswordByPhone,
             new StaffForgotPasswordByPhoneRequest(phoneNumber),
             SetupWizardApiJson.Default.StaffForgotPasswordByPhoneRequest,
             cancellationToken);
@@ -129,7 +129,7 @@ public sealed class SetupWizardApiClient(HttpClient httpClient) : ISetupWizardAp
         string newPassword,
         CancellationToken cancellationToken)
         => PostResetAsync(
-            "api/auth/staff/reset-password-by-phone",
+            StaffAuthRoutes.ResetPasswordByPhone,
             new StaffResetPasswordByPhoneRequest(phoneNumber, code, newPassword),
             SetupWizardApiJson.Default.StaffResetPasswordByPhoneRequest,
             cancellationToken);

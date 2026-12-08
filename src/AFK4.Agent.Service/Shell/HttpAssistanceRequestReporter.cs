@@ -17,7 +17,7 @@ public sealed class HttpAssistanceRequestReporter(
 
         using var message = new HttpRequestMessage(
             HttpMethod.Post,
-            $"/api/devices/{agentOptions.DeviceId:D}/assistance-request")
+            DeviceRoutes.AssistanceRequest(agentOptions.DeviceId))
         {
             Content = JsonContent.Create(new DeviceAssistanceRequest(
                 agentOptions.OrganizationId,

@@ -14,7 +14,7 @@ internal static class StaffOnboardingEndpoints
         this WebApplication app,
         IEndpointRouteBuilder organizations)
     {
-        app.MapPost("/api/auth/staff/forgot-password", async (
+        app.MapPost(StaffAuthRoutes.ForgotPassword, async (
             StaffForgotPasswordRequest request,
             EfStaffPasswordResetService passwordResetService,
             CancellationToken cancellationToken) =>
@@ -29,7 +29,7 @@ internal static class StaffOnboardingEndpoints
             return Results.Ok(new { message = "If the account exists, a reset email has been sent." });
         }).RequireRateLimiting("staff-reset");
 
-        app.MapPost("/api/auth/staff/reset-password", async (
+        app.MapPost(StaffAuthRoutes.ResetPassword, async (
             StaffResetPasswordRequest request,
             EfStaffPasswordResetService passwordResetService,
             CancellationToken cancellationToken) =>

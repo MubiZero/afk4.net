@@ -25,7 +25,7 @@ public sealed class HttpAgentUpdateClient(
             checkedAtUtc,
             installedComponents);
         var response = await SendAsync(
-            $"/api/devices/{agentOptions.DeviceId:D}/updates/check",
+            DeviceRoutes.UpdatesCheck(agentOptions.DeviceId),
             request,
             AgentJson.Default.DeviceUpdateCheckRequest,
             AgentJson.Default.DeviceUpdateCheckResponse,
@@ -60,7 +60,7 @@ public sealed class HttpAgentUpdateClient(
             observedAtUtc);
 
         return await SendAsync(
-            $"/api/devices/{agentOptions.DeviceId:D}/updates/status",
+            DeviceRoutes.UpdatesStatus(agentOptions.DeviceId),
             request,
             AgentJson.Default.DeviceUpdateStatusReportRequest,
             AgentJson.Default.DeviceUpdateStatusResultDto,

@@ -526,6 +526,24 @@ abstract final class DeviceRoleNames {
   static const String console = 'console';
 }
 
+/// Пути, по которым агент на ПК зовёт сервер ключом устройства. Шаблон (для `MapPost` на
+/// сервере) и сборщик (для клиента) лежат рядом и собираются из одной строки: пока путь жил
+/// литералом в двух местах, стороны расходились молча — см. Install.InstallRoutes.
+///
+/// Словарь: Devices/DeviceRoutes.cs
+abstract final class DeviceRoutes {
+  static const String heartbeatTemplate = '/api/devices/{deviceId:guid}/heartbeat';
+  static const String selfRotateTemplate = '/api/devices/{deviceId:guid}/credentials/self-rotate';
+  static const String commandResultTemplate = '/api/devices/{deviceId:guid}/commands/{commandId:guid}/result';
+  static const String sessionReconciliationTemplate = '/api/devices/{deviceId:guid}/session-reconciliation';
+  static const String installedAppsReportTemplate = '/api/devices/{deviceId:guid}/installed-apps/report';
+  static const String assistanceRequestTemplate = '/api/devices/{deviceId:guid}/assistance-request';
+  static const String playerSignInTemplate = '/api/devices/{deviceId:guid}/player-sign-in';
+  static const String redeemSignInClaimTemplate = '/api/devices/{deviceId:guid}/sign-in-claims/{claimId:guid}/redeem';
+  static const String updatesCheckTemplate = '/api/devices/{deviceId:guid}/updates/check';
+  static const String updatesStatusTemplate = '/api/devices/{deviceId:guid}/updates/status';
+}
+
 /// Словарь: Devices/DeviceShellContextContracts.cs
 abstract final class DeviceSessionOwnerKindNames {
   /// Живой сессии на ПК нет.
@@ -2180,6 +2198,14 @@ abstract final class StaffAuthRoutes {
   /// Первый шаг входа по номеру: что спросить дальше — ПИН или код первого входа. Номер уникален
   /// по сети, поэтому организация не нужна и здесь.
   static const String nextStep = '/api/auth/staff/next-step';
+  /// Забытый пароль: код сброса на почту.
+  static const String forgotPassword = '/api/auth/staff/forgot-password';
+  /// Новый пароль по коду из письма.
+  static const String resetPassword = '/api/auth/staff/reset-password';
+  /// Забытый пароль: код сброса на подтверждённый телефон.
+  static const String forgotPasswordByPhone = '/api/auth/staff/forgot-password-by-phone';
+  /// Новый пароль по коду из сообщения.
+  static const String resetPasswordByPhone = '/api/auth/staff/reset-password-by-phone';
   /// Проверить код первого входа, не принимая приглашение.
   static const String checkInvite = '/api/staff/invites/check';
   /// Принять приглашение: код первого входа и новый ПИН. Ответ сразу несёт вход.

@@ -88,7 +88,7 @@ internal static class UpdateEndpoints
         })
             .AllowPlatformSupportAccess(OrganizationPermissionNames.ViewUpdateStatus);
 
-        app.MapPost("/api/devices/{deviceId:guid}/updates/check", async (
+        app.MapPost(DeviceRoutes.UpdatesCheckTemplate, async (
             Guid deviceId,
             DeviceUpdateCheckRequest request,
             HttpContext httpContext,
@@ -107,7 +107,7 @@ internal static class UpdateEndpoints
             return ToUpdateHttpResult(await updateService.CheckForUpdatesAsync(request, cancellationToken));
         });
 
-        app.MapPost("/api/devices/{deviceId:guid}/updates/status", async (
+        app.MapPost(DeviceRoutes.UpdatesStatusTemplate, async (
             Guid deviceId,
             DeviceUpdateStatusReportRequest request,
             HttpContext httpContext,

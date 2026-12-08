@@ -43,7 +43,7 @@ public sealed class SessionReconciliationReporter(
 
         using var message = new HttpRequestMessage(
             HttpMethod.Post,
-            $"/api/devices/{agentOptions.DeviceId:D}/session-reconciliation")
+            DeviceRoutes.SessionReconciliation(agentOptions.DeviceId))
         {
             Content = JsonContent.Create(request, AgentJson.Default.DeviceSessionSnapshotRequest)
         };

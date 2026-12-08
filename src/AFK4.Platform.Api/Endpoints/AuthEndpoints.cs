@@ -340,7 +340,7 @@ internal static class AuthEndpoints
             return Results.Ok(new StaffPhoneStatusResponse(status.Phone, status.PhoneVerifiedAtUtc));
         });
 
-        app.MapPost("/api/auth/staff/forgot-password-by-phone", async (
+        app.MapPost(StaffAuthRoutes.ForgotPasswordByPhone, async (
             StaffForgotPasswordByPhoneRequest request,
             EfStaffPhonePasswordResetService resetService,
             CancellationToken cancellationToken) =>
@@ -355,7 +355,7 @@ internal static class AuthEndpoints
             };
         }).RequireRateLimiting("staff-reset");
 
-        app.MapPost("/api/auth/staff/reset-password-by-phone", async (
+        app.MapPost(StaffAuthRoutes.ResetPasswordByPhone, async (
             StaffResetPasswordByPhoneRequest request,
             EfStaffPhonePasswordResetService resetService,
             CancellationToken cancellationToken) =>

@@ -644,6 +644,27 @@ export const DeviceRoleNames = {
 } as const;
 export type DeviceRoleName = (typeof DeviceRoleNames)[keyof typeof DeviceRoleNames];
 
+/**
+ * Пути, по которым агент на ПК зовёт сервер ключом устройства. Шаблон (для `MapPost` на
+ * сервере) и сборщик (для клиента) лежат рядом и собираются из одной строки: пока путь жил
+ * литералом в двух местах, стороны расходились молча — см. Install.InstallRoutes.
+ *
+ * Словарь: Devices/DeviceRoutes.cs
+ */
+export const DeviceRoutes = {
+  HeartbeatTemplate: '/api/devices/{deviceId:guid}/heartbeat',
+  SelfRotateTemplate: '/api/devices/{deviceId:guid}/credentials/self-rotate',
+  CommandResultTemplate: '/api/devices/{deviceId:guid}/commands/{commandId:guid}/result',
+  SessionReconciliationTemplate: '/api/devices/{deviceId:guid}/session-reconciliation',
+  InstalledAppsReportTemplate: '/api/devices/{deviceId:guid}/installed-apps/report',
+  AssistanceRequestTemplate: '/api/devices/{deviceId:guid}/assistance-request',
+  PlayerSignInTemplate: '/api/devices/{deviceId:guid}/player-sign-in',
+  RedeemSignInClaimTemplate: '/api/devices/{deviceId:guid}/sign-in-claims/{claimId:guid}/redeem',
+  UpdatesCheckTemplate: '/api/devices/{deviceId:guid}/updates/check',
+  UpdatesStatusTemplate: '/api/devices/{deviceId:guid}/updates/status',
+} as const;
+export type DeviceRoute = (typeof DeviceRoutes)[keyof typeof DeviceRoutes];
+
 /** Словарь: Devices/DeviceShellContextContracts.cs */
 export const DeviceSessionOwnerKindNames = {
   /** Живой сессии на ПК нет. */
@@ -2626,6 +2647,14 @@ export const StaffAuthRoutes = {
    * по сети, поэтому организация не нужна и здесь.
    */
   NextStep: '/api/auth/staff/next-step',
+  /** Забытый пароль: код сброса на почту. */
+  ForgotPassword: '/api/auth/staff/forgot-password',
+  /** Новый пароль по коду из письма. */
+  ResetPassword: '/api/auth/staff/reset-password',
+  /** Забытый пароль: код сброса на подтверждённый телефон. */
+  ForgotPasswordByPhone: '/api/auth/staff/forgot-password-by-phone',
+  /** Новый пароль по коду из сообщения. */
+  ResetPasswordByPhone: '/api/auth/staff/reset-password-by-phone',
   /** Проверить код первого входа, не принимая приглашение. */
   CheckInvite: '/api/staff/invites/check',
   /** Принять приглашение: код первого входа и новый ПИН. Ответ сразу несёт вход. */

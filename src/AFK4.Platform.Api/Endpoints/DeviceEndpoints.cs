@@ -176,7 +176,7 @@ internal static class DeviceEndpoints
             // к нему не применяем, доменная защита группы остаётся.
             .AllowNonOrganizationAdminClients();
 
-        app.MapPost("/api/devices/{deviceId:guid}/heartbeat", async (
+        app.MapPost(DeviceRoutes.HeartbeatTemplate, async (
             Guid deviceId,
             DeviceHeartbeatRequest request,
             HttpContext httpContext,
@@ -218,7 +218,7 @@ internal static class DeviceEndpoints
 
         // Агент меняет свой ключ сам, предъявив действующий. Право клуба здесь ни при чём: это
         // не человек за стойкой, а машина, которая уже доказала, что она эта машина.
-        app.MapPost("/api/devices/{deviceId:guid}/credentials/self-rotate", async (
+        app.MapPost(DeviceRoutes.SelfRotateTemplate, async (
             Guid deviceId,
             SelfRotateDeviceCredentialRequest request,
             HttpContext httpContext,
@@ -266,7 +266,7 @@ internal static class DeviceEndpoints
             return Results.Ok(rotated);
         });
 
-        app.MapPost("/api/devices/{deviceId:guid}/commands/{commandId:guid}/result", async (
+        app.MapPost(DeviceRoutes.CommandResultTemplate, async (
             Guid deviceId,
             Guid commandId,
             DeviceCommandResultDto result,
@@ -309,7 +309,7 @@ internal static class DeviceEndpoints
             return Results.Ok();
         });
 
-        app.MapPost("/api/devices/{deviceId:guid}/session-reconciliation", async (
+        app.MapPost(DeviceRoutes.SessionReconciliationTemplate, async (
             Guid deviceId,
             DeviceSessionSnapshotRequest request,
             HttpContext httpContext,
@@ -346,7 +346,7 @@ internal static class DeviceEndpoints
                 : Results.Ok(result.Response);
         });
 
-        app.MapPost("/api/devices/{deviceId:guid}/installed-apps/report", async (
+        app.MapPost(DeviceRoutes.InstalledAppsReportTemplate, async (
             Guid deviceId,
             InstalledAppReportRequest request,
             HttpContext httpContext,
@@ -419,7 +419,7 @@ internal static class DeviceEndpoints
         //
         // Повторное нажатие не сдвигает время: стойка должна видеть, сколько человек уже ждёт,
         // а не «позвали только что» после десятого тычка в кнопку.
-        app.MapPost("/api/devices/{deviceId:guid}/assistance-request", async (
+        app.MapPost(DeviceRoutes.AssistanceRequestTemplate, async (
             Guid deviceId,
             DeviceAssistanceRequest request,
             HttpContext httpContext,
@@ -540,7 +540,7 @@ internal static class DeviceEndpoints
         // Игрок входит на самом ПК — номером и ПИН-кодом, через агента с ключом устройства
         // (спека оболочки, §5.2). Публичный вход здесь не годится: он не знает машины, не может
         // привязать к ней токены и считает попытки на адрес всего клуба за одним роутером.
-        app.MapPost("/api/devices/{deviceId:guid}/player-sign-in", async (
+        app.MapPost(DeviceRoutes.PlayerSignInTemplate, async (
             Guid deviceId,
             DevicePlayerSignInRequest request,
             HttpContext httpContext,
@@ -597,7 +597,7 @@ internal static class DeviceEndpoints
         // ПК забирает заявку на вход с телефона (спека оболочки, §5.4) и получает токены,
         // привязанные к себе. Ключом устройства: заявку может забрать только та машина, к монитору
         // которой человек поднёс телефон.
-        app.MapPost("/api/devices/{deviceId:guid}/sign-in-claims/{claimId:guid}/redeem", async (
+        app.MapPost(DeviceRoutes.RedeemSignInClaimTemplate, async (
             Guid deviceId,
             Guid claimId,
             DeviceRedeemSignInClaimRequest request,
