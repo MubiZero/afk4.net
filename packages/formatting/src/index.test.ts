@@ -116,7 +116,19 @@ it('числа и суммы для таджикского — как по-ру�
 // Общие примеры с Flutter-портом (lib/dashboard/live_session.dart): читает и `flutter test`.
 const vectors = JSON.parse(readFileSync(new URL('../test-vectors.json', import.meta.url), 'utf8')) as {
   countdown: Array<{ seconds: number; expected: string }>;
+  tajikDate: Array<{ date: string; tg: string }>;
 };
+
+// Названия месяцев по-таджикски живут в двух портах (здесь и в Flutter, lib/format/date_time.dart):
+// общие примеры не дают им разойтись.
+describe('дата по-таджикски', () => {
+  it('день, месяц словом и год: как во Flutter-порте', () => {
+    for (const { date, tg } of vectors.tajikDate) {
+      const out = formatDateParts(`${date}T12:00:00Z`, 'tg-TJ', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+      expect([date, out]).toEqual([date, tg]);
+    }
+  });
+});
 
 describe('обратный отсчёт', () => {
   it('«05:09», с часа «1:05:09», не меньше нуля', () => {

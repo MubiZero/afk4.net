@@ -70,6 +70,16 @@ void main() {
     }
   });
 
+  // Названия месяцев по-таджикски живут в двух портах; общие примеры читает и `bun test`.
+  test('таджикские месяцы совпадают с веб-портом', () {
+    final vectors =
+        jsonDecode(File('../../packages/formatting/test-vectors.json').readAsStringSync())
+            as Map<String, dynamic>;
+    for (final v in (vectors['tajikDate'] as List).cast<Map<String, dynamic>>()) {
+      expect(formatCalendarDate(v['date'] as String, 'tg'), v['tg'], reason: '${v['date']}');
+    }
+  });
+
   testWidgets('незакрытый визит считается по текущий момент', (tester) async {
     final l = await localizations(tester, const Locale('ru'));
 
