@@ -1,6 +1,9 @@
+using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Players;
 using AFK4.Platform.Api.Tests.Identity;
+using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -85,6 +88,72 @@ public sealed class PlayerClubMembershipServiceTests
         Assert.Equal(12_345, await db.LedgerEntries
             .Where(entry => entry.PlayerAccountId == counterCard)
             .SumAsync(entry => entry.AmountMinorUnits));
+    }
+
+    /// <summary>
+    /// Оператор набирает номер как привык — с пробелами. Если карточка хранит его так, вход по
+    /// каноническому номеру её не находит, рядом заводится вторая, и деньги человека делятся надвое.
+    /// </summary>
+    [Fact]
+    public async Task CardTypedAtTheFrontDeskWithSpaces_IsAdoptedOnSignIn()
+    {
+        await using var factory = new PlatformApiFactory();
+        var person = await PlatformPersonTestData.AddPersonAsync(factory, "+992900000520");
+        var club = await AddClubWithBranchAsync(factory);
+        Guid counterCard;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var created = await scope.ServiceProvider.GetRequiredService<EfBillingCommandService>()
+                .CreatePlayerAccountAsync(
+                    club.BranchId,
+                    Guid.Empty,
+                    new CreatePlayerAccountRequest(club.OrganizationId, "Фаррух", " +992 90 000-05-20 ", "front-desk-1"),
+                    CancellationToken.None);
+            Assert.Equal("+992900000520", created.Response!.PhoneNumber);
+            counterCard = created.Response.PlayerAccountId;
+        }
+
+        var result = await EnsureAsync(factory, person.PlatformPersonId, club.OrganizationId, club.BranchId);
+
+        Assert.False(result.Created);
+        Assert.Equal(counterCard, result.Account!.PlayerAccountId);
+    }
+
+    [Fact]
+    public async Task FrontDeskEdit_StoresTheCanonicalNumber()
+    {
+        await using var factory = new PlatformApiFactory();
+        var club = await AddClubWithBranchAsync(factory);
+        var card = await AddCounterCardAsync(factory, club, "+992900000521", "Фаррух");
+        await using var scope = factory.Services.CreateAsyncScope();
+
+        var updated = await scope.ServiceProvider.GetRequiredService<EfBillingCommandService>()
+            .UpdatePlayerAccountAsync(
+                club.BranchId,
+                Guid.Empty,
+                card,
+                new UpdatePlayerAccountRequest(club.OrganizationId, "Фаррух", "90 000 05 22"),
+                CancellationToken.None);
+
+        // Девять цифр без кода — таджикский мобильный: то же правило, что у входа по телефону.
+        Assert.Equal("+992900000522", updated.Response!.PhoneNumber);
+    }
+
+    /// <summary>
+    /// Карточка, записанная с пробелами до починки (или старым экземпляром во время выкладки),
+    /// всё равно находится: сравниваются цифры, а не символы.
+    /// </summary>
+    [Fact]
+    public async Task LegacyCardStoredWithSpaces_IsStillAdopted()
+    {
+        await using var factory = new PlatformApiFactory();
+        var person = await PlatformPersonTestData.AddPersonAsync(factory, "+992900000523");
+        var club = await AddClubWithBranchAsync(factory);
+        var counterCard = await AddCounterCardAsync(factory, club, "+992 90 000 05 23", "Фаррух");
+
+        var result = await EnsureAsync(factory, person.PlatformPersonId, club.OrganizationId, club.BranchId);
+
+        Assert.Equal(counterCard, result.Account!.PlayerAccountId);
     }
 
     [Fact]

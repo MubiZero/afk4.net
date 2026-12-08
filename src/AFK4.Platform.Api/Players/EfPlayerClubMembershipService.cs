@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Sessions;
@@ -116,6 +117,11 @@ public sealed class EfPlayerClubMembershipService(PlatformDbContext dbContext, T
         return PlayerClubMembershipResult.Opened(account);
     }
 
+    // Ничейные карточки сравниваются по цифрам, а не по символам: стойка раньше хранила номер как
+    // набрали («+992 93 …»), и старый экземпляр во время выкладки может записать так же. Обычно
+    // такую карточку уже привела к канону миграция NormalizeFrontDeskPhones.
+    private const string NotADigit = "[^0-9]";
+
     private Task<PlayerAccountEntity?> FindAttachedAsync(
         Guid platformPersonId, Guid organizationId, CancellationToken cancellationToken) =>
         dbContext.PlayerAccounts.SingleOrDefaultAsync(
@@ -132,7 +138,8 @@ public sealed class EfPlayerClubMembershipService(PlatformDbContext dbContext, T
                 account => account.OrganizationId == organizationId
                     && account.PlatformPersonId == null
                     && !account.IsActive
-                    && account.PhoneNumber == phoneNumber,
+                    && account.PhoneNumber != null
+                    && Regex.Replace(account.PhoneNumber, NotADigit, "") == phoneNumber.TrimStart('+'),
                 cancellationToken);
 
     /// <summary>
@@ -147,7 +154,8 @@ public sealed class EfPlayerClubMembershipService(PlatformDbContext dbContext, T
             .Where(account => account.OrganizationId == organizationId
                 && account.PlatformPersonId == null
                 && account.IsActive
-                && account.PhoneNumber == phoneNumber)
+                && account.PhoneNumber != null
+                && Regex.Replace(account.PhoneNumber, NotADigit, "") == phoneNumber.TrimStart('+'))
             .ToListAsync(cancellationToken);
         if (candidates.Count == 0)
         {
