@@ -11,6 +11,7 @@ export { SectionHeader, type HeaderCounts } from './SectionHeader';
 export { Inspector, type Fact } from './Inspector';
 export { useBlockedReason } from './BlockedReason';
 export { Field, fieldErrorId } from './Field';
+export { DateRange, type DateRangeValue } from './DateRange';
 export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './Table';
 export { Dialog, useDialogFocus, useEscapeToClose } from './Dialog';
 export { ToastProvider, useToast, type ToastAction, type ToastApi, type ToastLabels, type ToastOptions, type ToastTone } from './Toast';

@@ -185,3 +185,30 @@ export function fromDateTimeLocalValue(value: string): string | null {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
+
+/**
+ * Значение для `<input type="date">`: «2026-06-01» по местному календарю читающего. Для даты по UTC
+ * (дни, в которые сервер складывает показы) — `utcDay`.
+ */
+export function toDateInputValue(date: Date): string {
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** День по UTC: «2026-06-01». */
+export function utcDay(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+/** Начало календарного дня «2026-06-01» по UTC, как его принимает сервер. */
+export function utcDayStart(day: string): string {
+  return `${day}T00:00:00.000Z`;
+}
+
+/**
+ * Конец дня «2026-06-01» по UTC: последняя миллисекунда. Граница периода включительная, и конец на
+ * `23:59:59.000Z` терял последнюю секунду суток: продажа в 23:59:59.4 выпадала из отчёта.
+ */
+export function utcDayEnd(day: string): string {
+  return `${day}T23:59:59.999Z`;
+}

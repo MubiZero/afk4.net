@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { toDateInputValue } from '@afk4/formatting';
 import { usePolling } from '@afk4/ui/react';
 import type { useI18n } from '@afk4/i18n';
 import { projectOperatorError } from './apiErrors';
@@ -8,7 +9,6 @@ import type { AuthStatus, LoadStatus, OperatorConfig } from './operatorTypes';
 import { permissionNames, hasPermission } from './operatorPermissions';
 import {
   shellOperationalRefreshMs,
-  toDateInputValue,
   createAuthenticatedOperatorClients,
   dashboardRangeQuery
 } from './operatorHelpers';

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { utcDayEnd } from '@afk4/formatting';
 import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@afk4/ui/react';
 import { Input } from '@/components/ui/input';
@@ -40,7 +41,7 @@ export function PaymentGraceDialog({ client, organizationId, currentGraceUntilUt
     try {
       const next = await client.updateSubscription(organizationId, {
         ...EMPTY_PATCH,
-        paymentGraceUntilUtc: new Date(`${until}T23:59:59Z`).toISOString(),
+        paymentGraceUntilUtc: utcDayEnd(until),
         clearPaymentGrace: null
       });
       onUpdated(next);

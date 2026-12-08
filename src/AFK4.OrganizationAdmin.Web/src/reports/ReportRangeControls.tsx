@@ -2,7 +2,7 @@ import type { JSX, ReactNode } from 'react';
 import { useI18n } from '@afk4/i18n';
 import type { ReportDateRange } from './reportRange';
 import { DeferredSkeleton, SkeletonTiles } from '../LoadingSkeleton';
-import { Spinner, useDeferredFlag } from '@afk4/ui/react';
+import { DateRange, Spinner, useDeferredFlag } from '@afk4/ui/react';
 import { projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
 import { LoadFailureState } from '../operatorPrimitives';
 
@@ -47,8 +47,7 @@ export function ReportRangeControls({ range, onChange, onRefresh, onExport, expo
   const showRefreshing = useDeferredFlag(refreshing);
   return (
     <div className="reports-range" aria-label={t('op.reports.range')}>
-      <label>{t('op.common.from')}<input type="date" value={range.from} onChange={(event) => onChange({ ...range, from: event.target.value })} /></label>
-      <label>{t('op.common.to')}<input type="date" value={range.to} onChange={(event) => onChange({ ...range, to: event.target.value })} /></label>
+      <DateRange value={range} onChange={onChange} fromLabel={t('op.common.from')} toLabel={t('op.common.to')} />
       <button type="button" className="ui-btn ui-btn--primary" onClick={onRefresh}>{t('op.common.apply')}</button>
       {onExport ? <button type="button" className="ui-btn" disabled={exporting} onClick={onExport}>{t('op.reports.export')}</button> : null}
       {showRefreshing ? (

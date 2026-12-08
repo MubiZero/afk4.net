@@ -1,3 +1,4 @@
+import { utcDayStart } from '@afk4/formatting';
 import { formatMinorUnits } from '@afk4/i18n';
 import { useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
@@ -59,7 +60,7 @@ export function ManualInvoiceDialog({ client, organizationId, currencyCode, onCl
         kind,
         amountMinorUnits: minorUnits,
         description: description.trim(),
-        dueAtUtc: dueAt.length > 0 ? new Date(`${dueAt}T00:00:00Z`).toISOString() : null
+        dueAtUtc: dueAt.length > 0 ? utcDayStart(dueAt) : null
       };
       const invoice = await client.createInvoice(organizationId, request, attempt.forSubject({ organizationId, ...request }));
       attempt.done();

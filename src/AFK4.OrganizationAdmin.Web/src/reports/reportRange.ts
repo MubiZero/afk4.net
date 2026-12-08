@@ -1,4 +1,4 @@
-import { toDateInputValue } from '../operatorHelpers';
+import { toDateInputValue, utcDayEnd, utcDayStart } from '@afk4/formatting';
 
 export interface ReportDateRange { from: string; to: string }
 
@@ -16,5 +16,5 @@ export function toReportQuery(range: ReportDateRange) {
  * fromUtc/toUtc, а не даты. Границы — сутки целиком, иначе отчёт за «сегодня» терял вечер.
  */
 export function toReportInstantQuery(range: ReportDateRange) {
-  return { fromUtc: `${range.from}T00:00:00.000Z`, toUtc: `${range.to}T23:59:59.999Z` };
+  return { fromUtc: utcDayStart(range.from), toUtc: utcDayEnd(range.to) };
 }

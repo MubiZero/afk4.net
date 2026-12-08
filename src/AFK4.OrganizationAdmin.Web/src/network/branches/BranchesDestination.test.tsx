@@ -20,8 +20,7 @@ mock.module('../../operatorHelpers', () => ({
     settings: { getBranchProfile: mock(async () => ({ name: 'Центр', city: 'Душанбе' })) },
     dashboard: { getSummary: mock(async () => summary) }
   }),
-  dashboardRangeQuery: (from: string, to: string) => ({ fromUtc: from, toUtc: to, limit: 8 }),
-  toDateInputValue: () => '2026-07-24'
+  dashboardRangeQuery: (from: string, to: string) => ({ fromUtc: from, toUtc: to, limit: 8 })
 }));
 
 const backend = { config: { platformBaseUrl: 'x', currencyCode: 'TJS' }, session: { organizationId: 'org', accessToken: 't' }, branchId: 'b1' };

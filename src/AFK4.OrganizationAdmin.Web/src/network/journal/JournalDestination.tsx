@@ -8,7 +8,7 @@ import { projectOperatorError } from '../../apiErrors';
 import { createAuthenticatedOperatorClients, downloadTextFile } from '../../operatorHelpers';
 import { toAuditCsv } from './orgAuditCsv';
 import type { OperatorBackendContext } from '../../operatorTypes';
-import { presetRange, type DateRange } from './dateRange';
+import { presetRange, type UtcRange } from './dateRange';
 import { OrgAuditFilters, type AuditDraft } from './OrgAuditFilters';
 import { useOrgAudit, type OrgAuditClient } from './useOrgAudit';
 import { journalDate, toAuditRows } from './orgAuditModel';
@@ -17,7 +17,7 @@ import type { OrgAuditQuery } from '../../api/clients/orgAudit';
 const DEFAULT_LIMIT = 100;
 const GRID = '1fr 1fr 1.6fr 1fr 0.8fr 0.8fr 1fr';
 
-function buildQuery(range: DateRange, draft: AuditDraft): OrgAuditQuery {
+function buildQuery(range: UtcRange, draft: AuditDraft): OrgAuditQuery {
   const q: OrgAuditQuery = { fromUtc: range.fromUtc, toUtc: range.toUtc, limit: DEFAULT_LIMIT };
   if (draft.action.length > 0) q.action = draft.action;
   if (draft.targetType.length > 0) q.targetType = draft.targetType;
@@ -30,7 +30,7 @@ function buildQuery(range: DateRange, draft: AuditDraft): OrgAuditQuery {
 // audit.ts client никогда их не вернёт). Read-only, без пагинации (курсор — вне объёма, см. бриф).
 export function JournalDestination({ backend }: { backend: OperatorBackendContext | null }): JSX.Element {
   const { t, locale } = useI18n();
-  const [range, setRange] = useState<DateRange>(() => presetRange('today', new Date()));
+  const [range, setRange] = useState<UtcRange>(() => presetRange('today', new Date()));
   const [query, setQuery] = useState<OrgAuditQuery>(() =>
     buildQuery(presetRange('today', new Date()), { action: '', outcome: 'all', targetType: '' })
   );
@@ -69,7 +69,7 @@ export function JournalDestination({ backend }: { backend: OperatorBackendContex
     downloadTextFile(`afk4-audit-journal-${stamp}.csv`, toAuditCsv(records), 'text/csv;charset=utf-8');
   }
 
-  function handleRange(next: DateRange) {
+  function handleRange(next: UtcRange) {
     setRange(next);
     setQuery((prev) => ({ ...prev, fromUtc: next.fromUtc, toUtc: next.toUtc }));
   }

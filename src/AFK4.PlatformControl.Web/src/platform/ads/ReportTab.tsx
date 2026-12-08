@@ -1,10 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardToolbar } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { ErrorState, EmptyState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
-import { IconButton, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@afk4/ui/react';
+import { DateRange, IconButton, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@afk4/ui/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { AdsApi } from '@/api/platformClients/ads';
 import type { AdImpressionRowDto } from '@/api/types';
@@ -77,12 +76,7 @@ export function ReportTab({ client, now = new Date() }: {
         {/* Фильтры применяются сразу, без кнопки (решение владельца 29.09): в журнале и здесь они
             ждали «Применить», а у клубов и денег срабатывали сразу — два поведения одного жеста. */}
         <div className="pc-filters">
-          <Filter label={t('platform.ads.report.from')}>
-            <Input type="date" value={draft.from} onChange={event => change({ from: event.target.value })} />
-          </Filter>
-          <Filter label={t('platform.ads.report.to')}>
-            <Input type="date" value={draft.to} onChange={event => change({ to: event.target.value })} />
-          </Filter>
+          <DateRange value={draft} onChange={change} fromLabel={t('platform.ads.report.from')} toLabel={t('platform.ads.report.to')} />
           <Filter label={t('platform.ads.report.campaign')}>
             <Select
               value={draft.campaignId}
