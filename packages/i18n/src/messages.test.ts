@@ -291,7 +291,7 @@ it('includes the new-organization keys', () => {
     'platform.newOrganization.field.branchSlug', 'platform.newOrganization.field.branchName', 'platform.newOrganization.field.branchCity',
     'platform.newOrganization.field.planCode', 'platform.newOrganization.field.subscriptionStatus',
     'platform.newOrganization.field.maxBranches', 'platform.newOrganization.field.maxDevices',
-    'platform.newOrganization.field.maxSessions', 'platform.newOrganization.field.maxStaff',
+    'platform.limits.maxSessions', 'platform.limits.maxStaff',
     'platform.newOrganization.field.ownerUserName', 'platform.newOrganization.field.ownerDisplayName',
     'platform.newOrganization.sub.trial', 'platform.newOrganization.sub.active', 'platform.newOrganization.sub.pastDue', 'platform.newOrganization.sub.cancelled',
     'platform.newOrganization.submit', 'platform.newOrganization.submitting', 'platform.newOrganization.cancel',

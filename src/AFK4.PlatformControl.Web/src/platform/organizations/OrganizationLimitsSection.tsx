@@ -69,8 +69,8 @@ export function OrganizationLimitsSection({ client, organization, onUpdated }: P
         {field(t('platform.organization.limitsForm.maxDevicesTotal'), maxDevicesTotal, setMaxDevicesTotal)}
         {field(t('platform.organization.limitsForm.maxBranches'), maxBranches, setMaxBranches)}
         {field(t('platform.organization.limitsForm.maxDevices'), maxDevices, setMaxDevices)}
-        {field(t('platform.organization.limitsForm.maxSessions'), maxSessions, setMaxSessions)}
-        {field(t('platform.organization.limitsForm.maxStaff'), maxStaff, setMaxStaff)}
+        {field(t('platform.limits.maxSessions'), maxSessions, setMaxSessions)}
+        {field(t('platform.limits.maxStaff'), maxStaff, setMaxStaff)}
         <div>
           <Button onClick={() => void submit()} disabled={pending}>{t('platform.organization.limitsForm.apply')}</Button>
         </div>

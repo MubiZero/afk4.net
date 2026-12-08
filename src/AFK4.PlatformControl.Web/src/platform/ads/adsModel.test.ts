@@ -196,7 +196,7 @@ describe('что можно сделать с креативом', () => {
 describe('категории', () => {
   it('у каждой категории контракта есть подпись', () => {
     for (const category of Object.values(AdCategoryNames)) {
-      expect(describeCategory(category, t)).toBe(`platform.ads.category.${category}`);
+      expect(describeCategory(category, t)).toBe(`common.ads.category.${category}`);
     }
   });
 

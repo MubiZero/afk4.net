@@ -165,7 +165,7 @@ export function ReceivingWorkspace({
     } catch (error) {
       setLines(remaining);
       setPost(posted > 0
-        ? { kind: 'error', detail: t('op.stock.receiving.partial', { posted, total: lines.length }) }
+        ? { kind: 'error', detail: t('op.stock.partial', { posted, total: lines.length }) }
         : { kind: 'error', detail: projectOperatorError(error, t).detail });
     }
   };
@@ -184,7 +184,7 @@ export function ReceivingWorkspace({
           ariaLabel={t('op.stock.receiving.addLabel')}
         />
         {trackedCatalog.length === 0 && (
-          <p className="recv-noresults">{t('op.stock.receiving.noTracked')}</p>
+          <p className="recv-noresults">{t('op.stock.noTracked')}</p>
         )}
         {query && trackedCatalog.length > 0 && (
           <ul className="recv-results">

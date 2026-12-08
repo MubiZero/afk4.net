@@ -103,8 +103,8 @@ export function PlanFormDialog({ open, mode, form, pending, onChange, onSubmit, 
         <div className="mgmt-form-grid">
           {numberField('plan-max-branches', t('platform.billing.planForm.maxBranches'), form.maxBranches, next => onChange({ ...form, maxBranches: next }))}
           {numberField('plan-max-devices', t('platform.billing.planForm.maxDevices'), form.maxDevicesPerBranch, next => onChange({ ...form, maxDevicesPerBranch: next }))}
-          {numberField('plan-max-sessions', t('platform.billing.planForm.maxSessions'), form.maxConcurrentSessions, next => onChange({ ...form, maxConcurrentSessions: next }))}
-          {numberField('plan-max-staff', t('platform.billing.planForm.maxStaff'), form.maxStaffUsersPerBranch, next => onChange({ ...form, maxStaffUsersPerBranch: next }))}
+          {numberField('plan-max-sessions', t('platform.limits.maxSessions'), form.maxConcurrentSessions, next => onChange({ ...form, maxConcurrentSessions: next }))}
+          {numberField('plan-max-staff', t('platform.limits.maxStaff'), form.maxStaffUsersPerBranch, next => onChange({ ...form, maxStaffUsersPerBranch: next }))}
           {numberField('plan-sort-order', t('platform.billing.planForm.sortOrder'), form.sortOrder, next => onChange({ ...form, sortOrder: next ?? 0 }))}
         </div>
 

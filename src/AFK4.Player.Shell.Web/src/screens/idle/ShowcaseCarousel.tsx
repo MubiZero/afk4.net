@@ -147,9 +147,9 @@ function AdDisclosures({ card }: { card: ShowcaseCardDto }) {
   const { t, locale } = useI18n();
   const lines = (translate: typeof t, intlLocale: string) => {
     const parts: string[] = [];
-    if (card.seller) parts.push(translate('playerShell.showcase.ad.seller', { ...card.seller }));
-    if (card.requiresCertification) parts.push(translate('playerShell.showcase.ad.certification'));
-    if (card.offerUntilUtc) parts.push(translate('playerShell.showcase.ad.offerUntil', { date: formatDateParts(card.offerUntilUtc, intlLocale, { day: 'numeric', month: 'long', year: 'numeric' }) }));
+    if (card.seller) parts.push(translate('common.ads.seller', { ...card.seller }));
+    if (card.requiresCertification) parts.push(translate('common.ads.certification'));
+    if (card.offerUntilUtc) parts.push(translate('common.ads.offerUntil', { date: formatDateParts(card.offerUntilUtc, intlLocale, { day: 'numeric', month: 'long', year: 'numeric' }) }));
     return parts.join(' · ');
   };
 

@@ -81,9 +81,9 @@ export function SignInScreen({
   const loginLooksLikeBadEmail = trimmedLogin.includes('@') && !EMAIL_RE.test(trimmedLogin);
   const identityHint =
     step.kind === 'phone' && touched && phone.trim().length > 0 && !phoneComplete
-      ? t('op.auth.hint.phone')
+      ? t('auth.hint.phone')
       : step.kind === 'login' && touched && loginLooksLikeBadEmail
-        ? t('op.auth.hint.email')
+        ? t('auth.hint.email')
         : null;
 
   const goTo = (next: Step) => {

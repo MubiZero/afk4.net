@@ -184,8 +184,8 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
           <LabeledInput label={t('platform.newOrganization.field.maxDevicesTotal')} type="number" value={form.maxDevices} onChange={v => update('maxDevices', v)} />
           <LabeledInput label={t('platform.newOrganization.field.maxBranches')} type="number" value={form.maxBranches} onChange={v => update('maxBranches', v)} />
           <LabeledInput label={t('platform.newOrganization.field.maxDevices')} type="number" value={form.maxDevicesPerBranch} onChange={v => update('maxDevicesPerBranch', v)} />
-          <LabeledInput label={t('platform.newOrganization.field.maxSessions')} type="number" value={form.maxConcurrentSessions} onChange={v => update('maxConcurrentSessions', v)} />
-          <LabeledInput label={t('platform.newOrganization.field.maxStaff')} type="number" value={form.maxStaffUsersPerBranch} onChange={v => update('maxStaffUsersPerBranch', v)} />
+          <LabeledInput label={t('platform.limits.maxSessions')} type="number" value={form.maxConcurrentSessions} onChange={v => update('maxConcurrentSessions', v)} />
+          <LabeledInput label={t('platform.limits.maxStaff')} type="number" value={form.maxStaffUsersPerBranch} onChange={v => update('maxStaffUsersPerBranch', v)} />
         </CardContent>
       </Card>
 

@@ -40,7 +40,7 @@ export function ForgotPassword({ onBackToSignIn, initialPhone = null }: { onBack
       recipient = emailLogin.trim();
       if (!recipient) { setError(t('auth.error.required')); return; }
     } else {
-      if (localPhoneDigits(phone).length !== 9) { setError(t('op.auth.hint.phone')); return; }
+      if (localPhoneDigits(phone).length !== 9) { setError(t('auth.hint.phone')); return; }
       recipient = fullPhoneDigits(phone);
     }
     setIsBusy(true);
