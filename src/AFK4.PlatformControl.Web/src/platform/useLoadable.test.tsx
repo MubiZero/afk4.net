@@ -34,7 +34,7 @@ describe('useLoadable', () => {
       { wrapper });
 
     await waitFor(() => expect(result.current.status).toBe('error'));
-    expect(result.current.status === 'error' && result.current.message).toBe('Сервер платформы не ответил вовремя. Повторите попытку.');
+    expect(result.current.status === 'error' && result.current.message).toBe('Сервер не ответил вовремя. Повторите попытку.');
   });
 
   it('повтор загружает заново', async () => {

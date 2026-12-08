@@ -40,7 +40,7 @@ it('shows transport failure without stale results', async () => {
   render(<I18nProvider><GlobalSearch client={{ search }} onNavigate={() => {}} /></I18nProvider>);
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'orion' } });
 
-  expect(await screen.findByText('Сервер платформы вернул ошибку. Повторите позже.')).toBeVisible();
+  expect(await screen.findByText('Сервер вернул ошибку. Повторите позже.')).toBeVisible();
 
   fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
   await waitFor(() => expect(search).toHaveBeenCalledTimes(2));

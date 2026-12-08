@@ -65,7 +65,7 @@ it('shows a human error for a server failure without leaking the transport messa
   renderScreen(client);
   fillRequired();
   fireEvent.click(screen.getByRole('button', { name: 'Создать клуб' }));
-  expect(await screen.findByText(/Сервер платформы вернул ошибку/iu)).toBeInTheDocument();
+  expect(await screen.findByText(/Сервер вернул ошибку/iu)).toBeInTheDocument();
   expect(screen.queryByText(/Platform API call failed/iu)).toBeNull();
 });
 

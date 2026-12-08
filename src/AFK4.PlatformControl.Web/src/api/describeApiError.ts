@@ -1,6 +1,6 @@
 import { OffboardingErrorCodes, PlatformAdminTwoFactorErrorCodeNames, PlatformErrorCodeNames } from '@afk4/contracts';
+import { statusErrorKey } from '@afk4/i18n';
 import { PlatformApiError, PlatformStaleClientError } from './platformApi';
-import { TransportErrorCodes } from './platformTransport';
 import type { MessageKey } from '@/i18n/messages';
 
 type Translate = (key: MessageKey, values?: Record<string, string | number>) => string;
@@ -52,15 +52,6 @@ const CODE_KEYS: Record<string, MessageKey> = {
  * Поэтому текст выбирается по КОДУ ответа, а вызывающий экран может уточнить отдельные коды
  * своей формулировкой (`overrides`) — например, 404 «код приглашения не найден».
  */
-/**
- * Поможет ли повтор. Нехватка прав не чинится кнопкой «Повторить»: сколько ни жми, ответ будет
- * тот же, а кнопка обещает обратное — человек жмёт её вместо того, чтобы пойти к начальнику.
- */
-export function retryCanHelp(cause: unknown): boolean {
-  if (cause instanceof PlatformApiError) return cause.status !== 401 && cause.status !== 403;
-  return true;
-}
-
 export function describeApiError(
   cause: unknown,
   t: Translate,
@@ -77,17 +68,11 @@ export function describeApiError(
     // чинятся по-разному, и одно «конфликт» на оба ничего человеку не говорит.
     const byCode = cause.code !== null ? CODE_KEYS[cause.code] : undefined;
     if (byCode !== undefined) return t(byCode);
-    if (cause.status === 401 || cause.status === 403) return t('state.error.forbidden');
-    // Статус 0 транспорт ставит, когда ответа не было вовсе. «Не дождались» и «не дозвонились» —
-    // разные беды: в первом случае запрос ушёл и мог выполниться, во втором точно нет.
-    if (cause.status === 0) {
-      return cause.code === TransportErrorCodes.Timeout ? t('state.error.timeout') : t('state.error.network');
-    }
-    return t('state.error.server');
+    return t(statusErrorKey(cause.status, cause.code));
   }
   // Сетевой сбой до ответа — fetch бросает TypeError без статуса.
-  if (cause instanceof TypeError) return t('state.error.network');
-  return t('state.error.server');
+  if (cause instanceof TypeError) return t('error.status.network');
+  return t('error.status.server');
 }
 
 /**
@@ -131,10 +116,6 @@ export function describeTwoFactorError(
 }
 
 function readLockedUntilUtc(cause: PlatformApiError): string | null {
-  try {
-    const parsed = JSON.parse(cause.body) as { lockedUntilUtc?: string };
-    return parsed.lockedUntilUtc ?? null;
-  } catch {
-    return null;
-  }
+  const lockedUntilUtc = cause.details?.lockedUntilUtc;
+  return typeof lockedUntilUtc === 'string' ? lockedUntilUtc : null;
 }

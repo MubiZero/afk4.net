@@ -136,6 +136,6 @@ describe('отказ сервера', () => {
   });
 
   it('нехватку прав отдаёт общему разбору', () => {
-    expect(describeGameError(new PlatformApiError(403, 'Forbidden'), t)).toBe('state.error.forbidden');
+    expect(describeGameError(new PlatformApiError(403, 'Forbidden'), t)).toBe('error.status.forbidden');
   });
 });

@@ -188,7 +188,7 @@ describe('RolesSection', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Изменить' }));
     expect(await screen.findByText('Не удалось загрузить перечень прав. Без него состав роли не выбрать')).toBeInTheDocument();
-    expect(screen.getByText('Сервер платформы вернул ошибку. Повторите позже.')).toBeInTheDocument();
+    expect(screen.getByText('Сервер вернул ошибку. Повторите позже.')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Повторить' }));
 

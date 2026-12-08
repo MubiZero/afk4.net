@@ -457,7 +457,7 @@ describe('отказ сервера', () => {
 
   it('404 — запись, которой уже нет; нехватку прав отдаёт общему разбору', () => {
     expect(describeAdError(new PlatformApiError(404, 'Not Found'), t)).toBe('platform.ads.error.notFound');
-    expect(describeAdError(new PlatformApiError(403, 'Forbidden'), t)).toBe('state.error.forbidden');
+    expect(describeAdError(new PlatformApiError(403, 'Forbidden'), t)).toBe('error.status.forbidden');
   });
 });
 

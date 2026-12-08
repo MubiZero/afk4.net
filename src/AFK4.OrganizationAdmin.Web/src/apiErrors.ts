@@ -13,10 +13,10 @@ import {
   ReservationErrorCodeNames,
   SessionErrorCodeNames,
   ShiftErrorCodeNames,
-  StaffAuthErrorCodeNames,
   TariffErrorCodeNames,
   TipErrorCodeNames
 } from '@afk4/contracts';
+import { SHARED_ERROR_CODE_KEYS, retryCanHelp as statusRetryCanHelp, statusErrorKey } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
 import { PlatformApiError } from './platformApi';
 
@@ -67,9 +67,7 @@ const codeMessageKeys = {
   [GameLibraryErrorCodeNames.CatalogGameNotFound]: 'op.error.code.catalogGameNotFound',
   [ConsoleSeatErrorCodeNames.SeatTaken]: 'op.error.code.consoleSeatTaken',
   [ConsoleSeatErrorCodeNames.SeatNotFound]: 'op.error.code.consoleSeatNotFound',
-  // Пять промахов подряд запирают вход на четверть часа. Под общим «неверный логин или пароль»
-  // человек продолжал бы подбирать и злиться, не понимая, почему верный пароль не подходит.
-  [StaffAuthErrorCodeNames.TooManyPasswordAttempts]: 'op.error.code.tooManyPasswordAttempts',
+  ...SHARED_ERROR_CODE_KEYS,
   // Двое правили профиль защиты одновременно: второму нужно перечитать, а не затереть первого.
   [ProtectionProfileErrorCodeNames.VersionConflict]: 'op.error.code.protectionProfileConflict',
   [ShiftErrorCodeNames.OpenShiftRequired]: 'op.error.code.openShiftRequired',
@@ -193,22 +191,6 @@ function readPlanLimit(error: PlatformApiError): PlanLimitBody | null {
 }
 
 /**
- * Что сказать, когда сервер отказал, но своего имени отказу не дал.
- *
- * Не «что-то пошло не так»: статус всё же отличает «нет прав» от «уже изменили» и от «сервер
- * упал», а это три разных следующих шага для того, кто стоит за кассой.
- */
-function statusMessageKey(status: number): MessageKey {
-  if (status === 401 || status === 403) return 'op.error.status.forbidden';
-  if (status === 404) return 'op.error.status.notFound';
-  if (status === 409 || status === 412 || status === 422) return 'op.error.status.conflict';
-  // 0 — сервер не ответил за отведённое время: для того, кто за кассой, это та же пропавшая связь.
-  if (status === 0) return 'op.error.status.network';
-  if (status >= 500) return 'op.error.status.server';
-  return 'op.error.status.invalid';
-}
-
-/**
  * Фраза для отказа, который сервер назвал знакомым кодом, — или null, если не назвал.
  *
  * Отдельно от projectOperatorError: у кассы есть свои формулировки для части кодов, и ей нужно
@@ -246,8 +228,7 @@ export function retryCanHelp(error: unknown): boolean {
   if (requiresManagerApproval(error)) return false;
   const code = readKnownErrorCode(error);
   if (code !== null) return codesRetryResolves.has(code);
-  const { status } = error;
-  return status === 0 || status === 408 || status === 409 || status === 412 || status === 429 || status >= 500;
+  return statusRetryCanHelp(error);
 }
 
 // 401 — истёкший вход, а не нехватка прав: к управляющему с ним идти незачем.
@@ -271,13 +252,13 @@ export function projectOperatorError(error: unknown, t: TFn): OperatorErrorProje
     // Текст самой PlatformApiError — диагностика для журнала: «Platform API returned 400 Bad
     // Request: {"Error":"An open shift already exists for this branch."}». До сих пор он ехал
     // прямо на экран кассы: английская фраза и сырой JSON вместо причины.
-    return { title, detail: t(statusMessageKey(error.status)), ...next };
+    return { title, detail: t(statusErrorKey(error.status, error.code)), ...next };
   }
 
   // Сбой до ответа сервера: fetch бросает TypeError («Failed to fetch», «NetworkError…»).
   // Это текст браузера, на русском экране он читается как поломка программы.
   if (error instanceof TypeError) {
-    return { title, detail: t('op.error.status.network'), ...next };
+    return { title, detail: t('error.status.network'), ...next };
   }
 
   // Остальные Error приложение бросает само и уже локализованными (throw new Error(t(...))).

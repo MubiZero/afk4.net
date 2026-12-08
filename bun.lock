@@ -60,6 +60,7 @@
       "dependencies": {
         "@afk4/contracts": "workspace:*",
         "@afk4/formatting": "workspace:*",
+        "@afk4/http": "workspace:*",
         "@afk4/money": "workspace:*",
         "intl-messageformat": "^11.2.8",
       },
