@@ -74,10 +74,8 @@ public sealed class EfOperatorDashboardService(
                 entry.OrganizationId == organizationId &&
                 entry.BranchId == branchId &&
                 entry.CreatedAtUtc >= fromUtc &&
-                entry.CreatedAtUtc <= toUtc &&
-                (entry.EntryType == LedgerEntryTypeNames.GameplayCharge ||
-                    entry.EntryType == LedgerEntryTypeNames.PostpaidDebt ||
-                    entry.EntryType == LedgerEntryTypeNames.Refund))
+                entry.CreatedAtUtc <= toUtc)
+            .RevenueEntries(dbContext.LedgerEntries)
             .ToListAsync(cancellationToken);
         IReadOnlyList<DeviceCommandEntity> commands = deviceIds.Count == 0
             ? []
@@ -147,8 +145,8 @@ public sealed class EfOperatorDashboardService(
             .SelectMany(sale => BranchRevenue.GoodsMovements(sale.PaidAtUtc, sale.RefundedAtUtc, sale.TotalMinorUnits))
             .Where(movement => movement.AtUtc >= fromUtc && movement.AtUtc <= toUtc)
             .Sum(movement => movement.AmountMinorUnits);
-        var gameplayRevenueMinorUnits = BranchRevenue.Gameplay(
-            ledgerEntries.Select(entry => (Kind: entry.EntryType, entry.AmountMinorUnits, HasSession: entry.SessionId != null)));
+        // Неявка и пакеты входят в «Игру»: отдельной строки у Сводки нет, а итог обязан сойтись со сменой.
+        var gameplayRevenueMinorUnits = ledgerEntries.Sum(entry => entry.Impact);
         var paidSaleCount = await dbContext.PosSales
             .AsNoTracking()
             .CountAsync(sale =>
@@ -354,7 +352,7 @@ public sealed class EfOperatorDashboardService(
     private static string ResolveCurrencyCode(
         ShiftEntity? currentShift,
         IReadOnlyList<PaymentEntity> payments,
-        IReadOnlyList<LedgerEntryEntity> ledgerEntries)
+        IReadOnlyList<RevenueLedgerEntry> ledgerEntries)
     {
         return currentShift?.CurrencyCode
             ?? payments.FirstOrDefault()?.CurrencyCode

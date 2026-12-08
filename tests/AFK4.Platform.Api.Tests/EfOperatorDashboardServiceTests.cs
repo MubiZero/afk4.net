@@ -125,10 +125,11 @@ public sealed class EfOperatorDashboardServiceTests
         // Внесение денег в кассу не выручка: это движение по смене.
         AddPayment(db, "cash_in", 100_000, DayStart.AddHours(13));
         var sessionId = Guid.NewGuid();
-        AddLedgerEntry(db, LedgerEntryTypeNames.GameplayCharge, -8_000, DayStart.AddHours(11), sessionId);
-        AddLedgerEntry(db, LedgerEntryTypeNames.Refund, 2_000, DayStart.AddHours(12), sessionId);
-        // Возврат пополнения кошелька (без сессии) выручкой не был — вычитать его нельзя.
-        AddLedgerEntry(db, LedgerEntryTypeNames.Refund, -3_000, DayStart.AddHours(12));
+        var charge = AddLedgerEntry(db, LedgerEntryTypeNames.GameplayCharge, -8_000, DayStart.AddHours(11), sessionId);
+        AddLedgerEntry(db, LedgerEntryTypeNames.Refund, 2_000, DayStart.AddHours(12), sessionId, reverses: charge);
+        // Возврат пополнения кошелька выручкой не был — вычитать его нельзя.
+        var topUp = AddLedgerEntry(db, LedgerEntryTypeNames.TopUp, 3_000, DayStart.AddHours(10));
+        AddLedgerEntry(db, LedgerEntryTypeNames.Refund, -3_000, DayStart.AddHours(12), reverses: topUp);
         await db.SaveChangesAsync();
 
         var summary = await CreateService(db).GetSummaryAsync(
@@ -517,12 +518,15 @@ public sealed class EfOperatorDashboardServiceTests
             RefundedAtUtc = refundedAtUtc
         };
 
-    private static void AddLedgerEntry(
-        PlatformDbContext db, string entryType, long minorUnits, DateTimeOffset createdAtUtc, Guid? sessionId = null) =>
+    private static Guid AddLedgerEntry(
+        PlatformDbContext db, string entryType, long minorUnits, DateTimeOffset createdAtUtc, Guid? sessionId = null, Guid? reverses = null)
+    {
+        var id = Guid.NewGuid();
         db.LedgerEntries.Add(new LedgerEntryEntity
         {
             SessionId = sessionId,
-            LedgerEntryId = Guid.NewGuid(),
+            LedgerEntryId = id,
+            ReversesLedgerEntryId = reverses,
             OrganizationId = TestIds.OrganizationId,
             BranchId = TestIds.BranchId,
             PlayerAccountId = PlayerId,
@@ -533,6 +537,8 @@ public sealed class EfOperatorDashboardServiceTests
             CreatedByStaffUserId = StaffId,
             CreatedAtUtc = createdAtUtc
         });
+        return id;
+    }
 
     private static Guid AddOfflineDevice(PlatformDbContext db, string machineName)
     {

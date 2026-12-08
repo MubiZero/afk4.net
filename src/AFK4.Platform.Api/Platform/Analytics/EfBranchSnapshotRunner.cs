@@ -1,5 +1,4 @@
 using AFK4.Platform.Api.Data;
-using AFK4.Shared.Contracts.Billing;
 using Microsoft.EntityFrameworkCore;
 
 namespace AFK4.Platform.Api.Platform.Analytics;
@@ -56,18 +55,15 @@ public sealed class EfBranchSnapshotRunner(PlatformDbContext dbContext, TimeProv
             .Where(movement => movement.AtUtc >= windowStart && movement.AtUtc <= windowEnd)
             .ToList();
 
-        var ledgerEntries = await dbContext.LedgerEntries
-            .AsNoTracking()
-            .Where(entry =>
-                entry.CreatedAtUtc >= windowStart &&
-                entry.CreatedAtUtc <= windowEnd &&
-                (entry.EntryType == LedgerEntryTypeNames.GameplayCharge ||
-                    entry.EntryType == LedgerEntryTypeNames.PostpaidDebt ||
-                    // Только возврат за игру: возврат пополнения кошелька выручкой не был.
-                    (entry.EntryType == LedgerEntryTypeNames.Refund && entry.SessionId != null)))
+        var ledgerEntries = (await dbContext.LedgerEntries
+                .AsNoTracking()
+                .Where(entry => entry.CreatedAtUtc >= windowStart && entry.CreatedAtUtc <= windowEnd)
+                .RevenueEntries(dbContext.LedgerEntries)
+                .ToListAsync(cancellationToken))
+            .Where(entry => entry.Impact != 0)
             .Select(entry => new BranchSnapshotMoney(
-                entry.BranchId, entry.CreatedAtUtc, entry.EntryType, entry.AmountMinorUnits, entry.CurrencyCode))
-            .ToListAsync(cancellationToken);
+                entry.BranchId, entry.CreatedAtUtc, entry.EntryType, entry.Impact, entry.CurrencyCode))
+            .ToList();
 
         var shiftOpens = await dbContext.Shifts
             .AsNoTracking()

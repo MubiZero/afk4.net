@@ -12,7 +12,10 @@ public sealed record BranchSnapshotBranch(
 /// <summary>Событие без денег: старт сеанса, открытие смены.</summary>
 public sealed record BranchSnapshotEvent(Guid BranchId, DateTimeOffset AtUtc);
 
-/// <summary>Денежная строка: движение по чеку бара (<see cref="GoodsKind"/>) или запись журнала сессии.</summary>
+/// <summary>
+/// Денежная строка: движение по чеку бара (<see cref="GoodsKind"/>) или запись журнала. Сумма — уже вклад
+/// в выручку по <see cref="BranchRevenue"/>, а не сырая сумма записи.
+/// </summary>
 public sealed record BranchSnapshotMoney(
     Guid BranchId,
     DateTimeOffset AtUtc,
@@ -102,9 +105,7 @@ public static class BranchDailySnapshotBuilder
                     branch.OrganizationId,
                     day,
                     sessionsByDay.TryGetValue(day, out var sessions) ? sessions : 0,
-                    dayGoods.Sum(item => item.AmountMinorUnits)
-                        // Возвраты без сессии раннер не выбирает, поэтому каждая запись здесь — игровая.
-                        + BranchRevenue.Gameplay(dayLedger.Select(item => (item.Kind, item.AmountMinorUnits, HasSession: true))),
+                    dayGoods.Sum(item => item.AmountMinorUnits) + dayLedger.Sum(item => item.AmountMinorUnits),
                     ResolveCurrency(dayGoods, dayLedger),
                     shiftsByDay.TryGetValue(day, out var shifts) ? shifts : 0,
                     // Живость меряется только «сейчас» — heartbeat перезаписывается. Поэтому она

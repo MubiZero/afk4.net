@@ -44,7 +44,7 @@ public sealed class EfSessionCheckoutService(
     IAuditRecordStager? auditRecordStager = null)
 {
     private const string CheckoutOperation = "session-checkout";
-    private const string SessionCheckoutReceiptType = "session_checkout";
+    private const string SessionCheckoutReceiptType = SessionVisitReceipt.ReceiptType;
 
     public async Task<SessionCheckoutResult> CheckoutAsync(
         Guid sessionId,
@@ -318,6 +318,8 @@ public sealed class EfSessionCheckoutService(
 
                 sale.State = PosSaleStateNames.Paid;
                 sale.PaidAtUtc = now;
+                // Бар, заказанный в прошлую смену, оплачен в этой: и деньги, и выручка чека — здесь.
+                sale.ShiftId = shiftId;
             }
 
             productIdsToNotify = saleLines.Values

@@ -81,9 +81,12 @@ public sealed class OrganizationAdminReportServiceTests
         AddSale(db, 4_000, DateTimeOffset.Parse("2026-07-28T05:00:00Z"));
         AddSale(db, 1_000, DateTimeOffset.Parse("2026-07-28T05:30:00Z"), refundedAt: DateTimeOffset.Parse("2026-07-29T04:00:00Z"));
         // Сессия началась накануне, но доплата списана в отчётный день — это деньги отчётного дня.
-        db.LedgerEntries.Add(Gameplay(LedgerEntryTypeNames.GameplayCharge, -3_000, DateTimeOffset.Parse("2026-07-29T02:00:00Z")));
+        var charge = Gameplay(LedgerEntryTypeNames.GameplayCharge, -3_000, DateTimeOffset.Parse("2026-07-29T02:00:00Z"));
+        db.LedgerEntries.Add(charge);
         // Возврат за игру в тот же день уменьшает выручку.
-        db.LedgerEntries.Add(Gameplay(LedgerEntryTypeNames.Refund, 500, DateTimeOffset.Parse("2026-07-29T09:00:00Z")));
+        var refund = Gameplay(LedgerEntryTypeNames.Refund, 500, DateTimeOffset.Parse("2026-07-29T09:00:00Z"));
+        refund.ReversesLedgerEntryId = charge.LedgerEntryId;
+        db.LedgerEntries.Add(refund);
         // Списание накануне в отчётный день не попадает.
         db.LedgerEntries.Add(Gameplay(LedgerEntryTypeNames.GameplayCharge, -9_000, DateTimeOffset.Parse("2026-07-28T10:00:00Z")));
         await db.SaveChangesAsync();

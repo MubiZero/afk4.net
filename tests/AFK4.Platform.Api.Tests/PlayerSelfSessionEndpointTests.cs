@@ -668,6 +668,34 @@ public class PlayerSelfSessionEndpointTests
         Assert.Equal(shiftRevenue.Earned.Time.MinorUnits, summary.Figures.GameplayRevenue.MinorUnits);
     }
 
+    /// <summary>
+    /// Сессия из кошелька, закрытая кнопкой «Закончить», раньше оставалась без чека: в истории визитов
+    /// ноль, строка выписки никуда не ведёт. Теперь чек один, на то, что игрок в итоге заплатил, и
+    /// повторное нажатие второго чека не выбивает.
+    /// </summary>
+    [Fact]
+    public async Task SelfEnd_OfAWalletSession_WritesOneVisitReceiptForWhatWasPaid()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 1_000_000);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+        var sessionId = await StartHourSessionAsync(factory, client, ctx);
+
+        (await client.PostAsJsonAsync($"/api/me/sessions/{sessionId}/end",
+            new PlayerSelfEndSessionRequest(Guid.NewGuid().ToString("N")))).EnsureSuccessStatusCode();
+        // Второе нажатие сессию уже не закрывает и чека не добавляет.
+        await client.PostAsJsonAsync($"/api/me/sessions/{sessionId}/end",
+            new PlayerSelfEndSessionRequest(Guid.NewGuid().ToString("N")));
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var receipt = await db.Receipts.SingleAsync(candidate => candidate.SessionId == sessionId);
+        // Час за 60 000, вернулось 59 000: заплачено за одну минуту.
+        Assert.Equal(1_000, receipt.TotalMinorUnits);
+        Assert.Equal(AFK4.Platform.Api.Sessions.SessionVisitReceipt.ReceiptType, receipt.ReceiptType);
+    }
+
     [Fact]
     public async Task SelfEnd_AfterTheChargeShiftWasClosed_PutsTheRefundInTheNewOpenShift()
     {
