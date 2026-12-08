@@ -1,4 +1,8 @@
+using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Dashboard;
+using AFK4.Platform.Api.Inventory;
+using AFK4.Platform.Api.Pos;
+using AFK4.Platform.Api.Receipts;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Diagnostics;
 using AFK4.Platform.Api.Identity;
@@ -131,6 +135,56 @@ public sealed class RevenueParityPostgresTests
     }
 
     /// <summary>
+    /// Заказ из магазина игрока оплачен с кошелька в первую смену и возвращён на следующий день, когда открыта
+    /// вторая смена. Возврат считается днём возврата и лежит в смене, открытой сейчас: «Сводка» и смена
+    /// согласны в оба дня, смена продажи не меняется задним числом.
+    /// </summary>
+    [PlatformAdminPostgresFact]
+    public async Task AShopRefundOnAnotherDay_LandsInTheOpenShift_AndTheSummaryAgrees()
+    {
+        await using var schema = await SeedAsync(
+            db =>
+            {
+                var paidAt = FirstMidnight.AddHours(12);
+                db.PosSales.Add(new PosSaleEntity
+                {
+                    PosSaleId = ShopSaleId, OrganizationId = OrgId, BranchId = BranchId, ShiftId = FirstShift,
+                    CreatedByStaffUserId = CashierId, PlayerAccountId = PlayerId, State = PosSaleStateNames.Paid,
+                    CurrencyCode = "TJS", TotalMinorUnits = 3_000, CreatedAtUtc = paidAt, PaidAtUtc = paidAt
+                });
+                db.PosSaleLines.Add(new PosSaleLineEntity
+                {
+                    PosSaleLineId = Guid.NewGuid(), PosSaleId = ShopSaleId, ProductId = Guid.NewGuid(), ProductName = "Cola",
+                    Quantity = 1, CurrencyCode = "TJS", UnitPriceMinorUnits = 3_000, LineTotalMinorUnits = 3_000
+                });
+                var debit = Entry(db, FirstShift, LedgerEntryTypeNames.WalletPayment, -3_000, paidAt);
+                ShopDebitId = debit;
+                db.Payments.Add(new PaymentEntity
+                {
+                    PaymentId = Guid.NewGuid(), OrganizationId = OrgId, BranchId = BranchId, PosSaleId = ShopSaleId,
+                    ShiftId = FirstShift, CreatedByStaffUserId = CashierId, PaymentKind = PaymentKindNames.Payment,
+                    Provider = "wallet", PaymentMethod = PaymentMethodNames.Wallet, LedgerEntryId = debit,
+                    CurrencyCode = "TJS", AmountMinorUnits = 3_000, CreatedAtUtc = paidAt
+                });
+            },
+            async db =>
+            {
+                var result = await new EfShopPosSettlementService(
+                        db, new EfWalletSettlementService(db), new EfInventoryCostService(db), new ReceiptNumberGenerator(db))
+                    .RefundPaidWalletSaleAsync(
+                        new ShopPosRefundRequest(ShopSaleId, Guid.NewGuid(), ShopDebitId, CashierId, "changed mind", SecondMidnight.AddHours(12)),
+                        CancellationToken.None);
+                Assert.True(result.Succeeded, result.ErrorCode);
+            });
+
+        var first = await FiguresAsync(schema, FirstDay, FirstShift);
+        var second = await FiguresAsync(schema, SecondDay, SecondShift);
+
+        first.AssertAgree(3_000);
+        second.AssertAgree(-3_000);
+    }
+
+    /// <summary>
     /// Сообщения «за вчера» — письмо владельцу и Telegram — называют ту же цифру, что «Сводка» за этот день.
     /// Письмо раньше складывало только чеки бара: игра, пакет и неявка в нём не появлялись.
     /// </summary>
@@ -211,7 +265,10 @@ public sealed class RevenueParityPostgresTests
             shift.Earned.NoShow.MinorUnits);
     }
 
-    private static async Task<ReportSchema> SeedAsync(Action<PlatformDbContext> money)
+    private static readonly Guid ShopSaleId = Guid.Parse("e7e7e7e7-e7e7-4e7e-8e7e-e7e7e7e7e7e7");
+    private static Guid ShopDebitId;
+
+    private static async Task<ReportSchema> SeedAsync(Action<PlatformDbContext> money, Func<PlatformDbContext, Task>? afterSave = null)
     {
         var schema = await ReportSchema.CreateAsync();
         await using (var db = schema.CreateDbContext())
@@ -245,6 +302,11 @@ public sealed class RevenueParityPostgresTests
             });
             money(db);
             await db.SaveChangesAsync();
+            if (afterSave is not null)
+            {
+                await afterSave(db);
+                await db.SaveChangesAsync();
+            }
 
             // Снимки за оба дня, как их снимает ночной раннер: каждую ночь за прошедшие сутки.
             var runner = new EfBranchSnapshotRunner(db, TimeProvider.System);
