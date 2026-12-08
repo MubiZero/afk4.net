@@ -53,14 +53,14 @@ describe('PhoneVerificationCard (operator)', () => {
   });
 
   it('shows a retry button when the initial load fails', async () => {
-    getMyPhone.mockImplementationOnce(async () => { throw new PlatformApiError('boom', 500, 'Server Error', ''); });
+    getMyPhone.mockImplementationOnce(async () => { throw new PlatformApiError(500, 'boom'); });
     render(<I18nProvider><PhoneVerificationCard backend={backend} /></I18nProvider>);
     expect(await screen.findByRole('button', { name: /повторить/i })).toBeInTheDocument();
   });
 
   it('shows remaining attempts on invalid_code', async () => {
     confirmPhoneVerification.mockImplementationOnce(async () => {
-      throw new PlatformApiError('bad', 400, 'Bad Request', '{"error":"invalid_code","remainingAttempts":2}');
+      throw new PlatformApiError(400, 'bad', { body: '{"error":"invalid_code","remainingAttempts":2}' });
     });
     render(<I18nProvider><PhoneVerificationCard backend={backend} /></I18nProvider>);
     const input = await screen.findByLabelText('Номер телефона');

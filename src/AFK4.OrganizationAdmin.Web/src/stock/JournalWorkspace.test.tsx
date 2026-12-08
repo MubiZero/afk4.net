@@ -74,7 +74,7 @@ describe('JournalWorkspace', () => {
   // Каталог нужен журналу только ради названий. Его отказ не должен стирать сами движения: что,
   // когда, сколько и кто — всё это в ответе журнала, а повтор перезапрашивает только каталог.
   it('отказ каталога не прячет движения и повторяет только каталог', async () => {
-    getCatalog.mockImplementationOnce(async () => { throw new PlatformApiError('boom', 500, 'Internal Server Error', ''); });
+    getCatalog.mockImplementationOnce(async () => { throw new PlatformApiError(500, 'boom'); });
     view();
 
     expect(await screen.findByText(/Не удалось загрузить названия товаров/)).toHaveTextContent('Сервер вернул ошибку. Повторите позже.');

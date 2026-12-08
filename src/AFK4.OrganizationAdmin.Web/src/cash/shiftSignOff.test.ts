@@ -23,7 +23,7 @@ describe('signOffCandidates', () => {
 // правду знает только сервер, и его отказ надо услышать — иначе поле подписи не появится
 // никогда, а смену с недостачей не закрыть.
 describe('isSignOffRequired', () => {
-  const error = (body: string) => new PlatformApiError('failed', 400, 'Bad Request', body);
+  const error = (body: string) => new PlatformApiError(400, 'failed', { body });
 
   it('узнаёт отказ по коду', () => {
     expect(isSignOffRequired(error(JSON.stringify({ code: 'shift_sign_off_required' })))).toBe(true);

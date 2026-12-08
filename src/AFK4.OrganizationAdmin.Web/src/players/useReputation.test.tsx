@@ -127,7 +127,7 @@ describe('useReputation', () => {
   });
 
   it('упёршийся в лимит маршрута отказ объясняется человеческими словами', async () => {
-    lookupReputation.mockImplementationOnce(async () => { throw new PlatformApiError('too many', 429, 'Too Many Requests', ''); });
+    lookupReputation.mockImplementationOnce(async () => { throw new PlatformApiError(429, 'too many'); });
     renderProbe('93 738 00 70');
     act(() => { screen.getByRole('button').click(); });
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('failed'));

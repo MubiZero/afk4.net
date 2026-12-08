@@ -96,12 +96,7 @@ describe('projectOperatorError', () => {
     ['reservation_seat_booked', 'На это время место уже занято другой активной бронью. Выберите другое место или время.']
   ])('переводит отказ %s, когда сервер назвал его полем code', (code, expectedDetail) => {
     // Так отвечает старт брони: код в `code`, человеческое пояснение рядом в `error`.
-    const error = new PlatformApiError(
-      'request failed',
-      409,
-      'Conflict',
-      JSON.stringify({ code, error: 'backend detail', currentVersion: 4 })
-    );
+    const error = new PlatformApiError(409, 'request failed', { body: JSON.stringify({ code, error: 'backend detail', currentVersion: 4 }) });
 
     expect(projectOperatorError(error, t)).toMatchObject({
       title: 'Действие не выполнено',
@@ -121,12 +116,7 @@ describe('projectOperatorError', () => {
     ['version_conflict', 'Данные уже изменились. Обновите их и повторите действие.'],
     ['idempotency_conflict', 'Этот запрос уже использован с другими параметрами. Обновите данные.']
   ])('переводит отказ %s, когда сервер назвал его полем error', (code, expectedDetail) => {
-    const error = new PlatformApiError(
-      'request failed',
-      409,
-      'Conflict',
-      JSON.stringify({ error: code })
-    );
+    const error = new PlatformApiError(409, 'request failed', { body: JSON.stringify({ error: code }) });
 
     expect(projectOperatorError(error, t)).toMatchObject({
       title: 'Действие не выполнено',
@@ -143,7 +133,7 @@ describe('projectOperatorError', () => {
     ['insufficient_package_time', 'Insufficient package time remaining.', 'В пакете клиента не хватает времени на это продление.'],
     ['tariff_outside_its_hours', 'tariff_outside_its_hours', 'Этот тариф сейчас не действует. Выберите другой тариф.']
   ])('называет причину по code %s, а не просит проверить ввод', (code, phrase, expectedDetail) => {
-    const error = new PlatformApiError('request failed', 400, 'Bad Request', JSON.stringify({ error: phrase, code }));
+    const error = new PlatformApiError(400, 'request failed', { body: JSON.stringify({ error: phrase, code }) });
 
     expect(projectOperatorError(error, t).detail).toBe(expectedDetail);
   });
@@ -151,12 +141,7 @@ describe('projectOperatorError', () => {
   it('не принимает свободный текст в error за код отказа', () => {
     // `error` у сервера бывает и пояснением для человека. Подставлять под него фразу из
     // словаря нельзя: оператор прочитал бы не то, что случилось.
-    const error = new PlatformApiError(
-      'request failed',
-      400,
-      'Bad Request',
-      JSON.stringify({ error: 'End time must be after start time.' })
-    );
+    const error = new PlatformApiError(400, 'request failed', { body: JSON.stringify({ error: 'End time must be after start time.' }) });
 
     expect(projectOperatorError(error, t)).toEqual({
       title: 'Действие не выполнено',
@@ -175,12 +160,7 @@ describe('projectOperatorError', () => {
     [409, 'Данные успели измениться. Обновите экран и повторите.'],
     [500, 'Сервер вернул ошибку. Повторите позже.']
   ])('на отказ %s без кода отвечает человеческой фразой, а не дампом запроса', (status, expectedDetail) => {
-    const error = new PlatformApiError(
-      `Platform API returned ${status}: {"Error":"An open shift already exists for this branch."}`,
-      status,
-      'Bad Request',
-      JSON.stringify({ error: 'An open shift already exists for this branch.', code: null })
-    );
+    const error = new PlatformApiError(status, `Platform API returned ${status}: {"Error":"An open shift already exists for this branch."}`, { body: JSON.stringify({ error: 'An open shift already exists for this branch.', code: null }) });
 
     const projection = projectOperatorError(error, t);
 
@@ -196,7 +176,7 @@ describe('projectOperatorError', () => {
 
   it('объясняет, что ПК без киоска не игровое место и как его вернуть', () => {
     const t = createTranslator('ru');
-    const error = new PlatformApiError('conflict', 409, 'Conflict', JSON.stringify({ error: 'The kiosk is removed.', code: 'device_kiosk_removed' }));
+    const error = new PlatformApiError(409, 'conflict', { body: JSON.stringify({ error: 'The kiosk is removed.', code: 'device_kiosk_removed' }) });
 
     const projection = projectOperatorError(error, t);
 
@@ -206,10 +186,10 @@ describe('projectOperatorError', () => {
 
   it('превращает отказ по лимиту тарифа во фразу с числами', () => {
     const t = createTranslator('ru');
-    const error = new PlatformApiError('conflict', 409, 'Conflict', JSON.stringify({
+    const error = new PlatformApiError(409, 'conflict', { body: JSON.stringify({
       code: 'plan_limit_reached',
       planLimit: { code: 'plan_limit_reached', limitName: 'concurrent_sessions', limit: 40, current: 40, planCode: 'growth' }
-    }));
+    }) });
 
     const projection = projectOperatorError(error, t);
 
@@ -222,7 +202,7 @@ describe('projectOperatorError', () => {
 // их значит пообещать очередь одобрений там, где её не будет.
 describe('requiresManagerApproval', () => {
   const error = (status: number, body: string) =>
-    new PlatformApiError('failed', status, 'Conflict', body);
+    new PlatformApiError(status, 'failed', { body });
 
   it('распознаёт отказ по порогу', () => {
     expect(requiresManagerApproval(
@@ -251,7 +231,7 @@ describe('requiresManagerApproval', () => {
 // ответ тот же. Человек жмёт по кругу и решает, что сломалась программа, а настоящее действие —
 // попросить доступ или поправить данные — на экране не названо.
 describe('retryCanHelp', () => {
-  const refusal = (status: number, body = '') => new PlatformApiError('failed', status, 'Status', body);
+  const refusal = (status: number, body = '') => new PlatformApiError(status, 'failed', { body });
 
   it.each([401, 403, 404, 400, 422])('на отказ %s повтор не поможет', (status) => {
     expect(retryCanHelp(refusal(status))).toBe(false);
@@ -309,7 +289,7 @@ describe('retryCanHelp', () => {
 // у кого, иначе сотрудник не знает, чинить ли права или ждать сервер.
 describe('accessHint', () => {
   it('на 403 называет, к кому идти за доступом', () => {
-    expect(projectOperatorError(new PlatformApiError('failed', 403, 'Forbidden', ''), t).accessHint)
+    expect(projectOperatorError(new PlatformApiError(403, 'failed'), t).accessHint)
       .toBe('Попросите доступ у управляющего или владельца организации.');
   });
 
@@ -321,6 +301,6 @@ describe('accessHint', () => {
 
   // 401 — истёкший вход, а не нехватка прав: управляющий тут ничем не поможет.
   it.each([401, 404, 500])('на %s подсказки про доступ нет', (status) => {
-    expect(projectOperatorError(new PlatformApiError('failed', status, 'Status', ''), t).accessHint).toBeUndefined();
+    expect(projectOperatorError(new PlatformApiError(status, 'failed'), t).accessHint).toBeUndefined();
   });
 });

@@ -49,14 +49,20 @@ export function request<T = unknown>(options: RequestOptions<T>): Promise<T> {
   return withDeadline(options, async (signal) => {
     const method = options.method ?? 'GET';
     const body = encodeBody(options.body);
-    const attempt = async (extra?: HeadersInit) => {
-      const headers = new Headers(typeof options.headers === 'function' ? await options.headers() : options.headers);
-      if (extra !== undefined) {
-        for (const [name, value] of new Headers(extra)) headers.set(name, value);
-      }
-      if (body.json && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
-      if (body.form) headers.delete('Content-Type');
-      return fetchOnce(options.fetchImpl, options.url, { method, headers, body: body.value }, signal);
+    // Без лишних ожиданий, пока заголовки считаются синхронно: запрос уходит в тот же тик, что и
+    // вызов (на этом держатся экраны, которые считают тики вокруг критичных мутаций).
+    const attempt = (extra?: HeadersInit): Promise<Response> => {
+      const given = typeof options.headers === 'function' ? options.headers() : options.headers;
+      const send = (resolved: HeadersInit | undefined) => {
+        const headers = new Headers(resolved);
+        if (extra !== undefined) {
+          for (const [name, value] of new Headers(extra)) headers.set(name, value);
+        }
+        if (body.json && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+        if (body.form) headers.delete('Content-Type');
+        return fetchOnce(options.fetchImpl, options.url, { method, headers, body: body.value }, signal);
+      };
+      return isPromise(given) ? given.then(send) : send(given);
     };
 
     let response = await attempt();
@@ -84,6 +90,10 @@ export async function readJson<T>(response: Response): Promise<T> {
   return (text.length === 0 ? null : JSON.parse(text)) as T;
 }
 
+function isPromise<T>(value: T | Promise<T>): value is Promise<T> {
+  return typeof (value as { then?: unknown } | null)?.then === 'function';
+}
+
 function encodeBody(body: unknown): { value: BodyInit | undefined; json: boolean; form: boolean } {
   if (body === undefined || body === null) return { value: undefined, json: false, form: false };
   if (body instanceof FormData) return { value: body, json: false, form: true };
@@ -100,7 +110,8 @@ async function fetchOnce(
   signal: AbortSignal
 ): Promise<Response> {
   try {
-    return await (fetchImpl ?? fetch)(url, { ...init, signal });
+    // Через globalThis: браузерный fetch, вызванный с чужим this, падает с «Illegal invocation».
+    return await (fetchImpl ?? ((input, options) => globalThis.fetch(input, options)))(url, { ...init, signal });
   } catch (cause) {
     // Прервали по сроку или по воле вызывающего: как назвать, решает withDeadline, он знает, кто.
     if (signal.aborted) throw cause;

@@ -184,7 +184,7 @@ describe('SessionStartForm', () => {
     render(<I18nProvider><SessionStartForm
       seatName="PC-01" currencyCode="TJS" disabled={false} value={createSessionStartSelection()}
       onChange={() => {}} fixedClient={null}
-      loadTariffs={async () => { throw new PlatformApiError(raw, 500, 'Internal Server Error', '{"code":"unknown_internal"}'); }}
+      loadTariffs={async () => { throw new PlatformApiError(500, raw, { body: '{"code":"unknown_internal"}' }); }}
       loadPackages={async () => []}
     /></I18nProvider>);
     expect(await screen.findByRole('alert')).not.toHaveTextContent(raw);

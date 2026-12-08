@@ -11,7 +11,7 @@ import { SectionState } from './network/SectionState';
 afterEach(cleanup);
 
 const t = createTranslator('ru');
-const refusal = (status: number) => new PlatformApiError('failed', status, 'Status', '');
+const refusal = (status: number) => new PlatformApiError(status, 'failed');
 const failure = (status: number) => projectOperatorError(refusal(status), t);
 const renderRu = (ui: ReactNode) => render(<I18nProvider initialLocale="ru">{ui}</I18nProvider>);
 const accessHint = 'Попросите доступ у управляющего или владельца организации.';

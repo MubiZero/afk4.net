@@ -1,3 +1,4 @@
+import { ApiError, request, type FetchLike } from '@afk4/http';
 import { organizationAdminHeaders } from '../organizationAdminCompatibility';
 import type {
   AcceptStaffInviteResponse,
@@ -17,68 +18,42 @@ export class ChooseClubError extends Error {
   }
 }
 
-// Структурная ошибка не-ok ответа: несёт HTTP-статус и разобранное тело (если оно было JSON),
-// чтобы вызывающий код мог различить 401 (сессия действительно недействительна) от сети/5xx
-// (транзиентный сбой) и читать коды бэка (invalid_code/code_expired/too_many_attempts и т.п.)
-// вместо строкового парсинга сообщения. Зеркалит подход `toApiError`/`PlatformApiError` из
-// AFK4.PlatformControl.Web (см. src/api/staffAuthApi.ts, platformApi.ts).
-export class StaffAuthApiError extends Error {
-  constructor(public readonly status: number, public readonly body: unknown) {
-    super(`Auth request failed: ${status}`);
-    this.name = 'StaffAuthApiError';
-  }
-}
-
+// Отказ приходит общим ApiError: статус отличает 401 (сессия действительно недействительна) от
+// сети и 5xx (временный сбой), а `code`, `remainingAttempts` и `details` несут коды бэка
+// (invalid_code, code_expired, too_many_attempts) вместо разбора текста.
 export function isUnauthorizedStaffAuthError(error: unknown): boolean {
-  return error instanceof StaffAuthApiError && error.status === 401;
+  return error instanceof ApiError && error.status === 401;
 }
-
-async function toStaffAuthApiError(res: Response): Promise<StaffAuthApiError> {
-  let body: unknown = null;
-  try {
-    const text = await res.text();
-    if (text.length > 0) {
-      body = JSON.parse(text);
-    }
-  } catch {
-    // Non-JSON (or empty) error body — leave body as null, status alone still carries meaning.
-  }
-  return new StaffAuthApiError(res.status, body);
-}
-
-type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
-
-const AUTH_REQUEST_TIMEOUT_MS = 20_000;
 
 export class StaffAuthApi {
   private readonly base: URL;
-  private readonly fetchImpl: FetchLike;
+  private readonly fetchImpl: FetchLike | undefined;
   constructor(baseUrl: string, fetchImpl?: FetchLike) {
     this.base = new URL(baseUrl);
-    this.fetchImpl = fetchImpl ?? ((i, init) => globalThis.fetch(i, init));
+    this.fetchImpl = fetchImpl;
   }
 
   private async post<T>(
     path: string,
     body: unknown,
-    on409?: (r: Response) => Promise<never>,
+    onConflict?: (details: Readonly<Record<string, unknown>>) => never,
     bearerToken?: string
   ): Promise<T> {
-    const res = await this.fetchImpl(new URL(path, this.base).toString(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...organizationAdminHeaders(),
-        ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {})
-      },
-      body: JSON.stringify(body),
-      // Без предела подвисшая сеть держала бы вход на «Входим…» вечно. Превышение — не 401, и
-      // вызывающие уже читают такой сбой как временный: сессию он не сбрасывает.
-      signal: AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS)
-    });
-    if (res.status === 409 && on409) return on409(res);
-    if (!res.ok) throw await toStaffAuthApiError(res);
-    return res.status === 204 ? (null as T) : (await res.json() as T);
+    try {
+      return await request<T>({
+        url: new URL(path, this.base).toString(),
+        method: 'POST',
+        headers: { ...organizationAdminHeaders(), ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}) },
+        body,
+        fetchImpl: this.fetchImpl,
+        fallbackMessage: 'Auth request failed.'
+      });
+    } catch (failure) {
+      if (onConflict && failure instanceof ApiError && failure.status === 409 && failure.details !== null) {
+        onConflict(failure.details);
+      }
+      throw failure;
+    }
   }
 
   /**
@@ -89,9 +64,9 @@ export class StaffAuthApi {
   signInByLogin(organizationId: string | null, login: string, password: string): Promise<StaffSignInResponse> {
     return organizationId
       ? this.post<StaffSignInResponse>(`api/organizations/${organizationId}/auth/staff/sign-in-by-login`, { login, password })
-      : this.post<StaffSignInResponse>('api/auth/staff/sign-in-by-login', { login, password }, async (res) => {
-          const body = await res.json() as StaffSignInChooseClubResponse;
-          throw new ChooseClubError(body.clubs.map((club) => ({ organizationId: club.organizationId, name: club.name })));
+      : this.post<StaffSignInResponse>('api/auth/staff/sign-in-by-login', { login, password }, (details) => {
+          const { clubs } = details as unknown as StaffSignInChooseClubResponse;
+          throw new ChooseClubError(clubs.map((club) => ({ organizationId: club.organizationId, name: club.name })));
         });
   }
 

@@ -1,7 +1,6 @@
+import { ApiError, REQUEST_TIMEOUT_MS, request, type FetchLike, type RequestOptions } from '@afk4/http';
 import { organizationAdminHeaders } from './organizationAdminCompatibility';
 import { readSupportSession, SUPPORT_GRANT_HEADER_NAME, type SupportSession } from './support/supportSession';
-
-type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
 export interface PlatformApiOptions {
   baseUrl: string;
@@ -18,40 +17,27 @@ export interface PlatformApiOptions {
 
 export type QueryParams = Record<string, string | number | boolean | Date | null | undefined>;
 
-/**
- * Сколько ждать ответа. Без предела подвисшее соединение — обычное дело в клубе — держало экран на
- * «Сохраняю…» вечно: ни ошибки, ни разблокированной кнопки, пока браузер сам не оборвёт связь.
- */
-const REQUEST_TIMEOUT_MS = 20_000;
 // Фото зала на медленной сети грузится дольше обычного запроса.
 const UPLOAD_TIMEOUT_MS = 120_000;
 
-export class PlatformApiError extends Error {
-  constructor(
-    message: string,
-    public readonly status: number,
-    public readonly statusText: string,
-    public readonly body: string
-  ) {
-    super(message);
-    this.name = 'PlatformApiError';
-  }
-}
+// Один ApiError на все приложения живёт в @afk4/http: статус 0 — ответа не было (сеть, таймаут),
+// иначе `code` и `details` разобраны из тела.
+export { ApiError as PlatformApiError };
 
 export class PlatformApiClient {
   private readonly baseUrl: URL;
   private readonly getAccessToken: PlatformApiOptions['getAccessToken'];
-  private readonly fetchImpl: FetchLike;
+  private readonly fetchImpl: FetchLike | undefined;
   private readonly pathPrefix: string;
-  private readonly timeoutMs: number;
+  private readonly timeoutMs: number | undefined;
   private readonly renewAccessToken: PlatformApiOptions['renewAccessToken'];
 
   constructor(options: PlatformApiOptions) {
     this.baseUrl = new URL(options.baseUrl);
     this.getAccessToken = options.getAccessToken;
-    this.fetchImpl = options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
+    this.fetchImpl = options.fetchImpl;
     this.pathPrefix = options.pathPrefix?.replace(/\/$/, '') ?? '';
-    this.timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS;
+    this.timeoutMs = options.timeoutMs;
     this.renewAccessToken = options.renewAccessToken;
   }
 
@@ -71,11 +57,11 @@ export class PlatformApiClient {
   }
 
   getOptional<TResponse>(path: string, query?: QueryParams): Promise<TResponse | null> {
-    return this.send<TResponse>('GET', path, undefined, query, [204, 404]);
+    return this.send<TResponse | null>('GET', path, undefined, query, { nullStatuses: [204, 404] });
   }
 
   getText(path: string, query?: QueryParams): Promise<string> {
-    return this.sendText('GET', path, query);
+    return this.send<string>('GET', path, undefined, query, { read: (response) => response.text() });
   }
 
   post<TResponse, TRequest = unknown>(path: string, body?: TRequest): Promise<TResponse> {
@@ -94,13 +80,8 @@ export class PlatformApiClient {
   // `Content-Type: multipart/form-data; boundary=...` header itself — forcing
   // `application/json` (like the other methods do) would break the boundary.
   postForm<TResponse>(path: string, formData: FormData): Promise<TResponse> {
-    return withTimeout(Math.max(this.timeoutMs, UPLOAD_TIMEOUT_MS), async (signal) => {
-      const response = await this.fetchAuthorizedRaw('POST', path, formData, signal);
-      await ensureSuccess(response);
-      if (response.status === 204) {
-        return null as TResponse;
-      }
-      return await response.json() as TResponse;
+    return this.send<TResponse>('POST', path, formData, undefined, {
+      timeoutMs: Math.max(this.timeoutMs ?? REQUEST_TIMEOUT_MS, UPLOAD_TIMEOUT_MS)
     });
   }
 
@@ -131,93 +112,52 @@ export class PlatformApiClient {
     path: string,
     body?: unknown,
     query?: QueryParams,
-    nullStatuses: number[] = []
+    extra: Pick<RequestOptions<TResponse>, 'nullStatuses' | 'read' | 'timeoutMs'> = {}
   ): Promise<TResponse> {
-    return withTimeout(this.timeoutMs, async (signal) => {
-      const response = await this.fetchAuthorized(method, path, body, query, signal);
-      if (nullStatuses.includes(response.status)) {
-        return null as TResponse;
-      }
-
-      await ensureSuccess(response);
-      if (response.status === 204) {
-        return null as TResponse;
-      }
-
-      return await response.json() as TResponse;
+    const supportSession = readSupportSession();
+    // Токен спрашивается один раз на запрос: повтор после 401 меняет только Authorization.
+    let headers: Headers | Promise<Headers> | undefined;
+    return request<TResponse>({
+      timeoutMs: this.timeoutMs,
+      ...extra,
+      url: this.buildUrl(path, query),
+      method,
+      body,
+      fetchImpl: this.fetchImpl,
+      fallbackMessage: 'Platform API call failed.',
+      headers: () => {
+        headers ??= this.authorizedHeaders(supportSession);
+        return headers;
+      },
+      renew: () => this.renewedHeaders(supportSession)
     });
   }
 
-  private sendText(method: string, path: string, query?: QueryParams): Promise<string> {
-    return withTimeout(this.timeoutMs, async (signal) => {
-      const response = await this.fetchAuthorized(method, path, undefined, query, signal);
-      await ensureSuccess(response);
-      return await response.text();
-    });
+  // Не async: когда токен уже в руках, запрос уходит без лишнего тика (см. updateActivity.test).
+  private authorizedHeaders(supportSession: SupportSession | null): Headers | Promise<Headers> {
+    const withAuth = (accessToken: string | null): Headers => {
+      const headers = new Headers(organizationAdminHeaders());
+      const [headerName, headerValue] = resolveAuthHeader(supportSession, accessToken);
+      headers.set(headerName, headerValue);
+      return headers;
+    };
+    const accessToken = supportSession ? null : this.getAccessToken();
+    return typeof accessToken === 'object' && accessToken !== null ? accessToken.then(withAuth) : withAuth(accessToken);
   }
 
-  private async fetchAuthorized(
-    method: string,
-    path: string,
-    body?: unknown,
-    query?: QueryParams,
-    signal?: AbortSignal
-  ): Promise<Response> {
-    const headers = new Headers(organizationAdminHeaders());
-    const supportSession = readSupportSession();
-    const accessToken = supportSession ? null : await this.getAccessToken();
-    const [headerName, headerValue] = resolveAuthHeader(supportSession, accessToken);
-    headers.set(headerName, headerValue);
-    let requestBody: BodyInit | undefined;
-    if (body !== undefined && body !== null) {
-      headers.set('Content-Type', 'application/json');
-      requestBody = JSON.stringify(body);
+  private async renewedHeaders(supportSession: SupportSession | null): Promise<Headers | null> {
+    if (supportSession !== null || this.renewAccessToken === undefined) {
+      return null;
     }
-
-    const url = this.buildUrl(path, query);
-    const init: RequestInit = { method, headers, body: requestBody, signal };
-    return await this.retryWithRenewedToken(await this.fetchImpl(url, init), supportSession, url, init);
-  }
-
-  private async fetchAuthorizedRaw(method: string, path: string, body: BodyInit, signal?: AbortSignal): Promise<Response> {
-    // No Content-Type set here on purpose — the caller's BodyInit (e.g. FormData)
-    // dictates it, and forcing one here would drop the multipart boundary.
-    const headers = new Headers(organizationAdminHeaders());
-    const supportSession = readSupportSession();
-    const accessToken = supportSession ? null : await this.getAccessToken();
-    const [headerName, headerValue] = resolveAuthHeader(supportSession, accessToken);
-    headers.set(headerName, headerValue);
-
-    const url = this.buildUrl(path);
-    const init: RequestInit = { method, headers, body, signal };
-    return await this.retryWithRenewedToken(await this.fetchImpl(url, init), supportSession, url, init);
-  }
-
-  private async retryWithRenewedToken(
-    response: Response,
-    supportSession: SupportSession | null,
-    url: string,
-    init: RequestInit
-  ): Promise<Response> {
-    if (response.status !== 401 || supportSession !== null || this.renewAccessToken === undefined) {
-      return response;
-    }
-
     const renewed = await this.renewAccessToken();
-    if (!renewed) {
-      return response;
-    }
-
-    const headers = new Headers(init.headers);
-    headers.set('Authorization', `Bearer ${renewed}`);
-    return await this.fetchImpl(url, { ...init, headers });
+    return renewed ? new Headers({ Authorization: `Bearer ${renewed}` }) : null;
   }
 }
 
-// Shared by fetchAuthorized/fetchAuthorizedRaw. Deliberately synchronous — both callers already
-// resolve `accessToken` (or skip resolving it) via their own single `await this.getAccessToken()`
-// before calling this, so wrapping the decision itself in an `async` method would add a second,
-// unnecessary microtask tick on every call and has previously broken timing-sensitive callers.
+// Deliberately synchronous: the caller already resolves `accessToken` (or skips resolving it) via
+// its own single `await this.getAccessToken()`, so wrapping the decision itself in an `async`
+// method would add a second, unnecessary microtask tick on every call and has previously broken
+// timing-sensitive callers.
 //
 // A support session (platform staff impersonating the organization for a fixed window) has no
 // staff access token at all — that's expected, not an error. It authenticates with its own grant
@@ -234,35 +174,4 @@ function resolveAuthHeader(
     throw new Error('Operator access token is missing.');
   }
   return ['Authorization', `Bearer ${accessToken}`];
-}
-
-/**
- * Запрос целиком — и ответ, и чтение тела — укладывается в предел. Превышение становится
- * PlatformApiError со статусом 0: исход неизвестен (запрос мог дойти), у экранов уже есть разбор
- * по статусу, и повтор уйдёт с тем же ключом.
- */
-async function withTimeout<T>(timeoutMs: number, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
-  const signal = AbortSignal.timeout(timeoutMs);
-  try {
-    return await run(signal);
-  } catch (cause) {
-    if (signal.aborted && !(cause instanceof PlatformApiError)) {
-      throw new PlatformApiError('Platform API did not answer in time.', 0, 'Timeout', '');
-    }
-    throw cause;
-  }
-}
-
-async function ensureSuccess(response: Response): Promise<void> {
-  if (response.ok) {
-    return;
-  }
-
-  const body = await response.text();
-  throw new PlatformApiError(
-    `Platform API returned ${response.status} ${response.statusText}: ${body}`,
-    response.status,
-    response.statusText,
-    body
-  );
 }

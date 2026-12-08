@@ -148,7 +148,7 @@ describe('UpdatesDestination', () => {
   // прятать версию и «Перезапустить сейчас», а повтор — перечитывать то, что уже пришло.
   it('отказ окна не прячет состояние обновления и повторяет только окно', async () => {
     const getPreference = mock()
-      .mockRejectedValueOnce(new PlatformApiError('boom', 500, 'Internal Server Error', ''))
+      .mockRejectedValueOnce(new PlatformApiError(500, 'boom'))
       .mockResolvedValue(preference);
     const client = makeClient({ getPreference });
     renderUpdates(client);

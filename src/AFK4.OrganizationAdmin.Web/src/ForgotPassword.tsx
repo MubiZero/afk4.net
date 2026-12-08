@@ -2,10 +2,10 @@ import { useState, type FormEvent } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { useI18n, type MessageKey, describePasswordResetError } from '@afk4/i18n';
 import { PIN_LENGTH, isWellFormedPin, keepPinDigits } from '@afk4/contracts';
-import { forgotPasswordByEmail, forgotPasswordByPhone, resetPasswordByEmail, resetPasswordByPhone, StaffAuthApiError } from './authClient';
+import { forgotPasswordByEmail, forgotPasswordByPhone, resetPasswordByEmail, resetPasswordByPhone } from './authClient';
 import { AuthFrame } from './AuthFrame';
 import { formatLocal, fullPhoneDigits, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
-import { isRecord } from './operatorHelpers';
+import { ApiError } from '@afk4/http';
 
 type Channel = 'email' | 'phone';
 type Step = 'request' | 'verify' | 'done';
@@ -170,11 +170,8 @@ export function ForgotPassword({ onBackToSignIn, initialPhone = null }: { onBack
 // (AuthEndpoints.cs: `{ error, remainingAttempts }`), а не
 // bridge-специфичный код нативного моста (тот путь тут больше не участвует).
 function projectResetError(cause: unknown, t: (key: MessageKey) => string): string {
-  if (cause instanceof StaffAuthApiError) {
-    const body = cause.body;
-    const code = isRecord(body) && typeof body.error === 'string' ? body.error : null;
-    const remainingAttempts = isRecord(body) && typeof body.remainingAttempts === 'number' ? body.remainingAttempts : null;
-    return describePasswordResetError(code, remainingAttempts, t);
+  if (cause instanceof ApiError) {
+    return describePasswordResetError(cause.error, cause.remainingAttempts, t);
   }
   return t('auth.forgot.phone.error.generic');
 }

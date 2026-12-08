@@ -111,7 +111,7 @@ describe('ReviewWorkspace', () => {
   // Имена сотрудников — подпись к заявке, а не сама заявка. Их отказ не должен стирать очередь:
   // заявку можно проверить и по сумме с причиной, а кто её подал — видно по началу номера.
   it('отказ имён сотрудников не прячет очередь и повторяет только имена', async () => {
-    getStaffUsers.mockImplementationOnce(async () => { throw new PlatformApiError('boom', 500, 'Internal Server Error', ''); });
+    getStaffUsers.mockImplementationOnce(async () => { throw new PlatformApiError(500, 'boom'); });
     renderReview();
 
     expect(await screen.findByRole('row', { name: /Возврат.*120/ })).toBeInTheDocument();

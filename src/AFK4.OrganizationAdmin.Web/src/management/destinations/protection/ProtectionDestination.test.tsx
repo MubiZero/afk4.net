@@ -140,7 +140,7 @@ describe('ProtectionDestination', () => {
 
   it('чужая правка поверх открытой — просит обновить, а не затирает', async () => {
     updateProtectionProfile.mockImplementationOnce(async () => {
-      throw new PlatformApiError('Platform API returned 409', 409, 'Conflict', JSON.stringify({ error: 'The protection profile was saved by someone else.', code: 'protection_profile_version_conflict' }));
+      throw new PlatformApiError(409, 'Platform API returned 409', { body: JSON.stringify({ error: 'The protection profile was saved by someone else.', code: 'protection_profile_version_conflict' }) });
     });
     renderScreen();
 

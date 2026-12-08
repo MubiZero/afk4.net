@@ -44,8 +44,8 @@ export class ApiError extends Error {
     this.status = status;
     this.body = body;
     this.details = details;
-    this.error = init.error !== undefined ? init.error : readString(details?.error ?? details?.Error);
-    this.code = init.code !== undefined ? init.code : (readString(details?.code) ?? this.error);
+    this.error = init.error !== undefined ? init.error : readString(details?.error) ?? readString(details?.Error);
+    this.code = init.code !== undefined ? init.code : (readString(details?.code) ?? readString(details?.Code) ?? this.error);
     this.remainingAttempts = init.remainingAttempts !== undefined
       ? init.remainingAttempts
       : (typeof details?.remainingAttempts === 'number' ? details.remainingAttempts : null);
@@ -61,7 +61,7 @@ export class ApiError extends Error {
     }
     const probe = new ApiError(response.status, fallbackMessage, { body });
     const status = readString(probe.details?.status);
-    const text = probe.error ?? `${fallbackMessage} (HTTP ${response.status})`;
+    const text = probe.error ?? fallbackMessage;
     return new ApiError(response.status, status === null ? text : `${text} (${status})`, { body });
   }
 }

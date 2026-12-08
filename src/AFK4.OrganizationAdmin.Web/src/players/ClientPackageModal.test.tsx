@@ -44,7 +44,7 @@ describe('ClientPackageModal', () => {
   // кассир при открытой смене видел «откройте смену». Теперь пакеты видны, причина названа, а
   // повтор спрашивает только смену.
   it('отказ смены не выдаётся за закрытую смену и повторяет только смену', async () => {
-    getCurrentShift.mockImplementationOnce(async () => { throw new PlatformApiError('boom', 500, 'Internal Server Error', ''); });
+    getCurrentShift.mockImplementationOnce(async () => { throw new PlatformApiError(500, 'boom'); });
     render(
       <I18nProvider initialLocale="ru">
         <ClientPackageModal backend={backend} player={player} onClose={() => {}} onPurchased={() => {}} />

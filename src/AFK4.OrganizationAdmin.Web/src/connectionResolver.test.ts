@@ -1,7 +1,7 @@
 import { describe, expect, it, mock } from 'bun:test';
+import { ApiError } from '@afk4/http';
 import {
   BridgeOperatorConnectionStorage,
-  ConnectionResolutionError,
   ConnectionResolver,
   LocalStorageOperatorConnectionStorage,
   OperatorOrganizationStatus,
@@ -92,7 +92,7 @@ describe('ConnectionResolver', () => {
     });
   });
 
-  it('throws ConnectionResolutionError with parsed error body on failure', async () => {
+  it('throws ApiError with parsed error body on failure', async () => {
     const fetchImpl = mock(async () =>
       new Response(JSON.stringify({ error: 'Setup code is no longer usable.' }), {
         status: 400,
@@ -108,7 +108,7 @@ describe('ConnectionResolver', () => {
       status: 400,
       message: 'Setup code is no longer usable.'
     });
-    await expect(resolver.resolveBySetupCode('xx')).rejects.toBeInstanceOf(ConnectionResolutionError);
+    await expect(resolver.resolveBySetupCode('xx')).rejects.toBeInstanceOf(ApiError);
   });
 
   it('falls back to a generic message when the body is not JSON', async () => {

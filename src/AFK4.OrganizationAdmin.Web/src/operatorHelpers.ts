@@ -8,7 +8,7 @@ import { projectOperatorError } from './apiErrors';
 import { SEAT_TIME_LOW_SECONDS } from './seatTilePresentation';
 import { createOperatorApiClients, type AuditRecordDto, type BranchDiagnosticsDto, type DeviceCommandDto, type DeviceCommandStatusDto, type DeviceDetailDto, type OperatorDashboardSummaryDto, type OrganizationBillingStatusDto, type PlayerPackageDto, type PosSaleDto, type ReceiptDto, type PlayerSearchResultDto, type SalesReportRowDto, type SessionActionResponse, type ShiftDto, type TariffOptionDto } from './operatorApiClients';
 import { PlatformApiClient, PlatformApiError } from './platformApi';
-import { operatorAccessToken, renewOperatorAccessToken, signOutOperator, StaffAuthApiError, type OperatorAuthSession } from './authClient';
+import { operatorAccessToken, renewOperatorAccessToken, signOutOperator, type OperatorAuthSession } from './authClient';
 import { mapFloorMapDtoToState, seatStatusLabel, isPendingSeatCommand, type OperatorFloorMapState } from './floorMapState';
 import { saveFloorMapCache } from './floorMapCache';
 import { hasPermission, permissionNames } from './operatorPermissions';
@@ -445,10 +445,6 @@ export function describeTechModeResult(
 // 401 от сервера = неверный логин/пароль; остальное — общая формулировка "не удалось войти".
 export function projectAuthSignInError(error: unknown, t: TFunc): string {
   if (error instanceof PlatformApiError) {
-    return error.status === 401 ? t('auth.error.invalid') : t('auth.error.generic');
-  }
-
-  if (error instanceof StaffAuthApiError) {
     return error.status === 401 ? t('auth.error.invalid') : t('auth.error.generic');
   }
 

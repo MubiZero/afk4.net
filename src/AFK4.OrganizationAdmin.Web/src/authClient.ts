@@ -1,6 +1,6 @@
 import { getOperatorConfig } from './operatorConfig';
 import type { StaffSignInResponse, StaffSignInStepName } from '@afk4/contracts';
-import { StaffAuthApi, ChooseClubError, StaffAuthApiError, isUnauthorizedStaffAuthError, type ClubChoice } from './auth/staffAuthApi';
+import { StaffAuthApi, ChooseClubError, isUnauthorizedStaffAuthError, type ClubChoice } from './auth/staffAuthApi';
 import {
   readStoredSession,
   writeStoredSession,
@@ -9,7 +9,7 @@ import {
   isAccessTokenExpired
 } from './auth/staffSessionStore';
 
-export { ChooseClubError, StaffAuthApiError, isUnauthorizedStaffAuthError };
+export { ChooseClubError, isUnauthorizedStaffAuthError };
 export type { ClubChoice };
 
 export interface OperatorAuthSession {

@@ -1,3 +1,4 @@
+import { request } from '@afk4/http';
 import type { OperatorAuthSession } from '../authClient';
 import { supportPermissions } from './supportWorkspaces';
 
@@ -84,21 +85,15 @@ export function isSupportSessionExpired(session: SupportSession, nowMs: number =
 }
 
 // Публичный обмен: у клиента ещё нет ни staff-токена, ни сессии поддержки, поэтому это простой
-// fetch без PlatformApiClient (который требует токен на каждый вызов). Билет — секрет одноразового
+// запрос без PlatformApiClient (который требует токен на каждый вызов). Билет — секрет одноразового
 // действия: не логируем его и не кладём в сообщение об ошибке.
-export async function redeemSupportTicket(baseUrl: string, ticket: string): Promise<SupportSession> {
-  const url = new URL('/api/public/support-access/sessions', baseUrl).toString();
-  const response = await fetch(url, {
+export function redeemSupportTicket(baseUrl: string, ticket: string): Promise<SupportSession> {
+  return request<SupportSession>({
+    url: new URL('/api/public/support-access/sessions', baseUrl).toString(),
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ticket })
+    body: { ticket },
+    fallbackMessage: 'Support ticket is invalid, already used, or expired.'
   });
-
-  if (!response.ok) {
-    throw new Error('Support ticket is invalid, already used, or expired.');
-  }
-
-  return await response.json() as SupportSession;
 }
 
 // Best-effort revoke of the grant itself (DELETE /api/support-access/session, see
@@ -106,13 +101,11 @@ export async function redeemSupportTicket(baseUrl: string, ticket: string): Prom
 // out the grant's TTL. Callers must still clear the local session in a `finally` regardless of
 // whether this succeeds — a network hiccup here must never strand someone inside support mode.
 export async function endSupportSession(baseUrl: string, sessionToken: string): Promise<void> {
-  const url = new URL('/api/support-access/session', baseUrl).toString();
-  const response = await fetch(url, {
+  await request<null>({
+    url: new URL('/api/support-access/session', baseUrl).toString(),
     method: 'DELETE',
-    headers: { [SUPPORT_GRANT_HEADER_NAME]: sessionToken }
+    headers: { [SUPPORT_GRANT_HEADER_NAME]: sessionToken },
+    read: async () => null,
+    fallbackMessage: 'Failed to revoke support session.'
   });
-
-  if (!response.ok) {
-    throw new Error('Failed to revoke support session.');
-  }
 }

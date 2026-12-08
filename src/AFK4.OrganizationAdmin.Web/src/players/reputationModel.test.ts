@@ -16,7 +16,7 @@ describe('reputationLookupPhone', () => {
 });
 
 describe('reputationErrorKey', () => {
-  const apiError = (status: number, body = '') => new PlatformApiError('failed', status, 'x', body);
+  const apiError = (status: number, body = '') => new PlatformApiError(status, 'failed', { body });
 
   it('переводит отказы маршрута в понятные оператору причины', () => {
     expect(reputationErrorKey(apiError(400, '{"error":"invalid_phone"}'))).toBe('op.reputation.invalidPhone');

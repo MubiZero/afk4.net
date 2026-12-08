@@ -160,7 +160,7 @@ describe('ManagementWorkspace', () => {
   // Сотрудники, залы, товары и тарифы — четыре раздела с общей загрузкой. Отказ одного запроса
   // (например, у менеджера тарифов нет права видеть список сотрудников) раньше гасил все четыре.
   it('отказ списка сотрудников не гасит «Тарифы» и повторяет только сотрудников', async () => {
-    getStaffUsers.mockImplementationOnce(async () => { throw new PlatformApiError('boom', 500, 'Internal Server Error', ''); });
+    getStaffUsers.mockImplementationOnce(async () => { throw new PlatformApiError(500, 'boom'); });
     wrap(<ManagementWorkspace backend={backend as never} session={session([permissionNames.manageTariffs, permissionNames.manageBranchStaff])} currencyCode="TJS" />);
 
     await waitFor(() => expect(getStaffUsers).toHaveBeenCalledTimes(1));
@@ -182,7 +182,7 @@ describe('ManagementWorkspace', () => {
   // Список устройств раньше молча превращался в пустой при отказе: вкладка «Устройства»
   // говорила «устройств нет», хотя они были. Теперь она называет причину, а залы остаются.
   it('отказ списка устройств называет причину на своей вкладке и повторяет только его', async () => {
-    listDevices.mockImplementationOnce(async () => { throw new PlatformApiError('boom', 500, 'Internal Server Error', ''); });
+    listDevices.mockImplementationOnce(async () => { throw new PlatformApiError(500, 'boom'); });
     const deviceBackend = { ...backend, session: { ...backend.session, permissions: [permissionNames.viewDeviceDetail] } };
     wrap(<ManagementWorkspace backend={deviceBackend as never} session={session([permissionNames.manageLayout, permissionNames.viewDeviceDetail])} currencyCode="TJS" />);
 

@@ -39,7 +39,7 @@ describe('ApiError: разбор тела', () => {
     const named = await ApiError.fromResponse(new Response('{"error":"Name taken.","status":"draft"}', { status: 409 }));
     expect(named.message).toBe('Name taken. (draft)');
     const bare = await ApiError.fromResponse(new Response('', { status: 503 }), 'Save failed.');
-    expect(bare.message).toBe('Save failed. (HTTP 503)');
+    expect(bare.message).toBe('Save failed.');
     expect(bare.status).toBe(503);
   });
 });

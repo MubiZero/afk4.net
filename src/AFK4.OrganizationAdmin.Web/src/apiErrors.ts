@@ -170,25 +170,14 @@ const codeMessageKeys = {
  * прочих конфликтов нужно именно для этого.
  */
 export function isStaleSessionVersion(error: unknown): boolean {
-  if (!(error instanceof PlatformApiError) || error.status !== 409) return false;
-  try {
-    return (JSON.parse(error.body) as { code?: string }).code === SessionErrorCodeNames.StaleVersion;
-  } catch {
-    return false;
-  }
+  return error instanceof PlatformApiError && error.status === 409 && error.code === SessionErrorCodeNames.StaleVersion;
 }
 
 /// Отказ «сумма выше порога сотрудника, но операция может быть проведена по одобрению».
 /// Сервер отвечает на него 409 с `requiresApproval: true` (EndpointHelpers.Audit) — это не
 /// ошибка ввода и не запрет, а развилка: то же действие можно отправить старшему.
 export function requiresManagerApproval(error: unknown): boolean {
-  if (!(error instanceof PlatformApiError) || error.status !== 409) return false;
-  try {
-    const parsed = JSON.parse(error.body) as { requiresApproval?: unknown };
-    return parsed.requiresApproval === true;
-  } catch {
-    return false;
-  }
+  return error instanceof PlatformApiError && error.status === 409 && error.details?.requiresApproval === true;
 }
 
 interface PlanLimitBody extends Record<string, number> {
@@ -196,15 +185,11 @@ interface PlanLimitBody extends Record<string, number> {
   current: number;
 }
 
-function readPlanLimit(body: string): PlanLimitBody | null {
-  try {
-    const parsed = JSON.parse(body) as { planLimit?: { limit?: unknown; current?: unknown } };
-    const limit = parsed.planLimit?.limit;
-    const current = parsed.planLimit?.current;
-    return typeof limit === 'number' && typeof current === 'number' ? { limit, current } : null;
-  } catch {
-    return null;
-  }
+function readPlanLimit(error: PlatformApiError): PlanLimitBody | null {
+  const planLimit = error.details?.planLimit as { limit?: unknown; current?: unknown } | undefined;
+  const limit = planLimit?.limit;
+  const current = planLimit?.current;
+  return typeof limit === 'number' && typeof current === 'number' ? { limit, current } : null;
 }
 
 /**
@@ -232,9 +217,9 @@ function statusMessageKey(status: number): MessageKey {
  */
 export function knownErrorMessage(error: unknown, t: TFn): string | null {
   if (!(error instanceof PlatformApiError)) return null;
-  const code = readKnownErrorCode(error.body);
+  const code = readKnownErrorCode(error);
   if (code === null) return null;
-  const planLimit = code === PlanLimitNames.ReachedCode || code === PlanLimitNames.DeviceOutsidePlanCode ? readPlanLimit(error.body) : null;
+  const planLimit = code === PlanLimitNames.ReachedCode || code === PlanLimitNames.DeviceOutsidePlanCode ? readPlanLimit(error) : null;
   return t(codeMessageKeys[code], planLimit ?? undefined);
 }
 
@@ -259,7 +244,7 @@ export function retryCanHelp(error: unknown): boolean {
   if (error instanceof PermissionRefusal) return false;
   if (!(error instanceof PlatformApiError)) return true;
   if (requiresManagerApproval(error)) return false;
-  const code = readKnownErrorCode(error.body);
+  const code = readKnownErrorCode(error);
   if (code !== null) return codesRetryResolves.has(code);
   const { status } = error;
   return status === 0 || status === 408 || status === 409 || status === 412 || status === 429 || status >= 500;
@@ -314,16 +299,11 @@ export function projectOperatorError(error: unknown, t: TFn): OperatorErrorProje
 //
 // Свободный текст (`error: "End time must be after start time."`) словарю не принадлежит и
 // проходит мимо — его покажет запасная ветка, как показывала всегда.
-function readKnownErrorCode(body: string): keyof typeof codeMessageKeys | null {
-  try {
-    const parsed = JSON.parse(body) as { code?: unknown; error?: unknown };
-    for (const candidate of [parsed.code, parsed.error]) {
-      if (typeof candidate === 'string' && candidate in codeMessageKeys) {
-        return candidate as keyof typeof codeMessageKeys;
-      }
+function readKnownErrorCode(error: PlatformApiError): keyof typeof codeMessageKeys | null {
+  for (const candidate of [error.code, error.error]) {
+    if (candidate !== null && candidate in codeMessageKeys) {
+      return candidate as keyof typeof codeMessageKeys;
     }
-    return null;
-  } catch {
-    return null;
   }
+  return null;
 }
