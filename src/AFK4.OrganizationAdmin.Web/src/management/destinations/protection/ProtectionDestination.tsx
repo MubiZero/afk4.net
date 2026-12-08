@@ -1,6 +1,7 @@
 import { ProtectionProfileLimits } from '@afk4/contracts';
 import { useEffect, useState } from 'react';
-import { Select, Alert, Button } from '@afk4/ui/react';
+import { useAdoptLoaded } from '../../../useAdoptLoaded';
+import { Select, Alert, Button, useLoadable } from '@afk4/ui/react';
 import { AppWindow, Eraser, Globe, HardDrive, Power } from 'lucide-react';
 import { formatDuration } from '@afk4/formatting';
 import { useI18n, type MessageKey } from '@afk4/i18n';
@@ -38,13 +39,10 @@ export function ProtectionDestination({ backend, onDirtyChange }: DestinationPro
   const [form, setForm] = useState<ProtectionForm>(protectionDefaults);
   const [baseline, setBaseline] = useState<ProtectionForm>(protectionDefaults);
   const [updatedAtUtc, setUpdatedAtUtc] = useState<string | null>(null);
-  const [loadStatus, setLoadStatus] = useState<LoadStatus>(backend === null ? 'fixture' : 'loading');
-  const [loadFailure, setLoadFailure] = useState<OperatorErrorProjection | undefined>();
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(emptyFeedback);
-  const [reloadNonce, setReloadNonce] = useState(0);
   // Профиль успели сохранить с другого устройства (409 по версии): «Отменить» вернёт ту же старую
   // версию, и следующее сохранение снова упрётся в конфликт. Нужен выход — перечитать.
   const [conflict, setConflict] = useState(false);
@@ -58,28 +56,17 @@ export function ProtectionDestination({ backend, onDirtyChange }: DestinationPro
     setDirty(false);
   };
 
-  useEffect(() => {
-    if (backend === null) {
-      setLoadStatus('fixture');
-      return undefined;
-    }
-    let active = true;
-    setLoadStatus('loading');
-    setLoadFailure(undefined);
-    createAuthenticatedOperatorClients(backend.config, backend.session).settings
-      .getProtectionProfile(backend.branchId)
-      .then((profile) => {
-        if (!active) return;
-        apply(profile);
-        setLoadStatus('backend');
-      })
-      .catch((error) => {
-        if (!active) return;
-        setLoadStatus('failed');
-        setLoadFailure(projectOperatorError(error, t));
-      });
-    return () => { active = false; };
-  }, [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, reloadNonce]);
+  const loaded = useLoadable(
+    () => createAuthenticatedOperatorClients(backend!.config, backend!.session).settings.getProtectionProfile(backend!.branchId),
+    [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken],
+    { enabled: backend !== null, projectError: (error) => projectOperatorError(error, t) }
+  );
+  useAdoptLoaded(loaded.status === 'ready' ? loaded.data : null, apply);
+  const loadStatus: LoadStatus = backend === null ? 'fixture'
+    : loaded.status === 'ready' ? 'backend'
+    : loaded.status === 'error' ? 'failed'
+    : 'loading';
+  const loadFailure = loaded.status === 'error' ? loaded.error : undefined;
 
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
 
@@ -113,7 +100,7 @@ export function ProtectionDestination({ backend, onDirtyChange }: DestinationPro
     setDirty(false);
     setSaved(false);
     setFeedback(emptyFeedback);
-    setReloadNonce((nonce) => nonce + 1);
+    loaded.retry();
   };
 
   const discard = () => {
@@ -161,7 +148,7 @@ export function ProtectionDestination({ backend, onDirtyChange }: DestinationPro
         </>
       }
       failure={loadFailure}
-      onRetry={() => setReloadNonce((nonce) => nonce + 1)}
+      onRetry={loaded.retry}
       save={{ state: saveState, onSave: () => void save(), onDiscard: discard, disabled }}
     >
       <p className="payset-origin-note">
