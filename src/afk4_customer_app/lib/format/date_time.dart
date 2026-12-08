@@ -12,7 +12,7 @@ String formatDateTime(L l, DateTime value, String locale, {DateTime? now}) {
   final local = value.toLocal();
   final today = _dayOnly(now?.toLocal() ?? DateTime.now());
   final day = _dayOnly(local);
-  final time = DateFormat.Hm(dateLocale(locale)).format(local);
+  final time = formatTimeOfDay(local, locale);
 
   final named = switch (day.difference(today).inDays) {
     0 => l.customerCommonToday,
@@ -72,11 +72,27 @@ const _tajikMonths = [
 String formatTimeRange(L l, DateTime start, DateTime end, String locale, {DateTime? now}) {
   final from = formatDateTime(l, start, locale, now: now);
   final sameDay = _dayOnly(start.toLocal()) == _dayOnly(end.toLocal());
-  final to = sameDay
-      ? DateFormat.Hm(dateLocale(locale)).format(end.toLocal())
-      : formatDateTime(l, end, locale, now: now);
+  final to = sameDay ? formatTimeOfDay(end, locale) : formatDateTime(l, end, locale, now: now);
   return '$from — $to';
 }
+
+/// Время суток без даты, «14:05», в часовом поясе устройства.
+String formatTimeOfDay(DateTime value, String locale) =>
+    DateFormat.Hm(dateLocale(locale)).format(value.toLocal());
+
+/// День строкой `yyyy-MM-dd`, как его пишет и ждёт сервер: часовой пояс к дате без времени не
+/// относится, поэтому берутся год, месяц и день как есть.
+String toIsoDate(DateTime value) =>
+    '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-'
+    '${value.day.toString().padLeft(2, '0')}';
+
+/// Прочерк на месте неизвестного значения: «–», а не длинное тире, которого в интерфейсе нет.
+const String missingValue = '–';
+
+/// Часы строкой «08:00–16:00». Неизвестный край — [missingValue]. Часы работы и расписание
+/// тарифа пишутся одинаково: раньше один писал «08:00 – 16:00» с длинным прочерком, другой «08:00–16:00».
+String formatHoursRange(String? from, String? to) =>
+    '${from ?? missingValue}–${to ?? missingValue}';
 
 /// Минута суток строкой «HH:mm»: 600 → «10:00». Так сервер пишет окна тарифов и часы работы.
 String formatMinuteOfDay(int minuteOfDay) =>

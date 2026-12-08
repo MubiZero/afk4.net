@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../api/contracts.dart';
 import '../api/idempotency.dart';
@@ -199,7 +198,7 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
             // Сколько именно спишется и что останется — до нажатия, словами сервера.
             Text(
               l.customerSessionExtendSummary(
-                DateFormat.Hm(dateLocale(locale)).format(choice.endsAtUtc.toLocal()),
+                formatTimeOfDay(choice.endsAtUtc, locale),
                 choice.amount.format(locale),
                 choice.balanceAfter.format(locale),
               ),

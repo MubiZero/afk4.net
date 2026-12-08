@@ -469,7 +469,9 @@ class _OrderCard extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Expanded(child: Text('${line.name} × ${line.quantity}')),
+                      Expanded(
+                        child: Text(l.customerCommonLineQuantity(line.name, '${line.quantity}')),
+                      ),
                       Text(line.lineTotal.format(locale)),
                     ],
                   ),

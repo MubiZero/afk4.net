@@ -180,6 +180,17 @@
       }
     }
   },
+  "customerCommonLineQuantity": "{name} × {quantity}",
+  "@customerCommonLineQuantity": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "customerCommonLoadMoreError": "Не удалось подгрузить. Повторить",
   "customerCommonLoading": "Загрузка…",
   "customerCommonRetry": "Повторить",

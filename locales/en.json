@@ -228,6 +228,7 @@
   "customer.common.back": "← Back",
   "customer.common.cancel": "Cancel",
   "customer.common.dayAtTime": "{day}, {time}",
+  "customer.common.lineQuantity": "{name} × {quantity}",
   "customer.common.loadMoreError": "Could not load more. Retry",
   "customer.common.loading": "Loading…",
   "customer.common.retry": "Retry",

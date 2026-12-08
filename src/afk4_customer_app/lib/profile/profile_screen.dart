@@ -306,10 +306,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       helpText: l.customerProfileBirthdayTitle,
     );
     if (picked == null || !mounted) return;
-    final iso =
-        '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-'
-        '${picked.day.toString().padLeft(2, '0')}';
-    await _saveBirthDate(iso);
+    await _saveBirthDate(toIsoDate(picked));
   }
 
   Future<void> _saveBirthDate(String? birthDate) async {
@@ -381,7 +378,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Text(displayName, style: theme.textTheme.headlineSmall),
           const SizedBox(height: Space.s1),
           Text(
-            phoneNumber == null ? '—' : displayPhone(phoneNumber),
+            phoneNumber == null ? missingValue : displayPhone(phoneNumber),
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           // Подтверждённость номера — не украшение: от неё зависят пополнение и брони,

@@ -180,6 +180,17 @@
       }
     }
   },
+  "customerCommonLineQuantity": "{name} × {quantity}",
+  "@customerCommonLineQuantity": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "customerCommonLoadMoreError": "Could not load more. Retry",
   "customerCommonLoading": "Loading…",
   "customerCommonRetry": "Retry",

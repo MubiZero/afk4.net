@@ -150,4 +150,14 @@ void main() {
     expect(parseMinuteOfDay('9am'), isNull);
     expect(parseMinuteOfDay(null), isNull);
   });
+
+  test('день без времени пишется как ждёт сервер', () {
+    expect(toIsoDate(DateTime(2001, 3, 4)), '2001-03-04');
+    expect(toIsoDate(DateTime(987, 12, 31)), '0987-12-31');
+  });
+
+  test('часы пишутся одинаково, неизвестный край — прочерк', () {
+    expect(formatHoursRange('10:00', '02:00'), '10:00–02:00');
+    expect(formatHoursRange(null, '02:00'), '$missingValue–02:00');
+  });
 }

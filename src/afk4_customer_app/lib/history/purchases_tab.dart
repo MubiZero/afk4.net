@@ -83,7 +83,10 @@ class _PurchaseCard extends StatelessWidget {
             ),
             const SizedBox(height: Space.s2),
             for (final line in purchase.lines)
-              Text('${line.productName} × ${line.quantity}', style: theme.textTheme.bodyMedium),
+              Text(
+                l.customerCommonLineQuantity(line.productName, '${line.quantity}'),
+                style: theme.textTheme.bodyMedium,
+              ),
           ],
         ),
       ),

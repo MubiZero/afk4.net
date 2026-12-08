@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/contracts.dart';
+import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
 import 'halls_line.dart';
@@ -344,7 +345,7 @@ class _Schedule extends StatelessWidget {
                 Text(
                   day.isClosed
                       ? l.customerClubDetailsDayOff
-                      : '${day.openTime ?? '—'} – ${day.closeTime ?? '—'}',
+                      : formatHoursRange(day.openTime, day.closeTime),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: day.isClosed
                         ? theme.colorScheme.onSurfaceVariant

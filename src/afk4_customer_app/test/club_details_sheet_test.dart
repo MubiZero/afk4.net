@@ -193,7 +193,7 @@ void main() {
     expect(find.text('Понедельник'), findsOneWidget);
     expect(find.text('Воскресенье'), findsOneWidget);
     expect(find.text('выходной'), findsOneWidget);
-    expect(find.text('10:00 – 02:00'), findsNWidgets(2));
+    expect(find.text('10:00–02:00'), findsNWidgets(2));
   });
 
   // Клуб выбирают отсюда же: возвращаться в список ради одной кнопки незачем.
@@ -263,7 +263,7 @@ void main() {
     expect(find.text('Ночной зал у вокзала'), findsOneWidget);
     // Зоны и часы соседнего зала остались у соседнего зала.
     expect(find.text('Основной зал'), findsNothing);
-    expect(find.text('10:00 – 23:00'), findsNothing);
+    expect(find.text('10:00–23:00'), findsNothing);
   });
 
   // Витрину владелец заполняет не всю: пустое место читается как поломка, а не как «клуб

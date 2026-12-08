@@ -17,7 +17,7 @@ String? tariffScheduleLabel(TariffOptionDto tariff, L l) {
   final from = tariff.appliesFromMinuteOfDay;
   final to = tariff.appliesToMinuteOfDay;
   final hours = from != null && to != null && from != to
-      ? '${formatMinuteOfDay(from)}–${formatMinuteOfDay(to)}'
+      ? formatHoursRange(formatMinuteOfDay(from), formatMinuteOfDay(to))
       : null;
 
   const everyDay = 0;

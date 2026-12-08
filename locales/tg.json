@@ -228,6 +228,7 @@
   "customer.common.back": "← Бозгашт",
   "customer.common.cancel": "Бекор кардан",
   "customer.common.dayAtTime": "{day}, {time}",
+  "customer.common.lineQuantity": "{name} × {quantity}",
   "customer.common.loadMoreError": "Илова бор нашуд. Такрор",
   "customer.common.loading": "Боркунӣ…",
   "customer.common.retry": "Такрор",

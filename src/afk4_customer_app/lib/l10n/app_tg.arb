@@ -180,6 +180,17 @@
       }
     }
   },
+  "customerCommonLineQuantity": "{name} × {quantity}",
+  "@customerCommonLineQuantity": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "customerCommonLoadMoreError": "Илова бор нашуд. Такрор",
   "customerCommonLoading": "Боркунӣ…",
   "customerCommonRetry": "Такрор",

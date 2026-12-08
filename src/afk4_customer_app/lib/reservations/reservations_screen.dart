@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
@@ -597,7 +596,7 @@ class _ReservationCard extends StatelessWidget {
     final remaining = minutes < 1
         ? l.customerReservationsRespondSoon
         : l.customerReservationsRespondLeft(formatDurationMinutes(l, minutes));
-    final at = DateFormat.Hm(dateLocale(locale)).format(respondBy.toLocal());
+    final at = formatTimeOfDay(respondBy, locale);
 
     return [
       const SizedBox(height: Space.s1),

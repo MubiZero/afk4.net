@@ -228,6 +228,7 @@
   "customer.common.back": "← Назад",
   "customer.common.cancel": "Отмена",
   "customer.common.dayAtTime": "{day}, {time}",
+  "customer.common.lineQuantity": "{name} × {quantity}",
   "customer.common.loadMoreError": "Не удалось подгрузить. Повторить",
   "customer.common.loading": "Загрузка…",
   "customer.common.retry": "Повторить",
