@@ -1,5 +1,6 @@
 using AFK4.Platform.Api.Branches;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Reviews;
 using AFK4.Shared.Contracts.Branding;
 using AFK4.Shared.Contracts.Platform.Organizations;
 using AFK4.Shared.Contracts.Reservations;
@@ -243,7 +244,7 @@ public static class PublicClubDirectory
                 cheapest is null ? null : cheapest.PricePerHourMinorUnits,
                 cheapest?.CurrencyCode,
                 seatsByOrganization.GetValueOrDefault(o.OrganizationId),
-                rating is null ? null : Math.Round(rating.Average, 1),
+                rating is null ? null : ClubRating.Round(rating.Average),
                 rating?.Count ?? 0);
         }).ToList();
     }

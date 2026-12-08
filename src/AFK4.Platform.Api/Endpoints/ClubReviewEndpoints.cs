@@ -3,6 +3,7 @@ using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Notifications;
 using AFK4.Platform.Api.Players;
+using AFK4.Platform.Api.Reviews;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Platform.Organizations;
 using AFK4.Shared.Contracts.Reviews;
@@ -51,7 +52,7 @@ internal static class ClubReviewEndpoints
             var total = counts.Sum(entry => entry.Count);
             double? average = total == 0
                 ? null
-                : Math.Round(counts.Sum(entry => entry.Rating * (double)entry.Count) / total, 1);
+                : ClubRating.Round(counts.Sum(entry => entry.Rating * (double)entry.Count) / total);
 
             var filtered = all;
             if (rating is { } stars) filtered = filtered.Where(review => review.Rating == stars);
@@ -341,7 +342,7 @@ internal static class ClubReviewEndpoints
         }
 
         var average = await reviews.AverageAsync(review => (double)review.Rating, cancellationToken);
-        return (Math.Round(average, 1), count);
+        return (ClubRating.Round(average), count);
     }
 
     /// <summary>
