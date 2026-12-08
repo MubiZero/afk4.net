@@ -272,7 +272,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         context,
         title: l.customerPhoneChangeNeedsPinTitle,
         body: l.customerPhoneChangeNeedsPinBody,
-        cancelLabel: l.customerCommonCancel,
+        cancelLabel: l.commonCancel,
         confirmLabel: l.customerPinSet,
       );
       if (!proceed || !mounted) return;

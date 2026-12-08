@@ -177,12 +177,9 @@ class _PhoneChangeSheetState extends State<PhoneChangeSheet> {
       actions: ActionStack(
         error: _problem,
         primary: phoneStep
-            ? AppAction(
-                _pending ? l.customerPhoneSending : l.customerPhoneSend,
-                _pending ? null : _send,
-              )
+            ? AppAction(_pending ? l.commonSending : l.customerPhoneSend, _pending ? null : _send)
             : AppAction(
-                _pending ? l.customerPhoneConfirming : l.customerPhoneConfirm,
+                _pending ? l.customerPhoneConfirming : l.commonConfirm,
                 _pending ? null : _confirm,
               ),
         tertiary: phoneStep
