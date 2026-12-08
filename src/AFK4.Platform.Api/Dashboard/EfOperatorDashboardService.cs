@@ -146,7 +146,9 @@ public sealed class EfOperatorDashboardService(
             .Where(movement => movement.AtUtc >= fromUtc && movement.AtUtc <= toUtc)
             .Sum(movement => movement.AmountMinorUnits);
         // Неявка и пакеты входят в «Игру»: отдельной строки у Сводки нет, а итог обязан сойтись со сменой.
-        var gameplayRevenueMinorUnits = ledgerEntries.Sum(entry => entry.Impact);
+        // Турниры — своя строка.
+        var gameplayRevenueMinorUnits = ledgerEntries.Where(entry => !entry.IsTournament).Sum(entry => entry.Impact);
+        var tournamentRevenueMinorUnits = ledgerEntries.Where(entry => entry.IsTournament).Sum(entry => entry.Impact);
         var paidSaleCount = await dbContext.PosSales
             .AsNoTracking()
             .CountAsync(sale =>
@@ -183,7 +185,8 @@ public sealed class EfOperatorDashboardService(
             new OperatorDashboardRevenueSummaryDto(
                 Money(currencyCode, posNetSalesMinorUnits),
                 Money(currencyCode, gameplayRevenueMinorUnits),
-                Money(currencyCode, posNetSalesMinorUnits + gameplayRevenueMinorUnits),
+                Money(currencyCode, posNetSalesMinorUnits + gameplayRevenueMinorUnits + tournamentRevenueMinorUnits),
+                Money(currencyCode, tournamentRevenueMinorUnits),
                 paidSaleCount,
                 newPlayerCount),
             new OperatorDashboardUtilizationSummaryDto(

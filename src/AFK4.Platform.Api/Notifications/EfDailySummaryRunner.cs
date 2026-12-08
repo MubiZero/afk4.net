@@ -15,7 +15,8 @@ namespace AFK4.Platform.Api.Notifications;
 public sealed class EfDailySummaryRunner(
     PlatformDbContext dbContext,
     IOrganizationOwnerResolver ownerResolver,
-    INotificationService notifications) : IDailySummaryRunner
+    INotificationService notifications,
+    OrganizationAdminReportService revenueReports) : IDailySummaryRunner
 {
     public async Task<int> RunAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -56,6 +57,15 @@ public sealed class EfDailySummaryRunner(
                 .Distinct()
                 .ToListAsync(cancellationToken);
 
+            // Выручка дня — не только бар: игра, пакеты и неявки тоже заслуживают сводки.
+            var earnedOrgIds = await dbContext.LedgerEntries
+                .Where(entry => entry.CreatedAtUtc >= windowStart && entry.CreatedAtUtc < windowEnd
+                    && organizationIds.Contains(entry.OrganizationId)
+                    && BranchRevenue.LedgerEntryTypes.Contains(entry.EntryType))
+                .Select(entry => entry.OrganizationId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
             var compOrgIds = await dbContext.AuditRecords
                 .Where(record => record.Action == AuditActionNames.SessionComp
                     && record.CreatedAtUtc >= windowStart && record.CreatedAtUtc < windowEnd
@@ -64,9 +74,9 @@ public sealed class EfDailySummaryRunner(
                 .Distinct()
                 .ToListAsync(cancellationToken);
 
-            foreach (var organizationId in saleOrgIds.Union(shiftOrgIds).Union(moneyOrgIds).Union(compOrgIds))
+            foreach (var organizationId in saleOrgIds.Union(shiftOrgIds).Union(moneyOrgIds).Union(earnedOrgIds).Union(compOrgIds))
             {
-                if (await TrySummarizeAsync(organizationId, summaryDate, windowStart, windowEnd, cancellationToken))
+                if (await TrySummarizeAsync(organizationId, summaryDate, windowStart, windowEnd, now, cancellationToken))
                 {
                     enqueued++;
                 }
@@ -102,6 +112,7 @@ public sealed class EfDailySummaryRunner(
         DateOnly summaryDate,
         DateTimeOffset windowStart,
         DateTimeOffset windowEnd,
+        DateTimeOffset now,
         CancellationToken cancellationToken)
     {
         var recipient = await ownerResolver.ResolveAsync(organizationId, cancellationToken);
@@ -136,13 +147,13 @@ public sealed class EfDailySummaryRunner(
                 && record.CreatedAtUtc >= windowStart && record.CreatedAtUtc < windowEnd)
             .ToListAsync(cancellationToken);
 
-        var revenueMinorUnits = sales.Sum(sale => sale.TotalMinorUnits);
+        var revenueMinorUnits = await NetRevenueAsync(organizationId, now, cancellationToken);
         var discrepancyTotalMinorUnits = shifts.Sum(shift => shift.DifferenceMinorUnits);
         var discrepancyCount = shifts.Count(shift => shift.DifferenceMinorUnits != 0);
         var currency = sales.FirstOrDefault()?.CurrencyCode
             ?? shifts.FirstOrDefault()?.CurrencyCode
             ?? moneyEntries.FirstOrDefault()?.CurrencyCode
-            ?? string.Empty;
+            ?? CurrencyCodes.Default;
 
         // Reuse the §5.6 aggregator for the org-wide high-risk rollup (per-actor detail lives in the
         // on-demand owner-daily-summary report). Discrepancy stays in its own tokens above.
@@ -178,6 +189,25 @@ public sealed class EfDailySummaryRunner(
 
         await notifications.SendAsync(request, cancellationToken);
         return true;
+    }
+
+    // Выручка — не своя формула, а «Сводка» (<see cref="OrganizationAdminReportService"/>) каждого филиала за
+    // его собственные «вчера»: цифра в письме совпадает с цифрой в Панели.
+    private async Task<long> NetRevenueAsync(Guid organizationId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var branches = await dbContext.Branches.AsNoTracking()
+            .Where(branch => branch.OrganizationId == organizationId)
+            .Select(branch => new { branch.BranchId, branch.PreferredTimeZone })
+            .ToListAsync(cancellationToken);
+
+        var total = 0L;
+        foreach (var branch in branches)
+        {
+            var day = BranchLocalTime.LocalDate(now, BranchLocalTime.ResolveZone(branch.PreferredTimeZone)).AddDays(-1);
+            total += await revenueReports.GetNetRevenueMinorUnitsAsync(organizationId, branch.BranchId, day, day, cancellationToken);
+        }
+
+        return total;
     }
 
     private static string Money(long minorUnits) => MoneyFormatting.ToPlainAmount(minorUnits);

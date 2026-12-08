@@ -18,6 +18,9 @@ namespace AFK4.Platform.Api.Platform.Analytics;
 /// попадает туда же, куда она. Возврат пополнения, кешбэка, заморозки брони выручкой не был и не
 /// вычитается. Раньше правило смотрело на «есть ли у возврата сессия»: возврат пакета или неявки
 /// (сессии у них нет) из выручки не вычитался вовсе.</item>
+/// <item><b>Турниры</b> — взносы за участие (+), возврат взноса при отмене (−) и призы, выплаченные деньгами
+/// (−): отдельная строка «Турниры» в смене и «Сводке» (решение владельца 2026-12-08). Возврат взноса пишется
+/// своим типом без ссылки на запись взноса, поэтому вычитается напрямую, а не через общее правило возвратов.</item>
 /// <item><b>Товары</b> — чеки бара: сумма чека при оплате (+), при возврате (−). Неоплаченный чек
 /// (черновик, аннулирован) в выручку не входит.</item>
 /// </list>
@@ -36,6 +39,9 @@ public static class BranchRevenue
         LedgerEntryTypeNames.PostpaidDebt,
         LedgerEntryTypeNames.PackagePurchase,
         LedgerEntryTypeNames.ReservationNoShowFee,
+        LedgerEntryTypeNames.TournamentEntryFee,
+        LedgerEntryTypeNames.TournamentEntryRefund,
+        LedgerEntryTypeNames.TournamentPrize,
         LedgerEntryTypeNames.Refund,
         LedgerEntryTypeNames.Reversal
     ];
@@ -48,7 +54,9 @@ public static class BranchRevenue
     {
         LedgerEntryTypeNames.GameplayCharge
             or LedgerEntryTypeNames.PackagePurchase
-            or LedgerEntryTypeNames.ReservationNoShowFee => Math.Abs(amountMinorUnits),
+            or LedgerEntryTypeNames.ReservationNoShowFee
+            or LedgerEntryTypeNames.TournamentEntryFee => Math.Abs(amountMinorUnits),
+        LedgerEntryTypeNames.TournamentEntryRefund or LedgerEntryTypeNames.TournamentPrize => -Math.Abs(amountMinorUnits),
         // Погашение долга приходит той же записью с отрицательной суммой — выручка была зачтена,
         // когда долг возник.
         LedgerEntryTypeNames.PostpaidDebt => Math.Max(0, amountMinorUnits),
@@ -61,11 +69,18 @@ public static class BranchRevenue
     public static bool IsNoShow(string entryType, string? reversedEntryType) =>
         (reversedEntryType ?? entryType) == LedgerEntryTypeNames.ReservationNoShowFee;
 
+    /// <summary>Входит ли запись (или запись, которую она отменяет) в строку «турниры».</summary>
+    public static bool IsTournament(string entryType, string? reversedEntryType) =>
+        (reversedEntryType ?? entryType) is LedgerEntryTypeNames.TournamentEntryFee
+            or LedgerEntryTypeNames.TournamentEntryRefund
+            or LedgerEntryTypeNames.TournamentPrize;
+
     private static bool IsEarning(string entryType) =>
         entryType is LedgerEntryTypeNames.GameplayCharge
             or LedgerEntryTypeNames.PostpaidDebt
             or LedgerEntryTypeNames.PackagePurchase
-            or LedgerEntryTypeNames.ReservationNoShowFee;
+            or LedgerEntryTypeNames.ReservationNoShowFee
+            or LedgerEntryTypeNames.TournamentEntryFee;
 
     /// <summary>
     /// Записи журнала из <paramref name="scope"/>, которые могут двигать выручку, вместе с типом
@@ -125,4 +140,6 @@ public sealed record RevenueLedgerEntry(
     public long Impact => BranchRevenue.LedgerImpact(EntryType, AmountMinorUnits, ReversedEntryType);
 
     public bool IsNoShow => BranchRevenue.IsNoShow(EntryType, ReversedEntryType);
+
+    public bool IsTournament => BranchRevenue.IsTournament(EntryType, ReversedEntryType);
 }

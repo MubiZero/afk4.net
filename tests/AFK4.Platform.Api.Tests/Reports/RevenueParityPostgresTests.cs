@@ -1,6 +1,16 @@
+using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Dashboard;
+using AFK4.Platform.Api.Inventory;
+using AFK4.Platform.Api.Pos;
+using AFK4.Platform.Api.Receipts;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Diagnostics;
+using AFK4.Platform.Api.Identity;
+using AFK4.Platform.Api.Notifications;
+using AFK4.Platform.Api.Notifications.Telegram;
+using AFK4.Platform.Api.Platform.Billing;
+using AFK4.Platform.Api.Tests.Billing;
+using AFK4.Shared.Contracts.Notifications;
 using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Platform.Api.Reports;
 using AFK4.Platform.Api.Tests.Platform;
@@ -124,7 +134,138 @@ public sealed class RevenueParityPostgresTests
         second.AssertAgree(-3_000);
     }
 
-    private sealed record Figures(long Dashboard, long Owner, long Shift, long Snapshot, long ShiftTime, long ShiftNoShow)
+    /// <summary>
+    /// Взносы турнира — своя строка «Турниры» в смене и «Сводке»: взнос плюс, возврат при отмене и приз деньгами
+    /// минус. Итог дня, смены, снимка и сводки владельца сходится, а строка в смене и в «Сводке» одна и та же.
+    /// </summary>
+    [PlatformAdminPostgresFact]
+    public async Task Tournaments_AreTheirOwnLine_AndTheirRefundsAndPrizesAreSubtracted()
+    {
+        await using var schema = await SeedAsync(db =>
+        {
+            Entry(db, FirstShift, LedgerEntryTypeNames.GameplayCharge, -4_000, FirstMidnight.AddHours(10), Guid.NewGuid());
+            Entry(db, FirstShift, LedgerEntryTypeNames.TournamentEntryFee, -5_000, FirstMidnight.AddHours(11));
+            Entry(db, FirstShift, LedgerEntryTypeNames.TournamentEntryFee, -5_000, FirstMidnight.AddHours(11));
+            // Игрок снялся: возврат взноса своим типом, без ссылки на запись взноса.
+            Entry(db, FirstShift, LedgerEntryTypeNames.TournamentEntryRefund, 5_000, FirstMidnight.AddHours(12));
+            Entry(db, FirstShift, LedgerEntryTypeNames.TournamentPrize, 2_000, FirstMidnight.AddHours(20));
+        });
+
+        var figures = await FiguresAsync(schema, FirstDay, FirstShift);
+
+        figures.AssertAgree(7_000);
+        Assert.Equal(4_000, figures.ShiftTime);
+        Assert.Equal(3_000, figures.ShiftTournaments);
+        Assert.Equal(3_000, figures.OwnerTournaments);
+        Assert.Equal(3_000, figures.DashboardTournaments);
+    }
+
+    /// <summary>
+    /// Заказ из магазина игрока оплачен с кошелька в первую смену и возвращён на следующий день, когда открыта
+    /// вторая смена. Возврат считается днём возврата и лежит в смене, открытой сейчас: «Сводка» и смена
+    /// согласны в оба дня, смена продажи не меняется задним числом.
+    /// </summary>
+    [PlatformAdminPostgresFact]
+    public async Task AShopRefundOnAnotherDay_LandsInTheOpenShift_AndTheSummaryAgrees()
+    {
+        await using var schema = await SeedAsync(
+            db =>
+            {
+                var paidAt = FirstMidnight.AddHours(12);
+                db.PosSales.Add(new PosSaleEntity
+                {
+                    PosSaleId = ShopSaleId, OrganizationId = OrgId, BranchId = BranchId, ShiftId = FirstShift,
+                    CreatedByStaffUserId = CashierId, PlayerAccountId = PlayerId, State = PosSaleStateNames.Paid,
+                    CurrencyCode = "TJS", TotalMinorUnits = 3_000, CreatedAtUtc = paidAt, PaidAtUtc = paidAt
+                });
+                db.PosSaleLines.Add(new PosSaleLineEntity
+                {
+                    PosSaleLineId = Guid.NewGuid(), PosSaleId = ShopSaleId, ProductId = Guid.NewGuid(), ProductName = "Cola",
+                    Quantity = 1, CurrencyCode = "TJS", UnitPriceMinorUnits = 3_000, LineTotalMinorUnits = 3_000
+                });
+                var debit = Entry(db, FirstShift, LedgerEntryTypeNames.WalletPayment, -3_000, paidAt);
+                ShopDebitId = debit;
+                db.Payments.Add(new PaymentEntity
+                {
+                    PaymentId = Guid.NewGuid(), OrganizationId = OrgId, BranchId = BranchId, PosSaleId = ShopSaleId,
+                    ShiftId = FirstShift, CreatedByStaffUserId = CashierId, PaymentKind = PaymentKindNames.Payment,
+                    Provider = "wallet", PaymentMethod = PaymentMethodNames.Wallet, LedgerEntryId = debit,
+                    CurrencyCode = "TJS", AmountMinorUnits = 3_000, CreatedAtUtc = paidAt
+                });
+            },
+            async db =>
+            {
+                var result = await new EfShopPosSettlementService(
+                        db, new EfWalletSettlementService(db), new EfInventoryCostService(db), new ReceiptNumberGenerator(db))
+                    .RefundPaidWalletSaleAsync(
+                        new ShopPosRefundRequest(ShopSaleId, Guid.NewGuid(), ShopDebitId, CashierId, "changed mind", SecondMidnight.AddHours(12)),
+                        CancellationToken.None);
+                Assert.True(result.Succeeded, result.ErrorCode);
+            });
+
+        var first = await FiguresAsync(schema, FirstDay, FirstShift);
+        var second = await FiguresAsync(schema, SecondDay, SecondShift);
+
+        first.AssertAgree(3_000);
+        second.AssertAgree(-3_000);
+    }
+
+    /// <summary>
+    /// Сообщения «за вчера» — письмо владельцу и Telegram — называют ту же цифру, что «Сводка» за этот день.
+    /// Письмо раньше складывало только чеки бара: игра, пакет и неявка в нём не появлялись.
+    /// </summary>
+    [PlatformAdminPostgresFact]
+    public async Task YesterdayMessages_NameTheSameRevenueAsTheSummary()
+    {
+        await using var schema = await SeedAsync(db =>
+        {
+            Entry(db, FirstShift, LedgerEntryTypeNames.GameplayCharge, -6_000, FirstMidnight.AddHours(15), Guid.NewGuid());
+            Entry(db, FirstShift, LedgerEntryTypeNames.PackagePurchase, -10_000, FirstMidnight.AddHours(11));
+            Entry(db, FirstShift, LedgerEntryTypeNames.ReservationNoShowFee, -1_000, FirstMidnight.AddHours(14));
+            db.PosSales.Add(new PosSaleEntity
+            {
+                PosSaleId = Guid.NewGuid(), OrganizationId = OrgId, BranchId = BranchId, ShiftId = FirstShift,
+                CreatedByStaffUserId = CashierId, State = PosSaleStateNames.Paid, CurrencyCode = "TJS",
+                TotalMinorUnits = 2_000, CreatedAtUtc = FirstMidnight.AddHours(12), PaidAtUtc = FirstMidnight.AddHours(12)
+            });
+        });
+
+        await using var db = schema.CreateDbContext();
+        var ownerId = Guid.NewGuid();
+        db.StaffUsers.Add(new StaffUserEntity
+        {
+            StaffUserId = ownerId, OrganizationId = OrgId, UserName = "owner", NormalizedUserName = "OWNER",
+            DisplayName = "Owner", Email = "owner@parity.example", PasswordHash = "x", IsActive = true,
+            TelegramChatId = 777, CreatedAtUtc = FirstMidnight.AddDays(-3)
+        });
+        db.StaffRoleAssignments.Add(new StaffRoleAssignmentEntity
+        {
+            StaffRoleAssignmentId = Guid.NewGuid(), StaffUserId = ownerId, OrganizationId = OrgId,
+            BranchId = BranchId, RoleName = OrganizationRoleNames.OrganizationOwner
+        });
+        await db.SaveChangesAsync();
+
+        var reports = new EfReportService(db);
+        var summaries = new OrganizationAdminReportService(db, reports);
+        var summary = (await summaries.GetSummaryAsync(OrgId, BranchId, FirstDay, FirstDay, CancellationToken.None)).Figures.NetRevenue;
+        Assert.Equal(19_000, summary.MinorUnits);
+
+        // Утро после FirstDay по часам Душанбе: «вчера» для обоих сообщений — FirstDay.
+        var now = SecondMidnight.AddHours(10);
+        var recorder = new RecordingNotificationService();
+        await new EfDailySummaryRunner(db, new EfOrganizationOwnerResolver(db), recorder, summaries)
+            .RunAsync(now, CancellationToken.None);
+        await new TelegramReports(db, recorder, reports, summaries).DailyDigestAsync(now, CancellationToken.None);
+
+        var email = Assert.Single(recorder.Requests, request => request.TemplateKey == NotificationTemplateKeys.OwnerDailySummary);
+        var telegram = Assert.Single(recorder.Requests, request => request.TemplateKey == NotificationTemplateKeys.BranchDailySummary);
+        var locale = (await db.Branches.SingleAsync(row => row.BranchId == BranchId)).PreferredLocale;
+        Assert.Equal(MoneyFormatting.ToPlainAmount(summary.MinorUnits), email.Tokens["revenue"]);
+        Assert.Equal(ReportMoney.Format(summary.MinorUnits, summary.CurrencyCode, locale), telegram.Tokens["revenue"]);
+    }
+
+    private sealed record Figures(long Dashboard, long Owner, long Shift, long Snapshot, long ShiftTime, long ShiftNoShow,
+        long ShiftTournaments, long OwnerTournaments, long DashboardTournaments)
     {
         public void AssertAgree(long expected) => Assert.Equal(
             (expected, expected, expected, expected),
@@ -148,10 +289,16 @@ public sealed class RevenueParityPostgresTests
             shift!.Earned.Total.MinorUnits,
             snapshot.RevenueMinorUnits,
             shift.Earned.Time.MinorUnits,
-            shift.Earned.NoShow.MinorUnits);
+            shift.Earned.NoShow.MinorUnits,
+            shift.Earned.Tournaments.MinorUnits,
+            owner.Figures.TournamentRevenue.MinorUnits,
+            dashboard.Revenue.TournamentRevenue.MinorUnits);
     }
 
-    private static async Task<ReportSchema> SeedAsync(Action<PlatformDbContext> money)
+    private static readonly Guid ShopSaleId = Guid.Parse("e7e7e7e7-e7e7-4e7e-8e7e-e7e7e7e7e7e7");
+    private static Guid ShopDebitId;
+
+    private static async Task<ReportSchema> SeedAsync(Action<PlatformDbContext> money, Func<PlatformDbContext, Task>? afterSave = null)
     {
         var schema = await ReportSchema.CreateAsync();
         await using (var db = schema.CreateDbContext())
@@ -185,6 +332,11 @@ public sealed class RevenueParityPostgresTests
             });
             money(db);
             await db.SaveChangesAsync();
+            if (afterSave is not null)
+            {
+                await afterSave(db);
+                await db.SaveChangesAsync();
+            }
 
             // Снимки за оба дня, как их снимает ночной раннер: каждую ночь за прошедшие сутки.
             var runner = new EfBranchSnapshotRunner(db, TimeProvider.System);

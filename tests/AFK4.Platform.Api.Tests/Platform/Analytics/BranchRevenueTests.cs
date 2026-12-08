@@ -42,6 +42,22 @@ public sealed class BranchRevenueTests
     }
 
     [Fact]
+    public void TournamentFees_AreRevenue_TheirRefundsAndMoneyPrizesAreSubtracted()
+    {
+        Assert.Equal(5_000L, Impact(LedgerEntryTypeNames.TournamentEntryFee, -5_000L));
+        // Возврат взноса пишется своим типом, без ссылки на запись взноса.
+        Assert.Equal(-5_000L, Impact(LedgerEntryTypeNames.TournamentEntryRefund, 5_000L));
+        Assert.Equal(-2_000L, Impact(LedgerEntryTypeNames.TournamentPrize, 2_000L));
+        // Ручной возврат записи взноса идёт по общему правилу возвратов.
+        Assert.Equal(-5_000L, Impact(LedgerEntryTypeNames.Refund, 5_000L, LedgerEntryTypeNames.TournamentEntryFee));
+        Assert.True(BranchRevenue.IsTournament(LedgerEntryTypeNames.TournamentEntryFee, null));
+        Assert.True(BranchRevenue.IsTournament(LedgerEntryTypeNames.TournamentEntryRefund, null));
+        Assert.True(BranchRevenue.IsTournament(LedgerEntryTypeNames.TournamentPrize, null));
+        Assert.True(BranchRevenue.IsTournament(LedgerEntryTypeNames.Refund, LedgerEntryTypeNames.TournamentEntryFee));
+        Assert.False(BranchRevenue.IsTournament(LedgerEntryTypeNames.GameplayCharge, null));
+    }
+
+    [Fact]
     public void NegativePostpaidDebt_IsARepayment_NotRevenue()
     {
         // Погашение долга приходит той же строкой с отрицательной суммой — это не выручка суток,

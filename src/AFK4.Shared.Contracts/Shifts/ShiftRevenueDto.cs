@@ -3,13 +3,16 @@ using AFK4.Shared.Contracts.Billing;
 namespace AFK4.Shared.Contracts.Shifts;
 
 /// <summary>
-/// Чем смена заработала: проданным временем, товаром и удержанной за неявку предоплатой.
+/// Чем смена заработала: проданным временем, товаром, удержанной за неявку предоплатой и турнирами.
 ///
 /// <paramref name="NoShow"/> стоит отдельно от <paramref name="Time"/> намеренно: удержание — это
 /// не проданное время, и сложить их значит показать кассе наигранные часы, которых не было.
 /// В <paramref name="Total"/> оно входит — это заработанные деньги, и потерять их в отчёте нельзя.
+///
+/// <paramref name="Tournaments"/> — взносы за участие за вычетом возвращённых и выплаченных деньгами призов;
+/// тоже не проданное время, поэтому отдельной строкой.
 /// </summary>
-public sealed record EarnedBreakdownDto(MoneyDto Time, MoneyDto Goods, MoneyDto NoShow, MoneyDto Total);
+public sealed record EarnedBreakdownDto(MoneyDto Time, MoneyDto Goods, MoneyDto NoShow, MoneyDto Tournaments, MoneyDto Total);
 
 public sealed record InflowBreakdownDto(MoneyDto Cash, MoneyDto NonCash, MoneyDto WalletTopUps, MoneyDto DirectTotal);
 

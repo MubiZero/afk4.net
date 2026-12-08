@@ -927,6 +927,11 @@ export const LedgerEntryTypeNames = {
    * возврата, чтобы в выписке было видно, за что деньги вернулись.
    */
   TournamentEntryRefund: 'tournament_entry_refund',
+  /**
+   * Приз турнира, выплаченный деньгами (на кошелёк или наличными): клуб отдаёт часть собранных взносов
+   * и вычитает её из выручки «Турниры». Приз не деньгами (вещь, время в клубе) сюда не пишется.
+   */
+  TournamentPrize: 'tournament_prize',
   /** Чаевые администратору смены с кошелька игрока. Не выручка клуба: клуб их должен сотруднику. */
   Tip: 'tip',
   /**
@@ -5420,10 +5425,12 @@ export interface DiskHealthDto {
 }
 
 /**
- * Чем смена заработала: проданным временем, товаром и удержанной за неявку предоплатой.
+ * Чем смена заработала: проданным временем, товаром, удержанной за неявку предоплатой и турнирами.
  * NoShow стоит отдельно от Time намеренно: удержание — это
  * не проданное время, и сложить их значит показать кассе наигранные часы, которых не было.
  * В Total оно входит — это заработанные деньги, и потерять их в отчёте нельзя.
+ * Tournaments — взносы за участие за вычетом возвращённых и выплаченных деньгами призов;
+ * тоже не проданное время, поэтому отдельной строкой.
  *
  * Контракт: Shifts/ShiftRevenueDto.cs
  */
@@ -5431,6 +5438,7 @@ export interface EarnedBreakdownDto {
   time: MoneyDto;
   goods: MoneyDto;
   noShow: MoneyDto;
+  tournaments: MoneyDto;
   total: MoneyDto;
 }
 
@@ -6440,6 +6448,7 @@ export interface OperatorDashboardRevenueSummaryDto {
   posNetSales: MoneyDto;
   gameplayRevenue: MoneyDto;
   totalRevenue: MoneyDto;
+  tournamentRevenue: MoneyDto;
   posCheckCount: number;
   newPlayerCount: number;
 }
@@ -6518,6 +6527,7 @@ export interface OrganizationAdminReportFiguresDto {
   gameplayRevenue: MoneyDto;
   posNetSales: MoneyDto;
   gameplaySeconds: number;
+  tournamentRevenue: MoneyDto;
 }
 
 /** Контракт: Reports/OrganizationAdminReportContracts.cs */
@@ -6552,6 +6562,7 @@ export interface OrganizationAdminRevenueReportDto {
   gameplayRevenue: MoneyDto;
   gameplaySeconds: number;
   posNetSales: MoneyDto;
+  tournamentRevenue: MoneyDto;
   comparison: OrganizationAdminRevenueComparisonDto;
   sources: OrganizationAdminRevenueSourceDto[];
   paymentMethods: OrganizationAdminRevenueBreakdownDto[];

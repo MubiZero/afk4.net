@@ -45,6 +45,8 @@ export function SummaryReport({ backend, onNavigate }: { backend: OperatorBacken
             <div><dt>{t('op.reports.summary.netRevenue')}</dt><dd><Money minorUnits={data.figures.netRevenue.minorUnits} currencyCode={data.figures.netRevenue.currencyCode} /></dd></div>
             <div><dt>{t('op.reports.gameplay.revenue')}</dt><dd><Money minorUnits={data.figures.gameplayRevenue.minorUnits} currencyCode={data.figures.gameplayRevenue.currencyCode} /></dd></div>
             <div><dt>{t('op.reports.revenue.pos')}</dt><dd><Money minorUnits={data.figures.posNetSales.minorUnits} currencyCode={data.figures.posNetSales.currencyCode} /></dd></div>
+            {/* Турниры есть не у каждого клуба: ноль не рисуем, чтобы не плодить вечную пустую цифру. */}
+            {data.figures.tournamentRevenue.minorUnits !== 0 && <div><dt>{t('op.reports.revenue.tournaments')}</dt><dd><Money minorUnits={data.figures.tournamentRevenue.minorUnits} currencyCode={data.figures.tournamentRevenue.currencyCode} /></dd></div>}
           </dl>
           <section className={`reports-day-state ${data.attentionTotalCount ? 'warning' : 'ok'}`}>
             <h2>{data.attentionTotalCount ? t('op.reports.summary.attention', { count: data.attentionTotalCount }) : t('op.reports.summary.ok')}</h2>

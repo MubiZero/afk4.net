@@ -27,6 +27,7 @@ public sealed record OperatorDashboardRevenueSummaryDto(
     MoneyDto PosNetSales,
     MoneyDto GameplayRevenue,
     MoneyDto TotalRevenue,
+    MoneyDto TournamentRevenue,
     int PosCheckCount,
     int NewPlayerCount);
 

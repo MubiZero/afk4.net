@@ -141,7 +141,8 @@ public sealed class ShiftContractSerializationTests
             Time: new MoneyDto("TJS", 3100),
             Goods: new MoneyDto("TJS", 1150),
             NoShow: new MoneyDto("TJS", 1500),
-            Total: new MoneyDto("TJS", 5750));
+            Tournaments: new MoneyDto("TJS", 800),
+            Total: new MoneyDto("TJS", 6550));
 
         var copy = JsonSerializer.Deserialize<EarnedBreakdownDto>(
             JsonSerializer.Serialize(earned, Options),

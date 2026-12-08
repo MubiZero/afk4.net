@@ -57,6 +57,7 @@ const LEDGER_TYPE_KEYS: Record<LedgerEntryTypeName, MessageKey> = {
   reservation_no_show_fee: 'ledger.type.reservation_no_show_fee',
   tournament_entry_fee: 'ledger.type.tournament_entry_fee',
   tournament_entry_refund: 'ledger.type.tournament_entry_refund',
+  tournament_prize: 'ledger.type.tournament_prize',
   tip: 'ledger.type.tip',
   opening_balance: 'ledger.type.opening_balance'
 };

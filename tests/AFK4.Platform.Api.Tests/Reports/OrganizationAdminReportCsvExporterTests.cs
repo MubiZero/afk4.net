@@ -16,7 +16,7 @@ public sealed class OrganizationAdminReportCsvExporterTests
         var report = new OrganizationAdminRevenueReportDto(
             new OrganizationAdminReportPeriodDto(Day, Day, "Asia/Dushanbe",
                 DateTimeOffset.Parse("2026-07-28T19:00:00Z"), DateTimeOffset.Parse("2026-07-29T19:00:00Z")),
-            Money(7_000), Money(-500), Money(6_500), Money(1_500), 3_600, Money(5_000),
+            Money(7_000), Money(-500), Money(6_500), Money(1_500), 3_600, Money(5_000), Money(0),
             new OrganizationAdminRevenueComparisonDto(Money(4_000), 2_500, 62.5m),
             [new("gameplay", Money(1_500)), new("pos", Money(5_000))],
             [new("cash", "cash", Money(3_000)), new("card_manual", "card_manual", Money(2_000))],

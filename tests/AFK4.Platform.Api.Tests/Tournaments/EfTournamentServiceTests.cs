@@ -2,6 +2,7 @@ using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Tournaments;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Shifts;
 using AFK4.Platform.Api.Tests.Identity;
 using AFK4.Shared.Contracts.Tournaments;
 using Microsoft.EntityFrameworkCore;
@@ -257,6 +258,32 @@ public sealed class EfTournamentServiceTests
         Assert.False(cancelled.Value!.IsRegistered);
         Assert.Equal(0, cancelled.Value.RegisteredCount);
         Assert.Equal(10_000, await WalletAsync(db, player));
+    }
+
+    // Взнос и его возврат числятся за открытой сменой: от этого они попадают в строку «Турниры» отчёта смены.
+    [Fact]
+    public async Task FeeAndItsRefund_BelongToTheShiftOpenAtThatMoment()
+    {
+        await using var db = NewDb();
+        await SeedBranchAsync(db);
+        var shift = new ShiftEntity
+        {
+            ShiftId = Guid.NewGuid(), OrganizationId = Org, BranchId = Branch, OpenedByStaffUserId = Staff,
+            State = ShiftStateNames.Open, CurrencyCode = "TJS", OpenedAtUtc = Now.AddHours(-2)
+        };
+        db.Shifts.Add(shift);
+        await db.SaveChangesAsync();
+        var service = NewService(db);
+        var player = await SeedPlayerAsync(db, 10_000);
+        var tournamentId = await PublishedTournamentAsync(db, service);
+        await service.RegisterAsync(Org, player, tournamentId, CancellationToken.None);
+        await service.CancelRegistrationAsync(Org, player, tournamentId, CancellationToken.None);
+
+        var rows = await db.LedgerEntries.Where(entry =>
+            entry.EntryType == LedgerEntryTypeNames.TournamentEntryFee ||
+            entry.EntryType == LedgerEntryTypeNames.TournamentEntryRefund).ToListAsync();
+        Assert.Equal(2, rows.Count);
+        Assert.All(rows, row => Assert.Equal(shift.ShiftId, row.ShiftId));
     }
 
     // Снялся — и записался снова: отменённая запись не должна закрывать дорогу обратно.
