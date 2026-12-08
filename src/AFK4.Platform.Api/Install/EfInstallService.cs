@@ -365,11 +365,11 @@ public sealed class EfInstallService(
 
             // Место, занятое этой же машиной, для неё не занято.
             var occupyingDeviceId = await dbContext.DeviceSeatAssignments
+                .Active()
                 .Where(assignment =>
                     assignment.OrganizationId == organizationId &&
                     assignment.BranchId == branchId &&
-                    assignment.SeatId == seatId &&
-                    assignment.DetachedAtUtc == null)
+                    assignment.SeatId == seatId)
                 .Select(assignment => (Guid?)assignment.DeviceId)
                 .FirstOrDefaultAsync(cancellationToken);
             if (occupyingDeviceId is not null
@@ -649,10 +649,10 @@ public sealed class EfInstallService(
         CancellationToken cancellationToken)
     {
         var current = await dbContext.DeviceSeatAssignments
+            .Active()
             .Where(assignment =>
                 assignment.OrganizationId == organizationId &&
-                assignment.DeviceId == deviceId &&
-                assignment.DetachedAtUtc == null)
+                assignment.DeviceId == deviceId)
             .ToListAsync(cancellationToken);
         foreach (var assignment in current)
         {

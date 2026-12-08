@@ -2,6 +2,7 @@ using System.Text.Json;
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Branding;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Devices;
 using AFK4.Platform.Api.Identity;
 using AFK4.Shared.Contracts.Branches;
 using AFK4.Shared.Contracts.Identity;
@@ -876,12 +877,11 @@ internal static class BranchProfileLayoutEndpoints
                 return Results.NotFound(new { Error = "Seat was not found." });
             }
 
-            var hasActiveAssignment = await dbContext.DeviceSeatAssignments.AnyAsync(
+            var hasActiveAssignment = await dbContext.DeviceSeatAssignments.Active().AnyAsync(
                 assignment =>
                     assignment.OrganizationId == organizationId &&
                     assignment.BranchId == branchId &&
-                    assignment.SeatId == seatId &&
-                    assignment.DetachedAtUtc == null,
+                    assignment.SeatId == seatId,
                 cancellationToken);
 
             if (hasActiveAssignment)

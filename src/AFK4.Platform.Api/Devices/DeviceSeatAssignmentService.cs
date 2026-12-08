@@ -75,11 +75,11 @@ public sealed class DeviceSeatAssignmentService(
 
         var now = timeProvider.GetUtcNow();
         var activeAssignments = await dbContext.DeviceSeatAssignments
+            .Active()
             .Where(
                 candidate =>
                     candidate.OrganizationId == organizationId &&
                     candidate.BranchId == branchId &&
-                    candidate.DetachedAtUtc == null &&
                     (candidate.SeatId == seatId || candidate.DeviceId == deviceId))
             .OrderByDescending(candidate => candidate.AttachedAtUtc)
             .ThenByDescending(candidate => candidate.DeviceSeatAssignmentId)

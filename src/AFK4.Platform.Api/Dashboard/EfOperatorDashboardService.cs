@@ -91,10 +91,10 @@ public sealed class EfOperatorDashboardService(
             ? []
             : await dbContext.DeviceSeatAssignments
                 .AsNoTracking()
+                .Active()
                 .Where(assignment =>
                     assignment.OrganizationId == organizationId &&
                     assignment.BranchId == branchId &&
-                    assignment.DetachedAtUtc == null &&
                     deviceIds.Contains(assignment.DeviceId))
                 .ToListAsync(cancellationToken);
         var activeReservations = await dbContext.Reservations

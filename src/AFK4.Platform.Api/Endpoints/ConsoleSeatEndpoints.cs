@@ -49,9 +49,9 @@ internal static class ConsoleSeatEndpoints
 
             // Место с ПК консольным не становится: две машины на одном месте — две правды о сессии.
             var taken = await (
-                    from assignment in dbContext.DeviceSeatAssignments
+                    from assignment in dbContext.DeviceSeatAssignments.Active()
                     join device in dbContext.Devices on assignment.DeviceId equals device.DeviceId
-                    where assignment.SeatId == seat.SeatId && assignment.DetachedAtUtc == null
+                    where assignment.SeatId == seat.SeatId
                           && device.EnrollmentState != DeviceEnrollmentStateNames.Removed
                           && device.EnrollmentState != DeviceEnrollmentStateNames.Rejected
                     select assignment.DeviceSeatAssignmentId)

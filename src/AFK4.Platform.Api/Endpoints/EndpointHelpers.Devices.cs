@@ -289,11 +289,11 @@ internal static partial class EndpointHelpers
         }
 
         var activeAssignments = await dbContext.DeviceSeatAssignments
+            .Active()
             .Where(
                 candidate =>
                     candidate.OrganizationId == organizationId &&
                     candidate.BranchId == device.BranchId &&
-                    candidate.DetachedAtUtc == null &&
                     (candidate.SeatId == seatId || candidate.DeviceId == device.DeviceId))
             .OrderByDescending(candidate => candidate.AttachedAtUtc)
             .ThenByDescending(candidate => candidate.DeviceSeatAssignmentId)
@@ -343,12 +343,12 @@ internal static partial class EndpointHelpers
         CancellationToken cancellationToken)
     {
         var assignments = await dbContext.DeviceSeatAssignments
+            .Active()
             .Where(
                 assignment =>
                     assignment.OrganizationId == device.OrganizationId &&
                     assignment.BranchId == device.BranchId &&
-                    assignment.DeviceId == device.DeviceId &&
-                    assignment.DetachedAtUtc == null)
+                    assignment.DeviceId == device.DeviceId)
             .ToListAsync(cancellationToken);
 
         foreach (var assignment in assignments)
