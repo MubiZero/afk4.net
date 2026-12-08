@@ -1,9 +1,8 @@
 import { Dialog } from '@/components/ui/dialog';
 import { OrganizationPlanCodeNames, PlatformFeatureNames } from '@afk4/contracts';
-import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@afk4/ui/react';
+import { Field, Switch } from '@afk4/ui/react';
 import { Select, useBlockedReason } from '@afk4/ui/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { minorToMajor, majorToMinor } from '@/lib/money';

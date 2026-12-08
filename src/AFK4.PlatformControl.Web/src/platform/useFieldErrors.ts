@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { MessageKey } from '@afk4/i18n';
-import { fieldErrorId } from '@/components/ui/field';
+import { fieldErrorId } from '@afk4/ui/react';
 import { useI18n } from '@/i18n/I18nProvider';
 
 export interface FieldError {

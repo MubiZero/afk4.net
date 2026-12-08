@@ -3,7 +3,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Page } from '@/components/layout/Page';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@afk4/ui/react';
 import { ErrorState, EmptyState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonCard, SkeletonTable } from '@/components/ui/skeletons';
 import { useToast } from '@/components/ui/toast';

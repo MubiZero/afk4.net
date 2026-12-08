@@ -1,7 +1,8 @@
 import { AdLimits } from '@afk4/contracts';
 import { useRef, useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
-import { ErrorBanner, Field } from '@/components/ui/field';
+import { Field } from '@afk4/ui/react';
+import { ErrorBanner } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -124,7 +125,7 @@ export function CreativeFormDialog({ mode, form, pending, error, onChange, onSub
           />
           {uploading ? <span className="mgmt-drawer-hint">{t('platform.media.loading')}</span> : null}
         </div>
-        {uploadError !== null ? <p className="pc-error-text" role="alert">{uploadError}</p> : null}
+        {uploadError !== null ? <p className="ui-field-error" role="alert">{uploadError}</p> : null}
         <AdImagePreview url={form.imageUrl} />
       </div>
     </Dialog>

@@ -19,6 +19,6 @@ export function AdImagePreview({ url }: { url: string }) {
   const [broken, setBroken] = useState<string | null>(null);
   const trimmed = url.trim();
   if (!isHttpsUrl(trimmed)) return null;
-  if (broken === trimmed) return <p className="pc-error-text">{t('platform.ads.creative.imageBroken')}</p>;
+  if (broken === trimmed) return <p className="ui-field-error">{t('platform.ads.creative.imageBroken')}</p>;
   return <img className="pc-ad-preview" src={trimmed} alt={t('platform.ads.creative.imagePreview')} onError={() => setBroken(trimmed)} />;
 }

@@ -1,13 +1,15 @@
 import type { ComponentProps } from 'react';
 
-// Списки панели (счета, тарифы, журнал) — настоящие таблицы, поэтому остаются <table>, но
-// выглядят языком кита: приподнятая панель, тихая шапка капителью, строка высотой 56px.
-const join = (...parts: (string | undefined)[]) => parts.filter(part => part !== undefined && part !== '').join(' ');
+import { cx } from './cx';
+
+// Таблица с настоящей табличной семантикой (счета, тарифы, журнал): <table> в виде кита, приподнятая
+// панель .table-panel и строки .pc-table (table.css). Список-карточки с кликом по строке, как в
+// разделах Панели, это другой приём (.ctable-row), не эта таблица.
 
 export function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
     <div className="table-panel">
-      <table className={join('pc-table', className)} {...props} />
+      <table className={cx('pc-table', className)} {...props} />
     </div>
   );
 }

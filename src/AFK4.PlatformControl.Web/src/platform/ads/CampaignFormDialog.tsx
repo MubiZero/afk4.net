@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
-import { ErrorBanner, Field, fieldErrorId } from '@/components/ui/field';
+import { ErrorBanner } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Select } from '@afk4/ui/react';
+import { Field, fieldErrorId, Select } from '@afk4/ui/react';
 import { Button } from '@/components/ui/button';
 import { PartialFailure } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonRows } from '@/components/ui/skeletons';
@@ -171,7 +171,7 @@ export function CampaignFormDialog({ mode, form, advertisers, organizationsClien
             onChange={organizationIds => onChange({ ...form, organizationIds })}
           />
           {errorOf('organizationIds') !== undefined ? (
-            <span id={fieldErrorId(FIELD_IDS.organizationIds)} className="pc-error-text">{errorOf('organizationIds')}</span>
+            <span id={fieldErrorId(FIELD_IDS.organizationIds)} className="ui-field-error">{errorOf('organizationIds')}</span>
           ) : null}
           <p className="mgmt-drawer-hint">{t('platform.ads.campaign.field.organizationsHint')}</p>
         </fieldset>

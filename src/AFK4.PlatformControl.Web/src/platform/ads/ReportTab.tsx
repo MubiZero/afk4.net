@@ -2,10 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardToolbar } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { ErrorState, EmptyState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
-import { IconButton, Select } from '@afk4/ui/react';
+import { IconButton, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@afk4/ui/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { AdsApi } from '@/api/platformClients/ads';
 import type { AdImpressionRowDto } from '@/api/types';
@@ -95,7 +94,7 @@ export function ReportTab({ client, now = new Date() }: {
             />
           </Filter>
         </div>
-        {rangeError !== null ? <p className="pc-error-text" role="alert">{rangeError}</p> : null}
+        {rangeError !== null ? <p className="ui-field-error" role="alert">{rangeError}</p> : null}
 
         {report.status === 'error' ? (
           <ErrorState title={t('platform.ads.report.error.load')} message={report.message} retryLabel={report.canRetry ? t('state.retry') : undefined} onRetry={report.canRetry ? report.retry : undefined} />
@@ -161,5 +160,5 @@ function ReportTable({ rows, formatNumber }: {
 }
 
 function Filter({ label, children }: { label: string; children: ReactNode }) {
-  return <label><span>{label}</span>{children}</label>;
+  return <label className="ui-field"><span>{label}</span>{children}</label>;
 }

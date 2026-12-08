@@ -43,7 +43,7 @@
   --control-font: var(--text-sm);
   --control-radius: var(--radius-sm);
   --control-pad: var(--space-3);
-  --field-label-font: var(--text-xs);
+  --field-label-font: var(--text-caption);
   --alert-min-h: 38px;
   --alert-pad: var(--space-2) var(--space-3);
   --alert-font: var(--text-caption);
@@ -103,7 +103,7 @@
   --control-font: var(--text-base);
   --control-radius: var(--radius-md);
   --control-pad: 18px;
-  --field-label-font: var(--text-xs);
+  --field-label-font: var(--text-caption);
   --alert-min-h: 40px;
   --alert-pad: 10px 14px;
   --alert-font: var(--text-sm);
