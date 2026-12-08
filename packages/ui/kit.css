@@ -1060,3 +1060,18 @@ label.ui-field,
     transition-duration: 0.01ms;
   }
 }
+
+/* Падение отрисовки (ErrorBoundary): приложение без адресной строки и без кнопки «обновить» не должно
+   оставлять человека с пустым белым окном — сообщение и «Попробовать ещё раз». */
+.ui-crash {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  max-width: 520px;
+  margin: auto;
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--text-secondary);
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { Suspense } from 'react';
 import { render, screen } from '@testing-library/react';
-import { WorkspaceErrorBoundary } from './WorkspaceErrorBoundary';
+import { ErrorBoundary } from '@afk4/ui/react';
 import { lazyWorkspace } from './lazyWorkspace';
 
 describe('lazyWorkspace', () => {
@@ -42,11 +42,11 @@ describe('lazyWorkspace', () => {
     console.error = () => {};
     try {
       render(
-        <WorkspaceErrorBoundary message="не открылся">
+        <ErrorBoundary message="не открылся">
           <Suspense fallback={null}>
             <Section />
           </Suspense>
-        </WorkspaceErrorBoundary>
+        </ErrorBoundary>
       );
       expect(await screen.findByText('не открылся')).toBeInTheDocument();
     } finally {

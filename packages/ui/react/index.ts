@@ -11,6 +11,7 @@ export { Money, Num } from './numbers';
 export { SectionHeader, type HeaderCounts } from './SectionHeader';
 export { Inspector, type Fact } from './Inspector';
 export { useBlockedReason } from './BlockedReason';
+export { ErrorBoundary } from './ErrorBoundary';
 export { Field, fieldErrorId } from './Field';
 export { ResetCodeForm } from './ResetCodeForm';
 export { PhoneField, type PhoneFieldProps } from './PhoneField';

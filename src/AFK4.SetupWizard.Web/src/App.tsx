@@ -14,7 +14,6 @@ import { StaffScreen, type StaffDraft } from './StaffScreen';
 import { TariffScreen, type TariffDraft } from './TariffScreen';
 import { RoleScreen } from './RoleScreen';
 import { STEP_LABELS, Stepper, type WizardStep } from './Stepper';
-import { WizardErrorBoundary } from './WizardErrorBoundary';
 import { nextSetupStep, previousVisibleStep, visibleSteps } from './setupSteps';
 import { hostWebView, postHostWindowCommand } from './hostBridge';
 import {
@@ -39,7 +38,7 @@ import {
   type WizardSeat,
 } from './wizardApi';
 import { KioskRemoval } from './Kiosk';
-import { useTheme } from '@afk4/ui/react';
+import { useTheme, ErrorBoundary } from '@afk4/ui/react';
 
 /// Введённое на шагах, которые принадлежат филиалу: приглашённые, заведённые места и тариф есть
 /// у одного филиала, и на другом показывать их значило бы соврать, что там уже всё настроено.
@@ -463,7 +462,7 @@ export function App() {
         <aside className="wizard-rail">
           {state.step === 'phoneLogin' || state.step === 'forgotPassword' ? null : <Stepper steps={steps} current={state.step} />}
         </aside>
-        <WizardErrorBoundary
+        <ErrorBoundary
           key={state.step}
           message={t('setup.wizard.crash.message')}
           retryLabel={t('setup.wizard.crash.retry')}
@@ -577,7 +576,7 @@ export function App() {
             onClose={closeWizard}
           />
         )}
-        </WizardErrorBoundary>
+        </ErrorBoundary>
       </main>
     </div>
   );

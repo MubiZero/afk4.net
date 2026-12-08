@@ -138,7 +138,7 @@ describe('OrganizationDynamicsTab', () => {
     await waitFor(() => expect(getBranchDynamics).toHaveBeenCalledWith('org-1', 'branch-a', 30));
 
     // Та же смонтированная вкладка получает другую организацию с другим набором филиалов —
-    // TabBoundary.resetKey не размонтирует детей, поэтому это обычный сценарий переключения.
+    // ErrorBoundary.resetKey не размонтирует детей, поэтому это обычный сценарий переключения.
     rerender(
       <I18nProvider><OrganizationDynamicsTab client={client} organizationId="org-2" branches={[branchC]} /></I18nProvider>
     );

@@ -32,7 +32,7 @@ export function OrganizationDynamicsTab({ client, organizationId, branches }: {
 }) {
   const i18n = useI18n();
   const [selectedBranchId, setSelectedBranchId] = useState(branches[0]?.branchId ?? '');
-  // TabBoundary.resetKey сбрасывает только собственное состояние границы ошибок, а не
+  // ErrorBoundary.resetKey сбрасывает только собственное состояние границы ошибок, а не
   // пересоздаёт детей — значит, при переходе на другую организацию (или просто при смене набора
   // филиалов) этот компонент не размонтируется и selectedBranchId может пережить организацию,
   // которой он принадлежал. Состояние выбора не должно пережить смену организации: если
