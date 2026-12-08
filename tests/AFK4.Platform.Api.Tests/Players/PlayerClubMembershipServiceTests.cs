@@ -331,6 +331,123 @@ public sealed class PlayerClubMembershipServiceTests
         Assert.True(result.Created);
     }
 
+    /// <summary>
+    /// Вход подшивает карточки стойки во всех клубах сразу: деньги, которые человеку уже положили
+    /// у стойки, видны в приложении до первого действия в клубе.
+    /// </summary>
+    [Fact]
+    public async Task SignIn_AdoptsCounterCardsInEveryClub_AndOpensNothingNew()
+    {
+        await using var factory = new PlatformApiFactory();
+        var person = await PlatformPersonTestData.AddPersonAsync(factory, "+992900000530");
+        var clubX = await AddClubWithBranchAsync(factory);
+        var clubY = await AddClubWithBranchAsync(factory);
+        var clubWithoutCard = await AddClubWithBranchAsync(factory);
+        var cardX = await AddCounterCardAsync(factory, clubX, person.PhoneNumber, "Фаррух X");
+        var cardY = await AddCounterCardAsync(factory, clubY, "+992 90 000 05 30", "Фаррух Y");
+
+        await ClaimAsync(factory, person.PlatformPersonId);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var mine = await db.PlayerAccounts
+            .Where(account => account.PlatformPersonId == person.PlatformPersonId)
+            .Select(account => account.PlayerAccountId)
+            .ToListAsync();
+        Assert.Equal(new[] { cardX, cardY }.Order(), mine.Order());
+        Assert.False(await db.PlayerAccounts.AnyAsync(
+            account => account.OrganizationId == clubWithoutCard.OrganizationId));
+    }
+
+    /// <summary>Закрытую клубом карточку вход не подшивает, и клуб остаётся закрытым.</summary>
+    [Fact]
+    public async Task SignIn_LeavesTheClosedCardAlone_AndThatClubStaysClosed()
+    {
+        await using var factory = new PlatformApiFactory();
+        var person = await PlatformPersonTestData.AddPersonAsync(factory, "+992900000531");
+        var clubX = await AddClubWithBranchAsync(factory);
+        var clubZ = await AddClubWithBranchAsync(factory);
+        var cardX = await AddCounterCardAsync(factory, clubX, person.PhoneNumber, "Фаррух");
+        var cardZ = await AddCounterCardAsync(factory, clubZ, person.PhoneNumber, "Фаррух");
+        await CloseCardAsync(factory, cardZ);
+
+        await ClaimAsync(factory, person.PlatformPersonId);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            Assert.Equal(person.PlatformPersonId, (await db.PlayerAccounts.SingleAsync(
+                account => account.PlayerAccountId == cardX)).PlatformPersonId);
+            Assert.Null((await db.PlayerAccounts.SingleAsync(
+                account => account.PlayerAccountId == cardZ)).PlatformPersonId);
+        }
+
+        var inZ = await EnsureAsync(factory, person.PlatformPersonId, clubZ.OrganizationId, clubZ.BranchId);
+        Assert.Equal("club_account_closed", inZ.Error);
+    }
+
+    /// <summary>Из двух карточек на один номер вход берёт ту же, что взяло бы первое действие.</summary>
+    [Fact]
+    public async Task SignIn_AmongTwoCardsInOneClub_AdoptsTheLastPlayed_AndLeavesTheOther()
+    {
+        await using var factory = new PlatformApiFactory();
+        var person = await PlatformPersonTestData.AddPersonAsync(factory, "+992900000532");
+        var club = await AddClubWithBranchAsync(factory);
+        var played = await AddCounterCardAsync(factory, club, person.PhoneNumber, "Живая карточка");
+        await AddEndedSessionAsync(factory, club, played);
+        var abandoned = await AddCounterCardAsync(factory, club, person.PhoneNumber, "Заведена позже");
+
+        await ClaimAsync(factory, person.PlatformPersonId);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(person.PlatformPersonId, (await db.PlayerAccounts.SingleAsync(
+            account => account.PlayerAccountId == played)).PlatformPersonId);
+        Assert.Null((await db.PlayerAccounts.SingleAsync(
+            account => account.PlayerAccountId == abandoned)).PlatformPersonId);
+    }
+
+    /// <summary>Номер без подтверждения ничего не доказывает: чужие карточки к нему не тянутся.</summary>
+    [Fact]
+    public async Task SignIn_WithAnUnverifiedPhone_AdoptsNothing()
+    {
+        await using var factory = new PlatformApiFactory();
+        var person = await PlatformPersonTestData.AddPersonAsync(factory, "+992900000533", phoneVerified: false);
+        var club = await AddClubWithBranchAsync(factory);
+        var card = await AddCounterCardAsync(factory, club, person.PhoneNumber, "Фаррух");
+
+        await ClaimAsync(factory, person.PlatformPersonId);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Null((await db.PlayerAccounts.SingleAsync(
+            account => account.PlayerAccountId == card)).PlatformPersonId);
+    }
+
+    /// <summary>
+    /// Повторный вход ничего не меняет: в клубе, где счёт уже есть, вторая карточка на тот же
+    /// номер не подшивается и не уводит связь.
+    /// </summary>
+    [Fact]
+    public async Task SignInAgain_ChangesNothing_EvenWithANewCardOnTheSameNumber()
+    {
+        await using var factory = new PlatformApiFactory();
+        var person = await PlatformPersonTestData.AddPersonAsync(factory, "+992900000534");
+        var club = await AddClubWithBranchAsync(factory);
+        var first = await AddCounterCardAsync(factory, club, person.PhoneNumber, "Фаррух");
+        await ClaimAsync(factory, person.PlatformPersonId);
+        var second = await AddCounterCardAsync(factory, club, person.PhoneNumber, "Ещё одна");
+
+        await ClaimAsync(factory, person.PlatformPersonId);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(person.PlatformPersonId, (await db.PlayerAccounts.SingleAsync(
+            account => account.PlayerAccountId == first)).PlatformPersonId);
+        Assert.Null((await db.PlayerAccounts.SingleAsync(
+            account => account.PlayerAccountId == second)).PlatformPersonId);
+    }
+
     internal sealed record SeededClub(Guid OrganizationId, Guid BranchId);
 
     internal static async Task<SeededClub> AddClubWithBranchAsync(PlatformApiFactory factory)
@@ -417,7 +534,7 @@ public sealed class PlayerClubMembershipServiceTests
         await db.SaveChangesAsync();
     }
 
-    private static async Task AddTopUpAsync(
+    internal static async Task AddTopUpAsync(
         PlatformApiFactory factory, SeededClub club, Guid playerAccountId, long amountMinorUnits)
     {
         await using var scope = factory.Services.CreateAsyncScope();
@@ -463,6 +580,16 @@ public sealed class PlayerClubMembershipServiceTests
             UpdatedAtUtc = PlatformPersonTestData.Now.AddHours(1)
         });
         await db.SaveChangesAsync();
+    }
+
+    private static async Task ClaimAsync(PlatformApiFactory factory, Guid platformPersonId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var person = await db.PlatformPersons.SingleAsync(
+            candidate => candidate.PlatformPersonId == platformPersonId);
+        await scope.ServiceProvider.GetRequiredService<EfPlayerClubMembershipService>()
+            .ClaimCounterCardsAsync(person, CancellationToken.None);
     }
 
     private static async Task<PlayerClubMembershipResult> EnsureAsync(

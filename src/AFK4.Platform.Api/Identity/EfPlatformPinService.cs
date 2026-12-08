@@ -134,6 +134,8 @@ public sealed class EfPlatformPinService(
         person.UpdatedAtUtc = now;
         await dbContext.SaveChangesAsync(cancellationToken);
 
+        await clubMemberships.ClaimCounterCardsAsync(person, cancellationToken);
+
         // Человек стоит у ПК этого клуба — дальше него это уже не «полистать витрину», а приход.
         // Счёт открывается здесь же, если его не было: тот же путь, что у первого действия (Ф3).
         var membership = await clubMemberships.EnsureAsync(
