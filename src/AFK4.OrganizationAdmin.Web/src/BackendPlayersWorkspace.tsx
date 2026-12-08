@@ -1133,6 +1133,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
           phone={editPhone}
           onChangeName={setEditName}
           onChangePhone={setEditPhone}
+          phoneFromAccount={selectedClient?.platformPersonId != null}
           onClose={() => setEditOpen(false)}
           onSubmit={() => void runClientAction('updateProfile', t('op.players.actions.editProfileLabel'))}
           busy={feedback.state === 'pending'}

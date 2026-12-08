@@ -5023,5 +5023,8 @@ export const ru = {
   "notify.telegram.linked.html": "<p><b>{displayName}</b>, этот чат подключён к отчётам AFK4.NET.</p><p>Сюда будут приходить итоги смен, сводка за день и тревоги кассы.</p><p>Отключить можно командой /stop или в Панели AFK4.NET.</p>",
   "notify.telegram.unlinked.subject": "Отчёты AFK4.net отключены",
   "notify.telegram.unlinked.text": "Этот чат отключён от отчётов AFK4.NET. Подключить снова можно в Панели: «Отчёты в Telegram».",
-  "notify.telegram.unlinked.html": "<p>Этот чат отключён от отчётов AFK4.NET.</p><p>Подключить снова можно в Панели: «Отчёты в Telegram».</p>"
+  "notify.telegram.unlinked.html": "<p>Этот чат отключён от отчётов AFK4.NET.</p><p>Подключить снова можно в Панели: «Отчёты в Telegram».</p>",
+  "op.players.accountName": "Аккаунт AFK4: {name}",
+  "op.players.profile.phoneFromAccount": "Номер из аккаунта AFK4: сменить его может только сам клиент.",
+  "op.error.code.phoneOwnedByPerson": "Номер из аккаунта AFK4, клуб его не меняет."
 } as const;

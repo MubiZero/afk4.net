@@ -144,7 +144,14 @@ export function ClientDrawer({
           )}
         </>
       )}
-      subtitle={client.phoneNumber ? displayPhone(client.phoneNumber) : t('op.pos.cart.clientNoPhone')}
+      subtitle={(
+        <>
+          {client.phoneNumber ? displayPhone(client.phoneNumber) : t('op.pos.cart.clientNoPhone')}
+          {client.accountName && (
+            <span className="client-account-name">{t('op.players.accountName', { name: client.accountName })}</span>
+          )}
+        </>
+      )}
       menu={{
         label: t('op.players.menu.open'),
         actions: clientMenuActions(t, {

@@ -5023,5 +5023,8 @@ export const en = {
   "notify.telegram.linked.html": "<p><b>{displayName}</b>, this chat now receives AFK4.NET reports.</p><p>Shift results, the daily summary and cash alerts will arrive here.</p><p>To stop, send /stop or disconnect in the AFK4.NET Panel.</p>",
   "notify.telegram.unlinked.subject": "AFK4.net reports disconnected",
   "notify.telegram.unlinked.text": "This chat no longer receives AFK4.NET reports. To connect again, open “Reports in Telegram” in the Panel.",
-  "notify.telegram.unlinked.html": "<p>This chat no longer receives AFK4.NET reports.</p><p>To connect again, open “Reports in Telegram” in the Panel.</p>"
+  "notify.telegram.unlinked.html": "<p>This chat no longer receives AFK4.NET reports.</p><p>To connect again, open “Reports in Telegram” in the Panel.</p>",
+  "op.players.accountName": "AFK4 account: {name}",
+  "op.players.profile.phoneFromAccount": "Number from the AFK4 account: only the client can change it.",
+  "op.error.code.phoneOwnedByPerson": "This number comes from the AFK4 account, the club cannot change it."
 } as const;

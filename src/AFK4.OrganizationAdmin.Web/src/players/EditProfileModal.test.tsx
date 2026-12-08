@@ -41,4 +41,18 @@ describe('EditProfileModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
     expect(onSubmit).toHaveBeenCalled();
   });
+
+  // Номер подшитой карточки принадлежит человеку: стойка его видит, но не правит.
+  it('locks the phone of a card linked to an AFK4 account and says why', () => {
+    renderModal({ phoneFromAccount: true });
+    expect(screen.getByLabelText('Телефон')).toHaveAttribute('readonly');
+    expect(screen.getByText('Номер из аккаунта AFK4: сменить его может только сам клиент.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Имя')).not.toHaveAttribute('readonly');
+  });
+
+  it('leaves the phone of a front-desk card editable', () => {
+    renderModal();
+    expect(screen.getByLabelText('Телефон')).not.toHaveAttribute('readonly');
+    expect(screen.queryByText(/из аккаунта AFK4/)).toBeNull();
+  });
 });

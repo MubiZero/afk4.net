@@ -73,6 +73,18 @@ describe('ClientDrawer', () => {
     expect(screen.getByText('+992 93 100 20 30')).toBeInTheDocument();
   });
 
+  // Имя карточки клубное и остаётся заголовком; имя из аккаунта AFK4 рядом, мелко.
+  it('keeps the club name as the title and shows the AFK4 account name beside it', () => {
+    renderDrawer({ client: { ...client, accountName: 'Фариза Н.' } });
+    expect(screen.getByRole('heading', { name: 'Фариза Назарова' })).toBeInTheDocument();
+    expect(screen.getByText('Аккаунт AFK4: Фариза Н.')).toBeInTheDocument();
+  });
+
+  it('shows no account name for a front-desk card', () => {
+    renderDrawer();
+    expect(screen.queryByText(/Аккаунт AFK4/)).toBeNull();
+  });
+
   it('называет карточку, заведённую самим игроком: стойка этого человека не оформляла', () => {
     renderDrawer({ client: { ...client, createdFromApp: true } });
     expect(screen.getByText('Из приложения')).toBeInTheDocument();

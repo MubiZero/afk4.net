@@ -64,6 +64,62 @@ public sealed class PostgresClubMembershipConcurrencyTests
             entry => entry.PlayerAccountId == results[0].Account!.PlayerAccountId));
     }
 
+    /// <summary>
+    /// Подшивка при входе на настоящей PostgreSQL: сравнение по цифрам и «счёта в клубе ещё нет»
+    /// должны переводиться в SQL, а не только работать в памяти.
+    /// </summary>
+    [PostgresSessionFact]
+    public async Task SignIn_AdoptsALegacyCounterCard_OnRealPostgres()
+    {
+        await using var database = await SessionStartPostgresFixture.CreateAsync(
+            Environment.GetEnvironmentVariable(PostgresSessionFactAttribute.EnvironmentVariable)!);
+        await database.SeedAsync();
+
+        var person = new PlatformPersonEntity
+        {
+            PlatformPersonId = Guid.NewGuid(),
+            PhoneNumber = "+992900000602",
+            DisplayName = "Фаррух",
+            PhoneVerifiedAtUtc = database.Now,
+            IsActive = true,
+            CreatedAtUtc = database.Now,
+            UpdatedAtUtc = database.Now
+        };
+        var cardIds = new[] { Guid.NewGuid(), Guid.NewGuid() };
+        await using (var seed = database.CreateDbContext())
+        {
+            seed.PlatformPersons.Add(person);
+            foreach (var cardId in cardIds)
+            {
+                seed.PlayerAccounts.Add(new PlayerAccountEntity
+                {
+                    PlayerAccountId = cardId,
+                    OrganizationId = database.OrganizationId,
+                    HomeBranchId = database.BranchId,
+                    DisplayName = "Фаррух",
+                    PhoneNumber = "+992 90 000 06 02",
+                    IsActive = true,
+                    CreatedAtUtc = database.Now
+                });
+            }
+
+            await seed.SaveChangesAsync();
+        }
+
+        await using (var signIn = database.CreateDbContext())
+        {
+            var tracked = await signIn.PlatformPersons.SingleAsync(
+                candidate => candidate.PlatformPersonId == person.PlatformPersonId);
+            var service = new EfPlayerClubMembershipService(signIn, new FixedTimeProvider(database.Now));
+            await service.ClaimCounterCardsAsync(tracked, CancellationToken.None);
+            await service.ClaimCounterCardsAsync(tracked, CancellationToken.None);
+        }
+
+        await using var verify = database.CreateDbContext();
+        Assert.Equal(1, await verify.PlayerAccounts.CountAsync(
+            account => account.PlatformPersonId == person.PlatformPersonId));
+    }
+
     private static Task<PlayerClubMembershipResult> EnsureAsync(
         PlatformDbContext db,
         SessionStartPostgresFixture database,

@@ -154,19 +154,22 @@ public sealed class EfOperatorReferenceDataService(
             })
             .ToDictionaryAsync(x => x.PlayerAccountId!.Value, x => x.Last, cancellationToken);
 
-        // День рождения — у личности, а не у карточки: гость ввёл его в приложении один раз для всей сети.
+        // День рождения и имя аккаунта — у личности, а не у карточки: гость ввёл их в приложении один
+        // раз для всей сети.
         var personIds = players.Where(player => player.PlatformPersonId != null).Select(player => player.PlatformPersonId!.Value).ToList();
-        var birthDateLookup = personIds.Count == 0
-            ? new Dictionary<Guid, DateOnly>()
+        var personLookup = personIds.Count == 0
+            ? []
             : await dbContext.PlatformPersons
                 .AsNoTracking()
-                .Where(person => personIds.Contains(person.PlatformPersonId) && person.BirthDate != null)
-                .ToDictionaryAsync(person => person.PlatformPersonId, person => person.BirthDate!.Value, cancellationToken);
+                .Where(person => personIds.Contains(person.PlatformPersonId))
+                .Select(person => new { person.PlatformPersonId, person.BirthDate, person.DisplayName })
+                .ToDictionaryAsync(person => person.PlatformPersonId, cancellationToken);
 
         return players
             .Select(player =>
             {
                 var bestPackage = bestPackageLookup.GetValueOrDefault(player.PlayerAccountId);
+                var person = player.PlatformPersonId is { } personId ? personLookup.GetValueOrDefault(personId) : null;
                 return new PlayerSearchResultDto(
                     player.PlayerAccountId,
                     player.DisplayName,
@@ -181,9 +184,8 @@ public sealed class EfOperatorReferenceDataService(
                     ActivePackageRemainingMinutes: bestPackage?.RemainingSeconds / 60 ?? 0,
                     PlatformPersonId: player.PlatformPersonId,
                     CreatedFromApp: player.CreatedFromApp,
-                    BirthDate: player.PlatformPersonId is { } personId && birthDateLookup.TryGetValue(personId, out var birthDate)
-                        ? birthDate
-                        : null);
+                    BirthDate: person?.BirthDate,
+                    AccountDisplayName: person?.DisplayName is { Length: > 0 } accountName ? accountName : null);
             })
             .ToList();
     }

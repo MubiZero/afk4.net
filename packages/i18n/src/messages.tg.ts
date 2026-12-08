@@ -5023,5 +5023,8 @@ export const tg = {
   "notify.telegram.linked.html": "<p><b>{displayName}</b>, ин чат ба ҳисоботҳои AFK4.NET пайваст шуд.</p><p>Натиҷаҳои баст, хулосаи рӯз ва огоҳиҳои касса ба ин ҷо меоянд.</p><p>Барои қатъ кардан: фармони /stop ё дар Панели AFK4.NET.</p>",
   "notify.telegram.unlinked.subject": "Ҳисоботҳои AFK4.net қатъ шуданд",
   "notify.telegram.unlinked.text": "Ин чат аз ҳисоботҳои AFK4.NET ҷудо шуд. Аз нав пайваст кардан мумкин аст дар Панел: «Ҳисобот дар Telegram».",
-  "notify.telegram.unlinked.html": "<p>Ин чат аз ҳисоботҳои AFK4.NET ҷудо шуд.</p><p>Аз нав пайваст кардан мумкин аст дар Панел: «Ҳисобот дар Telegram».</p>"
+  "notify.telegram.unlinked.html": "<p>Ин чат аз ҳисоботҳои AFK4.NET ҷудо шуд.</p><p>Аз нав пайваст кардан мумкин аст дар Панел: «Ҳисобот дар Telegram».</p>",
+  "op.players.accountName": "Ҳисоби AFK4: {name}",
+  "op.players.profile.phoneFromAccount": "Рақам аз ҳисоби AFK4: онро танҳо худи муштарӣ иваз карда метавонад.",
+  "op.error.code.phoneOwnedByPerson": "Ин рақам аз ҳисоби AFK4 аст, клуб онро иваз карда наметавонад."
 } as const;

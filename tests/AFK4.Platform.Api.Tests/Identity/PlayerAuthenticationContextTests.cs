@@ -128,6 +128,51 @@ public sealed class PlayerAuthenticationContextTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/me")).StatusCode);
     }
 
+    /// <summary>
+    /// Язык принадлежит человеку: сменил его в одном клубе, и он тот же в любом другом и в
+    /// <c>/api/me</c>. Согласие на рекламу остаётся клубным: это согласие конкретному клубу.
+    /// </summary>
+    [Fact]
+    public async Task LanguageChangedInOneClub_IsTheSameEverywhere_ButMarketingConsentStaysWithTheClub()
+    {
+        await using var factory = new PlatformApiFactory();
+        var person = await PlatformPersonTestData.AddPersonAsync(factory, "+992900000210");
+        var clubX = await PlatformPersonTestData.AddClubAsync(factory, person.PlatformPersonId, "Клуб X");
+        var clubY = await PlatformPersonTestData.AddClubAsync(factory, person.PlatformPersonId, "Клуб Y");
+        using var client = factory.CreateClient();
+        Authorize(client, await IssueAsync(factory, person.PlatformPersonId, clubX.PlayerAccountId));
+
+        var patched = await client.PatchAsJsonAsync(
+            "/api/me/profile", new UpdatePlayerProfileRequest(PreferredLocale: "en", MarketingOptIn: true));
+        Assert.Equal(HttpStatusCode.OK, patched.StatusCode);
+        Assert.Equal("en", (await patched.Content.ReadFromJsonAsync<PlayerProfileDto>())!.PreferredLocale);
+
+        var me = await client.GetFromJsonAsync<MeDto>("/api/me");
+        Assert.Equal("en", me!.Person.PreferredLocale);
+
+        client.DefaultRequestHeaders.Add(
+            PlayerAuthenticationMiddleware.OrganizationHeader, clubY.OrganizationId.ToString());
+        var inY = await client.GetFromJsonAsync<PlayerProfileDto>("/api/me/profile");
+        Assert.Equal("en", inY!.PreferredLocale);
+        Assert.False(inY.MarketingOptIn);
+    }
+
+    [Fact]
+    public async Task LanguageWeDoNotHave_IsRefused_RatherThanSilentlyStored()
+    {
+        await using var factory = new PlatformApiFactory();
+        var person = await PlatformPersonTestData.AddPersonAsync(factory, "+992900000211");
+        var club = await PlatformPersonTestData.AddClubAsync(factory, person.PlatformPersonId);
+        using var client = factory.CreateClient();
+        Authorize(client, await IssueAsync(factory, person.PlatformPersonId, club.PlayerAccountId));
+
+        var patched = await client.PatchAsJsonAsync(
+            "/api/me/profile", new UpdatePlayerProfileRequest(PreferredLocale: "xx", MarketingOptIn: null));
+
+        Assert.Equal(HttpStatusCode.BadRequest, patched.StatusCode);
+        Assert.Equal("tg", (await client.GetFromJsonAsync<MeDto>("/api/me"))!.Person.PreferredLocale);
+    }
+
     private static void Authorize(HttpClient client, PlatformPersonSessionResponse tokens) =>
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
 

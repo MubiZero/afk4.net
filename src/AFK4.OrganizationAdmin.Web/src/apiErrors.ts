@@ -8,6 +8,7 @@ import {
   InventoryErrorCodeNames,
   PackageErrorCodeNames,
   PlanLimitNames,
+  PlayerCardErrorCodeNames,
   PosErrorCodeNames,
   ProtectionProfileErrorCodeNames,
   ReservationErrorCodeNames,
@@ -118,6 +119,8 @@ const codeMessageKeys = {
   [BillingErrorCodeNames.RefundExceedsRemaining]: 'op.error.code.refundExceedsRemaining',
   [BillingErrorCodeNames.CorrectionReasonTooShort]: 'op.error.code.correctionReasonTooShort',
   [BillingErrorCodeNames.DebtPaymentExceedsBalance]: 'op.error.code.debtPaymentExceedsBalance',
+  // Номер подшитой карточки принадлежит аккаунту AFK4: клуб его не меняет.
+  [PlayerCardErrorCodeNames.PhoneOwnedByPerson]: 'op.error.code.phoneOwnedByPerson',
   [PackageErrorCodeNames.NameTaken]: 'op.error.code.packageNameTaken',
   // Действия над идущей сессией: карта пола обновляется по SignalR, но между тем, что видит
   // стойка, и тем, что уже случилось на сервере, есть зазор — до сих пор отказ там был просто

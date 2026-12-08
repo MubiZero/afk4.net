@@ -1,6 +1,7 @@
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity.PhoneOtp;
 using AFK4.Platform.Api.Notifications;
+using AFK4.Platform.Api.Players;
 using AFK4.Shared.Contracts.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -21,6 +22,7 @@ public sealed class EfPlatformRegistrationService(
     PhoneKeyedOtpStore otpStore,
     INotificationService notifications,
     OpaquePlatformPersonTokenService personTokenService,
+    EfPlayerClubMembershipService clubMemberships,
     TimeProvider timeProvider,
     IOptions<NotificationOptions> notificationOptions)
 {
@@ -153,6 +155,9 @@ public sealed class EfPlatformRegistrationService(
         var pinnedAccount = accounts.Count == 1 ? accounts[0] : null;
 
         var session = await personTokenService.IssueAsync(person, pinnedAccount, cancellationToken);
+
+        // После выдачи токена: ответ входа не зависит от того, нашлись ли у номера карточки стойки.
+        await clubMemberships.ClaimCounterCardsAsync(person, cancellationToken);
         return new PlatformRegistrationConfirmResult(
             PlatformRegistrationConfirmStatus.SignedIn, session, checkResult.RemainingAttempts);
     }
