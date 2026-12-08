@@ -1,6 +1,12 @@
 using AFK4.Platform.Api.Dashboard;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Diagnostics;
+using AFK4.Platform.Api.Identity;
+using AFK4.Platform.Api.Notifications;
+using AFK4.Platform.Api.Notifications.Telegram;
+using AFK4.Platform.Api.Platform.Billing;
+using AFK4.Platform.Api.Tests.Billing;
+using AFK4.Shared.Contracts.Notifications;
 using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Platform.Api.Reports;
 using AFK4.Platform.Api.Tests.Platform;
@@ -122,6 +128,60 @@ public sealed class RevenueParityPostgresTests
 
         first.AssertAgree(3_000);
         second.AssertAgree(-3_000);
+    }
+
+    /// <summary>
+    /// Сообщения «за вчера» — письмо владельцу и Telegram — называют ту же цифру, что «Сводка» за этот день.
+    /// Письмо раньше складывало только чеки бара: игра, пакет и неявка в нём не появлялись.
+    /// </summary>
+    [PlatformAdminPostgresFact]
+    public async Task YesterdayMessages_NameTheSameRevenueAsTheSummary()
+    {
+        await using var schema = await SeedAsync(db =>
+        {
+            Entry(db, FirstShift, LedgerEntryTypeNames.GameplayCharge, -6_000, FirstMidnight.AddHours(15), Guid.NewGuid());
+            Entry(db, FirstShift, LedgerEntryTypeNames.PackagePurchase, -10_000, FirstMidnight.AddHours(11));
+            Entry(db, FirstShift, LedgerEntryTypeNames.ReservationNoShowFee, -1_000, FirstMidnight.AddHours(14));
+            db.PosSales.Add(new PosSaleEntity
+            {
+                PosSaleId = Guid.NewGuid(), OrganizationId = OrgId, BranchId = BranchId, ShiftId = FirstShift,
+                CreatedByStaffUserId = CashierId, State = PosSaleStateNames.Paid, CurrencyCode = "TJS",
+                TotalMinorUnits = 2_000, CreatedAtUtc = FirstMidnight.AddHours(12), PaidAtUtc = FirstMidnight.AddHours(12)
+            });
+        });
+
+        await using var db = schema.CreateDbContext();
+        var ownerId = Guid.NewGuid();
+        db.StaffUsers.Add(new StaffUserEntity
+        {
+            StaffUserId = ownerId, OrganizationId = OrgId, UserName = "owner", NormalizedUserName = "OWNER",
+            DisplayName = "Owner", Email = "owner@parity.example", PasswordHash = "x", IsActive = true,
+            TelegramChatId = 777, CreatedAtUtc = FirstMidnight.AddDays(-3)
+        });
+        db.StaffRoleAssignments.Add(new StaffRoleAssignmentEntity
+        {
+            StaffRoleAssignmentId = Guid.NewGuid(), StaffUserId = ownerId, OrganizationId = OrgId,
+            BranchId = BranchId, RoleName = OrganizationRoleNames.OrganizationOwner
+        });
+        await db.SaveChangesAsync();
+
+        var reports = new EfReportService(db);
+        var summaries = new OrganizationAdminReportService(db, reports);
+        var summary = (await summaries.GetSummaryAsync(OrgId, BranchId, FirstDay, FirstDay, CancellationToken.None)).Figures.NetRevenue;
+        Assert.Equal(19_000, summary.MinorUnits);
+
+        // Утро после FirstDay по часам Душанбе: «вчера» для обоих сообщений — FirstDay.
+        var now = SecondMidnight.AddHours(10);
+        var recorder = new RecordingNotificationService();
+        await new EfDailySummaryRunner(db, new EfOrganizationOwnerResolver(db), recorder, summaries)
+            .RunAsync(now, CancellationToken.None);
+        await new TelegramReports(db, recorder, reports, summaries).DailyDigestAsync(now, CancellationToken.None);
+
+        var email = Assert.Single(recorder.Requests, request => request.TemplateKey == NotificationTemplateKeys.OwnerDailySummary);
+        var telegram = Assert.Single(recorder.Requests, request => request.TemplateKey == NotificationTemplateKeys.BranchDailySummary);
+        var locale = (await db.Branches.SingleAsync(row => row.BranchId == BranchId)).PreferredLocale;
+        Assert.Equal(MoneyFormatting.ToPlainAmount(summary.MinorUnits), email.Tokens["revenue"]);
+        Assert.Equal(ReportMoney.Format(summary.MinorUnits, summary.CurrencyCode, locale), telegram.Tokens["revenue"]);
     }
 
     private sealed record Figures(long Dashboard, long Owner, long Shift, long Snapshot, long ShiftTime, long ShiftNoShow)

@@ -1,6 +1,7 @@
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Notifications;
+using AFK4.Platform.Api.Reports;
 using AFK4.Platform.Api.Tests.Billing;
 using AFK4.Shared.Contracts.Notifications;
 using AFK4.Shared.Contracts.Pos;
@@ -27,6 +28,8 @@ public sealed class DailySummaryHostedServiceTests
         services.AddDbContext<PlatformDbContext>(options => options.UseInMemoryDatabase(dbName));
         services.AddScoped<IOrganizationOwnerResolver, EfOrganizationOwnerResolver>();
         services.AddScoped<INotificationService>(_ => recorder);
+        services.AddScoped<IReportService, EfReportService>();
+        services.AddScoped<OrganizationAdminReportService>();
         services.AddScoped<IDailySummaryRunner, EfDailySummaryRunner>();
         await using var provider = services.BuildServiceProvider();
 

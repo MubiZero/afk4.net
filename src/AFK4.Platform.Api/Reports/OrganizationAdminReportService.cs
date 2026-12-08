@@ -86,6 +86,18 @@ public sealed class OrganizationAdminReportService(
                 Money(activeShift.CurrencyCode, activeShiftExpectedCashMinorUnits), true));
     }
 
+    /// <summary>
+    /// Чистая выручка филиала за период — та же цифра, что «Сводка» (<see cref="GetSummaryAsync"/>); для
+    /// сообщений, которым не нужна вся Сводка целиком.
+    /// </summary>
+    public async Task<long> GetNetRevenueMinorUnitsAsync(
+        Guid organizationId, Guid branchId, DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken)
+    {
+        var period = await ResolvePeriodAsync(organizationId, branchId, fromDate, toDate, cancellationToken);
+        return GoodsTotals.Of(await GoodsMoneyAsync(organizationId, branchId, period, cancellationToken)).Net
+            + GameplayTotals.Of(await GameplayMoneyAsync(organizationId, branchId, period, cancellationToken)).Net;
+    }
+
     public async Task<OrganizationAdminShiftCashReportDto> GetShiftCashAsync(
         Guid organizationId, Guid branchId, DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken)
     {

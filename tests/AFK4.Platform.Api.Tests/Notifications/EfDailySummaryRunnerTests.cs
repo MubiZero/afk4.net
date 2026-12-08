@@ -91,7 +91,7 @@ public sealed class EfDailySummaryRunnerTests
 
     // Филиал по умолчанию в Asia/Dushanbe (UTC+5): "yesterday" is the prior local day.
     private static EfDailySummaryRunner NewRunner(PlatformDbContext db, RecordingNotificationService recorder) =>
-        new(db, new EfOrganizationOwnerResolver(db), recorder);
+        new(db, new EfOrganizationOwnerResolver(db), recorder, new OrganizationAdminReportService(db, new EfReportService(db)));
 
     [Fact]
     public async Task RunAsync_OrgWithActivityYesterday_EnqueuesDigestSummaryToOwner()
