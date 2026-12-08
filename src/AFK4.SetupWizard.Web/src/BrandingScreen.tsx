@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
-import { BRAND_COLORS, BRAND_COLOR_LABEL_KEYS, Button, Alert } from '@afk4/ui/react';
+import { BRAND_COLORS, BRAND_COLOR_LABEL_KEYS, Button, Alert, useLoadable } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { wizardErrorMessage } from './wizardErrors';
 import type { WizardBrandingPreset } from './wizardApi';
@@ -34,6 +34,8 @@ interface BrandingScreenProps {
   onBack(draft: BrandingDraft): void;
 }
 
+const NO_PRESETS: WizardBrandingPreset[] = [];
+
 export function BrandingScreen({
   stepNumber,
   client,
@@ -47,7 +49,10 @@ export function BrandingScreen({
   // null — ещё грузим. Пустой массив — пресетов не будет (отказ или их правда нет): шаг всё
   // равно рабочий. Раньше оба состояния выглядели одинаково пустым блоком, и на телефонном
   // интернете раздел читался как сломанный.
-  const [presets, setPresets] = useState<WizardBrandingPreset[] | null>(null);
+  // Без пресетов шаг всё равно рабочий: цвет выбирается, логотип ставится позже в панели.
+  const loadedPresets = useLoadable(async () => (await client.presets()).presets, [client]);
+  const presets: WizardBrandingPreset[] | null = loadedPresets.status === 'ready' ? loadedPresets.data
+    : loadedPresets.status === 'error' ? NO_PRESETS : null;
   const [logoUrl, setLogoUrl] = useState<string | null>(initialDraft?.logoUrl ?? null);
   const [accentColor, setAccentColor] = useState<string>(initialDraft?.accentColor ?? BRAND_COLORS[0]);
   const [saving, setSaving] = useState(false);
@@ -68,22 +73,6 @@ export function BrandingScreen({
     const timer = setTimeout(() => setShowPresetsSkeleton(true), 300);
     return () => clearTimeout(timer);
   }, [presets]);
-
-  useEffect(() => {
-    let cancelled = false;
-    client
-      .presets()
-      .then((result) => {
-        if (!cancelled) setPresets(result.presets);
-      })
-      .catch(() => {
-        // Без пресетов шаг всё равно рабочий: цвет выбирается, логотип ставится позже в панели.
-        if (!cancelled) setPresets([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [client]);
 
   async function upload(): Promise<void> {
     setUploading(true);

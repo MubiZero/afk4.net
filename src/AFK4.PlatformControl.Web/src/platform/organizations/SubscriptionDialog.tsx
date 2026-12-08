@@ -1,9 +1,10 @@
 import { formatMinorUnits } from '@afk4/i18n';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Field, Switch, Alert, Dialog, useToast } from '@afk4/ui/react';
 import { Select } from '@afk4/ui/react';
+import { useLoadable } from '../useLoadable';
 import { describeApiError } from '@/api/describeApiError';
 import { PartialFailure } from '@/components/ui/states';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -37,28 +38,21 @@ interface Props {
   onUpdated: (next: OrganizationSubscription) => void;
 }
 
+const NO_PLANS: SubscriptionPlan[] = [];
+
 export function SubscriptionDialog({ client, plansClient, organizationId, subscription, onClose, onUpdated }: Props) {
   const { t } = useI18n();
   const toast = useToast();
   const [form, setForm] = useState(() => subscriptionToForm(subscription));
-  const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
-  const [plansFailed, setPlansFailed] = useState(false);
-  const [plansTick, setPlansTick] = useState(0);
   const [pending, setPending] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    setPlansFailed(false);
-    plansClient
-      .listPlans(false)
-      .then(result => { if (!cancelled) setPlans(result); })
-      // Каталог не доехал — остальные поля подписки правятся как прежде, а список планов
-      // покажет только текущий: молча подставлять чужой план нельзя. Но и молчать нельзя:
-      // диалог с одним пунктом в списке выглядит рабочим, и человек решает, что тариф сменить
-      // не даёт правило платформы, а не потерянный запрос.
-      .catch(() => { if (!cancelled) { setPlans([]); setPlansFailed(true); } });
-    return () => { cancelled = true; };
-  }, [plansClient, plansTick]);
+  // Каталог не доехал — остальные поля подписки правятся как прежде, а список планов
+  // покажет только текущий: молча подставлять чужой план нельзя. Но и молчать нельзя:
+  // диалог с одним пунктом в списке выглядит рабочим, и человек решает, что тариф сменить
+  // не даёт правило платформы, а не потерянный запрос.
+  const loadedPlans = useLoadable(() => plansClient.listPlans(false), [plansClient]);
+  const plans = loadedPlans.status === 'ready' ? loadedPlans.data : NO_PLANS;
+  const plansFailed = loadedPlans.status === 'error';
 
   const problem = validateSubscriptionForm(form);
   const planOptions = plans.some(plan => plan.planCode === form.planCode)
@@ -106,7 +100,7 @@ export function SubscriptionDialog({ client, plansClient, organizationId, subscr
           <PartialFailure
             title={t('platform.organization.subscriptionDialog.plansError')}
             retryLabel={t('state.retry')}
-            onRetry={() => setPlansTick(value => value + 1)}
+            onRetry={loadedPlans.retry}
           />
         ) : null}
 
