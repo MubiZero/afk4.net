@@ -49,7 +49,7 @@ export function ReportRangeControls({ range, onChange, onRefresh, onExport, expo
     <div className="reports-range" aria-label={t('op.reports.range')}>
       <DateRange value={range} onChange={onChange} fromLabel={t('op.common.from')} toLabel={t('op.common.to')} />
       <Button variant="primary" onClick={onRefresh}>{t('op.common.apply')}</Button>
-      {onExport ? <Button disabled={exporting} onClick={onExport}>{t('op.reports.export')}</Button> : null}
+      {onExport ? <Button disabled={exporting} onClick={onExport}>{t('common.exportCsv')}</Button> : null}
       {showRefreshing ? (
         <span className="reports-refreshing" role="status">
           <Spinner size={14} />

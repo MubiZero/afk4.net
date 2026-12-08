@@ -33,7 +33,7 @@ export function AdsScreen({ client, organizationsClient, tab, onTabChange, onOpe
           items={[
             { value: 'campaigns', label: t('platform.ads.tab.campaigns') },
             { value: 'advertisers', label: t('platform.ads.tab.advertisers') },
-            { value: 'report', label: t('platform.ads.tab.report') },
+            { value: 'report', label: t('common.reportTitle') },
             { value: 'complaints', label: t('platform.ads.tab.complaints') }
           ]}
         />

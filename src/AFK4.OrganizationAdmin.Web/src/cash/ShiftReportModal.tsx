@@ -53,7 +53,7 @@ export function ShiftReportModal({
           <div className="cash-shift-row"><span>{t('op.cash.shift.expected')}</span><strong>{money(data.cash.expected)}</strong></div>
           <div className="cash-shift-row"><span>{t('op.cash.shift.counted')}</span><strong>{money(data.cash.counted)}</strong></div>
           <div className={`cash-shift-row${data.cash.difference !== null && data.cash.difference.minorUnits !== 0 ? ' attention' : ''}`}>
-            <span>{t('op.cash.shift.difference')}</span><strong>{money(data.cash.difference)}</strong>
+            <span>{t('common.difference')}</span><strong>{money(data.cash.difference)}</strong>
           </div>
         </section>
 

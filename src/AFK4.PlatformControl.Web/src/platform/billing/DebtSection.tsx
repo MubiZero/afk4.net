@@ -63,7 +63,7 @@ function DebtRowActions({ row, access, onAct, onGrace }: {
   const reactivateFirst = !canPay && access.canToggleStatus && row.organizationStatus !== 'active';
   const menu: RowAction[] = [
     ...(access.canGrantGrace && !row.settledButSuspended ? [{ id: 'grace', label: t('platform.debt.action.grace'), onSelect: () => onGrace(row) }] : []),
-    ...(access.canAddNote ? [{ id: 'note', label: t('platform.debt.action.note'), onSelect: () => onAct({ kind: 'note', row }) }] : []),
+    ...(access.canAddNote ? [{ id: 'note', label: t('common.note'), onSelect: () => onAct({ kind: 'note', row }) }] : []),
     ...(access.canToggleStatus && !reactivateFirst ? [{
       id: 'status',
       label: row.organizationStatus === 'active' ? t('platform.organization.passport.action.suspend') : t('platform.organization.passport.action.activate'),
@@ -213,7 +213,7 @@ export function DebtSection({ client, access }: { client: DebtSectionClients; ac
         title={nextStatus === 'suspended' ? t('platform.organization.passport.suspendTitle') : t('platform.organization.passport.activateTitle')}
         confirmLabel={t('platform.organization.statusForm.confirm')}
         cancelLabel={t('common.cancel')}
-        reasonLabel={nextStatus === 'suspended' ? t('platform.organization.statusForm.reason') : undefined}
+        reasonLabel={nextStatus === 'suspended' ? t('common.reason') : undefined}
         destructive={nextStatus === 'suspended'}
         pending={pending}
         onConfirm={reason => void confirm(reason)}

@@ -225,7 +225,7 @@ describe('client segments (stable ids — survive locale change)', () => {
     expect(byId('all').count).toBe(3);
     expect(byId('debt').count).toBe(1);
     expect(byId('inactive').count).toBe(1);
-    expect(byId('all').label).toBe('op.players.segments.all');
+    expect(byId('all').label).toBe('common.all');
   });
 
   it('buildClientSegments takes the server counts over the loaded page', () => {

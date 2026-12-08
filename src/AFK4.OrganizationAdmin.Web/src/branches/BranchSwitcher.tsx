@@ -21,7 +21,7 @@ export function BranchSwitcher({ branches, activeBranchId, onSelect }: {
   if (branches.length === 0) return null;
 
   return (
-    <div className="branch-switcher" role="group" aria-label={t('op.branch.switcher.groupLabel')}>
+    <div className="branch-switcher" role="group" aria-label={t('common.branches')}>
       <Building2 size={14} className="branch-switcher-icon" aria-hidden="true" />
       {branches.map((branch) => {
         const isActive = branch.branchId === activeBranchId;
@@ -33,7 +33,7 @@ export function BranchSwitcher({ branches, activeBranchId, onSelect }: {
             aria-current={isActive ? 'true' : undefined}
             onClick={() => onSelect(branch.branchId)}
           >
-            {branch.name || t('op.branch.unnamed')}
+            {branch.name || t('common.branch')}
           </button>
         );
       })}

@@ -125,7 +125,7 @@ export function ClientSessionModal({ backend, player, currencyCode, onClose, onS
         <DeferredSkeleton>
           {/* Та же форма, что придёт: место, форма запуска и две кнопки внизу. */}
           <div className="clients-new-form" data-skeleton="form" aria-hidden="true">
-            <label>{t('op.players.session.seatLabel')}</label>
+            <label>{t('common.seat')}</label>
             <SkeletonControl size="sm" />
             <SessionStartSkeleton />
             <div className="critical-confirmation-actions">
@@ -137,7 +137,7 @@ export function ClientSessionModal({ backend, player, currencyCode, onClose, onS
         <p>{error ?? t('op.players.session.noFreeSeats')}</p>
       ) : (
         <div className="clients-new-form">
-          <label htmlFor="client-session-seat">{t('op.players.session.seatLabel')}</label>
+          <label htmlFor="client-session-seat">{t('common.seat')}</label>
           <Select
             id="client-session-seat"
             value={seatId}

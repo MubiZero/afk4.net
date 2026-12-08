@@ -81,22 +81,22 @@ export function NewBranchDialog({ client, organizationId, onClose, onCreated }: 
       footer={
         <>
           <Button variant="outline" disabled={pending} onClick={onClose}>{t('common.cancel')}</Button>
-          <Button disabled={pending || !canSubmit} onClick={() => void submit()}>{t('platform.organization.branches.create')}</Button>
+          <Button disabled={pending || !canSubmit} onClick={() => void submit()}>{t('common.create')}</Button>
         </>
       }
     >
       <div className="mgmt-form">
         {error !== null ? <p className="ui-field-error">{error}</p> : null}
-        <Field label={t('platform.organization.branches.name')} htmlFor="branch-name">
+        <Field label={t('common.title')} htmlFor="branch-name">
           <Input id="branch-name" value={name} onChange={event => setName(event.target.value)} />
         </Field>
-        <Field label={t('platform.organization.branches.city')} htmlFor="branch-city">
+        <Field label={t('common.city')} htmlFor="branch-city">
           <Input id="branch-city" value={city} onChange={event => setCity(event.target.value)} />
         </Field>
         <Field label={t('platform.organization.branches.slug')} htmlFor="branch-slug">
           <Input id="branch-slug" value={slug} onChange={event => setSlug(event.target.value)} />
         </Field>
-        <Field label={t('platform.organization.branches.timeZone')} htmlFor="branch-timezone">
+        <Field label={t('common.timezone')} htmlFor="branch-timezone">
           <Input id="branch-timezone" value={timeZone} onChange={event => setTimeZone(event.target.value)} />
         </Field>
       </div>

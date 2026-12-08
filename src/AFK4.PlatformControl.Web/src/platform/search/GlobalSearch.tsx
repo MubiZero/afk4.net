@@ -91,7 +91,7 @@ export function GlobalSearch({ client, onNavigate }: {
         </div>
       ) : open ? (
         <div id={listboxId} role="listbox" className="pc-search-results">
-          {status === 'loading' ? <p className="pc-search-empty">{t('platform.search.loading')}</p>
+          {status === 'loading' ? <p className="pc-search-empty">{t('common.searching')}</p>
             : results.length === 0 ? <p className="pc-search-empty">{t('platform.search.empty')}</p>
             : results.map((result, index) => (
               <a

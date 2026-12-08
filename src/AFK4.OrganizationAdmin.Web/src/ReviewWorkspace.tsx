@@ -254,7 +254,7 @@ export function ReviewWorkspace({ currencyCode, backend }: { currencyCode: strin
         <section className="review-panel review-audit-panel">
           <div className="review-audit-filters">
             <label>
-              {t('operators.col.name')}
+              {t('common.staff')}
               <Select
                 value={auditActor}
                 onChange={setAuditActor}

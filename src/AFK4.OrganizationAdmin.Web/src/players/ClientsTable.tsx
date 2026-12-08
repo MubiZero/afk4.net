@@ -101,7 +101,7 @@ export function ClientsTable({
         <span>{t('op.players.table.col.client')}</span>
         <span className="r">{t('op.players.table.col.balance')}</span>
         <span className="r">{t('common.debt')}</span>
-        <span>{t('op.players.table.col.now')}</span>
+        <span>{t('common.now')}</span>
         <span>{t('op.players.table.col.visit')}</span>
       </div>
 

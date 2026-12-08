@@ -108,7 +108,7 @@ export function ClientDrawer({
   }
   if (session !== null) {
     facts.push({
-      label: t('op.players.table.col.now'),
+      label: t('common.now'),
       value: `${session.seatName} · ${session.untilLabel ? t('op.players.context.until', { time: session.untilLabel }) : t('op.players.context.openTab')}`,
     });
   }

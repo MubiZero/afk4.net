@@ -135,7 +135,7 @@ export function InstallCodesSection({
         <>
           <div className="mgmt-form network-install-codes-form">
             <label>
-              {t('op.network.install.codes.branch')}
+              {t('common.branch')}
               <Select
                 value={branchId ?? ''}
                 disabled={busy}
@@ -190,7 +190,7 @@ export function InstallCodesSection({
                 <code className="network-install-codes-value">{issued.code}</code>
                 <Button size="sm" onClick={() => copy('code', issued.code!)}>
                   {copied === 'code' ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
-                  {copied === 'code' ? t('op.network.install.codes.copied') : t('op.network.install.codes.copyCode')}
+                  {copied === 'code' ? t('common.copied') : t('op.network.install.codes.copyCode')}
                 </Button>
               </div>
               <span className="network-install-codes-label">{t('op.network.install.codes.command')}</span>
@@ -198,7 +198,7 @@ export function InstallCodesSection({
                 <code className="network-install-codes-command">{command}</code>
                 <Button size="sm" onClick={() => copy('command', command)}>
                   {copied === 'command' ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
-                  {copied === 'command' ? t('op.network.install.codes.copied') : t('op.network.install.codes.copyCommand')}
+                  {copied === 'command' ? t('common.copied') : t('op.network.install.codes.copyCommand')}
                 </Button>
               </div>
               <p className="network-install-codes-hint">{t('op.network.install.codes.seatHint')}</p>
@@ -235,7 +235,7 @@ export function InstallCodesSection({
                     })}
                   </span>
                   <Button size="sm" disabled={busy} onClick={() => setRevokeTarget(code)}>
-                    {t('op.network.install.codes.revoke')}
+                    {t('common.revoke')}
                   </Button>
                 </li>
               ))}
@@ -252,7 +252,7 @@ export function InstallCodesSection({
             max: revokeTarget.maxDevices
           })}
           impact={t('op.network.install.codes.revokeImpact')}
-          confirmLabel={t('op.network.install.codes.revoke')}
+          confirmLabel={t('common.revoke')}
           onCancel={() => setRevokeTarget(null)}
           onConfirm={() => void revoke(revokeTarget)}
         />

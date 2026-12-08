@@ -378,7 +378,7 @@ export function StaffRolesDestination({
       return [
         {
           id: 'edit',
-          label: t('op.management.staff.editCta'),
+          label: t('common.edit'),
           icon: <Pencil size={14} aria-hidden="true" />,
           onSelect: () => setSelectedStaffUserId(staffUser.staffUserId)
         },
@@ -425,7 +425,7 @@ export function StaffRolesDestination({
             },
             {
               key: 'status',
-              header: t('op.management.staff.col.status'),
+              header: t('common.status'),
               render: (staffUser) => staffUser.isActive ? t('op.settings.staff.active') : t('op.settings.staff.inactive')
             }
           ]}

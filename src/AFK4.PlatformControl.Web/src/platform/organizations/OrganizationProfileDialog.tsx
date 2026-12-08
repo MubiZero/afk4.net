@@ -63,7 +63,7 @@ export function OrganizationProfileDialog({ client, organization, onClose, onUpd
       }
     >
       <div className="mgmt-form">
-        <Field label={t('platform.organization.profileDialog.name')} htmlFor="profile-name">
+        <Field label={t('common.title')} htmlFor="profile-name">
           <Input id="profile-name" value={name} onChange={event => setName(event.target.value)} />
         </Field>
         <Field label={t('platform.organization.profileDialog.contactEmail')} htmlFor="profile-email">

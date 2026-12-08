@@ -152,8 +152,8 @@ export function SettingsScreen({ client, twoFactorClient, rolesClient, session }
                 <TableHead>{t('platform.settings.column.role')}</TableHead>
                 <TableHead>{t('platform.settings.column.twoFactor')}</TableHead>
                 <TableHead>{t('platform.settings.column.lastSignIn')}</TableHead>
-                <TableHead>{t('platform.settings.column.status')}</TableHead>
-                <TableHead>{t('platform.settings.column.actions')}</TableHead>
+                <TableHead>{t('common.status')}</TableHead>
+                <TableHead>{t('common.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -208,7 +208,7 @@ export function SettingsScreen({ client, twoFactorClient, rolesClient, session }
                       disabled={busyId === invitation.invitationId}
                       onClick={() => setRevokeTarget(invitation)}
                     >
-                      {t('platform.settings.action.revoke')}
+                      {t('common.revoke')}
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -282,7 +282,7 @@ export function SettingsScreen({ client, twoFactorClient, rolesClient, session }
               disabled={revokeTarget !== null && busyId === revokeTarget.invitationId}
               onClick={() => { if (revokeTarget !== null) void revoke(revokeTarget); }}
             >
-              {t('platform.settings.invite.revokeConfirm.confirm')}
+              {t('common.revoke')}
             </Button>
           </>
         }

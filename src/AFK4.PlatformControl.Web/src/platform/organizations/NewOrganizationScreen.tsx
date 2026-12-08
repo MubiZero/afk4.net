@@ -131,7 +131,7 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
         <CardContent>
           <LabeledInput label={t('platform.newOrganization.field.orgSlug')} hint={t('platform.newOrganization.field.orgSlugHint')}
             value={form.organizationSlug} onChange={v => { setSlugTouched(true); update('organizationSlug', v); }} required />
-          <LabeledInput label={t('platform.newOrganization.field.orgName')}
+          <LabeledInput label={t('common.title')}
             value={form.organizationName} onChange={v => setForm(current => ({
               ...current,
               organizationName: v,
@@ -146,7 +146,7 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
           <LabeledInput label={t('platform.newOrganization.field.branchSlug')} value={form.branchSlug} onChange={v => update('branchSlug', v)} required />
           <LabeledInput label={t('platform.newOrganization.field.branchName')} placeholder={t('platform.newOrganization.field.branchNamePlaceholder')}
             value={form.branchName} onChange={v => update('branchName', v)} required />
-          <LabeledInput label={t('platform.newOrganization.field.branchCity')} value={form.branchCity} onChange={v => update('branchCity', v)} required />
+          <LabeledInput label={t('common.city')} value={form.branchCity} onChange={v => update('branchCity', v)} required />
         </CardContent>
       </Card>
 

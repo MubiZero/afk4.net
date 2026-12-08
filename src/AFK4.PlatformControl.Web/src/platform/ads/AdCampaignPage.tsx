@@ -220,7 +220,7 @@ export function AdCampaignPage({ client, organizationsClient, campaignId, onBack
             disabled={pending || advertiserList === null}
             onClick={() => open({ kind: 'campaign', form: formFromCampaign(current) })}
           >
-            {t('platform.ads.edit')}
+            {t('common.edit')}
           </Button>
         </>
       }
@@ -233,7 +233,7 @@ export function AdCampaignPage({ client, organizationsClient, campaignId, onBack
         </CardHeader>
         <CardContent>
           <dl className="pc-passport-facts pc-ad-facts">
-            <Fact label={t('platform.ads.campaigns.column.state')}><Badge variant={phase.variant}>{phase.label}</Badge></Fact>
+            <Fact label={t('common.state')}><Badge variant={phase.variant}>{phase.label}</Badge></Fact>
             <CampaignFacts campaign={current} advertiser={advertiser} />
           </dl>
           {campaignPhase(current, new Date()) === 'nothingToShow' ? (
@@ -327,9 +327,9 @@ function CampaignFacts({ campaign, advertiser }: { campaign: AdCampaignDto; adve
   const notices = cardNotices(campaign.compliance);
   return (
     <>
-      <Fact label={t('platform.ads.campaign.field.category')}>{describeCategory(campaign.category, t)}</Fact>
+      <Fact label={t('common.category')}>{describeCategory(campaign.category, t)}</Fact>
       {permit !== null ? <Fact label={t('platform.ads.campaign.permit')}>{permit}</Fact> : null}
-      <Fact label={t('platform.ads.campaign.field.startsAt')}>{formatDate(campaign.startsAtUtc)}</Fact>
+      <Fact label={t('common.starts')}>{formatDate(campaign.startsAtUtc)}</Fact>
       <Fact label={t('platform.ads.campaign.field.endsAt')}>{formatDate(campaign.endsAtUtc)}</Fact>
       <Fact label={t('platform.ads.campaign.cities')}>
         {campaign.cities.length === 0 ? t('platform.ads.campaign.allCities') : campaign.cities.join(', ')}
@@ -384,7 +384,7 @@ function CreativesTable({ creatives, pending, onEdit, onModerate, onArchive }: {
         <TableRow>
           <TableHead>{t('platform.ads.creatives.column.creative')}</TableHead>
           <TableHead>{t('platform.ads.creatives.column.moderation')}</TableHead>
-          <TableHead>{t('platform.ads.column.actions')}</TableHead>
+          <TableHead>{t('common.actions')}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -425,7 +425,7 @@ function CreativesTable({ creatives, pending, onEdit, onModerate, onArchive }: {
                     label={t('platform.row.more', { name: creative.title })}
                     actions={[
                       ...(actions.includes('reject') ? [{ id: 'reject', label: t('common.reject'), disabled: pending, onSelect: () => onModerate(creative, 'reject') }] : []),
-                      ...(actions.includes('edit') && editable ? [{ id: 'edit', label: t('platform.ads.edit'), disabled: pending, onSelect: () => onEdit(creative) }] : []),
+                      ...(actions.includes('edit') && editable ? [{ id: 'edit', label: t('common.edit'), disabled: pending, onSelect: () => onEdit(creative) }] : []),
                       ...(actions.includes('archive') ? [{ id: 'archive', label: t('platform.ads.creative.archive'), danger: true, disabled: pending, onSelect: () => onArchive(creative) }] : [])
                     ]}
                   />

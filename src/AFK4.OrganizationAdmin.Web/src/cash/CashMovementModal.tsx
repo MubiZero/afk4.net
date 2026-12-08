@@ -48,7 +48,7 @@ export function CashMovementModal({
           disabled={busy}
           onChange={(event) => onChangeAmount(event.currentTarget.value)}
         />
-        <label htmlFor="cash-movement-reason">{t('op.cash.movement.reasonLabel')}</label>
+        <label htmlFor="cash-movement-reason">{t('common.reason')}</label>
         <input
           id="cash-movement-reason"
           value={reason}

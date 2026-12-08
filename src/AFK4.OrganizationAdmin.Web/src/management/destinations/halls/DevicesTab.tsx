@@ -333,7 +333,7 @@ export function DevicesTab({
   };
 
   const renameDevice = async () => {
-    const label = t('op.settings.devices.rename');
+    const label = t('common.rename');
     setBusy(true);
     onFeedback({ label, state: 'pending' });
     try {
@@ -395,7 +395,7 @@ export function DevicesTab({
             { key: 'device', header: t('op.settings.devices.device'), render: (device) => device.machineName || t('op.settings.devices.deviceFallback') },
             {
               key: 'status',
-              header: t('op.settings.devices.detail.status'),
+              header: t('common.status'),
               render: (device) => {
                 if (device.role === 'console') {
                   return <span className="mgmt-status-pair">{t('op.settings.devices.console')} · {t('op.settings.devices.console.noAgent')}</span>;
@@ -470,7 +470,7 @@ export function DevicesTab({
                 <Skeleton variant="text" lines={4} />
               ) : deviceDetail ? (
                 <div className="settings-device-detail-grid">
-                  <span><strong>{t('op.settings.devices.detail.status')}</strong><b>{deviceDetail.isOnline ? t('op.settings.devices.online') : t('op.settings.devices.offline')} · {deviceDetail.isLocked ? t('op.settings.devices.locked') : t('op.settings.devices.unlocked')}</b></span>
+                  <span><strong>{t('common.status')}</strong><b>{deviceDetail.isOnline ? t('op.settings.devices.online') : t('op.settings.devices.offline')} · {deviceDetail.isLocked ? t('op.settings.devices.locked') : t('op.settings.devices.unlocked')}</b></span>
                   <span><strong>{t('op.settings.devices.detail.heartbeat')}</strong><b>{formatTime(deviceDetail.lastHeartbeatAtUtc ?? '')}</b></span>
                   <span><strong>{t('op.settings.devices.detail.agent')}</strong><b>{deviceDetail.agentVersion || '—'}</b></span>
                   <span><strong>{t('op.settings.devices.detail.shell')}</strong><b>{deviceDetail.shellVersion || '—'}</b></span>
@@ -534,7 +534,7 @@ export function DevicesTab({
                 {canAssignDeviceSeat && <label>{t('op.settings.devices.displayName')}
                   <input value={displayName} disabled={busy} onChange={(event) => setDisplayName(event.currentTarget.value)} />
                 </label>}
-                {canAssignDeviceSeat && <Button disabled={busy || !displayName.trim()} onClick={() => void renameDevice()}>{t('op.settings.devices.rename')}</Button>}
+                {canAssignDeviceSeat && <Button disabled={busy || !displayName.trim()} onClick={() => void renameDevice()}>{t('common.rename')}</Button>}
                 {canRevokeDeviceCredential && <label>{t('op.settings.devices.removeReason')}
                   <input value={removeReason} disabled={busy} onChange={(event) => setRemoveReason(event.currentTarget.value)} />
                 </label>}

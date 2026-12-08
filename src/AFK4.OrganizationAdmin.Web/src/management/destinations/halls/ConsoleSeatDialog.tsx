@@ -36,10 +36,10 @@ export function ConsoleSeatDialog({
           <p className="ui-inline-error" role="alert">{t('op.settings.devices.console.noSeats')}</p>
         ) : (
           <div className="mgmt-form-grid">
-            <label>{t('op.settings.devices.console.seat')}
+            <label>{t('common.seat')}
               <Select value={seatId} disabled={busy} onChange={setSeatId} options={freeSeats.map((seat) => ({ value: seat.seatId, label: seat.label }))} />
             </label>
-            <label>{t('op.settings.devices.console.name')}
+            <label>{t('common.title')}
               <input
                 value={name}
                 maxLength={ConsoleSeatLimits.DisplayNameMax}

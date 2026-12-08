@@ -42,7 +42,7 @@ export function OrganizationHealthSection({ client, organizationId }: Props) {
         ) : (
           <>
             <dl className="pc-facts">
-              <Fact label={t('platform.organization.health.branches')} value={formatNumber(state.data.branchCount)} />
+              <Fact label={t('common.branches')} value={formatNumber(state.data.branchCount)} />
               <Fact label={t('platform.organization.health.devices')} value={formatNumber(state.data.deviceCount)} />
               <Fact label={t('platform.organization.health.activeStaff')} value={formatNumber(state.data.activeStaffUserCount)} />
               <Fact label={t('platform.organization.health.lastSignIn')} value={state.data.latestStaffSignInAtUtc !== null ? formatDate(state.data.latestStaffSignInAtUtc) : '—'} />
@@ -55,8 +55,8 @@ export function OrganizationHealthSection({ client, organizationId }: Props) {
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t('common.time')}</TableHead>
-                    <TableHead>{t('platform.organization.health.col.source')}</TableHead>
-                    <TableHead>{t('platform.organization.health.col.action')}</TableHead>
+                    <TableHead>{t('common.source')}</TableHead>
+                    <TableHead>{t('common.action')}</TableHead>
                     <TableHead>{t('platform.organization.health.col.outcome')}</TableHead>
                     <TableHead>{t('platform.organization.health.col.message')}</TableHead>
                   </TableRow>

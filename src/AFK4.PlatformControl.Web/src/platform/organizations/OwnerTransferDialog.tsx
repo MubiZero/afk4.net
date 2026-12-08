@@ -63,7 +63,7 @@ export function OwnerTransferDialog({ client, organizationId, onClose, onTransfe
           <Input id="owner-email" type="email" value={newOwnerEmail} onChange={event => setNewOwnerEmail(event.target.value)} />
         </Field>
         {emailBlocked.hint}
-        <Field label={t('platform.organization.ownerTransferDialog.reason')} htmlFor="owner-reason">
+        <Field label={t('common.reason')} htmlFor="owner-reason">
           <Input id="owner-reason" value={reason} onChange={event => setReason(event.target.value)} />
         </Field>
       </div>

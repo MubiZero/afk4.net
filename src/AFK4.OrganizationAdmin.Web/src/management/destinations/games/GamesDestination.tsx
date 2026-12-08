@@ -194,7 +194,7 @@ export function GamesDestination({ backend, session, onDirtyChange }: Destinatio
             },
             {
               key: 'name',
-              header: t('op.games.col.name'),
+              header: t('common.game'),
               render: (game) => (
                 <span className="games-name">
                   <strong>{game.name}</strong>
@@ -202,7 +202,7 @@ export function GamesDestination({ backend, session, onDirtyChange }: Destinatio
                 </span>
               )
             },
-            { key: 'launch', header: t('op.games.col.launch'), render: (game) => launchSummary(game, kindLabel) },
+            { key: 'launch', header: t('common.launch'), render: (game) => launchSummary(game, kindLabel) },
             {
               key: 'status',
               header: t('op.games.col.status'),
@@ -334,7 +334,7 @@ export function GamesDestination({ backend, session, onDirtyChange }: Destinatio
               {!form.catalogGameId && (
                 <>
                   <label>
-                    {t('op.games.field.genre')}
+                    {t('common.genre')}
                     <input value={form.genre} maxLength={GameLibraryLimits.MaxGenreLength} disabled={!canManage} onChange={(event) => setForm({ ...form, genre: event.target.value })} />
                   </label>
                   <label>

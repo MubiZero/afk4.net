@@ -165,7 +165,7 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
               <TableHead>{t('platform.updates.col.channel')}</TableHead>
               <TableHead>{t('platform.updates.col.state')}</TableHead>
               <TableHead>{t('platform.updates.col.created')}</TableHead>
-              <TableHead>{t('platform.updates.col.actions')}</TableHead>
+              <TableHead>{t('common.actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -210,7 +210,7 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
           <>
             <Button variant="outline" disabled={publishing} onClick={() => setPublishTarget(null)}>{t('common.cancel')}</Button>
             <Button disabled={publishing} onClick={() => { if (publishTarget !== null) void publish(publishTarget); }}>
-              {publishing ? t('common.saving') : t('platform.updates.publish.action')}
+              {publishing ? t('common.saving') : t('common.publish')}
             </Button>
           </>
         }
@@ -222,7 +222,7 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
         description={rolloutAction === null ? undefined : t(ROLLOUT_ACTION_COPY[rolloutAction.next].body)}
         confirmLabel={rolloutAction === null ? '' : t(ROLLOUT_ACTION_COPY[rolloutAction.next].confirm)}
         cancelLabel={t('common.cancel')}
-        reasonLabel={t('platform.updates.rollout.reasonLabel')}
+        reasonLabel={t('common.reason')}
         destructive={rolloutAction?.next !== 'active'}
         pending={changingRollout}
         onConfirm={reason => { if (rolloutAction !== null) void changeRolloutState(rolloutAction, reason); }}
@@ -302,7 +302,7 @@ function PackageRowActions({ row, rollout, rolloutsKnown, canManagePackages, can
   const primary = canManagePackages && row.state === 'registered'
     ? <Button size="sm" variant="outline" onClick={onValidate}>{t('platform.updates.package.validate')}</Button>
     : canManageRollouts && rolloutsKnown && row.state === 'validated' && rollout === undefined
-      ? <Button size="sm" variant="outline" onClick={onPublish}>{t('platform.updates.publish.action')}</Button>
+      ? <Button size="sm" variant="outline" onClick={onPublish}>{t('common.publish')}</Button>
       : liveRollout !== undefined
         ? liveRollout.state === 'active'
           ? <Button size="sm" variant="outline" onClick={() => onRollout({ rollout: liveRollout, next: 'paused' })}>{t('platform.updates.rollout.pause')}</Button>
@@ -435,8 +435,8 @@ function StateDialog({ target, onOpenChange, client, onSaved }: {
       onClose={() => onOpenChange(false)}
     >
       <form className="mgmt-form" onSubmit={submit}>
-        <NativeField label={t('platform.updates.field.reason')} name="reason">
-          <Textarea aria-label={t('platform.updates.field.reason')} value={reason} onChange={event => setReason(event.target.value)} required />
+        <NativeField label={t('common.reason')} name="reason">
+          <Textarea aria-label={t('common.reason')} value={reason} onChange={event => setReason(event.target.value)} required />
         </NativeField>
         <div className="mgmt-form-actions">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>

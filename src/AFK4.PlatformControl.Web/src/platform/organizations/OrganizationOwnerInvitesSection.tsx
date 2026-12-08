@@ -111,7 +111,7 @@ export function OrganizationOwnerInvitesSection({ client, organizationId, branch
       <CardHeader><CardTitle>{t('platform.organization.section.invites')}</CardTitle></CardHeader>
       <CardContent>
         <div>
-          <Field label={t('platform.organization.invites.branch')}>
+          <Field label={t('common.branch')}>
             <Select
               value={branchId}
               onChange={setBranchId}
@@ -162,7 +162,7 @@ export function OrganizationOwnerInvitesSection({ client, organizationId, branch
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('platform.organization.invites.colStatus')}</TableHead>
+                <TableHead>{t('common.status')}</TableHead>
                 <TableHead>{t('platform.organization.invites.colCode')}</TableHead>
                 <TableHead>{t('platform.organization.invites.colOwner')}</TableHead>
                 <TableHead>{t('platform.organization.invites.colExpires')}</TableHead>
@@ -211,7 +211,7 @@ export function OrganizationOwnerInvitesSection({ client, organizationId, branch
         title={t('platform.organization.invites.revokeTitle')}
         confirmLabel={t('platform.organization.invites.revokeConfirm')}
         cancelLabel={t('common.cancel')}
-        reasonLabel={t('platform.organization.invites.revokeReason')}
+        reasonLabel={t('common.reason')}
         destructive
         pending={revoking}
         onConfirm={reason => void revoke(reason)}

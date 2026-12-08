@@ -64,7 +64,7 @@ export function InvoicesTab({ client, canManage = true }: { client: InvoicesApi;
         onChange={event => setQuery(event.target.value)}
       />
       <Select
-        aria-label={t('platform.billing.column.status')}
+        aria-label={t('common.status')}
         value={status}
         onChange={setStatus}
         options={INVOICE_STATUS_FILTERS.map(value => ({
@@ -97,9 +97,9 @@ export function InvoicesTab({ client, canManage = true }: { client: InvoicesApi;
               <TableHead>{t('platform.billing.column.organization')}</TableHead>
               <TableHead>{t('platform.billing.column.kind')}</TableHead>
               <TableHead className="ui-num">{t('common.amount')}</TableHead>
-              <TableHead>{t('platform.billing.column.status')}</TableHead>
-              <TableHead>{t('platform.billing.column.due')}</TableHead>
-              <TableHead>{t('platform.billing.column.actions')}</TableHead>
+              <TableHead>{t('common.status')}</TableHead>
+              <TableHead>{t('common.due')}</TableHead>
+              <TableHead>{t('common.actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -137,7 +137,7 @@ export function InvoicesTab({ client, canManage = true }: { client: InvoicesApi;
         title={action?.kind === 'void' ? t('platform.billing.void.title') : t('platform.billing.markPaid.title')}
         confirmLabel={action?.kind === 'void' ? t('platform.billing.void.confirm') : t('platform.billing.markPaid.confirm')}
         cancelLabel={t('common.cancel')}
-        reasonLabel={action?.kind === 'void' ? t('platform.billing.void.reason') : t('platform.billing.markPaid.reference')}
+        reasonLabel={action?.kind === 'void' ? t('common.reason') : t('platform.billing.markPaid.reference')}
         // Аннулирование требует причины — она уходит в журнал. Референс платежа подписан
         // «необязательно», и кнопка не должна требовать его вопреки собственной подписи.
         reasonRequired={action?.kind === 'void'}

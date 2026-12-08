@@ -136,7 +136,7 @@ export function StockLevelsWorkspace({
   const summary = summarize(items);
   const orderItems = items.filter((i) => stockStatus(i) !== 'ok');
   const filters: { value: FilterMode; label: string; count: number }[] = [
-    { value: 'all', label: t('op.stock.filter.all'), count: items.length },
+    { value: 'all', label: t('common.all'), count: items.length },
     { value: 'low', label: t('op.stock.status.low'), count: summary.lowCount },
     { value: 'out', label: t('op.stock.status.out'), count: summary.outCount },
   ];
@@ -174,7 +174,7 @@ export function StockLevelsWorkspace({
           <div className="metrics">
             <span>{t('op.stock.col.qty')}</span>
             <span>{t('op.stock.col.cost')}</span>
-            <span>{t('op.stock.col.price')}</span>
+            <span>{t('common.price')}</span>
             <span>{t('op.stock.col.value')}</span>
             <span />
           </div>

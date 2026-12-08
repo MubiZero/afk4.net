@@ -184,7 +184,7 @@ function OfflineShift({ desk }: { desk: OfflineDesk }) {
             />
           </label>
           <label className="offline-seat-field">
-            {t('op.offline.cash.noteLabel')}
+            {t('common.note')}
             <input value={note} disabled={busy} onChange={(event) => setNote(event.currentTarget.value)} />
           </label>
           <Button variant={isOpen && confirming ? 'danger' : 'primary'} block disabled={busy || amount.trim() === ''} onClick={() => void submit()}>

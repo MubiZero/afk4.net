@@ -183,9 +183,9 @@ export function BookingDrawer(props: BookingDrawerProps) {
           </div>
         ) : (
           <div className="booking-field">
-            <span>{t('op.booking.create.seat')}</span>
+            <span>{t('common.seat')}</span>
             <Select
-              aria-label={t('op.booking.create.seat')}
+              aria-label={t('common.seat')}
               value={draft.seatId}
               placeholder={t('op.booking.create.seatNone')}
               disabled={busy || allSeats.length === 0}
@@ -347,7 +347,7 @@ export function BookingDrawer(props: BookingDrawerProps) {
   if (selected.state === 'pending' && selected.respondByMs !== null) {
     facts.push({ label: t('op.booking.detail.respondBy'), value: formatTime(new Date(selected.respondByMs).toISOString()) });
   }
-  facts.push({ label: t('op.booking.detail.source'), value: selected.source === 'online' ? t('op.booking.source.online') : t('op.booking.source.operator') });
+  facts.push({ label: t('common.source'), value: selected.source === 'online' ? t('op.booking.source.online') : t('op.booking.source.operator') });
   // Комментарий — только когда он есть: «без комментария» строкой было шумом у каждой брони.
   if (selected.note) {
     facts.push({ label: t('op.booking.detail.comment'), value: selected.note });

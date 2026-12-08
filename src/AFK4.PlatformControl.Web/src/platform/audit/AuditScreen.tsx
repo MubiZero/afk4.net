@@ -75,7 +75,7 @@ export function AuditScreen({ client, organizationsClient, filters, onFiltersCha
           <Input value={draft.organizationId} onChange={e => setDraft({ ...draft, organizationId: e.target.value.trim() })} onBlur={() => change({})} onKeyDown={e => { if (e.key === 'Enter') change({}); }} />
         )}
       </Field>
-      <Field label={t('platform.audit.action')}><Input value={draft.action} onChange={e => setDraft({ ...draft, action: e.target.value })} onBlur={() => { if (draft.action !== filters.action) change({}); }} onKeyDown={e => { if (e.key === 'Enter') change({}); }} /></Field>
+      <Field label={t('common.action')}><Input value={draft.action} onChange={e => setDraft({ ...draft, action: e.target.value })} onBlur={() => { if (draft.action !== filters.action) change({}); }} onKeyDown={e => { if (e.key === 'Enter') change({}); }} /></Field>
       {/* Исходов ровно три, и писались они руками по-английски: опечатка давала пустой журнал
           без единого намёка, что дело в фильтре. */}
       <Field label={t('platform.audit.outcome')}>
@@ -98,7 +98,7 @@ export function AuditScreen({ client, organizationsClient, filters, onFiltersCha
         ? <EmptyState message={t('state.empty.filtered')} next={{ label: t('state.empty.resetFilter'), onClick: () => onFiltersChange(NO_FILTERS) }} />
         : <EmptyState message={t('platform.audit.empty')} next="calm" />)
       : <Table><TableHeader><TableRow>
-          <TableHead>{t('common.time')}</TableHead><TableHead>{t('platform.audit.organization')}</TableHead><TableHead>{t('platform.audit.action')}</TableHead><TableHead>{t('platform.audit.target')}</TableHead><TableHead>{t('platform.audit.outcome')}</TableHead><TableHead>{t('platform.audit.source')}</TableHead>
+          <TableHead>{t('common.time')}</TableHead><TableHead>{t('platform.audit.organization')}</TableHead><TableHead>{t('common.action')}</TableHead><TableHead>{t('common.target')}</TableHead><TableHead>{t('platform.audit.outcome')}</TableHead><TableHead>{t('common.source')}</TableHead>
         </TableRow></TableHeader><TableBody>{(state.data.records ?? []).map(record => <TableRow key={record.auditRecordId}>
           <TableCell className="ui-num">{formatDate(record.createdAtUtc)}</TableCell><TableCell>{record.organizationName ?? <code>{record.organizationId}</code>}</TableCell><TableCell><AuditAction action={record.action} /></TableCell><TableCell>{auditTargetLabel(record.targetType, t)}</TableCell><TableCell><Badge variant={auditOutcomeVariant(record.outcome)}>{auditOutcomeLabel(record.outcome, t)}</Badge></TableCell><TableCell>{auditSourceLabel(record.sourceApp, t)}</TableCell>
         </TableRow>)}</TableBody></Table>}

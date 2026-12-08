@@ -182,7 +182,7 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
                 <TableHead>{t('platform.announcements.column.audience')}</TableHead>
                 <TableHead>{t('platform.announcements.column.status')}</TableHead>
                 <TableHead>{t('platform.announcements.column.reach')}</TableHead>
-                <TableHead>{t('platform.announcements.column.actions')}</TableHead>
+                <TableHead>{t('common.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -216,17 +216,17 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
                     <span className="pc-cell-actions">
                       {announcement.status === 'draft' ? (
                         <Button size="sm" variant="outline" disabled={pending} onClick={() => setPublishTarget(announcement)}>
-                          {t('platform.announcements.publish')}
+                          {t('common.publish')}
                         </Button>
                       ) : announcement.status === 'published' ? (
                         <Button size="sm" variant="outline" disabled={pending} onClick={() => setDraft(draftFrom(announcement))}>
-                          {t('platform.announcements.edit')}
+                          {t('common.edit')}
                         </Button>
                       ) : null}
                       <RowActions
                         label={t('platform.row.more', { name: announcement.title })}
                         actions={[
-                          ...(announcement.status === 'draft' ? [{ id: 'edit', label: t('platform.announcements.edit'), disabled: pending, onSelect: () => setDraft(draftFrom(announcement)) }] : []),
+                          ...(announcement.status === 'draft' ? [{ id: 'edit', label: t('common.edit'), disabled: pending, onSelect: () => setDraft(draftFrom(announcement)) }] : []),
                           ...(announcement.status === 'published' ? [{ id: 'withdraw', label: t('platform.announcements.withdraw'), danger: true, disabled: pending, onSelect: () => setWithdrawTarget(announcement) }] : [])
                         ]}
                       />
@@ -319,7 +319,7 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
             : t(publishTarget.severity === 'info'
               ? 'platform.announcements.publishConfirm.bodyNoEmail'
               : 'platform.announcements.publishConfirm.bodyWithEmail')}
-          confirmLabel={t('platform.announcements.publish')}
+          confirmLabel={t('common.publish')}
           cancelLabel={t('common.cancel')}
           pending={pending}
           onConfirm={() => {

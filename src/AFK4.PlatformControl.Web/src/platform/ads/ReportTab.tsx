@@ -122,8 +122,8 @@ function ReportTable({ rows, formatNumber }: {
           <TableHead>{t('platform.ads.report.column.campaign')}</TableHead>
           <TableHead>{t('platform.ads.report.column.creative')}</TableHead>
           <TableHead>{t('platform.ads.report.column.club')}</TableHead>
-          <TableHead>{t('platform.ads.report.column.branch')}</TableHead>
-          <TableHead>{t('platform.ads.report.column.city')}</TableHead>
+          <TableHead>{t('common.branch')}</TableHead>
+          <TableHead>{t('common.city')}</TableHead>
           <TableHead className="ui-num">{t('platform.ads.report.column.impressions')}</TableHead>
           <TableHead className="ui-num">{t('platform.ads.report.column.seconds')}</TableHead>
         </TableRow>

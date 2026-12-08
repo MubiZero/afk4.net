@@ -106,7 +106,7 @@ export function ReviewItem({ review, actions }: { review: BranchReviewDto; actio
           />
           <div className="reviews-editor-actions">
             <Button type="submit" variant="primary" size="sm" disabled={busy || mode.draft.trim() === ''}>
-              {t('op.reviews.reply.send')}
+              {t('common.publish')}
             </Button>
             <Button size="sm" disabled={busy} onClick={() => setMode({ kind: 'idle' })}>
               {t('common.cancel')}

@@ -47,7 +47,7 @@ export function OrganizationDynamicsTab({ client, organizationId, branches }: {
   return (
     <div className="pc-analytics">
       {branches.length > 1 ? (
-        <Field label={i18n.t('platform.dynamics.branch.label')}>
+        <Field label={i18n.t('common.branch')}>
           <Select
             value={branchId}
             onChange={setSelectedBranchId}

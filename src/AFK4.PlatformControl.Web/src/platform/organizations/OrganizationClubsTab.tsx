@@ -54,7 +54,7 @@ export function OrganizationClubsTab({ client, organizationsClient, organization
   // счётчик стоял браузерным шрифтом вплотную к кнопке.
   const header = (
     <CardToolbar hint={limits.maxBranches !== null ? t('platform.organization.branches.usage', { current: branches.length, limit: limits.maxBranches }) : undefined}>
-      {canAddBranch ? <Button variant="outline" size="sm" onClick={() => setAddOpen(true)}>{t('platform.organization.branches.add')}</Button> : null}
+      {canAddBranch ? <Button variant="outline" size="sm" onClick={() => setAddOpen(true)}>{t('common.addBranch')}</Button> : null}
     </CardToolbar>
   );
 

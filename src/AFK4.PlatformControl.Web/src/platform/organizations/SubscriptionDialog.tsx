@@ -122,7 +122,7 @@ export function SubscriptionDialog({ client, plansClient, organizationId, subscr
           />
         </Field>
 
-        <Field label={t('platform.organization.subscriptionForm.status')} htmlFor="subscription-status">
+        <Field label={t('common.status')} htmlFor="subscription-status">
           <Select
             id="subscription-status"
             value={form.status}

@@ -105,7 +105,7 @@ export function BillingDestination({
             {subscription.status === 'ready' && (
               <dl className="network-billing-grid">
                 <Field
-                  label={t('op.network.billing.status')}
+                  label={t('common.status')}
                   value={
                     <span className={`ui-chip ui-chip--status ${subscriptionStatusTone(subscription.data.status)}`}>
                       {subscriptionStatusLabelKey(subscription.data.status)
@@ -141,9 +141,9 @@ export function BillingDestination({
                 <div className="ctable-head" style={{ gridTemplateColumns: INVOICES_GRID }} aria-hidden="true">
                   <span>{t('op.network.billing.col.number')}</span>
                   <span>{t('op.network.billing.col.issued')}</span>
-                  <span>{t('op.network.billing.col.due')}</span>
+                  <span>{t('common.due')}</span>
                   <span>{t('common.amount')}</span>
-                  <span>{t('op.network.billing.col.status')}</span>
+                  <span>{t('common.status')}</span>
                 </div>
                 <div className="ctable-body">
                   {invoices.data.map((inv) => (

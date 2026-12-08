@@ -107,7 +107,7 @@ export function ModerationDialog({ mode, creative, advertiserName, category, pen
         ) : (
           <div className="mgmt-form">
             <Field
-              label={t('platform.ads.moderation.reason')}
+              label={t('common.reason')}
               htmlFor={REASON_ID}
               hint={t('platform.ads.moderation.reasonHint')}
               error={reasonTooLong ? t('platform.ads.error.reasonTooLong', { max: AdLimits.ReasonMax }) : undefined}

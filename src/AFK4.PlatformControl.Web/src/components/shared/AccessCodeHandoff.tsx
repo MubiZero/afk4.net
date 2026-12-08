@@ -41,13 +41,13 @@ export function AccessCodeHandoff({ code, activationUrl, idPrefix }: {
         <Input id={`${idPrefix}-link`} readOnly value={activationUrl} onFocus={event => event.currentTarget.select()} />
       </Field>
       <Button onClick={() => void copy('link', activationUrl)}>
-        {copied === 'link' ? t('platform.inviteCode.copied') : t('platform.inviteCode.copyLink')}
+        {copied === 'link' ? t('common.copied') : t('platform.inviteCode.copyLink')}
       </Button>
       <Field label={t('platform.inviteCode.code')} htmlFor={`${idPrefix}-code`}>
         <Input id={`${idPrefix}-code`} readOnly value={code} onFocus={event => event.currentTarget.select()} />
       </Field>
       <Button variant="outline" onClick={() => void copy('code', code)}>
-        {copied === 'code' ? t('platform.inviteCode.copied') : t('platform.inviteCode.copyCode')}
+        {copied === 'code' ? t('common.copied') : t('platform.inviteCode.copyCode')}
       </Button>
       {failed ? <p role="alert" className="mgmt-drawer-hint">{t('platform.inviteCode.copyFailed')}</p> : null}
     </>

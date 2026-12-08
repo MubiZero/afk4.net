@@ -131,7 +131,7 @@ export function OrganizationInvoicesSection({ client, organizationId, canManage 
         title={action?.kind === 'void' ? t('platform.billing.void.title') : t('platform.billing.markPaid.title')}
         confirmLabel={action?.kind === 'void' ? t('platform.billing.void.confirm') : t('platform.billing.markPaid.confirm')}
         cancelLabel={t('common.cancel')}
-        reasonLabel={action?.kind === 'void' ? t('platform.billing.void.reason') : t('platform.billing.markPaid.reference')}
+        reasonLabel={action?.kind === 'void' ? t('common.reason') : t('platform.billing.markPaid.reference')}
         // Причина аннулирования уходит в журнал и потому обязательна; референс платежа подписан
         // «необязательно» и требовать его нельзя.
         reasonRequired={action?.kind === 'void'}

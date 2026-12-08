@@ -88,11 +88,11 @@ export function GameFormDialog({ mode, form, pending, error, onChange, onSubmit,
       <div className="mgmt-form">
         {error ? <Alert spaced icon>{error}</Alert> : null}
 
-        <Field label={t('platform.games.field.name')} htmlFor={FIELD_IDS.name} error={errorOf('name')}>
+        <Field label={t('common.title')} htmlFor={FIELD_IDS.name} error={errorOf('name')}>
           <Input {...controlProps('name')} value={form.name} onChange={event => onChange({ ...form, name: event.target.value })} />
         </Field>
 
-        <Field label={t('platform.games.field.description')} htmlFor={FIELD_IDS.description} error={errorOf('description')}>
+        <Field label={t('common.description')} htmlFor={FIELD_IDS.description} error={errorOf('description')}>
           <Textarea
             {...controlProps('description')}
             rows={3}
@@ -102,7 +102,7 @@ export function GameFormDialog({ mode, form, pending, error, onChange, onSubmit,
         </Field>
 
         <div className="mgmt-form-grid">
-          <Field label={t('platform.games.field.genre')} htmlFor={FIELD_IDS.genre} error={errorOf('genre')}>
+          <Field label={t('common.genre')} htmlFor={FIELD_IDS.genre} error={errorOf('genre')}>
             <Input {...controlProps('genre')} value={form.genre} onChange={event => onChange({ ...form, genre: event.target.value })} />
           </Field>
           <Field label={t('platform.games.field.age')} htmlFor="game-age">
@@ -191,7 +191,7 @@ export function GameFormDialog({ mode, form, pending, error, onChange, onSubmit,
 
         <label className="pc-check-row">
           <Switch checked={form.isPublished} onCheckedChange={checked => onChange({ ...form, isPublished: checked })} />
-          {t('platform.games.field.publish')}
+          {t('common.publish')}
         </label>
         <p className="mgmt-drawer-hint">{t('platform.games.field.publishHint')}</p>
       </div>

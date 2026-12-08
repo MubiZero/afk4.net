@@ -213,7 +213,7 @@ export function ClientPassport({ client, organization, access, onUpdated }: Prop
         )}
         subtitle={`${t('platform.organization.passport.branchCount', { count: organization.branches.length })}${cities.length > 0 ? ` · ${cities.join(', ')}` : ''}`}
         menu={menuActions.length > 0 ? { label: t('platform.organization.passport.more'), actions: menuActions } : undefined}
-        figure={{ label: t('platform.organization.passport.price'), value: priceValue, hint: nextInvoiceHint }}
+        figure={{ label: t('common.price'), value: priceValue, hint: nextInvoiceHint }}
       >
         {somethingFailed ? (
           <PartialFailure
@@ -252,7 +252,7 @@ export function ClientPassport({ client, organization, access, onUpdated }: Prop
         description={statusTarget === 'deletion_pending' ? t('platform.organization.passport.offboardBody') : undefined}
         confirmLabel={t('platform.organization.statusForm.confirm')}
         cancelLabel={t('common.cancel')}
-        reasonLabel={statusTarget !== 'active' ? t('platform.organization.statusForm.reason') : undefined}
+        reasonLabel={statusTarget !== 'active' ? t('common.reason') : undefined}
         destructive={statusTarget !== 'active'}
         pending={statusPending}
         onConfirm={reason => void applyStatus(reason)}

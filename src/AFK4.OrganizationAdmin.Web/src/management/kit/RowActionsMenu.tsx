@@ -6,5 +6,5 @@ import type { RowAction } from './types';
 // Здесь только подпись по умолчанию из каталога Панели.
 export function RowActionsMenu({ actions, ariaLabel, size }: { actions: RowAction[]; ariaLabel?: string; size?: 'sm' | 'md' }) {
   const { t } = useI18n();
-  return <RowActions actions={actions} label={ariaLabel ?? t('op.management.crud.rowMenu')} size={size} />;
+  return <RowActions actions={actions} label={ariaLabel ?? t('common.actions')} size={size} />;
 }

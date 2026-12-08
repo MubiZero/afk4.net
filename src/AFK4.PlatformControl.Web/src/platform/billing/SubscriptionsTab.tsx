@@ -30,7 +30,7 @@ export function SubscriptionsTab({ client }: { client: SubscriptionsApi }) {
         onChange={event => setQuery(event.target.value)}
       />
       <Select
-        aria-label={t('platform.billing.column.status')}
+        aria-label={t('common.status')}
         value={status}
         onChange={setStatus}
         options={SUBSCRIPTION_STATUS_FILTERS.map(value => ({
@@ -60,7 +60,7 @@ export function SubscriptionsTab({ client }: { client: SubscriptionsApi }) {
             <TableRow>
               <TableHead>{t('platform.billing.column.organization')}</TableHead>
               <TableHead>{t('platform.billing.column.plan')}</TableHead>
-              <TableHead>{t('platform.billing.column.status')}</TableHead>
+              <TableHead>{t('common.status')}</TableHead>
               <TableHead className="ui-num">{t('common.amount')}</TableHead>
               <TableHead>{t('platform.billing.column.interval')}</TableHead>
               <TableHead>{t('platform.billing.column.periodEnd')}</TableHead>

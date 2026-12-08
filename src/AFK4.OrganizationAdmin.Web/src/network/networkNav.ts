@@ -17,7 +17,7 @@ export interface NetworkDestination {
 export const networkDestinations: readonly NetworkDestination[] = [
   {
     id: 'branches',
-    labelKey: 'op.network.dest.branches',
+    labelKey: 'common.branches',
     Icon: Building2,
     permissions: [permissionNames.viewBranches]
   },

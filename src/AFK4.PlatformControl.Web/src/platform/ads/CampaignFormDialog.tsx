@@ -96,7 +96,7 @@ export function CampaignFormDialog({ mode, form, advertisers, organizationsClien
         </Field>
 
         <Field
-          label={t('platform.ads.campaign.field.category')}
+          label={t('common.category')}
           htmlFor={FIELD_IDS.category}
           hint={t('platform.ads.campaign.field.categoryHint')}
           error={errorOf('category')}
@@ -132,7 +132,7 @@ export function CampaignFormDialog({ mode, form, advertisers, organizationsClien
         ) : null}
 
         <div className="mgmt-form-grid">
-          <Field label={t('platform.ads.campaign.field.startsAt')} htmlFor={FIELD_IDS.startsAt} error={errorOf('startsAt')}>
+          <Field label={t('common.starts')} htmlFor={FIELD_IDS.startsAt} error={errorOf('startsAt')}>
             <Input
               {...controlProps('startsAt')}
               type="datetime-local"

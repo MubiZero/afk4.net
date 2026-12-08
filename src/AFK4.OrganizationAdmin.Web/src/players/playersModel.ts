@@ -161,7 +161,7 @@ export type ClientSegmentCounts = Record<ClientSegmentId, number>;
 export function buildClientSegments(clients: PlayerClientItem[], t: TFunc, counts?: ClientSegmentCounts): ClientSegment[] {
   const ids: ClientSegmentId[] = ['all', 'debt', 'inactive'];
   const labels: Record<ClientSegmentId, MessageKey> = {
-    all: 'op.players.segments.all',
+    all: 'common.all',
     debt: 'op.players.segments.debt',
     inactive: 'op.players.segments.inactive'
   };

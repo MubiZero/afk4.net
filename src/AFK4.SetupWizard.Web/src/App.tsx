@@ -403,8 +403,8 @@ export function App() {
             <button
               type="button"
               className="wizard-window-control"
-              aria-label={t('setup.wizard.titlebar.minimize')}
-              title={t('setup.wizard.titlebar.minimize')}
+              aria-label={t('common.minimize')}
+              title={t('common.minimize')}
               onClick={() => postHostWindowCommand('minimize')}
             >
               <MinimizeIcon />
@@ -415,12 +415,12 @@ export function App() {
               aria-label={
                 isMaximized
                   ? t('setup.wizard.titlebar.restore')
-                  : t('setup.wizard.titlebar.maximize')
+                  : t('common.maximize')
               }
               title={
                 isMaximized
                   ? t('setup.wizard.titlebar.restore')
-                  : t('setup.wizard.titlebar.maximize')
+                  : t('common.maximize')
               }
               onClick={() => postHostWindowCommand('toggleMaximize')}
             >

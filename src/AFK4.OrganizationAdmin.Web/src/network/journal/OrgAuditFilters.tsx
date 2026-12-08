@@ -55,11 +55,11 @@ export function OrgAuditFilters({ range, onRangeChange, onApply, onReset, onExpo
           toLabel={t('op.network.journal.range.to')}
         />
         <label>
-          {t('op.network.journal.filter.action')}
+          {t('common.action')}
           <input value={action} onChange={(e) => setAction(e.currentTarget.value)} />
         </label>
         <label>
-          {t('op.network.journal.filter.targetType')}
+          {t('common.targetType')}
           <input value={targetType} onChange={(e) => setTargetType(e.currentTarget.value)} />
         </label>
         <label>
@@ -68,7 +68,7 @@ export function OrgAuditFilters({ range, onRangeChange, onApply, onReset, onExpo
             value={outcome}
             onChange={setOutcome}
             options={[
-              { value: 'all', label: t('op.network.journal.outcome.all') },
+              { value: 'all', label: t('common.all') },
               { value: 'Succeeded', label: t('op.network.journal.outcome.succeeded') },
               { value: 'Denied', label: t('op.network.journal.outcome.denied') }
             ]}

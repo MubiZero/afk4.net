@@ -135,7 +135,7 @@ export function billingModeOptions(t: TFunc): Array<{ id: SessionBillingModeId; 
 
 export function mapFilterOptions(t: TFunc): Array<{ id: MapFilterId; label: string }> {
   return [
-    { id: 'all', label: t('op.helper.zone.filter.all') },
+    { id: 'all', label: t('common.all') },
     { id: 'ready', label: t('op.helper.zone.filter.ready') },
     { id: 'active', label: t('op.helper.zone.filter.active') },
     { id: 'endingSoon', label: t('op.helper.zone.filter.endingSoon') },
@@ -1094,7 +1094,7 @@ export function auditActionLabel(action: string, t: TFunc): string {
 export function auditActorLabel(record: AuditRecordDto, backend: OperatorBackendContext | null, t: TFunc): string {
   const actorStaffUserId = record.actorStaffUserId ?? '';
   if (!actorStaffUserId) {
-    return t('op.helper.audit.system');
+    return t('common.system');
   }
 
   if (backend !== null && backend.session.staffUserId.toLowerCase() === actorStaffUserId.toLowerCase()) {

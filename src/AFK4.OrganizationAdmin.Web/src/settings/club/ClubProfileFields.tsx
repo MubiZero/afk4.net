@@ -78,7 +78,7 @@ export function ClubProfileFields({ form, brand, currencyCode, backend, disabled
             <label className="club-identity-name">{t('op.settings.profile.clubName')}
               <input value={form.name} disabled={disabled} onChange={(e) => onField('name', e.currentTarget.value)} />
             </label>
-            <label className="club-identity-desc">{t('op.club.field.description')}
+            <label className="club-identity-desc">{t('common.description')}
               <textarea value={form.description} placeholder={t('op.club.ph.description')} disabled={disabled} onChange={(e) => onField('description', e.currentTarget.value)} />
             </label>
             <label className="club-logo-field club-identity-logo">{t('op.club.field.logo')}
@@ -123,10 +123,10 @@ export function ClubProfileFields({ form, brand, currencyCode, backend, disabled
 
           <div className="mgmt-section-title"><span>{t('op.club.section.contacts')}</span></div>
           <div className="club-field-grid">
-            <label>{t('op.settings.profile.city')}
+            <label>{t('common.city')}
               <input value={form.city} placeholder={t('op.club.ph.city')} disabled={disabled} onChange={(e) => onField('city', e.currentTarget.value)} />
             </label>
-            <label>{t('op.club.field.address')}
+            <label>{t('common.address')}
               <input value={form.address} placeholder={t('op.club.ph.address')} disabled={disabled} onChange={(e) => onField('address', e.currentTarget.value)} />
             </label>
             <label>{t('op.club.field.phone')}
@@ -211,13 +211,13 @@ export function ClubProfileFields({ form, brand, currencyCode, backend, disabled
 
           <div className="mgmt-section-title"><span>{t('op.club.section.settings')}</span></div>
           <div className="club-field-grid">
-            <label>{t('op.club.field.timezone')}
+            <label>{t('common.timezone')}
               <Select value={form.timeZone} disabled={disabled} onChange={(timeZone) => onField('timeZone', timeZone)} options={TIME_ZONES.map((tz) => ({ value: tz, label: tz }))} />
             </label>
             <label>{t('op.club.field.locale')}
               <Select value={form.locale} disabled={disabled} onChange={(locale) => onField('locale', locale)} options={LOCALES.map((l) => ({ value: l.value, label: t(l.key) }))} />
             </label>
-            <label>{t('op.settings.profile.currency')}
+            <label>{t('common.currency')}
               <input value={currencyCode} readOnly />
             </label>
           </div>

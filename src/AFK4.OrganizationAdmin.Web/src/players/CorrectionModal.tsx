@@ -97,7 +97,7 @@ export function CorrectionModal({
           onChange={(event) => onChangeAmount(event.currentTarget.value)}
         />
 
-        <label htmlFor="correction-reason">{t('op.players.correction.reasonLabel')}</label>
+        <label htmlFor="correction-reason">{t('common.reason')}</label>
         <input
           id="correction-reason"
           value={reason}

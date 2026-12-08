@@ -139,7 +139,7 @@ export function StaffScreen({
         {/* Работа экрана — пригласить, а не уйти с него: пока никого нет, главное действие здесь. */}
         <Button type="submit" variant={invited.length > 0 ? 'secondary' : 'primary'} busy={sending} disabled={!canSend}>
           {sending ? null : <UserPlus size={16} aria-hidden />}
-          {t('setup.wizard.staff.add')}
+          {t('common.add')}
         </Button>
       </form>
 

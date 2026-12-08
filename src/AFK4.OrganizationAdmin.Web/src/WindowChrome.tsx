@@ -36,10 +36,10 @@ export function WindowControls() {
   }
   return (
     <div className="window-controls" aria-label={t('op.shell.window')}>
-      <button type="button" title={t('op.shell.minimize')} aria-label={t('op.shell.minimize')} onClick={() => postHostWindowCommand('minimize')}>
+      <button type="button" title={t('common.minimize')} aria-label={t('common.minimize')} onClick={() => postHostWindowCommand('minimize')}>
         <Minus size={15} />
       </button>
-      <button type="button" title={t('op.shell.maximize')} aria-label={t('op.shell.maximize')} onClick={() => postHostWindowCommand('maximize')}>
+      <button type="button" title={t('common.maximize')} aria-label={t('common.maximize')} onClick={() => postHostWindowCommand('maximize')}>
         <Maximize2 size={13} />
       </button>
       <button type="button" title={t('common.close')} aria-label={t('common.close')} onClick={() => postHostWindowCommand('close')}>
