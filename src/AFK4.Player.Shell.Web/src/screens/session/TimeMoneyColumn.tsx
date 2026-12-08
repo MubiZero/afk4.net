@@ -104,7 +104,7 @@ export function TimeMoneyColumn({
       {onOpenApps ? (
         // Кнопка — выше денежных действий и у любой роли: вернуться в игру или закрыть зависшую
         // нужно и гостю стойки. Диспетчера задач Windows в сессии нет, это его замена.
-        <button type="button" className="btn btn--ghost btn--wide time-money__apps" onClick={onOpenApps}>
+        <button type="button" className="ui-btn ui-btn--block time-money__apps" onClick={onOpenApps}>
           <AppWindow aria-hidden="true" />
           {t('playerShell.apps.open')}
           {runningApps > 0 ? <span className="time-money__apps-count" aria-hidden="true">{runningApps}</span> : null}
@@ -113,10 +113,10 @@ export function TimeMoneyColumn({
 
       {role === 'owner' ? (
         <div className="time-money__actions">
-          <button type="button" className="btn btn--primary btn--wide" onClick={onExtend} disabled={offline}>
+          <button type="button" className="ui-btn ui-btn--primary ui-btn--block" onClick={onExtend} disabled={offline}>
             {t('playerShell.session.extend')}
           </button>
-          <button type="button" className="btn btn--ghost btn--wide" onClick={onEndEarly} disabled={offline}>
+          <button type="button" className="ui-btn ui-btn--block" onClick={onEndEarly} disabled={offline}>
             {t('playerShell.session.endEarly')}
           </button>
           {offline ? <p className="time-money__hint" role="status">{t('playerShell.session.graceHint')}</p> : null}
@@ -128,7 +128,7 @@ export function TimeMoneyColumn({
       ) : role === 'signInToManage' ? (
         <div className="time-money__actions">
           <p className="time-money__hint">{t('playerShell.session.signInToManage')}</p>
-          <button type="button" className="btn btn--primary btn--wide" onClick={onSignIn}>
+          <button type="button" className="ui-btn ui-btn--primary ui-btn--block" onClick={onSignIn}>
             {t('playerShell.signIn.submit')}
           </button>
           <AssistButton wide />
@@ -138,7 +138,7 @@ export function TimeMoneyColumn({
         // поможет — окно входа для вошедшего не откроется. Нужен выход.
         <div className="time-money__actions">
           <p className="time-money__hint">{t('playerShell.session.otherPlayer')}</p>
-          <button type="button" className="btn btn--primary btn--wide" onClick={onSignOut}>
+          <button type="button" className="ui-btn ui-btn--primary ui-btn--block" onClick={onSignOut}>
             {t('playerShell.signOut')}
           </button>
           <AssistButton wide />
@@ -161,7 +161,7 @@ export function TimeMoneyColumn({
 function SignOutButton({ onSignOut }: { onSignOut: () => void }) {
   const { t } = useI18n();
   return (
-    <button type="button" className="btn btn--ghost btn--wide time-money__leave" onClick={onSignOut}>
+    <button type="button" className="ui-btn ui-btn--block time-money__leave" onClick={onSignOut}>
       <LogOut aria-hidden="true" />
       {t('playerShell.signOut')}
     </button>

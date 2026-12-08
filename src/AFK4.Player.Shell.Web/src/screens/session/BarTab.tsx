@@ -119,7 +119,7 @@ export function BarTab({
           </p>
           <p className={`bar-order__status bar-order__status--${order.status}`}>{t(ORDER_STATUS_KEYS[order.status] ?? 'playerShell.bar.status.placed')}</p>
           {order.status === ShopOrderStatusNames.Placed ? (
-            <button type="button" className="btn btn--ghost" disabled={cancelling === order.id} onClick={() => void cancel(order)}>
+            <button type="button" className="ui-btn" disabled={cancelling === order.id} onClick={() => void cancel(order)}>
               {t('playerShell.bar.cancel')}
             </button>
           ) : null}
@@ -171,7 +171,7 @@ export function BarTab({
       ) : failed ? (
         <div className="banner banner--danger offers__failed" role="alert">
           <p>{t('playerShell.bar.loadFailed')}</p>
-          <button type="button" className="btn btn--ghost" onClick={() => void loadCatalog()}>{t('playerShell.chooseTime.retry')}</button>
+          <button type="button" className="ui-btn" onClick={() => void loadCatalog()}>{t('playerShell.chooseTime.retry')}</button>
         </div>
       ) : (
         <ul className="bar__menu" aria-hidden="true">
@@ -182,7 +182,7 @@ export function BarTab({
       {error ? <p className="banner banner--danger" role="alert">{t(error)}</p> : null}
       {catalog && catalog.length > 0 ? (
         <footer className="bar__action">
-          <button type="button" className="btn btn--primary" disabled={totalMinor === 0 || placing} onClick={() => void place()}>
+          <button type="button" className="ui-btn ui-btn--primary" disabled={totalMinor === 0 || placing} onClick={() => void place()}>
             {placing
               ? t('playerShell.bar.placing')
               : totalMinor === 0

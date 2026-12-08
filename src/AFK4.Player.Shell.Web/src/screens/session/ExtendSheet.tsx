@@ -107,7 +107,7 @@ export function ExtendSheet({ baseUrl, sessionId, onClose, onExtended }: ExtendS
       ) : failed ? (
         <div className="banner banner--danger offers__failed" role="alert">
           <p>{t('playerShell.chooseTime.loadFailed')}</p>
-          <button type="button" className="btn btn--ghost" onClick={() => void load()}>{t('playerShell.chooseTime.retry')}</button>
+          <button type="button" className="ui-btn" onClick={() => void load()}>{t('playerShell.chooseTime.retry')}</button>
         </div>
       ) : (
         <div className="offer-group__options" aria-hidden="true">
@@ -118,7 +118,7 @@ export function ExtendSheet({ baseUrl, sessionId, onClose, onExtended }: ExtendS
       {error ? <p className="banner banner--danger" role="alert">{t(error)}</p> : null}
       {!unavailable ? (
         <footer className="sheet__actions">
-          <button type="button" className="btn btn--primary" disabled={!choice || sending} onClick={() => void extend()}>
+          <button type="button" className="ui-btn ui-btn--primary" disabled={!choice || sending} onClick={() => void extend()}>
             {sending
               ? t('playerShell.extend.extending')
               : choice

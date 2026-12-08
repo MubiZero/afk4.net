@@ -332,7 +332,7 @@ function LibraryTile({ app }: { app: LauncherAppDto }) {
       >
         <span className="library-tile__art">
           {cover}
-          <span className="library-tile__play btn btn--primary" aria-hidden="true">
+          <span className="library-tile__play ui-btn ui-btn--primary" aria-hidden="true">
             <Play aria-hidden="true" />
             {launchLabel}
           </span>

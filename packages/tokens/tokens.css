@@ -112,6 +112,19 @@
   --field-hint-min-h: 16px;
 }
 
+/* Экран на ПК клуба: игрок смотрит с расстояния и попадает пальцем или мышью с дивана. Размеры в rem,
+ * а rem оболочки растёт с шириной экрана (18px на 1080p): кнопка 56px на 1080p и крупнее на 2K. */
+[data-density='kiosk'] {
+  --control-h: 3.2rem;
+  --control-font: 1rem;
+  --control-radius: 1.1rem;
+  --control-pad: 1.6rem;
+  --field-label-font: 1rem;
+  --control-gap: 0.6rem;
+  --field-gap: 0.4rem;
+  --field-hint-min-h: 1.2rem;
+}
+
 [data-theme="dark"] {
   color-scheme: dark;
 

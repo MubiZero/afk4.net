@@ -6,6 +6,8 @@
 @import '@fontsource/jetbrains-mono/500.css';
 @import '@fontsource/jetbrains-mono/700.css';
 @import '@afk4/tokens/tokens.css';
+/* Кнопки и поля — кита, в плотности kiosk (data-density на <html>): тот же вид, что в Панели и мастере. */
+@import '@afk4/ui/kit.css';
 
 /* Размеры — от ширины экрана (спека, §7): основной текст не мельче 18 px на 1080p, кнопки от
    56 px. 0.94vw на 1920 — это 18 px; на мониторе 2560 текст растёт вместе с ним, на 1366 —
@@ -78,37 +80,20 @@ button {
   height: 100%;
 }
 
-/* Кнопки */
+/* Кнопки — .ui-btn кита. Своё у оболочки только два: иконка растёт с надписью (размеры в rem), а
+   главная кнопка берёт фирменный цвет клуба, если клуб его задал. */
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  min-height: var(--shell-control);
-  padding: 0 1.6rem;
-  border-radius: var(--shell-radius);
-  border: 1px solid transparent;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform var(--shell-duration-small) var(--ease-standard), opacity var(--shell-duration-small) var(--ease-standard);
-}
-
-.btn svg {
+.ui-btn svg {
   width: 1.3em;
   height: 1.3em;
 }
 
-.btn:active:not(:disabled) {
-  transform: scale(0.97);
+.ui-btn--primary,
+.ui-btn--primary:hover:not(:disabled) {
+  border-color: var(--shell-accent);
+  background: var(--shell-accent);
 }
 
-.btn:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.btn:focus-visible,
 .offer-tile:focus-visible,
 .rating__star:focus-visible,
 .tabs__tab:focus-visible,
@@ -122,21 +107,8 @@ button {
   outline-offset: 3px;
 }
 
-.btn--primary {
-  background: var(--shell-accent);
-  color: var(--text-on-accent);
-}
 
-.btn--ghost {
-  background: transparent;
-  border-color: var(--border-control);
-  color: var(--text-primary);
-}
 
-.btn--ghost:hover,
-.btn--ghost:focus-visible {
-  background: var(--surface-hover);
-}
 
 /* Знак места */
 
@@ -557,14 +529,7 @@ button {
   border-radius: 0.8rem;
 }
 
-.field {
-  display: grid;
-  gap: 0.4rem;
-}
 
-.field__label {
-  color: var(--text-secondary);
-}
 
 .field__phone {
   display: flex;
@@ -577,38 +542,21 @@ button {
   padding: 0 0.9rem;
   border: 1px solid var(--border-control);
   border-right: 0;
-  border-radius: var(--shell-radius) 0 0 var(--shell-radius);
+  border-radius: var(--control-radius) 0 0 var(--control-radius);
   background: var(--surface-card);
   color: var(--text-secondary);
 }
 
-.field__input {
-  width: 100%;
-  min-height: var(--shell-control);
-  padding: 0 1rem;
-  border: 1px solid var(--border-control);
-  border-radius: var(--shell-radius);
-  background: var(--surface-sunken);
-  color: var(--text-primary);
-  font-size: 1.4rem;
-}
 
-.field__phone .field__input {
-  border-radius: 0 var(--shell-radius) var(--shell-radius) 0;
+.field__phone .ui-input {
+  border-radius: 0 var(--control-radius) var(--control-radius) 0;
 }
 
 .field__input--pin {
   letter-spacing: 0.6em;
 }
 
-.field__input:focus-visible {
-  outline: 3px solid var(--focus-outline);
-  outline-offset: 2px;
-}
 
-.btn--wide {
-  width: 100%;
-}
 
 /* Вошли: выбор времени (кадр 02) */
 .choose-time {
@@ -1164,7 +1112,7 @@ button {
   border-radius: var(--shell-radius);
 }
 
-.sheet--compact .sheet__actions .btn {
+.sheet--compact .sheet__actions .ui-btn {
   white-space: nowrap;
 }
 

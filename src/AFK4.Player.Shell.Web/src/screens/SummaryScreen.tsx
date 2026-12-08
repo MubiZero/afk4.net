@@ -143,11 +143,11 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
               </div>
               {rating > 0 ? (
                 <>
-                  <label className="field rating__comment" htmlFor={commentId}>
-                    <span className="field__label">{t('playerShell.rating.comment')}</span>
+                  <label className="ui-field rating__comment" htmlFor={commentId}>
+                    <span className="ui-field-label">{t('playerShell.rating.comment')}</span>
                     <textarea
                       id={commentId}
-                      className="field__input"
+                      className="ui-textarea"
                       rows={2}
                       maxLength={ReviewLimits.CommentMax}
                       value={comment}
@@ -155,7 +155,7 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
                     />
                   </label>
                   {/* Главная на итоге одна — «Играть ещё»; отправка оценки рядом с полем обводкой. */}
-                  <button type="button" className="btn btn--ghost" disabled={ratingState === 'sending'} onClick={() => void sendRating()}>
+                  <button type="button" className="ui-btn" disabled={ratingState === 'sending'} onClick={() => void sendRating()}>
                     {ratingState === 'sending' ? t('playerShell.rating.sending') : t('playerShell.rating.send')}
                   </button>
                 </>
@@ -169,8 +169,8 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
       {baseUrl ? <TipPanel baseUrl={baseUrl} sessionId={visit.sessionId} onHold={hold} /> : null}
 
       <footer className="summary__actions">
-        <button type="button" className="btn btn--ghost" onClick={onLeave}>{t('playerShell.signOut')}</button>
-        <button type="button" className="btn btn--primary" onClick={onPlayMore}>{t('playerShell.summary.again')}</button>
+        <button type="button" className="ui-btn" onClick={onLeave}>{t('playerShell.signOut')}</button>
+        <button type="button" className="ui-btn ui-btn--primary" onClick={onPlayMore}>{t('playerShell.summary.again')}</button>
       </footer>
     </main>
   );

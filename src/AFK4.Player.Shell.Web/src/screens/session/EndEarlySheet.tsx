@@ -76,7 +76,7 @@ export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarly
       ) : failed ? (
         <div className="banner banner--danger offers__failed" role="alert">
           <p>{t('playerShell.chooseTime.loadFailed')}</p>
-          <button type="button" className="btn btn--ghost" onClick={() => void load()}>{t('playerShell.chooseTime.retry')}</button>
+          <button type="button" className="ui-btn" onClick={() => void load()}>{t('playerShell.chooseTime.retry')}</button>
         </div>
       ) : (
         <ul className="sheet__facts" aria-hidden="true">
@@ -87,10 +87,10 @@ export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarly
 
       {error ? <p className="banner banner--danger" role="alert">{t(error)}</p> : null}
       <footer className="sheet__actions">
-        <button type="button" className="btn btn--ghost" onClick={onClose} disabled={sending}>
+        <button type="button" className="ui-btn" onClick={onClose} disabled={sending}>
           {t('playerShell.endEarly.cancel')}
         </button>
-        <button type="button" className="btn btn--primary" disabled={!quote || sending} onClick={() => void end()}>
+        <button type="button" className="ui-btn ui-btn--primary" disabled={!quote || sending} onClick={() => void end()}>
           {sending ? t('playerShell.endEarly.ending') : t('playerShell.endEarly.confirm')}
         </button>
       </footer>

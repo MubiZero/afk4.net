@@ -31,7 +31,7 @@ export function AssistButton({ wide = false }: { wide?: boolean }) {
 
   return (
     <div className={wide ? 'assist assist--wide' : 'assist'}>
-      <button type="button" className={wide ? 'btn btn--ghost btn--wide' : 'btn btn--ghost'} onClick={call} disabled={state === 'sending'}>
+      <button type="button" className={wide ? 'ui-btn ui-btn--block' : 'ui-btn'} onClick={call} disabled={state === 'sending'}>
         <Bell aria-hidden="true" />
         {t('playerShell.assist.call')}
       </button>

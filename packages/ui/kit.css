@@ -595,7 +595,8 @@ label.ui-field,
 /* ============ Standalone controls ============ */
 /* `.ui-field > input` покрывает поле ВНУТРИ обёртки с лейблом. Отдельно стоящие контролы —
    поиск в шапке таблицы, фильтр-селект, поле в модалке — нуждаются в тех же метриках без
-   обёртки, иначе каждый экран изобретает свои размеры. */
+   обёртки, иначе каждый экран изобретает свои размеры. Метрики — токены плотности, как у поля в
+   обёртке: в мастере селект был 36px рядом с полями по 44px. */
 .ui-input,
 .ui-select,
 .ui-textarea,
@@ -603,11 +604,11 @@ label.ui-field,
   width: 100%;
   min-width: 0;
   border: 1px solid var(--border-control);
-  border-radius: var(--radius-sm);
+  border-radius: var(--control-radius);
   background: var(--surface-sunken);
   color: var(--text-primary);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--control-font);
   outline: 0;
   transition: border-color var(--duration-fast) var(--ease-out),
     box-shadow var(--duration-fast) var(--ease-out);
@@ -615,8 +616,8 @@ label.ui-field,
 
 .ui-input,
 .ui-select {
-  height: var(--control-md);
-  padding: 0 var(--space-3);
+  height: var(--control-h);
+  padding: 0 var(--control-pad);
 }
 
 .ui-textarea,
