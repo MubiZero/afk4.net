@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { AlertTriangle, Boxes, PackageMinus, Plus } from 'lucide-react';
-import { useDeferredFlag, Alert, Button } from '@afk4/ui/react';
+import { useDeferredFlag, Alert, Button, useLoadable } from '@afk4/ui/react';
 import { EmptyState, Money, PartialLoadFailure } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { createAuthenticatedOperatorClients } from '../operatorHelpers';
-import { projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
+import { projectOperatorError } from '../apiErrors';
+import { side, type Side } from '../partialLoad';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { PosProductCategoryDto, PosProductDto } from '../operatorApiClients';
@@ -22,6 +23,8 @@ import { WriteOffDialog } from './WriteOffDialog';
 import { FilterChip, IconButton, RowActions, StatusBadge, useBlockedReason } from '@afk4/ui/react';
 
 type FilterMode = 'all' | 'low' | 'out';
+
+type StockLevelsData = { catalog: PosProductDto[]; categories: Side<PosProductCategoryDto[]> };
 
 export function StockLevelsWorkspace({
   backend,
@@ -51,52 +54,41 @@ export function StockLevelsWorkspace({
     [backend?.config, backend?.session, canView]
   );
 
-  const [catalog, setCatalog] = useState<PosProductDto[]>([]);
-  const [categories, setCategories] = useState<PosProductCategoryDto[]>([]);
-  const items = useMemo<StockItem[]>(() => mapCatalogToStock(catalog, readCategoryDirectory(categories)), [catalog, categories]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [categoriesError, setCategoriesError] = useState<OperatorErrorProjection | null>(null);
   const [filter, setFilter] = useState<FilterMode>('all');
   const [search, setSearch] = useState('');
   const [writeOffItem, setWriteOffItem] = useState<StockItem | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
 
-  useEffect(() => {
-    if (!canView) { setLoading(false); return; }
-    if (clients === null || backend === null) { setLoading(false); return; }
-    let alive = true;
-    setLoading(true);
-    setLoadError(null);
-    setCategoriesError(null);
-    // Каталог и справочник категорий берутся вместе: без второго у товара есть только
-    // `categoryId`, и подпись категории на карточке не появлялась вовсе. Но остатки справочнику
-    // не принадлежат: его отказ не прячет их, а называется рядом — раньше он молча становился
-    // пустым справочником, и подписи пропадали без объяснения.
-    Promise.allSettled([
-      clients.pos.getCatalog(backend.branchId),
-      clients.settings.listProductCategories(backend.branchId)
-    ])
-      .then(([loadedCatalog, loadedCategories]) => {
-        if (!alive) return;
-        if (loadedCatalog.status === 'fulfilled') setCatalog(loadedCatalog.value);
-        else setLoadError(projectOperatorError(loadedCatalog.reason, t).detail);
-        if (loadedCategories.status === 'fulfilled') setCategories(loadedCategories.value);
-        else setCategoriesError(projectOperatorError(loadedCategories.reason, t));
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-    return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clients, backend?.branchId, canView, reloadNonce, refreshNonce]);
+  const enabled = canView && clients !== null && backend !== null;
+  // Каталог и справочник категорий берутся вместе: без второго у товара есть только
+  // `categoryId`, и подпись категории на карточке не появлялась вовсе. Но остатки справочнику
+  // не принадлежат: его отказ не прячет их, а называется рядом — раньше он молча становился
+  // пустым справочником, и подписи пропадали без объяснения.
+  const loaded = useLoadable<StockLevelsData, string>(
+    async () => {
+      const [catalog, categories] = await Promise.all([
+        clients!.pos.getCatalog(backend!.branchId),
+        side(clients!.settings.listProductCategories(backend!.branchId))
+      ]);
+      return { catalog, categories };
+    },
+    [clients, backend?.branchId],
+    { enabled, quietDeps: [reloadNonce, refreshNonce], projectError: (error) => projectOperatorError(error, t).detail }
+  );
+  const loading = enabled && loaded.status === 'loading';
+  const loadError = loaded.status === 'error' ? loaded.error : null;
+  const data = loaded.status === 'ready' ? loaded.data : null;
+  const categoriesSide = data?.categories ?? null;
+  const categoriesError = categoriesSide?.ok === false ? projectOperatorError(categoriesSide.failure, t) : null;
+  const items = useMemo<StockItem[]>(
+    () => mapCatalogToStock(data?.catalog ?? [], readCategoryDirectory(categoriesSide?.ok === true ? categoriesSide.value : [])),
+    [data?.catalog, categoriesSide]
+  );
 
-  const retryCategories = () => {
-    if (clients === null || backend === null) return;
-    setCategoriesError(null);
-    clients.settings.listProductCategories(backend.branchId)
-      .then(setCategories)
-      .catch((error) => setCategoriesError(projectOperatorError(error, t)));
+  const retryCategories = async () => {
+    if (loaded.status !== 'ready' || clients === null || backend === null) return;
+    const categories = await side(clients.settings.listProductCategories(backend.branchId));
+    loaded.apply({ catalog: loaded.data.catalog, categories });
   };
 
   const showSkeleton = useDeferredFlag(loading);

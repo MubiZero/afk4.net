@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Boxes, Check, Minus, Plus, Search, X } from 'lucide-react';
-import { useDeferredFlag, Alert, Button, Field, useToast } from '@afk4/ui/react';
+import { useDeferredFlag, Alert, Button, Field, useLoadable, useToast } from '@afk4/ui/react';
 import { EmptyState, Money } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { StockHero } from './StockHero';
@@ -24,6 +24,8 @@ import {
 
 // Проекция каталога с полем barcodes для matchByBarcode.
 type TrackedProduct = PosProductDto & { barcodes: string[] };
+
+const NO_PRODUCTS: TrackedProduct[] = [];
 
 type PostState = { kind: 'idle' } | { kind: 'posting' } | { kind: 'done'; count: number } | { kind: 'error'; detail: string };
 
@@ -56,9 +58,6 @@ export function ReceivingWorkspace({
     [backend?.config, backend?.session, canManage]
   );
 
-  const [catalog, setCatalog] = useState<TrackedProduct[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [lines, setLines] = useState<ReceiptLine[]>([]);
   const [search, setSearch] = useState('');
   const [supplier, setSupplier] = useState('');
@@ -67,23 +66,18 @@ export function ReceivingWorkspace({
   // Пустую накладную провести нельзя — и кнопка говорит почему, а не гаснет молча.
   const postBlocked = useBlockedReason(lines.length === 0 ? t('op.stock.receiving.postNeedsLines') : null);
 
+  const enabled = canManage && clients !== null && backend !== null;
+  const loaded = useLoadable<TrackedProduct[], string>(
+    async () => (await clients!.pos.getCatalog(backend!.branchId)).map((p) => ({ ...p, barcodes: p.barcodes ?? [] })),
+    [clients, backend?.branchId],
+    { enabled, quietDeps: [refreshNonce], projectError: (error) => projectOperatorError(error, t).detail }
+  );
+  const loading = enabled && loaded.status === 'loading';
+  const loadError = loaded.status === 'error' ? loaded.error : null;
+  const catalog = loaded.status === 'ready' ? loaded.data : NO_PRODUCTS;
+
   // Только товары с учётом остатка — приходовать имеет смысл только их.
   const trackedCatalog = useMemo(() => catalog.filter((p) => p.trackStock), [catalog]);
-
-  useEffect(() => {
-    if (!canManage || clients === null || backend === null) { setLoading(false); return; }
-    let alive = true;
-    setLoading(true);
-    setLoadError(null);
-    clients.pos.getCatalog(backend.branchId)
-      .then((loaded) => {
-        if (alive) setCatalog((loaded as PosProductDto[]).map((p) => ({ ...p, barcodes: p.barcodes ?? [] })));
-      })
-      .catch((error) => { if (alive) setLoadError(projectOperatorError(error, t).detail); })
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clients, backend?.branchId, canManage, refreshNonce]);
 
   const onScan = useCallback((code: string) => {
     const found = matchByBarcode(trackedCatalog, code);
