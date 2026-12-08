@@ -127,4 +127,10 @@ public sealed class DeviceEntity
 
     /// <summary>С какого момента держится эта проблема: владелец узнаёт о критичной один раз, а не каждые пять минут.</summary>
     public DateTimeOffset? HealthIssueSinceUtc { get; set; }
+
+    /// <summary>
+    /// Когда владельцу написали «нет связи с ПК» (<c>DeviceOfflineAlerts</c>). Пока отметка стоит, о том же молчании второй раз
+    /// не пишут; сердцебиение вернувшегося ПК её снимает. null — тревоги нет.
+    /// </summary>
+    public DateTimeOffset? OfflineAlertedAtUtc { get; set; }
 }

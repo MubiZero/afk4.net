@@ -854,6 +854,10 @@ abstract final class NotificationTemplateKeys {
   /// ПК критично болен (docs/operations/pc-health.md): диск отказывает или видеокарта перегревается.
   static const String deviceDiskFailing = 'device.disk_failing';
   static const String deviceGpuOverheating = 'device.gpu_overheating';
+  /// Игровые ПК филиала замолчали (Telegram): не по команде и не из-за отключения света.
+  static const String deviceOffline = 'device.offline';
+  /// Офлайн-журнал стойки дослан на сервер: что принято и что отклонено (Telegram).
+  static const String offlineJournalSynced = 'branch.offline_journal_synced';
   /// Platform announcement (severity warning or above) delivered to the organization owner (Wave D §3).
   static const String platformAnnouncement = 'platform.announcement';
   /// Scheduled report digest — a recurring CSV report delivered to the owner as an attachment (Stage 5 digest trigger).

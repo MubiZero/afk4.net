@@ -1260,6 +1260,9 @@ namespace AFK4.Platform.Api.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<DateTimeOffset?>("OfflineAlertedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset?>("OnBatterySinceUtc")
                         .HasColumnType("timestamp with time zone");
 

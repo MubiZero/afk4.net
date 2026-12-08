@@ -5,6 +5,7 @@ using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Sessions;
 using AFK4.Platform.Api.Shifts;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Notifications;
 using AFK4.Shared.Contracts.Payments;
 using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Sessions;
@@ -268,6 +269,44 @@ public sealed class OfflineJournalTests
         ]));
 
         Assert.Equal(OfflineJournalRejectionNames.NotAllowed, Assert.Single(result.Results).Code);
+    }
+
+    // Владелец в Telegram получает один отчёт на отправку: что принято, сколько взято и что сервер отклонил.
+    // Повторная отправка того же журнала (все записи — дубли) нового сообщения не даёт.
+    [Fact]
+    public async Task ASyncedJournal_IsReportedToTheOwnerInTelegram_Once()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        using var client = factory.CreateClient();
+        var shiftId = await SeedAsync(factory, client);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            (await db.StaffUsers.SingleAsync(row => row.StaffUserId == TestIds.TechnicianStaffUserId)).TelegramChatId = 101;
+            await db.SaveChangesAsync();
+        }
+
+        var sessionId = Guid.NewGuid();
+        var journal = new OfflineJournalUploadRequest(
+        [
+            Started("r1", sessionId, shiftId, minutes: 60, charge: 12000),
+            new OfflineJournalRecordDto("r2", OfflineJournalKindNames.SessionExtended, sessionId, Offline.AddMinutes(50), shiftId,
+                Minutes: 30, ChargeMinorUnits: 3000, CurrencyCode: "TJS"),
+            Started("r3", Guid.NewGuid(), Guid.NewGuid(), minutes: 60, charge: 5000)
+        ]);
+
+        await UploadAsync(client, journal);
+        await UploadAsync(client, journal);
+
+        await using var check = factory.Services.CreateAsyncScope();
+        var rows = await check.ServiceProvider.GetRequiredService<PlatformDbContext>().NotificationOutbox
+            .Where(row => row.TemplateKey == NotificationTemplateKeys.OfflineJournalSynced && row.Channel == nameof(NotificationChannel.Telegram))
+            .ToListAsync();
+        var report = Assert.Single(rows);
+        Assert.Equal("101", report.RecipientAddress);
+        // Принято: посадка и продление на 150 с.; отклонена посадка в неизвестную смену на 50 с.
+        Assert.Contains("Взято: <strong>150 с.</strong>", report.BodyHtml, StringComparison.Ordinal);
+        Assert.Contains("Отклонено записей: 1 на 50 с.", report.BodyHtml, StringComparison.Ordinal);
     }
 
     private static OfflineJournalRecordDto Started(string id, Guid sessionId, Guid shiftId, int minutes, long charge) =>

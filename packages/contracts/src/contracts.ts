@@ -1030,6 +1030,10 @@ export const NotificationTemplateKeys = {
   /** ПК критично болен (docs/operations/pc-health.md): диск отказывает или видеокарта перегревается. */
   DeviceDiskFailing: 'device.disk_failing',
   DeviceGpuOverheating: 'device.gpu_overheating',
+  /** Игровые ПК филиала замолчали (Telegram): не по команде и не из-за отключения света. */
+  DeviceOffline: 'device.offline',
+  /** Офлайн-журнал стойки дослан на сервер: что принято и что отклонено (Telegram). */
+  OfflineJournalSynced: 'branch.offline_journal_synced',
   /** Platform announcement (severity warning or above) delivered to the organization owner (Wave D §3). */
   PlatformAnnouncement: 'platform.announcement',
   /** Scheduled report digest — a recurring CSV report delivered to the owner as an attachment (Stage 5 digest trigger). */
