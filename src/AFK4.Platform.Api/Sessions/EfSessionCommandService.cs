@@ -936,19 +936,7 @@ public sealed class EfSessionCommandService(
         Guid seatId,
         CancellationToken cancellationToken)
     {
-        return await (
-            from assignment in dbContext.DeviceSeatAssignments.AsNoTracking()
-            join device in dbContext.Devices.AsNoTracking()
-                on assignment.DeviceId equals device.DeviceId
-            where assignment.OrganizationId == organizationId &&
-                assignment.BranchId == branchId &&
-                assignment.SeatId == seatId &&
-                assignment.DetachedAtUtc == null &&
-                device.OrganizationId == organizationId &&
-                device.BranchId == branchId &&
-                device.EnrollmentState == DeviceEnrollmentStateNames.Approved
-            orderby assignment.AttachedAtUtc descending
-            select assignment)
+        return await DeviceSeatAssignmentQueries.ApprovedOnSeat(dbContext, organizationId, branchId, seatId)
             .FirstOrDefaultAsync(cancellationToken);
     }
 

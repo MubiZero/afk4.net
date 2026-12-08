@@ -1086,6 +1086,14 @@ abstract final class OrganizationStatusNames {
   static const String purged = 'purged';
 }
 
+/// Ответ 403 для приостановленной организации: `{ error, status, reason }`. Панель, агент и мастер
+/// установки узнают отказ по этому имени, поэтому оно живёт здесь, а не строкой в трёх местах сервера.
+///
+/// Словарь: Identity/OrganizationSuspendedErrorNames.cs
+abstract final class OrganizationSuspendedErrorNames {
+  static const String error = 'OrganizationSuspended';
+}
+
 /// Машинные имена отказов по пакетам времени. См. Billing.BillingErrorCodeNames —
 /// та же причина: без кода отказ доезжает до Панели английской фразой сервера.
 ///

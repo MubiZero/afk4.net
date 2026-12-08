@@ -331,19 +331,8 @@ public sealed class EfSessionStartWorkflow(
         Guid branchId,
         Guid seatId,
         CancellationToken cancellationToken) =>
-        await (
-            from assignment in dbContext.DeviceSeatAssignments.AsNoTracking()
-            join device in dbContext.Devices.AsNoTracking() on assignment.DeviceId equals device.DeviceId
-            where assignment.OrganizationId == organizationId &&
-                assignment.BranchId == branchId &&
-                assignment.SeatId == seatId &&
-                assignment.DetachedAtUtc == null &&
-                device.OrganizationId == organizationId &&
-                device.BranchId == branchId &&
-                device.EnrollmentState == DeviceEnrollmentStateNames.Approved
-            orderby assignment.AttachedAtUtc descending
-            select assignment)
-        .FirstOrDefaultAsync(cancellationToken);
+        await DeviceSeatAssignmentQueries.ApprovedOnSeat(dbContext, organizationId, branchId, seatId)
+            .FirstOrDefaultAsync(cancellationToken);
 
     private Task<bool> IsInMaintenanceAsync(Guid deviceId, CancellationToken cancellationToken) =>
         dbContext.Devices.AnyAsync(

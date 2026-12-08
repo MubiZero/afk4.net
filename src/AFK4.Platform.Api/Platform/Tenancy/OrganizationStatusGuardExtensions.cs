@@ -14,12 +14,7 @@ public static class OrganizationStatusGuardExtensions
         }
 
         return Results.Json(
-            new
-            {
-                Error = "OrganizationSuspended",
-                Status = snapshot.Status,
-                Reason = snapshot.Reason
-            },
+            OrganizationSuspendedResponse.From(snapshot),
             statusCode: StatusCodes.Status403Forbidden);
     }
 }

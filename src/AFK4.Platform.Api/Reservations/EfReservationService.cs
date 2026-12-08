@@ -1057,10 +1057,7 @@ public sealed class EfReservationService(
         return RespondBy(now, startsAtUtc, settings.RespondWithinMinutes);
     }
 
-    private static int DurationMinutes(ReservationEntity reservation)
-    {
-        return Math.Max(1, (int)Math.Round((reservation.EndsAtUtc - reservation.StartsAtUtc).TotalMinutes));
-    }
+    private static int DurationMinutes(ReservationEntity reservation) => ReservationDuration.Minutes(reservation);
 
     public Task<ReservationServiceResult<ReservationDto>> CreateOnlineAsync(
         Guid playerAccountId,
@@ -1106,7 +1103,7 @@ public sealed class EfReservationService(
         }
 
         // Compute duration in minutes from the absolute times.
-        var durationMinutes = (int)Math.Round((request.EndsAtUtc - request.StartsAtUtc).TotalMinutes);
+        var durationMinutes = ReservationDuration.RoundedMinutes(request.StartsAtUtc, request.EndsAtUtc);
 
         // Первым делом — решение клуба о приёме гостей: филиал, закрывший брони из приложения,
         // не должен объяснять игроку ни цену, ни занятость зала.
@@ -1655,7 +1652,7 @@ public sealed class EfReservationService(
                 "Reservation end time must be after start time.");
         }
 
-        var durationMinutes = (int)Math.Round((request.EndsAtUtc - request.StartsAtUtc).TotalMinutes);
+        var durationMinutes = ReservationDuration.RoundedMinutes(request.StartsAtUtc, request.EndsAtUtc);
 
         var rules = await PlayerBookingRules.EvaluateAsync(
             dbContext, organizationId, branchId, playerAccountId, timeProvider.GetUtcNow(), cancellationToken);

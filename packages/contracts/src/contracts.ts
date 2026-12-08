@@ -1306,6 +1306,17 @@ export const OrganizationStatusNames = {
 export type OrganizationStatusName = (typeof OrganizationStatusNames)[keyof typeof OrganizationStatusNames];
 
 /**
+ * Ответ 403 для приостановленной организации: `{ error, status, reason }`. Панель, агент и мастер
+ * установки узнают отказ по этому имени, поэтому оно живёт здесь, а не строкой в трёх местах сервера.
+ *
+ * Словарь: Identity/OrganizationSuspendedErrorNames.cs
+ */
+export const OrganizationSuspendedErrorNames = {
+  Error: 'OrganizationSuspended',
+} as const;
+export type OrganizationSuspendedErrorName = (typeof OrganizationSuspendedErrorNames)[keyof typeof OrganizationSuspendedErrorNames];
+
+/**
  * Машинные имена отказов по пакетам времени. См. Billing.BillingErrorCodeNames —
  * та же причина: без кода отказ доезжает до Панели английской фразой сервера.
  *

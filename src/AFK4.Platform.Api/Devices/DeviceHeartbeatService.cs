@@ -87,7 +87,7 @@ public sealed class DeviceHeartbeatService(
         {
             seat = await dbContext.DeviceSeatAssignments
                 .AsNoTracking()
-                .Where(assignment => assignment.DeviceId == deviceId && assignment.DetachedAtUtc == null)
+                .Active().Where(assignment => assignment.DeviceId == deviceId)
                 .OrderByDescending(assignment => assignment.AttachedAtUtc)
                 .ThenByDescending(assignment => assignment.DeviceSeatAssignmentId)
                 .Select(assignment => new SeatOfDevice(

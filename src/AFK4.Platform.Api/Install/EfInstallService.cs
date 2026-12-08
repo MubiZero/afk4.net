@@ -188,7 +188,7 @@ public sealed class EfInstallService(
 
         var seatId = matches[0];
         var occupantId = await dbContext.DeviceSeatAssignments
-            .Where(assignment => assignment.SeatId == seatId && assignment.DetachedAtUtc == null)
+            .Active().Where(assignment => assignment.SeatId == seatId)
             .Select(assignment => (Guid?)assignment.DeviceId)
             .FirstOrDefaultAsync(cancellationToken);
         if (occupantId is null)
@@ -587,7 +587,7 @@ public sealed class EfInstallService(
 
     private Task<string?> CurrentSeatNameAsync(Guid deviceId, CancellationToken cancellationToken) =>
         dbContext.DeviceSeatAssignments
-            .Where(assignment => assignment.DeviceId == deviceId && assignment.DetachedAtUtc == null)
+            .Active().Where(assignment => assignment.DeviceId == deviceId)
             .SelectMany(assignment => dbContext.Seats
                 .Where(candidate => candidate.SeatId == assignment.SeatId)
                 .Select(candidate => candidate.Name))
@@ -617,7 +617,7 @@ public sealed class EfInstallService(
         CancellationToken cancellationToken)
     {
         var current = await dbContext.DeviceSeatAssignments
-            .Where(assignment => assignment.DeviceId == deviceId && assignment.DetachedAtUtc == null)
+            .Active().Where(assignment => assignment.DeviceId == deviceId)
             .ToListAsync(cancellationToken);
         if (current.Any(assignment => assignment.SeatId == seatId))
         {

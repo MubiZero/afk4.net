@@ -176,17 +176,12 @@ internal static class PlayerCatalogEndpoints
             var onlineWindow = DeviceOnlineWindow.At(now, diagnosticsOptions);
 
             var seats = await (
-                from assignment in dbContext.DeviceSeatAssignments.AsNoTracking()
-                join device in dbContext.Devices.AsNoTracking() on assignment.DeviceId equals device.DeviceId
+                from assignment in dbContext.DeviceSeatAssignments.AsNoTracking().Active()
+                join device in dbContext.Devices.AsNoTracking().Bookable() on assignment.DeviceId equals device.DeviceId
                 join seat in dbContext.Seats.AsNoTracking() on assignment.SeatId equals seat.SeatId
                 join zone in dbContext.Zones.AsNoTracking() on seat.ZoneId equals zone.ZoneId
                 where assignment.BranchId == branchId &&
-                      assignment.OrganizationId == player.OrganizationId &&
-                      assignment.DetachedAtUtc == null &&
-                      device.EnrollmentState == DeviceEnrollmentStateNames.Approved &&
-                      device.Role == DeviceRoleNames.GamingPc &&
-                      // ПК без киоска — не игровое место: в списке для игрока его нет вовсе.
-                      device.KioskAbsentSinceUtc == null
+                      assignment.OrganizationId == player.OrganizationId
                 orderby zone.SortOrder, seat.SortOrder, seat.Name
                 select new
                 {

@@ -70,7 +70,7 @@ internal static partial class EndpointHelpers
         var deviceIds = devices.Select(device => device.DeviceId).ToList();
         var assignments = await dbContext.DeviceSeatAssignments
             .AsNoTracking()
-            .Where(assignment => deviceIds.Contains(assignment.DeviceId) && assignment.DetachedAtUtc == null)
+            .Active().Where(assignment => deviceIds.Contains(assignment.DeviceId))
             .OrderByDescending(assignment => assignment.AttachedAtUtc)
             .ToListAsync(cancellationToken);
         var assignmentsByDevice = assignments
@@ -423,7 +423,7 @@ internal static partial class EndpointHelpers
             .ToListAsync(cancellationToken);
         var assignmentRows = await dbContext.DeviceSeatAssignments
             .AsNoTracking()
-            .Where(assignment => ids.Contains(assignment.DeviceId) && assignment.DetachedAtUtc == null)
+            .Active().Where(assignment => ids.Contains(assignment.DeviceId))
             .OrderByDescending(assignment => assignment.AttachedAtUtc)
             .ThenByDescending(assignment => assignment.DeviceSeatAssignmentId)
             .ToListAsync(cancellationToken);

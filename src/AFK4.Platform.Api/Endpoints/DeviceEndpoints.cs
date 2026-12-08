@@ -811,7 +811,7 @@ internal static class DeviceEndpoints
 
             var assignment = await dbContext.DeviceSeatAssignments
                 .AsNoTracking()
-                .Where(candidate => candidate.DeviceId == deviceId && candidate.DetachedAtUtc == null)
+                .Active().Where(candidate => candidate.DeviceId == deviceId)
                 .OrderByDescending(candidate => candidate.AttachedAtUtc)
                 .FirstOrDefaultAsync(cancellationToken);
 

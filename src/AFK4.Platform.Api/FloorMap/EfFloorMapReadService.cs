@@ -51,7 +51,7 @@ public sealed class EfFloorMapReadService(
             .ToListAsync(cancellationToken);
         var activeAssignments = await dbContext.DeviceSeatAssignments
             .AsNoTracking()
-            .Where(assignment => assignment.BranchId == branchId && assignment.DetachedAtUtc == null)
+            .Active().Where(assignment => assignment.BranchId == branchId)
             .ToListAsync(cancellationToken);
         var assignedDeviceIds = activeAssignments
             .Select(assignment => assignment.DeviceId)
