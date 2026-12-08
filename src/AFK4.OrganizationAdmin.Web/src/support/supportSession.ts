@@ -1,3 +1,4 @@
+import type { PlatformSupportSessionBranchDto, PlatformSupportSessionDto } from '@afk4/contracts';
 import { request } from '@afk4/http';
 import type { OperatorAuthSession } from '../authClient';
 import { supportPermissions } from './supportWorkspaces';
@@ -8,20 +9,8 @@ const KEY = 'afk4.support.session';
 // active) so the header name lives in exactly one place instead of two matching string literals.
 export const SUPPORT_GRANT_HEADER_NAME = 'X-AFK4-Support-Access-Grant';
 
-export interface SupportSessionBranch {
-  branchId: string;
-  name: string;
-}
-
-export interface SupportSession {
-  sessionToken: string;
-  organizationId: string;
-  organizationName: string;
-  reason: string;
-  expiresAtUtc: string;
-  writableAreas: string[];
-  branches: SupportSessionBranch[];
-}
+export type SupportSessionBranch = PlatformSupportSessionBranchDto;
+export type SupportSession = PlatformSupportSessionDto;
 
 // The organization-admin shell (App.tsx) is built entirely around OperatorAuthSession — floor map,
 // realtime, shifts, permissions all key off it. A support session isn't a staff login, but the
