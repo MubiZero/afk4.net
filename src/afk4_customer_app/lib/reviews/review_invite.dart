@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/contracts.dart';
 import '../l10n/app_localizations.dart';
-import '../theme/app_theme.dart';
+import '../shell/app_card.dart';
 import '../theme/space.dart';
 
 /// Приглашение оценить последний визит.
@@ -27,13 +27,9 @@ class ReviewInvite extends StatelessWidget {
     final l = L.of(context);
     final theme = Theme.of(context);
 
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.all(Space.s4),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        border: Border.all(color: theme.colorScheme.outline),
-      ),
+      color: theme.colorScheme.secondaryContainer,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -5,6 +5,7 @@ import '../api/dto_rules.dart';
 import '../api/player_api_client.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
+import '../shell/app_card.dart';
 import '../shell/app_scaffold.dart';
 import '../shell/load_failure.dart';
 import '../theme/app_theme.dart';
@@ -155,13 +156,9 @@ class _AchievementTile extends StatelessWidget {
     final unlocked = achievement.unlocked;
     final accent = unlocked ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant;
 
-    return Container(
+    return AppCard(
+      compact: true,
       padding: const EdgeInsets.all(Space.s4),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-        border: Border.all(color: theme.colorScheme.outline),
-      ),
       child: Row(
         children: [
           Container(

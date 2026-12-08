@@ -11,7 +11,7 @@ import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
 import '../theme/app_palette.dart';
-import '../theme/app_theme.dart';
+import '../shell/app_card.dart';
 import '../shell/nested_screen.dart';
 import '../shell/group_header.dart';
 import '../shell/actions.dart';
@@ -242,12 +242,8 @@ class _OfferCard extends StatelessWidget {
     final l = L.of(context);
     final theme = Theme.of(context);
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        border: Border.all(color: theme.colorScheme.outline),
-        color: theme.colorScheme.surface,
-      ),
+    return AppCard(
+      color: theme.colorScheme.surface,
       padding: const EdgeInsets.all(Space.s4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,14 +302,9 @@ class _MinePackageCard extends StatelessWidget {
     final usable = package.isUsable(now);
     final success = AppPalette.of(context).success;
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        border: Border.all(
-          color: usable ? success.withValues(alpha: 0.5) : theme.colorScheme.outline,
-        ),
-        color: theme.colorScheme.surface,
-      ),
+    return AppCard(
+      color: theme.colorScheme.surface,
+      borderColor: usable ? success.withValues(alpha: 0.5) : null,
       padding: const EdgeInsets.all(Space.s4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -7,7 +7,7 @@ import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
-import '../theme/app_theme.dart';
+import '../shell/app_card.dart';
 import '../shell/nested_screen.dart';
 import '../shell/group_header.dart';
 import '../shell/actions.dart';
@@ -227,12 +227,9 @@ class _CodeCard extends StatelessWidget {
     final l = L.of(context);
     final theme = Theme.of(context);
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.5)),
-        color: theme.colorScheme.surface,
-      ),
+    return AppCard(
+      color: theme.colorScheme.surface,
+      borderColor: theme.colorScheme.primary.withValues(alpha: 0.5),
       padding: const EdgeInsets.all(Space.s5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

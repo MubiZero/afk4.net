@@ -10,7 +10,7 @@ import '../api/player_api_client.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
-import '../theme/app_theme.dart';
+import '../shell/app_card.dart';
 import '../shell/nested_screen.dart';
 import '../shell/actions.dart';
 import '../shell/empty_state.dart';
@@ -394,12 +394,8 @@ class _ProductTile extends StatelessWidget {
     // не решает, а «осталась 1» меняет заказ.
     final scarce = product.stockOnHand > 0 && product.stockOnHand <= 3;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-        border: Border.all(color: theme.colorScheme.outline),
-      ),
+    return AppCard(
+      compact: true,
       padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s2, Space.s2),
       child: Row(
         children: [
@@ -461,12 +457,7 @@ class _OrderCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-            border: Border.all(color: theme.colorScheme.outline),
-          ),
+        AppCard(
           padding: const EdgeInsets.all(Space.s5),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

@@ -9,7 +9,7 @@ import '../api/player_api_client.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
-import '../theme/app_theme.dart';
+import '../shell/app_card.dart';
 import '../shell/nested_screen.dart';
 import '../shell/actions.dart';
 import '../shell/empty_state.dart';
@@ -257,13 +257,8 @@ class EventCard extends StatelessWidget {
     final spots = event.freeSpots;
     final full = spots == 0 && !event.isRegistered;
 
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.all(Space.s4),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        border: Border.all(color: theme.colorScheme.outline),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -365,13 +360,10 @@ class _Tag extends StatelessWidget {
     final theme = Theme.of(context);
     final color = accent ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant;
 
-    return Container(
+    return AppCard(
+      compact: true,
+      color: theme.colorScheme.surface,
       padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s2),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-        border: Border.all(color: theme.colorScheme.outline),
-      ),
       child: Text(text, style: theme.textTheme.labelMedium?.copyWith(color: color)),
     );
   }

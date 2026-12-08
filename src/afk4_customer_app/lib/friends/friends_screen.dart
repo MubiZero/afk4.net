@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
-import '../theme/app_theme.dart';
+import '../shell/app_card.dart';
 import '../shell/nested_screen.dart';
 import '../shell/group_header.dart';
 import '../shell/actions.dart';
@@ -242,13 +242,8 @@ class FriendRow extends StatelessWidget {
     final theme = Theme.of(context);
     final presence = friend.presence;
 
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s3),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        border: Border.all(color: theme.colorScheme.outline),
-      ),
       child: Row(
         children: [
           Expanded(
@@ -301,13 +296,8 @@ class _RequestRow extends StatelessWidget {
     final l = L.of(context);
     final theme = Theme.of(context);
 
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s2),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        border: Border.all(color: theme.colorScheme.outline),
-      ),
       // Имя сверху, ответы под ним — во всю ширину: в одну строку с именем две кнопки не
       // помещались уже на полуторном шрифте.
       child: Column(

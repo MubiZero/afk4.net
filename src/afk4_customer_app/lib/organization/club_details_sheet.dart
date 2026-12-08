@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../api/contracts.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
-import '../theme/app_theme.dart';
 import 'halls_line.dart';
 import 'opening_hours.dart';
 import 'organization.dart';
+import '../shell/app_card.dart';
 import '../shell/actions.dart';
 import '../shell/group_header.dart';
 import '../theme/space.dart';
@@ -127,58 +127,51 @@ class _HallTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final radius = BorderRadius.circular(AppTheme.radiusCard);
     final address = hall.addressUnderName;
     final now = openingNowLabel(l, hall.workingHours, clock());
 
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s3),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          border: Border.all(color: theme.colorScheme.outline),
-        ),
-        child: ClipRRect(
-          borderRadius: radius,
-          child: ExpansionTile(
-            // Рамка у карточки уже есть — линии самого ExpansionTile её бы удвоили.
-            shape: const Border(),
-            collapsedShape: const Border(),
-            tilePadding: const EdgeInsets.symmetric(horizontal: Space.s3),
-            childrenPadding: const EdgeInsets.fromLTRB(Space.s3, 0, Space.s3, Space.s3),
-            expandedCrossAxisAlignment: CrossAxisAlignment.start,
-            title: Text(hall.displayName, style: theme.textTheme.titleSmall),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (address.isNotEmpty)
-                  Text(
-                    address,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                if (now != null)
-                  Text(
-                    now.text,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: now.open
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-              ],
-            ),
+      child: AppCard(
+        color: Colors.transparent,
+        child: ExpansionTile(
+          // Рамка у карточки уже есть — линии самого ExpansionTile её бы удвоили.
+          shape: const Border(),
+          collapsedShape: const Border(),
+          tilePadding: const EdgeInsets.symmetric(horizontal: Space.s3),
+          childrenPadding: const EdgeInsets.fromLTRB(Space.s3, 0, Space.s3, Space.s3),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          title: Text(hall.displayName, style: theme.textTheme.titleSmall),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              if (hall.description != null && hall.description!.isNotEmpty)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(hall.description!, style: theme.textTheme.bodyMedium),
+              if (address.isNotEmpty)
+                Text(
+                  address,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-              _HallDetails(hall: hall, clock: clock),
+              if (now != null)
+                Text(
+                  now.text,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: now.open
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
             ],
           ),
+          children: [
+            if (hall.description != null && hall.description!.isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(hall.description!, style: theme.textTheme.bodyMedium),
+              ),
+            _HallDetails(hall: hall, clock: clock),
+          ],
         ),
       ),
     );
