@@ -24,8 +24,7 @@ internal static class UpdateEndpoints
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.ViewUpdateStatus, cancellationToken);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             var branch = await dbContext.Branches.AsNoTracking().SingleAsync(
                 candidate => candidate.BranchId == branchId && candidate.OrganizationId == authorization.StaffContext!.OrganizationId,
                 cancellationToken);
@@ -42,10 +41,11 @@ internal static class UpdateEndpoints
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.ManageBranchSettings, cancellationToken);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+            if (authorization.TryDeny(out var denial)) return denial;
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
+            {
+                return rejection;
+            }
             if (request.MaintenanceWindowStart == request.MaintenanceWindowEnd)
                 return Results.BadRequest(new { Error = "Maintenance window start and end must be different." });
             var branch = await dbContext.Branches.SingleAsync(
@@ -66,13 +66,16 @@ internal static class UpdateEndpoints
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.ViewUpdateStatus, cancellationToken);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteAuditAsync(auditRecordWriter, authorization.StaffContext!.OrganizationId, branchId,
-                    authorization.StaffContext.StaffUserId, AuditActionNames.ViewUpdateRollout, "UpdateRollout",
-                    null, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(auditRecordWriter, authorization.StaffContext!.OrganizationId, branchId,
+                        authorization.StaffContext.StaffUserId, AuditActionNames.ViewUpdateRollout, "UpdateRollout",
+                        null, AuditOutcome.Denied, new { authorization.DenialReason }, cancellationToken);
+                }
+
+                return denial;
             }
 
             var result = await updateService.ListRolloutStatusesAsync(
@@ -85,7 +88,7 @@ internal static class UpdateEndpoints
         })
             .AllowPlatformSupportAccess(OrganizationPermissionNames.ViewUpdateStatus);
 
-        app.MapPost("/api/devices/{deviceId:guid}/updates/check", async (
+        app.MapPost(DeviceRoutes.UpdatesCheckTemplate, async (
             Guid deviceId,
             DeviceUpdateCheckRequest request,
             HttpContext httpContext,
@@ -104,7 +107,7 @@ internal static class UpdateEndpoints
             return ToUpdateHttpResult(await updateService.CheckForUpdatesAsync(request, cancellationToken));
         });
 
-        app.MapPost("/api/devices/{deviceId:guid}/updates/status", async (
+        app.MapPost(DeviceRoutes.UpdatesStatusTemplate, async (
             Guid deviceId,
             DeviceUpdateStatusReportRequest request,
             HttpContext httpContext,

@@ -5,7 +5,8 @@ import { projectOperatorError } from './apiErrors';
 import { createOperatorApiClients, type ReservationSearchResultDto, type SessionTimelineResult } from './operatorApiClients';
 import type { StartReservationSessionRequest } from './api/clients/reservations';
 import { PlatformApiError } from './platformApi';
-import { isOutcomeUnknown, retryKeys } from './unsettledKeys';
+import { isOutcomeUnknown } from '@afk4/http';
+import { retryKeys } from './unsettledKeys';
 import type { OperatorFloorMapState } from './floorMapState';
 import type { Feedback, LoadStatus, OperatorBackendContext, SessionBillingModeId } from './operatorTypes';
 import { hasPermission, permissionNames } from './operatorPermissions';
@@ -19,7 +20,6 @@ import {
   formatTime,
   requireBackend,
   serverBillingMode,
-  toDateInputValue,
   type PlayerClientItem
 } from './operatorHelpers';
 
@@ -34,7 +34,7 @@ function roundToQuarter(date: Date): Date {
   return next;
 }
 import { ViewOnlyNotice } from './management/ViewOnlyNotice';
-import { useDeferredFlag } from '@afk4/ui/react';
+import { useDeferredFlag, Alert, Dialog } from '@afk4/ui/react';
 import { useFeedbackToasts } from './useFeedbackToasts';
 import {
   mapReservationsToItems,
@@ -52,8 +52,7 @@ import { BookingTimeline } from './booking/BookingTimeline';
 import { BookingRequestsLane } from './booking/BookingRequestsLane';
 import { useReputation } from './players/useReputation';
 import type { SeatSummary } from './operatorData';
-import { e164Phone, formatDateParts, localPhoneDigits, toDateTimeLocalValue } from '@afk4/formatting';
-import { PanelModal } from './PanelModal';
+import { e164Phone, formatDateParts, localPhoneDigits, toDateInputValue, toDateTimeLocalValue, utcDayEnd, utcDayStart } from '@afk4/formatting';
 import { Button, Num, SectionHeader, useBlockedReason } from '@afk4/ui/react';
 import { Plus } from 'lucide-react';
 import { createSessionStartSelection, SessionStartForm, type SessionStartSelection } from './session/SessionStartForm';
@@ -162,8 +161,8 @@ export function BackendBookingWorkspace({
   const readySeats = floorMap.seats.filter((seat) => seat.tone === 'ready' && !seat.activeSessionId);
   const activeSeats = floorMap.seats.filter((seat) => seat.tone === 'active' || seat.activeSessionId);
 
-  const bookingFromUtc = `${toDateInputValue(selectedDate)}T00:00:00.000Z`;
-  const bookingToUtc = `${toDateInputValue(selectedDate)}T23:59:59.999Z`;
+  const bookingFromUtc = utcDayStart(toDateInputValue(selectedDate));
+  const bookingToUtc = utcDayEnd(toDateInputValue(selectedDate));
 
   useEffect(() => {
     let disposed = false;
@@ -277,15 +276,8 @@ export function BackendBookingWorkspace({
       setReloadVersion((v) => v + 1);
       afterSuccess?.();
     } catch (error) {
-      if (error instanceof PlatformApiError && error.status === 409) {
-        try {
-          const body = JSON.parse(error.body) as { code?: string };
-          if (body.code === CommonErrorCodeNames.VersionConflict) {
-            setReloadVersion((v) => v + 1);
-          }
-        } catch {
-          // Preserve the normal projected error when a non-standard 409 body cannot be parsed.
-        }
+      if (error instanceof PlatformApiError && error.status === 409 && error.code === CommonErrorCodeNames.VersionConflict) {
+        setReloadVersion((v) => v + 1);
       }
       setFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -360,15 +352,12 @@ export function BackendBookingWorkspace({
       setReloadVersion((v) => v + 1);
       setDrawerMode(null);
     } catch (error) {
-      if (error instanceof PlatformApiError && error.status === 409) {
-        try {
-          const body = JSON.parse(error.body) as { conflicts?: Array<{ seatId: string }> };
-          setGroupConflicts(new Set((body.conflicts ?? []).map((c) => c.seatId)));
-          setFeedback({ label, state: 'failed', detail: t('op.booking.group.conflict') });
-          return;
-        } catch {
-          // тело не разобрать — падаем в общий обработчик ниже
-        }
+      // Тело не разобрать (details пуст) — падаем в общий обработчик ниже.
+      if (error instanceof PlatformApiError && error.status === 409 && error.details !== null) {
+        const conflicts = (error.details.conflicts ?? []) as Array<{ seatId: string }>;
+        setGroupConflicts(new Set(conflicts.map((c) => c.seatId)));
+        setFeedback({ label, state: 'failed', detail: t('op.booking.group.conflict') });
+        return;
       }
       setFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -797,16 +786,16 @@ export function BackendBookingWorkspace({
       <ViewOnlyNotice reason={backend !== null && !canManageReservations ? t('op.booking.viewOnly') : null} />
 
       {loadStatus === 'failed' && (
-        <p className="ui-alert ui-alert--spaced" role="alert">{loadError ?? t('op.booking.load.failed')}</p>
+        <Alert spaced>{loadError ?? t('op.booking.load.failed')}</Alert>
       )}
 
       {/* Упёрлись в предел выдачи: молчать об этом нельзя — день выглядел бы свободнее, чем он есть. */}
       {dayIsTruncated && (
-        <p className="ui-alert ui-alert--spaced" role="status">{t('op.booking.truncated', { count: DAY_RESERVATION_LIMIT })}</p>
+        <Alert spaced role="status">{t('op.booking.truncated', { count: DAY_RESERVATION_LIMIT })}</Alert>
       )}
 
       {loadStatus !== 'failed' && sessionsFailed && (
-        <p className="ui-alert ui-alert--spaced" role="alert">{t('op.booking.sessions.failed')}</p>
+        <Alert spaced>{t('op.booking.sessions.failed')}</Alert>
       )}
 
       <BookingRequestsLane
@@ -875,7 +864,7 @@ export function BackendBookingWorkspace({
         )}
 
         {startDialogOpen && selectedItem && (
-          <PanelModal
+          <Dialog
             title={t('op.booking.start.title')}
             subtitle={`${selectedItem.seatName} · ${selectedItem.customerName}`}
             onClose={() => setStartDialogOpen(false)}
@@ -923,7 +912,7 @@ export function BackendBookingWorkspace({
                 onClick={() => void submitReservationStart()}>{t('op.booking.start.submit')}</button>
             </div>
             {startBlocked.hint}
-          </PanelModal>
+          </Dialog>
         )}
       </section>
     </main>

@@ -84,10 +84,7 @@ public sealed class EfInvoiceGenerationRunner(
         var number = await InvoiceNumbering.NextNumberAsync(dbContext, cancellationToken);
 
         var gross = subscription.AmountMinorUnits;
-        var discountApplies = subscription.DiscountUntilUtc is null || subscription.DiscountUntilUtc > now;
-        var discount = discountApplies
-            ? SubscriptionDiscount.Apply(gross, subscription.DiscountPercent, subscription.DiscountAmountMinorUnits)
-            : 0;
+        var discount = SubscriptionPricing.PeriodDiscount(subscription, gross, now);
         // Бесплатный месяц за приведённый клуб обнуляет счёт целиком и тратится одним счётом.
         var freeMonth = gross > 0 && subscription.FreeMonths > 0;
         if (freeMonth)

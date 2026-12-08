@@ -1,7 +1,6 @@
 import { useI18n } from '@afk4/i18n';
 import { Unlock } from 'lucide-react';
-import { Button } from '@afk4/ui/react';
-import { PanelModal } from '../PanelModal';
+import { Button, Dialog } from '@afk4/ui/react';
 
 // Презентационная модалка открытия смены: старт наличных + комментарий. Реальный вызов
 // shifts.openShift — в оркестраторе (CashShiftCommandBar).
@@ -24,7 +23,7 @@ export function OpenShiftModal({
 }) {
   const { t } = useI18n();
   return (
-    <PanelModal title={t('op.cash.open.title')} subtitle={t('op.cash.open.subtitle')} onClose={onClose} closeDisabled={busy}>
+    <Dialog title={t('op.cash.open.title')} subtitle={t('op.cash.open.subtitle')} onClose={onClose} closeDisabled={busy}>
       <form
         className="cash-shift-form"
         onSubmit={(event) => {
@@ -54,6 +53,6 @@ export function OpenShiftModal({
         </Button>
         <Button variant="ghost" block disabled={busy} onClick={onClose}>{t('common.cancel')}</Button>
       </form>
-    </PanelModal>
+    </Dialog>
   );
 }

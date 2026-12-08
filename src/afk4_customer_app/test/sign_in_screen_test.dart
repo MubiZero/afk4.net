@@ -19,18 +19,18 @@ const _club = Organization(
 
 /// Сессия давнего игрока: имя и язык у него уже спрошены.
 String _sessionJson({bool profileCompleted = true, String? organizationId}) => jsonEncode({
-      'playerAccountId': ?(organizationId == null ? null : 'p1'),
-      'organizationId': ?organizationId,
-      'platformPersonId': 'pp1',
-      'displayName': profileCompleted ? 'Иван' : '',
-      'phoneVerified': true,
-      'accessToken': 'access-1',
-      'accessTokenExpiresAtUtc': '2026-08-11T12:00:00Z',
-      'refreshToken': 'refresh-1',
-      'refreshTokenExpiresAtUtc': '2026-09-11T12:00:00Z',
-      'preferredLocale': null,
-      'profileCompleted': profileCompleted,
-    });
+  'playerAccountId': ?(organizationId == null ? null : 'p1'),
+  'organizationId': ?organizationId,
+  'platformPersonId': 'pp1',
+  'displayName': profileCompleted ? 'Иван' : '',
+  'phoneVerified': true,
+  'accessToken': 'access-1',
+  'accessTokenExpiresAtUtc': '2026-08-11T12:00:00Z',
+  'refreshToken': 'refresh-1',
+  'refreshTokenExpiresAtUtc': '2026-09-11T12:00:00Z',
+  'preferredLocale': null,
+  'profileCompleted': profileCompleted,
+});
 
 const String _codeSent = '{"expiresInSeconds":300,"resendAfterSeconds":60}';
 
@@ -39,19 +39,18 @@ Widget harness(
   VoidCallback? onSignedIn,
   VoidCallback? onChangeClub,
   ValueChanged<Locale>? onLocaleChanged,
-}) =>
-    MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: SignInScreen(
-        organization: _club,
-        api: api,
-        onSignedIn: onSignedIn ?? () {},
-        onChangeClub: onChangeClub ?? () {},
-        onLocaleChanged: onLocaleChanged,
-      ),
-    );
+}) => MaterialApp(
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: SignInScreen(
+    organization: _club,
+    api: api,
+    onSignedIn: onSignedIn ?? () {},
+    onChangeClub: onChangeClub ?? () {},
+    onLocaleChanged: onLocaleChanged,
+  ),
+);
 
 PlayerApiClient clientWith(http.Client inner) =>
     PlayerApiClient(baseUrl: 'https://api', httpClient: inner);
@@ -68,10 +67,12 @@ void main() {
   // номер и получают код. Клуб в этом не участвует — аккаунт один на всю сеть.
   testWidgets('вход по коду доводится до сессии и не называет клуб', (tester) async {
     var signedIn = false;
-    final inner = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/public/register/start' => (_codeSent, 200),
-          _ => (_sessionJson(), 200),
-        });
+    final inner = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/public/register/start' => (_codeSent, 200),
+        _ => (_sessionJson(), 200),
+      },
+    );
     await tester.pumpWidget(harness(clientWith(inner), onSignedIn: () => signedIn = true));
 
     await askForCode(tester);
@@ -81,10 +82,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Войти'));
     await tester.pumpAndSettle();
 
-    expect(inner.paths, [
-      '/api/public/register/start',
-      '/api/public/register/confirm',
-    ]);
+    expect(inner.paths, ['/api/public/register/start', '/api/public/register/confirm']);
     expect(inner.bodies.last['code'], '123456');
     expect(inner.bodies.last.containsKey('organizationId'), isFalse);
     expect(signedIn, isTrue);
@@ -103,18 +101,25 @@ void main() {
   // Незнакомого человека спрашивают об имени и языке — и это вся регистрация.
   testWidgets('новому человеку дверь задаёт имя и язык', (tester) async {
     var signedIn = false;
-    final inner = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/public/register/start' => (_codeSent, 200),
-          '/api/public/register/confirm' => (_sessionJson(profileCompleted: false), 200),
-          _ => ('{"platformPersonId":"pp1","phoneNumber":"+992900000000","displayName":"Фаррух",'
-              '"preferredLocale":"tg","phoneVerified":true,"pinSet":false,"networkBanned":false}', 200),
-        });
+    final inner = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/public/register/start' => (_codeSent, 200),
+        '/api/public/register/confirm' => (_sessionJson(profileCompleted: false), 200),
+        _ => (
+          '{"platformPersonId":"pp1","phoneNumber":"+992900000000","displayName":"Фаррух",'
+              '"preferredLocale":"tg","phoneVerified":true,"pinSet":false,"networkBanned":false}',
+          200,
+        ),
+      },
+    );
     Locale? chosen;
-    await tester.pumpWidget(harness(
-      clientWith(inner),
-      onSignedIn: () => signedIn = true,
-      onLocaleChanged: (locale) => chosen = locale,
-    ));
+    await tester.pumpWidget(
+      harness(
+        clientWith(inner),
+        onSignedIn: () => signedIn = true,
+        onLocaleChanged: (locale) => chosen = locale,
+      ),
+    );
 
     await askForCode(tester);
     await tester.enterText(find.byType(TextField).last, '123456');
@@ -140,10 +145,12 @@ void main() {
   // Давнего игрока тащить через форму знакомства значит не узнать его.
   testWidgets('знакомого человека форма знакомства не задерживает', (tester) async {
     var signedIn = false;
-    final inner = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/public/register/start' => (_codeSent, 200),
-          _ => (_sessionJson(organizationId: _club.organizationId), 200),
-        });
+    final inner = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/public/register/start' => (_codeSent, 200),
+        _ => (_sessionJson(organizationId: _club.organizationId), 200),
+      },
+    );
     await tester.pumpWidget(harness(clientWith(inner), onSignedIn: () => signedIn = true));
 
     await askForCode(tester);
@@ -156,10 +163,12 @@ void main() {
   });
 
   testWidgets('имя обязательно — пустое поле не отправляется на сервер', (tester) async {
-    final inner = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/public/register/start' => (_codeSent, 200),
-          _ => (_sessionJson(profileCompleted: false), 200),
-        });
+    final inner = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/public/register/start' => (_codeSent, 200),
+        _ => (_sessionJson(profileCompleted: false), 200),
+      },
+    );
     await tester.pumpWidget(harness(clientWith(inner)));
 
     await askForCode(tester);
@@ -175,9 +184,11 @@ void main() {
   });
 
   testWidgets('неверный код называется неверным, а не отказом входа', (tester) async {
-    final inner = FakeHttpClient((request) => request.url.path == '/api/public/register/start'
-        ? (_codeSent, 200)
-        : ('{"error":"invalid_code"}', 400));
+    final inner = FakeHttpClient(
+      (request) => request.url.path == '/api/public/register/start'
+          ? (_codeSent, 200)
+          : ('{"error":"invalid_code"}', 400),
+    );
     await tester.pumpWidget(harness(clientWith(inner)));
 
     await askForCode(tester);
@@ -199,9 +210,11 @@ void main() {
   });
 
   testWidgets('закрытый аккаунт отправляет в клуб, а не по кругу', (tester) async {
-    final inner = FakeHttpClient((request) => request.url.path == '/api/public/register/start'
-        ? (_codeSent, 200)
-        : ('{"error":"account_disabled"}', 403));
+    final inner = FakeHttpClient(
+      (request) => request.url.path == '/api/public/register/start'
+          ? (_codeSent, 200)
+          : ('{"error":"account_disabled"}', 403),
+    );
     await tester.pumpWidget(harness(clientWith(inner)));
 
     await askForCode(tester);
@@ -218,8 +231,7 @@ void main() {
     expect(find.text('CyberX'), findsOneWidget);
   });
 
-  testWidgets('номер с лишними пробелами обрезается — иначе сервер его не узнает',
-      (tester) async {
+  testWidgets('номер с лишними пробелами обрезается — иначе сервер его не узнает', (tester) async {
     final inner = FakeHttpClient((_) => (_codeSent, 200));
     await tester.pumpWidget(harness(clientWith(inner)));
 
@@ -240,16 +252,14 @@ void main() {
     expect(find.text('Неверный код'), findsNothing);
   });
 
-  testWidgets('во время отправки кнопка заблокирована — двойной тап не шлёт два кода',
-      (tester) async {
+  testWidgets('во время отправки кнопка заблокирована — двойной тап не шлёт два кода', (
+    tester,
+  ) async {
     var calls = 0;
-    final inner = FakeHttpClient(
-      (_) {
-        calls++;
-        return (_codeSent, 200);
-      },
-      delay: const Duration(milliseconds: 200),
-    );
+    final inner = FakeHttpClient((_) {
+      calls++;
+      return (_codeSent, 200);
+    }, delay: const Duration(milliseconds: 200));
     await tester.pumpWidget(harness(clientWith(inner)));
 
     await tester.enterText(find.byType(TextField).first, '+992900000000');
@@ -265,10 +275,12 @@ void main() {
 
   testWidgets('«сменить клуб» доступен со входа — иначе ошибся клубом и заперт', (tester) async {
     var changed = false;
-    await tester.pumpWidget(harness(
-      clientWith(FakeHttpClient((_) => (_codeSent, 200))),
-      onChangeClub: () => changed = true,
-    ));
+    await tester.pumpWidget(
+      harness(
+        clientWith(FakeHttpClient((_) => (_codeSent, 200))),
+        onChangeClub: () => changed = true,
+      ),
+    );
 
     await tester.tap(find.text('Выбрать другой клуб'));
     await tester.pump();
@@ -280,10 +292,12 @@ void main() {
   /// телефоном читал первые два экрана не на своём языке — и это первое, что он видит.
   testWidgets('язык выбирается на первом же экране, а не после кода', (tester) async {
     Locale? chosen;
-    await tester.pumpWidget(harness(
-      clientWith(FakeHttpClient((_) => (_codeSent, 200))),
-      onLocaleChanged: (locale) => chosen = locale,
-    ));
+    await tester.pumpWidget(
+      harness(
+        clientWith(FakeHttpClient((_) => (_codeSent, 200))),
+        onLocaleChanged: (locale) => chosen = locale,
+      ),
+    );
 
     expect(find.text('Таджикский'), findsOneWidget);
 
@@ -296,10 +310,12 @@ void main() {
   /// В листе подтверждения номера отсчёт есть с самого начала, а на входе кнопка «прислать
   /// заново» ловила 429 на ровном месте: сервер называет паузу, экран о ней молчал.
   testWidgets('повторная отправка кода ждёт с видимым отсчётом', (tester) async {
-    final inner = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/public/register/start' => (_codeSent, 200),
-          _ => (_sessionJson(), 200),
-        });
+    final inner = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/public/register/start' => (_codeSent, 200),
+        _ => (_sessionJson(), 200),
+      },
+    );
     await tester.pumpWidget(harness(clientWith(inner)));
 
     await askForCode(tester);

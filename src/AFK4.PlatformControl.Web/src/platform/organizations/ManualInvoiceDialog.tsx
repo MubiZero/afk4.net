@@ -1,12 +1,11 @@
+import { utcDayStart } from '@afk4/formatting';
 import { formatMinorUnits } from '@afk4/i18n';
 import { useState } from 'react';
-import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { useToast } from '@/components/ui/toast';
-import { Field, Select, useBlockedReason } from '@afk4/ui/react';
+import { Field, Select, useBlockedReason, Dialog, useToast } from '@afk4/ui/react';
 import { describeApiError } from '@/api/describeApiError';
-import { useAttemptKey } from '@/api/useAttemptKey';
+import { useAttemptKey } from '@afk4/http';
 import { useI18n } from '@/i18n/I18nProvider';
 import { parseMoneyInput } from '@afk4/money';
 import type { InvoicesApi } from '@/api/platformClients/invoices';
@@ -59,13 +58,15 @@ export function ManualInvoiceDialog({ client, organizationId, currencyCode, onCl
         kind,
         amountMinorUnits: minorUnits,
         description: description.trim(),
-        dueAtUtc: dueAt.length > 0 ? new Date(`${dueAt}T00:00:00Z`).toISOString() : null
+        dueAtUtc: dueAt.length > 0 ? utcDayStart(dueAt) : null
       };
       const invoice = await client.createInvoice(organizationId, request, attempt.forSubject({ organizationId, ...request }));
-      attempt.done();
+      attempt.settle();
       onCreated(invoice);
       toast.success(t('platform.organization.invoiceDialog.created'));
     } catch (cause) {
+      // Исход неизвестен (обрыв, 5xx): ключ остаётся, повтор не задвоит. Отказ сервера: ключ новый.
+      attempt.settle(cause);
       toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);

@@ -5,9 +5,7 @@ import type { MessageKey } from '@afk4/i18n';
 import { Card, CardContent, CardToolbar } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Field, RowActions, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@afk4/ui/react';
-import { Dialog } from '@/components/ui/dialog';
-import { ErrorBanner } from '@/components/ui/field';
+import { Field, RowActions, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Alert, Dialog } from '@afk4/ui/react';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@afk4/ui/react';
 import { ErrorState, EmptyState } from '@/components/ui/states';
@@ -164,7 +162,7 @@ function ResolveDialog({ complaint, client, onDone, onClose }: {
       }
     >
       <div className="pc-panel-body">
-        <ErrorBanner message={error} dismissLabel={t('common.close')} />
+        {error ? <Alert spaced icon>{error}</Alert> : null}
         <p className="mgmt-drawer-hint">
           {complaint.creativeArchived ? t('platform.ads.complaints.resolveHintArchived') : t('platform.ads.complaints.resolveHint')}
         </p>

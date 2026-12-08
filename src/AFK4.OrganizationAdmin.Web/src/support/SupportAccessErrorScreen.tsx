@@ -1,6 +1,7 @@
-import { AlertTriangle } from 'lucide-react';
+
 import { useI18n } from '@afk4/i18n';
 import { AuthFrame } from '../AuthFrame';
+import { Alert } from '@afk4/ui/react';
 
 // Shown instead of the app shell when a /support-access link fails to redeem (ticket already
 // used, expired — it only lives 60 seconds — or unknown). There is nothing else to fall back to
@@ -16,10 +17,7 @@ export function SupportAccessErrorScreen() {
           <h1>{t('support.access.error.title')}</h1>
         </header>
 
-        <div className="ui-alert" role="alert">
-          <AlertTriangle size={16} aria-hidden />
-          <span>{t('support.access.error.body')}</span>
-        </div>
+        <Alert icon>{t('support.access.error.body')}</Alert>
       </section>
     </AuthFrame>
   );

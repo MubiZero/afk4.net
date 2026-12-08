@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../format/date_time.dart';
@@ -64,7 +65,10 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       appBar: nestedAppBar(context, title: l.customerReceiptTitle),
       body: switch (_state) {
         _Load.loading => ListSkeleton(rows: 1, rowHeight: 280, label: l.a11yLoadingReceipt),
-        _Load.missing => EmptyState(icon: Icons.receipt_long_outlined, title: l.customerReceiptNotFound),
+        _Load.missing => EmptyState(
+          icon: Icons.receipt_long_outlined,
+          title: l.customerReceiptNotFound,
+        ),
         _Load.failed => LoadFailure(message: l.customerReceiptLoadError, onRetry: _fetch),
         _Load.ready => _ReceiptBody(receipt: _receipt!, now: widget.clock()),
       },
@@ -82,7 +86,7 @@ class _ReceiptBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     String money(int minorUnits) => formatMoney(minorUnits, receipt.currencyCode, locale: locale);
 
     return ListView(
@@ -100,7 +104,9 @@ class _ReceiptBody extends StatelessWidget {
                     Text(receipt.receiptNumber, style: theme.textTheme.titleMedium),
                     Text(
                       formatDateTime(l, receipt.createdAtUtc, locale, now: now),
-                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -108,16 +114,18 @@ class _ReceiptBody extends StatelessWidget {
                 Text(
                   '${receipt.seatName} · '
                   '${formatVisitDuration(l, receipt.startedAtUtc, receipt.endedAtUtc, now: now)}',
-                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-                const Divider(height: 24),
+                const Divider(height: Space.s6),
                 _Row(label: l.customerReceiptTime, value: money(receipt.timeChargeMinorUnits)),
                 for (final line in receipt.posLines)
                   _Row(
-                    label: '${line.productName} × ${line.quantity}',
+                    label: l.customerCommonLineQuantity(line.productName, '${line.quantity}'),
                     value: money(line.lineTotalMinorUnits),
                   ),
-                const Divider(height: 24),
+                const Divider(height: Space.s6),
                 _Row(
                   label: l.customerReceiptTotal,
                   value: money(receipt.grandTotalMinorUnits),

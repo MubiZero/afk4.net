@@ -1,8 +1,7 @@
 import { parseMoneyInput } from '@afk4/money';
 import { useI18n } from '@afk4/i18n';
 import { Lock } from 'lucide-react';
-import { Button, Select } from '@afk4/ui/react';
-import { PanelModal } from '../PanelModal';
+import { Button, Select, Alert, Dialog } from '@afk4/ui/react';
 import { formatMoney } from '../operatorHelpers';
 import { Money } from '../operatorPrimitives';
 
@@ -71,7 +70,7 @@ export function CloseShiftModal({
   const blocked = needsSignOff && signOffStaffUserId === '';
 
   return (
-    <PanelModal title={t('op.cash.close.title')} subtitle={t('op.cash.close.subtitle')} onClose={onClose} tone="danger" closeDisabled={busy}>
+    <Dialog title={t('op.cash.close.title')} subtitle={t('op.cash.close.subtitle')} onClose={onClose} tone="danger" closeDisabled={busy}>
       <form
         className="cash-shift-form"
         onSubmit={(event) => {
@@ -104,11 +103,11 @@ export function CloseShiftModal({
         />
         {needsSignOff && (
           <section className="cash-close-signoff">
-            <p className="ui-alert" role="alert">
+            <Alert>
               {toleranceMinorUnits === null
                 ? t('op.cash.close.signOffDemanded')
                 : t('op.cash.close.signOffRequired', { tolerance: toleranceMinorUnits / 100 })}
-            </p>
+            </Alert>
             <label htmlFor="close-shift-signoff">{t('op.cash.close.signOffLabel')}</label>
             <Select
               id="close-shift-signoff"
@@ -133,12 +132,12 @@ export function CloseShiftModal({
           </section>
         )}
         {unpaidTips ? (
-          <p className="ui-alert ui-alert--warning" role="status">
+          <Alert tone="warning">
             {t('op.cash.close.unpaidTips', {
               amount: formatMoney({ currencyCode, minorUnits: unpaidTips.minorUnits }, currencyCode),
               name: unpaidTips.name || t('op.cash.shift.operatorFallback')
             })}
-          </p>
+          </Alert>
         ) : null}
         <p className="cash-close-impact">{t('op.cash.close.impact')}</p>
         {/* Закрытую смену не открыть заново — кнопка опасная, а не главная заливкой. */}
@@ -148,6 +147,6 @@ export function CloseShiftModal({
         </Button>
         <Button variant="ghost" block disabled={busy} onClick={onClose}>{t('common.cancel')}</Button>
       </form>
-    </PanelModal>
+    </Dialog>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
+import { useLoadable } from '@afk4/ui/react';
 import { ArrowRightLeft, Ban, ReceiptText, Undo2 } from 'lucide-react';
 import {
   buildPosReceiptText,
@@ -27,7 +28,7 @@ import type { PosSaleDto, ReceiptDto, SalesReportResultDto } from '../operatorAp
 import { useFeedbackToasts } from '../useFeedbackToasts';
 import { CashMetricStrip, CashRegisterRows, CashTerminalSkeleton, CashTerminalSplit } from './CashTerminalFrame';
 import { DeferredSkeleton, SkeletonControl, SkeletonLine } from '../LoadingSkeleton';
-import { useShownFor } from '../useShownFor';
+import { Alert } from '@afk4/ui/react';
 
 type ReceiptDetailState = {
   status: 'idle' | 'loading' | 'ready' | 'failed';
@@ -62,45 +63,36 @@ export function CashReceiptsLedger({
     [backend?.config, backend?.session]
   );
 
-  const [report, setReport] = useState<SalesReportResultDto | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedSaleId, setSelectedSaleId] = useState('');
   const [saleDetail, setSaleDetail] = useState<PosSaleDto | null>(null);
   const [receiptDetail, setReceiptDetail] = useState<ReceiptDto | null>(null);
   const [detailState, setDetailState] = useState<ReceiptDetailState>({ status: 'idle', saleId: '', receiptId: '', error: null });
   const detailRequest = useRef(0);
   const [criticalAction, setCriticalAction] = useState<'refund' | 'void' | null>(null);
-  // Открытая смена филиала: без неё отменить свою продажу нельзя — закрытая смена уже сведена.
-  const [openShiftId, setOpenShiftId] = useState<string | null>(null);
   const [refundReason, setRefundReason] = useState(() => t('op.pos.defaultRefundReason'));
   const [voidReason, setVoidReason] = useState('');
   const [feedback, setFeedback] = useState<Feedback>(emptyFeedback);
   useFeedbackToasts(feedback);
   const [nonce, setNonce] = useState(0);
-  const shown = useShownFor(branchId);
 
-  useEffect(() => {
-    if (clients === null) { setLoading(false); return undefined; }
-    let active = true;
-    if (!shown.isShown()) setLoading(true);
-    clients.shifts.getSalesReport(branchId, { limit: 50 })
-      .then((result) => { if (active) { setReport(result); setLoadError(null); } })
-      .catch((error) => { if (active) setLoadError(projectOperatorError(error, t).detail); })
-      .finally(() => { if (active) { setLoading(false); shown.markShown(); } });
-    return () => { active = false; };
-  }, [clients, branchId, nonce]);
+  const loaded = useLoadable(
+    () => clients!.shifts.getSalesReport(branchId, { limit: 50 }),
+    [clients, branchId],
+    { quietDeps: [nonce], enabled: clients !== null, projectError: (error) => projectOperatorError(error, t).detail }
+  );
+  const report: SalesReportResultDto | null = loaded.status === 'ready' ? loaded.data : null;
+  const loading = clients !== null && loaded.status === 'loading';
+  const loadError = loaded.status === 'error' ? loaded.error : null;
 
-  useEffect(() => {
-    if (clients === null) { setOpenShiftId(null); return undefined; }
-    let active = true;
-    clients.shifts.getCurrentShift(branchId)
-      .then((shift) => { if (active) setOpenShiftId(shift?.shiftId || null); })
-      // Молча: без открытой смены отмена просто не предлагается, и отдельным отказом на экране
-      // чеков это ничего не объясняет.
-      .catch(() => { if (active) setOpenShiftId(null); });
-    return () => { active = false; };
-  }, [clients, branchId, nonce]);
+  // Открытая смена филиала: без неё отменить свою продажу нельзя — закрытая смена уже сведена.
+  // Молча: без открытой смены отмена просто не предлагается, и отдельным отказом на экране
+  // чеков это ничего не объясняет.
+  const currentShift = useLoadable(
+    () => clients!.shifts.getCurrentShift(branchId),
+    [clients, branchId],
+    { quietDeps: [nonce], enabled: clients !== null }
+  );
+  const openShiftId = currentShift.status === 'ready' ? currentShift.data?.shiftId || null : null;
 
   const rows = report?.rows ?? [];
   const selected = rows.find((row) => row.posSaleId === selectedSaleId) ?? null;
@@ -300,7 +292,7 @@ export function CashReceiptsLedger({
       </DeferredSkeleton>
     );
   }
-  if (loadError) return <p className="ui-alert ui-alert--spaced" role="alert">{loadError}</p>;
+  if (loadError) return <Alert spaced>{loadError}</Alert>;
 
   return (
     <section className="cash-receipts-terminal">
@@ -312,7 +304,6 @@ export function CashReceiptsLedger({
       <CashTerminalSplit
           inspectorLabel={t('op.cash.inspector.aria')}
         inspectorOpen={selectedSaleId.length > 0 || detailState.status !== 'idle'}
-        closeLabel={t('common.close')}
         onCloseInspector={() => { detailRequest.current += 1; setSelectedSaleId(''); setDetailState({ status: 'idle', saleId: '', receiptId: '', error: null }); }}
         register={rows.length === 0 ? <EmptyState inline className="cash-shift-empty-note cash-ledger-empty" title={t('op.cash.receipts.empty')} next={{ kind: 'calm', hint: t('op.cash.receipts.emptyHint') }} /> : <CashRegisterRows rows={rows.slice(0, 30)} selectedId={selectedSaleId} getId={(row) => row.posSaleId} ariaLabel={t('op.cash.receipts.registerAria')} onSelect={(id) => { if (canView) void loadSaleDetail(id); }} renderRow={(row) => <div className="cash-receipt-row">
           <span>{formatTime(row.createdAtUtc)}</span>

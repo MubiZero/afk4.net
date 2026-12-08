@@ -1,5 +1,6 @@
 using AFK4.Platform.Api.Platform.Billing;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Platform.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Audit;
@@ -25,11 +26,11 @@ public sealed class EfPlatformOrganizationService(
     IOptions<PlatformOrganizationOptions> organizationOptions,
     EfPlanLimitGuard planLimitGuard)
 {
-    private const int MaxUserNameLength = 256;
-    private const int MaxDisplayNameLength = 160;
+    private const int MaxUserNameLength = NameLimits.UserNameMax;
+    private const int MaxDisplayNameLength = NameLimits.NameMax;
     private const int MaxBranchCityLength = 120;
-    private const int MaxOrganizationNameLength = 160;
-    private const int MaxBranchNameLength = 160;
+    private const int MaxOrganizationNameLength = NameLimits.NameMax;
+    private const int MaxBranchNameLength = NameLimits.NameMax;
     private const int MaxPlanCodeLength = 64;
 
     private const int MaxStatusReasonLength = 500;

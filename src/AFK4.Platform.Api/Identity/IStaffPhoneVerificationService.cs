@@ -1,3 +1,5 @@
+using AFK4.Platform.Api.Identity.PhoneOtp;
+
 namespace AFK4.Platform.Api.Identity;
 
 public enum PhoneVerificationStartStatus
@@ -23,6 +25,18 @@ public enum PhoneConfirmStatus
     TooManyAttempts,
     InvalidCode,
     PhoneAlreadyInUse,
+}
+
+internal static class PhoneConfirmStatusMapping
+{
+    /// <summary>Отказ общей проверки кода в статус подтверждения номера; «верен» тут не бывает: вызывающий идёт дальше.</summary>
+    public static PhoneConfirmStatus ToConfirmStatus(this PhoneOtpCheckStatus status) => status switch
+    {
+        PhoneOtpCheckStatus.Expired => PhoneConfirmStatus.Expired,
+        PhoneOtpCheckStatus.TooManyAttempts => PhoneConfirmStatus.TooManyAttempts,
+        PhoneOtpCheckStatus.InvalidCode => PhoneConfirmStatus.InvalidCode,
+        _ => PhoneConfirmStatus.NoActiveCode,
+    };
 }
 
 public sealed record PhoneConfirmResult(PhoneConfirmStatus Status, int RemainingAttempts, string? VerifiedPhone);

@@ -49,9 +49,9 @@ internal static class ConsoleSeatEndpoints
 
             // Место с ПК консольным не становится: две машины на одном месте — две правды о сессии.
             var taken = await (
-                    from assignment in dbContext.DeviceSeatAssignments
+                    from assignment in dbContext.DeviceSeatAssignments.Active()
                     join device in dbContext.Devices on assignment.DeviceId equals device.DeviceId
-                    where assignment.SeatId == seat.SeatId && assignment.DetachedAtUtc == null
+                    where assignment.SeatId == seat.SeatId
                           && device.EnrollmentState != DeviceEnrollmentStateNames.Removed
                           && device.EnrollmentState != DeviceEnrollmentStateNames.Rejected
                     select assignment.DeviceSeatAssignmentId)
@@ -88,10 +88,11 @@ internal static class ConsoleSeatEndpoints
             await WriteAuditAsync(auditRecordWriter, seat.OrganizationId, branchId, authorization.StaffContext.StaffUserId,
                 AuditActionNames.CreateConsoleSeat, "Device", console.DeviceId.ToString("D"), AuditOutcome.Succeeded,
                 new { seat.SeatId, SeatName = seat.Name, name }, cancellationToken);
-            await NotifyDeviceChangesAsync(hubContext, dbContext, [console.DeviceId], now, cancellationToken);
+            await NotifyDeviceChangesAsync(
+                hubContext, dbContext, [console.DeviceId], DeviceOnlineWindow.At(now, diagnosticsOptions), cancellationToken);
 
             return Results.Ok(await LoadDeviceInventoryItemAsync(dbContext, console.DeviceId,
-                new DeviceOnlineWindow(now, diagnosticsOptions.Value.StaleHeartbeatSeconds), cancellationToken));
+                DeviceOnlineWindow.At(now, diagnosticsOptions), cancellationToken));
         });
     }
 }

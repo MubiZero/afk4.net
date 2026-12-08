@@ -57,10 +57,12 @@ class _ReviewSheetState extends State<ReviewSheet> {
       setState(() {
         // Ни один из этих отказов не лечится повтором: про вечер уже написано, текст длиннее
         // разрешённого, визита нет. Общее «не удалось отправить» звало бы жать кнопку зря.
-        _error = error.describe(l,
-            codes: {ClubReviewErrorCodeNames.commentTooLong: l.customerReviewErrTooLong},
-            statuses: {409: l.customerReviewDuplicate, 404: l.customerReviewErrVisitGone},
-            fallback: l.customerReviewError);
+        _error = error.describe(
+          l,
+          codes: {ClubReviewErrorCodeNames.commentTooLong: l.customerReviewErrTooLong},
+          statuses: {409: l.customerReviewDuplicate, 404: l.customerReviewErrVisitGone},
+          fallback: l.customerReviewError,
+        );
         _sending = false;
       });
     }
@@ -133,7 +135,9 @@ class _Stars extends StatelessWidget {
               onPressed: onRating == null ? null : () => onRating!(star),
               icon: Icon(
                 star <= rating ? Icons.star_rounded : Icons.star_outline_rounded,
-                color: star <= rating ? AppPalette.of(context).rating : theme.colorScheme.onSurfaceVariant,
+                color: star <= rating
+                    ? AppPalette.of(context).rating
+                    : theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ),

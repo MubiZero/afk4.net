@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useAttemptKey } from '@afk4/http';
 import {
   PlatformFeatureNames,
   ShellBridgeRequestTypeNames,
@@ -8,13 +9,11 @@ import {
   type ShellAuthStateDto
 } from '@afk4/contracts';
 import { formatDuration } from '@afk4/formatting';
-import { useI18n, type MessageKey } from '@afk4/i18n';
-import { formatMoney } from '@afk4/money';
+import { formatMinorUnits, useI18n, type MessageKey } from '@afk4/i18n';
 import { apiBaseUrl, postJson } from '../api/playerApi';
 import { useStartOffers } from '../api/useStartOffers';
 import { requestHost } from '../host/shellHost';
 import {
-  INTL_LOCALES,
   clubTime,
   packageMinuteOptions,
   startErrorKey,
@@ -24,6 +23,7 @@ import {
 import { SeatBadge } from '../ui/SeatBadge';
 import { Sheet } from '../ui/Sheet';
 import { TopUpPanel } from './session/TopUpPanel';
+import { Button } from '@afk4/ui/react';
 
 /**
  * Вошедший на свободном ПК выбирает время (спека, §3, кадр 02). Суммы считает сервер тем же
@@ -31,7 +31,7 @@ import { TopUpPanel } from './session/TopUpPanel';
  * не празднуются раньше ответа — пока ждём, кнопка говорит «Запускаем…».
  */
 export function ChooseTimeScreen({ state, auth }: { state: PlayerShellStateDto; auth: ShellAuthStateDto }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const baseUrl = apiBaseUrl(state);
   // Игрок без имени — бывает: «Здравствуйте, » с пустотой читалось как поломка.
   const name = auth.displayName?.trim();
@@ -44,15 +44,14 @@ export function ChooseTimeScreen({ state, auth }: { state: PlayerShellStateDto; 
   // Не хватает на нужное время — пополнить можно прямо здесь, не уходя к стойке.
   const topUpAvailable = Boolean(baseUrl) && (state.features ?? []).includes(PlatformFeatureNames.OnlineTopUp);
   // Один ключ на один выбор: повтор после обрыва получит ту же сессию, а не вторую.
-  const idempotencyKey = useRef<string | null>(null);
+  const attempt = useAttemptKey();
 
-  const money = (value: MoneyDto) => formatMoney(value.minorUnits, value.currencyCode, INTL_LOCALES[locale]);
+  const money = (value: MoneyDto) => formatMinorUnits(value.minorUnits, value.currencyCode);
   const duration = (minutes: number) => formatDuration(minutes, t);
 
   const choose = (next: OfferChoice) => {
     setChoice(next);
     setError(null);
-    idempotencyKey.current = crypto.randomUUID();
   };
 
   const start = async () => {
@@ -60,9 +59,12 @@ export function ChooseTimeScreen({ state, auth }: { state: PlayerShellStateDto; 
     setStarting(true);
     setError(null);
     try {
-      await postJson(baseUrl, '/api/me/sessions/start', startRequest(choice, idempotencyKey.current ?? crypto.randomUUID()));
+      await postJson(baseUrl, '/api/me/sessions/start', startRequest(choice, attempt.forSubject(startRequest(choice, ''))));
+      attempt.settle();
       // Сессия началась — экран сменит состояние от агента, когда ПК откроется.
     } catch (reason) {
+      // Исход неизвестен — сессия могла начаться, и повтор того же выбора несёт тот же ключ.
+      attempt.settle(reason);
       const { key, reload: shouldReload } = startErrorKey(reason);
       setError(key);
       setStarting(false);
@@ -89,13 +91,13 @@ export function ChooseTimeScreen({ state, auth }: { state: PlayerShellStateDto; 
           </span>
         ) : null}
         {topUpAvailable ? (
-          <button type="button" className="ui-btn" onClick={() => setToppingUp(true)} disabled={starting}>
+          <Button onClick={() => setToppingUp(true)} disabled={starting}>
             {t('playerShell.tabs.topUp')}
-          </button>
+          </Button>
         ) : null}
-        <button type="button" className="ui-btn" onClick={signOut} disabled={leaving || starting}>
+        <Button onClick={signOut} disabled={leaving || starting}>
           {t('playerShell.signOut')}
-        </button>
+        </Button>
       </header>
 
       <div className="choose-time__heading">
@@ -111,7 +113,7 @@ export function ChooseTimeScreen({ state, auth }: { state: PlayerShellStateDto; 
         ) : failed ? (
           <div className="banner banner--danger offers__failed" role="alert">
             <p>{t('playerShell.chooseTime.loadFailed')}</p>
-            <button type="button" className="ui-btn" onClick={reload}>{t('playerShell.chooseTime.retry')}</button>
+            <Button onClick={reload}>{t('playerShell.chooseTime.retry')}</Button>
           </div>
         ) : (
           <OfferSkeleton />
@@ -120,9 +122,9 @@ export function ChooseTimeScreen({ state, auth }: { state: PlayerShellStateDto; 
 
       <footer className="choose-time__action">
         {error ? <p className="banner banner--danger choose-time__error" role="alert">{t(error)}</p> : null}
-        <button
-          type="button"
-          className="ui-btn ui-btn--primary choose-time__start"
+        <Button
+          variant="primary"
+          className="choose-time__start"
           disabled={!choice || starting}
           onClick={start}
         >
@@ -133,7 +135,7 @@ export function ChooseTimeScreen({ state, auth }: { state: PlayerShellStateDto; 
               : choice.kind === 'tariff'
                 ? t('playerShell.chooseTime.start', { amount: money(choice.option.amount) })
                 : t('playerShell.chooseTime.startPackage')}
-        </button>
+        </Button>
       </footer>
 
       {toppingUp && baseUrl ? (

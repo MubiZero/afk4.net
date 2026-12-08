@@ -24,7 +24,7 @@ function incident(overrides: Partial<Incident> = {}): Incident {
     kind: 'job_overdue',
     dedupKey: 'job_overdue:invoice_generation',
     severity: 'critical',
-    detailsJson: null,
+    detailsJson: '{}',
     openedAtUtc: '2026-08-01T00:00:00Z',
     lastSeenAtUtc: '2026-08-01T00:00:00Z',
     ...overrides
@@ -175,7 +175,7 @@ it('hides the test email card without the permission', async () => {
 it('не выдаёт сорвавшуюся проверку за недоставленное письмо', async () => {
   const client = {
     getOverview: mock().mockResolvedValue(overview({})),
-    sendTestEmail: mock().mockRejectedValue(new PlatformApiError(0, 'unreachable', TransportErrorCodes.Network))
+    sendTestEmail: mock().mockRejectedValue(new PlatformApiError(0, 'unreachable', { code: TransportErrorCodes.Network }))
   };
   render(<I18nProvider><HealthScreen client={client} canSendTestEmail /></I18nProvider>);
 

@@ -20,24 +20,23 @@ public static class PlatformBranchEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.CreateOrganization);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.CreateBranch,
+                        targetType: "Branch",
+                        targetId: null,
+                        outcome: AuditOutcome.Denied,
+                        details: new { request.Slug, authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.CreateBranch,
-                    targetType: "Branch",
-                    targetId: null,
-                    outcome: AuditOutcome.Denied,
-                    details: new { request.Slug, authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var result = await organizationService.CreateBranchAsync(

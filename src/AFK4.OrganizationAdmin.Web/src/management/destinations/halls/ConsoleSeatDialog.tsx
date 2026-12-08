@@ -1,8 +1,7 @@
 import { ConsoleSeatLimits } from '@afk4/contracts';
 import { useState } from 'react';
-import { Select } from '@afk4/ui/react';
+import { Select, Button, Dialog } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
-import { PanelModal } from '../../../PanelModal';
 
 type SeatOption = { seatId: string; label: string };
 
@@ -27,7 +26,7 @@ export function ConsoleSeatDialog({
   const canSubmit = !busy && seatId !== '' && name.trim() !== '';
 
   return (
-    <PanelModal title={t('op.settings.devices.console.title')} onClose={onClose} closeDisabled={busy}>
+    <Dialog title={t('op.settings.devices.console.title')} onClose={onClose} closeDisabled={busy}>
       <form
         className="mgmt-form"
         onSubmit={(event) => { event.preventDefault(); if (canSubmit) onSubmit(seatId, name.trim()); }}
@@ -53,10 +52,10 @@ export function ConsoleSeatDialog({
           </div>
         )}
         <div className="mgmt-form-actions">
-          <button type="button" className="ui-btn" disabled={busy} onClick={onClose}>{t('common.cancel')}</button>
-          <button type="submit" className="ui-btn ui-btn--primary" disabled={!canSubmit}>{t('op.settings.devices.console.create')}</button>
+          <Button disabled={busy} onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="submit" variant="primary" disabled={!canSubmit}>{t('op.settings.devices.console.create')}</Button>
         </div>
       </form>
-    </PanelModal>
+    </Dialog>
   );
 }

@@ -57,7 +57,7 @@ public sealed class EfSubscriptionSnapshotRunner(PlatformDbContext dbContext, Ti
                     SnapshotDate = day,
                     Status = subscription.Status,
                     PlanCode = subscription.PlanCode,
-                    MonthlyAmountMinorUnits = MonthlyAmount(subscription, createdAt),
+                    MonthlyAmountMinorUnits = SubscriptionPricing.MonthlyAmount(subscription, createdAt),
                     CurrencyCode = subscription.CurrencyCode,
                     CreatedAtUtc = createdAt
                 });
@@ -67,25 +67,5 @@ public sealed class EfSubscriptionSnapshotRunner(PlatformDbContext dbContext, Ti
 
         if (written > 0) await dbContext.SaveChangesAsync(cancellationToken);
         return written;
-    }
-
-    private static long MonthlyAmount(OrganizationSubscriptionEntity subscription, DateTimeOffset now)
-    {
-        var gross = subscription.BillingInterval == BillingIntervalNames.Yearly
-            ? subscription.AmountMinorUnits / 12
-            : subscription.AmountMinorUnits;
-
-        var discountApplies = subscription.DiscountUntilUtc is null || subscription.DiscountUntilUtc > now;
-        if (!discountApplies) return gross;
-
-        // Фиксированная скидка задана на период выставления; у годового плана её тоже надо
-        // привести к месяцу, иначе месячная цена уедет в минус на порядок.
-        var fixedDiscount = subscription.DiscountAmountMinorUnits is { } amount
-            ? (subscription.BillingInterval == BillingIntervalNames.Yearly ? amount / 12 : amount)
-            : (long?)null;
-
-        // SubscriptionDiscount.Apply возвращает РАЗМЕР скидки (не итоговую сумму), поэтому
-        // вычитаем результат из валовой суммы сами.
-        return gross - SubscriptionDiscount.Apply(gross, subscription.DiscountPercent, fixedDiscount);
     }
 }

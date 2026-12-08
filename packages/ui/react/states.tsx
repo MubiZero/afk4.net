@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { Alert } from './Alert';
 import { Button } from './Button';
 import { cx } from './cx';
 
@@ -73,7 +74,7 @@ export function LoadFailure({ title, detail, hint, retry, inline = false, classN
 }) {
   if (inline) {
     return (
-      <p className={cx('ui-alert', 'ui-alert--spaced', className)} role="alert">
+      <Alert spaced className={className}>
         {detail}
         {hint ? ` ${hint}` : null}
         {retry ? (
@@ -82,7 +83,7 @@ export function LoadFailure({ title, detail, hint, retry, inline = false, classN
             <Button variant="ghost" size="sm" onClick={retry.onClick}>{retry.label}</Button>
           </>
         ) : null}
-      </p>
+      </Alert>
     );
   }
   return (

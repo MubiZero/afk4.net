@@ -24,8 +24,7 @@ internal static class TournamentEndpoints
         {
             var authorization = authorizationService.RequireOrganizationPermission(
                 OrganizationPermissionNames.ManageTournaments);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var items = await tournaments.ListForClubAsync(
                 authorization.StaffContext!.OrganizationId, branchId, ct);
@@ -42,8 +41,7 @@ internal static class TournamentEndpoints
         {
             var authorization = authorizationService.RequireOrganizationPermission(
                 OrganizationPermissionNames.ManageTournaments);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var staff = authorization.StaffContext!;
             var result = await tournaments.CreateAsync(staff.OrganizationId, staff.StaffUserId, request, ct);
@@ -74,8 +72,7 @@ internal static class TournamentEndpoints
         {
             var authorization = authorizationService.RequireOrganizationPermission(
                 OrganizationPermissionNames.ManageTournaments);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var staff = authorization.StaffContext!;
             var result = await tournaments.UpdateAsync(staff.OrganizationId, tournamentId, request, ct);
@@ -105,8 +102,7 @@ internal static class TournamentEndpoints
         {
             var authorization = authorizationService.RequireOrganizationPermission(
                 OrganizationPermissionNames.ManageTournaments);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var staff = authorization.StaffContext!;
             var result = await tournaments.PublishAsync(staff.OrganizationId, tournamentId, ct);
@@ -139,8 +135,7 @@ internal static class TournamentEndpoints
         {
             var authorization = authorizationService.RequireOrganizationPermission(
                 OrganizationPermissionNames.ManageTournaments);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var staff = authorization.StaffContext!;
             var result = await tournaments.CancelAsync(
@@ -170,8 +165,7 @@ internal static class TournamentEndpoints
         {
             var authorization = authorizationService.RequireOrganizationPermission(
                 OrganizationPermissionNames.ManageTournaments);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var result = await tournaments.ListParticipantsAsync(
                 authorization.StaffContext!.OrganizationId, tournamentId, ct);

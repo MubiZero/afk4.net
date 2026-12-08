@@ -51,8 +51,8 @@ import { useFloorMap } from './useFloorMap';
 import { floorActionsEnabled } from './floorMapState';
 import { OfflineDeskProvider, useOfflineDesk, withOfflineSessions } from './offline/useOfflineDesk';
 import { OfflineSeatActions } from './offline/OfflineSeatActions';
-import { ToastProvider } from './operatorToast';
 import { useHotkeys } from './useHotkeys';
+import { ToastProvider } from '@afk4/ui/react';
 import type {
   AuthStatus,
   WorkspaceId,

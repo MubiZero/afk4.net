@@ -31,14 +31,7 @@ public sealed class OrganizationSuspensionMiddleware(RequestDelegate next)
             {
                 httpContext.Response.StatusCode = StatusCodes.Status403Forbidden;
                 httpContext.Response.ContentType = "application/json";
-                var payload = JsonSerializer.Serialize(
-                    new
-                    {
-                        Error = "OrganizationSuspended",
-                        Status = snapshot.Status,
-                        Reason = snapshot.Reason
-                    },
-                    CamelCaseJson);
+                var payload = JsonSerializer.Serialize(OrganizationSuspendedResponse.From(snapshot), CamelCaseJson);
                 await httpContext.Response.WriteAsync(payload, httpContext.RequestAborted);
                 return;
             }

@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { PlatformApiError } from '@/api/platformTransport';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { InvoicesTab } from './InvoicesTab';
 import type { InvoiceListItem } from '@/api/types';
+import { ToastProvider } from '@afk4/ui/react';
 
 function invoice(p: Partial<InvoiceListItem>): InvoiceListItem {
   return {
@@ -48,7 +48,7 @@ describe('InvoicesTab', () => {
       voidInvoice: ReturnType<typeof mock>;
     };
     client.markInvoicePaid = mock().mockRejectedValue(
-      new PlatformApiError(409, 'Invoice is already paid.', 'invoice_already_paid')
+      new PlatformApiError(409, 'Invoice is already paid.', { code: 'invoice_already_paid' })
     );
 
     render(

@@ -5,6 +5,7 @@ import '../api/dto_rules.dart';
 import '../api/player_api_client.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
+import '../shell/app_card.dart';
 import '../shell/app_scaffold.dart';
 import '../shell/load_failure.dart';
 import '../theme/app_theme.dart';
@@ -27,8 +28,7 @@ class ProgressScreen extends StatefulWidget {
 
 class _ProgressScreenState extends State<ProgressScreen> {
   PlayerAchievementsDto? _data;
-  bool _failed = false;
-  bool _offline = false;
+  Object? _failure;
 
   @override
   void initState() {
@@ -37,17 +37,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _failed = false);
+    setState(() => _failure = null);
     try {
       final data = await widget.api.getAchievements();
       if (!mounted) return;
       setState(() => _data = data);
     } on PlayerApiException catch (error) {
       if (!mounted) return;
-      setState(() {
-        _offline = error.isOffline;
-        _failed = true;
-      });
+      setState(() => _failure = error);
     }
   }
 
@@ -65,10 +62,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
           padding: sectionPadding,
           sliver: SliverList.list(
             children: [
-              if (_failed && data == null)
-                _offline
-                    ? LoadFailure.offline(message: l.customerErrorOffline, onRetry: _load)
-                    : LoadFailure(message: l.customerProgressError, onRetry: _load)
+              if (_failure != null && data == null)
+                LoadFailure.fromError(_failure, message: l.customerProgressError, onRetry: _load)
               else if (data == null)
                 ListSkeleton(rows: 3, rowHeight: 88, label: l.customerCommonLoading)
               else ...[
@@ -122,10 +117,7 @@ class LevelCard extends StatelessWidget {
             children: [
               Icon(Icons.military_tech_outlined, color: theme.colorScheme.primary),
               const SizedBox(width: Space.s2),
-              Text(
-                l.customerProgressLevel('${data.level}'),
-                style: theme.textTheme.headlineSmall,
-              ),
+              Text(l.customerProgressLevel('${data.level}'), style: theme.textTheme.headlineSmall),
             ],
           ),
           const SizedBox(height: Space.s2),
@@ -139,7 +131,9 @@ class LevelCard extends StatelessWidget {
             // подсчёт, который вот-вот сорвётся.
             toNext == null
                 ? l.customerProgressMaxLevel
-                : l.customerProgressToNext(formatDurationMinutes(l, toNext, rounding: DurationRounding.ceil)),
+                : l.customerProgressToNext(
+                    formatDurationMinutes(l, toNext, rounding: DurationRounding.ceil),
+                  ),
             style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
           ),
         ],
@@ -162,13 +156,9 @@ class _AchievementTile extends StatelessWidget {
     final unlocked = achievement.unlocked;
     final accent = unlocked ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant;
 
-    return Container(
+    return AppCard(
+      compact: true,
       padding: const EdgeInsets.all(Space.s4),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-        border: Border.all(color: theme.colorScheme.outline),
-      ),
       child: Row(
         children: [
           Container(
@@ -177,7 +167,9 @@ class _AchievementTile extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: accent.withValues(alpha: unlocked ? 0.18 : 0.08),
+              color: accent.withValues(
+                alpha: unlocked ? AppTheme.softTintAlpha : AppTheme.faintTintAlpha,
+              ),
             ),
             child: Icon(_iconFor(achievement.code), size: IconSize.lg, color: accent),
           ),
@@ -190,8 +182,9 @@ class _AchievementTile extends StatelessWidget {
                 const SizedBox(height: Space.s1),
                 Text(
                   _hintFor(l, achievement.code),
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -202,8 +195,9 @@ class _AchievementTile extends StatelessWidget {
           else
             Text(
               l.customerProgressLocked('${achievement.progress}', '${achievement.target}'),
-              style: theme.textTheme.labelMedium
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
         ],
       ),
@@ -214,32 +208,32 @@ class _AchievementTile extends StatelessWidget {
   /// Незнакомый код (сервер новее приложения) показывается своим кодом, а не прячется:
   /// пропавшее достижение выглядело бы как потерянное.
   static String _titleFor(L l, String code) => switch (code) {
-        PlayerAchievementCodes.firstVisit => l.customerAchievementFirstVisit,
-        PlayerAchievementCodes.regular => l.customerAchievementRegular,
-        PlayerAchievementCodes.veteran => l.customerAchievementVeteran,
-        PlayerAchievementCodes.nightOwl => l.customerAchievementNightOwl,
-        PlayerAchievementCodes.marathon => l.customerAchievementMarathon,
-        PlayerAchievementCodes.reviewer => l.customerAchievementReviewer,
-        _ => code,
-      };
+    PlayerAchievementCodes.firstVisit => l.customerAchievementFirstVisit,
+    PlayerAchievementCodes.regular => l.customerAchievementRegular,
+    PlayerAchievementCodes.veteran => l.customerAchievementVeteran,
+    PlayerAchievementCodes.nightOwl => l.customerAchievementNightOwl,
+    PlayerAchievementCodes.marathon => l.customerAchievementMarathon,
+    PlayerAchievementCodes.reviewer => l.customerAchievementReviewer,
+    _ => code,
+  };
 
   static String _hintFor(L l, String code) => switch (code) {
-        PlayerAchievementCodes.firstVisit => l.customerAchievementFirstVisitHint,
-        PlayerAchievementCodes.regular => l.customerAchievementRegularHint,
-        PlayerAchievementCodes.veteran => l.customerAchievementVeteranHint,
-        PlayerAchievementCodes.nightOwl => l.customerAchievementNightOwlHint,
-        PlayerAchievementCodes.marathon => l.customerAchievementMarathonHint,
-        PlayerAchievementCodes.reviewer => l.customerAchievementReviewerHint,
-        _ => '',
-      };
+    PlayerAchievementCodes.firstVisit => l.customerAchievementFirstVisitHint,
+    PlayerAchievementCodes.regular => l.customerAchievementRegularHint,
+    PlayerAchievementCodes.veteran => l.customerAchievementVeteranHint,
+    PlayerAchievementCodes.nightOwl => l.customerAchievementNightOwlHint,
+    PlayerAchievementCodes.marathon => l.customerAchievementMarathonHint,
+    PlayerAchievementCodes.reviewer => l.customerAchievementReviewerHint,
+    _ => '',
+  };
 
   static IconData _iconFor(String code) => switch (code) {
-        PlayerAchievementCodes.firstVisit => Icons.flag_outlined,
-        PlayerAchievementCodes.regular => Icons.repeat_rounded,
-        PlayerAchievementCodes.veteran => Icons.workspace_premium_outlined,
-        PlayerAchievementCodes.nightOwl => Icons.nightlight_outlined,
-        PlayerAchievementCodes.marathon => Icons.timer_outlined,
-        PlayerAchievementCodes.reviewer => Icons.rate_review_outlined,
-        _ => Icons.emoji_events_outlined,
-      };
+    PlayerAchievementCodes.firstVisit => Icons.flag_outlined,
+    PlayerAchievementCodes.regular => Icons.repeat_rounded,
+    PlayerAchievementCodes.veteran => Icons.workspace_premium_outlined,
+    PlayerAchievementCodes.nightOwl => Icons.nightlight_outlined,
+    PlayerAchievementCodes.marathon => Icons.timer_outlined,
+    PlayerAchievementCodes.reviewer => Icons.rate_review_outlined,
+    _ => Icons.emoji_events_outlined,
+  };
 }

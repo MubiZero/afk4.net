@@ -185,7 +185,7 @@ describe('signOutOperator', () => {
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
       organizationId: 'o', refreshToken: 'r'
     });
-    expect((fetchMock.mock.calls[0]?.[1]?.headers as Record<string, string>).Authorization).toBe('Bearer a');
+    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get('Authorization')).toBe('Bearer a');
     expect(sessionStorage.getItem('afk4.staff.session')).toBeNull();
   });
 

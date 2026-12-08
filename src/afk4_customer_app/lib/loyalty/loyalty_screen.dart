@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
 import '../api/player_api_client.dart';
@@ -8,11 +9,9 @@ import '../l10n/app_localizations.dart';
 import '../money/money.dart';
 import '../theme/app_palette.dart';
 import '../theme/app_theme.dart';
-import '../shell/load_failure.dart';
+import '../shell/nested_screen.dart';
 import '../shell/group_header.dart';
-import '../shell/skeleton.dart';
 import '../theme/space.dart';
-import '../shell/app_scaffold.dart';
 
 /// Проценты приходят в базисных пунктах: 500 — это 5%. Дробную часть показываем, только
 /// когда она есть, иначе «5,0%» выглядит как ошибка расчёта.
@@ -38,7 +37,7 @@ class LoyaltyScreen extends StatefulWidget {
 
 class _LoyaltyScreenState extends State<LoyaltyScreen> {
   PlayerLoyaltyDto? _data;
-  bool _failed = false;
+  Object? _failure;
 
   @override
   void initState() {
@@ -52,11 +51,11 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
       if (mounted) {
         setState(() {
           _data = data;
-          _failed = false;
+          _failure = null;
         });
       }
-    } on PlayerApiException {
-      if (mounted) setState(() => _failed = _data == null);
+    } on PlayerApiException catch (error) {
+      if (mounted) setState(() => _failure = _data == null ? error : null);
     }
   }
 
@@ -64,23 +63,23 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
   Widget build(BuildContext context) {
     final l = L.of(context);
 
-    return Scaffold(
-      appBar: nestedAppBar(context, title: l.customerLoyaltyTitle, place: widget.place, placeLogoUrl: widget.placeLogoUrl),
-      body: RefreshIndicator(onRefresh: _load, child: _body(l)),
+    final data = _data;
+
+    return NestedScreen(
+      title: l.customerLoyaltyTitle,
+      place: widget.place,
+      placeLogoUrl: widget.placeLogoUrl,
+      loadError: l.customerLoyaltyLoadError,
+      failure: _failure,
+      onRetry: _load,
+      onRefresh: _load,
+      body: data == null ? null : _body(l, data),
     );
   }
 
-  Widget _body(L l) {
+  Widget _body(L l, PlayerLoyaltyDto data) {
     final theme = Theme.of(context);
-    final data = _data;
-
-    if (data == null) {
-      return _failed
-          ? LoadFailure(message: l.customerLoyaltyLoadError, onRetry: _load)
-          : ListSkeleton(label: l.customerCommonLoading);
-    }
-
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return ListView(
       padding: const EdgeInsets.all(Space.s4),
@@ -98,19 +97,22 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
             _Rule(
               icon: Icons.account_balance_wallet_outlined,
               text: l.customerLoyaltyRuleTopUp(
-                  formatBasisPoints(data.topUpPercentBasisPoints, locale: locale)),
+                formatBasisPoints(data.topUpPercentBasisPoints, locale: locale),
+              ),
             ),
           if (data.shopEnabled && data.shopPercentBasisPoints > 0)
             _Rule(
               icon: Icons.local_cafe_outlined,
               text: l.customerLoyaltyRuleShop(
-                  formatBasisPoints(data.shopPercentBasisPoints, locale: locale)),
+                formatBasisPoints(data.shopPercentBasisPoints, locale: locale),
+              ),
             ),
           if (data.sessionEnabled && data.sessionPercentBasisPoints > 0)
             _Rule(
               icon: Icons.sports_esports_outlined,
               text: l.customerLoyaltyRuleSession(
-                  formatBasisPoints(data.sessionPercentBasisPoints, locale: locale)),
+                formatBasisPoints(data.sessionPercentBasisPoints, locale: locale),
+              ),
             ),
           const SizedBox(height: Space.s2),
           // Главное о кешбэке: это не баллы, а деньги. Без этой строки игрок копит непонятно что.
@@ -143,7 +145,7 @@ class _EarnedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final dark = theme.brightness == Brightness.dark;
     // Накопленный кешбэк — деньги, которые уже пришли игроку, поэтому карточка светится цветом
     // прихода, а не акцентом клуба: у клуба с красным логотипом она иначе читалась бы долгом.
@@ -162,7 +164,7 @@ class _EarnedCard extends StatelessWidget {
             surface,
           ],
         ),
-        boxShadow: dark ? AppTheme.accentGlow(income.withValues(alpha: 0.28)) : null,
+        boxShadow: dark ? AppTheme.accentGlow(income) : null,
       ),
       padding: const EdgeInsets.all(Space.s5),
       child: Column(
@@ -173,10 +175,7 @@ class _EarnedCard extends StatelessWidget {
             style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: Space.s3),
-          Text(
-            formatMoney(total.minorUnits, total.currencyCode, locale: locale),
-            style: theme.textTheme.displaySmall,
-          ),
+          Text(total.format(locale), style: theme.textTheme.displaySmall),
         ],
       ),
     );
@@ -212,19 +211,19 @@ class _EntryRow extends StatelessWidget {
   final CashbackEntryDto entry;
 
   String _source(L l) => switch (entry.source) {
-        CashbackSourceNames.topUp => l.customerLoyaltySourceTopUp,
-        CashbackSourceNames.shop => l.customerLoyaltySourceShop,
-        CashbackSourceNames.session => l.customerLoyaltySourceSession,
-        // Незнакомый источник — не повод показывать служебную строку: смысл начисления
-        // всё равно один, кешбэк.
-        _ => l.customerLoyaltyTitle,
-      };
+    CashbackSourceNames.topUp => l.customerLoyaltySourceTopUp,
+    CashbackSourceNames.shop => l.customerLoyaltySourceShop,
+    CashbackSourceNames.session => l.customerLoyaltySourceSession,
+    // Незнакомый источник — не повод показывать служебную строку: смысл начисления
+    // всё равно один, кешбэк.
+    _ => l.customerLoyaltyTitle,
+  };
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,8 +236,9 @@ class _EntryRow extends StatelessWidget {
               Text(_source(l), style: theme.textTheme.bodyLarge),
               Text(
                 formatDateTime(l, entry.createdAtUtc, locale),
-                style:
-                    theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),

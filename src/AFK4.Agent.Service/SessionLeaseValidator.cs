@@ -54,7 +54,7 @@ public sealed class SessionLeaseValidator(
             return SessionLeaseValidationResult.Invalid("Lease has expired.");
         }
 
-        if (!isOffline && !string.Equals(lease.SignatureAlgorithm, "ECDSA-P256-SHA256", StringComparison.Ordinal))
+        if (!isOffline && !string.Equals(lease.SignatureAlgorithm, SessionLeaseSigning.Algorithm, StringComparison.Ordinal))
         {
             return SessionLeaseValidationResult.Invalid("Lease signature algorithm is not supported.");
         }

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/app_theme.dart';
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
 import '../api/idempotency.dart';
@@ -11,14 +13,12 @@ import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
 import '../theme/app_palette.dart';
-import '../theme/app_theme.dart';
-import '../shell/load_failure.dart';
+import '../shell/app_card.dart';
+import '../shell/nested_screen.dart';
 import '../shell/group_header.dart';
-import '../shell/skeleton.dart';
 import '../shell/actions.dart';
 import '../shell/empty_state.dart';
 import '../theme/space.dart';
-import '../shell/app_scaffold.dart';
 import '../shell/api_error_text.dart';
 
 /// Часы пакета для показа. Секунды — единица сервера, человек считает часами, и «5 ч»
@@ -56,7 +56,7 @@ class PackagesScreen extends StatefulWidget {
 class _PackagesScreenState extends State<PackagesScreen> {
   List<PackageOptionDto>? _offers;
   List<PlayerPackageDto>? _mine;
-  bool _failed = false;
+  Object? _failure;
   String? _buyingId;
   String? _error;
 
@@ -81,17 +81,17 @@ class _PackagesScreenState extends State<PackagesScreen> {
       setState(() {
         _offers = offers;
         _mine = mine;
-        _failed = false;
+        _failure = null;
       });
-    } on PlayerApiException {
+    } on PlayerApiException catch (error) {
       if (!mounted) return;
-      setState(() => _failed = _offers == null);
+      setState(() => _failure = _offers == null ? error : null);
     }
   }
 
   Future<void> _buy(PackageOptionDto offer) async {
     final l = L.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final confirmed = await confirmAction(
       context,
       title: offer.name,
@@ -130,9 +130,11 @@ class _PackagesScreenState extends State<PackagesScreen> {
       if (!mounted) return;
       setState(() {
         _buyingId = null;
-        _error = error.describe(l,
-            codes: {BillingErrorCodeNames.insufficientFunds: l.customerPackagesErrFunds},
-            fallback: l.customerPackagesErrGeneric);
+        _error = error.describe(
+          l,
+          codes: {BillingErrorCodeNames.insufficientFunds: l.customerPackagesErrFunds},
+          fallback: l.customerPackagesErrGeneric,
+        );
       });
     } catch (_) {
       // Любой другой сбой обязан вернуть кнопку в рабочее состояние: висящее «Покупаем…»
@@ -148,31 +150,31 @@ class _PackagesScreenState extends State<PackagesScreen> {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
+    final offers = _offers;
+    final mine = _mine;
 
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) Navigator.of(context).pop(_walletChanged);
       },
-      child: Scaffold(
-        appBar: nestedAppBar(context, title: l.customerPackagesTitle, place: widget.place, placeLogoUrl: widget.placeLogoUrl),
-        body: RefreshIndicator(onRefresh: _load, child: _body(l)),
+      child: NestedScreen(
+        title: l.customerPackagesTitle,
+        place: widget.place,
+        placeLogoUrl: widget.placeLogoUrl,
+        loadError: l.customerPackagesLoadError,
+        failure: _failure,
+        onRetry: _load,
+        onRefresh: _load,
+        body: offers == null || mine == null ? null : _body(l, offers, mine),
       ),
     );
   }
 
-  Widget _body(L l) {
+  Widget _body(L l, List<PackageOptionDto> offers, List<PlayerPackageDto> mine) {
     final theme = Theme.of(context);
-    final offers = _offers;
-    final mine = _mine;
 
-    if (offers == null || mine == null) {
-      return _failed
-          ? LoadFailure(message: l.customerPackagesLoadError, onRetry: _load)
-          : ListSkeleton(label: l.customerCommonLoading);
-    }
-
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final now = widget.clock();
     final active = mine.where((package) => package.isUsable(now)).toList();
     final spent = mine.where((package) => !package.isUsable(now)).toList();
@@ -242,12 +244,8 @@ class _OfferCard extends StatelessWidget {
     final l = L.of(context);
     final theme = Theme.of(context);
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        border: Border.all(color: theme.colorScheme.outline),
-        color: theme.colorScheme.surface,
-      ),
+    return AppCard(
+      color: theme.colorScheme.surface,
       padding: const EdgeInsets.all(Space.s4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -280,7 +278,10 @@ class _OfferCard extends StatelessWidget {
             ),
           const SizedBox(height: Space.s3),
           PrimaryButton(
-            action: AppAction(busy ? l.customerPackagesBuying : l.customerPackagesBuy, anyBusy ? null : onBuy),
+            action: AppAction(
+              busy ? l.customerPackagesBuying : l.customerPackagesBuy,
+              anyBusy ? null : onBuy,
+            ),
           ),
         ],
       ),
@@ -289,11 +290,7 @@ class _OfferCard extends StatelessWidget {
 }
 
 class _MinePackageCard extends StatelessWidget {
-  const _MinePackageCard({
-    required this.package,
-    required this.locale,
-    required this.clock,
-  });
+  const _MinePackageCard({required this.package, required this.locale, required this.clock});
 
   final PlayerPackageDto package;
   final String locale;
@@ -307,14 +304,9 @@ class _MinePackageCard extends StatelessWidget {
     final usable = package.isUsable(now);
     final success = AppPalette.of(context).success;
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        border: Border.all(
-          color: usable ? success.withValues(alpha: 0.5) : theme.colorScheme.outline,
-        ),
-        color: theme.colorScheme.surface,
-      ),
+    return AppCard(
+      color: theme.colorScheme.surface,
+      borderColor: usable ? success.withValues(alpha: AppTheme.highlightOutlineAlpha) : null,
       padding: const EdgeInsets.all(Space.s4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -325,8 +317,8 @@ class _MinePackageCard extends StatelessWidget {
             usable
                 ? l.customerPackagesLeft(formatPackageDuration(l, package.remainingSeconds))
                 : package.isSpent
-                    ? l.customerPackagesUsedUp
-                    : l.customerPackagesExpired,
+                ? l.customerPackagesUsedUp
+                : l.customerPackagesExpired,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: usable ? success : theme.colorScheme.onSurfaceVariant,
             ),
@@ -334,7 +326,8 @@ class _MinePackageCard extends StatelessWidget {
           if (package.expiresAtUtc != null && usable)
             Text(
               l.customerPackagesValidUntil(
-                  formatDateTime(l, package.expiresAtUtc!, locale, now: now)),
+                formatDateTime(l, package.expiresAtUtc!, locale, now: now),
+              ),
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
         ],

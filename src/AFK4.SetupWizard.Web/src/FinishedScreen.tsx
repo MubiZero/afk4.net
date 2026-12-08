@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@afk4/ui/react';
+import { Button, Alert } from '@afk4/ui/react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import type { WizardEnrollResult, WizardRole, WizardSeat, WizardShellOutcome } from './wizardApi';
 import { wizardErrorMessage } from './wizardErrors';
@@ -129,7 +129,7 @@ export function FinishedScreen({
         </div>
       )}
 
-      {rebootFailed ? <p className="ui-alert" role="alert">{t('setup.wizard.kiosk.rebootFailed')}</p> : null}
+      {rebootFailed ? <Alert>{t('setup.wizard.kiosk.rebootFailed')}</Alert> : null}
     </WizardStepLayout>
   );
 }
@@ -177,9 +177,7 @@ function ShellStatusRow({ outcome, onOutcome, role, provisionShell }: {
         {failureText}
       </span>
       {retryFailure === null ? null : <span className="wizard-shell-status-detail">{retryFailure}</span>}
-      <button
-        type="button"
-        className="ui-btn"
+      <Button
         disabled={busy}
         onClick={async () => {
           setBusy(true);
@@ -196,7 +194,7 @@ function ShellStatusRow({ outcome, onOutcome, role, provisionShell }: {
         {busy
           ? t('setup.wizard.finished.shell.installing', { app: appName })
           : t('setup.wizard.finished.shell.retry')}
-      </button>
+      </Button>
     </div>
   );
 }

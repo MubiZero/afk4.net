@@ -20,3 +20,18 @@ flutter test integration_test -d flutter-tester   # сквозной сцена�
 
 Строки берутся из общего каталога `locales/*.json`: править `lib/l10n/*.arb` руками нельзя,
 их перегенерирует `cd packages/i18n && bun run gen`.
+
+## Учебный режим
+
+Приложение без живого API: клуб «Орбита» и деньги выдуманы и живут в памяти (`lib/demo/`),
+вход любым номером и кодом `1111`. Нужен для показа и для снимков экранов.
+
+```bash
+flutter build web --release --dart-define=AFK4_DEMO=true
+python3 -m http.server 8090 -d build/web
+```
+
+Без `AFK4_DEMO` сборка боевая: константа ложна, и компилятор вырезает учебный сервер.
+`test/demo/demo_walkthrough_test.dart` проходит вкладки и падает, если какой-то экран спросил
+маршрут, которого учебный сервер не знает: новый маршрут в `PlayerApiClient` нужно добавить
+и в `DemoBackend`.

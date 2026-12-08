@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useAttemptKey } from '@afk4/http';
 import { ShopOrderStatusNames, type MoneyDto, type ShopCatalogItemDto, type ShopOrderDto } from '@afk4/contracts';
-import { useI18n, type MessageKey } from '@afk4/i18n';
-import { formatMoney } from '@afk4/money';
+import { formatMinorUnits, useI18n, type MessageKey } from '@afk4/i18n';
 import { Minus, Plus } from 'lucide-react';
 import { getJson, postJson } from '../../api/playerApi';
 import {
@@ -14,7 +14,7 @@ import {
   isOrderActive,
   type Cart
 } from '../../model/bar';
-import { INTL_LOCALES } from '../../model/offers';
+import { Button } from '@afk4/ui/react';
 
 /**
  * Бар к месту (группа 1 решений по Панели): меню клуба, заказ с кошелька, статус и отмена, пока
@@ -33,16 +33,16 @@ export function BarTab({
   onOrderChanged: (order: ShopOrderDto) => void;
   reloadOrders: () => Promise<void>;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [catalog, setCatalog] = useState<ShopCatalogItemDto[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [cart, setCart] = useState<Cart>({});
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
-  const idempotencyKey = useRef(crypto.randomUUID());
+  const attempt = useAttemptKey();
 
-  const money = (value: MoneyDto) => formatMoney(value.minorUnits, value.currencyCode, INTL_LOCALES[locale]);
+  const money = (value: MoneyDto) => formatMinorUnits(value.minorUnits, value.currencyCode);
 
   const loadCatalog = useCallback(async () => {
     setFailed(false);
@@ -67,18 +67,19 @@ export function BarTab({
     setPlacing(true);
     setError(null);
     try {
+      const lines = cartLines(cart);
       const order = await postJson<ShopOrderDto>(baseUrl, '/api/me/shop/orders', {
-        lines: cartLines(cart),
-        idempotencyKey: idempotencyKey.current
+        lines,
+        idempotencyKey: attempt.forSubject(lines)
       });
+      attempt.settle();
       onOrderChanged(order);
       setCart({});
-      idempotencyKey.current = crypto.randomUUID();
     } catch (reason) {
+      attempt.settle(reason);
       const key = barErrorKey(reason);
       setError(key);
       if (key === 'playerShell.bar.error.stock' || key === 'playerShell.bar.error.unavailable') {
-        idempotencyKey.current = crypto.randomUUID();
         void loadCatalog();
       }
     } finally {
@@ -119,9 +120,9 @@ export function BarTab({
           </p>
           <p className={`bar-order__status bar-order__status--${order.status}`}>{t(ORDER_STATUS_KEYS[order.status] ?? 'playerShell.bar.status.placed')}</p>
           {order.status === ShopOrderStatusNames.Placed ? (
-            <button type="button" className="ui-btn" disabled={cancelling === order.id} onClick={() => void cancel(order)}>
+            <Button disabled={cancelling === order.id} onClick={() => void cancel(order)}>
               {t('playerShell.bar.cancel')}
-            </button>
+            </Button>
           ) : null}
         </article>
       ))}
@@ -171,7 +172,7 @@ export function BarTab({
       ) : failed ? (
         <div className="banner banner--danger offers__failed" role="alert">
           <p>{t('playerShell.bar.loadFailed')}</p>
-          <button type="button" className="ui-btn" onClick={() => void loadCatalog()}>{t('playerShell.chooseTime.retry')}</button>
+          <Button onClick={() => void loadCatalog()}>{t('playerShell.chooseTime.retry')}</Button>
         </div>
       ) : (
         <ul className="bar__menu" aria-hidden="true">
@@ -182,13 +183,13 @@ export function BarTab({
       {error ? <p className="banner banner--danger" role="alert">{t(error)}</p> : null}
       {catalog && catalog.length > 0 ? (
         <footer className="bar__action">
-          <button type="button" className="ui-btn ui-btn--primary" disabled={totalMinor === 0 || placing} onClick={() => void place()}>
+          <Button variant="primary" disabled={totalMinor === 0 || placing} onClick={() => void place()}>
             {placing
               ? t('playerShell.bar.placing')
               : totalMinor === 0
                 ? t('playerShell.bar.pick')
                 : t('playerShell.bar.place', { amount: money({ currencyCode: currency, minorUnits: totalMinor }) })}
-          </button>
+          </Button>
         </footer>
       ) : null}
     </div>

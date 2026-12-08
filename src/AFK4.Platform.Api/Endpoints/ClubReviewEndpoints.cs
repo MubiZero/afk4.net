@@ -3,7 +3,9 @@ using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Notifications;
 using AFK4.Platform.Api.Players;
+using AFK4.Platform.Api.Reviews;
 using AFK4.Shared.Contracts.Identity;
+using AFK4.Shared.Contracts.Platform.Organizations;
 using AFK4.Shared.Contracts.Reviews;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
@@ -38,8 +40,7 @@ internal static class ClubReviewEndpoints
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.ViewReviews, cancellationToken);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             if (rating is < 1 or > 5) return Results.BadRequest(new { Error = "rating is 1..5." });
 
             var organizationId = authorization.StaffContext!.OrganizationId;
@@ -51,7 +52,7 @@ internal static class ClubReviewEndpoints
             var total = counts.Sum(entry => entry.Count);
             double? average = total == 0
                 ? null
-                : Math.Round(counts.Sum(entry => entry.Rating * (double)entry.Count) / total, 1);
+                : ClubRating.Round(counts.Sum(entry => entry.Rating * (double)entry.Count) / total);
 
             var filtered = all;
             if (rating is { } stars) filtered = filtered.Where(review => review.Rating == stars);
@@ -161,7 +162,7 @@ internal static class ClubReviewEndpoints
         {
             var isActive = await dbContext.Organizations
                 .AsNoTracking()
-                .AnyAsync(o => o.OrganizationId == organizationId && o.Status == "active", cancellationToken);
+                .AnyAsync(o => o.OrganizationId == organizationId && o.Status == OrganizationStatusNames.Active, cancellationToken);
             if (!isActive)
             {
                 return Results.NotFound();
@@ -341,7 +342,7 @@ internal static class ClubReviewEndpoints
         }
 
         var average = await reviews.AverageAsync(review => (double)review.Rating, cancellationToken);
-        return (Math.Round(average, 1), count);
+        return (ClubRating.Round(average), count);
     }
 
     /// <summary>
@@ -356,8 +357,7 @@ internal static class ClubReviewEndpoints
     {
         var authorization = await authorizationService.RequireBranchPermissionAsync(
             branchId, OrganizationPermissionNames.ManageReviews, cancellationToken);
-        if (!authorization.IsAuthenticated) return Results.Unauthorized();
-        if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+        if (authorization.TryDeny(out var denial)) return denial;
 
         var organizationId = authorization.StaffContext!.OrganizationId;
         var review = await dbContext.ClubReviews.SingleOrDefaultAsync(

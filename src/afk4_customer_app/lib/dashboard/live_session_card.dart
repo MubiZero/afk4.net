@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
 import '../l10n/app_localizations.dart';
@@ -101,11 +102,14 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color.alphaBlend(signal.withValues(alpha: dark ? 0.18 : 0.10), theme.colorScheme.surface),
+            Color.alphaBlend(
+              signal.withValues(alpha: dark ? 0.18 : 0.10),
+              theme.colorScheme.surface,
+            ),
             theme.colorScheme.surface,
           ],
         ),
-        boxShadow: dark ? AppTheme.accentGlow(signal.withValues(alpha: 0.30)) : null,
+        boxShadow: dark ? AppTheme.accentGlow(signal) : null,
       ),
       child: Padding(
         padding: const EdgeInsets.all(Space.s5),
@@ -126,7 +130,7 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s1),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
+                    color: theme.colorScheme.onSurface.withValues(alpha: AppTheme.faintTintAlpha),
                     borderRadius: BorderRadius.circular(AppTheme.radiusPill),
                   ),
                   child: Text(session.seatName, style: theme.textTheme.labelLarge),
@@ -166,11 +170,13 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
               final parts = [
                 ?session.tariffName,
                 if (session.pricePerHourMinorUnits != null)
-                  l.customerDashboardPerHour(formatMoney(
-                    session.pricePerHourMinorUnits!,
-                    session.currencyCode,
-                    locale: Localizations.localeOf(context).languageCode,
-                  )),
+                  l.customerDashboardPerHour(
+                    formatMoney(
+                      session.pricePerHourMinorUnits!,
+                      session.currencyCode,
+                      locale: context.languageCode,
+                    ),
+                  ),
                 ?session.zoneName,
               ];
               if (parts.isEmpty) return const <Widget>[];
@@ -179,8 +185,9 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
                   padding: const EdgeInsets.only(top: Space.s2),
                   child: Text(
                     parts.join(' · '),
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ];
@@ -191,7 +198,7 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
               Padding(
                 padding: const EdgeInsets.only(top: Space.s1),
                 child: Text(
-                  '≈ ${formatMoney(session.accruedCostMinorUnits!, session.currencyCode, locale: Localizations.localeOf(context).languageCode)} '
+                  '≈ ${formatMoney(session.accruedCostMinorUnits!, session.currencyCode, locale: context.languageCode)} '
                   '${l.customerDashboardAccrued}',
                   style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.primary),
                 ),
@@ -200,14 +207,24 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
             // тот момент, когда смотрят на убегающие цифры. Бар — второе действие, «закончить» —
             // третье и тише остальных: уйти можно в любой момент, а главное на этой карточке —
             // «остаться подольше».
-            if ((fixed && widget.onExtend != null) || widget.onOrder != null || widget.onEnd != null) ...[
+            if ((fixed && widget.onExtend != null) ||
+                widget.onOrder != null ||
+                widget.onEnd != null) ...[
               const SizedBox(height: Space.s4),
               ActionStack(
                 primary: fixed && widget.onExtend != null
-                    ? AppAction(l.customerSessionExtendAction, widget.onExtend, icon: Icons.more_time)
+                    ? AppAction(
+                        l.customerSessionExtendAction,
+                        widget.onExtend,
+                        icon: Icons.more_time,
+                      )
                     : null,
                 secondary: widget.onOrder != null
-                    ? AppAction(l.customerActionsOrder, widget.onOrder, icon: Icons.local_cafe_outlined)
+                    ? AppAction(
+                        l.customerActionsOrder,
+                        widget.onOrder,
+                        icon: Icons.local_cafe_outlined,
+                      )
                     : null,
                 tertiary: widget.onEnd != null
                     ? AppAction(l.customerSessionEndAction, widget.onEnd, icon: Icons.logout)

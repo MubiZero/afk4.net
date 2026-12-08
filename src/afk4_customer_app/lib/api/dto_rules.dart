@@ -14,8 +14,9 @@ enum SessionDurationMode { open, fixed }
 
 extension ActiveSessionRules on ActiveSessionDto {
   /// Режим сессии словом с провода — разобранный в перечисление, чтобы экран не сверял строки.
-  SessionDurationMode get mode =>
-      durationMode == SessionDurationModes.fixed ? SessionDurationMode.fixed : SessionDurationMode.open;
+  SessionDurationMode get mode => durationMode == SessionDurationModes.fixed
+      ? SessionDurationMode.fixed
+      : SessionDurationMode.open;
 }
 
 extension MeRules on MeDto {
@@ -76,12 +77,14 @@ extension ReservationQuoteRules on ReservationQuoteDto {
 extension PlayerReservationRules on PlayerReservationDto {
   /// Отменить можно то, что ещё не состоялось. Отменённую или уже отыгранную бронь трогать
   /// нечего — кнопка там только сбивает с толку.
-  bool get isCancellable => state == ReservationStateNames.pending || state == ReservationStateNames.confirmed;
+  bool get isCancellable =>
+      state == ReservationStateNames.pending || state == ReservationStateNames.confirmed;
 }
 
 extension ShopOrderRules on ShopOrderDto {
   /// Заказ ещё в работе — за ним есть смысл следить.
-  bool get isOpen => status == ShopOrderStatusNames.placed || status == ShopOrderStatusNames.accepted;
+  bool get isOpen =>
+      status == ShopOrderStatusNames.placed || status == ShopOrderStatusNames.accepted;
 }
 
 extension CashbackEntryRules on CashbackEntryDto {

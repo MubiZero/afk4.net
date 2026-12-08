@@ -1,10 +1,10 @@
-import { postHostRequest as postRequest, postHostWindowMessage } from '@afk4/host-bridge';
+import { postHostRequest as postRequest } from '@afk4/host-bridge';
 
 /**
  * Мост мастера к его нативному хосту.
  *
  * Протокол — общий (`@afk4/host-bridge`). Здесь остаётся только то, что принадлежит ИМЕННО
- * этому хосту: набор оконных команд и таймаут. Раньше весь файл был форкнут от админского и
+ * этому хосту: таймаут. Раньше весь файл был форкнут от админского и
  * разошёлся с ним по обоим этим пунктам плюс по поведению таймаута.
  */
 export {
@@ -15,22 +15,11 @@ export {
   hostWebView,
   isHostBridgeAvailable,
   isHostBridgeUnavailableError,
+  postHostWindowCommand,
   type HostBridgeError,
   type HostBridgeMessageEvent,
   type HostBridgeResponse
 } from '@afk4/host-bridge';
-
-/** Команды, которые понимает SetupWizardWindow.TryHandleWindowMessage. */
-export type HostWindowCommand = 'drag' | 'minimize' | 'toggleMaximize' | 'close';
-
-export function postHostWindowCommand(command: HostWindowCommand): void {
-  postHostWindowMessage({ type: `window:${command}` });
-}
-
-// Тема мастера для нативного хоста (SetupWizardWindow.TryHandleWindowMessage "window:theme").
-export function postHostWindowTheme(theme: 'light' | 'dark'): void {
-  postHostWindowMessage({ type: 'window:theme', theme });
-}
 
 /**
  * Тридцать секунд, а не пятнадцать как у админки: шаги мастера ходят к платформе через хост —

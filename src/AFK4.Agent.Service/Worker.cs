@@ -162,7 +162,7 @@ public sealed class Worker(
                 gameCacheServer,
                 powerLoss,
                 UpsPowerSource.OnBattery());
-            using var message = new HttpRequestMessage(HttpMethod.Post, $"/api/devices/{agentOptions.DeviceId}/heartbeat")
+            using var message = new HttpRequestMessage(HttpMethod.Post, DeviceRoutes.Heartbeat(agentOptions.DeviceId))
             {
                 Content = JsonContent.Create(request, AgentJson.Default.DeviceHeartbeatRequest)
             };
@@ -281,7 +281,7 @@ public sealed class Worker(
         {
             using var message = new HttpRequestMessage(
                 HttpMethod.Post,
-                $"/api/devices/{agentOptions.DeviceId}/credentials/self-rotate")
+                DeviceRoutes.SelfRotate(agentOptions.DeviceId))
             {
                 Content = JsonContent.Create(new SelfRotateDeviceCredentialRequest(
                     agentOptions.OrganizationId,
@@ -364,7 +364,7 @@ public sealed class Worker(
             {
                 using var message = new HttpRequestMessage(
                     HttpMethod.Post,
-                    $"/api/devices/{result.DeviceId}/commands/{result.CommandId}/result")
+                    DeviceRoutes.CommandResult(result.DeviceId, result.CommandId))
                 {
                     Content = JsonContent.Create(result, AgentJson.Default.DeviceCommandResultDto)
                 };

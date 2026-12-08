@@ -45,12 +45,6 @@ public sealed class EfSessionCheckoutService(
 {
     private const string CheckoutOperation = "session-checkout";
     private const string SessionCheckoutReceiptType = "session_checkout";
-    private static readonly string[] CheckoutableStates =
-    [
-        SessionStateNames.Active,
-        SessionStateNames.Paused,
-        SessionStateNames.Ending
-    ];
 
     public async Task<SessionCheckoutResult> CheckoutAsync(
         Guid sessionId,
@@ -85,7 +79,7 @@ public sealed class EfSessionCheckoutService(
             return idempotency;
         }
 
-        if (!CheckoutableStates.Contains(session.State))
+        if (!SessionStateNames.Occupying.Contains(session.State))
         {
             return SessionCheckoutResult.Invalid("Only an active session can be checked out.", SessionErrorCodeNames.NotCheckoutable);
         }
@@ -177,7 +171,7 @@ public sealed class EfSessionCheckoutService(
         {
             var trackedSession = await dbContext.Sessions
                 .SingleAsync(candidate => candidate.SessionId == sessionId, cancellationToken);
-            if (!CheckoutableStates.Contains(trackedSession.State))
+            if (!SessionStateNames.Occupying.Contains(trackedSession.State))
             {
                 return SessionCheckoutResult.Invalid("Only an active session can be checked out.", SessionErrorCodeNames.NotCheckoutable);
             }
@@ -345,7 +339,7 @@ public sealed class EfSessionCheckoutService(
                     SessionId = sessionId,
                     ShiftId = shiftId,
                     CreatedByStaffUserId = actorStaffUserId,
-                    PaymentKind = "payment",
+                    PaymentKind = PaymentKindNames.Payment,
                     Provider = part.PaymentMethod == PaymentMethodNames.Wallet ? "wallet" : "manual",
                     PaymentMethod = part.PaymentMethod,
                     CurrencyCode = currency,
@@ -519,7 +513,7 @@ public sealed class EfSessionCheckoutService(
             return SessionCheckoutQuoteResult.Invalid("Organization id does not match the session.");
         }
 
-        if (!CheckoutableStates.Contains(session.State))
+        if (!SessionStateNames.Occupying.Contains(session.State))
         {
             return SessionCheckoutQuoteResult.Invalid("Only an active session can be checked out.", SessionErrorCodeNames.NotCheckoutable);
         }
@@ -597,7 +591,7 @@ public sealed class EfSessionCheckoutService(
             return SessionExtendQuoteResult.Invalid("Additional minutes must be positive.");
         }
 
-        if (session.State is not SessionStateNames.Active and not SessionStateNames.Paused)
+        if (!SessionStateNames.Live.Contains(session.State))
         {
             return SessionExtendQuoteResult.Invalid("Only active or paused sessions can be extended.", SessionErrorCodeNames.NotExtendable);
         }

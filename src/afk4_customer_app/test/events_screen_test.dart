@@ -21,29 +21,28 @@ Map<String, dynamic> _event({
   bool isRegistered = false,
   String state = 'published',
   String cancelReason = '',
-}) =>
-    {
-      'tournamentId': id,
-      'branchId': _branchId,
-      'branchName': 'На Рудаки',
-      'title': title,
-      'description': 'Пять на пять, свои команды',
-      'discipline': 'Counter-Strike',
-      'startsAtUtc': '2026-08-28T14:00:00Z',
-      'entryFee': {'currencyCode': 'TJS', 'minorUnits': fee},
-      'capacity': capacity,
-      'registeredCount': registered,
-      'isRegistered': isRegistered,
-      'state': state,
-      'cancelReason': cancelReason,
-    };
+}) => {
+  'tournamentId': id,
+  'branchId': _branchId,
+  'branchName': 'На Рудаки',
+  'title': title,
+  'description': 'Пять на пять, свои команды',
+  'discipline': 'Counter-Strike',
+  'startsAtUtc': '2026-08-28T14:00:00Z',
+  'entryFee': {'currencyCode': 'TJS', 'minorUnits': fee},
+  'capacity': capacity,
+  'registeredCount': registered,
+  'isRegistered': isRegistered,
+  'state': state,
+  'cancelReason': cancelReason,
+};
 
 Widget harness(PlayerApiClient api) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: EventsScreen(api: api, branchId: _branchId, clock: () => _now),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: EventsScreen(api: api, branchId: _branchId, clock: () => _now),
+);
 
 PlayerApiClient clientWith(FakeHttpClient http) =>
     PlayerApiClient(baseUrl: 'https://api', httpClient: http);
@@ -52,19 +51,18 @@ FakeHttpClient _serve({
   List<Map<String, dynamic>> events = const [],
   (String, int)? register,
   (String, int)? cancel,
-}) =>
-    FakeHttpClient((request) {
-      final path = request.url.path;
-      if (path == '/api/me/branches/$_branchId/tournaments') {
-        return (jsonEncode(events), 200);
-      }
-      if (path == '/api/me/tournaments/t1/registration') {
-        return request.method == 'DELETE'
-            ? (cancel ?? (jsonEncode(_event(isRegistered: false)), 200))
-            : (register ?? (jsonEncode(_event(isRegistered: true, registered: 4)), 200));
-      }
-      return ('[]', 200);
-    });
+}) => FakeHttpClient((request) {
+  final path = request.url.path;
+  if (path == '/api/me/branches/$_branchId/tournaments') {
+    return (jsonEncode(events), 200);
+  }
+  if (path == '/api/me/tournaments/t1/registration') {
+    return request.method == 'DELETE'
+        ? (cancel ?? (jsonEncode(_event(isRegistered: false)), 200))
+        : (register ?? (jsonEncode(_event(isRegistered: true, registered: 4)), 200));
+  }
+  return ('[]', 200);
+});
 
 void main() {
   testWidgets('событие показывает, когда, во что играют и сколько стоит', (tester) async {
@@ -89,7 +87,8 @@ void main() {
   // Потолка нет — «осталось N мест» было бы выдумкой.
   testWidgets('событие без ограничения мест показывает число участников', (tester) async {
     await tester.pumpWidget(
-      harness(clientWith(_serve(events: [_event(capacity: 0, registered: 12)]))));
+      harness(clientWith(_serve(events: [_event(capacity: 0, registered: 12)]))),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('12 участников'), findsOneWidget);
@@ -152,7 +151,8 @@ void main() {
   // Забитое событие не должно выглядеть так же, как то, куда ещё можно попасть.
   testWidgets('без мест кнопка не зовёт нажимать', (tester) async {
     await tester.pumpWidget(
-      harness(clientWith(_serve(events: [_event(capacity: 4, registered: 4)]))));
+      harness(clientWith(_serve(events: [_event(capacity: 4, registered: 4)]))),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Мест больше нет'), findsWidgets);
@@ -162,9 +162,17 @@ void main() {
 
   // Молча убрать отменённое событие значит оставить человека собираться на вечер, которого нет.
   testWidgets('отменённое клубом событие говорит об этом и называет причину', (tester) async {
-    await tester.pumpWidget(harness(clientWith(_serve(events: [
-      _event(state: 'cancelled', isRegistered: false, cancelReason: 'Свет отключили')
-    ]))));
+    await tester.pumpWidget(
+      harness(
+        clientWith(
+          _serve(
+            events: [
+              _event(state: 'cancelled', isRegistered: false, cancelReason: 'Свет отключили'),
+            ],
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Клуб отменил событие'), findsOneWidget);
@@ -175,10 +183,13 @@ void main() {
   /// Взнос за это событие уже списан. «Не получилось, попробуйте ещё раз» звало бы человека
   /// заплатить второй раз за то, на что он и так записан.
   testWidgets('уже записанному говорят об этом, а не зовут повторить', (tester) async {
-    await tester.pumpWidget(harness(clientWith(_serve(
-      events: [_event()],
-      register: ('{"error":"tournament_already_registered"}', 409),
-    ))));
+    await tester.pumpWidget(
+      harness(
+        clientWith(
+          _serve(events: [_event()], register: ('{"error":"tournament_already_registered"}', 409)),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Записаться').first);
@@ -191,10 +202,11 @@ void main() {
   });
 
   testWidgets('нехватка денег объясняется, а не выглядит общим сбоем', (tester) async {
-    await tester.pumpWidget(harness(clientWith(_serve(
-      events: [_event()],
-      register: ('{"error":"insufficient_funds"}', 409),
-    ))));
+    await tester.pumpWidget(
+      harness(
+        clientWith(_serve(events: [_event()], register: ('{"error":"insufficient_funds"}', 409))),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Записаться').first);

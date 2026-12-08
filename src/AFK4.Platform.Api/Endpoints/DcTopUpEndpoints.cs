@@ -28,8 +28,7 @@ internal static class DcTopUpEndpoints
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.TopUpWallet, ct);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             if (request.AmountMinorUnits <= 0)
                 return Results.BadRequest(new { Error = "Amount must be greater than zero." });
@@ -84,8 +83,7 @@ internal static class DcTopUpEndpoints
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.TopUpWallet, ct);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var orgId = authorization.StaffContext!.OrganizationId;
             var intent = await db.PaymentIntents.SingleOrDefaultAsync(

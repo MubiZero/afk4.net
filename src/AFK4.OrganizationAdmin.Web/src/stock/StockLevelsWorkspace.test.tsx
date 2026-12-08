@@ -139,7 +139,7 @@ describe('StockLevelsWorkspace', () => {
   it('отказ справочника категорий называет причину и повторяет только справочник', async () => {
     getCatalog.mockClear();
     listProductCategories.mockClear();
-    listProductCategories.mockImplementationOnce(async () => { throw new PlatformApiError('boom', 500, 'Internal Server Error', ''); });
+    listProductCategories.mockImplementationOnce(async () => { throw new PlatformApiError(500, 'boom'); });
     view();
 
     expect(await screen.findByText('Cola 0.5')).toBeInTheDocument();

@@ -3,6 +3,11 @@ import type { ReactNode } from 'react';
 // Поле формы: подпись сверху, контрол под ней, подсказка ниже. Вид задаёт kit.css («Поле ввода»),
 // один и тот же у мастера, входа, форм Панели и Platform Control.
 //
+// С `htmlFor` подпись — отдельный <label> над контролом, и доступное имя поля — только её текст.
+// Подсказка и ошибка стоят рядом, а не внутри подписи: иначе экранный диктор читал бы их как
+// часть названия поля. Без `htmlFor` подпись оборачивает контрол целиком, и связь даёт
+// вложенность: так проще, когда контролу не нужен ни id, ни `aria-describedby`.
+//
 // Ошибка стоит у самого поля, а не общей полосой над формой: человек видит, что чинить, там, куда
 // смотрит. Её id — `${htmlFor}-error`: контрол ссылается на него через aria-describedby.
 export function fieldErrorId(htmlFor: string): string {
@@ -10,18 +15,32 @@ export function fieldErrorId(htmlFor: string): string {
 }
 
 export function Field({ label, htmlFor, hint, error, children }: {
-  label: string;
-  htmlFor: string;
+  label: ReactNode;
+  htmlFor?: string;
   hint?: string;
   error?: string;
   children: ReactNode;
 }) {
-  return (
-    <label htmlFor={htmlFor} className="ui-field">
-      {label}
-      {children}
-      {error !== undefined ? <span id={fieldErrorId(htmlFor)} className="ui-field-error">{error}</span> : null}
+  const notes = (
+    <>
+      {error !== undefined ? <span id={htmlFor === undefined ? undefined : fieldErrorId(htmlFor)} className="ui-field-error">{error}</span> : null}
       {hint !== undefined ? <span className="ui-field-hint">{hint}</span> : null}
-    </label>
+    </>
+  );
+  if (htmlFor === undefined) {
+    return (
+      <label className="ui-field">
+        {label}
+        {children}
+        {notes}
+      </label>
+    );
+  }
+  return (
+    <div className="ui-field">
+      <label htmlFor={htmlFor}>{label}</label>
+      {children}
+      {notes}
+    </div>
   );
 }

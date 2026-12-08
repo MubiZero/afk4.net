@@ -4,13 +4,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Page } from '@/components/layout/Page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useToast } from '@/components/ui/toast';
-import { Select, useBlockedReason } from '@afk4/ui/react';
+import { Select, useBlockedReason, Field, useToast } from '@afk4/ui/react';
 import { describeApiError } from '@/api/describeApiError';
-import { useAttemptKey } from '@/api/useAttemptKey';
+import { useAttemptKey } from '@afk4/http';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
-import { OrganizationPlanCode, SubscriptionStatus, type CreateOrganizationResponse, type OrganizationLimits } from '@/api/types';
+import { OrganizationPlanCodeNames, SubscriptionStatusNames } from '@afk4/contracts';
+import type { CreateOrganizationResponse, OrganizationLimits } from '@/api/types';
 
 type Client = Pick<OrganizationsApi, 'createOrganization'>;
 
@@ -45,8 +45,8 @@ const defaultState: FormState = {
   branchName: '',
   branchCity: '',
   // Новый клуб — на бесплатном тарифе; пробный период тарифа за ПК клуб начинает сам из Панели.
-  planCode: OrganizationPlanCode.Free,
-  subscriptionStatus: SubscriptionStatus.Active,
+  planCode: OrganizationPlanCodeNames.Free,
+  subscriptionStatus: SubscriptionStatusNames.Active,
   ownerUserName: '',
   ownerDisplayName: '',
   referralCode: '',
@@ -103,10 +103,12 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
         referralCode: form.referralCode.trim() === '' ? null : form.referralCode.trim()
       };
       const response = await client.createOrganization(request, attempt.forSubject(request));
-      attempt.done();
+      attempt.settle();
       toast.success(t('platform.newOrganization.created'));
       onCreated(response);
     } catch (cause) {
+      // Исход неизвестен (обрыв, 5xx): ключ остаётся, повтор не задвоит. Отказ сервера: ключ новый.
+      attempt.settle(cause);
       // 409 здесь — это всегда занятый ключ, и это ровно та конкретика, которая помогает
       // исправить форму. Остальные коды не несут для пользователя ничего сверх «не вышло».
       const message = describeApiError(cause, t, { 409: 'platform.newOrganization.error.slugTaken' });
@@ -151,30 +153,28 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
       <Card>
         <CardHeader><CardTitle>{t('platform.newOrganization.section.plan')}</CardTitle></CardHeader>
         <CardContent>
-          <label className="ui-field">
-            <span>{t('platform.newOrganization.field.planCode')}</span>
+          <Field label={t('platform.newOrganization.field.planCode')}>
             <Select
               value={form.planCode}
               onChange={value => update('planCode', value)}
               options={[
-                { value: OrganizationPlanCode.Free, label: t('platform.plan.free') },
-                { value: OrganizationPlanCode.PerPc, label: t('platform.plan.perPc') }
+                { value: OrganizationPlanCodeNames.Free, label: t('platform.plan.free') },
+                { value: OrganizationPlanCodeNames.PerPc, label: t('platform.plan.perPc') }
               ]}
             />
-          </label>
-          <label className="ui-field">
-            <span>{t('platform.newOrganization.field.subscriptionStatus')}</span>
+          </Field>
+          <Field label={t('platform.newOrganization.field.subscriptionStatus')}>
             <Select
               value={form.subscriptionStatus}
               onChange={value => update('subscriptionStatus', value)}
               options={[
-                { value: SubscriptionStatus.Trial, label: t('platform.newOrganization.sub.trial') },
-                { value: SubscriptionStatus.Active, label: t('platform.newOrganization.sub.active') },
-                { value: SubscriptionStatus.PastDue, label: t('platform.newOrganization.sub.pastDue') },
-                { value: SubscriptionStatus.Cancelled, label: t('platform.newOrganization.sub.cancelled') }
+                { value: SubscriptionStatusNames.Trial, label: t('platform.newOrganization.sub.trial') },
+                { value: SubscriptionStatusNames.Active, label: t('platform.newOrganization.sub.active') },
+                { value: SubscriptionStatusNames.PastDue, label: t('platform.newOrganization.sub.pastDue') },
+                { value: SubscriptionStatusNames.Cancelled, label: t('platform.newOrganization.sub.cancelled') }
               ]}
             />
-          </label>
+          </Field>
         </CardContent>
       </Card>
 
@@ -184,8 +184,8 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
           <LabeledInput label={t('platform.newOrganization.field.maxDevicesTotal')} type="number" value={form.maxDevices} onChange={v => update('maxDevices', v)} />
           <LabeledInput label={t('platform.newOrganization.field.maxBranches')} type="number" value={form.maxBranches} onChange={v => update('maxBranches', v)} />
           <LabeledInput label={t('platform.newOrganization.field.maxDevices')} type="number" value={form.maxDevicesPerBranch} onChange={v => update('maxDevicesPerBranch', v)} />
-          <LabeledInput label={t('platform.newOrganization.field.maxSessions')} type="number" value={form.maxConcurrentSessions} onChange={v => update('maxConcurrentSessions', v)} />
-          <LabeledInput label={t('platform.newOrganization.field.maxStaff')} type="number" value={form.maxStaffUsersPerBranch} onChange={v => update('maxStaffUsersPerBranch', v)} />
+          <LabeledInput label={t('platform.limits.maxSessions')} type="number" value={form.maxConcurrentSessions} onChange={v => update('maxConcurrentSessions', v)} />
+          <LabeledInput label={t('platform.limits.maxStaff')} type="number" value={form.maxStaffUsersPerBranch} onChange={v => update('maxStaffUsersPerBranch', v)} />
         </CardContent>
       </Card>
 
@@ -223,11 +223,10 @@ function LabeledInput({ label, hint, placeholder, value, onChange, type, require
   required?: boolean;
 }) {
   return (
-    <label className="ui-field">
-      <span>{label}</span>
+    <Field label={label}>
       <Input aria-label={label} type={type} placeholder={placeholder} value={value} required={required} onChange={e => onChange(e.target.value)} />
       {hint !== undefined && <span className="mgmt-drawer-hint">{hint}</span>}
-    </label>
+    </Field>
   );
 }
 

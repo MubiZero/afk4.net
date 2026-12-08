@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
+import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
-import '../theme/app_theme.dart';
 import 'halls_line.dart';
 import 'opening_hours.dart';
 import 'organization.dart';
+import '../shell/app_card.dart';
 import '../shell/actions.dart';
 import '../shell/group_header.dart';
 import '../theme/space.dart';
@@ -41,7 +44,7 @@ class ClubDetailsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final halls = club.places;
     // Единственный зал сети — это и есть клуб. Список из одной строки и вопрос «в каком
     // зале» над ним были бы выбором без выбора, поэтому такой клуб читается как раньше.
@@ -81,11 +84,13 @@ class ClubDetailsSheet extends StatelessWidget {
                   if (club.pricePerHourFromMinorUnits != null)
                     _Line(
                       icon: Icons.payments_outlined,
-                      text: l.customerClubPickerPriceFrom(formatMoney(
-                        club.pricePerHourFromMinorUnits!,
-                        club.currencyCode ?? defaultCurrencyCode,
-                        locale: locale,
-                      )),
+                      text: l.customerClubPickerPriceFrom(
+                        formatMoney(
+                          club.pricePerHourFromMinorUnits!,
+                          club.currencyCode ?? defaultCurrencyCode,
+                          locale: locale,
+                        ),
+                      ),
                       accent: true,
                     ),
                   if (only != null) _HallDetails(hall: only, clock: clock),
@@ -110,7 +115,6 @@ class ClubDetailsSheet extends StatelessWidget {
       ),
     );
   }
-
 }
 
 /// Зал сети свёрнутой строкой: название, адрес и ответ на «открыт ли он сейчас». Зоны и
@@ -126,57 +130,51 @@ class _HallTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final radius = BorderRadius.circular(AppTheme.radiusCard);
     final address = hall.addressUnderName;
     final now = openingNowLabel(l, hall.workingHours, clock());
 
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s3),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          border: Border.all(color: theme.colorScheme.outline),
-        ),
-        child: ClipRRect(
-          borderRadius: radius,
-          child: ExpansionTile(
-            // Рамка у карточки уже есть — линии самого ExpansionTile её бы удвоили.
-            shape: const Border(),
-            collapsedShape: const Border(),
-            tilePadding: const EdgeInsets.symmetric(horizontal: Space.s3),
-            childrenPadding: const EdgeInsets.fromLTRB(Space.s3, 0, Space.s3, Space.s3),
-            expandedCrossAxisAlignment: CrossAxisAlignment.start,
-            title: Text(hall.displayName, style: theme.textTheme.titleSmall),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (address.isNotEmpty)
-                  Text(
-                    address,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                  ),
-                if (now != null)
-                  Text(
-                    now.text,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: now.open
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-              ],
-            ),
+      child: AppCard(
+        color: Colors.transparent,
+        child: ExpansionTile(
+          // Рамка у карточки уже есть — линии самого ExpansionTile её бы удвоили.
+          shape: const Border(),
+          collapsedShape: const Border(),
+          tilePadding: const EdgeInsets.symmetric(horizontal: Space.s3),
+          childrenPadding: const EdgeInsets.fromLTRB(Space.s3, 0, Space.s3, Space.s3),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          title: Text(hall.displayName, style: theme.textTheme.titleSmall),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              if (hall.description != null && hall.description!.isNotEmpty)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(hall.description!, style: theme.textTheme.bodyMedium),
+              if (address.isNotEmpty)
+                Text(
+                  address,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-              _HallDetails(hall: hall, clock: clock),
+              if (now != null)
+                Text(
+                  now.text,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: now.open
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
             ],
           ),
+          children: [
+            if (hall.description != null && hall.description!.isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(hall.description!, style: theme.textTheme.bodyMedium),
+              ),
+            _HallDetails(hall: hall, clock: clock),
+          ],
         ),
       ),
     );
@@ -206,8 +204,7 @@ class _HallDetails extends StatelessWidget {
         else
           // Свободные места показываются только у открытого зала: ночью свободны все, и
           // «свободно 20 из 20» позвало бы игрока к запертой двери.
-          for (final zone in hall.zones)
-            _ZoneRow(zone: zone, showFree: hall.isOpenAt(clock())),
+          for (final zone in hall.zones) _ZoneRow(zone: zone, showFree: hall.isOpenAt(clock())),
         const SizedBox(height: Space.s4),
         GroupHeader(l.customerClubDetailsHours),
         if (hall.workingHours.isEmpty)
@@ -256,7 +253,9 @@ class _Line extends StatelessWidget {
         children: [
           Icon(icon, size: IconSize.sm, color: color),
           const SizedBox(width: Space.s2),
-          Expanded(child: Text(text, style: theme.textTheme.bodyMedium?.copyWith(color: color))),
+          Expanded(
+            child: Text(text, style: theme.textTheme.bodyMedium?.copyWith(color: color)),
+          ),
         ],
       ),
     );
@@ -294,8 +293,8 @@ class _ZoneRow extends StatelessWidget {
                   free == null
                       ? l.customerClubDetailsZoneSeats(zone.seatCount)
                       : free == 0
-                          ? l.customerClubPickerNoFreeSeats
-                          : l.customerClubPickerFreeSeats('$free', '${zone.seatCount}'),
+                      ? l.customerClubPickerNoFreeSeats
+                      : l.customerClubPickerFreeSeats('$free', '${zone.seatCount}'),
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: free != null && free > 0
                         ? theme.colorScheme.primary
@@ -341,19 +340,19 @@ class _Schedule extends StatelessWidget {
                       color: day.dayOfWeek == today
                           ? theme.colorScheme.onSurface
                           : theme.colorScheme.onSurfaceVariant,
-                      fontWeight: day.dayOfWeek == today ? FontWeight.w600 : null,
+                      fontWeight: day.dayOfWeek == today ? AppTheme.emphasisWeight : null,
                     ),
                   ),
                 ),
                 Text(
                   day.isClosed
                       ? l.customerClubDetailsDayOff
-                      : '${day.openTime ?? '—'} – ${day.closeTime ?? '—'}',
+                      : formatHoursRange(day.openTime, day.closeTime),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: day.isClosed
                         ? theme.colorScheme.onSurfaceVariant
                         : theme.colorScheme.onSurface,
-                    fontWeight: day.dayOfWeek == today ? FontWeight.w600 : null,
+                    fontWeight: day.dayOfWeek == today ? AppTheme.emphasisWeight : null,
                   ),
                 ),
               ],
@@ -364,12 +363,12 @@ class _Schedule extends StatelessWidget {
   }
 
   static String _weekdayName(L l, int dayOfWeek) => switch (dayOfWeek) {
-        1 => l.customerWeekday1,
-        2 => l.customerWeekday2,
-        3 => l.customerWeekday3,
-        4 => l.customerWeekday4,
-        5 => l.customerWeekday5,
-        6 => l.customerWeekday6,
-        _ => l.customerWeekday7,
-      };
+    1 => l.customerWeekday1,
+    2 => l.customerWeekday2,
+    3 => l.customerWeekday3,
+    4 => l.customerWeekday4,
+    5 => l.customerWeekday5,
+    6 => l.customerWeekday6,
+    _ => l.customerWeekday7,
+  };
 }

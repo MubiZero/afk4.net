@@ -1,8 +1,8 @@
 import { describe, expect, it, mock } from 'bun:test';
 import { render, screen, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { BillingScreen } from './BillingScreen';
+import { ToastProvider } from '@afk4/ui/react';
 
 function fakeClient() {
   return {

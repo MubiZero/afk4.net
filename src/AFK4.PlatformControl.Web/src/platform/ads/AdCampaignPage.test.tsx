@@ -2,10 +2,10 @@ import { describe, expect, it, mock } from 'bun:test';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { PlatformApiError } from '@/api/platformTransport';
 import type { AdCampaignDto, AdCreativeDto, ModerateAdCreativeRequest, UpsertAdCreativeRequest } from '@/api/types';
 import { AdCampaignPage, type AdCampaignClient } from './AdCampaignPage';
+import { ToastProvider } from '@afk4/ui/react';
 
 const CAMPAIGN_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const ADVERTISER_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
@@ -269,7 +269,7 @@ describe('AdCampaignPage', () => {
   it('картинку не удалось сохранить — говорит, что проверить, и не закрывает окно', async () => {
     const client = makeClient(campaign(), {
       moderateCreative: mock(async () => {
-        throw new PlatformApiError(409, 'The image could not be downloaded for storage.', 'ad_image_unavailable');
+        throw new PlatformApiError(409, 'The image could not be downloaded for storage.', { code: 'ad_image_unavailable' });
       })
     });
     const dialog = await openApproval(client);
@@ -323,7 +323,7 @@ describe('AdCampaignPage', () => {
   it('отказ «нет одобренного креатива» объясняет словами и перечитывает кампанию', async () => {
     const client = makeClient(campaign({ creatives: [creative({ moderation: 'approved' })] }), {
       setCampaignState: mock(async () => {
-        throw new PlatformApiError(409, 'The campaign has no approved creative.', 'ad_campaign_without_approved_creative');
+        throw new PlatformApiError(409, 'The campaign has no approved creative.', { code: 'ad_campaign_without_approved_creative' });
       })
     });
     renderPage(client);
@@ -409,7 +409,7 @@ describe('AdCampaignPage', () => {
   it('отказ «креатив уже одобрен» объясняет словами и перечитывает кампанию', async () => {
     const client = makeClient(campaign(), {
       updateCreative: mock(async () => {
-        throw new PlatformApiError(409, 'An approved creative cannot be edited; add a new one.', 'ad_creative_locked');
+        throw new PlatformApiError(409, 'An approved creative cannot be edited; add a new one.', { code: 'ad_creative_locked' });
       })
     });
     renderPage(client);
@@ -476,7 +476,7 @@ describe('AdCampaignPage', () => {
 
   it('слишком большой файл — говорит, что сделать, и поле не трогает', async () => {
     const client = makeClient(campaign(), {
-      uploadImage: mock(async () => { throw new PlatformApiError(400, 'media_too_large', 'media_too_large'); })
+      uploadImage: mock(async () => { throw new PlatformApiError(400, 'media_too_large', { code: 'media_too_large' }); })
     });
     renderPage(client);
     await screen.findByText('Тахфиф ба ноутбукҳо');

@@ -46,7 +46,9 @@ void main() {
 
   // Общие примеры с `formatCountdown` из `@afk4/formatting`: те же читает `bun test`.
   test('остаток и прошедшее время пишутся как в вебе: «05:09», с часа «1:05:09»', () {
-    final vectors = jsonDecode(File('../../packages/formatting/test-vectors.json').readAsStringSync()) as Map<String, dynamic>;
+    final vectors =
+        jsonDecode(File('../../packages/formatting/test-vectors.json').readAsStringSync())
+            as Map<String, dynamic>;
     for (final v in (vectors['countdown'] as List).cast<Map<String, dynamic>>()) {
       // Дробные секунды в вебе округляются вниз сами; в Dart секунды целые, как у сервера.
       final seconds = (v['seconds'] as num).floor();

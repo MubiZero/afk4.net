@@ -6,14 +6,12 @@ import 'package:flutter/services.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
-import '../theme/app_theme.dart';
-import '../shell/load_failure.dart';
+import '../shell/app_card.dart';
+import '../shell/nested_screen.dart';
 import '../shell/group_header.dart';
-import '../shell/skeleton.dart';
 import '../shell/actions.dart';
 import '../shell/empty_state.dart';
 import '../theme/space.dart';
-import '../shell/app_scaffold.dart';
 import '../shell/api_error_text.dart';
 
 /// Друзья и «кто сейчас в зале».
@@ -31,7 +29,7 @@ class FriendsScreen extends StatefulWidget {
 
 class _FriendsScreenState extends State<FriendsScreen> {
   FriendsDto? _view;
-  bool _failed = false;
+  Object? _failure;
   bool _busy = false;
   String? _error;
   final _phone = TextEditingController();
@@ -54,11 +52,11 @@ class _FriendsScreenState extends State<FriendsScreen> {
       if (!mounted) return;
       setState(() {
         _view = view;
-        _failed = false;
+        _failure = null;
       });
-    } on PlayerApiException {
+    } on PlayerApiException catch (error) {
       if (!mounted) return;
-      setState(() => _failed = _view == null);
+      setState(() => _failure = _view == null ? error : null);
     }
   }
 
@@ -84,13 +82,15 @@ class _FriendsScreenState extends State<FriendsScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = error.describe(l,
-            codes: {
-              FriendRefusalCodes.self: l.customerFriendsErrSelf,
-              // Заявку отозвали или на неё уже ответили с другого экрана — повтор ничего не изменит.
-              FriendRefusalCodes.noSuchRequest: l.customerFriendsErrRequestGone,
-            },
-            fallback: l.customerFriendsErrGeneric);
+        _error = error.describe(
+          l,
+          codes: {
+            FriendRefusalCodes.self: l.customerFriendsErrSelf,
+            // Заявку отозвали или на неё уже ответили с другого экрана — повтор ничего не изменит.
+            FriendRefusalCodes.noSuchRequest: l.customerFriendsErrRequestGone,
+          },
+          fallback: l.customerFriendsErrGeneric,
+        );
       });
     } catch (_) {
       if (!mounted) return;
@@ -129,21 +129,20 @@ class _FriendsScreenState extends State<FriendsScreen> {
   Widget build(BuildContext context) {
     final l = L.of(context);
 
-    return Scaffold(
-      appBar: nestedAppBar(context, title: l.customerFriendsTitle),
-      body: RefreshIndicator(onRefresh: _load, child: _body(l)),
+    final view = _view;
+
+    return NestedScreen(
+      title: l.customerFriendsTitle,
+      loadError: l.customerFriendsLoadError,
+      failure: _failure,
+      onRetry: _load,
+      onRefresh: _load,
+      body: view == null ? null : _body(l, view),
     );
   }
 
-  Widget _body(L l) {
+  Widget _body(L l, FriendsDto view) {
     final theme = Theme.of(context);
-    final view = _view;
-
-    if (view == null) {
-      return _failed
-          ? LoadFailure(message: l.customerFriendsLoadError, onRetry: _load)
-          : ListSkeleton(label: l.customerCommonLoading);
-    }
 
     return ListView(
       padding: const EdgeInsets.all(Space.s4),
@@ -163,7 +162,8 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 name: request.displayName,
                 busy: _busy,
                 onAccept: () => _run(() => widget.api.acceptFriendRequest(request.friendRequestId)),
-                onDecline: () => _run(() => widget.api.declineFriendRequest(request.friendRequestId)),
+                onDecline: () =>
+                    _run(() => widget.api.declineFriendRequest(request.friendRequestId)),
               ),
             ),
           const SizedBox(height: Space.s6),
@@ -193,7 +193,9 @@ class _FriendsScreenState extends State<FriendsScreen> {
               padding: const EdgeInsets.only(bottom: Space.s1),
               child: Text(
                 request.displayName,
-                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
         ],
@@ -240,13 +242,8 @@ class FriendRow extends StatelessWidget {
     final theme = Theme.of(context);
     final presence = friend.presence;
 
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s3),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        border: Border.all(color: theme.colorScheme.outline),
-      ),
       child: Row(
         children: [
           Expanded(
@@ -299,13 +296,8 @@ class _RequestRow extends StatelessWidget {
     final l = L.of(context);
     final theme = Theme.of(context);
 
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s2),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        border: Border.all(color: theme.colorScheme.outline),
-      ),
       // Имя сверху, ответы под ним — во всю ширину: в одну строку с именем две кнопки не
       // помещались уже на полуторном шрифте.
       child: Column(
@@ -316,11 +308,17 @@ class _RequestRow extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: TextButton(onPressed: busy ? null : onDecline, child: Text(l.customerFriendsDecline)),
+                child: TextButton(
+                  onPressed: busy ? null : onDecline,
+                  child: Text(l.customerFriendsDecline),
+                ),
               ),
               const SizedBox(width: Space.s2),
               Expanded(
-                child: FilledButton(onPressed: busy ? null : onAccept, child: Text(l.customerFriendsAccept)),
+                child: FilledButton(
+                  onPressed: busy ? null : onAccept,
+                  child: Text(l.customerFriendsAccept),
+                ),
               ),
             ],
           ),

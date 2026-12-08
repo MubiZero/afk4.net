@@ -12,7 +12,7 @@ String formatDateTime(L l, DateTime value, String locale, {DateTime? now}) {
   final local = value.toLocal();
   final today = _dayOnly(now?.toLocal() ?? DateTime.now());
   final day = _dayOnly(local);
-  final time = DateFormat.Hm(dateLocale(locale)).format(local);
+  final time = formatTimeOfDay(local, locale);
 
   final named = switch (day.difference(today).inDays) {
     0 => l.customerCommonToday,
@@ -22,7 +22,10 @@ String formatDateTime(L l, DateTime value, String locale, {DateTime? now}) {
   };
   if (named != null) return l.customerCommonDayAtTime(named, time);
 
-  return l.customerCommonDayAtTime(_monthDay(local, locale, withYear: day.year != today.year), time);
+  return l.customerCommonDayAtTime(
+    _monthDay(local, locale, withYear: day.year != today.year),
+    time,
+  );
 }
 
 /// Календарная дата без времени и без «Сегодня»: день рождения, «14 март 2001». Приходит строкой
@@ -39,15 +42,29 @@ String _monthDay(DateTime local, String locale, {required bool withYear}) {
     final day = '${local.day} ${_tajikMonths[local.month - 1]}';
     return withYear ? '$day ${local.year}' : day;
   }
-  final pattern = withYear ? DateFormat.yMMMd(dateLocale(locale)) : DateFormat.MMMd(dateLocale(locale));
+  final pattern = withYear
+      ? DateFormat.yMMMd(dateLocale(locale))
+      : DateFormat.MMMd(dateLocale(locale));
   return pattern.format(local);
 }
 
-bool _isTajik(String locale) => locale == 'tg' || locale.startsWith('tg_') || locale.startsWith('tg-');
+bool _isTajik(String locale) =>
+    locale == 'tg' || locale.startsWith('tg_') || locale.startsWith('tg-');
 
 // В именительном падеже, как их пишут в датах: «31 октябр 2026».
 const _tajikMonths = [
-  'январ', 'феврал', 'март', 'апрел', 'май', 'июн', 'июл', 'август', 'сентябр', 'октябр', 'ноябр', 'декабр',
+  'январ',
+  'феврал',
+  'март',
+  'апрел',
+  'май',
+  'июн',
+  'июл',
+  'август',
+  'сентябр',
+  'октябр',
+  'ноябр',
+  'декабр',
 ];
 
 /// Промежуток брони. День называется один раз: «Сегодня, 14:00 — 16:00» вместо строки,
@@ -55,11 +72,27 @@ const _tajikMonths = [
 String formatTimeRange(L l, DateTime start, DateTime end, String locale, {DateTime? now}) {
   final from = formatDateTime(l, start, locale, now: now);
   final sameDay = _dayOnly(start.toLocal()) == _dayOnly(end.toLocal());
-  final to = sameDay
-      ? DateFormat.Hm(dateLocale(locale)).format(end.toLocal())
-      : formatDateTime(l, end, locale, now: now);
+  final to = sameDay ? formatTimeOfDay(end, locale) : formatDateTime(l, end, locale, now: now);
   return '$from — $to';
 }
+
+/// Время суток без даты, «14:05», в часовом поясе устройства.
+String formatTimeOfDay(DateTime value, String locale) =>
+    DateFormat.Hm(dateLocale(locale)).format(value.toLocal());
+
+/// День строкой `yyyy-MM-dd`, как его пишет и ждёт сервер: часовой пояс к дате без времени не
+/// относится, поэтому берутся год, месяц и день как есть.
+String toIsoDate(DateTime value) =>
+    '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-'
+    '${value.day.toString().padLeft(2, '0')}';
+
+/// Прочерк на месте неизвестного значения: «–», а не длинное тире, которого в интерфейсе нет.
+const String missingValue = '–';
+
+/// Часы строкой «08:00–16:00». Неизвестный край — [missingValue]. Часы работы и расписание
+/// тарифа пишутся одинаково: раньше один писал «08:00 – 16:00» с длинным прочерком, другой «08:00–16:00».
+String formatHoursRange(String? from, String? to) =>
+    '${from ?? missingValue}–${to ?? missingValue}';
 
 /// Минута суток строкой «HH:mm»: 600 → «10:00». Так сервер пишет окна тарифов и часы работы.
 String formatMinuteOfDay(int minuteOfDay) =>
@@ -97,7 +130,11 @@ enum DurationRounding { floor, ceil, round }
 /// (общие примеры в `packages/formatting/test-vectors.json`): одна строка на телефоне, на ПК игрока
 /// и у стойки. Единицы берутся из каталога: «ч» и «мин» на английском интерфейсе выглядят так же
 /// нелепо, как «h» и «min» на русском.
-String formatDurationMinutes(L l, num minutes, {DurationRounding rounding = DurationRounding.floor}) {
+String formatDurationMinutes(
+  L l,
+  num minutes, {
+  DurationRounding rounding = DurationRounding.floor,
+}) {
   final rounded = switch (rounding) {
     DurationRounding.floor => minutes.floor(),
     DurationRounding.ceil => minutes.ceil(),

@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { Dialog } from '@/components/ui/dialog';
-import { ErrorBanner } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Field, fieldErrorId, Select } from '@afk4/ui/react';
+import { Field, fieldErrorId, Select, Alert, Dialog } from '@afk4/ui/react';
 import { Button } from '@/components/ui/button';
 import { PartialFailure } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonRows } from '@/components/ui/skeletons';
@@ -81,7 +79,7 @@ export function CampaignFormDialog({ mode, form, advertisers, organizationsClien
       }
     >
       <div className="mgmt-form">
-        <ErrorBanner message={error} dismissLabel={t('common.close')} />
+        {error ? <Alert spaced icon>{error}</Alert> : null}
 
         <Field label={t('platform.ads.campaign.field.advertiser')} htmlFor={FIELD_IDS.advertiserId} error={errorOf('advertiserId')}>
           <Select

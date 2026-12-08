@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Platform.Organizations;
+
 namespace AFK4.Platform.Api.Data;
 
 public sealed class OrganizationEntity
@@ -18,7 +20,7 @@ public sealed class OrganizationEntity
 
     public string? AccentColor { get; set; }
 
-    public string Status { get; set; } = "active";
+    public string Status { get; set; } = OrganizationStatusNames.Active;
 
     public string? StatusReason { get; set; }
 

@@ -12,6 +12,7 @@ import type { OrganizationAdminUpdatePreferenceDto } from '../../api/clients/upd
 import { SectionState } from '../SectionState';
 import { SkeletonControl, SkeletonLine, SkeletonTiles } from '../../LoadingSkeleton';
 import { useUpdateStatus, type UpdateStatusClient } from './useUpdateStatus';
+import { Button } from '@afk4/ui/react';
 import {
   canRestartNow,
   findAdminRollout,
@@ -203,9 +204,9 @@ export function UpdatesDestination({
                 {canRestartNow(deviceStatus) && (
                   isHostBridgeAvailable() ? (
                     <div className="network-updates-actions">
-                      <button type="button" className="ui-btn ui-btn--primary" onClick={() => void restartAndUpdate()}>
+                      <Button variant="primary" onClick={() => void restartAndUpdate()}>
                         {t('op.network.updates.restart')}
-                      </button>
+                      </Button>
                       <span className="network-updates-hint">{t('op.network.updates.restartHint')}</span>
                     </div>
                   ) : (

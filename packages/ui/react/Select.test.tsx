@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, mock } from 'bun:test';
 import { useState } from 'react';
+import { I18nProvider } from '@afk4/i18n';
 import { Dialog } from './Dialog';
 import { Select, type SelectOption } from './Select';
 import { chooseOption } from './testing';
@@ -77,7 +78,7 @@ describe('Select', () => {
 
   it('closes only the list on Escape, not the dialog around it', () => {
     const onClose = mock(() => {});
-    render(<Dialog title="Оплата" closeLabel="Закрыть" onClose={onClose}><Harness /></Dialog>);
+    render(<I18nProvider initialLocale="ru"><Dialog title="Оплата" onClose={onClose}><Harness /></Dialog></I18nProvider>);
     key(combobox(), 'ArrowDown');
     key(screen.getByRole('listbox'), 'Escape');
     expect(screen.queryByRole('listbox')).toBeNull();

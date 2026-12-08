@@ -27,8 +27,7 @@ internal static partial class OfflineLeaseKeyEndpoints
             PlatformDbContext db, IAuditRecordWriter audit, TimeProvider clock, CancellationToken ct) =>
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(branchId, OrganizationPermissionNames.StartSession, ct);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             if (!KeyIdPattern().IsMatch(request.KeyId ?? string.Empty) || !IsP256PublicKey(request.PublicKeyPem))
             {
                 return Refusal(OfflineLeaseKeyErrorCodeNames.Invalid, "Key id or public key is not acceptable.", StatusCodes.Status400BadRequest);
@@ -74,8 +73,7 @@ internal static partial class OfflineLeaseKeyEndpoints
             Guid branchId, StaffAuthorizationService authorizationService, PlatformDbContext db, CancellationToken ct) =>
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(branchId, OrganizationPermissionNames.ManageBranchSettings, ct);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             var keys = await db.OfflineLeaseKeys.AsNoTracking()
                 .Where(key => key.BranchId == branchId && key.OrganizationId == authorization.StaffContext!.OrganizationId)
                 .OrderByDescending(key => key.RegisteredAtUtc)
@@ -88,8 +86,7 @@ internal static partial class OfflineLeaseKeyEndpoints
             PlatformDbContext db, IAuditRecordWriter audit, TimeProvider clock, CancellationToken ct) =>
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(branchId, OrganizationPermissionNames.ManageBranchSettings, ct);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             var key = await db.OfflineLeaseKeys.SingleOrDefaultAsync(
                 row => row.BranchId == branchId && row.KeyId == keyId && row.OrganizationId == authorization.StaffContext!.OrganizationId, ct);
             if (key is null) return Results.NotFound();

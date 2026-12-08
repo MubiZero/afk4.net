@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Boxes, Check, Minus, Plus, Search, X } from 'lucide-react';
-import { useDeferredFlag } from '@afk4/ui/react';
+import { useDeferredFlag, Alert, Button, Field, useToast } from '@afk4/ui/react';
 import { EmptyState, Money } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { StockHero } from './StockHero';
@@ -13,7 +13,6 @@ import { retryKeys } from '../unsettledKeys';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import { matchByBarcode } from '../barcodeScanner';
 import { useBarcodeScanner } from '../useBarcodeScanner';
-import { useToast } from '../operatorToast';
 import type { PosProductDto } from '../operatorApiClients';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { OperatorAuthSession } from '../authClient';
@@ -109,7 +108,7 @@ export function ReceivingWorkspace({
   const showSkeleton = useDeferredFlag(loading);
 
   if (!canManage) {
-    return <section className="stock-receiving"><p className="ui-alert ui-alert--spaced">{t('op.stock.receiving.noPermission')}</p></section>;
+    return <section className="stock-receiving"><Alert spaced role="status">{t('op.stock.receiving.noPermission')}</Alert></section>;
   }
   if (loading && catalog.length === 0) {
     return showSkeleton
@@ -117,7 +116,7 @@ export function ReceivingWorkspace({
       : <div className="stock-layout" />;
   }
   if (loadError) {
-    return <div className="stock-layout"><section className="stock-receiving"><p className="ui-alert ui-alert--spaced" role="alert">{loadError}</p></section></div>;
+    return <div className="stock-layout"><section className="stock-receiving"><Alert spaced>{loadError}</Alert></section></div>;
   }
 
   const query = search.trim().toLowerCase();
@@ -165,7 +164,7 @@ export function ReceivingWorkspace({
     } catch (error) {
       setLines(remaining);
       setPost(posted > 0
-        ? { kind: 'error', detail: t('op.stock.receiving.partial', { posted, total: lines.length }) }
+        ? { kind: 'error', detail: t('op.stock.partial', { posted, total: lines.length }) }
         : { kind: 'error', detail: projectOperatorError(error, t).detail });
     }
   };
@@ -184,7 +183,7 @@ export function ReceivingWorkspace({
           ariaLabel={t('op.stock.receiving.addLabel')}
         />
         {trackedCatalog.length === 0 && (
-          <p className="recv-noresults">{t('op.stock.receiving.noTracked')}</p>
+          <p className="recv-noresults">{t('op.stock.noTracked')}</p>
         )}
         {query && trackedCatalog.length > 0 && (
           <ul className="recv-results">
@@ -255,9 +254,9 @@ export function ReceivingWorkspace({
                       <span className="recv-cost-cur">{currencyCode}</span>
                     </div>
                     <div className="recv-sum"><Money minorUnits={lineSubtotalMinorUnits(line)} currencyCode={currencyCode} /></div>
-                    <button type="button" className="ui-btn ui-btn--sm ui-btn--danger" aria-label={t('op.stock.receiving.remove')} onClick={() => setLines((c) => removeLine(c, line.productId))}>
+                    <Button variant="danger" size="sm" aria-label={t('op.stock.receiving.remove')} onClick={() => setLines((c) => removeLine(c, line.productId))}>
                       <X size={14} aria-hidden="true" />
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -270,14 +269,12 @@ export function ReceivingWorkspace({
       <aside className="stock-summary">
         <section className="stock-section">
           <h3 className="ctx-title">{t('op.stock.receiving.invoiceTitle')}</h3>
-          <label className="ui-field">
-            <span>{t('op.stock.receiving.supplier')}</span>
+          <Field label={t('op.stock.receiving.supplier')}>
             <input value={supplier} disabled={posting} onChange={(event) => setSupplier(event.currentTarget.value)} />
-          </label>
-          <label className="ui-field">
-            <span>{t('op.stock.receiving.invoiceNo')}</span>
+          </Field>
+          <Field label={t('op.stock.receiving.invoiceNo')}>
             <input value={invoiceNo} disabled={posting} placeholder={t('op.stock.receiving.invoiceNoHint')} onChange={(event) => setInvoiceNo(event.currentTarget.value)} />
-          </label>
+          </Field>
         </section>
 
         <StockHero
@@ -289,10 +286,10 @@ export function ReceivingWorkspace({
         <section className="stock-section">
           <div className="mv"><span>{t('op.stock.receiving.totalPositions')}</span><b>{totals.positions}</b></div>
           <div className="mv"><span>{t('op.stock.receiving.totalUnits')}</span><b>{totals.units}</b></div>
-          <button type="button" className="ui-btn ui-btn--primary ui-btn--block" disabled={lines.length === 0 || posting} aria-describedby={postBlocked.describedBy} onClick={postReceipt}>
+          <Button variant="primary" block disabled={lines.length === 0 || posting} aria-describedby={postBlocked.describedBy} onClick={postReceipt}>
             <Check size={16} aria-hidden="true" />
             {posting ? t('op.stock.receiving.posting') : t('op.stock.receiving.post')}
-          </button>
+          </Button>
           {postBlocked.hint}
           {post.kind === 'done' && <p className="recv-status ok">{t('op.stock.receiving.posted', { count: post.count })}</p>}
           {post.kind === 'error' && <p className="recv-status err" role="alert">{post.detail}</p>}

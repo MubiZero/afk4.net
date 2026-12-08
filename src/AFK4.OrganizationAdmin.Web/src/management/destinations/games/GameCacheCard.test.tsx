@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from '../../../operatorToast';
 import type { BranchGameCacheDto, createGamesClient } from '../../../api/clients/games';
 import { GameCacheCard } from './GameCacheCard';
+import { ToastProvider } from '@afk4/ui/react';
 
 afterEach(cleanup);
 

@@ -180,6 +180,17 @@
       }
     }
   },
+  "customerCommonLineQuantity": "{name} × {quantity}",
+  "@customerCommonLineQuantity": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
   "customerCommonLoadMoreError": "Илова бор нашуд. Такрор",
   "customerCommonLoading": "Боркунӣ…",
   "customerCommonRetry": "Такрор",
@@ -204,6 +215,14 @@
   "customerDashboardSessionEnded": "Вақт тамом шуд",
   "customerDashboardSessionEndingSoon": "Вақт ба охир мерасад",
   "customerDashboardSessionRemaining": "Боқӣ мондааст",
+  "customerDemoBanner": "Реҷаи омӯзишӣ: клуб ва пул сохта шудаанд, рамзи воридшавӣ {code}",
+  "@customerDemoBanner": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "customerErrorFeatureOff": "Клуб ин имкониятро хомӯш кардааст",
   "customerErrorOffline": "Бо сервер алоқа нест. Интернетро санҷед.",
   "customerEventsCancel": "Намеравам",

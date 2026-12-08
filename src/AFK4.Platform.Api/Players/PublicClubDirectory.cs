@@ -1,6 +1,8 @@
 using AFK4.Platform.Api.Branches;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Reviews;
 using AFK4.Shared.Contracts.Branding;
+using AFK4.Shared.Contracts.Platform.Organizations;
 using AFK4.Shared.Contracts.Reservations;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
@@ -62,7 +64,7 @@ public static class PublicClubDirectory
     {
         var organizations = dbContext.Organizations
             .AsNoTracking()
-            .Where(o => o.Status == "active");
+            .Where(o => o.Status == OrganizationStatusNames.Active);
 
         if (!string.IsNullOrEmpty(query))
         {
@@ -130,9 +132,7 @@ public static class PublicClubDirectory
             from session in dbContext.Sessions.AsNoTracking()
             join seat in dbContext.Seats.AsNoTracking() on session.SeatId equals seat.SeatId
             where branchIds.Contains(seat.BranchId)
-                && (session.State == SessionStateNames.Active
-                    || session.State == SessionStateNames.Paused
-                    || session.State == SessionStateNames.Ending)
+                && SessionStateNames.Occupying.Contains(session.State)
             select new { seat.SeatId, seat.ZoneId })
             .Distinct()
             .ToListAsync(cancellationToken);
@@ -244,7 +244,7 @@ public static class PublicClubDirectory
                 cheapest is null ? null : cheapest.PricePerHourMinorUnits,
                 cheapest?.CurrencyCode,
                 seatsByOrganization.GetValueOrDefault(o.OrganizationId),
-                rating is null ? null : Math.Round(rating.Average, 1),
+                rating is null ? null : ClubRating.Round(rating.Average),
                 rating?.Count ?? 0);
         }).ToList();
     }

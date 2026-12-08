@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
 import '../api/idempotency.dart';
@@ -10,16 +11,14 @@ import '../api/player_api_client.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
-import '../theme/app_theme.dart';
-import '../shell/load_failure.dart';
+import '../shell/app_card.dart';
+import '../shell/nested_screen.dart';
 import '../shell/actions.dart';
 import '../shell/empty_state.dart';
 import '../shell/group_header.dart';
 import '../shell/quantity_stepper.dart';
-import '../shell/skeleton.dart';
 import '../theme/space.dart';
 import '../shell/status_badge.dart';
-import '../shell/app_scaffold.dart';
 import '../shell/api_error_text.dart';
 import '../shell/poll.dart';
 
@@ -58,7 +57,7 @@ class _ShopScreenState extends State<ShopScreen> {
   final Poll _poll = Poll(every: const Duration(seconds: 5));
 
   List<ShopCatalogItemDto>? _catalog;
-  bool _loadFailed = false;
+  Object? _loadFailure;
 
   /// Сколько чего в корзине. Товары без строки здесь просто не заказаны.
   final Map<String, int> _cart = {};
@@ -101,7 +100,7 @@ class _ShopScreenState extends State<ShopScreen> {
       if (!mounted) return;
       setState(() {
         _catalog = catalog;
-        _loadFailed = false;
+        _loadFailure = null;
         _order = orders.where((order) => order.isOpen).firstOrNull;
         // Закрытые заказы больше не выбрасываются. Сервер и раньше отдавал их все, а приложение
         // оставляло один незакрытый — и на вопрос «принесли мне вчерашний заказ или отменили?»
@@ -110,8 +109,8 @@ class _ShopScreenState extends State<ShopScreen> {
           ..sort((a, b) => b.placedAtUtc.compareTo(a.placedAtUtc));
       });
       if (_order != null) _startPolling();
-    } on PlayerApiException {
-      if (mounted) setState(() => _loadFailed = _catalog == null);
+    } on PlayerApiException catch (error) {
+      if (mounted) setState(() => _loadFailure = _catalog == null ? error : null);
     }
   }
 
@@ -144,7 +143,9 @@ class _ShopScreenState extends State<ShopScreen> {
   }
 
   String get _currencyCode =>
-      _catalog?.firstOrNull?.price.currencyCode ?? _order?.total.currencyCode ?? defaultCurrencyCode;
+      _catalog?.firstOrNull?.price.currencyCode ??
+      _order?.total.currencyCode ??
+      defaultCurrencyCode;
 
   void _changeQuantity(ShopCatalogItemDto product, int delta) {
     final next = (_cart[product.productId] ?? 0) + delta;
@@ -184,16 +185,18 @@ class _ShopScreenState extends State<ShopScreen> {
       if (!mounted) return;
       setState(() {
         _placing = false;
-        _error = error.describe(l,
-            codes: {
-              BillingErrorCodeNames.insufficientFunds: l.customerShopErrFunds,
-              PosErrorCodeNames.outOfStock: l.customerShopErrStock,
-              PosErrorCodeNames.productUnavailable: l.customerShopErrUnavailable,
-              // Оба кода про одно: сессии нет, нести заказ некуда.
-              ShopOrderErrorCodeNames.placementContextInvalid: l.customerShopErrNoSession,
-              ShopOrderErrorCodeNames.noActiveSession: l.customerShopErrNoSession,
-            },
-            fallback: l.customerShopErrGeneric);
+        _error = error.describe(
+          l,
+          codes: {
+            BillingErrorCodeNames.insufficientFunds: l.customerShopErrFunds,
+            PosErrorCodeNames.outOfStock: l.customerShopErrStock,
+            PosErrorCodeNames.productUnavailable: l.customerShopErrUnavailable,
+            // Оба кода про одно: сессии нет, нести заказ некуда.
+            ShopOrderErrorCodeNames.placementContextInvalid: l.customerShopErrNoSession,
+            ShopOrderErrorCodeNames.noActiveSession: l.customerShopErrNoSession,
+          },
+          fallback: l.customerShopErrGeneric,
+        );
       });
     } catch (_) {
       // См. лист продления: любой другой сбой тоже обязан вернуть кнопку в рабочее состояние,
@@ -219,9 +222,14 @@ class _ShopScreenState extends State<ShopScreen> {
       if (!mounted) return;
       // Заказ уже приняли на кухне — это не сбой отмены, а её невозможность: «не удалось
       // отменить, попробуйте ещё раз» звало бы жать кнопку, которая не сработает никогда.
-      showToast(context, error.describe(l,
-            codes: {ShopOrderErrorCodeNames.invalidTransition: l.customerShopCancelErrStarted},
-            fallback: l.customerShopCancelError));
+      showToast(
+        context,
+        error.describe(
+          l,
+          codes: {ShopOrderErrorCodeNames.invalidTransition: l.customerShopCancelErrStarted},
+          fallback: l.customerShopCancelError,
+        ),
+      );
       // Состояние заказа на экране устарело — потому отмена и не прошла.
       await _refreshOrder();
     }
@@ -238,8 +246,13 @@ class _ShopScreenState extends State<ShopScreen> {
   Widget build(BuildContext context) {
     final l = L.of(context);
 
-    return Scaffold(
-      appBar: nestedAppBar(context, title: l.customerActionsOrder, place: widget.place, placeLogoUrl: widget.placeLogoUrl),
+    return NestedScreen(
+      title: l.customerActionsOrder,
+      place: widget.place,
+      placeLogoUrl: widget.placeLogoUrl,
+      loadError: l.customerShopLoadError,
+      failure: _loadFailure,
+      onRetry: _load,
       body: _body(l),
       bottomNavigationBar: _order == null && (_catalog?.isNotEmpty ?? false) ? _checkout(l) : null,
     );
@@ -247,7 +260,7 @@ class _ShopScreenState extends State<ShopScreen> {
 
   Widget _pastOrders_(L l) {
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -263,18 +276,21 @@ class _ShopScreenState extends State<ShopScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(formatMoney(order.total.minorUnits, order.total.currencyCode, locale: locale)),
+                      Text(order.total.format(locale)),
                       Text(
                         formatDateTime(l, order.placedAtUtc, locale),
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 StatusBadge(
                   label: _pastStatus(l, order.status),
-                  tone: order.status == ShopOrderStatusNames.delivered ? StatusTone.positive : StatusTone.neutral,
+                  tone: order.status == ShopOrderStatusNames.delivered
+                      ? StatusTone.positive
+                      : StatusTone.neutral,
                 ),
               ],
             ),
@@ -284,11 +300,12 @@ class _ShopScreenState extends State<ShopScreen> {
   }
 
   String _pastStatus(L l, String status) => switch (status) {
-        ShopOrderStatusNames.delivered => l.customerShopStatusDelivered,
-        _ => l.customerShopStatusCancelled,
-      };
+    ShopOrderStatusNames.delivered => l.customerShopStatusDelivered,
+    _ => l.customerShopStatusCancelled,
+  };
 
-  Widget _body(L l) {
+  /// `null` — меню ещё не пришло: каркас покажет скелет или сбой.
+  Widget? _body(L l) {
     final order = _order;
     if (order != null) {
       return SingleChildScrollView(
@@ -298,11 +315,7 @@ class _ShopScreenState extends State<ShopScreen> {
     }
 
     final catalog = _catalog;
-    if (catalog == null) {
-      return _loadFailed
-          ? LoadFailure(message: l.customerShopLoadError, onRetry: _load)
-          : ListSkeleton(label: l.customerCommonLoading);
-    }
+    if (catalog == null) return null;
 
     if (catalog.isEmpty) {
       return EmptyState(
@@ -331,7 +344,7 @@ class _ShopScreenState extends State<ShopScreen> {
   }
 
   Widget _checkout(L l) {
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final total = _cartTotalMinorUnits;
     final empty = total == 0;
 
@@ -343,16 +356,16 @@ class _ShopScreenState extends State<ShopScreen> {
         hint: _placing
             ? null
             : !widget.sessionActive
-                ? l.customerShopErrNoSession
-                : empty
-                    ? l.customerShopCartEmpty
-                    : null,
+            ? l.customerShopErrNoSession
+            : empty
+            ? l.customerShopCartEmpty
+            : null,
         primary: AppAction(
           _placing
               ? l.customerShopPlacing
               : empty
-                  ? l.customerShopPlaceAction
-                  : l.customerShopPlace(formatMoney(total, _currencyCode, locale: locale)),
+              ? l.customerShopPlaceAction
+              : l.customerShopPlace(formatMoney(total, _currencyCode, locale: locale)),
           _placing || empty || !widget.sessionActive ? null : _place,
         ),
       ),
@@ -371,17 +384,13 @@ class _ProductTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     // Предупреждение об остатке — только когда его правда мало. «Осталось 40 штук» ничего
     // не решает, а «осталась 1» меняет заказ.
     final scarce = product.stockOnHand > 0 && product.stockOnHand <= 3;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-        border: Border.all(color: theme.colorScheme.outline),
-      ),
+    return AppCard(
+      compact: true,
       padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s2, Space.s2),
       child: Row(
         children: [
@@ -393,14 +402,15 @@ class _ProductTile extends StatelessWidget {
                 Text(product.name, style: theme.textTheme.titleMedium),
                 const SizedBox(height: Space.s1),
                 Text(
-                  formatMoney(product.price.minorUnits, product.price.currencyCode, locale: locale),
+                  product.price.format(locale),
                   style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.primary),
                 ),
                 if (scarce)
                   Text(
                     l.customerShopLastItems(product.stockOnHand),
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
               ],
             ),
@@ -427,27 +437,22 @@ class _OrderCard extends StatelessWidget {
   final VoidCallback onBackToMenu;
 
   String _status(L l) => switch (order.status) {
-        ShopOrderStatusNames.placed => l.customerShopStatusPlaced,
-        ShopOrderStatusNames.accepted => l.customerShopStatusAccepted,
-        ShopOrderStatusNames.delivered => l.customerShopStatusDelivered,
-        _ => l.customerShopStatusCancelled,
-      };
+    ShopOrderStatusNames.placed => l.customerShopStatusPlaced,
+    ShopOrderStatusNames.accepted => l.customerShopStatusAccepted,
+    ShopOrderStatusNames.delivered => l.customerShopStatusDelivered,
+    _ => l.customerShopStatusCancelled,
+  };
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-            border: Border.all(color: theme.colorScheme.outline),
-          ),
+        AppCard(
           padding: const EdgeInsets.all(Space.s5),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -465,21 +470,19 @@ class _OrderCard extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Expanded(child: Text('${line.name} × ${line.quantity}')),
-                      Text(formatMoney(line.lineTotal.minorUnits, line.lineTotal.currencyCode,
-                          locale: locale)),
+                      Expanded(
+                        child: Text(l.customerCommonLineQuantity(line.name, '${line.quantity}')),
+                      ),
+                      Text(line.lineTotal.format(locale)),
                     ],
                   ),
                 ),
-              const Divider(height: 24),
+              const Divider(height: Space.s6),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(l.customerShopTotal, style: theme.textTheme.titleMedium),
-                  Text(
-                    formatMoney(order.total.minorUnits, order.total.currencyCode, locale: locale),
-                    style: theme.textTheme.titleMedium,
-                  ),
+                  Text(order.total.format(locale), style: theme.textTheme.titleMedium),
                 ],
               ),
             ],

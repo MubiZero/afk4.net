@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useAttemptKey } from '@afk4/http';
 import type { MoneyDto, PlayerDurationOfferDto, PlayerExtendOffersDto } from '@afk4/contracts';
 import { formatDuration } from '@afk4/formatting';
-import { useI18n, type MessageKey } from '@afk4/i18n';
-import { formatMoney } from '@afk4/money';
+import { formatMinorUnits, useI18n, type MessageKey } from '@afk4/i18n';
 import { getJson, postJson } from '../../api/playerApi';
-import { INTL_LOCALES, clubTime } from '../../model/offers';
+import { clubTime } from '../../model/offers';
 import { extendUnavailableKey, sessionActionErrorKey } from '../../model/session';
 import { Sheet } from '../../ui/Sheet';
+import { Button } from '@afk4/ui/react';
 
 interface ExtendSheetProps {
   baseUrl: string;
@@ -27,7 +28,7 @@ export function ExtendSheet({ baseUrl, sessionId, onClose, onExtended }: ExtendS
   const [choice, setChoice] = useState<PlayerDurationOfferDto | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
-  const idempotencyKey = useRef<string>(crypto.randomUUID());
+  const attempt = useAttemptKey();
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -42,7 +43,7 @@ export function ExtendSheet({ baseUrl, sessionId, onClose, onExtended }: ExtendS
     void load();
   }, [load]);
 
-  const money = (value: MoneyDto) => formatMoney(value.minorUnits, value.currencyCode, INTL_LOCALES[locale]);
+  const money = (value: MoneyDto) => formatMinorUnits(value.minorUnits, value.currencyCode);
   const duration = (minutes: number) => formatDuration(minutes, t);
 
   const extend = async () => {
@@ -50,16 +51,21 @@ export function ExtendSheet({ baseUrl, sessionId, onClose, onExtended }: ExtendS
     setSending(true);
     setError(null);
     try {
+      // Ключ привязан к длительности: тот же выбор после обрыва узнается сервером (без второго
+      // списания), другой выбор получает другой ключ.
       await postJson(baseUrl, `/api/me/sessions/${sessionId}/extend`, {
         additionalMinutes: choice.minutes,
-        idempotencyKey: idempotencyKey.current
+        idempotencyKey: attempt.forSubject(choice.minutes)
       });
+      attempt.settle();
       onExtended(choice.endsAtUtc);
     } catch (reason) {
+      // Исход неизвестен (обрыв, таймаут, 5xx): сервер мог продлить, и повтор обязан нести тот же
+      // ключ. Менять его можно только после ответа сервера.
+      attempt.settle(reason);
       setError(sessionActionErrorKey(reason));
       setSending(false);
       setChoice(null);
-      idempotencyKey.current = crypto.randomUUID();
       void load();
     }
   };
@@ -107,7 +113,7 @@ export function ExtendSheet({ baseUrl, sessionId, onClose, onExtended }: ExtendS
       ) : failed ? (
         <div className="banner banner--danger offers__failed" role="alert">
           <p>{t('playerShell.chooseTime.loadFailed')}</p>
-          <button type="button" className="ui-btn" onClick={() => void load()}>{t('playerShell.chooseTime.retry')}</button>
+          <Button onClick={() => void load()}>{t('playerShell.chooseTime.retry')}</Button>
         </div>
       ) : (
         <div className="offer-group__options" aria-hidden="true">
@@ -118,13 +124,13 @@ export function ExtendSheet({ baseUrl, sessionId, onClose, onExtended }: ExtendS
       {error ? <p className="banner banner--danger" role="alert">{t(error)}</p> : null}
       {!unavailable ? (
         <footer className="sheet__actions">
-          <button type="button" className="ui-btn ui-btn--primary" disabled={!choice || sending} onClick={() => void extend()}>
+          <Button variant="primary" disabled={!choice || sending} onClick={() => void extend()}>
             {sending
               ? t('playerShell.extend.extending')
               : choice
                 ? t('playerShell.extend.confirm', { amount: money(choice.amount) })
                 : t('playerShell.extend.pick')}
-          </button>
+          </Button>
         </footer>
       ) : null}
     </Sheet>

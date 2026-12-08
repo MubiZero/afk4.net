@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { PanelModal } from '../PanelModal';
 import { PartialLoadFailure } from '../operatorPrimitives';
 import { PackagePurchasePanel, PackagePurchaseSkeleton } from '../PackagePurchasePanel';
 import { DeferredSkeleton } from '../LoadingSkeleton';
@@ -9,6 +8,7 @@ import { projectOperatorError, type OperatorErrorProjection } from '../apiErrors
 import type { PackageOptionDto, PlayerPackageDto } from '../operatorApiClients';
 import type { PlayerClientItem } from '../operatorHelpers';
 import type { OperatorBackendContext } from '../operatorTypes';
+import { Dialog } from '@afk4/ui/react';
 
 /**
  * Продажа пакета прямо из карточки клиента.
@@ -61,7 +61,7 @@ export function ClientPackageModal({ backend, player, onClose, onPurchased }: {
   };
 
   return (
-    <PanelModal
+    <Dialog
       title={t('op.players.packages.sellTitle')}
       subtitle={player.name}
       onClose={onClose}
@@ -83,6 +83,6 @@ export function ClientPackageModal({ backend, player, onClose, onPurchased }: {
           onPurchased={onPurchased}
         />
       )}
-    </PanelModal>
+    </Dialog>
   );
 }

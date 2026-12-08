@@ -1,9 +1,9 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { it, expect, mock } from 'bun:test';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { OrganizationLimitsSection } from './OrganizationLimitsSection';
 import type { OrganizationDetail } from '@/api/types';
+import { ToastProvider } from '@afk4/ui/react';
 
 function detail(over: Partial<OrganizationDetail>): OrganizationDetail {
   return {

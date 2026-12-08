@@ -93,18 +93,8 @@ export type {
   ZoneDto,
 } from '@afk4/contracts';
 
-export interface BranchWorkingHoursDay {
-  dayOfWeek: number; // 1=Пн … 7=Вс
-  isClosed: boolean;
-  openTime: string | null;
-  closeTime: string | null;
-}
-
-export interface TariffSchedulePayload extends Record<string, unknown> {
-  appliesOnDaysMask: number;
-  appliesFromMinuteOfDay: number | null;
-  appliesToMinuteOfDay: number | null;
-}
+// dayOfWeek: 1=Пн … 7=Вс
+export type { BranchWorkingHoursDayDto as BranchWorkingHoursDay } from '@afk4/contracts';
 
 export function createSettingsClient(api: PlatformApiClient) {
   return {

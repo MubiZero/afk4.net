@@ -1,10 +1,10 @@
 import { describe, it, expect, mock, afterEach, afterAll } from 'bun:test';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from '../../operatorToast';
 import { permissionNames } from '../../operatorPermissions';
 import type { LoyaltySettingsDto, ReferralSettingsDto, EskhataConfigDto, DcPayLinkConfigDto } from '../../operatorApiClients';
 import type { BirthdayGiftSettingsDto } from '../../api/clients/birthdayGiftSettings';
+import { ToastProvider } from '@afk4/ui/react';
 
 const loyaltyDefaults: LoyaltySettingsDto = {
   topUpEnabled: false, topUpPercentBasisPoints: 0,

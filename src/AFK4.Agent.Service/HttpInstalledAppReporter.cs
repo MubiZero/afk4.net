@@ -21,7 +21,7 @@ public sealed class HttpInstalledAppReporter(
 
         using var message = new HttpRequestMessage(
             HttpMethod.Post,
-            $"/api/devices/{agentOptions.DeviceId:D}/installed-apps/report")
+            DeviceRoutes.InstalledAppsReport(agentOptions.DeviceId))
         {
             Content = JsonContent.Create(report, AgentJson.Default.InstalledAppReportRequest)
         };

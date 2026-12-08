@@ -3,8 +3,8 @@ import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/re
 import { I18nProvider } from '@afk4/i18n';
 import { CashShiftWorkspace } from './CashShiftWorkspace';
 import type { ShiftRevenueDto } from '../operatorApiClients';
-import { ToastProvider } from '../operatorToast';
 import { PlatformApiError } from '../platformApi';
+import { ToastProvider } from '@afk4/ui/react';
 
 afterEach(cleanup);
 const m = (minorUnits: number) => ({ currencyCode: 'TJS', minorUnits });
@@ -168,7 +168,7 @@ describe('CashShiftWorkspace', () => {
 
   it('отказ прошлых смен называет причину, а открытая смена остаётся', async () => {
     const history = mock()
-      .mockRejectedValueOnce(new PlatformApiError('boom', 500, 'Internal Server Error', ''))
+      .mockRejectedValueOnce(new PlatformApiError(500, 'boom'))
       .mockResolvedValue({ shifts: [closedShift()], limit: 20 });
     render(
       <I18nProvider initialLocale="ru">

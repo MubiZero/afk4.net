@@ -16,9 +16,17 @@ void main() {
   // цветом рамки карточек (1,3:1), и пустое поле на карточке не читалось полем.
   for (final (name, theme) in [('тёмная', AppTheme.dark()), ('светлая', AppTheme.light())]) {
     test('$name тема: рамка поля ввода держит 3:1 к фону и карточке', () {
-      final border = (theme.inputDecorationTheme.enabledBorder! as OutlineInputBorder).borderSide.color;
-      final fill = Color.alphaBlend(theme.inputDecorationTheme.fillColor!, theme.colorScheme.surfaceContainerHighest);
-      for (final background in [theme.canvasColor, theme.colorScheme.surfaceContainerHighest, fill]) {
+      final border =
+          (theme.inputDecorationTheme.enabledBorder! as OutlineInputBorder).borderSide.color;
+      final fill = Color.alphaBlend(
+        theme.inputDecorationTheme.fillColor!,
+        theme.colorScheme.surfaceContainerHighest,
+      );
+      for (final background in [
+        theme.canvasColor,
+        theme.colorScheme.surfaceContainerHighest,
+        fill,
+      ]) {
         expect(_contrast(border, background), greaterThanOrEqualTo(3), reason: '$background');
       }
     });
@@ -38,14 +46,19 @@ void main() {
   // Плитки и карточки клубов — кнопки и с клавиатуры: в веб-сборке их нельзя было выбрать Tab-ом.
   testWidgets('плитка получает фокус с клавиатуры и нажимается Enter', (tester) async {
     var pressed = 0;
-    await tester.pumpWidget(MaterialApp(
-      theme: AppTheme.dark(),
-      home: Scaffold(
-        body: Center(
-          child: Pressable(onPressed: () => pressed++, child: const SizedBox(width: 120, height: 80)),
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: Center(
+            child: Pressable(
+              onPressed: () => pressed++,
+              child: const SizedBox(width: 120, height: 80),
+            ),
+          ),
         ),
       ),
-    ));
+    );
 
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();

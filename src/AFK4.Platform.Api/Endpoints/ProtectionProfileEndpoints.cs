@@ -3,6 +3,7 @@ using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Devices;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Platform.Tenancy;
+using AFK4.Platform.Api.Tenancy;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -29,22 +30,21 @@ internal static class ProtectionProfileEndpoints
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.ManageBranchSettings, cancellationToken);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter, authorization.StaffContext!.OrganizationId, branchId, authorization.StaffContext.StaffUserId,
+                        AuditActionNames.ViewBranchSettings, TargetType, branchId.ToString("D"), AuditOutcome.Denied,
+                        new { authorization.DenialReason }, cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WriteAuditAsync(
-                    auditRecordWriter, authorization.StaffContext!.OrganizationId, branchId, authorization.StaffContext.StaffUserId,
-                    AuditActionNames.ViewBranchSettings, TargetType, branchId.ToString("D"), AuditOutcome.Denied,
-                    new { authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var organizationId = authorization.StaffContext!.OrganizationId;
-            if (!await BranchBelongsAsync(dbContext, organizationId, branchId, cancellationToken))
+            if (!await BranchResolver.ExistsInOrganizationAsync(dbContext, organizationId, branchId, cancellationToken))
             {
                 return Results.NotFound();
             }
@@ -68,24 +68,23 @@ internal static class ProtectionProfileEndpoints
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 branchId, OrganizationPermissionNames.ManageBranchSettings, cancellationToken);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter, authorization.StaffContext!.OrganizationId, branchId, authorization.StaffContext.StaffUserId,
+                        AuditActionNames.UpdateProtectionProfile, TargetType, branchId.ToString("D"), AuditOutcome.Denied,
+                        new { authorization.DenialReason }, cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WriteAuditAsync(
-                    auditRecordWriter, authorization.StaffContext!.OrganizationId, branchId, authorization.StaffContext.StaffUserId,
-                    AuditActionNames.UpdateProtectionProfile, TargetType, branchId.ToString("D"), AuditOutcome.Denied,
-                    new { authorization.DenialReason }, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var organizationId = authorization.StaffContext!.OrganizationId;
-            if (request.OrganizationId != organizationId)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             if (ProtectionProfiles.Validate(request) is { } validationError)
@@ -93,7 +92,7 @@ internal static class ProtectionProfileEndpoints
                 return Results.BadRequest(new { Error = validationError });
             }
 
-            if (!await BranchBelongsAsync(dbContext, organizationId, branchId, cancellationToken))
+            if (!await BranchResolver.ExistsInOrganizationAsync(dbContext, organizationId, branchId, cancellationToken))
             {
                 return Results.NotFound();
             }
@@ -182,10 +181,4 @@ internal static class ProtectionProfileEndpoints
             return Results.NoContent();
         });
     }
-
-    private static Task<bool> BranchBelongsAsync(
-        PlatformDbContext dbContext, Guid organizationId, Guid branchId, CancellationToken cancellationToken) =>
-        dbContext.Branches.AsNoTracking().AnyAsync(
-            candidate => candidate.OrganizationId == organizationId && candidate.BranchId == branchId,
-            cancellationToken);
 }

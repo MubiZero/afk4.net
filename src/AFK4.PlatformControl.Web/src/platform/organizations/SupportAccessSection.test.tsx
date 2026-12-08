@@ -1,10 +1,10 @@
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { afterEach, it, expect, mock } from 'bun:test';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { PlatformApiError } from '@/api/platformApi';
 import type { SupportAccessGrantListItem } from '@/api/types';
 import { SupportAccessSection } from './SupportAccessSection';
+import { ToastProvider } from '@afk4/ui/react';
 
 afterEach(cleanup);
 

@@ -16,17 +16,17 @@ import 'support/fake_http.dart';
 /// в приложении двери к нему не было: заявка всегда уходила как «зачислите на стойке».
 
 String _intent({String? deepLink, String? payUrl}) => jsonEncode({
-      'paymentIntentId': 'i1',
-      'amountMinorUnits': 10000,
-      'currencyCode': 'TJS',
-      'state': 'pending',
-      'purpose': 'wallet_topup',
-      'method': deepLink == null && payUrl == null ? 'counter' : 'eskhata',
-      'createdAtUtc': '2026-08-24T10:00:00Z',
-      'isExpired': false,
-      'payUrl': payUrl,
-      'deepLink': deepLink,
-    });
+  'paymentIntentId': 'i1',
+  'amountMinorUnits': 10000,
+  'currencyCode': 'TJS',
+  'state': 'pending',
+  'purpose': 'wallet_topup',
+  'method': deepLink == null && payUrl == null ? 'counter' : 'eskhata',
+  'createdAtUtc': '2026-08-24T10:00:00Z',
+  'isExpired': false,
+  'payUrl': payUrl,
+  'deepLink': deepLink,
+});
 
 String _methods({required bool online}) => jsonEncode({'counter': true, 'online': online});
 
@@ -41,18 +41,13 @@ class _Opener {
 }
 
 Widget _harness(PlayerApiClient api, {Future<bool> Function(Uri)? open}) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: Scaffold(
-        body: TopUpSheet(
-          api: api,
-          currencyCode: 'TJS',
-          intents: const [],
-          openLink: open,
-        ),
-      ),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: Scaffold(
+    body: TopUpSheet(api: api, currencyCode: 'TJS', intents: const [], openLink: open),
+  ),
+);
 
 PlayerApiClient _client(FakeHttpClient http) =>
     PlayerApiClient(baseUrl: 'https://api', httpClient: http);
@@ -64,10 +59,12 @@ Future<void> _enterAmount(WidgetTester tester, String amount) async {
 
 void main() {
   testWidgets('клуб без онлайн-оплаты предлагает только стойку', (tester) async {
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/wallet/top-up-methods' => (_methods(online: false), 200),
-          _ => (_intent(), 200),
-        });
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/wallet/top-up-methods' => (_methods(online: false), 200),
+        _ => (_intent(), 200),
+      },
+    );
     await tester.pumpWidget(_harness(_client(http)));
     await tester.pumpAndSettle();
 
@@ -77,11 +74,13 @@ void main() {
 
   testWidgets('онлайн-оплата уводит в приложение банка', (tester) async {
     final opener = _Opener();
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/wallet/top-up-methods' => (_methods(online: true), 200),
-          '/api/me/wallet/top-up-intent' => (_intent(deepLink: 'eskhata://pay/abc'), 200),
-          _ => ('{"payment":"pending"}', 200),
-        });
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/wallet/top-up-methods' => (_methods(online: true), 200),
+        '/api/me/wallet/top-up-intent' => (_intent(deepLink: 'eskhata://pay/abc'), 200),
+        _ => ('{"payment":"pending"}', 200),
+      },
+    );
     await tester.pumpWidget(_harness(_client(http), open: opener.call));
     await tester.pumpAndSettle();
 
@@ -100,12 +99,16 @@ void main() {
   /// в тишину.
   testWidgets('без приложения банка открывается страница оплаты', (tester) async {
     final opener = _Opener()..succeed = false;
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/wallet/top-up-methods' => (_methods(online: true), 200),
-          '/api/me/wallet/top-up-intent' =>
-            (_intent(deepLink: 'eskhata://pay/abc', payUrl: 'https://bank.test/invoices/abc'), 200),
-          _ => ('{"payment":"pending"}', 200),
-        });
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/wallet/top-up-methods' => (_methods(online: true), 200),
+        '/api/me/wallet/top-up-intent' => (
+          _intent(deepLink: 'eskhata://pay/abc', payUrl: 'https://bank.test/invoices/abc'),
+          200,
+        ),
+        _ => ('{"payment":"pending"}', 200),
+      },
+    );
     await tester.pumpWidget(_harness(_client(http), open: opener.call));
     await tester.pumpAndSettle();
 
@@ -114,18 +117,22 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(opener.opened.map((uri) => uri.toString()),
-        ['eskhata://pay/abc', 'https://bank.test/invoices/abc']);
+    expect(opener.opened.map((uri) => uri.toString()), [
+      'eskhata://pay/abc',
+      'https://bank.test/invoices/abc',
+    ]);
   });
 
   /// Телефон без приложения банка отвечает на `eskhata://` не «false», а отказом системы.
   /// Незаметная ошибка оставляла лист в «Отправляем…» навсегда — при созданной заявке.
   testWidgets('отказ системы на ссылку банка не оставляет лист висеть', (tester) async {
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/wallet/top-up-methods' => (_methods(online: true), 200),
-          '/api/me/wallet/top-up-intent' => (_intent(deepLink: 'eskhata://pay/abc'), 200),
-          _ => ('{"payment":"pending"}', 200),
-        });
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/wallet/top-up-methods' => (_methods(online: true), 200),
+        '/api/me/wallet/top-up-intent' => (_intent(deepLink: 'eskhata://pay/abc'), 200),
+        _ => ('{"payment":"pending"}', 200),
+      },
+    );
     await tester.pumpWidget(
       _harness(_client(http), open: (_) async => throw Exception('нет приложения банка')),
     );
@@ -142,13 +149,16 @@ void main() {
 
   /// Отказ с кодом повторами не лечится: заявки нет или она чужая. Ждать до самого предела
   /// значит держать человека перед спиннером ни за чем.
-  testWidgets('банк не знает заявку — ожидание прекращается и говорит проверить баланс',
-      (tester) async {
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/wallet/top-up-methods' => (_methods(online: true), 200),
-          '/api/me/wallet/top-up-intent' => (_intent(deepLink: 'eskhata://pay/abc'), 200),
-          _ => ('{"error":"intent_not_found"}', 404),
-        });
+  testWidgets('банк не знает заявку — ожидание прекращается и говорит проверить баланс', (
+    tester,
+  ) async {
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/wallet/top-up-methods' => (_methods(online: true), 200),
+        '/api/me/wallet/top-up-intent' => (_intent(deepLink: 'eskhata://pay/abc'), 200),
+        _ => ('{"error":"intent_not_found"}', 404),
+      },
+    );
     await tester.pumpWidget(_harness(_client(http), open: (_) async => true));
     await tester.pumpAndSettle();
 
@@ -175,29 +185,31 @@ void main() {
       return ('{"payment":"paid"}', 200);
     });
     TopUpOutcome? outcome;
-    await tester.pumpWidget(MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: TextButton(
-            onPressed: () async {
-              outcome = await showModalBottomSheet<TopUpOutcome>(
-                context: context,
-                builder: (_) => TopUpSheet(
-                  api: _client(http),
-                  currencyCode: 'TJS',
-                  intents: const [],
-                  openLink: (_) async => true,
-                ),
-              );
-            },
-            child: const Text('открыть'),
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                outcome = await showModalBottomSheet<TopUpOutcome>(
+                  context: context,
+                  builder: (_) => TopUpSheet(
+                    api: _client(http),
+                    currencyCode: 'TJS',
+                    intents: const [],
+                    openLink: (_) async => true,
+                  ),
+                );
+              },
+              child: const Text('открыть'),
+            ),
           ),
         ),
       ),
-    ));
+    );
     await tester.tap(find.text('открыть'));
     await tester.pumpAndSettle();
 
@@ -239,30 +251,32 @@ void main() {
   // отменённая на стойке заявка показывалась как «Ожидает».
   group('состояния заявок', () {
     Map<String, dynamic> intent(String state, {bool expired = false}) => {
-          'paymentIntentId': 'i-$state',
-          'amountMinorUnits': 10000,
-          'currencyCode': 'TJS',
-          'state': state,
-          'purpose': 'wallet_topup',
-          'method': 'counter',
-          'createdAtUtc': '2026-08-24T10:00:00Z',
-          'isExpired': expired,
-        };
+      'paymentIntentId': 'i-$state',
+      'amountMinorUnits': 10000,
+      'currencyCode': 'TJS',
+      'state': state,
+      'purpose': 'wallet_topup',
+      'method': 'counter',
+      'createdAtUtc': '2026-08-24T10:00:00Z',
+      'isExpired': expired,
+    };
 
     Future<void> show(WidgetTester tester, List<Map<String, dynamic>> intents) async {
       final api = _client(FakeHttpClient((_) => (_methods(online: false), 200)));
-      await tester.pumpWidget(MaterialApp(
-        locale: const Locale('ru'),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: appSupportedLocales,
-        home: Scaffold(
-          body: TopUpSheet(
-            api: api,
-            currencyCode: 'TJS',
-            intents: [for (final item in intents) PlayerTopUpIntentDto.fromJson(item)],
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ru'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: appSupportedLocales,
+          home: Scaffold(
+            body: TopUpSheet(
+              api: api,
+              currencyCode: 'TJS',
+              intents: [for (final item in intents) PlayerTopUpIntentDto.fromJson(item)],
+            ),
           ),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
     }
 

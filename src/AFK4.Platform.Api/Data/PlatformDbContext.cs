@@ -1,4 +1,6 @@
 using AFK4.Platform.Api.Platform.Idempotency;
+using AFK4.Platform.Api.Platform.Analytics;
+using AFK4.Shared.Contracts.Common;
 ﻿using Microsoft.EntityFrameworkCore;
 
 namespace AFK4.Platform.Api.Data;
@@ -253,7 +255,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             entity.HasIndex(organization => organization.ReferralCode).IsUnique();
             entity.HasKey(organization => organization.OrganizationId);
             entity.Property(organization => organization.Slug).HasMaxLength(64).IsRequired();
-            entity.Property(organization => organization.Name).HasMaxLength(160).IsRequired();
+            entity.Property(organization => organization.Name).HasMaxLength(NameLimits.NameMax).IsRequired();
             entity.Property(organization => organization.ContactEmail).HasMaxLength(256);
             entity.Property(organization => organization.ContactPhone).HasMaxLength(32);
             entity.Property(organization => organization.LegalDetails).HasMaxLength(1024);
@@ -383,7 +385,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             entity.ToTable("subscription_plans");
             entity.HasKey(plan => plan.PlanCode);
             entity.Property(plan => plan.PlanCode).HasMaxLength(64).IsRequired();
-            entity.Property(plan => plan.Name).HasMaxLength(160).IsRequired();
+            entity.Property(plan => plan.Name).HasMaxLength(NameLimits.NameMax).IsRequired();
             entity.Property(plan => plan.CurrencyCode).HasMaxLength(3).IsRequired();
             entity.Property(plan => plan.BillingInterval).HasMaxLength(16).IsRequired();
             entity.HasIndex(plan => plan.SortOrder);
@@ -424,7 +426,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             entity.HasKey(branch => branch.BranchId);
             entity.Property(branch => branch.GameCacheAddress).HasMaxLength(15);
             entity.Property(branch => branch.Slug).HasMaxLength(64).IsRequired();
-            entity.Property(branch => branch.Name).HasMaxLength(160).IsRequired();
+            entity.Property(branch => branch.Name).HasMaxLength(NameLimits.NameMax).IsRequired();
             entity.Property(branch => branch.City).HasMaxLength(120).IsRequired();
             entity.Property(branch => branch.Description).HasMaxLength(500);
             entity.Property(branch => branch.Address).HasMaxLength(300);
@@ -438,7 +440,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             entity.Property(branch => branch.PhotosJson).HasColumnType("jsonb");
             entity.Property(branch => branch.RequireManualDeviceApproval).HasDefaultValue(false);
             entity.Property(branch => branch.PreferredLocale).HasMaxLength(8).HasDefaultValue("ru").IsRequired();
-            entity.Property(branch => branch.PreferredTimeZone).HasMaxLength(64).HasDefaultValue("Asia/Dushanbe").IsRequired();
+            entity.Property(branch => branch.PreferredTimeZone).HasMaxLength(64).HasDefaultValue(BranchLocalTime.DefaultTimeZoneId).IsRequired();
             entity.Property(branch => branch.OrganizationAdminMaintenanceWindowStart)
                 .HasColumnType("time without time zone").HasDefaultValue(new TimeOnly(4, 0));
             entity.Property(branch => branch.OrganizationAdminMaintenanceWindowEnd)
@@ -451,9 +453,9 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         {
             entity.ToTable("staff_users");
             entity.HasKey(staffUser => staffUser.StaffUserId);
-            entity.Property(staffUser => staffUser.UserName).HasMaxLength(256).IsRequired();
-            entity.Property(staffUser => staffUser.NormalizedUserName).HasMaxLength(256).IsRequired();
-            entity.Property(staffUser => staffUser.DisplayName).HasMaxLength(160).IsRequired();
+            entity.Property(staffUser => staffUser.UserName).HasMaxLength(NameLimits.UserNameMax).IsRequired();
+            entity.Property(staffUser => staffUser.NormalizedUserName).HasMaxLength(NameLimits.UserNameMax).IsRequired();
+            entity.Property(staffUser => staffUser.DisplayName).HasMaxLength(NameLimits.NameMax).IsRequired();
             entity.Property(staffUser => staffUser.Email).HasMaxLength(320);
             entity.Property(staffUser => staffUser.PasswordHash).IsRequired();
             entity.HasIndex(staffUser => new { staffUser.OrganizationId, staffUser.NormalizedUserName }).IsUnique();
@@ -751,7 +753,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         {
             entity.ToTable("player_accounts");
             entity.HasKey(player => player.PlayerAccountId);
-            entity.Property(player => player.DisplayName).HasMaxLength(160).IsRequired();
+            entity.Property(player => player.DisplayName).HasMaxLength(NameLimits.NameMax).IsRequired();
             entity.Property(player => player.PhoneNumber).HasMaxLength(64);
             entity.Property(player => player.Email).HasMaxLength(320);
             entity.Property(player => player.PreferredLocale).HasMaxLength(16);

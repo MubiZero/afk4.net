@@ -17,8 +17,7 @@ internal static class StaffTelegramEndpoints
             StaffAuthorizationService authorizationService, TelegramLinks links, CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ViewReports);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             return Results.Ok(await links.GetStatusAsync(authorization.StaffContext!.StaffUserId, ct));
         });
 
@@ -26,8 +25,7 @@ internal static class StaffTelegramEndpoints
             StaffAuthorizationService authorizationService, TelegramLinks links, IOptions<TelegramOptions> options, CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ViewReports);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             if (!options.Value.IsConfigured)
             {
                 return Results.Json(
@@ -51,8 +49,7 @@ internal static class StaffTelegramEndpoints
             StaffAuthorizationService authorizationService, TelegramLinks links, CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ViewReports);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             await links.UnlinkAsync(authorization.StaffContext!.StaffUserId, ct);
             return Results.NoContent();
         });

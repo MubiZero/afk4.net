@@ -6,8 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ErrorState, EmptyState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonCard, SkeletonLine, SkeletonTable } from '@/components/ui/skeletons';
-import { RowActions, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useBlockedReason } from '@afk4/ui/react';
-import { useToast } from '@/components/ui/toast';
+import { RowActions, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useBlockedReason, useToast } from '@afk4/ui/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { PlatformApiError } from '@/api/platformTransport';
@@ -141,7 +140,7 @@ export function AdCampaignPage({ client, organizationsClient, campaignId, onBack
     } catch (cause) {
       setDialogError(describeAdError(cause, t));
       // Креатив одобрили в другой вкладке: список на экране устарел — перечитываем его тихо.
-      if (cause instanceof PlatformApiError && cause.errorCode === AdErrorCodeNames.CreativeLocked) reloadCampaign();
+      if (cause instanceof PlatformApiError && cause.code === AdErrorCodeNames.CreativeLocked) reloadCampaign();
     } finally {
       setPending(false);
     }
@@ -156,7 +155,7 @@ export function AdCampaignPage({ client, organizationsClient, campaignId, onBack
     } catch (cause) {
       toast.error(describeAdError(cause, t));
       // Такой отказ значит, что креативы на экране устарели: креатив сняли с показа в другой вкладке.
-      if (cause instanceof PlatformApiError && cause.errorCode === AdErrorCodeNames.NotApproved) state.retry();
+      if (cause instanceof PlatformApiError && cause.code === AdErrorCodeNames.NotApproved) state.retry();
     } finally {
       setPending(false);
     }
@@ -338,7 +337,7 @@ function CampaignFacts({ campaign, advertiser }: { campaign: AdCampaignDto; adve
       <Fact label={t('platform.ads.campaign.clubs')}>
         {campaign.organizationIds.length === 0
           ? t('platform.ads.campaign.allClubs')
-          : t('platform.ads.campaign.clubCount', { count: campaign.organizationIds.length })}
+          : t('platform.clubCount', { count: campaign.organizationIds.length })}
       </Fact>
       {/* Что карточка скажет по закону сама — чтобы проверить до запуска, а не на экране клуба. */}
       <Fact label={t('platform.ads.campaign.cardNotices')}>

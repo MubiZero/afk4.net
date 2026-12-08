@@ -1310,7 +1310,7 @@ public sealed class EfReservationSessionCoordinatorTests
                 Sequence,
                 IssuedAtUtc,
                 ExpiresAtUtc,
-                EcdsaSessionLeaseSigner.SignatureAlgorithm,
+                SessionLeaseSigning.Algorithm,
                 $"reservation-signature-{Sequence}");
     }
 

@@ -526,6 +526,24 @@ abstract final class DeviceRoleNames {
   static const String console = 'console';
 }
 
+/// Пути, по которым агент на ПК зовёт сервер ключом устройства. Шаблон (для `MapPost` на
+/// сервере) и сборщик (для клиента) лежат рядом и собираются из одной строки: пока путь жил
+/// литералом в двух местах, стороны расходились молча — см. Install.InstallRoutes.
+///
+/// Словарь: Devices/DeviceRoutes.cs
+abstract final class DeviceRoutes {
+  static const String heartbeatTemplate = '/api/devices/{deviceId:guid}/heartbeat';
+  static const String selfRotateTemplate = '/api/devices/{deviceId:guid}/credentials/self-rotate';
+  static const String commandResultTemplate = '/api/devices/{deviceId:guid}/commands/{commandId:guid}/result';
+  static const String sessionReconciliationTemplate = '/api/devices/{deviceId:guid}/session-reconciliation';
+  static const String installedAppsReportTemplate = '/api/devices/{deviceId:guid}/installed-apps/report';
+  static const String assistanceRequestTemplate = '/api/devices/{deviceId:guid}/assistance-request';
+  static const String playerSignInTemplate = '/api/devices/{deviceId:guid}/player-sign-in';
+  static const String redeemSignInClaimTemplate = '/api/devices/{deviceId:guid}/sign-in-claims/{claimId:guid}/redeem';
+  static const String updatesCheckTemplate = '/api/devices/{deviceId:guid}/updates/check';
+  static const String updatesStatusTemplate = '/api/devices/{deviceId:guid}/updates/status';
+}
+
 /// Словарь: Devices/DeviceShellContextContracts.cs
 abstract final class DeviceSessionOwnerKindNames {
   /// Живой сессии на ПК нет.
@@ -1086,6 +1104,14 @@ abstract final class OrganizationStatusNames {
   static const String purged = 'purged';
 }
 
+/// Ответ 403 для приостановленной организации: `{ error, status, reason }`. Панель, агент и мастер
+/// установки узнают отказ по этому имени, поэтому оно живёт здесь, а не строкой в трёх местах сервера.
+///
+/// Словарь: Identity/OrganizationSuspendedErrorNames.cs
+abstract final class OrganizationSuspendedErrorNames {
+  static const String error = 'OrganizationSuspended';
+}
+
 /// Машинные имена отказов по пакетам времени. См. Billing.BillingErrorCodeNames —
 /// та же причина: без кода отказ доезжает до Панели английской фразой сервера.
 ///
@@ -1117,6 +1143,14 @@ abstract final class PaymentIntentStateNames {
   /// Pending, а срок отдаёт полем IsExpired. Значение понимают оба конца, чтобы
   /// явная запись такого состояния не превратилась у клиента в «ждём».
   static const String expired = 'expired';
+}
+
+/// Что значит платёж в журнале: деньги пришли в кассу или ушли обратно гостю.
+///
+/// Словарь: Payments/PaymentKindNames.cs
+abstract final class PaymentKindNames {
+  static const String payment = 'payment';
+  static const String refund = 'refund';
 }
 
 /// Словарь: Payments/PaymentMethodNames.cs
@@ -1828,6 +1862,13 @@ abstract final class SessionErrorCodeNames {
   static const String deviceInMaintenance = 'device_in_maintenance';
 }
 
+/// Как платформа подписывает аренду сессии: этим именем сервер помечает подпись, а агент её принимает.
+///
+/// Словарь: Sessions/SessionLeaseSigning.cs
+abstract final class SessionLeaseSigning {
+  static const String algorithm = 'ECDSA-P256-SHA256';
+}
+
 /// Словарь: Sessions/SessionLifecycleChangedDto.cs
 abstract final class SessionLifecycleKinds {
   static const String started = 'started';
@@ -2164,6 +2205,14 @@ abstract final class StaffAuthRoutes {
   /// Первый шаг входа по номеру: что спросить дальше — ПИН или код первого входа. Номер уникален
   /// по сети, поэтому организация не нужна и здесь.
   static const String nextStep = '/api/auth/staff/next-step';
+  /// Забытый пароль: код сброса на почту.
+  static const String forgotPassword = '/api/auth/staff/forgot-password';
+  /// Новый пароль по коду из письма.
+  static const String resetPassword = '/api/auth/staff/reset-password';
+  /// Забытый пароль: код сброса на подтверждённый телефон.
+  static const String forgotPasswordByPhone = '/api/auth/staff/forgot-password-by-phone';
+  /// Новый пароль по коду из сообщения.
+  static const String resetPasswordByPhone = '/api/auth/staff/reset-password-by-phone';
   /// Проверить код первого входа, не принимая приглашение.
   static const String checkInvite = '/api/staff/invites/check';
   /// Принять приглашение: код первого входа и новый ПИН. Ответ сразу несёт вход.
@@ -2499,6 +2548,17 @@ abstract final class InstallCodeLimits {
   static const int maxLifetimeHours = 168;
   static const int minDevices = 1;
   static const int maxDevices = 200;
+}
+
+/// Длины имён, общие для сервера, колонок базы и форм. Раньше число жило в каждом сервисе и
+/// в схеме отдельно: поправили бы одно, и форма пропускала бы то, что сервер отклоняет.
+///
+/// Правило: Common/NameLimits.cs
+abstract final class NameLimits {
+  /// Название клуба, филиала, тарифа и отображаемое имя человека.
+  static const int nameMax = 160;
+  /// Логин сотрудника.
+  static const int userNameMax = 256;
 }
 
 /// Форма PIN — ровно шесть цифр, и это единственное правило входа во всей системе: им садится за

@@ -3,8 +3,8 @@ import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@afk4/i18n';
 import { chooseOption } from '@afk4/ui/react/testing';
 import { optionLabels } from '@afk4/ui/react/testing';
-import { ToastProvider } from './operatorToast';
 import { playersSnapshotCache } from './players/playersSnapshot';
+import { ToastProvider } from '@afk4/ui/react';
 
 const person = {
   playerAccountId: 'p1',

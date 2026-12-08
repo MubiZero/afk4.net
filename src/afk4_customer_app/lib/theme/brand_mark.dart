@@ -109,10 +109,7 @@ class _MarkPainter extends CustomPainter {
           _cell * scale,
           _cell * scale,
         );
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(rect, Radius.circular(_radius * scale)),
-          paint,
-        );
+        canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(_radius * scale)), paint);
       }
     }
   }

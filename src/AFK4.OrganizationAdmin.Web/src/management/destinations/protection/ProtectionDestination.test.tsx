@@ -2,9 +2,9 @@ import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
 import { chooseOption } from '@afk4/ui/react/testing';
-import { ToastProvider } from '../../../operatorToast';
 import { PlatformApiError } from '../../../platformApi';
 import type { BranchProtectionProfileDto } from '../../../api/clients/settings';
+import { ToastProvider } from '@afk4/ui/react';
 
 const organizationId = 'o1';
 
@@ -140,7 +140,7 @@ describe('ProtectionDestination', () => {
 
   it('чужая правка поверх открытой — просит обновить, а не затирает', async () => {
     updateProtectionProfile.mockImplementationOnce(async () => {
-      throw new PlatformApiError('Platform API returned 409', 409, 'Conflict', JSON.stringify({ error: 'The protection profile was saved by someone else.', code: 'protection_profile_version_conflict' }));
+      throw new PlatformApiError(409, 'Platform API returned 409', { body: JSON.stringify({ error: 'The protection profile was saved by someone else.', code: 'protection_profile_version_conflict' }) });
     });
     renderScreen();
 

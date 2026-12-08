@@ -28,21 +28,23 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ViewBilling);
-            if (!authorization.IsAuthenticated)
-                return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: Guid.Empty,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.ViewBilling,
-                    targetType: "SubscriptionPlan",
-                    targetId: null,
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: Guid.Empty,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.ViewBilling,
+                        targetType: "SubscriptionPlan",
+                        targetId: null,
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
             var plans = await planCatalogService.ListAsync(includeInactive ?? true, cancellationToken);
@@ -57,21 +59,23 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManagePlans);
-            if (!authorization.IsAuthenticated)
-                return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: Guid.Empty,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.CreatePlan,
-                    targetType: "SubscriptionPlan",
-                    targetId: null,
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: Guid.Empty,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.CreatePlan,
+                        targetType: "SubscriptionPlan",
+                        targetId: null,
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
             var result = await planCatalogService.CreateAsync(request, cancellationToken);
@@ -100,21 +104,23 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManagePlans);
-            if (!authorization.IsAuthenticated)
-                return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: Guid.Empty,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.UpdatePlan,
-                    targetType: "SubscriptionPlan",
-                    targetId: planCode,
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: Guid.Empty,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.UpdatePlan,
+                        targetType: "SubscriptionPlan",
+                        targetId: planCode,
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
             var result = await planCatalogService.UpdateAsync(planCode, request, cancellationToken);
@@ -143,8 +149,7 @@ internal static class PlatformBillingEndpoints
             PlatformAdminAuthorizationService authorizationService, PlatformDbContext db, CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ViewBilling);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             return Results.Ok(await BillingTerms.LoadAsync(db, cancellationToken));
         });
 
@@ -153,8 +158,7 @@ internal static class PlatformBillingEndpoints
             IAuditRecordWriter auditRecordWriter, TimeProvider clock, CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManagePlans);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             if (BillingTerms.Validate(request) is { } invalid) return Results.BadRequest(new { error = invalid });
 
             var actor = authorization.PlatformAdminContext!.PlatformAdminUserId;
@@ -181,21 +185,23 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ViewBilling);
-            if (!authorization.IsAuthenticated)
-                return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: organizationId,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.ViewBilling,
-                    targetType: "OrganizationSubscription",
-                    targetId: organizationId.ToString("D"),
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: organizationId,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.ViewBilling,
+                        targetType: "OrganizationSubscription",
+                        targetId: organizationId.ToString("D"),
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
             var result = await subscriptionService.GetAsync(organizationId, cancellationToken);
@@ -227,21 +233,23 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageSubscriptions);
-            if (!authorization.IsAuthenticated)
-                return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: organizationId,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.UpdateSubscription,
-                    targetType: "OrganizationSubscription",
-                    targetId: organizationId.ToString("D"),
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: organizationId,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.UpdateSubscription,
+                        targetType: "OrganizationSubscription",
+                        targetId: organizationId.ToString("D"),
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
             var result = await subscriptionService.UpdateAsync(organizationId, request, cancellationToken);
@@ -278,21 +286,23 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ViewBilling);
-            if (!authorization.IsAuthenticated)
-                return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: organizationId,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.ViewBilling,
-                    targetType: "Invoice",
-                    targetId: organizationId.ToString("D"),
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: organizationId,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.ViewBilling,
+                        targetType: "Invoice",
+                        targetId: organizationId.ToString("D"),
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
             var result = await invoiceService.ListForOrganizationAsync(organizationId, status, cancellationToken);
@@ -320,10 +330,7 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ViewSubscription);
-            if (!authorization.IsAuthenticated)
-                return Results.Unauthorized();
-            if (!authorization.IsAllowed)
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             if (organizationId != authorization.StaffContext!.OrganizationId)
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
 
@@ -338,10 +345,7 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ViewSubscription);
-            if (!authorization.IsAuthenticated)
-                return Results.Unauthorized();
-            if (!authorization.IsAllowed)
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             if (organizationId != authorization.StaffContext!.OrganizationId)
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
 
@@ -356,10 +360,7 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ViewSubscription);
-            if (!authorization.IsAuthenticated)
-                return Results.Unauthorized();
-            if (!authorization.IsAllowed)
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             if (organizationId != authorization.StaffContext!.OrganizationId)
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
 
@@ -376,21 +377,23 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ViewBilling);
-            if (!authorization.IsAuthenticated)
-                return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: Guid.Empty,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.ViewBilling,
-                    targetType: "OrganizationSubscription",
-                    targetId: null,
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: Guid.Empty,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.ViewBilling,
+                        targetType: "OrganizationSubscription",
+                        targetId: null,
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
             var result = await subscriptionService.ListAsync(status, planCode, cancellationToken);
@@ -405,21 +408,23 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ViewBilling);
-            if (!authorization.IsAuthenticated)
-                return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: Guid.Empty,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.ViewBilling,
-                    targetType: "Invoice",
-                    targetId: null,
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: Guid.Empty,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.ViewBilling,
+                        targetType: "Invoice",
+                        targetId: null,
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
             var result = await invoiceService.ListAllAsync(status, cancellationToken);
@@ -436,21 +441,23 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageInvoices);
-            if (!authorization.IsAuthenticated)
-                return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: organizationId,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.GenerateInvoice,
-                    targetType: "Invoice",
-                    targetId: organizationId.ToString("D"),
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: organizationId,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.GenerateInvoice,
+                        targetType: "Invoice",
+                        targetId: organizationId.ToString("D"),
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
             var idempotencyKey = httpContext.Request.Headers["Idempotency-Key"].FirstOrDefault();
@@ -518,21 +525,23 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageInvoices);
-            if (!authorization.IsAuthenticated)
-                return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: organizationId,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.CreateInvoice,
-                    targetType: "Invoice",
-                    targetId: organizationId.ToString("D"),
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: organizationId,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.CreateInvoice,
+                        targetType: "Invoice",
+                        targetId: organizationId.ToString("D"),
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
             var idempotencyKey = httpContext.Request.Headers["Idempotency-Key"].FirstOrDefault();
@@ -600,21 +609,23 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageInvoices);
-            if (!authorization.IsAuthenticated)
-                return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: Guid.Empty,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.MarkInvoicePaid,
-                    targetType: "Invoice",
-                    targetId: invoiceId.ToString("D"),
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: Guid.Empty,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.MarkInvoicePaid,
+                        targetType: "Invoice",
+                        targetId: invoiceId.ToString("D"),
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
             var idempotencyKey = httpContext.Request.Headers["Idempotency-Key"].FirstOrDefault();
@@ -682,21 +693,23 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageInvoices);
-            if (!authorization.IsAuthenticated)
-                return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: Guid.Empty,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.VoidInvoice,
-                    targetType: "Invoice",
-                    targetId: invoiceId.ToString("D"),
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: Guid.Empty,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.VoidInvoice,
+                        targetType: "Invoice",
+                        targetId: invoiceId.ToString("D"),
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
             var idempotencyKey = httpContext.Request.Headers["Idempotency-Key"].FirstOrDefault();
@@ -761,24 +774,23 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ViewOrganizationHealth);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: organizationId,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.ViewOrganizationHealth,
+                        targetType: "Organization",
+                        targetId: organizationId.ToString("D"),
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: organizationId,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.ViewOrganizationHealth,
-                    targetType: "Organization",
-                    targetId: organizationId.ToString("D"),
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var health = await healthService.GetAsync(organizationId, cancellationToken);
@@ -825,24 +837,23 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ViewOrganizationSupportNotes);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: organizationId,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.ViewOrganizationSupportNotes,
+                        targetType: "OrganizationSupportNote",
+                        targetId: null,
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: organizationId,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.ViewOrganizationSupportNotes,
-                    targetType: "OrganizationSupportNote",
-                    targetId: null,
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var result = await supportNoteService.ListAsync(organizationId, cancellationToken);
@@ -889,24 +900,23 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageOrganizationSupportNotes);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: organizationId,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.CreateOrganizationSupportNote,
+                        targetType: "OrganizationSupportNote",
+                        targetId: null,
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: organizationId,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.CreateOrganizationSupportNote,
-                    targetType: "OrganizationSupportNote",
-                    targetId: null,
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var result = await supportNoteService.CreateAsync(
@@ -960,24 +970,23 @@ internal static class PlatformBillingEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageOrganizationSupportNotes);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WritePlatformAuditAsync(
+                        auditRecordWriter,
+                        organizationId: organizationId,
+                        actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
+                        action: AuditActionNames.UpdateOrganizationSupportNote,
+                        targetType: "OrganizationSupportNote",
+                        targetId: organizationSupportNoteId.ToString("D"),
+                        outcome: AuditOutcome.Denied,
+                        details: new { authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WritePlatformAuditAsync(
-                    auditRecordWriter,
-                    organizationId: organizationId,
-                    actorPlatformAdminUserId: authorization.PlatformAdminContext!.PlatformAdminUserId,
-                    action: AuditActionNames.UpdateOrganizationSupportNote,
-                    targetType: "OrganizationSupportNote",
-                    targetId: organizationSupportNoteId.ToString("D"),
-                    outcome: AuditOutcome.Denied,
-                    details: new { authorization.DenialReason },
-                    cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var result = await supportNoteService.UpdateAsync(

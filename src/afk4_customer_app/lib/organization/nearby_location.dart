@@ -46,14 +46,9 @@ class DeviceNearbyLocation implements NearbyLocation {
       }
 
       final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.low,
-        ),
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.low),
       );
-      return (
-        outcome: NearbyOutcome.located,
-        point: LatLng(position.latitude, position.longitude),
-      );
+      return (outcome: NearbyOutcome.located, point: LatLng(position.latitude, position.longitude));
     } catch (_) {
       // Платформа без геопозиции, отключённый модуль, таймаут устройства — для витрины это
       // одно и то же: ближние клубы показать нечем, остальное работает как работало.

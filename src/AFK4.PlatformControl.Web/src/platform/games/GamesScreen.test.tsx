@@ -3,11 +3,11 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { chooseOption } from '@afk4/ui/react/testing';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { PlatformApiError } from '@/api/platformTransport';
 import type { CatalogGameDto } from '@/api/types';
 import type { GamesApi } from '@/api/platformClients/games';
 import { GamesScreen } from './GamesScreen';
+import { ToastProvider } from '@afk4/ui/react';
 
 type Client = Pick<GamesApi, 'listGames' | 'createGame' | 'updateGame' | 'steamCover' | 'uploadCover'>;
 
@@ -147,7 +147,7 @@ describe('GamesScreen', () => {
 
   it('говорит по-человечески, если у Steam картинки нет', async () => {
     const client = makeClient({
-      steamCover: mock(async () => { throw new PlatformApiError(404, 'steam_cover_not_found', 'steam_cover_not_found'); })
+      steamCover: mock(async () => { throw new PlatformApiError(404, 'steam_cover_not_found', { code: 'steam_cover_not_found' }); })
     });
     renderScreen(client);
     await screen.findByText('Counter-Strike 2');
@@ -271,7 +271,7 @@ describe('GamesScreen', () => {
   it('отказ сервера показывает своей фразой и не закрывает форму', async () => {
     const client = makeClient({
       updateGame: mock(async () => {
-        throw new PlatformApiError(400, 'A Steam game needs its AppID (digits).', 'invalid_game');
+        throw new PlatformApiError(400, 'A Steam game needs its AppID (digits).', { code: 'invalid_game' });
       })
     });
     renderScreen(client);
@@ -292,7 +292,7 @@ describe('GamesScreen', () => {
     const client = makeClient({
       listGames: mock(async () => {
         calls += 1;
-        if (calls === 1) throw new PlatformApiError(500, 'boom', null);
+        if (calls === 1) throw new PlatformApiError(500, 'boom');
         return [game()];
       })
     });

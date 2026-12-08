@@ -1,9 +1,7 @@
 import { useState } from 'react';
-import { Dialog } from '@/components/ui/dialog';
-import { Field } from '@afk4/ui/react';
+import { Field, Dialog, useToast } from '@afk4/ui/react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
 import { PlatformApiError } from '@/api/platformTransport';
@@ -23,16 +21,11 @@ const DEFAULT_TIME_ZONE = 'Asia/Dushanbe';
 
 // A plan-limit rejection and an occupied-slug rejection both answer 409, but they call for
 // different messages: one is fixed by upgrading the plan, the other by picking another address.
-// `errorCode` on PlatformApiError only ever mirrors the human `error` string (see
-// platformTransport.ts), so telling the two apart means reading the raw body for `planLimit`.
+// `code` on PlatformApiError only ever mirrors the human `error` string, so telling the two apart
+// means reading `planLimit` from the parsed body.
 function readPlanLimit(error: unknown): PlanLimitExceeded | null {
   if (!(error instanceof PlatformApiError)) return null;
-  try {
-    const parsed = JSON.parse(error.body) as { planLimit?: PlanLimitExceeded };
-    return parsed.planLimit ?? null;
-  } catch {
-    return null;
-  }
+  return (error.details?.planLimit as PlanLimitExceeded | undefined) ?? null;
 }
 
 export function NewBranchDialog({ client, organizationId, onClose, onCreated }: Props) {

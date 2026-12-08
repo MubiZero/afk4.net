@@ -3,19 +3,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
 import '../api/player_api_client.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
-import '../theme/app_theme.dart';
-import '../shell/load_failure.dart';
+import '../shell/app_card.dart';
+import '../shell/nested_screen.dart';
 import '../shell/actions.dart';
 import '../shell/empty_state.dart';
 import '../shell/skeleton.dart';
 import '../theme/space.dart';
-import '../shell/app_scaffold.dart';
 import '../shell/api_error_text.dart';
 
 /// События клуба: турнир по пятницам, ночь игры, чемпионат зала.
@@ -47,7 +47,7 @@ class EventsScreen extends StatefulWidget {
 
 class _EventsScreenState extends State<EventsScreen> {
   List<PlayerTournamentDto>? _events;
-  bool _failed = false;
+  Object? _failure;
   String? _busyId;
   String? _error;
 
@@ -66,43 +66,44 @@ class _EventsScreenState extends State<EventsScreen> {
       if (!mounted) return;
       setState(() {
         _events = events;
-        _failed = false;
+        _failure = null;
       });
-    } on PlayerApiException {
+    } on PlayerApiException catch (error) {
       if (!mounted) return;
-      setState(() => _failed = _events == null);
+      setState(() => _failure = _events == null ? error : null);
     }
   }
 
   Future<void> _register(PlayerTournamentDto event) async {
     final l = L.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final confirmed = await confirmAction(
       context,
       title: l.customerEventsConfirmTitle(event.title),
       body: event.isFree
           ? l.customerEventsConfirmFree
-          : l.customerEventsConfirmPaid(
-              formatMoney(event.entryFee.minorUnits, event.entryFee.currencyCode, locale: locale)),
+          : l.customerEventsConfirmPaid(event.entryFee.format(locale)),
       cancelLabel: l.customerEventsDismiss,
       confirmLabel: l.customerEventsRegister,
     );
     if (!confirmed || !mounted) return;
 
-    await _run(event, () => widget.api.registerForEvent(event.tournamentId),
-        toast: l.customerEventsRegisteredToast(event.title));
+    await _run(
+      event,
+      () => widget.api.registerForEvent(event.tournamentId),
+      toast: l.customerEventsRegisteredToast(event.title),
+    );
   }
 
   Future<void> _cancel(PlayerTournamentDto event) async {
     final l = L.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final confirmed = await confirmAction(
       context,
       title: l.customerEventsCancelConfirmTitle,
       body: event.isFree
           ? l.customerEventsCancelConfirmFree
-          : l.customerEventsCancelConfirmPaid(
-              formatMoney(event.entryFee.minorUnits, event.entryFee.currencyCode, locale: locale)),
+          : l.customerEventsCancelConfirmPaid(event.entryFee.format(locale)),
       cancelLabel: l.customerEventsDismiss,
       confirmLabel: l.customerEventsCancel,
       // Место могут занять сразу после отмены: вернуть его не получится.
@@ -110,13 +111,20 @@ class _EventsScreenState extends State<EventsScreen> {
     );
     if (!confirmed || !mounted) return;
 
-    await _run(event, () => widget.api.cancelEventRegistration(event.tournamentId),
-        toast: l.customerEventsCancelledToast(event.title));
+    await _run(
+      event,
+      () => widget.api.cancelEventRegistration(event.tournamentId),
+      toast: l.customerEventsCancelledToast(event.title),
+    );
   }
 
   /// Общий ход записи и снятия: обе кнопки трогают деньги, обе обязаны вернуться в рабочее
   /// состояние при любом сбое — висящая кнопка читается как зависшее списание.
-  Future<void> _run(PlayerTournamentDto event, Future<PlayerTournamentDto> Function() action, {required String toast}) async {
+  Future<void> _run(
+    PlayerTournamentDto event,
+    Future<PlayerTournamentDto> Function() action, {
+    required String toast,
+  }) async {
     final l = L.of(context);
     setState(() {
       _busyId = event.tournamentId;
@@ -137,18 +145,20 @@ class _EventsScreenState extends State<EventsScreen> {
       if (!mounted) return;
       setState(() {
         _busyId = null;
-        _error = error.describe(l,
-            codes: {
-              BillingErrorCodeNames.insufficientFunds: l.customerEventsErrFunds,
-              TournamentRefusalCodes.full: l.customerEventsErrFull,
-              TournamentRefusalCodes.alreadyStarted: l.customerEventsErrStarted,
-              TournamentRefusalCodes.cancelled: l.customerEventsErrCancelled,
-              // Взнос за это событие уже списан: «попробуйте ещё раз» звало бы заплатить второй раз.
-              TournamentRefusalCodes.alreadyRegistered: l.customerEventsErrAlreadyIn,
-              TournamentRefusalCodes.notRegistered: l.customerEventsErrNotIn,
-              TournamentRefusalCodes.notPublished: l.customerEventsErrUnpublished,
-            },
-            fallback: l.customerEventsErrGeneric);
+        _error = error.describe(
+          l,
+          codes: {
+            BillingErrorCodeNames.insufficientFunds: l.customerEventsErrFunds,
+            TournamentRefusalCodes.full: l.customerEventsErrFull,
+            TournamentRefusalCodes.alreadyStarted: l.customerEventsErrStarted,
+            TournamentRefusalCodes.cancelled: l.customerEventsErrCancelled,
+            // Взнос за это событие уже списан: «попробуйте ещё раз» звало бы заплатить второй раз.
+            TournamentRefusalCodes.alreadyRegistered: l.customerEventsErrAlreadyIn,
+            TournamentRefusalCodes.notRegistered: l.customerEventsErrNotIn,
+            TournamentRefusalCodes.notPublished: l.customerEventsErrUnpublished,
+          },
+          fallback: l.customerEventsErrGeneric,
+        );
       });
       // Отказ почти всегда значит, что список устарел: мест не осталось или событие отменили.
       await _load();
@@ -164,30 +174,31 @@ class _EventsScreenState extends State<EventsScreen> {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
+    final events = _events;
 
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) Navigator.of(context).pop(_walletChanged);
       },
-      child: Scaffold(
-        appBar: nestedAppBar(context, title: l.customerEventsTitle, place: widget.place, placeLogoUrl: widget.placeLogoUrl),
-        body: RefreshIndicator(onRefresh: _load, child: _body(l)),
+      child: NestedScreen(
+        title: l.customerEventsTitle,
+        place: widget.place,
+        placeLogoUrl: widget.placeLogoUrl,
+        loadError: l.customerEventsLoadError,
+        failure: _failure,
+        onRetry: _load,
+        onRefresh: _load,
+        skeleton: ListSkeleton(rows: 2, rowHeight: 160, label: l.customerCommonLoading),
+        body: events == null ? null : _body(l, events),
       ),
     );
   }
 
-  Widget _body(L l) {
+  Widget _body(L l, List<PlayerTournamentDto> events) {
     final theme = Theme.of(context);
-    final events = _events;
 
-    if (events == null) {
-      return _failed
-          ? LoadFailure(message: l.customerEventsLoadError, onRetry: _load)
-          : ListSkeleton(rows: 2, rowHeight: 160, label: l.customerCommonLoading);
-    }
-
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return ListView(
       padding: const EdgeInsets.all(Space.s4),
@@ -243,13 +254,8 @@ class EventCard extends StatelessWidget {
     final spots = event.freeSpots;
     final full = spots == 0 && !event.isRegistered;
 
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.all(Space.s4),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        border: Border.all(color: theme.colorScheme.outline),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -278,8 +284,7 @@ class EventCard extends StatelessWidget {
               _Tag(
                 text: event.isFree
                     ? l.customerEventsFree
-                    : l.customerEventsFee(
-                        formatMoney(event.entryFee.minorUnits, event.entryFee.currencyCode, locale: locale)),
+                    : l.customerEventsFee(event.entryFee.format(locale)),
                 accent: !event.isFree,
               ),
               // «Осталось N мест» — только когда потолок есть: у события без ограничения такая
@@ -303,7 +308,11 @@ class EventCard extends StatelessWidget {
           else if (event.isRegistered)
             Row(
               children: [
-                Icon(Icons.check_circle_outline, size: IconSize.md, color: theme.colorScheme.primary),
+                Icon(
+                  Icons.check_circle_outline,
+                  size: IconSize.md,
+                  color: theme.colorScheme.primary,
+                ),
                 const SizedBox(width: Space.s2),
                 Expanded(
                   child: Text(
@@ -342,13 +351,10 @@ class _Tag extends StatelessWidget {
     final theme = Theme.of(context);
     final color = accent ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant;
 
-    return Container(
+    return AppCard(
+      compact: true,
+      color: theme.colorScheme.surface,
       padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s2),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-        border: Border.all(color: theme.colorScheme.outline),
-      ),
       child: Text(text, style: theme.textTheme.labelMedium?.copyWith(color: color)),
     );
   }

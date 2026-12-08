@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { HardDriveDownload } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
-import { Button } from '@afk4/ui/react';
+import { Button, useToast } from '@afk4/ui/react';
 import { projectOperatorError } from '../../../apiErrors';
-import { useToast } from '../../../operatorToast';
 import type { BranchGameCacheDto, createGamesClient } from '../../../api/clients/games';
 
 const PRIVATE_IPV4 = /^(10\.\d{1,3}|172\.(1[6-9]|2\d|3[01])|192\.168)\.\d{1,3}\.\d{1,3}$/;

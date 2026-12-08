@@ -5,13 +5,13 @@ import type { TariffOptionDto } from '@afk4/contracts';
 import { I18nProvider } from '@afk4/i18n';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { SeatSummary } from '../operatorData';
-import { ToastProvider } from '../operatorToast';
 import type { OfflineDeskClient } from './offlineDeskClient';
 import { writeOfflineDeskCache } from './offlineCache';
 import type { OfflineJournalRecord } from './offlineSessions';
 import { OfflineDeskProvider, useOfflineDesk, withOfflineSessions, type OfflineDesk } from './useOfflineDesk';
 import { OfflineSeatActions } from './OfflineSeatActions';
 import { OfflineCashScreen } from './OfflineCashScreen';
+import { ToastProvider } from '@afk4/ui/react';
 
 const tariff = {
   tariffRuleVersionId: 'tariff-v1', name: 'Дневной', currencyCode: 'TJS', pricePerHourMinorUnits: 12000,

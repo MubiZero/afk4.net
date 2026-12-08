@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import QRCode from 'qrcode';
 import { QrCode } from 'lucide-react';
-import { PanelModal } from '../PanelModal';
 import { Money } from '../operatorPrimitives';
 import { emptyFeedback, parseMoneyInputMinorUnits } from '../operatorHelpers';
 import { projectOperatorError } from '../apiErrors';
 import { useFeedbackToasts } from '../useFeedbackToasts';
 import type { Feedback } from '../operatorTypes';
 import type { CreateDcTopUpRequest, DcTopUpDto, Guid } from '../operatorApiClients';
+import { Button, Field, Dialog } from '@afk4/ui/react';
 
 // Диалог принимает только тот срез бэкенда, который реально использует (создать/отменить/
 // подтвердить намерение), а не весь auth-контекст (config+session) — так тест подставляет
@@ -137,7 +137,7 @@ export function DcTopUpDialog({
   const cancelLabel = useBusyLabel(cancelling, t('op.dc.topup.cancel'), '…');
 
   return (
-    <PanelModal title={t('op.dc.topup.open')} onClose={() => void cancelIntent()} closeDisabled={busy}>
+    <Dialog title={t('op.dc.topup.open')} onClose={() => void cancelIntent()} closeDisabled={busy}>
       {!intent ? (
         <form
           className="dc-topup-form"
@@ -146,8 +146,7 @@ export function DcTopUpDialog({
             void createIntent();
           }}
         >
-          <div className="ui-field">
-            <label htmlFor="dc-topup-amount">{t('op.dc.topup.amount')}</label>
+          <Field label={t('op.dc.topup.amount')} htmlFor="dc-topup-amount">
             <input
               id="dc-topup-amount"
               inputMode="decimal"
@@ -156,11 +155,11 @@ export function DcTopUpDialog({
               disabled={creating}
               onChange={(event) => setAmount(event.currentTarget.value)}
             />
-          </div>
-          <button type="submit" className="ui-btn ui-btn--primary" disabled={creating || amountMinorUnits === null}>
+          </Field>
+          <Button type="submit" variant="primary" disabled={creating || amountMinorUnits === null}>
             <QrCode size={15} aria-hidden="true" />
             {showQrLabel}
-          </button>
+          </Button>
         </form>
       ) : (
         <div className="dc-topup-qr">
@@ -171,15 +170,15 @@ export function DcTopUpDialog({
           <p className="dc-topup-hint">{t('op.dc.topup.hint')}</p>
 
           <div className="dc-topup-actions">
-            <button type="button" className="ui-btn ui-btn--primary" disabled={busy} onClick={() => void confirmReceived()}>
+            <Button variant="primary" disabled={busy} onClick={() => void confirmReceived()}>
               {receivedLabel}
-            </button>
-            <button type="button" className="ui-btn" disabled={busy} onClick={() => void cancelIntent()}>
+            </Button>
+            <Button disabled={busy} onClick={() => void cancelIntent()}>
               {cancelLabel}
-            </button>
+            </Button>
           </div>
         </div>
       )}
-    </PanelModal>
+    </Dialog>
   );
 }

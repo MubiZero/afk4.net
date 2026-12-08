@@ -89,16 +89,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? onMediaMuted,
     Color? mediaScrim,
     Color? ratingOnMedia,
-  }) =>
-      AppPalette(
-        success: success ?? this.success,
-        income: income ?? this.income,
-        rating: rating ?? this.rating,
-        onMedia: onMedia ?? this.onMedia,
-        onMediaMuted: onMediaMuted ?? this.onMediaMuted,
-        mediaScrim: mediaScrim ?? this.mediaScrim,
-        ratingOnMedia: ratingOnMedia ?? this.ratingOnMedia,
-      );
+  }) => AppPalette(
+    success: success ?? this.success,
+    income: income ?? this.income,
+    rating: rating ?? this.rating,
+    onMedia: onMedia ?? this.onMedia,
+    onMediaMuted: onMediaMuted ?? this.onMediaMuted,
+    mediaScrim: mediaScrim ?? this.mediaScrim,
+    ratingOnMedia: ratingOnMedia ?? this.ratingOnMedia,
+  );
 
   @override
   AppPalette lerp(AppPalette? other, double t) {

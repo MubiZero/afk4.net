@@ -79,7 +79,9 @@ class _PressableState extends State<Pressable> {
               position: DecorationPosition.foreground,
               decoration: BoxDecoration(
                 borderRadius: radius,
-                color: _hovered && enabled ? scheme.onSurface.withValues(alpha: AppTheme.hoverAlpha) : null,
+                color: _hovered && enabled
+                    ? scheme.onSurface.withValues(alpha: AppTheme.hoverAlpha)
+                    : null,
                 border: _focused && enabled ? Border.all(color: scheme.primary, width: 2) : null,
               ),
               child: widget.child,

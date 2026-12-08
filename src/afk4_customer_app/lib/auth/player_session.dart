@@ -35,47 +35,47 @@ class PlayerSession {
   final bool profileCompleted;
 
   factory PlayerSession.fromJson(Map<String, dynamic> json) => PlayerSession(
-        playerAccountId: json['playerAccountId'] as String?,
-        organizationId: json['organizationId'] as String?,
-        displayName: json['displayName'] as String,
-        phoneVerified: json['phoneVerified'] as bool? ?? false,
-        accessToken: json['accessToken'] as String,
-        accessTokenExpiresAtUtc: DateTime.parse(json['accessTokenExpiresAtUtc'] as String),
-        refreshToken: json['refreshToken'] as String,
-        refreshTokenExpiresAtUtc: DateTime.parse(json['refreshTokenExpiresAtUtc'] as String),
-        platformPersonId: json['platformPersonId'] as String?,
-        preferredLocale: json['preferredLocale'] as String?,
-        // Старый ответ этого поля не несёт, и человек в нём заведомо давний.
-        profileCompleted: json['profileCompleted'] as bool? ?? true,
-      );
+    playerAccountId: json['playerAccountId'] as String?,
+    organizationId: json['organizationId'] as String?,
+    displayName: json['displayName'] as String,
+    phoneVerified: json['phoneVerified'] as bool? ?? false,
+    accessToken: json['accessToken'] as String,
+    accessTokenExpiresAtUtc: DateTime.parse(json['accessTokenExpiresAtUtc'] as String),
+    refreshToken: json['refreshToken'] as String,
+    refreshTokenExpiresAtUtc: DateTime.parse(json['refreshTokenExpiresAtUtc'] as String),
+    platformPersonId: json['platformPersonId'] as String?,
+    preferredLocale: json['preferredLocale'] as String?,
+    // Старый ответ этого поля не несёт, и человек в нём заведомо давний.
+    profileCompleted: json['profileCompleted'] as bool? ?? true,
+  );
 
   Map<String, dynamic> toJson() => {
-        if (playerAccountId != null) 'playerAccountId': playerAccountId,
-        if (organizationId != null) 'organizationId': organizationId,
-        'displayName': displayName,
-        'phoneVerified': phoneVerified,
-        'accessToken': accessToken,
-        'accessTokenExpiresAtUtc': accessTokenExpiresAtUtc.toIso8601String(),
-        'refreshToken': refreshToken,
-        'refreshTokenExpiresAtUtc': refreshTokenExpiresAtUtc.toIso8601String(),
-        if (platformPersonId != null) 'platformPersonId': platformPersonId,
-        if (preferredLocale != null) 'preferredLocale': preferredLocale,
-        'profileCompleted': profileCompleted,
-      };
+    if (playerAccountId != null) 'playerAccountId': playerAccountId,
+    if (organizationId != null) 'organizationId': organizationId,
+    'displayName': displayName,
+    'phoneVerified': phoneVerified,
+    'accessToken': accessToken,
+    'accessTokenExpiresAtUtc': accessTokenExpiresAtUtc.toIso8601String(),
+    'refreshToken': refreshToken,
+    'refreshTokenExpiresAtUtc': refreshTokenExpiresAtUtc.toIso8601String(),
+    if (platformPersonId != null) 'platformPersonId': platformPersonId,
+    if (preferredLocale != null) 'preferredLocale': preferredLocale,
+    'profileCompleted': profileCompleted,
+  };
 
   PlayerSession withProfileCompleted(String displayName) => PlayerSession(
-        playerAccountId: playerAccountId,
-        organizationId: organizationId,
-        displayName: displayName,
-        phoneVerified: phoneVerified,
-        accessToken: accessToken,
-        accessTokenExpiresAtUtc: accessTokenExpiresAtUtc,
-        refreshToken: refreshToken,
-        refreshTokenExpiresAtUtc: refreshTokenExpiresAtUtc,
-        platformPersonId: platformPersonId,
-        preferredLocale: preferredLocale,
-        profileCompleted: true,
-      );
+    playerAccountId: playerAccountId,
+    organizationId: organizationId,
+    displayName: displayName,
+    phoneVerified: phoneVerified,
+    accessToken: accessToken,
+    accessTokenExpiresAtUtc: accessTokenExpiresAtUtc,
+    refreshToken: refreshToken,
+    refreshTokenExpiresAtUtc: refreshTokenExpiresAtUtc,
+    platformPersonId: platformPersonId,
+    preferredLocale: preferredLocale,
+    profileCompleted: true,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -89,6 +89,13 @@ class PlayerSession {
       other.profileCompleted == profileCompleted;
 
   @override
-  int get hashCode => Object.hash(playerAccountId, organizationId, displayName, phoneVerified,
-      accessToken, refreshToken, profileCompleted);
+  int get hashCode => Object.hash(
+    playerAccountId,
+    organizationId,
+    displayName,
+    phoneVerified,
+    accessToken,
+    refreshToken,
+    profileCompleted,
+  );
 }

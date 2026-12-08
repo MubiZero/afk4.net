@@ -3,17 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/app_theme.dart';
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
-import '../theme/app_theme.dart';
-import '../shell/load_failure.dart';
+import '../shell/app_card.dart';
+import '../shell/nested_screen.dart';
 import '../shell/group_header.dart';
-import '../shell/skeleton.dart';
 import '../shell/actions.dart';
 import '../theme/space.dart';
-import '../shell/app_scaffold.dart';
 import '../shell/api_error_text.dart';
 
 /// «Приведи друга».
@@ -36,7 +36,7 @@ class ReferralScreen extends StatefulWidget {
 
 class _ReferralScreenState extends State<ReferralScreen> {
   PlayerReferralDto? _data;
-  bool _failed = false;
+  Object? _failure;
   final TextEditingController _codeController = TextEditingController();
   bool _claiming = false;
   String? _claimError;
@@ -59,10 +59,10 @@ class _ReferralScreenState extends State<ReferralScreen> {
       if (!mounted) return;
       setState(() {
         _data = data;
-        _failed = false;
+        _failure = null;
       });
-    } on PlayerApiException {
-      if (mounted) setState(() => _failed = _data == null);
+    } on PlayerApiException catch (error) {
+      if (mounted) setState(() => _failure = _data == null ? error : null);
     }
   }
 
@@ -90,9 +90,12 @@ class _ReferralScreenState extends State<ReferralScreen> {
       unawaited(HapticFeedback.lightImpact());
       setState(() => _claiming = false);
       _codeController.clear();
-      showToast(context, name == null || name.isEmpty
+      showToast(
+        context,
+        name == null || name.isEmpty
             ? l.customerReferralClaimedPlain
-            : l.customerReferralClaimed(name));
+            : l.customerReferralClaimed(name),
+      );
       await _load();
     } on PlayerApiException catch (error) {
       if (!mounted) return;
@@ -100,15 +103,17 @@ class _ReferralScreenState extends State<ReferralScreen> {
         _claiming = false;
         // Каждая причина названа своим словом: выход из «это ваш код» и из «окно закрылось»
         // разный, и общая «не получилось» отправляет игрока гадать.
-        _claimError = error.describe(l,
-            codes: {
-              ReferralErrorCodes.ownCode: l.customerReferralErrOwnCode,
-              ReferralErrorCodes.alreadyClaimed: l.customerReferralErrAlready,
-              ReferralErrorCodes.windowClosed: l.customerReferralErrWindow,
-              ReferralErrorCodes.unknownCode: l.customerReferralErrUnknown,
-              ReferralErrorCodes.disabled: l.customerReferralOff,
-            },
-            fallback: l.customerReferralErrGeneric);
+        _claimError = error.describe(
+          l,
+          codes: {
+            ReferralErrorCodes.ownCode: l.customerReferralErrOwnCode,
+            ReferralErrorCodes.alreadyClaimed: l.customerReferralErrAlready,
+            ReferralErrorCodes.windowClosed: l.customerReferralErrWindow,
+            ReferralErrorCodes.unknownCode: l.customerReferralErrUnknown,
+            ReferralErrorCodes.disabled: l.customerReferralOff,
+          },
+          fallback: l.customerReferralErrGeneric,
+        );
       });
     } catch (_) {
       if (!mounted) return;
@@ -122,21 +127,21 @@ class _ReferralScreenState extends State<ReferralScreen> {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    return Scaffold(
-      appBar: nestedAppBar(context, title: l.customerReferralTitle, place: widget.place, placeLogoUrl: widget.placeLogoUrl),
-      body: RefreshIndicator(onRefresh: _load, child: _body(l)),
+    final data = _data;
+    return NestedScreen(
+      title: l.customerReferralTitle,
+      place: widget.place,
+      placeLogoUrl: widget.placeLogoUrl,
+      loadError: l.customerReferralLoadError,
+      failure: _failure,
+      onRetry: _load,
+      onRefresh: _load,
+      body: data == null ? null : _body(l, data),
     );
   }
 
-  Widget _body(L l) {
+  Widget _body(L l, PlayerReferralDto data) {
     final theme = Theme.of(context);
-    final data = _data;
-
-    if (data == null) {
-      return _failed
-          ? LoadFailure(message: l.customerReferralLoadError, onRetry: _load)
-          : ListSkeleton(label: l.customerCommonLoading);
-    }
 
     if (!data.enabled) {
       return ListView(
@@ -150,7 +155,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
       );
     }
 
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     String money(int minor) => formatMoney(minor, data.currencyCode, locale: locale);
 
     return ListView(
@@ -224,12 +229,9 @@ class _CodeCard extends StatelessWidget {
     final l = L.of(context);
     final theme = Theme.of(context);
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.5)),
-        color: theme.colorScheme.surface,
-      ),
+    return AppCard(
+      color: theme.colorScheme.surface,
+      borderColor: theme.colorScheme.primary.withValues(alpha: AppTheme.highlightOutlineAlpha),
       padding: const EdgeInsets.all(Space.s5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -246,7 +248,9 @@ class _CodeCard extends StatelessWidget {
             style: theme.textTheme.displaySmall?.copyWith(letterSpacing: 4),
           ),
           const SizedBox(height: Space.s3),
-          SecondaryButton(action: AppAction(l.customerReferralCopy, onCopy, icon: Icons.copy_outlined)),
+          SecondaryButton(
+            action: AppAction(l.customerReferralCopy, onCopy, icon: Icons.copy_outlined),
+          ),
         ],
       ),
     );
@@ -269,7 +273,7 @@ class _Step extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 12,
-            backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.18),
+            backgroundColor: theme.colorScheme.primary.withValues(alpha: AppTheme.softTintAlpha),
             child: Text(number, style: theme.textTheme.labelMedium),
           ),
           const SizedBox(width: Space.s3),
@@ -293,18 +297,17 @@ class _StatsRow extends StatelessWidget {
     final theme = Theme.of(context);
 
     Widget cell(String value, String label) => Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(value, style: theme.textTheme.titleLarge),
-              Text(
-                label,
-                style:
-                    theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-            ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(value, style: theme.textTheme.titleLarge),
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
-        );
+        ],
+      ),
+    );
 
     return Row(
       children: [

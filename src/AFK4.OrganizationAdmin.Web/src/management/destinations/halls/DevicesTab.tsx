@@ -534,11 +534,11 @@ export function DevicesTab({
                 {canAssignDeviceSeat && <label>{t('op.settings.devices.displayName')}
                   <input value={displayName} disabled={busy} onChange={(event) => setDisplayName(event.currentTarget.value)} />
                 </label>}
-                {canAssignDeviceSeat && <button type="button" className="ui-btn" disabled={busy || !displayName.trim()} onClick={() => void renameDevice()}>{t('op.settings.devices.rename')}</button>}
+                {canAssignDeviceSeat && <Button disabled={busy || !displayName.trim()} onClick={() => void renameDevice()}>{t('op.settings.devices.rename')}</Button>}
                 {canRevokeDeviceCredential && <label>{t('op.settings.devices.removeReason')}
                   <input value={removeReason} disabled={busy} onChange={(event) => setRemoveReason(event.currentTarget.value)} />
                 </label>}
-                {canRevokeDeviceCredential && <button type="button" className="ui-btn ui-btn--danger" disabled={busy || !removeReason.trim()} onClick={() => setCriticalAction({ kind: 'remove', deviceId: selectedDeviceId ?? '' })}>{t('op.settings.devices.remove')}</button>}
+                {canRevokeDeviceCredential && <Button variant="danger" disabled={busy || !removeReason.trim()} onClick={() => setCriticalAction({ kind: 'remove', deviceId: selectedDeviceId ?? '' })}>{t('op.settings.devices.remove')}</Button>}
               </div>
             </div>}
 
@@ -556,9 +556,9 @@ export function DevicesTab({
                     />
                   </label>
                   <div className="mgmt-form-actions">
-                    <button type="button" className="ui-btn ui-btn--primary" disabled={busy || layoutSeatOptions.length === 0} aria-describedby={assignBlocked.describedBy} onClick={() => void assignSeat()}>
+                    <Button variant="primary" disabled={busy || layoutSeatOptions.length === 0} aria-describedby={assignBlocked.describedBy} onClick={() => void assignSeat()}>
                       {t('op.settings.action.assignDevice')}
-                    </button>
+                    </Button>
                   </div>
                   {assignBlocked.hint}
                 </div>
@@ -579,24 +579,23 @@ export function DevicesTab({
                   )}
                   <div className="mgmt-form-actions">
                     {canRotateDeviceCredential && (
-                      <button type="button" className="ui-btn" disabled={busy} onClick={() => void requestRotation()}>
+                      <Button disabled={busy} onClick={() => void requestRotation()}>
                         <KeyRound size={14} aria-hidden="true" />{t('op.settings.action.requestKeyRotation')}
-                      </button>
+                      </Button>
                     )}
                     {canRotateDeviceCredential && (
-                      <button type="button" className="ui-btn" disabled={busy} onClick={() => void rotateCredential()}>
+                      <Button disabled={busy} onClick={() => void rotateCredential()}>
                         {t('op.settings.action.rotateKey')}
-                      </button>
+                      </Button>
                     )}
                     {canRevokeDeviceCredential && (
-                      <button
-                        type="button"
-                        className="ui-btn ui-btn--danger"
+                      <Button
+                        variant="danger"
                         disabled={busy || !isGuid(credentialIdToRevoke)}
                         onClick={() => setCriticalAction({ kind: 'revoke', deviceId: selectedDeviceId ?? '' })}
                       >
                         {t('op.settings.action.revokeKey')}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>

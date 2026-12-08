@@ -195,8 +195,11 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
       setState(() {
         _quoting = false;
         _quote = null;
-        _priceProblem = error.describe(l,
-            statuses: {404: l.customerTariffGone}, fallback: l.customerReservationsPriceFailed);
+        _priceProblem = error.describe(
+          l,
+          statuses: {404: l.customerTariffGone},
+          fallback: l.customerReservationsPriceFailed,
+        );
       });
     }
   }
@@ -244,34 +247,40 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
         // Занятое время и нехватка денег — не сбои, а нормальные ответы сервера, и звучать
         // они должны каждый по-своему: из первого выход — другое время, из второго — пополнить
         // кошелёк.
-        _problem = error.describe(l,
-            codes: {
-              // Причина важнее кода: «нет денег на всю компанию» — это другой ответ, чем «время занято».
-              BillingErrorCodeNames.insufficientFunds:
-                  _seats > 1 ? l.customerReservationsGroupNoFunds : l.customerReservationsNoFunds,
-              PlayerBookingErrorCodeNames.invalidSeatCount: l.customerReservationsGroupTooMany('$PlayerReservationGroupLimits.maxSeats'),
-              // «Мест нет» — это не «время занято»: время свободно, кончились машины. Компании
-              // добавляется выход, которого у одиночной брони нет, — взять меньше мест.
-              PlayerBookingErrorCodeNames.noSeatsAvailable:
-                  _seats > 1 ? l.customerReservationsGroupNoSeats : l.customerReservationsNoSeats,
-              // Тариф с расписанием на выбранный час не действует. Выход отсюда — другой тариф или
-              // другое время, и общая «не удалось» не подсказывает ни того, ни другого.
-              TariffErrorCodeNames.outsideItsHours: l.customerTariffOutsideHours,
-              // Тариф сняли с публикации между тем, как игрок открыл лист брони, и нажатием
-              // «Забронировать» — тот же случай, что и «тариф пропал» при обновлении цены.
-              TariffErrorCodeNames.notAvailable: l.customerTariffGone,
-              // Решения клуба, а не сбои: у каждого свой выход — позвонить, пополнить,
-              // дождаться своей брони.
-              PlayerBookingErrorCodeNames.bookingDisabled: l.customerReservationsErrDisabled,
-              PlayerBookingErrorCodeNames.prepaymentRequired: l.customerReservationsErrPrepay,
-              PlayerBookingErrorCodeNames.activeReservationLimit: l.customerReservationsErrLimit,
-              // Зал не назван или его в сети уже нет. Оба ответа с выходом: назвать зал в форме
-              // выше — он тут же, над временем.
-              PlayerClubMembershipErrors.branchRequired: l.customerBranchErrRequired,
-              PlayerClubMembershipErrors.branchNotFound: l.customerBranchErrGone,
-            },
-            statuses: {409: l.customerReservationsConflict},
-            fallback: l.customerReservationsCreateError);
+        _problem = error.describe(
+          l,
+          codes: {
+            // Причина важнее кода: «нет денег на всю компанию» — это другой ответ, чем «время занято».
+            BillingErrorCodeNames.insufficientFunds: _seats > 1
+                ? l.customerReservationsGroupNoFunds
+                : l.customerReservationsNoFunds,
+            PlayerBookingErrorCodeNames.invalidSeatCount: l.customerReservationsGroupTooMany(
+              '$PlayerReservationGroupLimits.maxSeats',
+            ),
+            // «Мест нет» — это не «время занято»: время свободно, кончились машины. Компании
+            // добавляется выход, которого у одиночной брони нет, — взять меньше мест.
+            PlayerBookingErrorCodeNames.noSeatsAvailable: _seats > 1
+                ? l.customerReservationsGroupNoSeats
+                : l.customerReservationsNoSeats,
+            // Тариф с расписанием на выбранный час не действует. Выход отсюда — другой тариф или
+            // другое время, и общая «не удалось» не подсказывает ни того, ни другого.
+            TariffErrorCodeNames.outsideItsHours: l.customerTariffOutsideHours,
+            // Тариф сняли с публикации между тем, как игрок открыл лист брони, и нажатием
+            // «Забронировать» — тот же случай, что и «тариф пропал» при обновлении цены.
+            TariffErrorCodeNames.notAvailable: l.customerTariffGone,
+            // Решения клуба, а не сбои: у каждого свой выход — позвонить, пополнить,
+            // дождаться своей брони.
+            PlayerBookingErrorCodeNames.bookingDisabled: l.customerReservationsErrDisabled,
+            PlayerBookingErrorCodeNames.prepaymentRequired: l.customerReservationsErrPrepay,
+            PlayerBookingErrorCodeNames.activeReservationLimit: l.customerReservationsErrLimit,
+            // Зал не назван или его в сети уже нет. Оба ответа с выходом: назвать зал в форме
+            // выше — он тут же, над временем.
+            PlayerClubMembershipErrors.branchRequired: l.customerBranchErrRequired,
+            PlayerClubMembershipErrors.branchNotFound: l.customerBranchErrGone,
+          },
+          statuses: {409: l.customerReservationsConflict},
+          fallback: l.customerReservationsCreateError,
+        );
       });
     }
   }
@@ -408,11 +417,7 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
 /// клавиатура ради однозначного числа лишняя. Границы видны сразу — кнопка гаснет, а не
 /// отвечает отказом после нажатия.
 class _SeatCountField extends StatelessWidget {
-  const _SeatCountField({
-    required this.seats,
-    required this.maxSeats,
-    required this.onChanged,
-  });
+  const _SeatCountField({required this.seats, required this.maxSeats, required this.onChanged});
 
   final int seats;
   final int maxSeats;
@@ -432,8 +437,9 @@ class _SeatCountField extends StatelessWidget {
               Text(l.customerReservationsSeats, style: theme.textTheme.titleMedium),
               Text(
                 seats > 1 ? l.customerReservationsSeatsCompany : l.customerReservationsSeatsAlone,
-                style:
-                    theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),

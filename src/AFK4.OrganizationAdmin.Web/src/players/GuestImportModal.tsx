@@ -2,10 +2,10 @@ import { GuestImportLimits } from '@afk4/contracts';
 import { useMemo, useState, type ChangeEvent } from 'react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import type { GuestImportResultDto } from '@afk4/contracts';
-import { PanelModal } from '../PanelModal';
 import { Money } from '../operatorPrimitives';
 import { projectOperatorError } from '../apiErrors';
 import { decodeGuestFile, parseGuestFile, type ParsedGuestFile } from './guestImportCsv';
+import { Button, Dialog } from '@afk4/ui/react';
 
 export interface GuestImportClient {
   importGuests(request: {
@@ -81,7 +81,7 @@ export function GuestImportModal({
 
   const summary = done ?? preview;
   return (
-    <PanelModal title={t('op.players.import.title')} subtitle={t('op.players.import.subtitle')} onClose={onClose} closeDisabled={busy}>
+    <Dialog title={t('op.players.import.title')} subtitle={t('op.players.import.subtitle')} onClose={onClose} closeDisabled={busy}>
       <div className="mgmt-form guest-import">
         <p className="mgmt-drawer-hint">{t('op.players.import.format')}</p>
         <div className="mgmt-form-grid">
@@ -123,20 +123,20 @@ export function GuestImportModal({
         {error && <p className="ui-inline-error" role="alert">{error}</p>}
 
         <div className="mgmt-form-actions">
-          <button type="button" className="ui-btn" disabled={busy} onClick={onClose}>{t(done ? 'common.close' : 'common.cancel')}</button>
+          <Button disabled={busy} onClick={onClose}>{t(done ? 'common.close' : 'common.cancel')}</Button>
           {done === null ? (
             preview === null ? (
-              <button type="button" className="ui-btn ui-btn--primary" disabled={busy || parsed === null || parsed.rows.length === 0} onClick={() => void run(true)}>
+              <Button variant="primary" disabled={busy || parsed === null || parsed.rows.length === 0} onClick={() => void run(true)}>
                 {t('op.players.import.check')}
-              </button>
+              </Button>
             ) : (
-              <button type="button" className="ui-btn ui-btn--primary" disabled={busy || preview.created + preview.matched === 0} onClick={() => void run(false)}>
+              <Button variant="primary" disabled={busy || preview.created + preview.matched === 0} onClick={() => void run(false)}>
                 {t('op.players.import.commit', { count: preview.created + preview.matched })}
-              </button>
+              </Button>
             )
           ) : null}
         </div>
       </div>
-    </PanelModal>
+    </Dialog>
   );
 }

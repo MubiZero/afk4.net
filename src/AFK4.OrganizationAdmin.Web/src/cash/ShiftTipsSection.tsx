@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useI18n } from '@afk4/i18n';
+import { useLoadable } from '@afk4/ui/react';
 import type { ShiftTipsDto } from '@afk4/contracts';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import { formatMoney, formatTime } from '../operatorHelpers';
 import { projectOperatorError } from '../apiErrors';
 import { CriticalActionConfirmation, Money, PartialLoadFailure } from '../operatorPrimitives';
-import type { OperatorErrorProjection } from '../apiErrors';
 import type { OperatorAuthSession } from '../authClient';
+import { Button } from '@afk4/ui/react';
 
 interface TipsClient {
   forShift(shiftId: string): Promise<ShiftTipsDto>;
@@ -42,31 +43,26 @@ export function ShiftTipsSection({
   onShiftChanged?: () => void;
 }) {
   const { t } = useI18n();
-  const [tips, setTips] = useState<ShiftTipsDto | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [loadFailure, setLoadFailure] = useState<OperatorErrorProjection | null>(null);
-  const [reload, setReload] = useState(0);
 
-  useEffect(() => {
-    if (client === null) return undefined;
-    let active = true;
-    // Отказ списка чаевых — не повод трогать остальную смену, но и молчать нельзя: пропавший блок
-    // читался как «чаевых нет», и кассир не узнавал, что где-то ждут невыданные деньги.
-    Promise.resolve()
-      .then(() => client.forShift(shiftId))
-      .then((result) => { if (active) { setTips(shaped(result)); setLoadFailure(null); } })
-      .catch((failure: unknown) => { if (active) setLoadFailure(projectOperatorError(failure, t)); });
-    return () => { active = false; };
-  }, [client, shiftId, shiftNonce, reload]);
+  // Отказ списка чаевых — не повод трогать остальную смену, но и молчать нельзя: пропавший блок
+  // читался как «чаевых нет», и кассир не узнавал, что где-то ждут невыданные деньги.
+  const loaded = useLoadable(
+    async () => shaped(await client!.forShift(shiftId)),
+    [client, shiftId],
+    { quietDeps: [shiftNonce], enabled: client !== null, projectError: (failure) => projectOperatorError(failure, t) }
+  );
+  const tips = loaded.status === 'ready' ? loaded.data : null;
+  const loadFailure = loaded.status === 'error' ? loaded.error : null;
 
   if (client !== null && loadFailure !== null) {
     return (
       <PartialLoadFailure
         text={t('op.cash.tips.loadFailed', { detail: loadFailure.detail })}
         failure={loadFailure}
-        onRetry={() => setReload((value) => value + 1)}
+        onRetry={loaded.retry}
       />
     );
   }
@@ -87,9 +83,9 @@ export function ShiftTipsSection({
     setError(null);
     try {
       if (action.kind === 'reverse') {
-        setTips(shaped(await client.reverse(shiftId, action.ledgerEntryId)));
+        loaded.apply(shaped(await client.reverse(shiftId, action.ledgerEntryId)));
       } else {
-        setTips(shaped(await client.payOut(shiftId)));
+        loaded.apply(shaped(await client.payOut(shiftId)));
         // Выдача — движение наличных: ожидаемая сумма в ящике и список движений должны обновиться.
         onShiftChanged();
       }
@@ -117,14 +113,13 @@ export function ShiftTipsSection({
             <em>{tip.reversed ? t('op.cash.tips.reversed') : ''}</em>
             <span>
               {canReverse && !tip.reversed ? (
-                <button
-                  type="button"
-                  className="ui-btn ui-btn--sm"
+                <Button
+                  size="sm"
                   disabled={busy}
                   onClick={() => setPending({ kind: 'reverse', ledgerEntryId: tip.ledgerEntryId, amount: tip.amount.minorUnits })}
                 >
                   {t('op.cash.tips.reverse')}
-                </button>
+                </Button>
               ) : null}
             </span>
             <b><Money minorUnits={tip.amount.minorUnits} currencyCode={tip.amount.currencyCode || currencyCode} /></b>
@@ -134,9 +129,9 @@ export function ShiftTipsSection({
       <footer>
         <span>{paidOut > 0 ? t('op.cash.tips.paidOut', { amount: money(paidOut) }) : t('op.cash.tips.notPaidOut')}</span>
         {canPayOut && unpaid > 0 ? (
-          <button type="button" className="ui-btn ui-btn--sm ui-btn--primary" disabled={busy} onClick={() => setPending({ kind: 'payout', amount: unpaid })}>
+          <Button variant="primary" size="sm" disabled={busy} onClick={() => setPending({ kind: 'payout', amount: unpaid })}>
             {t('op.cash.tips.payOut')} <Money minorUnits={unpaid} currencyCode={currencyCode} />
-          </button>
+          </Button>
         ) : null}
       </footer>
       {error && <p className="ui-inline-error" role="alert">{error}</p>}

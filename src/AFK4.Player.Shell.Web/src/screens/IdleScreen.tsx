@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
 import { ShellBridgeRequestTypeNames, ShowcaseCardKindNames, type PlayerShellStateDto, type ShowcaseCardDto } from '@afk4/contracts';
 import { useI18n } from '@afk4/i18n';
+import { useClock } from '@afk4/ui/react';
 import { SeatBadge } from '../ui/SeatBadge';
 import { ShowcaseCarousel } from './idle/ShowcaseCarousel';
 import { requestHost } from '../host/shellHost';
@@ -48,11 +48,7 @@ function reportShown(card: ShowcaseCardDto, shownMs: number) {
  */
 function IdleShutdownNotice({ at }: { at: string }) {
   const { t } = useI18n();
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  const now = useClock('second');
   const seconds = Math.max(0, Math.ceil((new Date(at).getTime() - now) / 1000));
 
   return (

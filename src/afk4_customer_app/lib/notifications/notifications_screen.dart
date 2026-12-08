@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../format/date_time.dart';
@@ -38,7 +40,7 @@ enum _Load { loading, ready, failed }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
   _Load _state = _Load.loading;
-  bool _offline = false;
+  Object? _failure;
   List<PlayerNotificationDto> _items = const [];
 
   @override
@@ -68,7 +70,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     } on PlayerApiException catch (error) {
       if (mounted) {
         setState(() {
-          _offline = error.isOffline;
+          _failure = error;
           _state = _Load.failed;
         });
       }
@@ -76,23 +78,22 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   IconData _icon(String templateKey) => switch (templateKey) {
-        NotificationTemplateKeys.playerBalanceToppedUp => Icons.account_balance_wallet_outlined,
-        NotificationTemplateKeys.playerOrderReady => Icons.restaurant_outlined,
-        NotificationTemplateKeys.playerReservationSoon ||
-        NotificationTemplateKeys.playerReservationConfirmed ||
-        NotificationTemplateKeys.playerReservationRejected =>
-          Icons.event_outlined,
-        NotificationTemplateKeys.playerReviewReplied => Icons.rate_review_outlined,
-        NotificationTemplateKeys.playerSessionEnding => Icons.timer_outlined,
-        NotificationTemplateKeys.playerBirthdayGift => Icons.cake_outlined,
-        _ => Icons.notifications_outlined,
-      };
+    NotificationTemplateKeys.playerBalanceToppedUp => Icons.account_balance_wallet_outlined,
+    NotificationTemplateKeys.playerOrderReady => Icons.restaurant_outlined,
+    NotificationTemplateKeys.playerReservationSoon ||
+    NotificationTemplateKeys.playerReservationConfirmed ||
+    NotificationTemplateKeys.playerReservationRejected => Icons.event_outlined,
+    NotificationTemplateKeys.playerReviewReplied => Icons.rate_review_outlined,
+    NotificationTemplateKeys.playerSessionEnding => Icons.timer_outlined,
+    NotificationTemplateKeys.playerBirthdayGift => Icons.cake_outlined,
+    _ => Icons.notifications_outlined,
+  };
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return Scaffold(
       body: CustomScrollView(
@@ -102,13 +103,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             SliverToBoxAdapter(child: ListSkeleton(rows: 4, label: l.customerCommonLoading))
           else if (_state == _Load.failed)
             SliverFillRemaining(
-              child: _offline
-                  ? LoadFailure.offline(message: l.customerErrorOffline, onRetry: _load)
-                  : LoadFailure(message: l.customerNotificationsError, onRetry: _load),
+              child: LoadFailure.fromError(
+                _failure,
+                message: l.customerNotificationsError,
+                onRetry: _load,
+              ),
             )
           else if (_items.isEmpty)
             SliverFillRemaining(
-              child: EmptyState(icon: Icons.notifications_none_outlined, title: l.customerNotificationsEmpty),
+              child: EmptyState(
+                icon: Icons.notifications_none_outlined,
+                title: l.customerNotificationsEmpty,
+              ),
             )
           else
             SliverList.separated(
@@ -123,7 +129,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   leading: Icon(_icon(item.templateKey)),
                   title: Text(
                     item.subject,
-                    style: item.isUnread ? const TextStyle(fontWeight: FontWeight.w600) : null,
+                    style: item.isUnread
+                        ? const TextStyle(fontWeight: AppTheme.emphasisWeight)
+                        : null,
                   ),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,8 +140,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       const SizedBox(height: Space.s1),
                       Text(
                         formatDateTime(l, item.createdAtUtc, locale),
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),

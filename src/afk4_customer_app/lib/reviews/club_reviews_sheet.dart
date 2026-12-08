@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
@@ -25,8 +27,7 @@ class ClubReviewsSheet extends StatefulWidget {
 
 class _ClubReviewsSheetState extends State<ClubReviewsSheet> {
   ClubReviewsPageDto? _reviews;
-  bool _failed = false;
-  bool _offline = false;
+  Object? _failure;
 
   @override
   void initState() {
@@ -35,20 +36,14 @@ class _ClubReviewsSheetState extends State<ClubReviewsSheet> {
   }
 
   Future<void> _load() async {
-    setState(() {
-      _failed = false;
-      _offline = false;
-    });
+    setState(() => _failure = null);
     try {
       final reviews = await widget.directory.reviews(widget.club.organizationId);
       if (!mounted) return;
       setState(() => _reviews = reviews);
     } on OrganizationDirectoryException catch (error) {
       if (!mounted) return;
-      setState(() {
-        _offline = error.isOffline;
-        _failed = true;
-      });
+      setState(() => _failure = error);
     }
   }
 
@@ -69,13 +64,13 @@ class _ClubReviewsSheetState extends State<ClubReviewsSheet> {
             const SizedBox(height: Space.s1),
             Text(
               widget.club.name,
-              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: Space.s4),
-            if (_failed)
-              _offline
-                  ? LoadFailure.offline(message: l.customerErrorOffline, onRetry: _load)
-                  : LoadFailure(message: l.customerReviewsError, onRetry: _load)
+            if (_failure != null)
+              LoadFailure.fromError(_failure, message: l.customerReviewsError, onRetry: _load)
             else if (reviews == null)
               ListSkeleton(rows: 2, rowHeight: 64, label: l.customerCommonLoading)
             else if (reviews.items.isEmpty)
@@ -85,7 +80,7 @@ class _ClubReviewsSheetState extends State<ClubReviewsSheet> {
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: reviews.items.length,
-                  separatorBuilder: (_, _) => const Divider(height: 24),
+                  separatorBuilder: (_, _) => const Divider(height: Space.s6),
                   itemBuilder: (context, index) => _ReviewTile(review: reviews.items[index]),
                 ),
               ),
@@ -105,7 +100,7 @@ class _ReviewTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -162,14 +157,18 @@ class _ReviewTile extends StatelessWidget {
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceContainerHighest,
               border: Border(left: BorderSide(color: theme.colorScheme.primary, width: 3)),
-              borderRadius: const BorderRadius.horizontal(right: Radius.circular(8)),
+              borderRadius: const BorderRadius.horizontal(
+                right: Radius.circular(AppTheme.radiusSmall),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   L.of(context).customerReviewsClubReply,
-                  style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(height: Space.s1),
                 Text(review.clubReply!, style: theme.textTheme.bodyMedium),

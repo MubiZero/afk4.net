@@ -27,20 +27,15 @@ const ERROR_KEYS: Record<string, MessageKey> = {
   [PhoneVerificationErrorCodeNames.PhoneAlreadyInUse]: 'account.phone.err.in_use'
 };
 
-// PlatformApiError.body is the raw response text, so parse it for the error code
-// and the invalid_code "remainingAttempts" detail (t() has no interpolation).
+// The error code and the invalid_code "remainingAttempts" detail come parsed from the response
+// (t() has no interpolation).
 function describeError(err: unknown, t: (k: MessageKey) => string): string {
   if (err instanceof PlatformApiError) {
-    try {
-      const body = JSON.parse(err.body) as { error?: string; remainingAttempts?: number };
-      if (body.error === PhoneVerificationErrorCodeNames.InvalidCode && typeof body.remainingAttempts === 'number') {
-        return `${t('account.phone.invalidCodeAttempts')} ${body.remainingAttempts}`;
-      }
-      if (typeof body.error === 'string' && body.error in ERROR_KEYS) {
-        return t(ERROR_KEYS[body.error]);
-      }
-    } catch {
-      // non-JSON body → fall through to generic
+    if (err.error === PhoneVerificationErrorCodeNames.InvalidCode && err.remainingAttempts !== null) {
+      return `${t('account.phone.invalidCodeAttempts')} ${err.remainingAttempts}`;
+    }
+    if (err.error !== null && err.error in ERROR_KEYS) {
+      return t(ERROR_KEYS[err.error]);
     }
   }
   return t('account.phone.err.generic');

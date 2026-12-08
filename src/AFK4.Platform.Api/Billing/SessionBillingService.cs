@@ -527,7 +527,7 @@ public sealed class SessionBillingService(
             SessionId = session.SessionId,
             ShiftId = shiftId,
             CreatedByStaffUserId = actorStaffUserId,
-            PaymentKind = "payment",
+            PaymentKind = PaymentKindNames.Payment,
             Provider = "manual",
             PaymentMethod = PaymentMethodNames.Cash,
             CurrencyCode = currencyCode,
@@ -890,29 +890,12 @@ public sealed class SessionBillingService(
         string requestedCurrencyCode,
         CancellationToken cancellationToken)
     {
-        var requested = CurrencyCodes.Normalize(requestedCurrencyCode);
-        var rawCurrencies = await dbContext.LedgerEntries
-            .AsNoTracking()
-            .Where(entry => entry.PlayerAccountId == playerAccountId)
-            .Select(entry => entry.CurrencyCode)
-            .ToListAsync(cancellationToken);
-        var currencies = rawCurrencies
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        var resolution = await PlayerLedgerCurrency.ResolveForWriteAsync(
+            dbContext.LedgerEntries.Where(entry => entry.PlayerAccountId == playerAccountId),
+            requestedCurrencyCode,
+            cancellationToken);
 
-        if (currencies.Count > 1)
-        {
-            return "Player ledger contains multiple currencies.";
-        }
-
-        var existingCurrency = currencies.SingleOrDefault();
-        if (existingCurrency is not null &&
-            !string.Equals(existingCurrency, requested, StringComparison.OrdinalIgnoreCase))
-        {
-            return "Requested currency must match the player ledger currency.";
-        }
-
-        return null;
+        return resolution.Error;
     }
 
     private async Task<long> GetBalanceAsync(

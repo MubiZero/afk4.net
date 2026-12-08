@@ -27,31 +27,29 @@ internal static class PackageEndpoints
                 OrganizationPermissionNames.ManagePackages,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.CreatePackageDefinition,
+                        "PackageDefinition",
+                        null,
+                        AuditOutcome.Denied,
+                        new { request.Name, authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
-            if (!authorization.IsAllowed)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.CreatePackageDefinition,
-                    "PackageDefinition",
-                    null,
-                    AuditOutcome.Denied,
-                    new { request.Name, authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
-            }
-
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
-            {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var result = await packageService.CreatePackageDefinitionAsync(
@@ -94,31 +92,29 @@ internal static class PackageEndpoints
                 OrganizationPermissionNames.ManagePackages,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.UpdatePackageDefinition,
+                        "PackageDefinition",
+                        packageDefinitionId.ToString("D"),
+                        AuditOutcome.Denied,
+                        new { request.Name, request.IsActive, authorization.DenialReason },
+                        cancellationToken);
+                }
+
+                return denial;
             }
 
-            if (!authorization.IsAllowed)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.UpdatePackageDefinition,
-                    "PackageDefinition",
-                    packageDefinitionId.ToString("D"),
-                    AuditOutcome.Denied,
-                    new { request.Name, request.IsActive, authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
-            }
-
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
-            {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var result = await packageService.UpdatePackageDefinitionAsync(
@@ -160,26 +156,24 @@ internal static class PackageEndpoints
                 OrganizationPermissionNames.ViewPackages,
                 cancellationToken);
 
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext!.OrganizationId,
+                        branchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.ViewPackages,
+                        "PackageDefinition",
+                        null,
+                        AuditOutcome.Denied,
+                        new { authorization.DenialReason },
+                        cancellationToken);
+                }
 
-            if (!authorization.IsAllowed)
-            {
-                await WriteAuditAsync(
-                    auditRecordWriter,
-                    authorization.StaffContext!.OrganizationId,
-                    branchId,
-                    authorization.StaffContext.StaffUserId,
-                    AuditActionNames.ViewPackages,
-                    "PackageDefinition",
-                    null,
-                    AuditOutcome.Denied,
-                    new { authorization.DenialReason },
-                    cancellationToken);
-
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var options = await referenceDataService.GetPackageOptionsAsync(
@@ -230,9 +224,9 @@ internal static class PackageEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
-            if (request.OrganizationId != authorization.StaffContext!.OrganizationId)
+            if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+                return rejection;
             }
 
             var inactiveGuard = RejectInactivePlayerMoneyAction(player.Player);
@@ -306,18 +300,7 @@ internal static class PackageEndpoints
                     dbContext,
                     package.PlayerPackageId,
                     cancellationToken);
-                response.Add(new PlayerPackageDto(
-                    package.PlayerPackageId,
-                    package.PackageDefinitionId,
-                    package.PlayerAccountId,
-                    package.Name,
-                    new MoneyDto(package.CurrencyCode, package.PurchasedPriceMinorUnits),
-                    package.IncludedSeconds,
-                    package.BonusSeconds,
-                    remaining.IncludedSeconds,
-                    remaining.BonusSeconds,
-                    package.PurchasedAtUtc,
-                    package.ExpiresAtUtc));
+                response.Add(package.ToDto(remaining));
             }
 
             return Results.Ok(response);

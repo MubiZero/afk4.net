@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useAttemptKey } from '@afk4/http';
 import type { MoneyDto, PlayerEndQuoteDto, PlayerSelfEndSessionResponse } from '@afk4/contracts';
 import { formatDuration } from '@afk4/formatting';
-import { useI18n, type MessageKey } from '@afk4/i18n';
-import { formatMoney } from '@afk4/money';
+import { formatMinorUnits, useI18n, type MessageKey } from '@afk4/i18n';
 import { getJson, postJson } from '../../api/playerApi';
-import { INTL_LOCALES } from '../../model/offers';
 import { sessionActionErrorKey } from '../../model/session';
 import { Sheet } from '../../ui/Sheet';
+import { Button } from '@afk4/ui/react';
 
 interface EndEarlySheetProps {
   baseUrl: string;
@@ -20,12 +20,12 @@ interface EndEarlySheetProps {
  * у самого выхода. Экран не обещает одну сумму, чтобы вернуть другую.
  */
 export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarlySheetProps) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [quote, setQuote] = useState<PlayerEndQuoteDto | null>(null);
   const [failed, setFailed] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
-  const idempotencyKey = useRef<string>(crypto.randomUUID());
+  const attempt = useAttemptKey();
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -40,7 +40,7 @@ export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarly
     void load();
   }, [load]);
 
-  const money = (value: MoneyDto) => formatMoney(value.minorUnits, value.currencyCode, INTL_LOCALES[locale]);
+  const money = (value: MoneyDto) => formatMinorUnits(value.minorUnits, value.currencyCode);
   const duration = (minutes: number) => formatDuration(minutes, t);
 
   const end = async () => {
@@ -48,10 +48,13 @@ export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarly
     setSending(true);
     setError(null);
     try {
-      onEnded(await postJson<PlayerSelfEndSessionResponse>(baseUrl, `/api/me/sessions/${sessionId}/end`, {
-        idempotencyKey: idempotencyKey.current
-      }));
+      const ended = await postJson<PlayerSelfEndSessionResponse>(baseUrl, `/api/me/sessions/${sessionId}/end`, {
+        idempotencyKey: attempt.forSubject(sessionId)
+      });
+      attempt.settle();
+      onEnded(ended);
     } catch (reason) {
+      attempt.settle(reason);
       setError(sessionActionErrorKey(reason));
       setSending(false);
     }
@@ -76,7 +79,7 @@ export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarly
       ) : failed ? (
         <div className="banner banner--danger offers__failed" role="alert">
           <p>{t('playerShell.chooseTime.loadFailed')}</p>
-          <button type="button" className="ui-btn" onClick={() => void load()}>{t('playerShell.chooseTime.retry')}</button>
+          <Button onClick={() => void load()}>{t('playerShell.chooseTime.retry')}</Button>
         </div>
       ) : (
         <ul className="sheet__facts" aria-hidden="true">
@@ -87,12 +90,12 @@ export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarly
 
       {error ? <p className="banner banner--danger" role="alert">{t(error)}</p> : null}
       <footer className="sheet__actions">
-        <button type="button" className="ui-btn" onClick={onClose} disabled={sending}>
+        <Button onClick={onClose} disabled={sending}>
           {t('playerShell.endEarly.cancel')}
-        </button>
-        <button type="button" className="ui-btn ui-btn--primary" disabled={!quote || sending} onClick={() => void end()}>
+        </Button>
+        <Button variant="primary" disabled={!quote || sending} onClick={() => void end()}>
           {sending ? t('playerShell.endEarly.ending') : t('playerShell.endEarly.confirm')}
-        </button>
+        </Button>
       </footer>
     </Sheet>
   );

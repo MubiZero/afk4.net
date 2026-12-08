@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, UserPlus } from 'lucide-react';
-import { Button, Select } from '@afk4/ui/react';
+import { Button, Select, Alert, Field, PhoneField } from '@afk4/ui/react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import type { WizardStaffInvited } from './wizardApi';
 import { wizardErrorMessage } from './wizardErrors';
 import { WizardStepLayout } from './WizardStepLayout';
-import { formatLocal, fullPhoneDigits, groupCode, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
+import { fullPhoneDigits, groupCode, isCompleteLocalPhone, isIncompleteLocalPhone } from '@afk4/formatting';
 
 // Владельца в списке нет: он и так есть — это тот, кто сейчас ставит клуб.
 const ROLES: { name: string; labelKey: MessageKey }[] = [
@@ -64,8 +64,8 @@ export function StaffScreen({
   // местной части, префикс +992 вне поля. Раньше поле принимало любую непустую строку — номер с
   // опечаткой в одной цифре уходил приглашением постороннему человеку, и узнать об этом было
   // неоткуда: поле очищается сразу после отправки.
-  const phoneComplete = localPhoneDigits(phoneNumber).length === 9;
-  const showPhoneHint = phoneTouched && phoneNumber.trim().length > 0 && !phoneComplete;
+  const phoneComplete = isCompleteLocalPhone(phoneNumber);
+  const showPhoneHint = phoneTouched && isIncompleteLocalPhone(phoneNumber);
   const canSend = displayName.trim() !== '' && phoneComplete && !sending;
   const draft: StaffDraft = { displayName, phoneNumber, roleName, invited };
 
@@ -109,43 +109,32 @@ export function StaffScreen({
           устройства. Поля вне формы Enter молча проглатывали. «Дальше» в форму не входит: Enter
           в поле приглашает, а не уводит со шага. */}
       <form className="wizard-form" onSubmit={invite} noValidate>
-        <div className="ui-field">
-          <label className="ui-field-label" htmlFor="staff-name">{t('setup.wizard.staff.name')}</label>
+        <Field label={t('setup.wizard.staff.name')} htmlFor="staff-name">
           <input
             id="staff-name"
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
           />
-        </div>
+        </Field>
 
-        <div className="ui-field">
-          <label className="ui-field-label" htmlFor="staff-phone">{t('setup.wizard.staff.phone')}</label>
-          <div className="ui-phone-field">
-            <span className="ui-phone-prefix" aria-hidden>{PHONE_PREFIX}</span>
-            <input
-              id="staff-phone"
-              className="ui-phone-input"
-              type="tel"
-              inputMode="tel"
-              placeholder="90 000 00 00"
-              value={phoneNumber}
-              aria-invalid={showPhoneHint}
-              onBlur={() => setPhoneTouched(true)}
-              onChange={(event) => setPhoneNumber(formatLocal(event.target.value))}
-            />
-          </div>
-          {showPhoneHint && <span className="ui-field-hint">{t('setup.wizard.staff.phoneIncomplete')}</span>}
-        </div>
+        <PhoneField
+          id="staff-phone"
+          label={t('setup.wizard.staff.phone')}
+          value={phoneNumber}
+          onChange={setPhoneNumber}
+          onBlur={() => setPhoneTouched(true)}
+          hint={showPhoneHint ? t('setup.wizard.staff.phoneIncomplete') : null}
+          placeholder="90 000 00 00"
+        />
 
-        <div className="ui-field">
-          <label className="ui-field-label" htmlFor="staff-role">{t('setup.wizard.staff.role')}</label>
+        <Field label={t('setup.wizard.staff.role')} htmlFor="staff-role">
           <Select
             id="staff-role"
             value={roleName}
             onChange={setRoleName}
             options={ROLES.map((role) => ({ value: role.name, label: t(role.labelKey) }))}
           />
-        </div>
+        </Field>
 
         {/* Работа экрана — пригласить, а не уйти с него: пока никого нет, главное действие здесь. */}
         <Button type="submit" variant={invited.length > 0 ? 'secondary' : 'primary'} busy={sending} disabled={!canSend}>
@@ -154,7 +143,7 @@ export function StaffScreen({
         </Button>
       </form>
 
-      {failure === null ? null : <p className="ui-alert" role="alert">{failure}</p>}
+      {failure === null ? null : <Alert>{failure}</Alert>}
 
       {invited.length > 0 ? (
         <ul className="wizard-staff-list">

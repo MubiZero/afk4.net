@@ -139,6 +139,5 @@ internal static class ReservationProjection
         CancellationToken cancellationToken) =>
         (await ProjectAsync(dbContext, [reservation], cancellationToken))[0];
 
-    private static int DurationMinutes(ReservationEntity reservation) =>
-        Math.Max(1, (int)Math.Round((reservation.EndsAtUtc - reservation.StartsAtUtc).TotalMinutes));
+    private static int DurationMinutes(ReservationEntity reservation) => ReservationDuration.Minutes(reservation);
 }

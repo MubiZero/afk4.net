@@ -91,6 +91,36 @@ export function postHostWindowMessage(message: { type: string } & Record<string,
   hostWebView()?.postMessage(message);
 }
 
+/**
+ * Команды окна, которые знает какой-нибудь из хостов. Какие из них понимает именно этот хост,
+ * решает приложение: у оболочки оператора разворот зовётся `maximize`, у мастера `toggleMaximize`.
+ */
+export type HostWindowCommand = 'drag' | 'minimize' | 'maximize' | 'toggleMaximize' | 'close';
+
+export type HostWindowResizeEdge =
+  | 'left'
+  | 'right'
+  | 'top'
+  | 'top-left'
+  | 'top-right'
+  | 'bottom'
+  | 'bottom-left'
+  | 'bottom-right';
+
+export function postHostWindowCommand(command: HostWindowCommand): void {
+  postHostWindowMessage({ type: `window:${command}` });
+}
+
+/** Изменение размера за край: понимает только хост оболочки оператора, у мастера такой команды нет. */
+export function postHostWindowResize(edge: HostWindowResizeEdge): void {
+  postHostWindowMessage({ type: 'window:resize', edge });
+}
+
+/** Тема приложения для хоста: он меняет по ней Window.Icon, иначе знак в таскбаре остаётся от чужой темы. */
+export function postHostWindowTheme(theme: 'light' | 'dark'): void {
+  postHostWindowMessage({ type: 'window:theme', theme });
+}
+
 /** Запрос к хосту с ожиданием ответа. Таймаут задаёт приложение — у оболочек он разный. */
 export function postHostRequest<TPayload>(
   type: string,

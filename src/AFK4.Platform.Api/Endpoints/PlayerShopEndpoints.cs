@@ -30,7 +30,7 @@ internal static class PlayerShopEndpoints
 
             var session = await db.Sessions.AsNoTracking()
                 .Where(s => s.PlayerAccountId == player.PlayerAccountId
-                    && (s.State == SessionStateNames.Active || s.State == SessionStateNames.Paused))
+                    && SessionStateNames.Live.Contains(s.State))
                 .OrderByDescending(s => s.SessionId)
                 .FirstOrDefaultAsync(ct);
             if (session is null) return Results.Ok(Array.Empty<ShopCatalogItemDto>());

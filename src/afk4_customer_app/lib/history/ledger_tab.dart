@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../format/date_time.dart';
@@ -32,10 +33,9 @@ class LedgerTab extends StatefulWidget {
 }
 
 class _LedgerTabState extends State<LedgerTab> {
-  late final CursorListController<PlayerLedgerEntryDto> _list =
-      CursorListController(
-        (cursor) => widget.api.getWalletLedger(cursor: cursor),
-      );
+  late final CursorListController<PlayerLedgerEntryDto> _list = CursorListController(
+    (cursor) => widget.api.getWalletLedger(cursor: cursor),
+  );
 
   @override
   void dispose() {
@@ -46,11 +46,7 @@ class _LedgerTabState extends State<LedgerTab> {
   void _openReceipt(String sessionId) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ReceiptScreen(
-          api: widget.api,
-          sessionId: sessionId,
-          clock: widget.clock,
-        ),
+        builder: (_) => ReceiptScreen(api: widget.api, sessionId: sessionId, clock: widget.clock),
       ),
     );
   }
@@ -108,16 +104,15 @@ String ledgerTypeLabel(String entryType, L l) => switch (entryType) {
 
 /// Название строки выписки. У снятия удержания вместо «Отмена операции» — почему вернулись
 /// деньги: иначе человек видел бы «+15» и не знал, что именно отменили.
-String ledgerEntryLabel(PlayerLedgerEntryDto entry, L l) =>
-    switch (entry.holdReleaseCause) {
-      ReservationHoldCauses.seated => l.ledgerHoldReleaseSeated,
-      ReservationHoldCauses.cancelled => l.ledgerHoldReleaseCancelled,
-      ReservationHoldCauses.rejected => l.ledgerHoldReleaseRejected,
-      ReservationHoldCauses.requestExpired => l.ledgerHoldReleaseRequestExpired,
-      ReservationHoldCauses.noShow => l.ledgerHoldReleaseNoShow,
-      ReservationHoldCauses.moved => l.ledgerHoldReleaseMoved,
-      _ => ledgerTypeLabel(entry.entryType, l),
-    };
+String ledgerEntryLabel(PlayerLedgerEntryDto entry, L l) => switch (entry.holdReleaseCause) {
+  ReservationHoldCauses.seated => l.ledgerHoldReleaseSeated,
+  ReservationHoldCauses.cancelled => l.ledgerHoldReleaseCancelled,
+  ReservationHoldCauses.rejected => l.ledgerHoldReleaseRejected,
+  ReservationHoldCauses.requestExpired => l.ledgerHoldReleaseRequestExpired,
+  ReservationHoldCauses.noShow => l.ledgerHoldReleaseNoShow,
+  ReservationHoldCauses.moved => l.ledgerHoldReleaseMoved,
+  _ => ledgerTypeLabel(entry.entryType, l),
+};
 
 class _LedgerRow extends StatelessWidget {
   const _LedgerRow({required this.entry, this.onOpenReceipt});
@@ -131,7 +126,7 @@ class _LedgerRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final income = entry.amount.minorUnits > 0;
 
     return Card(
@@ -148,10 +143,7 @@ class _LedgerRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      ledgerEntryLabel(entry, l),
-                      style: theme.textTheme.bodyLarge,
-                    ),
+                    Text(ledgerEntryLabel(entry, l), style: theme.textTheme.bodyLarge),
                     Text(
                       // Сколько времени за этим движением, если оно про время. Сервер присылал
                       // это всегда, а строка молчала: две «Списание за игру» за один вечер
@@ -182,9 +174,7 @@ class _LedgerRow extends StatelessWidget {
                   // подсчёта в уме. У строк про время остатка нет: кошелёк они не двигают.
                   if (entry.walletBalanceAfter case final balance?)
                     Text(
-                      l.ledgerBalanceAfter(
-                        formatMoney(balance.minorUnits, balance.currencyCode, locale: locale),
-                      ),
+                      l.ledgerBalanceAfter(balance.format(locale)),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

@@ -32,21 +32,18 @@ class NetworkBanNote extends StatelessWidget {
         children: [
           Text(
             l.customerBanTitle,
-            style: theme.textTheme.titleSmall
-                ?.copyWith(color: theme.colorScheme.onErrorContainer),
+            style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onErrorContainer),
           ),
           const SizedBox(height: Space.s1),
           Text(
             l.customerBanHint,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: theme.colorScheme.onErrorContainer),
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onErrorContainer),
           ),
           if (reason != null && reason.isNotEmpty) ...[
             const SizedBox(height: Space.s1),
             Text(
               l.customerBanReason(reason),
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.onErrorContainer),
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onErrorContainer),
             ),
           ],
         ],

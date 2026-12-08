@@ -58,7 +58,7 @@ public sealed class EfDebtOverviewService(
                 CurrencyCode: oldest?.CurrencyCode ?? subscription?.CurrencyCode ?? options.Value.DefaultCurrencyCode,
                 OldestOverdueInvoiceNumber: oldest?.Number,
                 OldestOverdueInvoiceId: oldest?.InvoiceId,
-                DaysOverdue: oldest is null ? 0 : Math.Max(0, (int)Math.Floor((now - oldest.DueAtUtc).TotalDays)),
+                DaysOverdue: BillingBalance.DaysOverdue(oldest, now),
                 DunningStage: oldest?.DunningStage ?? 0,
                 GraceUntilUtc: subscription?.PaymentGraceUntilUtc > now ? subscription.PaymentGraceUntilUtc : null,
                 SettledButSuspended: settledButSuspended));

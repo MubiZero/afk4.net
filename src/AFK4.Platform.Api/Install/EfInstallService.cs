@@ -7,6 +7,7 @@ using AFK4.Platform.Api.FloorMap;
 using AFK4.Platform.Api.Platform.Entitlements;
 using AFK4.Platform.Api.Platform.Tenancy;
 using AFK4.Platform.Api.Sessions;
+using AFK4.Platform.Api.Tenancy;
 using AFK4.Shared.Contracts.FloorMap;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Shared.Contracts.Platform.Organizations;
@@ -188,7 +189,7 @@ public sealed class EfInstallService(
 
         var seatId = matches[0];
         var occupantId = await dbContext.DeviceSeatAssignments
-            .Where(assignment => assignment.SeatId == seatId && assignment.DetachedAtUtc == null)
+            .Active().Where(assignment => assignment.SeatId == seatId)
             .Select(assignment => (Guid?)assignment.DeviceId)
             .FirstOrDefaultAsync(cancellationToken);
         if (occupantId is null)
@@ -364,11 +365,11 @@ public sealed class EfInstallService(
 
             // Место, занятое этой же машиной, для неё не занято.
             var occupyingDeviceId = await dbContext.DeviceSeatAssignments
+                .Active()
                 .Where(assignment =>
                     assignment.OrganizationId == organizationId &&
                     assignment.BranchId == branchId &&
-                    assignment.SeatId == seatId &&
-                    assignment.DetachedAtUtc == null)
+                    assignment.SeatId == seatId)
                 .Select(assignment => (Guid?)assignment.DeviceId)
                 .FirstOrDefaultAsync(cancellationToken);
             if (occupyingDeviceId is not null
@@ -587,7 +588,7 @@ public sealed class EfInstallService(
 
     private Task<string?> CurrentSeatNameAsync(Guid deviceId, CancellationToken cancellationToken) =>
         dbContext.DeviceSeatAssignments
-            .Where(assignment => assignment.DeviceId == deviceId && assignment.DetachedAtUtc == null)
+            .Active().Where(assignment => assignment.DeviceId == deviceId)
             .SelectMany(assignment => dbContext.Seats
                 .Where(candidate => candidate.SeatId == assignment.SeatId)
                 .Select(candidate => candidate.Name))
@@ -617,7 +618,7 @@ public sealed class EfInstallService(
         CancellationToken cancellationToken)
     {
         var current = await dbContext.DeviceSeatAssignments
-            .Where(assignment => assignment.DeviceId == deviceId && assignment.DetachedAtUtc == null)
+            .Active().Where(assignment => assignment.DeviceId == deviceId)
             .ToListAsync(cancellationToken);
         if (current.Any(assignment => assignment.SeatId == seatId))
         {
@@ -648,10 +649,10 @@ public sealed class EfInstallService(
         CancellationToken cancellationToken)
     {
         var current = await dbContext.DeviceSeatAssignments
+            .Active()
             .Where(assignment =>
                 assignment.OrganizationId == organizationId &&
-                assignment.DeviceId == deviceId &&
-                assignment.DetachedAtUtc == null)
+                assignment.DeviceId == deviceId)
             .ToListAsync(cancellationToken);
         foreach (var assignment in current)
         {
@@ -698,9 +699,8 @@ public sealed class EfInstallService(
                 organizationStatus.Status, organizationStatus.Reason, organizationId, staffUserId: staffUserId);
         }
 
-        var branchExists = await dbContext.Branches.AnyAsync(
-            branch => branch.OrganizationId == organizationId && branch.BranchId == branchId,
-            cancellationToken);
+        var branchExists = await BranchResolver.ExistsInOrganizationAsync(
+            dbContext, organizationId, branchId, cancellationToken);
         if (!branchExists)
         {
             return InstallOperationResult<InstallCreateSeatResponse>.BadRequest(

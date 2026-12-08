@@ -5,8 +5,8 @@ import type {
   PlayerSelfStartRequest,
   PlayerTariffOfferDto
 } from '@afk4/contracts';
-import type { Locale, MessageKey } from '@afk4/i18n';
-import { PlayerApiError } from '../api/playerApi';
+import { localeTag, type Locale, type MessageKey } from '@afk4/i18n';
+import { ApiError } from '@afk4/http';
 import { formatDateParts } from '@afk4/formatting';
 
 /** Что выбрал игрок: вариант тарифа с готовой суммой или минуты из своего пакета. */
@@ -22,15 +22,13 @@ export function packageMinuteOptions(remainingMinutes: number): number[] {
   return remainingMinutes > 0 && !steps.includes(remainingMinutes) ? [...steps, remainingMinutes] : steps;
 }
 
-export const INTL_LOCALES: Record<Locale, string> = { ru: 'ru-RU', tg: 'tg-TJ', en: 'en-GB' };
-
 /** «до 21:40» — по часам клуба, а не по поясу, выставленному на ПК. Пояс не пришёл — время ПК. */
 export function clubTime(isoUtc: string, timeZone: string | undefined, locale: Locale): string {
   try {
-    return formatDateParts(isoUtc, INTL_LOCALES[locale], { hour: '2-digit', minute: '2-digit', timeZone });
+    return formatDateParts(isoUtc, localeTag(locale), { hour: '2-digit', minute: '2-digit', timeZone });
   } catch {
     // Неизвестный пояс — время ПК лучше, чем ничего.
-    return formatDateParts(isoUtc, INTL_LOCALES[locale], { hour: '2-digit', minute: '2-digit' });
+    return formatDateParts(isoUtc, localeTag(locale), { hour: '2-digit', minute: '2-digit' });
   }
 }
 
@@ -58,8 +56,8 @@ export function startRequest(choice: OfferChoice, idempotencyKey: string): Playe
 
 /** Отказ старта — словами, по коду сервера. После части отказов цены надо перечитать. */
 export function startErrorKey(reason: unknown): { key: MessageKey; reload: boolean } {
-  if (!(reason instanceof PlayerApiError)) {
-    // fetch падает TypeError, когда до сервера не дошли вовсе.
+  if (!(reason instanceof ApiError) || reason.status === 0) {
+    // Статус 0: до сервера не дошли или он не успел ответить.
     return { key: 'playerShell.chooseTime.error.offline', reload: false };
   }
 

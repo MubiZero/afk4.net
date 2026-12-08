@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'bun:test';
-import { displayPhone, formatMinuteOfDay, e164Phone, formatLocalWithPrefix, PHONE_PREFIX, type DurationRounding, formatClock, formatCountdown, formatDateParts, formatDuration, formatLocal, formatNumber, fromDateTimeLocalValue, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale, toDateTimeLocalValue } from './index';
+import { isCompleteLocalPhone, isEmail, isIncompleteLocalPhone, displayPhone, formatMinuteOfDay, e164Phone, formatLocalWithPrefix, PHONE_PREFIX, type DurationRounding, formatClock, formatCountdown, formatDateParts, formatDuration, formatLocal, formatNumber, fromDateTimeLocalValue, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale, toDateInputValue, toDateTimeLocalValue, utcDay, utcDayEnd, utcDayStart } from './index';
 
 it('formats numbers with locale grouping and options', () => {
   // ru-RU groups thousands with a non-breaking space (U+00A0); normalise any
@@ -116,7 +116,19 @@ it('числа и суммы для таджикского — как по-ру�
 // Общие примеры с Flutter-портом (lib/dashboard/live_session.dart): читает и `flutter test`.
 const vectors = JSON.parse(readFileSync(new URL('../test-vectors.json', import.meta.url), 'utf8')) as {
   countdown: Array<{ seconds: number; expected: string }>;
+  tajikDate: Array<{ date: string; tg: string }>;
 };
+
+// Названия месяцев по-таджикски живут в двух портах (здесь и в Flutter, lib/format/date_time.dart):
+// общие примеры не дают им разойтись.
+describe('дата по-таджикски', () => {
+  it('день, месяц словом и год: как во Flutter-порте', () => {
+    for (const { date, tg } of vectors.tajikDate) {
+      const out = formatDateParts(`${date}T12:00:00Z`, 'tg-TJ', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+      expect([date, out]).toEqual([date, tg]);
+    }
+  });
+});
 
 describe('обратный отсчёт', () => {
   it('«05:09», с часа «1:05:09», не меньше нуля', () => {
@@ -181,5 +193,48 @@ describe('значение поля datetime-local', () => {
   it('туда и обратно возвращает то же значение', () => {
     const value = '2026-12-31T23:59';
     expect(toDateTimeLocalValue(fromDateTimeLocalValue(value))).toBe(value);
+  });
+});
+
+describe('готовность телефона и почты', () => {
+  it('телефон готов на девяти цифрах, с кодом страны или без', () => {
+    expect(isCompleteLocalPhone('93 738 00 70')).toBe(true);
+    expect(isCompleteLocalPhone('+992 93 738 00 70')).toBe(true);
+    expect(isCompleteLocalPhone('93 738 00')).toBe(false);
+    expect(isCompleteLocalPhone('')).toBe(false);
+  });
+
+  it('подсказывать про неполный номер рано, пока поле пусто', () => {
+    expect(isIncompleteLocalPhone('')).toBe(false);
+    expect(isIncompleteLocalPhone('  ')).toBe(false);
+    expect(isIncompleteLocalPhone('93 7')).toBe(true);
+    expect(isIncompleteLocalPhone('93 738 00 70')).toBe(false);
+  });
+
+  it('почта: имя, собака, домен с зоной; пробелы по краям не мешают', () => {
+    expect(isEmail('a@b.tj')).toBe(true);
+    expect(isEmail(' a@b.tj ')).toBe(true);
+    expect(isEmail('a@b')).toBe(false);
+    expect(isEmail('a b@c.tj')).toBe(false);
+  });
+});
+
+describe('границы дня', () => {
+  it('день для поля даты берётся по местному календарю, с нулями', () => {
+    expect(toDateInputValue(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+  });
+
+  it('день по UTC не зависит от часового пояса машины', () => {
+    expect(utcDay(new Date('2026-06-01T23:59:59.999Z'))).toBe('2026-06-01');
+    expect(utcDay(new Date('2026-06-02T00:00:00.000Z'))).toBe('2026-06-02');
+  });
+
+  it('период суток включает последнюю миллисекунду', () => {
+    expect(utcDayStart('2026-06-01')).toBe('2026-06-01T00:00:00.000Z');
+    expect(utcDayEnd('2026-06-01')).toBe('2026-06-01T23:59:59.999Z');
+    // Продажа в 23:59:59.400 принадлежит этому дню: конец на :59.000Z её терял.
+    const sale = Date.parse('2026-06-01T23:59:59.400Z');
+    expect(sale).toBeGreaterThan(Date.parse('2026-06-01T23:59:59.000Z'));
+    expect(sale).toBeLessThanOrEqual(Date.parse(utcDayEnd('2026-06-01')));
   });
 });

@@ -20,6 +20,7 @@ COPY package.json bun.lock ./
 COPY packages/contracts/package.json ./packages/contracts/
 COPY packages/formatting/package.json ./packages/formatting/
 COPY packages/host-bridge/package.json ./packages/host-bridge/
+COPY packages/http/package.json ./packages/http/
 COPY packages/i18n/package.json ./packages/i18n/
 COPY packages/money/package.json ./packages/money/
 COPY packages/tokens/package.json ./packages/tokens/

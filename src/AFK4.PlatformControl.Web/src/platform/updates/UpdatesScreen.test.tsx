@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { PlatformApiError } from '@/api/platformTransport';
 import { UpdatesScreen } from './UpdatesScreen';
+import { ToastProvider } from '@afk4/ui/react';
 
 afterEach(cleanup);
 
@@ -166,7 +166,7 @@ describe('UpdatesScreen', () => {
 
     expect(await screen.findByText('Панель AFK4.NET')).toBeInTheDocument();
     expect(await screen.findByText('Не удалось загрузить раздачи. Пока их нет, публиковать и менять раздачу нельзя')).toBeInTheDocument();
-    expect(screen.getByText('Сервер платформы вернул ошибку. Повторите позже.')).toBeInTheDocument();
+    expect(screen.getByText('Сервер вернул ошибку. Повторите позже.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Опубликовать' })).toBeNull();
     const packageCalls = updates.listPackages.mock.calls.length;
 

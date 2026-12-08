@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 const originalFetch = globalThis.fetch;
 import { PlatformApiClient, PlatformApiError } from './platformApi';
-import { isOutcomeUnknown } from './unsettledKeys';
+import { isOutcomeUnknown } from '@afk4/http';
 import { clearSupportSession, writeSupportSession } from './support/supportSession';
 
 describe('PlatformApiClient', () => {
@@ -169,7 +169,7 @@ describe('PlatformApiClient', () => {
     });
 
     await expect(api.get('/api/branches/branch-1/floor-map')).rejects.toMatchObject({
-      name: 'PlatformApiError',
+      name: 'ApiError',
       status: 403,
       body: 'denied'
     } satisfies Partial<PlatformApiError>);

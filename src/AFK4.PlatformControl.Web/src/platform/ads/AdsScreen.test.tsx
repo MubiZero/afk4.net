@@ -4,11 +4,11 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { chooseOption } from '@afk4/ui/react/testing';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { PlatformApiError } from '@/api/platformTransport';
 import type { AdComplaintDto, AdCampaignDto, AdCreativeDto, AdImpressionRowDto, AdvertiserDto, OrganizationSummary } from '@/api/types';
 import type { AdsTab } from '@/routing/platformRoute';
 import { AdsScreen, type AdsClient } from './AdsScreen';
+import { ToastProvider } from '@afk4/ui/react';
 
 const ADVERTISER_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 const CAMPAIGN_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
@@ -109,6 +109,9 @@ function organizationSummary(organizationId: string, name: string): Organization
     planCode: 'starter',
     subscriptionStatus: 'active',
     branchCount: 1,
+    recentErrorCount: 0,
+    expiringOwnerInviteCount: 0,
+    rolloutAttentionCount: 0,
     createdAtUtc: '2026-01-01T00:00:00Z',
     updatedAtUtc: '2026-01-01T00:00:00Z'
   };
@@ -339,7 +342,7 @@ describe('AdsScreen — кампании', () => {
   it('отказ сервера «нужно разрешение» называет словами', async () => {
     const client = makeClient({
       createCampaign: mock(async () => {
-        throw new PlatformApiError(400, 'Health and beauty ads need a Ministry of Health permit number.', 'ad_permit_required');
+        throw new PlatformApiError(400, 'Health and beauty ads need a Ministry of Health permit number.', { code: 'ad_permit_required' });
       })
     });
     renderScreen(client);
@@ -376,7 +379,7 @@ describe('AdsScreen — кампании', () => {
   it('отказ сервера показывает своей фразой и не закрывает форму', async () => {
     const client = makeClient({
       createCampaign: mock(async () => {
-        throw new PlatformApiError(400, 'Advertiser was not found.', 'ad_invalid');
+        throw new PlatformApiError(400, 'Advertiser was not found.', { code: 'ad_invalid' });
       })
     });
     renderScreen(client);
@@ -398,7 +401,7 @@ describe('AdsScreen — кампании', () => {
     const client = makeClient({
       listCampaigns: mock(async () => {
         calls += 1;
-        if (calls === 1) throw new PlatformApiError(500, 'boom', null);
+        if (calls === 1) throw new PlatformApiError(500, 'boom');
         return [campaign()];
       })
     });

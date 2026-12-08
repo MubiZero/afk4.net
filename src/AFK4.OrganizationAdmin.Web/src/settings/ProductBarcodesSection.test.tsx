@@ -1,8 +1,8 @@
 import { describe, it, expect, mock, afterEach, afterAll } from 'bun:test';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from '../operatorToast';
 import type { ProductBarcodeDto } from '../api/clients/settings';
+import { ToastProvider } from '@afk4/ui/react';
 
 const getProductBarcodes = mock(async (_branchId: string, _productId: string): Promise<ProductBarcodeDto[]> => []);
 const addProductBarcode = mock(async (_branchId: string, _productId: string, _req: Record<string, unknown>): Promise<ProductBarcodeDto> =>

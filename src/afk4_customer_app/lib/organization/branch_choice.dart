@@ -120,9 +120,7 @@ class _HallOption extends StatelessWidget {
                 Icon(
                   selected ? Icons.check_circle : Icons.circle_outlined,
                   size: IconSize.lg,
-                  color: selected
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurfaceVariant,
+                  color: selected ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: Space.s3),
                 Expanded(
@@ -134,8 +132,9 @@ class _HallOption extends StatelessWidget {
                       if (address.isNotEmpty)
                         Text(
                           address,
-                          style: theme.textTheme.bodySmall
-                              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                     ],
                   ),

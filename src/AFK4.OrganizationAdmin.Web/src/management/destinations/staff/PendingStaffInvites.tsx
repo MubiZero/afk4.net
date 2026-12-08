@@ -9,6 +9,7 @@ import type { Feedback } from '../../../operatorTypes';
 import type { DestinationProps } from '../types';
 import { displayPhone } from '@afk4/formatting';
 import { RowActionsMenu } from '../../kit/RowActionsMenu';
+import { Button } from '@afk4/ui/react';
 
 /**
  * «Ждут первого входа» — добавленные сотрудники, которые ещё не входили. Без этого списка
@@ -103,10 +104,10 @@ export function PendingStaffInvites({ backend, refreshKey, onFeedback }: {
               {/* Одно частое действие на виду — новый код, если старый потерян или истёк; отзыв
                   (код перестаёт пускать) — в «⋯», как у строк таблицы сотрудников выше. */}
               <div className="staff-pending-actions">
-                <button type="button" className="ui-btn" disabled={busyId !== null} onClick={() => void reissue(invite)}>
+                <Button disabled={busyId !== null} onClick={() => void reissue(invite)}>
                   <KeyRound size={14} aria-hidden="true" />
                   {t('op.management.staff.pending.reissue')}
-                </button>
+                </Button>
                 <RowActionsMenu actions={[{
                   id: 'revoke',
                   label: t('op.management.staff.pending.revoke'),

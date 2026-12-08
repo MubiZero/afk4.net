@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Sessions;
+
 namespace AFK4.Platform.Api.Data;
 
 public sealed class SessionLeaseEntity
@@ -22,7 +24,7 @@ public sealed class SessionLeaseEntity
 
     public DateTimeOffset ExpiresAtUtc { get; set; }
 
-    public string SignatureAlgorithm { get; set; } = "ECDSA-P256-SHA256";
+    public string SignatureAlgorithm { get; set; } = SessionLeaseSigning.Algorithm;
 
     public string Signature { get; set; } = string.Empty;
 

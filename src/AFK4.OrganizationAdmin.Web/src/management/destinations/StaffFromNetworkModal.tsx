@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { PanelModal } from '../../PanelModal';
 import { EmptyState, LoadFailureState } from '../../operatorPrimitives';
 import { DeferredSkeleton, SkeletonLine } from '../../LoadingSkeleton';
 import { projectOperatorError, type OperatorErrorProjection } from '../../apiErrors';
@@ -9,6 +8,7 @@ import { createAuthenticatedOperatorClients, operatorDisplayNameLabel, staffRole
 import type { OperatorBackendContext } from '../../operatorTypes';
 import type { StaffBranchCandidateDto, StaffUserDto } from '../../operatorApiClients';
 import { toggleRole } from './StaffRolesDestination';
+import { Button, Dialog } from '@afk4/ui/react';
 
 /**
  * Добавить в филиал человека, который уже работает в сети.
@@ -117,17 +117,17 @@ export function StaffFromNetworkModal({ backend, onClose, onAdded }: {
       </fieldset>
       {submitError !== null && <p className="mgmt-drawer-hint" role="alert">{submitError}</p>}
       <div className="mgmt-form-actions">
-        <button type="button" className="ui-btn" onClick={onClose} disabled={busy}>{t('common.cancel')}</button>
-        <button type="submit" className="ui-btn ui-btn--primary" disabled={busy || selectedId === null || roleNames.length === 0}>
+        <Button onClick={onClose} disabled={busy}>{t('common.cancel')}</Button>
+        <Button type="submit" variant="primary" disabled={busy || selectedId === null || roleNames.length === 0}>
           {t('op.management.staff.network.submit')}
-        </button>
+        </Button>
       </div>
     </form>
   );
 
   return (
-    <PanelModal title={t('op.management.staff.network.title')} subtitle={t('op.management.staff.network.subtitle')} onClose={onClose} closeDisabled={busy}>
+    <Dialog title={t('op.management.staff.network.title')} subtitle={t('op.management.staff.network.subtitle')} onClose={onClose} closeDisabled={busy}>
       {body}
-    </PanelModal>
+    </Dialog>
   );
 }

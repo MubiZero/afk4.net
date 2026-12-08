@@ -1,5 +1,6 @@
 using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Platform.Billing;
 using AFK4.Shared.Contracts.Platform.Features;
 using AFK4.Shared.Contracts.Platform.Organizations;
@@ -12,7 +13,7 @@ public sealed class EfPlanCatalogService(
     TimeProvider timeProvider)
 {
     private const int MaxPlanCodeLength = 64;
-    private const int MaxNameLength = 160;
+    private const int MaxNameLength = NameLimits.NameMax;
 
     private static readonly HashSet<string> AllowedIntervals = new(StringComparer.Ordinal)
     {

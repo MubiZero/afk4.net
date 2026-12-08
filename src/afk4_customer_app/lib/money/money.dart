@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import '../api/contracts.dart';
+
 /// Деньги на сервере — целое число минорных единиц (дирамы, копейки). Здесь перевод в
 /// мажорные единицы, которые видит и вводит человек. Порт пакета `@afk4/money`: расходиться
 /// им нельзя, иначе одна и та же сумма читается по-разному в вебе и в приложении. Одинаковость
@@ -30,12 +32,7 @@ const String defaultCurrencyCode = 'TJS';
 
 /// Короткие знаки валют вместо ISO-кодов: «120 с.» читается, «120 TJS» — это жаргон.
 /// Незнакомая валюта показывается своим кодом.
-const Map<String, String> currencySymbols = {
-  'TJS': 'с.',
-  'USD': r'$',
-  'EUR': '€',
-  'RUB': '₽',
-};
+const Map<String, String> currencySymbols = {'TJS': 'с.', 'USD': r'$', 'EUR': '€', 'RUB': '₽'};
 
 String currencySymbol(String currencyCode) =>
     currencySymbols[currencyCode.toUpperCase()] ?? currencyCode;
@@ -47,6 +44,12 @@ String currencySymbol(String currencyCode) =>
 String formatMoney(int minorUnits, String currencyCode, {String locale = 'ru'}) {
   final amount = NumberFormat('#,##0.##', numberLocale(locale)).format(minorToMajor(minorUnits));
   return '${amount.replaceAll('-', '\u2212')} ${currencySymbol(currencyCode)}';
+}
+
+/// Сумма из ответа сервера, готовая к показу: `price.format(locale)` вместо трёх аргументов
+/// `formatMoney`, в которых легко перепутать валюту с чужой суммы.
+extension MoneyDtoText on MoneyDto {
+  String format(String locale) => formatMoney(minorUnits, currencyCode, locale: locale);
 }
 
 /// `intl` не знает таджикского и на нём не форматирует, а падает с ошибкой. Откат тот же,

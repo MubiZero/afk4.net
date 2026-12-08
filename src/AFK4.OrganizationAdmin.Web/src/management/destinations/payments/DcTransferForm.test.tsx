@@ -1,8 +1,8 @@
 import { describe, it, expect, mock, afterEach, afterAll } from 'bun:test';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from '../../../operatorToast';
 import type { DcPayLinkConfigDto } from '../../../operatorApiClients';
+import { ToastProvider } from '@afk4/ui/react';
 
 let stored: DcPayLinkConfigDto = { cardSet: false, cardLast4: '', commentTemplate: 'AFK4-{ref}', isActive: false };
 const get = mock(async (): Promise<DcPayLinkConfigDto> => stored);

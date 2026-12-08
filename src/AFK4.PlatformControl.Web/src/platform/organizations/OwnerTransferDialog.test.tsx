@@ -1,8 +1,8 @@
 import { describe, expect, it, mock } from 'bun:test';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { OwnerTransferDialog } from './OwnerTransferDialog';
+import { ToastProvider } from '@afk4/ui/react';
 
 function renderDialog() {
   render(

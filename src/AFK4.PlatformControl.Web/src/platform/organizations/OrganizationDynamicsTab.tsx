@@ -10,7 +10,7 @@ import {
   YAxis
 } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select } from '@afk4/ui/react';
+import { Select, Field } from '@afk4/ui/react';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonCard, SkeletonChart, SkeletonRows, SkeletonTiles } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -32,7 +32,7 @@ export function OrganizationDynamicsTab({ client, organizationId, branches }: {
 }) {
   const i18n = useI18n();
   const [selectedBranchId, setSelectedBranchId] = useState(branches[0]?.branchId ?? '');
-  // TabBoundary.resetKey сбрасывает только собственное состояние границы ошибок, а не
+  // ErrorBoundary.resetKey сбрасывает только собственное состояние границы ошибок, а не
   // пересоздаёт детей — значит, при переходе на другую организацию (или просто при смене набора
   // филиалов) этот компонент не размонтируется и selectedBranchId может пережить организацию,
   // которой он принадлежал. Состояние выбора не должно пережить смену организации: если
@@ -47,14 +47,13 @@ export function OrganizationDynamicsTab({ client, organizationId, branches }: {
   return (
     <div className="pc-analytics">
       {branches.length > 1 ? (
-        <label className="ui-field">
-          <span>{i18n.t('platform.dynamics.branch.label')}</span>
+        <Field label={i18n.t('platform.dynamics.branch.label')}>
           <Select
             value={branchId}
             onChange={setSelectedBranchId}
             options={branches.map(branch => ({ value: branch.branchId, label: branch.name }))}
           />
-        </label>
+        </Field>
       ) : null}
 
       {state.status === 'loading' ? (

@@ -1,3 +1,5 @@
+using AFK4.Platform.Api.Platform.Analytics;
+
 namespace AFK4.Platform.Api.Data;
 
 public sealed class BranchEntity
@@ -67,7 +69,7 @@ public sealed class BranchEntity
     /// branch is single-region (UTC+5, no DST) so this is just a marker; it makes a future multi-region
     /// rollout a code change rather than a guess about how existing rows were stored.
     /// </summary>
-    public string PreferredTimeZone { get; set; } = "Asia/Dushanbe";
+    public string PreferredTimeZone { get; set; } = BranchLocalTime.DefaultTimeZoneId;
 
     public TimeOnly OrganizationAdminMaintenanceWindowStart { get; set; } = new(4, 0);
 

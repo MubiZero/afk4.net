@@ -1,13 +1,13 @@
 import type { MoneyDto, PlayerShellStateDto, ShopOrderDto } from '@afk4/contracts';
-import { formatMoney } from '@afk4/money';
-import { useI18n } from '@afk4/i18n';
+import { formatMinorUnits, useI18n } from '@afk4/i18n';
 import { ORDER_STATUS_KEYS } from '../../model/bar';
-import { INTL_LOCALES, clubTime } from '../../model/offers';
+import { clubTime } from '../../model/offers';
 import type { SessionRole } from '../../model/session';
 import { AppWindow, LogOut } from 'lucide-react';
 import { AssistButton } from '../../ui/AssistButton';
 import { Countdown, Elapsed } from '../../ui/Countdown';
 import { sessionUntilUtc } from '../../model/sessionTime';
+import { Button } from '@afk4/ui/react';
 
 interface TimeMoneyColumnProps {
   state: PlayerShellStateDto;
@@ -90,7 +90,7 @@ export function TimeMoneyColumn({
       {balance ? (
         <p className="time-money__balance">
           <span className="time-money__label">{t('playerShell.session.balance')}</span>
-          <span className="time-money__balance-amount">{formatMoney(balance.minorUnits, balance.currencyCode, INTL_LOCALES[locale])}</span>
+          <span className="time-money__balance-amount">{formatMinorUnits(balance.minorUnits, balance.currencyCode)}</span>
         </p>
       ) : null}
 
@@ -104,21 +104,21 @@ export function TimeMoneyColumn({
       {onOpenApps ? (
         // Кнопка — выше денежных действий и у любой роли: вернуться в игру или закрыть зависшую
         // нужно и гостю стойки. Диспетчера задач Windows в сессии нет, это его замена.
-        <button type="button" className="ui-btn ui-btn--block time-money__apps" onClick={onOpenApps}>
+        <Button block className="time-money__apps" onClick={onOpenApps}>
           <AppWindow aria-hidden="true" />
           {t('playerShell.apps.open')}
           {runningApps > 0 ? <span className="time-money__apps-count" aria-hidden="true">{runningApps}</span> : null}
-        </button>
+        </Button>
       ) : null}
 
       {role === 'owner' ? (
         <div className="time-money__actions">
-          <button type="button" className="ui-btn ui-btn--primary ui-btn--block" onClick={onExtend} disabled={offline}>
+          <Button variant="primary" block onClick={onExtend} disabled={offline}>
             {t('playerShell.session.extend')}
-          </button>
-          <button type="button" className="ui-btn ui-btn--block" onClick={onEndEarly} disabled={offline}>
+          </Button>
+          <Button block onClick={onEndEarly} disabled={offline}>
             {t('playerShell.session.endEarly')}
-          </button>
+          </Button>
           {offline ? <p className="time-money__hint" role="status">{t('playerShell.session.graceHint')}</p> : null}
           {/* Позвать администратора нужно и тому, кто играет со своего счёта: мышь сломалась,
               игра не запускается. Раньше кнопка была только у сессии со стойки. */}
@@ -128,9 +128,9 @@ export function TimeMoneyColumn({
       ) : role === 'signInToManage' ? (
         <div className="time-money__actions">
           <p className="time-money__hint">{t('playerShell.session.signInToManage')}</p>
-          <button type="button" className="ui-btn ui-btn--primary ui-btn--block" onClick={onSignIn}>
+          <Button variant="primary" block onClick={onSignIn}>
             {t('playerShell.signIn.submit')}
-          </button>
+          </Button>
           <AssistButton wide />
         </div>
       ) : role === 'otherPlayer' ? (
@@ -138,9 +138,9 @@ export function TimeMoneyColumn({
         // поможет — окно входа для вошедшего не откроется. Нужен выход.
         <div className="time-money__actions">
           <p className="time-money__hint">{t('playerShell.session.otherPlayer')}</p>
-          <button type="button" className="ui-btn ui-btn--primary ui-btn--block" onClick={onSignOut}>
+          <Button variant="primary" block onClick={onSignOut}>
             {t('playerShell.signOut')}
-          </button>
+          </Button>
           <AssistButton wide />
         </div>
       ) : (
@@ -161,9 +161,9 @@ export function TimeMoneyColumn({
 function SignOutButton({ onSignOut }: { onSignOut: () => void }) {
   const { t } = useI18n();
   return (
-    <button type="button" className="ui-btn ui-btn--block time-money__leave" onClick={onSignOut}>
+    <Button block className="time-money__leave" onClick={onSignOut}>
       <LogOut aria-hidden="true" />
       {t('playerShell.signOut')}
-    </button>
+    </Button>
   );
 }

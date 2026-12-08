@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, jest } from 'bun:test';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from './operatorToast';
 import { DeferredSkeleton, gridColumnCount } from './LoadingSkeleton';
 import { BranchesDestination } from './network/branches/BranchesDestination';
 import { BillingDestination } from './network/billing/BillingDestination';
@@ -24,6 +23,7 @@ import { PackagesSection } from './players/PackagesSection';
 import { ClientPackageModal } from './players/ClientPackageModal';
 import { ClientSessionModal } from './players/ClientSessionModal';
 import { PhoneVerificationCard } from './PhoneVerificationCard';
+import { ToastProvider } from '@afk4/ui/react';
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { cleanup(); globalThis.fetch = originalFetch; });

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { Button, Select } from '@afk4/ui/react';
+import { Button, Select, Alert, Field } from '@afk4/ui/react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { wizardErrorMessage } from './wizardErrors';
 import { WizardStepLayout } from './WizardStepLayout';
@@ -211,9 +211,9 @@ export function DeviceScreen({
         {/* Зала нет вовсе — место создавать негде. Раньше кнопка просто не нажималась, и
             причину человек у ПК не узнавал ниоткуда. */}
         {requiresSeat && defaultZone === null && (
-          <div role="alert" className="ui-alert">
+          <Alert>
             {t('setup.wizard.device.seat.noZone')}
-          </div>
+          </Alert>
         )}
 
         {/* Подпись не <label>: список раскрывается внутри поля, и клик по пункту всплыл бы к подписи,
@@ -244,8 +244,7 @@ export function DeviceScreen({
           </div>
         )}
 
-        <label className="ui-field">
-          <span className="ui-field-label">{t('setup.wizard.device.field.name')}</span>
+        <Field label={t('setup.wizard.device.field.name')}>
           <input
             type="text"
             value={displayName}
@@ -258,12 +257,12 @@ export function DeviceScreen({
             placeholder={defaultDisplayName}
             aria-invalid={trimmedDisplayName.length > 0 && !displayNameValid}
           />
-        </label>
+        </Field>
 
         {request.kind === 'error' && (
-          <div role="alert" className="ui-alert">
+          <Alert>
             {request.message}
-          </div>
+          </Alert>
         )}
 
       </div>

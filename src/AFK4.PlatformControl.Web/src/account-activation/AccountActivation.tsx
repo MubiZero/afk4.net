@@ -5,8 +5,7 @@ import { describeApiError } from '../api/describeApiError';
 import { PlatformApiError } from '../api/platformApi';
 import { useI18n } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/messages';
-import { Field } from '@afk4/ui/react';
-import { ErrorBanner } from '../components/ui/field';
+import { Field, Alert } from '@afk4/ui/react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { BrandLogo } from '../components/shell/BrandLogo';
@@ -92,7 +91,7 @@ export function AccountActivation({ client, initialCode, kind }: AccountActivati
   return (
     <Frame title={t(copy.title)} subtitle={t(copy.subtitle)}>
       <form className="auth-form" onSubmit={handleSubmit}>
-        <ErrorBanner message={error} dismissLabel={t('common.close')} onDismiss={() => setError(null)} />
+        {error ? <Alert spaced icon onDismiss={() => setError(null)}>{error}</Alert> : null}
         <Field label={t('auth.accept.field.code')} htmlFor="accept-code">
           <Input id="accept-code" autoComplete="one-time-code" value={code} onChange={event => setCode(event.target.value)} disabled={isSubmitting} required />
         </Field>
@@ -125,7 +124,7 @@ type Translate = (key: MessageKey) => string;
 // статус, иначе обе причины слились бы в одну надпись «код не найден» и человек правил бы код,
 // когда на самом деле короткий пароль.
 function describeActivationError(cause: unknown, t: Translate): string {
-  if (cause instanceof PlatformApiError && cause.errorCode === PlatformAdminDirectoryErrorCodeNames.InvalidDetails) {
+  if (cause instanceof PlatformApiError && cause.code === PlatformAdminDirectoryErrorCodeNames.InvalidDetails) {
     return t('auth.accept.error.detailsRejected');
   }
   return describeApiError(cause, t, {

@@ -19,12 +19,12 @@ class _StubDirectory extends OrganizationDirectory {
 
   @override
   Future<List<Organization>> search({String? query}) async => const [
-        Organization(
-          organizationId: '11111111-1111-1111-1111-111111111111',
-          slug: 'cyberx',
-          name: 'CyberX',
-        ),
-      ];
+    Organization(
+      organizationId: '11111111-1111-1111-1111-111111111111',
+      slug: 'cyberx',
+      name: 'CyberX',
+    ),
+  ];
 }
 
 const _session = '''
@@ -51,22 +51,23 @@ const _dashboard = '''
  "activeSession":null}''';
 
 Widget _app() => CustomerApp(
-      locale: const Locale('ru'),
-      directory: _StubDirectory(),
-      api: PlayerApiClient(
-        baseUrl: 'https://api',
-        httpClient: FakeHttpClient((request) => switch (request.url.path) {
-              '/api/me' => (_me, 200),
-              '/api/me/dashboard' => (_dashboard, 200),
-              '/api/me/profile' => (_profile, 200),
-              '/api/me/features' => ('{"features":[]}', 200),
-              '/api/public/register/start' =>
-                ('{"expiresInSeconds":300,"resendAfterSeconds":60}', 200),
-              final path when path.startsWith('/api/public/') => (_session, 200),
-              _ => ('[]', 200),
-            }),
-      ),
-    );
+  locale: const Locale('ru'),
+  directory: _StubDirectory(),
+  api: PlayerApiClient(
+    baseUrl: 'https://api',
+    httpClient: FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me' => (_me, 200),
+        '/api/me/dashboard' => (_dashboard, 200),
+        '/api/me/profile' => (_profile, 200),
+        '/api/me/features' => ('{"features":[]}', 200),
+        '/api/public/register/start' => ('{"expiresInSeconds":300,"resendAfterSeconds":60}', 200),
+        final path when path.startsWith('/api/public/') => (_session, 200),
+        _ => ('[]', 200),
+      },
+    ),
+  ),
+);
 
 Brightness _shown(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(Scaffold).first)).brightness;
@@ -170,7 +171,9 @@ void main() {
     final list = find.descendant(of: find.byType(ProfileScreen), matching: find.byType(Scrollable));
     await tester.scrollUntilVisible(find.text('Светлая'), 200, scrollable: list);
 
-    final choice = tester.widget<SegmentedButton<ThemeMode>>(find.byType(SegmentedButton<ThemeMode>));
+    final choice = tester.widget<SegmentedButton<ThemeMode>>(
+      find.byType(SegmentedButton<ThemeMode>),
+    );
     expect(choice.selected, {ThemeMode.light});
     await _unmount(tester);
   });
@@ -202,10 +205,10 @@ void main() {
 
       await tester.pumpWidget(_app());
       await tester.pumpAndSettle();
-      
+
       await tester.tap(find.text('CyberX'));
       await tester.pumpAndSettle();
-      
+
       await tester.enterText(find.byType(TextField).first, '+992900000000');
       await tester.tap(find.byType(FilledButton));
       await tester.pumpAndSettle();
@@ -221,7 +224,10 @@ void main() {
       await tester.tap(find.text('Профиль'));
       await tester.pumpAndSettle();
       await expectLater(tester, meetsGuideline(guideline), reason: 'профиль');
-      final list = find.descendant(of: find.byType(ProfileScreen), matching: find.byType(Scrollable));
+      final list = find.descendant(
+        of: find.byType(ProfileScreen),
+        matching: find.byType(Scrollable),
+      );
       await tester.drag(list, const Offset(0, -2000));
       await tester.pumpAndSettle();
       await expectLater(tester, meetsGuideline(guideline), reason: 'низ профиля');

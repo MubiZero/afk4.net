@@ -50,8 +50,11 @@ void main() {
       final muted = theme.colorScheme.onSurfaceVariant;
       for (final background in [theme.canvasColor, theme.colorScheme.surface]) {
         final shown = Color.alphaBlend(muted, background);
-        expect(contrast(shown, background), greaterThanOrEqualTo(4.5),
-            reason: '${theme.brightness} on $background');
+        expect(
+          contrast(shown, background),
+          greaterThanOrEqualTo(4.5),
+          reason: '${theme.brightness} on $background',
+        );
       }
     }
   });
@@ -60,7 +63,11 @@ void main() {
   // подложках карточек.
   test('в светлой теме текст ошибки читается и на подкрашенной подложке', () {
     final scheme = AppTheme.light().colorScheme;
-    for (final background in [scheme.surface, AppTheme.light().canvasColor, scheme.secondaryContainer]) {
+    for (final background in [
+      scheme.surface,
+      AppTheme.light().canvasColor,
+      scheme.secondaryContainer,
+    ]) {
       expect(contrast(scheme.error, background), greaterThanOrEqualTo(4.5), reason: '$background');
     }
   });
@@ -83,8 +90,10 @@ void main() {
   test('текст на акценте контрастен: на emerald ни белый, ни серый не читаются', () {
     expect(AppTheme.dark().colorScheme.onPrimary, const Color(0xFF04120D));
     expect(AppTheme.light().colorScheme.onPrimary, Colors.white);
-    expect(contrast(AppTheme.light().colorScheme.onPrimary, AppTheme.light().colorScheme.primary),
-        greaterThanOrEqualTo(4.5));
+    expect(
+      contrast(AppTheme.light().colorScheme.onPrimary, AppTheme.light().colorScheme.primary),
+      greaterThanOrEqualTo(4.5),
+    );
   });
 
   // Размеры в текстовой теме проставляются только при построении MaterialApp, поэтому поля
@@ -150,8 +159,10 @@ void main() {
   test('слишком тёмный цвет клуба поднимается до различимого', () {
     final theme = AppTheme.dark(clubColor: const Color(0xFF0A1240));
 
-    expect(theme.colorScheme.primary.computeLuminance(),
-        greaterThan(const Color(0xFF0A1240).computeLuminance()));
+    expect(
+      theme.colorScheme.primary.computeLuminance(),
+      greaterThan(const Color(0xFF0A1240).computeLuminance()),
+    );
   });
 
   // Белые буквы на жёлтой кнопке не читаются, чёрные на тёмно-синей — тоже.
@@ -192,14 +203,20 @@ void main() {
             for (final base in [scheme.surface, scheme.surfaceContainerHighest])
               Color.alphaBlend(scheme.primary.withValues(alpha: 0.12), base),
           ]) {
-            expect(contrast(scheme.primary, background), greaterThanOrEqualTo(4.5),
-                reason: '${scheme.primary} on $background');
+            expect(
+              contrast(scheme.primary, background),
+              greaterThanOrEqualTo(4.5),
+              reason: '${scheme.primary} on $background',
+            );
           }
           // Значки на подложках плотнее — плитки быстрых действий, карточка кошелька.
           for (final base in backgrounds) {
             final plate = Color.alphaBlend(scheme.primary.withValues(alpha: 0.18), base);
-            expect(contrast(scheme.primary, plate), greaterThanOrEqualTo(3),
-                reason: '${scheme.primary} on $plate');
+            expect(
+              contrast(scheme.primary, plate),
+              greaterThanOrEqualTo(3),
+              reason: '${scheme.primary} on $plate',
+            );
           }
         });
 
@@ -209,8 +226,10 @@ void main() {
         });
 
         test('текст на подсвеченной подложке — $label', () {
-          expect(contrast(scheme.onSecondaryContainer, scheme.secondaryContainer),
-              greaterThanOrEqualTo(4.5));
+          expect(
+            contrast(scheme.onSecondaryContainer, scheme.secondaryContainer),
+            greaterThanOrEqualTo(4.5),
+          );
         });
       }
     }
@@ -221,13 +240,17 @@ void main() {
   testWidgets('кнопка на полосе уведомления читается на её подложке', (tester) async {
     for (final club in <Color?>[null, ...awkwardClubColors]) {
       for (final theme in [AppTheme.dark(clubColor: club), AppTheme.light(clubColor: club)]) {
-        await tester.pumpWidget(MaterialApp(
-          theme: theme,
-          locale: const Locale('ru'),
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: appSupportedLocales,
-          home: Scaffold(body: PushNote(text: 'Бронь подтверждена', onOpen: () {}, onDismiss: () {})),
-        ));
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            locale: const Locale('ru'),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: appSupportedLocales,
+            home: Scaffold(
+              body: PushNote(text: 'Бронь подтверждена', onOpen: () {}, onDismiss: () {}),
+            ),
+          ),
+        );
         // Смена темы в MaterialApp анимирована: без ожидания видны цвета предыдущей.
         await tester.pumpAndSettle();
 
@@ -235,8 +258,11 @@ void main() {
           find.descendant(of: find.byType(TextButton), matching: find.byType(Text)),
         );
         final shown = DefaultTextStyle.of(tester.element(find.byWidget(open))).style.color;
-        expect(contrast(shown!, theme.colorScheme.secondaryContainer), greaterThanOrEqualTo(4.5),
-            reason: '$club, ${theme.brightness.name}');
+        expect(
+          contrast(shown!, theme.colorScheme.secondaryContainer),
+          greaterThanOrEqualTo(4.5),
+          reason: '$club, ${theme.brightness.name}',
+        );
       }
     }
   });

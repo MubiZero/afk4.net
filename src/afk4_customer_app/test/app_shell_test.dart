@@ -35,93 +35,94 @@ final _session = PlayerSession(
 );
 
 String _dashboard() => jsonEncode({
-      'walletBalance': {'currencyCode': 'TJS', 'minorUnits': 120050},
-      'heldBalance': {'currencyCode': 'TJS', 'minorUnits': 0},
-      'debtBalance': {'currencyCode': 'TJS', 'minorUnits': 0},
-      'activeSession': null,
-    });
+  'walletBalance': {'currencyCode': 'TJS', 'minorUnits': 120050},
+  'heldBalance': {'currencyCode': 'TJS', 'minorUnits': 0},
+  'debtBalance': {'currencyCode': 'TJS', 'minorUnits': 0},
+  'activeSession': null,
+});
 
 String _visits() => jsonEncode({
-      'items': [
-        {
-          'sessionId': 's1',
-          'seatId': 'seat-1',
-          'seatName': 'PC-07',
-          'startedAtUtc': _now.subtract(const Duration(hours: 2)).toIso8601String(),
-          'endedAtUtc': _now.toIso8601String(),
-          'timeChargeMinorUnits': 3000,
-          'posTotalMinorUnits': 0,
-          'grandTotalMinorUnits': 3000,
-          'currencyCode': 'TJS',
-          'hasReceipt': false,
-        }
-      ],
-      'nextCursor': null,
-    });
+  'items': [
+    {
+      'sessionId': 's1',
+      'seatId': 'seat-1',
+      'seatName': 'PC-07',
+      'startedAtUtc': _now.subtract(const Duration(hours: 2)).toIso8601String(),
+      'endedAtUtc': _now.toIso8601String(),
+      'timeChargeMinorUnits': 3000,
+      'posTotalMinorUnits': 0,
+      'grandTotalMinorUnits': 3000,
+      'currencyCode': 'TJS',
+      'hasReceipt': false,
+    },
+  ],
+  'nextCursor': null,
+});
 
 FakeHttpClient _serve({String features = '{"features":["online_topup","online_booking"]}'}) =>
-    FakeHttpClient((request) => switch (request.url.path) {
-      '/api/me/dashboard' => (_dashboard(), 200),
-      '/api/me/features' => (features, 200),
-      '/api/me/reservations' => ('[]', 200),
-      '/api/me/visits' => (_visits(), 200),
-      '/api/me/purchases' => ('{"items":[],"nextCursor":null}', 200),
-      _ => ('[]', 200),
-    });
+    FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/dashboard' => (_dashboard(), 200),
+        '/api/me/features' => (features, 200),
+        '/api/me/reservations' => ('[]', 200),
+        '/api/me/visits' => (_visits(), 200),
+        '/api/me/purchases' => ('{"items":[],"nextCursor":null}', 200),
+        _ => ('[]', 200),
+      },
+    );
 
 /// «Кто я и где у меня счета». `clubs` пуст — человек в этом клубе ещё ничего не делал.
 MeDto _me({bool hasAccountHere = true, bool banned = false, String? banReason}) => MeDto.fromJson({
-      'person': {
-        'platformPersonId': 'pp1',
-        'phoneNumber': '+992900000000',
-        'displayName': 'Иван',
-        'preferredLocale': 'ru',
-        'phoneVerified': true,
-        'pinSet': false,
-        'networkBanned': banned,
-        'networkBanReason': banReason,
+  'person': {
+    'platformPersonId': 'pp1',
+    'phoneNumber': '+992900000000',
+    'displayName': 'Иван',
+    'preferredLocale': 'ru',
+    'phoneVerified': true,
+    'pinSet': false,
+    'networkBanned': banned,
+    'networkBanReason': banReason,
+  },
+  'clubs': [
+    if (hasAccountHere)
+      {
+        'organizationId': 'o1',
+        'organizationName': 'CyberX',
+        'playerAccountId': 'p1',
+        'homeBranchId': 'b1',
+        'currencyCode': 'TJS',
+        'walletBalanceMinorUnits': 120050,
+        'heldMinorUnits': 0,
+        'debtMinorUnits': 0,
+        'visitCount': 3,
       },
-      'clubs': [
-        if (hasAccountHere)
-          {
-            'organizationId': 'o1',
-            'organizationName': 'CyberX',
-            'playerAccountId': 'p1',
-            'homeBranchId': 'b1',
-            'currencyCode': 'TJS',
-            'walletBalanceMinorUnits': 120050,
-            'heldMinorUnits': 0,
-            'debtMinorUnits': 0,
-            'visitCount': 3,
-          },
-      ],
-    });
+  ],
+});
 
 Widget harness(FakeHttpClient http, {VoidCallback? onSignOut, MeDto? me}) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: AppShell(
-        api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
-        session: _session,
-        organization: _club,
-        me: me,
-        onSignOut: onSignOut ?? () {},
-        onChangeClub: () {},
-        onLocaleChanged: (_) {},
-        clock: () => _now,
-      ),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: AppShell(
+    api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+    session: _session,
+    organization: _club,
+    me: me,
+    onSignOut: onSignOut ?? () {},
+    onChangeClub: () {},
+    onLocaleChanged: (_) {},
+    clock: () => _now,
+  ),
+);
 
 void main() {
   // Сетевой запрет действует во всех разделах, поэтому и объясняется поверх всех: человек,
   // которому платформа закрыла сеть, иначе видел бы отказы без причины и шёл спорить к стойке,
   // которая его не закрывала.
   testWidgets('запрет платформы объясняется поверх разделов, вместе с причиной', (tester) async {
-    await tester.pumpWidget(harness(
-      _serve(),
-      me: _me(banned: true, banReason: 'Подобрал чужой кошелёк'),
-    ));
+    await tester.pumpWidget(
+      harness(_serve(), me: _me(banned: true, banReason: 'Подобрал чужой кошелёк')),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Платформа закрыла вход в сеть'), findsOneWidget);
@@ -232,13 +233,15 @@ void main() {
   // Список возможностей не пришёл — разделы показываются все. Спрятать «Брони» из-за
   // сетевого сбоя значит соврать игроку, что клуб их не принимает.
   testWidgets('неизвестные возможности оставляют разделы на месте', (tester) async {
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/dashboard' => (_dashboard(), 200),
-          '/api/me/features' => ('{"error":"boom"}', 500),
-          '/api/me/reservations' => ('[]', 200),
-          '/api/me/visits' => (_visits(), 200),
-          _ => ('[]', 200),
-        });
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/dashboard' => (_dashboard(), 200),
+        '/api/me/features' => ('{"error":"boom"}', 500),
+        '/api/me/reservations' => ('[]', 200),
+        '/api/me/visits' => (_visits(), 200),
+        _ => ('[]', 200),
+      },
+    );
     await tester.pumpWidget(harness(http));
     await tester.pumpAndSettle();
 
@@ -275,8 +278,9 @@ void main() {
 
   // Клуб не заводит человека — счёт появляется с первым действием. До него показывать нули
   // значило бы пообещать кошелёк, которого нет, а «не удалось загрузить» — соврать про сбой.
-  testWidgets('в клубе без счёта главная объясняет пустоту, а не сообщает об ошибке',
-      (tester) async {
+  testWidgets('в клубе без счёта главная объясняет пустоту, а не сообщает об ошибке', (
+    tester,
+  ) async {
     await tester.pumpWidget(harness(_serve(), me: _me(hasAccountHere: false)));
     await tester.pumpAndSettle();
 

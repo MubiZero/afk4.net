@@ -12,43 +12,43 @@ import 'package:afk4_customer_app/profile/profile_screen.dart';
 import 'support/fake_http.dart';
 
 MePersonDto _person({bool pinSet = false}) => MePersonDto.fromJson({
-      'platformPersonId': 'pp1',
-      'phoneNumber': '+992900000000',
-      'displayName': 'Иван',
-      'preferredLocale': 'ru',
-      'phoneVerified': true,
-      'pinSet': pinSet,
-      'networkBanned': false,
-    });
+  'platformPersonId': 'pp1',
+  'phoneNumber': '+992900000000',
+  'displayName': 'Иван',
+  'preferredLocale': 'ru',
+  'phoneVerified': true,
+  'pinSet': pinSet,
+  'networkBanned': false,
+});
 
 const String _profileJson = '''
 {"playerAccountId":"p1","displayName":"Иван","phoneNumber":"+992900000000",
  "phoneVerified":true,"preferredLocale":null,"marketingOptIn":false}''';
 
 Widget sheetHarness(FakeHttpClient http, {bool pinSet = false}) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: Scaffold(
-        body: PinSheet(
-          api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
-          pinSet: pinSet,
-        ),
-      ),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: Scaffold(
+    body: PinSheet(
+      api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+      pinSet: pinSet,
+    ),
+  ),
+);
 
 Widget profileHarness(FakeHttpClient http, {MePersonDto? person}) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: ProfileScreen(
-        api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
-        person: person,
-        onSignOut: () {},
-        onChangeClub: () {},
-        onLocaleChanged: (_) {},
-      ),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: ProfileScreen(
+    api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+    person: person,
+    onSignOut: () {},
+    onChangeClub: () {},
+    onLocaleChanged: (_) {},
+  ),
+);
 
 Future<void> enterPin(WidgetTester tester, String pin, String repeat) async {
   await tester.enterText(find.byType(TextField).first, pin);
@@ -102,7 +102,8 @@ void main() {
 
   testWidgets('отказ сервера не выдаётся за сохранённый PIN', (tester) async {
     await tester.pumpWidget(
-        sheetHarness(FakeHttpClient((_) => (jsonEncode({'error': 'invalid_pin'}), 400))));
+      sheetHarness(FakeHttpClient((_) => (jsonEncode({'error': 'invalid_pin'}), 400))),
+    );
 
     await enterPin(tester, '432109', '432109');
 
@@ -120,7 +121,8 @@ void main() {
   // Профиль — единственная дверь к PIN, и он же говорит, задан тот или нет.
   testWidgets('профиль зовёт задать PIN, пока его нет', (tester) async {
     await tester.pumpWidget(
-        profileHarness(FakeHttpClient((_) => (_profileJson, 200)), person: _person()));
+      profileHarness(FakeHttpClient((_) => (_profileJson, 200)), person: _person()),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('ПИН-код не задан, за ПК вас пока сажает администратор'), findsOneWidget);
@@ -128,10 +130,9 @@ void main() {
   });
 
   testWidgets('заданный PIN профиль предлагает сменить, а не задать заново', (tester) async {
-    await tester.pumpWidget(profileHarness(
-      FakeHttpClient((_) => (_profileJson, 200)),
-      person: _person(pinSet: true),
-    ));
+    await tester.pumpWidget(
+      profileHarness(FakeHttpClient((_) => (_profileJson, 200)), person: _person(pinSet: true)),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('ПИН-код задан'), findsOneWidget);

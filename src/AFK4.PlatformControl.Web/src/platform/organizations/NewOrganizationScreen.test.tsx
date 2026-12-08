@@ -1,9 +1,9 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { it, expect, beforeAll, mock } from 'bun:test';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { PlatformApiError } from '@/api/platformTransport';
 import { NewOrganizationScreen } from './NewOrganizationScreen';
+import { ToastProvider } from '@afk4/ui/react';
 
 beforeAll(() => {
   window.HTMLElement.prototype.hasPointerCapture = () => false;
@@ -65,7 +65,7 @@ it('shows a human error for a server failure without leaking the transport messa
   renderScreen(client);
   fillRequired();
   fireEvent.click(screen.getByRole('button', { name: 'Создать клуб' }));
-  expect(await screen.findByText(/Сервер платформы вернул ошибку/iu)).toBeInTheDocument();
+  expect(await screen.findByText(/Сервер вернул ошибку/iu)).toBeInTheDocument();
   expect(screen.queryByText(/Platform API call failed/iu)).toBeNull();
 });
 

@@ -5,10 +5,10 @@ import { afterEach, expect, it, mock } from 'bun:test';
 // поиск по роли находит кнопку дважды.
 afterEach(cleanup);
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import type { OrganizationDetail } from '@/api/types';
 import { ClientPassport, type ClientPassportClients } from './ClientPassport';
 import type { OrganizationPageAccess } from './OrganizationPage';
+import { ToastProvider } from '@afk4/ui/react';
 
 function organization(overrides: Partial<OrganizationDetail> = {}): OrganizationDetail {
   return {

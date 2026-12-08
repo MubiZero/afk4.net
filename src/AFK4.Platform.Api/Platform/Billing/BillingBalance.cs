@@ -27,4 +27,8 @@ public static class BillingBalance
             InArrears: oldestOverdue is not null && outstanding > 0,
             OldestOverdue: oldestOverdue);
     }
+
+    /// <summary>Полных суток просрочки у самого старого счёта; нет просроченного или срок не наступил — ноль.</summary>
+    public static int DaysOverdue(InvoiceEntity? oldestOverdue, DateTimeOffset now) =>
+        oldestOverdue is null ? 0 : Math.Max(0, (int)Math.Floor((now - oldestOverdue.DueAtUtc).TotalDays));
 }

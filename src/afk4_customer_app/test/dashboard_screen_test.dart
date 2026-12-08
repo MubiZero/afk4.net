@@ -26,38 +26,37 @@ String _dashboardJson({
   int held = 0,
   int debt = 0,
   Map<String, dynamic>? session,
-}) =>
-    jsonEncode({
-      'walletBalance': {'currencyCode': 'TJS', 'minorUnits': wallet},
-      'heldBalance': {'currencyCode': 'TJS', 'minorUnits': held},
-      'debtBalance': {'currencyCode': 'TJS', 'minorUnits': debt},
-      'activeSession': session,
-    });
+}) => jsonEncode({
+  'walletBalance': {'currencyCode': 'TJS', 'minorUnits': wallet},
+  'heldBalance': {'currencyCode': 'TJS', 'minorUnits': held},
+  'debtBalance': {'currencyCode': 'TJS', 'minorUnits': debt},
+  'activeSession': session,
+});
 
 Map<String, dynamic> _openSession() => {
-      'sessionId': 's1',
-      'seatId': 'seat-1',
-      'seatName': 'PC-07',
-      'startedAtUtc': _now.subtract(const Duration(minutes: 30)).toIso8601String(),
-      'durationMode': 'open',
-      'remainingSeconds': null,
-      'accruedCostMinorUnits': 4500,
-      'currencyCode': 'TJS',
-      'tariffName': 'Вечерний',
-      'pricePerHourMinorUnits': 3000,
-      'zoneName': 'Зал A',
-    };
+  'sessionId': 's1',
+  'seatId': 'seat-1',
+  'seatName': 'PC-07',
+  'startedAtUtc': _now.subtract(const Duration(minutes: 30)).toIso8601String(),
+  'durationMode': 'open',
+  'remainingSeconds': null,
+  'accruedCostMinorUnits': 4500,
+  'currencyCode': 'TJS',
+  'tariffName': 'Вечерний',
+  'pricePerHourMinorUnits': 3000,
+  'zoneName': 'Зал A',
+};
 
 Map<String, dynamic> _fixedSession({required int remainingSeconds}) => {
-      'sessionId': 's1',
-      'seatId': 'seat-1',
-      'seatName': 'PC-07',
-      'startedAtUtc': _now.subtract(const Duration(minutes: 30)).toIso8601String(),
-      'durationMode': 'fixed',
-      'remainingSeconds': remainingSeconds,
-      'accruedCostMinorUnits': null,
-      'currencyCode': 'TJS',
-    };
+  'sessionId': 's1',
+  'seatId': 'seat-1',
+  'seatName': 'PC-07',
+  'startedAtUtc': _now.subtract(const Duration(minutes: 30)).toIso8601String(),
+  'durationMode': 'fixed',
+  'remainingSeconds': remainingSeconds,
+  'accruedCostMinorUnits': null,
+  'currencyCode': 'TJS',
+};
 
 Widget harness(
   PlayerApiClient api, {
@@ -66,23 +65,22 @@ Widget harness(
   VoidCallback? onOpenReservations,
   VoidCallback? onOpenWallet,
   bool accountOpen = true,
-}) =>
-    MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: DashboardScreen(
-        api: api,
-        displayName: 'Иван',
-        organization: _club,
-        phoneVerified: phoneVerified,
-        features: features,
-        accountOpen: accountOpen,
-        onOpenReservations: onOpenReservations,
-        onOpenWallet: onOpenWallet,
-        clock: () => _now,
-      ),
-    );
+}) => MaterialApp(
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: DashboardScreen(
+    api: api,
+    displayName: 'Иван',
+    organization: _club,
+    phoneVerified: phoneVerified,
+    features: features,
+    accountOpen: accountOpen,
+    onOpenReservations: onOpenReservations,
+    onOpenWallet: onOpenWallet,
+    clock: () => _now,
+  ),
+);
 
 /// Заглушка сервера главной: заданный ответ на сам экран плюс пустые ответы на попутные
 /// запросы возможностей и заявок на пополнение.
@@ -90,12 +88,13 @@ FakeHttpClient _serve(
   (String, int) dashboard, {
   String features = '{"features":["online_topup"]}',
   String intents = '[]',
-}) =>
-    FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/dashboard' => dashboard,
-          '/api/me/features' => (features, 200),
-          _ => (intents, 200),
-        });
+}) => FakeHttpClient(
+  (request) => switch (request.url.path) {
+    '/api/me/dashboard' => dashboard,
+    '/api/me/features' => (features, 200),
+    _ => (intents, 200),
+  },
+);
 
 PlayerApiClient clientWith(FakeHttpClient inner) =>
     PlayerApiClient(baseUrl: 'https://api', httpClient: inner);
@@ -121,9 +120,7 @@ void main() {
     expect(find.textContaining('Долг'), findsNothing);
     await unmount(tester);
 
-    await tester.pumpWidget(
-      harness(clientWith(_serve((_dashboardJson(debt: 5000), 200)))),
-    );
+    await tester.pumpWidget(harness(clientWith(_serve((_dashboardJson(debt: 5000), 200)))));
     await tester.pumpAndSettle();
     expect(find.textContaining('Долг'), findsOneWidget);
     await unmount(tester);
@@ -133,7 +130,8 @@ void main() {
   // платит, и не видит, за что. Цена называется за час, а не за минуту: клуб продаёт часы.
   testWidgets('живая сессия называет тариф, цену часа и зал', (tester) async {
     await tester.pumpWidget(
-      harness(clientWith(_serve((_dashboardJson(session: _openSession()), 200)))));
+      harness(clientWith(_serve((_dashboardJson(session: _openSession()), 200)))),
+    );
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Вечерний'), findsOneWidget);
@@ -154,10 +152,9 @@ void main() {
   // Пустое состояние без следующего шага — тупик: игрок узнал, что сессии нет, и всё.
   testWidgets('без сессии предлагается забронировать место', (tester) async {
     var opened = false;
-    await tester.pumpWidget(harness(
-      clientWith(_serve((_dashboardJson(), 200))),
-      onOpenReservations: () => opened = true,
-    ));
+    await tester.pumpWidget(
+      harness(clientWith(_serve((_dashboardJson(), 200))), onOpenReservations: () => opened = true),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Забронировать'));
@@ -170,24 +167,26 @@ void main() {
   // Игрок, открывший приложение в клубе, хочет играть сейчас, а не бронировать на завтра —
   // поэтому посадка стоит главным действием пустого состояния.
   testWidgets('без сессии предлагается сесть за свободный ПК', (tester) async {
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/dashboard' => (_dashboardJson(), 200),
-          '/api/me/profile' => (
-              jsonEncode({
-                'playerAccountId': 'p1',
-                'displayName': 'Иван',
-                'phoneNumber': '+992900000000',
-                'phoneVerified': true,
-                'preferredLocale': null,
-                'marketingOptIn': false,
-                'homeBranchId': 'branch-1',
-                'homeBranchName': 'CyberX',
-              }),
-              200
-            ),
-          '/api/me/features' => ('{"features":[]}', 200),
-          _ => ('[]', 200),
-        });
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/dashboard' => (_dashboardJson(), 200),
+        '/api/me/profile' => (
+          jsonEncode({
+            'playerAccountId': 'p1',
+            'displayName': 'Иван',
+            'phoneNumber': '+992900000000',
+            'phoneVerified': true,
+            'preferredLocale': null,
+            'marketingOptIn': false,
+            'homeBranchId': 'branch-1',
+            'homeBranchName': 'CyberX',
+          }),
+          200,
+        ),
+        '/api/me/features' => ('{"features":[]}', 200),
+        _ => ('[]', 200),
+      },
+    );
 
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
@@ -225,9 +224,9 @@ void main() {
   // того, идёт сессия или нет: блок, который переезжает вверх-вниз по состоянию, приходится
   // каждый раз искать глазами заново.
   testWidgets('баланс стоит первым, сессия сразу под ним', (tester) async {
-    await tester.pumpWidget(harness(
-      clientWith(_serve((_dashboardJson(session: _openSession()), 200))),
-    ));
+    await tester.pumpWidget(
+      harness(clientWith(_serve((_dashboardJson(session: _openSession()), 200)))),
+    );
     await tester.pumpAndSettle();
 
     final session = tester.getTopLeft(find.text('PC-07')).dy;
@@ -237,9 +236,9 @@ void main() {
   });
 
   testWidgets('открытая сессия показывает место, часы и набежавшую стоимость', (tester) async {
-    await tester.pumpWidget(harness(
-      clientWith(_serve((_dashboardJson(session: _openSession()), 200))),
-    ));
+    await tester.pumpWidget(
+      harness(clientWith(_serve((_dashboardJson(session: _openSession()), 200)))),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('PC-07'), findsOneWidget);
@@ -251,9 +250,11 @@ void main() {
   // Оплаченная сессия заканчивалась без единого сигнала: игрока выбрасывало из-за
   // компьютера, а последнее, что он видел, — спокойные чёрные цифры.
   testWidgets('запас времени не тревожит раньше времени', (tester) async {
-    await tester.pumpWidget(harness(
-      clientWith(_serve((_dashboardJson(session: _fixedSession(remainingSeconds: 3600)), 200))),
-    ));
+    await tester.pumpWidget(
+      harness(
+        clientWith(_serve((_dashboardJson(session: _fixedSession(remainingSeconds: 3600)), 200))),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('1:00:00'), findsOneWidget);
@@ -262,9 +263,11 @@ void main() {
   });
 
   testWidgets('последние минуты оплаченной сессии предупреждают', (tester) async {
-    await tester.pumpWidget(harness(
-      clientWith(_serve((_dashboardJson(session: _fixedSession(remainingSeconds: 240)), 200))),
-    ));
+    await tester.pumpWidget(
+      harness(
+        clientWith(_serve((_dashboardJson(session: _fixedSession(remainingSeconds: 240)), 200))),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Время заканчивается'), findsOneWidget);
@@ -272,9 +275,11 @@ void main() {
   });
 
   testWidgets('кончившееся время названо кончившимся, а не нулём на часах', (tester) async {
-    await tester.pumpWidget(harness(
-      clientWith(_serve((_dashboardJson(session: _fixedSession(remainingSeconds: 0)), 200))),
-    ));
+    await tester.pumpWidget(
+      harness(
+        clientWith(_serve((_dashboardJson(session: _fixedSession(remainingSeconds: 0)), 200))),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Время вышло'), findsOneWidget);
@@ -284,13 +289,15 @@ void main() {
   // Показывать баланс, которому нельзя верить, и молчать об этом — хуже, чем сказать.
   testWidgets('пропавшая связь честно помечает цифры устаревшими', (tester) async {
     var calls = 0;
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/dashboard' when ++calls == 1 => (_dashboardJson(), 200),
-          // Заглушка обрывает соединение так же, как это делает пропавшая сеть.
-          '/api/me/dashboard' => throw Exception('offline'),
-          '/api/me/features' => ('{"features":[]}', 200),
-          _ => ('[]', 200),
-        });
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/dashboard' when ++calls == 1 => (_dashboardJson(), 200),
+        // Заглушка обрывает соединение так же, как это делает пропавшая сеть.
+        '/api/me/dashboard' => throw Exception('offline'),
+        '/api/me/features' => ('{"features":[]}', 200),
+        _ => ('[]', 200),
+      },
+    );
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
     expect(find.text('Нет связи, данные могут устареть'), findsNothing);
@@ -304,9 +311,7 @@ void main() {
   });
 
   testWidgets('сетевая ошибка показывается, только пока показывать нечего', (tester) async {
-    await tester.pumpWidget(harness(
-      clientWith(FakeHttpClient((_) => ('{"error":"boom"}', 500))),
-    ));
+    await tester.pumpWidget(harness(clientWith(FakeHttpClient((_) => ('{"error":"boom"}', 500)))));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Не удалось загрузить'), findsOneWidget);
@@ -317,13 +322,14 @@ void main() {
   // Иначе пропавшая на секунду сеть подменяет баланс сообщением об ошибке.
   testWidgets('упавшее обновление не стирает уже показанный баланс', (tester) async {
     var dashboardCalls = 0;
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/dashboard' => ++dashboardCalls == 1
-              ? (_dashboardJson(), 200)
-              : ('{"error":"boom"}', 500),
-          '/api/me/features' => ('{"features":[]}', 200),
-          _ => ('[]', 200),
-        });
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/dashboard' =>
+          ++dashboardCalls == 1 ? (_dashboardJson(), 200) : ('{"error":"boom"}', 500),
+        '/api/me/features' => ('{"features":[]}', 200),
+        _ => ('[]', 200),
+      },
+    );
 
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
@@ -341,9 +347,11 @@ void main() {
   // Продлевают ровно в тот момент, когда смотрят на убегающие цифры. Если за временем надо
   // идти к стойке, сессия чаще всего просто заканчивается.
   testWidgets('у оплаченной сессии время можно продлить прямо из карточки', (tester) async {
-    await tester.pumpWidget(harness(
-      clientWith(_serve((_dashboardJson(session: _fixedSession(remainingSeconds: 600)), 200))),
-    ));
+    await tester.pumpWidget(
+      harness(
+        clientWith(_serve((_dashboardJson(session: _fixedSession(remainingSeconds: 600)), 200))),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Продлить'), findsOneWidget);
@@ -363,23 +371,27 @@ void main() {
 
   testWidgets('после продления экран говорит о результате и перечитывает себя', (tester) async {
     var dashboardCalls = 0;
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/dashboard' => (
-              _dashboardJson(session: _fixedSession(remainingSeconds: ++dashboardCalls == 1 ? 600 : 4200)),
-              200
-            ),
-          '/api/me/features' => ('{"features":["online_topup"]}', 200),
-          // Цены продления — с сервера, как на экране ПК.
-          '/api/me/sessions/s1/extend-offers' => (
-              '{"sessionId":"s1","balance":{"currencyCode":"TJS","minorUnits":5000},"unavailableReason":null,'
-                  '"options":[{"minutes":60,"billableMinutes":60,"endsAtUtc":"2026-09-28T19:00:00Z",'
-                  '"amount":{"currencyCode":"TJS","minorUnits":3000},'
-                  '"balanceAfter":{"currencyCode":"TJS","minorUnits":2000},"affordable":true}]}',
-              200
-            ),
-          '/api/me/sessions/s1/extend' => ('{}', 200),
-          _ => ('[]', 200),
-        });
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/dashboard' => (
+          _dashboardJson(
+            session: _fixedSession(remainingSeconds: ++dashboardCalls == 1 ? 600 : 4200),
+          ),
+          200,
+        ),
+        '/api/me/features' => ('{"features":["online_topup"]}', 200),
+        // Цены продления — с сервера, как на экране ПК.
+        '/api/me/sessions/s1/extend-offers' => (
+          '{"sessionId":"s1","balance":{"currencyCode":"TJS","minorUnits":5000},"unavailableReason":null,'
+              '"options":[{"minutes":60,"billableMinutes":60,"endsAtUtc":"2026-09-28T19:00:00Z",'
+              '"amount":{"currencyCode":"TJS","minorUnits":3000},'
+              '"balanceAfter":{"currencyCode":"TJS","minorUnits":2000},"affordable":true}]}',
+          200,
+        ),
+        '/api/me/sessions/s1/extend' => ('{}', 200),
+        _ => ('[]', 200),
+      },
+    );
 
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
@@ -400,30 +412,33 @@ void main() {
   // Меню открыто всегда: цены смотрят и до игры, а плитка, появляющаяся только при сессии,
   // выглядит как пропавшая.
   testWidgets('заказ еды предлагается и до, и во время сессии — одной кнопкой', (tester) async {
-    await tester.pumpWidget(harness(
-      clientWith(_serve((_dashboardJson(session: _fixedSession(remainingSeconds: 600)), 200))),
-      features: const ['player_shop'],
-    ));
+    await tester.pumpWidget(
+      harness(
+        clientWith(_serve((_dashboardJson(session: _fixedSession(remainingSeconds: 600)), 200))),
+        features: const ['player_shop'],
+      ),
+    );
     await tester.pumpAndSettle();
     // Во время сессии заказ стоит в её карточке — там, где он и возможен. Плитка с тем же
     // словом ниже была второй дверью в то же место и уходит.
     expect(find.text('Заказать еду'), findsOneWidget);
     await unmount(tester);
 
-    await tester.pumpWidget(harness(
-      clientWith(_serve((_dashboardJson(), 200))),
-      features: const ['player_shop'],
-    ));
+    await tester.pumpWidget(
+      harness(clientWith(_serve((_dashboardJson(), 200))), features: const ['player_shop']),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Заказать еду'), findsOneWidget);
     await unmount(tester);
   });
 
   testWidgets('без магазина в тарифе клуба заказа нет', (tester) async {
-    await tester.pumpWidget(harness(
-      clientWith(_serve((_dashboardJson(session: _fixedSession(remainingSeconds: 600)), 200))),
-      features: const ['online_topup'],
-    ));
+    await tester.pumpWidget(
+      harness(
+        clientWith(_serve((_dashboardJson(session: _fixedSession(remainingSeconds: 600)), 200))),
+        features: const ['online_topup'],
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Заказать еду'), findsNothing);
@@ -432,17 +447,19 @@ void main() {
 
   testWidgets('заказ открывается с главной и возвращает обновлённый баланс', (tester) async {
     var dashboardCalls = 0;
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/dashboard' => (
-              _dashboardJson(
-                wallet: ++dashboardCalls == 1 ? 120050 : 108050,
-                session: _fixedSession(remainingSeconds: 600),
-              ),
-              200
-            ),
-          '/api/me/features' => ('{"features":["player_shop"]}', 200),
-          _ => ('[]', 200),
-        });
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/dashboard' => (
+          _dashboardJson(
+            wallet: ++dashboardCalls == 1 ? 120050 : 108050,
+            session: _fixedSession(remainingSeconds: 600),
+          ),
+          200,
+        ),
+        '/api/me/features' => ('{"features":["player_shop"]}', 200),
+        _ => ('[]', 200),
+      },
+    );
 
     await tester.pumpWidget(harness(clientWith(http), features: const ['player_shop']));
     await tester.pumpAndSettle();
@@ -468,15 +485,18 @@ void main() {
     final http = FakeHttpClient((request) {
       requests.add('${request.method} ${request.url.path}');
       return switch (request.url.path) {
-        '/api/me/dashboard' => (_dashboardJson(session: _fixedSession(remainingSeconds: 3540)), 200),
+        '/api/me/dashboard' => (
+          _dashboardJson(session: _fixedSession(remainingSeconds: 3540)),
+          200,
+        ),
         '/api/me/features' => ('{"features":["online_topup"]}', 200),
         '/api/me/sessions/s1/end' => (
-            jsonEncode({
-              'billedMinutes': 1,
-              'refunded': {'currencyCode': 'TJS', 'minorUnits': 59000},
-            }),
-            200
-          ),
+          jsonEncode({
+            'billedMinutes': 1,
+            'refunded': {'currencyCode': 'TJS', 'minorUnits': 59000},
+          }),
+          200,
+        ),
         _ => ('[]', 200),
       };
     });
@@ -505,7 +525,10 @@ void main() {
     final http = FakeHttpClient((request) {
       requests.add('${request.method} ${request.url.path}');
       return switch (request.url.path) {
-        '/api/me/dashboard' => (_dashboardJson(session: _fixedSession(remainingSeconds: 3540)), 200),
+        '/api/me/dashboard' => (
+          _dashboardJson(session: _fixedSession(remainingSeconds: 3540)),
+          200,
+        ),
         '/api/me/features' => ('{"features":["online_topup"]}', 200),
         _ => ('[]', 200),
       };
@@ -527,14 +550,17 @@ void main() {
   /// Главную у новичка видят все, кто впервые открыл приложение в зале. Она объясняла правило
   /// («счёт откроется с первой брони или пополнения») и молчала о том, как его выполнить:
   /// нижнюю вкладку «Кошелёк» нужно было угадать.
-  testWidgets('новичку сразу предлагают открыть счёт, а не только объясняют правило',
-      (tester) async {
+  testWidgets('новичку сразу предлагают открыть счёт, а не только объясняют правило', (
+    tester,
+  ) async {
     var walletOpened = false;
-    await tester.pumpWidget(harness(
-      clientWith(_serve((_dashboardJson(), 200))),
-      accountOpen: false,
-      onOpenWallet: () => walletOpened = true,
-    ));
+    await tester.pumpWidget(
+      harness(
+        clientWith(_serve((_dashboardJson(), 200))),
+        accountOpen: false,
+        onOpenWallet: () => walletOpened = true,
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.widgetWithText(FilledButton, 'Пополнить баланс'));
@@ -548,11 +574,13 @@ void main() {
   /// колокольчик пустым, а полоса поверх разделов живёт шесть секунд и следа не оставляет.
   testWidgets('счётчик непрочитанных обновляется вместе с главной', (tester) async {
     var unread = 0;
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/dashboard' => (_dashboardJson(), 200),
-          '/api/me/notifications' => ('{"notifications":[],"unreadCount":$unread}', 200),
-          _ => ('[]', 200),
-        });
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/dashboard' => (_dashboardJson(), 200),
+        '/api/me/notifications' => ('{"notifications":[],"unreadCount":$unread}', 200),
+        _ => ('[]', 200),
+      },
+    );
 
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();

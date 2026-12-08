@@ -9,6 +9,18 @@ public static class SessionStateNames
     public const string Ended = "ended";
     public const string Failed = "failed";
     public const string Reconciled = "reconciled";
+
+    /// <summary>
+    /// Сессия держит место: идёт, на паузе или завершается. Место с такой сессией занято, а ПК под
+    /// ней нельзя ни выключить по расписанию, ни пересадить.
+    /// </summary>
+    public static readonly string[] Occupying = [Active, Paused, Ending];
+
+    /// <summary>Сессия идёт и ею можно управлять: ещё не пошла на завершение.</summary>
+    public static readonly string[] Live = [Active, Paused];
+
+    /// <summary>Любая незакрытая сессия, включая ещё не начавшуюся (запрошенную).</summary>
+    public static readonly string[] Open = [Requested, Active, Paused, Ending];
 }
 
 /// <summary>Почему сессия на паузе, если не по кнопке администратора.</summary>

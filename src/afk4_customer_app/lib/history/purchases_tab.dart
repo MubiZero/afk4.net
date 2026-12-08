@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../format/date_time.dart';
@@ -24,8 +25,9 @@ class PurchasesTab extends StatefulWidget {
 }
 
 class _PurchasesTabState extends State<PurchasesTab> {
-  late final CursorListController<PlayerPurchaseDto> _list =
-      CursorListController((cursor) => widget.api.getPurchases(cursor: cursor));
+  late final CursorListController<PlayerPurchaseDto> _list = CursorListController(
+    (cursor) => widget.api.getPurchases(cursor: cursor),
+  );
 
   @override
   void dispose() {
@@ -57,7 +59,7 @@ class _PurchaseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return Card(
       child: Padding(
@@ -70,7 +72,9 @@ class _PurchaseCard extends StatelessWidget {
               children: [
                 Text(
                   formatDateTime(l, purchase.createdAtUtc, locale),
-                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 Text(
                   formatMoney(purchase.totalMinorUnits, purchase.currencyCode, locale: locale),
@@ -80,7 +84,10 @@ class _PurchaseCard extends StatelessWidget {
             ),
             const SizedBox(height: Space.s2),
             for (final line in purchase.lines)
-              Text('${line.productName} × ${line.quantity}', style: theme.textTheme.bodyMedium),
+              Text(
+                l.customerCommonLineQuantity(line.productName, '${line.quantity}'),
+                style: theme.textTheme.bodyMedium,
+              ),
           ],
         ),
       ),

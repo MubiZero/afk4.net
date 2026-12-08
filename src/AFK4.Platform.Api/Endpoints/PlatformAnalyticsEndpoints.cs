@@ -16,8 +16,7 @@ internal static class PlatformAnalyticsEndpoints
         {
             // Право проверяется ДО обращения к данным.
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ViewBilling);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             return Results.Ok(await analyticsService.GetOverviewAsync(months ?? 12, cancellationToken));
         });

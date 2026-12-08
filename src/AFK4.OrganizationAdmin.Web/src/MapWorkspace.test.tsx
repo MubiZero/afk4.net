@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { I18nProvider, createTranslator } from '@afk4/i18n';
 import { MapWorkspace } from './MapWorkspace';
 import { createFixtureFloorMapState } from './floorMapState';
-import { ToastProvider } from './operatorToast';
 import type { SeatSummary } from './operatorData';
+import { ToastProvider } from '@afk4/ui/react';
 
 const t = createTranslator('ru');
 

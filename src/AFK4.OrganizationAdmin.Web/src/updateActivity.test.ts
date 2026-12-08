@@ -37,7 +37,7 @@ describe('withCriticalUpdateActivity', () => {
     window.chrome = { webview: { postMessage: (message) => messages.push(message as { type: string }) } };
     const api = withCriticalUpdateActivity(createApi(async () => { throw new Error('offline'); }));
 
-    await expect(api.post('branches/branch-1/shifts/open', {})).rejects.toThrow('offline');
+    await expect(api.post('branches/branch-1/shifts/open', {})).rejects.toMatchObject({ status: 0 });
 
     expect(messages.map(message => message.type)).toEqual(['update-activity:start', 'update-activity:finish']);
   });

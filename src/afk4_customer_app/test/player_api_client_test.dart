@@ -10,15 +10,15 @@ import 'package:afk4_customer_app/api/player_api_client.dart';
 import 'package:afk4_customer_app/auth/player_session.dart';
 
 String sessionJson({String access = 'access-1', String refresh = 'refresh-1'}) => jsonEncode({
-      'playerAccountId': 'p1',
-      'organizationId': 'o1',
-      'displayName': 'Иван',
-      'phoneVerified': true,
-      'accessToken': access,
-      'accessTokenExpiresAtUtc': '2026-08-11T12:00:00Z',
-      'refreshToken': refresh,
-      'refreshTokenExpiresAtUtc': '2026-09-11T12:00:00Z',
-    });
+  'playerAccountId': 'p1',
+  'organizationId': 'o1',
+  'displayName': 'Иван',
+  'phoneVerified': true,
+  'accessToken': access,
+  'accessTokenExpiresAtUtc': '2026-08-11T12:00:00Z',
+  'refreshToken': refresh,
+  'refreshTokenExpiresAtUtc': '2026-09-11T12:00:00Z',
+});
 
 class _RecordingClient extends http.BaseClient {
   _RecordingClient(this.responder);
@@ -40,7 +40,9 @@ class _RecordingClient extends http.BaseClient {
 }
 
 PlayerSession theSession({String access = 'access-1', String refresh = 'refresh-1'}) =>
-    PlayerSession.fromJson(jsonDecode(sessionJson(access: access, refresh: refresh)) as Map<String, dynamic>);
+    PlayerSession.fromJson(
+      jsonDecode(sessionJson(access: access, refresh: refresh)) as Map<String, dynamic>,
+    );
 
 void main() {
   // Дверь одна на всех и клуба не называет: аккаунт принадлежит человеку, а не заведению.
@@ -58,7 +60,8 @@ void main() {
 
   test('просьба прислать код идёт на общую дверь и не называет клуб', () async {
     final http = _RecordingClient(
-        (_) => makeResponse('{"expiresInSeconds":300,"resendAfterSeconds":60}'));
+      (_) => makeResponse('{"expiresInSeconds":300,"resendAfterSeconds":60}'),
+    );
     final client = PlayerApiClient(baseUrl: 'https://api', httpClient: http);
 
     await client.startSignIn('+992900000000');
@@ -90,9 +93,9 @@ void main() {
 
   test('публичная дверь заголовок клуба не несёт — там ещё нет ни клуба, ни игрока', () async {
     final http = _RecordingClient(
-        (_) => makeResponse('{"expiresInSeconds":300,"resendAfterSeconds":60}'));
-    final client = PlayerApiClient(baseUrl: 'https://api', httpClient: http)
-      ..organizationId = 'o7';
+      (_) => makeResponse('{"expiresInSeconds":300,"resendAfterSeconds":60}'),
+    );
+    final client = PlayerApiClient(baseUrl: 'https://api', httpClient: http)..organizationId = 'o7';
 
     await client.startSignIn('+992900000000');
 
@@ -102,12 +105,16 @@ void main() {
   // 409 club_not_selected — это «счёта здесь ещё нет», а не сбой: экран показывает по нему
   // приглашение, а не сообщение об ошибке.
   test('«счёта в клубе нет» отличается от прочих отказов', () async {
-    final http = _RecordingClient((_) => makeResponse('{"error":"club_not_selected"}', status: 409));
+    final http = _RecordingClient(
+      (_) => makeResponse('{"error":"club_not_selected"}', status: 409),
+    );
     final client = PlayerApiClient(baseUrl: 'https://api', httpClient: http, session: theSession());
 
     await expectLater(
       client.getReservations(),
-      throwsA(isA<PlayerApiException>().having((e) => e.isNoAccountInClub, 'isNoAccountInClub', isTrue)),
+      throwsA(
+        isA<PlayerApiException>().having((e) => e.isNoAccountInClub, 'isNoAccountInClub', isTrue),
+      ),
     );
   });
 
@@ -134,7 +141,9 @@ void main() {
 
   // Общей суммы денег у человека нет: у каждого клуба своя касса.
   test('«кто я» разбирается в личность и список клубов со своими деньгами', () async {
-    final http = _RecordingClient((_) => makeResponse(jsonEncode({
+    final http = _RecordingClient(
+      (_) => makeResponse(
+        jsonEncode({
           'person': {
             'platformPersonId': 'pp1',
             'phoneNumber': '+992900000000',
@@ -157,7 +166,9 @@ void main() {
               'visitCount': 3,
             },
           ],
-        })));
+        }),
+      ),
+    );
     final client = PlayerApiClient(baseUrl: 'https://api', httpClient: http, session: theSession());
 
     final me = await client.getMe();
@@ -193,9 +204,11 @@ void main() {
   // возвращает игрока ко входу. Молча оставить мёртвый токен — значит показывать ошибки вечно.
   test('провал продления сбрасывает сессию и сообщает наверх', () async {
     PlayerSession? observed = theSession();
-    final http = _RecordingClient((request) => request.url.path == '/api/public/player/refresh'
-        ? makeResponse('{"error":"expired"}', status: 401)
-        : makeResponse('{"error":"expired"}', status: 401));
+    final http = _RecordingClient(
+      (request) => request.url.path == '/api/public/player/refresh'
+          ? makeResponse('{"error":"expired"}', status: 401)
+          : makeResponse('{"error":"expired"}', status: 401),
+    );
     final client = PlayerApiClient(
       baseUrl: 'https://api',
       httpClient: http,
@@ -214,10 +227,11 @@ void main() {
   test('сбой сервера при продлении не выбрасывает игрока из аккаунта', () async {
     for (final status in [429, 500, 502, 503]) {
       var sessionCleared = false;
-      final http = _RecordingClient((request) =>
-          request.url.path == '/api/public/player/refresh'
-              ? makeResponse('', status: status)
-              : makeResponse('{"error":"expired"}', status: 401));
+      final http = _RecordingClient(
+        (request) => request.url.path == '/api/public/player/refresh'
+            ? makeResponse('', status: status)
+            : makeResponse('{"error":"expired"}', status: 401),
+      );
       final client = PlayerApiClient(
         baseUrl: 'https://api',
         httpClient: http,
@@ -319,11 +333,7 @@ void main() {
 
   test('выход гасит пару токенов на сервере', () async {
     final http = _RecordingClient((_) => makeResponse('', status: 204));
-    final client = PlayerApiClient(
-      baseUrl: 'https://api',
-      httpClient: http,
-      session: theSession(),
-    );
+    final client = PlayerApiClient(baseUrl: 'https://api', httpClient: http, session: theSession());
 
     await client.signOut();
 
@@ -335,11 +345,7 @@ void main() {
   // Сеть легла — человек всё равно должен уйти с экрана, поэтому отказ наверх не поднимается.
   test('выход не падает, когда сервер недоступен', () async {
     final http = _RecordingClient((_) => throw const SocketException('down'));
-    final client = PlayerApiClient(
-      baseUrl: 'https://api',
-      httpClient: http,
-      session: theSession(),
-    );
+    final client = PlayerApiClient(baseUrl: 'https://api', httpClient: http, session: theSession());
 
     await client.signOut();
   });
@@ -356,16 +362,18 @@ void main() {
   // Сервер шлёт рядом с кодом то, что экран без этого сказать не может: сколько попыток
   // осталось, через сколько секунд повторить. Раньше всё, кроме самого кода, терялось в клиенте.
   test('подробности отказа доезжают до экрана вместе с кодом', () async {
-    final http = _RecordingClient((_) => makeResponse(
-        '{"error":"invalid_code","remainingAttempts":2}',
-        status: 400));
+    final http = _RecordingClient(
+      (_) => makeResponse('{"error":"invalid_code","remainingAttempts":2}', status: 400),
+    );
     final client = PlayerApiClient(baseUrl: 'https://api', httpClient: http);
 
     await expectLater(
       client.confirmSignIn(phoneNumber: '+992900000000', code: '000000'),
-      throwsA(isA<PlayerApiException>()
-          .having((e) => e.message, 'message', 'invalid_code')
-          .having((e) => e.detailAsInt('remainingAttempts'), 'remainingAttempts', 2)),
+      throwsA(
+        isA<PlayerApiException>()
+            .having((e) => e.message, 'message', 'invalid_code')
+            .having((e) => e.detailAsInt('remainingAttempts'), 'remainingAttempts', 2),
+      ),
     );
   });
 
@@ -391,10 +399,163 @@ void main() {
 
     await expectLater(
       client.getJson('/api/public/thing'),
-      throwsA(isA<PlayerApiException>()
-          .having((e) => e.statusCode, 'statusCode', isNull)
-          .having((e) => e.message, 'message', 'network')),
+      throwsA(
+        isA<PlayerApiException>()
+            .having((e) => e.statusCode, 'statusCode', isNull)
+            .having((e) => e.message, 'message', 'network'),
+      ),
     );
+  });
+
+  // Тела запросов собираются из сгенерированных контрактов: переименование поля на сервере ломает
+  // сборку, а эти векторы стерегут, что на проводе осталось то же самое, что слали раньше
+  // (поля без значения не уходят, время всегда в UTC).
+  group('тела запросов на проводе', () {
+    Future<Map<String, dynamic>> sent(Future<Object?> Function(PlayerApiClient client) call) async {
+      final http = _RecordingClient((_) => makeResponse('{}'));
+      final client = PlayerApiClient(
+        baseUrl: 'https://api',
+        httpClient: http,
+        session: theSession(),
+      );
+      try {
+        await call(client);
+      } catch (_) {
+        // Ответ-заглушка не разберётся в DTO; здесь нужно только то, что ушло.
+      }
+      return jsonDecode(http.requests.single.body) as Map<String, dynamic>;
+    }
+
+    final start = DateTime.utc(2026, 9, 1, 10);
+    final end = DateTime.utc(2026, 9, 1, 12);
+
+    test('сессия, бронь, группа, примерка и перенос', () async {
+      expect(
+        await sent(
+          (c) => c.startSession(
+            seatingCode: '1234',
+            tariffRuleVersionId: 't1',
+            durationMinutes: 60,
+            idempotencyKey: 'k',
+          ),
+        ),
+        {
+          'seatingCode': '1234',
+          'tariffRuleVersionId': 't1',
+          'durationMinutes': 60,
+          'idempotencyKey': 'k',
+        },
+      );
+      expect(
+        await sent(
+          (c) => c.createReservation(startsAtUtc: start, endsAtUtc: end, idempotencyKey: 'k'),
+        ),
+        {
+          'startsAtUtc': '2026-09-01T10:00:00.000Z',
+          'endsAtUtc': '2026-09-01T12:00:00.000Z',
+          'idempotencyKey': 'k',
+        },
+      );
+      expect(
+        await sent(
+          (c) => c.createReservationGroup(
+            seatCount: 3,
+            startsAtUtc: start,
+            endsAtUtc: end,
+            idempotencyKey: 'k',
+            tariffVersionId: 'v',
+            branchId: 'b',
+          ),
+        ),
+        {
+          'seatCount': 3,
+          'idempotencyKey': 'k',
+          'startsAtUtc': '2026-09-01T10:00:00.000Z',
+          'endsAtUtc': '2026-09-01T12:00:00.000Z',
+          'tariffVersionId': 'v',
+          'branchId': 'b',
+        },
+      );
+      expect(
+        await sent(
+          (c) => c.quoteReservation(tariffVersionId: 'v', startsAtUtc: start, endsAtUtc: end),
+        ),
+        {
+          'tariffVersionId': 'v',
+          'startsAtUtc': '2026-09-01T10:00:00.000Z',
+          'endsAtUtc': '2026-09-01T12:00:00.000Z',
+          'seatCount': 1,
+        },
+      );
+      expect(await sent((c) => c.moveReservation('r1', startsAtUtc: start)), {
+        'startsAtUtc': '2026-09-01T10:00:00.000Z',
+      });
+    });
+
+    test('деньги: заказ, долг, пополнение', () async {
+      expect(
+        await sent((c) => c.placeShopOrder(quantitiesByProductId: {'p1': 2}, idempotencyKey: 'k')),
+        {
+          'lines': [
+            {'productId': 'p1', 'quantity': 2},
+          ],
+          'idempotencyKey': 'k',
+        },
+      );
+      expect(
+        await sent(
+          (c) =>
+              c.payDebtFromWallet(amountMinorUnits: 500, currencyCode: 'TJS', idempotencyKey: 'k'),
+        ),
+        {
+          'amount': {'currencyCode': 'TJS', 'minorUnits': 500},
+          'idempotencyKey': 'k',
+        },
+      );
+      expect(
+        await sent(
+          (c) =>
+              c.createTopUpIntent(amountMinorUnits: 1000, currencyCode: 'TJS', idempotencyKey: 'k'),
+        ),
+        {
+          'amountMinorUnits': 1000,
+          'idempotencyKey': 'k',
+          'currencyCode': 'TJS',
+          'method': 'counter',
+        },
+      );
+    });
+
+    test('профиль: пустое не уходит, а день рождения стирается явным null', () async {
+      expect(await sent((c) => c.updateProfile(marketingOptIn: false)), {'marketingOptIn': false});
+      expect(await sent((c) => c.setBirthDate(null)), {'birthDate': null});
+      expect(await sent((c) => c.submitReview(sessionId: 's', rating: 5, comment: '  ')), {
+        'sessionId': 's',
+        'rating': 5,
+      });
+      expect(await sent((c) => c.submitReview(sessionId: 's', rating: 5, comment: ' супер ')), {
+        'sessionId': 's',
+        'rating': 5,
+        'comment': 'супер',
+      });
+    });
+  });
+
+  test('отметка «прочитано» тоже продлевает токен, как и остальные запросы под сессией', () async {
+    var call = 0;
+    final http = _RecordingClient((request) {
+      call++;
+      if (call == 1) return makeResponse('{"error":"expired"}', status: 401);
+      if (request.url.path == '/api/public/player/refresh') {
+        return makeResponse(sessionJson(access: 'access-2', refresh: 'refresh-2'));
+      }
+      return makeResponse('', status: 204);
+    });
+    final client = PlayerApiClient(baseUrl: 'https://api', httpClient: http, session: theSession());
+
+    await client.markNotificationsRead();
+
+    expect(http.requests.last.headers['Authorization'], 'Bearer access-2');
   });
 
   test('запрос без сессии идёт без заголовка авторизации', () async {
@@ -410,7 +571,8 @@ void main() {
 /// Сервер, который принял запрос и не ответил никогда.
 class _SilentClient extends http.BaseClient {
   @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) => Completer<http.StreamedResponse>().future;
+  Future<http.StreamedResponse> send(http.BaseRequest request) =>
+      Completer<http.StreamedResponse>().future;
 }
 
 http.Response makeResponse(String body, {int status = 200}) =>

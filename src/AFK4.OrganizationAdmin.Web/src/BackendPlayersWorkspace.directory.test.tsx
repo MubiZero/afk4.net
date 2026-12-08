@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterAll, afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from './operatorToast';
 import { playersSnapshotCache } from './players/playersSnapshot';
+import { ToastProvider } from '@afk4/ui/react';
 
 // Приёмка 30.09.2026: «Клиенты» открывались пустыми (сервер на пустом запросе отдавал []),
 // итоги считались по первым пятидесяти, а после «Пополнить баланс» строка списка, шапка и окно

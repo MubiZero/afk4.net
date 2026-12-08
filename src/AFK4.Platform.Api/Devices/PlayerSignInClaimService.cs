@@ -91,9 +91,9 @@ public sealed class PlayerSignInClaimService(
                 : PlayerSignInClaimStatusNames.Pending;
 
         var seatLabel = await (
-            from assignment in dbContext.DeviceSeatAssignments.AsNoTracking()
+            from assignment in dbContext.DeviceSeatAssignments.AsNoTracking().Active()
             join seat in dbContext.Seats.AsNoTracking() on assignment.SeatId equals seat.SeatId
-            where assignment.DeviceId == claim.DeviceId && assignment.DetachedAtUtc == null
+            where assignment.DeviceId == claim.DeviceId
             orderby assignment.AttachedAtUtc descending
             select seat.Name).FirstOrDefaultAsync(cancellationToken);
 
@@ -154,9 +154,7 @@ public sealed class PlayerSignInClaimService(
         var liveSessionOwner = await dbContext.Sessions
             .AsNoTracking()
             .Where(session => session.DeviceId == device.DeviceId
-                && (session.State == SessionStateNames.Active
-                    || session.State == SessionStateNames.Paused
-                    || session.State == SessionStateNames.Ending))
+                && SessionStateNames.Occupying.Contains(session.State))
             .Select(session => new { session.PlayerAccountId })
             .FirstOrDefaultAsync(cancellationToken);
         if (liveSessionOwner is not null && liveSessionOwner.PlayerAccountId != account.PlayerAccountId)

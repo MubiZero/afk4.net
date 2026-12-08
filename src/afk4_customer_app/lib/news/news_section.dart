@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
 import '../format/date_time.dart';
+import '../shell/app_card.dart';
 import '../shell/group_header.dart';
-import '../theme/app_theme.dart';
 import '../theme/space.dart';
 
 /// Новости и акции клуба на главной.
@@ -79,13 +80,8 @@ class _NewsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-        border: Border.all(color: theme.colorScheme.outline),
-      ),
-      clipBehavior: Clip.antiAlias,
+    return AppCard(
+      compact: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -104,8 +100,10 @@ class _NewsCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  formatDateTime(L.of(context), item.publishedAtUtc, Localizations.localeOf(context).languageCode),
-                  style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  formatDateTime(L.of(context), item.publishedAtUtc, context.languageCode),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(height: Space.s1),
                 Text(item.title, style: theme.textTheme.titleSmall),

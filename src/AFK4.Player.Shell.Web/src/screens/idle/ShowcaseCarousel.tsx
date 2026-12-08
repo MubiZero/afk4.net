@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MoneyDto, ShowcaseCardDto } from '@afk4/contracts';
 import { ShowcaseCardKindNames } from '@afk4/contracts';
-import { createCatalogTranslator, useI18n, type MessageKey } from '@afk4/i18n';
+import { createCatalogTranslator, formatMinorUnits, localeTag, useI18n, type MessageKey } from '@afk4/i18n';
 import { playerShellCatalog } from '@afk4/i18n/catalogs/player-shell';
-import { formatMoney } from '@afk4/money';
-import { INTL_LOCALES } from '../../model/offers';
 import { formatDateParts, formatDuration } from '@afk4/formatting';
 
 /** Сколько карточка стоит на экране. Дольше — витрина кажется застывшей, короче — мельтешит. */
@@ -105,8 +103,8 @@ export function ShowcaseCarousel({
 
 function ShowcaseSlide({ card, state }: { card: ShowcaseCardDto; state: 'current' | 'leaving' }) {
   const { t, locale } = useI18n();
-  const intlLocale = INTL_LOCALES[locale];
-  const money = (value: MoneyDto) => formatMoney(value.minorUnits, value.currencyCode, intlLocale);
+  const intlLocale = localeTag(locale);
+  const money = (value: MoneyDto) => formatMinorUnits(value.minorUnits, value.currencyCode);
   const kindKey = KIND_LABEL[card.kind];
   const kind = kindKey ? t(kindKey) : null;
   const title = card.kind === ShowcaseCardKindNames.Packages && !card.title ? t('playerShell.showcase.packagesTitle') : card.title;
@@ -149,15 +147,15 @@ function AdDisclosures({ card }: { card: ShowcaseCardDto }) {
   const { t, locale } = useI18n();
   const lines = (translate: typeof t, intlLocale: string) => {
     const parts: string[] = [];
-    if (card.seller) parts.push(translate('playerShell.showcase.ad.seller', { ...card.seller }));
-    if (card.requiresCertification) parts.push(translate('playerShell.showcase.ad.certification'));
-    if (card.offerUntilUtc) parts.push(translate('playerShell.showcase.ad.offerUntil', { date: formatDateParts(card.offerUntilUtc, intlLocale, { day: 'numeric', month: 'long', year: 'numeric' }) }));
+    if (card.seller) parts.push(translate('common.ads.seller', { ...card.seller }));
+    if (card.requiresCertification) parts.push(translate('common.ads.certification'));
+    if (card.offerUntilUtc) parts.push(translate('common.ads.offerUntil', { date: formatDateParts(card.offerUntilUtc, intlLocale, { day: 'numeric', month: 'long', year: 'numeric' }) }));
     return parts.join(' · ');
   };
 
-  const tajik = lines(TAJIK as typeof t, INTL_LOCALES.tg);
+  const tajik = lines(TAJIK as typeof t, localeTag('tg'));
   if (!tajik) return null;
-  const local = locale === 'tg' ? '' : lines(t, INTL_LOCALES[locale]);
+  const local = locale === 'tg' ? '' : lines(t, localeTag(locale));
   return (
     <div className="showcase-slide__legal">
       <p lang="tg">{tajik}</p>
@@ -196,6 +194,6 @@ function formatStart(iso: string, intlLocale: string): string {
   try {
     return formatDateParts(iso, intlLocale, { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   } catch {
-    return new Date(iso).toLocaleString();
+    return iso;
   }
 }

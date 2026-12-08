@@ -301,26 +301,23 @@ export function EventsWorkspace({
             canManage && selected?.state !== 'cancelled' ? (
               <div className="mgmt-form-actions">
                 {selected !== null && selected.state !== 'draft' && (
-                  <button
-                    type="button"
-                    className="ui-btn ui-btn--danger"
+                  <Button
+                    variant="danger"
                     onClick={() => setCancelTarget(selected)}
                   >
                     {t('op.events.cancelCta')}
-                  </button>
+                  </Button>
                 )}
                 {selected !== null && selected.state === 'draft' && (
-                  <button
-                    type="button"
-                    className="ui-btn"
+                  <Button
                     onClick={() => void publish(selected.tournamentId)}
                   >
                     {t('op.events.publishCta')}
-                  </button>
+                  </Button>
                 )}
-                <button type="button" className="ui-btn ui-btn--primary" onClick={() => void save()}>
+                <Button variant="primary" onClick={() => void save()}>
                   {t('op.events.save')}
-                </button>
+                </Button>
               </div>
             ) : undefined
           }

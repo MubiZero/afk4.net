@@ -13,25 +13,25 @@ const _branchId = 'b1';
 final _now = DateTime(2026, 8, 15, 12);
 
 String _offersJson() => jsonEncode([
-      {
-        'packageDefinitionId': 'pkg1',
-        'name': 'Ночной 5ч',
-        'priceMinorUnits': 40000,
-        'currencyCode': 'TJS',
-        'includedSeconds': 18000,
-        'bonusSeconds': 1800,
-        'expiresAfterDays': 30,
-      },
-      {
-        'packageDefinitionId': 'pkg2',
-        'name': 'Дневной 2ч',
-        'priceMinorUnits': 20000,
-        'currencyCode': 'TJS',
-        'includedSeconds': 7200,
-        'bonusSeconds': 0,
-        'expiresAfterDays': 0,
-      },
-    ]);
+  {
+    'packageDefinitionId': 'pkg1',
+    'name': 'Ночной 5ч',
+    'priceMinorUnits': 40000,
+    'currencyCode': 'TJS',
+    'includedSeconds': 18000,
+    'bonusSeconds': 1800,
+    'expiresAfterDays': 30,
+  },
+  {
+    'packageDefinitionId': 'pkg2',
+    'name': 'Дневной 2ч',
+    'priceMinorUnits': 20000,
+    'currencyCode': 'TJS',
+    'includedSeconds': 7200,
+    'bonusSeconds': 0,
+    'expiresAfterDays': 0,
+  },
+]);
 
 Map<String, dynamic> _mine({
   String id = 'own1',
@@ -39,42 +39,39 @@ Map<String, dynamic> _mine({
   int remainingIncluded = 9000,
   int remainingBonus = 0,
   String? expiresAtUtc,
-}) =>
-    {
-      'playerPackageId': id,
-      'packageDefinitionId': 'pkg1',
-      'playerAccountId': 'player1',
-      'name': name,
-      'purchasedPrice': {'currencyCode': 'TJS', 'minorUnits': 40000},
-      'includedSeconds': 18000,
-      'bonusSeconds': 1800,
-      'remainingIncludedSeconds': remainingIncluded,
-      'remainingBonusSeconds': remainingBonus,
-      'purchasedAtUtc': '2026-08-01T10:00:00Z',
-      'expiresAtUtc': expiresAtUtc ?? '2026-09-01T10:00:00Z',
-    };
+}) => {
+  'playerPackageId': id,
+  'packageDefinitionId': 'pkg1',
+  'playerAccountId': 'player1',
+  'name': name,
+  'purchasedPrice': {'currencyCode': 'TJS', 'minorUnits': 40000},
+  'includedSeconds': 18000,
+  'bonusSeconds': 1800,
+  'remainingIncludedSeconds': remainingIncluded,
+  'remainingBonusSeconds': remainingBonus,
+  'purchasedAtUtc': '2026-08-01T10:00:00Z',
+  'expiresAtUtc': expiresAtUtc ?? '2026-09-01T10:00:00Z',
+};
 
 Widget harness(PlayerApiClient api) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: PackagesScreen(api: api, branchId: _branchId, clock: () => _now),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: PackagesScreen(api: api, branchId: _branchId, clock: () => _now),
+);
 
 PlayerApiClient clientWith(FakeHttpClient http) =>
     PlayerApiClient(baseUrl: 'https://api', httpClient: http);
 
-FakeHttpClient _serve({
-  String offers = '[]',
-  String mine = '[]',
-  (String, int)? purchase,
-}) =>
-    FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/branches/$_branchId/packages' => (offers, 200),
-          '/api/me/packages' => (mine, 200),
-          '/api/me/branches/$_branchId/packages/pkg1/purchase' => purchase ?? ('{}', 500),
-          _ => ('[]', 200),
-        });
+FakeHttpClient _serve({String offers = '[]', String mine = '[]', (String, int)? purchase}) =>
+    FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/branches/$_branchId/packages' => (offers, 200),
+        '/api/me/packages' => (mine, 200),
+        '/api/me/branches/$_branchId/packages/pkg1/purchase' => purchase ?? ('{}', 500),
+        _ => ('[]', 200),
+      },
+    );
 
 void main() {
   testWidgets('витрина показывает цену, часы и бонус', (tester) async {
@@ -106,10 +103,12 @@ void main() {
   /// делать, хотя достаточно повторить. Жест «потянуть вниз» этого не заменяет: он невидим.
   testWidgets('упавшая загрузка предлагает повторить, и повтор грузит', (tester) async {
     var fail = true;
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/branches/$_branchId/packages' => fail ? ('{}', 500) : (_offersJson(), 200),
-          _ => ('[]', 200),
-        });
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/branches/$_branchId/packages' => fail ? ('{}', 500) : (_offersJson(), 200),
+        _ => ('[]', 200),
+      },
+    );
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
 
@@ -183,10 +182,13 @@ void main() {
 
   // Отказ по деньгам обязан быть назван словами: «не получилось» отправляет игрока гадать.
   testWidgets('нехватка денег названа своей причиной', (tester) async {
-    await tester.pumpWidget(harness(clientWith(_serve(
-      offers: _offersJson(),
-      purchase: ('{"error":"insufficient_funds"}', 409),
-    ))));
+    await tester.pumpWidget(
+      harness(
+        clientWith(
+          _serve(offers: _offersJson(), purchase: ('{"error":"insufficient_funds"}', 409)),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Купить').first);
@@ -200,10 +202,7 @@ void main() {
   /// Ответ на покупку мог потеряться уже после списания. Повтор обязан нести тот же ключ —
   /// по нему сервер узнаёт ту же покупку и не берёт деньги второй раз.
   testWidgets('повтор покупки после сбоя идёт с прежним ключом', (tester) async {
-    final http = _serve(
-      offers: _offersJson(),
-      purchase: ('{"error":"server_down"}', 500),
-    );
+    final http = _serve(offers: _offersJson(), purchase: ('{"error":"server_down"}', 500));
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
 
@@ -222,11 +221,13 @@ void main() {
 
   // Другой пакет — другая покупка: с прежним ключом сервер ответил бы конфликтом.
   testWidgets('покупка другого пакета берёт свой ключ', (tester) async {
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/branches/$_branchId/packages' => (_offersJson(), 200),
-          '/api/me/packages' => ('[]', 200),
-          _ => ('{"error":"server_down"}', 500),
-        });
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/branches/$_branchId/packages' => (_offersJson(), 200),
+        '/api/me/packages' => ('[]', 200),
+        _ => ('{"error":"server_down"}', 500),
+      },
+    );
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
 
@@ -244,13 +245,19 @@ void main() {
 
   // Потраченный и просроченный пакеты не исчезают: пропавшая покупка читается как пропажа денег.
   testWidgets('потраченные пакеты остаются в отдельном разделе', (tester) async {
-    await tester.pumpWidget(harness(clientWith(_serve(
-      offers: _offersJson(),
-      mine: jsonEncode([
-        _mine(id: 'spent', name: 'Потраченный', remainingIncluded: 0),
-        _mine(id: 'old', name: 'Просроченный', expiresAtUtc: '2026-08-01T10:00:00Z'),
-      ]),
-    ))));
+    await tester.pumpWidget(
+      harness(
+        clientWith(
+          _serve(
+            offers: _offersJson(),
+            mine: jsonEncode([
+              _mine(id: 'spent', name: 'Потраченный', remainingIncluded: 0),
+              _mine(id: 'old', name: 'Просроченный', expiresAtUtc: '2026-08-01T10:00:00Z'),
+            ]),
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     // Кнопки покупки теперь главные — во всю ширину и высотой 54, и раздел потраченных уезжает

@@ -5,8 +5,8 @@ import { I18nProvider } from '@afk4/i18n';
 import { CashShiftHeader } from './CashShiftHeader';
 import type { ShiftRevenueDto } from '../operatorApiClients';
 import type { CashShiftActionsClient } from './CashShiftCommandBar';
-import { ToastProvider } from '../operatorToast';
 import { shiftDto } from './cashFixtures';
+import { ToastProvider } from '@afk4/ui/react';
 
 afterEach(cleanup);
 

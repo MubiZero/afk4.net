@@ -1,6 +1,7 @@
 import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
+import { useLoadable } from '@afk4/ui/react';
 import type { SaveState } from '../../ManagementScreen';
 import { projectOperatorError, type OperatorErrorProjection } from '../../../apiErrors';
 import {
@@ -52,8 +53,6 @@ export function useReferralSettings(
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [ready, setReady] = useState(false);
-  const [loadError, setLoadError] = useState<OperatorErrorProjection | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(emptyFeedback);
   useFeedbackToasts(feedback);
 
@@ -66,26 +65,17 @@ export function useReferralSettings(
     setMaxRewardedPerReferrer(String(settings.maxRewardedPerReferrer));
   }, []);
 
-  const load = useCallback(() => {
-    if (backend === null || !enabled) return undefined;
-    let active = true;
-    setLoadError(null);
-    const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
-    clients.referralSettings.get()
-      .then((settings) => {
-        if (!active) return;
-        applySettings(settings);
-        setDirty(false);
-        setReady(true);
-      })
-      .catch((error) => {
-        if (active) setLoadError(projectOperatorError(error, t));
-      });
-    return () => { active = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [backend?.config, backend?.session, applySettings, enabled]);
-
-  useEffect(() => load(), [load]);
+  const loaded = useLoadable(
+    () => createAuthenticatedOperatorClients(backend!.config, backend!.session).referralSettings.get(),
+    [backend?.config, backend?.session],
+    { enabled: backend !== null && enabled, projectError: (error) => projectOperatorError(error, t) }
+  );
+  const loadedSettings = loaded.status === 'ready' ? loaded.data : null;
+  useEffect(() => {
+    if (loadedSettings === null) return;
+    applySettings(loadedSettings);
+    setDirty(false);
+  }, [loadedSettings, applySettings]);
 
   const markDirty = () => { setDirty(true); setSaved(false); };
   const withDirty = <T,>(setter: (value: T) => void) => (value: T) => { setter(value); markDirty(); };
@@ -149,10 +139,10 @@ export function useReferralSettings(
     maxRewardedPerReferrer, setMaxRewardedPerReferrer: withDirty(setMaxRewardedPerReferrer),
     saveState,
     dirty,
-    ready,
-    loadError,
+    ready: loaded.status === 'ready',
+    loadError: loaded.status === 'error' ? loaded.error : null,
     disabled: backend === null || saving,
     save,
-    retry: () => load()
+    retry: loaded.retry
   };
 }

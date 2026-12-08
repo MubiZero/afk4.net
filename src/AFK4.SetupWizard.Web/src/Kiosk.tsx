@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import type { WizardKioskOutcome, WizardKioskStatus, WizardRole, WizardShellOutcome } from './wizardApi';
 import { wizardErrorMessage } from './wizardErrors';
+import { Button } from '@afk4/ui/react';
 
 /**
  * Киоск не встал — строка с повтором на экране «Готово» (спека оболочки, §6.1). Удачу экран
@@ -23,9 +24,7 @@ export function KioskStatusRow({ outcome, role, provisionShell, onOutcome }: {
       {/* Системная причина (код Windows) нужна тому, кто будет разбираться, — она в подсказке и в журнале. */}
       <span title={outcome.message ?? undefined}>{t('setup.wizard.kiosk.failed')}</span>
       {failure === null ? null : <span className="wizard-shell-status-detail">{failure}</span>}
-      <button
-        type="button"
-        className="ui-btn"
+      <Button
         disabled={busy}
         onClick={async () => {
           setBusy(true);
@@ -41,7 +40,7 @@ export function KioskStatusRow({ outcome, role, provisionShell, onOutcome }: {
         }}
       >
         {busy ? t('setup.wizard.kiosk.working') : t('setup.wizard.finished.shell.retry')}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -94,12 +93,11 @@ export function KioskRemoval({ loadStatus, remove, reboot }: {
       <span>{t('setup.wizard.kiosk.remove.confirmBody')}</span>
       {failure === null ? null : <span className="wizard-shell-status-detail" role="alert">{failure}</span>}
       <div className="wizard-actions">
-        <button type="button" className="ui-btn" disabled={stage === 'removing'} onClick={() => { setFailure(null); setStage('offer'); }}>
+        <Button disabled={stage === 'removing'} onClick={() => { setFailure(null); setStage('offer'); }}>
           {t('setup.wizard.common.back')}
-        </button>
-        <button
-          type="button"
-          className="ui-btn ui-btn--primary"
+        </Button>
+        <Button
+          variant="primary"
           disabled={stage === 'removing'}
           onClick={async () => {
             setStage('removing');
@@ -114,7 +112,7 @@ export function KioskRemoval({ loadStatus, remove, reboot }: {
           }}
         >
           {stage === 'removing' ? t('setup.wizard.kiosk.working') : t('setup.wizard.kiosk.remove.confirm')}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -124,9 +122,8 @@ export function RebootButton({ reboot, onFailed }: { reboot: () => Promise<void>
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   return (
-    <button
-      type="button"
-      className="ui-btn ui-btn--primary"
+    <Button
+      variant="primary"
       disabled={busy}
       onClick={async () => {
         setBusy(true);
@@ -139,6 +136,6 @@ export function RebootButton({ reboot, onFailed }: { reboot: () => Promise<void>
       }}
     >
       {busy ? t('setup.wizard.kiosk.rebooting') : t('setup.wizard.kiosk.reboot')}
-    </button>
+    </Button>
   );
 }

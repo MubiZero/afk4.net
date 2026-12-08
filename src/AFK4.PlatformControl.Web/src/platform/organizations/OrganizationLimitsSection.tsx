@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
 import type { OrganizationDetail, OrganizationLimits } from '@/api/types';
+import { Field, useToast } from '@afk4/ui/react';
 
 type Updater = Pick<OrganizationsApi, 'updateLimits'>;
 
@@ -57,10 +57,9 @@ export function OrganizationLimitsSection({ client, organization, onUpdated }: P
   }
 
   const field = (label: string, value: string, set: (v: string) => void) => (
-    <label className="ui-field">
-      <span>{label}</span>
+    <Field label={label}>
       <Input type="number" inputMode="numeric" min="0" step="1" aria-label={label} value={value} onChange={e => set(e.target.value)} />
-    </label>
+    </Field>
   );
 
   return (
@@ -69,8 +68,8 @@ export function OrganizationLimitsSection({ client, organization, onUpdated }: P
         {field(t('platform.organization.limitsForm.maxDevicesTotal'), maxDevicesTotal, setMaxDevicesTotal)}
         {field(t('platform.organization.limitsForm.maxBranches'), maxBranches, setMaxBranches)}
         {field(t('platform.organization.limitsForm.maxDevices'), maxDevices, setMaxDevices)}
-        {field(t('platform.organization.limitsForm.maxSessions'), maxSessions, setMaxSessions)}
-        {field(t('platform.organization.limitsForm.maxStaff'), maxStaff, setMaxStaff)}
+        {field(t('platform.limits.maxSessions'), maxSessions, setMaxSessions)}
+        {field(t('platform.limits.maxStaff'), maxStaff, setMaxStaff)}
         <div>
           <Button onClick={() => void submit()} disabled={pending}>{t('platform.organization.limitsForm.apply')}</Button>
         </div>

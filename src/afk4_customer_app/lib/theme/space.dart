@@ -11,6 +11,7 @@ abstract final class Space {
   static const double s5 = 20;
   static const double s6 = 24;
   static const double s8 = 32;
+  static const double s10 = 40;
 
   /// Поле экрана по бокам.
   static const double screen = s4;

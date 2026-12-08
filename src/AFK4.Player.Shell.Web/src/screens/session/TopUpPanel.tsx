@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useAttemptKey } from '@afk4/http';
 import { TopUpMethodNames, type BankPaymentStatusDto, type BankPaymentStatusName, type PlayerDashboardDto, type PlayerTopUpIntentDto, type PlayerTopUpMethodsDto } from '@afk4/contracts';
-import { useI18n, type MessageKey } from '@afk4/i18n';
-import { formatMoney, majorToMinor } from '@afk4/money';
+import { formatMinorUnits, useI18n, type MessageKey } from '@afk4/i18n';
+import { majorToMinor } from '@afk4/money';
+import { usePolling } from '@afk4/ui/react';
 import { CheckCircle2 } from 'lucide-react';
 import { getJson, postJson } from '../../api/playerApi';
-import { INTL_LOCALES } from '../../model/offers';
 import { BANK_POLL_MS, TOP_UP_PRESETS_MAJOR, outcomeOf, parseMajorAmount } from '../../model/topUp';
 import { topUpQrPayload } from '../../topUpQrPayload';
 import { AssistButton } from '../../ui/AssistButton';
 import { QrCode } from '../../ui/QrCode';
+import { Button } from '@afk4/ui/react';
 
 type Stage =
   | { kind: 'choose' }
@@ -34,7 +36,7 @@ export function TopUpPanel({
   /** Как часто спрашивать банк; тесты не ждут по три секунды на вопрос. */
   pollMs?: number;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const customId = useId();
   const [methods, setMethods] = useState<PlayerTopUpMethodsDto | null>(null);
   const [balance, setBalance] = useState<PlayerDashboardDto['walletBalance'] | null>(null);
@@ -42,14 +44,14 @@ export function TopUpPanel({
   const [custom, setCustom] = useState('');
   const [stage, setStage] = useState<Stage>({ kind: 'choose' });
   const [problem, setProblem] = useState<MessageKey | null>(null);
-  const idempotencyKey = useRef(crypto.randomUUID());
+  const attempt = useAttemptKey();
   // Родитель передаёт новый колбэк на каждой перерисовке — таймер опроса банка из-за этого
   // перезапускаться не должен.
   const onPaidRef = useRef(onPaid);
   onPaidRef.current = onPaid;
 
   const currency = balance?.currencyCode ?? 'TJS';
-  const money = (minorUnits: number) => formatMoney(minorUnits, currency, INTL_LOCALES[locale]);
+  const money = (minorUnits: number) => formatMinorUnits(minorUnits, currency);
 
   const loadBalance = useCallback(async () => {
     try {
@@ -69,48 +71,45 @@ export function TopUpPanel({
   }, [baseUrl, loadBalance]);
 
   const waiting = stage.kind === 'waiting' ? stage : null;
-  useEffect(() => {
+  usePolling(async () => {
     if (!waiting) return;
-    const timer = window.setInterval(async () => {
-      let payment: BankPaymentStatusName;
-      try {
-        payment = (await postJson<BankPaymentStatusDto>(
-          baseUrl, `/api/me/wallet/top-up-intents/${waiting.intent.paymentIntentId}/eskhata-status`, {})).payment;
-      } catch {
-        // Обрыв связи — «пока не знаем»: следующий вопрос через несколько секунд.
-        return;
-      }
-      const outcome = outcomeOf(payment, Date.now() - waiting.since, waiting.intent.amountMinorUnits);
-      if (!outcome) return;
-      if (outcome.kind === 'paid') {
-        setStage({ kind: 'paid', minorUnits: outcome.minorUnits });
-        idempotencyKey.current = crypto.randomUUID();
-        void loadBalance();
-        onPaidRef.current?.();
-      } else {
-        setProblem(outcome.key);
-        setStage({ kind: 'choose' });
-        idempotencyKey.current = crypto.randomUUID();
-      }
-    }, pollMs);
-    return () => window.clearInterval(timer);
-  }, [waiting, baseUrl, loadBalance, pollMs]);
+    let payment: BankPaymentStatusName;
+    try {
+      payment = (await postJson<BankPaymentStatusDto>(
+        baseUrl, `/api/me/wallet/top-up-intents/${waiting.intent.paymentIntentId}/eskhata-status`, {})).payment;
+    } catch {
+      // Обрыв связи — «пока не знаем»: следующий вопрос через несколько секунд.
+      return;
+    }
+    const outcome = outcomeOf(payment, Date.now() - waiting.since, waiting.intent.amountMinorUnits);
+    if (!outcome) return;
+    if (outcome.kind === 'paid') {
+      setStage({ kind: 'paid', minorUnits: outcome.minorUnits });
+      attempt.settle();
+      void loadBalance();
+      onPaidRef.current?.();
+    } else {
+      setProblem(outcome.key);
+      setStage({ kind: 'choose' });
+      attempt.settle();
+    }
+  }, pollMs, waiting !== null);
 
   const start = async () => {
     if (!amountMinor || stage.kind !== 'choose') return;
     setProblem(null);
     setStage({ kind: 'creating' });
     try {
+      const request = { amountMinorUnits: amountMinor, currencyCode: null, method: TopUpMethodNames.Eskhata };
       const intent = await postJson<PlayerTopUpIntentDto>(baseUrl, '/api/me/wallet/top-up-intent', {
-        amountMinorUnits: amountMinor,
-        currencyCode: null,
-        method: TopUpMethodNames.Eskhata,
-        idempotencyKey: idempotencyKey.current
+        ...request,
+        idempotencyKey: attempt.forSubject(request)
       });
       const qr = topUpQrPayload(intent);
       if (!qr) throw new Error('The bank gave nothing to scan.');
       setStage({ kind: 'waiting', intent, qr, since: Date.now() });
-    } catch {
+    } catch (reason) {
+      attempt.settle(reason);
       setProblem('playerShell.topUp.busy');
       setStage({ kind: 'choose' });
     }
@@ -133,8 +132,8 @@ export function TopUpPanel({
         {balance ? <p className="top-up__note">{t('playerShell.chooseTime.balance', { amount: money(balance.minorUnits) })}</p> : null}
         {/* Дело сделано — главная «Готово» возвращает к играм; пополнить ещё раз можно обводкой. */}
         <div className="top-up__done-actions">
-          <button type="button" className="ui-btn" onClick={() => setStage({ kind: 'choose' })}>{t('playerShell.topUp.again')}</button>
-          {onDone ? <button type="button" className="ui-btn ui-btn--primary" onClick={onDone}>{t('playerShell.topUp.done')}</button> : null}
+          <Button onClick={() => setStage({ kind: 'choose' })}>{t('playerShell.topUp.again')}</Button>
+          {onDone ? <Button variant="primary" onClick={onDone}>{t('playerShell.topUp.done')}</Button> : null}
         </div>
       </div>
     );
@@ -150,7 +149,7 @@ export function TopUpPanel({
           <p className="top-up__amount mono">{money(stage.intent.amountMinorUnits)}</p>
           <p>{t('playerShell.topUp.scan')}</p>
           <p className="top-up__waiting" role="status">{t('playerShell.topUp.waiting')}</p>
-          <button type="button" className="ui-btn" onClick={() => setStage({ kind: 'choose' })}>{t('playerShell.topUp.back')}</button>
+          <Button onClick={() => setStage({ kind: 'choose' })}>{t('playerShell.topUp.back')}</Button>
         </div>
       </div>
     );
@@ -196,13 +195,13 @@ export function TopUpPanel({
       {customInvalid ? <p className="banner banner--danger" role="alert">{t('playerShell.topUp.invalidAmount')}</p> : null}
       {problem ? <p className="banner banner--danger" role="alert">{t(problem)}</p> : null}
       <div className="top-up__action">
-        <button type="button" className="ui-btn ui-btn--primary" disabled={!amountMinor || stage.kind !== 'choose'} onClick={() => void start()}>
+        <Button variant="primary" disabled={!amountMinor || stage.kind !== 'choose'} onClick={() => void start()}>
           {stage.kind === 'creating'
             ? t('playerShell.topUp.creating')
             : amountMinor
               ? t('playerShell.topUp.pay', { amount: money(amountMinor) })
               : t('playerShell.topUp.pick')}
-        </button>
+        </Button>
       </div>
     </div>
   );

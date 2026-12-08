@@ -1,8 +1,8 @@
 import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from './operatorToast';
 import { PlatformApiError } from './platformApi';
+import { ToastProvider } from '@afk4/ui/react';
 
 const pendingRequest = {
   moneyActionRequestId: 'ma-1', organizationId: 'o', branchId: 'b1', shiftId: 'sh-1',
@@ -111,7 +111,7 @@ describe('ReviewWorkspace', () => {
   // Имена сотрудников — подпись к заявке, а не сама заявка. Их отказ не должен стирать очередь:
   // заявку можно проверить и по сумме с причиной, а кто её подал — видно по началу номера.
   it('отказ имён сотрудников не прячет очередь и повторяет только имена', async () => {
-    getStaffUsers.mockImplementationOnce(async () => { throw new PlatformApiError('boom', 500, 'Internal Server Error', ''); });
+    getStaffUsers.mockImplementationOnce(async () => { throw new PlatformApiError(500, 'boom'); });
     renderReview();
 
     expect(await screen.findByRole('row', { name: /Возврат.*120/ })).toBeInTheDocument();

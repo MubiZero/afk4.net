@@ -1,27 +1,17 @@
+import { createSessionStore } from '@afk4/ui/react';
 import type { OperatorAuthSession } from '../authClient';
 import type { StaffSignInResponse } from './staffAuthApi';
 
 const KEY = 'afk4.staff.session';
 
-export function readStoredSession(): OperatorAuthSession | null {
-  const raw = sessionStorage.getItem(KEY);
-  if (!raw) return null;
-  try {
-    const s = JSON.parse(raw) as OperatorAuthSession;
-    if (!s.accessToken || !s.organizationId) return null;
-    return s;
-  } catch {
-    return null;
-  }
-}
+const store = createSessionStore(KEY, (value): value is OperatorAuthSession => {
+  const session = value as Partial<OperatorAuthSession> | null;
+  return typeof session === 'object' && session !== null && !!session.accessToken && !!session.organizationId;
+});
 
-export function writeStoredSession(session: OperatorAuthSession): void {
-  sessionStorage.setItem(KEY, JSON.stringify(session));
-}
-
-export function clearStoredSession(): void {
-  sessionStorage.removeItem(KEY);
-}
+export const readStoredSession = () => store.read();
+export const writeStoredSession = (session: OperatorAuthSession) => store.write(session);
+export const clearStoredSession = () => store.clear();
 
 export function sessionFromSignInResponse(r: StaffSignInResponse): OperatorAuthSession {
   return {

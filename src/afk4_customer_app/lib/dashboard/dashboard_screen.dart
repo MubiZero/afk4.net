@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/idempotency.dart';
 import '../api/player_api_client.dart';
@@ -120,7 +121,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Timer? _poll;
   PlayerDashboardDto? _data;
   DateTime? _fetchedAt;
-  bool _failed = false;
+  Object? _failure;
 
   /// Сколько непрочитанного лежит в уведомлениях. Ноль — значка нет вовсе.
   int _unreadNotifications = 0;
@@ -317,7 +318,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       setState(() {
         _data = data;
         _fetchedAt = widget.clock();
-        _failed = false;
+        _failure = null;
         _stale = false;
       });
     } on PlayerApiException catch (error) {
@@ -326,7 +327,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       // баланс сообщением об ошибке. Ошибка видна, только пока показывать нечего — а когда
       // есть что показать, полоска сверху честно говорит, что цифры могли устареть.
       setState(() {
-        _failed = _data == null;
+        _failure = _data == null ? error : null;
         _stale = error.statusCode == null;
       });
     }
@@ -334,9 +335,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   /// null в списке возможностей — «считаем включённым», как и везде в приложении: спрятать
   /// заказ из-за сетевого сбоя значит соврать игроку, что клуб его не принимает.
-  bool get _shopEnabled => widget.features == null || widget.features!.contains(PlatformFeatureNames.playerShop);
+  bool get _shopEnabled =>
+      widget.features == null || widget.features!.contains(PlatformFeatureNames.playerShop);
 
-  bool get _loyaltyEnabled => widget.features == null || widget.features!.contains(PlatformFeatureNames.loyalty);
+  bool get _loyaltyEnabled =>
+      widget.features == null || widget.features!.contains(PlatformFeatureNames.loyalty);
 
   /// Одна дверь «Сесть за ПК»: код с монитора, дальше тариф на телефоне или вход на самом ПК.
   Future<void> _sitDown() async {
@@ -355,9 +358,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _openProgress() {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => ProgressScreen(api: widget.api)),
-    );
+    Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => ProgressScreen(api: widget.api)));
   }
 
   /// Пакеты. Возвращают true, если покупка состоялась: деньги ушли с кошелька, и баланс на
@@ -371,7 +374,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           api: widget.api,
           branchId: branchId,
           clock: widget.clock,
-          place: _place, placeLogoUrl: widget.organization.logoUrl,
+          place: _place,
+          placeLogoUrl: widget.organization.logoUrl,
         ),
       ),
     );
@@ -389,7 +393,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           api: widget.api,
           branchId: branchId,
           clock: widget.clock,
-          place: _place, placeLogoUrl: widget.organization.logoUrl,
+          place: _place,
+          placeLogoUrl: widget.organization.logoUrl,
         ),
       ),
     );
@@ -400,20 +405,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// Друзья. Личность, а не клуб: список одинаков в любом клубе сети, поэтому плитка есть
   /// всегда — как и «Стаж».
   void _openFriends() {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => FriendsScreen(api: widget.api)),
-    );
+    Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => FriendsScreen(api: widget.api)));
   }
 
   void _openReferral() {
     Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => ReferralScreen(api: widget.api, place: _place, placeLogoUrl: widget.organization.logoUrl)),
+      MaterialPageRoute(
+        builder: (_) => ReferralScreen(
+          api: widget.api,
+          place: _place,
+          placeLogoUrl: widget.organization.logoUrl,
+        ),
+      ),
     );
   }
 
   void _openLoyalty() {
     Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => LoyaltyScreen(api: widget.api, place: _place, placeLogoUrl: widget.organization.logoUrl)),
+      MaterialPageRoute(
+        builder: (_) => LoyaltyScreen(
+          api: widget.api,
+          place: _place,
+          placeLogoUrl: widget.organization.logoUrl,
+        ),
+      ),
     );
   }
 
@@ -477,7 +494,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// раньше» и «мне вернули столько-то» это одно событие.
   Future<void> _endSession(ActiveSessionDto session) async {
     final l = L.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     // Сколько вернётся — до «Закончить», а не после: сервер считает это тем же расчётом, что и сам
     // ранний выход. Не ответил — диалог говорит общее правило, а не выдуманную сумму.
     PlayerEndQuoteDto? quote;
@@ -490,7 +507,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final quoteLine = switch (quote) {
       null => null,
       PlayerEndQuoteDto(:final refund) when refund.minorUnits > 0 =>
-        l.customerSessionEndQuoteRefund(formatMoney(refund.minorUnits, refund.currencyCode, locale: locale)),
+        l.customerSessionEndQuoteRefund(refund.format(locale)),
       PlayerEndQuoteDto(:final packageMinutesReturned) when packageMinutesReturned > 0 =>
         l.customerSessionEndQuotePackage(formatDurationMinutes(l, packageMinutesReturned)),
       _ => l.customerSessionEndQuoteNothing,
@@ -498,7 +515,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final confirmed = await confirmAction(
       context,
       title: l.customerSessionEndTitle,
-      body: quoteLine == null ? l.customerSessionEndBody : '${l.customerSessionEndBody}\n\n$quoteLine',
+      body: quoteLine == null
+          ? l.customerSessionEndBody
+          : '${l.customerSessionEndBody}\n\n$quoteLine',
       cancelLabel: l.customerSessionEndCancel,
       confirmLabel: l.customerSessionEndConfirm,
     );
@@ -512,10 +531,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _endAttempt.done();
       if (!mounted) return;
       unawaited(HapticFeedback.lightImpact());
-      showToast(context, ended.refunded.minorUnits > 0
-            ? l.customerSessionEndRefunded(
-                formatMoney(ended.refunded.minorUnits, ended.refunded.currencyCode, locale: locale))
-            : l.customerSessionEndNoRefund);
+      showToast(
+        context,
+        ended.refunded.minorUnits > 0
+            ? l.customerSessionEndRefunded(ended.refunded.format(locale))
+            : l.customerSessionEndNoRefund,
+      );
     } catch (_) {
       if (!mounted) return;
       showToast(context, l.customerSessionEndFailed);
@@ -524,62 +545,58 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   List<QuickAction> _actions(L l, PlayerDashboardDto data) => [
-        if (widget.onOpenReservations != null)
-          QuickAction(
-            icon: Icons.event_outlined,
-            label: l.customerActionsBook,
-            onOpen: widget.onOpenReservations!,
-          ),
-        // Меню смотрят и до игры — тогда оно плиткой. Во время сессии «Заказать еду» уже стоит в
-        // её карточке, и вторая такая же дверь ниже только отнимала место у остальных.
-        if (_shopEnabled && data.activeSession == null)
-          QuickAction(
-            icon: Icons.local_cafe_outlined,
-            label: l.customerActionsOrder,
-            onOpen: _openShop,
-          ),
-        // Пакет часов — предоплата вперёд, самая доходная плитка для клуба. Показывается,
-        // только когда прайс клуба их действительно содержит.
-        if (_hasPackages && _branchId != null)
-          QuickAction(
-            icon: Icons.confirmation_number_outlined,
-            label: l.customerPackagesTitle,
-            onOpen: _openPackages,
-          ),
-        if (_loyaltyEnabled)
-          QuickAction(
-            icon: Icons.savings_outlined,
-            label: l.customerLoyaltyTitle,
-            onOpen: _openLoyalty,
-          ),
-        if (_referralEnabled)
-          QuickAction(
-            icon: Icons.group_add_outlined,
-            label: l.customerReferralTitle,
-            onOpen: _openReferral,
-          ),
-        // События показываются, только когда клуб что-то запланировал: пустое расписание —
-        // такой же тупик, как список пакетов у клуба без пакетов.
-        if (_hasEvents && _branchId != null)
-          QuickAction(
-            icon: Icons.emoji_events_outlined,
-            label: l.customerEventsTitle,
-            onOpen: _openEvents,
-          ),
-        // Стаж есть у любого игрока и не зависит от возможностей клуба: он считается из
-        // визитов, которые уже случились.
-        QuickAction(
-          icon: Icons.military_tech_outlined,
-          label: l.customerProgressTitle,
-          onOpen: _openProgress,
-        ),
-        // Друзья тоже не зависят от клуба: они принадлежат человеку.
-        QuickAction(
-          icon: Icons.people_outline,
-          label: l.customerFriendsTitle,
-          onOpen: _openFriends,
-        ),
-      ];
+    if (widget.onOpenReservations != null)
+      QuickAction(
+        icon: Icons.event_outlined,
+        label: l.customerActionsBook,
+        onOpen: widget.onOpenReservations!,
+      ),
+    // Меню смотрят и до игры — тогда оно плиткой. Во время сессии «Заказать еду» уже стоит в
+    // её карточке, и вторая такая же дверь ниже только отнимала место у остальных.
+    if (_shopEnabled && data.activeSession == null)
+      QuickAction(
+        icon: Icons.local_cafe_outlined,
+        label: l.customerActionsOrder,
+        onOpen: _openShop,
+      ),
+    // Пакет часов — предоплата вперёд, самая доходная плитка для клуба. Показывается,
+    // только когда прайс клуба их действительно содержит.
+    if (_hasPackages && _branchId != null)
+      QuickAction(
+        icon: Icons.confirmation_number_outlined,
+        label: l.customerPackagesTitle,
+        onOpen: _openPackages,
+      ),
+    if (_loyaltyEnabled)
+      QuickAction(
+        icon: Icons.savings_outlined,
+        label: l.customerLoyaltyTitle,
+        onOpen: _openLoyalty,
+      ),
+    if (_referralEnabled)
+      QuickAction(
+        icon: Icons.group_add_outlined,
+        label: l.customerReferralTitle,
+        onOpen: _openReferral,
+      ),
+    // События показываются, только когда клуб что-то запланировал: пустое расписание —
+    // такой же тупик, как список пакетов у клуба без пакетов.
+    if (_hasEvents && _branchId != null)
+      QuickAction(
+        icon: Icons.emoji_events_outlined,
+        label: l.customerEventsTitle,
+        onOpen: _openEvents,
+      ),
+    // Стаж есть у любого игрока и не зависит от возможностей клуба: он считается из
+    // визитов, которые уже случились.
+    QuickAction(
+      icon: Icons.military_tech_outlined,
+      label: l.customerProgressTitle,
+      onOpen: _openProgress,
+    ),
+    // Друзья тоже не зависят от клуба: они принадлежат человеку.
+    QuickAction(icon: Icons.people_outline, label: l.customerFriendsTitle, onOpen: _openFriends),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -624,8 +641,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
               // новостей — сервер отвечает на них только своим игрокам.
               if (!widget.accountOpen)
                 NewClubNote(onOpenWallet: widget.onOpenWallet)
-              else if (data == null && _failed)
-                LoadFailure(message: l.customerDashboardLoadError, onRetry: _refresh)
+              else if (data == null && _failure != null)
+                LoadFailure.fromError(
+                  _failure,
+                  message: l.customerDashboardLoadError,
+                  onRetry: _refresh,
+                )
               else if (data == null)
                 Semantics(label: l.a11yLoadingDashboard, child: const _DashboardSkeleton())
               else ...[
@@ -682,20 +703,20 @@ class _DashboardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Column(
+    children: [
+      SkeletonBox(height: 72),
+      SizedBox(height: Space.s3),
+      SkeletonBox(height: 168, radius: AppTheme.radiusCard),
+      SizedBox(height: Space.s4),
+      Row(
         children: [
-          SkeletonBox(height: 72),
-          SizedBox(height: Space.s3),
-          SkeletonBox(height: 168, radius: AppTheme.radiusCard),
-          SizedBox(height: Space.s4),
-          Row(
-            children: [
-              Expanded(child: SkeletonBox(height: 88)),
-              SizedBox(width: Space.s3),
-              Expanded(child: SkeletonBox(height: 88)),
-            ],
-          ),
+          Expanded(child: SkeletonBox(height: 88)),
+          SizedBox(width: Space.s3),
+          Expanded(child: SkeletonBox(height: 88)),
         ],
-      );
+      ),
+    ],
+  );
 }
 
 /// Строка баланса. Деньги стоят первыми и ведут в свой раздел: «сколько у меня» — первый
@@ -720,7 +741,7 @@ class _BalanceStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return Pressable(
       onPressed: onOpen,
@@ -733,8 +754,11 @@ class _BalanceStrip extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.account_balance_wallet_outlined,
-                size: IconSize.lg, color: theme.colorScheme.primary),
+            Icon(
+              Icons.account_balance_wallet_outlined,
+              size: IconSize.lg,
+              color: theme.colorScheme.primary,
+            ),
             const SizedBox(width: Space.s3),
             Expanded(
               child: Column(
@@ -743,26 +767,25 @@ class _BalanceStrip extends StatelessWidget {
                 children: [
                   Text(
                     l.customerDashboardBalance,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                  Text(
-                    formatMoney(balance.minorUnits, balance.currencyCode, locale: locale),
-                    style: theme.textTheme.titleLarge,
-                  ),
+                  Text(balance.format(locale), style: theme.textTheme.titleLarge),
                   if (held.minorUnits > 0)
                     Text(
                       '${l.customerWalletHeld}: '
-                      '${formatMoney(held.minorUnits, held.currencyCode, locale: locale)}',
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      '${held.format(locale)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   // Долг показывается, только когда он есть: строка «Долг: 0» на главной
                   // пугает зря.
                   if (debt.minorUnits > 0)
                     Text(
                       '${l.customerDashboardDebt}: '
-                      '${formatMoney(debt.minorUnits, debt.currencyCode, locale: locale)}',
+                      '${debt.format(locale)}',
                       style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
                     ),
                 ],
@@ -791,11 +814,15 @@ class _StaleBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s2),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
       ),
       child: Row(
         children: [
-          Icon(Icons.cloud_off_outlined, size: IconSize.md, color: theme.colorScheme.onSurfaceVariant),
+          Icon(
+            Icons.cloud_off_outlined,
+            size: IconSize.md,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
           const SizedBox(width: Space.s2),
           Expanded(
             child: Text(
@@ -838,7 +865,11 @@ class _StartPlayingCard extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: theme.colorScheme.primary.withValues(alpha: AppTheme.softTintAlpha),
               ),
-              child: Icon(Icons.sports_esports_outlined, color: theme.colorScheme.primary, size: IconSize.xl),
+              child: Icon(
+                Icons.sports_esports_outlined,
+                color: theme.colorScheme.primary,
+                size: IconSize.xl,
+              ),
             ),
             const SizedBox(height: Space.s3),
             Text(
@@ -850,7 +881,9 @@ class _StartPlayingCard extends StatelessWidget {
             Text(
               l.customerPlayStartHint,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: Space.s4),
             PrimaryButton(

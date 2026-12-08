@@ -77,7 +77,7 @@ class WalletScreen extends StatefulWidget {
 
 class _WalletScreenState extends State<WalletScreen> {
   PlayerDashboardDto? _data;
-  bool _failed = false;
+  Object? _failure;
 
   @override
   void initState() {
@@ -106,21 +106,22 @@ class _WalletScreenState extends State<WalletScreen> {
       if (mounted) {
         setState(() {
           _data = data;
-          _failed = false;
+          _failure = null;
         });
       }
-    } on PlayerApiException {
+    } on PlayerApiException catch (error) {
       // Показанный остаток не стирается сбоем сети: цифра с прошлого удачного ответа полезнее
       // пустого места. А вот вечно мерцающий скелет на её месте — обещание карточки, которая
       // уже не придёт, поэтому вместо него встаёт строка с повтором. Списки под ней сообщают
       // о своих ошибках сами.
-      if (mounted) setState(() => _failed = _data == null);
+      if (mounted) setState(() => _failure = _data == null ? error : null);
     }
   }
 
   /// Список возможностей не загрузился (`null`) — считаем пополнение включённым: право на
   /// запись всё равно проверяет сервер, а спрятанная из-за сбоя кнопка выглядит как поломка.
-  bool get _topUpEnabled => widget.features == null || widget.features!.contains(PlatformFeatureNames.onlineTopUp);
+  bool get _topUpEnabled =>
+      widget.features == null || widget.features!.contains(PlatformFeatureNames.onlineTopUp);
 
   /// Первое пополнение в клубе: счёта ещё нет, поэтому ни остатка, ни прошлых заявок здесь
   /// не бывает — только сумма и зал, в котором клуб заведёт кошелёк.
@@ -165,24 +166,28 @@ class _WalletScreenState extends State<WalletScreen> {
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s4),
-              sliver: SliverList.list(children: [
-                const NewClubNote(),
-                if (_topUpEnabled && widget.phoneVerified) ...[
-                  const SizedBox(height: Space.s4),
-                  PrimaryButton(action: AppAction(l.customerWalletTopUp, _openFirstTopUp, icon: Icons.add)),
-                ]
-                // Тупик: в клубе, где счёта ещё нет, гейт с подтверждением жил только внутри
-                // карточки кошелька — то есть у тех, у кого счёт уже открыт. Новичок с
-                // неподтверждённым номером видел два абзаца текста и ни одной кнопки.
-                else if (_topUpEnabled) ...[
-                  const SizedBox(height: Space.s4),
-                  VerifyPhoneGate(
-                    api: widget.api,
-                    explanation: l.customerWalletGate,
-                    onVerified: widget.onPhoneVerified,
-                  ),
+              sliver: SliverList.list(
+                children: [
+                  const NewClubNote(),
+                  if (_topUpEnabled && widget.phoneVerified) ...[
+                    const SizedBox(height: Space.s4),
+                    PrimaryButton(
+                      action: AppAction(l.customerWalletTopUp, _openFirstTopUp, icon: Icons.add),
+                    ),
+                  ]
+                  // Тупик: в клубе, где счёта ещё нет, гейт с подтверждением жил только внутри
+                  // карточки кошелька — то есть у тех, у кого счёт уже открыт. Новичок с
+                  // неподтверждённым номером видел два абзаца текста и ни одной кнопки.
+                  else if (_topUpEnabled) ...[
+                    const SizedBox(height: Space.s4),
+                    VerifyPhoneGate(
+                      api: widget.api,
+                      explanation: l.customerWalletGate,
+                      onVerified: widget.onPhoneVerified,
+                    ),
+                  ],
                 ],
-              ]),
+              ),
             ),
           ],
         ),
@@ -203,10 +208,14 @@ class _WalletScreenState extends State<WalletScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s4),
-                child: data == null && _failed
+                child: data == null && _failure != null
                     // Своя ошибка и свой повтор: списки трат под ней живут отдельно и сбоем
                     // баланса не затрагиваются.
-                    ? LoadFailure(message: l.customerDashboardLoadError, onRetry: _load)
+                    ? LoadFailure.fromError(
+                        _failure,
+                        message: l.customerDashboardLoadError,
+                        onRetry: _load,
+                      )
                     : data == null
                     ? const SkeletonBox(height: 188, radius: AppTheme.radiusCard)
                     : WalletCard(

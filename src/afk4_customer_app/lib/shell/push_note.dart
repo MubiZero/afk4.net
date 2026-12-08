@@ -27,8 +27,7 @@ class PushNote extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(Space.s5, Space.s3, Space.s2, Space.s3),
       content: Text(
         text,
-        style: theme.textTheme.bodyMedium
-            ?.copyWith(color: theme.colorScheme.onSecondaryContainer),
+        style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSecondaryContainer),
       ),
       actions: [
         if (onOpen != null)
@@ -36,9 +35,7 @@ class PushNote extends StatelessWidget {
             onPressed: onOpen,
             // Полоса залита подсветкой акцента, и сам акцент на ней не читается: в
             // светлой теме фирменный зелёный давал 3,9:1. Текст на подложке — её пара.
-            style: TextButton.styleFrom(
-              foregroundColor: theme.colorScheme.onSecondaryContainer,
-            ),
+            style: TextButton.styleFrom(foregroundColor: theme.colorScheme.onSecondaryContainer),
             child: Text(L.of(context).customerPushOpen),
           ),
         IconButton(

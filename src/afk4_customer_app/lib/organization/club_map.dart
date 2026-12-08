@@ -8,6 +8,9 @@ import '../theme/app_theme.dart';
 import 'organization.dart';
 import '../theme/space.dart';
 
+/// Поля кадра карты. Снизу больше: там подсказка с авторством карты, и точка под ней не нажимается.
+const _fitPadding = EdgeInsets.fromLTRB(48, 48, 48, 88);
+
 /// Карта клубов. Список отвечает «какие клубы есть», карта — «какой из них рядом», и второй
 /// вопрос игрок задаёт чаще: до клуба надо доехать.
 ///
@@ -20,10 +23,10 @@ class ClubMap extends StatelessWidget {
   final ValueChanged<Organization> onSelected;
 
   List<(Organization, ClubPlace)> get _points => [
-        for (final club in clubs)
-          for (final place in club.places)
-            if (place.hasPoint) (club, place),
-      ];
+    for (final club in clubs)
+      for (final place in club.places)
+        if (place.hasPoint) (club, place),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -38,12 +41,18 @@ class ClubMap extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.map_outlined, size: IconSize.state, color: theme.colorScheme.onSurfaceVariant),
+              Icon(
+                Icons.map_outlined,
+                size: IconSize.state,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
               const SizedBox(height: Space.s3),
               Text(
                 l.customerClubPickerMapEmpty,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -54,7 +63,7 @@ class ClubMap extends StatelessWidget {
     return Semantics(
       label: l.a11yClubMap,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMedia),
         child: Stack(
           children: [
             FlutterMap(
@@ -71,13 +80,16 @@ class ClubMap extends StatelessWidget {
                   ]),
                   // Снизу запас больше: там лежит подсказка с авторством карты, и точка,
                   // попавшая под неё, не нажимается.
-                  padding: const EdgeInsets.fromLTRB(48, 48, 48, 88),
+                  padding: _fitPadding,
                   maxZoom: 15,
                 ),
                 interactionOptions: const InteractionOptions(
                   // Вращение выключено: на карте города оно только сбивает, а вернуть север
                   // на место игроку нечем.
-                  flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag | InteractiveFlag.doubleTapZoom,
+                  flags:
+                      InteractiveFlag.pinchZoom |
+                      InteractiveFlag.drag |
+                      InteractiveFlag.doubleTapZoom,
                 ),
               ),
               children: [
@@ -112,7 +124,6 @@ class ClubMap extends StatelessWidget {
       ),
     );
   }
-
 }
 
 /// Точка клуба. Подпись рядом с точкой не рисуем: на карте города подписи налезают друг на
@@ -152,7 +163,11 @@ class _Pin extends StatelessWidget {
                 ),
               ],
             ),
-            child: Icon(Icons.sports_esports, size: IconSize.md, color: theme.colorScheme.onPrimary),
+            child: Icon(
+              Icons.sports_esports,
+              size: IconSize.md,
+              color: theme.colorScheme.onPrimary,
+            ),
           ),
         ),
       ),
@@ -171,20 +186,20 @@ class _MapFooter extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface.withValues(alpha: 0.86),
-        borderRadius: BorderRadius.circular(12),
+        color: theme.colorScheme.surface.withValues(alpha: AppTheme.panelAlpha),
+        borderRadius: BorderRadius.circular(AppTheme.radiusTile),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s2),
         child: Row(
           children: [
-            Expanded(
-              child: Text(hint, style: theme.textTheme.labelMedium),
-            ),
+            Expanded(child: Text(hint, style: theme.textTheme.labelMedium)),
             // Авторство карты. Требование лицензии OpenStreetMap, а не украшение.
             Text(
               '© OpenStreetMap',
-              style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),

@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
 import '../api/player_api_client.dart';
@@ -22,6 +22,9 @@ import '../shell/skeleton.dart';
 import '../theme/space.dart';
 import '../shell/status_badge.dart';
 import '../shell/api_error_text.dart';
+
+/// Высота плавающей кнопки с запасом: столько списку добавляется снизу.
+const _floatingButtonClearance = 72.0;
 
 /// Что не так со временем — до отправки. Сервер проверяет то же самое, но отвечает общей
 /// ошибкой, а игроку нужно знать, какое из двух полей чинить. null — всё в порядке.
@@ -89,7 +92,7 @@ enum _Load { loading, failed, ready }
 
 class _ReservationsScreenState extends State<ReservationsScreen> {
   _Load _state = _Load.loading;
-  bool _offline = false;
+  Object? _failure;
   List<PlayerReservationDto> _reservations = const [];
 
   /// Как часто перерисовывается обратный отсчёт у заявки, ждущей ответа. Минута — шаг, в
@@ -132,7 +135,9 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
 
   /// Отсчёт тикает, только пока есть чему тикать: у экрана без заявок в ожидании таймера нет.
   void _syncCountdown() {
-    final waiting = _reservations.any((r) => r.state == ReservationStateNames.pending && r.respondByUtc != null);
+    final waiting = _reservations.any(
+      (r) => r.state == ReservationStateNames.pending && r.respondByUtc != null,
+    );
     if (waiting && _countdown == null) {
       _countdown = Timer.periodic(_countdownTick, (_) {
         if (mounted) setState(() {});
@@ -168,7 +173,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       // Пустой список вместо ошибки — враньё: «броней нет» и «мы их не увидели» это разные
       // вещи, и на первом игрок спокойно уйдёт мимо своей брони.
       setState(() {
-        _offline = error.isOffline;
+        _failure = error;
         _state = _Load.failed;
       });
     }
@@ -198,13 +203,14 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
 
   Future<void> _cancel(ReservationEntry entry) async {
     final l = L.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final reservation = entry.first;
     final confirmed = await confirmAction(
       context,
       title: l.customerReservationsCancelConfirm,
       // Какую именно бронь отменяем: при двух бронях безымянный вопрос ничего не значит.
-      body: '${entry.isCompany ? l.customerReservationsCompanySeats(entry.seatCount) : reservation.seatName ?? l.customerReservationsNoSeat}\n'
+      body:
+          '${entry.isCompany ? l.customerReservationsCompanySeats(entry.seatCount) : reservation.seatName ?? l.customerReservationsNoSeat}\n'
           '${formatTimeRange(l, reservation.startsAtUtc, reservation.endsAtUtc, locale, now: widget.clock())}',
       cancelLabel: l.customerReservationsCancelKeep,
       confirmLabel: l.customerReservationsCancelAction,
@@ -227,9 +233,17 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     } on PlayerApiException catch (error) {
       if (!mounted) return;
       // Бронь, которую уже отменили или чьё время началось, отменить нельзя — повторять нечего.
-      showToast(context, error.describe(l,
-          statuses: {404: l.customerReservationsCancelErrGone, 400: l.customerReservationsCancelErrGone},
-          fallback: l.customerReservationsCancelError));
+      showToast(
+        context,
+        error.describe(
+          l,
+          statuses: {
+            404: l.customerReservationsCancelErrGone,
+            400: l.customerReservationsCancelErrGone,
+          },
+          fallback: l.customerReservationsCancelError,
+        ),
+      );
       await _refresh();
     } finally {
       if (mounted) setState(() => _busyId = null);
@@ -263,7 +277,10 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       // Занятый слот — не поломка, а «выберите другое время»: это разные надписи. Остальные
       // причины сервер тоже называет, и каждая требует своего: пополнить, взять другое время,
       // перестать переносить то, что уже нельзя.
-      showToast(context, error.describe(l,
+      showToast(
+        context,
+        error.describe(
+          l,
           codes: {
             BillingErrorCodeNames.insufficientFunds: l.customerReservationsNoFunds,
             TariffErrorCodeNames.outsideItsHours: l.customerTariffOutsideHours,
@@ -273,12 +290,13 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
             404: l.customerReservationsMoveErrGone,
             400: l.customerReservationsMoveErrGone,
           },
-          fallback: l.customerReservationsMoveError));
+          fallback: l.customerReservationsMoveError,
+        ),
+      );
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -305,83 +323,92 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
           padding: sectionPadding,
           sliver: SliverList.list(
             children: [
-            if (!widget.bookingEnabled) ...[
-              Text(
-                l.customerReservationsRuleOff,
-                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: Space.s4),
-            ] else if (!widget.phoneVerified) ...[
-              _gate(l, theme),
-              const SizedBox(height: Space.s4),
-            ],
-            switch (_state) {
-              _Load.loading => ListSkeleton(rows: 2, rowHeight: 120, label: l.a11yLoadingReservations),
-              _Load.failed => _offline
-                  ? LoadFailure.offline(message: l.customerErrorOffline, onRetry: _refresh)
-                  : LoadFailure(message: l.customerReservationsLoadError, onRetry: _refresh),
-              // Пустой раздел объясняет, зачем он нужен, а не сообщает о пустоте: серая
-              // строка «броней пока нет» не отвечает на вопрос, что здесь делать.
-              _Load.ready when _reservations.isEmpty => EmptyState(
+              if (!widget.bookingEnabled) ...[
+                Text(
+                  l.customerReservationsRuleOff,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: Space.s4),
+              ] else if (!widget.phoneVerified) ...[
+                _gate(l, theme),
+                const SizedBox(height: Space.s4),
+              ],
+              switch (_state) {
+                _Load.loading => ListSkeleton(
+                  rows: 2,
+                  rowHeight: 120,
+                  label: l.a11yLoadingReservations,
+                ),
+                _Load.failed => LoadFailure.fromError(
+                  _failure,
+                  message: l.customerReservationsLoadError,
+                  onRetry: _refresh,
+                ),
+                // Пустой раздел объясняет, зачем он нужен, а не сообщает о пустоте: серая
+                // строка «броней пока нет» не отвечает на вопрос, что здесь делать.
+                _Load.ready when _reservations.isEmpty => EmptyState(
                   icon: Icons.event_available_outlined,
                   title: l.customerReservationsNone,
                   hint: l.customerReservationsNoneHint,
                 ),
-              // Карточки живут отдельным списком ниже: строить их разом значит собрать
-              // за один кадр всё, что игрок забронировал за годы.
-              _Load.ready => const SizedBox.shrink(),
-            },
+                // Карточки живут отдельным списком ниже: строить их разом значит собрать
+                // за один кадр всё, что игрок забронировал за годы.
+                _Load.ready => const SizedBox.shrink(),
+              },
             ],
           ),
         ),
         if (_state == _Load.ready)
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: Space.s4),
-            sliver: Builder(builder: (context) {
-              final entries = groupReservations(_reservations);
-              return SliverList.builder(
-                itemCount: entries.length,
-                itemBuilder: (context, index) {
-                  final entry = entries[index];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: Space.s3),
-                    child: _ReservationCard(
-                      entry: entry,
-                      now: widget.clock(),
-                      busy: _busyId == entry.first.reservationId,
-                      onCancel: () => _cancel(entry),
-                      onMove: entry.isCompany ? null : () => _move(entry),
-                    ),
-                  );
-                },
-              );
-            }),
+            sliver: Builder(
+              builder: (context) {
+                final entries = groupReservations(_reservations);
+                return SliverList.builder(
+                  itemCount: entries.length,
+                  itemBuilder: (context, index) {
+                    final entry = entries[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: Space.s3),
+                      child: _ReservationCard(
+                        entry: entry,
+                        now: widget.clock(),
+                        busy: _busyId == entry.first.reservationId,
+                        onCancel: () => _cancel(entry),
+                        onMove: entry.isCompany ? null : () => _move(entry),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
           ),
         // Плавающая кнопка «Забронировать» перекрывает последнюю карточку списка —
         // место под ней освобождается заранее.
-        const SliverToBoxAdapter(child: SizedBox(height: 72)),
+        const SliverToBoxAdapter(child: SizedBox(height: _floatingButtonClearance)),
       ],
     );
   }
 
   /// Гейт с выходом: объяснение и кнопка, а не тупик с отсылкой к администратору.
   Widget _gate(L l, ThemeData theme) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(Space.s4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l.customerReservationsGate,
-                style:
-                    theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: Space.s3),
-              SecondaryButton(action: AppAction(l.customerWalletGateAction, _verifyPhone)),
-            ],
+    child: Padding(
+      padding: const EdgeInsets.all(Space.s4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l.customerReservationsGate,
+            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
-        ),
-      );
+          const SizedBox(height: Space.s3),
+          SecondaryButton(action: AppAction(l.customerWalletGateAction, _verifyPhone)),
+        ],
+      ),
+    ),
+  );
 
   Future<void> _verifyPhone() async {
     final l = L.of(context);
@@ -414,11 +441,14 @@ class ReservationEntry {
 
   /// Места, которые ещё в силе. Отменённые из счёта уходят: «4 места» рядом с двумя
   /// отменёнными — это неправда о брони.
-  List<PlayerReservationDto> get live =>
-      reservations
-          .where((r) =>
-              r.state != ReservationStateNames.cancelled && r.state != ReservationStateNames.noShow && r.state != ReservationStateNames.rejected)
-          .toList();
+  List<PlayerReservationDto> get live => reservations
+      .where(
+        (r) =>
+            r.state != ReservationStateNames.cancelled &&
+            r.state != ReservationStateNames.noShow &&
+            r.state != ReservationStateNames.rejected,
+      )
+      .toList();
 
   int get seatCount => live.isNotEmpty ? live.length : reservations.length;
 
@@ -442,7 +472,10 @@ class ReservationEntry {
   /// отклонённой и уже отыгранной держать нечего — там сумма просто цена вечера.
   bool get holdsMoney =>
       live.isNotEmpty &&
-      live.every((r) => r.state == ReservationStateNames.pending || r.state == ReservationStateNames.confirmed);
+      live.every(
+        (r) =>
+            r.state == ReservationStateNames.pending || r.state == ReservationStateNames.confirmed,
+      );
 }
 
 /// Собирает брони в строки списка: компании — под своим идентификатором группы, одиночные —
@@ -495,21 +528,21 @@ class _ReservationCard extends StatelessWidget {
   /// Состояние словами. Незнакомое приходит с сервера как есть — лучше сырой код, чем
   /// уверенное враньё про «подтверждена».
   String _stateLabel(L l) => switch (entry.state) {
-        ReservationStateNames.pending => l.customerReservationsStatePending,
-        ReservationStateNames.confirmed => l.customerReservationsStateConfirmed,
-        ReservationStateNames.seated => l.customerReservationsStateSeated,
-        ReservationStateNames.cancelled => l.customerReservationsStateCancelled,
-        ReservationStateNames.noShow => l.customerReservationsStateNoShow,
-        ReservationStateNames.rejected => l.customerReservationsStateRejected,
-        _ => reservation.state,
-      };
+    ReservationStateNames.pending => l.customerReservationsStatePending,
+    ReservationStateNames.confirmed => l.customerReservationsStateConfirmed,
+    ReservationStateNames.seated => l.customerReservationsStateSeated,
+    ReservationStateNames.cancelled => l.customerReservationsStateCancelled,
+    ReservationStateNames.noShow => l.customerReservationsStateNoShow,
+    ReservationStateNames.rejected => l.customerReservationsStateRejected,
+    _ => reservation.state,
+  };
 
   StatusTone get _stateTone => switch (entry.state) {
-        ReservationStateNames.pending => StatusTone.waiting,
-        ReservationStateNames.confirmed || ReservationStateNames.seated => StatusTone.positive,
-        ReservationStateNames.rejected || ReservationStateNames.noShow => StatusTone.negative,
-        _ => StatusTone.neutral,
-      };
+    ReservationStateNames.pending => StatusTone.waiting,
+    ReservationStateNames.confirmed || ReservationStateNames.seated => StatusTone.positive,
+    ReservationStateNames.rejected || ReservationStateNames.noShow => StatusTone.negative,
+    _ => StatusTone.neutral,
+  };
 
   /// Почему клуб отказал — словами, а не кодом состояния. Причина приходит кодом из общего
   /// справочника: текст на языке стойки игроку не помог бы, а перевод у кода свой на каждый язык.
@@ -538,8 +571,7 @@ class _ReservationCard extends StatelessWidget {
       for (final line in lines)
         Text(
           line,
-          style: theme.textTheme.bodyMedium
-              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
     ];
   }
@@ -568,7 +600,7 @@ class _ReservationCard extends StatelessWidget {
     final remaining = minutes < 1
         ? l.customerReservationsRespondSoon
         : l.customerReservationsRespondLeft(formatDurationMinutes(l, minutes));
-    final at = DateFormat.Hm(dateLocale(locale)).format(respondBy.toLocal());
+    final at = formatTimeOfDay(respondBy, locale);
 
     return [
       const SizedBox(height: Space.s1),
@@ -583,7 +615,7 @@ class _ReservationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return Card(
       child: Padding(
@@ -610,8 +642,9 @@ class _ReservationCard extends StatelessWidget {
             const SizedBox(height: Space.s1),
             Text(
               formatTimeRange(l, reservation.startsAtUtc, reservation.endsAtUtc, locale, now: now),
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             ..._respondBy(l, theme, locale),
             ..._rejection(l, theme),
@@ -641,9 +674,11 @@ class _ReservationCard extends StatelessWidget {
                   TextButton(
                     onPressed: busy ? null : onCancel,
                     style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
-                    child: Text(entry.isCompany
-                        ? l.customerReservationsCancelCompany
-                        : l.customerReservationsCancel),
+                    child: Text(
+                      entry.isCompany
+                          ? l.customerReservationsCancelCompany
+                          : l.customerReservationsCancel,
+                    ),
                   ),
                 ],
               ),
@@ -653,7 +688,6 @@ class _ReservationCard extends StatelessWidget {
     );
   }
 }
-
 
 /// Лист переноса: один выбор времени и одна кнопка. Места и длительности здесь нет намеренно —
 /// «перенести» отвечает на вопрос «когда», а не «как теперь».

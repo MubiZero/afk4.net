@@ -1,8 +1,7 @@
-import { Dialog } from '@/components/ui/dialog';
 import { OrganizationPlanCodeNames, PlatformFeatureNames } from '@afk4/contracts';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Field, Switch } from '@afk4/ui/react';
+import { Field, Switch, Dialog } from '@afk4/ui/react';
 import { Select, useBlockedReason } from '@afk4/ui/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { minorToMajor, majorToMinor } from '@/lib/money';
@@ -43,7 +42,7 @@ export function PlanFormDialog({ open, mode, form, pending, onChange, onSubmit, 
     <Dialog
       open={open}
       title={mode === 'create' ? t('platform.billing.planForm.createTitle') : t('platform.billing.planForm.editTitle')}
-      description={t('platform.billing.planForm.description')}
+      subtitle={t('platform.billing.planForm.description')}
       onClose={() => onOpenChange(false)}
       footer={
         <>
@@ -103,8 +102,8 @@ export function PlanFormDialog({ open, mode, form, pending, onChange, onSubmit, 
         <div className="mgmt-form-grid">
           {numberField('plan-max-branches', t('platform.billing.planForm.maxBranches'), form.maxBranches, next => onChange({ ...form, maxBranches: next }))}
           {numberField('plan-max-devices', t('platform.billing.planForm.maxDevices'), form.maxDevicesPerBranch, next => onChange({ ...form, maxDevicesPerBranch: next }))}
-          {numberField('plan-max-sessions', t('platform.billing.planForm.maxSessions'), form.maxConcurrentSessions, next => onChange({ ...form, maxConcurrentSessions: next }))}
-          {numberField('plan-max-staff', t('platform.billing.planForm.maxStaff'), form.maxStaffUsersPerBranch, next => onChange({ ...form, maxStaffUsersPerBranch: next }))}
+          {numberField('plan-max-sessions', t('platform.limits.maxSessions'), form.maxConcurrentSessions, next => onChange({ ...form, maxConcurrentSessions: next }))}
+          {numberField('plan-max-staff', t('platform.limits.maxStaff'), form.maxStaffUsersPerBranch, next => onChange({ ...form, maxStaffUsersPerBranch: next }))}
           {numberField('plan-sort-order', t('platform.billing.planForm.sortOrder'), form.sortOrder, next => onChange({ ...form, sortOrder: next ?? 0 }))}
         </div>
 

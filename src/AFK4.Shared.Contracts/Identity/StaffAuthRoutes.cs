@@ -40,6 +40,18 @@ public static class StaffAuthRoutes
     /// </summary>
     public const string NextStep = "/api/auth/staff/next-step";
 
+    /// <summary>Забытый пароль: код сброса на почту.</summary>
+    public const string ForgotPassword = "/api/auth/staff/forgot-password";
+
+    /// <summary>Новый пароль по коду из письма.</summary>
+    public const string ResetPassword = "/api/auth/staff/reset-password";
+
+    /// <summary>Забытый пароль: код сброса на подтверждённый телефон.</summary>
+    public const string ForgotPasswordByPhone = "/api/auth/staff/forgot-password-by-phone";
+
+    /// <summary>Новый пароль по коду из сообщения.</summary>
+    public const string ResetPasswordByPhone = "/api/auth/staff/reset-password-by-phone";
+
     /// <summary>Проверить код первого входа, не принимая приглашение.</summary>
     public const string CheckInvite = "/api/staff/invites/check";
 

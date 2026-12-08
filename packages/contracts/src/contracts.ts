@@ -644,6 +644,27 @@ export const DeviceRoleNames = {
 } as const;
 export type DeviceRoleName = (typeof DeviceRoleNames)[keyof typeof DeviceRoleNames];
 
+/**
+ * Пути, по которым агент на ПК зовёт сервер ключом устройства. Шаблон (для `MapPost` на
+ * сервере) и сборщик (для клиента) лежат рядом и собираются из одной строки: пока путь жил
+ * литералом в двух местах, стороны расходились молча — см. Install.InstallRoutes.
+ *
+ * Словарь: Devices/DeviceRoutes.cs
+ */
+export const DeviceRoutes = {
+  HeartbeatTemplate: '/api/devices/{deviceId:guid}/heartbeat',
+  SelfRotateTemplate: '/api/devices/{deviceId:guid}/credentials/self-rotate',
+  CommandResultTemplate: '/api/devices/{deviceId:guid}/commands/{commandId:guid}/result',
+  SessionReconciliationTemplate: '/api/devices/{deviceId:guid}/session-reconciliation',
+  InstalledAppsReportTemplate: '/api/devices/{deviceId:guid}/installed-apps/report',
+  AssistanceRequestTemplate: '/api/devices/{deviceId:guid}/assistance-request',
+  PlayerSignInTemplate: '/api/devices/{deviceId:guid}/player-sign-in',
+  RedeemSignInClaimTemplate: '/api/devices/{deviceId:guid}/sign-in-claims/{claimId:guid}/redeem',
+  UpdatesCheckTemplate: '/api/devices/{deviceId:guid}/updates/check',
+  UpdatesStatusTemplate: '/api/devices/{deviceId:guid}/updates/status',
+} as const;
+export type DeviceRoute = (typeof DeviceRoutes)[keyof typeof DeviceRoutes];
+
 /** Словарь: Devices/DeviceShellContextContracts.cs */
 export const DeviceSessionOwnerKindNames = {
   /** Живой сессии на ПК нет. */
@@ -1306,6 +1327,17 @@ export const OrganizationStatusNames = {
 export type OrganizationStatusName = (typeof OrganizationStatusNames)[keyof typeof OrganizationStatusNames];
 
 /**
+ * Ответ 403 для приостановленной организации: `{ error, status, reason }`. Панель, агент и мастер
+ * установки узнают отказ по этому имени, поэтому оно живёт здесь, а не строкой в трёх местах сервера.
+ *
+ * Словарь: Identity/OrganizationSuspendedErrorNames.cs
+ */
+export const OrganizationSuspendedErrorNames = {
+  Error: 'OrganizationSuspended',
+} as const;
+export type OrganizationSuspendedErrorName = (typeof OrganizationSuspendedErrorNames)[keyof typeof OrganizationSuspendedErrorNames];
+
+/**
  * Машинные имена отказов по пакетам времени. См. Billing.BillingErrorCodeNames —
  * та же причина: без кода отказ доезжает до Панели английской фразой сервера.
  *
@@ -1348,6 +1380,17 @@ export const PaymentIntentStateNames = {
   Expired: 'expired',
 } as const;
 export type PaymentIntentStateName = (typeof PaymentIntentStateNames)[keyof typeof PaymentIntentStateNames];
+
+/**
+ * Что значит платёж в журнале: деньги пришли в кассу или ушли обратно гостю.
+ *
+ * Словарь: Payments/PaymentKindNames.cs
+ */
+export const PaymentKindNames = {
+  Payment: 'payment',
+  Refund: 'refund',
+} as const;
+export type PaymentKindName = (typeof PaymentKindNames)[keyof typeof PaymentKindNames];
 
 /** Словарь: Payments/PaymentMethodNames.cs */
 export const PaymentMethodNames = {
@@ -2192,6 +2235,16 @@ export const SessionErrorCodeNames = {
 } as const;
 export type SessionErrorCodeName = (typeof SessionErrorCodeNames)[keyof typeof SessionErrorCodeNames];
 
+/**
+ * Как платформа подписывает аренду сессии: этим именем сервер помечает подпись, а агент её принимает.
+ *
+ * Словарь: Sessions/SessionLeaseSigning.cs
+ */
+export const SessionLeaseSigning = {
+  Algorithm: 'ECDSA-P256-SHA256',
+} as const;
+export type SessionLeaseSigningValue = (typeof SessionLeaseSigning)[keyof typeof SessionLeaseSigning];
+
 /** Словарь: Sessions/SessionLifecycleChangedDto.cs */
 export const SessionLifecycleKinds = {
   Started: 'started',
@@ -2604,6 +2657,14 @@ export const StaffAuthRoutes = {
    * по сети, поэтому организация не нужна и здесь.
    */
   NextStep: '/api/auth/staff/next-step',
+  /** Забытый пароль: код сброса на почту. */
+  ForgotPassword: '/api/auth/staff/forgot-password',
+  /** Новый пароль по коду из письма. */
+  ResetPassword: '/api/auth/staff/reset-password',
+  /** Забытый пароль: код сброса на подтверждённый телефон. */
+  ForgotPasswordByPhone: '/api/auth/staff/forgot-password-by-phone',
+  /** Новый пароль по коду из сообщения. */
+  ResetPasswordByPhone: '/api/auth/staff/reset-password-by-phone',
   /** Проверить код первого входа, не принимая приглашение. */
   CheckInvite: '/api/staff/invites/check',
   /** Принять приглашение: код первого входа и новый ПИН. Ответ сразу несёт вход. */
@@ -2985,6 +3046,19 @@ export const InstallCodeLimits = {
   MaxLifetimeHours: 168,
   MinDevices: 1,
   MaxDevices: 200,
+} as const;
+
+/**
+ * Длины имён, общие для сервера, колонок базы и форм. Раньше число жило в каждом сервисе и
+ * в схеме отдельно: поправили бы одно, и форма пропускала бы то, что сервер отклоняет.
+ *
+ * Правило: Common/NameLimits.cs
+ */
+export const NameLimits = {
+  /** Название клуба, филиала, тарифа и отображаемое имя человека. */
+  NameMax: 160,
+  /** Логин сотрудника. */
+  UserNameMax: 256,
 } as const;
 
 /**

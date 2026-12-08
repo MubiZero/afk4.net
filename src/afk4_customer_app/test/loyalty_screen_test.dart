@@ -18,36 +18,33 @@ String _loyaltyJson({
   int sessionBp = 0,
   int total = 4500,
   List<Map<String, dynamic>> recent = const [],
-}) =>
-    jsonEncode({
-      'topUpEnabled': topUp,
-      'topUpPercentBasisPoints': topUpBp,
-      'shopEnabled': shop,
-      'shopPercentBasisPoints': shopBp,
-      'sessionEnabled': session,
-      'sessionPercentBasisPoints': sessionBp,
-      'totalEarned': {'currencyCode': 'TJS', 'minorUnits': total},
-      'recent': recent,
-    });
+}) => jsonEncode({
+  'topUpEnabled': topUp,
+  'topUpPercentBasisPoints': topUpBp,
+  'shopEnabled': shop,
+  'shopPercentBasisPoints': shopBp,
+  'sessionEnabled': session,
+  'sessionPercentBasisPoints': sessionBp,
+  'totalEarned': {'currencyCode': 'TJS', 'minorUnits': total},
+  'recent': recent,
+});
 
 Map<String, dynamic> _entry({String reason = 'cashback:topup', int amount = 2500}) => {
-      'amountMinorUnits': amount,
-      'currencyCode': 'TJS',
-      'reason': reason,
-      'createdAtUtc': '2026-08-12T10:00:00Z',
-    };
+  'amountMinorUnits': amount,
+  'currencyCode': 'TJS',
+  'reason': reason,
+  'createdAtUtc': '2026-08-12T10:00:00Z',
+};
 
 Widget harness(PlayerApiClient api) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: LoyaltyScreen(api: api),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: LoyaltyScreen(api: api),
+);
 
-PlayerApiClient clientWith(String body, {int status = 200}) => PlayerApiClient(
-      baseUrl: 'https://api',
-      httpClient: FakeHttpClient((_) => (body, status)),
-    );
+PlayerApiClient clientWith(String body, {int status = 200}) =>
+    PlayerApiClient(baseUrl: 'https://api', httpClient: FakeHttpClient((_) => (body, status)));
 
 void main() {
   test('базисные пункты превращаются в проценты без лишней дроби', () {
@@ -84,10 +81,18 @@ void main() {
   });
 
   testWidgets('начисления подписаны источником, а не служебной строкой', (tester) async {
-    await tester.pumpWidget(harness(clientWith(_loyaltyJson(recent: [
-      _entry(),
-      _entry(reason: 'cashback:shop:8f14e45f-ceea-467a-9575-28f6b3f0d0dd', amount: 700),
-    ]))));
+    await tester.pumpWidget(
+      harness(
+        clientWith(
+          _loyaltyJson(
+            recent: [
+              _entry(),
+              _entry(reason: 'cashback:shop:8f14e45f-ceea-467a-9575-28f6b3f0d0dd', amount: 700),
+            ],
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Пополнение'), findsOneWidget);

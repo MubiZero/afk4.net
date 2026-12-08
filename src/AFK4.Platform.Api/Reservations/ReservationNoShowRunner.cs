@@ -41,12 +41,6 @@ public sealed class ReservationNoShowRunner(
     IReservationChangeNotifier? notifier = null)
 {
     /// <summary>Состояния сессии, при которых место занято человеком за машиной.</summary>
-    private static readonly string[] OccupyingSessionStates =
-    [
-        SessionStateNames.Active,
-        SessionStateNames.Paused,
-        SessionStateNames.Ending
-    ];
 
     /// <summary>Один проход. Возвращает число разобранных броней.</summary>
     public async Task<int> RunOnceAsync(CancellationToken cancellationToken)
@@ -179,7 +173,7 @@ public sealed class ReservationNoShowRunner(
                     session.OrganizationId == reservation.OrganizationId &&
                     session.BranchId == reservation.BranchId &&
                     session.SeatId == seatId &&
-                    OccupyingSessionStates.Contains(session.State),
+                    SessionStateNames.Occupying.Contains(session.State),
                 cancellationToken);
         if (occupiedNow)
         {

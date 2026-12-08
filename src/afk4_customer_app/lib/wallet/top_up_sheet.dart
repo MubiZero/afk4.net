@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
@@ -95,13 +96,13 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
   String? _branchId;
 
   BranchChoice get _choice => BranchChoice(
-        halls: widget.branch.halls,
-        chosenId: _branchId,
-        onChosen: (branchId) {
-          setState(() => _branchId = branchId);
-          widget.branch.onChosen?.call(branchId);
-        },
-      );
+    halls: widget.branch.halls,
+    chosenId: _branchId,
+    onChosen: (branchId) {
+      setState(() => _branchId = branchId);
+      widget.branch.onChosen?.call(branchId);
+    },
+  );
 
   @override
   void initState() {
@@ -135,7 +136,9 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
     } on PlayerApiException {
       // Не узнали — предлагаем стойку: она работает всегда, и это честнее, чем показать
       // онлайн-оплату, о которой мы ничего не знаем.
-      if (mounted) setState(() => _methods = const PlayerTopUpMethodsDto(counter: true, online: false));
+      if (mounted) {
+        setState(() => _methods = const PlayerTopUpMethodsDto(counter: true, online: false));
+      }
     }
   }
 
@@ -176,15 +179,20 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
         setState(() => _pending = false);
         // Клуб закрыл счёт — это решение клуба, а не сбой отправки: «попробуйте ещё раз» звало бы
         // человека повторять то, что не выйдет ни с какого раза.
-        _say(error.describe(l,
+        _say(
+          error.describe(
+            l,
             codes: {
               // Клуб перестал принимать онлайн, пока лист был открыт: стойка при этом работает.
-              PaymentIntentErrorCodeNames.onlinePaymentUnavailable: l.customerWalletOnlineUnavailable,
+              PaymentIntentErrorCodeNames.onlinePaymentUnavailable:
+                  l.customerWalletOnlineUnavailable,
               // Касса банка занята — это ожидание, а не поломка: через минуту она освободится, а
               // стойка принимает деньги прямо сейчас.
               PaymentIntentErrorCodeNames.onlinePaymentBusy: l.customerWalletOnlineBusy,
             },
-            fallback: l.customerWalletSendError));
+            fallback: l.customerWalletSendError,
+          ),
+        );
       }
     } catch (_) {
       // Любой другой сбой тоже обязан вернуть кнопки: незакрытое «Отправляем…» человек читает
@@ -284,20 +292,19 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
 
   /// Состояние заявки словами и цветом. «Ждём» остаётся только тому, что и правда ждёт денег:
   /// отменённая и истёкшая заявки раньше показывались как ожидающие.
-  (String, StatusTone) _stateView(L l, PlayerTopUpIntentDto intent) =>
-      switch (intent.state) {
-        PaymentIntentStateNames.fulfilled => (l.customerWalletStateFulfilled, StatusTone.positive),
-        PaymentIntentStateNames.cancelled => (l.customerWalletStateCancelled, StatusTone.neutral),
-        PaymentIntentStateNames.expired => (l.customerWalletStateExpired, StatusTone.neutral),
-        _ when intent.isExpired => (l.customerWalletStateExpired, StatusTone.neutral),
-        _ => (l.customerWalletStatePending, StatusTone.waiting),
-      };
+  (String, StatusTone) _stateView(L l, PlayerTopUpIntentDto intent) => switch (intent.state) {
+    PaymentIntentStateNames.fulfilled => (l.customerWalletStateFulfilled, StatusTone.positive),
+    PaymentIntentStateNames.cancelled => (l.customerWalletStateCancelled, StatusTone.neutral),
+    PaymentIntentStateNames.expired => (l.customerWalletStateExpired, StatusTone.neutral),
+    _ when intent.isExpired => (l.customerWalletStateExpired, StatusTone.neutral),
+    _ => (l.customerWalletStatePending, StatusTone.waiting),
+  };
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final online = _methods?.online ?? false;
     // Пока зал не назван, зачислять некуда: сервер ответит отказом, из-за которого этот вопрос
     // и появился.
@@ -308,10 +315,7 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
       content: [
         // Зал идёт до суммы: он решает, где заведётся кошелёк, а сумма — сколько на нём
         // будет. Вопрос о деньгах вперёд вопроса о месте читался бы как мелочь под ним.
-        if (_choice.asks) ...[
-          BranchPicker(choice: _choice),
-          const SizedBox(height: Space.s4),
-        ],
+        if (_choice.asks) ...[BranchPicker(choice: _choice), const SizedBox(height: Space.s4)],
         TextField(
           controller: _amount,
           autofocus: true,
@@ -375,7 +379,9 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
                       _pending ? l.customerWalletRequesting : l.customerWalletRequest,
                       blocked ? null : _submit,
                     ),
-              secondary: online ? AppAction(l.customerWalletRequest, blocked ? null : _submit) : null,
+              secondary: online
+                  ? AppAction(l.customerWalletRequest, blocked ? null : _submit)
+                  : null,
             ),
     );
   }
@@ -389,11 +395,13 @@ class _IntentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return Row(
       children: [
-        Expanded(child: Text(formatMoney(intent.amountMinorUnits, intent.currencyCode, locale: locale))),
+        Expanded(
+          child: Text(formatMoney(intent.amountMinorUnits, intent.currencyCode, locale: locale)),
+        ),
         StatusBadge(label: state.$1, tone: state.$2),
       ],
     );

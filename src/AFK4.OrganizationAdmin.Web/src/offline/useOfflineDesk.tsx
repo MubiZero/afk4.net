@@ -1,13 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { TariffOptionDto } from '@afk4/contracts';
 import { useI18n } from '@afk4/i18n';
+import { usePolling } from '@afk4/ui/react';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { SeatSummary } from '../operatorData';
 import { createAuthenticatedOperatorClients, tariffPriceForMinutes } from '../operatorHelpers';
-import { useToast } from '../operatorToast';
 import { offlineDeskClient, type OfflineDeskClient } from './offlineDeskClient';
 import { readCategoryDirectory } from '../posCategoryDirectory';
 import { readOfflineDeskCache, writeOfflineDeskCache, type OfflineDeskCache, type OfflineProduct } from './offlineCache';
+import { useToast } from '@afk4/ui/react';
 import {
   currentOfflineShift,
   extensionPrice,
@@ -103,6 +104,7 @@ export function useOfflineDesk({
   const [cacheNonce, setCacheNonce] = useState(0);
   const syncing = useRef(false);
   const registeredFor = useRef<string | null>(null);
+  const refreshCache = useRef<(() => Promise<void>) | null>(null);
 
   const clients = useMemo(
     () => (backend ? createAuthenticatedOperatorClients(backend.config, backend.session) : null),
@@ -123,10 +125,7 @@ export function useOfflineDesk({
 
   // Карточка места считает «осталось» сама, но место освобождается по времени — раз в полминуты
   // перечитываем, какие офлайн-сессии ещё идут.
-  useEffect(() => {
-    const timer = window.setInterval(() => setTick((value) => value + 1), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
+  usePolling(() => setTick((value) => value + 1), 30_000);
 
   // Пока связь есть: тарифы и открытая смена — в кэш, ключ этого ПК — на сервер.
   useEffect(() => {
@@ -173,9 +172,11 @@ export function useOfflineDesk({
       }
     };
     void refresh();
-    const timer = window.setInterval(() => void refresh(), CACHE_REFRESH_MS);
-    return () => { disposed = true; window.clearInterval(timer); };
+    refreshCache.current = refresh;
+    return () => { disposed = true; refreshCache.current = null; };
   }, [branchId, cacheNonce, client, clients, hostAvailable, isOffline]);
+
+  usePolling(() => refreshCache.current?.(), CACHE_REFRESH_MS);
 
   // Связь вернулась — журнал на сервер. Убираем из журнала только то, на что пришёл окончательный ответ.
   useEffect(() => {

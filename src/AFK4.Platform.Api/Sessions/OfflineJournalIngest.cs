@@ -30,7 +30,6 @@ public sealed class OfflineJournalIngest(
     /// <summary>Дольше офлайн-аренда не бывает — дольше не бывает и одной офлайн-посадки или продления.</summary>
     private const int MaxMinutes = 240;
 
-    private static readonly string[] LiveStates = [SessionStateNames.Active, SessionStateNames.Paused, SessionStateNames.Ending];
 
     /// <summary>Права, которые нужны записям кассы сверх посадки гостя: эндпоинт проверяет их заранее.</summary>
     public static readonly string[] CashPermissions =
@@ -257,7 +256,7 @@ public sealed class OfflineJournalIngest(
         var seatTaken = await db.Sessions.AnyAsync(
             other => other.SessionId != session.SessionId
                 && (other.SeatId == session.SeatId || other.DeviceId == session.DeviceId)
-                && LiveStates.Contains(other.State),
+                && SessionStateNames.Occupying.Contains(other.State),
             cancellationToken);
         var endsAt = session.EndsAtUtc!.Value;
         if (!seatTaken && endsAt > now)

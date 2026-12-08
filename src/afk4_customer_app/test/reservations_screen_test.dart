@@ -19,45 +19,43 @@ Map<String, dynamic> _reservation({
   String? groupId,
   int? costMinorUnits,
   Duration? respondIn,
-}) =>
-    {
-      'reservationId': id,
-      'seatId': 'seat-1',
-      'seatName': seat,
-      'startsAtUtc': _now.add(const Duration(days: 1)).toUtc().toIso8601String(),
-      'endsAtUtc': _now.add(const Duration(days: 1, hours: 2)).toUtc().toIso8601String(),
-      'state': state,
-      'note': null,
-      'reservationGroupId': groupId,
-      'estimatedCostMinorUnits': costMinorUnits,
-      'currencyCode': costMinorUnits == null ? null : 'TJS',
-      'respondByUtc':
-          respondIn == null ? null : _now.add(respondIn).toUtc().toIso8601String(),
-    };
+}) => {
+  'reservationId': id,
+  'seatId': 'seat-1',
+  'seatName': seat,
+  'startsAtUtc': _now.add(const Duration(days: 1)).toUtc().toIso8601String(),
+  'endsAtUtc': _now.add(const Duration(days: 1, hours: 2)).toUtc().toIso8601String(),
+  'state': state,
+  'note': null,
+  'reservationGroupId': groupId,
+  'estimatedCostMinorUnits': costMinorUnits,
+  'currencyCode': costMinorUnits == null ? null : 'TJS',
+  'respondByUtc': respondIn == null ? null : _now.add(respondIn).toUtc().toIso8601String(),
+};
 
 /// Компания: несколько мест с общим идентификатором группы, как их отдаёт сервер.
 String _companyJson({int seats = 3, String state = 'confirmed', int perSeat = 1500}) => jsonEncode([
-      for (var index = 0; index < seats; index++)
-        _reservation(
-          id: 'g$index',
-          seat: null,
-          state: state,
-          groupId: 'group-1',
-          costMinorUnits: perSeat,
-        ),
-    ]);
+  for (var index = 0; index < seats; index++)
+    _reservation(
+      id: 'g$index',
+      seat: null,
+      state: state,
+      groupId: 'group-1',
+      costMinorUnits: perSeat,
+    ),
+]);
 
 Widget harness(FakeHttpClient http, {bool phoneVerified = true, bool active = true}) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: ReservationsScreen(
-        api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
-        phoneVerified: phoneVerified,
-        active: active,
-        clock: () => _now,
-      ),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: ReservationsScreen(
+    api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+    phoneVerified: phoneVerified,
+    active: active,
+    clock: () => _now,
+  ),
+);
 
 FakeHttpClient _serve(String list, {(String, int)? onWrite}) =>
     FakeHttpClient((request) => request.method == 'GET' ? (list, 200) : (onWrite ?? (list, 200)));
@@ -114,8 +112,9 @@ void main() {
   // мимо собственной брони.
   testWidgets('сбой загрузки не выдаётся за отсутствие броней', (tester) async {
     var attempt = 0;
-    final http = FakeHttpClient((_) =>
-        ++attempt == 1 ? ('{"error":"boom"}', 500) : (jsonEncode([_reservation()]), 200));
+    final http = FakeHttpClient(
+      (_) => ++attempt == 1 ? ('{"error":"boom"}', 500) : (jsonEncode([_reservation()]), 200),
+    );
     await tester.pumpWidget(harness(http));
     await tester.pumpAndSettle();
 
@@ -219,13 +218,18 @@ void main() {
 
   // В киберклуб ходят компанией, и это ровно один шаг в форме — счётчик мест.
   testWidgets('несколько мест уходят одной групповой бронью', (tester) async {
-    final http = _serve('[]',
-        onWrite: (jsonEncode({
+    final http = _serve(
+      '[]',
+      onWrite: (
+        jsonEncode({
           'reservationGroupId': 'group-1',
           'reservations': [_reservation(id: 'g0', seat: null, groupId: 'group-1')],
           'totalEstimatedCostMinorUnits': 4500,
           'currencyCode': 'TJS',
-        }), 200));
+        }),
+        200,
+      ),
+    );
     await tester.pumpWidget(harness(http));
     await tester.pumpAndSettle();
 
@@ -304,8 +308,9 @@ void main() {
   // Денег не хватило на всю компанию — говорим именно это, а не «пополните кошелёк»:
   // выход отсюда ещё и в том, чтобы взять меньше мест.
   testWidgets('нехватка денег на компанию названа своей причиной', (tester) async {
-    await tester.pumpWidget(harness(
-        _serve('[]', onWrite: ('{"error":"insufficient_funds"}', 409))));
+    await tester.pumpWidget(
+      harness(_serve('[]', onWrite: ('{"error":"insufficient_funds"}', 409))),
+    );
     await tester.pumpAndSettle();
 
     await openForm(tester);
@@ -321,8 +326,9 @@ void main() {
   // Зал полон — это не «время занято»: время свободно, кончились машины. Выход отсюда другой,
   // и назвать его надо словами.
   testWidgets('заполненный зал объясняется машинами, а не занятым временем', (tester) async {
-    await tester.pumpWidget(harness(
-        _serve('[]', onWrite: ('{"error":"no_seats_available"}', 409))));
+    await tester.pumpWidget(
+      harness(_serve('[]', onWrite: ('{"error":"no_seats_available"}', 409))),
+    );
     await tester.pumpAndSettle();
 
     await openForm(tester);
@@ -336,8 +342,9 @@ void main() {
 
   // Компании добавляется выход, которого у одиночной брони нет: взять меньше мест.
   testWidgets('компании, которая не влезла, предлагают взять меньше мест', (tester) async {
-    await tester.pumpWidget(harness(
-        _serve('[]', onWrite: ('{"error":"no_seats_available"}', 409))));
+    await tester.pumpWidget(
+      harness(_serve('[]', onWrite: ('{"error":"no_seats_available"}', 409))),
+    );
     await tester.pumpAndSettle();
 
     await openForm(tester);
@@ -401,13 +408,17 @@ void main() {
     await tester.tap(find.text('Отменить'));
     await tester.pumpAndSettle();
 
-    expect(find.descendant(of: find.byType(AlertDialog), matching: find.textContaining('PC-07')),
-        findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(AlertDialog), matching: find.textContaining('PC-07')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('подтверждённая отмена уходит на сервер', (tester) async {
-    final http = _serve(jsonEncode([_reservation()]),
-        onWrite: (jsonEncode(_reservation(state: 'cancelled')), 200));
+    final http = _serve(
+      jsonEncode([_reservation()]),
+      onWrite: (jsonEncode(_reservation(state: 'cancelled')), 200),
+    );
     await tester.pumpWidget(harness(http));
     await tester.pumpAndSettle();
 
@@ -445,7 +456,12 @@ void main() {
       _reservation(id: 'g0', seat: null, groupId: 'group-1', costMinorUnits: 1500),
       _reservation(id: 'g1', seat: null, groupId: 'group-1', costMinorUnits: 1500),
       _reservation(
-          id: 'g2', seat: null, state: 'cancelled', groupId: 'group-1', costMinorUnits: 1500),
+        id: 'g2',
+        seat: null,
+        state: 'cancelled',
+        groupId: 'group-1',
+        costMinorUnits: 1500,
+      ),
     ]);
     await tester.pumpWidget(harness(_serve(list)));
     await tester.pumpAndSettle();
@@ -495,11 +511,17 @@ void main() {
   // Отказ клуба без причины — это исчезнувшая бронь: человек видит, что её нет, и не понимает
   // почему. Причина и судьба денег важнее самого факта отказа.
   testWidgets('отказ клуба показывает причину и судьбу денег', (tester) async {
-    await tester.pumpWidget(harness(_serve(jsonEncode([
-      _reservation(state: 'rejected')
-        ..['rejectReasonCode'] = 'maintenance'
-        ..['rejectReasonNote'] = 'Меняем проводку в зале'
-    ]))));
+    await tester.pumpWidget(
+      harness(
+        _serve(
+          jsonEncode([
+            _reservation(state: 'rejected')
+              ..['rejectReasonCode'] = 'maintenance'
+              ..['rejectReasonNote'] = 'Меняем проводку в зале',
+          ]),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Клуб отказал'), findsOneWidget);
@@ -522,15 +544,19 @@ void main() {
     late L l;
 
     Future<void> load(WidgetTester tester) async {
-      await tester.pumpWidget(MaterialApp(
-        locale: const Locale('ru'),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: appSupportedLocales,
-        home: Builder(builder: (context) {
-          l = L.of(context);
-          return const SizedBox.shrink();
-        }),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ru'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: appSupportedLocales,
+          home: Builder(
+            builder: (context) {
+              l = L.of(context);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
     }
 
     testWidgets('начало в прошлом отклоняется с понятной причиной', (tester) async {
@@ -591,8 +617,7 @@ void main() {
     await tester.pumpWidget(harness(_serve(list)));
     await tester.pumpAndSettle();
 
-    expect(find.text('Клуб не ответил вовремя: заявка снимется, деньги вернутся.'),
-        findsOneWidget);
+    expect(find.text('Клуб не ответил вовремя: заявка снимется, деньги вернутся.'), findsOneWidget);
   });
 
   // У подтверждённой брони отвечать больше не на что: отсчёт там был бы обещанием из воздуха.
@@ -608,22 +633,22 @@ void main() {
 
   // Счёта в клубе ещё нет — значит и броней нет. Это пустой раздел, а не сбой загрузки.
   testWidgets('клуб без счёта показывает пустой раздел, а не ошибку', (tester) async {
-    await tester.pumpWidget(
-        harness(FakeHttpClient((_) => ('{"error":"club_not_selected"}', 409))));
+    await tester.pumpWidget(harness(FakeHttpClient((_) => ('{"error":"club_not_selected"}', 409))));
     await tester.pumpAndSettle();
 
     expect(find.text('Броней пока нет'), findsOneWidget);
     expect(find.text('Не удалось загрузить брони.'), findsNothing);
   });
 
-
   // Переносили отменой и повторной бронью: место на те секунды, что человек ищет новое время,
   // уходило в общий доступ, а предоплата возвращалась и замораживалась заново.
   testWidgets('бронь переносится на новое время', (tester) async {
     late final FakeHttpClient http;
-    http = FakeHttpClient((request) => request.method == 'PATCH'
-        ? (jsonEncode(_reservation()), 200)
-        : (jsonEncode([_reservation()]), 200));
+    http = FakeHttpClient(
+      (request) => request.method == 'PATCH'
+          ? (jsonEncode(_reservation()), 200)
+          : (jsonEncode([_reservation()]), 200),
+    );
     await tester.pumpWidget(harness(http));
     await tester.pumpAndSettle();
 
@@ -644,9 +669,11 @@ void main() {
 
   // Занятый слот — не поломка, а «выберите другое время»: это разные надписи.
   testWidgets('занятое время названо занятым, а не ошибкой', (tester) async {
-    final http = FakeHttpClient((request) => request.method == 'PATCH'
-        ? (jsonEncode({'error': 'seat_taken'}), 409)
-        : (jsonEncode([_reservation()]), 200));
+    final http = FakeHttpClient(
+      (request) => request.method == 'PATCH'
+          ? (jsonEncode({'error': 'seat_taken'}), 409)
+          : (jsonEncode([_reservation()]), 200),
+    );
     await tester.pumpWidget(harness(http));
     await tester.pumpAndSettle();
 
@@ -663,8 +690,7 @@ void main() {
   /// а не список, прочитанный полчаса назад.
   testWidgets('возвращение в раздел перечитывает ответ клуба', (tester) async {
     var state = 'pending';
-    final http = FakeHttpClient(
-        (_) => (jsonEncode([_reservation(state: state)]), 200));
+    final http = FakeHttpClient((_) => (jsonEncode([_reservation(state: state)]), 200));
 
     await tester.pumpWidget(harness(http, active: false));
     await tester.pumpAndSettle();
@@ -706,9 +732,9 @@ void main() {
   /// Бронь, которую уже отменили или чьё время началось, перенести нельзя — «попробуйте ещё
   /// раз» звало бы жать кнопку, которая не сработает никогда.
   testWidgets('бронь, которую уже не перенести, названа своими словами', (tester) async {
-    final http = FakeHttpClient((request) => request.method == 'PATCH'
-        ? ('{}', 404)
-        : (jsonEncode([_reservation()]), 200));
+    final http = FakeHttpClient(
+      (request) => request.method == 'PATCH' ? ('{}', 404) : (jsonEncode([_reservation()]), 200),
+    );
     await tester.pumpWidget(harness(http));
     await tester.pumpAndSettle();
 
@@ -731,9 +757,9 @@ void main() {
   /// В кошельке лежит один общий «придержано», а в списке были карточки без чисел: какая бронь
   /// держит сколько — восстановить нечем. Сумму видели только компании.
   testWidgets('живая бронь называет, сколько денег держит', (tester) async {
-    await tester.pumpWidget(harness(_serve(jsonEncode([
-      _reservation(state: 'confirmed', costMinorUnits: 24000),
-    ]))));
+    await tester.pumpWidget(
+      harness(_serve(jsonEncode([_reservation(state: 'confirmed', costMinorUnits: 24000)]))),
+    );
     await tester.pumpAndSettle();
 
     expect(find.textContaining('удержано под бронь'), findsOneWidget);
@@ -742,9 +768,9 @@ void main() {
 
   // Отыгранная бронь ничего не держит: там сумма — просто цена вечера.
   testWidgets('у законченной брони сумма не выдаётся за заморозку', (tester) async {
-    await tester.pumpWidget(harness(_serve(jsonEncode([
-      _reservation(state: 'seated', costMinorUnits: 24000),
-    ]))));
+    await tester.pumpWidget(
+      harness(_serve(jsonEncode([_reservation(state: 'seated', costMinorUnits: 24000)]))),
+    );
     await tester.pumpAndSettle();
 
     expect(find.textContaining('придержано'), findsNothing);
@@ -754,9 +780,11 @@ void main() {
   /// «Деньги вернулись целиком» без единого слова о причине выглядит капризом клуба: код
   /// «другое» текста не имеет, а примечание администратор пишет не всегда.
   testWidgets('отказ без причины говорит, что причины нет', (tester) async {
-    await tester.pumpWidget(harness(_serve(jsonEncode([
-      _reservation(state: 'rejected')..['rejectReasonCode'] = 'other',
-    ]))));
+    await tester.pumpWidget(
+      harness(
+        _serve(jsonEncode([_reservation(state: 'rejected')..['rejectReasonCode'] = 'other'])),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Клуб не назвал причину'), findsOneWidget);
@@ -764,8 +792,9 @@ void main() {
 
   /// «Сегодня с 19 до 22» человек держит в голове как «в 19 на три часа». Раньше форма просила
   /// два полных выбора даты со временем — четыре системных диалога на одну бронь.
-  testWidgets('конец брони считается из длительности, а не выбирается вторым диалогом',
-      (tester) async {
+  testWidgets('конец брони считается из длительности, а не выбирается вторым диалогом', (
+    tester,
+  ) async {
     final http = _serve('[]', onWrite: (jsonEncode(_reservation()), 200));
     await tester.pumpWidget(harness(http));
     await tester.pumpAndSettle();

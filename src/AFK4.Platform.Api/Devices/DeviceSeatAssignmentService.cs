@@ -63,9 +63,7 @@ public sealed class DeviceSeatAssignmentService(
                     candidate.OrganizationId == organizationId &&
                     candidate.BranchId == branchId &&
                     (candidate.SeatId == seatId || candidate.DeviceId == deviceId) &&
-                    (candidate.State == SessionStateNames.Active ||
-                     candidate.State == SessionStateNames.Paused ||
-                     candidate.State == SessionStateNames.Ending),
+                    SessionStateNames.Occupying.Contains(candidate.State),
                 cancellationToken);
 
         if (hasActiveSession)
@@ -77,11 +75,11 @@ public sealed class DeviceSeatAssignmentService(
 
         var now = timeProvider.GetUtcNow();
         var activeAssignments = await dbContext.DeviceSeatAssignments
+            .Active()
             .Where(
                 candidate =>
                     candidate.OrganizationId == organizationId &&
                     candidate.BranchId == branchId &&
-                    candidate.DetachedAtUtc == null &&
                     (candidate.SeatId == seatId || candidate.DeviceId == deviceId))
             .OrderByDescending(candidate => candidate.AttachedAtUtc)
             .ThenByDescending(candidate => candidate.DeviceSeatAssignmentId)

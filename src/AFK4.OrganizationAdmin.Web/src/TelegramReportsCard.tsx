@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import { useI18n } from '@afk4/i18n';
+import { usePolling } from '@afk4/ui/react';
 import type { StaffTelegramLinkDto, StaffTelegramStatusDto } from '@afk4/contracts';
 import { authenticatedPlatformApi, formatDateTime } from './operatorHelpers';
 import { createOperatorApiClients } from './operatorApiClients';
@@ -44,19 +45,21 @@ export function TelegramReportsCard({ backend }: { backend: PhoneVerificationBac
     if (link === null) return undefined;
     let disposed = false;
     void QRCode.toDataURL(link.deepLink, { margin: 1, width: 176 }).then((url) => { if (!disposed) setQr(url); });
-    const timer = window.setInterval(() => {
-      if (Date.parse(link.expiresAtUtc) <= Date.now()) {
-        setLink(null);
-        return;
-      }
-      void api.getMyTelegram().then((next) => {
-        if (disposed || !next.linked) return;
-        setStatus(next);
-        setLink(null);
-      }).catch(() => undefined);
-    }, LINK_POLL_MS);
-    return () => { disposed = true; window.clearInterval(timer); };
-  }, [api, link]);
+    return () => { disposed = true; };
+  }, [link]);
+
+  usePolling(() => {
+    if (link === null) return undefined;
+    if (Date.parse(link.expiresAtUtc) <= Date.now()) {
+      setLink(null);
+      return undefined;
+    }
+    return api.getMyTelegram().then((next) => {
+      if (!next.linked) return;
+      setStatus(next);
+      setLink(null);
+    }).catch(() => undefined);
+  }, LINK_POLL_MS, link !== null);
 
   // Без бота у платформы подключать нечего — карточку не показываем вовсе.
   if (status !== null && !status.botConfigured) return null;

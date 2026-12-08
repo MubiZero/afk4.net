@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
+import { useLoadable } from '@afk4/ui/react';
 import { CreditCard } from 'lucide-react';
 import { projectOperatorError } from '../../../apiErrors';
 import { createAuthenticatedOperatorClients, emptyFeedback } from '../../../operatorHelpers';
 import { useFeedbackToasts } from '../../../useFeedbackToasts';
 import type { Feedback, OperatorBackendContext } from '../../../operatorTypes';
+import { Button } from '@afk4/ui/react';
 
 interface Props {
   backend: OperatorBackendContext;
@@ -28,23 +30,22 @@ export function DcTransferForm({ backend }: Props) {
   const [feedback, setFeedback] = useState<Feedback>(emptyFeedback);
   useFeedbackToasts(feedback);
 
+  const loaded = useLoadable(
+    () => createAuthenticatedOperatorClients(backend.config, backend.session).dcConfig.get(),
+    [backend.config, backend.session]
+  );
   useEffect(() => {
-    let active = true;
-    const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
-    clients.dcConfig.get()
-      .then((config) => {
-        if (!active) return;
-        setCardSet(config.cardSet);
-        setCardLast4(config.cardLast4);
-        setCommentTemplate(config.commentTemplate);
-        setIsActive(config.isActive);
-      })
-      .catch((error) => {
-        if (active) setFeedback({ label: t('op.dc.feedbackLabel'), state: 'failed', detail: projectOperatorError(error, t).detail });
-      });
-    return () => { active = false; };
+    if (loaded.status === 'ready') {
+      const config = loaded.data;
+      setCardSet(config.cardSet);
+      setCardLast4(config.cardLast4);
+      setCommentTemplate(config.commentTemplate);
+      setIsActive(config.isActive);
+    } else if (loaded.status === 'error') {
+      setFeedback({ label: t('op.dc.feedbackLabel'), state: 'failed', detail: projectOperatorError(loaded.error, t).detail });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [backend.config, backend.session]);
+  }, [loaded.status]);
 
   const valid = (cardSet || cardNumber.trim().length >= 12)
     && commentTemplate.includes('{ref}');
@@ -90,9 +91,9 @@ export function DcTransferForm({ backend }: Props) {
           <div className="payset-method-title">{t('op.dc.title')}</div>
           <div className="payset-method-sub">{summary}</div>
         </div>
-        <button type="button" className="ui-btn" onClick={() => setExpanded((v) => !v)}>
+        <Button onClick={() => setExpanded((v) => !v)}>
           {expanded ? t('common.cancel') : t('op.dc.configure')}
-        </button>
+        </Button>
       </div>
 
       {expanded && (
@@ -129,14 +130,13 @@ export function DcTransferForm({ backend }: Props) {
             </div>
 
             <div className="mgmt-form-actions">
-              <button
-                type="button"
-                className="ui-btn ui-btn--primary"
+              <Button
+                variant="primary"
                 disabled={saving || !valid}
                 onClick={() => void save()}
               >
                 {t('common.save')}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

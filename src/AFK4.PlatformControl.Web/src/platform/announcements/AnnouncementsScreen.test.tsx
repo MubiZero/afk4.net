@@ -2,11 +2,11 @@ import { describe, expect, it, mock } from 'bun:test';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { PlatformApiError } from '@/api/platformTransport';
 import type { PlatformAnnouncement } from '@/api/types';
 import type { AnnouncementsApi } from '@/api/platformClients/announcements';
 import { AnnouncementsScreen } from './AnnouncementsScreen';
+import { ToastProvider } from '@afk4/ui/react';
 
 type Client = Pick<AnnouncementsApi,
   'listAnnouncements' | 'createAnnouncement' | 'updateAnnouncement' | 'publishAnnouncement' | 'withdrawAnnouncement'>;
@@ -113,7 +113,7 @@ describe('AnnouncementsScreen', () => {
     const client = makeClient({
       listAnnouncements: mock(async () => [announcement({ status: 'published' })]),
       updateAnnouncement: mock(async () => {
-        throw new PlatformApiError(409, 'published_audience_locked', 'published_audience_locked', null, '');
+        throw new PlatformApiError(409, 'published_audience_locked', { code: 'published_audience_locked' });
       })
     });
     renderScreen(client);

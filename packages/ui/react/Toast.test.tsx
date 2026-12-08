@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, jest } from 'bun:test';
+import { I18nProvider } from '@afk4/i18n';
 import { ToastProvider, useToast, type ToastApi } from './Toast';
 
 let api: ToastApi;
@@ -7,7 +8,7 @@ function Capture() {
   api = useToast();
   return null;
 }
-const renderToasts = () => render(<ToastProvider labels={{ region: 'Уведомления', close: 'Закрыть' }}><Capture /></ToastProvider>);
+const renderToasts = () => render(<I18nProvider initialLocale="ru"><ToastProvider><Capture /></ToastProvider></I18nProvider>);
 
 beforeEach(() => { jest.useFakeTimers(); });
 afterEach(() => { jest.useRealTimers(); });
@@ -40,5 +41,12 @@ describe('Toast', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Вернуть' }));
     expect(undone).toBe(true);
     expect(screen.queryByText('Удалено')).toBeNull();
+  });
+});
+
+describe('useToast', () => {
+  it('throws when used outside the provider', () => {
+    function Orphan() { useToast(); return null; }
+    expect(() => render(<Orphan />)).toThrow();
   });
 });

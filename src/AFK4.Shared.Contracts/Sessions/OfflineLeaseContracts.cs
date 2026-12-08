@@ -18,7 +18,7 @@ public sealed record OfflineSeatResponse(
 /// </summary>
 public static class OfflineLeaseSigning
 {
-    public const string AlgorithmPrefix = "ECDSA-P256-SHA256+offline:";
+    public const string AlgorithmPrefix = SessionLeaseSigning.Algorithm + "+offline:";
 
     /// <summary>Порт агента в сети клуба и путь, по которому Панель передаёт офлайн-аренду.</summary>
     public const int AgentLanPort = 47615;

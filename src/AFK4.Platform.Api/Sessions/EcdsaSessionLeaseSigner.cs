@@ -7,8 +7,6 @@ namespace AFK4.Platform.Api.Sessions;
 
 public sealed class EcdsaSessionLeaseSigner(IOptions<SessionLeaseOptions> options) : ISessionLeaseSigner
 {
-    public const string SignatureAlgorithm = "ECDSA-P256-SHA256";
-
     public SessionLeaseDto Sign(
         Guid SessionId,
         Guid OrganizationId,
@@ -35,7 +33,7 @@ public sealed class EcdsaSessionLeaseSigner(IOptions<SessionLeaseOptions> option
             Sequence,
             IssuedAtUtc,
             ExpiresAtUtc,
-            SignatureAlgorithm,
+            SessionLeaseSigning.Algorithm,
             Signature: string.Empty);
         var payload = SessionLeasePayloadCanonicalizer.CreatePayload(leaseWithoutSignature);
 

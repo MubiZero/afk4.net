@@ -68,7 +68,11 @@ class _SignInScreenState extends State<SignInScreen> {
   void initState() {
     super.initState();
     _locale = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
-    if (!const [SupportedLocales.russian, SupportedLocales.tajik, SupportedLocales.english].contains(_locale)) {
+    if (!const [
+      SupportedLocales.russian,
+      SupportedLocales.tajik,
+      SupportedLocales.english,
+    ].contains(_locale)) {
       _locale = SupportedLocales.russian;
     }
   }
@@ -105,7 +109,8 @@ class _SignInScreenState extends State<SignInScreen> {
   /// при пропавшем интернете шёл искать SMS, которая давно пришла.
   String _message(L l, PlayerApiException error) => _step == _Step.profile
       ? error.describe(l, fallback: l.customerSigninSaveError)
-      : error.describe(l,
+      : error.describe(
+          l,
           statuses: {
             // Сервер считает попытки — сказать, сколько осталось, честнее, чем сухое «неверный код».
             400: _step == _Step.code
@@ -118,50 +123,51 @@ class _SignInScreenState extends State<SignInScreen> {
             410: l.customerSigninCodeNone,
             429: l.customerSigninCodeTooMany,
           },
-          fallback: l.customerSigninFailed);
+          fallback: l.customerSigninFailed,
+        );
 
   Future<void> _requestCode() => _run(() async {
-        final phone = _phone.text.trim();
-        final started = await widget.api.startSignIn(phone);
-        if (!mounted) return;
-        setState(() {
-          _step = _Step.code;
-          _notice = L.of(context).customerSigninCodeSentAny(phone);
-        });
-        _resend.start(started.resendAfterSeconds);
-      });
+    final phone = _phone.text.trim();
+    final started = await widget.api.startSignIn(phone);
+    if (!mounted) return;
+    setState(() {
+      _step = _Step.code;
+      _notice = L.of(context).customerSigninCodeSentAny(phone);
+    });
+    _resend.start(started.resendAfterSeconds);
+  });
 
   Future<void> _submitCode() => _run(() async {
-        final session = await widget.api.confirmSignIn(
-          phoneNumber: _phone.text.trim(),
-          code: _code.text.trim(),
-        );
-        if (!mounted) return;
-        // Имя и язык спрашиваются только у того, кого мы ещё не знаем. Давнего игрока
-        // тащить через форму знакомства значит не узнать его.
-        if (session.profileCompleted) {
-          widget.onSignedIn();
-          return;
-        }
-        setState(() {
-          _step = _Step.profile;
-          _notice = null;
-          _locale = session.preferredLocale ?? _locale;
-        });
-      });
+    final session = await widget.api.confirmSignIn(
+      phoneNumber: _phone.text.trim(),
+      code: _code.text.trim(),
+    );
+    if (!mounted) return;
+    // Имя и язык спрашиваются только у того, кого мы ещё не знаем. Давнего игрока
+    // тащить через форму знакомства значит не узнать его.
+    if (session.profileCompleted) {
+      widget.onSignedIn();
+      return;
+    }
+    setState(() {
+      _step = _Step.profile;
+      _notice = null;
+      _locale = session.preferredLocale ?? _locale;
+    });
+  });
 
   Future<void> _submitProfile() => _run(() async {
-        final name = _name.text.trim();
-        if (name.isEmpty) {
-          if (mounted) setState(() => _error = L.of(context).customerSigninNameError);
-          return;
-        }
-        await widget.api.updateMe(displayName: name, preferredLocale: _locale);
-        final session = widget.api.session;
-        if (session != null) widget.api.updateSession(session.withProfileCompleted(name));
-        widget.onLocaleChanged?.call(Locale(_locale));
-        if (mounted) widget.onSignedIn();
-      });
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      if (mounted) setState(() => _error = L.of(context).customerSigninNameError);
+      return;
+    }
+    await widget.api.updateMe(displayName: name, preferredLocale: _locale);
+    final session = widget.api.session;
+    if (session != null) widget.api.updateSession(session.withProfileCompleted(name));
+    widget.onLocaleChanged?.call(Locale(_locale));
+    if (mounted) widget.onSignedIn();
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -177,17 +183,20 @@ class _SignInScreenState extends State<SignInScreen> {
             children: [
               const SizedBox(height: Space.s3),
               const Align(alignment: Alignment.centerLeft, child: BrandMark()),
-              const SizedBox(height: 40),
+              const SizedBox(height: Space.s10),
               Text(
                 _step == _Step.profile ? l.customerSigninNameTitle : l.customerSigninTitle,
-                style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: Space.s1),
               Text(
                 _step == _Step.profile ? l.customerSigninNameHint : widget.organization.name,
                 style: _step == _Step.profile
-                    ? theme.textTheme.bodyMedium
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)
+                    ? theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      )
                     : theme.textTheme.headlineLarge,
               ),
               const SizedBox(height: Space.s8),
@@ -196,8 +205,9 @@ class _SignInScreenState extends State<SignInScreen> {
                 const SizedBox(height: Space.s3),
                 Text(
                   _notice!,
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
               if (_error != null) ...[
@@ -248,81 +258,81 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 
   List<Widget> _fields(L l, ThemeData theme) => switch (_step) {
-        _Step.phone => [
-            TextField(
-              controller: _phone,
-              enabled: !_busy,
-              keyboardType: TextInputType.phone,
-              autofillHints: const [AutofillHints.telephoneNumber],
-              decoration: InputDecoration(labelText: l.customerSigninPhone),
-              onSubmitted: (_) => _requestCode(),
-            ),
-            const SizedBox(height: Space.s3),
-            Text(
-              l.customerSigninIntro,
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: Space.s5),
-            // Язык предлагался только на третьем шаге, после кода из SMS: таджикоязычный игрок
-            // с русским телефоном читал первые два экрана не на своём языке — и это первое, что
-            // он видел в приложении.
-            _languagePicker(l),
-          ],
-        _Step.code => [
-            TextField(
-              controller: _phone,
-              enabled: false,
-              decoration: InputDecoration(labelText: l.customerSigninPhone),
-            ),
-            const SizedBox(height: Space.s3),
-            TextField(
-              controller: _code,
-              enabled: !_busy,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              autofillHints: const [AutofillHints.oneTimeCode],
-              decoration: InputDecoration(labelText: l.customerPhoneCode),
-              onSubmitted: (_) => _submitCode(),
-            ),
-          ],
-        _Step.profile => [
-            TextField(
-              controller: _name,
-              enabled: !_busy,
-              autofocus: true,
-              textCapitalization: TextCapitalization.words,
-              autofillHints: const [AutofillHints.name],
-              decoration: InputDecoration(labelText: l.customerSigninName),
-              onSubmitted: (_) => _submitProfile(),
-            ),
-            const SizedBox(height: Space.s5),
-            _languagePicker(l),
-          ],
-      };
+    _Step.phone => [
+      TextField(
+        controller: _phone,
+        enabled: !_busy,
+        keyboardType: TextInputType.phone,
+        autofillHints: const [AutofillHints.telephoneNumber],
+        decoration: InputDecoration(labelText: l.customerSigninPhone),
+        onSubmitted: (_) => _requestCode(),
+      ),
+      const SizedBox(height: Space.s3),
+      Text(
+        l.customerSigninIntro,
+        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+      ),
+      const SizedBox(height: Space.s5),
+      // Язык предлагался только на третьем шаге, после кода из SMS: таджикоязычный игрок
+      // с русским телефоном читал первые два экрана не на своём языке — и это первое, что
+      // он видел в приложении.
+      _languagePicker(l),
+    ],
+    _Step.code => [
+      TextField(
+        controller: _phone,
+        enabled: false,
+        decoration: InputDecoration(labelText: l.customerSigninPhone),
+      ),
+      const SizedBox(height: Space.s3),
+      TextField(
+        controller: _code,
+        enabled: !_busy,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        autofillHints: const [AutofillHints.oneTimeCode],
+        decoration: InputDecoration(labelText: l.customerPhoneCode),
+        onSubmitted: (_) => _submitCode(),
+      ),
+    ],
+    _Step.profile => [
+      TextField(
+        controller: _name,
+        enabled: !_busy,
+        autofocus: true,
+        textCapitalization: TextCapitalization.words,
+        autofillHints: const [AutofillHints.name],
+        decoration: InputDecoration(labelText: l.customerSigninName),
+        onSubmitted: (_) => _submitProfile(),
+      ),
+      const SizedBox(height: Space.s5),
+      _languagePicker(l),
+    ],
+  };
 
   List<Widget> _actions(L l) => switch (_step) {
-        _Step.phone => [
-            FilledButton(
-              onPressed: _busy ? null : _requestCode,
-              child: Text(_busy ? l.customerPhoneSending : l.customerPhoneSend),
-            ),
-          ],
-        _Step.code => [
-            FilledButton(
-              onPressed: _busy ? null : _submitCode,
-              child: Text(_busy ? l.customerSigninSubmitting : l.customerSigninSubmit),
-            ),
-            const SizedBox(height: Space.s2),
-            TextButton(
-              onPressed: _busy || _resend.waiting ? null : _requestCode,
-              child: Text(_resend.label(l)),
-            ),
-          ],
-        _Step.profile => [
-            FilledButton(
-              onPressed: _busy ? null : _submitProfile,
-              child: Text(_busy ? l.customerSigninSaving : l.customerSigninFinish),
-            ),
-          ],
-      };
+    _Step.phone => [
+      FilledButton(
+        onPressed: _busy ? null : _requestCode,
+        child: Text(_busy ? l.customerPhoneSending : l.customerPhoneSend),
+      ),
+    ],
+    _Step.code => [
+      FilledButton(
+        onPressed: _busy ? null : _submitCode,
+        child: Text(_busy ? l.customerSigninSubmitting : l.customerSigninSubmit),
+      ),
+      const SizedBox(height: Space.s2),
+      TextButton(
+        onPressed: _busy || _resend.waiting ? null : _requestCode,
+        child: Text(_resend.label(l)),
+      ),
+    ],
+    _Step.profile => [
+      FilledButton(
+        onPressed: _busy ? null : _submitProfile,
+        child: Text(_busy ? l.customerSigninSaving : l.customerSigninFinish),
+      ),
+    ],
+  };
 }

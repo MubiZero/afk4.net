@@ -1,6 +1,6 @@
 import { BillingErrorCodeNames, PosErrorCodeNames, ShiftErrorCodeNames, type ShopCatalogItemDto, type ShopOrderDto, ShopOrderErrorCodeNames, ShopOrderStatusNames } from '@afk4/contracts';
 import type { MessageKey } from '@afk4/i18n';
-import { PlayerApiError } from '../api/playerApi';
+import { ApiError } from '@afk4/http';
 
 /** Корзина — количество по товару. Ноль из корзины убирается: пустая строка ничего не заказывает. */
 export type Cart = Record<string, number>;
@@ -45,7 +45,7 @@ export const ORDER_STATUS_KEYS: Record<string, MessageKey> = {
 
 /** Отказ заказа — по коду сервера, теми же словами, что в приложении. */
 export function barErrorKey(reason: unknown): MessageKey {
-  if (!(reason instanceof PlayerApiError)) return 'playerShell.chooseTime.error.offline';
+  if (!(reason instanceof ApiError) || reason.status === 0) return 'playerShell.chooseTime.error.offline';
   switch (reason.code) {
     case BillingErrorCodeNames.InsufficientFunds:
       return 'playerShell.bar.error.funds';

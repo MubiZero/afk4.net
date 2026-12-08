@@ -1,6 +1,7 @@
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Platform.Entitlements;
+using AFK4.Platform.Api.Tenancy;
 using AFK4.Platform.Api.Tournaments;
 using AFK4.Shared.Contracts.Platform.Features;
 using Microsoft.EntityFrameworkCore;
@@ -30,9 +31,8 @@ internal static class PlayerTournamentEndpoints
                 player.OrganizationId, PlatformFeatureNames.Tournaments, ct);
             if (featureDenial is not null) return featureDenial;
 
-            var branchInOrg = await db.Branches.AsNoTracking()
-                .AnyAsync(branch => branch.BranchId == branchId
-                    && branch.OrganizationId == player.OrganizationId, ct);
+            var branchInOrg = await BranchResolver.ExistsInOrganizationAsync(
+                db, player.OrganizationId, branchId, ct);
             if (!branchInOrg) return Results.NotFound();
 
             var items = await tournaments.ListForPlayerAsync(

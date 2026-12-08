@@ -70,7 +70,7 @@ internal static partial class EndpointHelpers
         var deviceIds = devices.Select(device => device.DeviceId).ToList();
         var assignments = await dbContext.DeviceSeatAssignments
             .AsNoTracking()
-            .Where(assignment => deviceIds.Contains(assignment.DeviceId) && assignment.DetachedAtUtc == null)
+            .Active().Where(assignment => deviceIds.Contains(assignment.DeviceId))
             .OrderByDescending(assignment => assignment.AttachedAtUtc)
             .ToListAsync(cancellationToken);
         var assignmentsByDevice = assignments
@@ -149,7 +149,7 @@ internal static partial class EndpointHelpers
                 ShellVersion: device.ShellVersion,
                 EnrolledAtUtc: device.EnrolledAtUtc,
                 LastHeartbeatAtUtc: device.LastHeartbeatAtUtc,
-                IsOnline: DeviceLiveness.IsOnline(device, onlineWindow.NowUtc, onlineWindow.StaleHeartbeatSeconds),
+                IsOnline: DeviceLiveness.IsOnline(device, onlineWindow),
                 IsLocked: device.IsLocked,
                 SeatId: seat?.SeatId,
                 SeatName: seat?.Name,
@@ -276,9 +276,7 @@ internal static partial class EndpointHelpers
                     candidate.OrganizationId == organizationId &&
                     candidate.BranchId == device.BranchId &&
                     (candidate.SeatId == seatId || candidate.DeviceId == device.DeviceId) &&
-                    (candidate.State == SessionStateNames.Active ||
-                     candidate.State == SessionStateNames.Paused ||
-                     candidate.State == SessionStateNames.Ending),
+                    SessionStateNames.Occupying.Contains(candidate.State),
                 cancellationToken);
 
         if (hasActiveSession)
@@ -291,11 +289,11 @@ internal static partial class EndpointHelpers
         }
 
         var activeAssignments = await dbContext.DeviceSeatAssignments
+            .Active()
             .Where(
                 candidate =>
                     candidate.OrganizationId == organizationId &&
                     candidate.BranchId == device.BranchId &&
-                    candidate.DetachedAtUtc == null &&
                     (candidate.SeatId == seatId || candidate.DeviceId == device.DeviceId))
             .OrderByDescending(candidate => candidate.AttachedAtUtc)
             .ThenByDescending(candidate => candidate.DeviceSeatAssignmentId)
@@ -345,12 +343,12 @@ internal static partial class EndpointHelpers
         CancellationToken cancellationToken)
     {
         var assignments = await dbContext.DeviceSeatAssignments
+            .Active()
             .Where(
                 assignment =>
                     assignment.OrganizationId == device.OrganizationId &&
                     assignment.BranchId == device.BranchId &&
-                    assignment.DeviceId == device.DeviceId &&
-                    assignment.DetachedAtUtc == null)
+                    assignment.DeviceId == device.DeviceId)
             .ToListAsync(cancellationToken);
 
         foreach (var assignment in assignments)
@@ -402,9 +400,7 @@ internal static partial class EndpointHelpers
                     session.OrganizationId == device.OrganizationId &&
                     session.BranchId == device.BranchId &&
                     session.DeviceId == device.DeviceId &&
-                    (session.State == SessionStateNames.Active ||
-                     session.State == SessionStateNames.Paused ||
-                     session.State == SessionStateNames.Ending),
+                    SessionStateNames.Occupying.Contains(session.State),
                 cancellationToken);
     }
 
@@ -412,7 +408,7 @@ internal static partial class EndpointHelpers
         IHubContext<DeviceHub> hubContext,
         PlatformDbContext dbContext,
         IEnumerable<Guid> deviceIds,
-        DateTimeOffset observedAtUtc,
+        DeviceOnlineWindow onlineWindow,
         CancellationToken cancellationToken)
     {
         var ids = deviceIds.Distinct().ToArray();
@@ -427,7 +423,7 @@ internal static partial class EndpointHelpers
             .ToListAsync(cancellationToken);
         var assignmentRows = await dbContext.DeviceSeatAssignments
             .AsNoTracking()
-            .Where(assignment => ids.Contains(assignment.DeviceId) && assignment.DetachedAtUtc == null)
+            .Active().Where(assignment => ids.Contains(assignment.DeviceId))
             .OrderByDescending(assignment => assignment.AttachedAtUtc)
             .ThenByDescending(assignment => assignment.DeviceSeatAssignmentId)
             .ToListAsync(cancellationToken);
@@ -445,9 +441,9 @@ internal static partial class EndpointHelpers
                 BranchId: device.BranchId,
                 DeviceId: device.DeviceId,
                 MachineName: device.MachineName,
-                IsOnline: device.IsOnline,
+                IsOnline: DeviceLiveness.IsOnline(device, onlineWindow),
                 IsLocked: device.IsLocked,
-                ObservedAtUtc: observedAtUtc,
+                ObservedAtUtc: onlineWindow.NowUtc,
                 DisplayName: string.IsNullOrWhiteSpace(device.DisplayName) ? device.MachineName : device.DisplayName,
                 Role: device.Role,
                 EnrollmentState: device.EnrollmentState,

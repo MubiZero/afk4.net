@@ -20,8 +20,7 @@ internal static class NewsEndpoints
             CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ManageNews);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var staff = authorization.StaffContext!;
             var scope = await NewsScope.ForAsync(staff, db, ct);
@@ -38,8 +37,7 @@ internal static class NewsEndpoints
             CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ManageNews);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var scope = await NewsScope.ForAsync(authorization.StaffContext!, db, ct);
             return Results.Ok(new NewsScopeDto(
@@ -54,8 +52,7 @@ internal static class NewsEndpoints
             CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ViewBranches);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var branches = await db.Branches.AsNoTracking()
                 .Where(branch => branch.OrganizationId == authorization.StaffContext!.OrganizationId)
@@ -75,8 +72,7 @@ internal static class NewsEndpoints
             CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ManageNews);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var staff = authorization.StaffContext!;
             var scope = await NewsScope.ForAsync(staff, db, ct);
@@ -112,8 +108,7 @@ internal static class NewsEndpoints
             CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ManageNews);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var staff = authorization.StaffContext!;
             // Нельзя ни править чужую новость, ни перенести свою туда, где писать нельзя.
@@ -152,8 +147,7 @@ internal static class NewsEndpoints
             CancellationToken ct) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.ManageNews);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
 
             var staff = authorization.StaffContext!;
             var scope = await NewsScope.ForAsync(staff, db, ct);

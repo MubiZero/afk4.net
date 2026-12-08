@@ -23,8 +23,10 @@ abstract class PushMessages {
 class FirebasePushMessages implements PushMessages {
   FirebasePushMessages();
 
-  bool get _isSupported => !kIsWeb && (defaultTargetPlatform == TargetPlatform.android ||
-      defaultTargetPlatform == TargetPlatform.iOS);
+  bool get _isSupported =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
 
   @override
   Future<PushNotification?> initialMessage() async {
@@ -52,10 +54,10 @@ class FirebasePushMessages implements PushMessages {
   }
 
   PushNotification _map(RemoteMessage message) => PushNotification.fromData(
-        title: message.notification?.title,
-        body: message.notification?.body,
-        data: message.data,
-      );
+    title: message.notification?.title,
+    body: message.notification?.body,
+    data: message.data,
+  );
 
   Future<bool> _ensureReady() async {
     if (!_isSupported) return false;

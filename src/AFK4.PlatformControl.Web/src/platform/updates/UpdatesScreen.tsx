@@ -5,14 +5,12 @@ import type { PlatformUpdatePackage, PlatformUpdateRollout } from '@/api/types';
 import { Page } from '@/components/layout/Page';
 import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { RowActions, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type RowAction } from '@afk4/ui/react';
-import { Dialog } from '@/components/ui/dialog';
+import { RowActions, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type RowAction, Field, Dialog, useToast } from '@afk4/ui/react';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
 import { Textarea } from '@/components/ui/textarea';
-import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
@@ -206,7 +204,7 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
       <Dialog
         open={publishTarget !== null}
         title={t('platform.updates.publish.title')}
-        description={publishTarget !== null ? t('platform.updates.publish.description', { component: t(componentLabelKey(publishTarget.component)), version: publishTarget.version }) : undefined}
+        subtitle={publishTarget !== null ? t('platform.updates.publish.description', { component: t(componentLabelKey(publishTarget.component)), version: publishTarget.version }) : undefined}
         onClose={() => setPublishTarget(null)}
         footer={
           <>
@@ -368,7 +366,7 @@ function PackageDialog({ open, onOpenChange, client, onSaved }: {
   }
 
   return (
-    <Dialog open={open} title={t('platform.updates.packages.register')} description={t('platform.updates.packages.formHint')} onClose={() => onOpenChange(false)}>
+    <Dialog open={open} title={t('platform.updates.packages.register')} subtitle={t('platform.updates.packages.formHint')} onClose={() => onOpenChange(false)}>
       <form className="mgmt-form" onSubmit={submit}>
         <div className="mgmt-form-grid">
           <NativeField label={t('platform.updates.field.component')} name="component">
@@ -433,7 +431,7 @@ function StateDialog({ target, onOpenChange, client, onSaved }: {
     <Dialog
       open={target !== null}
       title={target?.state === 'validated' ? t('platform.updates.package.validate') : t('platform.updates.state.change')}
-      description={t('platform.updates.state.reasonHint')}
+      subtitle={t('platform.updates.state.reasonHint')}
       onClose={() => onOpenChange(false)}
     >
       <form className="mgmt-form" onSubmit={submit}>
@@ -453,10 +451,9 @@ function StateDialog({ target, onOpenChange, client, onSaved }: {
 
 function NativeField({ label, name, children }: { label: string; name: string; children: ReactElement<{ id?: string }> }) {
   return (
-    <label className="ui-field" htmlFor={name}>
-      <span>{label}</span>
+    <Field label={label} htmlFor={name}>
       {cloneElement(children, { id: name })}
-    </label>
+    </Field>
   );
 }
 

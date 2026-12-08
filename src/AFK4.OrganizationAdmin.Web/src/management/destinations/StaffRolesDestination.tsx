@@ -6,7 +6,6 @@ import { KeyRound, Pencil, Power, PowerOff, UserMinus, Users } from 'lucide-reac
 import { ManagementScreen, ScreenAction } from '../ManagementScreen';
 import { MgmtTable } from '../kit/MgmtTable';
 import type { RowAction } from '../kit/types';
-import { PanelModal } from '../../PanelModal';
 import { CriticalActionConfirmation } from '../../operatorPrimitives';
 import { projectOperatorError } from '../../apiErrors';
 import { hasPermission, ownerRoleName, permissionNames, staffRoleOptions } from '../../operatorPermissions';
@@ -19,7 +18,7 @@ import {
 } from '../../operatorHelpers';
 import { managementScreenState, type DestinationProps } from './types';
 import type { StaffUserDto } from '../../operatorApiClients';
-import { Button, Inspector, useBlockedReason } from '@afk4/ui/react';
+import { Button, Inspector, useBlockedReason, Dialog } from '@afk4/ui/react';
 import { ViewOnlyNotice } from '../ViewOnlyNotice';
 import { SkeletonTable } from '../../LoadingSkeleton';
 import { StaffFromNetworkModal } from './StaffFromNetworkModal';
@@ -458,7 +457,7 @@ export function StaffRolesDestination({
           <Inspector
             title={operatorDisplayNameLabel(selectedStaffUser.displayName, t)}
             subtitle={selectedStaffIsActive ? t('op.settings.staff.active') : t('op.settings.staff.inactive')}
-            close={{ label: t('common.close'), onClose: () => setSelectedStaffUserId(null) }}
+            close={{ onClose: () => setSelectedStaffUserId(null) }}
           >
             <div className="mgmt-drawer-section">
               <div className="mgmt-section-title"><span>{t('op.management.staff.profileSection.title')}</span></div>
@@ -472,7 +471,7 @@ export function StaffRolesDestination({
                   </label>
                 </div>
                 <div className="mgmt-form-actions">
-                  <button type="submit" className="ui-btn ui-btn--primary" disabled={!canManageBranchStaff || busy}>{t('common.save')}</button>
+                  <Button type="submit" variant="primary" disabled={!canManageBranchStaff || busy}>{t('common.save')}</Button>
                 </div>
               </form>
             </div>
@@ -499,9 +498,9 @@ export function StaffRolesDestination({
                   </fieldset>
                 </div>
                 <div className="mgmt-form-actions">
-                  <button type="button" className="ui-btn ui-btn--primary" disabled={!canManageRoles || busy || roleNames.length === 0} onClick={() => void submitRole()}>
+                  <Button variant="primary" disabled={!canManageRoles || busy || roleNames.length === 0} onClick={() => void submitRole()}>
                     {t('op.settings.action.updateRole')}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -511,14 +510,13 @@ export function StaffRolesDestination({
               <div className="mgmt-form">
                 <div className="mgmt-form-actions">
                   {!selectedStaffIsSelf && (
-                    <button
-                      type="button"
-                      className={selectedStaffIsActive ? 'ui-btn ui-btn--danger' : 'ui-btn'}
+                    <Button
+                      variant={selectedStaffIsActive ? 'danger' : 'secondary'}
                       disabled={!canManageBranchStaff || busy}
                       onClick={() => toggleAccess(selectedStaffUser)}
                     >
                       {selectedStaffIsActive ? t('op.settings.action.disableStaff') : t('op.settings.action.enableStaff')}
-                    </button>
+                    </Button>
                   )}
                 </div>
                 <div className="mgmt-form-grid">
@@ -534,9 +532,9 @@ export function StaffRolesDestination({
                   </label>
                 </div>
                 <div className="mgmt-form-actions">
-                  <button type="button" className="ui-btn" disabled={!canResetStaffPassword || busy} aria-describedby={resetBlocked.describedBy} onClick={requestResetPassword}>
+                  <Button disabled={!canResetStaffPassword || busy} aria-describedby={resetBlocked.describedBy} onClick={requestResetPassword}>
                     {t('op.settings.action.resetPassword')}
-                  </button>
+                  </Button>
                 </div>
                 {resetBlocked.hint}
               </div>
@@ -550,9 +548,8 @@ export function StaffRolesDestination({
                 <div className="mgmt-form">
                   <p className="mgmt-drawer-hint">{t('op.management.staff.removeFromBranch.hint')}</p>
                   <div className="mgmt-form-actions">
-                    <button
-                      type="button"
-                      className="ui-btn ui-btn--danger"
+                    <Button
+                      variant="danger"
                       disabled={busy}
                       onClick={() => setCriticalAction({
                         kind: 'remove-from-branch',
@@ -562,7 +559,7 @@ export function StaffRolesDestination({
                     >
                       <UserMinus size={14} aria-hidden="true" />
                       {t('op.management.staff.removeFromBranch.cta')}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -576,7 +573,7 @@ export function StaffRolesDestination({
       )}
 
       {inviteOpen && (
-        <PanelModal title={t('op.management.staff.inviteModal.title')} onClose={() => setInviteOpen(false)} closeDisabled={busy}>
+        <Dialog title={t('op.management.staff.inviteModal.title')} onClose={() => setInviteOpen(false)} closeDisabled={busy}>
           <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitInvite(); }}>
             <div className="mgmt-form-grid">
               <label>{t('op.settings.staff.phone')}
@@ -616,11 +613,11 @@ export function StaffRolesDestination({
             )}
 
             <div className="mgmt-form-actions">
-              <button type="button" className="ui-btn" onClick={() => setInviteOpen(false)} disabled={busy}>{t('common.cancel')}</button>
-              <button type="submit" className="ui-btn ui-btn--primary" disabled={busy || inviteRoleNames.length === 0}>{t('op.settings.action.inviteStaff')}</button>
+              <Button onClick={() => setInviteOpen(false)} disabled={busy}>{t('common.cancel')}</Button>
+              <Button type="submit" variant="primary" disabled={busy || inviteRoleNames.length === 0}>{t('op.settings.action.inviteStaff')}</Button>
             </div>
           </form>
-        </PanelModal>
+        </Dialog>
       )}
 
       {networkOpen && backend !== null && (

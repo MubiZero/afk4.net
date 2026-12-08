@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
+import { useLoadable } from '@afk4/ui/react';
 import { CreditCard } from 'lucide-react';
 import { projectOperatorError } from '../../../apiErrors';
 import { createAuthenticatedOperatorClients, emptyFeedback } from '../../../operatorHelpers';
 import { useFeedbackToasts } from '../../../useFeedbackToasts';
 import type { Feedback, OperatorBackendContext } from '../../../operatorTypes';
+import { Button } from '@afk4/ui/react';
 
 interface Props {
   backend: OperatorBackendContext;
@@ -28,24 +30,23 @@ export function EskhataGatewayForm({ backend }: Props) {
   const [feedback, setFeedback] = useState<Feedback>(emptyFeedback);
   useFeedbackToasts(feedback);
 
+  const loaded = useLoadable(
+    () => createAuthenticatedOperatorClients(backend.config, backend.session).eskhataConfig.get(),
+    [backend.config, backend.session]
+  );
   useEffect(() => {
-    let active = true;
-    const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
-    clients.eskhataConfig.get()
-      .then((config) => {
-        if (!active) return;
-        setBaseUrl(config.baseUrl);
-        setCompanyId(config.companyId);
-        setMerchantId(config.merchantId > 0 ? String(config.merchantId) : '');
-        setHashKeySet(config.hashKeySet);
-        setStatus(config.status);
-      })
-      .catch((error) => {
-        if (active) setFeedback({ label: t('op.eskhata.feedbackLabel'), state: 'failed', detail: projectOperatorError(error, t).detail });
-      });
-    return () => { active = false; };
+    if (loaded.status === 'ready') {
+      const config = loaded.data;
+      setBaseUrl(config.baseUrl);
+      setCompanyId(config.companyId);
+      setMerchantId(config.merchantId > 0 ? String(config.merchantId) : '');
+      setHashKeySet(config.hashKeySet);
+      setStatus(config.status);
+    } else if (loaded.status === 'error') {
+      setFeedback({ label: t('op.eskhata.feedbackLabel'), state: 'failed', detail: projectOperatorError(loaded.error, t).detail });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [backend.config, backend.session]);
+  }, [loaded.status]);
 
   const merchNumber = Number(merchantId);
   const valid = baseUrl.trim().length > 0
@@ -96,9 +97,9 @@ export function EskhataGatewayForm({ backend }: Props) {
           <div className="payset-method-title">{t('op.eskhata.title')}</div>
           <div className="payset-method-sub">{summary}</div>
         </div>
-        <button type="button" className="ui-btn" onClick={() => setExpanded((v) => !v)}>
+        <Button onClick={() => setExpanded((v) => !v)}>
           {expanded ? t('common.cancel') : t('op.eskhata.configure')}
-        </button>
+        </Button>
       </div>
 
       {expanded && (
@@ -140,14 +141,13 @@ export function EskhataGatewayForm({ backend }: Props) {
             </div>
 
             <div className="mgmt-form-actions">
-              <button
-                type="button"
-                className="ui-btn ui-btn--primary"
+              <Button
+                variant="primary"
                 disabled={saving || !valid}
                 onClick={() => void save()}
               >
                 {t('common.save')}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

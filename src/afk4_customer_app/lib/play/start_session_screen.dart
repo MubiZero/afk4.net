@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/idempotency.dart';
 import '../api/player_api_client.dart';
@@ -108,7 +109,9 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
       final seats = await widget.api.getSeats(widget.branchId);
       final offers = await widget.api.getStartOffers(widget.seatingCode);
       // Часы тарифа — только подпись: не нашлись, и экран остаётся рабочим.
-      final schedules = await widget.api.getTariffs(widget.branchId).then(
+      final schedules = await widget.api
+          .getTariffs(widget.branchId)
+          .then(
             (list) => {for (final tariff in list) tariff.tariffVersionId: tariff},
             onError: (_) => const <String, TariffOptionDto>{},
           );
@@ -174,35 +177,34 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
       unawaited(HapticFeedback.mediumImpact());
       // Имя места подтверждает, что человек не ошибся монитором: код он набрал с одного экрана,
       // а сессия началась именно там, где он стоит.
-      final seatName = _seats
-          ?.where((seat) => seat.seatId == seatId)
-          .firstOrNull
-          ?.seatName;
+      final seatName = _seats?.where((seat) => seat.seatId == seatId).firstOrNull?.seatName;
       Navigator.of(context).pop(SessionStarted(seatName ?? l.customerPlayTitle));
     } on PlayerApiException catch (error) {
       if (!mounted) return;
       setState(() {
         _starting = false;
-        _error = error.describe(l,
-            codes: {
-              SeatingCodeErrorCodeNames.invalid: l.customerPlayErrCode,
-              BillingErrorCodeNames.insufficientBalance: l.customerPlayErrFunds,
-              // ПК показывает код, но к платформе не привязан: сам игрок этого не исправит, а
-              // «попробуйте ещё раз» отправило бы его набирать те же цифры до бесконечности.
-              PlayerOfferErrorCodeNames.deviceNotAssigned: l.customerPlayErrDeviceGone,
-              // ПК сверх бесплатного тарифа клуба: место свободно, но сессию на нём не начать.
-              PlanLimitNames.deviceOutsidePlanCode: l.customerPlayErrOutsidePlan,
-              // Клуб сам закрыл этот ПК: «место заняли» звало бы выбрать другое в спешке, а тут
-              // спешить некуда — ПК вернут в зал, когда закончат.
-              SessionErrorCodeNames.deviceInMaintenance: l.customerPlayErrMaintenance,
-              PlayerOfferErrorCodeNames.invalidTariff: l.customerTariffGone,
-              TariffErrorCodeNames.outsideItsHours: l.customerTariffOutsideHours,
-              PlayerOfferErrorCodeNames.invalidDuration: l.customerSessionErrDuration,
-              PlayerClubMembershipErrors.branchRequired: l.customerBranchErrRequired,
-              PlayerClubMembershipErrors.branchNotFound: l.customerBranchErrGone,
-            },
-            statuses: {409: l.customerPlayErrTaken},
-            fallback: l.customerPlayErrGeneric);
+        _error = error.describe(
+          l,
+          codes: {
+            SeatingCodeErrorCodeNames.invalid: l.customerPlayErrCode,
+            BillingErrorCodeNames.insufficientBalance: l.customerPlayErrFunds,
+            // ПК показывает код, но к платформе не привязан: сам игрок этого не исправит, а
+            // «попробуйте ещё раз» отправило бы его набирать те же цифры до бесконечности.
+            PlayerOfferErrorCodeNames.deviceNotAssigned: l.customerPlayErrDeviceGone,
+            // ПК сверх бесплатного тарифа клуба: место свободно, но сессию на нём не начать.
+            PlanLimitNames.deviceOutsidePlanCode: l.customerPlayErrOutsidePlan,
+            // Клуб сам закрыл этот ПК: «место заняли» звало бы выбрать другое в спешке, а тут
+            // спешить некуда — ПК вернут в зал, когда закончат.
+            SessionErrorCodeNames.deviceInMaintenance: l.customerPlayErrMaintenance,
+            PlayerOfferErrorCodeNames.invalidTariff: l.customerTariffGone,
+            TariffErrorCodeNames.outsideItsHours: l.customerTariffOutsideHours,
+            PlayerOfferErrorCodeNames.invalidDuration: l.customerSessionErrDuration,
+            PlayerClubMembershipErrors.branchRequired: l.customerBranchErrRequired,
+            PlayerClubMembershipErrors.branchNotFound: l.customerBranchErrGone,
+          },
+          statuses: {409: l.customerPlayErrTaken},
+          fallback: l.customerPlayErrGeneric,
+        );
       });
       // Место могли занять за те секунды, что игрок выбирал: список перечитывается, чтобы он
       // выбирал из действительно свободного.
@@ -244,11 +246,14 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
 
     if (seats == null) {
       return _loadFailed
-          ? LoadFailure(message: switch (_loadError) {
+          ? LoadFailure(
+              message: switch (_loadError) {
                 SeatingCodeErrorCodeNames.invalid => l.customerPlayErrCode,
                 PlayerOfferErrorCodeNames.deviceNotAssigned => l.customerPlayErrDeviceGone,
                 _ => l.customerPlayLoadError,
-              }, onRetry: _load)
+              },
+              onRetry: _load,
+            )
           : ListSkeleton(label: l.customerCommonLoading);
     }
 
@@ -288,10 +293,7 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      l.customerPlayPinNeeded,
-                      style: theme.textTheme.bodyMedium,
-                    ),
+                    Text(l.customerPlayPinNeeded, style: theme.textTheme.bodyMedium),
                     const SizedBox(height: Space.s3),
                     SecondaryButton(action: AppAction(l.customerPinSet, _setPin)),
                   ],
@@ -304,8 +306,7 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
           // назвал тот ПК, перед которым человек стоит.
           Text(
             l.customerPlaySeatsFree(seats.where((seat) => seat.isAvailable).length.toString()),
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
           if (_tariffs.isNotEmpty) ...[
             const SizedBox(height: Space.s4),
@@ -321,17 +322,19 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
                 // так и не поняв, при чём тут утро.
                 for (final tariff in _tariffs)
                   ChoiceChip(
-                    label: Text([
-                      tariff.name,
-                      ?_scheduleLabel(tariff, l),
-                      if (!tariff.appliesNow) l.customerTariffUnavailableNow,
-                    ].join(' · ')),
+                    label: Text(
+                      [
+                        tariff.name,
+                        ?_scheduleLabel(tariff, l),
+                        if (!tariff.appliesNow) l.customerTariffUnavailableNow,
+                      ].join(' · '),
+                    ),
                     selected: tariff.tariffVersionId == _tariffId,
                     onSelected: tariff.appliesNow
                         ? (_) => setState(() {
-                              _tariffId = tariff.tariffVersionId;
-                              _keepMinutesValid();
-                            })
+                            _tariffId = tariff.tariffVersionId;
+                            _keepMinutesValid();
+                          })
                         : null,
                   ),
               ],
@@ -357,7 +360,7 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
   }
 
   Widget _footer(L l) {
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final chosen = _chosen;
 
     return PinnedActions(
@@ -365,15 +368,11 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
         error: _error,
         // Чего ждёт выключенная кнопка — строкой над ней, а не вместо её названия.
         hint: _starting || _tariffId != null ? null : l.customerPlayPickTariff,
-        primary: AppAction(
-          switch ((_starting, chosen)) {
-            (true, _) => l.customerPlayStarting,
-            (_, final ready?) =>
-              l.customerPlayConfirm(formatMoney(ready.amount.minorUnits, ready.amount.currencyCode, locale: locale)),
-            _ => l.customerPlayTitle,
-          },
-          _starting || chosen == null ? null : _start,
-        ),
+        primary: AppAction(switch ((_starting, chosen)) {
+          (true, _) => l.customerPlayStarting,
+          (_, final ready?) => l.customerPlayConfirm(ready.amount.format(locale)),
+          _ => l.customerPlayTitle,
+        }, _starting || chosen == null ? null : _start),
         tertiary: AppAction(l.customerPlayChooseOnPc, _starting ? null : _chooseOnPc),
       ),
     );

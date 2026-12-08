@@ -15,57 +15,58 @@ const _club = Organization(organizationId: 'o1', slug: 'cyberx', name: 'CyberX')
 final _now = DateTime.utc(2026, 8, 12, 12, 0, 0);
 
 String _dashboardJson({Map<String, dynamic>? session}) => jsonEncode({
-      'walletBalance': {'currencyCode': 'TJS', 'minorUnits': 120050},
-      'heldBalance': {'currencyCode': 'TJS', 'minorUnits': 0},
-      'debtBalance': {'currencyCode': 'TJS', 'minorUnits': 0},
-      'activeSession': session,
-    });
+  'walletBalance': {'currencyCode': 'TJS', 'minorUnits': 120050},
+  'heldBalance': {'currencyCode': 'TJS', 'minorUnits': 0},
+  'debtBalance': {'currencyCode': 'TJS', 'minorUnits': 0},
+  'activeSession': session,
+});
 
 String _pendingJson() => jsonEncode({
-      'sessionId': 's1',
-      'branchName': 'На Рудаки',
-      'seatName': 'PC-07',
-      'endedAtUtc': _now.subtract(const Duration(hours: 2)).toIso8601String(),
-    });
+  'sessionId': 's1',
+  'branchName': 'На Рудаки',
+  'seatName': 'PC-07',
+  'endedAtUtc': _now.subtract(const Duration(hours: 2)).toIso8601String(),
+});
 
 Map<String, dynamic> _openSession() => {
-      'sessionId': 's1',
-      'seatId': 'seat-1',
-      'seatName': 'PC-07',
-      'startedAtUtc': _now.subtract(const Duration(minutes: 30)).toIso8601String(),
-      'durationMode': 'open',
-      'remainingSeconds': null,
-      'accruedCostMinorUnits': 4500,
-      'currencyCode': 'TJS',
-    };
+  'sessionId': 's1',
+  'seatId': 'seat-1',
+  'seatName': 'PC-07',
+  'startedAtUtc': _now.subtract(const Duration(minutes: 30)).toIso8601String(),
+  'durationMode': 'open',
+  'remainingSeconds': null,
+  'accruedCostMinorUnits': 4500,
+  'currencyCode': 'TJS',
+};
 
 /// Заглушка сервера главной: свой ответ на приглашение оценить визит и на отправку отзыва.
 FakeHttpClient _serve({
   (String, int) pending = ('', 204),
   (String, int) submit = ('{"rating":5,"reviewCount":1,"items":[]}', 200),
   Map<String, dynamic>? session,
-}) =>
-    FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/dashboard' => (_dashboardJson(session: session), 200),
-          '/api/me/features' => ('{"features":["online_topup"]}', 200),
-          '/api/me/reviews/pending' => pending,
-          '/api/me/reviews' => submit,
-          _ => ('[]', 200),
-        });
+}) => FakeHttpClient(
+  (request) => switch (request.url.path) {
+    '/api/me/dashboard' => (_dashboardJson(session: session), 200),
+    '/api/me/features' => ('{"features":["online_topup"]}', 200),
+    '/api/me/reviews/pending' => pending,
+    '/api/me/reviews' => submit,
+    _ => ('[]', 200),
+  },
+);
 
 Widget harness(PlayerApiClient api) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: DashboardScreen(
-        api: api,
-        displayName: 'Иван',
-        organization: _club,
-        phoneVerified: true,
-        features: const ['online_topup'],
-        clock: () => _now,
-      ),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: DashboardScreen(
+    api: api,
+    displayName: 'Иван',
+    organization: _club,
+    phoneVerified: true,
+    features: const ['online_topup'],
+    clock: () => _now,
+  ),
+);
 
 PlayerApiClient clientWith(FakeHttpClient inner) =>
     PlayerApiClient(baseUrl: 'https://api', httpClient: inner);
@@ -94,9 +95,9 @@ void main() {
 
   // Посреди игры спрашивать об ушедшем вечере не время: экран открывают ради своей сессии.
   testWidgets('во время сессии приглашение не мешается', (tester) async {
-    await tester.pumpWidget(harness(clientWith(
-      _serve(pending: (_pendingJson(), 200), session: _openSession()),
-    )));
+    await tester.pumpWidget(
+      harness(clientWith(_serve(pending: (_pendingJson(), 200), session: _openSession()))),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Как прошёл визит?'), findsNothing);
@@ -156,10 +157,13 @@ void main() {
   // Про этот вечер уже написано — это не сбой отправки, и звать «повторить» здесь значило бы
   // приглашать к тому, что снова не получится.
   testWidgets('повторный отзыв о том же визите назван своей причиной', (tester) async {
-    await tester.pumpWidget(harness(clientWith(_serve(
-      pending: (_pendingJson(), 200),
-      submit: ('{"error":"already_reviewed"}', 409),
-    ))));
+    await tester.pumpWidget(
+      harness(
+        clientWith(
+          _serve(pending: (_pendingJson(), 200), submit: ('{"error":"already_reviewed"}', 409)),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Оценить'));
@@ -174,10 +178,11 @@ void main() {
   });
 
   testWidgets('сбой отправки не выдаётся за отправленный отзыв', (tester) async {
-    await tester.pumpWidget(harness(clientWith(_serve(
-      pending: (_pendingJson(), 200),
-      submit: ('{"error":"boom"}', 500),
-    ))));
+    await tester.pumpWidget(
+      harness(
+        clientWith(_serve(pending: (_pendingJson(), 200), submit: ('{"error":"boom"}', 500))),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Оценить'));

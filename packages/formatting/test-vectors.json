@@ -1,5 +1,5 @@
 {
-  "_comment": "Общие примеры для packages/formatting (bun test в packages/i18n, где живут строки) и src/afk4_customer_app/lib/format/date_time.dart, lib/dashboard/live_session.dart (flutter test). Правишь правило, правь оба порта.",
+  "_comment": "Общие примеры для packages/formatting (bun test в packages/i18n, где живут строки) и src/afk4_customer_app/lib/format/date_time.dart (названия месяцев на таджикском), lib/dashboard/live_session.dart (flutter test). Правишь правило, правь оба порта.",
   "duration": [
     { "minutes": 0, "rounding": "floor", "ru": "0 мин", "en": "0 min", "tg": "0 дақ" },
     { "minutes": 1, "rounding": "floor", "ru": "1 мин", "en": "1 min", "tg": "1 дақ" },
@@ -18,6 +18,20 @@
     { "minutes": 89.5, "rounding": "round", "ru": "1 ч 30 мин", "en": "1 h 30 min", "tg": "1 соат 30 дақ" },
     { "minutes": 89.4, "rounding": "round", "ru": "1 ч 29 мин", "en": "1 h 29 min", "tg": "1 соат 29 дақ" },
     { "minutes": 0.4, "rounding": "round", "ru": "0 мин", "en": "0 min", "tg": "0 дақ" }
+  ],
+  "tajikDate": [
+    { "date": "2026-01-05", "tg": "5 январ 2026" },
+    { "date": "2026-02-28", "tg": "28 феврал 2026" },
+    { "date": "2026-03-01", "tg": "1 март 2026" },
+    { "date": "2026-04-30", "tg": "30 апрел 2026" },
+    { "date": "2026-05-09", "tg": "9 май 2026" },
+    { "date": "2026-06-15", "tg": "15 июн 2026" },
+    { "date": "2026-07-31", "tg": "31 июл 2026" },
+    { "date": "2026-08-02", "tg": "2 август 2026" },
+    { "date": "2026-09-14", "tg": "14 сентябр 2026" },
+    { "date": "2026-10-31", "tg": "31 октябр 2026" },
+    { "date": "2026-11-07", "tg": "7 ноябр 2026" },
+    { "date": "2026-12-25", "tg": "25 декабр 2026" }
   ],
   "countdown": [
     { "seconds": 0, "expected": "00:00" },

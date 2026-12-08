@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@afk4/i18n';
-import { StaffAuthApiError } from './authClient';
+import { ApiError } from '@afk4/http';
 
 const forgotPasswordByEmail = mock(async () => {});
 const resetPasswordByEmail = mock(async () => {});
@@ -62,7 +62,7 @@ describe('ForgotPassword (operator)', () => {
     resetPasswordByPhone.mockImplementationOnce(async () => {
       // Реальный прод-путь: StaffAuthApi разбирает JSON-тело ответа бэка (см. AuthEndpoints.cs),
       // а не bridge-специфичный код нативного моста.
-      throw new StaffAuthApiError(400, { error: 'invalid_code', remainingAttempts: 2 });
+      throw new ApiError(400, 'Auth request failed.', { body: JSON.stringify({ error: 'invalid_code', remainingAttempts: 2 }) });
     });
     renderScreen();
     fireEvent.click(screen.getByRole('button', { name: 'По SMS' }));

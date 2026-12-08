@@ -509,7 +509,7 @@ public sealed class BillingShiftIntegrationTests
                 Sequence,
                 IssuedAtUtc,
                 ExpiresAtUtc,
-                EcdsaSessionLeaseSigner.SignatureAlgorithm,
+                SessionLeaseSigning.Algorithm,
                 $"fake-signature-{Sequence}");
         }
     }

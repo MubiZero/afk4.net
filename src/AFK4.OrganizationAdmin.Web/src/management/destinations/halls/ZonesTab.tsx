@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { Button } from '@afk4/ui/react';
+import { Button, Dialog } from '@afk4/ui/react';
 import { ScreenAction } from '../../ManagementScreen';
 import { Layers, Pencil, Trash2 } from 'lucide-react';
 import { MgmtTable } from '../../kit/MgmtTable';
 import { SkeletonControl, SkeletonLine, SkeletonTable } from '../../../LoadingSkeleton';
 import { MgmtDrawer } from '../../kit/MgmtDrawer';
 import type { RowAction } from '../../kit/types';
-import { PanelModal } from '../../../PanelModal';
 import { CriticalActionConfirmation, EmptyState, type EmptyStateNext } from '../../../operatorPrimitives';
 import { projectOperatorError } from '../../../apiErrors';
 import { hasPermission, permissionNames } from '../../../operatorPermissions';
@@ -71,7 +70,7 @@ type CriticalAction =
 // тот же двойной
 // permission-гейт (canManageLayout проп + серверный hasPermission(nextBackend.session, ...) на
 // каждый вызов), та же валидация и onFeedback pending→confirmed/failed. create/edit — в
-// PanelModal, удаление — через CriticalActionConfirmation, без предварительного «pending»-тоста
+// Dialog, удаление — через CriticalActionConfirmation, без предварительного «pending»-тоста
 // на клик (современный паттерн, см. MapSidePanel: тост только вокруг реального вызова).
 export function ZonesTab({
   zones,
@@ -413,7 +412,7 @@ export function ZonesTab({
       </div>
 
       {zoneModal && (
-        <PanelModal
+        <Dialog
           title={zoneModal.mode === 'edit-zone' ? t('op.management.halls.zoneModal.editTitle') : t('op.management.halls.zoneModal.createTitle')}
           onClose={() => setZoneModal(null)}
           closeDisabled={busy}
@@ -437,17 +436,17 @@ export function ZonesTab({
               </label>
             </div>
             <div className="mgmt-form-actions">
-              <button type="button" className="ui-btn" onClick={() => setZoneModal(null)} disabled={busy}>{t('common.cancel')}</button>
-              <button type="submit" className="ui-btn ui-btn--primary" disabled={busy}>
+              <Button onClick={() => setZoneModal(null)} disabled={busy}>{t('common.cancel')}</Button>
+              <Button type="submit" variant="primary" disabled={busy}>
                 {zoneModal.mode === 'edit-zone' ? t('op.settings.action.updateZone') : t('op.settings.layout.createZoneBtn')}
-              </button>
+              </Button>
             </div>
           </form>
-        </PanelModal>
+        </Dialog>
       )}
 
       {seatModal && (
-        <PanelModal
+        <Dialog
           title={seatModal.mode === 'edit-seat' ? t('op.management.halls.seatModal.editTitle') : t('op.management.halls.seatModal.createTitle')}
           onClose={() => setSeatModal(null)}
           closeDisabled={busy}
@@ -462,13 +461,13 @@ export function ZonesTab({
               </label>
             </div>
             <div className="mgmt-form-actions">
-              <button type="button" className="ui-btn" onClick={() => setSeatModal(null)} disabled={busy}>{t('common.cancel')}</button>
-              <button type="submit" className="ui-btn ui-btn--primary" disabled={busy}>
+              <Button onClick={() => setSeatModal(null)} disabled={busy}>{t('common.cancel')}</Button>
+              <Button type="submit" variant="primary" disabled={busy}>
                 {seatModal.mode === 'edit-seat' ? t('op.settings.action.updateSeat') : t('op.settings.layout.addSeatBtn')}
-              </button>
+              </Button>
             </div>
           </form>
-        </PanelModal>
+        </Dialog>
       )}
 
       {criticalAction?.kind === 'delete-zone' && (

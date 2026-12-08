@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/dto_rules.dart';
 import '../format/date_time.dart';
@@ -16,7 +17,9 @@ import '../theme/space.dart';
 String? tariffScheduleLabel(TariffOptionDto tariff, L l) {
   final from = tariff.appliesFromMinuteOfDay;
   final to = tariff.appliesToMinuteOfDay;
-  final hours = from != null && to != null && from != to ? '${formatMinuteOfDay(from)}–${formatMinuteOfDay(to)}' : null;
+  final hours = from != null && to != null && from != to
+      ? formatHoursRange(formatMinuteOfDay(from), formatMinuteOfDay(to))
+      : null;
 
   const everyDay = 0;
   const allDays = 0x7F;
@@ -27,7 +30,7 @@ String? tariffScheduleLabel(TariffOptionDto tariff, L l) {
       ? null
       : [
           for (var index = 0; index < 7; index++)
-            if (mask & (1 << index) != 0) _dayName(index, l)
+            if (mask & (1 << index) != 0) _dayName(index, l),
         ].join(' ');
 
   if (hours == null && days == null) return null;
@@ -35,14 +38,14 @@ String? tariffScheduleLabel(TariffOptionDto tariff, L l) {
 }
 
 String _dayName(int index, L l) => switch (index) {
-      0 => l.customerTariffDayMon,
-      1 => l.customerTariffDayTue,
-      2 => l.customerTariffDayWed,
-      3 => l.customerTariffDayThu,
-      4 => l.customerTariffDayFri,
-      5 => l.customerTariffDaySat,
-      _ => l.customerTariffDaySun,
-    };
+  0 => l.customerTariffDayMon,
+  1 => l.customerTariffDayTue,
+  2 => l.customerTariffDayWed,
+  3 => l.customerTariffDayThu,
+  4 => l.customerTariffDayFri,
+  5 => l.customerTariffDaySat,
+  _ => l.customerTariffDaySun,
+};
 
 /// Выбор тарифа и цена брони по нему.
 ///
@@ -76,7 +79,7 @@ class TariffPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     // Клуб не завёл прайс — это нормальная жизнь маленького клуба, а не поломка. Бронь
     // остаётся возможной, просто считают её на стойке.
@@ -127,9 +130,7 @@ class TariffPicker extends StatelessWidget {
           // часа стоит два часа, и узнавать это из чека — худший момент.
           if (quote!.hasMinimum)
             Text(
-              l.customerReservationsPriceMinimum(
-                formatDurationMinutes(l, quote!.billableMinutes),
-              ),
+              l.customerReservationsPriceMinimum(formatDurationMinutes(l, quote!.billableMinutes)),
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           // Деньги замораживаются в момент брони. Молча уменьшить баланс значит получить

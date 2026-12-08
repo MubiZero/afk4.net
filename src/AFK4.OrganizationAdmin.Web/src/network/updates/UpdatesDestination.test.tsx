@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from '../../operatorToast';
 import { PlatformApiError } from '../../platformApi';
 import { UpdatesDestination } from './UpdatesDestination';
 import type { UpdateStatusClient } from './useUpdateStatus';
 import type { OrganizationAdminUpdatePreferenceDto, UpdateRolloutStatusDto } from '../../api/clients/updates';
+import { ToastProvider } from '@afk4/ui/react';
 
 const rollout: UpdateRolloutStatusDto = {
   updateRolloutId: 'rollout-1',
@@ -148,7 +148,7 @@ describe('UpdatesDestination', () => {
   // прятать версию и «Перезапустить сейчас», а повтор — перечитывать то, что уже пришло.
   it('отказ окна не прячет состояние обновления и повторяет только окно', async () => {
     const getPreference = mock()
-      .mockRejectedValueOnce(new PlatformApiError('boom', 500, 'Internal Server Error', ''))
+      .mockRejectedValueOnce(new PlatformApiError(500, 'boom'))
       .mockResolvedValue(preference);
     const client = makeClient({ getPreference });
     renderUpdates(client);

@@ -23,12 +23,15 @@ public static class PlatformAnnouncementEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageAnnouncements);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteDeniedAsync(auditRecordWriter, authorization, AuditActionNames.ViewPlatformAnnouncements,
-                    targetId: null, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteDeniedAsync(auditRecordWriter, authorization, AuditActionNames.ViewPlatformAnnouncements,
+                        targetId: null, cancellationToken);
+                }
+
+                return denial;
             }
 
             return Results.Ok(await announcementService.ListAsync(cancellationToken));
@@ -42,12 +45,15 @@ public static class PlatformAnnouncementEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageAnnouncements);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteDeniedAsync(auditRecordWriter, authorization, AuditActionNames.CreatePlatformAnnouncement,
-                    targetId: null, cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteDeniedAsync(auditRecordWriter, authorization, AuditActionNames.CreatePlatformAnnouncement,
+                        targetId: null, cancellationToken);
+                }
+
+                return denial;
             }
 
             var result = await announcementService.CreateAsync(
@@ -68,12 +74,15 @@ public static class PlatformAnnouncementEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageAnnouncements);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteDeniedAsync(auditRecordWriter, authorization, AuditActionNames.UpdatePlatformAnnouncement,
-                    announcementId.ToString(), cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteDeniedAsync(auditRecordWriter, authorization, AuditActionNames.UpdatePlatformAnnouncement,
+                        announcementId.ToString(), cancellationToken);
+                }
+
+                return denial;
             }
 
             var result = await announcementService.UpdateAsync(announcementId, request, cancellationToken);
@@ -92,12 +101,15 @@ public static class PlatformAnnouncementEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageAnnouncements);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteDeniedAsync(auditRecordWriter, authorization, AuditActionNames.PublishPlatformAnnouncement,
-                    announcementId.ToString(), cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteDeniedAsync(auditRecordWriter, authorization, AuditActionNames.PublishPlatformAnnouncement,
+                        announcementId.ToString(), cancellationToken);
+                }
+
+                return denial;
             }
 
             var result = await announcementService.PublishAsync(announcementId, cancellationToken);
@@ -117,12 +129,15 @@ public static class PlatformAnnouncementEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageAnnouncements);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed)
+            if (authorization.TryDeny(out var denial))
             {
-                await WriteDeniedAsync(auditRecordWriter, authorization, AuditActionNames.WithdrawPlatformAnnouncement,
-                    announcementId.ToString(), cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (authorization.IsAuthenticated)
+                {
+                    await WriteDeniedAsync(auditRecordWriter, authorization, AuditActionNames.WithdrawPlatformAnnouncement,
+                        announcementId.ToString(), cancellationToken);
+                }
+
+                return denial;
             }
 
             var result = await announcementService.WithdrawAsync(announcementId, cancellationToken);

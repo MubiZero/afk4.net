@@ -46,12 +46,12 @@ const _nightOwl = Organization(
 );
 
 Widget _app(Widget body, {ThemeData? theme}) => MaterialApp(
-      theme: theme ?? AppTheme.dark(),
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: Scaffold(body: body),
-    );
+  theme: theme ?? AppTheme.dark(),
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: Scaffold(body: body),
+);
 
 void _expectAtLeastMinimum(Size size, String what) {
   expect(size.width, greaterThanOrEqualTo(_minTarget), reason: '$what: ширина $size');
@@ -63,12 +63,16 @@ void main() {
   // приходилось попадать пальцем.
   testWidgets('оценка на карточке клуба нажимается пальцем, а не прицеливанием', (tester) async {
     var opened = 0;
-    await tester.pumpWidget(_app(ClubCard(
-      club: _cyberx,
-      onTap: () {},
-      onOpenReviews: () => opened++,
-      clock: () => DateTime(2026, 8, 12, 14),
-    )));
+    await tester.pumpWidget(
+      _app(
+        ClubCard(
+          club: _cyberx,
+          onTap: () {},
+          onOpenReviews: () => opened++,
+          clock: () => DateTime(2026, 8, 12, 14),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     final target = find.bySemanticsLabel(RegExp('^Отзывы игроков'));
@@ -85,10 +89,9 @@ void main() {
   // открывает клуб.
   testWidgets('точка клуба на карте нажимается пальцем', (tester) async {
     Organization? selected;
-    await tester.pumpWidget(_app(ClubMap(
-      clubs: const [_cyberx, _nightOwl],
-      onSelected: (club) => selected = club,
-    )));
+    await tester.pumpWidget(
+      _app(ClubMap(clubs: const [_cyberx, _nightOwl], onSelected: (club) => selected = club)),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -107,23 +110,28 @@ void main() {
   testWidgets('кнопки темы не меньше минимума сами, без надбавки платформы', (tester) async {
     for (final base in [AppTheme.dark(), AppTheme.light()]) {
       final theme = base.copyWith(materialTapTargetSize: MaterialTapTargetSize.shrinkWrap);
-      await tester.pumpWidget(_app(
-        Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextButton(onPressed: () {}, child: const Text('Текст')),
-              OutlinedButton(onPressed: () {}, child: const Text('Контур')),
-              FilledButton(onPressed: () {}, child: const Text('Заливка')),
-            ],
+      await tester.pumpWidget(
+        _app(
+          Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(onPressed: () {}, child: const Text('Текст')),
+                OutlinedButton(onPressed: () {}, child: const Text('Контур')),
+                FilledButton(onPressed: () {}, child: const Text('Заливка')),
+              ],
+            ),
           ),
+          theme: theme,
         ),
-        theme: theme,
-      ));
+      );
 
       for (final type in [TextButton, OutlinedButton, FilledButton]) {
-        expect(tester.getSize(find.byType(type)).height, greaterThanOrEqualTo(_minTarget),
-            reason: '$type, ${base.brightness}');
+        expect(
+          tester.getSize(find.byType(type)).height,
+          greaterThanOrEqualTo(_minTarget),
+          reason: '$type, ${base.brightness}',
+        );
       }
     }
   });
@@ -133,13 +141,17 @@ void main() {
   testWidgets('на карточке клуба и на карте нет целей касания меньше 48', (tester) async {
     final semantics = tester.ensureSemantics();
 
-    await tester.pumpWidget(_app(ClubCard(
-      club: _cyberx,
-      onTap: () {},
-      onOpenReviews: () {},
-      onOpenDetails: () {},
-      clock: () => DateTime(2026, 8, 12, 14),
-    )));
+    await tester.pumpWidget(
+      _app(
+        ClubCard(
+          club: _cyberx,
+          onTap: () {},
+          onOpenReviews: () {},
+          onOpenDetails: () {},
+          clock: () => DateTime(2026, 8, 12, 14),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
 

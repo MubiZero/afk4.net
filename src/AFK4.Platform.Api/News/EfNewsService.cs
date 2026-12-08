@@ -1,5 +1,6 @@
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Media;
+using AFK4.Platform.Api.Tenancy;
 using AFK4.Shared.Contracts.News;
 using Microsoft.EntityFrameworkCore;
 
@@ -109,8 +110,7 @@ public sealed class EfNewsService(PlatformDbContext db, TimeProvider timeProvide
         }
         if (branchId is not null)
         {
-            var exists = await db.Branches.AsNoTracking()
-                .AnyAsync(branch => branch.BranchId == branchId && branch.OrganizationId == orgId, ct);
+            var exists = await BranchResolver.ExistsInOrganizationAsync(db, orgId, branchId.Value, ct);
             if (!exists) return "BranchId does not belong to this organization.";
         }
         return null;

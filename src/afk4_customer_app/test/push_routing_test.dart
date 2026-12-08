@@ -43,7 +43,8 @@ class _FakePushMessages implements PushMessages {
 
   final PushNotification? initial;
   final StreamController<PushNotification> opened = StreamController<PushNotification>.broadcast();
-  final StreamController<PushNotification> foreground = StreamController<PushNotification>.broadcast();
+  final StreamController<PushNotification> foreground =
+      StreamController<PushNotification>.broadcast();
 
   @override
   Future<PushNotification?> initialMessage() async => initial;
@@ -60,65 +61,67 @@ class _FakePushMessages implements PushMessages {
   }
 }
 
-FakeHttpClient _serve() => FakeHttpClient((request) => switch (request.url.path) {
-      '/api/me/dashboard' => (
-          jsonEncode({
-            'walletBalance': {'currencyCode': 'TJS', 'minorUnits': 120050},
-            'heldBalance': {'currencyCode': 'TJS', 'minorUnits': 0},
-            'debtBalance': {'currencyCode': 'TJS', 'minorUnits': 0},
-            'activeSession': null,
-          }),
-          200
-        ),
-      '/api/me/features' => ('{"features":["online_topup","online_booking","player_shop"]}', 200),
-      '/api/me/reservations' => ('[]', 200),
-      '/api/me/shop/catalog' => ('{"categories":[]}', 200),
-      '/api/me/shop/orders' => ('{"items":[],"nextCursor":null}', 200),
-      _ => ('{"items":[],"nextCursor":null}', 200),
-    });
+FakeHttpClient _serve() => FakeHttpClient(
+  (request) => switch (request.url.path) {
+    '/api/me/dashboard' => (
+      jsonEncode({
+        'walletBalance': {'currencyCode': 'TJS', 'minorUnits': 120050},
+        'heldBalance': {'currencyCode': 'TJS', 'minorUnits': 0},
+        'debtBalance': {'currencyCode': 'TJS', 'minorUnits': 0},
+        'activeSession': null,
+      }),
+      200,
+    ),
+    '/api/me/features' => ('{"features":["online_topup","online_booking","player_shop"]}', 200),
+    '/api/me/reservations' => ('[]', 200),
+    '/api/me/shop/catalog' => ('{"categories":[]}', 200),
+    '/api/me/shop/orders' => ('{"items":[],"nextCursor":null}', 200),
+    _ => ('{"items":[],"nextCursor":null}', 200),
+  },
+);
 
 MeDto _me() => MeDto.fromJson({
-      'person': {
-        'platformPersonId': 'pp1',
-        'phoneNumber': '+992900000000',
-        'displayName': 'Иван',
-        'preferredLocale': 'ru',
-        'phoneVerified': true,
-        'pinSet': false,
-        'networkBanned': false,
-        'networkBanReason': null,
-      },
-      'clubs': [
-        {
-          'organizationId': 'o1',
-          'organizationName': 'CyberX',
-          'playerAccountId': 'p1',
-          'homeBranchId': 'b1',
-          'currencyCode': 'TJS',
-          'walletBalanceMinorUnits': 120050,
-          'heldMinorUnits': 0,
-          'debtMinorUnits': 0,
-          'visitCount': 3,
-        },
-      ],
-    });
+  'person': {
+    'platformPersonId': 'pp1',
+    'phoneNumber': '+992900000000',
+    'displayName': 'Иван',
+    'preferredLocale': 'ru',
+    'phoneVerified': true,
+    'pinSet': false,
+    'networkBanned': false,
+    'networkBanReason': null,
+  },
+  'clubs': [
+    {
+      'organizationId': 'o1',
+      'organizationName': 'CyberX',
+      'playerAccountId': 'p1',
+      'homeBranchId': 'b1',
+      'currencyCode': 'TJS',
+      'walletBalanceMinorUnits': 120050,
+      'heldMinorUnits': 0,
+      'debtMinorUnits': 0,
+      'visitCount': 3,
+    },
+  ],
+});
 
 Widget _harness(FakeHttpClient http, _FakePushMessages messages) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: AppShell(
-        api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
-        session: _session,
-        organization: _club,
-        me: _me(),
-        pushMessages: messages,
-        onSignOut: () {},
-        onChangeClub: () {},
-        onLocaleChanged: (_) {},
-        clock: () => _now,
-      ),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: AppShell(
+    api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+    session: _session,
+    organization: _club,
+    me: _me(),
+    pushMessages: messages,
+    onSignOut: () {},
+    onChangeClub: () {},
+    onLocaleChanged: (_) {},
+    clock: () => _now,
+  ),
+);
 
 void main() {
   testWidgets('нажатие на уведомление о брони открывает раздел броней', (tester) async {
@@ -128,11 +131,13 @@ void main() {
     await tester.pumpWidget(_harness(_serve(), messages));
     await tester.pumpAndSettle();
 
-    messages.opened.add(const PushNotification(
-      title: 'Скоро бронь',
-      body: 'Через час вас ждут за PC-07.',
-      template: 'player.reservation_soon',
-    ));
+    messages.opened.add(
+      const PushNotification(
+        title: 'Скоро бронь',
+        body: 'Через час вас ждут за PC-07.',
+        template: 'player.reservation_soon',
+      ),
+    );
     await tester.pumpAndSettle();
 
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
@@ -146,10 +151,12 @@ void main() {
     await tester.pumpWidget(_harness(_serve(), messages));
     await tester.pumpAndSettle();
 
-    messages.opened.add(const PushNotification(
-      body: 'Кошелёк пополнен на 50 с.',
-      template: 'player.balance_topped_up',
-    ));
+    messages.opened.add(
+      const PushNotification(
+        body: 'Кошелёк пополнен на 50 с.',
+        template: 'player.balance_topped_up',
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 2);
@@ -169,17 +176,21 @@ void main() {
     expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
   });
 
-  testWidgets('уведомление в открытом приложении показывается сообщением с переходом', (tester) async {
+  testWidgets('уведомление в открытом приложении показывается сообщением с переходом', (
+    tester,
+  ) async {
     final messages = _FakePushMessages();
     addTearDown(messages.dispose);
 
     await tester.pumpWidget(_harness(_serve(), messages));
     await tester.pumpAndSettle();
 
-    messages.foreground.add(const PushNotification(
-      body: 'Кошелёк пополнен на 50 с.',
-      template: 'player.balance_topped_up',
-    ));
+    messages.foreground.add(
+      const PushNotification(
+        body: 'Кошелёк пополнен на 50 с.',
+        template: 'player.balance_topped_up',
+      ),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -197,36 +208,40 @@ void main() {
     final messages = _FakePushMessages();
     addTearDown(messages.dispose);
     final base = _serve();
-    final http = FakeHttpClient((request) => switch (request.url.path) {
-          '/api/me/notifications' => (
-              jsonEncode({
-                'notifications': [
-                  {
-                    'notificationId': 'n1',
-                    'templateKey': 'player.review_replied',
-                    'subject': 'Клуб ответил на ваш отзыв',
-                    'body': 'CyberX: Поменяли мышь, приходите.',
-                    'branchId': 'b1',
-                    'createdAtUtc': _now.toIso8601String(),
-                    'isUnread': true,
-                  },
-                ],
-                'unreadCount': 1,
-              }),
-              200
-            ),
-          '/api/me/notifications/read' => ('', 204),
-          _ => base.handler(request),
-        });
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/notifications' => (
+          jsonEncode({
+            'notifications': [
+              {
+                'notificationId': 'n1',
+                'templateKey': 'player.review_replied',
+                'subject': 'Клуб ответил на ваш отзыв',
+                'body': 'CyberX: Поменяли мышь, приходите.',
+                'branchId': 'b1',
+                'createdAtUtc': _now.toIso8601String(),
+                'isUnread': true,
+              },
+            ],
+            'unreadCount': 1,
+          }),
+          200,
+        ),
+        '/api/me/notifications/read' => ('', 204),
+        _ => base.handler(request),
+      },
+    );
 
     await tester.pumpWidget(_harness(http, messages));
     await tester.pumpAndSettle();
 
-    messages.opened.add(const PushNotification(
-      title: 'Клуб ответил на ваш отзыв',
-      body: 'CyberX: Поменяли мышь, приходите.',
-      template: 'player.review_replied',
-    ));
+    messages.opened.add(
+      const PushNotification(
+        title: 'Клуб ответил на ваш отзыв',
+        body: 'CyberX: Поменяли мышь, приходите.',
+        template: 'player.review_replied',
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('CyberX: Поменяли мышь, приходите.'), findsOneWidget);

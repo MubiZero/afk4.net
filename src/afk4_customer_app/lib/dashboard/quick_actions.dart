@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+import '../shell/app_card.dart';
 import '../shell/app_sheet.dart';
 import '../shell/pressable.dart';
-import '../theme/app_theme.dart';
 import '../theme/space.dart';
 
 /// Одно быстрое действие главной.
@@ -119,42 +120,39 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final radius = BorderRadius.circular(AppTheme.radiusControl);
 
     return Pressable(
       onPressed: action.onOpen,
-      child: Container(
-        // Высота держит зону касания заведомо больше минимума: в плитку целятся большим
-        // пальцем на ходу.
+      // Высота держит зону касания заведомо больше минимума: в плитку целятся большим
+      // пальцем на ходу.
+      child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 88),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest,
-          borderRadius: radius,
-          border: Border.all(color: theme.colorScheme.outline),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: theme.colorScheme.primary.withValues(alpha: 0.14),
+        child: AppCard(
+          compact: true,
+          padding: const EdgeInsets.all(Space.s4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: theme.colorScheme.primary.withValues(alpha: AppTheme.softTintAlpha),
+                ),
+                child: Icon(action.icon, size: IconSize.lg, color: theme.colorScheme.primary),
               ),
-              child: Icon(action.icon, size: IconSize.lg, color: theme.colorScheme.primary),
-            ),
-            const SizedBox(height: Space.s3),
-            Text(
-              action.label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleSmall,
-            ),
-          ],
+              const SizedBox(height: Space.s3),
+              Text(
+                action.label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall,
+              ),
+            ],
+          ),
         ),
       ),
     );

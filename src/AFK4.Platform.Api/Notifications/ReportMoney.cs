@@ -14,7 +14,7 @@ public static class ReportMoney
 
     public static string Format(long minorUnits, string currencyCode, string locale, bool signed = false)
     {
-        var major = minorUnits / 100m;
+        var major = MoneyFormatting.ToMajor(minorUnits);
         var number = Math.Abs(major).ToString(major % 1 == 0 ? "#,0" : "#,0.##", Culture(locale));
         var sign = major < 0 ? "−" : signed && major > 0 ? "+" : string.Empty;
         return $"{sign}{number} {MoneyFormatting.Symbol(currencyCode)}".TrimEnd();

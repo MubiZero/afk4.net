@@ -1,9 +1,9 @@
 import { useI18n } from '@afk4/i18n';
 import { Printer } from 'lucide-react';
-import { PanelModal } from '../PanelModal';
 import { formatTime } from '../operatorHelpers';
 import { Money } from '../operatorPrimitives';
 import type { ShiftReportData } from './shiftReport';
+import { Button, Dialog } from '@afk4/ui/react';
 
 // Презентационная форма отчёта по смене: X (промежуточный, смена открыта) или Z (итог закрытия).
 // Read-only; печать — снаружи через onPrint (cash/shiftReport.printShiftReport).
@@ -27,7 +27,7 @@ export function ShiftReportModal({
     value === null ? t('op.cash.shift.notClosed') : <Money minorUnits={value.minorUnits} currencyCode={currencyCode} />;
 
   return (
-    <PanelModal title={title} subtitle={subtitle} onClose={onClose}>
+    <Dialog title={title} subtitle={subtitle} onClose={onClose}>
       <div className="cash-report">
         <p className="cash-report-time">
           {t('op.cash.report.opened')}: {formatTime(data.openedAtUtc)}
@@ -57,11 +57,11 @@ export function ShiftReportModal({
           </div>
         </section>
 
-        <button type="button" className="ui-btn ui-btn--primary ui-btn--lg ui-btn--block" onClick={onPrint}>
+        <Button variant="primary" size="lg" block onClick={onPrint}>
           <Printer size={15} aria-hidden="true" />
           {t('op.cash.report.print')}
-        </button>
+        </Button>
       </div>
-    </PanelModal>
+    </Dialog>
   );
 }

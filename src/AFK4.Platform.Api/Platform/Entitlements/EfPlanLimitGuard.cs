@@ -18,10 +18,6 @@ public sealed class EfPlanLimitGuard(PlatformDbContext dbContext, TimeProvider? 
     private static readonly string[] LiveDeviceStates =
         [DeviceEnrollmentStateNames.Approved, DeviceEnrollmentStateNames.Pending];
 
-    // «Одновременный» сеанс — любой, который ещё не закрыт.
-    private static readonly string[] LiveSessionStates =
-        [SessionStateNames.Requested, SessionStateNames.Active, SessionStateNames.Paused, SessionStateNames.Ending];
-
     public async Task<PlanLimitExceededDto?> CheckBranchAsync(Guid organizationId, CancellationToken cancellationToken)
     {
         var plan = await LoadPlanAsync(organizationId, cancellationToken);
@@ -114,7 +110,7 @@ public sealed class EfPlanLimitGuard(PlatformDbContext dbContext, TimeProvider? 
         var current = await dbContext.Sessions
             .CountAsync(
                 session => session.OrganizationId == organizationId
-                    && LiveSessionStates.Contains(session.State),
+                    && SessionStateNames.Open.Contains(session.State),
                 cancellationToken);
 
         return Verdict(PlanLimitNames.ConcurrentSessions, limit, current, plan.PlanCode);

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/idempotency.dart';
 import '../api/player_api_client.dart';
@@ -42,7 +42,7 @@ class ExtendSessionSheet extends StatefulWidget {
 
 class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
   PlayerExtendOffersDto? _offers;
-  bool _loadFailed = false;
+  Object? _loadFailure;
   PlayerDurationOfferDto? _choice;
   bool _pending = false;
   String? _error;
@@ -61,7 +61,7 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
   }
 
   Future<void> _load() async {
-    setState(() => _loadFailed = false);
+    setState(() => _loadFailure = null);
     try {
       final offers = await widget.api.getExtendOffers(widget.sessionId);
       if (!mounted) return;
@@ -69,8 +69,8 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
         _offers = offers;
         _choice = _preselect(offers.options, _choice?.minutes ?? defaultExtendMinutes);
       });
-    } catch (_) {
-      if (mounted) setState(() => _loadFailed = true);
+    } catch (error) {
+      if (mounted) setState(() => _loadFailure = error);
     }
   }
 
@@ -108,15 +108,17 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
         _shortOfMoney = error.message == BillingErrorCodeNames.insufficientBalance;
         // Раньше любой 409 объявлялся нехваткой денег, хотя сервер кладёт в тело свою причину:
         // тариф кончился, столько времени взять нельзя, сессию уже нельзя продлить.
-        _error = error.describe(l,
-            codes: {
-              BillingErrorCodeNames.insufficientBalance: l.customerSessionExtendErrBalance,
-              PlayerOfferErrorCodeNames.invalidTariff: l.customerTariffGone,
-              TariffErrorCodeNames.outsideItsHours: l.customerTariffOutsideHours,
-              PlayerOfferErrorCodeNames.invalidDuration: l.customerSessionErrDuration,
-            },
-            statuses: {404: l.customerSessionExtendErrGone},
-            fallback: l.customerSessionExtendErrGeneric);
+        _error = error.describe(
+          l,
+          codes: {
+            BillingErrorCodeNames.insufficientBalance: l.customerSessionExtendErrBalance,
+            PlayerOfferErrorCodeNames.invalidTariff: l.customerTariffGone,
+            TariffErrorCodeNames.outsideItsHours: l.customerTariffOutsideHours,
+            PlayerOfferErrorCodeNames.invalidDuration: l.customerSessionErrDuration,
+          },
+          statuses: {404: l.customerSessionExtendErrGone},
+          fallback: l.customerSessionExtendErrGeneric,
+        );
       });
       // Отказ обычно значит, что цены или баланс уже не те: варианты перечитываются.
       if (!error.isOffline && error.statusCode != 404) await _load();
@@ -135,10 +137,9 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
     final offers = _offers;
     final choice = _choice;
-    String money(MoneyDto value) => formatMoney(value.minorUnits, value.currencyCode, locale: locale);
 
     final unavailable = switch (offers?.unavailableReason) {
       PlayerOfferUnavailableReasonNames.packageSession => l.customerSessionExtendUnavailablePackage,
@@ -153,7 +154,7 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
     return AppSheet(
       title: l.customerSessionExtendTitle,
       content: [
-        if (offers == null && !_loadFailed)
+        if (offers == null && _loadFailure == null)
           Semantics(
             label: l.customerCommonLoading,
             child: const Row(
@@ -167,7 +168,11 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
             ),
           )
         else if (offers == null)
-          LoadFailure(message: l.customerSessionExtendLoadFailed, onRetry: _load)
+          LoadFailure.fromError(
+            _loadFailure,
+            message: l.customerSessionExtendLoadFailed,
+            onRetry: _load,
+          )
         else if (unavailable != null)
           Text(unavailable, style: theme.textTheme.bodyMedium)
         else ...[
@@ -183,9 +188,9 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
                   onSelected: _pending || !option.affordable
                       ? null
                       : (_) => setState(() {
-                            _choice = option;
-                            _error = null;
-                          }),
+                          _choice = option;
+                          _error = null;
+                        }),
                 ),
             ],
           ),
@@ -194,9 +199,9 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
             // Сколько именно спишется и что останется — до нажатия, словами сервера.
             Text(
               l.customerSessionExtendSummary(
-                DateFormat.Hm(dateLocale(locale)).format(choice.endsAtUtc.toLocal()),
-                money(choice.amount),
-                money(choice.balanceAfter),
+                formatTimeOfDay(choice.endsAtUtc, locale),
+                choice.amount.format(locale),
+                choice.balanceAfter.format(locale),
               ),
               style: theme.textTheme.bodyMedium,
             )
@@ -226,7 +231,8 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
                       _pending
                           ? l.customerSessionExtendPending
                           : l.customerSessionExtendConfirm(
-                              formatDurationMinutes(l, choice?.minutes ?? defaultExtendMinutes)),
+                              formatDurationMinutes(l, choice?.minutes ?? defaultExtendMinutes),
+                            ),
                       _pending || choice == null ? null : () => _submit(choice),
                     )
                   : null,

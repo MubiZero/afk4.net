@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
-import { Button } from '@afk4/ui/react';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Button, Alert, Field, PhoneField } from '@afk4/ui/react';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { PIN_LENGTH, isWellFormedPin, keepPinDigits } from '@afk4/contracts';
@@ -13,7 +13,7 @@ import {
 } from './wizardApi';
 import { isHostBridgeUnavailableError } from './hostBridge';
 import type { SignInPrefill } from './ForgotPasswordScreen';
-import { formatLocal, fullPhoneDigits, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
+import { formatLocal, fullPhoneDigits, isCompleteLocalPhone, isEmail, isIncompleteLocalPhone } from '@afk4/formatting';
 import { WizardStepLayout } from './WizardStepLayout';
 
 interface PhoneLoginScreenProps {
@@ -34,8 +34,6 @@ type RequestState =
   | { kind: 'idle' }
   | { kind: 'loading' }
   | { kind: 'error'; message: string };
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Did the operator land here from "forgot password" with an email/login? Then open in credentials
 // mode so the prefilled value isn't mangled by the phone mask.
@@ -67,12 +65,12 @@ export function PhoneLoginScreen({ onDiscovered, onForgotPassword, initialIdenti
   }, [request.kind]);
 
   const trimmed = identity.trim();
-  const phoneComplete = localPhoneDigits(identity).length === 9;
+  const phoneComplete = isCompleteLocalPhone(identity);
   const emailLike = trimmed.includes('@');
   // Ругаем только когда уверены в категории: незавершённый телефон или кривая почта.
   // Логин не валидируем — у него нет «правильного формата».
-  const showPhoneHint = mode === 'phone' && touched && trimmed.length > 0 && !phoneComplete;
-  const showEmailHint = mode === 'credentials' && emailLike && touched && !EMAIL_RE.test(trimmed);
+  const showPhoneHint = mode === 'phone' && touched && isIncompleteLocalPhone(identity);
+  const showEmailHint = mode === 'credentials' && emailLike && touched && !isEmail(trimmed);
   const identityReady = mode === 'phone' ? phoneComplete : trimmed.length > 0;
   const canSubmit = identityReady && isWellFormedPin(password) && request.kind !== 'loading';
 
@@ -113,7 +111,7 @@ export function PhoneLoginScreen({ onDiscovered, onForgotPassword, initialIdenti
         return;
       }
       // Не дёргаем сеть на заведомо неверной почте — показываем подсказку.
-      if (mode === 'credentials' && emailLike && !EMAIL_RE.test(trimmed)) return;
+      if (mode === 'credentials' && emailLike && !isEmail(trimmed)) return;
       setRequest({ kind: 'loading' });
       try {
         if (mode === 'phone') {
@@ -159,7 +157,7 @@ export function PhoneLoginScreen({ onDiscovered, onForgotPassword, initialIdenti
       >
 
         {request.kind === 'error' && (
-          <div role="alert" className="ui-alert">{request.message}</div>
+          <Alert>{request.message}</Alert>
         )}
 
         <div className="wizard-segment wizard-segment-stack" role="group">
@@ -180,25 +178,10 @@ export function PhoneLoginScreen({ onDiscovered, onForgotPassword, initialIdenti
   }
 
   const identityHint = showEmailHint
-    ? t('setup.wizard.phoneLogin.hint.email')
+    ? t('auth.hint.email')
     : showPhoneHint
-      ? t('setup.wizard.phoneLogin.hint.phone')
+      ? t('auth.hint.phone')
       : null;
-
-  // Общее у поля телефона и поля логина; различаются только тип и рамка.
-  const identityProps = {
-    autoComplete: 'username',
-    autoFocus: true,
-    spellCheck: false,
-    value: identity,
-    onChange: (event: ChangeEvent<HTMLInputElement>) => {
-      setIdentity(mode === 'phone' ? formatLocal(event.target.value) : event.target.value);
-      clearError();
-    },
-    onBlur: () => setTouched(true),
-    'aria-invalid': identityHint !== null,
-    'aria-describedby': identityHint !== null ? 'identity-hint' : undefined
-  };
 
   return (
     // Вход — форма входа, а не шаг с «Назад» и «Дальше»: «Войти» стоит во всю ширину под полями,
@@ -210,29 +193,38 @@ export function PhoneLoginScreen({ onDiscovered, onForgotPassword, initialIdenti
     >
 
       <form className="wizard-form" onSubmit={submit} noValidate>
-        <label className="ui-field">
-          <span className="ui-field-label">
-            {mode === 'phone'
-              ? t('setup.wizard.phoneLogin.field.phone')
-              : t('setup.wizard.phoneLogin.field.credentials')}
-          </span>
-          {/* Поле логина — прямо в .ui-field: общие стили полей ищут `.ui-field > input`, и
-              в безымянной обёртке оно оставалось голым узким полем браузера. */}
-          {/* key — новое поле при смене режима: чистит автозаполнение и IME. Поле логина стоит прямо
-              в .ui-field: стили кита ищут `.ui-field > input`, и в безымянной обёртке оно оставалось
-              голым узким полем браузера (увидено на приёмке в VM). */}
-          {mode === 'phone' ? (
-            <div className="ui-phone-field">
-              <span className="ui-phone-prefix" aria-hidden>{PHONE_PREFIX}</span>
-              <input key="phone" {...identityProps} className="ui-phone-input" type="tel" inputMode="tel" placeholder="93 738 00 70" />
-            </div>
-          ) : (
-            <input key="credentials" {...identityProps} type="text" placeholder="name@example.com" />
-          )}
-          {identityHint !== null && (
-            <span id="identity-hint" className="ui-field-hint">{identityHint}</span>
-          )}
-        </label>
+        {/* key — новое поле при смене режима: чистит автозаполнение и IME. */}
+        {mode === 'phone' ? (
+          <PhoneField
+            key="phone"
+            label={t('setup.wizard.phoneLogin.field.phone')}
+            value={identity}
+            onChange={(formatted) => { setIdentity(formatted); clearError(); }}
+            onBlur={() => setTouched(true)}
+            hint={identityHint}
+            autoComplete="username"
+            autoFocus
+          />
+        ) : (
+          <Field key="credentials" label={t('setup.wizard.phoneLogin.field.credentials')} htmlFor="identity-input">
+            <input
+              id="identity-input"
+              type="text"
+              autoComplete="username"
+              autoFocus
+              spellCheck={false}
+              placeholder="name@example.com"
+              value={identity}
+              onChange={(event) => { setIdentity(event.target.value); clearError(); }}
+              onBlur={() => setTouched(true)}
+              aria-invalid={identityHint !== null}
+              aria-describedby={identityHint !== null ? 'identity-hint' : undefined}
+            />
+            {identityHint !== null && (
+              <span id="identity-hint" className="ui-field-hint">{identityHint}</span>
+            )}
+          </Field>
+        )}
 
         <div className="ui-field">
           <div className="ui-field-label ui-label-row">
@@ -276,9 +268,9 @@ export function PhoneLoginScreen({ onDiscovered, onForgotPassword, initialIdenti
         )}
 
         {request.kind === 'error' && (
-          <div role="alert" className="ui-alert">
+          <Alert>
             {request.message}
-          </div>
+          </Alert>
         )}
 
         <Button type="submit" variant="primary" busy={request.kind === 'loading'} disabled={!canSubmit}>

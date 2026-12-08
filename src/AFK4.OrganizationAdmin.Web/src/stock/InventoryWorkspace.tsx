@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Boxes, Check, RotateCcw, Search } from 'lucide-react';
-import { useDeferredFlag } from '@afk4/ui/react';
+import { useDeferredFlag, Alert, Button, useToast } from '@afk4/ui/react';
 import { EmptyState, Money } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { StockHero } from './StockHero';
@@ -13,7 +13,6 @@ import { retryKeys } from '../unsettledKeys';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import { matchByBarcode } from '../barcodeScanner';
 import { useBarcodeScanner } from '../useBarcodeScanner';
-import { useToast } from '../operatorToast';
 import type { PosProductDto } from '../operatorApiClients';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { OperatorAuthSession } from '../authClient';
@@ -96,7 +95,7 @@ export function InventoryWorkspace({
   const showSkeleton = useDeferredFlag(loading);
 
   if (!canManage) {
-    return <section className="stock-inventory"><p className="ui-alert ui-alert--spaced">{t('op.stock.inventory.noPermission')}</p></section>;
+    return <section className="stock-inventory"><Alert spaced role="status">{t('op.stock.inventory.noPermission')}</Alert></section>;
   }
   if (loading && lines.length === 0) {
     return showSkeleton
@@ -104,7 +103,7 @@ export function InventoryWorkspace({
       : <div className="stock-layout" />;
   }
   if (loadError) {
-    return <div className="stock-layout"><section className="stock-inventory"><p className="ui-alert ui-alert--spaced" role="alert">{loadError}</p></section></div>;
+    return <div className="stock-layout"><section className="stock-inventory"><Alert spaced>{loadError}</Alert></section></div>;
   }
 
   const totals = inventoryTotals(lines);
@@ -150,7 +149,7 @@ export function InventoryWorkspace({
       onStockChanged?.(); // обновить метрики в шапке раздела
     } catch (error) {
       setPost(posted > 0
-        ? { kind: 'error', detail: t('op.stock.inventory.partial', { posted, total: adjustments.length }) }
+        ? { kind: 'error', detail: t('op.stock.partial', { posted, total: adjustments.length }) }
         : { kind: 'error', detail: projectOperatorError(error, t).detail });
     }
   };
@@ -165,10 +164,10 @@ export function InventoryWorkspace({
           placeholder={t('op.stock.inventory.search')}
           ariaLabel={t('op.stock.inventory.search')}
           trailing={hasCounts ? (
-            <button type="button" className="ui-btn ui-btn--sm ui-btn--ghost" disabled={posting} onClick={() => setLines((c) => resetCounts(c))}>
+            <Button variant="ghost" size="sm" disabled={posting} onClick={() => setLines((c) => resetCounts(c))}>
               <RotateCcw size={13} aria-hidden="true" />
               {t('op.stock.inventory.reset')}
-            </button>
+            </Button>
           ) : undefined}
         />
 
@@ -177,7 +176,7 @@ export function InventoryWorkspace({
           {lines.length === 0 ? (
             <EmptyState
               icon={<Boxes size={28} aria-hidden="true" />}
-              title={t('op.stock.inventory.empty')}
+              title={t('op.stock.noTracked')}
               next={{ kind: 'elsewhere', hint: t('op.empty.trackStockWhere') }}
             />
           ) : (
@@ -261,10 +260,10 @@ export function InventoryWorkspace({
           {/* Нулевая недостача — прочерк, а не «−0 шт. · 0 с.». */}
           <div className="mv"><span>{t('op.stock.inventory.shortage')}</span>{totals.shortageUnits > 0 ? <b className="warning-text">{signedCount(-totals.shortageUnits)} {unit} · <Money minorUnits={totals.shortageSumMinorUnits} currencyCode={currencyCode} /></b> : <b className="ui-money--muted">—</b>}</div>
           <div className="mv"><span>{t('op.stock.inventory.surplus')}</span>{totals.surplusUnits > 0 ? <b className="inv-pos">{signedCount(totals.surplusUnits)} {unit} · <Money minorUnits={totals.surplusSumMinorUnits} currencyCode={currencyCode} /></b> : <b className="ui-money--muted">—</b>}</div>
-          <button type="button" className="ui-btn ui-btn--primary ui-btn--block" disabled={adjustments.length === 0 || posting} onClick={postInventory}>
+          <Button variant="primary" block disabled={adjustments.length === 0 || posting} onClick={postInventory}>
             <Check size={16} aria-hidden="true" />
             {posting ? t('op.stock.inventory.posting') : t('op.stock.inventory.post')}
-          </button>
+          </Button>
           <p className="ctx-note">{t('op.stock.inventory.willCreate', { count: adjustments.length })}</p>
           {post.kind === 'done' && <p className="recv-status ok">{t('op.stock.inventory.posted', { count: post.count })}</p>}
           {post.kind === 'error' && <p className="recv-status err" role="alert">{post.detail}</p>}

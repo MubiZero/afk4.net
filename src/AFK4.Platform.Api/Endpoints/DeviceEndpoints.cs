@@ -26,7 +26,7 @@ internal static class DeviceEndpoints
         TimeProvider timeProvider,
         IOptions<BranchDiagnosticsOptions> diagnosticsOptions)
     {
-        return new DeviceOnlineWindow(timeProvider.GetUtcNow(), diagnosticsOptions.Value.StaleHeartbeatSeconds);
+        return DeviceOnlineWindow.At(timeProvider.GetUtcNow(), diagnosticsOptions);
     }
 
     /// <summary>Тело отказа команды ПК: код только там, где он есть, как было до выноса в службу.</summary>
@@ -44,8 +44,7 @@ internal static class DeviceEndpoints
             CancellationToken cancellationToken) =>
         {
             var authorization = authorizationService.RequireOrganizationPermission(OrganizationPermissionNames.InstallDevice);
-            if (!authorization.IsAuthenticated) return Results.Unauthorized();
-            if (!authorization.IsAllowed) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (authorization.TryDeny(out var denial)) return denial;
             var staff = authorization.StaffContext!;
             var result = await installService.DiscoverForStaffAsync(
                 staff.OrganizationId, staff.BranchIds, staff.DisplayName, staff.StaffUserId, cancellationToken);
@@ -78,13 +77,9 @@ internal static class DeviceEndpoints
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
                 request.BranchId, OrganizationPermissionNames.InstallDevice, cancellationToken);
-            if (!authorization.IsAuthenticated)
+            if (authorization.TryDeny(out var denial))
             {
-                return Results.Unauthorized();
-            }
-            if (!authorization.IsAllowed)
-            {
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return denial;
             }
 
             var staff = authorization.StaffContext!;
@@ -181,7 +176,7 @@ internal static class DeviceEndpoints
             // к нему не применяем, доменная защита группы остаётся.
             .AllowNonOrganizationAdminClients();
 
-        app.MapPost("/api/devices/{deviceId:guid}/heartbeat", async (
+        app.MapPost(DeviceRoutes.HeartbeatTemplate, async (
             Guid deviceId,
             DeviceHeartbeatRequest request,
             HttpContext httpContext,
@@ -223,7 +218,7 @@ internal static class DeviceEndpoints
 
         // Агент меняет свой ключ сам, предъявив действующий. Право клуба здесь ни при чём: это
         // не человек за стойкой, а машина, которая уже доказала, что она эта машина.
-        app.MapPost("/api/devices/{deviceId:guid}/credentials/self-rotate", async (
+        app.MapPost(DeviceRoutes.SelfRotateTemplate, async (
             Guid deviceId,
             SelfRotateDeviceCredentialRequest request,
             HttpContext httpContext,
@@ -271,7 +266,7 @@ internal static class DeviceEndpoints
             return Results.Ok(rotated);
         });
 
-        app.MapPost("/api/devices/{deviceId:guid}/commands/{commandId:guid}/result", async (
+        app.MapPost(DeviceRoutes.CommandResultTemplate, async (
             Guid deviceId,
             Guid commandId,
             DeviceCommandResultDto result,
@@ -314,7 +309,7 @@ internal static class DeviceEndpoints
             return Results.Ok();
         });
 
-        app.MapPost("/api/devices/{deviceId:guid}/session-reconciliation", async (
+        app.MapPost(DeviceRoutes.SessionReconciliationTemplate, async (
             Guid deviceId,
             DeviceSessionSnapshotRequest request,
             HttpContext httpContext,
@@ -351,7 +346,7 @@ internal static class DeviceEndpoints
                 : Results.Ok(result.Response);
         });
 
-        app.MapPost("/api/devices/{deviceId:guid}/installed-apps/report", async (
+        app.MapPost(DeviceRoutes.InstalledAppsReportTemplate, async (
             Guid deviceId,
             InstalledAppReportRequest request,
             HttpContext httpContext,
@@ -424,7 +419,7 @@ internal static class DeviceEndpoints
         //
         // Повторное нажатие не сдвигает время: стойка должна видеть, сколько человек уже ждёт,
         // а не «позвали только что» после десятого тычка в кнопку.
-        app.MapPost("/api/devices/{deviceId:guid}/assistance-request", async (
+        app.MapPost(DeviceRoutes.AssistanceRequestTemplate, async (
             Guid deviceId,
             DeviceAssistanceRequest request,
             HttpContext httpContext,
@@ -433,6 +428,7 @@ internal static class DeviceEndpoints
             EfOrganizationStatusGuard organizationStatusGuard,
             IHubContext<DeviceHub> hubContext,
             TimeProvider timeProvider,
+            IOptions<BranchDiagnosticsOptions> diagnosticsOptions,
             CancellationToken cancellationToken) =>
         {
             if (deviceId != request.DeviceId)
@@ -471,7 +467,7 @@ internal static class DeviceEndpoints
                     ? observedAtUtc
                     : request.RequestedAtUtc;
                 await dbContext.SaveChangesAsync(cancellationToken);
-                await NotifyDeviceChangesAsync(hubContext, dbContext, [deviceId], observedAtUtc, cancellationToken);
+                await NotifyDeviceChangesAsync(hubContext, dbContext, [deviceId], DeviceOnlineWindow.At(observedAtUtc, diagnosticsOptions), cancellationToken);
             }
 
             return Results.Ok(new DeviceAssistanceStateDto(deviceId, device.AssistanceRequestedAtUtc));
@@ -489,6 +485,7 @@ internal static class DeviceEndpoints
             IAuditRecordWriter auditRecordWriter,
             IHubContext<DeviceHub> hubContext,
             TimeProvider timeProvider,
+            IOptions<BranchDiagnosticsOptions> diagnosticsOptions,
             CancellationToken cancellationToken) =>
         {
             if (deviceId != request.DeviceId)
@@ -535,14 +532,15 @@ internal static class DeviceEndpoints
                 SourceApp: "Agent",
                 DetailsJson: details),
                 cancellationToken);
-            await NotifyDeviceChangesAsync(hubContext, dbContext, [deviceId], timeProvider.GetUtcNow(), cancellationToken);
+            await NotifyDeviceChangesAsync(
+                hubContext, dbContext, [deviceId], OnlineWindow(timeProvider, diagnosticsOptions), cancellationToken);
             return Results.NoContent();
         });
 
         // Игрок входит на самом ПК — номером и ПИН-кодом, через агента с ключом устройства
         // (спека оболочки, §5.2). Публичный вход здесь не годится: он не знает машины, не может
         // привязать к ней токены и считает попытки на адрес всего клуба за одним роутером.
-        app.MapPost("/api/devices/{deviceId:guid}/player-sign-in", async (
+        app.MapPost(DeviceRoutes.PlayerSignInTemplate, async (
             Guid deviceId,
             DevicePlayerSignInRequest request,
             HttpContext httpContext,
@@ -599,7 +597,7 @@ internal static class DeviceEndpoints
         // ПК забирает заявку на вход с телефона (спека оболочки, §5.4) и получает токены,
         // привязанные к себе. Ключом устройства: заявку может забрать только та машина, к монитору
         // которой человек поднёс телефон.
-        app.MapPost("/api/devices/{deviceId:guid}/sign-in-claims/{claimId:guid}/redeem", async (
+        app.MapPost(DeviceRoutes.RedeemSignInClaimTemplate, async (
             Guid deviceId,
             Guid claimId,
             DeviceRedeemSignInClaimRequest request,
@@ -653,6 +651,7 @@ internal static class DeviceEndpoints
             IAuditRecordWriter auditRecordWriter,
             IHubContext<DeviceHub> hubContext,
             TimeProvider timeProvider,
+            IOptions<BranchDiagnosticsOptions> diagnosticsOptions,
             CancellationToken cancellationToken) =>
         {
             var scope = await LoadDeviceMutationScopeAsync(
@@ -699,7 +698,7 @@ internal static class DeviceEndpoints
                 new { WaitedSeconds = waitedSeconds },
                 cancellationToken);
 
-            await NotifyDeviceChangesAsync(hubContext, dbContext, [deviceId], observedAtUtc, cancellationToken);
+            await NotifyDeviceChangesAsync(hubContext, dbContext, [deviceId], DeviceOnlineWindow.At(observedAtUtc, diagnosticsOptions), cancellationToken);
 
             return Results.Ok(new DeviceAssistanceStateDto(deviceId, null));
         })
@@ -812,7 +811,7 @@ internal static class DeviceEndpoints
 
             var assignment = await dbContext.DeviceSeatAssignments
                 .AsNoTracking()
-                .Where(candidate => candidate.DeviceId == deviceId && candidate.DetachedAtUtc == null)
+                .Active().Where(candidate => candidate.DeviceId == deviceId)
                 .OrderByDescending(candidate => candidate.AttachedAtUtc)
                 .FirstOrDefaultAsync(cancellationToken);
 
@@ -845,15 +844,7 @@ internal static class DeviceEndpoints
                 .Where(command => command.DeviceId == deviceId)
                 .OrderByDescending(command => command.CreatedAtUtc)
                 .Take(5)
-                .Select(command => new DeviceCommandStatusDto(
-                    command.DeviceId,
-                    command.CommandId,
-                    command.Type,
-                    command.Status,
-                    command.Message,
-                    command.CreatedAtUtc,
-                    command.UpdatedAtUtc,
-                    command.Outcome))
+                .Select(DeviceCommandStatusProjection.ToStatus)
                 .ToListAsync(cancellationToken);
 
             return Results.Ok(new DeviceDetailDto(
@@ -865,7 +856,7 @@ internal static class DeviceEndpoints
                 ShellVersion: device.ShellVersion,
                 EnrolledAtUtc: device.EnrolledAtUtc,
                 LastHeartbeatAtUtc: device.LastHeartbeatAtUtc,
-                IsOnline: DeviceLiveness.IsOnline(device, timeProvider.GetUtcNow(), diagnosticsOptions.Value.StaleHeartbeatSeconds),
+                IsOnline: DeviceLiveness.IsOnline(device, OnlineWindow(timeProvider, diagnosticsOptions)),
                 IsLocked: device.IsLocked,
                 SeatId: seat?.SeatId,
                 SeatName: seat?.Name,
@@ -956,7 +947,7 @@ internal static class DeviceEndpoints
                 cancellationToken);
 
             var observedAtUtc = timeProvider.GetUtcNow();
-            await NotifyDeviceChangesAsync(hubContext, dbContext, [device.DeviceId], observedAtUtc, cancellationToken);
+            await NotifyDeviceChangesAsync(hubContext, dbContext, [device.DeviceId], DeviceOnlineWindow.At(observedAtUtc, diagnosticsOptions), cancellationToken);
 
             return Results.Ok(await LoadDeviceInventoryItemAsync(dbContext, device.DeviceId, OnlineWindow(timeProvider, diagnosticsOptions), cancellationToken));
         })
@@ -1043,7 +1034,7 @@ internal static class DeviceEndpoints
                 },
                 cancellationToken);
 
-            await NotifyDeviceChangesAsync(hubContext, dbContext, changedDeviceIds, now, cancellationToken);
+            await NotifyDeviceChangesAsync(hubContext, dbContext, changedDeviceIds, DeviceOnlineWindow.At(now, diagnosticsOptions), cancellationToken);
 
             return Results.Ok(await LoadDeviceInventoryItemAsync(dbContext, device.DeviceId, OnlineWindow(timeProvider, diagnosticsOptions), cancellationToken));
         })
@@ -1121,7 +1112,7 @@ internal static class DeviceEndpoints
                 cancellationToken);
 
             var observedAtUtc = timeProvider.GetUtcNow();
-            await NotifyDeviceChangesAsync(hubContext, dbContext, [device.DeviceId], observedAtUtc, cancellationToken);
+            await NotifyDeviceChangesAsync(hubContext, dbContext, [device.DeviceId], DeviceOnlineWindow.At(observedAtUtc, diagnosticsOptions), cancellationToken);
 
             return Results.Ok(await LoadDeviceInventoryItemAsync(dbContext, device.DeviceId, OnlineWindow(timeProvider, diagnosticsOptions), cancellationToken));
         })
@@ -1204,7 +1195,7 @@ internal static class DeviceEndpoints
                 },
                 cancellationToken);
 
-            await NotifyDeviceChangesAsync(hubContext, dbContext, changedDeviceIds, now, cancellationToken);
+            await NotifyDeviceChangesAsync(hubContext, dbContext, changedDeviceIds, DeviceOnlineWindow.At(now, diagnosticsOptions), cancellationToken);
 
             return Results.Ok(await LoadDeviceInventoryItemAsync(dbContext, device.DeviceId, OnlineWindow(timeProvider, diagnosticsOptions), cancellationToken));
         })
@@ -1469,15 +1460,7 @@ internal static class DeviceEndpoints
                 .Where(command => command.DeviceId == deviceId)
                 .OrderByDescending(command => command.CreatedAtUtc)
                 .Take(resultLimit)
-                .Select(command => new DeviceCommandStatusDto(
-                    command.DeviceId,
-                    command.CommandId,
-                    command.Type,
-                    command.Status,
-                    command.Message,
-                    command.CreatedAtUtc,
-                    command.UpdatedAtUtc,
-                    command.Outcome))
+                .Select(DeviceCommandStatusProjection.ToStatus)
                 .ToListAsync(cancellationToken);
 
             await auditRecordWriter.WriteAsync(new AuditRecordWriteRequest(

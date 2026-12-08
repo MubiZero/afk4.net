@@ -1,5 +1,6 @@
 import { afterEach, expect, it } from 'bun:test';
-import { PlayerApiError, getJson, postJson } from './playerApi';
+import { ApiError, TransportErrorCodes } from '@afk4/http';
+import { getJson, postJson } from './playerApi';
 
 const realFetch = globalThis.fetch;
 
@@ -21,9 +22,9 @@ it('gives up on a silent server instead of holding the screen forever', async ()
 
   const failure = await postJson('http://api.test/', '/api/me/sessions/s1/extend', {}, 20).catch((error: unknown) => error);
 
-  expect(failure).toBeInstanceOf(PlayerApiError);
-  expect((failure as PlayerApiError).status).toBe(0);
-  expect((failure as PlayerApiError).code).toBeNull();
+  expect(failure).toBeInstanceOf(ApiError);
+  expect((failure as ApiError).status).toBe(0);
+  expect((failure as ApiError).code).toBe(TransportErrorCodes.Timeout);
 });
 
 // Ушёл с экрана — это не сбой, и показывать по нему нечего.
@@ -35,6 +36,6 @@ it('passes the caller cancellation through untouched', async () => {
   controller.abort();
   const failure = await pending;
 
-  expect(failure).not.toBeInstanceOf(PlayerApiError);
+  expect(failure).not.toBeInstanceOf(ApiError);
   expect((failure as Error).name).toBe('AbortError');
 });

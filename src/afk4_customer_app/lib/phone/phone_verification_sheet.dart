@@ -103,27 +103,31 @@ class _PhoneVerificationSheetState extends State<PhoneVerificationSheet> {
 
   /// Причина отказа словами. Общее «не удалось» здесь бесполезно: «подождите минуту» и
   /// «проверьте номер» требуют разных действий.
-  static String _startProblem(L l, PlayerApiException error) => error.describe(l,
-      statuses: {
-        400: l.customerPhoneErrInvalidPhone,
-        429: l.customerPhoneErrCooldown,
-        502: l.customerPhoneErrSms,
-      },
-      fallback: l.customerPhoneErrGeneric);
+  static String _startProblem(L l, PlayerApiException error) => error.describe(
+    l,
+    statuses: {
+      400: l.customerPhoneErrInvalidPhone,
+      429: l.customerPhoneErrCooldown,
+      502: l.customerPhoneErrSms,
+    },
+    fallback: l.customerPhoneErrGeneric,
+  );
 
-  static String _confirmProblem(L l, PlayerApiException error) => error.describe(l,
-      statuses: {
-        // Сервер считает попытки и говорит, сколько осталось. Скрывать это значит оставлять
-        // человека гадать, есть ли у него ещё право на ошибку.
-        400: switch (error.attemptsLeft) {
-          final left? => l.customerPhoneErrCodeLeft(left),
-          null => l.customerPhoneErrInvalidCode,
-        },
-        410: l.customerPhoneErrExpired,
-        429: l.customerPhoneErrTooManyAttempts,
-        409: l.customerPhoneErrInUse,
+  static String _confirmProblem(L l, PlayerApiException error) => error.describe(
+    l,
+    statuses: {
+      // Сервер считает попытки и говорит, сколько осталось. Скрывать это значит оставлять
+      // человека гадать, есть ли у него ещё право на ошибку.
+      400: switch (error.attemptsLeft) {
+        final left? => l.customerPhoneErrCodeLeft(left),
+        null => l.customerPhoneErrInvalidCode,
       },
-      fallback: l.customerPhoneErrGeneric);
+      410: l.customerPhoneErrExpired,
+      429: l.customerPhoneErrTooManyAttempts,
+      409: l.customerPhoneErrInUse,
+    },
+    fallback: l.customerPhoneErrGeneric,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -167,17 +171,17 @@ class _PhoneVerificationSheetState extends State<PhoneVerificationSheet> {
       actions: ActionStack(
         error: _problem,
         primary: phoneStep
-            ? AppAction(_pending ? l.customerPhoneSending : l.customerPhoneSend, _pending ? null : _send)
+            ? AppAction(
+                _pending ? l.customerPhoneSending : l.customerPhoneSend,
+                _pending ? null : _send,
+              )
             : AppAction(
                 _pending ? l.customerPhoneConfirming : l.customerPhoneConfirm,
                 _pending ? null : _confirm,
               ),
         tertiary: phoneStep
             ? null
-            : AppAction(
-                _resend.label(l),
-                _resend.waiting || _pending ? null : _send,
-              ),
+            : AppAction(_resend.label(l), _resend.waiting || _pending ? null : _send),
       ),
     );
   }

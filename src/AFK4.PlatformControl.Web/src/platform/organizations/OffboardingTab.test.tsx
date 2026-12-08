@@ -2,11 +2,11 @@ import { describe, expect, it, mock } from 'bun:test';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '@/i18n/I18nProvider';
-import { ToastProvider } from '@/components/ui/toast';
 import { PlatformApiError } from '@/api/platformTransport';
 import type { OrganizationOffboarding } from '@/api/types';
 import type { OffboardingApi } from '@/api/platformClients/offboarding';
 import { OffboardingTab } from './OffboardingTab';
+import { ToastProvider } from '@afk4/ui/react';
 
 type Client = Pick<OffboardingApi, 'getOffboarding' | 'purge' | 'downloadExport'>;
 
@@ -119,7 +119,7 @@ describe('OffboardingTab', () => {
   it('объясняет отказ сервера его собственными словами', async () => {
     const client = makeClient({
       purge: mock(async () => {
-        throw new PlatformApiError(400, 'slug_mismatch', 'slug_mismatch', null, '');
+        throw new PlatformApiError(400, 'slug_mismatch', { code: 'slug_mismatch' });
       })
     });
     renderTab(client);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/locale_context.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../format/date_time.dart';
@@ -26,8 +27,9 @@ class VisitsTab extends StatefulWidget {
 }
 
 class _VisitsTabState extends State<VisitsTab> {
-  late final CursorListController<PlayerVisitDto> _list =
-      CursorListController((cursor) => widget.api.getVisits(cursor: cursor));
+  late final CursorListController<PlayerVisitDto> _list = CursorListController(
+    (cursor) => widget.api.getVisits(cursor: cursor),
+  );
 
   @override
   void dispose() {
@@ -54,9 +56,11 @@ class _VisitsTabState extends State<VisitsTab> {
   }
 
   void _openReceipt(String sessionId) {
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => ReceiptScreen(api: widget.api, sessionId: sessionId, clock: widget.clock),
-    ));
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ReceiptScreen(api: widget.api, sessionId: sessionId, clock: widget.clock),
+      ),
+    );
   }
 }
 
@@ -71,7 +75,7 @@ class _VisitCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
+    final locale = context.languageCode;
 
     return Card(
       child: Padding(
@@ -93,7 +97,9 @@ class _VisitCard extends StatelessWidget {
             Text(
               '${formatDateTime(l, visit.startedAtUtc, locale, now: now)} · '
               '${formatVisitDuration(l, visit.startedAtUtc, visit.endedAtUtc, now: now)}',
-              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             // Кнопка появляется только там, где чек действительно есть: иначе игрок жмёт
             // и упирается в «чек не найден».

@@ -3,13 +3,12 @@ import { fromDateTimeLocalValue, toDateTimeLocalValue } from '@afk4/formatting';
 import { useEffect, useState } from 'react';
 import { formatDuration } from '@afk4/formatting';
 import { useI18n } from '@afk4/i18n';
-import { Button, Inspector } from '@afk4/ui/react';
+import { Button, Inspector, Dialog } from '@afk4/ui/react';
 import { ScreenAction } from '../../ManagementScreen';
 import { Archive, Pencil, Tag } from 'lucide-react';
 import { MgmtTable } from '../../kit/MgmtTable';
 import { SkeletonTable } from '../../../LoadingSkeleton';
 import type { RowAction } from '../../kit/types';
-import { PanelModal } from '../../../PanelModal';
 import { CriticalActionConfirmation, Money } from '../../../operatorPrimitives';
 import { projectOperatorError } from '../../../apiErrors';
 import { retryKeys } from '../../../unsettledKeys';
@@ -62,7 +61,7 @@ import {
 // версии (портировано из прежней формы настроек, удалённой вместе с разделом Settings:
 // createTariff/updateTariff/
 // updateTariffVersion 1:1 — те же клиентские вызовы, идемпотентные ключи и двойной permission-гейт,
-// canManageTariffs проп + серверный hasPermission на каждый вызов). Создание — в PanelModal
+// canManageTariffs проп + серверный hasPermission на каждый вызов). Создание — в Dialog
 // (createTariff → createTariffVersion одним потоком); редактирование — прямо в открытом drawer
 // (поля версии + «Сохранить» в footer), «Снять с продажи» — через CriticalActionConfirmation,
 // которого в оригинальной форме не было (сознательное усиление, см. task-C1-tariffs-brief.md).
@@ -388,13 +387,13 @@ export function TariffsTab({
             title={selectedTariff.name || t('op.settings.tariffs.tariffFallback')}
             subtitle={t('op.settings.tariffs.active')}
             menu={drawerActions.length > 0 ? { label: t('op.management.crud.rowMenu'), actions: drawerActions } : undefined}
-            close={{ label: t('common.close'), onClose: () => setSelectedTariffVersionId(null) }}
+            close={{ onClose: () => setSelectedTariffVersionId(null) }}
             footer={
               canManageTariffs ? (
                 <div className="mgmt-form-actions">
-                  <button type="button" className="ui-btn ui-btn--primary" disabled={busy} onClick={() => void submitEdit()}>
+                  <Button variant="primary" disabled={busy} onClick={() => void submitEdit()}>
                     {t('common.save')}
-                  </button>
+                  </Button>
                 </div>
               ) : undefined
             }
@@ -443,7 +442,7 @@ export function TariffsTab({
       </div>
 
       {createOpen && (
-        <PanelModal title={t('op.management.tariffs.tariffModal.createTitle')} onClose={() => setCreateOpen(false)} closeDisabled={busy}>
+        <Dialog title={t('op.management.tariffs.tariffModal.createTitle')} onClose={() => setCreateOpen(false)} closeDisabled={busy}>
           <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitCreate(); }}>
             <div className="mgmt-form-grid">
               <label>{t('op.settings.tariffs.name')}
@@ -461,11 +460,11 @@ export function TariffsTab({
               <TariffScheduleFields value={schedule} disabled={busy} onChange={setSchedule} />
             </div>
             <div className="mgmt-form-actions">
-              <button type="button" className="ui-btn" onClick={() => setCreateOpen(false)} disabled={busy}>{t('common.cancel')}</button>
-              <button type="submit" className="ui-btn ui-btn--primary" disabled={busy}>{t('op.settings.action.createTariff')}</button>
+              <Button onClick={() => setCreateOpen(false)} disabled={busy}>{t('common.cancel')}</Button>
+              <Button type="submit" variant="primary" disabled={busy}>{t('op.settings.action.createTariff')}</Button>
             </div>
           </form>
-        </PanelModal>
+        </Dialog>
       )}
 
       {retireAction && (

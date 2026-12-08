@@ -1,5 +1,6 @@
 import { formatMoneyInput } from '@afk4/money';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useLoadable } from '@afk4/ui/react';
 import { createAuthenticatedOperatorClients } from '../operatorHelpers';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { ShiftRevenueListDto } from '../operatorApiClients';
@@ -18,27 +19,19 @@ function useLastClosingCash(
   enabled: boolean,
   injected?: ClosedShiftHistoryReader
 ): number | null {
-  const [minorUnits, setMinorUnits] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!enabled || backend === null) return undefined;
-    let active = true;
-    (async () => {
-      try {
-        // Клиент строим здесь, внутри try: на невалидном конфиге (фейк-backend в тестах)
-        // PlatformApiClient бросает при создании.
-        const reader = injected ?? createAuthenticatedOperatorClients(backend.config, backend.session).shiftRevenue;
-        const { shifts } = await reader.history(backend.branchId, 1);
-        const last = shifts[0];
-        if (active && last?.state === 'closed' && last.cash.counted) setMinorUnits(last.cash.counted.minorUnits);
-      } catch {
-        // Подсказка необязательна: кассир введёт сумму сам.
-      }
-    })();
-    return () => { active = false; };
-  }, [enabled, backend?.branchId, backend?.session.accessToken, injected]);
-
-  return minorUnits;
+  // Клиент строим внутри запроса: на невалидном конфиге (фейк-backend в тестах) PlatformApiClient
+  // бросает при создании. Отказ не показываем: подсказка необязательна, кассир введёт сумму сам.
+  const loaded = useLoadable(
+    async () => {
+      const reader = injected ?? createAuthenticatedOperatorClients(backend!.config, backend!.session).shiftRevenue;
+      const { shifts } = await reader.history(backend!.branchId, 1);
+      const last = shifts[0];
+      return last?.state === 'closed' && last.cash.counted ? last.cash.counted.minorUnits : null;
+    },
+    [backend?.branchId, backend?.session.accessToken, injected],
+    { enabled: enabled && backend !== null }
+  );
+  return loaded.status === 'ready' ? loaded.data : null;
 }
 
 /**

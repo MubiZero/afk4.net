@@ -1,8 +1,8 @@
 import { describe, it, expect, mock, afterEach } from 'bun:test';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
-import { ToastProvider } from '../operatorToast';
 import { DcTopUpDialog, type DcTopUpDialogBackend } from './DcTopUpDialog';
+import { ToastProvider } from '@afk4/ui/react';
 
 afterEach(cleanup);
 

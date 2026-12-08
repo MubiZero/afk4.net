@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Devices;
 using AFK4.Shared.Contracts.Operator;
 using AFK4.Shared.Contracts.Shop;
 using Microsoft.EntityFrameworkCore;
@@ -102,7 +103,7 @@ public sealed class EfBranchSearchService(
             join zoneRow in dbContext.Zones.AsNoTracking() on seat.ZoneId equals zoneRow.ZoneId into zoneMatches
             from zone in zoneMatches.DefaultIfEmpty()
             join assignmentRow in dbContext.DeviceSeatAssignments.AsNoTracking()
-                    .Where(assignment => assignment.DetachedAtUtc == null)
+                    .Active()
                 on seat.SeatId equals assignmentRow.SeatId into assignmentMatches
             from assignment in assignmentMatches.DefaultIfEmpty()
             join deviceRow in dbContext.Devices.AsNoTracking() on assignment.DeviceId equals deviceRow.DeviceId into deviceMatches

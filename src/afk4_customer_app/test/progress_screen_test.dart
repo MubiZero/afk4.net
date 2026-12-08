@@ -15,32 +15,32 @@ String _progressJson({
   int playedMinutes = 1080,
   int? minutesToNextLevel = 720,
   List<Map<String, dynamic>>? achievements,
-}) =>
-    jsonEncode({
-      'level': level,
-      'visitCount': visitCount,
-      'playedMinutes': playedMinutes,
-      'minutesToNextLevel': minutesToNextLevel,
-      'achievements': achievements ??
-          [
-            {
-              'code': 'first_visit',
-              'progress': 1,
-              'target': 1,
-              'unlockedAtUtc': '2026-07-01T18:00:00Z',
-            },
-            {'code': 'veteran', 'progress': 12, 'target': 50, 'unlockedAtUtc': null},
-          ],
-    });
+}) => jsonEncode({
+  'level': level,
+  'visitCount': visitCount,
+  'playedMinutes': playedMinutes,
+  'minutesToNextLevel': minutesToNextLevel,
+  'achievements':
+      achievements ??
+      [
+        {
+          'code': 'first_visit',
+          'progress': 1,
+          'target': 1,
+          'unlockedAtUtc': '2026-07-01T18:00:00Z',
+        },
+        {'code': 'veteran', 'progress': 12, 'target': 50, 'unlockedAtUtc': null},
+      ],
+});
 
 Widget harness(FakeHttpClient http) => MaterialApp(
-      locale: const Locale('ru'),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: appSupportedLocales,
-      home: ProgressScreen(
-        api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
-      ),
-    );
+  locale: const Locale('ru'),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: appSupportedLocales,
+  home: ProgressScreen(
+    api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+  ),
+);
 
 void main() {
   testWidgets('показывает уровень, часы и визиты', (tester) async {
@@ -54,9 +54,9 @@ void main() {
 
   // «До следующего уровня 0 ч» звучало бы как подсчёт, который вот-вот сорвётся.
   testWidgets('на последнем уровне сказано, что расти дальше некуда', (tester) async {
-    await tester.pumpWidget(harness(
-      FakeHttpClient((_) => (_progressJson(minutesToNextLevel: null), 200)),
-    ));
+    await tester.pumpWidget(
+      harness(FakeHttpClient((_) => (_progressJson(minutesToNextLevel: null), 200))),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Максимальный уровень'), findsOneWidget);
@@ -77,12 +77,20 @@ void main() {
   // Сервер новее приложения — достижение остаётся в списке под своим кодом: пропавшее
   // выглядело бы как потерянное.
   testWidgets('незнакомое достижение не пропадает из списка', (tester) async {
-    await tester.pumpWidget(harness(FakeHttpClient((_) => (
-          _progressJson(achievements: [
-            {'code': 'tournament_winner', 'progress': 0, 'target': 1, 'unlockedAtUtc': null},
-          ]),
-          200
-        ))));
+    await tester.pumpWidget(
+      harness(
+        FakeHttpClient(
+          (_) => (
+            _progressJson(
+              achievements: [
+                {'code': 'tournament_winner', 'progress': 0, 'target': 1, 'unlockedAtUtc': null},
+              ],
+            ),
+            200,
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('tournament_winner'), findsOneWidget);
@@ -90,9 +98,11 @@ void main() {
 
   testWidgets('сбой загрузки виден и лечится повтором', (tester) async {
     var attempt = 0;
-    await tester.pumpWidget(harness(FakeHttpClient(
-      (_) => ++attempt == 1 ? ('{"error":"boom"}', 500) : (_progressJson(), 200),
-    )));
+    await tester.pumpWidget(
+      harness(
+        FakeHttpClient((_) => ++attempt == 1 ? ('{"error":"boom"}', 500) : (_progressJson(), 200)),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Не удалось загрузить стаж'), findsOneWidget);

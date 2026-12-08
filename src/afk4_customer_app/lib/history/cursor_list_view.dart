@@ -45,9 +45,11 @@ class CursorListView<T> extends StatelessWidget {
         }
 
         if (controller.status == CursorListStatus.failed) {
-          return controller.offline
-              ? LoadFailure.offline(message: l.customerErrorOffline, onRetry: controller.load)
-              : LoadFailure(message: errorText, onRetry: controller.load);
+          return LoadFailure(
+            message: errorText,
+            onRetry: controller.load,
+            isOffline: controller.offline,
+          );
         }
 
         // Потянуть вниз обновляет список: жест, выученный на главной, должен работать и
@@ -91,10 +93,7 @@ class CursorListView<T> extends StatelessWidget {
             WidgetsBinding.instance.addPostFrameCallback((_) => controller.loadMore());
           }
           return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(Space.s4),
-              child: CircularProgressIndicator(),
-            ),
+            child: Padding(padding: EdgeInsets.all(Space.s4), child: CircularProgressIndicator()),
           );
         }
         return itemBuilder(context, controller.items[index]);

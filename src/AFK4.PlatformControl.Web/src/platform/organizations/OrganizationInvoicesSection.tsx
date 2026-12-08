@@ -2,13 +2,12 @@ import { formatMinorUnits } from '@afk4/i18n';
 import { useState } from 'react';
 import { Card, CardContent, CardToolbar } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { RowActions } from '@afk4/ui/react';
+import { RowActions, useToast } from '@afk4/ui/react';
 import { Badge } from '@/components/ui/badge';
 import { ErrorState, EmptyState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonRows } from '@/components/ui/skeletons';
-import { useToast } from '@/components/ui/toast';
 import { describeApiError } from '@/api/describeApiError';
-import { useAttemptKey } from '@/api/useAttemptKey';
+import { useAttemptKey } from '@afk4/http';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { InvoicesApi } from '@/api/platformClients/invoices';
 import type { Invoice } from '@/api/types';
@@ -47,10 +46,12 @@ export function OrganizationInvoicesSection({ client, organizationId, canManage 
     setPending(true);
     try {
       await client.generateInvoice(organizationId, attempt.forSubject({ action: 'generate', organizationId }));
-      attempt.done();
+      attempt.settle();
       toast.success(t('platform.billing.generate.done'));
       state.retry();
     } catch (cause) {
+      // Исход неизвестен (обрыв, 5xx): ключ остаётся, повтор не задвоит. Отказ сервера: ключ новый.
+      attempt.settle(cause);
       toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);
@@ -69,10 +70,12 @@ export function OrganizationInvoicesSection({ client, organizationId, canManage 
         await client.voidInvoice(action.invoice.invoiceId, reason, key);
         toast.success(t('platform.billing.void.done'));
       }
-      attempt.done();
+      attempt.settle();
       setAction(null);
       state.retry();
     } catch (cause) {
+      // Исход неизвестен (обрыв, 5xx): ключ остаётся, повтор не задвоит. Отказ сервера: ключ новый.
+      attempt.settle(cause);
       toast.error(describeApiError(cause, t));
     } finally {
       setPending(false);

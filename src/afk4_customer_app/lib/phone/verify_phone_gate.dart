@@ -13,12 +13,7 @@ import '../theme/space.dart';
 /// подтвердить чужой номер тоже нет. Один вид на все такие места: деньги, брони, и всё, что
 /// появится дальше.
 class VerifyPhoneGate extends StatelessWidget {
-  const VerifyPhoneGate({
-    super.key,
-    required this.api,
-    required this.explanation,
-    this.onVerified,
-  });
+  const VerifyPhoneGate({super.key, required this.api, required this.explanation, this.onVerified});
 
   final PlayerApiClient api;
 
@@ -30,10 +25,7 @@ class VerifyPhoneGate extends StatelessWidget {
   Future<void> _verify(BuildContext context) async {
     final l = L.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showAppSheet<bool>(
-      context,
-      (_) => PhoneVerificationSheet(api: api),
-    );
+    final confirmed = await showAppSheet<bool>(context, (_) => PhoneVerificationSheet(api: api));
     if (confirmed != true) return;
 
     messenger.showSnackBar(SnackBar(content: Text(l.customerPhoneDone)));

@@ -167,11 +167,11 @@ public sealed class EfOrganizationSubscriptionService(
             // The upgrade charge is the gap between what the club actually pays on each plan, so the
             // discount is applied to both sides rather than to the gap. A percentage shrinks the gap;
             // a flat monthly discount cancels out, because it is owed on either plan.
-            var discountApplies = subscription.DiscountUntilUtc is null || subscription.DiscountUntilUtc > now;
+            var discountApplies = SubscriptionPricing.DiscountApplies(subscription, now);
             var proration = discountApplies
                 ? ComputeProration(
-                    DiscountedAmount(subscription, subscription.AmountMinorUnits),
-                    DiscountedAmount(subscription, newPlan.PriceMinorUnits),
+                    SubscriptionPricing.Net(subscription, subscription.AmountMinorUnits),
+                    SubscriptionPricing.Net(subscription, newPlan.PriceMinorUnits),
                     subscription.CurrentPeriodStartUtc,
                     subscription.CurrentPeriodEndUtc,
                     now)
@@ -385,14 +385,6 @@ public sealed class EfOrganizationSubscriptionService(
         await dbContext.SaveChangesAsync(cancellationToken);
         return subscription;
     }
-
-    /// <summary>Plan price minus the subscription's discount — what the club actually pays on that plan.
-    /// Callers decide whether the discount is still in force; this only applies it.</summary>
-    private static long DiscountedAmount(OrganizationSubscriptionEntity subscription, long planAmountMinorUnits) =>
-        planAmountMinorUnits - SubscriptionDiscount.Apply(
-            planAmountMinorUnits,
-            subscription.DiscountPercent,
-            subscription.DiscountAmountMinorUnits);
 
     internal static long ComputeProration(
         long oldAmount,

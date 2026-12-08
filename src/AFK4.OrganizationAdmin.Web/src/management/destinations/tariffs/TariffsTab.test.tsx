@@ -3,9 +3,9 @@ import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@afk4/i18n';
 // Кнопка создания живёт в шапке экрана (ScreenAction), поэтому вкладка рендерится внутри него.
 import { ManagementScreen } from '../../ManagementScreen';
-import { ToastProvider } from '../../../operatorToast';
 import { permissionNames } from '../../../operatorPermissions';
 import type { TariffOptionDto } from '../../../operatorApiClients';
+import { ToastProvider } from '@afk4/ui/react';
 
 const createTariff = mock(async () => ({ tariffId: 't-new' }));
 const createTariffVersion = mock(async () => ({ tariffVersionId: 'tv-new' }));

@@ -1,3 +1,5 @@
+using AFK4.Platform.Api.Identity.PhoneOtp;
+
 namespace AFK4.Platform.Api.Data;
 
 public enum PlayerPhoneOtpPurpose
@@ -11,7 +13,7 @@ public enum PlayerPhoneOtpPurpose
 /// lifetime, cooldown and attempt rules, separate table because players and staff are separate
 /// identities and a shared table would make "whose code is this" a runtime question.
 /// </summary>
-public sealed class PlayerPhoneOtpEntity
+public sealed class PlayerPhoneOtpEntity : IOtpRecord
 {
     public Guid PlayerPhoneOtpId { get; set; }
     public Guid PlayerAccountId { get; set; }

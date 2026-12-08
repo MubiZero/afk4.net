@@ -25,15 +25,14 @@ import {
   workspaceLoadStatusLabel
 } from './operatorHelpers';
 import { EmptyState, Money } from './operatorPrimitives';
-import { PanelModal } from './PanelModal';
 import { PaymentDialog, type PaymentBillLine } from './PaymentDialog';
 import { PlatformApiError } from './platformApi';
-import { isOutcomeUnknown, retryKeys } from './unsettledKeys';
-import { useToast } from './operatorToast';
+import { isOutcomeUnknown } from '@afk4/http';
+import { retryKeys } from './unsettledKeys';
 import { matchByBarcode } from './barcodeScanner';
 import { useBarcodeScanner } from './useBarcodeScanner';
 import { useFeedbackToasts } from './useFeedbackToasts';
-import { useBlockedReason } from '@afk4/ui/react';
+import { useBlockedReason, Button, IconButton, Dialog, useToast } from '@afk4/ui/react';
 import { PackagePurchasePanel } from './PackagePurchasePanel';
 
 type PosCatalogItem = {
@@ -66,14 +65,8 @@ function projectSettlementError(error: unknown, t: ReturnType<typeof useI18n>['t
     return projectOperatorError(error, t).detail;
   }
 
-  let code = '';
-  try {
-    const body = JSON.parse(error.body) as { error?: unknown; Error?: unknown };
-    const value = body.error ?? body.Error;
-    code = typeof value === 'string' ? value : '';
-  } catch {
-    // A non-JSON error body is deliberately not shown to the operator.
-  }
+  // Free text from the server is deliberately not shown to the operator: only known codes are.
+  const code = error.error ?? '';
 
   switch (code) {
     case CommonErrorCodeNames.VersionConflict:
@@ -824,30 +817,24 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
                   </div>
                   <b><Money minorUnits={item.priceMinorUnits * item.quantity} currencyCode={currencyCode} /></b>
                   <span className="pos-cart-row-actions">
-                    <button
-                      type="button"
-                      className="ui-btn ui-btn--icon ui-btn--sm"
-                      aria-label={t('op.pos.cart.decrease', { name: item.name })}
+                    <IconButton
+                      size="sm"
+                      label={t('op.pos.cart.decrease', { name: item.name })}
                       onClick={() => changeQuantity(item, -1)}
-                    >
-                      <Minus size={14} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="ui-btn ui-btn--icon ui-btn--sm"
-                      aria-label={t('op.pos.cart.increase', { name: item.name })}
+                      icon={<Minus size={14} aria-hidden="true" />}
+                    />
+                    <IconButton
+                      size="sm"
+                      label={t('op.pos.cart.increase', { name: item.name })}
                       onClick={() => changeQuantity(item, 1)}
-                    >
-                      <Plus size={14} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="ui-btn ui-btn--icon ui-btn--sm"
-                      aria-label={t('op.pos.cart.remove', { name: item.name })}
+                      icon={<Plus size={14} aria-hidden="true" />}
+                    />
+                    <IconButton
+                      size="sm"
+                      label={t('op.pos.cart.remove', { name: item.name })}
                       onClick={() => changeQuantity(item, -item.quantity)}
-                    >
-                      <X size={14} aria-hidden="true" />
-                    </button>
+                      icon={<X size={14} aria-hidden="true" />}
+                    />
                   </span>
                 </article>
               ))
@@ -860,18 +847,18 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
               <span>{t('op.pos.cart.total')}</span>
               <strong><Money minorUnits={cartTotalMinorUnits} currencyCode={currencyCode} /></strong>
             </div>
-            <button type="button" className="ui-btn ui-btn--primary ui-btn--lg pos-primary-action" disabled={!canAcceptPayment || feedback.state === 'pending'} onClick={() => {
+            <Button variant="primary" size="lg" className="pos-primary-action" disabled={!canAcceptPayment || feedback.state === 'pending'} onClick={() => {
               paymentAttemptRef.current = { saleId: null, settlement: null };
               setPayOpen(true);
-            }}>{t('op.pos.payment.acceptBtn')}</button>
+            }}>{t('op.pos.payment.acceptBtn')}</Button>
             {paymentBlockedKey !== null && <p className="pos-tender-blocked" role="status">{t(paymentBlockedKey)}</p>}
-            <button type="button" className="ui-btn pos-secondary-action" disabled={cartItems.length === 0} onClick={() => setCartItems([])}>{t('op.pos.payment.clearCartBtn')}</button>
+            <Button className="pos-secondary-action" disabled={cartItems.length === 0} onClick={() => setCartItems([])}>{t('op.pos.payment.clearCartBtn')}</Button>
           </div>
         </section>
       </section>
 
       {payOpen && (
-        <PanelModal
+        <Dialog
           title={t('op.pos.checkout.title')}
           subtitle={selectedPosPlayer ? selectedPosPlayer.name : t('op.pos.cart.clientGuest')}
           closeDisabled={feedback.state === 'pending' || paymentCloseLocked}
@@ -907,7 +894,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
             }}
             onConfirm={acceptPayment}
           />
-        </PanelModal>
+        </Dialog>
       )}
     </Root>
   );

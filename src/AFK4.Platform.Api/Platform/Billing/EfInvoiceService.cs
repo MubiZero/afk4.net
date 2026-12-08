@@ -408,7 +408,7 @@ public sealed class EfInvoiceService(
             OutstandingMinorUnits: balance.InArrears ? balance.OutstandingMinorUnits : 0,
             CurrencyCode: oldest?.CurrencyCode ?? subscription?.CurrencyCode ?? options.Value.DefaultCurrencyCode,
             OldestOverdueInvoiceNumber: oldest?.Number,
-            DaysOverdue: oldest is null ? 0 : Math.Max(0, (int)Math.Floor((now - oldest.DueAtUtc).TotalDays)),
+            DaysOverdue: BillingBalance.DaysOverdue(oldest, now),
             GraceUntilUtc: subscription?.PaymentGraceUntilUtc > now ? subscription.PaymentGraceUntilUtc : null);
 
         return BillingOperationResult<OrganizationBillingStatusDto>.Success(status);

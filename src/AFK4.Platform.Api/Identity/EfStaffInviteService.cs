@@ -38,6 +38,10 @@ public sealed class EfStaffInviteService(
     private readonly PasswordHasher<StaffUserEntity> passwordHasher = new();
     private readonly NotificationOptions options = options.Value;
 
+    // Срок, потолок попыток и сверка кода — те же правила, что у остальных одноразовых кодов.
+    private readonly OtpCodes codes = new(
+        db, codeHasher, codeGenerator, timeProvider, new PhoneOtpOptions { MaxAttempts = MaxAttempts });
+
     public async Task<StaffInviteCreateResult> CreateInviteAsync(
         Guid organizationId,
         Guid branchId,
@@ -334,26 +338,14 @@ public sealed class EfStaffInviteService(
         StaffInviteAcceptResult Refusal(StaffInviteAcceptResult result) =>
             result with { OrganizationId = invite.OrganizationId, BranchId = invite.BranchId, StaffInviteId = invite.StaffInviteId };
 
-        if (invite.ExpiresAtUtc <= timeProvider.GetUtcNow())
+        var check = await codes.CheckAsync(invite, code, cancellationToken);
+        return check.Status switch
         {
-            return (invite, Refusal(StaffInviteAcceptResult.Expired()));
-        }
-
-        // Потолок попыток проверяется до сверки кода: иначе верный код после трёх промахов
-        // пускал бы, и счётчик не значил бы ничего.
-        if (invite.AttemptCount >= MaxAttempts)
-        {
-            return (invite, Refusal(StaffInviteAcceptResult.TooManyAttempts()));
-        }
-
-        if (codeHasher.Hash(PhoneOtpCode.KeepDigits(code)) != invite.CodeHash)
-        {
-            invite.AttemptCount++;
-            await db.SaveChangesAsync(cancellationToken);
-            return (invite, Refusal(StaffInviteAcceptResult.InvalidCode(Math.Max(0, MaxAttempts - invite.AttemptCount))));
-        }
-
-        return (invite, null);
+            PhoneOtpCheckStatus.Expired => (invite, Refusal(StaffInviteAcceptResult.Expired())),
+            PhoneOtpCheckStatus.TooManyAttempts => (invite, Refusal(StaffInviteAcceptResult.TooManyAttempts())),
+            PhoneOtpCheckStatus.InvalidCode => (invite, Refusal(StaffInviteAcceptResult.InvalidCode(check.RemainingAttempts))),
+            _ => (invite, null),
+        };
     }
 
     private static IReadOnlyList<string> NormalizeRoles(IReadOnlyList<string> roleNames) =>

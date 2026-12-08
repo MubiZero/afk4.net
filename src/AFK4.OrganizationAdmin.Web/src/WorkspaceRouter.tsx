@@ -3,10 +3,10 @@ import { useI18n } from '@afk4/i18n';
 import type { OperatorAuthSession } from './authClient';
 import type { OperatorFloorMapState } from './floorMapState';
 import type { MapFilterId, OperatorBackendContext, WorkspaceId } from './operatorTypes';
-import { WorkspaceErrorBoundary } from './WorkspaceErrorBoundary';
 import { MapWorkspace } from './MapWorkspace';
 import { lazyWorkspace } from './lazyWorkspace';
 import { WorkspaceLoading } from './WorkspaceLoading';
+import { ErrorBoundary } from '@afk4/ui/react';
 
 // Карта открывается первой и грузится сразу; остальные разделы подгружаются при первом заходе.
 const BackendBookingWorkspace = lazyWorkspace(() => import('./BackendBookingWorkspace').then((m) => ({ default: m.BackendBookingWorkspace })));
@@ -18,7 +18,7 @@ const NetworkWorkspace = lazyWorkspace(() => import('./network/NetworkWorkspace'
 const ReportsWorkspace = lazyWorkspace(() => import('./reports/ReportsWorkspace').then((m) => ({ default: m.ReportsWorkspace })));
 
 // Маршрутизатор контента: какой экран показать под активным workspace. Обёрнут в
-// WorkspaceErrorBoundary с key={workspace} — переключение раздела сбрасывает границу ошибок.
+// ErrorBoundary с key={workspace} — переключение раздела сбрасывает границу ошибок.
 // Состояние и данные шелл прокидывает пропсами; маршрутизатор сам ничего не загружает.
 export function WorkspaceRouter({
   workspace,
@@ -68,7 +68,7 @@ export function WorkspaceRouter({
 }) {
   const { t } = useI18n();
   return (
-    <WorkspaceErrorBoundary key={workspace} message={t('op.shell.workspaceError')}>
+    <ErrorBoundary key={workspace} className="workspace-crash" message={t('op.shell.workspaceError')}>
       <Suspense fallback={<WorkspaceLoading />}>
         {workspace === 'map' && (
           <MapWorkspace
@@ -121,6 +121,6 @@ export function WorkspaceRouter({
         )}
         {workspace === 'network' && <NetworkWorkspace backend={backend} />}
       </Suspense>
-    </WorkspaceErrorBoundary>
+    </ErrorBoundary>
   );
 }

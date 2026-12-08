@@ -10,7 +10,11 @@ import 'package:afk4_customer_app/organization/organization_directory.dart';
 http.Client clientReturning(String body, {int status = 200, void Function(Uri)? onRequest}) =>
     _FakeClient((request) {
       onRequest?.call(request.url);
-      return http.Response(body, status, headers: {'content-type': 'application/json; charset=utf-8'});
+      return http.Response(
+        body,
+        status,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
     });
 
 class _FakeClient extends http.BaseClient {
@@ -118,6 +122,9 @@ void main() {
       accentColor: '#2cc592',
     );
 
-    expect(Organization.fromJson(jsonDecode(jsonEncode(club.toJson())) as Map<String, dynamic>), club);
+    expect(
+      Organization.fromJson(jsonDecode(jsonEncode(club.toJson())) as Map<String, dynamic>),
+      club,
+    );
   });
 }

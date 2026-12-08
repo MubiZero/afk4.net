@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { MoneyDto, PlayerTipOfferDto, PlayerTipResponse } from '@afk4/contracts';
 import { TipUnavailableReasonNames } from '@afk4/contracts';
-import { useI18n } from '@afk4/i18n';
-import { formatMoney } from '@afk4/money';
-import { PlayerApiError, getJson, postJson } from '../../api/playerApi';
-import { INTL_LOCALES } from '../../model/offers';
+import { formatMinorUnits, useI18n } from '@afk4/i18n';
+import { ApiError, useAttemptKey } from '@afk4/http';
+import { getJson, postJson } from '../../api/playerApi';
+import { Button } from '@afk4/ui/react';
 
 const tipPath = (sessionId: string) => `/api/me/visits/${sessionId}/tip`;
 
@@ -30,11 +30,11 @@ export function TipPanel({
   // true — человек решает, итог не должен закрыться под рукой.
   onHold: (held: boolean) => void;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [offer, setOffer] = useState<PlayerTipOfferDto | null>(null);
   const [state, setState] = useState<TipState>({ kind: 'choose' });
-  const idempotencyKey = useRef<string | null>(null);
-  const money = (value: MoneyDto) => formatMoney(value.minorUnits, value.currencyCode, INTL_LOCALES[locale]);
+  const attempt = useAttemptKey();
+  const money = (value: MoneyDto) => formatMinorUnits(value.minorUnits, value.currencyCode);
 
   useEffect(() => {
     getJson<PlayerTipOfferDto>(baseUrl, tipPath(sessionId)).then(setOffer).catch(() => {});
@@ -49,16 +49,17 @@ export function TipPanel({
   const name = offer.recipientName ?? '';
 
   const send = async (amount: MoneyDto) => {
-    idempotencyKey.current ??= crypto.randomUUID();
     setState({ kind: 'sending', amount });
     try {
       const response = await postJson<PlayerTipResponse>(baseUrl, tipPath(sessionId), {
         amount,
-        idempotencyKey: idempotencyKey.current
+        idempotencyKey: attempt.forSubject(amount)
       });
+      attempt.settle();
       setState({ kind: 'sent', amount: response.amount });
     } catch (reason) {
-      setState({ kind: 'failed', amount, reason: reason instanceof PlayerApiError ? reason.code : null });
+      attempt.settle(reason);
+      setState({ kind: 'failed', amount, reason: reason instanceof ApiError ? reason.code : null });
     }
   };
 
@@ -73,30 +74,28 @@ export function TipPanel({
         <div className="tip__confirm">
           <p>{t('playerShell.tip.confirm', { amount: money(state.amount) })}</p>
           <div className="tip__actions">
-            <button type="button" className="ui-btn" disabled={state.kind === 'sending'} onClick={() => setState({ kind: 'choose' })}>
+            <Button disabled={state.kind === 'sending'} onClick={() => setState({ kind: 'choose' })}>
               {t('playerShell.tip.cancel')}
-            </button>
-            <button type="button" className="ui-btn ui-btn--primary" disabled={state.kind === 'sending'} onClick={() => void send(state.amount)}>
+            </Button>
+            <Button variant="primary" disabled={state.kind === 'sending'} onClick={() => void send(state.amount)}>
               {state.kind === 'sending' ? t('playerShell.tip.sending') : t('playerShell.tip.send')}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         <div className="tip__amounts" role="group" aria-label={t('playerShell.tip.title', { name })}>
           {offer.presets.map((preset) => (
-            <button
+            <Button
               key={preset.minorUnits}
-              type="button"
-              className="ui-btn tip__amount"
+              className="tip__amount"
               // Не хватает баланса — сумма серая: нажать её значило бы получить отказ.
               disabled={preset.minorUnits > offer.balance.minorUnits}
               onClick={() => {
-                idempotencyKey.current = null;
                 setState({ kind: 'confirm', amount: preset });
               }}
             >
               {money(preset)}
-            </button>
+            </Button>
           ))}
         </div>
       )}

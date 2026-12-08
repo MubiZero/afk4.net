@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { PlayerApiError } from '../api/playerApi';
+import { ApiError } from '@afk4/http';
 import { devScenarioState } from '../host/devHost';
 import { extendUnavailableKey, sessionActionErrorKey, sessionRole } from './session';
 
@@ -37,8 +37,8 @@ describe('почему продлить нельзя', () => {
   });
 
   it('отказы действий — по коду сервера', () => {
-    expect(sessionActionErrorKey(new PlayerApiError(409, 'insufficient_balance'))).toBe('playerShell.chooseTime.error.insufficient');
-    expect(sessionActionErrorKey(new PlayerApiError(404, null))).toBe('playerShell.session.error.gone');
+    expect(sessionActionErrorKey(new ApiError(409, 'x', { code: 'insufficient_balance' }))).toBe('playerShell.chooseTime.error.insufficient');
+    expect(sessionActionErrorKey(new ApiError(404, 'x'))).toBe('playerShell.session.error.gone');
     expect(sessionActionErrorKey(new TypeError('Failed to fetch'))).toBe('playerShell.chooseTime.error.offline');
   });
 });

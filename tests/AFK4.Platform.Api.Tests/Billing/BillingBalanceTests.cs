@@ -64,4 +64,14 @@ public sealed class BillingBalanceTests
         Assert.Equal(290000, balance.OutstandingMinorUnits);
         Assert.False(balance.InArrears);
     }
+
+    // Счёт, срок которого ещё впереди или только что настал, просрочки не имеет; сутки считаются целыми.
+    [Fact]
+    public void DaysOverdue_CountsWholeDaysAndNeverGoesNegative()
+    {
+        Assert.Equal(0, BillingBalance.DaysOverdue(null, Start));
+        Assert.Equal(0, BillingBalance.DaysOverdue(Invoice(1, InvoiceStatusNames.Overdue, daysOld: -3), Start));
+        Assert.Equal(0, BillingBalance.DaysOverdue(Invoice(1, InvoiceStatusNames.Overdue), Start.AddHours(23)));
+        Assert.Equal(2, BillingBalance.DaysOverdue(Invoice(1, InvoiceStatusNames.Overdue, daysOld: 2), Start.AddHours(23)));
+    }
 }
