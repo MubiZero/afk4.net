@@ -16,7 +16,7 @@ import {
 } from './operatorHelpers';
 import { fixturePlayers, projectPlayerClient, buildClientSegments, buildClientOverview, buildClientContextMap, matchesSegment, withWallet, type PlayerClientItem, type ClientSegmentId, type ClientLiveContext } from './players/playersModel';
 import { fetchPlayersData, playersSnapshotCache } from './players/playersSnapshot';
-import { Button, Money, SectionHeader, Dialog } from '@afk4/ui/react';
+import { Button, Money, SectionHeader, Dialog, useLoadable } from '@afk4/ui/react';
 import { UserRoundPlus } from 'lucide-react';
 import { useFeedbackToasts } from './useFeedbackToasts';
 import { ClientsTable } from './players/ClientsTable';
@@ -41,6 +41,7 @@ import { retryKeys } from './unsettledKeys';
 import { DcTopUpDialog } from './players/DcTopUpDialog';
 
 type PlayerActionId = 'topUp' | 'writeOffDebt' | 'booking' | 'newCard' | 'correction' | 'refund' | 'updateProfile' | 'toggleActive';
+const NO_PACKAGES: PlayerPackageDto[] = [];
 
 export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
   currencyCode: string;
@@ -78,7 +79,6 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
   const [summaryNonce, setSummaryNonce] = useState(0);
   // null — неизвестно (нет права смотреть смену или запрос не ответил): тогда кнопку не гасим и
   // причины не выдумываем, отказ всё равно скажет сервер.
-  const [shiftOpen, setShiftOpen] = useState<boolean | null>(null);
   const [walletSummary, setWalletSummary] = useState<WalletSummaryDto | null>(null);
   const [walletTopUpAmount, setWalletTopUpAmount] = useState('');
   const [walletTopUpReason] = useState('');
@@ -94,9 +94,6 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
   const [sessionModalOpen, setSessionModalOpen] = useState(false);
   const [newPlayerPhone, setNewPlayerPhone] = useState('');
   const [ledgerEntries, setLedgerEntries] = useState<LedgerEntryDto[]>([]);
-  const [playerPackages, setPlayerPackages] = useState<PlayerPackageDto[]>([]);
-  const [packagesLoading, setPackagesLoading] = useState(false);
-  const [packagesErrorDetail, setPackagesErrorDetail] = useState<string | undefined>();
   const [ledgerCursor, setLedgerCursor] = useState<string | null>(null);
   const [ledgerFilter, setLedgerFilter] = useState<string | null>(null);
   const [ledgerLoading, setLedgerLoading] = useState(false);
@@ -233,37 +230,26 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
   }, [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, clientSearch, reloadTick, summaryNonce, walletReloadNonce]);
 
   // Смена нужна, чтобы принять деньги: узнаём заранее и говорим рядом с кнопкой, а не после нажатия.
-  useEffect(() => {
-    if (backend === null || !hasPermission(backend.session, permissionNames.viewShift)) {
-      setShiftOpen(null);
-      return undefined;
-    }
-
-    let disposed = false;
-    createAuthenticatedOperatorClients(backend.config, backend.session).shifts.getCurrentShift(backend.branchId)
-      .then((shift) => { if (!disposed) setShiftOpen(shift !== null); })
-      .catch(() => { if (!disposed) setShiftOpen(null); });
-    return () => { disposed = true; };
-  }, [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, selectedClientId]);
+  // Пока ответ другого игрока в пути, остаётся прежний: плашка «нужна смена» не мигает.
+  const loadedShift = useLoadable(
+    async () => (await createAuthenticatedOperatorClients(backend!.config, backend!.session).shifts.getCurrentShift(backend!.branchId)) !== null,
+    [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, selectedClientId],
+    { enabled: backend !== null && hasPermission(backend.session, permissionNames.viewShift), keepOnDepsChange: true }
+  );
+  const shiftOpen = loadedShift.status === 'ready' ? loadedShift.data : null;
 
   const selectedClient = clients.find((client) => client.playerAccountId === selectedClientId) ?? null;
   const reputation = useReputation(backend, selectedClient?.phoneNumber ?? '', selectedClient?.platformPersonId ?? null);
 
-  useEffect(() => {
-    if (backend === null || selectedClient?.source !== 'backend' || !selectedClient.playerAccountId) {
-      setPlayerPackages([]);
-      setPackagesErrorDetail(undefined);
-      return;
-    }
-    let disposed = false;
-    setPackagesLoading(true);
-    setPackagesErrorDetail(undefined);
-    createAuthenticatedOperatorClients(backend.config, backend.session).players.getPlayerPackages(selectedClient.playerAccountId)
-      .then((items) => { if (!disposed) setPlayerPackages(items); })
-      .catch((error) => { if (!disposed) setPackagesErrorDetail(projectOperatorError(error, t).detail); })
-      .finally(() => { if (!disposed) setPackagesLoading(false); });
-    return () => { disposed = true; };
-  }, [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, selectedClient?.playerAccountId, selectedClient?.source, walletReloadNonce, t]);
+  const packagesEnabled = backend !== null && selectedClient?.source === 'backend' && Boolean(selectedClient.playerAccountId);
+  const loadedPackages = useLoadable<PlayerPackageDto[], string>(
+    () => createAuthenticatedOperatorClients(backend!.config, backend!.session).players.getPlayerPackages(selectedClient!.playerAccountId!),
+    [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, selectedClient?.playerAccountId, selectedClient?.source],
+    { enabled: packagesEnabled, quietDeps: [walletReloadNonce], projectError: (error) => projectOperatorError(error, t).detail }
+  );
+  const playerPackages = loadedPackages.status === 'ready' ? loadedPackages.data : NO_PACKAGES;
+  const packagesLoading = packagesEnabled && (loadedPackages.status === 'loading' || (loadedPackages.status === 'ready' && loadedPackages.refreshing));
+  const packagesErrorDetail = loadedPackages.status === 'error' ? loadedPackages.error : undefined;
 
   const canViewLedger = backend !== null
     && selectedClient !== null
