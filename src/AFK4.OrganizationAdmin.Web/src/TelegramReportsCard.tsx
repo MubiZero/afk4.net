@@ -24,7 +24,12 @@ export function TelegramReportsCard({ backend }: { backend: PhoneVerificationBac
     [backend.config.platformBaseUrl, backend.session.accessToken, backend.session.organizationId]
   );
 
-  const loadedStatus = useLoadable(() => api.getMyTelegram(), [api]);
+  const loadedStatus = useLoadable(
+    (signal) => createOperatorApiClients(
+      authenticatedPlatformApi(backend.config.platformBaseUrl, backend.session, signal),
+      backend.session.organizationId).account.getMyTelegram(),
+    [api]
+  );
   const status = loadedStatus.status === 'ready' ? loadedStatus.data : null;
   const loadFailed = loadedStatus.status === 'error';
   const [link, setLink] = useState<StaffTelegramLinkDto | null>(null);

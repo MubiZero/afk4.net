@@ -54,7 +54,11 @@ export function AdsDestination({
   }, [injectedClient, backend?.config.platformBaseUrl, backend?.session.accessToken]);
 
   const ads = useSection<ClubAdsDto>(
-    () => (client ?? { listPlatformAds: async () => { throw new Error('no backend'); } }).listPlatformAds(),
+    (signal) => (
+      injectedClient
+      ?? (backend === null ? null : createAuthenticatedOperatorClients(backend.config, backend.session, signal).orgBilling)
+      ?? { listPlatformAds: async () => { throw new Error('no backend'); } }
+    ).listPlatformAds(),
     backend?.session.organizationId ?? (injectedClient ? 'test' : '')
   );
   const state = ads.status === 'ready' ? 'ready' : ads.status === 'error' ? 'error' : 'loading';

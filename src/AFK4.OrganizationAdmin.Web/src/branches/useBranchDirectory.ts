@@ -11,16 +11,16 @@ export interface BranchDirectoryEntry {
  * справочник — фолбэк для такой записи = сам branchId (лучше показать id, чем спрятать филиал).
  */
 export function useBranchDirectory(
-  getProfile: (branchId: string) => Promise<BranchDirectoryEntry>,
+  getProfile: (branchId: string, signal: AbortSignal) => Promise<BranchDirectoryEntry>,
   branchIds: readonly string[]
 ): Record<string, BranchDirectoryEntry> {
   // Пока приходят имена новой пачки филиалов, остаётся прежний справочник.
   const loaded = useLoadable(
-    async () => {
+    async (signal) => {
       const entries = await Promise.all(
         branchIds.map(async (branchId) => {
           try {
-            const profile = await getProfile(branchId);
+            const profile = await getProfile(branchId, signal);
             return [branchId, { name: profile.name }] as const;
           } catch {
             return [branchId, { name: branchId }] as const;

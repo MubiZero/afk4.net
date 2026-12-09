@@ -30,7 +30,7 @@ export function SummaryReport({ backend, onNavigate }: { backend: OperatorBacken
   const { t, formatDate, locale } = useI18n();
   const [range, setRange] = useState<ReportDateRange>(() => todayReportRange());
   const { state, data, refreshing, error, reload } = useReportData(
-    backend ? () => createReportClients(backend).getWorkspaceSummary(backend.branchId, toReportQuery(range)) : null,
+    backend ? (signal) => createReportClients(backend, signal).getWorkspaceSummary(backend.branchId, toReportQuery(range)) : null,
     [backend, range]
   );
   return (

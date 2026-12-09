@@ -73,7 +73,7 @@ export function useLoyaltySettings(backend: OperatorBackendContext | null, enabl
   }, []);
 
   const loaded = useLoadable(
-    () => createAuthenticatedOperatorClients(backend!.config, backend!.session).loyaltySettings.get(),
+    (signal) => createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).loyaltySettings.get(),
     [backend?.config, backend?.session],
     { enabled: backend !== null && enabled, projectError: (error) => projectOperatorError(error, t) }
   );

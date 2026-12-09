@@ -232,7 +232,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
   // Смена нужна, чтобы принять деньги: узнаём заранее и говорим рядом с кнопкой, а не после нажатия.
   // Пока ответ другого игрока в пути, остаётся прежний: плашка «нужна смена» не мигает.
   const loadedShift = useLoadable(
-    async () => (await createAuthenticatedOperatorClients(backend!.config, backend!.session).shifts.getCurrentShift(backend!.branchId)) !== null,
+    async (signal) => (await createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).shifts.getCurrentShift(backend!.branchId)) !== null,
     [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, selectedClientId],
     { enabled: backend !== null && hasPermission(backend.session, permissionNames.viewShift), keepOnDepsChange: true }
   );
@@ -243,7 +243,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
 
   const packagesEnabled = backend !== null && selectedClient?.source === 'backend' && Boolean(selectedClient.playerAccountId);
   const loadedPackages = useLoadable<PlayerPackageDto[], string>(
-    () => createAuthenticatedOperatorClients(backend!.config, backend!.session).players.getPlayerPackages(selectedClient!.playerAccountId!),
+    (signal) => createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).players.getPlayerPackages(selectedClient!.playerAccountId!),
     [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, selectedClient?.playerAccountId, selectedClient?.source],
     { enabled: packagesEnabled, quietDeps: [walletReloadNonce], projectError: (error) => projectOperatorError(error, t).detail }
   );

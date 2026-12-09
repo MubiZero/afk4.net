@@ -31,7 +31,7 @@ export function DcTransferForm({ backend }: Props) {
   useFeedbackToasts(feedback);
 
   const loaded = useLoadable(
-    () => createAuthenticatedOperatorClients(backend.config, backend.session).dcConfig.get(),
+    (signal) => createAuthenticatedOperatorClients(backend.config, backend.session, signal).dcConfig.get(),
     [backend.config, backend.session]
   );
   useEffect(() => {

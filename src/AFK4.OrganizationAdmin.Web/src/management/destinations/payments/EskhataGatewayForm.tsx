@@ -31,7 +31,7 @@ export function EskhataGatewayForm({ backend }: Props) {
   useFeedbackToasts(feedback);
 
   const loaded = useLoadable(
-    () => createAuthenticatedOperatorClients(backend.config, backend.session).eskhataConfig.get(),
+    (signal) => createAuthenticatedOperatorClients(backend.config, backend.session, signal).eskhataConfig.get(),
     [backend.config, backend.session]
   );
   useEffect(() => {

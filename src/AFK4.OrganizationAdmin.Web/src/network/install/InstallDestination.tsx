@@ -28,14 +28,17 @@ export function InstallDestination({ backend }: { backend: OperatorBackendContex
   // проглатывался, и экран писал «Филиалы не найдены» тому, кому сервер выдачу кода разрешает.
   // Без списка филиалов код выдать некуда, но гайд по мастеру от этого не ломается.
   const loaded = useLoadable(
-    () => clients!.orgBranches.getOwnerBranches().catch(() => Promise.all(ownBranchIds.map(async (branchId) => {
-      try {
-        const profile = await clients!.settings.getBranchProfile(branchId);
-        return { branchId, name: typeof profile.name === 'string' && profile.name ? profile.name : branchId };
-      } catch {
-        return { branchId, name: branchId };
-      }
-    }))),
+    (signal) => {
+      const scoped = createAuthenticatedOperatorClients(backend!.config, backend!.session, signal);
+      return scoped.orgBranches.getOwnerBranches().catch(() => Promise.all(ownBranchIds.map(async (branchId) => {
+        try {
+          const profile = await scoped.settings.getBranchProfile(branchId);
+          return { branchId, name: typeof profile.name === 'string' && profile.name ? profile.name : branchId };
+        } catch {
+          return { branchId, name: branchId };
+        }
+      })));
+    },
     [clients, ownBranchIds.join(',')],
     { enabled: clients !== null }
   );

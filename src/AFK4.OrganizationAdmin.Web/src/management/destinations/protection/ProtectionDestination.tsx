@@ -57,7 +57,7 @@ export function ProtectionDestination({ backend, onDirtyChange }: DestinationPro
   };
 
   const loaded = useLoadable(
-    () => createAuthenticatedOperatorClients(backend!.config, backend!.session).settings.getProtectionProfile(backend!.branchId),
+    (signal) => createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).settings.getProtectionProfile(backend!.branchId),
     [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken],
     { enabled: backend !== null, projectError: (error) => projectOperatorError(error, t) }
   );

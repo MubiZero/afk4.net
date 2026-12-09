@@ -35,9 +35,9 @@ export function GameplayTimeReport({ backend }: { backend: OperatorBackendContex
   const [seatNamesError, setSeatNamesError] = useState<OperatorErrorProjection | null>(null);
 
   const { state, data, refreshing, error, reload } = useReportData(
-    backend ? async () => {
+    backend ? async (signal) => {
       setSeatNamesError(null);
-      const clients = createDetailReportClients(backend);
+      const clients = createDetailReportClients(backend, signal);
       const [report, floorMap] = await Promise.allSettled([
         clients.shifts.getGameplayTimeReport(backend.branchId, toReportInstantQuery(range)),
         clients.floorMap.getFloorMap(backend.branchId)

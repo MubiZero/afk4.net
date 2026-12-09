@@ -29,8 +29,8 @@ export function ClientPackageModal({ backend, player, onClose, onPurchased }: {
   // Теперь пакеты остаются, продажа ждёт, а причина называется рядом. Оба запроса побочные
   // друг другу, поэтому загрузка не падает целиком: каждый отказ едет в своих данных.
   const loaded = useLoadable(
-    async () => {
-      const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
+    async (signal) => {
+      const clients = createAuthenticatedOperatorClients(backend.config, backend.session, signal);
       const [options, shift] = await Promise.all([
         side(clients.settings.getPackageOptions(backend.branchId)),
         side(clients.shifts.getCurrentShift(backend.branchId))

@@ -16,7 +16,7 @@ export type Section<T> =
  * `key` — то, от чего зависит сам запрос (организация, филиал): его смена загружает заново, как
  * и `retry()`. Пустой ключ значит «спрашивать пока не о чем» — секция остаётся в ожидании.
  */
-export function useSection<T>(load: () => Promise<T>, key: string): Section<T> {
+export function useSection<T>(load: (signal: AbortSignal) => Promise<T>, key: string): Section<T> {
   const state = useLoadable(load, [key], { enabled: key !== '' });
   if (state.status === 'error') return { status: 'error', error: state.error, retry: state.retry };
   if (state.status === 'ready') return { status: 'ready', data: state.data, retry: state.retry, apply: state.apply };

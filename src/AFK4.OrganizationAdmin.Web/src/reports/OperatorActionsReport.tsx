@@ -23,7 +23,7 @@ export function OperatorActionsReport({ backend }: { backend: OperatorBackendCon
   const { t, formatDate, formatNumber } = useI18n();
   const [range, setRange] = useState<ReportDateRange>(() => todayReportRange());
   const { state, data, refreshing, error, reload } = useReportData(
-    backend ? () => createDetailReportClients(backend).shifts.getOperatorActionReport(backend.branchId, toReportInstantQuery(range)) : null,
+    backend ? (signal) => createDetailReportClients(backend, signal).shifts.getOperatorActionReport(backend.branchId, toReportInstantQuery(range)) : null,
     [backend, range]
   );
 

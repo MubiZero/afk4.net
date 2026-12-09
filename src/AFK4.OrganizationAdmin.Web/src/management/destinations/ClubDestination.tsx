@@ -48,8 +48,8 @@ export function ClubDestination({ backend, currencyCode, onDirtyChange }: Destin
   // страница клуба: показывать её без бренда значило бы открыть форму пустой и затереть
   // выбранное в мастере установки.
   const loaded = useLoadable(
-    async () => {
-      const clients = createAuthenticatedOperatorClients(backend!.config, backend!.session);
+    async (signal) => {
+      const clients = createAuthenticatedOperatorClients(backend!.config, backend!.session, signal);
       const [profile, branding] = await Promise.all([
         clients.settings.getBranchProfile(backend!.branchId),
         clients.branding.getBranding()
