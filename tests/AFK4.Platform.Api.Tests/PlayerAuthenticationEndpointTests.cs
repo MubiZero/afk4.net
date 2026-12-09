@@ -128,55 +128,6 @@ public sealed class PlayerAuthenticationEndpointTests
     }
 
     [Fact]
-    public async Task PlayerToken_Issue_Validate_Refresh()
-    {
-        await using var factory = new PlatformApiFactory();
-        var (orgId, playerId) = await SeedPlayerWithPinAsync(factory, "1234");
-        await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-        var tokenService = scope.ServiceProvider.GetRequiredService<OpaquePlayerTokenService>();
-        var account = await db.PlayerAccounts.SingleAsync(p => p.PlayerAccountId == playerId);
-
-        var issued = await tokenService.IssueAsync(account, true, default);
-        Assert.Equal(playerId, issued.PlayerAccountId);
-        Assert.True(issued.RefreshTokenExpiresAtUtc > issued.AccessTokenExpiresAtUtc);
-
-        var ctx = await tokenService.ValidateAsync(issued.AccessToken, default);
-        Assert.NotNull(ctx);
-        Assert.Equal(playerId, ctx!.PlayerAccountId);
-        Assert.Equal(orgId, ctx.OrganizationId);
-
-        var refreshed = await tokenService.RefreshAsync(new PlayerRefreshRequest(issued.RefreshToken), default);
-        Assert.NotNull(refreshed);
-        Assert.NotEqual(issued.AccessToken, refreshed!.AccessToken);
-
-        // old refresh token is now revoked
-        Assert.Null(await tokenService.RefreshAsync(new PlayerRefreshRequest(issued.RefreshToken), default));
-    }
-
-    [Fact]
-    public async Task PlayerToken_Validate_RejectsDeactivatedAccount()
-    {
-        await using var factory = new PlatformApiFactory();
-        var (_, playerId) = await SeedPlayerWithPinAsync(factory, "1234");
-        string accessToken;
-        await using (var scope = factory.Services.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-            var tokenService = scope.ServiceProvider.GetRequiredService<OpaquePlayerTokenService>();
-            var account = await db.PlayerAccounts.SingleAsync(p => p.PlayerAccountId == playerId);
-            accessToken = (await tokenService.IssueAsync(account, true, default)).AccessToken;
-            account.IsActive = false;
-            await db.SaveChangesAsync();
-        }
-        await using (var scope = factory.Services.CreateAsyncScope())
-        {
-            var tokenService = scope.ServiceProvider.GetRequiredService<OpaquePlayerTokenService>();
-            Assert.Null(await tokenService.ValidateAsync(accessToken, default));
-        }
-    }
-
-    [Fact]
     public async Task PostPlayerSignIn_ValidPin_ReturnsTokens_ThenRefreshWorks()
     {
         await using var factory = new PlatformApiFactory();

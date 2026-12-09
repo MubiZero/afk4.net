@@ -7,9 +7,8 @@ using Microsoft.EntityFrameworkCore;
 namespace AFK4.Platform.Api.Identity;
 
 /// <summary>
-/// Непрозрачные токены личности. Форма, сроки и одноразовость refresh повторяют
-/// <see cref="OpaquePlayerTokenService"/> дословно — токен остаётся строкой «идентификатор.секрет»,
-/// в базе лежит только хеш.
+/// Непрозрачные токены личности: единственные токены игрока. Токен — строка «идентификатор.секрет»,
+/// в базе лежит только хеш; refresh одноразовый.
 /// </summary>
 public sealed class OpaquePlatformPersonTokenService(PlatformDbContext dbContext, TimeProvider timeProvider)
 {

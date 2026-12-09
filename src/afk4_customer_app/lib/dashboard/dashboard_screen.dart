@@ -56,7 +56,6 @@ class DashboardScreen extends StatefulWidget {
     this.openShopRequest = 0,
     this.openNotificationsRequest = 0,
     this.onOpenPushDestination,
-    this.onPhoneVerified,
     this.pinSet,
     this.onPlaceNamed,
     this.clock = DateTime.now,
@@ -102,7 +101,6 @@ class DashboardScreen extends StatefulWidget {
   final VoidCallback? onOpenWallet;
 
   /// Номер подтвердили из карточки кошелька — оболочке пора считать игрока подтверждённым.
-  final VoidCallback? onPhoneVerified;
 
   /// Задан ли ПИН для посадки за ПК. null — профиль ещё не прочитан.
   final bool? pinSet;

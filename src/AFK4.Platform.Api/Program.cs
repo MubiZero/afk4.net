@@ -177,7 +177,6 @@ builder.Services.AddScoped<DeviceHeartbeatService>();
 builder.Services.AddScoped<EfFloorMapReadService>();
 builder.Services.AddScoped<EfSessionTimelineReadService>();
 builder.Services.AddScoped<IStaffTokenService, OpaqueStaffTokenService>();
-builder.Services.AddScoped<OpaquePlayerTokenService>();
 builder.Services.AddScoped<EfPlatformPinService>();
 builder.Services.AddScoped<PlayerContextAccessor>();
 builder.Services.AddScoped<OpaquePlatformPersonTokenService>();
@@ -325,7 +324,6 @@ builder.Services.Configure<PhoneOtpOptions>(
 builder.Services.AddSingleton<Sha256PhoneOtpHasher>();
 builder.Services.AddSingleton<IPhoneOtpGenerator, RandomPhoneOtpGenerator>();
 builder.Services.AddScoped<EfStaffPhoneVerificationService>();
-builder.Services.AddScoped<EfPlayerPhoneVerificationService>();
 builder.Services.AddScoped<PhoneKeyedOtpStore>();
 builder.Services.AddScoped<EfPlatformRegistrationService>();
 builder.Services.AddScoped<PersonCodeSms>();

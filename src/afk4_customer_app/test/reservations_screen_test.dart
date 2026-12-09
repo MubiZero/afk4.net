@@ -147,17 +147,14 @@ void main() {
     expect(find.textContaining('Завтра'), findsOneWidget);
   });
 
-  testWidgets('неподтверждённый телефон объясняет, почему бронировать нельзя', (tester) async {
+  // Подтверждать номер в клубе нечем: клубного подтверждения больше нет, номер подтверждается
+  // при входе в аккаунт AFK4.
+  testWidgets('неподтверждённый телефон не открывает бронирование', (tester) async {
     await tester.pumpWidget(harness(_serve('[]'), phoneVerified: false));
     await tester.pumpAndSettle();
 
     expect(find.text('Забронировать'), findsNothing);
-    expect(find.textContaining('подтвердите свой номер телефона'), findsOneWidget);
-
-    await tester.tap(find.text('Подтвердить номер'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Подтверждение номера'), findsOneWidget);
+    expect(find.text('Подтвердить номер'), findsNothing);
   });
 
   // Раздел открывают, чтобы посмотреть свои брони: развёрнутая форма занимала первый экран

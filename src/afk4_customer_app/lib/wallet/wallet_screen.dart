@@ -10,7 +10,6 @@ import '../organization/branch_choice.dart';
 import '../shell/app_scaffold.dart';
 import '../shell/new_club_note.dart';
 import '../shell/skeleton.dart';
-import '../phone/verify_phone_gate.dart';
 import 'top_up_sheet.dart';
 import 'wallet_card.dart';
 import '../shell/app_sheet.dart';
@@ -35,7 +34,6 @@ class WalletScreen extends StatefulWidget {
     this.accountOpen = true,
     this.branch = const BranchChoice(),
     this.currencyCode = defaultCurrencyCode,
-    this.onPhoneVerified,
     this.onAccountOpened,
     this.active = true,
     this.place,
@@ -62,7 +60,6 @@ class WalletScreen extends StatefulWidget {
   /// называет сам кошелёк, а он появляется вместе со счётом.
   final String currencyCode;
 
-  final VoidCallback? onPhoneVerified;
   final Future<void> Function()? onAccountOpened;
 
   /// Раздел открыт прямо сейчас. Разделы живут в одной стопке и не пересоздаются при
@@ -174,17 +171,6 @@ class _WalletScreenState extends State<WalletScreen> {
                     PrimaryButton(
                       action: AppAction(l.customerWalletTopUp, _openFirstTopUp, icon: Icons.add),
                     ),
-                  ]
-                  // Тупик: в клубе, где счёта ещё нет, гейт с подтверждением жил только внутри
-                  // карточки кошелька — то есть у тех, у кого счёт уже открыт. Новичок с
-                  // неподтверждённым номером видел два абзаца текста и ни одной кнопки.
-                  else if (_topUpEnabled) ...[
-                    const SizedBox(height: Space.s4),
-                    VerifyPhoneGate(
-                      api: widget.api,
-                      explanation: l.customerWalletGate,
-                      onVerified: widget.onPhoneVerified,
-                    ),
                   ],
                 ],
               ),
@@ -225,7 +211,6 @@ class _WalletScreenState extends State<WalletScreen> {
                         debtBalance: data.debtBalance,
                         phoneVerified: widget.phoneVerified,
                         features: widget.features,
-                        onPhoneVerified: widget.onPhoneVerified,
                         // Деньги пришли — цифра над списком обязана это показать. Прежде
                         // перечитывался только список клубов, а сам остаток оставался прежним.
                         onToppedUp: () async {

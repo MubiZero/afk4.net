@@ -7,7 +7,6 @@ import '../format/date_time.dart';
 import '../push/push_service.dart';
 import '../l10n/app_localizations.dart';
 import '../format/phone.dart';
-import '../phone/phone_verification_sheet.dart';
 import '../shell/app_scaffold.dart';
 import '../shell/load_failure.dart';
 import '../theme/brand_mark.dart';
@@ -290,22 +289,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (mounted) await _load();
   }
 
-  /// Клубное подтверждение номера: только для старого входа, где личности нет и номер живёт на
-  /// карточке клуба. С личностью номер меняется целиком через [_changePhone].
-  Future<void> _verifyPhone(String? phoneNumber) async {
-    final l = L.of(context);
-    final confirmed = await showAppSheet<bool>(
-      context,
-      (_) => PhoneVerificationSheet(api: widget.api, initialPhone: phoneNumber),
-    );
-    if (confirmed != true || !mounted) return;
-
-    showToast(context, l.customerPhoneDone);
-    widget.onPhoneVerified?.call();
-    await widget.onPersonChanged?.call();
-    if (mounted) await _load();
-  }
-
   /// PIN задают здесь и только здесь: клуб сетевой PIN не назначает, а SMS на это не тратится.
   Future<void> _changePin(bool pinSet, String? phoneNumber) async {
     final l = L.of(context);
@@ -420,22 +403,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
               color: phoneVerified ? theme.colorScheme.onSurfaceVariant : theme.colorScheme.error,
             ),
           ),
-          // Одна кнопка на номер. С личностью номер меняется для всего аккаунта, и клуб для
-          // этого не нужен. Без неё (старый вход) остаётся клубное подтверждение на карточке.
+          // С личностью номер меняется для всего аккаунта, и клуб для этого не нужен.
           if (person != null) ...[
             const SizedBox(height: Space.s3),
             SecondaryButton(
               action: AppAction(
                 l.customerProfileChangePhone,
                 _saving ? null : () => _changePhone(person),
-              ),
-            ),
-          ] else if (profile != null) ...[
-            const SizedBox(height: Space.s3),
-            SecondaryButton(
-              action: AppAction(
-                phoneVerified ? l.customerProfileChangePhone : l.customerProfileVerifyPhone,
-                _saving ? null : () => _verifyPhone(phoneNumber),
               ),
             ),
           ],

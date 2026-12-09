@@ -615,7 +615,6 @@
   },
   "customerPhoneCode": "Рамз аз SMS",
   "customerPhoneConfirming": "Санҷида истодаем…",
-  "customerPhoneDone": "Рақам тасдиқ шуд",
   "customerPhoneErrCodeLeft": "Рамз нодуруст аст. {attempts, plural, one {{attempts} кӯшиш мондааст} other {{attempts} кӯшиш мондааст}}",
   "@customerPhoneErrCodeLeft": {
     "placeholders": {
@@ -626,13 +625,10 @@
   },
   "customerPhoneErrCooldown": "Рамз ҳозир фиристода шуд, каме интизор шавед",
   "customerPhoneErrExpired": "Рамз кӯҳна шуд, нави онро дархост кунед",
-  "customerPhoneErrGeneric": "Рақамро тасдиқ карда натавонистем",
-  "customerPhoneErrInUse": "Ин рақамро аллакай бозигари дигари клуб истифода мебарад",
   "customerPhoneErrInvalidCode": "Рамз нодуруст аст",
   "customerPhoneErrInvalidPhone": "Рақами телефонро санҷед",
   "customerPhoneErrSms": "SMS фиристода нашуд. Баъдтар кӯшиш кунед",
   "customerPhoneErrTooManyAttempts": "Кӯшишҳои аз ҳад зиёд. Рамзи нав дархост кунед",
-  "customerPhoneIntro": "Мо ба шумо рамз бо SMS мефиристем: он тасдиқ мекунад, ки рақам аз они шумост.",
   "customerPhoneResend": "Рамзро дубора фиристед",
   "customerPhoneResendIn": "Дубора фиристодан пас аз {seconds} сония мумкин аст",
   "@customerPhoneResendIn": {
@@ -651,7 +647,6 @@
       }
     }
   },
-  "customerPhoneTitle": "Тасдиқи рақам",
   "customerPhoneChangeDone": "Рақам иваз шуд",
   "customerPhoneChangeErrConflict": "Рақам иваз нашуд, бори дигар кӯшиш кунед",
   "customerPhoneChangeErrGeneric": "Рақамро иваз карда натавонистем",
@@ -780,7 +775,6 @@
   "customerProfileThemeDark": "Торик",
   "customerProfileThemeLight": "Равшан",
   "customerProfileThemeSystem": "Мувофиқи система",
-  "customerProfileVerifyPhone": "Тасдиқи рақам",
   "customerProgressAchievements": "Дастовардҳо",
   "customerProgressError": "Собиқаро бор карда натавонистем",
   "customerProgressHours": "{duration} дар ПК · {count, plural, one {{count} ташриф} other {{count} ташриф}}",
@@ -904,7 +898,6 @@
   "customerReservationsErrDisabled": "Клуб ҳоло фармоишро аз барнома қабул намекунад",
   "customerReservationsErrLimit": "Шумо аллакай фармоиши фаъол доред. Онро интизор шавед ё бекор кунед",
   "customerReservationsErrPrepay": "Барои пешпардохт пул намерасад. Тавозунро пур кунед",
-  "customerReservationsGate": "Барои онлайн брон кардан рақами телефони худро тасдиқ кунед.",
   "customerReservationsGroupNoFunds": "Дар тавозун барои тамоми гурӯҳ маблағ намерасад. Онро пур кунед ё ҷойҳои камтар гиред.",
   "customerReservationsGroupNoSeats": "Дар ин вақт дар толор ин қадар ПК-и холӣ нест. Ҷойҳои камтар гиред ё вақти дигар интихоб кунед.",
   "customerReservationsGroupSeatNote": "ПК-ҳоро маъмури клуб таъин мекунад. Шумо онҳоро дар тасдиқ мегиред. Агар дар толор ПК-ҳои холӣ бошанд, гурӯҳ паҳлӯи ҳам менишинад.",
@@ -1204,8 +1197,6 @@
   "customerWalletDebtPayErrFunds": "Дар тавозун барои ин пардохт маблағ намерасад",
   "customerWalletDebtPayError": "Қарзро пӯшонидан нашуд. Бори дигар кӯшиш кунед.",
   "customerWalletDebtPayNote": "Онро бо пули тавозун ё дар назди клуб пӯшонидан мумкин аст.",
-  "customerWalletGate": "Барои онлайн пур кардани тавозун рақами телефони худро тасдиқ кунед.",
-  "customerWalletGateAction": "Рақамро тасдиқ кунед",
   "customerWalletHeld": "Барои брон нигоҳ дошта шудааст",
   "customerWalletHeldNote": "Агар брон бекор шавад, ба тавозун бармегардад.",
   "customerWalletIntents": "Дархостҳои шумо",
