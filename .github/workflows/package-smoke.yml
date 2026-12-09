@@ -149,7 +149,7 @@ jobs:
             -S3AccessKeyEnvVar AFK4_UPDATE_ARTIFACTS_S3_ACCESS_KEY `
             -S3SecretKeyEnvVar AFK4_UPDATE_ARTIFACTS_S3_SECRET_KEY `
             -PublicBaseUri $env:AFK4_UPDATE_PUBLIC_BASE_URI `
-            -OrganizationAdminStableAliasObjectKey organization-admin/internal/latest/afk4-organization-admin-internal.msi `
+            -OrganizationAdminStableAliasObjectKey organization-admin/internal/main/afk4-organization-admin-internal.msi `
             -PublishManifests `
             -SigningKeyEnvVar AFK4_UPDATE_SIGNING_KEY_PEM `
             -ReleaseNotes "Package smoke build $env:AFK4_PACKAGE_VERSION."
@@ -186,12 +186,13 @@ jobs:
 
           Write-Host "Register these packages in Platform Control, or run scripts/register-update-package-requests.ps1 with a platform administrator token."
 
-      - name: Verify stable Organization Admin installer
+      # Сборка main ложится под ярлык `main`, его отдаёт staging. Ярлык `latest`, который отдаёт прод,
+      # переставляет только утренний выпуск (coolify-production-deploy.yml): иначе клуб среди дня
+      # скачивал бы Панель новее серверов прода.
+      - name: Verify staging Organization Admin installer
         shell: pwsh
         env:
-          AFK4_PRODUCTION_ORGANIZATION_ID: ${{ vars.AFK4_PRODUCTION_ORGANIZATION_ID }}
-          AFK4_PRODUCTION_BRANCH_ID: ${{ vars.AFK4_PRODUCTION_BRANCH_ID }}
-          AFK4_PRODUCTION_PLATFORM_BASE_URL: ${{ vars.AFK4_PRODUCTION_PLATFORM_BASE_URL }}
+          AFK4_STAGING_PLATFORM_BASE_URL: ${{ vars.AFK4_STAGING_PLATFORM_BASE_URL }}
           AFK4_UPDATE_PUBLIC_BASE_URI: ${{ vars.AFK4_UPDATE_PUBLIC_BASE_URI }}
         run: |
           $requestPath = "artifacts/update-packages/organization-admin-$env:AFK4_PACKAGE_VERSION-internal-request.json"
@@ -210,7 +211,7 @@ jobs:
             throw 'Organization Admin artifact URI is outside AFK4_UPDATE_PUBLIC_BASE_URI.'
           }
 
-          $stableRelativePath = 'organization-admin/internal/latest/afk4-organization-admin-internal.msi'
+          $stableRelativePath = 'organization-admin/internal/main/afk4-organization-admin-internal.msi'
           $stableUri = [uri]::new($publicBaseUri, $stableRelativePath)
           $downloadPath = Join-Path $env:RUNNER_TEMP 'afk4-organization-admin-internal.msi'
           Invoke-WebRequest -Uri $stableUri -OutFile $downloadPath -TimeoutSec 120
@@ -220,15 +221,16 @@ jobs:
             throw "Stable Organization Admin installer does not match immutable request metadata."
           }
 
-          $platformBaseUrl = $env:AFK4_PRODUCTION_PLATFORM_BASE_URL.TrimEnd('/')
-          $compatibilityUri = "$platformBaseUrl/api/organizations/$env:AFK4_PRODUCTION_ORGANIZATION_ID/branches/$env:AFK4_PRODUCTION_BRANCH_ID/floor-map"
+          # 426 сервер отвечает раньше, чем ищет клуб, поэтому подойдёт любой маршрут клуба.
+          $platformBaseUrl = $env:AFK4_STAGING_PLATFORM_BASE_URL.TrimEnd('/')
+          $compatibilityUri = "$platformBaseUrl/api/organizations/00000000-0000-0000-0000-000000000001/branches/00000000-0000-0000-0000-000000000002/floor-map"
           $compatibilityResponse = Invoke-WebRequest -Uri $compatibilityUri -SkipHttpErrorCheck -TimeoutSec 60
           $compatibilityBody = $compatibilityResponse.Content | ConvertFrom-Json
           if ($compatibilityResponse.StatusCode -ne 426 -or $compatibilityBody.code -ne 'organization_admin_upgrade_required' -or [string]$compatibilityBody.downloadUrl -ne $stableUri.AbsoluteUri) {
             throw 'Organization Admin compatibility response does not expose the verified stable installer URL.'
           }
 
-          Write-Host "Stable Organization Admin installer verified: $($stableUri.AbsoluteUri)"
+          Write-Host "Staging Organization Admin installer verified: $($stableUri.AbsoluteUri)"
 
       - name: Upload package artifacts
         uses: actions/upload-artifact@v7
