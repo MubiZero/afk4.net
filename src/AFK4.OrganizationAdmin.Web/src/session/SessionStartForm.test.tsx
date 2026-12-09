@@ -149,6 +149,27 @@ describe('SessionStartForm', () => {
     expect(await screen.findByText(/нет активных пакетов. Пакет продаётся в кассе/)).toBeInTheDocument();
   });
 
+  // Приёмка 10.12.2026: без связи список тарифов не загрузился, а форма говорила «в филиале нет
+  // тарифов» и отправляла администратора их заводить.
+  it('does not claim the branch has no tariffs or packages when they failed to load', async () => {
+    function Harness() {
+      const [value, setValue] = useState(createSessionStartSelection('prepaid_wallet'));
+      return <SessionStartForm
+        seatName="PC-01" currencyCode="TJS" disabled={false} value={value} onChange={setValue}
+        fixedClient={{ playerAccountId: 'p1', name: 'Мадина', phoneNumber: '', balanceMinorUnits: 0, debtMinorUnits: 0 }}
+        loadTariffs={async () => { throw new TypeError('Failed to fetch'); }}
+        loadPackages={async () => { throw new TypeError('Failed to fetch'); }}
+      />;
+    }
+    render(<I18nProvider><Harness /></I18nProvider>);
+
+    await screen.findByRole('alert');
+    expect(screen.queryByText(/нет тарифов/)).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Пакет' }));
+    await screen.findByRole('alert');
+    expect(screen.queryByText(/нет активных пакетов/)).toBeNull();
+  });
+
   it('disables every interactive field while submitting', () => {
     render(<I18nProvider><SessionStartForm
       seatName="PC-01" currencyCode="TJS" disabled value={createSessionStartSelection()}
