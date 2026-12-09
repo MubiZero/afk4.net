@@ -17,6 +17,8 @@ Status: схема принята частично: заведено то, чт�
 | Тип | Имя | Значение | Прокси |
 |---|---|---|---|
 | A | `api.afk4.net` | `207.180.237.97` | нет |
+| A | `api.staging.afk4.net` | `207.180.237.97` | нет |
+| A | `platform.staging.afk4.net` | `207.180.237.97` | нет |
 | A | `platform.afk4.net` | `207.180.237.97` | нет |
 | A | `updates.afk4.net` | `207.180.237.97` | нет |
 | A | `updates-console.afk4.net` | `207.180.237.97` | нет |
@@ -38,16 +40,16 @@ Coolify для приложений и Stalwart для почты,: у кажд�
 
 | Имя | Что отвечает | Приложение в Coolify |
 |---|---|---|
-| `api.afk4.net` | Platform API | `afk4-platform-api-staging` |
-| `platform.afk4.net` | Platform Control | `afk4-platform-control-staging` |
+| `api.afk4.net` | Platform API, прод | `afk4-platform-api-prod` |
+| `platform.afk4.net` | Platform Control, прод | `afk4-platform-control-prod` |
+| `api.staging.afk4.net` | Platform API, staging | `afk4-platform-api-staging` |
+| `platform.staging.afk4.net` | Platform Control, staging | `afk4-platform-control-staging` |
 | `updates.afk4.net` | хранилище пакетов обновлений (MinIO) | сервис `afk4-update-artifacts-staging` |
 | `updates-console.afk4.net` | консоль MinIO | тот же сервис |
 | `mail.mubi.dev` | почта | сервис `mail-mubi-dev` (Stalwart) |
 
-Среда по-прежнему помечена как `Staging` (`ASPNETCORE_ENVIRONMENT`), и имена приложений в
-Coolify сохранили суффикс `-staging`: переименование ничего не даёт, а ссылки на UUID есть
-в переменных GitHub. Первый клуб подключается к этой же среде; отдельный production
-разворачивается тогда, когда появится нужда держать две.
+С 09.12.2026 прод и staging разделены: прод остался на прежних адресах, staging получил `*.staging.afk4.net`.
+Как выходит релиз и чем среды отличаются: `docs/operations/production-release.md`.
 
 Почтовый хост осознанно не переезжает на `afk4.net`: обратная зона IP указывает на
 `mail.mubi.dev`, и на этом имени наработана репутация отправителя. Домен в адресе письма

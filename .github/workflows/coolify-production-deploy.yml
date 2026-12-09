@@ -1,0 +1,148 @@
+name: Coolify Production Deploy
+
+# Прод выкатывается не с каждого мержа, а релизом: тегом vГГГГ.ММ.ДД на проверенном коммите main.
+# Каждое утро в 06:00 по Душанбе (01:00 UTC) workflow выкатывает самый свежий тег, если прод ещё не
+# на нём: ночные игроки разошлись, дневные не пришли, а поломку видно до открытия дневной смены.
+# Ручной запуск выкатывает сразу: срочное исправление или откат на прежний тег.
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to deploy (empty: the newest vYYYY.MM.DD tag). An older tag rolls back."
+        required: false
+        type: string
+      force_rebuild:
+        description: "Force Coolify rebuild without cache."
+        required: false
+        type: boolean
+        default: false
+
+# Ветку production двигает сам workflow: за ней следят приложения прода в Coolify.
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+concurrency:
+  group: coolify-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-production:
+    name: Deploy Release To Production
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      COOLIFY_FORCE_REBUILD: ${{ inputs.force_rebuild || false }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Pick the release
+        id: release
+        shell: pwsh
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
+        run: |
+          git fetch --force --tags origin
+          $tag = "$env:REQUESTED_TAG".Trim()
+          # Только календарные теги: старый v0.2.0 из первых сборок иначе выглядел бы релизом и откатил прод.
+          if ([string]::IsNullOrWhiteSpace($tag)) {
+            $tag = git tag --list 'v20[0-9][0-9].*' --sort=-version:refname | Select-Object -First 1
+          }
+          if ([string]::IsNullOrWhiteSpace($tag)) {
+            Write-Host "No release tag yet; production stays as it is."
+            "deploy=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            exit 0
+          }
+
+          $commit = git rev-list -n 1 "refs/tags/$tag"
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($commit)) {
+            throw "Release tag $tag does not exist."
+          }
+
+          # В прод идёт только то, что прошло проверку PR и уже стоит на staging.
+          git merge-base --is-ancestor $commit origin/main
+          if ($LASTEXITCODE -ne 0) {
+            throw "Release tag $tag ($commit) is not on main."
+          }
+
+          $current = ((git ls-remote origin refs/heads/production) -split '\s+')[0]
+          if ($current -eq $commit -and "${{ github.event_name }}" -eq "schedule") {
+            Write-Host "Production already runs $tag ($commit)."
+            "deploy=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            exit 0
+          }
+
+          Write-Host "Releasing $tag ($commit); production was at '$current'."
+          "deploy=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "commit=$commit" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "previous=$current" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Report EF migrations in this release
+        if: steps.release.outputs.deploy == 'true'
+        shell: pwsh
+        run: |
+          # Миграции применяет сам сервер при старте новой версии. Откат на старый тег схему назад
+          # не крутит: старый код должен выдерживать новую схему (expand/contract).
+          $previous = "${{ steps.release.outputs.previous }}"
+          $commit = "${{ steps.release.outputs.commit }}"
+          if ([string]::IsNullOrWhiteSpace($previous)) {
+            Write-Host "First release onto the production branch: migration diff is not computed."
+            exit 0
+          }
+
+          $migrations = @(git diff --name-only "$previous" "$commit" -- "src/AFK4.Platform.Api/Data/Migrations/")
+          if ($migrations.Count -gt 0) {
+            Write-Host "Release carries EF migrations; the server applies them on startup:"
+            $migrations | ForEach-Object { Write-Host " - $_" }
+          } else {
+            Write-Host "No EF migration changes in this release."
+          }
+
+      - name: Move production branch to the release
+        if: steps.release.outputs.deploy == 'true'
+        shell: pwsh
+        run: |
+          # Принудительно: откат на прежний тег двигает ветку назад.
+          git push --force origin "${{ steps.release.outputs.commit }}:refs/heads/production"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not move the production branch."
+          }
+
+      - name: Deploy Platform API and verify production health
+        if: steps.release.outputs.deploy == 'true'
+        shell: pwsh
+        env:
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          COOLIFY_BASE_URL: ${{ vars.COOLIFY_BASE_URL }}
+          COOLIFY_PRODUCTION_APP_UUID: ${{ vars.COOLIFY_PRODUCTION_APP_UUID }}
+          AFK4_PRODUCTION_PLATFORM_BASE_URL: ${{ vars.AFK4_PRODUCTION_PLATFORM_BASE_URL }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:AFK4_PRODUCTION_PLATFORM_BASE_URL)) {
+            throw "Required GitHub variable is missing: AFK4_PRODUCTION_PLATFORM_BASE_URL"
+          }
+
+          $platformBaseUrl = $env:AFK4_PRODUCTION_PLATFORM_BASE_URL.Trim().TrimEnd("/")
+          ./scripts/coolify-deploy.ps1 `
+            -AppUuid $env:COOLIFY_PRODUCTION_APP_UUID `
+            -HealthUrl "$platformBaseUrl/api/health" `
+            -ForceRebuild:($env:COOLIFY_FORCE_REBUILD -eq 'true')
+
+      - name: Deploy Platform Control
+        if: steps.release.outputs.deploy == 'true'
+        shell: pwsh
+        env:
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          COOLIFY_BASE_URL: ${{ vars.COOLIFY_BASE_URL }}
+          COOLIFY_PRODUCTION_CONTROL_APP_UUID: ${{ vars.COOLIFY_PRODUCTION_CONTROL_APP_UUID }}
+        run: |
+          ./scripts/coolify-deploy.ps1 `
+            -AppUuid $env:COOLIFY_PRODUCTION_CONTROL_APP_UUID `
+            -ForceRebuild:($env:COOLIFY_FORCE_REBUILD -eq 'true')

@@ -207,6 +207,10 @@ temporary access immediately after migrations and smoke checks.
 Normal staging deploys are automated by the GitHub Actions workflow
 `.github/workflows/coolify-staging-deploy.yml`.
 
+Production is released separately, by tag, from the `production` branch: see
+`docs/operations/production-release.md`. Both workflows trigger Coolify, wait and check health through
+`scripts/coolify-deploy.ps1`.
+
 Configure these GitHub repository variables once:
 
 ```text
@@ -244,11 +248,11 @@ For normal app-only changes:
    queued: on 2026-09-23 twenty-two back-to-back merges queued twenty-two
    deploys and held up another project's urgent release. A manual
    `workflow_dispatch` run deploys immediately.
-5. The workflow queues a Coolify deployment through
+5. `scripts/coolify-deploy.ps1` queues a Coolify deployment through
    `POST /api/v1/deploy?uuid=...&force=...`.
-6. The workflow polls `GET /api/v1/deployments/{uuid}` until Coolify reports a
+6. The script polls `GET /api/v1/deployments/{uuid}` until Coolify reports a
    terminal status.
-7. The workflow confirms `AFK4_STAGING_PLATFORM_BASE_URL/api/health` returns
+7. The script confirms `AFK4_STAGING_PLATFORM_BASE_URL/api/health` returns
    `status = ok`.
 
 EF migrations are applied by the container itself: the Coolify pre-deployment
