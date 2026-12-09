@@ -44,6 +44,8 @@ Coolify для приложений и Stalwart для почты,: у кажд�
 | `platform.afk4.net` | Platform Control, прод | `afk4-platform-control-prod` |
 | `api.staging.afk4.net` | Platform API, staging | `afk4-platform-api-staging` |
 | `platform.staging.afk4.net` | Platform Control, staging | `afk4-platform-control-staging` |
+| `panel.afk4.net` | веб-Панель клуба (вход поддержки), прод | `afk4-organization-admin-web-prod` |
+| `panel.staging.afk4.net` | веб-Панель клуба, staging | `afk4-organization-admin-web-staging` |
 | `updates.afk4.net` | хранилище пакетов обновлений (MinIO) | сервис `afk4-minio` |
 | `updates-console.afk4.net` | консоль MinIO | тот же сервис |
 | `mail.mubi.dev` | почта | сервис `mail-mubi-dev` (Stalwart) |

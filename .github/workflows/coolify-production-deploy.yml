@@ -20,8 +20,10 @@ on:
         default: false
 
 # Ветку production двигает сам workflow: за ней следят приложения прода в Coolify.
+# Чтение Actions: найти сборку Панели, из которой вышел выпуск.
 permissions:
   contents: write
+  actions: read
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -146,3 +148,70 @@ jobs:
           ./scripts/coolify-deploy.ps1 `
             -AppUuid $env:COOLIFY_PRODUCTION_CONTROL_APP_UUID `
             -ForceRebuild:($env:COOLIFY_FORCE_REBUILD -eq 'true')
+
+      # Веб-Панель: сюда ведёт ссылка режима поддержки из Platform Control.
+      - name: Deploy Organization Admin web
+        if: steps.release.outputs.deploy == 'true'
+        shell: pwsh
+        env:
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          COOLIFY_BASE_URL: ${{ vars.COOLIFY_BASE_URL }}
+          COOLIFY_PRODUCTION_PANEL_APP_UUID: ${{ vars.COOLIFY_PRODUCTION_PANEL_APP_UUID }}
+        run: |
+          ./scripts/coolify-deploy.ps1 `
+            -AppUuid $env:COOLIFY_PRODUCTION_PANEL_APP_UUID `
+            -ForceRebuild:($env:COOLIFY_FORCE_REBUILD -eq 'true')
+
+      # Старая Панель получает от прода ссылку на `latest` (ответ 426). Переставляем его только здесь,
+      # когда API выпуска уже поднят: Панель не обгоняет сервер. Откат тегом откатывает и установщик.
+      - name: Promote the Organization Admin installer of this release
+        if: steps.release.outputs.deploy == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AFK4_UPDATE_ARTIFACTS_S3_ACCESS_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AFK4_UPDATE_ARTIFACTS_S3_SECRET_KEY }}
+          AWS_DEFAULT_REGION: us-east-1
+          AFK4_UPDATE_ARTIFACTS_S3_ENDPOINT: ${{ vars.AFK4_UPDATE_ARTIFACTS_S3_ENDPOINT }}
+          AFK4_UPDATE_ARTIFACTS_S3_BUCKET: ${{ vars.AFK4_UPDATE_ARTIFACTS_S3_BUCKET }}
+          AFK4_UPDATE_PUBLIC_BASE_URI: ${{ vars.AFK4_UPDATE_PUBLIC_BASE_URI }}
+          AFK4_PRODUCTION_PLATFORM_BASE_URL: ${{ vars.AFK4_PRODUCTION_PLATFORM_BASE_URL }}
+        run: |
+          $commit = "${{ steps.release.outputs.commit }}"
+          # Смоук идёт не на каждый мерж, а когда меняются программы на ПК: берём последнюю его
+          # успешную сборку, которая входит в выпуск.
+          $runs = gh api "repos/${{ github.repository }}/actions/workflows/package-smoke.yml/runs?branch=main&status=success&per_page=100" | ConvertFrom-Json
+          $build = $runs.workflow_runs | Where-Object {
+            git merge-base --is-ancestor $_.head_sha $commit 2>$null
+            $LASTEXITCODE -eq 0
+          } | Select-Object -First 1
+          if ($null -eq $build) {
+            throw "No successful Package Smoke build on main precedes $commit; the Organization Admin installer was not promoted."
+          }
+
+          $version = "0.1.$($build.run_number)"
+          $bucket = $env:AFK4_UPDATE_ARTIFACTS_S3_BUCKET
+          $releaseKey = "organization-admin/internal/$version/afk4-organization-admin-$version-internal.msi"
+          $latestKey = 'organization-admin/internal/latest/afk4-organization-admin-internal.msi'
+          aws s3 cp "s3://$bucket/$releaseKey" "s3://$bucket/$latestKey" `
+            --endpoint-url $env:AFK4_UPDATE_ARTIFACTS_S3_ENDPOINT `
+            --cache-control no-store --content-type binary/octet-stream --metadata-directive REPLACE --only-show-errors
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not copy $releaseKey to $latestKey."
+          }
+
+          $publicBase = $env:AFK4_UPDATE_PUBLIC_BASE_URI.Trim().TrimEnd('/')
+          $release = Invoke-WebRequest -Method Head -Uri "$publicBase/$releaseKey"
+          $latest = Invoke-WebRequest -Method Head -Uri "$publicBase/$latestKey"
+          if ("$($latest.Headers.ETag)" -ne "$($release.Headers.ETag)" -or "$($latest.Headers.'Content-Length')" -ne "$($release.Headers.'Content-Length')") {
+            throw "The public latest installer does not match $releaseKey."
+          }
+
+          $platformBaseUrl = $env:AFK4_PRODUCTION_PLATFORM_BASE_URL.Trim().TrimEnd('/')
+          $probe = Invoke-WebRequest -Uri "$platformBaseUrl/api/organizations/00000000-0000-0000-0000-000000000001/branches/00000000-0000-0000-0000-000000000002/floor-map" -SkipHttpErrorCheck -TimeoutSec 60
+          $body = $probe.Content | ConvertFrom-Json
+          if ($probe.StatusCode -ne 426 -or [string]$body.downloadUrl -ne "$publicBase/$latestKey") {
+            throw "Production does not offer $publicBase/$latestKey to an outdated Organization Admin."
+          }
+
+          Write-Host "Organization Admin $version from Package Smoke run $($build.id) is now the production installer."

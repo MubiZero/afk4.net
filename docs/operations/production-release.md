@@ -6,11 +6,13 @@
 |---|---|---|
 | API | `https://api.afk4.net`, Coolify `afk4-platform-api-prod` | `https://api.staging.afk4.net`, `afk4-platform-api-staging` |
 | Platform Control | `https://platform.afk4.net`, `afk4-platform-control-prod` | `https://platform.staging.afk4.net`, `afk4-platform-control-staging` |
+| Веб-Панель (вход поддержки) | `https://panel.afk4.net`, `afk4-organization-admin-web-prod` | `https://panel.staging.afk4.net`, `afk4-organization-admin-web-staging` |
 | База | `afk4-postgres-prod`, ежечасный бэкап в R2 (`postgres-backup-restore.md`) | `afk4-postgres-staging`, без бэкапа |
 | Медиа | бакет `afk4-media-staging` (имя историческое) | бакет `afk4-staging-media` |
 | `ASPNETCORE_ENVIRONMENT` | `Production`: адреса разработчика в CORS выключены | `Staging` |
 | Код | ветка `production` | ветка `main` |
 | Выкладка | тег `vГГГГ.ММ.ДД`, утром в 06:00 по Душанбе | каждый мерж в `main` |
+| Установщик Панели (ссылка в ответе 426) | `organization-admin/internal/latest/…` | `organization-admin/internal/main/…` |
 
 Прод остался на прежних адресах, поэтому клиенты (агент, оболочка ПК, мастер установки, приложение игрока, сайт)
 перенастраивать не пришлось. Обе среды живут на одном сервере Coolify и делят хранилище `afk4-minio`
@@ -22,14 +24,16 @@
 2. Поставить тег на этот коммит: `git tag v2026.12.10 <commit> && git push origin v2026.12.10`. Второй релиз за день:
    `v2026.12.10.2`.
 3. В 06:00 по Душанбе `Coolify Production Deploy` (`.github/workflows/coolify-production-deploy.yml`) передвинет ветку
-   `production` на самый свежий тег, выкатит API (миграции применяются при старте), проверит `/api/health` и выкатит
-   Platform Control. Тег не на `main` workflow отвергает.
+   `production` на самый свежий тег, выкатит API (миграции применяются при старте), проверит `/api/health`, выкатит
+   Platform Control и веб-Панель и переставит установщик Панели `latest` на сборку `Package Smoke`, вошедшую в выпуск. Тег не на
+   `main` workflow отвергает.
 
 Срочно, не дожидаясь утра: запустить этот workflow вручную (Actions → Run workflow), можно с конкретным тегом.
 
 ## Откатить
 
-Запустить workflow вручную с прежним тегом: ветка `production` вернётся на него, и Coolify выкатит старый код. Схема
+Запустить workflow вручную с прежним тегом: ветка `production` вернётся на него, Coolify выкатит старый код, а
+установщик Панели вернётся к сборке того выпуска. Схема
 базы назад не откатывается, поэтому миграции пишутся по правилу expand/contract: старая версия обязана работать на
 новой схеме, а удаление столбцов и таблиц идёт отдельным релизом позже.
 
@@ -52,7 +56,7 @@ SMS, пуши и почта на staging настоящие.
 | Имя | Что это |
 |---|---|
 | `COOLIFY_STAGING_APP_UUID`, `AFK4_STAGING_PLATFORM_BASE_URL` | API staging и его адрес |
-| `COOLIFY_PRODUCTION_APP_UUID`, `COOLIFY_PRODUCTION_CONTROL_APP_UUID`, `AFK4_PRODUCTION_PLATFORM_BASE_URL` | API и Platform Control прода, адрес API |
+| `COOLIFY_PRODUCTION_APP_UUID`, `COOLIFY_PRODUCTION_CONTROL_APP_UUID`, `COOLIFY_PRODUCTION_PANEL_APP_UUID`, `AFK4_PRODUCTION_PLATFORM_BASE_URL` | API, Platform Control и веб-Панель прода, адрес API |
 | `AFK4_PRODUCTION_ORGANIZATION_ID`, `AFK4_PRODUCTION_BRANCH_ID` | организация и филиал прода, на которых `package-smoke.yml` проверяет Панель |
 | `AFK4_UPDATE_ARTIFACTS_S3_ENDPOINT`, `AFK4_UPDATE_ARTIFACTS_S3_BUCKET`, `AFK4_UPDATE_PUBLIC_BASE_URI` | хранилище пакетов обновлений |
 | секреты `AFK4_UPDATE_ARTIFACTS_S3_ACCESS_KEY`, `AFK4_UPDATE_ARTIFACTS_S3_SECRET_KEY` | ключ MinIO `afk4-ci-updates`: только бакет обновлений, не root |

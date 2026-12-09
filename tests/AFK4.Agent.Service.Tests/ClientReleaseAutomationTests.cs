@@ -749,7 +749,7 @@ public sealed class ClientReleaseAutomationTests : IDisposable
         Assert.DoesNotContain("auth/staff/sign-in", workflow, StringComparison.Ordinal);
         Assert.DoesNotContain("AFK4_STAGING_UPDATE_STAFF_PASSWORD", workflow, StringComparison.Ordinal);
         Assert.Contains("Report update package requests awaiting registration", workflow, StringComparison.Ordinal);
-        Assert.Contains("Verify stable Organization Admin installer", workflow, StringComparison.Ordinal);
+        Assert.Contains("Verify staging Organization Admin installer", workflow, StringComparison.Ordinal);
         Assert.Contains("scripts/publish-client-msi-updates.ps1", workflow, StringComparison.Ordinal);
         Assert.Contains("- \"scripts/register-update-package-requests.ps1\"", workflow, StringComparison.Ordinal);
         Assert.Contains("ArtifactStore s3", workflow, StringComparison.Ordinal);
@@ -759,8 +759,11 @@ public sealed class ClientReleaseAutomationTests : IDisposable
         Assert.Contains("uses: actions/upload-artifact@v7", workflow, StringComparison.Ordinal);
         Assert.Contains("if-no-files-found: error", workflow, StringComparison.Ordinal);
         Assert.Contains("retention-days: 3", workflow, StringComparison.Ordinal);
-        Assert.Contains("-OrganizationAdminStableAliasObjectKey organization-admin/internal/latest/afk4-organization-admin-internal.msi", workflow, StringComparison.Ordinal);
-        Assert.Contains("- name: Verify stable Organization Admin installer", workflow, StringComparison.Ordinal);
+        // Сборка main уходит под ярлык staging; `latest` прода переставляет только утренний выпуск.
+        Assert.Contains("-OrganizationAdminStableAliasObjectKey organization-admin/internal/main/afk4-organization-admin-internal.msi", workflow, StringComparison.Ordinal);
+        Assert.DoesNotContain("organization-admin/internal/latest/", workflow, StringComparison.Ordinal);
+        Assert.DoesNotContain("AFK4_PRODUCTION_PLATFORM_BASE_URL", workflow, StringComparison.Ordinal);
+        Assert.Contains("- name: Verify staging Organization Admin installer", workflow, StringComparison.Ordinal);
         Assert.Contains("organization_admin_upgrade_required", workflow, StringComparison.Ordinal);
         Assert.Contains("downloadUrl", workflow, StringComparison.Ordinal);
         Assert.DoesNotContain("COOLIFY_API_TOKEN", workflow, StringComparison.Ordinal);
@@ -861,10 +864,23 @@ public sealed class ClientReleaseAutomationTests : IDisposable
         Assert.Contains(":refs/heads/production", workflow, StringComparison.Ordinal);
         Assert.Contains("COOLIFY_PRODUCTION_APP_UUID: ${{ vars.COOLIFY_PRODUCTION_APP_UUID }}", workflow, StringComparison.Ordinal);
         Assert.Contains("COOLIFY_PRODUCTION_CONTROL_APP_UUID: ${{ vars.COOLIFY_PRODUCTION_CONTROL_APP_UUID }}", workflow, StringComparison.Ordinal);
+        Assert.Contains("COOLIFY_PRODUCTION_PANEL_APP_UUID: ${{ vars.COOLIFY_PRODUCTION_PANEL_APP_UUID }}", workflow, StringComparison.Ordinal);
         Assert.Contains("AFK4_PRODUCTION_PLATFORM_BASE_URL: ${{ vars.AFK4_PRODUCTION_PLATFORM_BASE_URL }}", workflow, StringComparison.Ordinal);
         Assert.Contains("./scripts/coolify-deploy.ps1", workflow, StringComparison.Ordinal);
 
-        foreach (var step in new[] { "Report EF migrations in this release", "Move production branch to the release", "Deploy Platform API and verify production health", "Deploy Platform Control" })
+        // Установщик Панели для прода переставляется выпуском, из сборки смоука, вошедшей в выпуск.
+        Assert.Contains("permissions:\n  contents: write\n  actions: read", workflow, StringComparison.Ordinal);
+        Assert.Contains("actions/workflows/package-smoke.yml/runs?branch=main&status=success", workflow, StringComparison.Ordinal);
+        Assert.Contains("git merge-base --is-ancestor $_.head_sha $commit", workflow, StringComparison.Ordinal);
+        Assert.Contains("$latestKey = 'organization-admin/internal/latest/afk4-organization-admin-internal.msi'", workflow, StringComparison.Ordinal);
+        Assert.Contains("--cache-control no-store", workflow, StringComparison.Ordinal);
+        Assert.Contains("$probe.StatusCode -ne 426", workflow, StringComparison.Ordinal);
+        Assert.True(
+            workflow.IndexOf("- name: Promote the Organization Admin installer of this release", StringComparison.Ordinal)
+                > workflow.IndexOf("- name: Deploy Platform API and verify production health", StringComparison.Ordinal),
+            "The installer is promoted only after the release API is up.");
+
+        foreach (var step in new[] { "Report EF migrations in this release", "Move production branch to the release", "Deploy Platform API and verify production health", "Deploy Platform Control", "Deploy Organization Admin web", "Promote the Organization Admin installer of this release" })
         {
             Assert.Contains($"- name: {step}\n        if: steps.release.outputs.deploy == 'true'", workflow, StringComparison.Ordinal);
         }

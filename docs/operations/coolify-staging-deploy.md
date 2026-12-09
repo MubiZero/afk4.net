@@ -102,7 +102,8 @@ Install__UpdatePackageSigningPublicKeyPem=<public PEM from deploy/coolify/update
 Cors__PlatformWebOrigins__0=https://platform.afk4.net
 ConnectionStrings__PlatformDatabase=<Coolify PostgreSQL connection string>
 Sessions__SigningPrivateKeyPem=<Coolify secret PEM>
-SupportAccess__OrganizationAdminBaseUrl=<Organization Admin base URL for this environment>
+Cors__OperatorWebOrigins__0=https://panel.afk4.net
+SupportAccess__OrganizationAdminBaseUrl=https://panel.afk4.net
 ```
 
 `SupportAccess__OrganizationAdminBaseUrl` is required in every environment; the
