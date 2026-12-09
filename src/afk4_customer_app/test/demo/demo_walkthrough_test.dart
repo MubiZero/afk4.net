@@ -36,8 +36,10 @@ void main() {
     );
     await settle(tester);
 
-    await tester.tap(find.text(DemoData.clubName));
-    await settle(tester);
+    // Первый запуск: вход без выбора клуба. У игрока учебного режима один клуб — после кода
+    // он открывается сам.
+    expect(find.text('Выберите клуб'), findsNothing);
+    expect(find.text(DemoData.clubName), findsNothing);
 
     await tester.enterText(find.byType(TextField).first, '+992930000000');
     await tester.tap(find.widgetWithText(FilledButton, 'Прислать код'));
@@ -45,7 +47,10 @@ void main() {
     await tester.enterText(find.byType(TextField).last, DemoBackend.smsCode);
     await tester.tap(find.widgetWithText(FilledButton, 'Войти'));
     await settle(tester);
+    expect(find.text('Выберите клуб'), findsNothing);
     expect(find.text(DemoData.playerName), findsWidgets);
+    // Единственный клуб открылся сам: его цвет и название теперь в приложении.
+    expect(find.textContaining(DemoData.clubName), findsWidgets);
 
     for (final tab in ['Брони', 'Баланс', 'Профиль', 'Главная']) {
       await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));

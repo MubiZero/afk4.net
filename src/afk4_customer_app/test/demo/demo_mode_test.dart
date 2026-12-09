@@ -18,8 +18,9 @@ void main() {
     await tester.pumpWidget(app);
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    // Список клубов пришёл без сети: значит, каталог ходит в учебный сервер.
-    expect(find.text(DemoData.clubName), findsOneWidget);
+    // Первый экран — вход без клуба; клуб игрока придёт после кода (см. demo_walkthrough_test).
+    expect(find.text('Вход'), findsOneWidget);
+    expect(find.text(DemoData.clubName), findsNothing);
     expect(find.textContaining('Учебный режим'), findsOneWidget);
     expect(find.textContaining(DemoBackend.smsCode), findsOneWidget);
   });
