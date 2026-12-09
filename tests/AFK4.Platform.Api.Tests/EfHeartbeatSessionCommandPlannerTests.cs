@@ -97,6 +97,33 @@ public sealed class EfHeartbeatSessionCommandPlannerTests
         Assert.Equal(DeviceId, sessionEvent.DeviceId);
     }
 
+    // Приёмка на ВМ: агент заперся по аренде в конце оплаты, следующее сердцебиение пришло раньше,
+    // чем обход истечения закрыл сессию, и сервер отпер ПК новой арендой на окно офлайна.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PlanAsync_AfterThePaidEndBeforeTheExpirySweep_NeitherReopensNorExtendsThePc(bool pcStillHoldsTheSession)
+    {
+        await using var db = CreateDbContext();
+        await SeedSessionAsync(db, SessionStateNames.Active, currentLeaseSequence: 1, currentLeaseExpiresAtUtc: Now.AddSeconds(-2));
+        var session = await db.Sessions.SingleAsync();
+        session.EndsAtUtc = Now.AddSeconds(-2);
+        await db.SaveChangesAsync();
+        var signer = new RecordingSessionLeaseSigner();
+        var planner = CreatePlanner(db, signer);
+
+        var plans = await planner.PlanAsync(
+            DeviceId,
+            pcStillHoldsTheSession
+                ? CreateHeartbeat(activeSessionId: SessionId, activeSessionLeaseExpiresAtUtc: Now.AddSeconds(-2), activeSessionLeaseSequence: 1)
+                : CreateHeartbeat(activeSessionId: null),
+            CancellationToken.None);
+
+        Assert.Empty(plans);
+        Assert.Empty(signer.SignedLeases);
+        Assert.Equal(1, await db.SessionLeases.CountAsync());
+    }
+
     [Fact]
     public async Task PlanAsync_WithBranchGraceOverride_IssuesLeaseWithBranchTtl()
     {

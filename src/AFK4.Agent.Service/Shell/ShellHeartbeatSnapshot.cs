@@ -15,14 +15,19 @@ namespace AFK4.Agent.Service.Shell;
 /// загрузки без интернета (утро после отключения света) оболочка иначе теряла «PC-012 · Основной
 /// зал» и логотип клуба до первого сердцебиения. Они лежат на диске (<see cref="FileName"/>) и
 /// переписываются, только когда меняются. Код посадки, обслуживание и идущая сессия — только от
-/// сервера: устаревшими они врали бы.
+/// сервера: устаревшими они врали бы. Исключение — конец оплаченного времени сессии
+/// (<see cref="PaidEndFileName"/>): экран его с диска не берёт, он нужен только чтобы запереть ПК
+/// вовремя, если служба перезапустилась без связи.
 /// </summary>
 public sealed class ShellHeartbeatSnapshot
 {
     public const string FileName = "shell-place.json";
+    public const string PaidEndFileName = "session-paid-end.json";
 
     private readonly Lock gate = new();
     private readonly string? path;
+    private readonly string? paidEndPath;
+    private PaidEnd? rememberedPaidEnd;
     private string? remembered;
     private string? seatingCode;
     private DateTimeOffset? seatingCodeExpiresAtUtc;
@@ -38,6 +43,8 @@ public sealed class ShellHeartbeatSnapshot
     public ShellHeartbeatSnapshot(string? stateDirectory = null)
     {
         path = stateDirectory is null ? null : Path.Combine(stateDirectory, FileName);
+        paidEndPath = stateDirectory is null ? null : Path.Combine(stateDirectory, PaidEndFileName);
+        rememberedPaidEnd = ReadPaidEnd(paidEndPath);
         if (path is null || !File.Exists(path))
         {
             return;
@@ -66,6 +73,27 @@ public sealed class ShellHeartbeatSnapshot
         lock (gate)
         {
             this.liveSession = liveSession;
+            if (liveSession is { EndsAtUtc: { } endsAtUtc })
+            {
+                RememberPaidEnd(new PaidEnd(liveSession.SessionId, endsAtUtc));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Конец оплаченного времени сессии по последнему слову сервера, в том числе сказанному до
+    /// перезапуска службы. null — сервер конца не называл (открытый счёт, офлайн-аренда Панели).
+    /// </summary>
+    public DateTimeOffset? PaidEndOf(Guid sessionId)
+    {
+        lock (gate)
+        {
+            if (liveSession?.SessionId == sessionId)
+            {
+                return liveSession.EndsAtUtc;
+            }
+
+            return rememberedPaidEnd?.SessionId == sessionId ? rememberedPaidEnd.EndsAtUtc : null;
         }
     }
 
@@ -179,6 +207,49 @@ public sealed class ShellHeartbeatSnapshot
             // Не записалось — попробуем со следующим сердцебиением.
         }
     }
+
+    // Под gate. Пишет только новый конец: продление его сдвигает, сердцебиение повторяет.
+    private void RememberPaidEnd(PaidEnd paidEnd)
+    {
+        if (paidEnd == rememberedPaidEnd)
+        {
+            return;
+        }
+
+        rememberedPaidEnd = paidEnd;
+        if (paidEndPath is null)
+        {
+            return;
+        }
+
+        try
+        {
+            AtomicFile.WriteAllText(paidEndPath, JsonSerializer.Serialize(paidEnd, AgentJson.Default.PaidEnd));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // В памяти конец есть; на диск попробуем со следующим продлением.
+        }
+    }
+
+    private static PaidEnd? ReadPaidEnd(string? paidEndPath)
+    {
+        if (paidEndPath is null || !File.Exists(paidEndPath))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize(File.ReadAllText(paidEndPath), AgentJson.Default.PaidEnd);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    internal sealed record PaidEnd(Guid SessionId, DateTimeOffset EndsAtUtc);
 
     internal sealed record RememberedPlace(DeviceSeatDto? Seat, ShellBrandingDto? Branding, IReadOnlyList<string>? Features);
 }

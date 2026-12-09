@@ -79,6 +79,15 @@ public sealed class EfHeartbeatSessionCommandPlanner(
                 cancellationToken);
         }
 
+        var now = timeProvider.GetUtcNow();
+        // Оплаченное время вышло, а обход истечения сессию ещё не закрыл (он ходит раз в несколько
+        // секунд). Агент к этому моменту уже заперся по своей аренде, и «потерянный unlock» здесь
+        // ложный: новая аренда отдала бы ПК ещё на окно офлайна бесплатно. Закроет и запрёт обход.
+        if (session.State == SessionStateNames.Active && session.EndsAtUtc is { } paidEnd && paidEnd <= now)
+        {
+            return [];
+        }
+
         if (await HasPendingSessionCommandAsync(deviceId, session.SessionId, cancellationToken))
         {
             return [];
@@ -94,7 +103,6 @@ public sealed class EfHeartbeatSessionCommandPlanner(
                 : [];
         }
 
-        var now = timeProvider.GetUtcNow();
         if (!hasMatchingLocalSession)
         {
             // Запертый намеренно ПК не открываем: lock оператора или автозащиты держится до unlock.

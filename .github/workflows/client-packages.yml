@@ -53,7 +53,7 @@ on:
         required: false
         type: string
       platform_base_url:
-        description: Platform API base URL used only when register_update_packages is true
+        description: Platform API the clients talk to and packages register with (empty = channel default)
         required: false
         type: string
       artifact_store:
@@ -247,11 +247,14 @@ jobs:
             throw "rollout_target_device_id is required when create_update_rollouts=true and rollout_target_kind=device."
           }
 
-          if ($env:INPUT_REGISTER_UPDATE_PACKAGES -eq 'true' -and [string]::IsNullOrWhiteSpace($env:ALLOWED_PLATFORM_BASE_URLS)) {
-            throw "AFK4_ALLOWED_PLATFORM_BASE_URLS is required when register_update_packages=true."
+          # Адрес зашивается в мастер установки и программы ПК, поэтому проверяется при любом его
+          # указании, а не только при регистрации: сборка под чужой сервер ушла бы к людям.
+          $platformBaseUrlGiven = -not [string]::IsNullOrWhiteSpace($env:INPUT_PLATFORM_BASE_URL)
+          if (($env:INPUT_REGISTER_UPDATE_PACKAGES -eq 'true' -or $platformBaseUrlGiven) -and [string]::IsNullOrWhiteSpace($env:ALLOWED_PLATFORM_BASE_URLS)) {
+            throw "AFK4_ALLOWED_PLATFORM_BASE_URLS is required when platform_base_url is set or register_update_packages=true."
           }
 
-          if ($env:INPUT_REGISTER_UPDATE_PACKAGES -eq 'true') {
+          if ($env:INPUT_REGISTER_UPDATE_PACKAGES -eq 'true' -or $platformBaseUrlGiven) {
             $requestedPlatformBaseUrl = $env:INPUT_PLATFORM_BASE_URL.Trim().TrimEnd('/')
             $allowedPlatformBaseUrls = @(
               $env:ALLOWED_PLATFORM_BASE_URLS -split '[,;\r\n]+' |
@@ -323,8 +326,9 @@ jobs:
         env:
           INPUT_VERSION: ${{ inputs.version }}
           INPUT_CHANNEL: ${{ inputs.channel }}
+          INPUT_PLATFORM_BASE_URL: ${{ inputs.platform_base_url }}
         run: |
-          powershell -ExecutionPolicy Bypass -File scripts/build-client-packages.ps1 -Version $env:INPUT_VERSION -Channel $env:INPUT_CHANNEL
+          powershell -ExecutionPolicy Bypass -File scripts/build-client-packages.ps1 -Version $env:INPUT_VERSION -Channel $env:INPUT_CHANNEL -PlatformBaseUrl "$env:INPUT_PLATFORM_BASE_URL"
 
       - name: Prepare Authenticode certificate
         if: ${{ inputs.sign_packages && inputs.signing_provider == 'authenticode-pfx' }}

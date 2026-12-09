@@ -25,7 +25,7 @@ PowerShell) are in git history before 2026-12. API behaviour is covered by the A
 Run on each target in turn: Windows 7 x86, Windows 7 x64, and Windows 10/11 x64 (a GPU PC, not only a VM).
 Windows 11 ARM64 in UTM was the lab VM (`pilot-plan-2026-10.md` §6); it does not replace a real x64 PC.
 
-Included: staging health; staff sign-in in the Setup Wizard; install of the single `AFK4 Agent` MSI; device
+Included: staging health; staff sign-in in the Setup Wizard; install of the client installer `afk4-client-<version>-internal.exe`; device
 enrollment and credential; heartbeat and SignalR (`/hubs/devices`); session start, lease refresh, end, expiry;
 lock/unlock; kiosk and Player Shell state; installed apps; diagnostics; update check and rollout. Lease refresh is the
 `refresh-session-lease` device command.
@@ -35,7 +35,7 @@ Not included: production rollout automation, production signing and CDN, payment
 ## Prerequisites
 
 Release workstation: PowerShell, Git for Windows, .NET SDK from `global.json`, GitHub CLI with `repo` scope (to
-download a short-retention `Package Smoke` MSI instead of building), an authorized staging branch staff account. Keep
+download a short-retention `Client Packages` artifact instead of building), an authorized staging branch staff account. Keep
 its credential in the live shell only, never in repository files or chat. Staging data (organization, branch, seat,
 tariff, open shift) is prepared through Platform Control and the Panel, not by SQL.
 
@@ -44,12 +44,12 @@ the Player Shell can be observed. Agent and Setup Wizard are Native AOT, so no s
 
 ## Install And Enroll
 
-1. Take the current internal Agent MSI for the target architecture (`Package Smoke` artifact or the hosted
-   `afk4-agent-<version>-internal.msi` under `updates.afk4.net`). Check the `Content-Length` is non-zero.
+1. Take the current internal client installer `afk4-client-<version>-internal.exe` (the `Client Packages`
+   artifact). The bare `afk4-agent-…msi` lacks the setup payload, so the wizard cannot install the role's program.
 2. Install it interactively. The Setup Wizard opens (or Start Menu -> AFK4 -> AFK4 Setup Wizard).
 3. In the wizard: sign in, choose the branch, choose or create a seat, choose the role, finish enrollment.
-   - `gaming_pc`: the Agent installs the Player Shell from the update channel and runs it in the active session.
-   - `manager_workstation`: the Agent installs the Panel, restarts, and leaves it ready for staff sign-in.
+   - `gaming_pc`: the wizard installs the Player Shell from the payload and the Agent runs it in the active session.
+   - `manager_workstation`: the wizard installs the Panel from the payload, restarts, and leaves it ready for staff sign-in.
 4. In the Panel, `Управление -> Залы и ПК`: the device shows the display name, role, seat, enrollment state and a
    recent heartbeat.
 
@@ -123,11 +123,11 @@ weak PC, a pulled power cord.
 ## Pass criteria
 
 - staging `GET /api/health` returns `ok` without insecure TLS flags;
-- the single MSI installs on a clean PC of the target OS and architecture;
+- the client installer installs on a clean PC of the target OS and architecture;
 - the wizard signs in, discovers the branch, and enrolls the device into the chosen seat and role;
 - heartbeat succeeds repeatedly; SignalR registers the device or the heartbeat command fallback is observed;
-- `gaming_pc` installs the Player Shell and `manager_workstation` installs the Panel through the update channel, or a
-  concrete role-aware update blocker is recorded;
+- `gaming_pc` installs the Player Shell and `manager_workstation` installs the Panel from the setup payload, or a
+  concrete install blocker is recorded;
 - the session path above passes end to end, including lock evidence on the real desktop;
 - no secrets are written to the repository.
 

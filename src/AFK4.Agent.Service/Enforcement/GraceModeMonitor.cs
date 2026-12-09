@@ -63,11 +63,12 @@ public sealed class GraceModeMonitor(
     }
 
     /// <summary>
-    /// Сервер в последнем сердцебиении назвал конец оплаченного времени этой сессии, и он уже позади.
-    /// Значение приходит по проверенному каналу и только запирает раньше, а не открывает дольше.
+    /// Сервер назвал конец оплаченного времени этой сессии, и он уже позади. Значение приходит по
+    /// проверенному каналу, переживает перезапуск службы (иначе после перезагрузки без связи льгота
+    /// снова дарила бы окно офлайна) и только запирает раньше, а не открывает дольше.
     /// </summary>
     private bool PaidTimeIsOver(Guid sessionId, DateTimeOffset now) =>
-        heartbeatSnapshot?.LiveSession is { } live && live.SessionId == sessionId && live.EndsAtUtc is { } endsAtUtc && endsAtUtc <= now;
+        heartbeatSnapshot?.PaidEndOf(sessionId) is { } endsAtUtc && endsAtUtc <= now;
 
     // Сессия кончилась без сервера — по аренде или после перезапуска службы: следы следующему
     // игроку остаются ровно так же, как после команды «Запереть».
@@ -119,7 +120,7 @@ public sealed class GraceModeMonitor(
             return;
         }
 
-        if (offlineLeaseExtender.WithinGraceWindow(now, expiresAtUtc))
+        if (!PaidTimeIsOver(state.ActiveSessionId.Value, now) && offlineLeaseExtender.WithinGraceWindow(now, expiresAtUtc))
         {
             EnterGraceMode(state.ActiveSessionId.Value, expiresAtUtc, now);
             return;

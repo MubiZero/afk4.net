@@ -67,6 +67,7 @@ namespace AFK4.Agent.Service;
 [JsonSerializable(typeof(OfflineGraceState.PersistedGrace))]
 [JsonSerializable(typeof(FileDeviceCredentialStore.StoredCredential))]
 [JsonSerializable(typeof(Shell.ShellHeartbeatSnapshot.RememberedPlace))]
+[JsonSerializable(typeof(Shell.ShellHeartbeatSnapshot.PaidEnd))]
 internal sealed partial class AgentJson : JsonSerializerContext;
 
 /// <summary>
