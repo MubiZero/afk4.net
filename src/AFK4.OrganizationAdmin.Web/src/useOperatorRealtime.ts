@@ -2,7 +2,8 @@ import { useEffect, useState, type Dispatch, type MutableRefObject, type SetStat
 import type { useI18n } from '@afk4/i18n';
 import { projectOperatorError } from './apiErrors';
 import { operatorAccessToken, type OperatorAuthSession } from './authClient';
-import { applyDeviceStatusToSeats, type OperatorFloorMapState } from './floorMapState';
+import { loadFloorMapCache } from './floorMapCache';
+import { applyDeviceStatusToSeats, hydrateFloorMapStateFromCache, type OperatorFloorMapState } from './floorMapState';
 import {
   createOperatorRealtimeClient,
   createPreviewOperatorRealtimeClient,
@@ -19,7 +20,8 @@ import {
   matchesReservationScope,
   findSeatForDeviceStatus,
   shouldReloadFloorMapAfterDeviceStatus,
-  loadBackendFloorMapState
+  loadBackendFloorMapState,
+  isUnauthorizedPlatformError
 } from './operatorHelpers';
 
 type Translate = ReturnType<typeof useI18n>['t'];
@@ -103,8 +105,21 @@ export function useOperatorRealtime({
               : nextState.seats[0]?.id ?? '');
           })
           .catch((error) => {
-            if (!disposed) {
-              setRealtimeError(projectOperatorError(error, t).detail);
+            if (disposed) {
+              return;
+            }
+
+            setRealtimeError(projectOperatorError(error, t).detail);
+            // Сервер не отвечает — карта переходит на снимок, как при старте без связи: иначе
+            // Панель, открытая до обрыва, оставалась «живой», а посадить гостя без связи было нельзя.
+            // Дальше её перечитывает офлайн-повтор useFloorMap.
+            const cached = !floorMapRef.current.isOffline && !isUnauthorizedPlatformError(error)
+              ? loadFloorMapCache(branchId)
+              : null;
+            if (cached) {
+              const degraded = hydrateFloorMapStateFromCache(cached, branchId, t);
+              floorMapRef.current = degraded;
+              setFloorMap(degraded);
             }
           })
           .finally(() => {
@@ -152,6 +167,11 @@ export function useOperatorRealtime({
           setRealtimeError(null);
         }
         if (state === 'reconnecting') {
+          // Канал потерян — проверяем, жив ли сервер: обрыв интернета иначе замечался только
+          // перезапуском Панели.
+          if (!wasReconnecting) {
+            scheduleAuthoritativeFloorMapReload();
+          }
           wasReconnecting = true;
         } else if (state === 'connected' && wasReconnecting) {
           // A reconnect may have missed events; force an authoritative reconcile of both surfaces.
