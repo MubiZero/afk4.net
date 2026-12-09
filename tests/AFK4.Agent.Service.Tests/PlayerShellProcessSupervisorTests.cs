@@ -235,6 +235,34 @@ public sealed class PlayerShellProcessSupervisorTests
         Assert.Equal(0, processStarter.StartCount);
     }
 
+    // Приёмка на ВМ: техник вошёл на игровой ПК под своей учёткой, и агент поднял витрину «Свободен»
+    // поверх его рабочего стола. Оболочка ждёт сеанса игрока.
+    [Theory]
+    [InlineData("S-1-5-21-1-2-3-500", 0)]
+    [InlineData("S-1-5-21-1-2-3-1001", 1)]
+    [InlineData(null, 1)]
+    public async Task EnsureRunningAsync_StartsTheShellOnlyInThePlayersSession(string? consoleUserSid, int expectedStarts)
+    {
+        using var executable = TemporaryExecutable.Create();
+        var processStarter = new RecordingProcessStarter();
+        var supervisor = new PlayerShellProcessSupervisor(
+            Options.Create(new AgentOptions
+            {
+                PlayerShellExecutablePath = executable.Path,
+                PlayerShellAutoStartEnabled = true,
+                ShellPipeClientSid = "S-1-5-21-1-2-3-1001"
+            }),
+            new RecordingProcessQuery(isRunning: false),
+            processStarter,
+            new FixedShellLaunchContext(new PlayerShellLaunchTarget(2, IsCurrentProcessSession: false, consoleUserSid)),
+            new ProtectionEnforcerTests.FakeRegistry(),
+            NullLogger<PlayerShellProcessSupervisor>.Instance);
+
+        await supervisor.EnsureRunningAsync(AgentRuntimeState.Locked(DateTimeOffset.UtcNow), CancellationToken.None);
+
+        Assert.Equal(expectedStarts, processStarter.StartCount);
+    }
+
     // Где Windows-политик нет, киоска как понятия нет: разработка на другой ОС оболочку получает.
     [Fact]
     public async Task EnsureRunningAsync_WhereThereIsNoKioskConcept_StillStartsTheShell()

@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
+using AFK4.Agent.Service.Cleanup;
 using AFK4.Agent.Service.Enforcement;
 using AFK4.Agent.Service.Protection;
 using AFK4.Shared.Contracts.Shell;
@@ -23,7 +25,8 @@ public interface IPlayerShellLaunchContext
     PlayerShellLaunchTarget? GetActiveUserSession();
 }
 
-public sealed record PlayerShellLaunchTarget(int SessionId, bool IsCurrentProcessSession);
+/// <param name="UserSid">Чей это сеанс; null — узнать не удалось.</param>
+public sealed record PlayerShellLaunchTarget(int SessionId, bool IsCurrentProcessSession, string? UserSid = null);
 
 public sealed class PlayerShellProcessSupervisor(
     IOptions<AgentOptions> options,
@@ -79,6 +82,16 @@ public sealed class PlayerShellProcessSupervisor(
         if (launchTarget is null)
         {
             logger.LogInformation("Player Shell auto-start skipped because no active interactive user session is available.");
+            return Task.CompletedTask;
+        }
+
+        // За консолью не игрок: вошёл техник под своей учёткой. Витрина свободного ПК закрыла бы ему
+        // рабочий стол, и даже снять киоск мастером он бы не смог. Оболочка ждёт сеанса игрока.
+        if (machine.IsSupported &&
+            launchTarget.UserSid is { } consoleUserSid &&
+            !string.Equals(consoleUserSid, options.Value.ShellPipeClientSid, StringComparison.OrdinalIgnoreCase))
+        {
+            logger.LogDebug("Player Shell is not started: the console session {SessionId} belongs to another user.", launchTarget.SessionId);
             return Task.CompletedTask;
         }
 
@@ -143,7 +156,26 @@ public sealed class PlayerShellLaunchContext : IPlayerShellLaunchContext
         var currentSessionId = Process.GetCurrentProcess().SessionId;
         return new PlayerShellLaunchTarget(
             checked((int)activeSessionId),
-            Environment.UserInteractive && currentSessionId == activeSessionId);
+            Environment.UserInteractive && currentSessionId == activeSessionId,
+            ConsoleUserSid(activeSessionId));
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static string? ConsoleUserSid(uint sessionId)
+    {
+        if (!NativeMethods.WTSQueryUserToken(sessionId, out var token))
+        {
+            return null;
+        }
+
+        try
+        {
+            return WindowsPlayerSessionHost.TokenUserSid(token);
+        }
+        finally
+        {
+            NativeMethods.CloseHandle(token);
+        }
     }
 }
 

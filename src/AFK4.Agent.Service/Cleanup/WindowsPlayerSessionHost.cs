@@ -221,7 +221,7 @@ public sealed class WindowsPlayerSessionHost(IOptions<AgentOptions> options) : I
         }
     }
 
-    private static string? TokenUserSid(IntPtr token)
+    internal static string? TokenUserSid(IntPtr token)
     {
         GetTokenInformation(token, TokenUserClass, IntPtr.Zero, 0, out var length);
         if (length <= 0)
