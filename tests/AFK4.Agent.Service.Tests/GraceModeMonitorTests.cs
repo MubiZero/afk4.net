@@ -149,6 +149,52 @@ public sealed class GraceModeMonitorTests
         Assert.Equal(1, lockController.LockCount);
     }
 
+    // Приёмка на ВМ: связь пропала, ПК перезагрузили, и в конце оплаты агент «по льготе» держал его
+    // открытым: конец оплаты он знал только из памяти, а сердцебиения после загрузки не было.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EnforceAsync_WhenThePaidEndPassesAfterARestartOffline_LocksDespiteTheGraceWindow(bool leaseSurvivedTheRestart)
+    {
+        var stateDirectory = Directory.CreateTempSubdirectory("afk4-paid-end-").FullName;
+        try
+        {
+            var lease = CreateLease(Now.AddSeconds(-1));
+            new AFK4.Agent.Service.Shell.ShellHeartbeatSnapshot(stateDirectory)
+                .RecordLiveSession(new AFK4.Shared.Contracts.Devices.DeviceLiveSessionDto(lease.SessionId, Now.AddMinutes(-12), lease.ExpiresAtUtc));
+            var afterRestart = new AFK4.Agent.Service.Shell.ShellHeartbeatSnapshot(stateDirectory);
+
+            var leaseStore = new InMemorySessionLeaseStore();
+            if (leaseSurvivedTheRestart)
+            {
+                leaseStore.Save(lease);
+            }
+
+            var runtimeStore = new RecordingRuntimeStateStore();
+            runtimeStore.MarkActive(lease, Now.AddMinutes(-12));
+            var lockController = new RecordingWorkstationLockController();
+            var grace = new OfflineGraceState();
+            grace.RecordSuccessfulContact(Now.AddMinutes(-11), effectiveGraceMinutes: 15);
+            var monitor = new GraceModeMonitor(
+                leaseStore,
+                runtimeStore,
+                lockController,
+                new OfflineLeaseExtender(grace),
+                new FixedTimeProvider(Now),
+                Microsoft.Extensions.Logging.Abstractions.NullLogger<GraceModeMonitor>.Instance,
+                heartbeatSnapshot: afterRestart);
+
+            await monitor.EnforceAsync(CancellationToken.None);
+
+            Assert.Equal(PlayerShellStateNames.Locked, runtimeStore.Current.State);
+            Assert.Equal(1, lockController.LockCount);
+        }
+        finally
+        {
+            Directory.Delete(stateDirectory, recursive: true);
+        }
+    }
+
     // Аренда, выданная до перехода на «до конца оплаченного», кончается раньше конца сессии. Пока
     // конец впереди, льгота работает как раньше: заплатившего не запирают из-за короткой аренды.
     [Fact]
