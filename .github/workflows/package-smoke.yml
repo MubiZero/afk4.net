@@ -191,7 +191,7 @@ jobs:
         env:
           AFK4_STAGING_ORGANIZATION_ID: ${{ vars.AFK4_STAGING_ORGANIZATION_ID }}
           AFK4_STAGING_BRANCH_ID: ${{ vars.AFK4_STAGING_BRANCH_ID }}
-          AFK4_STAGING_PLATFORM_BASE_URL: ${{ vars.AFK4_STAGING_PLATFORM_BASE_URL }}
+          AFK4_PRODUCTION_PLATFORM_BASE_URL: ${{ vars.AFK4_PRODUCTION_PLATFORM_BASE_URL }}
           AFK4_STAGING_UPDATE_PUBLIC_BASE_URI: ${{ vars.AFK4_STAGING_UPDATE_PUBLIC_BASE_URI }}
         run: |
           $requestPath = "artifacts/update-packages/organization-admin-$env:AFK4_PACKAGE_VERSION-internal-request.json"
@@ -220,7 +220,7 @@ jobs:
             throw "Stable Organization Admin installer does not match immutable request metadata."
           }
 
-          $platformBaseUrl = $env:AFK4_STAGING_PLATFORM_BASE_URL.TrimEnd('/')
+          $platformBaseUrl = $env:AFK4_PRODUCTION_PLATFORM_BASE_URL.TrimEnd('/')
           $compatibilityUri = "$platformBaseUrl/api/organizations/$env:AFK4_STAGING_ORGANIZATION_ID/branches/$env:AFK4_STAGING_BRANCH_ID/floor-map"
           $compatibilityResponse = Invoke-WebRequest -Uri $compatibilityUri -SkipHttpErrorCheck -TimeoutSec 60
           $compatibilityBody = $compatibilityResponse.Content | ConvertFrom-Json

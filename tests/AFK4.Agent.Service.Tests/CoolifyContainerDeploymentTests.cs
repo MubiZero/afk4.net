@@ -203,9 +203,9 @@ public sealed class CoolifyContainerDeploymentTests
     // Мерж пачки PR подряд: Coolify подменяет очередь, и опрос получает 404 на свой deployment.
     // Раньше это валило прогон красным, хотя деплой не ломался — его просто обогнал следующий.
     [Fact]
-    public void CoolifyStagingDeployWorkflow_TreatsASupersededDeploymentAsHandedOverNotFailed()
+    public void CoolifyDeployScript_TreatsASupersededDeploymentAsHandedOverNotFailed()
     {
-        var workflow = File.ReadAllText(Path.Combine(GetRepositoryRoot(), ".github", "workflows", "coolify-staging-deploy.yml"));
+        var workflow = File.ReadAllText(Path.Combine(GetRepositoryRoot(), "scripts", "coolify-deploy.ps1"));
 
         Assert.Contains("$statusCode -eq 404", workflow, StringComparison.Ordinal);
         Assert.Contains("superseded by a newer push", workflow, StringComparison.Ordinal);
@@ -230,7 +230,7 @@ public sealed class CoolifyContainerDeploymentTests
         Assert.Contains("- name: Let a batch of pushes settle\n        if: github.event_name == 'push'\n        run: sleep 120", workflow, StringComparison.Ordinal);
         Assert.Contains("git ls-remote origin refs/heads/main", workflow, StringComparison.Ordinal);
 
-        foreach (var step in new[] { "Report EF migrations in this deploy", "Trigger Coolify deployment", "Wait for Coolify deployment", "Verify staging health" })
+        foreach (var step in new[] { "Report EF migrations in this deploy", "Deploy to Coolify and verify staging health" })
         {
             Assert.Contains($"- name: {step}\n        if: steps.head.outputs.current == 'true'", workflow, StringComparison.Ordinal);
         }

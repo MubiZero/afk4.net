@@ -53,7 +53,9 @@ jobs:
           $deployOnlyFiles = @(
             ".github/workflows/public-site.yml",
             ".github/workflows/demo-pages.yml",
-            ".github/workflows/coolify-staging-deploy.yml"
+            ".github/workflows/coolify-staging-deploy.yml",
+            ".github/workflows/coolify-production-deploy.yml",
+            "scripts/coolify-deploy.ps1"
           )
           # Публичный сайт: Go-генератор, токены и логотипы, из которых он собирается. Дорожка лёгкая, на Ubuntu.
           $sitePrefixes = @(

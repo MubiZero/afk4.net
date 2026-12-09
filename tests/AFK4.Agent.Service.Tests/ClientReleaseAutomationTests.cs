@@ -823,14 +823,51 @@ public sealed class ClientReleaseAutomationTests : IDisposable
         Assert.Contains("COOLIFY_BASE_URL: ${{ vars.COOLIFY_BASE_URL }}", workflow, StringComparison.Ordinal);
         Assert.Contains("COOLIFY_STAGING_APP_UUID: ${{ vars.COOLIFY_STAGING_APP_UUID }}", workflow, StringComparison.Ordinal);
         Assert.Contains("AFK4_STAGING_PLATFORM_BASE_URL: ${{ vars.AFK4_STAGING_PLATFORM_BASE_URL }}", workflow, StringComparison.Ordinal);
-        Assert.Contains("/api/v1/deploy?uuid=", workflow, StringComparison.Ordinal);
-        Assert.Contains("/api/v1/deployments/", workflow, StringComparison.Ordinal);
-        Assert.Contains("/api/health", workflow, StringComparison.Ordinal);
-        Assert.Contains("deployment_uuid=$deploymentUuid", workflow, StringComparison.Ordinal);
-        Assert.Contains("@(\"finished\", \"success\", \"succeeded\")", workflow, StringComparison.Ordinal);
-        Assert.Contains("@(\"failed\", \"error\", \"cancelled\", \"canceled\")", workflow, StringComparison.Ordinal);
-        Assert.Contains("status=ok", workflow, StringComparison.Ordinal);
+        Assert.Contains("./scripts/coolify-deploy.ps1", workflow, StringComparison.Ordinal);
+        Assert.Contains("-HealthUrl \"$platformBaseUrl/api/health\"", workflow, StringComparison.Ordinal);
         Assert.DoesNotContain("Write-Host $env:COOLIFY_API_TOKEN", workflow, StringComparison.Ordinal);
+    }
+
+    // Запуск деплоя, ожидание и проверка здоровья живут в одном скрипте: им пользуются и staging, и прод.
+    [Fact]
+    public void CoolifyDeployScript_TriggersWaitsAndChecksHealth()
+    {
+        var script = NormalizeLineEndings(File.ReadAllText(ScriptPath("scripts/coolify-deploy.ps1")));
+
+        Assert.Contains("/api/v1/deploy?uuid=", script, StringComparison.Ordinal);
+        Assert.Contains("-Method Post -Uri $deployUri", script, StringComparison.Ordinal);
+        Assert.Contains("/api/v1/deployments/", script, StringComparison.Ordinal);
+        Assert.Contains("deployment_uuid=$deploymentUuid", script, StringComparison.Ordinal);
+        Assert.Contains("@(\"finished\", \"success\", \"succeeded\")", script, StringComparison.Ordinal);
+        Assert.Contains("@(\"failed\", \"error\", \"cancelled\", \"canceled\")", script, StringComparison.Ordinal);
+        Assert.Contains("status=ok", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("Write-Host $env:COOLIFY_API_TOKEN", script, StringComparison.Ordinal);
+    }
+
+    // Прод не выкатывается с каждого мержа: только тег на main, утром в 06:00 по Душанбе или вручную.
+    // Ветку production двигает сам workflow, за ней следят приложения прода в Coolify.
+    [Fact]
+    public void CoolifyProductionDeployWorkflow_ReleasesTagsFromMainInTheMorningWindow()
+    {
+        var workflow = NormalizeLineEndings(File.ReadAllText(ScriptPath(".github/workflows/coolify-production-deploy.yml")));
+
+        Assert.Contains("- cron: \"0 1 * * *\"", workflow, StringComparison.Ordinal);
+        Assert.Contains("workflow_dispatch:", workflow, StringComparison.Ordinal);
+        Assert.DoesNotContain("push:", workflow, StringComparison.Ordinal);
+        Assert.Contains("permissions:\n  contents: write", workflow, StringComparison.Ordinal);
+        Assert.Contains("cancel-in-progress: false", workflow, StringComparison.Ordinal);
+        Assert.Contains("git tag --list 'v20[0-9][0-9].*' --sort=-version:refname", workflow, StringComparison.Ordinal);
+        Assert.Contains("git merge-base --is-ancestor $commit origin/main", workflow, StringComparison.Ordinal);
+        Assert.Contains(":refs/heads/production", workflow, StringComparison.Ordinal);
+        Assert.Contains("COOLIFY_PRODUCTION_APP_UUID: ${{ vars.COOLIFY_PRODUCTION_APP_UUID }}", workflow, StringComparison.Ordinal);
+        Assert.Contains("COOLIFY_PRODUCTION_CONTROL_APP_UUID: ${{ vars.COOLIFY_PRODUCTION_CONTROL_APP_UUID }}", workflow, StringComparison.Ordinal);
+        Assert.Contains("AFK4_PRODUCTION_PLATFORM_BASE_URL: ${{ vars.AFK4_PRODUCTION_PLATFORM_BASE_URL }}", workflow, StringComparison.Ordinal);
+        Assert.Contains("./scripts/coolify-deploy.ps1", workflow, StringComparison.Ordinal);
+
+        foreach (var step in new[] { "Report EF migrations in this release", "Move production branch to the release", "Deploy Platform API and verify production health", "Deploy Platform Control" })
+        {
+            Assert.Contains($"- name: {step}\n        if: steps.release.outputs.deploy == 'true'", workflow, StringComparison.Ordinal);
+        }
     }
 
     [Fact]
@@ -1093,6 +1130,7 @@ public sealed class ClientReleaseAutomationTests : IDisposable
     [Theory]
     [InlineData(".github/workflows/client-packages.yml")]
     [InlineData(".github/workflows/coolify-staging-deploy.yml")]
+    [InlineData(".github/workflows/coolify-production-deploy.yml")]
     [InlineData(".github/workflows/package-smoke.yml")]
     [InlineData(".github/workflows/pr-verification.yml")]
     public void GitHubActionsWorkflows_OptIntoNode24JavascriptActions(string workflowPath)
