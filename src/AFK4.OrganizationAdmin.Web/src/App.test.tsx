@@ -884,6 +884,11 @@ describe('App', () => {
     });
 
     await waitFor(() => expect(screen.getByText(/Офлайн: данные от .*только просмотр/)).toBeInTheDocument(), { timeout: 4000 });
+
+    // Приёмка 10.12.2026: касса без связи оставалась онлайн-экраном («Каталог пуст», «Откройте смену»),
+    // потому что режим стойки доходил только до боковой панели карты.
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Рабочие места' })).getByTitle('Касса'));
+    expect(await screen.findByRole('main', { name: 'Касса без связи' }, { timeout: 4000 })).toBeInTheDocument();
   });
 
   it('ignores a session-lifecycle event from another branch', async () => {
