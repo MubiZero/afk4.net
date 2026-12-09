@@ -45,6 +45,13 @@ export function GamesDestination({ backend, session, onDirtyChange }: Destinatio
     () => (backend ? createAuthenticatedOperatorClients(backend.config, backend.session).games : null),
     [backend?.config, backend?.session]
   );
+  const cacheClient = useMemo(
+    () => (backend && client ? {
+      ...client,
+      cache: (cacheBranchId: string, signal?: AbortSignal) => createAuthenticatedOperatorClients(backend.config, backend.session, signal).games.cache(cacheBranchId)
+    } : null),
+    [backend?.config, backend?.session, client]
+  );
   const branchId = backend?.branchId ?? null;
 
   const [games, setGames] = useState<BranchGameDto[]>([]);
@@ -395,7 +402,7 @@ export function GamesDestination({ backend, session, onDirtyChange }: Destinatio
 
   return (
     <ManagementScreen title={t('op.management.dest.games')} contentWidth="full">
-      {client !== null && branchId !== null && <GameCacheCard client={client} branchId={branchId} canManage={canManage} />}
+      {cacheClient !== null && branchId !== null && <GameCacheCard client={cacheClient} branchId={branchId} canManage={canManage} />}
       {content()}
     </ManagementScreen>
   );

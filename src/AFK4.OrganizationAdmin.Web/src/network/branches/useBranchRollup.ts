@@ -3,9 +3,9 @@ import { buildBranchRollup, type BranchRollupEntry, type BranchRollupViewModel }
 import type { BranchProfileDto, OperatorDashboardSummaryDto } from '../../operatorApiClients';
 
 export interface RollupClient {
-  getOwnerBranches(): Promise<{ branchId: string; name: string }[]>;
-  getBranchProfile(branchId: string): Promise<BranchProfileDto>;
-  getBranchSummary(branchId: string): Promise<OperatorDashboardSummaryDto>;
+  getOwnerBranches(signal?: AbortSignal): Promise<{ branchId: string; name: string }[]>;
+  getBranchProfile(branchId: string, signal?: AbortSignal): Promise<BranchProfileDto>;
+  getBranchSummary(branchId: string, signal?: AbortSignal): Promise<OperatorDashboardSummaryDto>;
 }
 
 export type BranchRollupState =
@@ -23,13 +23,13 @@ export type BranchRollupState =
 // а не притворяется пустым филиалом через клиент-заглушку.
 export function useBranchRollup(client: RollupClient | null, unnamedLabel: string): BranchRollupState {
   const loaded = useLoadable(
-    async () => {
+    async (signal) => {
       const c = client!;
-      const branches = await c.getOwnerBranches();
+      const branches = await c.getOwnerBranches(signal);
       const fetched = await Promise.all(branches.map(async (b) => {
         const [profile, summary] = await Promise.all([
-          c.getBranchProfile(b.branchId).catch(() => null),
-          c.getBranchSummary(b.branchId).catch(() => null)
+          c.getBranchProfile(b.branchId, signal).catch(() => null),
+          c.getBranchSummary(b.branchId, signal).catch(() => null)
         ]);
         const entry: BranchRollupEntry = {
           branchId: b.branchId,

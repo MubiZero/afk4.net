@@ -3,8 +3,8 @@ import type { OrganizationAdminUpdatePreferenceDto, UpdateRolloutStatusDto } fro
 import { useSection, type Section } from '../useSection';
 
 export interface UpdateStatusClient {
-  getRolloutStatuses(branchId: string): Promise<UpdateRolloutStatusDto[]>;
-  getPreference(branchId: string): Promise<OrganizationAdminUpdatePreferenceDto>;
+  getRolloutStatuses(branchId: string, signal?: AbortSignal): Promise<UpdateRolloutStatusDto[]>;
+  getPreference(branchId: string, signal?: AbortSignal): Promise<OrganizationAdminUpdatePreferenceDto>;
   updatePreference(
     branchId: string,
     request: Pick<OrganizationAdminUpdatePreferenceDto, 'organizationId' | 'maintenanceWindowStart' | 'maintenanceWindowEnd'>
@@ -24,10 +24,10 @@ export interface UpdateStatusState {
 export function useUpdateStatus(client: UpdateStatusClient, branchId: string): UpdateStatusState {
   const clientRef = useRef(client);
   clientRef.current = client;
-  const rollouts = useSection(async () => {
-    const next = await clientRef.current.getRolloutStatuses(branchId);
+  const rollouts = useSection(async (signal) => {
+    const next = await clientRef.current.getRolloutStatuses(branchId, signal);
     return Array.isArray(next) ? next : [];
   }, branchId);
-  const preference = useSection(() => clientRef.current.getPreference(branchId), branchId);
+  const preference = useSection((signal) => clientRef.current.getPreference(branchId, signal), branchId);
   return { rollouts, preference };
 }

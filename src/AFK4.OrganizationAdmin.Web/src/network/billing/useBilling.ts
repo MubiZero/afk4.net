@@ -3,8 +3,8 @@ import type { InvoiceDto, OrganizationSubscriptionDto } from '../../api/clients/
 import { useSection, type Section } from '../useSection';
 
 export interface BillingClient {
-  getSubscription(organizationId: string): Promise<OrganizationSubscriptionDto>;
-  listInvoices(organizationId: string): Promise<InvoiceDto[]>;
+  getSubscription(organizationId: string, signal?: AbortSignal): Promise<OrganizationSubscriptionDto>;
+  listInvoices(organizationId: string, signal?: AbortSignal): Promise<InvoiceDto[]>;
 }
 
 export interface BillingState {
@@ -18,7 +18,7 @@ export interface BillingState {
 export function useBilling(client: BillingClient, organizationId: string): BillingState {
   const clientRef = useRef(client);
   clientRef.current = client;
-  const subscription = useSection(() => clientRef.current.getSubscription(organizationId), organizationId);
-  const invoices = useSection(() => clientRef.current.listInvoices(organizationId), organizationId);
+  const subscription = useSection((signal) => clientRef.current.getSubscription(organizationId, signal), organizationId);
+  const invoices = useSection((signal) => clientRef.current.listInvoices(organizationId, signal), organizationId);
   return { subscription, invoices };
 }

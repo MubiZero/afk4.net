@@ -10,7 +10,7 @@ import type { OperatorAuthSession } from '../authClient';
 import { Button } from '@afk4/ui/react';
 
 interface OwedTipsClient {
-  owed(branchId: string): Promise<OwedShiftTipsDto[]>;
+  owed(branchId: string, signal?: AbortSignal): Promise<OwedShiftTipsDto[]>;
   payOut(shiftId: string): Promise<ShiftTipsDto>;
 }
 
@@ -43,8 +43,8 @@ export function OwedTipsSection({
   // Отказ списка долгов — не повод трогать остальную кассу, но и молчать нельзя: пропавший блок
   // читался как «долгов по чаевым нет», хотя деньги персонала из закрытых смен ждут выдачи.
   const loaded = useLoadable(
-    async () => {
-      const result = await client!.owed(branchId);
+    async (signal) => {
+      const result = await client!.owed(branchId, signal);
       return Array.isArray(result) ? result : [];
     },
     [client, branchId],

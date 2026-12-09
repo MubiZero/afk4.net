@@ -9,7 +9,7 @@ import { SkeletonTiles } from '../../LoadingSkeleton';
 import { FreePlanDevices, type FreePlanDevicesClient } from './FreePlanDevices';
 
 export interface ClubPlanClient extends FreePlanDevicesClient {
-  getPlan(): Promise<ClubPlanDto>;
+  getPlan(signal?: AbortSignal): Promise<ClubPlanDto>;
   startTrial(): Promise<ClubPlanDto>;
   switchToPerPc(): Promise<ClubPlanDto>;
   promisePayment(): Promise<ClubPlanDto>;
@@ -37,7 +37,7 @@ export function ClubPlanPanel({
   const [error, setError] = useState<string | null>(null);
   // Каждое действие здесь — обязательство платить или разовый шанс: сначала слова и цена, потом шаг.
   const [confirming, setConfirming] = useState<Action | null>(null);
-  const loaded = useLoadable(() => client.getPlan(), [client]);
+  const loaded = useLoadable((signal) => client.getPlan(signal), [client]);
 
   if (loaded.status === 'error') {
     return (

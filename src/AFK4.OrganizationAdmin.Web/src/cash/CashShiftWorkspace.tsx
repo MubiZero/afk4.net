@@ -69,6 +69,15 @@ export function CashShiftWorkspace({
     [backend?.config, backend?.session, injectedRevenue]
   );
   const revenueClient = injectedRevenue ?? built?.shiftRevenue ?? null;
+  const tipsClient = useMemo(
+    () => (backend && built ? {
+      ...built.tips,
+      forShift: (shiftId: string, signal?: AbortSignal) => createAuthenticatedOperatorClients(backend.config, backend.session, signal).tips.forShift(shiftId),
+      owed: (shiftBranchId: string, signal?: AbortSignal) => createAuthenticatedOperatorClients(backend.config, backend.session, signal).tips.owed(shiftBranchId)
+    } : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [backend?.config, backend?.session, built]
+  );
 
   const [exportError, setExportError] = useState<string | null>(null);
   const [selectedShiftId, setSelectedShiftId] = useState('');
@@ -181,8 +190,8 @@ export function CashShiftWorkspace({
 
               {/* Движение наличных — вкладка «Кассовые операции» с поиском и подробностями; здесь
                   его короткий повтор с тем же «Итого» только спорил с ней. */}
-              <ShiftTipsSection client={built?.tips ?? null} session={session} shiftId={current.shiftId} currencyCode={currencyCode} shiftNonce={shiftNonce} onShiftChanged={onShiftChanged} />
-              <OwedTipsSection client={built?.tips ?? null} session={session} branchId={branchId} currencyCode={currencyCode} shiftNonce={shiftNonce} onShiftChanged={onShiftChanged} />
+              <ShiftTipsSection client={tipsClient} session={session} shiftId={current.shiftId} currencyCode={currencyCode} shiftNonce={shiftNonce} onShiftChanged={onShiftChanged} />
+              <OwedTipsSection client={tipsClient} session={session} branchId={branchId} currencyCode={currencyCode} shiftNonce={shiftNonce} onShiftChanged={onShiftChanged} />
             </div>
 
             <section className="cash-shift-history-panel">

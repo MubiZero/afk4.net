@@ -3,7 +3,7 @@ import type { OrgAuditQuery, OrgAuditRecordDto } from '../../api/clients/orgAudi
 import { useSection, type Section } from '../useSection';
 
 export interface OrgAuditClient {
-  searchOrganizationAudit(organizationId: string, query: OrgAuditQuery): Promise<{ records: OrgAuditRecordDto[] }>;
+  searchOrganizationAudit(organizationId: string, query: OrgAuditQuery, signal?: AbortSignal): Promise<{ records: OrgAuditRecordDto[] }>;
 }
 
 export function useOrgAudit(
@@ -15,7 +15,7 @@ export function useOrgAudit(
   clientRef.current = client;
   const key = organizationId === '' ? '' : `${organizationId}::${JSON.stringify(query)}`;
   return useSection(
-    async () => (await clientRef.current.searchOrganizationAudit(organizationId, query)).records,
+    async (signal) => (await clientRef.current.searchOrganizationAudit(organizationId, query, signal)).records,
     key
   );
 }
