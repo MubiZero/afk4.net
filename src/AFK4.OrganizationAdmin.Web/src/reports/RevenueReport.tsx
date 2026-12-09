@@ -13,7 +13,7 @@ export function RevenueReport({ backend }: { backend: OperatorBackendContext | n
   const { t, formatNumber } = useI18n();
   const [range, setRange] = useState<ReportDateRange>(() => todayReportRange());
   const { state, data, refreshing, error, reload } = useReportData(
-    backend ? () => createReportClients(backend).getWorkspaceRevenue(backend.branchId, toReportQuery(range)) : null,
+    backend ? (signal) => createReportClients(backend, signal).getWorkspaceRevenue(backend.branchId, toReportQuery(range)) : null,
     [backend, range]
   );
   async function exportCsv() {

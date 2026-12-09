@@ -5,7 +5,7 @@ import { projectOperatorError } from '../../apiErrors';
 import { Button, useLoadable } from '@afk4/ui/react';
 
 export interface FreePlanDevicesClient {
-  getDevices(): Promise<ClubPlanDevicesDto>;
+  getDevices(signal?: AbortSignal): Promise<ClubPlanDevicesDto>;
   setDevices(deviceIds: string[]): Promise<ClubPlanDevicesDto>;
 }
 
@@ -27,7 +27,7 @@ export function FreePlanDevices({
   const [chosen, setChosen] = useState<Set<string> | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const loaded = useLoadable(() => client.getDevices(), [client]);
+  const loaded = useLoadable((signal) => client.getDevices(signal), [client]);
   const error = saveError ?? (loaded.status === 'error' ? t('op.network.plan.outside.loadFailed') : null);
   const devices = loaded.status === 'ready' ? loaded.data : null;
 

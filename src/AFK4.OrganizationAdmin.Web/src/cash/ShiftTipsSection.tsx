@@ -10,7 +10,7 @@ import type { OperatorAuthSession } from '../authClient';
 import { Button } from '@afk4/ui/react';
 
 interface TipsClient {
-  forShift(shiftId: string): Promise<ShiftTipsDto>;
+  forShift(shiftId: string, signal?: AbortSignal): Promise<ShiftTipsDto>;
   reverse(shiftId: string, ledgerEntryId: string): Promise<ShiftTipsDto>;
   payOut(shiftId: string): Promise<ShiftTipsDto>;
 }
@@ -50,7 +50,7 @@ export function ShiftTipsSection({
   // Отказ списка чаевых — не повод трогать остальную смену, но и молчать нельзя: пропавший блок
   // читался как «чаевых нет», и кассир не узнавал, что где-то ждут невыданные деньги.
   const loaded = useLoadable(
-    async () => shaped(await client!.forShift(shiftId)),
+    async (signal) => shaped(await client!.forShift(shiftId, signal)),
     [client, shiftId],
     { quietDeps: [shiftNonce], enabled: client !== null, projectError: (failure) => projectOperatorError(failure, t) }
   );

@@ -22,8 +22,8 @@ function useLastClosingCash(
   // Клиент строим внутри запроса: на невалидном конфиге (фейк-backend в тестах) PlatformApiClient
   // бросает при создании. Отказ не показываем: подсказка необязательна, кассир введёт сумму сам.
   const loaded = useLoadable(
-    async () => {
-      const reader = injected ?? createAuthenticatedOperatorClients(backend!.config, backend!.session).shiftRevenue;
+    async (signal) => {
+      const reader = injected ?? createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).shiftRevenue;
       const { shifts } = await reader.history(backend!.branchId, 1);
       const last = shifts[0];
       return last?.state === 'closed' && last.cash.counted ? last.cash.counted.minorUnits : null;

@@ -51,7 +51,7 @@ export function useBirthdayGiftSettings(
   }, []);
 
   const loaded = useLoadable(
-    () => createAuthenticatedOperatorClients(backend!.config, backend!.session).birthdayGiftSettings.get(),
+    (signal) => createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).birthdayGiftSettings.get(),
     [backend?.config, backend?.session],
     { enabled: backend !== null && enabled, projectError: (error) => projectOperatorError(error, t) }
   );

@@ -45,11 +45,13 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
   const hold = useCallback((value: boolean) => setHeld(value), []);
 
   useEffect(() => {
-    if (!baseUrl) return;
-    getJson<PlayerVisitReceiptDto>(baseUrl, `/api/me/visits/${visit.sessionId}/receipt`)
+    if (!baseUrl) return undefined;
+    const controller = new AbortController();
+    getJson<PlayerVisitReceiptDto>(baseUrl, `/api/me/visits/${visit.sessionId}/receipt`, controller.signal)
       .then(setReceipt)
       // Чека нет — итог скажет то, что знает (возврат раннего выхода), без сумм.
       .catch(() => {});
+    return () => controller.abort();
   }, [baseUrl, visit.sessionId]);
 
   // Тишина 25 секунд — выход. Любое касание, клавиша или ввод начинают отсчёт заново; пока человек

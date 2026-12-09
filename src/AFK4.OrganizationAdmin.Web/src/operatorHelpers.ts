@@ -566,16 +566,18 @@ export function shouldReloadFloorMapAfterDeviceStatus(seat: SeatSummary, status:
   return status.isLocked && (Boolean(seat.activeSessionId) || seat.hasActiveSession === true || isPendingSeatCommand(seat));
 }
 
-export function createAuthenticatedOperatorClients(config: ReturnType<typeof getOperatorConfig>, session: OperatorAuthSession) {
-  return createOperatorApiClients(authenticatedPlatformApi(config.platformBaseUrl, session), session.organizationId);
+/** `signal` загрузчика экрана (`useLoadable`): закрыли экран, и его запросы с повторами отменяются. */
+export function createAuthenticatedOperatorClients(config: ReturnType<typeof getOperatorConfig>, session: OperatorAuthSession, signal?: AbortSignal) {
+  return createOperatorApiClients(authenticatedPlatformApi(config.platformBaseUrl, session, signal), session.organizationId);
 }
 
 /** Клиент API с общим источником токена и продлением при 401 — для всех экранов Панели. */
-export function authenticatedPlatformApi(platformBaseUrl: string, session: Pick<OperatorAuthSession, 'accessToken'>): PlatformApiClient {
+export function authenticatedPlatformApi(platformBaseUrl: string, session: Pick<OperatorAuthSession, 'accessToken'>, signal?: AbortSignal): PlatformApiClient {
   return new PlatformApiClient({
     baseUrl: platformBaseUrl,
     getAccessToken: () => operatorAccessToken(session),
-    renewAccessToken: renewOperatorAccessToken
+    renewAccessToken: renewOperatorAccessToken,
+    signal
   });
 }
 

@@ -44,6 +44,23 @@ describe('PlatformApiClient', () => {
     expect((failure as PlatformApiError).status).toBe(0);
   });
 
+  // Экран закрыли, пока GET ждал повтора после сбоя сети: повтор не уходит. Раньше он улетал по
+  // таймеру уже без экрана, а в тестах попадал в чужую подмену fetch и ронял соседний тест.
+  it('drops the pending retry once the screen that asked is gone', async () => {
+    const screen = new AbortController();
+    const fetchImpl = mock(async () => {
+      queueMicrotask(() => screen.abort());
+      throw new TypeError('network down');
+    });
+    const api = new PlatformApiClient({ baseUrl: 'https://api.test/', getAccessToken: () => 'token', fetchImpl, signal: screen.signal })
+      .forOrganization('org-1');
+
+    await expect(api.get('branches/b-1/sessions')).rejects.toBeDefined();
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it('builds organization-scoped URLs from domain-relative paths', async () => {
     let requestedUrl = '';
     const api = new PlatformApiClient({

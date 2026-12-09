@@ -76,7 +76,7 @@ export function CashReceiptsLedger({
   const [nonce, setNonce] = useState(0);
 
   const loaded = useLoadable(
-    () => clients!.shifts.getSalesReport(branchId, { limit: 50 }),
+    (signal) => createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).shifts.getSalesReport(branchId, { limit: 50 }),
     [clients, branchId],
     { quietDeps: [nonce], enabled: clients !== null, projectError: (error) => projectOperatorError(error, t).detail }
   );
@@ -88,7 +88,7 @@ export function CashReceiptsLedger({
   // Молча: без открытой смены отмена просто не предлагается, и отдельным отказом на экране
   // чеков это ничего не объясняет.
   const currentShift = useLoadable(
-    () => clients!.shifts.getCurrentShift(branchId),
+    (signal) => createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).shifts.getCurrentShift(branchId),
     [clients, branchId],
     { quietDeps: [nonce], enabled: clients !== null }
   );

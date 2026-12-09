@@ -34,12 +34,12 @@ export function BranchesDestination({ backend }: { backend: OperatorBackendConte
 
   const client = useMemo<RollupClient | null>(() => {
     if (backend === null) return null;
-    const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
+    const scoped = (signal?: AbortSignal) => createAuthenticatedOperatorClients(backend.config, backend.session, signal);
     const today = toDateInputValue(new Date());
     return {
-      getOwnerBranches: () => clients.orgBranches.getOwnerBranches(),
-      getBranchProfile: (id) => clients.settings.getBranchProfile(id),
-      getBranchSummary: (id) => clients.dashboard.getSummary(id, dashboardRangeQuery(today, today))
+      getOwnerBranches: (signal) => scoped(signal).orgBranches.getOwnerBranches(),
+      getBranchProfile: (id, signal) => scoped(signal).settings.getBranchProfile(id),
+      getBranchSummary: (id, signal) => scoped(signal).dashboard.getSummary(id, dashboardRangeQuery(today, today))
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [backend?.config.platformBaseUrl, backend?.session.accessToken]);

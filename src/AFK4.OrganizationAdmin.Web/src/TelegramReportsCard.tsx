@@ -17,14 +17,16 @@ const LINK_POLL_MS = 3000;
  */
 export function TelegramReportsCard({ backend }: { backend: PhoneVerificationBackend }) {
   const { t } = useI18n();
+  const accountApi = (signal?: AbortSignal) => createOperatorApiClients(
+    authenticatedPlatformApi(backend.config.platformBaseUrl, backend.session, signal),
+    backend.session.organizationId).account;
   const api = useMemo(
-    () => createOperatorApiClients(
-      authenticatedPlatformApi(backend.config.platformBaseUrl, backend.session),
-      backend.session.organizationId).account,
+    () => accountApi(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [backend.config.platformBaseUrl, backend.session.accessToken, backend.session.organizationId]
   );
 
-  const loadedStatus = useLoadable(() => api.getMyTelegram(), [api]);
+  const loadedStatus = useLoadable((signal) => accountApi(signal).getMyTelegram(), [api]);
   const status = loadedStatus.status === 'ready' ? loadedStatus.data : null;
   const loadFailed = loadedStatus.status === 'error';
   const [link, setLink] = useState<StaffTelegramLinkDto | null>(null);

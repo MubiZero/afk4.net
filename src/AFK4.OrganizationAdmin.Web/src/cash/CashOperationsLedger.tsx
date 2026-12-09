@@ -50,7 +50,7 @@ export function CashOperationsLedger({
   const [selectedId, setSelectedId] = useState('');
 
   const loaded = useLoadable(
-    () => reports!.getCashOperationReport(branchId, { limit: 50 }),
+    (signal) => (injectedReports ?? createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).shifts).getCashOperationReport(branchId, { limit: 50 }),
     [reports, branchId, shiftNonce],
     { enabled: reports !== null, projectError: (error) => projectOperatorError(error, t) }
   );

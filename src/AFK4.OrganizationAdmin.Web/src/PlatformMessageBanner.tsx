@@ -44,8 +44,8 @@ export function usePlatformMessages(
   // Сообщение платформы — не то, ради чего показывают ошибку поверх смены: не пришло, значит
   // полосы просто нет. Так же ведут себя выключенные фичи.
   const loaded = useLoadable(
-    async () => {
-      const list = await resolveClient()!.list();
+    async (signal) => {
+      const list = await (injectedClient ?? createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).platformMessages).list();
       // Проверка формы стоит и здесь, а не только в клиенте: хук принимает любой клиент, а
       // `undefined` дальше по коду доезжает до `.filter` и роняет весь шелл в белое —
       // ErrorBoundary над оболочкой нет.

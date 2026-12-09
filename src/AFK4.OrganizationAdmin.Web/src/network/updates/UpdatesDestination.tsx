@@ -52,8 +52,8 @@ export function UpdatesDestination({
     }
     const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
     return {
-      getRolloutStatuses: (branchId) => clients.updates.getRolloutStatuses(branchId),
-      getPreference: (branchId) => clients.updates.getPreference(branchId),
+      getRolloutStatuses: (branchId, signal) => createAuthenticatedOperatorClients(backend.config, backend.session, signal).updates.getRolloutStatuses(branchId),
+      getPreference: (branchId, signal) => createAuthenticatedOperatorClients(backend.config, backend.session, signal).updates.getPreference(branchId),
       updatePreference: (branchId, request) => clients.updates.updatePreference(branchId, request)
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

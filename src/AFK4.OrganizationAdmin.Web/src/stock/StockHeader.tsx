@@ -36,7 +36,7 @@ export function StockHeader({
 
   // Без права или без сервера сводки нет, и шапка остаётся без счётчика; отказ ей тоже не мешает.
   const loaded = useLoadable(
-    async () => summarize(mapCatalogToStock(await clients!.pos.getCatalog(backend!.branchId))),
+    async (signal) => summarize(mapCatalogToStock(await createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).pos.getCatalog(backend!.branchId))),
     [clients, backend?.branchId],
     { enabled: clients !== null && backend !== null && canView, quietDeps: [stockNonce] }
   );

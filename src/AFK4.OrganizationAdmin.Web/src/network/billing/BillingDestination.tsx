@@ -34,10 +34,9 @@ export function BillingDestination({
   const client = useMemo<BillingClient | null>(() => {
     if (injectedClient !== undefined) return injectedClient;
     if (backend === null) return null;
-    const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
     return {
-      getSubscription: (id) => clients.orgBilling.getSubscription(id),
-      listInvoices: (id) => clients.orgBilling.listInvoices(id)
+      getSubscription: (id, signal) => createAuthenticatedOperatorClients(backend.config, backend.session, signal).orgBilling.getSubscription(id),
+      listInvoices: (id, signal) => createAuthenticatedOperatorClients(backend.config, backend.session, signal).orgBilling.listInvoices(id)
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [injectedClient, backend?.config.platformBaseUrl, backend?.session.accessToken]);
@@ -46,7 +45,12 @@ export function BillingDestination({
     if (injectedPlanClient !== undefined) return injectedPlanClient;
     // Экран с подставленным клиентом подписки (тесты) без клиента тарифа — без панели тарифа.
     if (backend === null || injectedClient !== undefined) return null;
-    return createAuthenticatedOperatorClients(backend.config, backend.session).orgBilling;
+    const billing = createAuthenticatedOperatorClients(backend.config, backend.session).orgBilling;
+    return {
+      ...billing,
+      getPlan: (signal) => createAuthenticatedOperatorClients(backend.config, backend.session, signal).orgBilling.getPlan(),
+      getDevices: (signal) => createAuthenticatedOperatorClients(backend.config, backend.session, signal).orgBilling.getDevices()
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [injectedPlanClient, injectedClient, backend?.config.platformBaseUrl, backend?.session.accessToken]);
   const canManagePlan = hasPermission(backend?.session ?? null, permissionNames.manageSubscription);

@@ -4,13 +4,13 @@ import { createFloorMapClient } from '../api/clients/floorMap';
 import { authenticatedPlatformApi } from '../operatorHelpers';
 import type { OperatorBackendContext } from '../operatorTypes';
 
-function organizationApi(backend: OperatorBackendContext) {
-  return authenticatedPlatformApi(backend.config.platformBaseUrl, backend.session)
+function organizationApi(backend: OperatorBackendContext, signal?: AbortSignal) {
+  return authenticatedPlatformApi(backend.config.platformBaseUrl, backend.session, signal)
     .forOrganization(backend.session.organizationId);
 }
 
-export function createReportClients(backend: OperatorBackendContext) {
-  return createReportsClient(organizationApi(backend));
+export function createReportClients(backend: OperatorBackendContext, signal?: AbortSignal) {
+  return createReportsClient(organizationApi(backend, signal));
 }
 
 /**
@@ -18,7 +18,7 @@ export function createReportClients(backend: OperatorBackendContext) {
  * действия сотрудников отдаёт клиент смен. План зала рядом — чтобы у места в отчёте было имя,
  * а не идентификатор.
  */
-export function createDetailReportClients(backend: OperatorBackendContext) {
-  const api = organizationApi(backend);
+export function createDetailReportClients(backend: OperatorBackendContext, signal?: AbortSignal) {
+  const api = organizationApi(backend, signal);
   return { shifts: createShiftClient(api), floorMap: createFloorMapClient(api) };
 }

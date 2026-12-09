@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAttemptKey } from '@afk4/http';
 import type { MoneyDto, PlayerEndQuoteDto, PlayerSelfEndSessionResponse } from '@afk4/contracts';
 import { formatDuration } from '@afk4/formatting';
@@ -6,7 +6,7 @@ import { formatMinorUnits, useI18n, type MessageKey } from '@afk4/i18n';
 import { getJson, postJson } from '../../api/playerApi';
 import { sessionActionErrorKey } from '../../model/session';
 import { Sheet } from '../../ui/Sheet';
-import { Button } from '@afk4/ui/react';
+import { Button, useLoadable } from '@afk4/ui/react';
 
 interface EndEarlySheetProps {
   baseUrl: string;
@@ -21,24 +21,16 @@ interface EndEarlySheetProps {
  */
 export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarlySheetProps) {
   const { t } = useI18n();
-  const [quote, setQuote] = useState<PlayerEndQuoteDto | null>(null);
-  const [failed, setFailed] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
   const attempt = useAttemptKey();
 
-  const load = useCallback(async () => {
-    setFailed(false);
-    try {
-      setQuote(await getJson<PlayerEndQuoteDto>(baseUrl, `/api/me/sessions/${sessionId}/end-quote`));
-    } catch {
-      setFailed(true);
-    }
-  }, [baseUrl, sessionId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const loadedQuote = useLoadable(
+    (signal) => getJson<PlayerEndQuoteDto>(baseUrl, `/api/me/sessions/${sessionId}/end-quote`, signal),
+    [baseUrl, sessionId]
+  );
+  const quote = loadedQuote.status === 'ready' ? loadedQuote.data : null;
+  const failed = loadedQuote.status === 'error';
 
   const money = (value: MoneyDto) => formatMinorUnits(value.minorUnits, value.currencyCode);
   const duration = (minutes: number) => formatDuration(minutes, t);
@@ -79,7 +71,7 @@ export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarly
       ) : failed ? (
         <div className="banner banner--danger offers__failed" role="alert">
           <p>{t('playerShell.chooseTime.loadFailed')}</p>
-          <Button onClick={() => void load()}>{t('playerShell.chooseTime.retry')}</Button>
+          <Button onClick={loadedQuote.retry}>{t('playerShell.chooseTime.retry')}</Button>
         </div>
       ) : (
         <ul className="sheet__facts" aria-hidden="true">

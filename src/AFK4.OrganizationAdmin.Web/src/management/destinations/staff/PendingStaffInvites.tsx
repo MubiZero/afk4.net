@@ -27,11 +27,11 @@ export function PendingStaffInvites({ backend, refreshKey, onFeedback }: {
   const [freshCodes, setFreshCodes] = useState<Record<string, string>>({});
   const [reload, setReload] = useState(0);
 
-  const clients = () => createAuthenticatedOperatorClients(backend.config, backend.session).settings;
+  const clients = (signal?: AbortSignal) => createAuthenticatedOperatorClients(backend.config, backend.session, signal).settings;
 
   // Список вспомогательный: не загрузился — блока просто нет, экран сотрудников живёт дальше.
   const loaded = useLoadable(
-    () => clients().listStaffInvites(backend.branchId),
+    (signal) => clients(signal).listStaffInvites(backend.branchId),
     [backend.branchId, backend.session.accessToken],
     { quietDeps: [refreshKey, reload] }
   );

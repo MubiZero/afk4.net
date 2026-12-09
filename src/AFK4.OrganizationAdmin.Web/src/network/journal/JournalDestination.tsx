@@ -37,8 +37,9 @@ export function JournalDestination({ backend }: { backend: OperatorBackendContex
 
   const client = useMemo<OrgAuditClient | null>(() => {
     if (backend === null) return null;
-    const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
-    return { searchOrganizationAudit: (id, q) => clients.orgAudit.searchOrganizationAudit(id, q) };
+    return {
+      searchOrganizationAudit: (id, q, signal) => createAuthenticatedOperatorClients(backend.config, backend.session, signal).orgAudit.searchOrganizationAudit(id, q)
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [backend?.config.platformBaseUrl, backend?.session.accessToken]);
 

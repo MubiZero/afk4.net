@@ -23,11 +23,11 @@ export interface ReportData<T> {
  * `load === null` — отчёт не у кого спросить (нет подключения к платформе); `deps` — то, от чего
  * зависит запрос: их смена загружает заново, как и `reload()`.
  */
-export function useReportData<T>(load: (() => Promise<T>) | null, deps: readonly unknown[]): ReportData<T> {
+export function useReportData<T>(load: ((signal: AbortSignal) => Promise<T>) | null, deps: readonly unknown[]): ReportData<T> {
   const { t } = useI18n();
   const projectError = useCallback((reason: unknown) => projectOperatorError(reason, t), [t]);
   const state = useLoadable(
-    () => (load === null ? Promise.reject(new Error(t('op.reports.backendRequired'))) : load()),
+    (signal) => (load === null ? Promise.reject(new Error(t('op.reports.backendRequired'))) : load(signal)),
     deps,
     { keepOnDepsChange: true, projectError }
   );

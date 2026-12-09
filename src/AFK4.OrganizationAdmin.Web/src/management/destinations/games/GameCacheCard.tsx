@@ -3,7 +3,7 @@ import { HardDriveDownload } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
 import { Button, useLoadable, useToast } from '@afk4/ui/react';
 import { projectOperatorError } from '../../../apiErrors';
-import type { createGamesClient } from '../../../api/clients/games';
+import type { BranchGameCacheDto, createGamesClient } from '../../../api/clients/games';
 
 const PRIVATE_IPV4 = /^(10\.\d{1,3}|172\.(1[6-9]|2\d|3[01])|192\.168)\.\d{1,3}\.\d{1,3}$/;
 const GIB = 1024 ** 3;
@@ -18,14 +18,14 @@ export function GameCacheCard({
   branchId,
   canManage
 }: {
-  client: ReturnType<typeof createGamesClient>;
+  client: Omit<ReturnType<typeof createGamesClient>, 'cache'> & { cache(branchId: string, signal?: AbortSignal): Promise<BranchGameCacheDto> };
   branchId: string;
   canManage: boolean;
 }) {
   const { t } = useI18n();
   const toast = useToast();
   // Без статуса карточка просто пустая: библиотека игр ниже работает и без неё.
-  const loaded = useLoadable(() => client.cache(branchId), [client, branchId]);
+  const loaded = useLoadable((signal) => client.cache(branchId, signal), [client, branchId]);
   // Набранный адрес живёт, пока его не сохранили; до первого ввода показан сохранённый.
   const [typedAddress, setTypedAddress] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);

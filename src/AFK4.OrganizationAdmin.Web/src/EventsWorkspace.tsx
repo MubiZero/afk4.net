@@ -70,12 +70,13 @@ export function EventsWorkspace({
     [backend?.config, backend?.session]
   );
   const client = injectedClient ?? memoizedClient;
+  const clientFor = (signal: AbortSignal) => injectedClient ?? createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).tournaments;
   const branchId = backend?.branchId ?? '';
 
   // Отказ списка раньше никто не ловил, и экран оставался в ожидании навсегда — ни причины,
   // ни повтора. Теперь он говорит, что случилось, и «Повторить» стоит, только где поможет.
   const loaded = useLoadable<TournamentDto[], OperatorErrorProjection>(
-    () => client!.list(branchId),
+    (signal) => clientFor(signal).list(branchId),
     [client, branchId],
     { enabled: client !== null && branchId !== '', projectError: (reason) => projectOperatorError(reason, t) }
   );
@@ -102,7 +103,7 @@ export function EventsWorkspace({
   // По этому списку встречают людей на входе. Сбой загрузки, показанный как «никто не
   // записался», отправляет их домой — поэтому отказ говорится вслух.
   const loadedParticipants = useLoadable(
-    () => client!.participants(selected!.tournamentId),
+    (signal) => clientFor(signal).participants(selected!.tournamentId),
     [client, selected?.tournamentId],
     { enabled: client !== null && selected !== null }
   );

@@ -16,7 +16,7 @@ export function ShiftCashReport({ backend, currencyCode }: { backend: OperatorBa
   const [range, setRange] = useState<ReportDateRange>(() => todayReportRange());
   const [chosenId, setChosenId] = useState<string | null>(null);
   const { state, data, refreshing, error, reload } = useReportData(
-    backend ? () => createReportClients(backend).getWorkspaceShiftCash(backend.branchId, toReportQuery(range)) : null,
+    backend ? (signal) => createReportClients(backend, signal).getWorkspaceShiftCash(backend.branchId, toReportQuery(range)) : null,
     [backend, range]
   );
   // Выбранная смена переживает смену периода, если она есть и в новом ответе; иначе — первая.

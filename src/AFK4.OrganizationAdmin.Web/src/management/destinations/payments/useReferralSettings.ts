@@ -66,7 +66,7 @@ export function useReferralSettings(
   }, []);
 
   const loaded = useLoadable(
-    () => createAuthenticatedOperatorClients(backend!.config, backend!.session).referralSettings.get(),
+    (signal) => createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).referralSettings.get(),
     [backend?.config, backend?.session],
     { enabled: backend !== null && enabled, projectError: (error) => projectOperatorError(error, t) }
   );

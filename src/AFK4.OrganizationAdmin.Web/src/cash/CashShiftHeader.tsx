@@ -46,7 +46,7 @@ export function CashShiftHeader({
   const client = injectedClient ?? memoizedClient;
   // undefined — ещё не спросили или не ответили: до ответа шапка не утверждает ни «открыта», ни «не открыта».
   const loaded = useLoadable(
-    () => client!.current(backend!.branchId),
+    (signal) => (injectedClient ?? createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).shiftRevenue).current(backend!.branchId),
     [client, backend?.branchId],
     { quietDeps: [shiftNonce], enabled: client !== null && backend !== null }
   );

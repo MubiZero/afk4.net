@@ -52,7 +52,7 @@ export function CashTopUpRequests({
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
   const loaded = useLoadable(
-    () => client!.listPending(branchId),
+    (signal) => (injectedClient ?? createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).dcTopUps).listPending(branchId),
     [client, branchId],
     { enabled: client !== null, projectError: (error) => projectOperatorError(error, t) }
   );

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAttemptKey } from '@afk4/http';
 import { ShopOrderStatusNames, type MoneyDto, type ShopCatalogItemDto, type ShopOrderDto } from '@afk4/contracts';
 import { formatMinorUnits, useI18n, type MessageKey } from '@afk4/i18n';
@@ -14,7 +14,7 @@ import {
   isOrderActive,
   type Cart
 } from '../../model/bar';
-import { Button } from '@afk4/ui/react';
+import { Button, useLoadable } from '@afk4/ui/react';
 
 /**
  * Бар к месту (группа 1 решений по Панели): меню клуба, заказ с кошелька, статус и отмена, пока
@@ -34,8 +34,6 @@ export function BarTab({
   reloadOrders: () => Promise<void>;
 }) {
   const { t } = useI18n();
-  const [catalog, setCatalog] = useState<ShopCatalogItemDto[] | null>(null);
-  const [failed, setFailed] = useState(false);
   const [cart, setCart] = useState<Cart>({});
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
@@ -44,21 +42,15 @@ export function BarTab({
 
   const money = (value: MoneyDto) => formatMinorUnits(value.minorUnits, value.currencyCode);
 
-  const loadCatalog = useCallback(async () => {
-    setFailed(false);
-    try {
-      const items = await getJson<ShopCatalogItemDto[]>(baseUrl, '/api/me/shop/catalog');
-      // Ответ не того вида не должен уронить экран игрока — это «меню не загрузилось».
-      if (!Array.isArray(items)) throw new Error('Unexpected catalog response.');
-      setCatalog(items);
-    } catch {
-      setFailed(true);
-    }
+  const loadedCatalog = useLoadable(async (signal) => {
+    const items = await getJson<ShopCatalogItemDto[]>(baseUrl, '/api/me/shop/catalog', signal);
+    // Ответ не того вида не должен уронить экран игрока — это «меню не загрузилось».
+    if (!Array.isArray(items)) throw new Error('Unexpected catalog response.');
+    return items;
   }, [baseUrl]);
-
-  useEffect(() => {
-    void loadCatalog();
-  }, [loadCatalog]);
+  const catalog = loadedCatalog.status === 'ready' ? loadedCatalog.data : null;
+  const failed = loadedCatalog.status === 'error';
+  const reloadCatalog = loadedCatalog.retry;
 
   const active = orders.filter(isOrderActive);
 
@@ -80,7 +72,7 @@ export function BarTab({
       const key = barErrorKey(reason);
       setError(key);
       if (key === 'playerShell.bar.error.stock' || key === 'playerShell.bar.error.unavailable') {
-        void loadCatalog();
+        reloadCatalog();
       }
     } finally {
       setPlacing(false);
@@ -172,7 +164,7 @@ export function BarTab({
       ) : failed ? (
         <div className="banner banner--danger offers__failed" role="alert">
           <p>{t('playerShell.bar.loadFailed')}</p>
-          <Button onClick={() => void loadCatalog()}>{t('playerShell.chooseTime.retry')}</Button>
+          <Button onClick={reloadCatalog}>{t('playerShell.chooseTime.retry')}</Button>
         </div>
       ) : (
         <ul className="bar__menu" aria-hidden="true">
