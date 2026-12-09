@@ -6,10 +6,12 @@ Last updated: 2026-05-26
 ## Purpose
 
 This runbook describes the current MVP bootstrap flow for a Windows endpoint.
-The default onboarding artifact is now the WiX-built `AFK4 Agent` MSI. It
-installs the Agent Service and the Setup Wizard (Native AOT, Win32 + Miniblink window, no WPF); Player Shell and Organization Admin
-are intentionally not bundled in this MSI and are pulled by the Agent from the
-update channel according to the enrolled device role.
+The onboarding artifact is the client installer `afk4-client-<version>-<channel>.exe` (WiX Burn,
+`installers/bundle`). It chains two MSIs: the setup payload (the Player Shell and Organization Admin MSIs under
+`…\Setup Wizard\payload\`) and the `AFK4 Agent` MSI with the Agent Service and the Setup Wizard (Native AOT,
+Win32 + Miniblink window, no WPF). The wizard installs the program of the chosen role from that payload; later
+versions of every program arrive through the update channel. The `AFK4 Agent` MSI alone has no payload, so the
+wizard cannot finish a first install from it.
 
 ## Preconditions
 
@@ -23,8 +25,8 @@ update channel according to the enrolled device role.
 
 ## Enrollment Flow
 
-1. Install `afk4-agent-<version>-<channel>.msi`.
-2. The MSI installs:
+1. Run `afk4-client-<version>-<channel>.exe`.
+2. Besides the payload, the agent MSI installs:
    - `AFK4.Agent.Service`;
    - `AFK4.SetupWizard.exe`;
    - update helper scripts;
@@ -89,9 +91,9 @@ sign-in on each PC (plan P5f-2):
    afk4-client-<version>-<channel>.exe /quiet AFK4_INSTALL_CODE=XXXX-XXXX-XXXX-XXXX [AFK4_SEAT=PC-07]
    ```
 
-   Variable names are upper case. `msiexec /i afk4-agent-….msi /qn
-   AFK4_INSTALL_CODE=…` works too, but the bundle is the one deliverable
-   (the programs are Native AOT and need neither .NET nor a browser runtime).
+   Variable names are upper case. Use the client installer, not the bare
+   `afk4-agent-….msi`: without the setup payload the wizard enrolls the PC and
+   then stops with exit code `5` («Bundled Player Shell MSI was not found»).
 3. The agent MSI hands the code to `AFK4.SetupWizard.exe --install-code … --seat …`
    without a window. The wizard enrolls the PC as a `gaming_pc` by
    `POST /api/install/code/enroll`, writes the Agent bootstrap, installs the
