@@ -193,9 +193,11 @@ jobs:
           $bucket = $env:AFK4_UPDATE_ARTIFACTS_S3_BUCKET
           $releaseKey = "organization-admin/internal/$version/afk4-organization-admin-$version-internal.msi"
           $latestKey = 'organization-admin/internal/latest/afk4-organization-admin-internal.msi'
-          aws s3 cp "s3://$bucket/$releaseKey" "s3://$bucket/$latestKey" `
+          # Одним CopyObject: высокоуровневое копирование AWS CLI делит большие файлы на части, и ETag копии
+          # перестаёт совпадать с исходником, хотя байты те же (выпуск v2026.12.10).
+          aws s3api copy-object --bucket $bucket --key $latestKey --copy-source "$bucket/$releaseKey" `
             --endpoint-url $env:AFK4_UPDATE_ARTIFACTS_S3_ENDPOINT `
-            --cache-control no-store --content-type binary/octet-stream --metadata-directive REPLACE --only-show-errors
+            --cache-control no-store --content-type binary/octet-stream --metadata-directive REPLACE | Out-Null
           if ($LASTEXITCODE -ne 0) {
             throw "Could not copy $releaseKey to $latestKey."
           }

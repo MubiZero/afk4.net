@@ -873,6 +873,8 @@ public sealed class ClientReleaseAutomationTests : IDisposable
         Assert.Contains("actions/workflows/package-smoke.yml/runs?branch=main&status=success", workflow, StringComparison.Ordinal);
         Assert.Contains("git merge-base --is-ancestor $_.head_sha $commit", workflow, StringComparison.Ordinal);
         Assert.Contains("$latestKey = 'organization-admin/internal/latest/afk4-organization-admin-internal.msi'", workflow, StringComparison.Ordinal);
+        Assert.Contains("aws s3api copy-object", workflow, StringComparison.Ordinal);
+        Assert.DoesNotContain("aws s3 cp", workflow, StringComparison.Ordinal);
         Assert.Contains("--cache-control no-store", workflow, StringComparison.Ordinal);
         Assert.Contains("$probe.StatusCode -ne 426", workflow, StringComparison.Ordinal);
         Assert.True(
