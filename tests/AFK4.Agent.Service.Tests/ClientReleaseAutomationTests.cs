@@ -864,6 +864,7 @@ public sealed class ClientReleaseAutomationTests : IDisposable
         Assert.Contains(":refs/heads/production", workflow, StringComparison.Ordinal);
         Assert.Contains("COOLIFY_PRODUCTION_APP_UUID: ${{ vars.COOLIFY_PRODUCTION_APP_UUID }}", workflow, StringComparison.Ordinal);
         Assert.Contains("COOLIFY_PRODUCTION_CONTROL_APP_UUID: ${{ vars.COOLIFY_PRODUCTION_CONTROL_APP_UUID }}", workflow, StringComparison.Ordinal);
+        Assert.Contains("COOLIFY_PRODUCTION_PANEL_APP_UUID: ${{ vars.COOLIFY_PRODUCTION_PANEL_APP_UUID }}", workflow, StringComparison.Ordinal);
         Assert.Contains("AFK4_PRODUCTION_PLATFORM_BASE_URL: ${{ vars.AFK4_PRODUCTION_PLATFORM_BASE_URL }}", workflow, StringComparison.Ordinal);
         Assert.Contains("./scripts/coolify-deploy.ps1", workflow, StringComparison.Ordinal);
 
@@ -879,7 +880,7 @@ public sealed class ClientReleaseAutomationTests : IDisposable
                 > workflow.IndexOf("- name: Deploy Platform API and verify production health", StringComparison.Ordinal),
             "The installer is promoted only after the release API is up.");
 
-        foreach (var step in new[] { "Report EF migrations in this release", "Move production branch to the release", "Deploy Platform API and verify production health", "Deploy Platform Control", "Promote the Organization Admin installer of this release" })
+        foreach (var step in new[] { "Report EF migrations in this release", "Move production branch to the release", "Deploy Platform API and verify production health", "Deploy Platform Control", "Deploy Organization Admin web", "Promote the Organization Admin installer of this release" })
         {
             Assert.Contains($"- name: {step}\n        if: steps.release.outputs.deploy == 'true'", workflow, StringComparison.Ordinal);
         }

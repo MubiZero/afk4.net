@@ -6,6 +6,7 @@
 |---|---|---|
 | API | `https://api.afk4.net`, Coolify `afk4-platform-api-prod` | `https://api.staging.afk4.net`, `afk4-platform-api-staging` |
 | Platform Control | `https://platform.afk4.net`, `afk4-platform-control-prod` | `https://platform.staging.afk4.net`, `afk4-platform-control-staging` |
+| Веб-Панель (вход поддержки) | `https://panel.afk4.net`, `afk4-organization-admin-web-prod` | `https://panel.staging.afk4.net`, `afk4-organization-admin-web-staging` |
 | База | `afk4-postgres-prod`, ежечасный бэкап в R2 (`postgres-backup-restore.md`) | `afk4-postgres-staging`, без бэкапа |
 | Медиа | бакет `afk4-media-staging` (имя историческое) | бакет `afk4-staging-media` |
 | `ASPNETCORE_ENVIRONMENT` | `Production`: адреса разработчика в CORS выключены | `Staging` |
@@ -24,7 +25,7 @@
    `v2026.12.10.2`.
 3. В 06:00 по Душанбе `Coolify Production Deploy` (`.github/workflows/coolify-production-deploy.yml`) передвинет ветку
    `production` на самый свежий тег, выкатит API (миграции применяются при старте), проверит `/api/health`, выкатит
-   Platform Control и переставит установщик Панели `latest` на сборку `Package Smoke`, вошедшую в выпуск. Тег не на
+   Platform Control и веб-Панель и переставит установщик Панели `latest` на сборку `Package Smoke`, вошедшую в выпуск. Тег не на
    `main` workflow отвергает.
 
 Срочно, не дожидаясь утра: запустить этот workflow вручную (Actions → Run workflow), можно с конкретным тегом.
@@ -55,7 +56,7 @@ SMS, пуши и почта на staging настоящие.
 | Имя | Что это |
 |---|---|
 | `COOLIFY_STAGING_APP_UUID`, `AFK4_STAGING_PLATFORM_BASE_URL` | API staging и его адрес |
-| `COOLIFY_PRODUCTION_APP_UUID`, `COOLIFY_PRODUCTION_CONTROL_APP_UUID`, `AFK4_PRODUCTION_PLATFORM_BASE_URL` | API и Platform Control прода, адрес API |
+| `COOLIFY_PRODUCTION_APP_UUID`, `COOLIFY_PRODUCTION_CONTROL_APP_UUID`, `COOLIFY_PRODUCTION_PANEL_APP_UUID`, `AFK4_PRODUCTION_PLATFORM_BASE_URL` | API, Platform Control и веб-Панель прода, адрес API |
 | `AFK4_PRODUCTION_ORGANIZATION_ID`, `AFK4_PRODUCTION_BRANCH_ID` | организация и филиал прода, на которых `package-smoke.yml` проверяет Панель |
 | `AFK4_UPDATE_ARTIFACTS_S3_ENDPOINT`, `AFK4_UPDATE_ARTIFACTS_S3_BUCKET`, `AFK4_UPDATE_PUBLIC_BASE_URI` | хранилище пакетов обновлений |
 | секреты `AFK4_UPDATE_ARTIFACTS_S3_ACCESS_KEY`, `AFK4_UPDATE_ARTIFACTS_S3_SECRET_KEY` | ключ MinIO `afk4-ci-updates`: только бакет обновлений, не root |

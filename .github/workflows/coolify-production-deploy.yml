@@ -149,6 +149,19 @@ jobs:
             -AppUuid $env:COOLIFY_PRODUCTION_CONTROL_APP_UUID `
             -ForceRebuild:($env:COOLIFY_FORCE_REBUILD -eq 'true')
 
+      # Веб-Панель: сюда ведёт ссылка режима поддержки из Platform Control.
+      - name: Deploy Organization Admin web
+        if: steps.release.outputs.deploy == 'true'
+        shell: pwsh
+        env:
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          COOLIFY_BASE_URL: ${{ vars.COOLIFY_BASE_URL }}
+          COOLIFY_PRODUCTION_PANEL_APP_UUID: ${{ vars.COOLIFY_PRODUCTION_PANEL_APP_UUID }}
+        run: |
+          ./scripts/coolify-deploy.ps1 `
+            -AppUuid $env:COOLIFY_PRODUCTION_PANEL_APP_UUID `
+            -ForceRebuild:($env:COOLIFY_FORCE_REBUILD -eq 'true')
+
       # Старая Панель получает от прода ссылку на `latest` (ответ 426). Переставляем его только здесь,
       # когда API выпуска уже поднят: Панель не обгоняет сервер. Откат тегом откатывает и установщик.
       - name: Promote the Organization Admin installer of this release
