@@ -938,6 +938,20 @@ abstract final class OfflineLeaseKeyErrorCodeNames {
   static const String limit = 'offline_key_limit';
 }
 
+/// Почему ПК отказал офлайн-аренде.
+///
+/// Словарь: Sessions/OfflineLeaseContracts.cs
+abstract final class OfflineSeatRefusalCodes {
+  static const String notOfflineLease = 'not_offline_lease';
+  static const String leaseInvalid = 'lease_invalid';
+  static const String neverOnline = 'never_online';
+  static const String pcOnline = 'pc_online';
+  static const String otherSession = 'other_session';
+  static const String staleLease = 'stale_lease';
+  static const String noSession = 'no_session';
+  static const String pcRefused = 'pc_refused';
+}
+
 /// Машинные имена отказов при подключении админки клуба к клубу.
 /// Этот экран человек видит раньше всего остального — до входа, до языка интерфейса он уже
 /// выбран. Английская фраза сервера («OrganizationSlug must contain only lowercase letters…»)
@@ -11736,7 +11750,8 @@ class OfflineSaleLineDto {
       };
 }
 
-/// Что ПК ответил Панели на офлайн-аренду, присланную по сети клуба.
+/// Что ПК ответил Панели на офлайн-аренду, присланную по сети клуба. `Reason` пишется для журнала,
+/// Панель показывает кассиру `ReasonCode` (OfflineSeatRefusalCodes) на его языке.
 ///
 /// Контракт: Sessions/OfflineLeaseContracts.cs
 class OfflineSeatResponse {
@@ -11746,6 +11761,7 @@ class OfflineSeatResponse {
     required this.isLocked,
     this.activeSessionId,
     this.leaseExpiresAtUtc,
+    this.reasonCode,
   });
 
   final bool accepted;
@@ -11753,6 +11769,7 @@ class OfflineSeatResponse {
   final bool isLocked;
   final String? activeSessionId;
   final DateTime? leaseExpiresAtUtc;
+  final String? reasonCode;
 
   factory OfflineSeatResponse.fromJson(Map<String, dynamic> json) => OfflineSeatResponse(
         accepted: json['accepted'] as bool,
@@ -11760,6 +11777,7 @@ class OfflineSeatResponse {
         isLocked: json['isLocked'] as bool,
         activeSessionId: json['activeSessionId'] == null ? null : json['activeSessionId'] as String,
         leaseExpiresAtUtc: json['leaseExpiresAtUtc'] == null ? null : DateTime.parse(json['leaseExpiresAtUtc'] as String),
+        reasonCode: json['reasonCode'] == null ? null : json['reasonCode'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -11768,6 +11786,7 @@ class OfflineSeatResponse {
         'isLocked': isLocked,
         'activeSessionId': activeSessionId,
         'leaseExpiresAtUtc': leaseExpiresAtUtc?.toIso8601String(),
+        'reasonCode': reasonCode,
       };
 }
 

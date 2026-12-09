@@ -1125,6 +1125,23 @@ export const OfflineLeaseKeyErrorCodeNames = {
 export type OfflineLeaseKeyErrorCodeName = (typeof OfflineLeaseKeyErrorCodeNames)[keyof typeof OfflineLeaseKeyErrorCodeNames];
 
 /**
+ * Почему ПК отказал офлайн-аренде.
+ *
+ * Словарь: Sessions/OfflineLeaseContracts.cs
+ */
+export const OfflineSeatRefusalCodes = {
+  NotOfflineLease: 'not_offline_lease',
+  LeaseInvalid: 'lease_invalid',
+  NeverOnline: 'never_online',
+  PcOnline: 'pc_online',
+  OtherSession: 'other_session',
+  StaleLease: 'stale_lease',
+  NoSession: 'no_session',
+  PcRefused: 'pc_refused',
+} as const;
+export type OfflineSeatRefusalCode = (typeof OfflineSeatRefusalCodes)[keyof typeof OfflineSeatRefusalCodes];
+
+/**
  * Машинные имена отказов при подключении админки клуба к клубу.
  * Этот экран человек видит раньше всего остального — до входа, до языка интерфейса он уже
  * выбран. Английская фраза сервера («OrganizationSlug must contain only lowercase letters…»)
@@ -6364,7 +6381,8 @@ export interface OfflineSaleLineDto {
 }
 
 /**
- * Что ПК ответил Панели на офлайн-аренду, присланную по сети клуба.
+ * Что ПК ответил Панели на офлайн-аренду, присланную по сети клуба. `Reason` пишется для журнала,
+ * Панель показывает кассиру `ReasonCode` (OfflineSeatRefusalCodes) на его языке.
  *
  * Контракт: Sessions/OfflineLeaseContracts.cs
  */
@@ -6374,6 +6392,7 @@ export interface OfflineSeatResponse {
   isLocked: boolean;
   activeSessionId: Guid | null;
   leaseExpiresAtUtc: IsoDateTime | null;
+  reasonCode?: string | null;
 }
 
 /** Контракт: Shifts/OpenShiftRequest.cs */

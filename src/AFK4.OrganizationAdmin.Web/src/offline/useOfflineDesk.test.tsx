@@ -96,6 +96,27 @@ describe('касса без связи', () => {
     await waitFor(() => expect(seatGuest).toHaveBeenCalledWith(seat, tariff, 60));
   });
 
+  // Приёмка 10.12.2026: кассир видел «Не вышло: This PC is online; the platform decides.» — английскую строку
+  // агента. Отказ ПК теперь приходит кодом, и Панель говорит причину и что делать.
+  it('отказ ПК называет причину на языке кассира', async () => {
+    writeOfflineDeskCache('branch-a', { tariffs: [tariff], shiftId: 'shift-1', cachedAtMs: Date.now() });
+    const { client } = fakeClient({
+      sendLease: mock(async () => ({
+        accepted: false, reason: 'This PC is online; the platform decides.', isLocked: true,
+        activeSessionId: null, leaseExpiresAtUtc: null, reasonCode: 'pc_online'
+      }))
+    });
+    const { result } = renderHook(() => useOfflineDesk({ backend, isOffline: true, canSeat: true, client }), { wrapper });
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    render(<I18nProvider><OfflineDeskProvider value={result.current}><OfflineSeatActions seat={seat} /></OfflineDeskProvider></I18nProvider>);
+
+    fireEvent.click(screen.getByRole('button', { name: /Взял наличными/ }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('ПК ещё на связи с сервером');
+    expect(alert).not.toHaveTextContent('platform decides');
+  });
+
   it('продажа и пересменка: деньги после закрытия смены ложатся в новую', async () => {
     writeOfflineDeskCache('branch-a', {
       tariffs: [tariff], shiftId: 'shift-1', shiftOpenedByStaffUserId: 'staff-1', currencyCode: 'TJS', cachedAtMs: Date.now(),

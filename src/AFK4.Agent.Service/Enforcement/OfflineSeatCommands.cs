@@ -31,10 +31,9 @@ public sealed class OfflineSeatCommands(
         await gate.WaitAsync(cancellationToken);
         try
         {
-            var refusal = Refusal(lease);
-            if (refusal is not null)
+            if (Refusal(lease) is { } refusal)
             {
-                return Response(accepted: false, refusal);
+                return Response(accepted: false, refusal.Message, refusal.Code);
             }
 
             var current = leaseStore.Current;
@@ -47,7 +46,9 @@ public sealed class OfflineSeatCommands(
             shellStateSignal?.Notify();
 
             var accepted = string.Equals(result.Status, DeviceCommandStatusNames.Accepted, StringComparison.Ordinal);
-            return Response(accepted, accepted ? null : result.Message);
+            return accepted
+                ? Response(accepted: true, reason: null, code: null)
+                : Response(accepted: false, result.Message, OfflineSeatRefusalCodes.PcRefused);
         }
         finally
         {
@@ -55,11 +56,11 @@ public sealed class OfflineSeatCommands(
         }
     }
 
-    private string? Refusal(SessionLeaseDto lease)
+    private (string Code, string Message)? Refusal(SessionLeaseDto lease)
     {
         if (!OfflineLeaseSigning.TryGetKeyId(lease.SignatureAlgorithm, out _))
         {
-            return "Only offline leases are accepted over the club network.";
+            return (OfflineSeatRefusalCodes.NotOfflineLease, "Only offline leases are accepted over the club network.");
         }
 
         // Подпись проверяется до любого действия, и у «конца» тоже: запирание идёт мимо проверки
@@ -67,46 +68,46 @@ public sealed class OfflineSeatCommands(
         var validation = leaseValidator.Validate(lease);
         if (!validation.IsValid)
         {
-            return validation.Error;
+            return (OfflineSeatRefusalCodes.LeaseInvalid, validation.Error ?? "The lease is not valid.");
         }
 
         var lastContact = graceState.LastSuccessfulContactUtc;
         if (lastContact is null)
         {
-            return "This PC has never reached the platform; it does not trust offline leases yet.";
+            return (OfflineSeatRefusalCodes.NeverOnline, "This PC has never reached the platform; it does not trust offline leases yet.");
         }
 
         if (timeProvider.GetUtcNow() - lastContact.Value < OfflineAfter)
         {
-            return "This PC is online; the platform decides.";
+            return (OfflineSeatRefusalCodes.PcOnline, "This PC is online; the platform decides.");
         }
 
         var current = leaseStore.Current;
         var state = runtimeStateStore.Current;
         if (current is not null && state.SessionRuns && current.SessionId != lease.SessionId)
         {
-            return "Another session is running on this PC.";
+            return (OfflineSeatRefusalCodes.OtherSession, "Another session is running on this PC.");
         }
 
         // Номер растёт с каждой арендой одной сессии: повтор старой — или перехваченной в сети —
         // не продлит и не откроет ПК заново.
         if (current is not null && current.SessionId == lease.SessionId && lease.Sequence <= current.Sequence)
         {
-            return "This lease is not newer than the one the PC holds.";
+            return (OfflineSeatRefusalCodes.StaleLease, "This lease is not newer than the one the PC holds.");
         }
 
         // Запереть можно только ту сессию, что идёт: «конец» чужой сессии ничего не значит.
         if (lease.State == OfflineLeaseSigning.EndedState && (current is null || current.SessionId != lease.SessionId))
         {
-            return "No such session is running on this PC.";
+            return (OfflineSeatRefusalCodes.NoSession, "No such session is running on this PC.");
         }
 
         return null;
     }
 
-    private OfflineSeatResponse Response(bool accepted, string? reason)
+    private OfflineSeatResponse Response(bool accepted, string? reason, string? code)
     {
         var state = runtimeStateStore.Current;
-        return new OfflineSeatResponse(accepted, reason, state.IsLocked, state.ActiveSessionId, state.LeaseExpiresAtUtc);
+        return new OfflineSeatResponse(accepted, reason, state.IsLocked, state.ActiveSessionId, state.LeaseExpiresAtUtc, code);
     }
 }

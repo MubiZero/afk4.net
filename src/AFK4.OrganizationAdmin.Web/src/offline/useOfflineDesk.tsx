@@ -6,6 +6,7 @@ import type { OperatorBackendContext } from '../operatorTypes';
 import type { SeatSummary } from '../operatorData';
 import { createAuthenticatedOperatorClients, tariffPriceForMinutes } from '../operatorHelpers';
 import { offlineDeskClient, type OfflineDeskClient } from './offlineDeskClient';
+import { OfflineSeatRefusedError } from './offlineFailure';
 import { readCategoryDirectory } from '../posCategoryDirectory';
 import { readOfflineDeskCache, writeOfflineDeskCache, type OfflineDeskCache, type OfflineProduct } from './offlineCache';
 import { useToast } from '@afk4/ui/react';
@@ -222,7 +223,7 @@ export function useOfflineDesk({
 
   const send = useCallback(async (address: string, lease: Parameters<OfflineDeskClient['sendLease']>[1]) => {
     const response = await client.sendLease(address, lease);
-    if (!response.accepted) throw new Error(response.reason ?? 'refused');
+    if (!response.accepted) throw new OfflineSeatRefusedError(response.reasonCode ?? null);
   }, [client]);
 
   const append = useCallback(async (record: OfflineJournalRecord) => {
