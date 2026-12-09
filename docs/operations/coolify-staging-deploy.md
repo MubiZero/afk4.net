@@ -98,7 +98,7 @@ ASPNETCORE_URLS=http://+:8080
 AllowedHosts=<coolify-staging-domain>;localhost;127.0.0.1
 Install__ApiBaseUrl=https://<coolify-staging-domain>
 Install__UpdateChannel=internal
-Install__UpdatePackageSigningPublicKeyPem=<public PEM from deploy/coolify/staging-update-signing-public.pem>
+Install__UpdatePackageSigningPublicKeyPem=<public PEM from deploy/coolify/update-signing-public.pem>
 Cors__PlatformWebOrigins__0=https://platform.afk4.net
 ConnectionStrings__PlatformDatabase=<Coolify PostgreSQL connection string>
 Sessions__SigningPrivateKeyPem=<Coolify secret PEM>
@@ -117,9 +117,10 @@ by the Setup Wizard into Agent machine environment variables. If
 `Install__ApiBaseUrl` is missing, the API falls back to the local development
 default `http://localhost:5074`, causing clean staging VMs to enroll
 successfully but then send Agent heartbeat/update traffic to localhost. Use the
-contents of `deploy/coolify/staging-update-signing-public.pem` for
-`Install__UpdatePackageSigningPublicKeyPem`; it is a public verification key,
-but it must be preserved as multiline text.
+contents of `deploy/coolify/update-signing-public.pem` for
+`Install__UpdatePackageSigningPublicKeyPem` (staging and production share the update
+store and its signing key); it is a public verification key, but it must be
+preserved as multiline text.
 
 The `Cors__PlatformWebOrigins__*` entry allows the browser-hosted Platform Control
 to call the Platform API. Do not keep the retired `app.*` origin after the
@@ -142,65 +143,36 @@ $publicKeyPath = Join-Path $env:TEMP 'afk4-staging-session-lease-public.pem'
 & 'C:\Program Files\Git\usr\bin\openssl.exe' ec -in $privateKeyPath -pubout -out $publicKeyPath
 ```
 
-Paste the private PEM into Coolify as `Sessions__SigningPrivateKeyPem`. The
-matching public PEM is not secret and should be committed at
-`deploy/coolify/staging-session-signing-public.pem` so every release
-workstation can build the staging Gaming PC setup executable with the same
-Agent lease verification key. When rotating the staging private key in Coolify,
-replace this public PEM in the same change.
+Paste the private PEM into Coolify as `Sessions__SigningPrivateKeyPem`. Each
+environment has its own key: an agent receives the matching public key from its
+API at enrollment (`/api/install/enroll`), so no client build carries it. The
+production public key is kept for reference at
+`deploy/coolify/production-session-signing-public.pem`; replace it in the same
+change when the production private key is rotated.
 
 ## EF Migration Order
 
-Do not run `Database.Migrate()` automatically from the web container on startup.
-Apply EF migrations as an explicit release step so schema changes are visible,
-repeatable, and recoverable.
+Migrations are applied by the server itself on startup (`Database__ApplyMigrationsOnStartup=true` on both staging and
+production, `Program.cs`). A new version therefore migrates its database before it serves requests, and a failed
+migration fails the deploy instead of leaving an old container looking healthy. Every merge rehearses its migrations on
+staging before a release tag carries them to production (`docs/operations/production-release.md`).
 
-For staging:
+Migrations follow expand/contract: the previous release must keep working on the new schema, because rolling back the
+application does not roll back the schema. Long locks are bounded with `SET LOCAL lock_timeout` inside the migration.
 
-1. Confirm the target database is staging, not production.
-2. Take a Coolify/PostgreSQL snapshot or logical backup before schema changes.
-3. Restore .NET tools locally:
+To review the SQL of pending migrations before a release:
 
-   ```powershell
-   & 'C:\Program Files\dotnet\dotnet.exe' tool restore
-   ```
-
-4. Generate an idempotent SQL script for review. The output path is ignored by
-   git:
-
-   ```powershell
-   New-Item -ItemType Directory -Force -Path artifacts/ef-migrations | Out-Null
-   & 'C:\Program Files\dotnet\dotnet.exe' ef migrations script `
-     --project src/AFK4.Platform.Api/AFK4.Platform.Api.csproj `
-     --startup-project src/AFK4.Platform.Api/AFK4.Platform.Api.csproj `
-     --idempotent `
-     --output artifacts/ef-migrations/afk4-platform-staging-idempotent.sql
-   ```
-
-5. Apply migrations once from a trusted release workstation or a controlled
-   Coolify one-off shell that has network access to the staging database:
-
-   ```powershell
-   $env:ConnectionStrings__PlatformDatabase = $env:AFK4_STAGING_DATABASE_URL
-   & 'C:\Program Files\dotnet\dotnet.exe' ef database update `
-     --project src/AFK4.Platform.Api/AFK4.Platform.Api.csproj `
-     --startup-project src/AFK4.Platform.Api/AFK4.Platform.Api.csproj
-   ```
-
-   In shells where `dotnet` is already on `PATH`, this is the same migration
-   operation as `dotnet ef database update`.
-
-6. Record the applied commit, migration command, and smoke evidence in the
-   progress snapshot when this is run for real.
+```powershell
+dotnet tool restore
+dotnet ef migrations script --idempotent `
+  --project src/AFK4.Platform.Api/AFK4.Platform.Api.csproj `
+  --output artifacts/ef-migrations/afk4-platform-idempotent.sql
+```
 
 Миграция `RebaseBillingCurrencyToTjs` меняет код валюты существующих тарифов,
 подписок и счетов с `RUB` на `TJS` **без пересчёта сумм**: 2 900 рублей становятся
 2 900 сомони. Для staging это осознанное решение: продакшн ещё не развёрнут.
 Никакой конвертации по курсу не происходит, и читать её как конвертацию нельзя.
-
-If staging PostgreSQL is not externally reachable, use Coolify's terminal,
-private network tooling, or a temporary SSH tunnel approved for the VPS. Close
-temporary access immediately after migrations and smoke checks.
 
 ## Deploy
 
@@ -255,12 +227,11 @@ For normal app-only changes:
 7. The script confirms `AFK4_STAGING_PLATFORM_BASE_URL/api/health` returns
    `status = ok`.
 
-EF migrations are applied by the container itself: the Coolify pre-deployment
-command runs `dotnet AFK4.Platform.Api.dll --migrate` before the new version
-starts. The workflow only reports which migrations a deploy carries.
+EF migrations are applied by the server on startup (see EF Migration Order). The
+workflow only reports which migrations a deploy carries.
 
-Platform Control is deployed by Coolify's own auto-deploy on push, not by this
-workflow, so the latest-commit rule above does not cover it.
+Staging Platform Control is deployed by Coolify's own auto-deploy on push, not by
+this workflow, so the latest-commit rule above does not cover it.
 
 ## Smoke Verification
 

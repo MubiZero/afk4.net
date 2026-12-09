@@ -116,7 +116,7 @@ public sealed class CoolifyContainerDeploymentTests
         Assert.Contains("wget", runbook, StringComparison.Ordinal);
         Assert.Contains("SSL Mode=Disable", runbook, StringComparison.Ordinal);
         Assert.Contains("GSS Encryption Mode=Disable", runbook, StringComparison.Ordinal);
-        Assert.Contains("dotnet ef database update", runbook, StringComparison.Ordinal);
+        Assert.Contains("Database__ApplyMigrationsOnStartup=true", runbook, StringComparison.Ordinal);
         Assert.Contains("--idempotent", runbook, StringComparison.Ordinal);
         Assert.Contains("/api/health", runbook, StringComparison.Ordinal);
         Assert.Contains("Invoke-RestMethod", runbook, StringComparison.Ordinal);
