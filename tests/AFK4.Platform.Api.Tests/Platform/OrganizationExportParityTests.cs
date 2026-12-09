@@ -28,9 +28,6 @@ public sealed class OrganizationExportParityTests
         ["StaffRefreshTokens"] = "токен обновления — секрет",
         ["StaffPhoneOtps"] = "одноразовые коды живут минуты",
         ["PasswordResetTokens"] = "одноразовые ссылки сброса пароля",
-        ["PlayerAccessTokens"] = "токен доступа игрока — секрет",
-        ["PlayerRefreshTokens"] = "токен обновления игрока — секрет",
-        ["PlayerCredentials"] = "хеши паролей игроков",
         ["DeviceCredentials"] = "секреты устройств",
         ["InstallCodes"] = "коды тихой установки ПК — хеши секретов, живут дни",
 

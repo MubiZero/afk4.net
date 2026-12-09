@@ -89,15 +89,14 @@ public sealed class PlatformPinVerificationTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    // Клубный PIN мёртв с первой минуты, а не «пока живёт»: иначе админ одного клуба остаётся с
-    // ключом от чужих клубов.
+    // Клубного PIN нет вовсе: у личности без сетевого PIN вход по цифрам не открывается, иначе
+    // админ одного клуба остался бы с ключом от чужих клубов.
     [Fact]
-    public async Task ClubPasswordHash_IsNeverAccepted()
+    public async Task PersonWithoutNetworkPin_IsNeverSignedInByDigits()
     {
         await using var factory = new PlatformApiFactory();
         var person = await PlatformPersonTestData.AddPersonAsync(factory, Phone);
         var club = await PlatformPersonTestData.AddClubAsync(factory, person.PlatformPersonId);
-        await AddClubCredentialAsync(factory, club, "1234");
 
         using var client = factory.CreateClient();
         var response = await SignInAsync(client, club.OrganizationId, Phone, "1234");
@@ -252,25 +251,6 @@ public sealed class PlatformPinVerificationTests
             candidate => candidate.PlatformPersonId == platformPersonId);
         person.PinHash = new PasswordHasher<PlatformPersonEntity>().HashPassword(person, pin);
         person.PinSetAtUtc = PlatformPersonTestData.Now;
-        await db.SaveChangesAsync();
-    }
-
-    private static async Task AddClubCredentialAsync(
-        PlatformApiFactory factory, PlayerAccountEntity account, string pin)
-    {
-        await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-        var credential = new PlayerCredentialEntity
-        {
-            PlayerCredentialId = Guid.NewGuid(),
-            PlayerAccountId = account.PlayerAccountId,
-            OrganizationId = account.OrganizationId,
-            PhoneVerified = true,
-            CreatedAtUtc = PlatformPersonTestData.Now,
-            UpdatedAtUtc = PlatformPersonTestData.Now
-        };
-        credential.PasswordHash = new PasswordHasher<PlayerCredentialEntity>().HashPassword(credential, pin);
-        db.PlayerCredentials.Add(credential);
         await db.SaveChangesAsync();
     }
 

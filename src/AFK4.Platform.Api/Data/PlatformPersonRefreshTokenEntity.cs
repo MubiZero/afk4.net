@@ -1,8 +1,7 @@
 namespace AFK4.Platform.Api.Data;
 
 /// <summary>
-/// Долгоживущий токен обновления для личности. Повторяет
-/// <see cref="PlayerRefreshTokenEntity"/>, включая одноразовость: использованный токен
+/// Долгоживущий токен обновления для личности. Одноразовый: использованный токен
 /// отзывается, а на его месте выдаётся новый.
 /// </summary>
 public sealed class PlatformPersonRefreshTokenEntity

@@ -3823,40 +3823,6 @@ namespace AFK4.Platform.Api.Data.Migrations
                     b.ToTable("platform_support_access_grants", (string)null);
                 });
 
-            modelBuilder.Entity("AFK4.Platform.Api.Data.PlayerAccessTokenEntity", b =>
-                {
-                    b.Property<Guid>("PlayerAccessTokenId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTimeOffset>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTimeOffset>("ExpiresAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("OrganizationId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("PlayerAccountId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTimeOffset?>("RevokedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<byte[]>("TokenHash")
-                        .IsRequired()
-                        .HasColumnType("bytea");
-
-                    b.HasKey("PlayerAccessTokenId");
-
-                    b.HasIndex("TokenHash");
-
-                    b.HasIndex("PlayerAccountId", "ExpiresAtUtc");
-
-                    b.ToTable("player_access_tokens", (string)null);
-                });
-
             modelBuilder.Entity("AFK4.Platform.Api.Data.PlayerAccountEntity", b =>
                 {
                     b.Property<Guid>("PlayerAccountId")
@@ -3956,50 +3922,6 @@ namespace AFK4.Platform.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("player_birthday_gifts", (string)null);
-                });
-
-            modelBuilder.Entity("AFK4.Platform.Api.Data.PlayerCredentialEntity", b =>
-                {
-                    b.Property<Guid>("PlayerCredentialId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTimeOffset>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("FailedLoginCount")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset?>("LockedUntilUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("OrganizationId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("PasswordHash")
-                        .HasMaxLength(512)
-                        .HasColumnType("character varying(512)");
-
-                    b.Property<bool>("PhoneVerified")
-                        .HasColumnType("boolean");
-
-                    b.Property<DateTimeOffset?>("PhoneVerifiedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("PlayerAccountId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTimeOffset>("UpdatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("PlayerCredentialId");
-
-                    b.HasIndex("PlayerAccountId")
-                        .IsUnique();
-
-                    b.HasIndex("OrganizationId", "PlayerAccountId");
-
-                    b.ToTable("player_credentials", (string)null);
                 });
 
             modelBuilder.Entity("AFK4.Platform.Api.Data.PlayerDeviceEntity", b =>
@@ -4166,40 +4088,6 @@ namespace AFK4.Platform.Api.Data.Migrations
                     b.HasIndex("OrganizationId", "ReferrerPlayerAccountId");
 
                     b.ToTable("player_referrals", (string)null);
-                });
-
-            modelBuilder.Entity("AFK4.Platform.Api.Data.PlayerRefreshTokenEntity", b =>
-                {
-                    b.Property<Guid>("PlayerRefreshTokenId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTimeOffset>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTimeOffset>("ExpiresAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("OrganizationId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("PlayerAccountId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTimeOffset?>("RevokedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<byte[]>("TokenHash")
-                        .IsRequired()
-                        .HasColumnType("bytea");
-
-                    b.HasKey("PlayerRefreshTokenId");
-
-                    b.HasIndex("TokenHash");
-
-                    b.HasIndex("PlayerAccountId", "ExpiresAtUtc");
-
-                    b.ToTable("player_refresh_tokens", (string)null);
                 });
 
             modelBuilder.Entity("AFK4.Platform.Api.Data.PlayerSignInClaimEntity", b =>

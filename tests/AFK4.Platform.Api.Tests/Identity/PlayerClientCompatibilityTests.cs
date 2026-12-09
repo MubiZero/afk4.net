@@ -55,7 +55,6 @@ public sealed class PlayerClientCompatibilityTests
             Assert.True(await db.PlatformPersonAccessTokens.AnyAsync(
                 token => token.PlatformPersonId == person.PlatformPersonId
                     && token.PinnedOrganizationId == account.OrganizationId));
-            Assert.False(await db.PlayerAccessTokens.AnyAsync());
         }
 
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
