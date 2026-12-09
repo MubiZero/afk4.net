@@ -439,9 +439,7 @@ void main() {
     expect(find.byType(TopUpSheet), findsOneWidget);
   });
 
-  /// Раньше гейт с подтверждением жил только внутри карточки кошелька — то есть у тех, у кого
-  /// счёт уже открыт. Новичок с неподтверждённым номером упирался в текст без единой кнопки.
-  testWidgets('в новом клубе неподтверждённый номер можно подтвердить отсюда', (tester) async {
+  testWidgets('в новом клубе неподтверждённый номер не открывает пополнение', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('ru'),
@@ -458,12 +456,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(OutlinedButton, 'Подтвердить номер'), findsOneWidget);
-
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Подтвердить номер'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Подтверждение номера'), findsOneWidget);
+    expect(find.text('Пополнить баланс'), findsNothing);
+    expect(find.text('Подтвердить номер'), findsNothing);
   });
 
   /// Сколько времени за списанием, сервер присылал всегда, а строка молчала: две «Списание за

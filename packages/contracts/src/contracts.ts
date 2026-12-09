@@ -7589,25 +7589,6 @@ export interface PlayerPackageOfferDto {
 }
 
 /** Контракт: Players/PlayerPhoneVerificationContracts.cs */
-export interface PlayerPhoneConfirmedResponse {
-  phone: string;
-}
-
-/** Контракт: Players/PlayerPhoneVerificationContracts.cs */
-export interface PlayerPhoneConfirmRequest {
-  code: string;
-}
-
-/**
- * Asks for a code to be sent to Phone — the number the player claims.
- *
- * Контракт: Players/PlayerPhoneVerificationContracts.cs
- */
-export interface PlayerPhoneStartVerificationRequest {
-  phone: string;
-}
-
-/** Контракт: Players/PlayerPhoneVerificationContracts.cs */
 export interface PlayerPhoneVerificationStartedResponse {
   expiresInSeconds: number;
   resendAfterSeconds: number;

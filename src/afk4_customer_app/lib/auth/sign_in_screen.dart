@@ -6,7 +6,6 @@ import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
 import '../phone/resend_countdown.dart';
-import '../organization/organization.dart';
 import '../theme/brand_mark.dart';
 import '../shell/group_header.dart';
 import '../theme/space.dart';
@@ -19,23 +18,18 @@ import '../shell/api_error_text.dart';
 /// системе его номер. Незнакомого человека после кода спрашивают об имени и языке — и это
 /// вся регистрация.
 ///
-/// Клуб на входе не участвует: аккаунт один на все клубы сети.
+/// Клуб на входе не участвует: аккаунт один на все клубы сети, поэтому игрока сначала узнают, а
+/// где он играет, спрашивают после (см. `_Root`).
 class SignInScreen extends StatefulWidget {
   const SignInScreen({
     super.key,
-    required this.organization,
     required this.api,
     required this.onSignedIn,
-    required this.onChangeClub,
     this.onLocaleChanged,
   });
 
-  /// Клуб, выбранный до входа: игрок видит, куда попадёт. Ни на вход, ни на аккаунт он не
-  /// влияет.
-  final Organization organization;
   final PlayerApiClient api;
   final VoidCallback onSignedIn;
-  final VoidCallback onChangeClub;
 
   /// Язык, выбранный при регистрации, применяется сразу — человек назвал его как раз затем,
   /// чтобы читать приложение на нём.
@@ -184,21 +178,22 @@ class _SignInScreenState extends State<SignInScreen> {
               const SizedBox(height: Space.s3),
               const Align(alignment: Alignment.centerLeft, child: BrandMark()),
               const SizedBox(height: Space.s10),
-              Text(
-                _step == _Step.profile ? l.customerSigninNameTitle : l.customerSigninTitle,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+              if (_step == _Step.profile) ...[
+                Text(
+                  l.customerSigninNameTitle,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              const SizedBox(height: Space.s1),
-              Text(
-                _step == _Step.profile ? l.customerSigninNameHint : widget.organization.name,
-                style: _step == _Step.profile
-                    ? theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      )
-                    : theme.textTheme.headlineLarge,
-              ),
+                const SizedBox(height: Space.s1),
+                Text(
+                  l.customerSigninNameHint,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ] else
+                Text(l.customerSigninTitle, style: theme.textTheme.headlineLarge),
               const SizedBox(height: Space.s8),
               ..._fields(l, theme),
               if (_notice != null) ...[
@@ -216,15 +211,6 @@ class _SignInScreenState extends State<SignInScreen> {
               ],
               const SizedBox(height: Space.s6),
               ..._actions(l),
-              // Из шага знакомства менять клуб некуда: человек уже вошёл, и его ждёт
-              // приложение, а не второй выбор заведения.
-              if (_step != _Step.profile) ...[
-                const SizedBox(height: Space.s2),
-                TextButton(
-                  onPressed: _busy ? null : widget.onChangeClub,
-                  child: Text(l.customerClubPickerChange),
-                ),
-              ],
             ],
           ),
         ),

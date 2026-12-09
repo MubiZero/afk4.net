@@ -10,7 +10,6 @@ import '../format/date_time.dart';
 import '../organization/branch_choice.dart';
 import '../money/money.dart';
 import '../l10n/app_localizations.dart';
-import '../phone/phone_verification_sheet.dart';
 import '../shell/app_scaffold.dart';
 import '../shell/load_failure.dart';
 import 'date_time_field.dart';
@@ -43,7 +42,6 @@ class ReservationsScreen extends StatefulWidget {
     required this.phoneVerified,
     this.accountOpen = true,
     this.branch = const BranchChoice(),
-    this.onPhoneVerified,
     this.onAccountOpened,
     this.active = true,
     this.bookingEnabled = true,
@@ -70,9 +68,6 @@ class ReservationsScreen extends StatefulWidget {
   /// Зал, в который придёт игрок. Нужен первой брони в сети из нескольких залов: ею
   /// открывается счёт, и сервер не гадает, в каком зале его завести.
   final BranchChoice branch;
-
-  /// Номер подтвердили прямо из гейта — оболочке пора считать игрока подтверждённым.
-  final VoidCallback? onPhoneVerified;
 
   /// Бронь состоялась в клубе, где счёта не было, — оболочке пора перечитать клубы.
   final Future<void> Function()? onAccountOpened;
@@ -331,9 +326,6 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                   ),
                 ),
                 const SizedBox(height: Space.s4),
-              ] else if (!widget.phoneVerified) ...[
-                _gate(l, theme),
-                const SizedBox(height: Space.s4),
               ],
               switch (_state) {
                 _Load.loading => ListSkeleton(
@@ -390,36 +382,6 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         const SliverToBoxAdapter(child: SizedBox(height: _floatingButtonClearance)),
       ],
     );
-  }
-
-  /// Гейт с выходом: объяснение и кнопка, а не тупик с отсылкой к администратору.
-  Widget _gate(L l, ThemeData theme) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(Space.s4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l.customerReservationsGate,
-            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: Space.s3),
-          SecondaryButton(action: AppAction(l.customerWalletGateAction, _verifyPhone)),
-        ],
-      ),
-    ),
-  );
-
-  Future<void> _verifyPhone() async {
-    final l = L.of(context);
-    final confirmed = await showAppSheet<bool>(
-      context,
-      (_) => PhoneVerificationSheet(api: widget.api),
-    );
-    if (confirmed != true || !mounted) return;
-
-    showToast(context, l.customerPhoneDone);
-    widget.onPhoneVerified?.call();
   }
 }
 

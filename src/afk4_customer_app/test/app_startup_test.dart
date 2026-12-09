@@ -28,10 +28,15 @@ class _StubDirectory extends OrganizationDirectory {
 /// Отвечает как настоящий сервер: сессия на вход, деньги и сессия на главную, пустые
 /// списки на всё остальное.
 class _FakeHttp extends http.BaseClient {
+  _FakeHttp({this.me = _meJson});
+
+  /// Кто вошёл и в каких клубах у него счета: от этого зависит, куда приложение ведёт после входа.
+  final String me;
+
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     final body = switch (request.url.path) {
-      '/api/me' => _meJson,
+      '/api/me' => me,
       '/api/me/dashboard' => _dashboardJson,
       '/api/me/profile' => _profileJson,
       '/api/me/features' => '{"features":["online_topup"]}',
@@ -51,6 +56,12 @@ const _cyberx = Organization(
   organizationId: '11111111-1111-1111-1111-111111111111',
   slug: 'cyberx',
   name: 'CyberX',
+);
+
+const _arena = Organization(
+  organizationId: '22222222-2222-2222-2222-222222222222',
+  slug: 'arena',
+  name: 'Арена',
 );
 
 const _sessionJson = '''
@@ -73,6 +84,23 @@ const _meJson = '''
  "clubs":[{"organizationId":"11111111-1111-1111-1111-111111111111","organizationName":"CyberX",
  "playerAccountId":"p1","homeBranchId":"b1","currencyCode":"TJS",
  "walletBalanceMinorUnits":120050,"heldMinorUnits":0,"debtMinorUnits":0,"visitCount":3}]}''';
+
+/// Игрок с двумя клубами: счёт у каждого свой, и деньги тоже.
+const _meTwoClubsJson = '''
+{"person":{"platformPersonId":"pp1","phoneNumber":"+992900000000","displayName":"Иван",
+ "preferredLocale":null,"phoneVerified":true,"pinSet":false,"networkBanned":false},
+ "clubs":[{"organizationId":"11111111-1111-1111-1111-111111111111","organizationName":"CyberX",
+ "playerAccountId":"p1","homeBranchId":"b1","currencyCode":"TJS",
+ "walletBalanceMinorUnits":120050,"heldMinorUnits":0,"debtMinorUnits":0,"visitCount":3},
+ {"organizationId":"22222222-2222-2222-2222-222222222222","organizationName":"Арена",
+ "playerAccountId":"p2","homeBranchId":"b2","currencyCode":"TJS",
+ "walletBalanceMinorUnits":5000,"heldMinorUnits":0,"debtMinorUnits":0,"visitCount":1}]}''';
+
+/// Новый человек: личность есть, счетов нигде нет.
+const _meNoClubsJson = '''
+{"person":{"platformPersonId":"pp1","phoneNumber":"+992900000000","displayName":"Иван",
+ "preferredLocale":null,"phoneVerified":true,"pinSet":false,"networkBanned":false},
+ "clubs":[]}''';
 
 const _profileJson = '''
 {"playerAccountId":"p1","displayName":"Иван","phoneNumber":"+992900000000",
@@ -125,9 +153,13 @@ class _ExpiredTokenHttp extends http.BaseClient {
   );
 }
 
-Widget buildApp({Locale? locale = const Locale('ru'), http.Client? httpClient}) => CustomerApp(
+Widget buildApp({
+  Locale? locale = const Locale('ru'),
+  http.Client? httpClient,
+  List<Organization> clubs = const [_cyberx],
+}) => CustomerApp(
   locale: locale,
-  directory: _StubDirectory(const [_cyberx]),
+  directory: _StubDirectory(clubs),
   api: PlayerApiClient(baseUrl: 'https://api', httpClient: httpClient ?? _FakeHttp()),
   sessionStore: const PlayerSessionStore(),
 );
@@ -164,15 +196,9 @@ Future<void> signOut(WidgetTester tester) async {
   await tapInProfile(tester, find.text('Выйти'));
 }
 
-/// Вход по коду из SMS — единственный, который есть. Кнопки ищутся по типу, а не по
-/// подписи: тест языка запускает приложение на английском.
+/// Вход по коду из SMS — единственный, который есть, и клуб он не спрашивает. Кнопки ищутся по
+/// типу, а не по подписи: тест языка запускает приложение на английском.
 Future<void> signIn(WidgetTester tester) async {
-  // Витрина прокручивается целиком: на крупном шрифте карточка клуба ниже первого экрана, а к
-  // верху прилипает поиск — карточку ставим в середину, а не под него.
-  unawaited(Scrollable.ensureVisible(tester.element(find.text('CyberX')), alignment: 0.5));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('CyberX'));
-  await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextField).first, '+992900000000');
   await tester.tap(find.byType(FilledButton));
   await tester.pumpAndSettle();
@@ -188,22 +214,60 @@ void main() {
     FlutterSecureStorage.setMockInitialValues(secureValues);
   });
 
-  testWidgets('первый запуск ведёт на выбор клуба', (tester) async {
+  // Аккаунт один на все клубы: игрока сперва узнают, а уже потом спрашивают, где он играет.
+  testWidgets('первый запуск открывает вход, а не выбор клуба', (tester) async {
     await tester.pumpWidget(buildApp());
-    await tester.pumpAndSettle();
-
-    expect(find.text('Выберите клуб'), findsOneWidget);
-  });
-
-  testWidgets('после выбора клуба показывается вход именно в него', (tester) async {
-    await tester.pumpWidget(buildApp());
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('CyberX'));
     await tester.pumpAndSettle();
 
     expect(find.text('Вход'), findsOneWidget);
+    expect(find.text('Выберите клуб'), findsNothing);
+    expect(find.text('CyberX'), findsNothing);
+    expect(find.text('Выбрать другой клуб'), findsNothing);
+  });
+
+  testWidgets('единственный клуб игрока открывается сам, без выбора', (tester) async {
+    await tester.pumpWidget(buildApp(clubs: const [_cyberx, _arena]));
+    await tester.pumpAndSettle();
+    await signIn(tester);
+
+    expect(find.text('Выберите клуб'), findsNothing);
+    expect(find.text('Иван'), findsOneWidget);
+    expect(find.text('Доступно'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('два клуба: выбор, оба наверху и с балансами', (tester) async {
+    await tester.pumpWidget(
+      buildApp(
+        httpClient: _FakeHttp(me: _meTwoClubsJson),
+        clubs: const [_cyberx, _arena],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await signIn(tester);
+
+    expect(find.text('Выберите клуб'), findsOneWidget);
+    expect(find.text('Ваши клубы'), findsOneWidget);
+    expect(find.text('Доступно'), findsNothing);
+    // Баланс каждого клуба виден до того, как в него войдёшь.
+    expect(find.textContaining('1\u00a0200,5'), findsOneWidget);
+    expect(find.textContaining('50'), findsWidgets);
+
+    await tester.tap(find.text('Арена').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Доступно'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('нет ни одного клуба с счётом: показывается выбор', (tester) async {
+    await tester.pumpWidget(buildApp(httpClient: _FakeHttp(me: _meNoClubsJson)));
+    await tester.pumpAndSettle();
+    await signIn(tester);
+
+    expect(find.text('Выберите клуб'), findsOneWidget);
+    expect(find.text('Ваши клубы'), findsNothing);
     expect(find.text('CyberX'), findsOneWidget);
+    await unmount(tester);
   });
 
   // Спрашивать клуб и пароль при каждом запуске — то же, что выкидывать игрока из аккаунта.
@@ -271,16 +335,22 @@ void main() {
     expect(secureValues, isEmpty);
   });
 
-  // Клуб при выходе сохраняется: игрок вышел из своего аккаунта, а не сменил заведение.
-  testWidgets('выход оставляет выбранный клуб', (tester) async {
+  // Экран входа клуба не показывает, даже если игрок только что из него вышел: человек ещё не
+  // назвался, и его клуб, как и он сам, пока неизвестен.
+  testWidgets('после выхода вход не называет клуб, а следующий вход ведёт в него', (tester) async {
     await tester.pumpWidget(buildApp());
     await tester.pumpAndSettle();
     await signIn(tester);
 
     await signOut(tester);
 
+    expect(find.text('Вход'), findsOneWidget);
+    expect(find.text('CyberX'), findsNothing);
     expect(find.text('Выберите клуб'), findsNothing);
-    expect(find.text('CyberX'), findsOneWidget);
+
+    await signIn(tester);
+    expect(find.text('Иван'), findsOneWidget);
+    await unmount(tester);
   });
 
   // Аккаунт один на всю сеть, поэтому переход в соседнее заведение — это не повторный вход.
@@ -333,7 +403,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpWidget(buildApp());
       await tester.pumpAndSettle();
-      final context = tester.element(find.text('Выберите клуб'));
+      final context = tester.element(find.text('Вход'));
       return MediaQuery.textScalerOf(context).scale(10) / 10;
     }
 

@@ -66,17 +66,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('игрок выбирает клуб, входит по коду, называет зал, бронирует и выходит', (
+  testWidgets('игрок входит по коду, выбирает клуб, называет зал, бронирует и выходит', (
     tester,
   ) async {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
 
-    // 1. Выбор клуба. У приложения из магазина нет поддомена, из которого веб-версия брала
-    // организацию, — без этого шага входить некуда.
-    expect(find.text('Выберите клуб'), findsOneWidget);
-    await tester.tap(find.text(FakeBackend.clubName));
-    await tester.pumpAndSettle();
+    // 1. Первый экран — вход, а не выбор клуба: аккаунт один на всю сеть, и сперва игрока
+    // узнают.
+    expect(find.text('Выберите клуб'), findsNothing);
 
     // 2. Вход по коду из SMS — единственная дверь, и клуба она не называет.
     expect(find.text('Вход'), findsOneWidget);
@@ -87,6 +85,12 @@ void main() {
 
     await tester.enterText(find.byType(TextField).last, backend.smsCode);
     await tester.tap(find.widgetWithText(FilledButton, 'Войти'));
+    await tester.pumpAndSettle();
+
+    // Счёта нигде ещё нет, поэтому клуб выбирается на витрине. У приложения из магазина нет
+    // поддомена, из которого веб-версия брала организацию.
+    expect(find.text('Выберите клуб'), findsOneWidget);
+    await tester.tap(find.text(FakeBackend.clubName));
     await tester.pumpAndSettle();
 
     // 3. Главная клуба, который игрока ещё не знает: ни денег, ни истории — счёт откроется
@@ -197,8 +201,8 @@ void main() {
       isEmpty,
     );
 
-    // Клуб при этом остался выбранным: игрок вышел из аккаунта, а не сменил заведение.
-    expect(find.text(FakeBackend.clubName), findsOneWidget);
+    // Вход после выхода снова без клуба: игрока ещё не узнали.
+    expect(find.text(FakeBackend.clubName), findsNothing);
     expect(find.text('Выберите клуб'), findsNothing);
   });
 }

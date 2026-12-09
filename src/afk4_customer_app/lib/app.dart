@@ -187,7 +187,8 @@ class _CustomerAppState extends State<CustomerApp> {
   }
 }
 
-/// Решает, что показать при запуске: выбор клуба, вход или экран за ними.
+/// Решает, что показать при запуске. Порядок один: нет сессии — вход (без клуба: аккаунт один на
+/// всю сеть), есть сессия, но нет клуба — выбор клуба, дальше главная клуба.
 class _Root extends StatefulWidget {
   const _Root({
     required this.directory,
@@ -231,6 +232,10 @@ class _RootState extends State<_Root> {
 
   /// Игрок открыл витрину, чтобы перейти в другой клуб. Выбранный до этого никуда не делся.
   bool _pickingClub = false;
+
+  /// После входа выясняем, в какой клуб вести: пока список клубов игрока не пришёл, витрину
+  /// показывать рано — она мигнула бы перед тем, как единственный клуб откроется сам.
+  bool _openingClub = false;
 
   /// QR с монитора, отсканированный системной камерой, открывает приложение ссылкой
   /// `https://afk4.net/s/{код}` (спека оболочки, §5.4). Пришла до входа — ждёт его.
@@ -312,10 +317,13 @@ class _RootState extends State<_Root> {
     setState(() {
       _organization = organization;
       _session = session;
+      _openingClub = session != null && organization == null;
       _restoring = false;
     });
     _openPendingPcSignIn();
-    if (session != null) await _loadMe();
+    if (session == null) return;
+    // Клуб уже выбран — открываем его сразу, список клубов подтянется следом.
+    await (organization == null ? _chooseClubAfterSignIn() : _loadMe());
   }
 
   /// Кто вошёл и где у него счета. Ошибку не показываем: без этого списка приложение работает
@@ -340,6 +348,45 @@ class _RootState extends State<_Root> {
     setState(() => _session = next);
   }
 
+  /// Куда вести вошедшего. Клуб, в котором он был, остаётся, если счёт там у него есть; иначе
+  /// единственный клуб с его счётом открывается сам, а ноль или несколько отдают выбор игроку.
+  /// Не получилось узнать клубы игрока — остаёмся как были: без списка приложение работает,
+  /// просто не знает, где у человека деньги.
+  Future<void> _chooseClubAfterSignIn() async {
+    await _loadMe();
+    final clubs = _me?.clubs;
+    final current = _organization;
+    Organization? next = current;
+    if (clubs != null) {
+      final stays = current != null && clubs.any((c) => c.organizationId == current.organizationId);
+      next = stays
+          ? current
+          : clubs.length == 1
+          ? await _findClub(clubs.single.organizationId)
+          : null;
+    }
+    if (!mounted) return;
+    if (next == null) {
+      await widget.organizationStore.clear();
+      widget.api.organizationId = null;
+      if (mounted) setState(() => _organization = null);
+    } else if (!identical(next, current)) {
+      await _selectOrganization(next);
+    }
+    if (mounted) setState(() => _openingClub = false);
+  }
+
+  /// Клуб по номеру из каталога. Нет в каталоге или каталог не ответил — null: тогда игрок
+  /// выберет клуб на витрине, где та же беда покажется с кнопкой «повторить».
+  Future<Organization?> _findClub(String organizationId) async {
+    try {
+      final catalogue = await widget.directory.search();
+      return catalogue.where((club) => club.organizationId == organizationId).firstOrNull;
+    } on OrganizationDirectoryException {
+      return null;
+    }
+  }
+
   Future<void> _selectOrganization(Organization organization) async {
     await widget.organizationStore.write(organization);
     widget.api.organizationId = organization.organizationId;
@@ -357,9 +404,13 @@ class _RootState extends State<_Root> {
       await _push?.syncAfterSignIn();
     }
     if (!mounted) return;
-    setState(() => _session = session);
+    setState(() {
+      _session = session;
+      _pickingClub = false;
+      _openingClub = session != null;
+    });
     _openPendingPcSignIn();
-    if (session != null) await _loadMe();
+    if (session != null) await _chooseClubAfterSignIn();
   }
 
   /// Выход стирает и сессию, и сохранённые данные: устройство бывает общим, и следующий
@@ -376,6 +427,7 @@ class _RootState extends State<_Root> {
     setState(() {
       _session = null;
       _me = null;
+      _pickingClub = false;
     });
   }
 
@@ -386,13 +438,23 @@ class _RootState extends State<_Root> {
 
   @override
   Widget build(BuildContext context) {
-    if (_restoring) {
+    if (_restoring || _openingClub) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
+    final session = _session;
     // Цвет клуба сообщается наружу из одного места — из построения экрана: сюда сходятся и
     // восстановление при запуске, и выбор, и смена клуба, и не надо помнить про каждый путь.
-    widget.onOrganizationChanged(_organization);
+    // Вход клубу не принадлежит: пока игрока не узнали, приложение фирменного цвета.
+    widget.onOrganizationChanged(session == null ? null : _organization);
+
+    if (session == null) {
+      return SignInScreen(
+        api: widget.api,
+        onSignedIn: _onSignedIn,
+        onLocaleChanged: widget.onLocaleChanged,
+      );
+    }
 
     final organization = _organization;
     if (organization == null || _pickingClub) {
@@ -401,17 +463,6 @@ class _RootState extends State<_Root> {
         onSelected: _selectOrganization,
         myClubs: _me?.clubs ?? const [],
         selectedOrganizationId: organization?.organizationId,
-      );
-    }
-
-    final session = _session;
-    if (session == null) {
-      return SignInScreen(
-        organization: organization,
-        api: widget.api,
-        onSignedIn: _onSignedIn,
-        onChangeClub: _changeClub,
-        onLocaleChanged: widget.onLocaleChanged,
       );
     }
 

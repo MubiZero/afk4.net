@@ -85,7 +85,11 @@ class FakeBackend extends http.BaseClient {
 
     // Аккаунт один на всю сеть, поэтому клуб называется на каждом запросе. Сервер, который
     // молча подставит клуб за клиента, показал бы игроку чужой кошелёк.
-    if (path.startsWith('/api/me') && headers['X-AFK4-Organization'] != organizationId) {
+    // Кроме «кто я и где у меня счета»: он про человека, клуб ему не нужен, и приложение
+    // спрашивает его сразу после входа, до выбора клуба.
+    if (path.startsWith('/api/me') &&
+        path != '/api/me' &&
+        headers['X-AFK4-Organization'] != organizationId) {
       return ('{"error":"club_not_selected"}', 409);
     }
 

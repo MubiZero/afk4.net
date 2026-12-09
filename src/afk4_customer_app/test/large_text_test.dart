@@ -20,7 +20,6 @@ import 'package:afk4_customer_app/organization/club_picker_screen.dart';
 import 'package:afk4_customer_app/organization/organization.dart';
 import 'package:afk4_customer_app/organization/organization_directory.dart';
 import 'package:afk4_customer_app/packages/packages_screen.dart';
-import 'package:afk4_customer_app/phone/phone_verification_sheet.dart';
 import 'package:afk4_customer_app/play/pc_sign_in_screen.dart';
 import 'package:afk4_customer_app/play/start_session_screen.dart';
 import 'package:afk4_customer_app/profile/pin_sheet.dart';
@@ -486,15 +485,7 @@ void main() {
     'главная без сессии': () => _phone(_shell()),
     'главная с сессией': () => _phone(_shell(session: true)),
     'витрина клубов': () => _phone(ClubPickerScreen(directory: _Directory(), onSelected: (_) {})),
-    'вход': () => _phone(
-      SignInScreen(
-        organization: _club,
-        api: _api(),
-        onSignedIn: () {},
-        onChangeClub: () {},
-        onLocaleChanged: (_) {},
-      ),
-    ),
+    'вход': () => _phone(SignInScreen(api: _api(), onSignedIn: () {}, onLocaleChanged: (_) {})),
     'сесть за ПК': () => _phone(PcSignInScreen(api: _api(), enableCamera: false, branchId: 'b1')),
     'шаг тарифа': () => _phone(
       StartSessionScreen(api: _api(), branchId: 'b1', seatingCode: '482913', pinSet: false),
@@ -518,7 +509,6 @@ void main() {
         ExtendSessionSheet(api: _api(session: true), sessionId: 's1', onTopUp: () {}),
     'новая бронь': (_) => NewReservationSheet(api: _api(), clock: () => _now),
     'ПИН-код': (_) => PinSheet(api: _api(), pinSet: false),
-    'подтверждение номера': (_) => PhoneVerificationSheet(api: _api()),
     'оценка визита': (_) => ReviewSheet(
       api: _api(),
       visit: PendingClubReviewDto.fromJson({

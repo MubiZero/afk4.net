@@ -7,15 +7,9 @@ import 'package:http/http.dart' as http;
 import 'package:afk4_customer_app/api/player_api_client.dart';
 import 'package:afk4_customer_app/auth/sign_in_screen.dart';
 import 'package:afk4_customer_app/l10n/localization_setup.dart';
-import 'package:afk4_customer_app/organization/organization.dart';
+import 'package:afk4_customer_app/theme/brand_mark.dart';
 
 import 'support/fake_http.dart';
-
-const _club = Organization(
-  organizationId: '11111111-1111-1111-1111-111111111111',
-  slug: 'cyberx',
-  name: 'CyberX',
-);
 
 /// Сессия давнего игрока: имя и язык у него уже спрошены.
 String _sessionJson({bool profileCompleted = true, String? organizationId}) => jsonEncode({
@@ -37,19 +31,12 @@ const String _codeSent = '{"expiresInSeconds":300,"resendAfterSeconds":60}';
 Widget harness(
   PlayerApiClient api, {
   VoidCallback? onSignedIn,
-  VoidCallback? onChangeClub,
   ValueChanged<Locale>? onLocaleChanged,
 }) => MaterialApp(
   locale: const Locale('ru'),
   localizationsDelegates: appLocalizationsDelegates,
   supportedLocales: appSupportedLocales,
-  home: SignInScreen(
-    organization: _club,
-    api: api,
-    onSignedIn: onSignedIn ?? () {},
-    onChangeClub: onChangeClub ?? () {},
-    onLocaleChanged: onLocaleChanged,
-  ),
+  home: SignInScreen(api: api, onSignedIn: onSignedIn ?? () {}, onLocaleChanged: onLocaleChanged),
 );
 
 PlayerApiClient clientWith(http.Client inner) =>
@@ -148,7 +135,7 @@ void main() {
     final inner = FakeHttpClient(
       (request) => switch (request.url.path) {
         '/api/public/register/start' => (_codeSent, 200),
-        _ => (_sessionJson(organizationId: _club.organizationId), 200),
+        _ => (_sessionJson(organizationId: '11111111-1111-1111-1111-111111111111'), 200),
       },
     );
     await tester.pumpWidget(harness(clientWith(inner), onSignedIn: () => signedIn = true));
@@ -225,12 +212,6 @@ void main() {
     expect(find.text('Вход в аккаунт закрыт. Обратитесь в клуб.'), findsOneWidget);
   });
 
-  testWidgets('показывает клуб, в который входим', (tester) async {
-    await tester.pumpWidget(harness(clientWith(FakeHttpClient((_) => (_codeSent, 200)))));
-
-    expect(find.text('CyberX'), findsOneWidget);
-  });
-
   testWidgets('номер с лишними пробелами обрезается — иначе сервер его не узнает', (tester) async {
     final inner = FakeHttpClient((_) => (_codeSent, 200));
     await tester.pumpWidget(harness(clientWith(inner)));
@@ -273,19 +254,13 @@ void main() {
     expect(calls, 1);
   });
 
-  testWidgets('«сменить клуб» доступен со входа — иначе ошибся клубом и заперт', (tester) async {
-    var changed = false;
-    await tester.pumpWidget(
-      harness(
-        clientWith(FakeHttpClient((_) => (_codeSent, 200))),
-        onChangeClub: () => changed = true,
-      ),
-    );
+  // Игрок, которого ещё не узнали, не может быть «в клубе»: выбор клуба идёт после входа.
+  testWidgets('вход под нейтральной шапкой, без названия клуба и выбора клуба', (tester) async {
+    await tester.pumpWidget(harness(clientWith(FakeHttpClient((_) => (_codeSent, 200)))));
 
-    await tester.tap(find.text('Выбрать другой клуб'));
-    await tester.pump();
-
-    expect(changed, isTrue);
+    expect(find.text('Вход'), findsOneWidget);
+    expect(find.byType(BrandMark), findsOneWidget);
+    expect(find.text('Выбрать другой клуб'), findsNothing);
   });
 
   /// Язык предлагался только на третьем шаге, после кода из SMS: таджикоязычный игрок с русским

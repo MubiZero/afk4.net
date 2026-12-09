@@ -73,8 +73,6 @@ Brightness _shown(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(Scaffold).first)).brightness;
 
 Future<void> _signIn(WidgetTester tester) async {
-  await tester.tap(find.text('CyberX'));
-  await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextField).first, '+992900000000');
   await tester.tap(find.byType(FilledButton));
   await tester.pumpAndSettle();
@@ -204,9 +202,6 @@ void main() {
       const guideline = _ContrastExceptLogotype();
 
       await tester.pumpWidget(_app());
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('CyberX'));
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField).first, '+992900000000');

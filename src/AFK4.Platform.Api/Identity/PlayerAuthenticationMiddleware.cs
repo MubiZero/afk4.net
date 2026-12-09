@@ -8,8 +8,8 @@ namespace AFK4.Platform.Api.Identity;
 /// Токен теперь выдаётся человеку, а не клубному счёту, поэтому «текущий клуб» приходится
 /// определять на каждом запросе. Порядок ниже — это и вся совместимость: клиент, который про
 /// выбор клуба ничего не знает, продолжает попадать в клуб, закреплённый за токеном при входе.
-/// Токены, выданные до перехода, продолжают работать до своего срока — иначе выкат разлогинил бы
-/// всех игроков разом.
+/// Других токенов игрока нет: клубный вход убран, старые токены из клубных таблиц отказывают как
+/// любой незнакомый.
 /// </summary>
 public sealed class PlayerAuthenticationMiddleware(RequestDelegate next)
 {
@@ -38,7 +38,6 @@ public sealed class PlayerAuthenticationMiddleware(RequestDelegate next)
 
     public async Task InvokeAsync(
         HttpContext httpContext,
-        OpaquePlayerTokenService tokenService,
         OpaquePlatformPersonTokenService personTokenService,
         EfPlayerClubAccountResolver clubAccountResolver,
         PlayerContextAccessor playerContextAccessor,
@@ -60,8 +59,6 @@ public sealed class PlayerAuthenticationMiddleware(RequestDelegate next)
         var person = await personTokenService.ValidateAsync(token, httpContext.RequestAborted);
         if (person is null)
         {
-            // Токен, выданный до перехода: он по-прежнему знает и счёт, и клуб.
-            playerContextAccessor.Current = await tokenService.ValidateAsync(token, httpContext.RequestAborted);
             await next(httpContext);
             return;
         }
