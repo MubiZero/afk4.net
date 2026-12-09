@@ -69,8 +69,6 @@ class ReservationsScreen extends StatefulWidget {
   /// открывается счёт, и сервер не гадает, в каком зале его завести.
   final BranchChoice branch;
 
-  /// Номер подтвердили прямо из гейта — оболочке пора считать игрока подтверждённым.
-
   /// Бронь состоялась в клубе, где счёта не было, — оболочке пора перечитать клубы.
   final Future<void> Function()? onAccountOpened;
 
