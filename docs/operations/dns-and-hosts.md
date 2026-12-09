@@ -44,7 +44,7 @@ Coolify для приложений и Stalwart для почты,: у кажд�
 | `platform.afk4.net` | Platform Control, прод | `afk4-platform-control-prod` |
 | `api.staging.afk4.net` | Platform API, staging | `afk4-platform-api-staging` |
 | `platform.staging.afk4.net` | Platform Control, staging | `afk4-platform-control-staging` |
-| `updates.afk4.net` | хранилище пакетов обновлений (MinIO) | сервис `afk4-update-artifacts-staging` |
+| `updates.afk4.net` | хранилище пакетов обновлений (MinIO) | сервис `afk4-minio` |
 | `updates-console.afk4.net` | консоль MinIO | тот же сервис |
 | `mail.mubi.dev` | почта | сервис `mail-mubi-dev` (Stalwart) |
 
@@ -84,8 +84,8 @@ wildcard-сертификата не требуется.
 - `VITE_PLATFORM_API_BASE_URL` у Platform Control: **переменная времени сборки**: без
   пересборки панель продолжает ходить на старый адрес, даже когда открывается по новому;
 - переменные репозитория GitHub: `AFK4_STAGING_PLATFORM_BASE_URL`,
-  `AFK4_ALLOWED_PLATFORM_BASE_URLS`, `AFK4_STAGING_MINIO_ENDPOINT`,
-  `AFK4_STAGING_UPDATE_PUBLIC_BASE_URI`;
+  `AFK4_ALLOWED_PLATFORM_BASE_URLS`, `AFK4_UPDATE_ARTIFACTS_S3_ENDPOINT`,
+  `AFK4_UPDATE_PUBLIC_BASE_URI`;
 - значения по умолчанию в клиентах: `SetupWizardApiClient`, `PlayerShellOptions`: мастер
   установки и оболочка игрока зашивают адрес платформы как запасной;
 - рунбуки, шаблон переменных и монитор доступности.

@@ -736,8 +736,8 @@ public sealed class ClientReleaseAutomationTests : IDisposable
         Assert.Contains("afk4-agent-$env:AFK4_PACKAGE_VERSION-internal.msi", workflow, StringComparison.Ordinal);
         Assert.Contains("afk4-player-shell-$env:AFK4_PACKAGE_VERSION-internal.msi", workflow, StringComparison.Ordinal);
         Assert.DoesNotContain("scripts/publish-staging-bootstrapper.ps1", workflow, StringComparison.Ordinal);
-        Assert.DoesNotContain("LeaseSigningPublicKeyPath deploy/coolify/staging-session-signing-public.pem", workflow, StringComparison.Ordinal);
-        Assert.DoesNotContain("UpdateSigningPublicKeyPath deploy/coolify/staging-update-signing-public.pem", workflow, StringComparison.Ordinal);
+        Assert.DoesNotContain("LeaseSigningPublicKeyPath deploy/coolify/production-session-signing-public.pem", workflow, StringComparison.Ordinal);
+        Assert.DoesNotContain("UpdateSigningPublicKeyPath deploy/coolify/update-signing-public.pem", workflow, StringComparison.Ordinal);
         Assert.DoesNotContain("afk4-gaming-pc-$env:AFK4_PACKAGE_VERSION-internal.msi", workflow, StringComparison.Ordinal);
         Assert.DoesNotContain("afk4-gaming-pc-setup-$env:AFK4_PACKAGE_VERSION-internal.exe", workflow, StringComparison.Ordinal);
         Assert.DoesNotContain("$env:GITHUB_RUN_NUMBER-ci", workflow, StringComparison.Ordinal);
@@ -811,9 +811,9 @@ public sealed class ClientReleaseAutomationTests : IDisposable
         Assert.Contains("- \"src/AFK4.Platform.Api/**\"", workflow, StringComparison.Ordinal);
         Assert.Contains("- \"src/AFK4.Shared.Contracts/**\"", workflow, StringComparison.Ordinal);
 
-        // Ручное подтверждение убрано намеренно: миграции применяет pre-deployment command
-        // контейнера, а блокирующий гард ровно один раз оставил staging на старой сборке
-        // на две недели — про ручной шаг забыли, а падение выглядело как здоровый сервис.
+        // Ручное подтверждение убрано намеренно: миграции применяет сам сервер при старте, а
+        // блокирующий гард однажды оставил staging на старой сборке на две недели: про ручной шаг
+        // забыли, а падение выглядело как здоровый сервис.
         Assert.Contains("Report EF migrations in this deploy", workflow, StringComparison.Ordinal);
         Assert.Contains("git diff --name-only \"$before...$head\"", workflow, StringComparison.Ordinal);
         Assert.Contains("src/AFK4.Platform.Api/Data/Migrations/", workflow, StringComparison.Ordinal);
@@ -1279,8 +1279,8 @@ public sealed class ClientReleaseAutomationTests : IDisposable
             "-S3Bucket", "afk4-updates-staging",
             "-S3KeyPrefix", "client",
             "-OrganizationAdminStableAliasObjectKey", "organization-admin/internal/latest/afk4-organization-admin-internal.msi",
-            "-S3AccessKeyEnvVar", "AFK4_STAGING_MINIO_ACCESS_KEY",
-            "-S3SecretKeyEnvVar", "AFK4_STAGING_MINIO_SECRET_KEY",
+            "-S3AccessKeyEnvVar", "AFK4_UPDATE_ARTIFACTS_S3_ACCESS_KEY",
+            "-S3SecretKeyEnvVar", "AFK4_UPDATE_ARTIFACTS_S3_SECRET_KEY",
             "-PublicBaseUri", "https://updates.afk4.test/afk4-updates-staging/",
             "-SigningKeyEnvVar", "AFK4_UPDATE_SIGNING_PRIVATE_KEY",
             "-ReleaseNotes", "Internal MSI release.",
@@ -1293,8 +1293,8 @@ public sealed class ClientReleaseAutomationTests : IDisposable
         Assert.All(dotnetInvocations, invocation => Assert.Contains("--s3-endpoint|https://updates.afk4.test/", invocation, StringComparison.Ordinal));
         Assert.All(dotnetInvocations, invocation => Assert.Contains("--s3-bucket|afk4-updates-staging", invocation, StringComparison.Ordinal));
         Assert.All(dotnetInvocations, invocation => Assert.Contains("--s3-key-prefix|client", invocation, StringComparison.Ordinal));
-        Assert.All(dotnetInvocations, invocation => Assert.Contains("--s3-access-key-env-var|AFK4_STAGING_MINIO_ACCESS_KEY", invocation, StringComparison.Ordinal));
-        Assert.All(dotnetInvocations, invocation => Assert.Contains("--s3-secret-key-env-var|AFK4_STAGING_MINIO_SECRET_KEY", invocation, StringComparison.Ordinal));
+        Assert.All(dotnetInvocations, invocation => Assert.Contains("--s3-access-key-env-var|AFK4_UPDATE_ARTIFACTS_S3_ACCESS_KEY", invocation, StringComparison.Ordinal));
+        Assert.All(dotnetInvocations, invocation => Assert.Contains("--s3-secret-key-env-var|AFK4_UPDATE_ARTIFACTS_S3_SECRET_KEY", invocation, StringComparison.Ordinal));
         Assert.All(dotnetInvocations, invocation => Assert.Contains("--public-base-uri|https://updates.afk4.test/afk4-updates-staging/", invocation, StringComparison.Ordinal));
         var organizationAdminInvocation = Assert.Single(dotnetInvocations, invocation => invocation.Contains("--component|organization-admin", StringComparison.Ordinal));
         Assert.Contains("--s3-stable-alias-object-key|organization-admin/internal/latest/afk4-organization-admin-internal.msi", organizationAdminInvocation, StringComparison.Ordinal);

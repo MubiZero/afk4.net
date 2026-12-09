@@ -7,12 +7,14 @@
 | API | `https://api.afk4.net`, Coolify `afk4-platform-api-prod` | `https://api.staging.afk4.net`, `afk4-platform-api-staging` |
 | Platform Control | `https://platform.afk4.net`, `afk4-platform-control-prod` | `https://platform.staging.afk4.net`, `afk4-platform-control-staging` |
 | База | `afk4-postgres-prod`, ежечасный бэкап в R2 (`postgres-backup-restore.md`) | `afk4-postgres-staging`, без бэкапа |
+| Медиа | бакет `afk4-media-staging` (имя историческое) | бакет `afk4-staging-media` |
+| `ASPNETCORE_ENVIRONMENT` | `Production`: адреса разработчика в CORS выключены | `Staging` |
 | Код | ветка `production` | ветка `main` |
 | Выкладка | тег `vГГГГ.ММ.ДД`, утром в 06:00 по Душанбе | каждый мерж в `main` |
 
 Прод остался на прежних адресах, поэтому клиенты (агент, оболочка ПК, мастер установки, приложение игрока, сайт)
-перенастраивать не пришлось. Обе среды живут на одном сервере Coolify. `ASPNETCORE_ENVIRONMENT` у обеих `Staging`:
-`Production` отключает адреса разработчика в CORS, это отдельное решение.
+перенастраивать не пришлось. Обе среды живут на одном сервере Coolify и делят хранилище `afk4-minio`
+(`updates.afk4.net`): у каждой свой бакет медиа и свой ключ к нему, пакеты обновлений общие.
 
 ## Выпустить релиз
 
@@ -35,25 +37,22 @@
 
 Staging получает те же переменные, что прод, кроме:
 
-- своих адресов, базы и `Secrets__EncryptionKeyBase64`;
+- своих адресов, базы, `Secrets__EncryptionKeyBase64` и ключа подписи сессий `Sessions__SigningPrivateKeyPem` (агент
+  получает публичную половину от своего API при регистрации, отдельной сборки клиентов не нужно);
+- своего бакета медиа и ключа с доступом только к нему: уборщик осиротевших файлов стирает всё, чего нет в его базе, и
+  на общем бакете стёр бы картинки прода;
 - платежей (`DcGate__*`): вебхук банка у прода один;
-- Telegram (`Telegram__*`, `Contact__*`): один бот не обслуживает два сервера;
-- медиа (`Media__*`): уборщик осиротевших файлов staging стёр бы картинки прода, общий бакет недопустим.
+- Telegram (`Telegram__*`, `Contact__*`): один токен бота не обслуживает два сервера. Включить на staging: завести
+  отдельного бота у BotFather и задать его токен.
 
-Ключ подписи сессий (`Sessions__SigningPrivateKeyPem`) у сред общий: агент проверяет аренду публичным ключом, вшитым в
-пакет, и отдельный ключ потребовал бы отдельной сборки клиентов под staging. SMS, пуши и почта на staging настоящие.
+SMS, пуши и почта на staging настоящие.
 
 ## Переменные GitHub
 
-| Переменная | Значение |
+| Имя | Что это |
 |---|---|
-| `COOLIFY_STAGING_APP_UUID` | API staging |
-| `AFK4_STAGING_PLATFORM_BASE_URL` | `https://api.staging.afk4.net` |
-| `COOLIFY_PRODUCTION_APP_UUID` | API прода |
-| `COOLIFY_PRODUCTION_CONTROL_APP_UUID` | Platform Control прода |
-| `AFK4_PRODUCTION_PLATFORM_BASE_URL` | `https://api.afk4.net` |
-
-Выпуск клиентских пакетов (`client-packages.yml`, `package-smoke.yml`) по-прежнему зовёт свои переменные
-`AFK4_STAGING_ORGANIZATION_ID`, `AFK4_STAGING_MINIO_*`, `AFK4_STAGING_UPDATE_PUBLIC_BASE_URI`: исторически они
-указывают на прод (организацию, бакет обновлений `afk4-updates-staging` и адрес `updates.afk4.net`). Переименовать их:
-отдельная правка.
+| `COOLIFY_STAGING_APP_UUID`, `AFK4_STAGING_PLATFORM_BASE_URL` | API staging и его адрес |
+| `COOLIFY_PRODUCTION_APP_UUID`, `COOLIFY_PRODUCTION_CONTROL_APP_UUID`, `AFK4_PRODUCTION_PLATFORM_BASE_URL` | API и Platform Control прода, адрес API |
+| `AFK4_PRODUCTION_ORGANIZATION_ID`, `AFK4_PRODUCTION_BRANCH_ID` | организация и филиал прода, на которых `package-smoke.yml` проверяет Панель |
+| `AFK4_UPDATE_ARTIFACTS_S3_ENDPOINT`, `AFK4_UPDATE_ARTIFACTS_S3_BUCKET`, `AFK4_UPDATE_PUBLIC_BASE_URI` | хранилище пакетов обновлений |
+| секреты `AFK4_UPDATE_ARTIFACTS_S3_ACCESS_KEY`, `AFK4_UPDATE_ARTIFACTS_S3_SECRET_KEY` | ключ MinIO `afk4-ci-updates`: только бакет обновлений, не root |

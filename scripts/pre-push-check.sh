@@ -34,7 +34,7 @@ if [ -n "$run_dotnet" ]; then
   echo "pre-push: сборка Windows-фильтра и наборы, закрепляющие workflow и доки"
   dotnet build AFK4.Windows.slnf --nologo -v q -p:EnableWindowsTargeting=true -p:NuGetAudit=false || fail "сборка не прошла"
   for project in tests/AFK4.Agent.Service.Tests tests/AFK4.SetupWizard.Tests; do
-    scripts/run-dotnet-tests.sh "$project" || fail "тесты $project не прошли"
+    scripts/run-dotnet-tests.sh --no-build "$project" || fail "тесты $project не прошли"
   done
 fi
 

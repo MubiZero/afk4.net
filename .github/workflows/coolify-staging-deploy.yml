@@ -78,8 +78,8 @@ jobs:
         if: steps.head.outputs.current == 'true'
         shell: pwsh
         run: |
-          # Миграции применяет сам сервер: pre-deployment command контейнера запускает
-          # `dotnet AFK4.Platform.Api.dll --migrate` до старта новой версии. Раньше здесь стоял
+          # Миграции применяет сам сервер при старте новой версии (Database__ApplyMigrationsOnStartup).
+          # Раньше здесь стоял
           # блокирующий гард с ручным подтверждением — и staging две недели простоял на старой
           # сборке, потому что про ручной шаг просто забыли, а падение выглядело как здоровый
           # сервис (Coolify откатывался на предыдущий контейнер).
@@ -96,7 +96,7 @@ jobs:
           $migrations = @($changed | Where-Object { $_.StartsWith($migrationPrefix, [System.StringComparison]::OrdinalIgnoreCase) })
 
           if ($migrations.Count -gt 0) {
-            Write-Host "Deploy carries EF migrations; they are applied by the pre-deployment command:"
+            Write-Host "Deploy carries EF migrations; the server applies them on startup:"
             $migrations | ForEach-Object { Write-Host " - $_" }
           } else {
             Write-Host "No EF migration changes in this deploy."
