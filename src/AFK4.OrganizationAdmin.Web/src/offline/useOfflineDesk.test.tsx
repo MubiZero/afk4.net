@@ -34,7 +34,12 @@ function fakeClient(overrides: Partial<OfflineDeskClient> = {}) {
     sendLease: mock(async () => ({ accepted: true, reason: null, isLocked: false, activeSessionId: null, leaseExpiresAtUtc: null })),
     append: mock(async (record: OfflineJournalRecord) => { journal.push(record); return { appended: true }; }),
     read: mock(async () => [...journal]),
-    acknowledge: mock(async () => ({ remaining: 0 })),
+    // Как хост: подтверждённые сервером записи уходят из журнала на диске.
+    acknowledge: mock(async (ids: string[]) => {
+      const keep = journal.filter((record) => !ids.includes(record.id));
+      journal.splice(0, journal.length, ...keep);
+      return { remaining: journal.length };
+    }),
     ...overrides
   } as unknown as OfflineDeskClient;
   return { client, journal };
@@ -182,6 +187,39 @@ describe('касса без связи', () => {
     fireEvent.click(screen.getByRole('button', { name: /Точно закрыть/ }));
 
     await waitFor(() => expect(closeShift).toHaveBeenCalledWith(15050, ''));
+  });
+
+  // Приёмка 10.12.2026: касса вернулась на онлайн-экран раньше, чем дослался журнал, и показывала деньги
+  // старой смены. После досылки syncedCount растёт, и касса перечитывает смену.
+  it('связь вернулась: журнал уходит на сервер, подтверждённое убирается, экраны узнают о досылке', async () => {
+    writeOfflineDeskCache('branch-a', { tariffs: [tariff], shiftId: 'shift-1', cachedAtMs: Date.now() });
+    const { client } = fakeClient();
+    const originalFetch = globalThis.fetch;
+    const uploaded: string[] = [];
+    globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/offline-journal')) {
+        const body = JSON.parse(String(init?.body)) as { records: { id: string }[] };
+        uploaded.push(...body.records.map((record) => record.id));
+        return new Response(JSON.stringify({ results: body.records.map((record) => ({ id: record.id, status: 'applied', code: null })) }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response('{}', { status: 503, headers: { 'Content-Type': 'application/json' } });
+    }) as unknown as typeof fetch;
+    try {
+      const { result, rerender } = renderHook(({ isOffline }) => useOfflineDesk({ backend, isOffline, canSeat: true, client }),
+        { wrapper, initialProps: { isOffline: true } });
+      await waitFor(() => expect(result.current.ready).toBe(true));
+      await act(() => result.current.seatGuest(seat, tariff, 60));
+      expect(result.current.syncedCount).toBe(0);
+
+      rerender({ isOffline: false });
+
+      await waitFor(() => expect(result.current.syncedCount).toBe(1));
+      expect(uploaded).toHaveLength(1);
+      expect(client.acknowledge).toHaveBeenCalledWith(uploaded);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 
   it('со связью карточка ничего не добавляет', () => {

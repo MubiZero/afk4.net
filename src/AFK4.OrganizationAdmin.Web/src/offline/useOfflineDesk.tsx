@@ -35,6 +35,8 @@ export interface OfflineDesk {
   isOffline: boolean;
   sessionsBySeat: Map<string, OfflineSession>;
   pendingCount: number;
+  /** Растёт после каждой досылки журнала: экраны, прочитавшие смену до неё, перечитывают. */
+  syncedCount: number;
   tariffsNow: TariffOptionDto[];
   seatGuest: (seat: SeatSummary, tariff: TariffOptionDto, minutes: number) => Promise<void>;
   extend: (session: OfflineSession, minutes: number) => Promise<void>;
@@ -103,6 +105,7 @@ export function useOfflineDesk({
   const [, setTick] = useState(0);
   // Журнал досылается — кэш перечитывается: смена, закрытая или открытая без связи, теперь на сервере.
   const [cacheNonce, setCacheNonce] = useState(0);
+  const [syncedCount, setSyncedCount] = useState(0);
   const syncing = useRef(false);
   const registeredFor = useRef<string | null>(null);
   const refreshCache = useRef<(() => Promise<void>) | null>(null);
@@ -191,6 +194,7 @@ export function useOfflineDesk({
         const applied = response.results.length - rejected;
         if (applied > 0) toast.success(t('op.offline.synced', { count: applied }));
         if (rejected > 0) toast.error(t('op.offline.syncRejected', { count: rejected }));
+        if (applied > 0) setSyncedCount((value) => value + 1);
         await reload();
         setCacheNonce((value) => value + 1);
       } catch {
@@ -316,6 +320,7 @@ export function useOfflineDesk({
     isOffline,
     sessionsBySeat,
     pendingCount: records.length,
+    syncedCount,
     tariffsNow,
     seatGuest,
     extend,
