@@ -309,30 +309,6 @@ class PlayerApiClient {
     );
   }
 
-  /// Просит прислать код на номер. Ошибки различимы по коду состояния: 400 — номер не похож
-  /// на номер, 429 — рано или слишком часто, 502 — SMS не ушла.
-  Future<PlayerCodeSignInStartedResponse> startPhoneVerification(String phone) async => _parse(
-    await sendJson(
-      'POST',
-      '/api/me/phone/start-verification',
-      PlayerPhoneStartVerificationRequest(phone: phone).toJson(),
-    ),
-    PlayerCodeSignInStartedResponse.fromJson,
-  );
-
-  /// Подтверждает номер кодом. 400 — код неверен, 410 — устарел или его нет, 409 — номер уже
-  /// занят другим игроком клуба.
-  Future<String> confirmPhone(String code) async {
-    final body = await sendJson(
-      'POST',
-      '/api/me/phone/confirm',
-      PlayerPhoneConfirmRequest(code: code).toJson(),
-    );
-    final phone = body['phone'];
-    if (phone is! String) throw const PlayerApiException(null, 'malformed-body');
-    return phone;
-  }
-
   Future<List<PlayerReservationDto>> getReservations() async {
     final list = await getJsonList('/api/me/reservations');
     return list.map((item) => _parse(item, PlayerReservationDto.fromJson)).toList();

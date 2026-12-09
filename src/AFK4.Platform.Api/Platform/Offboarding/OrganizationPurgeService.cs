@@ -187,6 +187,8 @@ public sealed class OrganizationPurgeService(PlatformDbContext dbContext, TimePr
     {
         await DeleteAsync(dbContext.LedgerEntries.Where(row => row.OrganizationId == organizationId), cancellationToken);
         await DeleteAsync(dbContext.PlayerPackages.Where(row => row.OrganizationId == organizationId), cancellationToken);
+        // Клубный вход не читается, но таблицы ещё живы и хранят хеши паролей и токенов клуба:
+        // стираем их вместе с организацией, пока следующий релиз их не удалил.
         await DeleteAsync(dbContext.PlayerAccessTokens.Where(row => row.OrganizationId == organizationId), cancellationToken);
         await DeleteAsync(dbContext.PlayerRefreshTokens.Where(row => row.OrganizationId == organizationId), cancellationToken);
         await DeleteAsync(dbContext.PlayerCredentials.Where(row => row.OrganizationId == organizationId), cancellationToken);

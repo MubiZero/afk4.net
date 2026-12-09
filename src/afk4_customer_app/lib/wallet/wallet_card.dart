@@ -7,7 +7,6 @@ import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
 import '../theme/app_theme.dart';
-import '../phone/verify_phone_gate.dart';
 import 'top_up_sheet.dart';
 import '../shell/app_sheet.dart';
 import '../shell/actions.dart';
@@ -27,7 +26,6 @@ class WalletCard extends StatefulWidget {
     required this.debtBalance,
     required this.phoneVerified,
     required this.features,
-    this.onPhoneVerified,
     this.onToppedUp,
   });
 
@@ -44,10 +42,6 @@ class WalletCard extends StatefulWidget {
   /// карточка прячет кнопку для удобства, а право на запись всё равно проверяет сервер.
   /// Спрятать её из-за сетевого сбоя значит соврать игроку, что возможности нет.
   final List<String>? features;
-
-  /// Номер подтверждён — экрану выше нужно перечитать себя: подтверждение открывает
-  /// пополнение и брони сразу, без повторного входа.
-  final VoidCallback? onPhoneVerified;
 
   /// Заявка на пополнение ушла. Ею открывается счёт в клубе, где его ещё не было, — и об
   /// этом надо сказать наверх, иначе приложение продолжит считать клуб чужим.
@@ -299,14 +293,8 @@ class _WalletCardState extends State<WalletCard> {
             if (_topUpEnabled) ...[
               const SizedBox(height: Space.s4),
               if (widget.phoneVerified)
-                PrimaryButton(action: AppAction(l.customerWalletTopUp, _openTopUp, icon: Icons.add))
-              else
-                // Гейт перестал быть тупиком: раньше он отправлял к администратору клуба,
-                // у которого возможности подтвердить номер тоже не было.
-                VerifyPhoneGate(
-                  api: widget.api,
-                  explanation: l.customerWalletGate,
-                  onVerified: widget.onPhoneVerified,
+                PrimaryButton(
+                  action: AppAction(l.customerWalletTopUp, _openTopUp, icon: Icons.add),
                 ),
             ],
           ],

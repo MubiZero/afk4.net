@@ -129,6 +129,64 @@ public sealed class PlayerAuthenticationContextTests
     }
 
     /// <summary>
+    /// Клубного входа больше нет: пара токенов из старых таблиц ничего не открывает, а продлить
+    /// её нельзя. Отказ такой же, как у любого чужого токена: 401 без тела, не 500.
+    /// </summary>
+    [Fact]
+    public async Task TokensFromTheOldClubLogin_AreRefused_NotRefreshedAndNotAccepted()
+    {
+        await using var factory = new PlatformApiFactory();
+        var person = await PlatformPersonTestData.AddPersonAsync(factory, "+992900000220");
+        var club = await PlatformPersonTestData.AddClubAsync(factory, person.PlatformPersonId);
+        var (accessToken, refreshToken) = await AddOldClubTokensAsync(factory, club);
+        using var client = factory.CreateClient();
+
+        var refresh = await client.PostAsJsonAsync(
+            "/api/public/player/refresh", new PlayerRefreshRequest(refreshToken));
+        Assert.Equal(HttpStatusCode.Unauthorized, refresh.StatusCode);
+        Assert.Equal(string.Empty, await refresh.Content.ReadAsStringAsync());
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        var me = await client.GetAsync("/api/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, me.StatusCode);
+        Assert.Equal(string.Empty, await me.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/me/profile")).StatusCode);
+    }
+
+    private static async Task<(string AccessToken, string RefreshToken)> AddOldClubTokensAsync(
+        PlatformApiFactory factory, PlayerAccountEntity account)
+    {
+        var accessTokenId = Guid.NewGuid();
+        var accessToken = $"{accessTokenId:N}.{Convert.ToHexString(RandomNumberGenerator.GetBytes(32))}";
+        var refreshTokenId = Guid.NewGuid();
+        var refreshToken = $"{refreshTokenId:N}.{Convert.ToHexString(RandomNumberGenerator.GetBytes(32))}";
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var now = DateTimeOffset.UtcNow;
+        db.PlayerAccessTokens.Add(new PlayerAccessTokenEntity
+        {
+            PlayerAccessTokenId = accessTokenId,
+            PlayerAccountId = account.PlayerAccountId,
+            OrganizationId = account.OrganizationId,
+            TokenHash = SHA256.HashData(Encoding.UTF8.GetBytes(accessToken)),
+            CreatedAtUtc = now,
+            ExpiresAtUtc = now.AddHours(1),
+        });
+        db.PlayerRefreshTokens.Add(new PlayerRefreshTokenEntity
+        {
+            PlayerRefreshTokenId = refreshTokenId,
+            PlayerAccountId = account.PlayerAccountId,
+            OrganizationId = account.OrganizationId,
+            TokenHash = SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken)),
+            CreatedAtUtc = now,
+            ExpiresAtUtc = now.AddDays(30),
+        });
+        await db.SaveChangesAsync();
+        return (accessToken, refreshToken);
+    }
+
+    /// <summary>
     /// Язык принадлежит человеку: сменил его в одном клубе, и он тот же в любом другом и в
     /// <c>/api/me</c>. Согласие на рекламу остаётся клубным: это согласие конкретному клубу.
     /// </summary>

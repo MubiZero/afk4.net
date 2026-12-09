@@ -205,17 +205,10 @@ internal static class AuthEndpoints
         app.MapPost("/api/public/player/refresh", async (
             PlayerRefreshRequest request,
             OpaquePlatformPersonTokenService personTokenService,
-            OpaquePlayerTokenService tokenService,
             CancellationToken cancellationToken) =>
         {
             var session = await personTokenService.RefreshAsync(request.RefreshToken, cancellationToken);
-            if (session is not null)
-            {
-                return Results.Ok(session);
-            }
-
-            var legacy = await tokenService.RefreshAsync(request, cancellationToken);
-            return legacy is null ? Results.Unauthorized() : Results.Ok(legacy);
+            return session is null ? Results.Unauthorized() : Results.Ok(session);
         }).RequireRateLimiting("player-session");
 
         // Телефон бывает общим, а планшет на стойке — тем более: выход обязан гасить токены на

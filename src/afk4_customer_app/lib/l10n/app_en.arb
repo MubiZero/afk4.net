@@ -615,7 +615,6 @@
   },
   "customerPhoneCode": "Code from the SMS",
   "customerPhoneConfirming": "Checking…",
-  "customerPhoneDone": "Number confirmed",
   "customerPhoneErrCodeLeft": "Wrong code. {attempts, plural, one {{attempts} attempt left} other {{attempts} attempts left}}",
   "@customerPhoneErrCodeLeft": {
     "placeholders": {
@@ -626,13 +625,10 @@
   },
   "customerPhoneErrCooldown": "A code was just sent. Please wait a moment",
   "customerPhoneErrExpired": "The code expired. Request a new one",
-  "customerPhoneErrGeneric": "Could not confirm the number",
-  "customerPhoneErrInUse": "Another player of this club already uses that number",
   "customerPhoneErrInvalidCode": "Wrong code",
   "customerPhoneErrInvalidPhone": "Check the phone number",
   "customerPhoneErrSms": "The SMS could not be sent. Try later",
   "customerPhoneErrTooManyAttempts": "Too many attempts. Request a new code",
-  "customerPhoneIntro": "We will text you a code to confirm the number is yours.",
   "customerPhoneResend": "Send the code again",
   "customerPhoneResendIn": "You can resend in {seconds} s",
   "@customerPhoneResendIn": {
@@ -651,7 +647,6 @@
       }
     }
   },
-  "customerPhoneTitle": "Confirm your number",
   "customerPhoneChangeDone": "Phone number changed",
   "customerPhoneChangeErrConflict": "The number didn't change, please try again",
   "customerPhoneChangeErrGeneric": "Couldn't change the number",
@@ -780,7 +775,6 @@
   "customerProfileThemeDark": "Dark",
   "customerProfileThemeLight": "Light",
   "customerProfileThemeSystem": "System",
-  "customerProfileVerifyPhone": "Confirm the number",
   "customerProgressAchievements": "Achievements",
   "customerProgressError": "Could not load your record",
   "customerProgressHours": "{duration} at a PC · {count, plural, one {{count} visit} other {{count} visits}}",
@@ -904,7 +898,6 @@
   "customerReservationsErrDisabled": "The club isn't taking bookings from the app right now",
   "customerReservationsErrLimit": "You already have an active booking. Wait for it or cancel it",
   "customerReservationsErrPrepay": "Not enough money for the prepayment. Top up your balance",
-  "customerReservationsGate": "To book online, confirm your phone number.",
   "customerReservationsGroupNoFunds": "Your balance is short for the whole group. Top it up or book fewer seats.",
   "customerReservationsGroupNoSeats": "The hall does not have that many free PCs at this time. Book fewer seats or pick another time.",
   "customerReservationsGroupSeatNote": "The club assigns the PCs, you will get them in the confirmation. Your group will sit together if the hall has free PCs.",
@@ -1204,8 +1197,6 @@
   "customerWalletDebtPayErrFunds": "Your balance doesn't cover this payment",
   "customerWalletDebtPayError": "The debt could not be cleared. Try again.",
   "customerWalletDebtPayNote": "You can clear it from your balance or at the club counter.",
-  "customerWalletGate": "To top up your balance online, confirm your phone number.",
-  "customerWalletGateAction": "Confirm the number",
   "customerWalletHeld": "Held for bookings",
   "customerWalletHeldNote": "It comes back to your balance if the booking is cancelled.",
   "customerWalletIntents": "Your requests",

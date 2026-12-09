@@ -15515,59 +15515,6 @@ class PlayerPackageOfferDto {
 }
 
 /// Контракт: Players/PlayerPhoneVerificationContracts.cs
-class PlayerPhoneConfirmedResponse {
-  const PlayerPhoneConfirmedResponse({
-    required this.phone,
-  });
-
-  final String phone;
-
-  factory PlayerPhoneConfirmedResponse.fromJson(Map<String, dynamic> json) => PlayerPhoneConfirmedResponse(
-        phone: json['phone'] as String,
-      );
-
-  Map<String, dynamic> toJson() => {
-        'phone': phone,
-      };
-}
-
-/// Контракт: Players/PlayerPhoneVerificationContracts.cs
-class PlayerPhoneConfirmRequest {
-  const PlayerPhoneConfirmRequest({
-    required this.code,
-  });
-
-  final String code;
-
-  factory PlayerPhoneConfirmRequest.fromJson(Map<String, dynamic> json) => PlayerPhoneConfirmRequest(
-        code: json['code'] as String,
-      );
-
-  Map<String, dynamic> toJson() => {
-        'code': code,
-      };
-}
-
-/// Asks for a code to be sent to Phone — the number the player claims.
-///
-/// Контракт: Players/PlayerPhoneVerificationContracts.cs
-class PlayerPhoneStartVerificationRequest {
-  const PlayerPhoneStartVerificationRequest({
-    required this.phone,
-  });
-
-  final String phone;
-
-  factory PlayerPhoneStartVerificationRequest.fromJson(Map<String, dynamic> json) => PlayerPhoneStartVerificationRequest(
-        phone: json['phone'] as String,
-      );
-
-  Map<String, dynamic> toJson() => {
-        'phone': phone,
-      };
-}
-
-/// Контракт: Players/PlayerPhoneVerificationContracts.cs
 class PlayerPhoneVerificationStartedResponse {
   const PlayerPhoneVerificationStartedResponse({
     required this.expiresInSeconds,

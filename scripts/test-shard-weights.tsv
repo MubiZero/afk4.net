@@ -315,7 +315,6 @@ AFK4.Platform.Api.Tests.PlayerLoyaltyEndpointsTests	0.19
 AFK4.Platform.Api.Tests.PlayerNewsEndpointsTests	0.11
 AFK4.Platform.Api.Tests.PlayerNotificationFeedTests	0.57
 AFK4.Platform.Api.Tests.PlayerPackagePurchaseEndpointTests	0.61
-AFK4.Platform.Api.Tests.PlayerPhoneVerificationEndpointTests	28.97
 AFK4.Platform.Api.Tests.PlayerReferralEndpointTests	1.85
 AFK4.Platform.Api.Tests.PlayerSelfSessionEndpointTests	4.40
 AFK4.Platform.Api.Tests.PlayerTopUpCancelTests	0.38
