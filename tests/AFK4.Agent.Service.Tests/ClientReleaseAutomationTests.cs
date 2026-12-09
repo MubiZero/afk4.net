@@ -490,6 +490,9 @@ public sealed class ClientReleaseAutomationTests : IDisposable
         Assert.Contains("publish_update_metadata:", workflow, StringComparison.Ordinal);
         Assert.Contains("register_update_packages:", workflow, StringComparison.Ordinal);
         Assert.Contains("platform_base_url:", workflow, StringComparison.Ordinal);
+        // Адрес платформы зашивается в сборку (приёмка на staging) и всегда сверяется со списком.
+        Assert.Contains("-PlatformBaseUrl \"$env:INPUT_PLATFORM_BASE_URL\"", buildStep, StringComparison.Ordinal);
+        Assert.Contains("$env:INPUT_REGISTER_UPDATE_PACKAGES -eq 'true' -or $platformBaseUrlGiven", guardStep, StringComparison.Ordinal);
         Assert.Contains("http_put_artifact_uris_json:", workflow, StringComparison.Ordinal);
         Assert.Contains("Stable releases require signing and update metadata publishing.", workflow, StringComparison.Ordinal);
         Assert.Contains("Backend registration requires publish_update_metadata=true.", workflow, StringComparison.Ordinal);
@@ -506,7 +509,7 @@ public sealed class ClientReleaseAutomationTests : IDisposable
         Assert.Contains("platform_base_url is not in AFK4_ALLOWED_PLATFORM_BASE_URLS.", workflow, StringComparison.Ordinal);
         Assert.Contains("artifacts/update-packages/*-request.json", workflow, StringComparison.Ordinal);
         Assert.Contains("ALLOWED_PLATFORM_BASE_URLS: ${{ vars.AFK4_ALLOWED_PLATFORM_BASE_URLS }}", guardStep, StringComparison.Ordinal);
-        Assert.Contains("$env:INPUT_REGISTER_UPDATE_PACKAGES -eq 'true' -and [string]::IsNullOrWhiteSpace($env:ALLOWED_PLATFORM_BASE_URLS)", guardStep, StringComparison.Ordinal);
+        Assert.Contains("($env:INPUT_REGISTER_UPDATE_PACKAGES -eq 'true' -or $platformBaseUrlGiven) -and [string]::IsNullOrWhiteSpace($env:ALLOWED_PLATFORM_BASE_URLS)", guardStep, StringComparison.Ordinal);
         Assert.Contains("$requestedPlatformBaseUrl = $env:INPUT_PLATFORM_BASE_URL.Trim().TrimEnd('/')", guardStep, StringComparison.Ordinal);
         Assert.Contains("$allowedPlatformBaseUrls = @(", guardStep, StringComparison.Ordinal);
 
