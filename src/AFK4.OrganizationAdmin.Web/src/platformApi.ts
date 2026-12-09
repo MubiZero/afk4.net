@@ -13,6 +13,11 @@ export interface PlatformApiOptions {
    * отдаёт до того, как что-то сделать, поэтому повтор тем же телом безопасен.
    */
   renewAccessToken?: () => Promise<string | null>;
+  /**
+   * Отмена всех запросов этого клиента: экран, который их ждал, закрыт. Без неё повтор после сбоя
+   * сети уходил по таймеру уже после ухода с экрана.
+   */
+  signal?: AbortSignal;
 }
 
 export type QueryParams = Record<string, string | number | boolean | Date | null | undefined>;
@@ -31,6 +36,7 @@ export class PlatformApiClient {
   private readonly pathPrefix: string;
   private readonly timeoutMs: number | undefined;
   private readonly renewAccessToken: PlatformApiOptions['renewAccessToken'];
+  private readonly signal: AbortSignal | undefined;
 
   constructor(options: PlatformApiOptions) {
     this.baseUrl = new URL(options.baseUrl);
@@ -39,6 +45,7 @@ export class PlatformApiClient {
     this.pathPrefix = options.pathPrefix?.replace(/\/$/, '') ?? '';
     this.timeoutMs = options.timeoutMs;
     this.renewAccessToken = options.renewAccessToken;
+    this.signal = options.signal;
   }
 
   forOrganization(organizationId: string): PlatformApiClient {
@@ -48,7 +55,8 @@ export class PlatformApiClient {
       fetchImpl: this.fetchImpl,
       pathPrefix: `/api/organizations/${organizationId}`,
       timeoutMs: this.timeoutMs,
-      renewAccessToken: this.renewAccessToken
+      renewAccessToken: this.renewAccessToken,
+      signal: this.signal
     });
   }
 
@@ -119,6 +127,7 @@ export class PlatformApiClient {
     let headers: Headers | Promise<Headers> | undefined;
     return request<TResponse>({
       timeoutMs: this.timeoutMs,
+      signal: this.signal,
       ...extra,
       url: this.buildUrl(path, query),
       method,

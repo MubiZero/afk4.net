@@ -204,7 +204,7 @@ export function BackendBookingWorkspace({
   // поэтому при ошибке просто скрываем сессии, а заявки/брони продолжают грузиться своим путём.
   // Пока приходит другой день, остаются прежние сессии: слой не мигает.
   const loadedSessions = useLoadable<SessionTimelineResult>(
-    () => createAuthenticatedOperatorClients(backend!.config, backend!.session).sessions
+    (signal) => createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).sessions
       .timeline(backend!.branchId, { fromUtc: bookingFromUtc, toUtc: bookingToUtc, limit: null }),
     [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, bookingFromUtc, bookingToUtc, reloadVersion],
     { enabled: backend !== null && hasPermission(backend.session, permissionNames.viewSessions), keepOnDepsChange: true }
