@@ -1,5 +1,7 @@
-import { test, expect, beforeEach } from 'bun:test';
-import { readStoredSession, writeStoredSession, clearStoredSession, isAccessTokenExpired } from './staffSessionStore';
+import { test, expect, beforeEach, afterEach } from 'bun:test';
+import {
+  readStoredSession, writeStoredSession, clearStoredSession, isAccessTokenExpired, REMEMBER_SIGN_IN_MS
+} from './staffSessionStore';
 import type { OperatorAuthSession } from '../authClient';
 
 const sample: OperatorAuthSession = {
@@ -10,6 +12,17 @@ const sample: OperatorAuthSession = {
 };
 
 beforeEach(() => clearStoredSession());
+
+function installHost() {
+  (window as unknown as { chrome?: unknown }).chrome = {
+    webview: { postMessage: () => {}, addEventListener: () => {}, removeEventListener: () => {} }
+  };
+}
+
+afterEach(() => {
+  delete (window as unknown as { chrome?: unknown }).chrome;
+  localStorage.clear();
+});
 
 test('write → read roundtrip', () => {
   writeStoredSession(sample);
@@ -39,4 +52,32 @@ test('isAccessTokenExpired returns true for malformed/empty expiry (fail-safe)',
 
   const broken = { ...sample, accessTokenExpiresAtUtc: 'not-a-date' };
   expect(isAccessTokenExpired(broken, Date.now())).toBe(true);
+});
+
+// Решение владельца 10.12.2026: Панель на ПК стойки, перезапущенная без интернета, пускает того, кто
+// работал, а не встаёт до возврата связи.
+test('the desk app remembers the sign-in across a restart, for a limited time', () => {
+  installHost();
+  const now = Date.parse('2026-12-10T00:00:00Z');
+  writeStoredSession(sample, now);
+  sessionStorage.clear(); // перезапуск приложения
+
+  expect(readStoredSession(now + REMEMBER_SIGN_IN_MS - 1)).toEqual(sample);
+  sessionStorage.clear();
+  expect(readStoredSession(now + REMEMBER_SIGN_IN_MS)).toBeNull();
+});
+
+test('signing out forgets the remembered sign-in', () => {
+  installHost();
+  writeStoredSession(sample);
+  clearStoredSession();
+  expect(readStoredSession()).toBeNull();
+  expect(localStorage.length).toBe(0);
+});
+
+test('a browser tab keeps the sign-in only until it closes', () => {
+  writeStoredSession(sample);
+  expect(localStorage.length).toBe(0);
+  sessionStorage.clear();
+  expect(readStoredSession()).toBeNull();
 });

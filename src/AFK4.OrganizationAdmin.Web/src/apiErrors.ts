@@ -239,6 +239,11 @@ function isAccessRefusal(error: unknown): boolean {
   return error instanceof PermissionRefusal || (error instanceof PlatformApiError && error.status === 403);
 }
 
+/** Сервер не ответил по существу: связи нет или он сам лёг. Ответ 4xx сюда не относится. */
+export function isServerUnreachable(error: unknown): boolean {
+  return error instanceof TypeError || (error instanceof PlatformApiError && error.status >= 500);
+}
+
 export function projectOperatorError(error: unknown, t: TFn): OperatorErrorProjection {
   const title = t('op.error.actionFailed.title');
   const next = {

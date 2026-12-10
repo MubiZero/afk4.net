@@ -274,12 +274,13 @@ describe('App', () => {
     fireEvent.change(await screen.findByLabelText('Введите ПИН-код'), { target: { value: '246813' } });
 
     expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
-    // The session lives in sessionStorage (staffSessionStore) — cleared on tab close, never in
-    // localStorage. Auth is a direct HTTP call now (StaffAuthApi), no native bridge involved.
+    // Вход живёт в sessionStorage (staffSessionStore). В приложении Панели на ПК стойки его копия
+    // с ограниченным сроком лежит ещё и в localStorage: перезапуск без интернета не должен останавливать
+    // стойку (решение владельца 10.12.2026). Других следов входа в localStorage нет.
     const sessionishKeys = Object.keys(localStorage).filter((key) =>
-      /token|session|auth|connection|credential/i.test(key)
+      /token|session|auth|connection|credential|remembered/i.test(key)
     );
-    expect(sessionishKeys).toEqual([]);
+    expect(sessionishKeys).toEqual(['afk4.staff.remembered']);
     expect(sessionStorage.getItem('afk4.staff.session')).toContain('"organizationId"');
   });
 
@@ -417,10 +418,9 @@ describe('App', () => {
     expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/floor-map'))).toBe(false);
   });
 
-  // IMP-1: транзиентный сбой (сеть/5xx) — не то же самое, что честный 401. Refresh-токен мог быть
-  // ещё годным, поэтому сохранённую сессию нельзя стирать (иначе транзиентный сбой сети на старте
-  // форсит полный релогин); вместо этого показываем ошибку и уходим в signed-out.
-  it('keeps the stored session and shows an error when the silent refresh fails transiently (non-401)', async () => {
+  // Транзиентный сбой (сеть/5xx) — не честный 401: вход не отозван, а только не продлён. Раньше Панель
+  // уходила на экран входа, и стойка без интернета вставала (приёмка 10.12.2026). Теперь остаёмся внутри.
+  it('stays signed in when the silent refresh fails transiently (non-401)', async () => {
     installSessionBridge(createSession(EXPIRED_ACCESS_TOKEN), createSession(), {
       authRefreshServerError: true,
       loadConnection: buildStoredConnection()
@@ -428,11 +428,10 @@ describe('App', () => {
 
     render(<App />);
 
-    // Heading выходит на экран сразу при монтировании (ещё в статусе "checking") — она не
-    // сигнализирует, что silent-refresh (реальный fetch) уже осядет. Настоящий наблюдаемый
-    // сигнал завершения — сам alert, его и ждём (как соседний тест ждёт очистку sessionStorage).
-    expect(await screen.findByRole('heading', { name: 'Вход администратора' })).toBeInTheDocument();
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    // Снимка зала в тесте нет, поэтому дальше гейта смены не пустят (путь со снимком: usePostAuthShiftGate.test),
+    // но сотрудник остаётся внутри и может повторить, а не вводит пароль заново.
+    expect(await screen.findByRole('button', { name: 'Проверить снова' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Вход администратора' })).toBeNull();
     expect(sessionStorage.getItem('afk4.staff.session')).not.toBeNull();
   });
 
