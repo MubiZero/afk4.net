@@ -77,6 +77,8 @@ public sealed class OfflineSeatCommandsTests : IDisposable
 
         Assert.False(result.Accepted);
         Assert.True(result.IsLocked);
+        // Кассир видит причину на своём языке по коду, а не английскую строку агента.
+        Assert.Equal(OfflineSeatRefusalCodes.PcOnline, result.ReasonCode);
     }
 
     [Fact]
@@ -85,13 +87,19 @@ public sealed class OfflineSeatCommandsTests : IDisposable
         using var stranger = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var session = Guid.NewGuid();
 
-        Assert.False((await commands.ApplyAsync(Lease(session, 1, Now.AddHours(1), key: stranger), CancellationToken.None)).Accepted);
-        Assert.False((await commands.ApplyAsync(Lease(session, 1, Now.AddHours(5)), CancellationToken.None)).Accepted);
+        Assert.Equal(OfflineSeatRefusalCodes.LeaseInvalid,
+            (await commands.ApplyAsync(Lease(session, 1, Now.AddHours(1), key: stranger), CancellationToken.None)).ReasonCode);
+        Assert.Equal(OfflineSeatRefusalCodes.LeaseInvalid,
+            (await commands.ApplyAsync(Lease(session, 1, Now.AddHours(5)), CancellationToken.None)).ReasonCode);
 
-        Assert.True((await commands.ApplyAsync(Lease(session, 2, Now.AddHours(1)), CancellationToken.None)).Accepted);
+        var opened = await commands.ApplyAsync(Lease(session, 2, Now.AddHours(1)), CancellationToken.None);
+        Assert.True(opened.Accepted);
+        Assert.Null(opened.ReasonCode);
         // Повтор старой аренды (её можно было перехватить в сети) не продлевает и не открывает заново.
-        Assert.False((await commands.ApplyAsync(Lease(session, 2, Now.AddHours(3)), CancellationToken.None)).Accepted);
-        Assert.False((await commands.ApplyAsync(Lease(Guid.NewGuid(), 1, Now.AddHours(1)), CancellationToken.None)).Accepted);
+        Assert.Equal(OfflineSeatRefusalCodes.StaleLease,
+            (await commands.ApplyAsync(Lease(session, 2, Now.AddHours(3)), CancellationToken.None)).ReasonCode);
+        Assert.Equal(OfflineSeatRefusalCodes.OtherSession,
+            (await commands.ApplyAsync(Lease(Guid.NewGuid(), 1, Now.AddHours(1)), CancellationToken.None)).ReasonCode);
     }
 
     // «Конец» тоже подписан: чужой в сети клуба без ключа не выгонит гостя, даже зная номер его сессии.

@@ -860,6 +860,37 @@ describe('App', () => {
     expect(sessionStorage.getItem('afk4.staff.session')).not.toBeNull();
   });
 
+  // Приёмка на ВМ: интернет пропал при открытой Панели. Канал ушёл в «переподключение», карту
+  // никто не перечитал, и Панель минутами показывала «онлайн» с кнопками, падающими в сетевую
+  // ошибку, вместо офлайн-режима стойки из снимка.
+  it('switches to the cached offline floor map when the connection drops while the Panel is open', async () => {
+    installSessionBridge();
+    let networkDown = false;
+    fetchMock.mockImplementation((input, init) => {
+      if (networkDown && new URL(String(input)).pathname.endsWith('/floor-map')) {
+        return Promise.reject(new TypeError('Failed to fetch'));
+      }
+      return mockPlatformFetch(input, init);
+    });
+
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
+    await waitFor(() => expect(realtimeMock.clients).toHaveLength(1));
+    expect(screen.queryByText(/только просмотр/)).toBeNull();
+
+    networkDown = true;
+    await act(async () => {
+      realtimeMock.clients.at(-1)?.onConnectionStateChanged?.('reconnecting');
+    });
+
+    await waitFor(() => expect(screen.getByText(/Офлайн: данные от .*только просмотр/)).toBeInTheDocument(), { timeout: 4000 });
+
+    // Приёмка 10.12.2026: касса без связи оставалась онлайн-экраном («Каталог пуст», «Откройте смену»),
+    // потому что режим стойки доходил только до боковой панели карты.
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Рабочие места' })).getByTitle('Касса'));
+    expect(await screen.findByRole('main', { name: 'Касса без связи' }, { timeout: 4000 })).toBeInTheDocument();
+  });
+
   it('ignores a session-lifecycle event from another branch', async () => {
     installSessionBridge();
     let floorMapRequestCount = 0;

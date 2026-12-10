@@ -93,6 +93,10 @@ export function SessionStartForm({
   const [query, setQuery] = useState('');
   const [tariffs, setTariffs] = useState<TariffOptionDto[]>([]);
   const [packages, setPackages] = useState<PlayerPackageDto[]>([]);
+  // «Нет тарифов» и «нет пакетов» говорим только по ответу сервера: без связи список пуст потому,
+  // что не загрузился, и подсказка «заведите тарифы» была бы враньём.
+  const [tariffsLoaded, setTariffsLoaded] = useState(false);
+  const [packagesLoaded, setPackagesLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const client = fixedClient === undefined ? (controlledClient ?? localClient) : fixedClient;
   const clientId = client?.playerAccountId ?? '';
@@ -114,6 +118,7 @@ export function SessionStartForm({
     void loadTariffs().then((items) => {
       if (disposed) return;
       setTariffs(items);
+      setTariffsLoaded(true);
       const latest = valueRef.current;
       const current = items.find((item) => item.tariffVersionId === latest.tariffVersionId) ?? items[0];
       if (current && (latest.isComp || latest.billingMode !== 'package')) {
@@ -131,10 +136,12 @@ export function SessionStartForm({
   useEffect(() => {
     const request = ++requestRef.current;
     setPackages([]);
+    setPackagesLoaded(false);
     if (!clientId) return;
     void loadPackages(clientId).then((items) => {
       if (request !== requestRef.current) return;
       setPackages(items);
+      setPackagesLoaded(true);
       const latest = valueRef.current;
       if (latest.billingMode === 'package') {
         const current = items.find((item) => item.playerPackageId === latest.playerPackageId) ?? items[0];
@@ -274,7 +281,7 @@ export function SessionStartForm({
           const item = tariffs.find((candidate) => candidate.tariffVersionId === tariffVersionId);
           onChange({ ...value, tariffVersionId, tariffRuleVersionId: item ? (item.tariffRuleVersionId || defaultTariffRuleVersionId) : defaultTariffRuleVersionId });
         }} />
-      {tariffs.length === 0 && <p className="ui-blocked-reason" role="status">{t('op.map.panel.noTariffsHint')}</p>}
+      {tariffsLoaded && tariffs.length === 0 && <p className="ui-blocked-reason" role="status">{t('op.map.panel.noTariffsHint')}</p>}
     </>}
     {mode === 'package' && <>
       <div className="start-section-head">{t('op.map.panel.packageLabel')}</div>
@@ -289,7 +296,7 @@ export function SessionStartForm({
           })
         }))}
         onChange={(playerPackageId) => onChange({ ...value, playerPackageId })} />
-      {packages.length === 0 && <p className="ui-blocked-reason" role="status">{t('op.map.panel.noPackagesHint')}</p>}
+      {packagesLoaded && packages.length === 0 && <p className="ui-blocked-reason" role="status">{t('op.map.panel.noPackagesHint')}</p>}
     </>}
 
     {mode !== 'package' && <>

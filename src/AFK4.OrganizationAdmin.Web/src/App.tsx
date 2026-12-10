@@ -598,29 +598,32 @@ function AppInner() {
             </div>
           )}
 
-          <WorkspaceRouter
-            workspace={workspace}
-            session={authSession}
-            backend={backendContext}
-            currencyCode={config.currencyCode}
-            displayedFloorMap={mapForDisplay}
-            actionsEnabled={actionsEnabled}
-            selectedSeatId={selectedSeat?.id ?? ''}
-            mapFilter={mapFilter}
-            offlineActionAudit={offlineActionAudit}
-            onSelectSeat={setSelectedSeatId}
-            onStartSeat={handleStartSeat}
-            onFilterChange={setMapFilter}
-            onPcControlAction={handlePcControlAction}
-            onResolveAssistance={handleResolveAssistance}
-            onSeatAction={handleSeatAction}
-            onNavigate={setWorkspace}
-            onOpenSeat={handleOpenSeat}
-            openClient={openClient}
-            openReservation={openReservation}
-            openReceipt={openReceipt}
-            openOrder={openOrder}
-          />
+          {/* Касса без связи берёт режим отсюда же: провайдер только вокруг карты оставлял кассу онлайн-экраном. */}
+          <OfflineDeskProvider value={offlineDesk}>
+            <WorkspaceRouter
+              workspace={workspace}
+              session={authSession}
+              backend={backendContext}
+              currencyCode={config.currencyCode}
+              displayedFloorMap={mapForDisplay}
+              actionsEnabled={actionsEnabled}
+              selectedSeatId={selectedSeat?.id ?? ''}
+              mapFilter={mapFilter}
+              offlineActionAudit={offlineActionAudit}
+              onSelectSeat={setSelectedSeatId}
+              onStartSeat={handleStartSeat}
+              onFilterChange={setMapFilter}
+              onPcControlAction={handlePcControlAction}
+              onResolveAssistance={handleResolveAssistance}
+              onSeatAction={handleSeatAction}
+              onNavigate={setWorkspace}
+              onOpenSeat={handleOpenSeat}
+              openClient={openClient}
+              openReservation={openReservation}
+              openReceipt={openReceipt}
+              openOrder={openOrder}
+            />
+          </OfflineDeskProvider>
         </div>
 
         {workspace === 'map' && seatForPanel !== null && (

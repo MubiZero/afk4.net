@@ -35,7 +35,9 @@ export function CashWorkspace({
   const { t } = useI18n();
   const offlineDesk = useOfflineDeskContext();
   const [activeTab, setActiveTab] = useState<CashTab>(() => visibleCashTabs(session)[0] ?? 'sales');
-  const [shiftNonce, setShiftNonce] = useState(0);
+  const [localShiftNonce, setShiftNonce] = useState(0);
+  // Касса возвращается на онлайн-экран раньше, чем журнал без связи дошлётся, и прочла бы старую смену.
+  const shiftNonce = localShiftNonce + (offlineDesk?.syncedCount ?? 0);
   const [feedback, setFeedback] = useState<Feedback>({ label: '', state: 'idle' });
   useFeedbackToasts(feedback);
 

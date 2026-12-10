@@ -6,6 +6,7 @@ import { Button, Money, useToast } from '@afk4/ui/react';
 import { formatTime } from '../operatorHelpers';
 import type { OfflineProduct } from './offlineCache';
 import { useOfflineDeskContext, type OfflineDesk } from './useOfflineDesk';
+import { offlineFailureKey } from './offlineFailure';
 
 /**
  * Касса без связи (docs/roadmap/offline-front-desk.md): продать товар за наличные и сдать смену. Цены —
@@ -75,7 +76,7 @@ function OfflineSale({ desk }: { desk: OfflineDesk }) {
       setCart(new Map());
       toast.success(t('op.offline.cash.sold'));
     } catch (failure) {
-      setError(t('op.offline.failed', { reason: failure instanceof Error ? failure.message : String(failure) }));
+      setError(t(offlineFailureKey(failure)));
     } finally {
       setBusy(false);
     }
@@ -158,7 +159,7 @@ function OfflineShift({ desk }: { desk: OfflineDesk }) {
       setNote('');
       setConfirming(false);
     } catch (failure) {
-      setError(t('op.offline.failed', { reason: failure instanceof Error ? failure.message : String(failure) }));
+      setError(t(offlineFailureKey(failure)));
     } finally {
       setBusy(false);
     }

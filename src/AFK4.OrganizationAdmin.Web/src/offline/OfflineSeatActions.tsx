@@ -6,6 +6,7 @@ import { Button, Money, Select } from '@afk4/ui/react';
 import type { SeatSummary } from '../operatorData';
 import { formatTime } from '../operatorHelpers';
 import { useOfflineDeskContext } from './useOfflineDesk';
+import { offlineFailureKey } from './offlineFailure';
 
 const DURATIONS = [30, 60, 120, 180];
 const EXTENSIONS = [15, 30];
@@ -40,7 +41,7 @@ export function OfflineSeatActions({ seat }: { seat: SeatSummary }) {
     try {
       await action();
     } catch (failure) {
-      setError(t('op.offline.failed', { reason: failure instanceof Error ? failure.message : String(failure) }));
+      setError(t(offlineFailureKey(failure)));
     } finally {
       setBusy(false);
     }

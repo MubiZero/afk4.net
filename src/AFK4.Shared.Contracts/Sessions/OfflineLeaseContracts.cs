@@ -3,13 +3,30 @@ namespace AFK4.Shared.Contracts.Sessions;
 /// <summary>Публичный ключ ПК администратора, которым тот подписывает офлайн-аренды.</summary>
 public sealed record OfflineLeaseKeyDto(string KeyId, string PublicKeyPem);
 
-/// <summary>Что ПК ответил Панели на офлайн-аренду, присланную по сети клуба.</summary>
+/// <summary>
+/// Что ПК ответил Панели на офлайн-аренду, присланную по сети клуба. <c>Reason</c> пишется для журнала,
+/// Панель показывает кассиру <c>ReasonCode</c> (<see cref="OfflineSeatRefusalCodes"/>) на его языке.
+/// </summary>
 public sealed record OfflineSeatResponse(
     bool Accepted,
     string? Reason,
     bool IsLocked,
     Guid? ActiveSessionId,
-    DateTimeOffset? LeaseExpiresAtUtc);
+    DateTimeOffset? LeaseExpiresAtUtc,
+    string? ReasonCode = null);
+
+/// <summary>Почему ПК отказал офлайн-аренде.</summary>
+public static class OfflineSeatRefusalCodes
+{
+    public const string NotOfflineLease = "not_offline_lease";
+    public const string LeaseInvalid = "lease_invalid";
+    public const string NeverOnline = "never_online";
+    public const string PcOnline = "pc_online";
+    public const string OtherSession = "other_session";
+    public const string StaleLease = "stale_lease";
+    public const string NoSession = "no_session";
+    public const string PcRefused = "pc_refused";
+}
 
 /// <summary>
 /// Офлайн-аренда — обычная <see cref="SessionLeaseDto"/>, подписанная не платформой, а ключом ПК
