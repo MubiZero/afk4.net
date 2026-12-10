@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { useI18n } from '@afk4/i18n';
-import { projectOperatorError } from './apiErrors';
+import { isServerUnreachable, projectOperatorError } from './apiErrors';
+import { loadFloorMapCache } from './floorMapCache';
 import type { OpenShiftRequest } from './api/clients/shifts';
 import { createAuthenticatedOperatorClients } from './operatorHelpers';
 import { retryKeys } from './unsettledKeys';
@@ -93,6 +94,12 @@ export function usePostAuthShiftGate({
       })
       .catch((error) => {
         if (disposed || generationRef.current !== generation) return;
+        // Без связи смену не проверить, а снимок зала есть: пускаем в офлайн-режим. Деньги без
+        // связи берёт только касса у стойки, и смену она знает по своему кэшу.
+        if (isServerUnreachable(error) && loadFloorMapCache(backend.branchId) !== null) {
+          setSnapshot({ key: gateKey, status: 'ready', error: null, failureKind: null });
+          return;
+        }
         setSnapshot({
           key: gateKey,
           status: 'failed',

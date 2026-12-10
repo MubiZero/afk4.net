@@ -1,12 +1,14 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, mock } from 'bun:test';
+import type { FloorMapDto } from '@afk4/contracts';
+import { saveFloorMapCache } from './floorMapCache';
 import type { OperatorBackendContext } from './operatorTypes';
 import {
   usePostAuthShiftGate,
   type PostAuthShiftClient
 } from './usePostAuthShiftGate';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); localStorage.clear(); });
 
 const t = ((key: string) => key) as never;
 
@@ -114,6 +116,22 @@ describe('usePostAuthShiftGate', () => {
 
     await waitFor(() => expect(result.current.status).toBe('required'));
     expect(getCurrentShift).toHaveBeenCalledTimes(2);
+  });
+
+  // Приёмка 10.12.2026: Панель, запущенная без интернета, стояла на «не удалось проверить смену», хотя
+  // снимок зала и касса без связи были готовы. Без связи и со снимком пускаем; без снимка показывать нечего.
+  it('lets the desk into the offline map when the server is unreachable and a snapshot exists', async () => {
+    const client = createClient({ getCurrentShift: mock(async () => { throw new TypeError('Failed to fetch'); }) });
+    const { result: noSnapshot } = renderHook(() => usePostAuthShiftGate({
+      authStatus: 'signed-in', backend: createBackend(['organization.shifts.open']), t, client
+    }));
+    await waitFor(() => expect(noSnapshot.current.status).toBe('failed'));
+
+    saveFloorMapCache('branch-a', {} as FloorMapDto, Date.now());
+    const { result } = renderHook(() => usePostAuthShiftGate({
+      authStatus: 'signed-in', backend: createBackend(['organization.shifts.open']), t, client
+    }));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
   });
 
   it('ignores a stale response after the active branch changes', async () => {
