@@ -170,14 +170,15 @@ public sealed class GameCacheLimitsTests : IAsyncDisposable
 
         using var first = await GetAsync(client, "/depot/1/chunk/a");
         await first.Content.ReadAsByteArrayAsync();
-        Assert.Equal(1000, server!.StoredBytes);
+        // Кусок кладётся в кеш уже после того, как клиент дочитал тело: ждём учёта, а не гадаем по таймингу.
+        await WaitAsync(() => server!.StoredBytes == 1000);
 
         Volatile.Write(ref free, 0);
         using var second = await GetAsync(client, "/depot/1/chunk/b");
         await second.Content.ReadAsByteArrayAsync();
 
         // Свободного места нет, запас важнее кеша: прежние куски вытеснены, а не лежат по старой квоте.
-        await WaitAsync(() => server.StoredBytes == 0);
+        await WaitAsync(() => server!.StoredBytes == 0);
         Assert.Empty(Directory.GetFiles(root, "*", SearchOption.AllDirectories));
     }
 
