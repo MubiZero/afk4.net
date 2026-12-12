@@ -374,6 +374,30 @@ void main() {
     await unmount(tester);
   });
 
+  // Состояние оболочки принадлежит клубу: у другого клуба другой ключ, и оболочка пересоздаётся.
+  testWidgets('оболочка привязана к клубу: у соседнего клуба новая оболочка', (tester) async {
+    await tester.pumpWidget(
+      buildApp(
+        httpClient: _FakeHttp(me: _meTwoClubsJson),
+        clubs: const [_cyberx, _arena],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await signIn(tester);
+    await tester.tap(find.text('CyberX').first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey(_cyberx.organizationId)), findsOneWidget);
+
+    await openProfile(tester);
+    await tapInProfile(tester, find.text('Выбрать другой клуб'));
+    await tester.tap(find.text('Арена').first);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(ValueKey(_arena.organizationId)), findsOneWidget);
+    expect(find.byKey(ValueKey(_cyberx.organizationId)), findsNothing);
+    await unmount(tester);
+  });
+
   // Язык — предпочтение, а не разовая настройка сессии: спрашивать его каждый запуск
   // означает возвращать игрока к языку телефона, который он только что отверг.
   testWidgets('выбранный язык переживает перезапуск приложения', (tester) async {

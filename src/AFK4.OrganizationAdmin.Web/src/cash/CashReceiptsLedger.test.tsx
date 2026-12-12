@@ -2,19 +2,33 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@afk4/i18n';
 import { ToastProvider } from '@afk4/ui/react';
+import { PosSaleStateNames } from '@afk4/contracts';
 
 const m = (minorUnits: number) => ({ currencyCode: 'TJS', minorUnits });
 const refundSale = mock(async () => ({}));
-const voidSale = mock(async () => ({}));
+
+// Состояние чека на «сервере» и его правило отмены. Правило — копия EfPosService.VoidSaleAsync:
+// отменяется только черновик и чек, ждущий оплаты; оплаченный чек отменить нельзя, по нему идёт
+// возврат. Имена состояний берутся из контракта, а не пишутся строками: раньше фикстура держала
+// 'paid', мок voidSale отвечал успехом на что угодно, и кнопка, обречённая падать в проде,
+// проходила тесты зелёной.
+const serverVoidable = (state: string): boolean =>
+  state === PosSaleStateNames.Draft || state === PosSaleStateNames.PendingPayment;
+let serverSaleState: string = PosSaleStateNames.Paid;
+const voidSale = mock(async () => {
+  if (!serverVoidable(serverSaleState)) throw Object.assign(new Error('pos_sale_not_voidable'), { status: 400, code: 'pos_sale_not_voidable' });
+  serverSaleState = PosSaleStateNames.Voided;
+  return {};
+});
 // Смена филиала, в которой пробит чек: без неё отмена своей продажи невозможна по определению.
 const getCurrentShift = mock(async () => ({ shiftId: 'shift-open' }));
 const getSalesReport = mock(async () => ({
   grossSalesTotal: m(41000),
   refundsTotal: m(3000),
-  rows: [{ posSaleId: 's1', state: refundSale.mock.calls.length > 0 ? 'refunded' : 'paid', total: m(1200), createdAtUtc: '2026-06-25T08:00:00Z', lineCount: 1, itemQuantity: 1 }]
+  rows: [{ posSaleId: 's1', state: refundSale.mock.calls.length > 0 ? PosSaleStateNames.Refunded : serverSaleState, total: m(1200), createdAtUtc: '2026-06-25T08:00:00Z', lineCount: 1, itemQuantity: 1 }]
 }));
 const getSale = mock(async () => ({
-  posSaleId: 's1', state: 'paid', total: m(1200),
+  posSaleId: 's1', state: serverSaleState, total: m(1200),
   shiftId: 'shift-open', createdByStaffUserId: 'cashier-1', createdAtUtc: new Date().toISOString(),
   lines: [{ productId: 'p1', productName: 'Cola 0.5', quantity: 1, unitPrice: m(1200), lineTotal: m(1200) }],
   // Именно paymentMethod: раньше фикстура несла `method` и само поле `payments`, которого в
@@ -72,6 +86,7 @@ describe('CashReceiptsLedger', () => {
     refundSale.mockClear();
     voidSale.mockClear();
     getCurrentShift.mockClear();
+    serverSaleState = PosSaleStateNames.Paid;
     mock.restore();
   });
 
@@ -134,9 +149,10 @@ describe('CashReceiptsLedger', () => {
   // Отмены не было в интерфейсе ни для кого: серверный маршрут существовал, клиентский метод
   // был объявлен и не вызывался. Кассир при этом не мог исправить собственную опечатку вовсе —
   // ошибка не исправлялась, а обходилась, и расходилась история продаж.
-  it('кассир отменяет свой только что пробитый чек', async () => {
+  it('кассир отменяет свой чек, пока он ждёт оплаты', async () => {
+    serverSaleState = PosSaleStateNames.PendingPayment;
     renderReceipts({ permissions: ['organization.receipts.view', 'organization.pos.sales.void_own_recent'] });
-    fireEvent.click(await screen.findByRole('row', { name: /Оплачен/ }));
+    fireEvent.click(await screen.findByRole('row', { name: /Ожидает оплаты/ }));
 
     const voidButton = await screen.findByRole('button', { name: 'Отменить чек' });
     fireEvent.click(voidButton);
@@ -145,13 +161,56 @@ describe('CashReceiptsLedger', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Подтвердить отмену' }));
 
     await waitFor(() => expect(voidSale).toHaveBeenCalled());
+    expect(serverSaleState).toBe(PosSaleStateNames.Voided);
+  });
+
+  it('кассир отменяет свой черновик', async () => {
+    serverSaleState = PosSaleStateNames.Draft;
+    renderReceipts({ permissions: ['organization.receipts.view', 'organization.pos.sales.void_own_recent'] });
+    fireEvent.click(await screen.findByRole('row', { name: /Черновик/ }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Отменить чек' }));
+    fireEvent.change(screen.getByLabelText('Почему отменяем'), { target: { value: 'Передумал' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Подтвердить отмену' }));
+
+    await waitFor(() => expect(voidSale).toHaveBeenCalled());
+  });
+
+  // Кнопка отмены есть ровно тогда, когда сервер её примет: для каждого состояния из контракта
+  // интерфейс и серверное правило обязаны совпадать. Оплаченный чек отменить нельзя, по нему
+  // возврат; отменённый и возвращённый уже закрыты.
+  for (const state of Object.values(PosSaleStateNames)) {
+    it(`состояние ${state}: «Отменить чек» ${serverVoidable(state) ? 'есть' : 'нет'}, как у сервера`, async () => {
+      serverSaleState = state;
+      renderReceipts({ permissions: ['organization.receipts.view', 'organization.pos.sales.void'] });
+      fireEvent.click((await screen.findAllByRole('row'))[0]!);
+      await screen.findByLabelText('Детали выбранной записи');
+      await waitFor(() => expect(getSale).toHaveBeenCalled());
+
+      if (serverVoidable(state)) {
+        expect(await screen.findByRole('button', { name: 'Отменить чек' })).toBeInTheDocument();
+      } else {
+        expect(screen.queryByRole('button', { name: 'Отменить чек' })).toBeNull();
+      }
+    });
+  }
+
+  // Оплаченный чек: вместо отмены — возврат, и отмену сервер всё равно отверг бы.
+  it('оплаченный чек: отмены нет, возврат есть, даже у старшего', async () => {
+    renderReceipts({ permissions: ['organization.receipts.view', 'organization.pos.sales.void', 'organization.pos.sales.refund'] });
+    fireEvent.click(await screen.findByText('Оплачен'));
+
+    expect(await screen.findByRole('button', { name: /Возврат по чеку/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Отменить чек' })).toBeNull();
+    expect(voidSale).not.toHaveBeenCalled();
   });
 
   // Окно закрывает бытовую опечатку и не открывает возврат задним числом: чужой чек кассиру
   // не отменить, даже свежий.
   it('чужой чек кассиру отменить нечем', async () => {
+    serverSaleState = PosSaleStateNames.PendingPayment;
     getSale.mockImplementationOnce(async () => ({
-      posSaleId: 's1', state: 'paid', total: m(1200),
+      posSaleId: 's1', state: PosSaleStateNames.PendingPayment, total: m(1200),
       shiftId: 'shift-open', createdByStaffUserId: 'someone-else', createdAtUtc: new Date().toISOString(),
       lines: [{ productId: 'p1', productName: 'Cola 0.5', quantity: 1, unitPrice: m(1200), lineTotal: m(1200) }],
       payments: [{ paymentMethod: 'cash', amount: m(1200) }],
@@ -159,10 +218,10 @@ describe('CashReceiptsLedger', () => {
     }));
 
     renderReceipts({ permissions: ['organization.receipts.view', 'organization.pos.sales.void_own_recent'] });
-    fireEvent.click(await screen.findByRole('row', { name: /Оплачен/ }));
-    await screen.findByLabelText('Детали выбранной записи');
+    fireEvent.click(await screen.findByRole('row', { name: /Ожидает оплаты/ }));
 
-    await waitFor(() => expect(getSale).toHaveBeenCalled());
+    const inspector = await screen.findByLabelText('Детали выбранной записи');
+    await waitFor(() => expect(inspector).toHaveTextContent('Cola 0.5'));
     expect(screen.queryByRole('button', { name: 'Отменить чек' })).toBeNull();
   });
 
@@ -204,7 +263,9 @@ describe('CashReceiptsLedger', () => {
 
     renderReceipts({}, { receiptId: 'r-old' });
 
-    expect(await screen.findByRole('button', { name: /Возврат по чеку/ })).toBeInTheDocument();
+    await waitFor(() => expect(getSale).toHaveBeenCalled());
+    expect(await screen.findByLabelText('Детали выбранной записи')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Отменить чек' })).toBeNull();
   });
 
   // Чек закрытия сессии продажи не имеет вовсе — это нормальный чек, а не сбой загрузки.
@@ -223,8 +284,9 @@ describe('CashReceiptsLedger', () => {
 
   // Старший отменяет что угодно: его право шире, и окно к нему не применяется.
   it('старший смены отменяет и чужой чек', async () => {
+    serverSaleState = PosSaleStateNames.PendingPayment;
     getSale.mockImplementationOnce(async () => ({
-      posSaleId: 's1', state: 'paid', total: m(1200),
+      posSaleId: 's1', state: PosSaleStateNames.PendingPayment, total: m(1200),
       shiftId: 'shift-old', createdByStaffUserId: 'someone-else', createdAtUtc: '2026-06-25T08:00:00Z',
       lines: [{ productId: 'p1', productName: 'Cola 0.5', quantity: 1, unitPrice: m(1200), lineTotal: m(1200) }],
       payments: [{ paymentMethod: 'cash', amount: m(1200) }],
@@ -232,7 +294,7 @@ describe('CashReceiptsLedger', () => {
     }));
 
     renderReceipts({ permissions: ['organization.receipts.view', 'organization.pos.sales.void'] });
-    fireEvent.click(await screen.findByRole('row', { name: /Оплачен/ }));
+    fireEvent.click(await screen.findByRole('row', { name: /Ожидает оплаты/ }));
 
     expect(await screen.findByRole('button', { name: 'Отменить чек' })).toBeInTheDocument();
   });

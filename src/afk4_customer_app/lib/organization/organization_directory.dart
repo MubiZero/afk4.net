@@ -27,11 +27,19 @@ class OrganizationDirectoryException implements Exception {
 /// Публичный каталог клубов. Читается до входа: у мобильного приложения нет поддомена, из
 /// которого веб-сборка берёт организацию, а войти без неё нельзя.
 class OrganizationDirectory {
-  OrganizationDirectory({required this.baseUrl, http.Client? httpClient})
-    : _http = httpClient ?? http.Client();
+  OrganizationDirectory({
+    required this.baseUrl,
+    http.Client? httpClient,
+    this.timeout = const Duration(seconds: 20),
+  }) : _http = httpClient ?? http.Client();
 
   final String baseUrl;
   final http.Client _http;
+
+  /// Сколько ждать ответ. Без предела соединение, которое приняли и бросили, держит экран
+  /// выбора клуба и отзывов в вечной загрузке: future не завершается, и `catch` не срабатывает.
+  /// Подвисший запрос — такой же обрыв связи, как и отказ сразу.
+  final Duration timeout;
 
   Future<List<Organization>> search({String? query}) async {
     final trimmed = query?.trim();
@@ -43,7 +51,7 @@ class OrganizationDirectory {
 
     final http.Response response;
     try {
-      response = await _http.get(uri);
+      response = await _http.get(uri).timeout(timeout);
     } catch (_) {
       throw const OrganizationDirectoryException.offline();
     }
@@ -72,7 +80,7 @@ class OrganizationDirectory {
 
     final http.Response response;
     try {
-      response = await _http.get(uri);
+      response = await _http.get(uri).timeout(timeout);
     } catch (_) {
       throw const OrganizationDirectoryException.offline();
     }

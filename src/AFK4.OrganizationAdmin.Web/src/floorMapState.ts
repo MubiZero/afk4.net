@@ -402,10 +402,6 @@ function resolveTone(
     case 'requested':
     case 'ending':
       return 'pending';
-    // ПК на связи (иначе мы бы уже вышли выше по !isOnline), но последняя команда не выполнилась —
-    // своё состояние, не «нет связи»: посадка гостя и связь с ПК не пострадали.
-    case 'failed':
-      return 'failed';
     // Мёртвый heartbeat — серый «нет связи».
     case 'offline':
       return 'offline';
@@ -469,11 +465,6 @@ function remainingText(
   }
 
   if (tone === 'offline') {
-    // Тот же текст, что и у tone==='failed': сюда попадает редкий составной случай — heartbeat
-    // умер уже ПОСЛЕ неудачной команды, офлайн в resolveTone побеждает раньше свитча.
-    if (normalizedState === 'failed') {
-      return t('op.floor.remaining.action');
-    }
     return t('op.floor.remaining.noHeartbeat');
   }
 
@@ -502,7 +493,9 @@ function commandText(
     return normalizedState === 'ending' ? 'Stop pending' : 'Unlock pending';
   }
 
-  if (normalizedState === 'failed') {
+  // Тон «failed» появляется только от упавшей команды (lastFailedCommandType, см. withFailedCommand):
+  // сервер состояния «Failed» у места не присылает.
+  if (tone === 'failed') {
     return 'Command failed';
   }
 

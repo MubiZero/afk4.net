@@ -158,9 +158,9 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
       _follow(claim, link.organizationId);
     } on PlayerApiException catch (error) {
       if (!mounted) return;
-      // Сервер ответил decisively (4xx со своим кодом) — заявка решена, повтор пойдёт с новым
-      // ключом. Сеть моргнула (isOffline) — сервер мог и принять запрос, ключ должен пережить.
-      if (!error.isOffline) _attempt.done();
+      // Сервер решил (4xx со своим кодом) — заявка закрыта, повтор пойдёт с новым ключом.
+      // Исход неизвестен (сеть, 408, 425, 429, 5xx) — сервер мог принять запрос, ключ переживает.
+      if (!error.isOutcomeUnknown) _attempt.done();
       _fail(_problemText(l, error));
     }
   }

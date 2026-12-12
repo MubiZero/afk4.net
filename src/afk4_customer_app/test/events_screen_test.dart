@@ -227,4 +227,56 @@ void main() {
     expect(find.text('Снять запись?'), findsOneWidget);
     expect(find.textContaining('вернётся на баланс'), findsOneWidget);
   });
+
+  // Запись прошла, а ответ потерялся: повтор получает «уже записан». Это та же попытка, а не
+  // чужая запись: человеку говорят «Записали», а не пугают отказом после списанного взноса.
+  testWidgets('повтор после неизвестного исхода: «уже записан» считается успехом', (tester) async {
+    var posts = 0;
+    final http = FakeHttpClient((request) {
+      final path = request.url.path;
+      if (path == '/api/me/branches/$_branchId/tournaments') {
+        return (jsonEncode([_event()]), 200);
+      }
+      if (request.method == 'POST') {
+        posts++;
+        return posts == 1
+            ? ('{"error":"unavailable"}', 503)
+            : ('{"error":"tournament_already_registered"}', 409);
+      }
+      return ('[]', 200);
+    });
+    await tester.pumpWidget(harness(clientWith(http)));
+    await tester.pumpAndSettle();
+
+    Future<void> register() async {
+      await tester.tap(find.text('Записаться').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Записаться').last);
+      await tester.pumpAndSettle();
+    }
+
+    await register();
+    expect(find.text('Не получилось. Попробуйте ещё раз'), findsOneWidget);
+
+    await register();
+    expect(find.textContaining('Записали на'), findsOneWidget);
+    expect(find.text('Вы уже записаны на это событие'), findsNothing);
+  });
+
+  // Без предыдущего неясного исхода «уже записан» остаётся тем, что есть: записан раньше.
+  testWidgets('«уже записан» без неясного исхода не выдаётся за успех', (tester) async {
+    final http = _serve(
+      events: [_event()],
+      register: ('{"error":"tournament_already_registered"}', 409),
+    );
+    await tester.pumpWidget(harness(clientWith(http)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Записаться').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Записаться').last);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Записали на'), findsNothing);
+  });
 }

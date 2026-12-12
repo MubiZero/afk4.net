@@ -9,12 +9,23 @@ import {
   unseatedOnlineRequests,
   bookingStateLabelKey,
   bookingDetailActions,
+  isReservationStartable,
   respondCountdown,
   moveTargetSeats,
   sessionClashesWithWindow,
   type SessionDtoLike,
   type SessionItem
 } from './bookingModel';
+
+it('isReservationStartable: старт разрешён из подтверждённой и посаженной брони, как на сервере', () => {
+  expect(isReservationStartable('confirmed')).toBe(true);
+  expect(isReservationStartable('seated')).toBe(true);
+  for (const state of ['pending', 'cancelled', 'no_show', 'rejected', 'completed', '']) {
+    expect(isReservationStartable(state)).toBe(false);
+  }
+  expect(bookingDetailActions('seated').canStart).toBe(true);
+  expect(bookingDetailActions('seated', false, true).canStart).toBe(false);
+});
 
 it('bookingDetailActions: pending confirms, confirmed starts, terminal states expose neither', () => {
   expect(bookingDetailActions('pending')).toEqual({ canConfirm: true, canStart: false, canSeat: true, canReject: true, canMarkNoShow: false });

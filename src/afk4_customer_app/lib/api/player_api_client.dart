@@ -41,6 +41,16 @@ class PlayerApiException implements Exception {
   /// это от отказа обязательно — «попробуйте ещё раз» уместно только здесь.
   bool get isOffline => statusCode == null && message == 'network';
 
+  /// Неизвестно, дошло ли действие до дела: связь оборвалась, ответ пришёл битым или сервер
+  /// сказал «не сейчас» (408, 425, 429, 5xx) — он мог принять запрос и не успеть ответить.
+  /// Денежное действие после такого исхода обязано повторяться с тем же ключом идемпотентности;
+  /// новый ключ разрешён только после успеха или решённого отказа (остальные 4xx).
+  bool get isOutcomeUnknown {
+    final status = statusCode;
+    if (status == null) return true;
+    return status == 408 || status == 425 || status == 429 || status >= 500;
+  }
+
   @override
   String toString() => 'PlayerApiException($statusCode, $message)';
 }
@@ -824,10 +834,13 @@ class PlayerApiClient {
 
   /// Снять устройство — при выходе из аккаунта и при отключении уведомлений.
   Future<void> unregisterDevice(String pushToken) async {
-    final response = await _send('DELETE', '/api/me/devices/${Uri.encodeComponent(pushToken)}');
-    if (response.statusCode >= 400 && response.statusCode != 401) {
-      throw _failure(response);
-    }
+    // Под сессией с продлением токена: на выходе токен доступа обычно уже протух, и снятие без
+    // продления получало 401, которое глотали, — сервер продолжал слать пуши на этот телефон.
+    // Отказ после продления (401 в том числе) поднимается: вызывающий не должен считать
+    // устройство снятым.
+    _ensureSuccess(
+      await _sendAuthed('DELETE', '/api/me/devices/${Uri.encodeComponent(pushToken)}'),
+    );
   }
 
   Future<List<Map<String, dynamic>>> getJsonList(String path) async {

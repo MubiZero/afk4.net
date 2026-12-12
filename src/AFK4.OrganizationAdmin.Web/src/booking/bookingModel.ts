@@ -133,6 +133,13 @@ export function bookingStateLabelKey(state: string): BookingStateKey {
   }
 }
 
+// Из каких состояний сервер запускает сессию по брони (EfReservationSessionCoordinator): из
+// подтверждённой и из посаженной. Одно правило на карточку и на рабочее окно старта: раньше окно
+// держало свою копию «только confirmed» и молча отбрасывало посаженную бронь.
+export function isReservationStartable(state: string): boolean {
+  return state === 'confirmed' || state === 'seated';
+}
+
 // Отказать можно в заявке, которую ещё не приняли: подтверждённую бронь клуб отменяет, и это
 // другой разговор с человеком, которому уже пообещали место.
 //
@@ -155,7 +162,7 @@ export function bookingDetailActions(
     canConfirm: state === 'pending',
     // Посаженная бронь без запущенной сессии — это отмеченный приход: человек у стойки, машина ещё
     // не запущена. Забрать у него «Начать сессию» значило бы рвать связь брони с сессией.
-    canStart: (state === 'confirmed' || state === 'seated') && !hasStartedSession,
+    canStart: isReservationStartable(state) && !hasStartedSession,
     // Отметка прихода повторяет правило сервера (SeatAsync): усадить можно и заявку —
     // сама посадка и есть ответ клуба, и сервер проставляет подтверждение сам.
     canSeat: state === 'pending' || state === 'confirmed',

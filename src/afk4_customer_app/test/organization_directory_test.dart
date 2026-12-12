@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -31,6 +32,13 @@ class _FakeClient extends http.BaseClient {
       headers: response.headers,
     );
   }
+}
+
+/// Принимает запрос и никогда не отвечает.
+class _HangingClient extends http.BaseClient {
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) =>
+      Completer<http.StreamedResponse>().future;
 }
 
 void main() {
@@ -125,6 +133,34 @@ void main() {
     expect(
       Organization.fromJson(jsonDecode(jsonEncode(club.toJson())) as Map<String, dynamic>),
       club,
+    );
+  });
+
+  // Сеть приняла соединение и замолчала: без предела экран выбора клуба и отзывов висел бы в
+  // загрузке вечно. Подвисший запрос — это «нет связи», с кнопкой «повторить».
+  test('подвисший запрос каталога кончается ошибкой «нет связи»', () async {
+    final directory = OrganizationDirectory(
+      baseUrl: 'https://api.example',
+      httpClient: _HangingClient(),
+      timeout: const Duration(milliseconds: 50),
+    );
+
+    await expectLater(
+      directory.search(),
+      throwsA(isA<OrganizationDirectoryException>().having((e) => e.isOffline, 'isOffline', true)),
+    );
+  });
+
+  test('подвисший запрос отзывов кончается ошибкой «нет связи»', () async {
+    final directory = OrganizationDirectory(
+      baseUrl: 'https://api.example',
+      httpClient: _HangingClient(),
+      timeout: const Duration(milliseconds: 50),
+    );
+
+    await expectLater(
+      directory.reviews('11111111-1111-1111-1111-111111111111'),
+      throwsA(isA<OrganizationDirectoryException>().having((e) => e.isOffline, 'isOffline', true)),
     );
   });
 }
