@@ -250,6 +250,86 @@ public sealed class OfflineSeatCommandsTests : IDisposable
         }
     }
 
+    // Порт клуба открыт в брандмауэре, пока служба слушает сеть, и закрыт, когда она встала.
+    [Fact]
+    public async Task TheClubNetworkRule_IsRemovedWhenTheServiceStops()
+    {
+        var firewall = new RecordingFirewall();
+        using var listener = new OfflineLanListener(commands, LanOptions(FreePort(), "http://+"), NullLogger<OfflineLanListener>.Instance, firewall);
+        await listener.StartAsync(CancellationToken.None);
+        Assert.True(await listener.Listening.WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.Single(firewall.Ensured);
+        Assert.Empty(firewall.Removed);
+
+        await listener.StopAsync(CancellationToken.None);
+
+        Assert.Equal(firewall.Ensured, firewall.Removed);
+    }
+
+    // Клиент из сети клуба присылает заголовки и молчит: задача не висит вечно, соединение рвётся по сроку.
+    [Fact]
+    public async Task ASilentClient_IsCutOffAfterTheRequestTimeout()
+    {
+        var port = FreePort();
+        using var listener = new OfflineLanListener(
+            commands, LanOptions(port, "http://127.0.0.1"), NullLogger<OfflineLanListener>.Instance, requestTimeout: TimeSpan.FromMilliseconds(500));
+        await listener.StartAsync(CancellationToken.None);
+        Assert.True(await listener.Listening.WaitAsync(TimeSpan.FromSeconds(30)));
+        try
+        {
+            using var tcp = new TcpClient();
+            await tcp.ConnectAsync(IPAddress.Loopback, port);
+            var stream = tcp.GetStream();
+            await stream.WriteAsync(Encoding.ASCII.GetBytes(
+                $"POST {OfflineLeaseSigning.AgentLeasePath} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Length: 1000\r\nContent-Type: application/json\r\n\r\n"));
+
+            // Тело не доходит: сервер отвечает отказом или обрывает соединение по сроку, а не ждёт вечно.
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var buffer = new byte[4096];
+            int read;
+            try
+            {
+                read = await stream.ReadAsync(buffer, limit.Token);
+            }
+            catch (IOException)
+            {
+                read = 0;
+            }
+
+            Assert.False(limit.IsCancellationRequested, "the server kept the silent connection open");
+            Assert.True(read >= 0);
+        }
+        finally
+        {
+            await listener.StopAsync(CancellationToken.None);
+        }
+    }
+
+    private IOptions<AgentOptions> LanOptions(int port, string prefixHost) => Options.Create(new AgentOptions
+    {
+        OrganizationId = OrganizationId,
+        BranchId = BranchId,
+        DeviceId = DeviceId,
+        PlatformBaseUrl = new Uri("https://api.afk4.net"),
+        OfflineLanPort = port,
+        OfflineLanPrefixHost = prefixHost
+    });
+
+    private sealed class RecordingFirewall : AFK4.Agent.Service.Network.IClubNetworkFirewall
+    {
+        public List<string> Ensured { get; } = [];
+
+        public List<string> Removed { get; } = [];
+
+        public bool EnsureRule(string ruleName, int port)
+        {
+            Ensured.Add(ruleName);
+            return true;
+        }
+
+        public void RemoveRule(string ruleName) => Removed.Add(ruleName);
+    }
+
     private SessionLeaseDto Lease(Guid sessionId, int sequence, DateTimeOffset expiresAt, string state = "Active", ECDsa? key = null)
     {
         var unsigned = new SessionLeaseDto(

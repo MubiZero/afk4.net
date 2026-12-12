@@ -17,6 +17,9 @@ public sealed class PlayerShellOptions
     /// </summary>
     public int RequestTimeoutMilliseconds { get; init; } = 12_000;
 
+    /// <summary>Предел запроса оболочки к платформе (вход, обновление доступа): дольше игрок смотрит на зависший экран.</summary>
+    public TimeSpan ApiRequestTimeout { get; init; } = TimeSpan.FromSeconds(20);
+
     public string ApiBaseUrl { get; init; } =
         Environment.GetEnvironmentVariable("AFK4_PLATFORM_API_BASE_URL") ?? "https://api.afk4.net";
 }

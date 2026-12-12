@@ -9,6 +9,7 @@ using AFK4.Shared.Contracts.Install;
 using AFK4.Shared.Contracts.Branding;
 using AFK4.Shared.Contracts.Tariffs;
 using AFK4.Shared.Contracts.Media;
+using AFK4.Shared.Contracts.Net;
 
 namespace AFK4.SetupWizard.Core;
 
@@ -21,6 +22,19 @@ public static class SetupWizardDefaults
     private const string StagingPlatformBaseUrl = "https://api.afk4.net";
 
     public static readonly Uri PlatformBaseUrl = new(ResolvePlatformBaseUrl(ReadInjectedBaseUrl()));
+
+    /// <summary>
+    /// Предел одного запроса мастера к платформе. Короче 30 с моста окна: экран получит ответ хоста
+    /// («платформа не отвечает»), а не безымянный таймаут моста.
+    /// </summary>
+    public static readonly TimeSpan ApiRequestTimeout = TimeSpan.FromSeconds(25);
+
+    public static HttpClient CreateApiHttpClient()
+    {
+        var client = ClubTls.CreateClient(ApiRequestTimeout);
+        client.BaseAddress = PlatformBaseUrl;
+        return client;
+    }
 
     public static string ResolvePlatformBaseUrl(string? injected)
     {

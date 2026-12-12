@@ -149,6 +149,9 @@ public sealed class AgentOptions
 
     public string UpdateRestartArgumentsTemplate { get; set; } = "--component \"{Component}\" --version \"{TargetVersion}\"";
 
+    /// <summary>Команда перезапуска только ставит задачу и сразу выходит: дольше этого она считается зависшей.</summary>
+    public int UpdateRestartTimeoutSeconds { get; set; } = 120;
+
     public string UpdatePackageSigningPublicKeyPem { get; set; } = string.Empty;
 
     /// <summary>

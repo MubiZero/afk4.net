@@ -286,19 +286,34 @@
     }
   }
 
-  // Отправка заявки без перезагрузки; удалось: окно закрывается само.
+  // Отправка заявки без перезагрузки; удалось: окно закрывается само. Форма живёт в окне, которое открывает только
+  // этот скрипт, поэтому запасной отправки браузером нет: чужой адрес API она отправляла бы мимо CSP (form-action 'self').
+  // Ответ не пришёл за 15 секунд (API завис, сеть клуба пропала): запрос снимается, кнопка снова доступна.
+  var SEND_TIMEOUT_MS = 15000;
   var form = $('[data-contact]');
-  if (form && window.fetch) {
+  if (form) {
     var note = $('[data-form-state]', form);
     var submit = $('button[type="submit"]', form);
     form.addEventListener('submit', function (event) {
       event.preventDefault();
+      if (!window.fetch) {
+        note.className = 'form-state is-error';
+        note.textContent = form.getAttribute('data-error');
+        return;
+      }
       note.className = 'form-state';
       note.textContent = form.getAttribute('data-sending');
       submit.disabled = true;
       var body = {};
       new FormData(form).forEach(function (value, key) { body[key] = String(value); });
-      fetch(form.action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      var controller = window.AbortController ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, SEND_TIMEOUT_MS) : 0;
+      fetch(form.getAttribute('data-endpoint'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: controller ? controller.signal : undefined
+      })
         .then(function (response) {
           if (!response.ok) throw new Error('status ' + response.status);
           note.className = 'form-state is-ok';
@@ -310,7 +325,10 @@
           note.className = 'form-state is-error';
           note.textContent = form.getAttribute('data-error');
         })
-        .then(function () { submit.disabled = false; });
+        .then(function () {
+          clearTimeout(timer);
+          submit.disabled = false;
+        });
     });
   }
 })();

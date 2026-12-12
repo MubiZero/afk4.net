@@ -75,7 +75,7 @@
     </div>
   </footer>
   {{if .L.ContactEndpoint}}<dialog class="ask" data-ask{{if eq .Page "index"}} data-ask-auto{{end}} aria-labelledby="ask-title">
-    <form class="ask-form" action="{{.L.ContactEndpoint}}" method="post" data-contact data-sending="{{.C.Home.Contact.Sending}}" data-sent="{{.C.Home.Contact.Sent}}" data-error="{{.C.Home.Contact.Error}}">
+    <form class="ask-form" method="dialog" data-contact data-endpoint="{{.L.ContactEndpoint}}" data-sending="{{.C.Home.Contact.Sending}}" data-sent="{{.C.Home.Contact.Sent}}" data-error="{{.C.Home.Contact.Error}}">
       <button class="ask-close" type="button" data-ask-close aria-label="{{.C.Home.Contact.Close}}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h2 id="ask-title">{{.C.Home.Contact.PopupTitle}}</h2>
       <p class="ask-lead">{{.C.Home.Contact.PopupLead}}</p>

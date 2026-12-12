@@ -129,6 +129,7 @@ public sealed class SafeUpdateInstaller(
         {
             UpdateComponentNames.AgentService => options.Value.AgentVersion,
             UpdateComponentNames.PlayerShell => options.Value.ShellVersion,
+            UpdateComponentNames.OrganizationAdmin => options.Value.OrganizationAdminVersion,
             _ => "unknown"
         };
     }

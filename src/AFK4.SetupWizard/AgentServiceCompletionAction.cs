@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using AFK4.SetupWizard.Core;
@@ -18,6 +17,8 @@ public sealed class AgentServiceCompletionAction(
     private const int StartAttempts = 60;
 
     private static readonly TimeSpan StartRetryDelay = TimeSpan.FromMilliseconds(500);
+
+    private static readonly TimeSpan ScTimeout = TimeSpan.FromSeconds(30);
 
     private readonly string markerPath = readyMarkerPath ?? AgentReadyMarker.DefaultPath;
 
@@ -94,30 +95,13 @@ public sealed class AgentServiceCompletionAction(
             ? "sc.exe"
             : Path.Combine(windowsDirectory, "System32", "sc.exe");
 
-        var startInfo = new ProcessStartInfo
+        // sc отвечает за секунды; не ответил за полминуты — снимаем, а не вешаем мастер (в тихой установке его некому прервать).
+        var result = new SystemProcessRunner().Run(scPath, arguments, ScTimeout);
+        if (throwOnFailure && result.ExitCode != 0)
         {
-            FileName = scPath,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardError = true,
-            RedirectStandardOutput = true
-        };
-
-        foreach (var argument in arguments)
-        {
-            startInfo.ArgumentList.Add(argument);
+            throw new InvalidOperationException($"sc.exe {arguments[0]} failed with exit code {result.ExitCode}. {result.Output}");
         }
 
-        using var process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("sc.exe could not be started.");
-        process.WaitForExit();
-
-        if (throwOnFailure && process.ExitCode != 0)
-        {
-            var output = (process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd()).Trim();
-            throw new InvalidOperationException($"sc.exe {arguments[0]} failed with exit code {process.ExitCode}. {output}");
-        }
-
-        return process.ExitCode;
+        return result.ExitCode;
     }
 }

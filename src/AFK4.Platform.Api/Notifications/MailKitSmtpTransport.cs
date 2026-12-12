@@ -38,7 +38,7 @@ public sealed class MailKitSmtpTransport(IOptions<NotificationOptions> options) 
 
         mimeMessage.Body = bodyBuilder.ToMessageBody();
 
-        using var client = new SmtpClient();
+        using var client = new SmtpClient { Timeout = Math.Max(1, options.SmtpTimeoutSeconds) * 1000 };
         try
         {
             await client.ConnectAsync(

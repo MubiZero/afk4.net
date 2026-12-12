@@ -17,6 +17,7 @@ public sealed class HttpUpdateArtifactDownloader(
         }
 
         Directory.CreateDirectory(options.Value.UpdateStagingDirectory);
+        DeleteStaleTemporaryFiles(options.Value.UpdateStagingDirectory);
         var filePath = Path.Combine(
             options.Value.UpdateStagingDirectory,
             CreateArtifactFileName(instruction, artifactUri));
@@ -89,6 +90,21 @@ public sealed class HttpUpdateArtifactDownloader(
         finally
         {
             TryDelete(tempPath);
+        }
+    }
+
+    /// <summary>
+    /// Недокачанные пакеты остаются только после жёсткого обрыва (служба убита посреди загрузки): имя у каждой
+    /// попытки новое, и сами они не уберутся. Свежие не трогаем: рядом может качаться другой пакет.
+    /// </summary>
+    private static void DeleteStaleTemporaryFiles(string directory)
+    {
+        foreach (var path in Directory.EnumerateFiles(directory, "*.tmp", SearchOption.TopDirectoryOnly))
+        {
+            if (DateTime.UtcNow - File.GetLastWriteTimeUtc(path) > TimeSpan.FromHours(1))
+            {
+                TryDelete(path);
+            }
         }
     }
 

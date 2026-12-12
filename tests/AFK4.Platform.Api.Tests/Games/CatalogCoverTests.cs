@@ -188,4 +188,50 @@ public sealed class CatalogCoverTests
         var form = new MultipartFormDataContent { { new StringContent(purpose), "purpose" }, { file, "file", "cover.jpg" } };
         return client.PostAsync(PlatformMediaRoutes.Upload, form);
     }
+
+    // Вызывающий отменил операцию: к Steam больше не ходим, а не пробуем следующую картинку.
+    [Fact]
+    public async Task ACancelledCoverFetch_DoesNotTryTheNextCandidate()
+    {
+        using var cancel = new CancellationTokenSource();
+        var calls = 0;
+        var source = new SteamCdnCoverSource(new CallbackHttpClientFactory((_, token) =>
+        {
+            calls++;
+            cancel.Cancel();
+            token.ThrowIfCancellationRequested();
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        }));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => source.FetchAsync("730", cancel.Token));
+
+        Assert.Equal(1, calls);
+    }
+
+    // Свой срок клиента (5 с) — другое дело: Steam не ответил, пробуем вторую картинку.
+    [Fact]
+    public async Task ASteamTimeout_FallsBackToTheNextCandidate()
+    {
+        var calls = 0;
+        var source = new SteamCdnCoverSource(new CallbackHttpClientFactory((_, _) =>
+        {
+            calls++;
+            throw new TaskCanceledException("client timeout");
+        }));
+
+        Assert.Null(await source.FetchAsync("730", CancellationToken.None));
+
+        Assert.Equal(2, calls);
+    }
+
+    private sealed class CallbackHttpClientFactory(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> onCall) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => new(new Handler(onCall));
+
+        private sealed class Handler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> onCall) : HttpMessageHandler
+        {
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+                onCall(request, cancellationToken);
+        }
+    }
 }

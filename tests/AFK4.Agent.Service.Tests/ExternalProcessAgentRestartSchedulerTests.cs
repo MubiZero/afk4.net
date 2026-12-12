@@ -27,6 +27,26 @@ public sealed class ExternalProcessAgentRestartSchedulerTests
         Assert.Equal("Agent restart scheduled.", result.Message);
     }
 
+    // Команда перезапуска зависла: обновление не ждёт её вечно, команда снимается.
+    [Fact]
+    public async Task ScheduleRestartAsync_KillsAHungRestartCommandAfterTheTimeout()
+    {
+        var scheduler = new ExternalProcessAgentRestartScheduler(Options.Create(new AgentOptions
+        {
+            UpdateRestartExecutablePath = OperatingSystem.IsWindows() ? PowerShellPath() : "/bin/sh",
+            UpdateRestartArgumentsTemplate = OperatingSystem.IsWindows() ? "-NoProfile -Command \"Start-Sleep 60\"" : "-c \"sleep 60\"",
+            UpdateRestartTimeoutSeconds = 1
+        }));
+        var state = CreateState(UpdateComponentNames.AgentService);
+
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        var result = await scheduler.ScheduleRestartAsync(state.Instruction, state.InstallState, CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("timed out", result.Message, StringComparison.Ordinal);
+        Assert.True(timer.Elapsed < TimeSpan.FromSeconds(30), $"waited {timer.Elapsed}");
+    }
+
     private static (ComponentUpdateInstructionDto Instruction, UpdateInstallState InstallState) CreateState(string component)
     {
         var instruction = new ComponentUpdateInstructionDto(

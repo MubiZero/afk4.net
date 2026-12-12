@@ -67,7 +67,7 @@ public sealed class PlayerShellHost : IDisposable
     {
         this.options = options;
         agentPipe = new ShellPipeClient(options);
-        apiHttp = new HttpClient(ClubTls.Apply(new SocketsHttpHandler()));
+        apiHttp = ClubTls.CreateClient(options.ApiRequestTimeout);
         session = new DevicePlayerSession(apiHttp, ApiBaseUrl, TimeProvider.System);
         bridge = new ShellBridgeHost(agentPipe, session, () => latestState, systemControls, appWindows);
         bridge.AuthChanged += auth => PostToPage(ShellBridgeEventTypeNames.AuthChanged, auth);
