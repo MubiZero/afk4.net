@@ -382,6 +382,7 @@ describe('BackendBookingWorkspace modifier draft transitions', () => {
         return json({ reservations: [reservation], limit: 40 });
       }
       if (url.pathname.endsWith('/sessions/timeline')) return json({ sessions: [], limit: 40 });
+      if (url.pathname.endsWith('/reservations/free-seats')) return json({ startsAtUtc: url.searchParams.get('startsAtUtc'), endsAtUtc: url.searchParams.get('endsAtUtc'), freeSeatIds: ['b'] });
       if (url.pathname.endsWith('/tariffs/options')) return json(guestTariffs);
       if (url.pathname.endsWith('/start-session')) {
         startCalls.push(JSON.parse(String(init?.body)) as Record<string, unknown>);

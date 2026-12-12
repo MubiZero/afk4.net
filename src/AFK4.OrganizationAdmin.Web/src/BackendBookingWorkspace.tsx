@@ -587,8 +587,10 @@ export function BackendBookingWorkspace({
   useEffect(() => {
     if (backend === null || moveWindow === null) return undefined;
     let disposed = false;
+    // Закрыли карточку или экран: запрос и его повторы отменяются, а не долетают до чужого экрана.
+    const abort = new AbortController();
     const key = moveWindowKey;
-    createAuthenticatedOperatorClients(backend.config, backend.session).reservations
+    createAuthenticatedOperatorClients(backend.config, backend.session, abort.signal).reservations
       .freeSeats(backend.branchId, {
         startsAtUtc: new Date(moveWindow.startMs).toISOString(),
         endsAtUtc: new Date(moveWindow.endMs).toISOString(),
@@ -602,7 +604,7 @@ export function BackendBookingWorkspace({
         if (disposed) return;
         setMoveFreeSeats({ key, status: 'failed', seatIds: new Set() });
       });
-    return () => { disposed = true; };
+    return () => { disposed = true; abort.abort(); };
   }, [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, moveWindowKey, reloadVersion]);
   const moveTargets: MoveTargets = moveFreeSeats === null || moveFreeSeats.key !== moveWindowKey || selectedItem === null
     ? { status: 'loading', seats: [] }
