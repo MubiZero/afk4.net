@@ -147,9 +147,11 @@ it('supportOperatorSession adapts a support grant into the shell session shape, 
 it('supportOperatorSession grants read permissions plus only the write permissions its writableAreas cover', () => {
   const operatorSession = supportOperatorSession(twoBranchSession); // writableAreas: ['branch-settings']
 
-  // Read stays broad — the server opens read access regardless of writableAreas.
+  // Read stays broad for non-money screens — the server opens it regardless of writableAreas.
   expect(operatorSession.permissions).toContain(permissionNames.viewFloorMap);
-  expect(operatorSession.permissions).toContain(permissionNames.viewReports);
+  // Money reads are closed to support on the server, so the shell must not present them either.
+  expect(operatorSession.permissions).not.toContain(permissionNames.viewReports);
+  expect(operatorSession.permissions).not.toContain(permissionNames.viewSubscription);
   // branch-settings is granted — its write permission is present.
   expect(operatorSession.permissions).toContain(permissionNames.manageBranchSettings);
   // No other area was granted — their write permissions must be absent, not just unused.

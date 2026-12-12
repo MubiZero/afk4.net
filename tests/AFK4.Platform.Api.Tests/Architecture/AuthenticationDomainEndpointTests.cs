@@ -2,6 +2,7 @@ using System.Reflection;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Platform.Identity;
 using AFK4.Platform.Api.Platform.Support;
+using AFK4.Shared.Contracts.Identity;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -223,6 +224,50 @@ public sealed class AuthenticationDomainEndpointTests
         Assert.True(
             offenders.Count == 0,
             $"Денежные эндпоинты не открываются поддержке ни на чтение, ни на запись: {string.Join(", ", offenders)}");
+    }
+
+    // Право, которое несёт метка поддержки, — это то, что сессия поддержки получает на маршруте.
+    // Денежные права (отчёты, подписка, шлюзы, лояльность, касса, склад, тарифы) в метках быть не
+    // должны: docs/runbooks/support-mode.md закрывает деньги клуба и на чтение.
+    private static readonly string[] MoneyPermissions =
+    [
+        OrganizationPermissionNames.ViewReports,
+        OrganizationPermissionNames.ViewSubscription,
+        OrganizationPermissionNames.ViewBilling,
+        OrganizationPermissionNames.ViewShift,
+        OrganizationPermissionNames.ViewReservations,
+        OrganizationPermissionNames.ViewInventory,
+        OrganizationPermissionNames.ViewPackages,
+        OrganizationPermissionNames.ViewTariffs,
+        OrganizationPermissionNames.ViewReceipt,
+        OrganizationPermissionNames.ManagePaymentGateways,
+        OrganizationPermissionNames.ManageLoyaltySettings,
+        OrganizationPermissionNames.ManageTariffs,
+        OrganizationPermissionNames.ManagePackages,
+        OrganizationPermissionNames.ManageInventoryStock,
+        OrganizationPermissionNames.ManagePosCatalog,
+        OrganizationPermissionNames.ManageSubscription,
+    ];
+
+    [Fact]
+    public void PlatformSupportAllowlist_NeverCarriesMoneyPermissions()
+    {
+        using var factory = new PlatformApiFactory();
+        using var _ = factory.CreateClient();
+        var dataSource = factory.Services.GetRequiredService<EndpointDataSource>();
+
+        var offenders = dataSource.Endpoints
+            .OfType<RouteEndpoint>()
+            .Select(endpoint => (Endpoint: endpoint, Metadata: endpoint.Metadata.GetMetadata<PlatformSupportAccessMetadata>()))
+            .Where(item => item.Metadata is not null
+                && MoneyPermissions.Contains(item.Metadata.Permission, StringComparer.OrdinalIgnoreCase))
+            .Select(item => $"{item.Endpoint.RoutePattern.RawText} ({item.Metadata!.Permission})")
+            .ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "Поддержка не получает денежных прав ни на чтение, ни на запись: "
+                + string.Join(", ", offenders));
     }
 
     // Маршруты вне домена Organization, которым намеренно разрешено носить

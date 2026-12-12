@@ -113,8 +113,7 @@ internal static class ReportScheduleEndpoints
                 cancellationToken);
 
             return Results.Ok(schedules);
-        })
-            .AllowPlatformSupportAccess(OrganizationPermissionNames.ViewReports);
+        });
 
         // Пауза и правка частоты. До этого рассылку можно было только завести или убрать: `IsActive` в
         // ответе был, а переключить его было нечем, и уйти в отпуск значило удалить и завести заново.
