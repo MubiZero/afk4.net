@@ -105,6 +105,8 @@ class _WalletCardState extends State<WalletCard> {
       if (!mounted) return;
       showToast(context, l.customerWalletDebtPaid);
     } on PlayerApiException catch (error) {
+      // Решённый отказ (4xx) закрывает попытку; неизвестный исход (сеть, 5xx, 429) держит ключ.
+      if (!error.isOutcomeUnknown) _debtAttempt.done();
       if (!mounted) return;
       // Сумма считается из показанных на экране остатков долга и кошелька; пока запрос летит,
       // оба могли уже измениться — сервер называет причину кодом, а не только «не удалось».

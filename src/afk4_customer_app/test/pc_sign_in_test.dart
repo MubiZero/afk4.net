@@ -142,6 +142,68 @@ void main() {
     expect(http.bodies[1]['idempotencyKey'], http.bodies[0]['idempotencyKey']);
   });
 
+  // Сервер упал или попросил подождать (5xx, 408, 425, 429) — исход неизвестен: он мог принять
+  // заявку и погасить код. Ключ обязан пережить такой ответ так же, как обрыв связи.
+  for (final status in [500, 503, 408, 425, 429]) {
+    testWidgets('ответ $status — повтор несёт тот же ключ идемпотентности', (tester) async {
+      var attempt = 0;
+      final http = FakeHttpClient((_) {
+        attempt++;
+        if (attempt == 1) return (jsonEncode({'error': 'unavailable'}), status);
+        return (
+          jsonEncode({
+            'claimId': 'c1',
+            'status': 'redeemed',
+            'expiresAtUtc': '2030-01-01T00:00:00Z',
+            'seatLabel': 'ПК 07',
+          }),
+          200,
+        );
+      });
+      await tester.pumpWidget(_harness(_api(http), const PcSignInLink('482913')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Повторить'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '482913');
+      await tester.tap(find.text('Дальше'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Вы вошли на ПК 07'), findsOneWidget);
+      expect(http.bodies, hasLength(2));
+      expect(http.bodies[1]['idempotencyKey'], http.bodies[0]['idempotencyKey']);
+    });
+  }
+
+  // Отказ с кодом (400) решён сервером: следующая попытка — новая заявка и новый ключ.
+  testWidgets('решённый отказ 400 — повтор идёт с новым ключом', (tester) async {
+    var attempt = 0;
+    final http = FakeHttpClient((_) {
+      attempt++;
+      if (attempt == 1) return (jsonEncode({'error': 'seating_code_invalid'}), 400);
+      return (
+        jsonEncode({
+          'claimId': 'c1',
+          'status': 'redeemed',
+          'expiresAtUtc': '2030-01-01T00:00:00Z',
+          'seatLabel': 'ПК 07',
+        }),
+        200,
+      );
+    });
+    await tester.pumpWidget(_harness(_api(http), const PcSignInLink('482913')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Повторить'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '482913');
+    await tester.tap(find.text('Дальше'));
+    await tester.pumpAndSettle();
+
+    expect(http.bodies, hasLength(2));
+    expect(http.bodies[1]['idempotencyKey'], isNot(http.bodies[0]['idempotencyKey']));
+  });
+
   // Одна дверь вместо двух: код с монитора ведёт к тарифу на телефоне, когда телефону есть из
   // чего выбрать — зал известен и QR этого же клуба.
   testWidgets('код своего клуба при известном зале ведёт к выбору тарифа', (tester) async {

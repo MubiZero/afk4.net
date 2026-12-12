@@ -535,6 +535,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ? l.customerSessionEndRefunded(ended.refunded.format(locale))
             : l.customerSessionEndNoRefund,
       );
+    } on PlayerApiException catch (error) {
+      // Решённый отказ (4xx) закрывает попытку; неизвестный исход (сеть, 5xx, 429) держит ключ.
+      if (!error.isOutcomeUnknown) _endAttempt.done();
+      if (!mounted) return;
+      showToast(context, l.customerSessionEndFailed);
     } catch (_) {
       if (!mounted) return;
       showToast(context, l.customerSessionEndFailed);

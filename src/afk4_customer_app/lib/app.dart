@@ -467,6 +467,10 @@ class _RootState extends State<_Root> {
     }
 
     return AppShell(
+      // Оболочка держит состояние клуба (возможности, зал, выбранное для первого действия).
+      // Клуб другой — состояние другое: ключ не даёт ему перетечь в соседний клуб ни по одному
+      // пути смены, а не только через витрину, где оболочка и так снимается с экрана.
+      key: ValueKey(organization.organizationId),
       api: widget.api,
       session: session,
       organization: organization,

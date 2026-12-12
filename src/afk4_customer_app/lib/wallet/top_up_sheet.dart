@@ -175,6 +175,8 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
       _attempt.done();
       Navigator.of(context).pop(TopUpOutcome.requested);
     } on PlayerApiException catch (error) {
+      // Решённый отказ (4xx) закрывает попытку; неизвестный исход (сеть, 5xx, 429) держит ключ.
+      if (!error.isOutcomeUnknown) _attempt.done();
       if (mounted) {
         setState(() => _pending = false);
         // Клуб закрыл счёт — это решение клуба, а не сбой отправки: «попробуйте ещё раз» звало бы
