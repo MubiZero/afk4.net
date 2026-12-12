@@ -94,6 +94,8 @@ builder.Services.AddSingleton<TimeProvider>(provider => provider.GetRequiredServ
 // пула, чтобы смена адреса за Cloudflare не держала мёртвые соединения.
 builder.Services.AddHttpClient("platform", client =>
     {
+        // Явный предел вместо молчаливых 100 с: подвисшая платформа не держит сердцебиение и отчёты полторы минуты.
+        client.Timeout = TimeSpan.FromSeconds(30);
         client.DefaultRequestVersion = System.Net.HttpVersion.Version20;
         client.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrLower;
     })
