@@ -5,8 +5,7 @@ AFK4 uses WiX-authored MSI packages for MVP Windows client distribution.
 - `organization-admin` packages `AFK4.OrganizationAdmin.App`.
 - `agent` packages `AFK4.Agent.Service` and `AFK4.SetupWizard`.
 - `player-shell` packages `AFK4.Player.Shell` for Agent-pulled installs.
-- `gaming-pc` is the retired coordinated Agent + Player Shell package kept
-  only for legacy staging fallback work.
+- `payload` packages the role MSIs (`organization-admin` and `player-shell`) for first-time setup.
 - `bundle` is the WiX Burn master installer (`afk4-client-<version>-<channel>.exe`) that
   chains the setup payload and the `agent` MSI. It is the
   single deliverable; the component MSIs are build inputs moved to `intermediates/`.

@@ -1,34 +1,33 @@
 # Coolify Ingress & Rate-Limiting Recipes
 
-Coolify ships with Traefik as the cluster ingress. The recipes below cover the
-two ingress concerns that the SaaS Platform Control added in Slice 5–6:
+Coolify ships with Traefik as the cluster ingress. The recipes below cover:
 
-1. **Hosting the Platform.Web Platform Control** (`src/AFK4.PlatformControl.Web`) on the
-   internal `platform.*` host.
-2. **Ingress-level rate-limiting** on the two public endpoints that accept
-   bearer-style invite / connection credentials with no auth in front of them:
+1. **Hosting the Platform Control SPA** (`src/AFK4.PlatformControl.Web`) on
+   `platform.afk4.net` (production) and `platform.staging.afk4.net` (staging).
+2. **Ingress-level rate-limiting** on public Platform API endpoints that accept
+   connection, invite, or install credentials with no prior auth handshake:
    - `POST /api/operator-connections/resolve`
    - `POST /api/platform/owner-invites/accept`
-   - `POST /api/install/discover`
-   - `POST /api/install/enroll`
+   - `POST /api/organizations/{organizationId}/install/auth/discover` (matched via `PathPrefix` or path regex)
+   - `POST /api/organizations/{organizationId}/install/auth/enroll`
+   - `POST /api/install/code/enroll`
 
 Every recipe below is a Traefik label set you paste into the Coolify
 application's **Network ▸ Labels** field (or, for compose-based services, into
 the `labels:` map). The labels assume the Coolify default entrypoint name
 (`https`). Rename if your install differs.
 
-## 1. Platform.Web Platform Control
+## 1. Platform Control SPA
 
 Build the SPA image from the repo root using
 [`deploy/coolify/platform-control.Dockerfile`](./platform-control.Dockerfile). The
 runtime container listens on port `8080`, serves `dist/` with SPA fallback,
 and exposes `/healthz` for the container probe.
 
-Use the existing `platform.api.afk4.net` Coolify application. Set only
-`VITE_PLATFORM_API_BASE_URL=https://api.afk4.net`; the bundle exposes
-the `/admin/*` Platform Control route family. The old `app.*` club application is
-not a deployment target after the `/club` removal. Decommissioning that
-external Coolify resource and its DNS record is a separate confirmed operation.
+Set `VITE_PLATFORM_API_BASE_URL` at build time to the environment's API
+(`https://api.afk4.net` for production, `https://api.staging.afk4.net` for
+staging). The bundle exposes the `/admin/*` Platform Control routes and
+`/account-activation`.
 
 Shared Coolify settings:
 
@@ -39,22 +38,17 @@ Shared Coolify settings:
 | Exposed port | `8080` |
 | Health path | `/healthz` |
 
-Traefik labels (set on the SPA application: these wire up the host route
-without disturbing the API container):
-
-For Slice 2.5 this label set belongs to the existing admin SPA host.
+Traefik labels (replace `<platform-host>` with `platform.afk4.net` or
+`platform.staging.afk4.net`):
 
 ```yaml
 - traefik.enable=true
-- traefik.http.routers.afk4-platform-control.rule=Host(`platform.api.afk4.net`)
+- traefik.http.routers.afk4-platform-control.rule=Host(`<platform-host>`)
 - traefik.http.routers.afk4-platform-control.entrypoints=https
 - traefik.http.routers.afk4-platform-control.tls=true
 - traefik.http.routers.afk4-platform-control.tls.certresolver=letsencrypt
 - traefik.http.services.afk4-platform-control.loadbalancer.server.port=8080
 ```
-
-Keep the existing `platform.api.afk4.net` uptime monitor and ingress
-labels. Do not point `app.*` at this admin-only bundle.
 
 ## 2. Rate-limit the public Platform API endpoints
 
@@ -79,7 +73,7 @@ router (which serves everything else) keeps its existing labels untouched.
 - traefik.http.middlewares.afk4-public-ratelimit.ratelimit.sourcecriterion.ipstrategy.depth=1
 
 # Router 1: /api/operator-connections/resolve
-- traefik.http.routers.afk4-api-resolve.rule=Host(`api.afk4.net`) && Path(`/api/operator-connections/resolve`) && Method(`POST`)
+- traefik.http.routers.afk4-api-resolve.rule=Host(`<api-host>`) && Path(`/api/operator-connections/resolve`) && Method(`POST`)
 - traefik.http.routers.afk4-api-resolve.entrypoints=https
 - traefik.http.routers.afk4-api-resolve.tls=true
 - traefik.http.routers.afk4-api-resolve.tls.certresolver=letsencrypt
@@ -88,7 +82,7 @@ router (which serves everything else) keeps its existing labels untouched.
 - traefik.http.routers.afk4-api-resolve.priority=200
 
 # Router 2: /api/platform/owner-invites/accept
-- traefik.http.routers.afk4-api-invite-accept.rule=Host(`api.afk4.net`) && Path(`/api/platform/owner-invites/accept`) && Method(`POST`)
+- traefik.http.routers.afk4-api-invite-accept.rule=Host(`<api-host>`) && Path(`/api/platform/owner-invites/accept`) && Method(`POST`)
 - traefik.http.routers.afk4-api-invite-accept.entrypoints=https
 - traefik.http.routers.afk4-api-invite-accept.tls=true
 - traefik.http.routers.afk4-api-invite-accept.tls.certresolver=letsencrypt
@@ -96,8 +90,8 @@ router (which serves everything else) keeps its existing labels untouched.
 - traefik.http.routers.afk4-api-invite-accept.service=afk4-platform-api
 - traefik.http.routers.afk4-api-invite-accept.priority=200
 
-# Router 3: /api/install/discover
-- traefik.http.routers.afk4-api-install-discover.rule=Host(`api.afk4.net`) && Path(`/api/install/discover`) && Method(`POST`)
+# Router 3: /api/organizations/{organizationId}/install/auth/discover
+- traefik.http.routers.afk4-api-install-discover.rule=Host(`<api-host>`) && PathRegexp(`^/api/organizations/[0-9a-fA-F-]+/install/auth/discover$`) && Method(`POST`)
 - traefik.http.routers.afk4-api-install-discover.entrypoints=https
 - traefik.http.routers.afk4-api-install-discover.tls=true
 - traefik.http.routers.afk4-api-install-discover.tls.certresolver=letsencrypt
@@ -105,14 +99,23 @@ router (which serves everything else) keeps its existing labels untouched.
 - traefik.http.routers.afk4-api-install-discover.service=afk4-platform-api
 - traefik.http.routers.afk4-api-install-discover.priority=200
 
-# Router 4: /api/install/enroll
-- traefik.http.routers.afk4-api-install-enroll.rule=Host(`api.afk4.net`) && Path(`/api/install/enroll`) && Method(`POST`)
+# Router 4: /api/organizations/{organizationId}/install/auth/enroll
+- traefik.http.routers.afk4-api-install-enroll.rule=Host(`<api-host>`) && PathRegexp(`^/api/organizations/[0-9a-fA-F-]+/install/auth/enroll$`) && Method(`POST`)
 - traefik.http.routers.afk4-api-install-enroll.entrypoints=https
 - traefik.http.routers.afk4-api-install-enroll.tls=true
 - traefik.http.routers.afk4-api-install-enroll.tls.certresolver=letsencrypt
 - traefik.http.routers.afk4-api-install-enroll.middlewares=afk4-public-ratelimit
 - traefik.http.routers.afk4-api-install-enroll.service=afk4-platform-api
 - traefik.http.routers.afk4-api-install-enroll.priority=200
+
+# Router 5: /api/install/code/enroll
+- traefik.http.routers.afk4-api-install-code-enroll.rule=Host(`<api-host>`) && Path(`/api/install/code/enroll`) && Method(`POST`)
+- traefik.http.routers.afk4-api-install-code-enroll.entrypoints=https
+- traefik.http.routers.afk4-api-install-code-enroll.tls=true
+- traefik.http.routers.afk4-api-install-code-enroll.tls.certresolver=letsencrypt
+- traefik.http.routers.afk4-api-install-code-enroll.middlewares=afk4-public-ratelimit
+- traefik.http.routers.afk4-api-install-code-enroll.service=afk4-platform-api
+- traefik.http.routers.afk4-api-install-code-enroll.priority=200
 ```
 
 Notes:
@@ -161,21 +164,22 @@ holds; revisit `ForwardLimit` and the Traefik `ipstrategy.depth` together.
 
 ## Verification
 
-After applying the labels:
+After applying the labels (using `<platform-host>` / `<api-host>` for the target
+environment):
 
-1. `curl -I https://platform.afk4.net/healthz` returns `200`.
-2. `curl -I https://platform.afk4.net/` returns `200` and the
+1. `curl -I https://platform.staging.afk4.net/healthz` returns `200`.
+2. `curl -I https://platform.staging.afk4.net/` returns `200` and the
    admin SPA shell.
-3. Browser-smoke `/admin` and `/auth/accept-invite?code=invalid`, then confirm
-   `/club/install` and `/auth/sign-in` render the explicit not-found state.
+3. Browser-smoke `/admin` and `/auth/accept-invite?code=invalid`.
 4. From a single source IP, run `for i in $(seq 1 50); do curl -s -o /dev/null
-   -w '%{http_code}\n' -X POST https://api.afk4.net/api/operator-connections/resolve
+   -w '%{http_code}\n' -X POST https://api.staging.afk4.net/api/operator-connections/resolve
    -H 'content-type: application/json' -d '{}'; done`. The first ~10 requests
    return 400 (validation), then the rest return 429 until the period rolls.
 5. The same pattern applied to `/api/platform/owner-invites/accept` should
    surface 429 after exhausting the burst.
-6. Repeat the same burst check for `/api/install/discover` and
-   `/api/install/enroll`; they should also return 429 after the shared burst is
-   exhausted. The Platform API also applies an in-process per-source-IP backoff
-   to `/api/install/*` so the public install flow still slows noisy callers if
-   ingress labels are missing during a staging rehearsal.
+6. Repeat the same burst check for `/api/install/code/enroll` and
+   `/api/organizations/<organization-id>/install/auth/discover|enroll`; they
+   should also return 429 after the shared burst is exhausted. The Platform API
+   also applies an in-process per-source-IP backoff to `/api/install/*` and
+   `/api/organizations/{id}/install/auth/*` so the public install flow still
+   slows noisy callers if ingress labels are missing during a staging rehearsal.

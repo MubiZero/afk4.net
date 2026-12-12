@@ -28,18 +28,16 @@ The installer **carries everything a club PC needs**. Nothing is downloaded at
 install time and nobody is told to go and install something (owner decision of
 2026-10-01; growth of the package is accepted).
 
-1. **.NET travels inside every program.** The Agent Service, Setup Wizard, Player
-   Shell and Organization Admin are all published **self-contained** for `win-x64`
-   (`scripts/build-client-packages.ps1`, one publish loop, no per-project switch),
-   so each program's own folder holds its runtime. No PC needs a .NET install, the
-   bundle chains no .NET prerequisite and the component MSIs do not check for one.
-   Each MSI harvests the whole publish directory (`Files Include="...\**"`), so the
-   few hundred runtime files per program travel without being listed by hand; the
-   agent service and the wizard folders are copied to the MSI inputs with their
-   subfolders. Nothing launches `dotnet`: the agent starts the Player Shell by
-   `PlayerShellExecutablePath`, the wizard starts Organization Admin by its
-   installed path, the service is registered with its own `AFK4.Agent.Service.exe`,
-   and the update helper scripts call only `msiexec`, `sc.exe` and PowerShell.
+1. **Native AOT, no .NET install needed.** The Agent Service, Setup Wizard,
+   Player Shell and Organization Admin are all compiled as **Native AOT**
+   (`PublishAot=true`, `scripts/build-client-packages.ps1`), producing one
+   machine-code `.exe` per program for Windows 7–11 without shipping a separate
+   .NET runtime or hundreds of runtime DLLs. Each MSI harvests the whole publish
+   directory (`Files Include="...\**"`). Nothing launches `dotnet`: the agent
+   starts the Player Shell by `PlayerShellExecutablePath`, the wizard starts
+   Organization Admin by its installed path, the service is registered with its
+   own `AFK4.Agent.Service.exe`, and the update helper scripts call only
+   `msiexec`, `sc.exe` and PowerShell.
 2. **No browser runtime.** Since 2026-11-15 every window a human sees is Win32 + Miniblink
    (`AFK4.WebHost`, `mb132_x32.dll` / `mb132_x64.dll` beside each exe), so the bundle no
    longer carries or checks WebView2 (the ~210 MB Evergreen installer, its signature
@@ -222,16 +220,19 @@ from the Organization Admin MSI, Agent MSI, and Player Shell MSI.
 
 ## Authenticode Signing
 
-Internal package builds may remain unsigned. Stable production package builds
-must be Authenticode-signed before update metadata is published.
+Internal package builds may remain unsigned; on pilot PCs the installer is
+installed with an exclusion until Authenticode signing is procured (see
+`docs/roadmap/pilot-plan-2026-10.md` §0 and `docs/roadmap/production-readiness.md`).
+Stable commercial production builds must be Authenticode-signed before update
+metadata is published.
 
 `scripts/sign-client-packages.ps1` supports two signing providers:
 
-- **signtool (default)** - local PFX file or certificate store.
-- **SignPath (cloud)** - submit artifacts to https://signpath.io for
-  cloud-managed Authenticode signing. AFK4 qualifies for SignPath
-  Foundation's free open-source EV signing tier because the repository is
-  AGPL-3.0-or-later licensed.
+- **signtool (default)** - local PFX file or certificate store (an OV/EV
+  certificate from a commercial CA).
+- **SignPath (cloud)** - optional cloud-managed signing integration in the
+  script; note that SignPath Foundation's free OSS tier is not selected for the
+  pilot (`pilot-plan-2026-10.md` §0).
 
 ### Option 1 - signtool with a local PFX
 

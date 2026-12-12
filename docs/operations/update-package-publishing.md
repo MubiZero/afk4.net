@@ -1,7 +1,7 @@
 # Update Package Publishing Runbook
 
 Status: role-aware MSI publishing runbook after Slice 3.5 legacy cleanup
-Last updated: 2026-05-26
+Last updated: 2026-12-12
 
 ## Contents
 
@@ -131,8 +131,8 @@ The request JSON gets a `manifest` object (`uri`, `sha256`, `sizeBytes`, `signat
 (`AFK4-UPDATE-MANIFEST-V1`, see `UpdateManifestSignaturePayload`); the **package signature is
 unchanged**, so an agent that does not know the field installs the MSI exactly as before. The
 platform stores the five manifest columns on the package and returns `manifest` in the device update
-instruction. Agents do not read it yet: this is the publishing half, and the agent half (diff files on
-disk against the manifest, download only missing bodies, swap, roll back) is the next phase.
+instruction. Agents read the manifest and apply delta updates by default since 2026-10-27
+(`docs/operations/update-delta-design.md`).
 
 Roots per component: `organization-admin` → `organization-admin`; `player-shell` → `player-shell`;
 `agent-service` → `agent-service` and `setup-wizard` (the Agent MSI installs both folders).
@@ -240,9 +240,7 @@ powershell -ExecutionPolicy Bypass -File scripts/publish-client-msi-updates.ps1 
 
 The Organization Admin MSI generates one request JSON for `organization-admin`, the Agent
 MSI generates one request JSON for `agent-service`, and the standalone Player
-Shell MSI generates one request JSON for `player-shell`. The legacy coordinated
-gaming-PC MSI is retired from the default build and is not used for update
-package metadata.
+Shell MSI generates one request JSON for `player-shell`.
 
 For production-style object storage/CDN publishing:
 
@@ -327,7 +325,7 @@ registration. The target ids depend on the rollout kind: `-RolloutDeviceId`,
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/register-update-package-requests.ps1 `
-  -PlatformBaseUrl https://api.afk4.net `
+  -PlatformBaseUrl https://api.staging.afk4.net `
   -RequestDirectory artifacts/update-packages `
   -AccessTokenEnvVar AFK4_UPDATE_REGISTRATION_TOKEN `
   -CreateRollouts `
@@ -410,12 +408,9 @@ verifies the artifact SHA-256 and the ECDSA P-256 signature before invoking
 the configured installer adapter. If the public key is missing, the Agent
 reports the update as failed and does not install the package.
 
-The Setup Wizard receives the staging update verification public key from the
-install enrollment response. The older staging Gaming PC
-setup executable path is legacy fallback only and is not part of the default
-package smoke or onboarding flow. Keep the matching private key outside the
-repository and use it only from a release workstation or secret-injected
-runner.
+The Setup Wizard receives the environment's update verification public key from
+the install enrollment response. Keep the matching private key outside the
+repository and use it only from a release workstation or secret-injected runner.
 
 ## Verification
 

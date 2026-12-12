@@ -12,9 +12,11 @@ migration. The old name survives inside the code (`operatorHelpers.ts`, `op.*`
 message keys, `OperatorBackendContext`) and in archived plans; it is not a second
 product.
 
-`platform.api.afk4.net/admin` is **Platform Control**: the
-platform-owner and support console. Tariffs, loyalty and club layout are not
-there.
+`platform.afk4.net` (production) / `platform.staging.afk4.net` (staging) is
+**Platform Control**: the platform-owner and support console. Tariffs, loyalty
+and club layout are not there. Support mode opens the web build of Organization
+Admin at `panel.afk4.net` / `panel.staging.afk4.net`
+(`docs/runbooks/support-mode.md`).
 
 ## Where the owner-facing settings are
 
@@ -49,10 +51,14 @@ feature is not enabled for the organization.
 
 ### Native Windows application
 
-The released path. Install the MSI for the environment, for staging:
+Install the client bundle (`afk4-client-<version>-internal.exe` from `Client
+Packages` / `Package Smoke` CI artifacts) and enroll as `manager_workstation`.
+When an already installed client hits HTTP 426, the API points it to the
+standalone Organization Admin MSI:
 
-```
-https://updates.afk4.net/afk4-updates-staging/organization-admin/internal/latest/afk4-organization-admin-internal.msi
+```text
+production: https://updates.afk4.net/afk4-updates-staging/organization-admin/internal/latest/afk4-organization-admin-internal.msi
+staging:    https://updates.afk4.net/afk4-updates-staging/organization-admin/internal/main/afk4-organization-admin-internal.msi
 ```
 
 ### Browser, from a checkout
@@ -64,7 +70,7 @@ browser application:
 ```bash
 cd src/AFK4.OrganizationAdmin.Web
 bun install
-VITE_PLATFORM_BASE_URL=https://api.afk4.net bun run build
+VITE_PLATFORM_BASE_URL=https://api.staging.afk4.net bun run build
 bun run preview
 ```
 
@@ -98,9 +104,9 @@ names: are appended only when `ASPNETCORE_ENVIRONMENT` is anything other than
 so the browser route above keeps working there. A production deployment gets no
 defaults at all and must list its origins explicitly:
 
-```
-Cors__OperatorWebOrigins__0=https://admin.afk4.example
-Cors__PlatformWebOrigins__0=https://platform.afk4.example
+```text
+Cors__OperatorWebOrigins__0=https://panel.afk4.net
+Cors__PlatformWebOrigins__0=https://platform.afk4.net
 ```
 
 The two native apps are not on that list and need no configuration: the

@@ -18,11 +18,12 @@ public sealed class RealDeviceSmokeRunbookTests
     {
         var runbook = NormalizeLineEndings(File.ReadAllText(RepositoryPath("docs/operations/real-device-windows-pc-smoke.md")));
 
-        Assert.Contains("https://api.afk4.net", runbook, StringComparison.Ordinal);
+        Assert.Contains("https://api.staging.afk4.net", runbook, StringComparison.Ordinal);
         Assert.Contains("Windows 10/11", runbook, StringComparison.Ordinal);
-        Assert.Contains("POST /api/organizations/{organizationId}/install/discover", runbook, StringComparison.Ordinal);
-        Assert.Contains("POST /api/organizations/{organizationId}/install/seats", runbook, StringComparison.Ordinal);
-        Assert.Contains("POST /api/organizations/{organizationId}/install/enroll", runbook, StringComparison.Ordinal);
+        Assert.Contains("POST /api/organizations/{organizationId}/install/auth/discover", runbook, StringComparison.Ordinal);
+        Assert.Contains("POST /api/organizations/{organizationId}/install/auth/seats", runbook, StringComparison.Ordinal);
+        Assert.Contains("POST /api/organizations/{organizationId}/install/auth/enroll", runbook, StringComparison.Ordinal);
+        Assert.Contains("POST /api/install/code/enroll", runbook, StringComparison.Ordinal);
         Assert.Contains("POST /api/devices/{deviceId}/heartbeat", runbook, StringComparison.Ordinal);
         Assert.Contains("/hubs/devices", runbook, StringComparison.Ordinal);
         Assert.Contains("POST /api/organizations/{organizationId}/branches/{branchId}/sessions/start", runbook, StringComparison.Ordinal);

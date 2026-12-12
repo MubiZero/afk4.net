@@ -1,7 +1,7 @@
 # Real Device Windows PC Smoke Runbook
 
 Manual acceptance of AFK4 on one real Windows PC (or a clean VM) against the staging Platform API
-`https://api.afk4.net`. The goal is honest evidence for the cloud backend, Agent Service, Player Shell and the session
+`https://api.staging.afk4.net` (or `https://api.afk4.net` when smoke-testing production). The goal is honest evidence for the cloud backend, Agent Service, Player Shell and the session
 path. The work order and what still waits for a live PC: `docs/roadmap/pilot-plan-2026-10.md` §1 and §6. Win7 programs and
 their probes: `docs/roadmap/windows7.md`.
 
@@ -39,7 +39,7 @@ download a short-retention `Client Packages` artifact instead of building), an a
 its credential in the live shell only, never in repository files or chat. Staging data (organization, branch, seat,
 tariff, open shift) is prepared through Platform Control and the Panel, not by SQL.
 
-Gaming PC: local Administrator, outbound HTTPS to `api.afk4.net` and `updates.afk4.net`, a clean user session where
+Gaming PC: local Administrator, outbound HTTPS to `api.staging.afk4.net` and `updates.afk4.net`, a clean user session where
 the Player Shell can be observed. Agent and Setup Wizard are Native AOT, so no separate .NET runtime is installed.
 
 ## Install And Enroll
@@ -86,9 +86,10 @@ The smoke exercises these API boundaries:
 | Staff auth | `POST /api/organizations/{organizationId}/auth/staff/sign-in` |
 | Staff auth | `POST /api/organizations/{organizationId}/auth/staff/sign-in-by-phone` |
 | Staff auth | `POST /api/organizations/{organizationId}/auth/staff/sign-in-by-login` |
-| Install discover | `POST /api/organizations/{organizationId}/install/discover` |
-| Install seat create | `POST /api/organizations/{organizationId}/install/seats` |
-| Install enroll | `POST /api/organizations/{organizationId}/install/enroll` |
+| Install discover | `POST /api/organizations/{organizationId}/install/auth/discover` |
+| Install seat create | `POST /api/organizations/{organizationId}/install/auth/seats` |
+| Install enroll | `POST /api/organizations/{organizationId}/install/auth/enroll` |
+| Install by code | `POST /api/install/code/enroll` |
 | Heartbeat | `POST /api/devices/{deviceId}/heartbeat` |
 | SignalR | `/hubs/devices` |
 | Installed apps | `POST /api/devices/{deviceId}/installed-apps/report` |

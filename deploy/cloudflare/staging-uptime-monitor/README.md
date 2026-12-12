@@ -1,8 +1,8 @@
 # Staging Uptime Monitor Worker
 
-A single Cloudflare Worker, scheduled by Cron Triggers, that probes the four
-AFK4 staging endpoints described in
-[`docs/operations/uptime-monitoring.md`](../../../docs/operations/uptime-monitoring.md)
+A single Cloudflare Worker, scheduled by Cron Triggers, that probes the five
+AFK4 endpoints (`api.afk4.net` and `platform.afk4.net`, see
+[`docs/operations/uptime-monitoring.md`](../../../docs/operations/uptime-monitoring.md))
 and sends Telegram alerts on state change only (first DOWN + RECOVERED).
 
 ## Files

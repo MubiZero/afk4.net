@@ -1,12 +1,12 @@
 # Coolify Staging Deploy Runbook
 
-This runbook creates the first AFK4 staging backend on a Linux VPS managed by
-Coolify. It keeps the MVP runtime boundaries intact: the cloud Platform API and
-server-side dependencies are containerized first. The internal Platform Control
-is an approved platform-owner surface, but its frontend deployment is a
-follow-up until the Platform Control implementation exists. Organization Admin,
-Agent Service, and Player Shell remain Windows client runtimes and are not
-deployed as Linux services.
+This runbook creates the AFK4 staging backend on a Linux VPS managed by
+Coolify (`api.staging.afk4.net`, `afk4-platform-api-staging`). Production
+release mechanics live separately in `docs/operations/production-release.md`.
+Organization Admin (`AFK4.OrganizationAdmin.App`), Agent Service, Setup Wizard,
+and Player Shell remain Windows client runtimes and are not deployed as Linux
+services (an additional web build of Organization Admin lives at
+`panel.staging.afk4.net` / `panel.afk4.net` for support mode).
 
 Do not commit secrets, filled environment files, database dumps, generated
 migration SQL, certificates, signing keys, or Coolify tokens.
@@ -25,11 +25,10 @@ Included:
 Not included:
 
 - local club server;
-- Platform Control frontend deployment before the Platform Control slice is
-  implemented;
 - customer browser operational admin as the primary club UI;
 - Linux services for Organization Admin, Agent Service, or Player Shell;
-- production-grade backup retention, PITR, or monitoring automation.
+- production-grade backup retention, PITR, or monitoring automation (hourly
+  R2 backups and restore drills live in `docs/operations/postgres-backup-restore.md`).
 
 ## Repository Inputs
 
@@ -99,11 +98,11 @@ AllowedHosts=<coolify-staging-domain>;localhost;127.0.0.1
 Install__ApiBaseUrl=https://<coolify-staging-domain>
 Install__UpdateChannel=internal
 Install__UpdatePackageSigningPublicKeyPem=<public PEM from deploy/coolify/update-signing-public.pem>
-Cors__PlatformWebOrigins__0=https://platform.afk4.net
+Cors__PlatformWebOrigins__0=https://platform.staging.afk4.net
 ConnectionStrings__PlatformDatabase=<Coolify PostgreSQL connection string>
 Sessions__SigningPrivateKeyPem=<Coolify secret PEM>
-Cors__OperatorWebOrigins__0=https://panel.afk4.net
-SupportAccess__OrganizationAdminBaseUrl=https://panel.afk4.net
+Cors__OperatorWebOrigins__0=https://panel.staging.afk4.net
+SupportAccess__OrganizationAdminBaseUrl=https://panel.staging.afk4.net
 ```
 
 `SupportAccess__OrganizationAdminBaseUrl` is required in every environment; the
@@ -124,8 +123,7 @@ store and its signing key); it is a public verification key, but it must be
 preserved as multiline text.
 
 The `Cors__PlatformWebOrigins__*` entry allows the browser-hosted Platform Control
-to call the Platform API. Do not keep the retired `app.*` origin after the
-external club application is decommissioned.
+to call the Platform API (`https://platform.staging.afk4.net` on staging).
 
 For Coolify internal PostgreSQL, include `SSL Mode=Disable` unless SSL has been
 explicitly configured for that database. For Linux containers, include
@@ -172,8 +170,8 @@ dotnet ef migrations script --idempotent `
 
 Миграция `RebaseBillingCurrencyToTjs` меняет код валюты существующих тарифов,
 подписок и счетов с `RUB` на `TJS` **без пересчёта сумм**: 2 900 рублей становятся
-2 900 сомони. Для staging это осознанное решение: продакшн ещё не развёрнут.
-Никакой конвертации по курсу не происходит, и читать её как конвертацию нельзя.
+2 900 сомони. Миграция проведена на staging до запуска продакшена;
+конвертации по курсу не происходит, и читать её как конвертацию нельзя.
 
 ## Deploy
 
@@ -231,8 +229,10 @@ For normal app-only changes:
 EF migrations are applied by the server on startup (see EF Migration Order). The
 workflow only reports which migrations a deploy carries.
 
-Staging Platform Control is deployed by Coolify's own auto-deploy on push, not by
-this workflow, so the latest-commit rule above does not cover it.
+Staging Platform Control and the staging web Panel (`panel.staging.afk4.net`)
+are deployed by Coolify's own auto-deploy on push to `main`, not by this workflow,
+so the latest-commit rule above does not cover them. Production releases update
+both SPAs together with the API (`docs/operations/production-release.md`).
 
 ## Smoke Verification
 
@@ -274,34 +274,34 @@ Minimum first-deploy evidence:
 - the API container logs do not show database connection failures;
 - Coolify reports the deployment healthy on the current commit.
 
-## Platform Control + Public-Endpoint Rate-Limiting
+## Platform Control, Web Panel + Public-Endpoint Rate-Limiting
 
-`src/AFK4.PlatformControl.Web` is the admin-only Platform Control deployed to the existing
-internal platform host. It uses `deploy/coolify/platform-control.Dockerfile` (build
-context = repository root, exposed port `8080`, health path `/healthz`):
+`src/AFK4.PlatformControl.Web` and `src/AFK4.OrganizationAdmin.Web` are deployed
+to dedicated Coolify SPA apps (see `docs/operations/production-release.md` and
+`docs/operations/dns-and-hosts.md`):
 
-| Coolify app | Host | Build arguments |
-| --- | --- | --- |
-| Admin SPA | `platform.api.afk4.net` | `VITE_PLATFORM_API_BASE_URL=https://api.afk4.net` |
+| Coolify app | Host | Build arguments | Dockerfile |
+| --- | --- | --- | --- |
+| Platform Control (staging) | `platform.staging.afk4.net` | `VITE_PLATFORM_API_BASE_URL=https://api.staging.afk4.net` | `deploy/coolify/platform-control.Dockerfile` |
+| Веб-Панель (staging) | `panel.staging.afk4.net` | `VITE_PLATFORM_API_BASE_URL=https://api.staging.afk4.net` | `deploy/coolify/organization-admin.Dockerfile` |
 
-The host exposes `/admin/*`. Verify `/admin` in a browser and confirm that old
-`/club/install` and browser staff sign-in/reset URLs render the explicit
-not-found state. `/account-activation` remains the public Organization Owner
-activation route issued by Platform Control.
-The old `app.*` Coolify application and DNS entry must be decommissioned only
-through a separate explicitly approved external operation.
+Both containers use build context = repository root, exposed port `8080`, and
+health path `/healthz`. On Platform Control, `/admin/*` holds the platform-owner
+and support screens, and `/account-activation` handles Organization Owner
+activation.
 
-Wire both dedicated hosts via the Traefik labels in
-[`deploy/coolify/ingress.md`](../../deploy/coolify/ingress.md#1-platformweb-control-plane).
+Wire Traefik labels and per-source-IP rate-limiting via
+[`deploy/coolify/ingress.md`](../../deploy/coolify/ingress.md#1-platform-control-spa).
 
-Same file documents how to attach a per-source-IP rate-limit middleware to the
+The ingress doc covers how to attach a per-source-IP rate-limit middleware to the
 public Platform API endpoints that accept bearer-style setup, install, or
 connection credentials with no auth handshake in front of them
 (`/api/operator-connections/resolve`,
 `/api/account-activation/organization-owner`,
-`/api/organizations/{organizationId}/install/discover`, and
-`/api/organizations/{organizationId}/install/enroll`). The labels go on the
-existing Platform API Coolify application and create higher-priority Traefik
+`/api/organizations/{organizationId}/install/auth/discover`,
+`/api/organizations/{organizationId}/install/auth/enroll`, and
+`/api/install/code/enroll`). The labels go on the
+Platform API Coolify application and create higher-priority Traefik
 routers for those exact paths, so the rest of the API surface stays unchanged.
 Verify after deploying using the curl recipes at the bottom of the ingress doc.
 

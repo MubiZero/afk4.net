@@ -3,10 +3,14 @@
 Живой прогон оплаты реальной картой на staging. Кабинет владельца организации
 живёт в Organization Admin, поэтому e2e можно выполнить через API/curl.
 
-## Константы (staging, на 2026-06-08)
+## Константы (прод / staging)
+
+С 09.12.2026 вебхук банка (`DcGate__WebhookUrl`) привязан к проду `https://api.afk4.net`,
+а staging живёт на `https://api.staging.afk4.net` (`docs/operations/production-release.md`).
+Живой прогон с реальным вебхуком dcgate идёт против `https://api.afk4.net`.
 
 ```
-API       = https://api.afk4.net
+API       = https://api.afk4.net   # или https://api.staging.afk4.net для проверки без вебхука
 OWNER     = <smoke login; password comes from the secret manager>
 ORGANIZATION_ID = <smoke organization UUID>
 GATEWAY   = <smoke gateway UUID>
@@ -78,7 +82,7 @@ curl.exe -s "$API/api/organizations/$ORGANIZATION_ID/payment-gateways" -H "Autho
 ## 3. Player: top-up через dcgate → реальная оплата
 
 ```bash
-# player login
+# player login (с 09.12.2026 маршрут проверяет сетевой ПИН единого аккаунта AFK4)
 curl.exe -s -X POST "$API/api/public/player/sign-in" \
   -H "Content-Type: application/json" \
   --data-binary "{\"organizationId\":\"$ORGANIZATION_ID\",\"phoneNumber\":\"$PLAYER_PHONE\",\"password\":\"$PLAYER_PIN\"}"
