@@ -16,6 +16,10 @@ public static class PlayerHistoryProjector
 {
     private const int PageSize = 20;
 
+    // Заказы бара, которые вошли в сумму чека визита. Возвращённый позже заказ тоже был оплачен при
+    // расчёте: без него время в чеке выросло бы на сумму возврата.
+    private static readonly string[] ChargedAtCheckout = [PosSaleStateNames.Paid, PosSaleStateNames.Refunded];
+
     public static async Task<CursorPage<PlayerVisitDto>> GetVisitsAsync(
         PlatformDbContext dbContext,
         Guid playerAccountId,
@@ -57,7 +61,7 @@ public static class PlayerHistoryProjector
         var posTotals = await dbContext.PosSales
             .AsNoTracking()
             .Where(sale => sale.SessionId != null && sessionIds.Contains(sale.SessionId.Value) &&
-                sale.State == PosSaleStateNames.Paid)
+                ChargedAtCheckout.Contains(sale.State))
             .GroupBy(sale => sale.SessionId!.Value)
             .Select(group => new { SessionId = group.Key, Total = group.Sum(sale => sale.TotalMinorUnits) })
             .ToDictionaryAsync(row => row.SessionId, row => row.Total, cancellationToken);
@@ -179,7 +183,7 @@ public static class PlayerHistoryProjector
 
         var posSaleIds = await dbContext.PosSales
             .AsNoTracking()
-            .Where(sale => sale.SessionId == sessionId && sale.State == PosSaleStateNames.Paid)
+            .Where(sale => sale.SessionId == sessionId && ChargedAtCheckout.Contains(sale.State))
             .Select(sale => sale.PosSaleId)
             .ToListAsync(cancellationToken);
 
@@ -194,7 +198,7 @@ public static class PlayerHistoryProjector
         // lines, to stay consistent with the visit history totals.
         var posTotal = await dbContext.PosSales
             .AsNoTracking()
-            .Where(sale => sale.SessionId == sessionId && sale.State == PosSaleStateNames.Paid)
+            .Where(sale => sale.SessionId == sessionId && ChargedAtCheckout.Contains(sale.State))
             .SumAsync(sale => sale.TotalMinorUnits, cancellationToken);
 
         var grandTotal = receipt.TotalMinorUnits;

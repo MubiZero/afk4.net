@@ -374,7 +374,7 @@ public class PortalReadsEndpointTests
     }
 
     [Fact]
-    public async Task VisitsAndReceipt_ExcludeUnpaidVoidedAndRefundedPosSales()
+    public async Task VisitsAndReceipt_CountOnlySalesChargedAtCheckout()
     {
         await using var factory = new PlatformApiFactory();
         var p = await SeedPlayerAsync(factory, "1234");
@@ -422,16 +422,15 @@ public class PortalReadsEndpointTests
             .Content.ReadFromJsonAsync<CursorPage<PlayerVisitDto>>();
         var visit = Assert.Single(visits!.Items);
         Assert.Equal(5_000, visit.GrandTotalMinorUnits);
-        Assert.Equal(1_500, visit.PosTotalMinorUnits);
-        Assert.Equal(3_500, visit.TimeChargeMinorUnits);
+        Assert.Equal(4_500, visit.PosTotalMinorUnits);
+        Assert.Equal(500, visit.TimeChargeMinorUnits);
 
         var receipt = await (await client.GetAsync($"/api/me/visits/{sessionId}/receipt"))
             .Content.ReadFromJsonAsync<PlayerVisitReceiptDto>();
         Assert.Equal(5_000, receipt!.GrandTotalMinorUnits);
-        Assert.Equal(1_500, receipt.PosTotalMinorUnits);
-        Assert.Equal(3_500, receipt.TimeChargeMinorUnits);
-        var line = Assert.Single(receipt.PosLines);
-        Assert.Equal("Espresso", line.ProductName);
+        Assert.Equal(4_500, receipt.PosTotalMinorUnits);
+        Assert.Equal(500, receipt.TimeChargeMinorUnits);
+        Assert.Equal(["Espresso", "RefundedRedBull"], receipt.PosLines.Select(l => l.ProductName).Order());
     }
 
     [Fact]
