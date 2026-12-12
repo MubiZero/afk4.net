@@ -284,6 +284,34 @@ public class PlayerSelfSessionEndpointTests
         Assert.Equal(100_000 - 60_000, await WalletBalanceAsync(factory, ctx.PlayerId));
     }
 
+    /// <summary>
+    /// Тот же ключ с другим телом — не повтор. Раньше повтор отдавал прошлую сессию, хотя человек уже
+    /// просил на другое время, и приложение показывало ему не то, что он купил.
+    /// </summary>
+    [Fact]
+    public async Task SelfStart_SameKeyWithAnotherBody_IsAConflict_AndStartsNothingNew()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 100_000);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+        var key = Guid.NewGuid().ToString("N");
+        var first = await client.PostAsJsonAsync(
+            "/api/me/sessions/start",
+            new PlayerSelfStartRequest(await SeatingCodeAsync(factory, ctx), ctx.TariffRuleVersionId, 60, key));
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+
+        var other = await client.PostAsJsonAsync(
+            "/api/me/sessions/start",
+            new PlayerSelfStartRequest(await SeatingCodeAsync(factory, ctx), ctx.TariffRuleVersionId, 30, key));
+
+        Assert.Equal(HttpStatusCode.Conflict, other.StatusCode);
+        Assert.Contains("idempotency_conflict", await other.Content.ReadAsStringAsync());
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(1, await db.Sessions.CountAsync(session => session.PlayerAccountId == ctx.PlayerId));
+    }
+
     /// <summary>Код живёт минуты — состарить его в тесте дешевле, чем ждать.</summary>
     private static async Task ExpireSeatingCodesAsync(PlatformApiFactory factory)
     {
@@ -392,6 +420,26 @@ public class PlayerSelfSessionEndpointTests
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         Assert.Equal(HttpStatusCode.OK, repeat.StatusCode);
         Assert.Equal(0, await WalletBalanceAsync(factory, ctx.PlayerId));
+    }
+
+    [Fact]
+    public async Task SelfExtend_SameKeyWithAnotherBody_IsAConflict_AndChargesNothingMore()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 200_000);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+        var sessionId = await StartHourSessionAsync(factory, client, ctx);
+        var key = Guid.NewGuid().ToString("N");
+        var first = await client.PostAsJsonAsync($"/api/me/sessions/{sessionId}/extend", new PlayerSelfExtendRequest(60, key));
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        var balanceAfterFirst = await WalletBalanceAsync(factory, ctx.PlayerId);
+
+        var other = await client.PostAsJsonAsync($"/api/me/sessions/{sessionId}/extend", new PlayerSelfExtendRequest(30, key));
+
+        Assert.Equal(HttpStatusCode.Conflict, other.StatusCode);
+        Assert.Contains("idempotency_conflict", await other.Content.ReadAsStringAsync());
+        Assert.Equal(balanceAfterFirst, await WalletBalanceAsync(factory, ctx.PlayerId));
     }
 
     /// <summary>

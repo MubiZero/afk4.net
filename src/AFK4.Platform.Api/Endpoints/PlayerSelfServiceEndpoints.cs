@@ -917,10 +917,18 @@ internal static class PlayerSelfServiceEndpoints
             // Повтор после обрыва связи отдаёт записанный ответ раньше, чем проверяется код: код
             // одноразовый и погашен удачным стартом, и без этого повтор получил бы «код неверен»
             // вместо своей же сессии.
+            // Тот же ключ с другим телом — не повтор, а конфликт: молча отдать старую сессию значило бы
+            // показать человеку чужую покупку под видом новой. Тело сверяется по хешу, как в самой команде.
+            var startReplayPlayerId = playerContextAccessor.Current?.PlayerAccountId;
             var replay = await FindSessionCommandReplayAsync(
                 dbContext, organizationId.Value, branchId: null, "start", request.IdempotencyKey,
-                playerContextAccessor.Current?.PlayerAccountId, timeProvider, cancellationToken);
-            if (replay is not null) return Results.Ok(replay);
+                startReplayPlayerId, timeProvider,
+                stored => startReplayPlayerId is { } replayPlayerId
+                    ? BuildSelfStartRequest(organizationId.Value, replayPlayerId, stored.Session.SeatId, request)
+                    : null,
+                cancellationToken);
+            if (replay.IsConflict) return Results.Conflict(new { error = CommonErrorCodeNames.IdempotencyConflict });
+            if (replay.Response is not null) return Results.Ok(replay.Response);
 
             // Код с монитора и есть доказательство, что человек стоит перед этой машиной. Не
             // подошёл — отвечаем одним отказом на все случаи: чужой клуб, истёкший код и опечатка
@@ -989,17 +997,7 @@ internal static class PlayerSelfServiceEndpoints
                     return Results.Conflict(new { error = BillingErrorCodeNames.InsufficientBalance });
             }
 
-            var startRequest = new StartGuestSessionRequest(
-                OrganizationId: player.OrganizationId,
-                SeatId: assignment.SeatId,
-                TariffRuleVersionId: byPackage ? $"package:{request.PlayerPackageId:D}" : request.TariffRuleVersionId,
-                IdempotencyKey: request.IdempotencyKey,
-                DurationMode: SessionDurationModes.Fixed,
-                DurationMinutes: request.DurationMinutes,
-                PlayerAccountId: player.PlayerAccountId,
-                BillingMode: byPackage ? BillingModeNames.Package : BillingModeNames.PrepaidWallet,
-                TariffVersionId: tariffVersionId,
-                PlayerPackageId: request.PlayerPackageId);
+            var startRequest = BuildSelfStartRequest(player.OrganizationId, player.PlayerAccountId, assignment.SeatId, request);
 
             // Guid.Empty в акторе и есть весь смысл этого маршрута: сотрудника здесь нет, человек
             // сел сам — и записать это посадкой оператора значит соврать смене и отчётам.
@@ -1230,8 +1228,11 @@ internal static class PlayerSelfServiceEndpoints
             // продление уже списаны, и повтор упёрся бы в «не хватает денег» вместо своего ответа.
             var replay = await FindSessionCommandReplayAsync(
                 dbContext, session.OrganizationId, session.BranchId, "extend", request.IdempotencyKey,
-                player.PlayerAccountId, timeProvider, cancellationToken);
-            if (replay is not null && replay.Session.SessionId == sessionId) return Results.Ok(replay);
+                player.PlayerAccountId, timeProvider,
+                stored => BuildSelfExtendRequest(session, player.PlayerAccountId, request),
+                cancellationToken);
+            if (replay.IsConflict) return Results.Conflict(new { error = CommonErrorCodeNames.IdempotencyConflict });
+            if (replay.Response is not null && replay.Response.Session.SessionId == sessionId) return Results.Ok(replay.Response);
 
             if (!Guid.TryParse(session.TariffRuleVersionId, out var tariffVersionId))
                 return Results.BadRequest(new { error = PlayerOfferErrorCodeNames.InvalidTariff });
@@ -1253,20 +1254,16 @@ internal static class PlayerSelfServiceEndpoints
             if ((wallet?.WalletBalance.MinorUnits ?? 0) < charge.AmountMinorUnits)
                 return Results.Conflict(new { error = BillingErrorCodeNames.InsufficientBalance });
 
-            var extendRequest = new ExtendSessionRequest(
-                AdditionalMinutes: request.AdditionalMinutes,
-                TariffRuleVersionId: session.TariffRuleVersionId,
-                IdempotencyKey: request.IdempotencyKey,
-                PlayerAccountId: player.PlayerAccountId,
-                BillingMode: BillingModeNames.PrepaidWallet,
-                TariffVersionId: tariffVersionId);
+            var extendRequest = BuildSelfExtendRequest(session, player.PlayerAccountId, request);
 
             var result = await sessionCommandService.ExtendSessionAsync(
                 sessionId, Guid.Empty, extendRequest, cancellationToken);
 
-            if (result.Conflict) return Results.Conflict(new { error = result.Error });
+            // Код отказа не теряется ни на одной ветке: приложение отличает «не хватает денег» и «тариф
+            // изменился» по нему, а английская фраза из Error для человека бесполезна.
+            if (result.Conflict) return Results.Conflict(new { error = result.Code ?? result.Error, code = result.Code });
             if (result.NotFound) return Results.NotFound();
-            if (!result.Succeeded) return Results.BadRequest(new { error = result.Error });
+            if (!result.Succeeded) return Results.BadRequest(new { error = result.Code ?? result.Error, code = result.Code });
             return Results.Ok(result.Response);
         }).RequireRateLimiting("player-me");
 
@@ -1502,12 +1499,46 @@ internal static class PlayerSelfServiceEndpoints
             ?? playerContextAccessor.Current?.PlatformPersonId
             ?? playerContextAccessor.Current?.PlayerAccountId;
 
+    /// <summary>Что нашлось по ключу: свой повтор, конфликт тела или ничего.</summary>
+    private readonly record struct SessionCommandReplay(SessionCommandResponse? Response, bool IsConflict);
+
+    private static StartGuestSessionRequest BuildSelfStartRequest(
+        Guid organizationId, Guid playerAccountId, Guid seatId, PlayerSelfStartRequest request)
+    {
+        var byPackage = request.PlayerPackageId is not null;
+        Guid? tariffVersionId = !byPackage && Guid.TryParse(request.TariffRuleVersionId, out var parsedTariffVersionId)
+            ? parsedTariffVersionId
+            : null;
+        return new StartGuestSessionRequest(
+            OrganizationId: organizationId,
+            SeatId: seatId,
+            TariffRuleVersionId: byPackage ? $"package:{request.PlayerPackageId:D}" : request.TariffRuleVersionId,
+            IdempotencyKey: request.IdempotencyKey,
+            DurationMode: SessionDurationModes.Fixed,
+            DurationMinutes: request.DurationMinutes,
+            PlayerAccountId: playerAccountId,
+            BillingMode: byPackage ? BillingModeNames.Package : BillingModeNames.PrepaidWallet,
+            TariffVersionId: tariffVersionId,
+            PlayerPackageId: request.PlayerPackageId);
+    }
+
+    private static ExtendSessionRequest BuildSelfExtendRequest(
+        SessionEntity session, Guid playerAccountId, PlayerSelfExtendRequest request) =>
+        new(
+            AdditionalMinutes: request.AdditionalMinutes,
+            TariffRuleVersionId: session.TariffRuleVersionId,
+            IdempotencyKey: request.IdempotencyKey,
+            PlayerAccountId: playerAccountId,
+            BillingMode: BillingModeNames.PrepaidWallet,
+            TariffVersionId: Guid.TryParse(session.TariffRuleVersionId, out var tariffVersionId) ? tariffVersionId : null);
+
     /// <summary>
     /// Записанный ответ команды сессии с этим ключом, если он есть и сессия — этого игрока. Старт
     /// ищется по клубу, а не по филиалу: филиал знает только код, а код после удачного старта
-    /// погашен.
+    /// погашен. Тело повтора сверяется с записанным хешем: тот же ключ с другим телом — конфликт.
     /// </summary>
-    private static async Task<SessionCommandResponse?> FindSessionCommandReplayAsync(
+    /// <param name="candidateRequest">Команда, которой повтор был бы, собранная из записанного ответа.</param>
+    private static async Task<SessionCommandReplay> FindSessionCommandReplayAsync(
         PlatformDbContext dbContext,
         Guid organizationId,
         Guid? branchId,
@@ -1515,11 +1546,12 @@ internal static class PlayerSelfServiceEndpoints
         string? idempotencyKey,
         Guid? playerAccountId,
         TimeProvider timeProvider,
+        Func<SessionCommandResponse, object?> candidateRequest,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(idempotencyKey) || playerAccountId is null)
         {
-            return null;
+            return default;
         }
 
         var keyHash = IdempotencyRules.HashKey(idempotencyKey);
@@ -1531,17 +1563,17 @@ internal static class PlayerSelfServiceEndpoints
                 && record.Operation == operation
                 && record.IdempotencyKeyHash == keyHash
                 && record.ExpiresAtUtc > now)
-            .Select(record => record.ResponseJson)
+            .Select(record => new { record.ResponseJson, record.RequestHash })
             .FirstOrDefaultAsync(cancellationToken);
         if (stored is null)
         {
-            return null;
+            return default;
         }
 
-        var response = JsonSerializer.Deserialize<SessionCommandResponse>(stored, JsonSerializerOptions.Web);
+        var response = JsonSerializer.Deserialize<SessionCommandResponse>(stored.ResponseJson, JsonSerializerOptions.Web);
         if (response is null)
         {
-            return null;
+            return default;
         }
 
         // Ключ чужой — не наш повтор: отдавать чужую сессию нельзя ни при каком совпадении.
@@ -1550,7 +1582,16 @@ internal static class PlayerSelfServiceEndpoints
             .AnyAsync(
                 session => session.SessionId == response.Session.SessionId && session.PlayerAccountId == playerAccountId,
                 cancellationToken);
-        return ownsSession ? response : null;
+        if (!ownsSession)
+        {
+            return default;
+        }
+
+        var candidate = candidateRequest(response);
+        return candidate is not null
+            && !string.Equals(stored.RequestHash, IdempotencyRules.HashRequest(candidate), StringComparison.Ordinal)
+            ? new SessionCommandReplay(null, IsConflict: true)
+            : new SessionCommandReplay(response, IsConflict: false);
     }
 
     private static async Task<IResult?> OpenClubAccountIfNeededAsync(
