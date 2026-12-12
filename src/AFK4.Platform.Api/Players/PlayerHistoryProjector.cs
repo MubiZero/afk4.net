@@ -3,6 +3,7 @@ using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Players;
+using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
 
@@ -55,7 +56,8 @@ public static class PlayerHistoryProjector
 
         var posTotals = await dbContext.PosSales
             .AsNoTracking()
-            .Where(sale => sale.SessionId != null && sessionIds.Contains(sale.SessionId.Value))
+            .Where(sale => sale.SessionId != null && sessionIds.Contains(sale.SessionId.Value) &&
+                sale.State == PosSaleStateNames.Paid)
             .GroupBy(sale => sale.SessionId!.Value)
             .Select(group => new { SessionId = group.Key, Total = group.Sum(sale => sale.TotalMinorUnits) })
             .ToDictionaryAsync(row => row.SessionId, row => row.Total, cancellationToken);
@@ -99,7 +101,8 @@ public static class PlayerHistoryProjector
             .AsNoTracking()
             .Where(sale =>
                 sale.PlayerAccountId == playerAccountId &&
-                sale.SessionId == null);
+                sale.SessionId == null &&
+                sale.State == PosSaleStateNames.Paid);
 
         var sales = await KeysetPage.TakeAsync(
             query, sale => sale.CreatedAtUtc, sale => sale.PosSaleId, cursor, PageSize + 1, cancellationToken);
@@ -176,7 +179,7 @@ public static class PlayerHistoryProjector
 
         var posSaleIds = await dbContext.PosSales
             .AsNoTracking()
-            .Where(sale => sale.SessionId == sessionId)
+            .Where(sale => sale.SessionId == sessionId && sale.State == PosSaleStateNames.Paid)
             .Select(sale => sale.PosSaleId)
             .ToListAsync(cancellationToken);
 
@@ -191,7 +194,7 @@ public static class PlayerHistoryProjector
         // lines, to stay consistent with the visit history totals.
         var posTotal = await dbContext.PosSales
             .AsNoTracking()
-            .Where(sale => sale.SessionId == sessionId)
+            .Where(sale => sale.SessionId == sessionId && sale.State == PosSaleStateNames.Paid)
             .SumAsync(sale => sale.TotalMinorUnits, cancellationToken);
 
         var grandTotal = receipt.TotalMinorUnits;
