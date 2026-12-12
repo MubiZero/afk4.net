@@ -21,6 +21,13 @@ public static class ClubTls
         return handler;
     }
 
+    /// <summary>
+    /// Клиент с явными пределами: соединение — 10 с, весь запрос — <paramref name="requestTimeout"/>. Без них
+    /// HttpClient ждёт 100 с, и экран мастера или оболочки игрока висит, пока сеть клуба «подвисла».
+    /// </summary>
+    public static HttpClient CreateClient(TimeSpan requestTimeout) =>
+        new(Apply(new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(10) })) { Timeout = requestTimeout };
+
     /// <summary>Обработчик, который SignalR создаёт сам для согласования и SSE.</summary>
     public static HttpMessageHandler Apply(HttpMessageHandler handler)
     {
