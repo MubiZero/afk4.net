@@ -36,6 +36,21 @@ public sealed class AgentRuntimeStateStoreTests
         Assert.Equal(lease.ExpiresAtUtc, restarted.Current.LeaseExpiresAtUtc);
     }
 
+    // Сессия по офлайн-аренде Панели помнится как такая и после перезапуска службы: льгота после обрыва
+    // связи на неё не распространяется (находка аудита 3).
+    [Fact]
+    public void MarkActive_RemembersAnOfflineLease_AcrossRestartsAndOnlyForThatLease()
+    {
+        using var directory = TemporaryDirectory.Create();
+        var store = new AgentRuntimeStateStore(directory.Path, new FixedTimeProvider(Now));
+
+        store.MarkActive(CreateLease() with { SignatureAlgorithm = OfflineLeaseSigning.Algorithm("desk-1") }, Now);
+        Assert.True(new AgentRuntimeStateStore(directory.Path, new FixedTimeProvider(Now)).Current.OfflineLease);
+
+        store.MarkActive(CreateLease(), Now.AddMinutes(1));
+        Assert.False(new AgentRuntimeStateStore(directory.Path, new FixedTimeProvider(Now)).Current.OfflineLease);
+    }
+
     // Уборка закрывает то, что запущено за сессию, — начало сессии не должно сдвигаться с каждым
     // продлением аренды, а новая сессия начинается заново. И начало переживает перезапуск службы.
     [Fact]

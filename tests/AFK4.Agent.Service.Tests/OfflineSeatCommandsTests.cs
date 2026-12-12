@@ -26,21 +26,26 @@ public sealed class OfflineSeatCommandsTests : IDisposable
     private readonly string directory = Directory.CreateTempSubdirectory("afk4-offline-seat-").FullName;
     private readonly ECDsa clubKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
     private readonly TrustedOfflineKeys trustedKeys = new();
-    private readonly InMemorySessionLeaseStore leaseStore = new();
     private readonly OfflineGraceState graceState = new();
-    private readonly AgentRuntimeStateStore runtimeState;
     private readonly OfflineSeatCommands commands;
 
     public OfflineSeatCommandsTests()
     {
         trustedKeys.Replace([new OfflineLeaseKeyDto("desk-1", clubKey.ExportSubjectPublicKeyInfoPem())]);
+        commands = NewCommands();
+        graceState.RecordSuccessfulContact(Now.AddMinutes(-10), 15);
+    }
+
+    /// <summary>Службу перезапустили: всё, что она помнит, берётся с диска, а не из памяти прежнего экземпляра.</summary>
+    private OfflineSeatCommands NewCommands()
+    {
         var time = new FixedTime(Now);
-        runtimeState = new AgentRuntimeStateStore(directory, time);
+        var state = new AgentRuntimeStateStore(directory, time);
         var options = Options.Create(new AgentOptions { OrganizationId = OrganizationId, BranchId = BranchId, DeviceId = DeviceId });
         var validator = new SessionLeaseValidator(options, time, trustedKeys);
-        var coordinator = new SessionEnforcementCoordinator(validator, leaseStore, runtimeState, new OpenLock(), time);
-        commands = new OfflineSeatCommands(coordinator, validator, leaseStore, runtimeState, graceState, time);
-        graceState.RecordSuccessfulContact(Now.AddMinutes(-10), 15);
+        var store = new FileSessionLeaseStore(directory, time, validator);
+        var coordinator = new SessionEnforcementCoordinator(validator, store, state, new OpenLock(), time);
+        return new OfflineSeatCommands(coordinator, validator, store, state, graceState, time, watermarks: new OfflineLeaseWatermarks(directory, time));
     }
 
     public void Dispose()
@@ -100,6 +105,65 @@ public sealed class OfflineSeatCommandsTests : IDisposable
             (await commands.ApplyAsync(Lease(session, 2, Now.AddHours(3)), CancellationToken.None)).ReasonCode);
         Assert.Equal(OfflineSeatRefusalCodes.OtherSession,
             (await commands.ApplyAsync(Lease(Guid.NewGuid(), 1, Now.AddHours(1)), CancellationToken.None)).ReasonCode);
+    }
+
+    // Находка аудита 4: после «конца» аренда сессии стирается из памяти, и старый перехваченный пакет
+    // (seq 1, срок ещё не вышел) снова отпирал ПК бесплатно. Номер последней аренды сессии помнится до
+    // конца её срока, в том числе после перезапуска службы.
+    [Fact]
+    public async Task AfterTheEnd_AReplayOfAnOlderLease_DoesNotReopenThePc_EvenAfterARestart()
+    {
+        var session = Guid.NewGuid();
+        Assert.True((await commands.ApplyAsync(Lease(session, 1, Now.AddHours(1)), CancellationToken.None)).Accepted);
+        var ended = await commands.ApplyAsync(Lease(session, 2, Now.AddMinutes(5), OfflineLeaseSigning.EndedState), CancellationToken.None);
+        Assert.True(ended.Accepted, ended.Reason);
+        Assert.True(ended.IsLocked);
+
+        var replay = await commands.ApplyAsync(Lease(session, 1, Now.AddHours(1)), CancellationToken.None);
+        Assert.False(replay.Accepted);
+        Assert.Equal(OfflineSeatRefusalCodes.StaleLease, replay.ReasonCode);
+        Assert.True(replay.IsLocked);
+
+        var afterRestart = NewCommands();
+        var replayAfterRestart = await afterRestart.ApplyAsync(Lease(session, 1, Now.AddHours(1)), CancellationToken.None);
+        Assert.False(replayAfterRestart.Accepted);
+        Assert.Equal(OfflineSeatRefusalCodes.StaleLease, replayAfterRestart.ReasonCode);
+        Assert.True(replayAfterRestart.IsLocked);
+
+        // Новая сессия на том же ПК — сколько угодно.
+        Assert.True((await afterRestart.ApplyAsync(Lease(Guid.NewGuid(), 1, Now.AddHours(1)), CancellationToken.None)).Accepted);
+    }
+
+    // Находка аудита 11: «конец» не падает по no_session. Повтор конца (ответ не дошёл до Панели) или конец
+    // сессии, что уже кончилась по времени, — не ошибка: ПК и так без этой сессии.
+    [Fact]
+    public async Task AnEnd_ForASessionThePcDoesNotRun_IsAnAcceptedNoOp()
+    {
+        var session = Guid.NewGuid();
+        Assert.True((await commands.ApplyAsync(Lease(session, 1, Now.AddHours(1)), CancellationToken.None)).Accepted);
+        Assert.True((await commands.ApplyAsync(Lease(session, 2, Now.AddMinutes(5), OfflineLeaseSigning.EndedState), CancellationToken.None)).Accepted);
+
+        var again = await commands.ApplyAsync(Lease(session, 2, Now.AddMinutes(5), OfflineLeaseSigning.EndedState), CancellationToken.None);
+        Assert.True(again.Accepted, again.Reason);
+        Assert.True(again.IsLocked);
+
+        var neverRan = await commands.ApplyAsync(Lease(Guid.NewGuid(), 2, Now.AddMinutes(5), OfflineLeaseSigning.EndedState), CancellationToken.None);
+        Assert.True(neverRan.Accepted, neverRan.Reason);
+        Assert.True(neverRan.IsLocked);
+    }
+
+    // Но чужую идущую сессию «конец» чужой сессии не трогает.
+    [Fact]
+    public async Task AnEnd_ForAnotherSession_KeepsTheGuestOnThePc()
+    {
+        var running = Guid.NewGuid();
+        Assert.True((await commands.ApplyAsync(Lease(running, 1, Now.AddHours(1)), CancellationToken.None)).Accepted);
+
+        var result = await commands.ApplyAsync(Lease(Guid.NewGuid(), 2, Now.AddMinutes(5), OfflineLeaseSigning.EndedState), CancellationToken.None);
+
+        Assert.False(result.Accepted);
+        Assert.False(result.IsLocked);
+        Assert.Equal(running, result.ActiveSessionId);
     }
 
     // «Конец» тоже подписан: чужой в сети клуба без ключа не выгонит гостя, даже зная номер его сессии.
@@ -164,7 +228,16 @@ public sealed class OfflineSeatCommandsTests : IDisposable
 
             var refused = await http.PostAsJsonAsync(url, Lease(Guid.NewGuid(), 1, Now.AddHours(1)));
             Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
-            Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync(url)).StatusCode);
+            // Находка аудита 12: у отказа всегда есть JSON-тело, иначе Панель падает на его разборе.
+            var notFound = await http.GetAsync(url);
+            Assert.Equal(HttpStatusCode.NotFound, notFound.StatusCode);
+            Assert.False((await notFound.Content.ReadFromJsonAsync<OfflineSeatResponse>())!.Accepted);
+            using var notJson = new StringContent("not json", System.Text.Encoding.UTF8, "application/json");
+            var badRequest = await http.PostAsync(url, notJson);
+            Assert.Equal(HttpStatusCode.BadRequest, badRequest.StatusCode);
+            var badBody = (await badRequest.Content.ReadFromJsonAsync<OfflineSeatResponse>())!;
+            Assert.False(badBody.Accepted);
+            Assert.Equal(OfflineSeatRefusalCodes.LeaseInvalid, badBody.ReasonCode);
 
             // Мусор из сети клуба (найдено на VM 28.10: «{}» ронял обработку в 500) — отказ, а не падение.
             using var empty = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");

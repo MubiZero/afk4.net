@@ -12,6 +12,14 @@ export function createOfflineDeskClient(api: PlatformApiClient) {
     registerKey(branchId: string, request: RegisterOfflineLeaseKeyRequest): Promise<BranchOfflineLeaseKeyDto> {
       return api.post<BranchOfflineLeaseKeyDto, RegisterOfflineLeaseKeyRequest>(`branches/${branchId}/offline-lease-keys`, request);
     },
+    /** Ключи стоек филиала: действующие и отозванные. Право: управление настройками филиала. */
+    listKeys(branchId: string): Promise<BranchOfflineLeaseKeyDto[]> {
+      return api.get<BranchOfflineLeaseKeyDto[]>(`branches/${branchId}/offline-lease-keys`);
+    },
+    /** Отозвать ключ: агенты филиала перестают ему верить с ближайшим сердцебиением. */
+    revokeKey(branchId: string, keyId: string): Promise<void> {
+      return api.delete<void>(`branches/${branchId}/offline-lease-keys/${encodeURIComponent(keyId)}`);
+    },
     uploadJournal(branchId: string, request: OfflineJournalUploadRequest): Promise<OfflineJournalUploadResponse> {
       return api.post<OfflineJournalUploadResponse, OfflineJournalUploadRequest>(`branches/${branchId}/offline-journal`, request);
     }

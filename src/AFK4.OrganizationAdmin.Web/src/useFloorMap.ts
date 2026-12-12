@@ -13,7 +13,7 @@ import { loadFloorMapCache } from './floorMapCache';
 import {
   acknowledgeAction,
   enqueueAction,
-  loadActionOutbox,
+  outboxForBranch,
   reconcileActionOutbox,
   type OperatorActionOutboxEntry,
   type OperatorCommandType
@@ -422,7 +422,9 @@ export function useFloorMap({
   // On reconnect (§6.5): replay queued lock/unlock against the now-authoritative map; drop actions whose
   // seat or session moved on while offline, recording an operator-visible audit note (D9).
   const drainQueuedActions = async (liveSeats: SeatSummary[]): Promise<void> => {
-    const pending = loadActionOutbox();
+    // Очередь общая на все филиалы этого ПК: карта филиала сверяет и стирает только его команды, а команды
+    // другого филиала ждут, когда откроют его карту.
+    const pending = activeBranchId ? outboxForBranch(activeBranchId) : [];
     if (pending.length === 0 || drainingRef.current) {
       return;
     }
@@ -545,6 +547,7 @@ export function useFloorMap({
       if (floorMapRef.current.isOffline) {
         enqueueAction({
           idempotencyKey: createIdempotencyKey(`device-${action}`),
+          branchId: nextBackend.branchId,
           deviceId: seat.deviceId,
           seatId: seat.id,
           seatName: seat.name,

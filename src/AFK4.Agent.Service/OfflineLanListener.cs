@@ -85,7 +85,7 @@ public sealed class OfflineLanListener(
         {
             if (context.Request.HttpMethod != "POST" || context.Request.Url?.AbsolutePath != OfflineLeaseSigning.AgentLeasePath)
             {
-                response.StatusCode = (int)HttpStatusCode.NotFound;
+                await WriteAsync(response, HttpStatusCode.NotFound, commands.Refused("Unknown path.", OfflineSeatRefusalCodes.PcRefused), cancellationToken);
                 return;
             }
 
@@ -103,24 +103,38 @@ public sealed class OfflineLanListener(
 
             if (lease is null)
             {
-                response.StatusCode = (int)HttpStatusCode.BadRequest;
+                await WriteAsync(response, HttpStatusCode.BadRequest, commands.Refused("The request is not a lease.", OfflineSeatRefusalCodes.LeaseInvalid), cancellationToken);
                 return;
             }
 
             var result = await commands.ApplyAsync(lease, cancellationToken);
-            response.StatusCode = result.Accepted ? (int)HttpStatusCode.OK : (int)HttpStatusCode.Conflict;
-            response.ContentType = "application/json";
-            await JsonSerializer.SerializeAsync(response.OutputStream, result, AgentJson.Default.OfflineSeatResponse, cancellationToken);
+            await WriteAsync(response, result.Accepted ? HttpStatusCode.OK : HttpStatusCode.Conflict, result, cancellationToken);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             logger.LogWarning(exception, "Offline lease request failed.");
-            response.StatusCode = (int)HttpStatusCode.InternalServerError;
+            try
+            {
+                await WriteAsync(response, HttpStatusCode.InternalServerError, commands.Refused("The PC failed to handle the lease.", OfflineSeatRefusalCodes.PcRefused), cancellationToken);
+            }
+            catch (Exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                // Ответить не вышло: Панель увидит оборванный ответ и скажет об этом сама.
+            }
         }
         finally
         {
             response.Close();
         }
+    }
+
+    // Тело есть всегда, даже у отказа: Панель разбирает ответ как JSON, и пустое тело роняло её разбор раньше,
+    // чем она успевала показать причину.
+    private static async Task WriteAsync(HttpListenerResponse response, HttpStatusCode status, OfflineSeatResponse body, CancellationToken cancellationToken)
+    {
+        response.StatusCode = (int)status;
+        response.ContentType = "application/json";
+        await JsonSerializer.SerializeAsync(response.OutputStream, body, AgentJson.Default.OfflineSeatResponse, cancellationToken);
     }
 
     private static async Task<byte[]?> ReadBoundedAsync(Stream input, CancellationToken cancellationToken)

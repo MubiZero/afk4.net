@@ -30,6 +30,12 @@ public sealed class OfflineJournalIngest(
 {
     public const int MaxRecordsPerUpload = 500;
 
+    /// <summary>
+    /// Сколько раз запись пробуют применить, если при сохранении она столкнулась с параллельной записью
+    /// сервера (уникальный индекс места или номера чека). Повтор заново читает базу и видит победителя.
+    /// </summary>
+    private const int MaxApplyAttempts = 3;
+
     /// <summary>Дольше офлайн-аренда не бывает — дольше не бывает и одной офлайн-посадки или продления.</summary>
     private const int MaxMinutes = 240;
 
@@ -92,7 +98,67 @@ public sealed class OfflineJournalIngest(
             return new OfflineJournalRecordResultDto(record.Id, OfflineJournalStatusNames.Duplicate, null);
         }
 
-        var rejection = await ApplyAsync(organizationId, branchId, staffUserId, record, granted, cancellationToken);
+        string? rejection;
+        for (var attempt = 1; ; attempt++)
+        {
+            rejection = await ApplyAsync(organizationId, branchId, staffUserId, record, granted, cancellationToken);
+            AddJournalRow(organizationId, branchId, staffUserId, record, rejection);
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                break;
+            }
+            catch (DbUpdateException)
+            {
+                // Две отправки одного журнала встретились: запись приняла первая.
+                if (await IsDuplicateAsync(branchId, record.Id, cancellationToken))
+                {
+                    return new OfflineJournalRecordResultDto(record.Id, OfflineJournalStatusNames.Duplicate, null);
+                }
+
+                // Иначе запись столкнулась с параллельной записью сервера (уникальный индекс места или номера
+                // чека). Одна такая запись не должна вечно держать досылку всего хвоста журнала: пробуем
+                // заново, на свежем чтении базы, а если не выходит, фиксируем отказом, но не падаем.
+                if (attempt < MaxApplyAttempts)
+                {
+                    continue;
+                }
+
+                logger.LogWarning(
+                    "Offline journal record {RecordId} of branch {BranchId} kept colliding with concurrent writes after {Attempts} attempts.",
+                    record.Id, branchId, attempt);
+                rejection = OfflineJournalRejectionNames.Conflict;
+                AddJournalRow(organizationId, branchId, staffUserId, record, rejection);
+                try
+                {
+                    await db.SaveChangesAsync(cancellationToken);
+                }
+                catch (DbUpdateException)
+                {
+                    if (await IsDuplicateAsync(branchId, record.Id, cancellationToken))
+                    {
+                        return new OfflineJournalRecordResultDto(record.Id, OfflineJournalStatusNames.Duplicate, null);
+                    }
+
+                    throw;
+                }
+
+                break;
+            }
+        }
+
+        if (rejection is null)
+        {
+            await WriteAuditAsync(organizationId, branchId, staffUserId, record, cancellationToken);
+        }
+
+        return new OfflineJournalRecordResultDto(
+            record.Id,
+            rejection is null ? OfflineJournalStatusNames.Applied : OfflineJournalStatusNames.Rejected,
+            rejection);
+    }
+
+    private void AddJournalRow(Guid organizationId, Guid branchId, Guid staffUserId, OfflineJournalRecordDto record, string? rejection) =>
         db.OfflineJournalRecords.Add(new OfflineJournalRecordEntity
         {
             OfflineJournalRecordId = Guid.NewGuid(),
@@ -108,32 +174,6 @@ public sealed class OfflineJournalIngest(
             UploadedByStaffUserId = staffUserId,
             ReceivedAtUtc = clock.GetUtcNow()
         });
-
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException)
-        {
-            // Две отправки одного журнала встретились: запись приняла первая. Иначе — настоящая ошибка.
-            if (!await IsDuplicateAsync(branchId, record.Id, cancellationToken))
-            {
-                throw;
-            }
-
-            return new OfflineJournalRecordResultDto(record.Id, OfflineJournalStatusNames.Duplicate, null);
-        }
-
-        if (rejection is null)
-        {
-            await WriteAuditAsync(organizationId, branchId, staffUserId, record, cancellationToken);
-        }
-
-        return new OfflineJournalRecordResultDto(
-            record.Id,
-            rejection is null ? OfflineJournalStatusNames.Applied : OfflineJournalStatusNames.Rejected,
-            rejection);
-    }
 
     /// <returns>null — применено; иначе код отказа. Изменения остаются в контексте до общего сохранения.</returns>
     private async Task<string?> ApplyAsync(
@@ -178,7 +218,7 @@ public sealed class OfflineJournalIngest(
             return OfflineJournalRejectionNames.UnknownTarget;
         }
 
-        var shiftRefusal = await ShiftRefusalAsync(organizationId, branchId, record.ShiftId, cancellationToken);
+        var shiftRefusal = await ShiftRefusalAsync(organizationId, branchId, record.ShiftId, record.CurrencyCode, cancellationToken);
         if (shiftRefusal is not null)
         {
             return shiftRefusal;
@@ -224,7 +264,7 @@ public sealed class OfflineJournalIngest(
             return OfflineJournalRejectionNames.UnknownTarget;
         }
 
-        var shiftRefusal = await ShiftRefusalAsync(organizationId, branchId, record.ShiftId, cancellationToken);
+        var shiftRefusal = await ShiftRefusalAsync(organizationId, branchId, record.ShiftId, record.CurrencyCode, cancellationToken);
         if (shiftRefusal is not null)
         {
             return shiftRefusal;
@@ -302,18 +342,27 @@ public sealed class OfflineJournalIngest(
                 && session.Origin == SessionOriginNames.Offline,
             cancellationToken);
 
-    private async Task<string?> ShiftRefusalAsync(Guid organizationId, Guid branchId, Guid shiftId, CancellationToken cancellationToken)
+    private async Task<string?> ShiftRefusalAsync(
+        Guid organizationId, Guid branchId, Guid shiftId, string? currencyCode, CancellationToken cancellationToken)
     {
-        var state = await db.Shifts.AsNoTracking()
-            .Where(shift => shift.ShiftId == shiftId && shift.BranchId == branchId && shift.OrganizationId == organizationId)
-            .Select(shift => shift.State)
+        var shift = await db.Shifts.AsNoTracking()
+            .Where(row => row.ShiftId == shiftId && row.BranchId == branchId && row.OrganizationId == organizationId)
+            .Select(row => new { row.State, row.CurrencyCode })
             .SingleOrDefaultAsync(cancellationToken);
-        return state switch
+        if (shift is null)
         {
-            null => OfflineJournalRejectionNames.UnknownTarget,
-            ShiftStateNames.Open => null,
-            _ => OfflineJournalRejectionNames.ShiftClosed
-        };
+            return OfflineJournalRejectionNames.UnknownTarget;
+        }
+
+        if (shift.State != ShiftStateNames.Open)
+        {
+            return OfflineJournalRejectionNames.ShiftClosed;
+        }
+
+        // Деньги в валюте, которой нет в кассе смены, лягут в неё как есть: продажа это уже проверяет, сессия тоже.
+        return string.Equals(shift.CurrencyCode, CurrencyCodes.Normalize(currencyCode!), StringComparison.OrdinalIgnoreCase)
+            ? null
+            : OfflineJournalRejectionNames.Invalid;
     }
 
     private void AddEvent(SessionEntity session, string type, Guid staffUserId, DateTimeOffset at, OfflineJournalRecordDto record) =>

@@ -5,6 +5,7 @@ import { KeyRound, Lock, MonitorSmartphone, Unlock, Wifi, WifiOff } from 'lucide
 import { MgmtTable } from '../../kit/MgmtTable';
 import { SkeletonTable } from '../../../LoadingSkeleton';
 import { MgmtDrawer } from '../../kit/MgmtDrawer';
+import { OfflineKeysSection } from './OfflineKeysSection';
 import { PendingDevicesSection } from './PendingDevicesSection';
 import { DeviceProtectionReport } from './DeviceProtectionReport';
 import { DeviceHardwareSection } from './DeviceHardwareSection';
@@ -389,6 +390,7 @@ export function DevicesTab({
         onApproved={onReload}
         onFeedback={onFeedback}
       />
+      <OfflineKeysSection backend={backend} canManage={canManageBranchSettings} onFeedback={onFeedback} />
       <div className="mgmt-master-detail">
         <MgmtTable<Device>
           columns={[

@@ -117,6 +117,7 @@ builder.Services.AddSingleton<ICommandResultOutbox, FileCommandResultOutbox>();
 builder.Services.AddSingleton<IDeviceCredentialStore, FileDeviceCredentialStore>();
 builder.Services.AddSingleton<IAgentRuntimeStateStore, AgentRuntimeStateStore>();
 builder.Services.AddSingleton<TrustedOfflineKeys>();
+builder.Services.AddSingleton<OfflineLeaseWatermarks>();
 // Свет пропал — сессия не пропала: агент замечает, что ПК был обесточен (docs/roadmap/power-outage-resume.md).
 builder.Services.AddSingleton(provider => new AFK4.Agent.Service.Power.PowerLossTracker(
     provider.GetRequiredService<IOptions<AgentOptions>>().Value.StateDirectory));

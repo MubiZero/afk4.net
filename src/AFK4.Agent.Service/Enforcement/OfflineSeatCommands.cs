@@ -16,7 +16,8 @@ public sealed class OfflineSeatCommands(
     IAgentRuntimeStateStore runtimeStateStore,
     IOfflineGraceState graceState,
     TimeProvider timeProvider,
-    IShellStateSignal? shellStateSignal = null)
+    IShellStateSignal? shellStateSignal = null,
+    OfflineLeaseWatermarks? watermarks = null)
 {
     /// <summary>
     /// Сколько агент должен молчать с платформой, чтобы считать себя без связи. Две минуты — с запасом
@@ -25,6 +26,7 @@ public sealed class OfflineSeatCommands(
     public static readonly TimeSpan OfflineAfter = TimeSpan.FromMinutes(2);
 
     private readonly SemaphoreSlim gate = new(1, 1);
+    private readonly OfflineLeaseWatermarks watermarks = watermarks ?? new OfflineLeaseWatermarks(timeProvider);
 
     public async Task<OfflineSeatResponse> ApplyAsync(SessionLeaseDto lease, CancellationToken cancellationToken)
     {
@@ -38,6 +40,15 @@ public sealed class OfflineSeatCommands(
 
             var current = leaseStore.Current;
             var sameSession = current?.SessionId == lease.SessionId && runtimeStateStore.Current.SessionRuns;
+            if (lease.State == OfflineLeaseSigning.EndedState && !sameSession)
+            {
+                // Эта сессия на ПК не идёт: кончилась по времени или «конец» уже принят (ответ мог не дойти
+                // до Панели, и она повторяет). Запирать нечего, а отказ заставил бы кассира гадать, что с ПК.
+                // Чужую идущую сессию сюда не пустили: её отсекает Refusal.
+                watermarks.Remember(lease);
+                return Response(accepted: true, reason: null, code: null);
+            }
+
             var result = lease.State == OfflineLeaseSigning.EndedState
                 ? await coordinator.LockAsync(lease.SessionId, cancellationToken)
                 : sameSession
@@ -46,6 +57,13 @@ public sealed class OfflineSeatCommands(
             shellStateSignal?.Notify();
 
             var accepted = string.Equals(result.Status, DeviceCommandStatusNames.Accepted, StringComparison.Ordinal);
+            if (accepted)
+            {
+                // Номер помнится и после «конца», когда самой аренды уже нет: иначе её старый пакет
+                // открыл бы ПК заново.
+                watermarks.Remember(lease);
+            }
+
             return accepted
                 ? Response(accepted: true, reason: null, code: null)
                 : Response(accepted: false, result.Message, OfflineSeatRefusalCodes.PcRefused);
@@ -89,21 +107,27 @@ public sealed class OfflineSeatCommands(
             return (OfflineSeatRefusalCodes.OtherSession, "Another session is running on this PC.");
         }
 
+        // Повтор «конца», который уже приняли, не ошибка: ПК и так без этой сессии.
+        var isEnded = lease.State == OfflineLeaseSigning.EndedState;
+        if (isEnded && watermarks.IsEnded(lease.SessionId))
+        {
+            return null;
+        }
+
         // Номер растёт с каждой арендой одной сессии: повтор старой — или перехваченной в сети —
-        // не продлит и не откроет ПК заново.
-        if (current is not null && current.SessionId == lease.SessionId && lease.Sequence <= current.Sequence)
+        // не продлит и не откроет ПК заново. Помнит и законченные сессии (до конца срока пакета): после
+        // «конца» аренды в хранилище нет, а старый пакет с прежним номером ещё действителен по сроку.
+        if ((current is not null && current.SessionId == lease.SessionId && lease.Sequence <= current.Sequence)
+            || watermarks.IsSuperseded(lease.SessionId, lease.Sequence))
         {
             return (OfflineSeatRefusalCodes.StaleLease, "This lease is not newer than the one the PC holds.");
         }
 
-        // Запереть можно только ту сессию, что идёт: «конец» чужой сессии ничего не значит.
-        if (lease.State == OfflineLeaseSigning.EndedState && (current is null || current.SessionId != lease.SessionId))
-        {
-            return (OfflineSeatRefusalCodes.NoSession, "No such session is running on this PC.");
-        }
-
         return null;
     }
+
+    /// <summary>Отказ без обращения к аренде (битое тело, чужой путь, сбой): тот же ответ, что и на отказ по существу.</summary>
+    public OfflineSeatResponse Refused(string reason, string code) => Response(accepted: false, reason, code);
 
     private OfflineSeatResponse Response(bool accepted, string? reason, string? code)
     {

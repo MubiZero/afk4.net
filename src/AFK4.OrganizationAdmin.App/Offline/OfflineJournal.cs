@@ -59,7 +59,18 @@ public sealed class OfflineJournal(string path)
         {
             var kept = ReadUnlocked().Where(record => !ids.Contains(record.GetProperty("id").GetString()!)).ToList();
             var temp = path + ".tmp";
-            File.WriteAllLines(temp, kept.Select(record => record.GetRawText()));
+            // Сброс на диск до переименования: без него свет в клубе, погасший сразу после замены, оставлял на
+            // NTFS пустой файл на месте журнала, и неотправленные деньги терялись целиком.
+            using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                foreach (var record in kept)
+                {
+                    stream.Write(Encoding.UTF8.GetBytes(record.GetRawText().ReplaceLineEndings(" ") + "\n"));
+                }
+
+                stream.Flush(flushToDisk: true);
+            }
+
             File.Move(temp, path, overwrite: true);
             return kept.Count;
         }

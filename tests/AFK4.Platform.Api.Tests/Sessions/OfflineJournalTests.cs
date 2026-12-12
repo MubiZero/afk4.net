@@ -11,6 +11,7 @@ using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Sessions;
 using AFK4.Shared.Contracts.Shifts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AFK4.Platform.Api.Tests.Sessions;
@@ -307,6 +308,117 @@ public sealed class OfflineJournalTests
         // Принято: посадка и продление на 150 с.; отклонена посадка в неизвестную смену на 50 с.
         Assert.Contains("Взято: <strong>150 с.</strong>", report.BodyHtml, StringComparison.Ordinal);
         Assert.Contains("Отклонено записей: 1 на 50 с.", report.BodyHtml, StringComparison.Ordinal);
+    }
+
+    // Находка аудита 33: сессия и продление с валютой не той, что у смены, раньше проходили (проверяла
+    // только продажа): деньги в чужой валюте ложились в кассу смены как есть.
+    [Fact]
+    public async Task ASessionOrExtensionInAnotherCurrencyThanTheShift_IsRefused()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        using var client = factory.CreateClient();
+        var shiftId = await SeedAsync(factory, client);
+        var sessionId = Guid.NewGuid();
+
+        var result = await UploadAsync(client, new OfflineJournalUploadRequest(
+        [
+            Started("r1", sessionId, shiftId, minutes: 60, charge: 12000) with { CurrencyCode = "USD" },
+            Started("r2", sessionId, shiftId, minutes: 60, charge: 12000),
+            new OfflineJournalRecordDto("r3", OfflineJournalKindNames.SessionExtended, sessionId, Offline.AddMinutes(50), shiftId,
+                Minutes: 30, ChargeMinorUnits: 3000, CurrencyCode: "usd")
+        ]));
+
+        Assert.Equal(
+            [OfflineJournalStatusNames.Rejected, OfflineJournalStatusNames.Applied, OfflineJournalStatusNames.Rejected],
+            result.Results.Select(row => row.Status));
+        Assert.Equal(OfflineJournalRejectionNames.Invalid, result.Results[0].Code);
+        Assert.Equal(OfflineJournalRejectionNames.Invalid, result.Results[2].Code);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal([12000L], await db.Payments.Select(row => row.AmountMinorUnits).ToListAsync());
+    }
+
+    // Находка аудита 33: коллизия на сохранении (номер чека или место взяты параллельным запросом) роняла
+    // приём в 500, а Панель шлёт журнал заново и снова упирается в ту же запись. Тестовая база в памяти
+    // уникальные индексы не держит, поэтому столкновение изображает перехватчик сохранения: он роняет его
+    // так, как это сделал бы Postgres. Запись применяется заново, на свежем чтении базы.
+    [Fact]
+    public async Task ACollidingSave_IsRetried_AndDoesNotBlockTheJournal()
+    {
+        var collisions = new CollidingReceiptSaves(Offline.AddMinutes(1), failures: 1);
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true, extraServices: services =>
+            services.ConfigureDbContext<PlatformDbContext>(options => options.AddInterceptors(collisions)));
+        using var client = factory.CreateClient();
+        var shiftId = await SeedAsync(factory, client);
+        var cola = await SeedProductAsync(factory, "Cola", priceMinorUnits: 1500);
+
+        var result = await UploadAsync(client, new OfflineJournalUploadRequest(ThreeSales(shiftId, cola)));
+
+        Assert.All(result.Results, row => Assert.Equal(OfflineJournalStatusNames.Applied, row.Status));
+        Assert.Equal(1, collisions.Thrown);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(3, await db.PosSales.CountAsync());
+        Assert.Equal(3, await db.Receipts.CountAsync());
+    }
+
+    // Запись, которая сталкивается снова и снова, фиксируется отказом, а остальной хвост журнала проходит.
+    [Fact]
+    public async Task ARecordThatKeepsColliding_IsRejectedAndKept_WhileTheRestOfTheJournalGoesThrough()
+    {
+        var collisions = new CollidingReceiptSaves(Offline.AddMinutes(1), failures: int.MaxValue);
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true, extraServices: services =>
+            services.ConfigureDbContext<PlatformDbContext>(options => options.AddInterceptors(collisions)));
+        using var client = factory.CreateClient();
+        var shiftId = await SeedAsync(factory, client);
+        var cola = await SeedProductAsync(factory, "Cola", priceMinorUnits: 1500);
+
+        var result = await UploadAsync(client, new OfflineJournalUploadRequest(ThreeSales(shiftId, cola)));
+
+        Assert.Equal(
+            [OfflineJournalStatusNames.Applied, OfflineJournalStatusNames.Rejected, OfflineJournalStatusNames.Applied],
+            result.Results.Select(row => row.Status));
+        Assert.Equal(OfflineJournalRejectionNames.Conflict, result.Results[1].Code);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(2, await db.PosSales.CountAsync());
+        var kept = await db.OfflineJournalRecords.SingleAsync(row => row.RecordId == "s2");
+        Assert.Equal(OfflineJournalRejectionNames.Conflict, kept.RejectionCode);
+    }
+
+    private static OfflineJournalRecordDto[] ThreeSales(Guid shiftId, Guid productId) =>
+    [
+        new("s1", OfflineJournalKindNames.Sale, Guid.Empty, Offline, shiftId,
+            ChargeMinorUnits: 1500, CurrencyCode: "TJS", Lines: [new OfflineSaleLineDto(productId, 1, 1500)]),
+        new("s2", OfflineJournalKindNames.Sale, Guid.Empty, Offline.AddMinutes(1), shiftId,
+            ChargeMinorUnits: 1500, CurrencyCode: "TJS", Lines: [new OfflineSaleLineDto(productId, 1, 1500)]),
+        new("s3", OfflineJournalKindNames.Sale, Guid.Empty, Offline.AddMinutes(2), shiftId,
+            ChargeMinorUnits: 1500, CurrencyCode: "TJS", Lines: [new OfflineSaleLineDto(productId, 1, 1500)])
+    ];
+
+    /// <summary>Роняет сохранение чека продажи, оформленной в заданное время, столько раз, сколько велено.</summary>
+    private sealed class CollidingReceiptSaves(DateTimeOffset receiptTime, int failures)
+        : Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesInterceptor
+    {
+        private int thrown;
+
+        public int Thrown => Volatile.Read(ref thrown);
+
+        public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            var colliding = eventData.Context!.ChangeTracker.Entries<ReceiptEntity>()
+                .Any(entry => entry.State == EntityState.Added && entry.Entity.CreatedAtUtc == receiptTime);
+            if (colliding && Volatile.Read(ref thrown) < failures)
+            {
+                Interlocked.Increment(ref thrown);
+                throw new DbUpdateException("duplicate key value violates unique constraint \"ix_receipts_receipt_number\"");
+            }
+
+            return base.SavingChangesAsync(eventData, result, cancellationToken);
+        }
     }
 
     private static OfflineJournalRecordDto Started(string id, Guid sessionId, Guid shiftId, int minutes, long charge) =>

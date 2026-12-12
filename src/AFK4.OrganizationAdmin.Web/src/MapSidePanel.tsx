@@ -561,10 +561,10 @@ export function MapSidePanel({
     secondary = [can.end ? <Button key="end" disabled={!actionsEnabled || isBusy} onClick={openEnd}>{t('op.map.panel.finishLabel')}</Button> : null, transferButton];
   } else if (state === 'offline' && can.dispatch && hasDevice) {
     shownOnPanel.add('pc-wake');
-    primary = <Button variant="primary" block disabled={isBusy} onClick={() => void runPc(t('op.pc.wake'), 'wake')}>{t('op.pc.wake')}</Button>;
+    primary = <Button variant="primary" block disabled={!actionsEnabled || isBusy} onClick={() => void runPc(t('op.pc.wake'), 'wake')}>{t('op.pc.wake')}</Button>;
   } else if (state === 'maintenance' && can.maintain && hasDevice && seat.maintenanceSinceUtc) {
     shownOnPanel.add('pc-maintenance-off');
-    primary = <Button variant="primary" block disabled={isBusy} onClick={() => void runPc(t('op.pc.maintenanceOff'), 'maintenance-off')}>{t('op.pc.maintenanceOff')}</Button>;
+    primary = <Button variant="primary" block disabled={!actionsEnabled || isBusy} onClick={() => void runPc(t('op.pc.maintenanceOff'), 'maintenance-off')}>{t('op.pc.maintenanceOff')}</Button>;
   }
   const secondaryButtons = secondary.filter((node): node is ReactElement => node !== null).slice(0, 3) as [] | [ReactElement] | [ReactElement, ReactElement] | [ReactElement, ReactElement, ReactElement];
   // Сервер недоступен — объясняет одна строка у главной, а не каждая кнопка. Ожидающему месту

@@ -82,6 +82,71 @@ public sealed class OfflineDeskTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => journal.Append(Json("""{"kind":"no id"}""")));
     }
 
+    // Находка аудита 12: агент отвечает 400/404/500 без тела (или прокси подменяет ответ) — разбор JSON падал
+    // JsonException, и кассир видел «ошибку» вместо причины отказа.
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest, "")]
+    [InlineData(HttpStatusCode.NotFound, "   ")]
+    [InlineData(HttpStatusCode.InternalServerError, "<html>proxy</html>")]
+    public async Task APcAnswerWithoutJson_IsARefusal_NotAnException(HttpStatusCode status, string body)
+    {
+        using var response = new HttpResponseMessage(status) { Content = new StringContent(body) };
+
+        var answer = await OfflineDesk.ReadAnswerAsync(response, CancellationToken.None);
+
+        Assert.False(answer.Accepted);
+        Assert.Equal(OfflineSeatRefusalCodes.PcRefused, answer.ReasonCode);
+    }
+
+    // Находка аудита 27: отозванный ключ навсегда лишал стойку офлайна — ротации локального ключа не было.
+    [Fact]
+    public void RotatingTheKey_GivesANewIdAndSurvivesARestart()
+    {
+        var path = Path.Combine(directory, "key.bin");
+        var store = new OfflineDeskKeyStore(path);
+        var first = store.Current.KeyId;
+
+        var rotated = store.Rotate();
+
+        Assert.NotEqual(first, rotated.KeyId);
+        Assert.Equal(rotated.KeyId, store.Current.KeyId);
+        Assert.Equal(rotated.KeyId, new OfflineDeskKeyStore(path).Current.KeyId);
+    }
+
+    [Fact]
+    public async Task TheBridge_RotatesTheKey()
+    {
+        var store = new OfflineDeskKeyStore(Path.Combine(directory, "key.bin"));
+        var bridge = new OrganizationAdminWebHostBridge(
+            new NoConnectionStore(),
+            offlineDesk: new OfflineDesk(() => store.Current, new HttpClient(new RecordingHandler()), () => store.Rotate()),
+            offlineJournal: new OfflineJournal(Path.Combine(directory, "journal.jsonl")));
+        var before = (await SendAsync(bridge, new { type = "offline:key", requestId = "1" })).GetProperty("keyId").GetString();
+
+        var rotated = await SendAsync(bridge, new { type = "offline:rotateKey", requestId = "2" });
+
+        Assert.NotEqual(before, rotated.GetProperty("keyId").GetString());
+        Assert.Equal(rotated.GetProperty("keyId").GetString(), (await SendAsync(bridge, new { type = "offline:key", requestId = "3" })).GetProperty("keyId").GetString());
+    }
+
+    // Находка аудита 32: подтверждение переписывает журнал через временный файл, и после него в каталоге
+    // нет ни хвоста от него, ни потерянных неотправленных записей.
+    [Fact]
+    public void AcknowledgingTheJournal_LeavesNoTempFile_AndKeepsTheUnsentRecords()
+    {
+        var path = Path.Combine(directory, "journal.jsonl");
+        var journal = new OfflineJournal(path);
+        for (var i = 0; i < 5; i++)
+        {
+            journal.Append(Json($$"""{"id":"r{{i}}","kind":"sale"}"""));
+        }
+
+        journal.Acknowledge(new HashSet<string> { "r0", "r1", "r2" });
+
+        Assert.False(File.Exists(path + ".tmp"));
+        Assert.Equal(["r3", "r4"], new OfflineJournal(path).Read().Select(record => record.GetProperty("id").GetString()));
+    }
+
     [Fact]
     public async Task TheBridge_HandsOutThePublicKey_AndKeepsTheJournal()
     {
