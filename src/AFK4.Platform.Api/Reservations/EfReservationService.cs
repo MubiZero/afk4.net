@@ -804,6 +804,12 @@ public sealed class EfReservationService(
         }
     }
 
+    /// <summary>Повторы гонки кончились: бронь меняет кто-то ещё, клиент перечитает и повторит сам.</summary>
+    private static ReservationServiceResult<T> ChangedSinceLoaded<T>() =>
+        ReservationServiceResult<T>.RequestConflict(
+            "Reservation changed since it was loaded.",
+            CommonErrorCodeNames.VersionConflict);
+
     private static ReservationServiceResult<ReservationDto> VersionConflict(int currentVersion) =>
         ReservationServiceResult<ReservationDto>.RequestConflict(
             "Reservation changed since it was loaded.",
@@ -1271,7 +1277,16 @@ public sealed class EfReservationService(
             (await ProjectAsync([reservation], cancellationToken))[0]);
     }
 
-    public async Task<ReservationServiceResult<ReservationDto>> CancelOnlineAsync(
+    public Task<ReservationServiceResult<ReservationDto>> CancelOnlineAsync(
+        Guid reservationId,
+        Guid playerAccountId,
+        CancellationToken cancellationToken) =>
+        ExecuteBookingAsync(
+            () => CancelOnlineCoreAsync(reservationId, playerAccountId, cancellationToken),
+            () => ChangedSinceLoaded<ReservationDto>(),
+            cancellationToken);
+
+    private async Task<ReservationServiceResult<ReservationDto>> CancelOnlineCoreAsync(
         Guid reservationId,
         Guid playerAccountId,
         CancellationToken cancellationToken)
@@ -1305,6 +1320,9 @@ public sealed class EfReservationService(
             reservation.CancelledAtUtc = now;
             reservation.UpdatedByStaffUserId = Guid.Empty;
             reservation.UpdatedAtUtc = now;
+            // Версия растёт и здесь: она токен конкурентности брони. Без неё две одновременные
+            // отмены обе проходили и обе снимали заморозку.
+            reservation.Version++;
             // Отменил — деньги свободны в тот же момент. Держать их «до выяснения» не за чем:
             // слот освободился, а замороженный без причины баланс игрок считает списанием.
             await ReservationHold.ReleaseAsync(
@@ -1328,7 +1346,19 @@ public sealed class EfReservationService(
     /// Цена пересчитывается: тариф зависит от времени суток, и перенос вечерней брони на утро
     /// меняет сумму. Старая заморозка снимается, новая ставится на новую сумму.
     /// </summary>
-    public async Task<ReservationServiceResult<ReservationDto>> MoveOnlineAsync(
+    public Task<ReservationServiceResult<ReservationDto>> MoveOnlineAsync(
+        Guid reservationId,
+        Guid playerAccountId,
+        DateTimeOffset startsAtUtc,
+        Guid? seatId,
+        int? expectedVersion,
+        CancellationToken cancellationToken) =>
+        ExecuteBookingAsync(
+            () => MoveOnlineCoreAsync(reservationId, playerAccountId, startsAtUtc, seatId, expectedVersion, cancellationToken),
+            () => ChangedSinceLoaded<ReservationDto>(),
+            cancellationToken);
+
+    private async Task<ReservationServiceResult<ReservationDto>> MoveOnlineCoreAsync(
         Guid reservationId,
         Guid playerAccountId,
         DateTimeOffset startsAtUtc,
@@ -1806,7 +1836,16 @@ public sealed class EfReservationService(
     /// случая «идти передумали все», когда четыре отдельных отмены выглядят как четыре шанса
     /// оборваться на полпути и оставить часть денег замороженной.
     /// </summary>
-    public async Task<ReservationServiceResult<IReadOnlyList<ReservationDto>>> CancelOnlineGroupAsync(
+    public Task<ReservationServiceResult<IReadOnlyList<ReservationDto>>> CancelOnlineGroupAsync(
+        Guid reservationGroupId,
+        Guid playerAccountId,
+        CancellationToken cancellationToken) =>
+        ExecuteBookingAsync(
+            () => CancelOnlineGroupCoreAsync(reservationGroupId, playerAccountId, cancellationToken),
+            () => ChangedSinceLoaded<IReadOnlyList<ReservationDto>>(),
+            cancellationToken);
+
+    private async Task<ReservationServiceResult<IReadOnlyList<ReservationDto>>> CancelOnlineGroupCoreAsync(
         Guid reservationGroupId,
         Guid playerAccountId,
         CancellationToken cancellationToken)
@@ -1841,6 +1880,7 @@ public sealed class EfReservationService(
             reservation.CancelledAtUtc = now;
             reservation.UpdatedByStaffUserId = Guid.Empty;
             reservation.UpdatedAtUtc = now;
+            reservation.Version++;
             await ReservationHold.ReleaseAsync(
                 dbContext, reservation.ReservationId, ReservationHoldCauses.Cancelled, now, cancellationToken);
         }

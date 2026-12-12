@@ -331,6 +331,19 @@ function applyDeviceStatusToSeat(seat: SeatSummary, status: DeviceStatusChangedD
   };
 }
 
+/**
+ * Держит ли место онлайн-сессия. Время вышло по таймеру, а сервер сессию ещё не закрыл (связи нет, карта на
+ * снимке): место не занято, и офлайн-посадка на нём возможна. Пауза и счёт без конца место держат.
+ */
+export function isHeldByOnlineSession(
+  seat: Pick<SeatSummary, 'activeSessionId' | 'sessionState' | 'remainingSeconds' | 'remainingDeadlineMs'>
+): boolean {
+  if (!seat.activeSessionId) return false;
+  if (seat.sessionState === 'Paused') return true;
+  if (seat.remainingDeadlineMs === null || seat.remainingDeadlineMs === undefined) return true;
+  return seat.remainingSeconds === null || seat.remainingSeconds === undefined || seat.remainingSeconds > 0;
+}
+
 export function refreshSeatRemaining(seat: SeatSummary, t: TFn, nowMs: number): SeatSummary {
   // На паузе сервер держит остаток замершим — и карта не должна тикать его вниз между снимками.
   if (!seat.hasActiveSession || seat.sessionState === 'Paused' || seat.remainingDeadlineMs === null || seat.remainingDeadlineMs === undefined) {
@@ -389,10 +402,6 @@ function resolveTone(
     case 'requested':
     case 'ending':
       return 'pending';
-    // ПК на связи (иначе мы бы уже вышли выше по !isOnline), но последняя команда не выполнилась —
-    // своё состояние, не «нет связи»: посадка гостя и связь с ПК не пострадали.
-    case 'failed':
-      return 'failed';
     // Мёртвый heartbeat — серый «нет связи».
     case 'offline':
       return 'offline';
@@ -456,11 +465,6 @@ function remainingText(
   }
 
   if (tone === 'offline') {
-    // Тот же текст, что и у tone==='failed': сюда попадает редкий составной случай — heartbeat
-    // умер уже ПОСЛЕ неудачной команды, офлайн в resolveTone побеждает раньше свитча.
-    if (normalizedState === 'failed') {
-      return t('op.floor.remaining.action');
-    }
     return t('op.floor.remaining.noHeartbeat');
   }
 
@@ -489,7 +493,9 @@ function commandText(
     return normalizedState === 'ending' ? 'Stop pending' : 'Unlock pending';
   }
 
-  if (normalizedState === 'failed') {
+  // Тон «failed» появляется только от упавшей команды (lastFailedCommandType, см. withFailedCommand):
+  // сервер состояния «Failed» у места не присылает.
+  if (tone === 'failed') {
     return 'Command failed';
   }
 

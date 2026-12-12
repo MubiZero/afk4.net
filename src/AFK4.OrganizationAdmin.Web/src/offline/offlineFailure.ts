@@ -32,5 +32,12 @@ export function offlineFailureKey(failure: unknown): MessageKey {
   if (failure instanceof HostBridgeRequestError && failure.code === 'offline_pc_unreachable') {
     return 'op.offline.refused.unreachable';
   }
+  // Хост не дождался ответа: ПК мог выполнить команду. Это не «не вышло, повторите».
+  if (failure instanceof HostBridgeRequestError && failure.code === 'offline_pc_timeout') {
+    return 'op.offline.refused.timeout';
+  }
+  if (failure instanceof Error && failure.message === 'price-unknown') {
+    return 'op.offline.refused.priceUnknown';
+  }
   return 'op.offline.failedUnknown';
 }

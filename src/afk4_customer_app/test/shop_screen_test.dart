@@ -172,6 +172,31 @@ void main() {
     await unmount(tester);
   });
 
+  // Исход неизвестен (429, 5xx): сервер мог принять заказ и списать деньги. Тот же заказ
+  // обязан уйти с тем же ключом, а решённый отказ (409) закрывает попытку: следующая — новая.
+  for (final (status, sameKey) in [(429, true), (503, true), (409, false)]) {
+    testWidgets(
+      'ответ $status: повтор того же заказа ${sameKey ? 'с прежним' : 'с новым'} ключом',
+      (tester) async {
+        final http = _serve(catalog: _catalogJson(), place: ('{"error":"nope"}', status));
+        await tester.pumpWidget(harness(clientWith(http)));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byIcon(Icons.add).first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('Заказать за'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('Заказать за'));
+        await tester.pumpAndSettle();
+
+        final keys = http.bodies.map((body) => body['idempotencyKey']).toList();
+        expect(keys, hasLength(2));
+        expect(keys[0] == keys[1], sameKey);
+        await unmount(tester);
+      },
+    );
+  }
+
   testWidgets('нехватка денег названа своей причиной', (tester) async {
     final http = _serve(catalog: _catalogJson(), place: ('{"error":"insufficient_funds"}', 409));
     await tester.pumpWidget(harness(clientWith(http)));

@@ -21,6 +21,51 @@ internal static partial class EndpointHelpers
                 cancellationToken);
     }
 
+    /// <summary>
+    /// Сессия организации сотрудника. Чужая и несуществующая неотличимы: обе дают 404, а не 403 на
+    /// одну и 404 на другую. Без входа отвечает 401 до обращения к базе.
+    /// </summary>
+    public static async Task<(SessionEntity? Session, IResult? Failure)> LoadOrganizationSessionAsync(
+        PlatformDbContext dbContext,
+        IStaffContextAccessor staffContextAccessor,
+        Guid sessionId,
+        CancellationToken cancellationToken)
+    {
+        if (staffContextAccessor.Current is not { } staff)
+        {
+            return (null, Results.Unauthorized());
+        }
+
+        var session = await dbContext.Sessions
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                candidate => candidate.SessionId == sessionId && candidate.OrganizationId == staff.OrganizationId,
+                cancellationToken);
+
+        return session is null ? (null, Results.NotFound()) : (session, null);
+    }
+
+    /// <summary>Филиал смены организации сотрудника; чужая смена неотличима от несуществующей.</summary>
+    public static async Task<(Guid? BranchId, IResult? Failure)> LoadOrganizationShiftBranchAsync(
+        PlatformDbContext dbContext,
+        IStaffContextAccessor staffContextAccessor,
+        Guid shiftId,
+        CancellationToken cancellationToken)
+    {
+        if (staffContextAccessor.Current is not { } staff)
+        {
+            return (null, Results.Unauthorized());
+        }
+
+        var branchId = await dbContext.Shifts
+            .AsNoTracking()
+            .Where(shift => shift.ShiftId == shiftId && shift.OrganizationId == staff.OrganizationId)
+            .Select(shift => (Guid?)shift.BranchId)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return branchId is null ? (null, Results.NotFound()) : (branchId, null);
+    }
+
     public static async Task<ReservationScopedEndpointResult> LoadReservationForStaffAsync(
         PlatformDbContext dbContext,
         IStaffContextAccessor staffContextAccessor,

@@ -94,6 +94,8 @@ builder.Services.AddSingleton<TimeProvider>(provider => provider.GetRequiredServ
 // пула, чтобы смена адреса за Cloudflare не держала мёртвые соединения.
 builder.Services.AddHttpClient("platform", client =>
     {
+        // Явный предел вместо молчаливых 100 с: подвисшая платформа не держит сердцебиение и отчёты полторы минуты.
+        client.Timeout = TimeSpan.FromSeconds(30);
         client.DefaultRequestVersion = System.Net.HttpVersion.Version20;
         client.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrLower;
     })
@@ -117,6 +119,7 @@ builder.Services.AddSingleton<ICommandResultOutbox, FileCommandResultOutbox>();
 builder.Services.AddSingleton<IDeviceCredentialStore, FileDeviceCredentialStore>();
 builder.Services.AddSingleton<IAgentRuntimeStateStore, AgentRuntimeStateStore>();
 builder.Services.AddSingleton<TrustedOfflineKeys>();
+builder.Services.AddSingleton<OfflineLeaseWatermarks>();
 // Свет пропал — сессия не пропала: агент замечает, что ПК был обесточен (docs/roadmap/power-outage-resume.md).
 builder.Services.AddSingleton(provider => new AFK4.Agent.Service.Power.PowerLossTracker(
     provider.GetRequiredService<IOptions<AgentOptions>>().Value.StateDirectory));

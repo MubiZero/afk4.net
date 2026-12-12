@@ -51,6 +51,12 @@ class _EventsScreenState extends State<EventsScreen> {
   String? _busyId;
   String? _error;
 
+  /// События, по которым последняя попытка записи или снятия кончилась неясно (обрыв, 5xx, 429):
+  /// сервер мог принять её и списать или вернуть взнос. У записи ключа нет — её естественный
+  /// ключ сама пара «игрок и событие», — поэтому повтор после неясного исхода узнаётся по этому
+  /// списку: «уже записан» после него значит, что прошлая попытка удалась.
+  final Set<String> _unsure = {};
+
   /// Взнос списался или вернулся — главной пора перечитать баланс, а не оставлять прежний.
   bool _walletChanged = false;
 
@@ -92,6 +98,7 @@ class _EventsScreenState extends State<EventsScreen> {
       event,
       () => widget.api.registerForEvent(event.tournamentId),
       toast: l.customerEventsRegisteredToast(event.title),
+      alreadyDoneCode: TournamentRefusalCodes.alreadyRegistered,
     );
   }
 
@@ -115,6 +122,7 @@ class _EventsScreenState extends State<EventsScreen> {
       event,
       () => widget.api.cancelEventRegistration(event.tournamentId),
       toast: l.customerEventsCancelledToast(event.title),
+      alreadyDoneCode: TournamentRefusalCodes.notRegistered,
     );
   }
 
@@ -124,6 +132,7 @@ class _EventsScreenState extends State<EventsScreen> {
     PlayerTournamentDto event,
     Future<PlayerTournamentDto> Function() action, {
     required String toast,
+    required String alreadyDoneCode,
   }) async {
     final l = L.of(context);
     setState(() {
@@ -131,21 +140,34 @@ class _EventsScreenState extends State<EventsScreen> {
       _error = null;
     });
 
+    PlayerApiException? failure;
+    var succeeded = false;
     try {
       await action();
-      if (!mounted) return;
-      unawaited(HapticFeedback.lightImpact());
-      setState(() {
-        _busyId = null;
-        _walletChanged = _walletChanged || !event.isFree;
-      });
-      showToast(context, toast);
-      await _load();
+      succeeded = true;
     } on PlayerApiException catch (error) {
+      // Прошлая попытка кончилась неясно, а теперь сервер говорит «уже сделано»: это она и была.
+      succeeded = error.message == alreadyDoneCode && _unsure.contains(event.tournamentId);
+      failure = succeeded ? null : error;
+      if (error.isOutcomeUnknown) {
+        _unsure.add(event.tournamentId);
+      } else {
+        _unsure.remove(event.tournamentId);
+      }
+    } catch (_) {
       if (!mounted) return;
       setState(() {
         _busyId = null;
-        _error = error.describe(
+        _error = l.customerEventsErrGeneric;
+      });
+      return;
+    }
+    if (!mounted) return;
+
+    if (failure != null) {
+      setState(() {
+        _busyId = null;
+        _error = failure!.describe(
           l,
           codes: {
             BillingErrorCodeNames.insufficientFunds: l.customerEventsErrFunds,
@@ -162,13 +184,17 @@ class _EventsScreenState extends State<EventsScreen> {
       });
       // Отказ почти всегда значит, что список устарел: мест не осталось или событие отменили.
       await _load();
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _busyId = null;
-        _error = l.customerEventsErrGeneric;
-      });
+      return;
     }
+
+    _unsure.remove(event.tournamentId);
+    unawaited(HapticFeedback.lightImpact());
+    setState(() {
+      _busyId = null;
+      _walletChanged = _walletChanged || !event.isFree;
+    });
+    showToast(context, toast);
+    await _load();
   }
 
   @override

@@ -42,6 +42,37 @@ public sealed class EfUpdateServiceTests
         Assert.Empty(ineligible.Response!.Updates);
     }
 
+    // У ПК сбиты часы вперёд: по его времени раскатка уже началась, по серверному ещё нет.
+    [Fact]
+    public async Task CheckForUpdatesAsync_RolloutStart_IsComparedWithServerClock_NotTheDeviceClock()
+    {
+        await using var db = CreateDbContext();
+        SeedDevice(db, EligibleDeviceId, DeviceRoleNames.ManagerWorkstation);
+        SeedRelease(db, RolloutId, "1.2.3", UpdateComponentNames.OrganizationAdmin, 100, startsAtUtc: Now.AddHours(1));
+        await db.SaveChangesAsync();
+        var skewedForward = CheckRequest(EligibleDeviceId) with { CheckedAtUtc = Now.AddDays(1) };
+
+        var result = await CreateService(db).CheckForUpdatesAsync(skewedForward, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Empty(result.Response!.Updates);
+    }
+
+    // Часы сбиты назад: раскатка уже идёт, но по часам ПК ещё нет. Обновление должно прийти.
+    [Fact]
+    public async Task CheckForUpdatesAsync_ActiveRollout_IsOffered_WhenDeviceClockIsBehind()
+    {
+        await using var db = CreateDbContext();
+        SeedDevice(db, EligibleDeviceId, DeviceRoleNames.ManagerWorkstation);
+        SeedRelease(db, RolloutId, "1.2.3", UpdateComponentNames.OrganizationAdmin, 100, startsAtUtc: Now.AddMinutes(-10));
+        await db.SaveChangesAsync();
+        var skewedBack = CheckRequest(EligibleDeviceId) with { CheckedAtUtc = Now.AddDays(-30) };
+
+        var result = await CreateService(db).CheckForUpdatesAsync(skewedBack, CancellationToken.None);
+
+        Assert.Equal("1.2.3", Assert.Single(result.Response!.Updates).Version);
+    }
+
     [Fact]
     public async Task CheckForUpdatesAsync_ReturnsOnlyNewestEligibleVersionPerComponent()
     {
@@ -164,7 +195,8 @@ public sealed class EfUpdateServiceTests
         string version,
         string component,
         int batchPercent,
-        string packageState = UpdatePackageStateNames.Validated)
+        string packageState = UpdatePackageStateNames.Validated,
+        DateTimeOffset? startsAtUtc = null)
     {
         var packageId = Guid.NewGuid();
         db.UpdatePackages.Add(new UpdatePackageEntity
@@ -196,7 +228,7 @@ public sealed class EfUpdateServiceTests
             Reason = "Release.",
             CreatedByPlatformAdminUserId = Guid.Parse("44444444-4444-4444-8444-444444444444"),
             CreatedAtUtc = Now,
-            StartsAtUtc = Now
+            StartsAtUtc = startsAtUtc ?? Now
         });
         db.UpdateRolloutTargets.Add(new UpdateRolloutTargetEntity
         {

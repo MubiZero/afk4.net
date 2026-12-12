@@ -143,13 +143,38 @@ public sealed class OpaquePlatformPersonTokenService(PlatformDbContext dbContext
             }
         }
 
-        stored.RevokedAtUtc = now;
+        // Refresh одноразовый: гасится одним условным UPDATE, а не чтением и записью. Два
+        // параллельных /refresh с одним токеном оба прочли бы его живым и выдали бы по паре.
+        if (!await TryClaimRefreshTokenAsync(stored, now, cancellationToken))
+        {
+            return null;
+        }
+
         // Привязка к ПК переживает обновление вместе со временем входа: иначе хост обновлял бы
         // токен и каждый раз оказывался «только что вошедшим», а сервер не погасил бы его никогда.
         var device = stored.DeviceId is { } deviceId
             ? new DeviceBinding(deviceId, stored.DeviceSignedInAtUtc ?? stored.CreatedAtUtc)
             : null;
         return await IssueCoreAsync(person, account, device, cancellationToken);
+    }
+
+    private async Task<bool> TryClaimRefreshTokenAsync(
+        PlatformPersonRefreshTokenEntity stored,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        if (!dbContext.Database.IsRelational())
+        {
+            // InMemory условного обновления не умеет; гонки в нём нет, её проверяет Postgres-тест.
+            stored.RevokedAtUtc = now;
+            return true;
+        }
+
+        var tokenId = stored.PlatformPersonRefreshTokenId;
+        var affected = await dbContext.PlatformPersonRefreshTokens
+            .Where(candidate => candidate.PlatformPersonRefreshTokenId == tokenId && candidate.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.RevokedAtUtc, now), cancellationToken);
+        return affected == 1;
     }
 
     public async Task<PlatformPersonContext?> ValidateAsync(string? bearerToken, CancellationToken cancellationToken)

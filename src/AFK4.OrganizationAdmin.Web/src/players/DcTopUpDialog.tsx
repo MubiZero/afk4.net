@@ -6,6 +6,7 @@ import { Money } from '../operatorPrimitives';
 import { emptyFeedback, parseMoneyInputMinorUnits } from '../operatorHelpers';
 import { projectOperatorError } from '../apiErrors';
 import { useFeedbackToasts } from '../useFeedbackToasts';
+import { retryKeys } from '../unsettledKeys';
 import type { Feedback } from '../operatorTypes';
 import type { CreateDcTopUpRequest, DcTopUpDto, Guid } from '../operatorApiClients';
 import { Button, Field, Dialog, useLoadable } from '@afk4/ui/react';
@@ -76,11 +77,12 @@ export function DcTopUpDialog({
     setCreating(true);
     setFeedback({ label: t('op.dc.topup.feedbackLabel'), state: 'pending' });
     try {
-      const dto = await backend.dcTopUps.create(branchId, {
-        playerAccountId,
-        amountMinorUnits,
-        currencyCode: 'TJS'
-      });
+      // Связь оборвалась посреди запроса: повторное нажатие уходит с тем же ключом, и сервер отдаёт уже
+      // созданную заявку, а не заводит вторую (retryKeys хранит ключ, пока исход неизвестен).
+      const topUp = { playerAccountId, amountMinorUnits, currencyCode: 'TJS' };
+      const dto = await retryKeys.send('dc-top-up', [branchId, topUp], (idempotencyKey) =>
+        backend.dcTopUps.create(branchId, { ...topUp, idempotencyKey })
+      );
       setIntent(dto);
       setFeedback(emptyFeedback);
     } catch (error) {

@@ -1514,9 +1514,15 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             entity.ToTable("money_action_requests");
             entity.HasKey(request => request.MoneyActionRequestId);
             entity.Property(request => request.ActionType).HasMaxLength(32).IsRequired();
-            entity.Property(request => request.State).HasMaxLength(16).IsRequired();
+            // Токен конкурентности: решение «одобрить» и «отклонить» переводят состояние условным
+            // UPDATE ... WHERE State = <прочитанное>, и из двух одновременных выигрывает одно.
+            entity.Property(request => request.State).HasMaxLength(16).IsRequired().IsConcurrencyToken();
+            entity.Property(request => request.IdempotencyKeyHash).HasMaxLength(128);
             entity.Property(request => request.CurrencyCode).HasMaxLength(3).IsRequired();
             entity.Property(request => request.Reason).HasMaxLength(512).IsRequired();
+            entity.HasIndex(request => new { request.BranchId, request.IdempotencyKeyHash })
+                .IsUnique()
+                .HasFilter("\"IdempotencyKeyHash\" IS NOT NULL AND \"State\" = 'pending'");
             entity.HasIndex(request => new { request.BranchId, request.State });
             entity.HasIndex(request => new { request.OrganizationId, request.BranchId, request.CreatedAtUtc });
         });

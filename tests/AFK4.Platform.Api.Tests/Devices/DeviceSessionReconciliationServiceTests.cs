@@ -42,6 +42,60 @@ public sealed class DeviceSessionReconciliationServiceTests
         Assert.Equal(1, await CountCommandsAsync(factory));
     }
 
+    // Находка аудита 41: ПК вернулся в сеть раньше, чем Панель дослала журнал. Гость сидит по офлайн-аренде
+    // Панели, сервер о сессии ещё не знает: запирать нельзя, пока аренда не кончилась. Кончилась или чужая
+    // аренда: прежний «запереть».
+    [Fact]
+    public async Task ReconcileAsync_LocalOfflineLeaseNotYetInTheCloud_ContinuesWithoutCommand()
+    {
+        await using var factory = new PlatformApiFactory();
+        await SeedDeviceAsync(factory);
+        var lease = OfflineLease(DateTimeOffset.UtcNow.AddMinutes(30));
+
+        var result = await ReconcileAsync(factory, lease.SessionId, lease);
+
+        Assert.Equal(DeviceSessionReconciliationStatus.Reconciled, result.Status);
+        Assert.Equal("continue", result.Response!.Action);
+        Assert.Equal("local-offline-lease", result.Response.Reason);
+        Assert.Equal(0, await CountCommandsAsync(factory));
+    }
+
+    [Fact]
+    public async Task ReconcileAsync_ExpiredOrForeignOrPlatformLocalLease_StillLocks()
+    {
+        await using var factory = new PlatformApiFactory();
+        await SeedDeviceAsync(factory);
+
+        var expired = OfflineLease(DateTimeOffset.UtcNow.AddMinutes(-1));
+        Assert.Equal("lock", (await ReconcileAsync(factory, expired.SessionId, expired)).Response!.Action);
+
+        var otherDevice = OfflineLease(DateTimeOffset.UtcNow.AddMinutes(30)) with { DeviceId = Guid.NewGuid() };
+        Assert.Equal("lock", (await ReconcileAsync(factory, otherDevice.SessionId, otherDevice)).Response!.Action);
+
+        // Журнал уже дошёл, и сессия на сервере закончена: «конец» ПК не получил, но слово за сервером.
+        var synced = OfflineLease(DateTimeOffset.UtcNow.AddMinutes(30));
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var dbContext = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            dbContext.Sessions.Add(new SessionEntity
+            {
+                SessionId = synced.SessionId,
+                OrganizationId = TestIds.OrganizationId,
+                BranchId = TestIds.BranchId,
+                SeatId = synced.SeatId,
+                DeviceId = TestIds.DeviceId,
+                State = SessionStateNames.Ended,
+                RequestedAtUtc = DateTimeOffset.UtcNow.AddMinutes(-20)
+            });
+            await dbContext.SaveChangesAsync();
+        }
+
+        Assert.Equal("lock", (await ReconcileAsync(factory, synced.SessionId, synced)).Response!.Action);
+
+        var platformSigned = OfflineLease(DateTimeOffset.UtcNow.AddMinutes(30)) with { SignatureAlgorithm = "ECDSA-P256-SHA256" };
+        Assert.Equal("lock", (await ReconcileAsync(factory, platformSigned.SessionId, platformSigned)).Response!.Action);
+    }
+
     [Fact]
     public async Task ReconcileAsync_ActiveCloudSessionWithoutLease_IsConflictWithoutCommand()
     {
@@ -70,9 +124,15 @@ public sealed class DeviceSessionReconciliationServiceTests
         Assert.Equal(0, await CountCommandsAsync(factory));
     }
 
+    private static SessionLeaseDto OfflineLease(DateTimeOffset expiresAtUtc) => new(
+        Guid.NewGuid(), TestIds.OrganizationId, TestIds.BranchId, Guid.NewGuid(), TestIds.DeviceId,
+        SessionStateNames.Active, 1, DateTimeOffset.UtcNow.AddMinutes(-10), expiresAtUtc,
+        OfflineLeaseSigning.Algorithm("desk-1"), "signature");
+
     private static async Task<DeviceSessionReconciliationResult> ReconcileAsync(
         PlatformApiFactory factory,
-        Guid? activeSessionId)
+        Guid? activeSessionId,
+        SessionLeaseDto? activeLease = null)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var service = scope.ServiceProvider.GetRequiredService<DeviceSessionReconciliationService>();
@@ -82,7 +142,7 @@ public sealed class DeviceSessionReconciliationServiceTests
                 TestIds.BranchId,
                 TestIds.DeviceId,
                 activeSessionId,
-                ActiveLease: null,
+                ActiveLease: activeLease,
                 IsLocked: false,
                 PendingLocalEventCount: 0,
                 ObservedAtUtc: DateTimeOffset.Parse("2026-05-13T10:00:00Z")),

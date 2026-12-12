@@ -367,6 +367,46 @@ describe('BackendBookingWorkspace modifier draft transitions', () => {
     await waitFor(() => expect(reservationReads).toBeGreaterThan(1));
   });
 
+  // Посадка без запуска сессии (seated) — это отмеченный приход: человек у стойки, машина ещё не
+  // запущена. Сервер и модель брони допускают старт из seated, и карточка показывала кнопку, но
+  // окно не открывалось и отправка молча отбрасывалась: проверки в рабочем окне пускали только
+  // confirmed.
+  it('starts a seated reservation that has no session yet', async () => {
+    const startCalls: Record<string, unknown>[] = [];
+    let reads = 0;
+    const reservation = confirmedReservation({ state: 'seated', version: 4 });
+    globalThis.fetch = (async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith('/reservations') && init?.method === 'GET') {
+        reads += 1;
+        return json({ reservations: [reservation], limit: 40 });
+      }
+      if (url.pathname.endsWith('/sessions/timeline')) return json({ sessions: [], limit: 40 });
+      if (url.pathname.endsWith('/reservations/free-seats')) return json({ startsAtUtc: url.searchParams.get('startsAtUtc'), endsAtUtc: url.searchParams.get('endsAtUtc'), freeSeatIds: ['b'] });
+      if (url.pathname.endsWith('/tariffs/options')) return json(guestTariffs);
+      if (url.pathname.endsWith('/start-session')) {
+        startCalls.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+        return json({ reservation: { ...reservation, version: 5, state: 'seated', startedSessionId: 'session-1' }, session: { session: { sessionId: 'session-1', seatId: 'a' } } });
+      }
+      throw new Error(`Unexpected request: ${init?.method ?? 'GET'} ${url.pathname}`);
+    }) as typeof fetch;
+    const onOpenSeat = mock(() => {});
+    render(<I18nProvider><ToastProvider><BackendBookingWorkspace floorMap={floorMap} backend={startBackend()} currencyCode="TJS" onOpenSeat={onOpenSeat} /></ToastProvider></I18nProvider>);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Reserved guest/ }));
+    fireEvent.click(within(bookingCard()).getByRole('button', { name: 'Посадить за ПК' }));
+    const startDialog = screen.getByRole('dialog', { name: 'Посадить за ПК' });
+    // Подсказки «статус изменился» нет: бронь всё ещё годится для старта.
+    expect(screen.queryByText(/Статус брони изменился/)).toBeNull();
+    await submitStart(within(startDialog));
+
+    await waitFor(() => expect(startCalls).toHaveLength(1));
+    expect(startCalls[0]).toMatchObject({ expectedVersion: 4 });
+    await waitFor(() => expect(onOpenSeat).toHaveBeenCalledWith('a'));
+    // Лента перечитана после старта: тест не оставляет запросов в полёте соседним тестам.
+    await waitFor(() => expect(reads).toBeGreaterThan(1));
+  });
+
   it('keeps an ambiguous start attempt immutable, blocks close routes, and creates a new key only after New attempt', async () => {
     const bodies: Record<string, unknown>[] = [];
     const reservation = confirmedReservation();

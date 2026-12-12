@@ -12,6 +12,23 @@ namespace AFK4.Platform.Api.Shifts;
 /// </summary>
 public static class ShiftExpectedCash
 {
+    /// <summary>
+    /// Запись журнала, которая двигает наличные в ящике. Пополнение и ручная правка кошелька кладут деньги,
+    /// возврат пополнения (без сессии) их отдаёт, погашение долга кладёт, но записано со знаком списания
+    /// с игрока. Погашение на расчёте сессии — закрытие счёта: деньги за него лежат в оплатах расчёта, и
+    /// считать их ещё и здесь значило бы ждать в ящике вдвое больше (приёмка 30.09.2026). Возврат за игру
+    /// уходит на баланс игрока, касса не двигается. Правка долга наличных не двигает вовсе.
+    /// </summary>
+    public static readonly System.Linq.Expressions.Expression<Func<LedgerEntryEntity, bool>> CashLedgerEntry =
+        entry => entry.EntryType == LedgerEntryTypeNames.TopUp ||
+                 (entry.EntryType == LedgerEntryTypeNames.DebtPayment && entry.SessionId == null) ||
+                 (entry.EntryType == LedgerEntryTypeNames.ManualCorrection &&
+                  entry.AccountType == LedgerAccountTypeNames.Wallet) ||
+                 (entry.EntryType == LedgerEntryTypeNames.Refund && entry.SessionId == null &&
+                  entry.AccountType == LedgerAccountTypeNames.Wallet);
+
+    private static readonly Func<LedgerEntryEntity, bool> IsCashLedgerEntry = CashLedgerEntry.Compile();
+
     public static ShiftCashBreakdown Compute(
         ShiftEntity shift,
         IEnumerable<CashMovementEntity> cashMovements,
@@ -36,16 +53,13 @@ public static class ShiftExpectedCash
             .Where(payment => payment.PaymentKind == PaymentKindNames.Refund)
             .Sum(payment => payment.AmountMinorUnits);
         var posCashPayments = posCash.Sum(payment => payment.AmountMinorUnits) - posCashRefunds;
-        // Пополнение и ручная правка кладут наличные в ящик, погашение долга — тоже, но в журнале
-        // оно записано со знаком списания с игрока. Погашение, привязанное к сессии, — это
-        // закрытие счёта на расчёте: деньги за него лежат в оплатах расчёта (выше), и считать их
-        // ещё и здесь значило бы ждать в ящике вдвое больше, чем туда положили (приёмка 30.09.2026).
+        // Какие записи журнала двигают ящик — одно правило на закрытие и на отчёт кассовых операций
+        // (см. CashLedgerEntry). Погашение долга записано со знаком списания с игрока, поэтому для ящика
+        // оно меняет знак.
         var billingCashTotal = ledgerEntries
             .Where(entry => entry.ShiftId is { } shiftId &&
                             InShift(shiftId, entry.CurrencyCode) &&
-                            (entry.EntryType == LedgerEntryTypeNames.TopUp ||
-                             (entry.EntryType == LedgerEntryTypeNames.DebtPayment && entry.SessionId is null) ||
-                             entry.EntryType == LedgerEntryTypeNames.ManualCorrection))
+                            IsCashLedgerEntry(entry))
             .Sum(entry => entry.EntryType == LedgerEntryTypeNames.DebtPayment
                 ? -entry.AmountMinorUnits
                 : entry.AmountMinorUnits);

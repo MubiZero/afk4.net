@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Security.Principal;
 
@@ -38,20 +37,15 @@ public static class RestrictedFile
     private static void RunIcacls(string path)
     {
         var icacls = Path.Combine(Environment.SystemDirectory, "icacls.exe");
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = File.Exists(icacls) ? icacls : "icacls.exe",
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true
-        };
-        startInfo.ArgumentList.Add(path);
-        startInfo.ArgumentList.Add("/inheritance:r");
-        startInfo.ArgumentList.Add("/grant:r");
-        startInfo.ArgumentList.Add("*S-1-5-18:F");      // NT AUTHORITY\SYSTEM
-        startInfo.ArgumentList.Add("/grant:r");
-        startInfo.ArgumentList.Add("*S-1-5-32-544:F");  // BUILTIN\Administrators
+        List<string> arguments =
+        [
+            path,
+            "/inheritance:r",
+            "/grant:r",
+            "*S-1-5-18:F",      // NT AUTHORITY\SYSTEM
+            "/grant:r",
+            "*S-1-5-32-544:F"   // BUILTIN\Administrators
+        ];
 
         // Тот, от чьего имени идёт установка. Мастер работает с правами администратора, так что
         // запись обычно повторяет предыдущую. Нужна она для другого: без права перечитать и
@@ -60,20 +54,20 @@ public static class RestrictedFile
         var currentUser = WindowsIdentity.GetCurrent().User;
         if (currentUser is not null)
         {
-            startInfo.ArgumentList.Add("/grant:r");
-            startInfo.ArgumentList.Add($"*{currentUser.Value}:F");
+            arguments.Add("/grant:r");
+            arguments.Add($"*{currentUser.Value}:F");
         }
 
-        using var process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("icacls could not be started.");
-        if (!process.WaitForExit(5000))
+        // Зависший icacls снимается по сроку, а не остаётся висеть на ПК после мастера.
+        var result = new SystemProcessRunner().Run(File.Exists(icacls) ? icacls : "icacls.exe", arguments, TimeSpan.FromSeconds(5));
+        if (result.ExitCode == SystemProcessRunner.TimedOutExitCode)
         {
             throw new TimeoutException("icacls did not finish in time.");
         }
 
-        if (process.ExitCode != 0)
+        if (result.ExitCode != 0)
         {
-            throw new InvalidOperationException($"icacls exited with code {process.ExitCode} for '{path}'.");
+            throw new InvalidOperationException($"icacls exited with code {result.ExitCode} for '{path}'.");
         }
     }
 }

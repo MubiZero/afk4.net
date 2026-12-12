@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Security.Principal;
+using AFK4.Agent.Service.Network;
 
 namespace AFK4.Agent.Service;
 
@@ -47,9 +48,7 @@ public static class DeviceSecretFile
         {
             FileName = File.Exists(icacls) ? icacls : "icacls.exe",
             UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true
+            CreateNoWindow = true
         };
         startInfo.ArgumentList.Add(path);
         startInfo.ArgumentList.Add("/inheritance:r");
@@ -68,7 +67,6 @@ public static class DeviceSecretFile
             startInfo.ArgumentList.Add($"*{currentUser.Value}:F");
         }
 
-        using var process = Process.Start(startInfo);
-        process?.WaitForExit(5000);
+        BoundedProcess.Run(startInfo, TimeSpan.FromSeconds(5));
     }
 }

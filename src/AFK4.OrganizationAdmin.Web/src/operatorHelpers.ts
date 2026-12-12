@@ -719,6 +719,7 @@ export function posSaleStateLabel(state: string, t: TFunc): string {
     case 'refunded':
       return t('op.helper.pos.saleState.refund');
     case 'pending':
+    case 'pending_payment':
       return t('op.helper.pos.saleState.pending');
     case 'sale':
       return t('op.helper.pos.saleState.sale');

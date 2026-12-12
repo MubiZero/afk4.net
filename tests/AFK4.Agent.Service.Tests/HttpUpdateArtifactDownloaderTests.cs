@@ -59,6 +59,25 @@ public sealed class HttpUpdateArtifactDownloaderTests : IDisposable
         Assert.Empty(Directory.EnumerateFiles(tempRoot, "*.tmp"));
     }
 
+    // Служба убита посреди загрузки: недокачанный файл с прежним именем попытки сам не уберётся и копит место.
+    [Fact]
+    public async Task DownloadAsync_RemovesTemporaryFilesLeftByACrashedEarlierRun_ButNotFreshOnes()
+    {
+        Directory.CreateDirectory(tempRoot);
+        var stale = Path.Combine(tempRoot, "agent-service-1.0.0-old.msi.0123456789abcdef.tmp");
+        var fresh = Path.Combine(tempRoot, "agent-service-1.0.0-new.msi.fedcba9876543210.tmp");
+        await File.WriteAllBytesAsync(stale, new byte[1000]);
+        await File.WriteAllBytesAsync(fresh, new byte[1000]);
+        File.SetLastWriteTimeUtc(stale, DateTime.UtcNow.AddDays(-2));
+        using var handler = new StaticContentHandler(new byte[] { 1, 2, 3 });
+        var downloader = CreateDownloader(handler);
+
+        await downloader.DownloadAsync(CreateInstruction(sizeBytes: 3), CancellationToken.None);
+
+        Assert.False(File.Exists(stale));
+        Assert.True(File.Exists(fresh));
+    }
+
     [Fact]
     public async Task DownloadAsync_WhenStaleZeroByteArtifactExists_RemovesItBeforeFailedRetry()
     {

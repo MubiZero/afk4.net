@@ -3,6 +3,7 @@ import { createTranslator } from '@afk4/i18n';
 import {
   applyDeviceStatusToSeats,
   createFixtureFloorMapState,
+  isHeldByOnlineSession,
   isSeatReadyForGuest,
   mapFloorMapDtoToState,
   refreshFloorMapRemaining
@@ -13,6 +14,21 @@ const branchId = 'acfc0212-967f-4d84-94be-9003387b09c2';
 const organizationId = '0c04d6c0-bfa8-4e26-9263-fc0d307d0f08';
 const deviceId = '11111111-1111-1111-1111-111111111111';
 const t = createTranslator('ru');
+
+describe('isHeldByOnlineSession', () => {
+  const base = { activeSessionId: 's1', sessionState: 'Active', remainingSeconds: 600, remainingDeadlineMs: 1 };
+
+  // Находка аудита 30: онлайн-сессия истекла по таймеру, а карта без связи ещё не сняла её со места. Такое место
+  // не занято: офлайн-посадка должна быть доступна.
+  it('сессия с вышедшим временем место не держит; идущая, пауза и счёт без конца держат', () => {
+    expect(isHeldByOnlineSession(base)).toBe(true);
+    expect(isHeldByOnlineSession({ ...base, remainingSeconds: 0 })).toBe(false);
+    expect(isHeldByOnlineSession({ ...base, remainingSeconds: -45 })).toBe(false);
+    expect(isHeldByOnlineSession({ ...base, sessionState: 'Paused', remainingSeconds: 0 })).toBe(true);
+    expect(isHeldByOnlineSession({ activeSessionId: 's1', sessionState: 'Active', remainingSeconds: null, remainingDeadlineMs: null })).toBe(true);
+    expect(isHeldByOnlineSession({ ...base, activeSessionId: null })).toBe(false);
+  });
+});
 
 describe('floor-map state', () => {
   it('starts from an empty seat set so the map shows a skeleton, not placeholder PCs', () => {
@@ -149,20 +165,25 @@ describe('floor-map state', () => {
 
   // Аудит #4: сбой последней команды на ПК, который на связи, — своё состояние, не «нет связи».
   // Раньше оба сводились к тону offline, и посадка гостя гасла с ложной причиной «нет сети».
+  // Сервер состояния «Failed» у места не присылает (SeatStateNames его не знает): упавшую команду
+  // он называет в lastFailedCommandType, и фикстуры говорят так же, а не придуманным состоянием.
   it('maps a failed command on an online PC to its own "failed" tone, distinct from «нет связи»', () => {
+    const failedFree: Partial<FloorMapDto['seats'][number]> = { state: 'Free', isDeviceOnline: true, lastFailedCommandType: 'reboot' };
     const state = mapFloorMapDtoToState({
       branchId,
       branchName: 'Demo Branch',
       zones: [],
-      seats: [createSeat({ state: 'Failed' as unknown as FloorMapDto['seats'][number]['state'], isDeviceOnline: true })]
+      seats: [createSeat(failedFree)]
     }, t);
 
     expect(state.seats[0]).toMatchObject({
       tone: 'failed',
       stateLabel: 'Сбой команды',
-      remaining: 'Сбой команды'
+      remaining: 'Сбой команды',
+      // Подпись команды для оператора говорит про сбой, а не «Проверка оплаты».
+      command: 'Command failed'
     });
-    expect(isSeatReadyForGuest(createSeat({ state: 'Failed' as unknown as FloorMapDto['seats'][number]['state'], isDeviceOnline: true }))).toBe(true);
+    expect(isSeatReadyForGuest(createSeat(failedFree))).toBe(true);
   });
 
   // Сервер состояние «Failed» места не присылает — он называет упавшую команду. Свободный ПК на
@@ -194,7 +215,7 @@ describe('floor-map state', () => {
       branchId,
       branchName: 'Demo Branch',
       zones: [],
-      seats: [createSeat({ state: 'Failed' as unknown as FloorMapDto['seats'][number]['state'], isDeviceOnline: false })]
+      seats: [createSeat({ state: 'Free', isDeviceOnline: false, lastFailedCommandType: 'reboot' })]
     }, t);
 
     expect(state.seats[0].tone).toBe('offline');

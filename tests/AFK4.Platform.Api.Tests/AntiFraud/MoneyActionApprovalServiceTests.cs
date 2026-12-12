@@ -200,6 +200,44 @@ public sealed class MoneyActionApprovalServiceTests
         Assert.Equal("no receipt", row.DecisionReason);
     }
 
+    // Аудит 12.2026: повтор после обрыва связи плодил вторую заявку на ту же выплату.
+    [Fact]
+    public async Task Request_RepeatedWithTheSameKeyWhilePending_ReturnsTheSameRequest()
+    {
+        await using var db = CreateDbContext();
+        var service = CreateService(db, new FakeResolver(MoneyActionDecision.RequireApproval), new FakeExecutor());
+
+        var first = await SeedPendingAsync(service, "refund-dup");
+        var repeat = await SeedPendingAsync(service, "refund-dup");
+        var other = await SeedPendingAsync(service, "refund-other");
+
+        Assert.Equal(first, repeat);
+        Assert.NotEqual(first, other);
+        Assert.Equal(2, await db.MoneyActionRequests.CountAsync());
+    }
+
+    // Одобрено, но выплата не подтвердилась (первый одобряющий упал): повторное одобрение доделывает её
+    // той же командой с тем же ключом, а не отвечает «готово» без денег.
+    [Fact]
+    public async Task Approve_AlreadyApprovedWithoutAResult_CompletesTheExecution()
+    {
+        await using var db = CreateDbContext();
+        var executor = new FakeExecutor();
+        var service = CreateService(db, new FakeResolver(MoneyActionDecision.RequireApproval), executor);
+        var id = await SeedPendingAsync(service);
+        var row = await db.MoneyActionRequests.SingleAsync();
+        row.State = MoneyActionRequestStateNames.Approved;
+        row.ApprovedByStaffUserId = Approver;
+        await db.SaveChangesAsync();
+
+        var result = await service.ApproveAsync(
+            TestIds.OrganizationId, TestIds.BranchId, id, Approver, null, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(1, executor.CallCount);
+        Assert.Equal(LedgerEntryId, (await db.MoneyActionRequests.SingleAsync()).ResultingLedgerEntryId);
+    }
+
     // --- ListPending ---
 
     [Fact]

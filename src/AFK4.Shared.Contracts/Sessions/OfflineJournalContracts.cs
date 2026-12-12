@@ -75,4 +75,11 @@ public static class OfflineJournalRejectionNames
 
     /// <summary>Открыть смену без связи нельзя: в филиале уже открыта другая.</summary>
     public const string ShiftAlreadyOpen = "offline_shift_already_open";
+
+    /// <summary>
+    /// Запись несколько раз подряд столкнулась с параллельной записью сервера (место занято, номер чека
+    /// взят) и не легла. Окончательный отказ: запись хранится у сервера целиком, владелец её видит, а
+    /// остальные записи журнала не ждут.
+    /// </summary>
+    public const string Conflict = "offline_conflict";
 }

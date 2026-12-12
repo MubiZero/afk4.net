@@ -55,7 +55,31 @@ describe('DcTopUpDialog', () => {
     view(backend);
     fireEvent.change(screen.getByLabelText(/сумм/i), { target: { value: '123.45' } });
     fireEvent.click(screen.getByRole('button', { name: /показать qr|создать/i }));
-    await waitFor(() => expect(create).toHaveBeenCalledWith('b1', { playerAccountId: 'p1', amountMinorUnits: 12345, currencyCode: 'TJS' }));
+    await waitFor(() => expect(create).toHaveBeenCalledWith(
+      'b1',
+      expect.objectContaining({ playerAccountId: 'p1', amountMinorUnits: 12345, currencyCode: 'TJS', idempotencyKey: expect.stringMatching(/^dc-top-up-/) })
+    ));
+  });
+
+  // Связь оборвалась посреди запроса: заявка могла встать. Повторное нажатие уходит с тем же ключом,
+  // и сервер отдаёт уже созданную заявку, а не заводит вторую.
+  it('после обрыва связи повторное создание уходит с тем же ключом', async () => {
+    const dto = { intentId: 'i5', payUrl: 'http://pay.dc.tj/?A=1', comment: 'AFK4-ret', amountMinorUnits: 7700, currencyCode: 'TJS', cardLast4: '5555' };
+    const create = mock(async (_branchId: string, _request: unknown) => dto)
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const backend = makeBackend({ create });
+    view(backend);
+    fireEvent.change(screen.getByLabelText(/сумм/i), { target: { value: '77' } });
+    fireEvent.click(screen.getByRole('button', { name: /показать qr|создать/i }));
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole('button', { name: /показать qr|создать/i })).not.toBeDisabled());
+
+    fireEvent.click(screen.getByRole('button', { name: /показать qr|создать/i }));
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
+
+    const keys = create.mock.calls.map((call) => (call[1] as { idempotencyKey: string }).idempotencyKey);
+    expect(keys[0]).toMatch(/^dc-top-up-/);
+    expect(keys[1]).toBe(keys[0]);
   });
 
   it('«Отмена» на экране QR отменяет намерение и закрывает диалог', async () => {

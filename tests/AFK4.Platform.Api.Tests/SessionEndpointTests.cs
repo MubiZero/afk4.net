@@ -419,6 +419,70 @@ public sealed class SessionEndpointTests
         return body;
     }
 
+    // Сессия чужого клуба и несуществующая сессия должны отвечать одинаково (404): иначе по коду
+    // ответа сотрудник одного клуба перебирал бы идентификаторы чужих. И чужой филиал не должен
+    // оседать в журнале сотрудника.
+    [Fact]
+    public async Task SessionOfAnotherOrganization_LooksLikeAMissingOne_AndLeavesNoAuditTrail()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.OrganizationOwner);
+        var foreignSessionId = Guid.NewGuid();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var dbContext = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            dbContext.Sessions.Add(new SessionEntity
+            {
+                SessionId = foreignSessionId,
+                OrganizationId = Guid.NewGuid(),
+                BranchId = Guid.NewGuid(),
+                SeatId = SeatId,
+                DeviceId = Guid.NewGuid(),
+                CreatedByStaffUserId = Guid.NewGuid(),
+                PlayerKind = "guest",
+                TariffRuleVersionId = "manual-v1",
+                State = SessionStateNames.Active,
+                RequestedAtUtc = Now,
+                StartedAtUtc = Now,
+                EndsAtUtc = Now.AddHours(1),
+                UpdatedAtUtc = Now
+            });
+            await dbContext.SaveChangesAsync();
+        }
+
+        var baseUrl = $"/api/organizations/{TestIds.OrganizationId:D}/sessions";
+        foreach (var sessionId in new[] { foreignSessionId, Guid.NewGuid() })
+        {
+            var quote = await client.GetAsync($"{baseUrl}/{sessionId:D}/checkout/quote");
+            var extendQuote = await client.GetAsync($"{baseUrl}/{sessionId:D}/extend/quote?additionalMinutes=30");
+            var pause = await client.PostAsJsonAsync($"{baseUrl}/{sessionId:D}/pause", new PauseSessionRequest("Перерыв", "pause-x"));
+            var checkout = await client.PostAsJsonAsync($"{baseUrl}/{sessionId:D}/checkout", new SessionCheckoutRequest(TestIds.OrganizationId, [], "checkout-x"));
+
+            Assert.Equal(HttpStatusCode.NotFound, quote.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, extendQuote.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, pause.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, checkout.StatusCode);
+        }
+
+        await using var verifyScope = factory.Services.CreateAsyncScope();
+        Assert.Empty(await verifyScope.ServiceProvider.GetRequiredService<PlatformDbContext>().AuditRecords.ToListAsync());
+    }
+
+    [Fact]
+    public async Task SessionRoutes_WithoutStaffToken_AnswerUnauthorizedBeforeTouchingTheSession()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        var sessionId = await SeedActiveSessionAsync(factory);
+
+        var quote = await client.GetAsync($"/api/organizations/{TestIds.OrganizationId:D}/sessions/{sessionId:D}/checkout/quote");
+        var missing = await client.GetAsync($"/api/organizations/{TestIds.OrganizationId:D}/sessions/{Guid.NewGuid():D}/checkout/quote");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, quote.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, missing.StatusCode);
+    }
+
     private static async Task<Guid> SeedActiveSessionAsync(PlatformApiFactory factory)
     {
         await using var scope = factory.Services.CreateAsyncScope();

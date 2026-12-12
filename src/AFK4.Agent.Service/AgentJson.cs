@@ -46,6 +46,7 @@ namespace AFK4.Agent.Service;
 [JsonSerializable(typeof(ProtectionProfileDto))]
 [JsonSerializable(typeof(DeviceProtectionReportRequest))]
 [JsonSerializable(typeof(List<OfflineLeaseKeyDto>))]
+[JsonSerializable(typeof(List<OfflineLeaseWatermarks.Entry>))]
 [JsonSerializable(typeof(AgentRuntimeState))]
 [JsonSerializable(typeof(StoredShowcase))]
 [JsonSerializable(typeof(DeviceShowcaseDto))]

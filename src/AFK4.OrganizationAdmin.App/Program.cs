@@ -95,11 +95,14 @@ internal static partial class OrganizationAdminProgram
         // Auth no longer runs through this bridge — the web UI signs itself in over plain HTTP (see
         // OrganizationAdminWebHostBridge). Only device-identity (machine/seat pinning) stays native-side.
         // Ключ офлайн-аренд создаётся при первом обращении, а не на старте: Панели без связи он нужен не каждый день, и окно
-        // не должно ждать DPAPI. ПК в зале отвечает по сети клуба за миллисекунды — пяти секунд хватает.
-        var offlineKey = new Lazy<OfflineDeskKey>(() => OfflineDeskKey.LoadOrCreate(OfflineDeskKey.DefaultPath()));
+        // не должно ждать DPAPI. ПК в зале отвечает по сети клуба за миллисекунды, но открытие ПК (политики
+        // машины, автозапуск) бывает дольше пяти секунд: оборванный запрос агент всё равно доводит до конца.
+        // Хост ждёт ПК меньше, чем страница ждёт хост (OFFLINE_SEND_TIMEOUT_MS в Панели).
+        var offlineKey = new OfflineDeskKeyStore(OfflineDeskKey.DefaultPath());
         var offlineDesk = new OfflineDesk(
-            () => offlineKey.Value,
-            new HttpClient { Timeout = TimeSpan.FromSeconds(5) });
+            () => offlineKey.Current,
+            new HttpClient { Timeout = OfflineDesk.PcAnswerTimeout },
+            () => offlineKey.Rotate());
         return new OrganizationAdminWebHostBridge(
             new ProtectedDataOrganizationAdminConnectionStore(),
             activityState,

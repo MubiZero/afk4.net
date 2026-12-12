@@ -15,7 +15,11 @@ public sealed record AgentRuntimeState(
     bool MaintenanceDesktopOpened = false,
     // Когда ПК открылся игроку. По нему уборка отличает запущенное за сессию от того, что работало
     // раньше: утилиты мыши и звука, стартовавшие при входе в Windows, закрывать нельзя.
-    DateTimeOffset? SessionStartedAtUtc = null)
+    DateTimeOffset? SessionStartedAtUtc = null,
+    // Сессия идёт по офлайн-аренде Панели: сервер её не знает, и оплаченный срок аренды жёсткий,
+    // льготное окно после обрыва связи на неё не распространяется. Состояние переживает перезапуск,
+    // а подписанной аренды после него уже нет, поэтому признак хранится здесь.
+    bool OfflineLease = false)
 {
     public static AgentRuntimeState Locked(DateTimeOffset updatedAtUtc)
     {
@@ -38,7 +42,8 @@ public sealed record AgentRuntimeState(
         Guid sessionId,
         DateTimeOffset? leaseExpiresAtUtc,
         DateTimeOffset updatedAtUtc,
-        DateTimeOffset? sessionStartedAtUtc = null)
+        DateTimeOffset? sessionStartedAtUtc = null,
+        bool offlineLease = false)
     {
         return new AgentRuntimeState(
             PlayerShellStateNames.Grace,
@@ -46,7 +51,8 @@ public sealed record AgentRuntimeState(
             sessionId,
             leaseExpiresAtUtc,
             updatedAtUtc,
-            SessionStartedAtUtc: sessionStartedAtUtc);
+            SessionStartedAtUtc: sessionStartedAtUtc,
+            OfflineLease: offlineLease);
     }
 
     /// <summary>
@@ -80,6 +86,7 @@ public sealed record AgentRuntimeState(
             lease.SessionId,
             lease.ExpiresAtUtc,
             updatedAtUtc,
-            SessionStartedAtUtc: sessionStartedAtUtc ?? updatedAtUtc);
+            SessionStartedAtUtc: sessionStartedAtUtc ?? updatedAtUtc,
+            OfflineLease: OfflineLeaseSigning.TryGetKeyId(lease.SignatureAlgorithm, out _));
     }
 }

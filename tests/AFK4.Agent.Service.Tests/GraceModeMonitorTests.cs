@@ -226,6 +226,61 @@ public sealed class GraceModeMonitorTests
         Assert.Equal(PlayerShellStateNames.Grace, runtimeStore.Current.State);
     }
 
+    // Находка аудита 3: офлайн-аренду подписал ключ Панели ровно до конца оплаченного. Сервер про такую
+    // сессию не знает (PaidEndOf пуст), и льгота «после обрыва связи» дарила бы до двух часов бесплатной
+    // игры сверх оплаченных 30 минут. Для офлайн-аренды оплаченный срок жёсткий.
+    [Fact]
+    public async Task EnforceAsync_WhenAnOfflineLeaseRunsOut_LocksDespiteTheGraceWindow()
+    {
+        var leaseStore = new InMemorySessionLeaseStore();
+        var lease = CreateLease(Now.AddSeconds(-1)) with { SignatureAlgorithm = OfflineLeaseSigning.Algorithm("desk-1") };
+        leaseStore.Save(lease);
+        var runtimeStore = new RecordingRuntimeStateStore();
+        runtimeStore.MarkActive(lease, Now.AddMinutes(-30));
+        var lockController = new RecordingWorkstationLockController();
+        var grace = new OfflineGraceState();
+        grace.RecordSuccessfulContact(Now.AddMinutes(-40), effectiveGraceMinutes: 120);
+        var monitor = new GraceModeMonitor(
+            leaseStore,
+            runtimeStore,
+            lockController,
+            new OfflineLeaseExtender(grace),
+            new FixedTimeProvider(Now),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<GraceModeMonitor>.Instance);
+
+        await monitor.EnforceAsync(CancellationToken.None);
+
+        Assert.Null(leaseStore.Current);
+        Assert.Equal(PlayerShellStateNames.Locked, runtimeStore.Current.State);
+        Assert.Equal(1, lockController.LockCount);
+    }
+
+    // То же после перезапуска службы: аренды на руках нет, помнит только состояние. Оно должно знать,
+    // что сессия шла по офлайн-аренде, и льготу не давать.
+    [Fact]
+    public async Task EnforceAsync_AfterRestartWithAnOfflineSessionPastItsEnd_LocksDespiteTheGraceWindow()
+    {
+        var runtimeStore = new RecordingRuntimeStateStore();
+        runtimeStore.MarkActive(
+            CreateLease(Now.AddMinutes(-2)) with { SignatureAlgorithm = OfflineLeaseSigning.Algorithm("desk-1") },
+            Now.AddMinutes(-32));
+        var lockController = new RecordingWorkstationLockController();
+        var grace = new OfflineGraceState();
+        grace.RecordSuccessfulContact(Now.AddMinutes(-3), effectiveGraceMinutes: 120);
+        var monitor = new GraceModeMonitor(
+            new InMemorySessionLeaseStore(),
+            runtimeStore,
+            lockController,
+            new OfflineLeaseExtender(grace),
+            new FixedTimeProvider(Now),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<GraceModeMonitor>.Instance);
+
+        await monitor.EnforceAsync(CancellationToken.None);
+
+        Assert.Equal(PlayerShellStateNames.Locked, runtimeStore.Current.State);
+        Assert.Equal(1, lockController.LockCount);
+    }
+
     private static SessionLeaseDto CreateLease(DateTimeOffset expiresAtUtc)
     {
         return new SessionLeaseDto(

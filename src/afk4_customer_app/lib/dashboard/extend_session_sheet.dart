@@ -102,6 +102,8 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
       _attempt.done();
       if (mounted) Navigator.of(context).pop(choice.minutes);
     } on PlayerApiException catch (error) {
+      // Решённый отказ (4xx) закрывает попытку; неизвестный исход (сеть, 5xx, 429) держит ключ.
+      if (!error.isOutcomeUnknown) _attempt.done();
       if (!mounted) return;
       setState(() {
         _pending = false;

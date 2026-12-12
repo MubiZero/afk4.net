@@ -165,6 +165,9 @@ public sealed class PlayerLedgerProjectorTests
         // их человек вправе так же, как пополнения: иначе эндпоинт отвечает 400 на собственный тип.
         Assert.True(PlayerLedgerFilter.IsValidEntryType(LedgerEntryTypeNames.ReservationHold));
         Assert.True(PlayerLedgerFilter.IsValidEntryType(LedgerEntryTypeNames.ReservationNoShowFee));
+        Assert.True(PlayerLedgerFilter.IsValidEntryType(LedgerEntryTypeNames.TournamentEntryFee));
+        Assert.True(PlayerLedgerFilter.IsValidEntryType(LedgerEntryTypeNames.TournamentEntryRefund));
+        Assert.True(PlayerLedgerFilter.IsValidEntryType(LedgerEntryTypeNames.TournamentPrize));
         Assert.False(PlayerLedgerFilter.IsValidEntryType("mystery_type"));
     }
 

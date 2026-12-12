@@ -26,4 +26,10 @@ public sealed record ProcessRunResult(int ExitCode, string Output);
 public interface IProcessRunner
 {
     ProcessRunResult Run(string fileName, IReadOnlyList<string> arguments);
+
+    /// <summary>
+    /// С пределом ожидания: не уложилась — команда остановлена, код <see cref="SystemProcessRunner.TimedOutExitCode"/>.
+    /// Исполнитель без таймеров (проверки, подставки) срока не знает и просто запускает.
+    /// </summary>
+    ProcessRunResult Run(string fileName, IReadOnlyList<string> arguments, TimeSpan timeout) => Run(fileName, arguments);
 }

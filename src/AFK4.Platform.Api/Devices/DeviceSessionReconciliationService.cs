@@ -109,6 +109,20 @@ public sealed class DeviceSessionReconciliationService(
                 cancellationToken);
         }
 
+        // ПК вернулся в сеть раньше, чем Панель дослала журнал: гость сидит по офлайн-аренде, которую
+        // подписала Панель, а сервер такой сессии ещё не знает. Запереть значило бы выгнать оплатившего
+        // (так же, как в планировщике сердцебиения). ПК запрётся сам в конце аренды. Если журнал уже дошёл и
+        // сессия на сервере закончена, решает сервер: аренда на ПК тогда лишь не получила «конец».
+        if (IsLiveOfflineLease(request, now)
+            && !await dbContext.Sessions.AnyAsync(session => session.SessionId == request.ActiveLease!.SessionId, cancellationToken))
+        {
+            return Reconciled(new SessionReconciliationResponse(
+                Action: SessionReconciliationActionNames.Continue,
+                Reason: "local-offline-lease",
+                SessionId: request.ActiveLease!.SessionId,
+                Lease: null));
+        }
+
         var localSessionId = request.ActiveSessionId ?? request.ActiveLease?.SessionId;
         if (localSessionId is not null)
         {
@@ -132,6 +146,15 @@ public sealed class DeviceSessionReconciliationService(
             SessionId: null,
             Lease: null));
     }
+
+    private static bool IsLiveOfflineLease(DeviceSessionSnapshotRequest request, DateTimeOffset now) =>
+        request.ActiveLease is { } lease
+        && OfflineLeaseSigning.TryGetKeyId(lease.SignatureAlgorithm, out _)
+        && lease.ExpiresAtUtc > now
+        && lease.OrganizationId == request.OrganizationId
+        && lease.BranchId == request.BranchId
+        && lease.DeviceId == request.DeviceId
+        && string.Equals(lease.State, SessionStateNames.Active, StringComparison.Ordinal);
 
     private static DeviceSessionReconciliationResult Reconciled(SessionReconciliationResponse response) =>
         new(DeviceSessionReconciliationStatus.Reconciled, response);

@@ -900,6 +900,18 @@ public sealed class EfPackageService(
             }
         }
 
+        // Serializable идёт общим путём с повтором проигравшей гонку попытки: без повтора конфликт
+        // сериализации доходил до клиента ошибкой сервера.
+        if (isolationLevel == IsolationLevel.Serializable)
+        {
+            return await SerializableTransaction.RunAsync(
+                dbContext,
+                action,
+                recoverIdempotencyRaceAsync,
+                () => BillingCommandServiceResult<TResponse>.RequestConflict(CommonErrorCodeNames.VersionConflict),
+                cancellationToken);
+        }
+
         await using var transaction = isolationLevel is null
             ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
             : await dbContext.Database.BeginTransactionAsync(isolationLevel.Value, cancellationToken);

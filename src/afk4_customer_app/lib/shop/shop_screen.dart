@@ -182,6 +182,8 @@ class _ShopScreenState extends State<ShopScreen> {
       });
       _startPolling();
     } on PlayerApiException catch (error) {
+      // Решённый отказ (4xx) закрывает попытку; неизвестный исход (сеть, 5xx, 429) держит ключ.
+      if (!error.isOutcomeUnknown) _attempt.done();
       if (!mounted) return;
       setState(() {
         _placing = false;

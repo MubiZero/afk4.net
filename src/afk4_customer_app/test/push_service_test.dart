@@ -10,6 +10,8 @@ import 'package:afk4_customer_app/auth/player_session.dart';
 import 'package:afk4_customer_app/push/push_service.dart';
 import 'package:afk4_customer_app/push/push_tokens.dart';
 
+import 'support/fake_http.dart';
+
 /// Запоминает запросы к серверу и отвечает как договорено: регистрация и снятие устройства
 /// возвращают пустой 204.
 class _RecordingClient extends http.BaseClient {
@@ -180,5 +182,62 @@ void main() {
 
     expect(push.isSupported, isFalse);
     expect(client.calls, isEmpty);
+  });
+
+  // Токен доступа протух к моменту выхода: снятие устройства обязано пройти через продление
+  // сессии, а не проглотить 401 и оставить серверу слать пуши этому телефону.
+  test('выход с просроченным токеном продлевает сессию и снимает устройство', () async {
+    var deletes = 0;
+    final calls = <String>[];
+    final client = FakeHttpClient((request) {
+      calls.add('${request.method} ${request.url.path}');
+      if (request.url.path == '/api/public/player/refresh') {
+        return (
+          jsonEncode({
+            'playerAccountId': 'p1',
+            'organizationId': 'o1',
+            'displayName': 'Иван',
+            'phoneVerified': true,
+            'accessToken': 'access-2',
+            'accessTokenExpiresAtUtc': '2030-01-01T00:00:00Z',
+            'refreshToken': 'refresh-2',
+            'refreshTokenExpiresAtUtc': '2030-01-01T00:00:00Z',
+          }),
+          200,
+        );
+      }
+      if (request.method == 'DELETE') {
+        deletes++;
+        return deletes == 1 ? ('', 401) : ('', 204);
+      }
+      return ('', 204);
+    });
+    final push = PushService(api: buildApi(client), tokens: _StubTokens());
+    await push.syncAfterSignIn();
+
+    await push.clearOnSignOut();
+
+    expect(deletes, 2);
+    expect(calls, contains('POST /api/public/player/refresh'));
+  });
+
+  // Не достучались до сервера: токен остаётся в памяти устройства, чтобы следующая попытка
+  // (выход, выключение) снова попробовала его снять, а не забыла о нём навсегда.
+  test('сбой снятия оставляет токен для следующей попытки', () async {
+    var failing = true;
+    final calls = <String>[];
+    final client = FakeHttpClient((request) {
+      calls.add('${request.method} ${request.url.path}');
+      if (request.method == 'DELETE' && failing) return ('', 503);
+      return ('', 204);
+    });
+    final push = PushService(api: buildApi(client), tokens: _StubTokens());
+    await push.syncAfterSignIn();
+
+    await push.clearOnSignOut();
+    failing = false;
+    await push.clearOnSignOut();
+
+    expect(calls.where((c) => c.startsWith('DELETE')), hasLength(2));
   });
 }

@@ -3,6 +3,7 @@ import {
   acknowledgeAction,
   enqueueAction,
   loadActionOutbox,
+  outboxForBranch,
   reconcileActionOutbox,
   type OperatorActionOutboxEntry
 } from './actionOutbox';
@@ -103,6 +104,25 @@ describe('actionOutbox', () => {
     localStorage.setItem('afk4.organization-admin.actionOutbox', 'not json');
 
     expect(loadActionOutbox()).toHaveLength(0);
+  });
+});
+
+// Находка аудита 42: очередь лежала общим списком, и загрузка карты другого филиала сверяла с ней чужие места и
+// стирала отложенные команды первого филиала.
+describe('outboxForBranch', () => {
+  it('отдаёт только команды этого филиала, чужие остаются в очереди нетронутыми', () => {
+    enqueueAction({ ...entry(deviceA, 'lock'), branchId: 'branch-a' });
+    enqueueAction({ ...entry(deviceB, 'unlock'), branchId: 'branch-b' });
+
+    expect(outboxForBranch('branch-a').map((item) => item.deviceId)).toEqual([deviceA]);
+    expect(outboxForBranch('branch-b').map((item) => item.deviceId)).toEqual([deviceB]);
+    expect(loadActionOutbox()).toHaveLength(2);
+  });
+
+  it('команды без филиала (поставлены до этой версии) идут в любой филиал, как раньше', () => {
+    enqueueAction(entry(deviceA, 'lock'));
+
+    expect(outboxForBranch('branch-b')).toHaveLength(1);
   });
 });
 

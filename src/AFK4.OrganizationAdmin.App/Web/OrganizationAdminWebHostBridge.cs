@@ -148,6 +148,10 @@ public sealed class OrganizationAdminWebHostBridge(
                     var (keyId, publicKeyPem) = offlineDesk.PublicKey();
                     payload = new OfflineKeyPayload(keyId, publicKeyPem);
                     break;
+                case "offline:rotateKey":
+                    var (rotatedId, rotatedPem) = offlineDesk.RotateKey();
+                    payload = new OfflineKeyPayload(rotatedId, rotatedPem);
+                    break;
                 case "offline:sendLease":
                     var send = DeserializePayload(request.Payload, OrganizationAdminBridgeJson.Default.SendLeasePayload);
                     payload = await offlineDesk.SendLeaseAsync(send.Address, send.Lease, cancellationToken);
@@ -168,6 +172,14 @@ public sealed class OrganizationAdminWebHostBridge(
             }
 
             return CreateResponse(request.RequestId!, true, payload, null);
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Запрос ушёл, ответа не дождались: ПК мог открыться, а мог и нет. Панель должна отличать это
+            // от «ПК недоступен» (запрос не дошёл), иначе она либо спишет открытый ПК как несостоявшийся,
+            // либо сохранит посадку, которой не было.
+            return CreateResponse(request.RequestId!, false, null,
+                new OrganizationAdminWebBridgeError("offline_pc_timeout", "The PC did not answer in time; it may have acted on the request."));
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or TimeoutException)
         {

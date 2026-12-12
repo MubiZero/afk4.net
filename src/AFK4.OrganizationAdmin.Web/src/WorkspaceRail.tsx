@@ -26,7 +26,8 @@ export function WorkspaceRail({
   displayName: string;
   shift: ShellShiftBadgeData;
   onNavigateSection: (section: NavSection) => void;
-  onOpenAccount: () => void;
+  // Не передаётся в режиме поддержки: панель аккаунта там недоступна.
+  onOpenAccount?: () => void;
   onSignOut: () => void;
 }) {
   const { t } = useI18n();

@@ -1,5 +1,6 @@
 ﻿using AFK4.Agent.Service.Cleanup;
 using AFK4.Agent.Service.Shell;
+using AFK4.Shared.Contracts.Sessions;
 using AFK4.Shared.Contracts.Shell;
 
 namespace AFK4.Agent.Service.Enforcement;
@@ -39,7 +40,11 @@ public sealed class GraceModeMonitor(
         // last lease refresh). The lease is retained so a reconnect can refresh or reconcile it.
         // Не после конца оплаченного времени: аренда подписана именно до него, и льгота сверху
         // дарила бы минуты, за которые никто не платил.
-        if (!PaidTimeIsOver(lease.SessionId, now) && offlineLeaseExtender.ShouldExtend(lease, now))
+        // Офлайн-аренду Панели подписал ключ стойки ровно до конца оплаты: сервер о такой сессии не знает
+        // (конца оплаты у него нет), и льгота подарила бы до двух часов игры сверх оплаченного.
+        if (!OfflineLeaseSigning.TryGetKeyId(lease.SignatureAlgorithm, out _)
+            && !PaidTimeIsOver(lease.SessionId, now)
+            && offlineLeaseExtender.ShouldExtend(lease, now))
         {
             EnterGraceMode(lease.SessionId, lease.ExpiresAtUtc, now);
             logger.LogInformation(
@@ -104,7 +109,7 @@ public sealed class GraceModeMonitor(
             return;
         }
 
-        runtimeStateStore.Save(AgentRuntimeState.Grace(sessionId, leaseExpiresAtUtc, now, state.SessionStartedAtUtc));
+        runtimeStateStore.Save(AgentRuntimeState.Grace(sessionId, leaseExpiresAtUtc, now, state.SessionStartedAtUtc, state.OfflineLease));
     }
 
     private async Task LockAfterRestartIfLeaseLapsedAsync(DateTimeOffset now, CancellationToken cancellationToken)
@@ -120,7 +125,9 @@ public sealed class GraceModeMonitor(
             return;
         }
 
-        if (!PaidTimeIsOver(state.ActiveSessionId.Value, now) && offlineLeaseExtender.WithinGraceWindow(now, expiresAtUtc))
+        if (!state.OfflineLease
+            && !PaidTimeIsOver(state.ActiveSessionId.Value, now)
+            && offlineLeaseExtender.WithinGraceWindow(now, expiresAtUtc))
         {
             EnterGraceMode(state.ActiveSessionId.Value, expiresAtUtc, now);
             return;

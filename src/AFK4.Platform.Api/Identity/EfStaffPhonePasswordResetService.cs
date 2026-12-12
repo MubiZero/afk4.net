@@ -144,12 +144,20 @@ public sealed class EfStaffPhonePasswordResetService(
         }
 
         var otp = verification.Record!;
-        otp.ConsumedAtUtc = now;
-        staff.PasswordHash = passwordHasher.HashPassword(staff, newPassword);
-        await StaffTokenRevocation.RevokeActiveAsync(db, staff.OrganizationId, staff.StaffUserId, now, cancellationToken);
-        await db.SaveChangesAsync(cancellationToken);
+        return await OneTimeClaimTransaction.RunAsync(db, async () =>
+        {
+            // Код гасится условным UPDATE: два параллельных сброса одним кодом не пройдут оба.
+            if (!await codes.TryConsumeAsync(otp, cancellationToken))
+            {
+                return new ResetPasswordByPhoneResult(ResetPasswordByPhoneStatus.NoActiveCode, 0);
+            }
 
-        return new ResetPasswordByPhoneResult(ResetPasswordByPhoneStatus.Success, otpOptions.MaxAttempts);
+            staff.PasswordHash = passwordHasher.HashPassword(staff, newPassword);
+            await StaffTokenRevocation.RevokeActiveAsync(db, staff.OrganizationId, staff.StaffUserId, now, cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
+
+            return new ResetPasswordByPhoneResult(ResetPasswordByPhoneStatus.Success, otpOptions.MaxAttempts);
+        }, cancellationToken);
     }
 
     private static ResetPasswordByPhoneStatus ToResetStatus(PhoneOtpCheckStatus status) => status switch

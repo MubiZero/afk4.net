@@ -41,20 +41,6 @@ internal static class AuthEndpoints
             return SignInResult(await credentialService.SignInAsync(request, cancellationToken));
         });
 
-        organizations.MapPost("auth/staff/sign-in-by-organization-key", async (
-            Guid organizationId,
-            StaffSignInByOrganizationKeyRequest request,
-            PasswordHashingStaffCredentialService credentialService,
-            CancellationToken cancellationToken) =>
-        {
-            var outcome = await credentialService.SignInByOrganizationKeyAsync(request, cancellationToken);
-
-            return outcome.SignedIn is { OrganizationId: var responseOrganizationId }
-                && responseOrganizationId != organizationId
-                    ? Results.StatusCode(StatusCodes.Status403Forbidden)
-                    : SignInResult(outcome);
-        });
-
         organizations.MapPost("auth/staff/sign-in-by-login", async (
             Guid organizationId,
             StaffSignInByLoginRequest request,

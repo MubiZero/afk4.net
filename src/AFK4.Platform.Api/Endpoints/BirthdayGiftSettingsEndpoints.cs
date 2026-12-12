@@ -33,8 +33,7 @@ internal static class BirthdayGiftSettingsEndpoints
             var row = await db.OrganizationBirthdayGiftSettings.AsNoTracking()
                 .SingleOrDefaultAsync(s => s.OrganizationId == orgId, ct);
             return Results.Ok(ToDto(row));
-        })
-            .AllowPlatformSupportAccess(OrganizationPermissionNames.ManageLoyaltySettings);
+        });
 
         app.MapPost("birthday-gift-settings", async (
             UpdateBirthdayGiftSettingsRequest request,

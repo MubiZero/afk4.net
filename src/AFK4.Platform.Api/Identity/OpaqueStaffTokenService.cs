@@ -53,9 +53,33 @@ public sealed class OpaqueStaffTokenService(
             return null;
         }
 
-        refreshToken.RevokedAtUtc = now;
+        // Refresh одноразовый: гасится одним условным UPDATE, а не чтением и записью. Два
+        // параллельных /refresh с одним токеном оба прочли бы его живым и выдали бы по паре.
+        if (!await TryClaimRefreshTokenAsync(refreshToken, now, cancellationToken))
+        {
+            return null;
+        }
 
         return await IssueTokenPairAsync(user, cancellationToken);
+    }
+
+    private async Task<bool> TryClaimRefreshTokenAsync(
+        StaffRefreshTokenEntity refreshToken,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        if (!dbContext.Database.IsRelational())
+        {
+            // InMemory условного обновления не умеет; гонки в нём нет, её проверяет Postgres-тест.
+            refreshToken.RevokedAtUtc = now;
+            return true;
+        }
+
+        var tokenId = refreshToken.StaffRefreshTokenId;
+        var affected = await dbContext.StaffRefreshTokens
+            .Where(candidate => candidate.StaffRefreshTokenId == tokenId && candidate.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.RevokedAtUtc, now), cancellationToken);
+        return affected == 1;
     }
 
     public async Task<StaffContext?> ValidateAsync(string? bearerToken, CancellationToken cancellationToken)

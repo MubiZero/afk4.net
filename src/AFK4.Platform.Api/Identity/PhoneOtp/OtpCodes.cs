@@ -113,6 +113,46 @@ public sealed class OtpCodes(
     }
 
     /// <summary>
+    /// Гасит найденный и сверенный код. Проверка и запись раздельно пускали бы два параллельных
+    /// запроса с одним верным кодом оба: гасит один условный UPDATE по ConsumedAtUtc IS NULL, и
+    /// только тот, кто получил одну изменённую строку, дальше действует. Второй получает отказ.
+    /// </summary>
+    public async Task<bool> TryConsumeAsync<TOtp>(TOtp record, CancellationToken cancellationToken)
+        where TOtp : class, IOtpRecord
+    {
+        var now = timeProvider.GetUtcNow();
+        if (!db.Database.IsRelational())
+        {
+            // InMemory условного обновления не умеет; гонки в нём нет, её проверяет Postgres-тест.
+            if (record.ConsumedAtUtc is not null)
+            {
+                return false;
+            }
+
+            record.ConsumedAtUtc = now;
+            return true;
+        }
+
+        var entry = db.Entry(record);
+        var keyName = entry.Metadata.FindPrimaryKey()!.Properties.Single().Name;
+        var keyValue = (Guid)entry.Property(keyName).CurrentValue!;
+        var affected = await db.Set<TOtp>()
+            .Where(candidate => EF.Property<Guid>(candidate, keyName) == keyValue && candidate.ConsumedAtUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.ConsumedAtUtc, now), cancellationToken);
+        if (affected != 1)
+        {
+            return false;
+        }
+
+        // Записано уже условным UPDATE: следующий SaveChanges не должен писать то же поле заново.
+        var consumed = entry.Property(nameof(IOtpRecord.ConsumedAtUtc));
+        consumed.CurrentValue = now;
+        consumed.OriginalValue = now;
+        consumed.IsModified = false;
+        return true;
+    }
+
+    /// <summary>
     /// Срок, потолок попыток, сверка. Потолок проверяется до сверки: иначе верный код после промахов
     /// пускал бы, и счётчик не значил бы ничего. Промах записывается сразу.
     /// </summary>

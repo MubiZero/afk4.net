@@ -85,10 +85,11 @@ public sealed class PhoneKeyedOtpStore(
             code,
             cancellationToken);
 
-        if (verification.Result.Status == PhoneOtpCheckStatus.Confirmed)
+        if (verification.Result.Status == PhoneOtpCheckStatus.Confirmed
+            && !await codes.TryConsumeAsync(verification.Record!, cancellationToken))
         {
-            verification.Record!.ConsumedAtUtc = timeProvider.GetUtcNow();
-            await db.SaveChangesAsync(cancellationToken);
+            // Тот же верный код уже погасил соседний запрос.
+            return new PhoneOtpCheckResult(PhoneOtpCheckStatus.NoActiveCode, 0);
         }
 
         return verification.Result;

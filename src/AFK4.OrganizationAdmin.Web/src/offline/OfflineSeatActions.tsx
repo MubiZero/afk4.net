@@ -4,6 +4,7 @@ import { formatDuration } from '@afk4/formatting';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { Button, Money, Select } from '@afk4/ui/react';
 import type { SeatSummary } from '../operatorData';
+import { isHeldByOnlineSession } from '../floorMapState';
 import { formatTime } from '../operatorHelpers';
 import { useOfflineDeskContext } from './useOfflineDesk';
 import { offlineFailureKey } from './offlineFailure';
@@ -31,7 +32,9 @@ export function OfflineSeatActions({ seat }: { seat: SeatSummary }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!desk || !desk.isOffline || !seat.deviceId || seat.isConsole === true || seat.isKioskAbsent === true) return null;
+  // Место вне плана и место на обслуживании закрыты для гостей и при связи: офлайн-посадка их не обходит.
+  if (!desk || !desk.isOffline || !seat.deviceId || seat.isConsole === true || seat.isKioskAbsent === true
+    || seat.isOutsidePlan === true || Boolean(seat.maintenanceSinceUtc)) return null;
 
   const session = desk.sessionsBySeat.get(seat.id) ?? null;
   const reason = desk.unavailableReason ?? (seat.deviceNetworkAddress ? null : 'no-address');
@@ -75,7 +78,8 @@ export function OfflineSeatActions({ seat }: { seat: SeatSummary }) {
     );
   }
 
-  if (seat.activeSessionId) return null;
+  // Онлайн-сессия с вышедшим временем место не держит: сервер её закроет, когда вернётся связь.
+  if (isHeldByOnlineSession(seat)) return null;
 
   const tariff = desk.tariffsNow.find((option) => option.tariffRuleVersionId === tariffId) ?? desk.tariffsNow[0] ?? null;
   if (tariff === null) {

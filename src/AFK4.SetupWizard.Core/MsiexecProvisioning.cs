@@ -21,6 +21,12 @@ internal static class MsiexecProvisioning
 
     internal static readonly TimeSpan BusyRetryDelay = TimeSpan.FromSeconds(5);
 
+    /// <summary>
+    /// Одна попытка установки: обычная идёт минуту-две, десять — уже зависший msiexec. Мост окна ждёт
+    /// дольше (см. ENROLL_TIMEOUT_MS в веб-части), иначе экран сдался бы раньше мастера.
+    /// </summary>
+    internal static readonly TimeSpan InstallTimeout = TimeSpan.FromMinutes(10);
+
     public static ShellProvisionResult Install(
         string? msiPath,
         IProcessRunner processRunner,
@@ -32,11 +38,11 @@ internal static class MsiexecProvisioning
             return ShellProvisionResult.Failed(null, missingMessage);
         }
 
-        var result = processRunner.Run("msiexec.exe", ["/i", msiPath, "/qn"]);
+        var result = processRunner.Run("msiexec.exe", ["/i", msiPath, "/qn"], InstallTimeout);
         for (var attempt = 1; result.ExitCode == AnotherInstallInProgress && attempt < BusyAttempts; attempt++)
         {
             (wait ?? Thread.Sleep)(BusyRetryDelay);
-            result = processRunner.Run("msiexec.exe", ["/i", msiPath, "/qn"]);
+            result = processRunner.Run("msiexec.exe", ["/i", msiPath, "/qn"], InstallTimeout);
         }
 
         return result.ExitCode switch

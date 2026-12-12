@@ -3,8 +3,23 @@ import { postHostRequest, postHostWindowCommand } from './hostBridge';
 
 // Enroll + shell provisioning run msiexec /i synchronously on the host, which can take several
 // minutes on a fresh PC. Give these commands a long timeout so the JS promise doesn't reject (and
-// the user retry, duplicate-enrolling) while the install is still running.
-const ENROLL_TIMEOUT_MS = 300_000;
+// the user retry, duplicate-enrolling) while the install is still running. Больше худшего случая хоста:
+// две установки MSI (оболочка и панель), у каждой ожидание занятого установщика 2 мин и предел попытки
+// 10 мин (MsiexecProvisioning.InstallTimeout). Раньше было 5 мин: экран сдавался при живом msiexec.
+const ENROLL_TIMEOUT_MS = 1_500_000;
+
+/** Секунд на одно место: хост заводит их по одному запросом к платформе, на медленной линии — секунды каждое. */
+const SEAT_CREATE_BUDGET_MS = 5_000;
+const SEAT_CREATE_MIN_TIMEOUT_MS = 30_000;
+
+/**
+ * Сколько ждать хост при создании зала. Зал в 60 мест — 60 последовательных запросов; общих 30 секунд моста на
+ * медленном канале не хватало, экран показывал сбой, а хост продолжал создавать места, и повтор упирался в
+ * занятые имена.
+ */
+export function createSeatsTimeoutMs(count: number): number {
+  return Math.max(SEAT_CREATE_MIN_TIMEOUT_MS, Math.ceil(count) * SEAT_CREATE_BUDGET_MS);
+}
 
 export interface WizardBranch {
   branchId: string;
@@ -171,7 +186,11 @@ export function createSeats(
   namePrefix: string,
   count: number,
 ): Promise<{ names: string[] }> {
-  return postHostRequest<{ names: string[] }>('wizard:createSeats', { branchId, zoneId, namePrefix, count });
+  return postHostRequest<{ names: string[] }>(
+    'wizard:createSeats',
+    { branchId, zoneId, namePrefix, count },
+    createSeatsTimeoutMs(count),
+  );
 }
 
 export function createTariff(

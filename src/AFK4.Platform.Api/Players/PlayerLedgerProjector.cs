@@ -36,6 +36,9 @@ public static class PlayerLedgerFilter
         LedgerEntryTypeNames.BirthdayBonus,
         LedgerEntryTypeNames.ReservationHold,
         LedgerEntryTypeNames.ReservationNoShowFee,
+        LedgerEntryTypeNames.TournamentEntryFee,
+        LedgerEntryTypeNames.TournamentEntryRefund,
+        LedgerEntryTypeNames.TournamentPrize,
         LedgerEntryTypeNames.Tip,
         LedgerEntryTypeNames.OpeningBalance
     };

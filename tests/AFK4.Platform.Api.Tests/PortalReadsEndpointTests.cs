@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Players;
+using AFK4.Shared.Contracts.Pos;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AFK4.Platform.Api.Tests;
@@ -370,6 +371,108 @@ public class PortalReadsEndpointTests
             .Content.ReadFromJsonAsync<CursorPage<PlayerPurchaseDto>>();
 
         Assert.Empty(page!.Items);
+    }
+
+    [Fact]
+    public async Task VisitsAndReceipt_CountOnlySalesChargedAtCheckout()
+    {
+        await using var factory = new PlatformApiFactory();
+        var p = await SeedPlayerAsync(factory, "1234");
+        var sessionId = await SeedEndedVisitAsync(factory, p, "Seat A", Now.AddDays(-1), receiptTotal: 5_000, attachedPosTotal: 0);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var shiftId = Guid.NewGuid();
+            var staffId = Guid.NewGuid();
+
+            void AddSale(string state, long total, string productName)
+            {
+                var saleId = Guid.NewGuid();
+                db.PosSales.Add(new PosSaleEntity
+                {
+                    PosSaleId = saleId, OrganizationId = p.OrgId, BranchId = p.BranchId,
+                    ShiftId = shiftId, CreatedByStaffUserId = staffId,
+                    PlayerAccountId = p.PlayerId, SessionId = sessionId, State = state,
+                    CurrencyCode = "TJS", TotalMinorUnits = total,
+                    CreatedAtUtc = Now.AddDays(-1),
+                    PaidAtUtc = state is PosSaleStateNames.Paid or PosSaleStateNames.Refunded ? Now.AddDays(-1) : null
+                });
+                db.PosSaleLines.Add(new PosSaleLineEntity
+                {
+                    PosSaleLineId = Guid.NewGuid(), PosSaleId = saleId,
+                    ProductId = Guid.NewGuid(), ProductName = productName, Quantity = 1,
+                    CurrencyCode = "TJS", UnitPriceMinorUnits = total, LineTotalMinorUnits = total,
+                    TracksStock = false, AllowNegativeStock = true
+                });
+            }
+
+            AddSale(PosSaleStateNames.Paid, 1_500, "Espresso");
+            AddSale(PosSaleStateNames.Draft, 900, "DraftTea");
+            AddSale(PosSaleStateNames.PendingPayment, 800, "PendingJuice");
+            AddSale(PosSaleStateNames.Voided, 2_000, "VoidedBurger");
+            AddSale(PosSaleStateNames.Refunded, 3_000, "RefundedRedBull");
+            await db.SaveChangesAsync();
+        }
+
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, p.OrgId, "+992900000001", "1234");
+
+        var visits = await (await client.GetAsync("/api/me/visits"))
+            .Content.ReadFromJsonAsync<CursorPage<PlayerVisitDto>>();
+        var visit = Assert.Single(visits!.Items);
+        Assert.Equal(5_000, visit.GrandTotalMinorUnits);
+        Assert.Equal(4_500, visit.PosTotalMinorUnits);
+        Assert.Equal(500, visit.TimeChargeMinorUnits);
+
+        var receipt = await (await client.GetAsync($"/api/me/visits/{sessionId}/receipt"))
+            .Content.ReadFromJsonAsync<PlayerVisitReceiptDto>();
+        Assert.Equal(5_000, receipt!.GrandTotalMinorUnits);
+        Assert.Equal(4_500, receipt.PosTotalMinorUnits);
+        Assert.Equal(500, receipt.TimeChargeMinorUnits);
+        Assert.Equal(["Espresso", "RefundedRedBull"], receipt.PosLines.Select(l => l.ProductName).Order());
+    }
+
+    [Fact]
+    public async Task Purchases_ExcludesDraftPendingVoidedAndRefundedSales()
+    {
+        await using var factory = new PlatformApiFactory();
+        var p = await SeedPlayerAsync(factory, "1234");
+        await SeedStandalonePurchaseAsync(factory, p, Now.AddDays(-1), 1_200, "PaidWater", 1);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            foreach (var state in new[]
+                     {
+                         PosSaleStateNames.Draft,
+                         PosSaleStateNames.PendingPayment,
+                         PosSaleStateNames.Voided,
+                         PosSaleStateNames.Refunded
+                     })
+            {
+                db.PosSales.Add(new PosSaleEntity
+                {
+                    PosSaleId = Guid.NewGuid(), OrganizationId = p.OrgId, BranchId = p.BranchId,
+                    ShiftId = Guid.NewGuid(), CreatedByStaffUserId = Guid.NewGuid(),
+                    PlayerAccountId = p.PlayerId, SessionId = null, State = state,
+                    CurrencyCode = "TJS", TotalMinorUnits = 9_900,
+                    CreatedAtUtc = Now.AddDays(-1),
+                    PaidAtUtc = state == PosSaleStateNames.Refunded ? Now.AddDays(-1) : null
+                });
+            }
+            await db.SaveChangesAsync();
+        }
+
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, p.OrgId, "+992900000001", "1234");
+
+        var page = await (await client.GetAsync("/api/me/purchases"))
+            .Content.ReadFromJsonAsync<CursorPage<PlayerPurchaseDto>>();
+
+        var purchase = Assert.Single(page!.Items);
+        Assert.Equal(1_200, purchase.TotalMinorUnits);
+        Assert.Equal("PaidWater", Assert.Single(purchase.Lines).ProductName);
     }
 
     [Fact]

@@ -300,8 +300,7 @@ function AppInner() {
   // Задолженность перед платформой — привязана к РЕАЛЬНОМУ логину сотрудника клуба
   // (staffAuthSession/staffAuthStatus), не к адаптированной под саппорт-сессию `authSession`: под
   // саппортом тот же долг уже виден платформенному сотруднику в его собственной панели, и лишний
-  // запрос отсюда никому не нужен (даже если бы саппорт-сессия формально несла `viewSubscription`
-  // среди read-прав — supportPermissions включает все `.view`-права).
+  // запрос отсюда никому не нужен.
   const billingStatus = useBillingStatus(staffAuthStatus, staffAuthSession, config);
   const showBillingBanner = shouldShowBillingBanner(activeSupportSession !== null, billingStatus);
   const platformMessages = usePlatformMessages(backendContext);
@@ -515,7 +514,7 @@ function AppInner() {
           <PlatformMessagesHistory state={platformMessages} onClose={() => setMessagesHistoryOpen(false)} />
         )}
 
-        {accountPanelOpen && backendContext !== null && (
+        {accountPanelOpen && activeSupportSession === null && backendContext !== null && (
           <AccountPanel
             backend={backendContext}
             displayName={operatorDisplayName}
@@ -572,7 +571,7 @@ function AppInner() {
           displayName={operatorDisplayName}
           shift={shellShift}
           onNavigateSection={handleSectionNavigation}
-          onOpenAccount={() => setAccountPanelOpen(true)}
+          onOpenAccount={activeSupportSession === null ? () => setAccountPanelOpen(true) : undefined}
           onSignOut={handleSignOut}
         />
 

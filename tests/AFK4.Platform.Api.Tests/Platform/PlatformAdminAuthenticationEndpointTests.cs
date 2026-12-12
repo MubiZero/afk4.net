@@ -229,6 +229,41 @@ public sealed class PlatformAdminAuthenticationEndpointTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    // Access-токен живёт восемь часов, refresh месяц: тот, кто вернулся к утру и нажал «Выйти»,
+    // приходит без живого access, и refresh всё равно должен погаснуть.
+    [Fact]
+    public async Task PostPlatformAdminSignOut_WithoutAccessToken_StillRevokesTheRefreshToken()
+    {
+        await using var factory = new PlatformApiFactory();
+        await PlatformAdminTestHelper.SeedPlatformAdminAsync(factory);
+        using var client = factory.CreateClient();
+        var signInBody = await SignInAndVerifyAsync(client);
+        client.DefaultRequestHeaders.Authorization = null;
+
+        var signOut = await client.PostAsJsonAsync(
+            "/api/platform/auth/sign-out",
+            new PlatformAdminSignOutRequest(signInBody.RefreshToken));
+        var refreshAfter = await client.PostAsJsonAsync(
+            "/api/platform/auth/refresh",
+            new PlatformAdminRefreshTokenRequest(signInBody.RefreshToken));
+
+        Assert.Equal(HttpStatusCode.NoContent, signOut.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, refreshAfter.StatusCode);
+    }
+
+    [Fact]
+    public async Task PostPlatformAdminSignOut_WithUnknownRefreshToken_ReturnsUnauthorized()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+
+        var signOut = await client.PostAsJsonAsync(
+            "/api/platform/auth/sign-out",
+            new PlatformAdminSignOutRequest("not-a-real-token"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, signOut.StatusCode);
+    }
+
     [Fact]
     public async Task PlatformAdminAccessToken_CannotReachStaffBranchEndpoints()
     {

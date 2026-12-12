@@ -34,6 +34,34 @@ public sealed class SafeUpdateInstallerTests
         Assert.Single(restart.ScheduledInstructions);
     }
 
+    // Версия Панели клуба (OrganizationAdmin) раньше терялась: в состоянии обновления оставалось "unknown",
+    // и отчёт о версии и откат MSI не знали, на что опираться.
+    [Theory]
+    [InlineData(UpdateComponentNames.OrganizationAdmin, "3.4.5")]
+    [InlineData(UpdateComponentNames.AgentService, "1.2.3")]
+    [InlineData(UpdateComponentNames.PlayerShell, "2.0.1")]
+    public async Task InstallAsync_RecordsTheInstalledVersionOfEveryComponent(string component, string expected)
+    {
+        var instruction = CreateInstruction(component);
+        var store = new RecordingUpdateInstallStateStore();
+        var installer = new SafeUpdateInstaller(
+            store,
+            new RecordingInstallExecutor(UpdateInstallResult.Success("installed")),
+            new RecordingRollbackExecutor(UpdateRollbackResult.Success("rolled back")),
+            new RecordingRestartScheduler(UpdateRestartResult.NotRequired("no restart")),
+            Options.Create(new AgentOptions
+            {
+                AgentVersion = "1.2.3",
+                ShellVersion = "2.0.1",
+                OrganizationAdminVersion = "3.4.5"
+            }),
+            new FixedTimeProvider(DateTimeOffset.Parse("2026-05-14T17:00:00Z")));
+
+        await installer.InstallAsync(instruction, CreateArtifact(instruction), CancellationToken.None);
+
+        Assert.Equal(expected, store.States[1].InstalledVersion);
+    }
+
     [Fact]
     public async Task InstallAsync_WhenExecutorFailsRollsBackToTheLastVersionThatWorked()
     {

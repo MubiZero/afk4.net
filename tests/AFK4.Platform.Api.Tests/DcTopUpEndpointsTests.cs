@@ -36,6 +36,44 @@ public sealed class DcTopUpEndpointsTests
         Assert.Equal(dto.PayUrl, intent.GatewayPayUrl);
     }
 
+    // Аудит 12.2026: при обрыве связи оператор повторял создание, и плодились дубли ожидающих заявок.
+    [Fact]
+    public async Task Create_RepeatedWithTheSameKey_ReturnsTheSameIntentAndCreatesOneRow()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        var (branchId, playerId) = await DcTestSetup.SeedActiveConfigAndPlayerAsync(client, factory);
+        var url = $"/api/organizations/{TestIds.OrganizationId:D}/branches/{branchId}/pos/dc-topups";
+        var request = new CreateDcTopUpRequest(playerId, 5000, "TJS", "dc-attempt-1");
+
+        var first = await (await client.PostAsJsonAsync(url, request)).Content.ReadFromJsonAsync<DcTopUpDto>();
+        var repeatResponse = await client.PostAsJsonAsync(url, request);
+        var repeat = await repeatResponse.Content.ReadFromJsonAsync<DcTopUpDto>();
+
+        Assert.Equal(HttpStatusCode.OK, repeatResponse.StatusCode);
+        Assert.Equal(first!.IntentId, repeat!.IntentId);
+        Assert.Equal(first.PayUrl, repeat.PayUrl);
+        Assert.Equal(first.Comment, repeat.Comment);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(1, await db.PaymentIntents.AsNoTracking().CountAsync(i => i.PlayerAccountId == playerId));
+    }
+
+    [Fact]
+    public async Task Create_SameKeyWithAnotherAmount_IsAConflict_NotTheOldIntent()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        var (branchId, playerId) = await DcTestSetup.SeedActiveConfigAndPlayerAsync(client, factory);
+        var url = $"/api/organizations/{TestIds.OrganizationId:D}/branches/{branchId}/pos/dc-topups";
+
+        var first = await client.PostAsJsonAsync(url, new CreateDcTopUpRequest(playerId, 5000, "TJS", "dc-attempt-2"));
+        var other = await client.PostAsJsonAsync(url, new CreateDcTopUpRequest(playerId, 7000, "TJS", "dc-attempt-2"));
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, other.StatusCode);
+    }
+
     [Fact]
     public async Task Create_NoActiveConfig_Returns409()
     {

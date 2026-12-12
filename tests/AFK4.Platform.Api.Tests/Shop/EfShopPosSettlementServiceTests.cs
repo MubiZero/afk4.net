@@ -351,6 +351,34 @@ public sealed class EfShopPosSettlementServiceTests
         Assert.Equal(current.ShiftId, AssertAddedSingle<PaymentEntity>(db).ShiftId);
     }
 
+    // Возврат в другой смене ложит платёж в текущую смену, а сторно кошелька остаётся в смене продажи.
+    // Повтор после обрыва сети раньше сверял смену платежа со сменой продажи и падал в refund_incomplete.
+    [Fact]
+    public async Task RefundPaidWalletSaleAsync_RetryAfterRefundInAnotherShift_ReturnsTheSameRefund()
+    {
+        await using var db = CreateDbContext();
+        var scenario = await SeedPaidSaleAsync(db);
+        var saleShift = await db.Shifts.SingleAsync();
+        saleShift.State = ShiftStateNames.Closed;
+        saleShift.ClosedAtUtc = Now.AddMinutes(-30);
+        var current = AnotherShift(Now.AddMinutes(-20), ShiftStateNames.Open);
+        db.Shifts.Add(current);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var request = RefundRequest(scenario.Sale.PosSaleId, scenario.Debit.LedgerEntryId);
+
+        var first = await CreateService(db).RefundPaidWalletSaleAsync(request, CancellationToken.None);
+        Assert.True(first.Succeeded);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var replay = await CreateService(db).RefundPaidWalletSaleAsync(request, CancellationToken.None);
+
+        Assert.True(replay.Succeeded, replay.ErrorCode);
+        Assert.Equal(first.WalletEntry!.LedgerEntryId, replay.WalletEntry!.LedgerEntryId);
+        Assert.Equal(first.Receipt!.ReceiptId, replay.Receipt!.ReceiptId);
+    }
+
     [Fact]
     public async Task RefundPaidWalletSaleAsync_WithNoOpenShift_StillSucceeds_IntoTheLatestShiftOpenedBefore()
     {

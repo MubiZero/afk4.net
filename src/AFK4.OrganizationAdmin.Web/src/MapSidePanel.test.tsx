@@ -512,6 +512,15 @@ describe('MapSidePanel: одна главная кнопка по положен
     expect((onPcControlAction.mock.calls[0] as unknown[])[1]).toBe('wake');
   });
 
+  // Находка аудита 42: без связи «Разбудить» и «Вернуть в зал» не были выключены и падали сетевой ошибкой.
+  it('без связи с сервером «Разбудить» и «Вернуть в зал» закрыты', () => {
+    renderWith(free({ tone: 'offline', isDeviceOnline: false }), { actionsEnabled: false });
+    expect(primaryButton()).toBeDisabled();
+    cleanup();
+    renderWith(free({ tone: 'service', maintenanceSinceUtc: '2026-05-21T08:00:00Z' }), { actionsEnabled: false });
+    expect(primaryButton()).toBeDisabled();
+  });
+
   it('с сессией без связи — всё равно «Завершить и рассчитать»: деньги считает сервер', () => {
     renderWith(seat({ tone: 'offline', isDeviceOnline: false, remainingSeconds: 1200 }));
     expect(primaryButton()?.textContent).toBe('Завершить и рассчитать');

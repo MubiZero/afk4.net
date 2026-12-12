@@ -149,7 +149,10 @@ public sealed class ShutdownRebootAction(IProcessRunner processRunner) : ISetupW
     public void Reboot()
     {
         var shutdown = Path.Combine(Environment.SystemDirectory, "shutdown.exe");
-        var result = processRunner.Run(shutdown, ["/r", "/t", "5", "/c", "AFK4: the PC restarts to sign in to the player account.", "/d", "p:4:1"]);
+        var result = processRunner.Run(
+            shutdown,
+            ["/r", "/t", "5", "/c", "AFK4: the PC restarts to sign in to the player account.", "/d", "p:4:1"],
+            TimeSpan.FromSeconds(30));
         if (result.ExitCode != 0)
         {
             throw new InvalidOperationException($"shutdown.exe exited with {result.ExitCode}.");

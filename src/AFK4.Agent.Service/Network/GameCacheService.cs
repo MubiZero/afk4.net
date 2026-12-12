@@ -41,21 +41,30 @@ public sealed class GameCacheService(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        while (!stoppingToken.IsCancellationRequested)
+        try
         {
-            try
+            while (!stoppingToken.IsCancellationRequested)
             {
-                await changed.WaitAsync(CheckInterval, stoppingToken);
-                if (configured) await CheckAsync(stoppingToken);
+                try
+                {
+                    await changed.WaitAsync(CheckInterval, stoppingToken);
+                    if (configured) await CheckAsync(stoppingToken);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    logger.LogWarning(exception, "Game cache: hosts file could not be updated.");
+                }
             }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                logger.LogWarning(exception, "Game cache: hosts file could not be updated.");
-            }
+        }
+        finally
+        {
+            // Служба встала — кеш-сервер, на который вели имена, больше не отвечает за этот ПК: без этой
+            // уборки Steam и Epic остались бы привязанными к адресу, где их никто не ждёт.
+            await ClearOnStopAsync();
         }
     }
 
@@ -64,15 +73,42 @@ public sealed class GameCacheService(
         var current = address;
         var reachable = current is not null && await ProbeAsync(current, cancellationToken);
         Reachable = current is null ? null : reachable;
-        if (!OperatingSystem.IsWindows() && hostsPath is null) return;
+        if (await ApplyHostsAsync(reachable ? current : null, cancellationToken))
+        {
+            logger.LogInformation("Game cache {Address}: hosts {State}.", current, reachable ? "point to the cache" : "cleared");
+        }
+    }
+
+    private async Task ClearOnStopAsync()
+    {
+        Reachable = null;
+        try
+        {
+            if (await ApplyHostsAsync(null, CancellationToken.None))
+            {
+                logger.LogInformation("Game cache: service stopped, hosts cleared.");
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(exception, "Game cache: hosts file could not be cleared on stop.");
+        }
+    }
+
+    /// <returns>true — файл изменён.</returns>
+    private async Task<bool> ApplyHostsAsync(string? target, CancellationToken cancellationToken)
+    {
+        if (!OperatingSystem.IsWindows() && hostsPath is null) return false;
 
         var text = File.Exists(hostsFile) ? await File.ReadAllTextAsync(hostsFile, cancellationToken) : string.Empty;
-        var next = GameCacheHosts.Rewrite(text, reachable ? current : null);
-        if (next == text) return;
+        // Чужой hosts без нашего блока не трогаем даже при уборке: пробелы и переводы строк в нём не наши.
+        if (target is null && !text.Contains(GameCacheHosts.BeginMarker, StringComparison.Ordinal)) return false;
+        var next = GameCacheHosts.Rewrite(text, target);
+        if (next == text) return false;
 
         await File.WriteAllTextAsync(hostsFile, next, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), cancellationToken);
-        logger.LogInformation("Game cache {Address}: hosts {State}.", current, reachable ? "point to the cache" : "cleared");
         if (OperatingSystem.IsWindows() && hostsPath is null) FlushDns();
+        return true;
     }
 
     private async Task<bool> ProbeAsync(string cacheAddress, CancellationToken cancellationToken)
@@ -92,14 +128,12 @@ public sealed class GameCacheService(
     // Windows помнит прежний ответ DNS ещё минуты: без сброса Steam ходил бы старым путём.
     private void FlushDns()
     {
-        try
+        var exit = BoundedProcess.Run(
+            new ProcessStartInfo("ipconfig", "/flushdns") { CreateNoWindow = true, UseShellExecute = false },
+            TimeSpan.FromSeconds(5));
+        if (exit != 0)
         {
-            using var process = Process.Start(new ProcessStartInfo("ipconfig", "/flushdns") { CreateNoWindow = true, UseShellExecute = false });
-            process?.WaitForExit(5_000);
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            logger.LogWarning(exception, "Game cache: DNS cache could not be flushed.");
+            logger.LogWarning("Game cache: DNS cache could not be flushed (exit {Exit}).", exit?.ToString() ?? "timeout");
         }
     }
 }

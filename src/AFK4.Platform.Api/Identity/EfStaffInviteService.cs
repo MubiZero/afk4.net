@@ -213,6 +213,13 @@ public sealed class EfStaffInviteService(
             return refusal;
         }
 
+        return await OneTimeClaimTransaction.RunAsync(
+            db, () => AcceptVerifiedInviteAsync(invite, password, cancellationToken), cancellationToken);
+    }
+
+    private async Task<StaffInviteAcceptResult> AcceptVerifiedInviteAsync(
+        StaffInviteEntity invite, string password, CancellationToken cancellationToken)
+    {
         var now = timeProvider.GetUtcNow();
         var alreadyExists = await db.StaffUsers.AnyAsync(
             user => user.OrganizationId == invite.OrganizationId && user.NormalizedUserName == invite.NormalizedUserName,
@@ -227,6 +234,13 @@ public sealed class EfStaffInviteService(
         if (planLimit is not null)
         {
             return StaffInviteAcceptResult.PlanLimitReached(planLimit);
+        }
+
+        // Инвайт гасится условным UPDATE: два параллельных принятия одним кодом создали бы двух
+        // сотрудников (или обошли бы лимит тарифа), а гасит его только один.
+        if (!await TryClaimInviteAsync(invite, now, cancellationToken))
+        {
+            return StaffInviteAcceptResult.NoActiveInvite();
         }
 
         var staffUser = new StaffUserEntity
@@ -261,12 +275,43 @@ public sealed class EfStaffInviteService(
             });
         }
 
-        invite.AcceptedAtUtc = now;
         invite.AcceptedByStaffUserId = staffUser.StaffUserId;
         await db.SaveChangesAsync(cancellationToken);
 
         return StaffInviteAcceptResult.Success(invite.OrganizationId, invite.UserName, staffUser.StaffUserId)
             with { StaffInviteId = invite.StaffInviteId, BranchId = invite.BranchId };
+    }
+
+    private async Task<bool> TryClaimInviteAsync(
+        StaffInviteEntity invite, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (!db.Database.IsRelational())
+        {
+            // InMemory условного обновления не умеет; гонки в нём нет, её проверяет Postgres-тест.
+            if (invite.AcceptedAtUtc is not null)
+            {
+                return false;
+            }
+
+            invite.AcceptedAtUtc = now;
+            return true;
+        }
+
+        var inviteId = invite.StaffInviteId;
+        var affected = await db.StaffInvites
+            .Where(candidate => candidate.StaffInviteId == inviteId && candidate.AcceptedAtUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.AcceptedAtUtc, now), cancellationToken);
+        if (affected != 1)
+        {
+            return false;
+        }
+
+        // Записано уже условным UPDATE: следующий SaveChanges не должен писать то же поле заново.
+        var accepted = db.Entry(invite).Property(candidate => candidate.AcceptedAtUtc);
+        accepted.CurrentValue = now;
+        accepted.OriginalValue = now;
+        accepted.IsModified = false;
+        return true;
     }
 
     /// <summary>Кого добавили в филиал, но кто ещё не входил, — со статусом кода.</summary>

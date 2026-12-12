@@ -51,6 +51,47 @@ public sealed class GameCacheServiceTests : IDisposable
         Assert.Equal(ForeignHosts, await File.ReadAllTextAsync(hostsPath));
     }
 
+    // Служба встала, пока кеш был активен: имена Steam и Epic не остаются привязанными к адресу, где их не ждут.
+    [Fact]
+    public async Task WhenTheServiceStops_TheHostsBlockIsRemoved()
+    {
+        await File.WriteAllTextAsync(hostsPath, ForeignHosts);
+        var service = new GameCacheService(
+            new StubHttpClientFactory(_ => new HttpResponseMessage(HttpStatusCode.NoContent)),
+            NullLogger<GameCacheService>.Instance,
+            hostsPath);
+        await service.StartAsync(CancellationToken.None);
+        service.Configure("192.168.1.50");
+        for (var attempt = 0; attempt < 100 && !(await File.ReadAllTextAsync(hostsPath)).Contains(GameCacheHosts.BeginMarker); attempt++)
+        {
+            await Task.Delay(50);
+        }
+
+        Assert.Contains(GameCacheHosts.BeginMarker, await File.ReadAllTextAsync(hostsPath));
+
+        await service.StopAsync(CancellationToken.None);
+
+        Assert.Equal(ForeignHosts, await File.ReadAllTextAsync(hostsPath));
+        Assert.Null(service.Reachable);
+    }
+
+    // Чужой hosts без нашего блока при остановке не переписывается: пробелы и переводы строк в нём не наши.
+    [Fact]
+    public async Task WhenTheServiceStopsWithoutABlock_ForeignHostsStayByteForByte()
+    {
+        const string untidy = "127.0.0.1 localhost\n\n\n10.0.0.5 printer.local";
+        await File.WriteAllTextAsync(hostsPath, untidy);
+        var service = new GameCacheService(
+            new StubHttpClientFactory(_ => new HttpResponseMessage(HttpStatusCode.NoContent)),
+            NullLogger<GameCacheService>.Instance,
+            hostsPath);
+        await service.StartAsync(CancellationToken.None);
+
+        await service.StopAsync(CancellationToken.None);
+
+        Assert.Equal(untidy, await File.ReadAllTextAsync(hostsPath));
+    }
+
     // Клуб убрал кеш в Панели (пустой адрес) — строки уходят; сервер прежней версии (null) ничего не меняет.
     [Fact]
     public async Task AnEmptyAddressClearsTheCache_AMissingOneChangesNothing()

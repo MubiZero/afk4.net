@@ -180,6 +180,8 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
       final seatName = _seats?.where((seat) => seat.seatId == seatId).firstOrNull?.seatName;
       Navigator.of(context).pop(SessionStarted(seatName ?? l.customerPlayTitle));
     } on PlayerApiException catch (error) {
+      // Решённый отказ (4xx) закрывает попытку; неизвестный исход (сеть, 5xx, 429) держит ключ.
+      if (!error.isOutcomeUnknown) _attempt.done();
       if (!mounted) return;
       setState(() {
         _starting = false;

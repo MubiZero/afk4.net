@@ -25,7 +25,6 @@ it('supportVisibleWorkspaces: full grant unlocks map/management/network and noth
 it('supportPermissions: no areas → only read permissions, no write permissions at all', () => {
   const permissions = supportPermissions([]);
   expect(permissions).toContain(permissionNames.viewFloorMap);
-  expect(permissions).toContain(permissionNames.viewReports);
   expect(permissions.every((permission) => permission.endsWith('.view'))).toBe(true);
 });
 
@@ -71,4 +70,23 @@ it('supportPermissions: permissions with no server-tagged write endpoint under s
 it('supportPermissions: an unknown area is ignored rather than throwing', () => {
   expect(() => supportPermissions(['some-future-area'])).not.toThrow();
   expect(supportPermissions(['some-future-area'])).toEqual(supportPermissions([]));
+});
+
+it('supportPermissions: money reads are never granted, so «Биллинг» and report screens stay out of the menu', () => {
+  const permissions = supportPermissions(['branch-settings', 'devices', 'staff', 'floor-map', 'branch-profile']);
+
+  for (const money of [
+    permissionNames.viewSubscription,
+    permissionNames.viewReports,
+    permissionNames.viewBilling,
+    permissionNames.viewShift,
+    permissionNames.viewReservations,
+    permissionNames.viewInventory,
+    permissionNames.viewPackages,
+    permissionNames.viewTariffs,
+    permissionNames.viewReceipt
+  ]) {
+    expect(permissions).not.toContain(money);
+  }
+  expect(permissions).toContain(permissionNames.viewFloorMap);
 });

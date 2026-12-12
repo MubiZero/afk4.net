@@ -127,7 +127,11 @@ public sealed class EfTournamentService(PlatformDbContext dbContext, TimeProvide
     /// Клуб отменяет событие. Взносы возвращаются всем записавшимся одним заходом: отменённое
     /// клубом событие — это не решение игрока, и удерживать с него деньги не за что.
     /// </summary>
-    public async Task<TournamentResult<TournamentDto>> CancelAsync(
+    public Task<TournamentResult<TournamentDto>> CancelAsync(
+        Guid organizationId, Guid tournamentId, Guid actorStaffUserId, string reason, CancellationToken ct) =>
+        RunSerializableAsync(() => CancelAttemptAsync(organizationId, tournamentId, actorStaffUserId, reason, ct), ct);
+
+    private async Task<TournamentResult<TournamentDto>> CancelAttemptAsync(
         Guid organizationId, Guid tournamentId, Guid actorStaffUserId, string reason, CancellationToken ct)
     {
         var tournament = await LoadAsync(organizationId, tournamentId, ct);
@@ -249,12 +253,21 @@ public sealed class EfTournamentService(PlatformDbContext dbContext, TimeProvide
     /// принимал одиннадцать со списанным взносом. Поэтому всё идёт в серийной транзакции: Postgres
     /// отменяет проигравшую, и та перечитывает уже занятое место.
     /// </summary>
-    public async Task<TournamentResult<PlayerTournamentDto>> RegisterAsync(
-        Guid organizationId, Guid playerAccountId, Guid tournamentId, CancellationToken ct)
+    public Task<TournamentResult<PlayerTournamentDto>> RegisterAsync(
+        Guid organizationId, Guid playerAccountId, Guid tournamentId, CancellationToken ct) =>
+        RunSerializableAsync(() => RegisterAttemptAsync(organizationId, playerAccountId, tournamentId, ct), ct);
+
+    /// <summary>
+    /// Серийная транзакция с повтором проигравшего. Всё, что здесь читается (состояние события, запись,
+    /// баланс), читается внутри неё: чтение до транзакции видело «registered» у обоих параллельных
+    /// запросов, и взнос возвращался дважды.
+    /// </summary>
+    private async Task<TournamentResult<T>> RunSerializableAsync<T>(
+        Func<Task<TournamentResult<T>>> attemptAsync, CancellationToken ct)
     {
         if (!dbContext.Database.IsRelational())
         {
-            return await RegisterAttemptAsync(organizationId, playerAccountId, tournamentId, ct);
+            return await attemptAsync();
         }
 
         for (var attempt = 1; ; attempt++)
@@ -262,7 +275,7 @@ public sealed class EfTournamentService(PlatformDbContext dbContext, TimeProvide
             await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
             try
             {
-                var result = await RegisterAttemptAsync(organizationId, playerAccountId, tournamentId, ct);
+                var result = await attemptAsync();
                 await transaction.CommitAsync(ct);
                 return result;
             }
@@ -380,7 +393,11 @@ public sealed class EfTournamentService(PlatformDbContext dbContext, TimeProvide
     /// Игрок снимается сам. До начала — полный возврат: место освободилось заранее, и клуб
     /// успевает продать его другому. После начала снятия уже нет — событие идёт.
     /// </summary>
-    public async Task<TournamentResult<PlayerTournamentDto>> CancelRegistrationAsync(
+    public Task<TournamentResult<PlayerTournamentDto>> CancelRegistrationAsync(
+        Guid organizationId, Guid playerAccountId, Guid tournamentId, CancellationToken ct) =>
+        RunSerializableAsync(() => CancelRegistrationAttemptAsync(organizationId, playerAccountId, tournamentId, ct), ct);
+
+    private async Task<TournamentResult<PlayerTournamentDto>> CancelRegistrationAttemptAsync(
         Guid organizationId, Guid playerAccountId, Guid tournamentId, CancellationToken ct)
     {
         var tournament = await LoadAsync(organizationId, tournamentId, ct);

@@ -7,10 +7,10 @@ afterEach(cleanup);
 
 const openShift = { tone: 'open' as const, value: '13:00', full: 'Смена открыта · с 13:00' };
 
-function renderWidget(onOpenAccount = () => {}, onSignOut = () => {}, shift = openShift) {
+function renderWidget(onOpenAccount: (() => void) | null = () => {}, onSignOut = () => {}, shift = openShift) {
   return render(
     <I18nProvider>
-      <RailAccount displayName="Администратор смены" shift={shift} onOpenAccount={onOpenAccount} onSignOut={onSignOut} />
+      <RailAccount displayName="Администратор смены" shift={shift} onOpenAccount={onOpenAccount ?? undefined} onSignOut={onSignOut} />
     </I18nProvider>
   );
 }
@@ -48,5 +48,12 @@ describe('RailAccount', () => {
     fireEvent.click(getByRole('button', { name: 'Мой аккаунт' }));
     fireEvent.click(getByRole('menuitem', { name: /Выйти/ }));
     expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no account item when there is no account panel to open (support mode)', () => {
+    const { getByRole, queryByRole } = renderWidget(null);
+    fireEvent.click(getByRole('button', { name: 'Мой аккаунт' }));
+    expect(queryByRole('menuitem', { name: /Мой аккаунт/ })).toBeNull();
+    getByRole('menuitem', { name: /Выйти/ });
   });
 });

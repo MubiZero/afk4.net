@@ -42,6 +42,7 @@ import {
   computeAxis,
   buildSeatRows,
   unseatedOnlineRequests,
+  isReservationStartable,
   onlineRequestCount,
   moveTargetSeats,
   sessionClashesWithWindow,
@@ -586,8 +587,10 @@ export function BackendBookingWorkspace({
   useEffect(() => {
     if (backend === null || moveWindow === null) return undefined;
     let disposed = false;
+    // Закрыли карточку или экран: запрос и его повторы отменяются, а не долетают до чужого экрана.
+    const abort = new AbortController();
     const key = moveWindowKey;
-    createAuthenticatedOperatorClients(backend.config, backend.session).reservations
+    createAuthenticatedOperatorClients(backend.config, backend.session, abort.signal).reservations
       .freeSeats(backend.branchId, {
         startsAtUtc: new Date(moveWindow.startMs).toISOString(),
         endsAtUtc: new Date(moveWindow.endMs).toISOString(),
@@ -601,7 +604,7 @@ export function BackendBookingWorkspace({
         if (disposed) return;
         setMoveFreeSeats({ key, status: 'failed', seatIds: new Set() });
       });
-    return () => { disposed = true; };
+    return () => { disposed = true; abort.abort(); };
   }, [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, moveWindowKey, reloadVersion]);
   const moveTargets: MoveTargets = moveFreeSeats === null || moveFreeSeats.key !== moveWindowKey || selectedItem === null
     ? { status: 'loading', seats: [] }
@@ -609,10 +612,10 @@ export function BackendBookingWorkspace({
         status: moveFreeSeats.status,
         seats: moveTargetSeats(floorMap.seats, moveFreeSeats.seatIds, selectedItem, nowMs)
       };
-  // Чего не хватает форме, она говорит сама. Окно открывается только у подтверждённой брони, но
+  // Чего не хватает форме, она говорит сама. Окно открывается у подтверждённой и у посаженной брони, но
   // статус может смениться под открытым окном (игрок отменил, отмечена неявка) — и кнопка гасла молча.
   const startBlocked = useBlockedReason(
-    selectedItem !== null && selectedItem.state !== 'confirmed' ? t('op.booking.start.notConfirmed') : null
+    selectedItem !== null && !isReservationStartable(selectedItem.state) ? t('op.booking.start.notConfirmed') : null
   );
   const reputation = useReputation(backend, selectedItem?.phoneNumber ?? '', selectedItem?.platformPersonId || null);
   const selectedGroupSize = selectedItem?.reservationGroupId
@@ -620,7 +623,7 @@ export function BackendBookingWorkspace({
     : 0;
 
   const openReservationStart = () => {
-    if (!selectedItem || selectedItem.state !== 'confirmed' || !selectedItem.seatId) return;
+    if (!selectedItem || !isReservationStartable(selectedItem.state) || !selectedItem.seatId) return;
     setFeedback(emptyFeedback);
     setStartSelection(createSessionStartSelection(selectedItem.playerAccountId ? 'prepaid_wallet' : 'guest'));
     setStartFormValid(selectedItem.playerAccountId.length === 0);
@@ -649,7 +652,7 @@ export function BackendBookingWorkspace({
     setFeedback({ label, state: 'pending' });
     try {
       const nextBackend = requireBackend(backend, t);
-      if (!item || item.state !== 'confirmed' || !item.seatId) throw new Error(t('op.booking.error.selectReservation'));
+      if (!item || !isReservationStartable(item.state) || !item.seatId) throw new Error(t('op.booking.error.selectReservation'));
       if (!hasPermission(nextBackend.session, permissionNames.manageReservations) || !hasPermission(nextBackend.session, permissionNames.startSession)) {
         throw new Error(t('op.booking.error.noPermission'));
       }
@@ -886,7 +889,7 @@ export function BackendBookingWorkspace({
                 setStartAttemptUnresolved(false);
                 setFeedback(emptyFeedback);
               }}>{t('op.booking.start.newAttempt')}</button>}
-              <button type="button" className="cta-primary" disabled={reservationBusy || !startFormValid || selectedItem.state !== 'confirmed'}
+              <button type="button" className="cta-primary" disabled={reservationBusy || !startFormValid || !isReservationStartable(selectedItem.state)}
                 aria-describedby={startBlocked.describedBy}
                 onClick={() => void submitReservationStart()}>{t('op.booking.start.submit')}</button>
             </div>

@@ -1096,6 +1096,12 @@ export const OfflineJournalRejectionNames = {
   NotAllowed: 'offline_not_allowed',
   /** Открыть смену без связи нельзя: в филиале уже открыта другая. */
   ShiftAlreadyOpen: 'offline_shift_already_open',
+  /**
+   * Запись несколько раз подряд столкнулась с параллельной записью сервера (место занято, номер чека
+   * взят) и не легла. Окончательный отказ: запись хранится у сервера целиком, владелец её видит, а
+   * остальные записи журнала не ждут.
+   */
+  Conflict: 'offline_conflict',
 } as const;
 export type OfflineJournalRejectionName = (typeof OfflineJournalRejectionNames)[keyof typeof OfflineJournalRejectionNames];
 
@@ -4298,11 +4304,19 @@ export interface CreateConsoleSeatRequest {
   displayName: string;
 }
 
-/** Контракт: Payments/DcTopUpDtos.cs */
+/**
+ * <param name="IdempotencyKey">
+ * Ключ попытки. Повтор после оборванного ответа с тем же ключом отдаёт уже созданную заявку, а не
+ * заводит вторую. Пусто — старый клиент: защиты от повтора нет, но и отказа тоже.
+ * </param>
+ *
+ * Контракт: Payments/DcTopUpDtos.cs
+ */
 export interface CreateDcTopUpRequest {
   playerAccountId: Guid;
   amountMinorUnits: number;
   currencyCode: string | null;
+  idempotencyKey?: string | null;
 }
 
 /**

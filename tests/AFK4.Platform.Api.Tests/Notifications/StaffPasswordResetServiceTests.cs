@@ -96,6 +96,65 @@ public sealed class StaffPasswordResetServiceTests
         Assert.Empty(notifications.SentNow);
     }
 
+    // Логин уникален только внутри клуба, а запрос приходит без клуба: сброс не должен уйти
+    // случайному из нескольких «admin» разных клубов и не должен трогать заблокированную учётку.
+    [Fact]
+    public async Task RequestReset_SameLoginInTwoClubs_ResetsNobody()
+    {
+        await using var db = CreateDb();
+        await SeedStaffAsync(db, userName: "admin");
+        var otherClub = new StaffUserEntity
+        {
+            StaffUserId = Guid.NewGuid(),
+            OrganizationId = Guid.NewGuid(),
+            UserName = "admin",
+            NormalizedUserName = "ADMIN",
+            DisplayName = "Other Admin",
+            Email = "other@club.example",
+            PasswordHash = "x",
+            IsActive = true,
+        };
+        db.StaffUsers.Add(otherClub);
+        await db.SaveChangesAsync();
+        var (service, notifications, _) = CreateService(db);
+
+        await service.RequestResetAsync("admin", CancellationToken.None);
+
+        Assert.Empty(notifications.SentNow);
+        Assert.Equal(0, await db.PasswordResetTokens.CountAsync());
+    }
+
+    [Fact]
+    public async Task RequestReset_BlockedAccount_DoesNotSend()
+    {
+        await using var db = CreateDb();
+        var staffUserId = await SeedStaffAsync(db);
+        (await db.StaffUsers.SingleAsync(user => user.StaffUserId == staffUserId)).IsActive = false;
+        await db.SaveChangesAsync();
+        var (service, notifications, _) = CreateService(db);
+
+        await service.RequestResetAsync("owner", CancellationToken.None);
+        await service.RequestResetAsync("owner@club.example", CancellationToken.None);
+
+        Assert.Empty(notifications.SentNow);
+    }
+
+    [Fact]
+    public async Task Reset_CodeCannotBeUsedTwice()
+    {
+        await using var db = CreateDb();
+        await SeedStaffAsync(db);
+        var (service, notifications, _) = CreateService(db);
+        await service.RequestResetAsync("owner", CancellationToken.None);
+        var code = notifications.SentNow.Single().Tokens["code"];
+
+        var first = await service.ResetAsync("owner", code, "400300", CancellationToken.None);
+        var second = await service.ResetAsync("owner", code, "500400", CancellationToken.None);
+
+        Assert.Equal(ResetPasswordByEmailStatus.Success, first.Status);
+        Assert.NotEqual(ResetPasswordByEmailStatus.Success, second.Status);
+    }
+
     [Fact]
     public async Task RequestReset_UserWithoutEmail_DoesNotSend()
     {

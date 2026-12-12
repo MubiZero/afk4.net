@@ -117,8 +117,8 @@ class _PackagesScreenState extends State<PackagesScreen> {
         packageDefinitionId: offer.packageDefinitionId,
         idempotencyKey: _attempt.forSubject(offer.packageDefinitionId),
       );
-      if (!mounted) return;
       _attempt.done();
+      if (!mounted) return;
       unawaited(HapticFeedback.lightImpact());
       setState(() {
         _buyingId = null;
@@ -127,6 +127,8 @@ class _PackagesScreenState extends State<PackagesScreen> {
       showToast(context, l.customerPackagesBought(offer.name));
       await _load();
     } on PlayerApiException catch (error) {
+      // Решённый отказ (4xx) закрывает попытку; неизвестный исход (сеть, 5xx, 429) держит ключ.
+      if (!error.isOutcomeUnknown) _attempt.done();
       if (!mounted) return;
       setState(() {
         _buyingId = null;

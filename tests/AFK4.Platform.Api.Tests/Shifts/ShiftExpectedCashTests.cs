@@ -77,6 +77,36 @@ public sealed class ShiftExpectedCashTests
         Assert.Equal(1_000 + 2_250 + 400, cash.Expected);
     }
 
+    // Аудит 12.2026: закрытие смены и отчёт кассовых операций считали наличные по-разному. Возврат
+    // пополнения отчёт видел, закрытие нет; правку долга оба засчитывали как движение наличных.
+    [Fact]
+    public void RefundOfATopUp_TakesCashOutOfTheDrawer_ButADebtCorrectionAndASessionRefundDoNot()
+    {
+        var shift = new ShiftEntity { ShiftId = ShiftId, CurrencyCode = "TJS", StartingCashMinorUnits = 10_000 };
+
+        var cash = ShiftExpectedCash.Compute(
+            shift,
+            [],
+            [],
+            [
+                Ledger(LedgerEntryTypeNames.TopUp, 5_000),
+                // Возврат наличного пополнения: ящик отдал деньги.
+                Ledger(LedgerEntryTypeNames.Refund, -2_000),
+                // Возврат за игру сессии уходит на баланс игрока, ящик не трогает.
+                new LedgerEntryEntity
+                {
+                    ShiftId = ShiftId, SessionId = Guid.NewGuid(), EntryType = LedgerEntryTypeNames.Refund,
+                    AccountType = LedgerAccountTypeNames.Wallet, CurrencyCode = "TJS", AmountMinorUnits = 700
+                },
+                // Правка долга меняет долг, а не наличные.
+                Ledger(LedgerEntryTypeNames.ManualCorrection, 900, accountType: LedgerAccountTypeNames.Debt),
+                Ledger(LedgerEntryTypeNames.ManualCorrection, 300, accountType: LedgerAccountTypeNames.Wallet),
+            ]);
+
+        Assert.Equal(5_000 - 2_000 + 300, cash.BillingCash);
+        Assert.Equal(10_000 + 3_300, cash.Expected);
+    }
+
     private static CashMovementEntity Movement(string type, long amount) =>
         new() { ShiftId = ShiftId, MovementType = type, CurrencyCode = "TJS", AmountMinorUnits = amount };
 
@@ -90,6 +120,11 @@ public sealed class ShiftExpectedCashTests
             AmountMinorUnits = amount
         };
 
-    private static LedgerEntryEntity Ledger(string type, long amount, string currencyCode = "TJS") =>
-        new() { ShiftId = ShiftId, EntryType = type, CurrencyCode = currencyCode, AmountMinorUnits = amount };
+    private static LedgerEntryEntity Ledger(
+        string type, long amount, string currencyCode = "TJS", string? accountType = null) =>
+        new()
+        {
+            ShiftId = ShiftId, EntryType = type, CurrencyCode = currencyCode, AmountMinorUnits = amount,
+            AccountType = accountType ?? LedgerAccountTypeNames.Wallet
+        };
 }

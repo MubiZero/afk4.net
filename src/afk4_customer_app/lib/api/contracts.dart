@@ -915,6 +915,10 @@ abstract final class OfflineJournalRejectionNames {
   static const String notAllowed = 'offline_not_allowed';
   /// Открыть смену без связи нельзя: в филиале уже открыта другая.
   static const String shiftAlreadyOpen = 'offline_shift_already_open';
+  /// Запись несколько раз подряд столкнулась с параллельной записью сервера (место занято, номер чека
+  /// взят) и не легла. Окончательный отказ: запись хранится у сервера целиком, владелец её видит, а
+  /// остальные записи журнала не ждут.
+  static const String conflict = 'offline_conflict';
 }
 
 /// Словарь: Sessions/OfflineJournalContracts.cs
@@ -5676,28 +5680,37 @@ class CreateConsoleSeatRequest {
       };
 }
 
+/// <param name="IdempotencyKey">
+/// Ключ попытки. Повтор после оборванного ответа с тем же ключом отдаёт уже созданную заявку, а не
+/// заводит вторую. Пусто — старый клиент: защиты от повтора нет, но и отказа тоже.
+/// </param>
+///
 /// Контракт: Payments/DcTopUpDtos.cs
 class CreateDcTopUpRequest {
   const CreateDcTopUpRequest({
     required this.playerAccountId,
     required this.amountMinorUnits,
     this.currencyCode,
+    this.idempotencyKey,
   });
 
   final String playerAccountId;
   final int amountMinorUnits;
   final String? currencyCode;
+  final String? idempotencyKey;
 
   factory CreateDcTopUpRequest.fromJson(Map<String, dynamic> json) => CreateDcTopUpRequest(
         playerAccountId: json['playerAccountId'] as String,
         amountMinorUnits: (json['amountMinorUnits'] as num).toInt(),
         currencyCode: json['currencyCode'] == null ? null : json['currencyCode'] as String,
+        idempotencyKey: json['idempotencyKey'] == null ? null : json['idempotencyKey'] as String,
       );
 
   Map<String, dynamic> toJson() => {
         'playerAccountId': playerAccountId,
         'amountMinorUnits': amountMinorUnits,
         'currencyCode': currencyCode,
+        'idempotencyKey': idempotencyKey,
       };
 }
 
