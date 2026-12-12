@@ -251,7 +251,11 @@ func main() {
 	if _, err := os.Stat("templates"); err != nil {
 		root = "site"
 	}
-	dist := filepath.Join(root, "dist")
+	build(root, filepath.Join(root, "dist"))
+}
+
+// build собирает сайт в dist; root — каталог site, откуда берутся токены и бренд родительского репозитория.
+func build(root, dist string) {
 	must(os.RemoveAll(dist))
 
 	links := load[Links]("content/links.json")
