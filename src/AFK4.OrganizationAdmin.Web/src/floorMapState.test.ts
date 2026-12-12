@@ -165,20 +165,25 @@ describe('floor-map state', () => {
 
   // Аудит #4: сбой последней команды на ПК, который на связи, — своё состояние, не «нет связи».
   // Раньше оба сводились к тону offline, и посадка гостя гасла с ложной причиной «нет сети».
+  // Сервер состояния «Failed» у места не присылает (SeatStateNames его не знает): упавшую команду
+  // он называет в lastFailedCommandType, и фикстуры говорят так же, а не придуманным состоянием.
   it('maps a failed command on an online PC to its own "failed" tone, distinct from «нет связи»', () => {
+    const failedFree: Partial<FloorMapDto['seats'][number]> = { state: 'Free', isDeviceOnline: true, lastFailedCommandType: 'reboot' };
     const state = mapFloorMapDtoToState({
       branchId,
       branchName: 'Demo Branch',
       zones: [],
-      seats: [createSeat({ state: 'Failed' as unknown as FloorMapDto['seats'][number]['state'], isDeviceOnline: true })]
+      seats: [createSeat(failedFree)]
     }, t);
 
     expect(state.seats[0]).toMatchObject({
       tone: 'failed',
       stateLabel: 'Сбой команды',
-      remaining: 'Сбой команды'
+      remaining: 'Сбой команды',
+      // Подпись команды для оператора говорит про сбой, а не «Проверка оплаты».
+      command: 'Command failed'
     });
-    expect(isSeatReadyForGuest(createSeat({ state: 'Failed' as unknown as FloorMapDto['seats'][number]['state'], isDeviceOnline: true }))).toBe(true);
+    expect(isSeatReadyForGuest(createSeat(failedFree))).toBe(true);
   });
 
   // Сервер состояние «Failed» места не присылает — он называет упавшую команду. Свободный ПК на
@@ -210,7 +215,7 @@ describe('floor-map state', () => {
       branchId,
       branchName: 'Demo Branch',
       zones: [],
-      seats: [createSeat({ state: 'Failed' as unknown as FloorMapDto['seats'][number]['state'], isDeviceOnline: false })]
+      seats: [createSeat({ state: 'Free', isDeviceOnline: false, lastFailedCommandType: 'reboot' })]
     }, t);
 
     expect(state.seats[0].tone).toBe('offline');

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { PosSaleStateNames } from '@afk4/contracts';
 import { useI18n } from '@afk4/i18n';
 import { useLoadable } from '@afk4/ui/react';
 import { ArrowRightLeft, Ban, ReceiptText, Undo2 } from 'lucide-react';
@@ -108,7 +109,10 @@ export function CashReceiptsLedger({
     && hasPermission(session, permissionNames.refundPosSale);
   // Отмена вынимает деньги из смены. Широкое право отменяет что угодно; кассир — только свой
   // только что пробитый чек, и ровно это правило зеркалит selfVoid.ts (решает всё равно сервер).
-  const saleIsVoidable = selectedId.length > 0 && ['sale', 'paid'].includes(saleState);
+  // Сервер (EfPosService.VoidSaleAsync) отменяет только черновик и чек, ждущий оплаты. Оплаченный
+  // чек отменить нельзя: по нему возврат (canRefund выше).
+  const saleIsVoidable = selectedId.length > 0
+    && (saleState === PosSaleStateNames.Draft || saleState === PosSaleStateNames.PendingPayment);
   const canVoidAny = backend !== null && saleIsVoidable && hasPermission(session, permissionNames.voidPosSale);
   const canSelfVoid = backend !== null
     && saleIsVoidable

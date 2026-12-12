@@ -103,7 +103,9 @@ describe('BackendBookingWorkspace · куда перенести бронь', ()
       if (url.pathname.endsWith('/reservations') && init?.method === 'GET') return json({ reservations: [reservation], limit: 40 });
       if (url.pathname.endsWith('/sessions')) return json({ sessions: [], limit: 40 });
       if (url.pathname.endsWith('/reservations/free-seats')) {
-        freeSeatQueries.push(url.searchParams);
+        // Запрос из соседнего теста мог догнать этот: у чужой брони другое окно. Считаем только
+        // запросы про бронь, которую проверяет этот тест.
+        if (url.searchParams.get('excludeReservationId') === 'reservation-move') freeSeatQueries.push(url.searchParams);
         return json({
           startsAtUtc: url.searchParams.get('startsAtUtc'),
           endsAtUtc: url.searchParams.get('endsAtUtc'),
