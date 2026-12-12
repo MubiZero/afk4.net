@@ -78,37 +78,6 @@ public sealed class PasswordHashingStaffCredentialService(
         return StaffSignInOutcome.Success(await tokenService.IssueAsync(user, cancellationToken));
     }
 
-    public async Task<StaffSignInOutcome> SignInByOrganizationKeyAsync(
-        StaffSignInByOrganizationKeyRequest request,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(request.OrganizationKey) ||
-            string.IsNullOrWhiteSpace(request.UserName) ||
-            string.IsNullOrWhiteSpace(request.Password))
-        {
-            return StaffSignInOutcome.Rejected;
-        }
-
-        var organizationKey = SlugValidator.Normalize(request.OrganizationKey);
-        if (Guid.TryParse(organizationKey, out _) ||
-            SlugValidator.Validate(organizationKey, nameof(request.OrganizationKey)) is not null)
-        {
-            return StaffSignInOutcome.Rejected;
-        }
-
-        var organizationId = await dbContext.Organizations
-            .AsNoTracking()
-            .Where(candidate => candidate.Slug == organizationKey)
-            .Select(candidate => (Guid?)candidate.OrganizationId)
-            .SingleOrDefaultAsync(cancellationToken);
-
-        return organizationId is null
-            ? StaffSignInOutcome.Rejected
-            : await SignInAsync(
-                new StaffSignInRequest(organizationId.Value, request.UserName, request.Password),
-                cancellationToken);
-    }
-
     /// <param name="organizationId">
     /// Организация, в которой искать учётную запись, или <c>null</c> — «искать по всей сети».
     /// Второе нужно мастеру установки: он входит до того, как организация известна, и именно

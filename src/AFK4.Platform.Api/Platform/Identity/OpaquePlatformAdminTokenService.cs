@@ -111,11 +111,12 @@ public sealed class OpaquePlatformAdminTokenService(
             : await CreateContextAsync(user, cancellationToken);
     }
 
-    public async Task<bool> RevokeAsync(PlatformAdminSignOutRequest request, CancellationToken cancellationToken)
+    /// <returns>Администратор, чей refresh отозван; null, если такого живого refresh нет.</returns>
+    public async Task<Guid?> RevokeAsync(PlatformAdminSignOutRequest request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.RefreshToken))
         {
-            return false;
+            return null;
         }
 
         var now = timeProvider.GetUtcNow();
@@ -126,7 +127,7 @@ public sealed class OpaquePlatformAdminTokenService(
 
         if (refreshToken is null)
         {
-            return false;
+            return null;
         }
 
         refreshToken.RevokedAtUtc = now;
@@ -145,7 +146,7 @@ public sealed class OpaquePlatformAdminTokenService(
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        return true;
+        return refreshToken.PlatformAdminUserId;
     }
 
     private async Task<PlatformAdminSignInResponse> IssueTokenPairAsync(

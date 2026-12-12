@@ -6,6 +6,10 @@ public sealed class InMemoryInstallRequestThrottle(TimeProvider timeProvider)
 {
     private static readonly TimeSpan Window = TimeSpan.FromSeconds(60);
     private readonly ConcurrentDictionary<string, RequestWindow> windows = new(StringComparer.Ordinal);
+    private long lastSweepTicks;
+
+    /// <summary>Сколько адресов сейчас на учёте; нужен тесту, что истёкшие окна не копятся.</summary>
+    internal int TrackedWindowCount => windows.Count;
 
     public async Task<InstallRequestThrottleDecision> ApplyAsync(string sourceIp, CancellationToken cancellationToken)
     {
@@ -15,6 +19,7 @@ public sealed class InMemoryInstallRequestThrottle(TimeProvider timeProvider)
         }
 
         var now = timeProvider.GetUtcNow();
+        SweepExpiredWindows(now);
         var window = windows.AddOrUpdate(
             sourceIp,
             _ => new RequestWindow(now, Count: 1),
@@ -47,6 +52,29 @@ public sealed class InMemoryInstallRequestThrottle(TimeProvider timeProvider)
         }
 
         return InstallRequestThrottleDecision.Allowed(delay);
+    }
+
+    /// <summary>
+    /// Окна истёкших адресов раньше не удалялись никогда: каждый новый адрес оставлял запись
+    /// навсегда. Раз в окно проходим по словарю и убираем те, что уже не считаются.
+    /// </summary>
+    private void SweepExpiredWindows(DateTimeOffset now)
+    {
+        var last = Interlocked.Read(ref lastSweepTicks);
+        if (now.UtcTicks - last < Window.Ticks
+            || Interlocked.CompareExchange(ref lastSweepTicks, now.UtcTicks, last) != last)
+        {
+            return;
+        }
+
+        foreach (var (sourceIp, window) in windows)
+        {
+            if (now - window.StartedAtUtc >= Window)
+            {
+                // Только если запись не успели обновить: пара ключ-значение, а не один ключ.
+                windows.TryRemove(new KeyValuePair<string, RequestWindow>(sourceIp, window));
+            }
+        }
     }
 
     private sealed record RequestWindow(DateTimeOffset StartedAtUtc, int Count);
