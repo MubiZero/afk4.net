@@ -915,6 +915,10 @@ abstract final class OfflineJournalRejectionNames {
   static const String notAllowed = 'offline_not_allowed';
   /// Открыть смену без связи нельзя: в филиале уже открыта другая.
   static const String shiftAlreadyOpen = 'offline_shift_already_open';
+  /// Запись несколько раз подряд столкнулась с параллельной записью сервера (место занято, номер чека
+  /// взят) и не легла. Окончательный отказ: запись хранится у сервера целиком, владелец её видит, а
+  /// остальные записи журнала не ждут.
+  static const String conflict = 'offline_conflict';
 }
 
 /// Словарь: Sessions/OfflineJournalContracts.cs
