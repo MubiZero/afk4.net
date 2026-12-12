@@ -5676,28 +5676,37 @@ class CreateConsoleSeatRequest {
       };
 }
 
+/// <param name="IdempotencyKey">
+/// Ключ попытки. Повтор после оборванного ответа с тем же ключом отдаёт уже созданную заявку, а не
+/// заводит вторую. Пусто — старый клиент: защиты от повтора нет, но и отказа тоже.
+/// </param>
+///
 /// Контракт: Payments/DcTopUpDtos.cs
 class CreateDcTopUpRequest {
   const CreateDcTopUpRequest({
     required this.playerAccountId,
     required this.amountMinorUnits,
     this.currencyCode,
+    this.idempotencyKey,
   });
 
   final String playerAccountId;
   final int amountMinorUnits;
   final String? currencyCode;
+  final String? idempotencyKey;
 
   factory CreateDcTopUpRequest.fromJson(Map<String, dynamic> json) => CreateDcTopUpRequest(
         playerAccountId: json['playerAccountId'] as String,
         amountMinorUnits: (json['amountMinorUnits'] as num).toInt(),
         currencyCode: json['currencyCode'] == null ? null : json['currencyCode'] as String,
+        idempotencyKey: json['idempotencyKey'] == null ? null : json['idempotencyKey'] as String,
       );
 
   Map<String, dynamic> toJson() => {
         'playerAccountId': playerAccountId,
         'amountMinorUnits': amountMinorUnits,
         'currencyCode': currencyCode,
+        'idempotencyKey': idempotencyKey,
       };
 }
 

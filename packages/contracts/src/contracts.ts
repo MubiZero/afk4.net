@@ -4298,11 +4298,19 @@ export interface CreateConsoleSeatRequest {
   displayName: string;
 }
 
-/** Контракт: Payments/DcTopUpDtos.cs */
+/**
+ * <param name="IdempotencyKey">
+ * Ключ попытки. Повтор после оборванного ответа с тем же ключом отдаёт уже созданную заявку, а не
+ * заводит вторую. Пусто — старый клиент: защиты от повтора нет, но и отказа тоже.
+ * </param>
+ *
+ * Контракт: Payments/DcTopUpDtos.cs
+ */
 export interface CreateDcTopUpRequest {
   playerAccountId: Guid;
   amountMinorUnits: number;
   currencyCode: string | null;
+  idempotencyKey?: string | null;
 }
 
 /**
