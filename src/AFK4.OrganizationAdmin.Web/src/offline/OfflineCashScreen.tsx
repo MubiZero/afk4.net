@@ -171,7 +171,9 @@ function OfflineShift({ desk }: { desk: OfflineDesk }) {
       <h2>{t('op.offline.cash.shift')}</h2>
       {!isOpen && <p className="offline-seat-hint">{t('op.offline.cash.noShift')}</p>}
       {!allowed ? (
-        <p className="offline-seat-hint">{t(isOpen ? 'op.offline.cash.cannotClose' : 'op.offline.cash.cannotOpen')}</p>
+        <p className="offline-seat-hint">
+          {t(isOpen ? 'op.offline.cash.cannotClose' : desk.unavailableReason === 'no-cache' ? 'op.offline.reason.noCurrency' : 'op.offline.cash.cannotOpen')}
+        </p>
       ) : (
         <>
           {isOpen && <p className="offline-seat-hint">{t('op.offline.cash.blindHint')}</p>}

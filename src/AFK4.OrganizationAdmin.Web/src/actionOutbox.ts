@@ -12,6 +12,8 @@ export type OperatorCommandType = 'lock' | 'unlock';
 
 export interface OperatorActionOutboxEntry {
   idempotencyKey: string;
+  /** Филиал, где поставили команду. Очередь общая на все филиалы ПК: без него загрузка карты другого филиала стирала бы чужие команды. */
+  branchId?: string;
   deviceId: string;
   seatId: string;
   seatName: string;
@@ -45,6 +47,11 @@ export function loadActionOutbox(): OperatorActionOutboxEntry[] {
     removeItem(storageKey);
     return [];
   }
+}
+
+/** Команды очереди для филиала. Записи без филиала (поставлены до его появления в записи) отдаются любому. */
+export function outboxForBranch(branchId: string): OperatorActionOutboxEntry[] {
+  return loadActionOutbox().filter((entry) => !entry.branchId || entry.branchId === branchId);
 }
 
 export function enqueueAction(entry: OperatorActionOutboxEntry): void {

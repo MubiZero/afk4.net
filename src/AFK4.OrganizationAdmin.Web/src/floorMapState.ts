@@ -331,6 +331,19 @@ function applyDeviceStatusToSeat(seat: SeatSummary, status: DeviceStatusChangedD
   };
 }
 
+/**
+ * Держит ли место онлайн-сессия. Время вышло по таймеру, а сервер сессию ещё не закрыл (связи нет, карта на
+ * снимке): место не занято, и офлайн-посадка на нём возможна. Пауза и счёт без конца место держат.
+ */
+export function isHeldByOnlineSession(
+  seat: Pick<SeatSummary, 'activeSessionId' | 'sessionState' | 'remainingSeconds' | 'remainingDeadlineMs'>
+): boolean {
+  if (!seat.activeSessionId) return false;
+  if (seat.sessionState === 'Paused') return true;
+  if (seat.remainingDeadlineMs === null || seat.remainingDeadlineMs === undefined) return true;
+  return seat.remainingSeconds === null || seat.remainingSeconds === undefined || seat.remainingSeconds > 0;
+}
+
 export function refreshSeatRemaining(seat: SeatSummary, t: TFn, nowMs: number): SeatSummary {
   // На паузе сервер держит остаток замершим — и карта не должна тикать его вниз между снимками.
   if (!seat.hasActiveSession || seat.sessionState === 'Paused' || seat.remainingDeadlineMs === null || seat.remainingDeadlineMs === undefined) {

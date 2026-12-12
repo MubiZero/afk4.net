@@ -50,6 +50,16 @@ public sealed class OfflineDeskKey : IDisposable
             }
         }
 
+        return Create(path);
+    }
+
+    /// <summary>
+    /// Новый ключ вместо прежнего: прежний файл перезаписывается. Нужен, когда сервер отозвал ключ этого ПК
+    /// (украден или заменён): без нового ПК стойки навсегда терял бы офлайн-аренды. Старый ключ остаётся
+    /// отозванным на сервере, агенты ему больше не верят.
+    /// </summary>
+    public static OfflineDeskKey Create(string path)
+    {
         var created = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var keyId = "desk-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(6)).ToLowerInvariant();
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

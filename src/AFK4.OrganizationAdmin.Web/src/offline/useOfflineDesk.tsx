@@ -5,17 +5,21 @@ import { usePolling } from '@afk4/ui/react';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { SeatSummary } from '../operatorData';
 import { createAuthenticatedOperatorClients, tariffPriceForMinutes } from '../operatorHelpers';
+import { HostBridgeRequestError } from '@afk4/host-bridge';
+import { PlatformApiError } from '../platformApi';
 import { offlineDeskClient, type OfflineDeskClient } from './offlineDeskClient';
 import { OfflineSeatRefusedError } from './offlineFailure';
 import { readCategoryDirectory } from '../posCategoryDirectory';
 import { readOfflineDeskCache, writeOfflineDeskCache, type OfflineDeskCache, type OfflineProduct } from './offlineCache';
 import { useToast } from '@afk4/ui/react';
 import {
+  chunkJournal,
   currentOfflineShift,
   extensionPrice,
   NO_SESSION,
   foldOfflineSessions,
   liveOfflineSessionsBySeat,
+  splitJournalForUpload,
   tariffAppliesAt,
   type OfflineJournalRecord,
   type OfflineSaleLine,
@@ -24,6 +28,10 @@ import {
 
 /** Сколько живёт аренда «конец сессии»: ПК запирается сразу, срок лишь ограничивает её силу. */
 const END_LEASE_MS = 5 * 60_000;
+/** Ключ этого ПК отозван на сервере (OfflineLeaseKeyErrorCodeNames.Revoked): нужен новый. */
+const KEY_REVOKED_CODE = 'offline_key_revoked';
+/** Сервер отказал записи: у досылающего нет права. Запись остаётся в журнале для менеджера. */
+const NOT_ALLOWED_CODE = 'offline_not_allowed';
 /** Как часто, пока связь есть, обновлять тарифы и смену в кэше. */
 const CACHE_REFRESH_MS = 5 * 60_000;
 
@@ -66,6 +74,34 @@ export interface OfflineCashPermissions {
 }
 
 const NO_CASH_PERMISSIONS: OfflineCashPermissions = { sell: false, openShift: false, closeShift: false, closeOwnShift: false };
+
+/**
+ * Команда не дошла до ПК или ПК её отказал: он остался как был. Всё остальное (хост не дождался ответа,
+ * оборвалась связь посреди) значит «неизвестно»: агент мог уже выполнить команду.
+ */
+function commandNotApplied(failure: unknown): boolean {
+  return failure instanceof OfflineSeatRefusedError
+    || (failure instanceof HostBridgeRequestError && failure.code === 'offline_pc_unreachable');
+}
+
+/**
+ * Зарегистрировать ключ этого ПК на сервере. Управляющий отозвал ключ: сервер больше его не примет, а без
+ * нового стойка осталась бы без офлайн-аренд навсегда, потому что локальный файл ключа сам не меняется. Тогда
+ * выпускаем новый ключ и регистрируем его.
+ */
+export async function registerDeskKey(
+  client: Pick<OfflineDeskClient, 'key' | 'rotateKey'>,
+  register: (request: { keyId: string; publicKeyPem: string }) => Promise<unknown>
+): Promise<void> {
+  let key = await client.key();
+  try {
+    await register({ keyId: key.keyId, publicKeyPem: key.publicKeyPem });
+  } catch (failure) {
+    if (!(failure instanceof PlatformApiError) || failure.code !== KEY_REVOKED_CODE) throw failure;
+    key = await client.rotateKey();
+    await register({ keyId: key.keyId, publicKeyPem: key.publicKeyPem });
+  }
+}
 
 const OfflineDeskContext = createContext<OfflineDesk | null>(null);
 
@@ -118,11 +154,13 @@ export function useOfflineDesk({
   const reload = useCallback(async () => {
     if (!hostAvailable) return;
     try {
-      setRecords(await client.read());
+      // Журнал на диске один на все филиалы этого ПК; записи без филиала (старые) считаем этого.
+      const all = await client.read();
+      setRecords(all.filter((record) => !record.branchId || record.branchId === branchId));
     } catch {
       // Журнал не прочитать — офлайн-сессий на карте не покажем, но и денег не потеряем: они на диске.
     }
-  }, [client, hostAvailable]);
+  }, [branchId, client, hostAvailable]);
 
   useEffect(() => { void reload(); }, [reload]);
   useEffect(() => { setCache(branchId ? readOfflineDeskCache(branchId) : null); }, [branchId]);
@@ -167,8 +205,7 @@ export function useOfflineDesk({
 
       if (registeredFor.current !== branchId) {
         try {
-          const key = await client.key();
-          await clients.offlineDesk.registerKey(branchId, { keyId: key.keyId, publicKeyPem: key.publicKeyPem });
+          await registerDeskKey(client, (request) => clients.offlineDesk.registerKey(branchId, request));
           registeredFor.current = branchId;
         } catch {
           // Повторим со следующим обновлением.
@@ -182,37 +219,66 @@ export function useOfflineDesk({
 
   usePolling(() => refreshCache.current?.(), CACHE_REFRESH_MS);
 
-  // Связь вернулась — журнал на сервер. Убираем из журнала только то, на что пришёл окончательный ответ.
+  // Связь вернулась — журнал на сервер порциями не больше потолка сервера. Убираем из журнала только то, на что
+  // пришёл окончательный ответ; отказ «нет права» окончательным не считаем: запись остаётся менеджеру.
+  const staffUserId = backend?.session.staffUserId ?? null;
+  // Записи, которые сервер отказал для этого сотрудника: повторять их досылку бессмысленно, пока не придёт другой.
+  const refusedIds = useRef<{ staffUserId: string | null; ids: Set<string> }>({ staffUserId: null, ids: new Set() });
+  const { sell: canSellRight, openShift: openShiftRight, closeShift: closeShiftRight, closeOwnShift: closeOwnShiftRight } = cash;
   useEffect(() => {
     if (!hostAvailable || isOffline || !clients || !branchId || records.length === 0 || syncing.current) return;
+    if (refusedIds.current.staffUserId !== staffUserId) refusedIds.current = { staffUserId, ids: new Set() };
+    const { send, held } = splitJournalForUpload(
+      records,
+      { sell: canSellRight, openShift: openShiftRight, closeShift: closeShiftRight, closeOwnShift: closeOwnShiftRight },
+      refusedIds.current.ids
+    );
+    if (send.length === 0) return;
     syncing.current = true;
     void (async () => {
+      let applied = 0;
+      let rejected = 0;
+      let waiting = held.length;
+      let progressed = false;
       try {
-        const response = await clients.offlineDesk.uploadJournal(branchId, { records: records.map(toServerRecord) });
-        await client.acknowledge(response.results.map((result) => result.id));
-        const rejected = response.results.filter((result) => result.status === 'rejected').length;
-        const applied = response.results.length - rejected;
-        if (applied > 0) toast.success(t('op.offline.synced', { count: applied }));
-        if (rejected > 0) toast.error(t('op.offline.syncRejected', { count: rejected }));
-        if (applied > 0) setSyncedCount((value) => value + 1);
-        await reload();
-        setCacheNonce((value) => value + 1);
+        for (const chunk of chunkJournal(send)) {
+          const response = await clients.offlineDesk.uploadJournal(branchId, { records: chunk.map(toServerRecord) });
+          const refused = response.results.filter((result) => result.status === 'rejected' && result.code === NOT_ALLOWED_CODE);
+          for (const result of refused) refusedIds.current.ids.add(result.id);
+          const final = response.results.filter((result) => !refused.includes(result));
+          await client.acknowledge(final.map((result) => result.id));
+          rejected += final.filter((result) => result.status === 'rejected').length;
+          applied += final.length - final.filter((result) => result.status === 'rejected').length;
+          waiting += refused.length;
+          progressed = true;
+        }
       } catch {
         // Не дошло — журнал на месте, попробуем со следующим изменением.
       } finally {
+        if (applied > 0) toast.success(t('op.offline.synced', { count: applied }));
+        if (rejected > 0) toast.error(t('op.offline.syncRejected', { count: rejected }));
+        if (waiting > 0) toast.error(t('op.offline.syncNotAllowed', { count: waiting }));
+        if (applied > 0) setSyncedCount((value) => value + 1);
         syncing.current = false;
       }
+      // Перечитываем журнал и кэш только если что-то ушло: иначе сбой сети крутил бы досылку по кругу.
+      if (progressed) {
+        await reload();
+        setCacheNonce((value) => value + 1);
+      }
     })();
-  }, [branchId, client, clients, hostAvailable, isOffline, records, reload, t, toast]);
+  }, [branchId, canSellRight, client, clients, closeOwnShiftRight, closeShiftRight, hostAvailable, isOffline, openShiftRight, records, reload, staffUserId, t, toast]);
 
   const tariffs = cache?.tariffs ?? [];
-  const staffUserId = backend?.session.staffUserId ?? null;
   const shift = useMemo(
     () => currentOfflineShift({ shiftId: cache?.shiftId ?? null, shiftOpenedByStaffUserId: cache?.shiftOpenedByStaffUserId }, records, staffUserId),
     [cache, records, staffUserId]
   );
   const shiftId = shift.shiftId;
-  const currencyCode = cache?.currencyCode ?? tariffs[0]?.currencyCode ?? 'TJS';
+  // Валюта смены известна только из кэша (смена или тарифы). Без него 'TJS' по умолчанию открыл бы смену в
+  // валюте, которой в этом клубе может не быть, и сервер отказал бы ей вместе со всеми деньгами.
+  const knownCurrency = cache?.currencyCode ?? tariffs[0]?.currencyCode ?? null;
+  const currencyCode = knownCurrency ?? 'TJS';
   const sessions = useMemo(() => foldOfflineSessions(records, tariffs), [records, tariffs]);
   const sessionsBySeat = liveOfflineSessionsBySeat(sessions, Date.now());
   const tariffsNow = useMemo(() => tariffs.filter((tariff) => tariffAppliesAt(tariff, new Date())), [tariffs]);
@@ -231,8 +297,19 @@ export function useOfflineDesk({
   }, [client]);
 
   const append = useCallback(async (record: OfflineJournalRecord) => {
-    await client.append(record);
-    setRecords((current) => [...current, record]);
+    const stamped = branchId ? { ...record, branchId } : record;
+    await client.append(stamped);
+    setRecords((current) => [...current, stamped]);
+  }, [branchId, client]);
+
+  /** Убрать запись, которую только что положили: команда ПК не прошла, и записанное не случилось. */
+  const discard = useCallback(async (id: string) => {
+    try {
+      await client.acknowledge([id]);
+    } catch {
+      return;
+    }
+    setRecords((current) => current.filter((record) => record.id !== id));
   }, [client]);
 
   const seatGuest = useCallback(async (seat: SeatSummary, tariff: TariffOptionDto, minutes: number) => {
@@ -244,36 +321,60 @@ export function useOfflineDesk({
       sessionId, organizationId: backend.session.organizationId, branchId: backend.branchId, seatId: seat.id,
       deviceId: seat.deviceId, state: 'Active', sequence: 1, issuedAtUtc: issuedAt.toISOString(), expiresAtUtc: expiresAt.toISOString()
     };
-    await send(seat.deviceNetworkAddress, lease);
+    const lockBack = () => client.sendLease(seat.deviceNetworkAddress!, {
+      ...lease, state: 'Ended', sequence: 2, expiresAtUtc: new Date(Date.now() + END_LEASE_MS).toISOString()
+    });
+    try {
+      await send(seat.deviceNetworkAddress, lease);
+    } catch (failure) {
+      // Хост не дождался ответа, а агент мог уже открыть ПК: без записи о деньгах это бесплатная игра.
+      // Запираем обратно; не вышло и это — ПК, скорее всего, и правда недоступен.
+      if (!commandNotApplied(failure)) {
+        try { await lockBack(); } catch { /* ПК недоступен: кассир увидит ошибку и проверит его. */ }
+      }
+      throw failure;
+    }
     try {
       await append({
         id: crypto.randomUUID(), kind: 'session_started', sessionId, occurredAtUtc: issuedAt.toISOString(), shiftId,
         seatId: seat.id, deviceId: seat.deviceId, deviceAddress: seat.deviceNetworkAddress, tariffRuleVersionId: tariff.tariffRuleVersionId,
         tariffName: tariff.name, minutes, chargeMinorUnits: tariffPriceForMinutes(tariff, minutes), currencyCode: tariff.currencyCode,
+        pricePerHourMinorUnits: tariff.pricePerHourMinorUnits, roundingIncrementMinutes: tariff.roundingIncrementMinutes,
         sequence: 1, leaseExpiresAtUtc: lease.expiresAtUtc
       });
     } catch (error) {
       // ПК открыт, а запись о деньгах не легла — запираем обратно: открытый ПК без записи — бесплатная игра.
-      await send(seat.deviceNetworkAddress, { ...lease, state: 'Ended', sequence: 2, expiresAtUtc: new Date(Date.now() + END_LEASE_MS).toISOString() });
+      await lockBack();
       throw error;
     }
-  }, [append, backend, send, shiftId]);
+  }, [append, backend, client, send, shiftId]);
 
   const extend = useCallback(async (session: OfflineSession, minutes: number) => {
     if (!backend || !shiftId) throw new Error('not-ready');
+    // Тариф со старой записи не нашёлся (журнал до этой версии): цену не знаем, и продление по нулю было бы подарком.
+    if (session.priceUnknown) throw new Error('price-unknown');
     const now = new Date();
     const base = Math.max(Date.parse(session.endsAtUtc), now.getTime());
     const expiresAt = new Date(base + minutes * 60_000).toISOString();
     const sequence = session.sequence + 1;
-    await send(session.deviceAddress, {
-      sessionId: session.sessionId, organizationId: backend.session.organizationId, branchId: backend.branchId, seatId: session.seatId,
-      deviceId: session.deviceId, state: 'Active', sequence, issuedAtUtc: now.toISOString(), expiresAtUtc: expiresAt
-    });
-    await append({
+    // Сначала запись, потом команда ПК. Наоборот, не легшая запись оставляла ПК продлённым бесплатно, а повтор
+    // падал по stale_lease. Журнал не отстаёт от ПК: ПК отказал — запись убираем, ответа не дождались — оставляем
+    // (ПК мог продлиться, и деньги за это время взяты).
+    const record: OfflineJournalRecord = {
       id: crypto.randomUUID(), kind: 'session_extended', sessionId: session.sessionId, occurredAtUtc: now.toISOString(), shiftId,
       minutes, chargeMinorUnits: extensionPrice(session, minutes), currencyCode: session.currencyCode, sequence, leaseExpiresAtUtc: expiresAt
-    });
-  }, [append, backend, send, shiftId]);
+    };
+    await append(record);
+    try {
+      await send(session.deviceAddress, {
+        sessionId: session.sessionId, organizationId: backend.session.organizationId, branchId: backend.branchId, seatId: session.seatId,
+        deviceId: session.deviceId, state: 'Active', sequence, issuedAtUtc: now.toISOString(), expiresAtUtc: expiresAt
+      });
+    } catch (failure) {
+      if (commandNotApplied(failure)) await discard(record.id);
+      throw failure;
+    }
+  }, [append, backend, discard, send, shiftId]);
 
   const end = useCallback(async (session: OfflineSession) => {
     if (!backend || !shiftId) throw new Error('not-ready');
@@ -308,11 +409,12 @@ export function useOfflineDesk({
 
   const openShift = useCallback(async (startingCashMinorUnits: number, note: string) => {
     if (shiftId) throw new Error('shift-open');
+    if (knownCurrency === null) throw new Error('not-ready');
     await append({
       id: crypto.randomUUID(), kind: 'shift_opened', sessionId: NO_SESSION, occurredAtUtc: new Date().toISOString(),
-      shiftId: crypto.randomUUID(), currencyCode, cashMinorUnits: startingCashMinorUnits, note
+      shiftId: crypto.randomUUID(), currencyCode: knownCurrency, cashMinorUnits: startingCashMinorUnits, note
     });
-  }, [append, currencyCode, shiftId]);
+  }, [append, knownCurrency, shiftId]);
 
   return {
     ready: unavailableReason === null,
@@ -333,7 +435,7 @@ export function useOfflineDesk({
     currencyCode,
     canSell: hostAvailable && cash.sell,
     canCloseShift: hostAvailable && (cash.closeShift || (cash.closeOwnShift && shift.openedByMe)),
-    canOpenShift: hostAvailable && cash.openShift,
+    canOpenShift: hostAvailable && cash.openShift && knownCurrency !== null,
     sell,
     closeShift,
     openShift

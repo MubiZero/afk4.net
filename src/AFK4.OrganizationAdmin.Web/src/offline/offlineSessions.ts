@@ -27,6 +27,14 @@ export interface OfflineJournalRecord {
   deviceAddress?: string;
   tariffRuleVersionId?: string;
   tariffName?: string;
+  /**
+   * Цена часа и шаг округления тарифа на момент посадки. Продление считается по ним, а не по текущему кэшу
+   * тарифов: тариф мог обновиться или пропасть, и продление стоило бы ноль.
+   */
+  pricePerHourMinorUnits?: number;
+  roundingIncrementMinutes?: number;
+  /** Филиал, в котором записали: журнал лежит на ПК один на все филиалы, а на сервер уходит в свой. */
+  branchId?: string;
   minutes?: number;
   chargeMinorUnits?: number;
   currencyCode?: string;
@@ -54,6 +62,8 @@ export interface OfflineSession {
   sequence: number;
   paidMinorUnits: number;
   ended: boolean;
+  /** Цены нет ни в записи (старая), ни в кэше тарифов: продлевать по нулю нельзя. */
+  priceUnknown: boolean;
 }
 
 /**
@@ -66,6 +76,7 @@ export function foldOfflineSessions(records: OfflineJournalRecord[], tariffs: Ta
     const current = bySession.get(record.sessionId);
     if (record.kind === 'session_started' && record.seatId && record.deviceId && record.deviceAddress) {
       const tariff = tariffs.find((option) => option.tariffRuleVersionId === record.tariffRuleVersionId);
+      const pricePerHour = record.pricePerHourMinorUnits ?? tariff?.pricePerHourMinorUnits;
       bySession.set(record.sessionId, {
         sessionId: record.sessionId,
         seatId: record.seatId,
@@ -73,14 +84,15 @@ export function foldOfflineSessions(records: OfflineJournalRecord[], tariffs: Ta
         deviceAddress: record.deviceAddress,
         tariffRuleVersionId: record.tariffRuleVersionId ?? '',
         tariffName: record.tariffName ?? tariff?.name ?? '',
-        pricePerHourMinorUnits: tariff?.pricePerHourMinorUnits ?? 0,
-        roundingIncrementMinutes: tariff?.roundingIncrementMinutes ?? 1,
+        pricePerHourMinorUnits: pricePerHour ?? 0,
+        roundingIncrementMinutes: record.roundingIncrementMinutes ?? tariff?.roundingIncrementMinutes ?? 1,
         currencyCode: record.currencyCode ?? 'TJS',
         startedAtUtc: record.occurredAtUtc,
         endsAtUtc: record.leaseExpiresAtUtc ?? record.occurredAtUtc,
         sequence: record.sequence ?? 1,
         paidMinorUnits: record.chargeMinorUnits ?? 0,
-        ended: false
+        ended: false,
+        priceUnknown: pricePerHour === undefined
       });
     } else if (current && record.kind === 'session_extended') {
       current.endsAtUtc = record.leaseExpiresAtUtc ?? current.endsAtUtc;
@@ -157,4 +169,61 @@ export function tariffAppliesAt(
   if (from == null || to == null || from === to) return matches(day);
   if (from < to) return matches(day) && minute >= from && minute < to;
   return (minute >= from && matches(day)) || (minute < to && matches(previousDay));
+}
+
+/** Сервер принимает за раз не больше стольких записей (OfflineJournalIngest.MaxRecordsPerUpload). */
+export const MAX_RECORDS_PER_UPLOAD = 500;
+
+/** Журнал порциями по порядку: накопилось больше потолка сервера — весь разом получил бы вечный 400. */
+export function chunkJournal<T>(records: T[], size: number = MAX_RECORDS_PER_UPLOAD): T[][] {
+  const chunks: T[][] = [];
+  for (let index = 0; index < records.length; index += size) chunks.push(records.slice(index, index + size));
+  return chunks;
+}
+
+/** Права кассы того, кто досылает журнал: те же, что сервер проверит по каждой записи. */
+export interface JournalSenderRights {
+  sell: boolean;
+  openShift: boolean;
+  closeShift: boolean;
+  closeOwnShift: boolean;
+}
+
+/**
+ * Что из журнала можно слать этому сотруднику. Запись, на которую у него нет права, сервер откажет
+ * (`offline_not_allowed`) окончательно, а Панель убирает из журнала всё, на что пришёл окончательный
+ * ответ, — деньги ушли бы к владельцу только в виде отказа. Поэтому такая запись остаётся в журнале до
+ * менеджера, а вместе с ней то, что без неё не применится: записи той же сессии и всё после записи
+ * смены (иначе сервер откажет им как «неизвестной цели» или «смена уже открыта»).
+ * `refusedIds` — записи, на которые сервер уже ответил `offline_not_allowed`.
+ */
+export function splitJournalForUpload(
+  records: OfflineJournalRecord[],
+  rights: JournalSenderRights,
+  refusedIds: ReadonlySet<string>
+): { send: OfflineJournalRecord[]; held: OfflineJournalRecord[] } {
+  const send: OfflineJournalRecord[] = [];
+  const held: OfflineJournalRecord[] = [];
+  const blockedSessions = new Set<string>();
+  let blockedAfterShift = false;
+  for (const record of records) {
+    const isSessionRecord = record.kind === 'session_started' || record.kind === 'session_extended' || record.kind === 'session_ended';
+    const isShiftRecord = record.kind === 'shift_opened' || record.kind === 'shift_closed';
+    const allowed =
+      !refusedIds.has(record.id)
+      && (record.kind !== 'sale' || rights.sell)
+      && (record.kind !== 'shift_opened' || rights.openShift)
+      && (record.kind !== 'shift_closed' || rights.closeShift || rights.closeOwnShift);
+    const dependsOnHeld = blockedAfterShift || (isSessionRecord && blockedSessions.has(record.sessionId));
+    if (allowed && !dependsOnHeld) {
+      send.push(record);
+      continue;
+    }
+
+    held.push(record);
+    if (isSessionRecord) blockedSessions.add(record.sessionId);
+    if (isShiftRecord && !allowed) blockedAfterShift = true;
+  }
+
+  return { send, held };
 }
