@@ -21,7 +21,9 @@ export function initialsOf(name: string): string {
 export function RailAccount({ displayName, shift, onOpenAccount, onSignOut }: {
   displayName: string;
   shift: ShellShiftBadgeData;
-  onOpenAccount: () => void;
+  // Без обработчика пункта «Мой аккаунт» нет: в режиме поддержки у панели аккаунта нет прав на
+  // телефон и Telegram чужого сотрудника, её карточки отвечали бы 403.
+  onOpenAccount?: () => void;
   onSignOut: () => void;
 }) {
   const { t } = useI18n();
@@ -82,17 +84,19 @@ export function RailAccount({ displayName, shift, onOpenAccount, onSignOut }: {
             <span className="rail-account-avatar lg" aria-hidden="true">{initials}</span>
             <strong>{displayName}</strong>
           </div>
-          <button
-            type="button"
-            role="menuitem"
-            className="rail-account-item"
-            onClick={() => {
-              setOpen(false);
-              onOpenAccount();
-            }}
-          >
-            <UserRound size={16} aria-hidden="true" /><span>{t('op.shell.myAccount')}</span>
-          </button>
+          {onOpenAccount && (
+            <button
+              type="button"
+              role="menuitem"
+              className="rail-account-item"
+              onClick={() => {
+                setOpen(false);
+                onOpenAccount();
+              }}
+            >
+              <UserRound size={16} aria-hidden="true" /><span>{t('op.shell.myAccount')}</span>
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"

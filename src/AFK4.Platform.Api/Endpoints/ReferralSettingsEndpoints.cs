@@ -39,8 +39,7 @@ internal static class ReferralSettingsEndpoints
                 .SingleOrDefaultAsync(s => s.OrganizationId == orgId, ct);
 
             return Results.Ok(ToDto(row));
-        })
-            .AllowPlatformSupportAccess(OrganizationPermissionNames.ManageLoyaltySettings);
+        });
 
         app.MapPost("referral-settings", async (
             UpdateReferralSettingsRequest request,

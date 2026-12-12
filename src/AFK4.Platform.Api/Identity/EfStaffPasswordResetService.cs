@@ -117,27 +117,45 @@ public sealed class EfStaffPasswordResetService(
         }
 
         var token = verification.Record!;
-        token.ConsumedAtUtc = now;
-        staff.PasswordHash = passwordHasher.HashPassword(staff, newPassword);
-        await StaffTokenRevocation.RevokeActiveAsync(db, staff.OrganizationId, staff.StaffUserId, now, cancellationToken);
-        await db.SaveChangesAsync(cancellationToken);
+        return await OneTimeClaimTransaction.RunAsync(db, async () =>
+        {
+            // Код гасится условным UPDATE: два параллельных сброса одним кодом не пройдут оба.
+            if (!await codes.TryConsumeAsync(token, cancellationToken))
+            {
+                return new ResetPasswordByEmailResult(ResetPasswordByEmailStatus.NoActiveCode, 0);
+            }
 
-        return new ResetPasswordByEmailResult(ResetPasswordByEmailStatus.Success, otpOptions.MaxAttempts);
+            staff.PasswordHash = passwordHasher.HashPassword(staff, newPassword);
+            await StaffTokenRevocation.RevokeActiveAsync(db, staff.OrganizationId, staff.StaffUserId, now, cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
+
+            return new ResetPasswordByEmailResult(ResetPasswordByEmailStatus.Success, otpOptions.MaxAttempts);
+        }, cancellationToken);
     }
 
+    /// <summary>
+    /// Логин уникален только внутри клуба, а запрос приходит без клуба. Поэтому берётся только
+    /// активная учётка и только если совпадение одно: при совпадении в нескольких клубах пароль
+    /// не сбрасывается никому (как будто учётки нет), а не случайному из них.
+    /// </summary>
     private async Task<StaffUserEntity?> ResolveStaffAsync(string userNameOrEmail, CancellationToken cancellationToken)
     {
         var normalizedUserName = userNameOrEmail.ToUpperInvariant();
         var byUserName = await db.StaffUsers
-            .FirstOrDefaultAsync(user => user.NormalizedUserName == normalizedUserName, cancellationToken);
-        if (byUserName is not null)
+            .Where(user => user.NormalizedUserName == normalizedUserName && user.IsActive)
+            .Take(2)
+            .ToListAsync(cancellationToken);
+        if (byUserName.Count > 0)
         {
-            return byUserName;
+            return byUserName.Count == 1 ? byUserName[0] : null;
         }
 
         var loweredEmail = userNameOrEmail.ToLowerInvariant();
-        return await db.StaffUsers
-            .FirstOrDefaultAsync(user => user.Email != null && user.Email.ToLower() == loweredEmail, cancellationToken);
+        var byEmail = await db.StaffUsers
+            .Where(user => user.Email != null && user.Email.ToLower() == loweredEmail && user.IsActive)
+            .Take(2)
+            .ToListAsync(cancellationToken);
+        return byEmail.Count == 1 ? byEmail[0] : null;
     }
 
     private static ResetPasswordByEmailStatus ToResetStatus(PhoneOtpCheckStatus status) => status switch

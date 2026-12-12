@@ -52,9 +52,33 @@ public sealed class OpaquePlatformAdminTokenService(
             return null;
         }
 
-        refreshToken.RevokedAtUtc = now;
+        // Refresh одноразовый: гасится одним условным UPDATE, а не чтением и записью. Два
+        // параллельных /refresh с одним токеном оба прочли бы его живым и выдали бы по паре.
+        if (!await TryClaimRefreshTokenAsync(refreshToken, now, cancellationToken))
+        {
+            return null;
+        }
 
         return await IssueTokenPairAsync(user, cancellationToken);
+    }
+
+    private async Task<bool> TryClaimRefreshTokenAsync(
+        PlatformAdminRefreshTokenEntity refreshToken,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        if (!dbContext.Database.IsRelational())
+        {
+            // InMemory условного обновления не умеет; гонки в нём нет, её проверяет Postgres-тест.
+            refreshToken.RevokedAtUtc = now;
+            return true;
+        }
+
+        var tokenId = refreshToken.PlatformAdminRefreshTokenId;
+        var affected = await dbContext.PlatformAdminRefreshTokens
+            .Where(candidate => candidate.PlatformAdminRefreshTokenId == tokenId && candidate.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.RevokedAtUtc, now), cancellationToken);
+        return affected == 1;
     }
 
     public async Task<PlatformAdminContext?> ValidateAsync(string? bearerToken, CancellationToken cancellationToken)
@@ -87,11 +111,12 @@ public sealed class OpaquePlatformAdminTokenService(
             : await CreateContextAsync(user, cancellationToken);
     }
 
-    public async Task<bool> RevokeAsync(PlatformAdminSignOutRequest request, CancellationToken cancellationToken)
+    /// <returns>Администратор, чей refresh отозван; null, если такого живого refresh нет.</returns>
+    public async Task<Guid?> RevokeAsync(PlatformAdminSignOutRequest request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.RefreshToken))
         {
-            return false;
+            return null;
         }
 
         var now = timeProvider.GetUtcNow();
@@ -102,7 +127,7 @@ public sealed class OpaquePlatformAdminTokenService(
 
         if (refreshToken is null)
         {
-            return false;
+            return null;
         }
 
         refreshToken.RevokedAtUtc = now;
@@ -121,7 +146,7 @@ public sealed class OpaquePlatformAdminTokenService(
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        return true;
+        return refreshToken.PlatformAdminUserId;
     }
 
     private async Task<PlatformAdminSignInResponse> IssueTokenPairAsync(

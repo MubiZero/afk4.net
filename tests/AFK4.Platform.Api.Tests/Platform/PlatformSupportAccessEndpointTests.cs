@@ -47,6 +47,43 @@ public sealed class PlatformSupportAccessEndpointTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    // docs/runbooks/support-mode.md: деньги клуба поддержке закрыты и на чтение. Отчёты, сводка,
+    // платёжные шлюзы, лояльность и рефералы не должны открываться по сессии поддержки.
+    [Theory]
+    [InlineData("branches/{b}/reports/sales?fromUtc=2026-01-01T00:00:00Z&toUtc=2026-02-01T00:00:00Z")]
+    [InlineData("branches/{b}/reports/shifts")]
+    [InlineData("branches/{b}/reports/cash-operations")]
+    [InlineData("branches/{b}/reports/workspace/revenue?fromDate=2026-01-01&toDate=2026-01-31")]
+    [InlineData("branches/{b}/reports/workspace/shifts-cash?fromDate=2026-01-01&toDate=2026-01-31")]
+    [InlineData("branches/{b}/dashboard/summary")]
+    [InlineData("branches/{b}/report-schedules")]
+    [InlineData("payments/dc-config")]
+    [InlineData("payments/eskhata-config")]
+    [InlineData("loyalty-settings")]
+    [InlineData("referral-settings")]
+    [InlineData("birthday-gift-settings")]
+    public async Task Session_CannotReadMoneyRoutes(string route)
+    {
+        await using var factory = new PlatformApiFactory();
+        using (var seedClient = factory.CreateClient())
+            await StaffAuthTestHelper.AuthorizeAsAsync(factory, seedClient, AFK4.Platform.Api.Identity.OrganizationRoleNames.OrganizationOwner);
+        using var adminClient = factory.CreateClient();
+        await PlatformAdminTestHelper.AuthorizeAsAsync(factory, adminClient, roles: [PlatformAdminRoleNames.PlatformSupport]);
+        var created = await adminClient.PostAsJsonAsync("/api/platform/support-access-grants",
+            new CreatePlatformSupportAccessGrantRequest(TestIds.OrganizationId, "Проверка: деньги поддержке закрыты", 30));
+        var issue = await created.Content.ReadFromJsonAsync<PlatformSupportAccessGrantIssue>();
+        using var client = factory.CreateClient();
+        var redeemed = await client.PostAsJsonAsync(
+            "/api/public/support-access/sessions", new RedeemSupportAccessTicketRequest(issue!.Ticket));
+        var session = await redeemed.Content.ReadFromJsonAsync<PlatformSupportSessionDto>();
+        client.DefaultRequestHeaders.Add(PlatformSupportAccessGrantService.GrantHeaderName, session!.SessionToken);
+
+        var response = await client.GetAsync(
+            $"/api/organizations/{TestIds.OrganizationId:D}/{route.Replace("{b}", TestIds.BranchId.ToString("D"))}");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
     [Fact]
     public async Task Session_UsesOnlyAllowlistedReadForBoundOrganizationAndStopsAfterRevocation()
     {

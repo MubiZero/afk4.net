@@ -111,13 +111,17 @@ public sealed class PlatformAdminTwoFactorService(
             return (null, [], user.PlatformAdminUserId, TwoFactorError.InvalidCode);
         }
 
+        if (!await TryConsumeChallengeAsync(challenge, now, cancellationToken))
+        {
+            return (null, [], user.PlatformAdminUserId, TwoFactorError.InvalidChallenge);
+        }
+
         var recoveryCodes = GenerateRecoveryCodes();
         user.RecoveryCodeHashesJson = SerializeRecoveryCodeHashes(recoveryCodes);
         user.TotpEnabledAtUtc = now;
         user.LastSignInAtUtc = now;
         user.FailedTwoFactorAttempts = 0;
         user.TwoFactorLockedUntilUtc = null;
-        challenge.ConsumedAtUtc = now;
 
         // IssueAsync persists its own new token entities via SaveChangesAsync on this same tracked
         // context, which also flushes the user/challenge mutations above in the same round trip.
@@ -163,8 +167,9 @@ public sealed class PlatformAdminTwoFactorService(
             var candidateHash = HashRecoveryCodeHex(code);
             if (hashes.Remove(candidateHash))
             {
-                succeeded = true;
-                user.RecoveryCodeHashesJson = JsonSerializer.Serialize(hashes);
+                // Recovery-код одноразовый: список хешей меняется условным UPDATE «был такой-то
+                // список». Параллельный вход другим challenge тем же кодом увидит уже другой список.
+                succeeded = await TrySpendRecoveryCodeAsync(user, JsonSerializer.Serialize(hashes), cancellationToken);
             }
         }
 
@@ -180,13 +185,68 @@ public sealed class PlatformAdminTwoFactorService(
             return (null, user.PlatformAdminUserId, null, TwoFactorError.InvalidCode);
         }
 
+        // Challenge тоже одноразовый: два параллельных verify с одним challenge не получат две сессии.
+        if (!await TryConsumeChallengeAsync(challenge, now, cancellationToken))
+        {
+            return (null, null, null, TwoFactorError.InvalidChallenge);
+        }
+
         user.FailedTwoFactorAttempts = 0;
         user.TwoFactorLockedUntilUtc = null;
         user.LastSignInAtUtc = now;
-        challenge.ConsumedAtUtc = now;
 
         var session = await tokenService.IssueAsync(user, cancellationToken);
         return (session, user.PlatformAdminUserId, null, TwoFactorError.None);
+    }
+
+    /// <summary>Гасит challenge одним условным UPDATE; false, если его уже погасил соседний запрос.</summary>
+    private async Task<bool> TryConsumeChallengeAsync(
+        PlatformAdminSignInChallengeEntity challenge,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        if (!dbContext.Database.IsRelational())
+        {
+            // InMemory условного обновления не умеет; гонки в нём нет, её проверяет Postgres-тест.
+            challenge.ConsumedAtUtc = now;
+            return true;
+        }
+
+        var challengeId = challenge.ChallengeId;
+        var affected = await dbContext.PlatformAdminSignInChallenges
+            .Where(candidate => candidate.ChallengeId == challengeId && candidate.ConsumedAtUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.ConsumedAtUtc, now), cancellationToken);
+        return affected == 1;
+    }
+
+    private async Task<bool> TrySpendRecoveryCodeAsync(
+        PlatformAdminUserEntity user,
+        string remainingHashesJson,
+        CancellationToken cancellationToken)
+    {
+        if (!dbContext.Database.IsRelational())
+        {
+            user.RecoveryCodeHashesJson = remainingHashesJson;
+            return true;
+        }
+
+        var userId = user.PlatformAdminUserId;
+        var seenHashesJson = user.RecoveryCodeHashesJson;
+        var affected = await dbContext.PlatformAdminUsers
+            .Where(candidate => candidate.PlatformAdminUserId == userId && candidate.RecoveryCodeHashesJson == seenHashesJson)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.RecoveryCodeHashesJson, remainingHashesJson), cancellationToken);
+        if (affected != 1)
+        {
+            await dbContext.Entry(user).ReloadAsync(cancellationToken);
+            return false;
+        }
+
+        // Записано уже условным UPDATE: следующий SaveChanges не должен писать то же поле заново.
+        var entry = dbContext.Entry(user).Property(candidate => candidate.RecoveryCodeHashesJson);
+        entry.CurrentValue = remainingHashesJson;
+        entry.OriginalValue = remainingHashesJson;
+        entry.IsModified = false;
+        return true;
     }
 
     /// <summary>

@@ -94,12 +94,15 @@ public sealed class EfUpdateService(
             return UpdateServiceResult<DeviceUpdateCheckResponse>.Missing("Device was not found.");
         }
 
+        // Старт раскатки сверяется по серверным часам: у ПК клуба часы бывают сбиты, и отложенная
+        // раскатка ушла бы раньше срока (или активная не пришла бы вовсе).
+        var now = timeProvider.GetUtcNow();
         var activeRollouts = await dbContext.UpdateRollouts
             .AsNoTracking()
             .Where(rollout =>
                 rollout.Channel == request.Channel &&
                 rollout.State == UpdateRolloutStateNames.Active &&
-                rollout.StartsAtUtc <= request.CheckedAtUtc)
+                rollout.StartsAtUtc <= now)
             .ToListAsync(cancellationToken);
         var rolloutIds = activeRollouts.Select(rollout => rollout.UpdateRolloutId).ToHashSet();
         var targets = await LoadTargetsAsync(rolloutIds, cancellationToken);

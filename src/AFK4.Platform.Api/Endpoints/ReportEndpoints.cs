@@ -31,8 +31,7 @@ internal static class ReportEndpoints
                 static (service, organizationId, scopedBranchId, query, token) =>
                     service.GetShiftReportAsync(organizationId, scopedBranchId, query, token),
                 result => new { Count = result.Rows.Count, result.Limit, fromUtc, toUtc },
-                cancellationToken))
-            .AllowPlatformSupportAccess(OrganizationPermissionNames.ViewReports);
+                cancellationToken));
 
         app.MapGet("branches/{branchId:guid}/reports/sales", (
             Guid branchId,
@@ -54,8 +53,7 @@ internal static class ReportEndpoints
                 static (service, organizationId, scopedBranchId, query, token) =>
                     service.GetSalesReportAsync(organizationId, scopedBranchId, query, token),
                 result => new { Count = result.Rows.Count, result.Limit, fromUtc, toUtc },
-                cancellationToken))
-            .AllowPlatformSupportAccess(OrganizationPermissionNames.ViewReports);
+                cancellationToken));
 
         app.MapGet("branches/{branchId:guid}/reports/gameplay-time", (
             Guid branchId,
@@ -77,8 +75,7 @@ internal static class ReportEndpoints
                 static (service, organizationId, scopedBranchId, query, token) =>
                     service.GetGameplayTimeReportAsync(organizationId, scopedBranchId, query, token),
                 result => new { Count = result.Rows.Count, result.Limit, fromUtc, toUtc },
-                cancellationToken))
-            .AllowPlatformSupportAccess(OrganizationPermissionNames.ViewReports);
+                cancellationToken));
 
         app.MapGet("branches/{branchId:guid}/reports/cash-operations", (
             Guid branchId,
@@ -100,8 +97,7 @@ internal static class ReportEndpoints
                 static (service, organizationId, scopedBranchId, query, token) =>
                     service.GetCashOperationReportAsync(organizationId, scopedBranchId, query, token),
                 result => new { Count = result.Rows.Count, result.Limit, fromUtc, toUtc },
-                cancellationToken))
-            .AllowPlatformSupportAccess(OrganizationPermissionNames.ViewReports);
+                cancellationToken));
 
         app.MapGet("branches/{branchId:guid}/reports/operator-actions", (
             Guid branchId,
@@ -135,8 +131,7 @@ internal static class ReportEndpoints
                     minAmountMinorUnits,
                     maxAmountMinorUnits
                 },
-                cancellationToken))
-            .AllowPlatformSupportAccess(OrganizationPermissionNames.ViewReports);
+                cancellationToken));
 
         app.MapGet("branches/{branchId:guid}/reports/shifts/export.csv", async (
             Guid branchId,
@@ -163,8 +158,7 @@ internal static class ReportEndpoints
                     service.GetShiftReportAsync(organizationId, scopedBranchId, query, token),
                 ReportCsvExporter.ExportShiftReport,
                 cancellationToken);
-        })
-            .AllowPlatformSupportAccess(OrganizationPermissionNames.ViewReports);
+        });
 
         app.MapGet("branches/{branchId:guid}/reports/sales/export.csv", async (
             Guid branchId,
@@ -191,8 +185,7 @@ internal static class ReportEndpoints
                     service.GetSalesReportAsync(organizationId, scopedBranchId, query, token),
                 ReportCsvExporter.ExportSalesReport,
                 cancellationToken);
-        })
-            .AllowPlatformSupportAccess(OrganizationPermissionNames.ViewReports);
+        });
 
         app.MapGet("branches/{branchId:guid}/reports/gameplay-time/export.csv", async (
             Guid branchId,
@@ -219,8 +212,7 @@ internal static class ReportEndpoints
                     service.GetGameplayTimeReportAsync(organizationId, scopedBranchId, query, token),
                 ReportCsvExporter.ExportGameplayTimeReport,
                 cancellationToken);
-        })
-            .AllowPlatformSupportAccess(OrganizationPermissionNames.ViewReports);
+        });
 
         app.MapGet("branches/{branchId:guid}/reports/cash-operations/export.csv", async (
             Guid branchId,
@@ -247,8 +239,7 @@ internal static class ReportEndpoints
                     service.GetCashOperationReportAsync(organizationId, scopedBranchId, query, token),
                 ReportCsvExporter.ExportCashOperationReport,
                 cancellationToken);
-        })
-            .AllowPlatformSupportAccess(OrganizationPermissionNames.ViewReports);
+        });
 
         app.MapGet("branches/{branchId:guid}/reports/operator-actions/export.csv", async (
             Guid branchId,
@@ -281,8 +272,7 @@ internal static class ReportEndpoints
                 actorStaffUserId,
                 minAmountMinorUnits,
                 maxAmountMinorUnits);
-        })
-            .AllowPlatformSupportAccess(OrganizationPermissionNames.ViewReports);
+        });
 
     }
 }

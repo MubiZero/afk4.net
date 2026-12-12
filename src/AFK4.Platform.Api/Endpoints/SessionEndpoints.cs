@@ -220,18 +220,19 @@ internal static class SessionEndpoints
             Guid sessionId,
             SessionCheckoutRequest request,
             PlatformDbContext dbContext,
+            IStaffContextAccessor staffContextAccessor,
             StaffAuthorizationService authorizationService,
             IAuditRecordWriter auditRecordWriter,
             EfSessionCheckoutService sessionCheckoutService,
             CancellationToken cancellationToken) =>
         {
-            var session = await dbContext.Sessions
-                .AsNoTracking()
-                .SingleOrDefaultAsync(candidate => candidate.SessionId == sessionId, cancellationToken);
-
+            // Сессия ищется только среди сессий организации сотрудника: чужой идентификатор
+            // неотличим от несуществующего (404), а не отвечает 403, и чужой филиал не попадает в аудит.
+            var (session, loadFailure) = await LoadOrganizationSessionAsync(
+                dbContext, staffContextAccessor, sessionId, cancellationToken);
             if (session is null)
             {
-                return Results.NotFound();
+                return loadFailure!;
             }
 
             var authorization = await authorizationService.RequireBranchPermissionAsync(
@@ -304,17 +305,18 @@ internal static class SessionEndpoints
         app.MapGet("sessions/{sessionId:guid}/checkout/quote", async (
             Guid sessionId,
             PlatformDbContext dbContext,
+            IStaffContextAccessor staffContextAccessor,
             StaffAuthorizationService authorizationService,
             EfSessionCheckoutService sessionCheckoutService,
             CancellationToken cancellationToken) =>
         {
-            var session = await dbContext.Sessions
-                .AsNoTracking()
-                .SingleOrDefaultAsync(candidate => candidate.SessionId == sessionId, cancellationToken);
-
+            // Сессия ищется только среди сессий организации сотрудника: чужой идентификатор
+            // неотличим от несуществующего (404), а не отвечает 403, и чужой филиал не попадает в аудит.
+            var (session, loadFailure) = await LoadOrganizationSessionAsync(
+                dbContext, staffContextAccessor, sessionId, cancellationToken);
             if (session is null)
             {
-                return Results.NotFound();
+                return loadFailure!;
             }
 
             var authorization = await authorizationService.RequireBranchPermissionAsync(
@@ -350,17 +352,18 @@ internal static class SessionEndpoints
             Guid sessionId,
             int additionalMinutes,
             PlatformDbContext dbContext,
+            IStaffContextAccessor staffContextAccessor,
             StaffAuthorizationService authorizationService,
             EfSessionCheckoutService sessionCheckoutService,
             CancellationToken cancellationToken) =>
         {
-            var session = await dbContext.Sessions
-                .AsNoTracking()
-                .SingleOrDefaultAsync(candidate => candidate.SessionId == sessionId, cancellationToken);
-
+            // Сессия ищется только среди сессий организации сотрудника: чужой идентификатор
+            // неотличим от несуществующего (404), а не отвечает 403, и чужой филиал не попадает в аудит.
+            var (session, loadFailure) = await LoadOrganizationSessionAsync(
+                dbContext, staffContextAccessor, sessionId, cancellationToken);
             if (session is null)
             {
-                return Results.NotFound();
+                return loadFailure!;
             }
 
             var authorization = await authorizationService.RequireBranchPermissionAsync(
@@ -412,18 +415,19 @@ internal static class SessionEndpoints
             Guid sessionId,
             TRequest request,
             PlatformDbContext dbContext,
+            IStaffContextAccessor staffContextAccessor,
             StaffAuthorizationService authorizationService,
             IAuditRecordWriter auditRecordWriter,
             ISessionCommandService sessionCommandService,
             CancellationToken cancellationToken) =>
         {
-            var session = await dbContext.Sessions
-                .AsNoTracking()
-                .SingleOrDefaultAsync(candidate => candidate.SessionId == sessionId, cancellationToken);
-
+            // Сессия ищется только среди сессий организации сотрудника: чужой идентификатор
+            // неотличим от несуществующего (404), а не отвечает 403, и чужой филиал не попадает в аудит.
+            var (session, loadFailure) = await LoadOrganizationSessionAsync(
+                dbContext, staffContextAccessor, sessionId, cancellationToken);
             if (session is null)
             {
-                return Results.NotFound();
+                return loadFailure!;
             }
 
             var authorization = await authorizationService.RequireBranchPermissionAsync(

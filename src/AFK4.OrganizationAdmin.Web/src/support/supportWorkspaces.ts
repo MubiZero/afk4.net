@@ -59,18 +59,33 @@ const AREA_TO_WRITE_PERMISSIONS: Record<string, readonly string[]> = {
   ]
 };
 
+// Чтение денег поддержке закрыто на сервере: отчёты, сводка, подписка, касса, брони, склад, тарифы,
+// пакеты и чеки не помечены для поддержки (см. docs/runbooks/support-mode.md и тест
+// AuthenticationDomainEndpointTests.PlatformSupportAllowlist_NeverCarriesMoneyPermissions). Право,
+// которое сервер всё равно ответит 403, не выдаём и в Панели: иначе в меню появится пункт («Биллинг»),
+// ведущий на ошибку.
+const MONEY_READ_PERMISSIONS: ReadonlySet<string> = new Set([
+  permissionNames.viewReports,
+  permissionNames.viewSubscription,
+  permissionNames.viewBilling,
+  permissionNames.viewShift,
+  permissionNames.viewReservations,
+  permissionNames.viewInventory,
+  permissionNames.viewPackages,
+  permissionNames.viewTariffs,
+  permissionNames.viewReceipt
+]);
+
 // The full client-side permission set a support grant should present as, derived from its
-// `writableAreas` — not "everything minus one exception". Every read permission (name ending in
-// `.view`, by convention across permissionNames.ts) stays granted: the server opens read access
-// broadly for support regardless of writableAreas (see AREA_TO_WRITE_PERMISSIONS above — reads
-// aren't areas-gated server-side, only writes are), and a screen support can't act on is still one
-// worth seeing (audit trail, diagnosing what club staff is looking at). Write permissions are
-// granted ONLY for areas actually present in the grant. `openShift` needs no special case: it
-// isn't a `.view` permission and 'shifts' isn't one of the five writable areas, so the same two
-// rules exclude it without help — see usePostAuthShiftGate.ts, which still reads its absence as
-// "gate not required" exactly as before.
+// `writableAreas`. Read permissions (name ending in `.view`) stay granted EXCEPT the money ones above:
+// a screen support can't act on is still worth seeing (audit trail, diagnosing what club staff is
+// looking at), but only where the server actually opens the read. Write permissions are granted ONLY
+// for areas actually present in the grant. `openShift` needs no special case: it isn't a `.view`
+// permission and 'shifts' isn't one of the five writable areas, so the same rules exclude it without
+// help — see usePostAuthShiftGate.ts, which still reads its absence as "gate not required".
 export function supportPermissions(writableAreas: readonly string[]): string[] {
-  const readPermissions = Object.values(permissionNames).filter((permission) => permission.endsWith('.view'));
+  const readPermissions = Object.values(permissionNames)
+    .filter((permission) => permission.endsWith('.view') && !MONEY_READ_PERMISSIONS.has(permission));
   const writePermissions = writableAreas.flatMap((area) => AREA_TO_WRITE_PERMISSIONS[area] ?? []);
   return [...new Set([...readPermissions, ...writePermissions])];
 }

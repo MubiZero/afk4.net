@@ -80,20 +80,16 @@ internal static class PlatformOrganizationEndpoints
                 : Results.Ok(response);
         });
 
+        // Выход, как и refresh, не требует живого access: администратор, у которого за восемь часов
+        // истёк токен, всё равно должен суметь закрыть сессию, иначе 30-дневный refresh остался бы
+        // жить. Отозвать можно только предъявленный refresh: его знает лишь владелец сессии.
         app.MapPost("/api/platform/auth/sign-out", async (
             PlatformAdminSignOutRequest request,
             OpaquePlatformAdminTokenService tokenService,
-            PlatformAdminAuthorizationService authorizationService,
             IAuditRecordWriter auditRecordWriter,
             CancellationToken cancellationToken) =>
         {
-            var authorization = authorizationService.RequireAuthenticated();
-            if (!authorization.IsAuthenticated)
-            {
-                return Results.Unauthorized();
-            }
-
-            var revoked = await tokenService.RevokeAsync(request, cancellationToken);
+            var revokedAdminId = await tokenService.RevokeAsync(request, cancellationToken);
 
             await auditRecordWriter.WriteAsync(new AuditRecordWriteRequest(
                 OrganizationId: Guid.Empty,
@@ -101,13 +97,13 @@ internal static class PlatformOrganizationEndpoints
                 ActorStaffUserId: null,
                 Action: AuditActionNames.PlatformAdminSignOut,
                 TargetType: "PlatformAdminUser",
-                TargetId: authorization.PlatformAdminContext!.PlatformAdminUserId.ToString("D"),
-                Outcome: revoked ? AuditOutcome.Succeeded : AuditOutcome.Denied,
+                TargetId: revokedAdminId?.ToString("D"),
+                Outcome: revokedAdminId is null ? AuditOutcome.Denied : AuditOutcome.Succeeded,
                 SourceApp: "PlatformApi",
                 DetailsJson: "{}"),
                 cancellationToken);
 
-            return revoked ? Results.NoContent() : Results.Unauthorized();
+            return revokedAdminId is null ? Results.Unauthorized() : Results.NoContent();
         });
 
         app.MapPost("/api/platform/organizations", async (

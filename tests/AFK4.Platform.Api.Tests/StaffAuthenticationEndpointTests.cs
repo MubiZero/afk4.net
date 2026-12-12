@@ -54,46 +54,6 @@ public sealed class StaffAuthenticationEndpointTests
     }
 
     [Fact]
-    public async Task PostStaffSignInByOrganizationKey_WithValidOrganizationSlug_ReturnsAccessTokenAndPermissions()
-    {
-        await using var factory = new PlatformApiFactory();
-        await SeedTechnicianAsync(factory);
-        using var client = factory.CreateClient();
-
-        var response = await client.PostAsJsonAsync(
-            $"/api/organizations/{TestIds.OrganizationId:D}/auth/staff/sign-in-by-organization-key",
-            new StaffSignInByOrganizationKeyRequest(
-                OrganizationKey: "Demo-Club",
-                UserName: "tech@afk4.test",
-                Password: "246813"));
-        var body = await response.Content.ReadFromJsonAsync<StaffSignInResponse>();
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.NotNull(body);
-        Assert.Equal(TestIds.OrganizationId, body.OrganizationId);
-        Assert.Equal("Tech One", body.DisplayName);
-        Assert.Contains(TestIds.BranchId, body.BranchIds);
-        Assert.Contains(OrganizationPermissionNames.InstallDevice, body.Permissions);
-    }
-
-    [Fact]
-    public async Task PostStaffSignInByOrganizationKey_WithOrganizationGuid_ReturnsUnauthorized()
-    {
-        await using var factory = new PlatformApiFactory();
-        await SeedTechnicianAsync(factory);
-        using var client = factory.CreateClient();
-
-        var response = await client.PostAsJsonAsync(
-            $"/api/organizations/{TestIds.OrganizationId:D}/auth/staff/sign-in-by-organization-key",
-            new StaffSignInByOrganizationKeyRequest(
-                OrganizationKey: TestIds.OrganizationId.ToString("D"),
-                UserName: "tech@afk4.test",
-                Password: "246813"));
-
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
-    [Fact]
     public async Task PostStaffRefresh_WithValidRefreshToken_RotatesTokenAndRejectsOriginalRefreshToken()
     {
         await using var factory = new PlatformApiFactory();

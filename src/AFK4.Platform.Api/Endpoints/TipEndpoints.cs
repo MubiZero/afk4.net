@@ -6,6 +6,7 @@ using AFK4.Platform.Api.Tips;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Tips;
 using Microsoft.EntityFrameworkCore;
+using static AFK4.Platform.Api.Endpoints.EndpointHelpers;
 
 namespace AFK4.Platform.Api.Endpoints;
 
@@ -85,10 +86,10 @@ internal static class TipEndpoints
         });
 
         organizations.MapGet("shifts/{shiftId:guid}/tips", async (
-            Guid shiftId, StaffAuthorizationService authorizationService, PlatformDbContext db, VisitTips tips, CancellationToken ct) =>
+            Guid shiftId, StaffAuthorizationService authorizationService, IStaffContextAccessor staffContextAccessor, PlatformDbContext db, VisitTips tips, CancellationToken ct) =>
         {
-            var branchId = await ShiftBranchAsync(db, shiftId, ct);
-            if (branchId is null) return Results.NotFound();
+            var (branchId, loadFailure) = await LoadOrganizationShiftBranchAsync(db, staffContextAccessor, shiftId, ct);
+            if (branchId is null) return loadFailure!;
             var authorization = await authorizationService.RequireBranchPermissionAsync(branchId.Value, OrganizationPermissionNames.ViewShift, ct);
             if (authorization.TryDeny(out var denial)) return denial;
 
@@ -98,10 +99,10 @@ internal static class TipEndpoints
 
         organizations.MapPost("shifts/{shiftId:guid}/tips/{ledgerEntryId:guid}/reverse", async (
             Guid shiftId, Guid ledgerEntryId, StaffAuthorizationService authorizationService,
-            PlatformDbContext db, VisitTips tips, CancellationToken ct) =>
+            IStaffContextAccessor staffContextAccessor, PlatformDbContext db, VisitTips tips, CancellationToken ct) =>
         {
-            var branchId = await ShiftBranchAsync(db, shiftId, ct);
-            if (branchId is null) return Results.NotFound();
+            var (branchId, loadFailure) = await LoadOrganizationShiftBranchAsync(db, staffContextAccessor, shiftId, ct);
+            if (branchId is null) return loadFailure!;
             var authorization = await authorizationService.RequireBranchPermissionAsync(branchId.Value, OrganizationPermissionNames.ManageTips, ct);
             if (authorization.TryDeny(out var denial)) return denial;
 
@@ -127,10 +128,10 @@ internal static class TipEndpoints
         // и два кассира, нажавших разом, выдадут один раз.
         organizations.MapPost("shifts/{shiftId:guid}/tips/payout", async (
             Guid shiftId, StaffAuthorizationService authorizationService,
-            PlatformDbContext db, VisitTips tips, AFK4.Platform.Api.Shifts.EfShiftService shifts, CancellationToken ct) =>
+            IStaffContextAccessor staffContextAccessor, PlatformDbContext db, VisitTips tips, AFK4.Platform.Api.Shifts.EfShiftService shifts, CancellationToken ct) =>
         {
-            var branchId = await ShiftBranchAsync(db, shiftId, ct);
-            if (branchId is null) return Results.NotFound();
+            var (branchId, loadFailure) = await LoadOrganizationShiftBranchAsync(db, staffContextAccessor, shiftId, ct);
+            if (branchId is null) return loadFailure!;
             var authorization = await authorizationService.RequireBranchPermissionAsync(branchId.Value, OrganizationPermissionNames.ManageShiftCash, ct);
             if (authorization.TryDeny(out var denial)) return denial;
 
@@ -158,10 +159,4 @@ internal static class TipEndpoints
             return Results.Ok(await tips.OwedAsync(authorization.StaffContext!.OrganizationId, branchId, ct));
         });
     }
-
-    private static Task<Guid?> ShiftBranchAsync(PlatformDbContext db, Guid shiftId, CancellationToken ct) =>
-        db.Shifts.AsNoTracking()
-            .Where(shift => shift.ShiftId == shiftId)
-            .Select(shift => (Guid?)shift.BranchId)
-            .SingleOrDefaultAsync(ct);
 }
