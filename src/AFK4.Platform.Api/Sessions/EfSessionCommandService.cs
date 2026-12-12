@@ -81,18 +81,27 @@ public sealed class EfSessionCommandService(
             {
                 dbContext.ChangeTracker.Clear();
                 await RelationalFailureClassifier.BackoffBeforeRetryAsync(attempt, cancellationToken);
+                if (await GetExistingIdempotencyAsync(
+                        request.OrganizationId, branchId, "start", request.IdempotencyKey, request, cancellationToken) is { } recorded)
+                {
+                    return recorded;
+                }
+
                 continue;
             }
             catch (Exception exception) when (RelationalFailureClassifier.IsSerializationFailure(exception))
             {
                 dbContext.ChangeTracker.Clear();
-                return SeatOccupied();
+                return await ReplayOrSeatOccupiedAsync(branchId, request, cancellationToken);
             }
             catch (DbUpdateException)
             {
                 // The unique partial index on an active seat fired: another start won the race between
                 // our occupancy pre-check and our insert. The database, not timing, decides the winner.
-                return SeatOccupied();
+                // Победителем мог оказаться тот же запрос с тем же ключом (повтор, пришедший одновременно с
+                // первым): тогда его ответ уже записан, и честный ответ — он, а не «место занято».
+                dbContext.ChangeTracker.Clear();
+                return await ReplayOrSeatOccupiedAsync(branchId, request, cancellationToken);
             }
 
             if (stage is not null && result.Succeeded)
@@ -105,6 +114,14 @@ public sealed class EfSessionCommandService(
 
         throw new InvalidOperationException("Guest session start retry loop terminated unexpectedly.");
     }
+
+    private async Task<SessionCommandServiceResult> ReplayOrSeatOccupiedAsync(
+        Guid branchId,
+        StartGuestSessionRequest request,
+        CancellationToken cancellationToken) =>
+        await GetExistingIdempotencyAsync(
+            request.OrganizationId, branchId, "start", request.IdempotencyKey, request, cancellationToken)
+        ?? SeatOccupied();
 
     private static SessionCommandServiceResult SeatOccupied()
     {

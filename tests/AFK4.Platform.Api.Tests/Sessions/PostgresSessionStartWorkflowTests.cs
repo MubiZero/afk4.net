@@ -72,6 +72,45 @@ public sealed class PostgresSessionStartWorkflowTests
         Assert.Empty(await verification.SessionCommandIdempotency.AsNoTracking().ToListAsync());
     }
 
+    // Аудит 12.2026: повтор старта с тем же ключом, пришедший одновременно с первым, ловил уникальный
+    // индекс «место занято» и отвечал 409, хотя первый запрос только что записал именно этот результат.
+    [PostgresSessionFact]
+    public async Task ParallelStartsWithTheSameKey_AnswerWithTheSameSession_NotSeatOccupied()
+    {
+        await using var database = await SessionStartPostgresFixture.CreateAsync(
+            Environment.GetEnvironmentVariable(PostgresSessionFactAttribute.EnvironmentVariable)!);
+        await database.SeedAsync();
+        var request = new StartGuestSessionRequest(
+            database.OrganizationId,
+            database.SeatId,
+            TariffRuleVersionId: "postgres-same-key",
+            IdempotencyKey: "postgres-start-same-key",
+            DurationMode: SessionDurationModes.Fixed,
+            DurationMinutes: 60,
+            PlayerAccountId: database.PlayerAccountId,
+            BillingMode: BillingModeNames.PrepaidWallet);
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 4).Select(async _ =>
+        {
+            await using var db = database.CreateDbContext();
+            var dispatcher = new SavingCommandDispatchService(db);
+            var billing = new TrackingSessionBillingService(db, database.OrganizationId, database.BranchId);
+            var lifecycle = new RecordingLifecycleNotifier();
+            var timeProvider = new FixedTimeProvider(database.Now);
+            var workflow = new EfSessionStartWorkflow(
+                db, dispatcher, new FakeSessionLeaseSigner(), timeProvider, billing, lifecycle, new EfPlanLimitGuard(db));
+            var service = new EfSessionCommandService(
+                db, dispatcher, new FakeSessionLeaseSigner(), timeProvider, billing, lifecycle, workflow);
+            return await service.StartGuestSessionAsync(
+                database.BranchId, database.StaffUserId, request, SessionOriginNames.Operator, CancellationToken.None);
+        }));
+
+        Assert.All(results, result => Assert.True(result.Succeeded, result.Code ?? result.Error));
+        Assert.Single(results.Select(result => result.Response!.Session.SessionId).Distinct());
+        await using var verification = database.CreateDbContext();
+        Assert.Single(await verification.Sessions.AsNoTracking().ToListAsync());
+    }
+
     private sealed class FailAfterStageWorkflow(
         ISessionStartWorkflow inner,
         PlatformDbContext db) : ISessionStartWorkflow

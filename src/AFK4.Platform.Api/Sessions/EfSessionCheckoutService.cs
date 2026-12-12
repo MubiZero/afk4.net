@@ -90,78 +90,6 @@ public sealed class EfSessionCheckoutService(
         }
 
         var now = timeProvider.GetUtcNow();
-        var (bill, billError) = await ComputeBillAsync(sessionId, now, cancellationToken);
-        if (bill is null)
-        {
-            return SessionCheckoutResult.Invalid(billError ?? "Checkout charge could not be computed.");
-        }
-
-        var timeCharge = bill.TimeCharge;
-        var posTotal = bill.PosTotal;
-        var currency = bill.Currency;
-        var grandTotal = bill.GrandTotal;
-
-        var payments = request.Payments ?? [];
-        long paidTotal = 0;
-        long walletTotal = 0;
-        foreach (var part in payments)
-        {
-            if (!PaymentMethodNames.IsValid(part.PaymentMethod))
-            {
-                return SessionCheckoutResult.Invalid("Unsupported payment method.");
-            }
-
-            if (part.Amount.MinorUnits <= 0)
-            {
-                return SessionCheckoutResult.Invalid("Payment amounts must be positive.");
-            }
-
-            if (!CurrencyEquals(part.Amount.CurrencyCode, currency))
-            {
-                return SessionCheckoutResult.Invalid("Payment currency must match the bill.");
-            }
-
-            paidTotal = checked(paidTotal + part.Amount.MinorUnits);
-            if (part.PaymentMethod == PaymentMethodNames.Wallet)
-            {
-                walletTotal = checked(walletTotal + part.Amount.MinorUnits);
-            }
-        }
-
-        if (paidTotal != grandTotal)
-        {
-            return SessionCheckoutResult.Invalid(
-                "Split payments must total the grand total.",
-                SessionErrorCodeNames.CheckoutSplitMismatch);
-        }
-
-        if (walletTotal > 0)
-        {
-            if (session.PlayerAccountId is null)
-            {
-                return SessionCheckoutResult.Invalid("Wallet payment requires a player account.");
-            }
-
-            var summary = await LedgerBalanceProjector.GetWalletSummaryAsync(
-                dbContext,
-                session.PlayerAccountId.Value,
-                cancellationToken);
-            var walletBalance = summary?.WalletBalance.MinorUnits ?? 0;
-            if (walletTotal > walletBalance)
-            {
-                // Машинный код, а не фраза: этот же отказ уже называется так в магазине, брони и
-                // старте сессии, и интерфейсы умеют его переводить.
-                return SessionCheckoutResult.Invalid("Wallet payment exceeds the player's wallet balance.", BillingErrorCodeNames.InsufficientFunds);
-            }
-        }
-
-        var openShift = await openShiftResolver.GetOpenShiftIdAsync(session.OrganizationId, session.BranchId, cancellationToken);
-        if (!openShift.Succeeded)
-        {
-            return SessionCheckoutResult.Invalid(openShift.Error ?? EfShiftService.OpenShiftRequiredCode);
-        }
-
-        var shiftId = openShift.Response;
 
         SessionCheckoutResult result;
         IReadOnlyList<Guid> productIdsToNotify = [];
@@ -175,6 +103,87 @@ public sealed class EfSessionCheckoutService(
             {
                 return SessionCheckoutResult.Invalid("Only an active session can be checked out.", SessionErrorCodeNames.NotCheckoutable);
             }
+
+            if (request.ExpectedVersion is int expectedVersionNow && expectedVersionNow != trackedSession.Version)
+            {
+                return SessionCheckoutResult.StaleVersion(trackedSession.Version);
+            }
+
+            // Счёт, остаток кошелька и список неоплаченных заказов бара читаются здесь, внутри Serializable,
+            // а не до транзакции: иначе заказ, добавленный между расчётом и записью, закрывался как
+            // оплаченный бесплатно, а два списания с одного кошелька оба видели старый остаток.
+            var (bill, billError) = await ComputeBillAsync(sessionId, now, cancellationToken);
+            if (bill is null)
+            {
+                return SessionCheckoutResult.Invalid(billError ?? "Checkout charge could not be computed.");
+            }
+
+            var timeCharge = bill.TimeCharge;
+            var posTotal = bill.PosTotal;
+            var currency = bill.Currency;
+            var grandTotal = bill.GrandTotal;
+
+            var payments = request.Payments ?? [];
+            long paidTotal = 0;
+            long walletTotal = 0;
+            foreach (var part in payments)
+            {
+                if (!PaymentMethodNames.IsValid(part.PaymentMethod))
+                {
+                    return SessionCheckoutResult.Invalid("Unsupported payment method.");
+                }
+
+                if (part.Amount.MinorUnits <= 0)
+                {
+                    return SessionCheckoutResult.Invalid("Payment amounts must be positive.");
+                }
+
+                if (!CurrencyEquals(part.Amount.CurrencyCode, currency))
+                {
+                    return SessionCheckoutResult.Invalid("Payment currency must match the bill.");
+                }
+
+                paidTotal = checked(paidTotal + part.Amount.MinorUnits);
+                if (part.PaymentMethod == PaymentMethodNames.Wallet)
+                {
+                    walletTotal = checked(walletTotal + part.Amount.MinorUnits);
+                }
+            }
+
+            if (paidTotal != grandTotal)
+            {
+                return SessionCheckoutResult.Invalid(
+                    "Split payments must total the grand total.",
+                    SessionErrorCodeNames.CheckoutSplitMismatch);
+            }
+
+            if (walletTotal > 0)
+            {
+                if (trackedSession.PlayerAccountId is null)
+                {
+                    return SessionCheckoutResult.Invalid("Wallet payment requires a player account.");
+                }
+
+                var summary = await LedgerBalanceProjector.GetWalletSummaryAsync(
+                    dbContext,
+                    trackedSession.PlayerAccountId.Value,
+                    cancellationToken);
+                var walletBalance = summary?.WalletBalance.MinorUnits ?? 0;
+                if (walletTotal > walletBalance)
+                {
+                    // Машинный код, а не фраза: этот же отказ уже называется так в магазине, брони и
+                    // старте сессии, и интерфейсы умеют его переводить.
+                    return SessionCheckoutResult.Invalid("Wallet payment exceeds the player's wallet balance.", BillingErrorCodeNames.InsufficientFunds);
+                }
+            }
+
+            var openShift = await openShiftResolver.GetOpenShiftIdAsync(trackedSession.OrganizationId, trackedSession.BranchId, cancellationToken);
+            if (!openShift.Succeeded)
+            {
+                return SessionCheckoutResult.Invalid(openShift.Error ?? EfShiftService.OpenShiftRequiredCode);
+            }
+
+            var shiftId = openShift.Response;
 
             var salesToSettle = await dbContext.PosSales
                 .Where(sale => sale.SessionId == sessionId && UnpaidStates.Contains(sale.State))
@@ -787,60 +796,14 @@ public sealed class EfSessionCheckoutService(
         return await GetExistingIdempotencyAsync(organizationId, branchId, idempotencyKey, request, cancellationToken);
     }
 
-    private async Task<SessionCheckoutResult> ExecuteInTransactionAsync(
+    private Task<SessionCheckoutResult> ExecuteInTransactionAsync(
         Func<Task<SessionCheckoutResult>> action,
         Func<Task<SessionCheckoutResult?>> recoverIdempotencyRaceAsync,
-        CancellationToken cancellationToken)
-    {
-        if (!dbContext.Database.IsRelational())
-        {
-            try
-            {
-                return await action();
-            }
-            catch (DbUpdateException)
-            {
-                dbContext.ChangeTracker.Clear();
-                var recovered = await recoverIdempotencyRaceAsync();
-                if (recovered is not null)
-                {
-                    return recovered;
-                }
-
-                throw;
-            }
-        }
-
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        try
-        {
-            var result = await action();
-            await transaction.CommitAsync(cancellationToken);
-            return result;
-        }
-        catch (Exception exception) when (RelationalFailureClassifier.IsSerializationFailure(exception))
-        {
-            await RelationalFailureClassifier.RollbackIfActiveAsync(transaction, cancellationToken);
-            dbContext.ChangeTracker.Clear();
-            return SessionCheckoutResult.RequestConflict(CommonErrorCodeNames.VersionConflict);
-        }
-        catch (DbUpdateException)
-        {
-            await RelationalFailureClassifier.RollbackIfActiveAsync(transaction, cancellationToken);
-            dbContext.ChangeTracker.Clear();
-            var recovered = await recoverIdempotencyRaceAsync();
-            if (recovered is not null)
-            {
-                return recovered;
-            }
-
-            throw;
-        }
-        catch
-        {
-            await RelationalFailureClassifier.RollbackIfActiveAsync(transaction, cancellationToken);
-            dbContext.ChangeTracker.Clear();
-            throw;
-        }
-    }
+        CancellationToken cancellationToken) =>
+        SerializableTransaction.RunAsync(
+            dbContext,
+            action,
+            recoverIdempotencyRaceAsync,
+            () => SessionCheckoutResult.RequestConflict(CommonErrorCodeNames.VersionConflict),
+            cancellationToken);
 }

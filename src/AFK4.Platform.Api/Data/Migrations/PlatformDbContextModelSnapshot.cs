@@ -17,7 +17,7 @@ namespace AFK4.Platform.Api.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1868,6 +1868,10 @@ namespace AFK4.Platform.Api.Data.Migrations
                     b.Property<DateTimeOffset>("ExpiresAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("IdempotencyKeyHash")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uuid");
 
@@ -1890,11 +1894,16 @@ namespace AFK4.Platform.Api.Data.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<string>("State")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
                     b.HasKey("MoneyActionRequestId");
+
+                    b.HasIndex("BranchId", "IdempotencyKeyHash")
+                        .IsUnique()
+                        .HasFilter("\"IdempotencyKeyHash\" IS NOT NULL AND \"State\" = 'pending'");
 
                     b.HasIndex("BranchId", "State");
 

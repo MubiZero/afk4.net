@@ -250,80 +250,85 @@ public sealed class EfBillingCommandService(
             return currencyValidation.Error;
         }
 
-        Guid? shiftId = null;
-        if (requireOpenShift)
-        {
-            var openShift = await RequireOpenShiftAsync<WalletSummaryDto>(
-                request.OrganizationId,
-                branchId,
-                cancellationToken);
-            if (openShift.Error is not null)
-            {
-                return openShift.Error;
-            }
-
-            shiftId = openShift.ShiftId;
-        }
-
-        var topUpEntry = BillingEntryFactory.Create(
-            request.OrganizationId,
-            branchId,
-            playerAccountId,
-            sessionId: null,
-            playerPackageId: null,
-            LedgerEntryTypeNames.TopUp,
-            LedgerAccountTypeNames.Wallet,
-            request.Amount.MinorUnits,
-            quantitySeconds: 0,
-            currencyValidation.CurrencyCode,
-            description: LedgerEntryTypeNames.TopUp,
-            request.Reason.Trim(),
-            reversesLedgerEntryId: null,
-            actorStaffUserId,
-            timeProvider.GetUtcNow(),
-            shiftId);
-
-        var cashbackEntry = await loyaltyAccrualService.BuildCashbackEntryAsync(
-            LoyaltyAccrualSource.TopUp,
-            request.OrganizationId,
-            branchId,
-            playerAccountId,
-            sessionId: null,
-            request.Amount.MinorUnits,
-            currencyValidation.CurrencyCode,
-            reason: CashbackSourceNames.Reason(CashbackSourceNames.TopUp),
-            timeProvider.GetUtcNow(),
-            cancellationToken);
-
-        // Приглашение закрывается ПЕРВЫМ настоящим пополнением друга, а не вводом кода: код —
-        // это обещание прийти, а платит клуб за приход. Записи бонуса едут в той же транзакции,
-        // что и пополнение, иначе деньги за друга однажды переживут причину своего появления.
-        var referralEntries = await referralService.BuildTopUpRewardEntriesAsync(
-            request.OrganizationId,
-            branchId,
-            playerAccountId,
-            request.Amount.MinorUnits,
-            currencyValidation.CurrencyCode,
-            timeProvider.GetUtcNow(),
-            cancellationToken);
-
-        var extraEntries = new List<LedgerEntryEntity>();
-        if (cashbackEntry is not null)
-        {
-            extraEntries.Add(cashbackEntry);
-        }
-
-        extraEntries.AddRange(referralEntries);
-
+        // Смена, кешбэк и бонус за друга читаются внутри транзакции: смена могла закрыться, а лимит
+        // наград пригласившего исчерпать соседний игрок, пока мы строили записи. Два пополнения
+        // приглашённых при последнем свободном месте иначе оба проходили квоту.
         return await ExecuteLedgerSummaryCommandAsync(
             request.OrganizationId,
             branchId,
+            playerAccountId,
             WalletTopUpOperation,
             request.IdempotencyKey,
-            request,
             PlayerScopedRequest(playerAccountId, request),
-            topUpEntry,
-            extraEntries.Count == 0 ? null : extraEntries.ToArray(),
+            async () =>
+            {
+                Guid? shiftId = null;
+                if (requireOpenShift)
+                {
+                    var openShift = await RequireOpenShiftAsync<WalletSummaryDto>(
+                        request.OrganizationId,
+                        branchId,
+                        cancellationToken);
+                    if (openShift.Error is not null)
+                    {
+                        return LedgerPlan.Refuse(openShift.Error);
+                    }
+
+                    shiftId = openShift.ShiftId;
+                }
+
+                var now = timeProvider.GetUtcNow();
+                var entries = new List<LedgerEntryEntity>
+                {
+                    BillingEntryFactory.Create(
+                        request.OrganizationId,
+                        branchId,
+                        playerAccountId,
+                        sessionId: null,
+                        playerPackageId: null,
+                        LedgerEntryTypeNames.TopUp,
+                        LedgerAccountTypeNames.Wallet,
+                        request.Amount.MinorUnits,
+                        quantitySeconds: 0,
+                        currencyValidation.CurrencyCode,
+                        description: LedgerEntryTypeNames.TopUp,
+                        request.Reason.Trim(),
+                        reversesLedgerEntryId: null,
+                        actorStaffUserId,
+                        now,
+                        shiftId)
+                };
+
+                var cashbackEntry = await loyaltyAccrualService.BuildCashbackEntryAsync(
+                    LoyaltyAccrualSource.TopUp,
+                    request.OrganizationId,
+                    branchId,
+                    playerAccountId,
+                    sessionId: null,
+                    request.Amount.MinorUnits,
+                    currencyValidation.CurrencyCode,
+                    reason: CashbackSourceNames.Reason(CashbackSourceNames.TopUp),
+                    now,
+                    cancellationToken);
+                if (cashbackEntry is not null)
+                {
+                    entries.Add(cashbackEntry);
+                }
+
+                // Приглашение закрывается ПЕРВЫМ настоящим пополнением друга, а не вводом кода: код —
+                // это обещание прийти, а платит клуб за приход. Записи бонуса едут в той же транзакции,
+                // что и пополнение, иначе деньги за друга однажды переживут причину своего появления.
+                entries.AddRange(await referralService.BuildTopUpRewardEntriesAsync(
+                    request.OrganizationId,
+                    branchId,
+                    playerAccountId,
+                    request.Amount.MinorUnits,
+                    currencyValidation.CurrencyCode,
+                    now,
+                    cancellationToken));
+
+                return LedgerPlan.Of(entries);
+            },
             auditOnCommit,
             cancellationToken);
     }
@@ -511,40 +516,42 @@ public sealed class EfBillingCommandService(
             return currencyValidation.Error;
         }
 
-        var openShift = await RequireOpenShiftAsync<WalletSummaryDto>(
-            request.OrganizationId,
-            branchId,
-            cancellationToken);
-        if (openShift.Error is not null)
-        {
-            return openShift.Error;
-        }
-
         return await ExecuteLedgerSummaryCommandAsync(
             request.OrganizationId,
             branchId,
+            playerAccountId,
             ManualCorrectionOperation,
             request.IdempotencyKey,
-            request,
             PlayerScopedRequest(playerAccountId, request),
-            BillingEntryFactory.Create(
-                request.OrganizationId,
-                branchId,
-                playerAccountId,
-                sessionId: null,
-                playerPackageId: null,
-                LedgerEntryTypeNames.ManualCorrection,
-                request.AccountType,
-                request.Amount.MinorUnits,
-                request.QuantitySeconds,
-                currencyValidation.CurrencyCode,
-                description: LedgerEntryTypeNames.ManualCorrection,
-                request.Reason.Trim(),
-                reversesLedgerEntryId: null,
-                actorStaffUserId,
-                timeProvider.GetUtcNow(),
-                openShift.ShiftId),
-            additionalEntries: null,
+            async () =>
+            {
+                var openShift = await RequireOpenShiftAsync<WalletSummaryDto>(
+                    request.OrganizationId,
+                    branchId,
+                    cancellationToken);
+                if (openShift.Error is not null)
+                {
+                    return LedgerPlan.Refuse(openShift.Error);
+                }
+
+                return LedgerPlan.Of(BillingEntryFactory.Create(
+                    request.OrganizationId,
+                    branchId,
+                    playerAccountId,
+                    sessionId: null,
+                    playerPackageId: null,
+                    LedgerEntryTypeNames.ManualCorrection,
+                    request.AccountType,
+                    request.Amount.MinorUnits,
+                    request.QuantitySeconds,
+                    currencyValidation.CurrencyCode,
+                    description: LedgerEntryTypeNames.ManualCorrection,
+                    request.Reason.Trim(),
+                    reversesLedgerEntryId: null,
+                    actorStaffUserId,
+                    timeProvider.GetUtcNow(),
+                    openShift.ShiftId));
+            },
             auditOnCommit,
             cancellationToken);
     }
@@ -600,53 +607,58 @@ public sealed class EfBillingCommandService(
             return currencyValidation.Error;
         }
 
-        var current = await LedgerBalanceProjector.GetWalletSummaryAsync(dbContext, playerAccountId, cancellationToken);
-        if (current is null)
-        {
-            return BillingCommandServiceResult<WalletSummaryDto>.Missing("Player wallet summary was not found.");
-        }
-
-        if (current.DebtBalance.MinorUnits < request.Amount.MinorUnits)
-        {
-            return BillingCommandServiceResult<WalletSummaryDto>.Invalid(
-                "Debt payment cannot exceed current debt balance.",
-                BillingErrorCodeNames.DebtPaymentExceedsBalance);
-        }
-
-        var openShift = await RequireOpenShiftAsync<WalletSummaryDto>(
-            request.OrganizationId,
-            branchId,
-            cancellationToken);
-        if (openShift.Error is not null)
-        {
-            return openShift.Error;
-        }
-
+        // Остаток долга и смена читаются внутри транзакции: два одновременных погашения одного
+        // долга иначе оба видят исходный остаток и уводят долг в минус.
         return await ExecuteLedgerSummaryCommandAsync(
             request.OrganizationId,
             branchId,
+            playerAccountId,
             DebtPaymentOperation,
             request.IdempotencyKey,
-            request,
             PlayerScopedRequest(playerAccountId, request),
-            BillingEntryFactory.Create(
-                request.OrganizationId,
-                branchId,
-                playerAccountId,
-                sessionId: null,
-                playerPackageId: null,
-                LedgerEntryTypeNames.DebtPayment,
-                LedgerAccountTypeNames.Debt,
-                -request.Amount.MinorUnits,
-                quantitySeconds: 0,
-                currencyValidation.CurrencyCode,
-                description: LedgerEntryTypeNames.DebtPayment,
-                request.Reason.Trim(),
-                reversesLedgerEntryId: null,
-                actorStaffUserId,
-                timeProvider.GetUtcNow(),
-                openShift.ShiftId),
-            additionalEntries: null,
+            async () =>
+            {
+                var current = await LedgerBalanceProjector.GetWalletSummaryAsync(dbContext, playerAccountId, cancellationToken);
+                if (current is null)
+                {
+                    return LedgerPlan.Refuse(
+                        BillingCommandServiceResult<WalletSummaryDto>.Missing("Player wallet summary was not found."));
+                }
+
+                if (current.DebtBalance.MinorUnits < request.Amount.MinorUnits)
+                {
+                    return LedgerPlan.Refuse(BillingCommandServiceResult<WalletSummaryDto>.Invalid(
+                        "Debt payment cannot exceed current debt balance.",
+                        BillingErrorCodeNames.DebtPaymentExceedsBalance));
+                }
+
+                var openShift = await RequireOpenShiftAsync<WalletSummaryDto>(
+                    request.OrganizationId,
+                    branchId,
+                    cancellationToken);
+                if (openShift.Error is not null)
+                {
+                    return LedgerPlan.Refuse(openShift.Error);
+                }
+
+                return LedgerPlan.Of(BillingEntryFactory.Create(
+                    request.OrganizationId,
+                    branchId,
+                    playerAccountId,
+                    sessionId: null,
+                    playerPackageId: null,
+                    LedgerEntryTypeNames.DebtPayment,
+                    LedgerAccountTypeNames.Debt,
+                    -request.Amount.MinorUnits,
+                    quantitySeconds: 0,
+                    currencyValidation.CurrencyCode,
+                    description: LedgerEntryTypeNames.DebtPayment,
+                    request.Reason.Trim(),
+                    reversesLedgerEntryId: null,
+                    actorStaffUserId,
+                    timeProvider.GetUtcNow(),
+                    openShift.ShiftId));
+            },
             auditOnCommit,
             cancellationToken);
     }
@@ -703,104 +715,137 @@ public sealed class EfBillingCommandService(
             return currencyValidation.Error;
         }
 
-        var current = await LedgerBalanceProjector.GetWalletSummaryAsync(dbContext, playerAccountId, cancellationToken);
-        if (current is null)
-        {
-            return BillingCommandServiceResult<WalletSummaryDto>.Missing("Player wallet summary was not found.");
-        }
-
-        if (current.DebtBalance.MinorUnits < amount.MinorUnits)
-        {
-            return BillingCommandServiceResult<WalletSummaryDto>.Invalid(
-                "Debt payment cannot exceed current debt balance.",
-                BillingErrorCodeNames.DebtPaymentExceedsBalance);
-        }
-
-        // Остаток кошелька и есть то, что можно потратить: заморозка под бронь — отрицательная
-        // запись журнала, она уже вычтена (см. LedgerBalanceProjector). «Придержано» объясняет,
-        // куда делась часть остатка, а не хранит деньги отдельно, и вычитать его второй раз значит
-        // отказать игроку, у которого деньги есть.
-        if (current.WalletBalance.MinorUnits < amount.MinorUnits)
-        {
-            // Машинный код, а не фраза: этот же отказ уже называется так в магазине, брони и
-            // старте сессии, и интерфейсы умеют его переводить.
-            return BillingCommandServiceResult<WalletSummaryDto>.Invalid("Wallet balance is not enough to pay this debt.", BillingErrorCodeNames.InsufficientFunds);
-        }
-
-        var now = timeProvider.GetUtcNow();
         var reason = LedgerEntryTypeNames.DebtPayment;
 
+        // Остаток долга и кошелька читаются внутри транзакции: два параллельных погашения иначе
+        // оба видят исходный кошелёк и уводят его в минус.
         return await ExecuteLedgerSummaryCommandAsync(
             organizationId,
             branchId,
+            playerAccountId,
             WalletDebtPaymentOperation,
             idempotencyKey,
             hashInput,
-            hashInput,
-            BillingEntryFactory.Create(
-                organizationId,
-                branchId,
-                playerAccountId,
-                sessionId: null,
-                playerPackageId: null,
-                LedgerEntryTypeNames.DebtPayment,
-                LedgerAccountTypeNames.Debt,
-                -amount.MinorUnits,
-                quantitySeconds: 0,
-                currencyValidation.CurrencyCode,
-                description: LedgerEntryTypeNames.DebtPayment,
-                reason,
-                reversesLedgerEntryId: null,
-                actorStaffUserId,
-                now,
-                // Смены нет и быть не должно: наличные не двигались, ящик не открывался.
-                shiftId: null),
-            additionalEntries:
-            [
-                BillingEntryFactory.Create(
-                    organizationId,
-                    branchId,
-                    playerAccountId,
-                    sessionId: null,
-                    playerPackageId: null,
-                    LedgerEntryTypeNames.WalletPayment,
-                    LedgerAccountTypeNames.Wallet,
-                    -amount.MinorUnits,
-                    quantitySeconds: 0,
-                    currencyValidation.CurrencyCode,
-                    description: LedgerEntryTypeNames.WalletPayment,
-                    reason,
-                    reversesLedgerEntryId: null,
-                    actorStaffUserId,
-                    now,
-                    shiftId: null)
-            ],
+            async () =>
+            {
+                var current = await LedgerBalanceProjector.GetWalletSummaryAsync(dbContext, playerAccountId, cancellationToken);
+                if (current is null)
+                {
+                    return LedgerPlan.Refuse(
+                        BillingCommandServiceResult<WalletSummaryDto>.Missing("Player wallet summary was not found."));
+                }
+
+                if (current.DebtBalance.MinorUnits < amount.MinorUnits)
+                {
+                    return LedgerPlan.Refuse(BillingCommandServiceResult<WalletSummaryDto>.Invalid(
+                        "Debt payment cannot exceed current debt balance.",
+                        BillingErrorCodeNames.DebtPaymentExceedsBalance));
+                }
+
+                // Остаток кошелька и есть то, что можно потратить: заморозка под бронь — отрицательная
+                // запись журнала, она уже вычтена (см. LedgerBalanceProjector). «Придержано» объясняет,
+                // куда делась часть остатка, а не хранит деньги отдельно, и вычитать его второй раз значит
+                // отказать игроку, у которого деньги есть.
+                if (current.WalletBalance.MinorUnits < amount.MinorUnits)
+                {
+                    // Машинный код, а не фраза: этот же отказ уже называется так в магазине, брони и
+                    // старте сессии, и интерфейсы умеют его переводить.
+                    return LedgerPlan.Refuse(BillingCommandServiceResult<WalletSummaryDto>.Invalid(
+                        "Wallet balance is not enough to pay this debt.", BillingErrorCodeNames.InsufficientFunds));
+                }
+
+                var now = timeProvider.GetUtcNow();
+                return LedgerPlan.Of(
+                    BillingEntryFactory.Create(
+                        organizationId,
+                        branchId,
+                        playerAccountId,
+                        sessionId: null,
+                        playerPackageId: null,
+                        LedgerEntryTypeNames.DebtPayment,
+                        LedgerAccountTypeNames.Debt,
+                        -amount.MinorUnits,
+                        quantitySeconds: 0,
+                        currencyValidation.CurrencyCode,
+                        description: LedgerEntryTypeNames.DebtPayment,
+                        reason,
+                        reversesLedgerEntryId: null,
+                        actorStaffUserId,
+                        now,
+                        // Смены нет и быть не должно: наличные не двигались, ящик не открывался.
+                        shiftId: null),
+                    BillingEntryFactory.Create(
+                        organizationId,
+                        branchId,
+                        playerAccountId,
+                        sessionId: null,
+                        playerPackageId: null,
+                        LedgerEntryTypeNames.WalletPayment,
+                        LedgerAccountTypeNames.Wallet,
+                        -amount.MinorUnits,
+                        quantitySeconds: 0,
+                        currencyValidation.CurrencyCode,
+                        description: LedgerEntryTypeNames.WalletPayment,
+                        reason,
+                        reversesLedgerEntryId: null,
+                        actorStaffUserId,
+                        now,
+                        shiftId: null));
+            },
             auditOnCommit: null,
             cancellationToken);
     }
 
-    private async Task<BillingCommandServiceResult<WalletSummaryDto>> ExecuteLedgerSummaryCommandAsync<TRequest>(
+    /// <summary>Что команда журнала решила внутри транзакции: отказ или записи, которые надо добавить.</summary>
+    private sealed record LedgerPlan(
+        BillingCommandServiceResult<WalletSummaryDto>? Refusal,
+        IReadOnlyList<LedgerEntryEntity> Entries)
+    {
+        public static LedgerPlan Refuse(BillingCommandServiceResult<WalletSummaryDto> refusal) => new(refusal, []);
+
+        public static LedgerPlan Of(params LedgerEntryEntity[] entries) => new(null, entries);
+
+        public static LedgerPlan Of(IReadOnlyList<LedgerEntryEntity> entries) => new(null, entries);
+    }
+
+    /// <summary>
+    /// Все команды, которые двигают кошелёк или долг игрока, идут здесь: чтение остатка, проверка и
+    /// запись в одной <c>Serializable</c>-транзакции с повтором проигравшего (см.
+    /// <see cref="SerializableTransaction"/>). Решение «можно ли» живёт в <paramref name="planAsync"/> и
+    /// выполняется заново при каждой попытке.
+    /// </summary>
+    private async Task<BillingCommandServiceResult<WalletSummaryDto>> ExecuteLedgerSummaryCommandAsync(
         Guid organizationId,
         Guid branchId,
+        Guid playerAccountId,
         string operation,
         string idempotencyKey,
-        TRequest request,
         object requestHashInput,
-        LedgerEntryEntity entry,
-        IReadOnlyList<LedgerEntryEntity>? additionalEntries,
+        Func<Task<LedgerPlan>> planAsync,
         AuditOnCommit<WalletSummaryDto>? auditOnCommit,
         CancellationToken cancellationToken)
     {
         return await ExecuteInTransactionAsync(async () =>
         {
-            dbContext.LedgerEntries.Add(entry);
-            if (additionalEntries is { Count: > 0 })
+            // Внутри транзакции ключ проверяется ещё раз: параллельный запрос с тем же ключом мог
+            // закоммититься между ранней проверкой и началом этой транзакции.
+            var replay = await ReplayIdempotencyAsync<WalletSummaryDto, object>(
+                organizationId, branchId, operation, idempotencyKey, requestHashInput, cancellationToken);
+            if (replay is not null)
             {
-                dbContext.LedgerEntries.AddRange(additionalEntries);
+                return replay;
             }
+
+            var plan = await planAsync();
+            if (plan.Refusal is not null)
+            {
+                return plan.Refusal;
+            }
+
+            dbContext.LedgerEntries.AddRange(plan.Entries);
             await dbContext.SaveChangesAsync(cancellationToken);
 
-            var summary = await LedgerBalanceProjector.GetWalletSummaryAsync(dbContext, entry.PlayerAccountId!.Value, cancellationToken);
+            var summary = await LedgerBalanceProjector.GetWalletSummaryAsync(dbContext, playerAccountId, cancellationToken);
             if (summary is null)
             {
                 return BillingCommandServiceResult<WalletSummaryDto>.Missing("Player wallet summary was not found.");
@@ -814,7 +859,7 @@ public sealed class EfBillingCommandService(
                 idempotencyKey,
                 requestHashInput,
                 summary,
-                entry.CreatedAtUtc);
+                plan.Entries[0].CreatedAtUtc);
             await dbContext.SaveChangesAsync(cancellationToken);
 
             return BillingCommandServiceResult<WalletSummaryDto>.Ok(summary);
@@ -824,7 +869,9 @@ public sealed class EfBillingCommandService(
             operation,
             idempotencyKey,
             requestHashInput,
-            cancellationToken), cancellationToken);
+            cancellationToken),
+            IsolationLevel.Serializable,
+            cancellationToken);
     }
 
     private async Task<BillingCommandServiceResult<TResponse>?> GetExistingIdempotencyAsync<TResponse, TRequest>(
@@ -1031,6 +1078,16 @@ public sealed class EfBillingCommandService(
 
                 throw;
             }
+        }
+
+        if (isolationLevel == IsolationLevel.Serializable)
+        {
+            return await SerializableTransaction.RunAsync(
+                dbContext,
+                action,
+                recoverIdempotencyRaceAsync,
+                () => BillingCommandServiceResult<TResponse>.RequestConflict(CommonErrorCodeNames.VersionConflict),
+                cancellationToken);
         }
 
         await using var transaction = isolationLevel is null

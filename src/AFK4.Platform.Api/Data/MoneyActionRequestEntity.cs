@@ -27,6 +27,10 @@ public sealed class MoneyActionRequestEntity
     // idempotency key) so approval can replay it verbatim.
     public string PayloadJson { get; set; } = "{}";
 
+    // Хеш ключа идемпотентности команды. Повтор той же заявки, пока она ждёт решения, находит
+    // эту запись, а не плодит вторую (уникальный индекс по живым заявкам). Пусто у старых записей.
+    public string? IdempotencyKeyHash { get; set; }
+
     public long AmountMinorUnits { get; set; }
 
     public string CurrencyCode { get; set; } = CurrencyCodes.Default;
