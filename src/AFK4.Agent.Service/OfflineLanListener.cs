@@ -15,10 +15,15 @@ namespace AFK4.Agent.Service;
 public sealed class OfflineLanListener(
     OfflineSeatCommands commands,
     IOptions<AgentOptions> options,
-    ILogger<OfflineLanListener> logger) : BackgroundService
+    ILogger<OfflineLanListener> logger,
+    IClubNetworkFirewall? firewall = null,
+    TimeSpan? requestTimeout = null) : BackgroundService
 {
     internal const string FirewallRuleName = "AFK4.NET Agent (club network)";
     private const int MaxBodyBytes = 16 * 1024;
+
+    /// <summary>Аренда — крошечный JSON: Панель, что молчит дольше, ушла или висит, ждать её незачем.</summary>
+    private readonly TimeSpan requestDeadline = requestTimeout ?? TimeSpan.FromSeconds(15);
     private readonly TaskCompletionSource<bool> listening = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
@@ -35,12 +40,27 @@ public sealed class OfflineLanListener(
             return;
         }
 
-        // Брандмауэр — только когда слушаем сеть клуба, а не одну петлю.
-        if (OperatingSystem.IsWindows() && options.Value.OfflineLanPrefixHost == "http://+")
+        // Брандмауэр — только когда слушаем сеть клуба, а не одну петлю. Правило живёт, пока служба слушает:
+        // служба встала — порт закрывается обратно.
+        var rules = firewall ?? (OperatingSystem.IsWindows() ? SystemClubNetworkFirewall.Instance : null);
+        var ruleOpened = rules is not null && options.Value.OfflineLanPrefixHost == "http://+";
+        if (ruleOpened)
         {
-            EnsureFirewallRule(options.Value.OfflineLanPort);
+            EnsureFirewallRule(rules!, options.Value.OfflineLanPort);
         }
 
+        try
+        {
+            await ListenAsync(stoppingToken);
+        }
+        finally
+        {
+            if (ruleOpened) rules!.RemoveRule(FirewallRuleName);
+        }
+    }
+
+    private async Task ListenAsync(CancellationToken stoppingToken)
+    {
         using var listener = new HttpListener();
         listener.Prefixes.Add($"{options.Value.OfflineLanPrefixHost}:{options.Value.OfflineLanPort}/afk4/offline/");
         try
@@ -78,9 +98,16 @@ public sealed class OfflineLanListener(
         }
     }
 
-    public async Task HandleAsync(HttpListenerContext context, CancellationToken cancellationToken)
+    public async Task HandleAsync(HttpListenerContext context, CancellationToken serviceToken)
     {
         var response = context.Response;
+        var aborted = false;
+        // Клиент из сети клуба, что присылает тело по байту или не читает ответ, не должен держать задачу вечно.
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(serviceToken);
+        deadline.CancelAfter(requestDeadline);
+        var cancellationToken = deadline.Token;
+        // Чтение тела HttpListener не слушает токен отмены: по сроку рвём соединение, и чтение падает само.
+        using var cut = cancellationToken.Register(response.Abort);
         try
         {
             if (context.Request.HttpMethod != "POST" || context.Request.Url?.AbsolutePath != OfflineLeaseSigning.AgentLeasePath)
@@ -110,6 +137,12 @@ public sealed class OfflineLanListener(
             var result = await commands.ApplyAsync(lease, cancellationToken);
             await WriteAsync(response, result.Accepted ? HttpStatusCode.OK : HttpStatusCode.Conflict, result, cancellationToken);
         }
+        catch (Exception) when (deadline.IsCancellationRequested && !serviceToken.IsCancellationRequested)
+        {
+            logger.LogWarning("Offline lease request timed out after {Seconds} s.", requestDeadline.TotalSeconds);
+            aborted = true;
+            response.Abort();
+        }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             logger.LogWarning(exception, "Offline lease request failed.");
@@ -117,14 +150,14 @@ public sealed class OfflineLanListener(
             {
                 await WriteAsync(response, HttpStatusCode.InternalServerError, commands.Refused("The PC failed to handle the lease.", OfflineSeatRefusalCodes.PcRefused), cancellationToken);
             }
-            catch (Exception) when (!cancellationToken.IsCancellationRequested)
+            catch (Exception) when (!serviceToken.IsCancellationRequested)
             {
                 // Ответить не вышло: Панель увидит оборванный ответ и скажет об этом сама.
             }
         }
         finally
         {
-            response.Close();
+            if (!aborted) response.Close();
         }
     }
 
@@ -154,9 +187,9 @@ public sealed class OfflineLanListener(
         return buffer.Length == 0 ? null : buffer.ToArray();
     }
 
-    private void EnsureFirewallRule(int port)
+    private void EnsureFirewallRule(IClubNetworkFirewall rules, int port)
     {
-        if (!ClubNetworkFirewall.EnsureRule(FirewallRuleName, port))
+        if (!rules.EnsureRule(FirewallRuleName, port))
         {
             logger.LogWarning("Could not open TCP {Port} for the club network; the Panel may not reach this PC offline.", port);
         }

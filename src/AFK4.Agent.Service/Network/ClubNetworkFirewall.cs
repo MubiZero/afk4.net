@@ -25,28 +25,26 @@ public static class ClubNetworkFirewall
     /// <summary>Правила нет — netsh отвечает ошибкой; для удаления это тот же итог.</summary>
     public static void RemoveRule(string ruleName) => Netsh($"advfirewall firewall delete rule name=\"{ruleName}\"");
 
-    private static bool Netsh(string arguments)
-    {
-        try
-        {
-            using var process = Process.Start(new ProcessStartInfo("netsh", arguments)
-            {
-                CreateNoWindow = true,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            });
-            if (process is null)
-            {
-                return false;
-            }
+    private static bool Netsh(string arguments) =>
+        BoundedProcess.Run(
+            new ProcessStartInfo("netsh", arguments) { CreateNoWindow = true, UseShellExecute = false },
+            TimeSpan.FromSeconds(10)) == 0;
+}
 
-            process.WaitForExit(10_000);
-            return process.HasExited && process.ExitCode == 0;
-        }
-        catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
-        {
-            return false;
-        }
-    }
+/// <summary>Правила брандмауэра клуба как зависимость: службы ставят их при включении и снимают при выключении.</summary>
+public interface IClubNetworkFirewall
+{
+    bool EnsureRule(string ruleName, int port);
+
+    void RemoveRule(string ruleName);
+}
+
+/// <summary>Настоящий брандмауэр Windows через netsh.</summary>
+public sealed class SystemClubNetworkFirewall : IClubNetworkFirewall
+{
+    public static SystemClubNetworkFirewall Instance { get; } = new();
+
+    public bool EnsureRule(string ruleName, int port) => ClubNetworkFirewall.EnsureRule(ruleName, port);
+
+    public void RemoveRule(string ruleName) => ClubNetworkFirewall.RemoveRule(ruleName);
 }

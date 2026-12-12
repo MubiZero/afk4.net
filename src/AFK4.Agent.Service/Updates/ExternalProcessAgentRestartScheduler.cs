@@ -42,7 +42,19 @@ public sealed class ExternalProcessAgentRestartScheduler(IOptions<AgentOptions> 
             return UpdateRestartResult.Failed("Agent restart process did not start.");
         }
 
-        await process.WaitForExitAsync(cancellationToken);
+        // Команда перезапуска короткая: не вернулась в срок — снимаем её, иначе обновление висело бы вечно.
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(Math.Max(1, agentOptions.UpdateRestartTimeoutSeconds)));
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            TryKill(process);
+
+            return UpdateRestartResult.Failed("Agent restart process timed out.");
+        }
 
         return process.ExitCode == 0
             ? UpdateRestartResult.Scheduled("Agent restart scheduled.")
@@ -60,6 +72,20 @@ public sealed class ExternalProcessAgentRestartScheduler(IOptions<AgentOptions> 
             .Replace("{TargetVersion}", state.TargetVersion, StringComparison.Ordinal)
             .Replace("{UpdatePackageId}", state.UpdatePackageId.ToString("D"), StringComparison.Ordinal)
             .Replace("{UpdateRolloutId}", state.UpdateRolloutId.ToString("D"), StringComparison.Ordinal);
+    }
+
+    private static void TryKill(Process process)
+    {
+        try
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+        }
+        catch (InvalidOperationException)
+        {
+        }
     }
 
     private static bool RequiresAgentRestart(string component)
