@@ -65,9 +65,10 @@ public sealed class SteamCdnCoverSource(IHttpClientFactory httpClients) : ISteam
                 var contentType = MediaValidation.SniffImageContentType(bytes.AsSpan(0, Math.Min(bytes.Length, 16)));
                 if (contentType is not null) return (bytes, contentType, url);
             }
-            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
             {
-                // Steam не ответил — пробуем следующую картинку, потом сдаёмся: обложка не обязательна.
+                // Steam не ответил (или вышел срок клиента) — пробуем следующую картинку, потом сдаёмся: обложка не
+                // обязательна. Отмену снаружи не глотаем: вызывающий уже ушёл, лишние запросы к Steam ни к чему.
             }
         }
 

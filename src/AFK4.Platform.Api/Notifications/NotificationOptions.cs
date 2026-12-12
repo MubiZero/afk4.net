@@ -20,6 +20,12 @@ public sealed class NotificationOptions
 
     public bool UseStartTls { get; set; } = true;
 
+    /// <summary>
+    /// Сколько ждать SMTP-сервер на каждом шаге (соединение, ответ, отправка). Без предела MailKit ждёт две
+    /// минуты, а письмо сброса пароля тем временем держит запрос игрока.
+    /// </summary>
+    public int SmtpTimeoutSeconds { get; set; } = 20;
+
     public string? Username { get; set; }
 
     public string? Password { get; set; }
