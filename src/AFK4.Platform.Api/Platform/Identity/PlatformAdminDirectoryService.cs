@@ -2,6 +2,7 @@ using System.Data;
 using System.Security.Cryptography;
 using System.Text;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Identity;
 using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Platform.Auth;
@@ -298,12 +299,31 @@ public sealed class PlatformAdminDirectoryService(
             return (null, PlatformAdminDirectoryError.InvalidInvitationCode);
         }
 
+        return await OneTimeClaimTransaction.RunAsync(
+            dbContext,
+            () => AcceptFoundInvitationAsync(invitation, request, now, cancellationToken),
+            cancellationToken);
+    }
+
+    private async Task<(PlatformAdminUserEntity? User, PlatformAdminDirectoryError Error)> AcceptFoundInvitationAsync(
+        PlatformAdminInvitationEntity invitation,
+        AcceptPlatformAdminInvitationRequest request,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
         var normalizedUserName = request.UserName.Trim().ToUpperInvariant();
         var userNameTaken = await dbContext.PlatformAdminUsers
             .AnyAsync(admin => admin.NormalizedUserName == normalizedUserName, cancellationToken);
         if (userNameTaken)
         {
             return (null, PlatformAdminDirectoryError.UserNameTaken);
+        }
+
+        // Приглашение одноразовое: гасится условным UPDATE по Status = pending. Два параллельных
+        // принятия с разными логинами создали бы двух администраторов платформы по одному коду.
+        if (!await TryClaimInvitationAsync(invitation, now, cancellationToken))
+        {
+            return (null, PlatformAdminDirectoryError.InvalidInvitationCode);
         }
 
         var admin = new PlatformAdminUserEntity
@@ -321,8 +341,6 @@ public sealed class PlatformAdminDirectoryService(
 
         dbContext.PlatformAdminUsers.Add(admin);
 
-        invitation.Status = "accepted";
-        invitation.AcceptedAtUtc = now;
         invitation.AcceptedPlatformAdminUserId = admin.PlatformAdminUserId;
 
         try
@@ -341,6 +359,43 @@ public sealed class PlatformAdminDirectoryService(
         }
 
         return (admin, PlatformAdminDirectoryError.None);
+    }
+
+    private async Task<bool> TryClaimInvitationAsync(
+        PlatformAdminInvitationEntity invitation, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (!dbContext.Database.IsRelational())
+        {
+            // InMemory условного обновления не умеет; гонки в нём нет, её проверяет Postgres-тест.
+            invitation.Status = "accepted";
+            invitation.AcceptedAtUtc = now;
+            return true;
+        }
+
+        var invitationId = invitation.InvitationId;
+        var affected = await dbContext.PlatformAdminInvitations
+            .Where(candidate => candidate.InvitationId == invitationId
+                && candidate.Status == "pending"
+                && candidate.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(candidate => candidate.Status, "accepted")
+                    .SetProperty(candidate => candidate.AcceptedAtUtc, now),
+                cancellationToken);
+        if (affected != 1)
+        {
+            return false;
+        }
+
+        // Записано уже условным UPDATE: следующий SaveChanges не должен писать эти поля заново.
+        var entry = dbContext.Entry(invitation);
+        entry.Property(candidate => candidate.Status).CurrentValue = "accepted";
+        entry.Property(candidate => candidate.Status).OriginalValue = "accepted";
+        entry.Property(candidate => candidate.Status).IsModified = false;
+        entry.Property(candidate => candidate.AcceptedAtUtc).CurrentValue = now;
+        entry.Property(candidate => candidate.AcceptedAtUtc).OriginalValue = now;
+        entry.Property(candidate => candidate.AcceptedAtUtc).IsModified = false;
+        return true;
     }
 
     private async Task<bool> IsRoleDowngradeAsync(string fromRole, string toRole, CancellationToken cancellationToken)

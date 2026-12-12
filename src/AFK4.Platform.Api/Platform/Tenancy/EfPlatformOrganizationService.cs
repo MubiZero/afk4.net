@@ -436,7 +436,13 @@ public sealed class EfPlatformOrganizationService(
         return PlatformOrganizationOperationResult<OrganizationOwnerInviteDto>.Success(ToInviteDto(invite));
     }
 
-    public async Task<PlatformOrganizationOperationResult<OrganizationOwnerAccountActivationResult>> AcceptOrganizationOwnerInviteAsync(
+    public Task<PlatformOrganizationOperationResult<OrganizationOwnerAccountActivationResult>> AcceptOrganizationOwnerInviteAsync(
+        AcceptOrganizationOwnerInviteRequest request,
+        CancellationToken cancellationToken) =>
+        OneTimeClaimTransaction.RunAsync(
+            dbContext, () => AcceptOrganizationOwnerInviteCoreAsync(request, cancellationToken), cancellationToken);
+
+    private async Task<PlatformOrganizationOperationResult<OrganizationOwnerAccountActivationResult>> AcceptOrganizationOwnerInviteCoreAsync(
         AcceptOrganizationOwnerInviteRequest request,
         CancellationToken cancellationToken)
     {
@@ -523,6 +529,14 @@ public sealed class EfPlatformOrganizationService(
                 PlatformErrorCodeNames.OwnerUserNameTaken);
         }
 
+        // Приглашение владельца одноразовое: гасится условным UPDATE по Status = pending. Два
+        // параллельных принятия с разными логинами создали бы двух владельцев клуба по одному коду.
+        if (!await TryClaimOwnerInviteAsync(invite, now, cancellationToken))
+        {
+            return PlatformOrganizationOperationResult<OrganizationOwnerAccountActivationResult>.BadRequest(
+                $"Invite is no longer pending (status = {OrganizationOwnerInviteStatusNames.Accepted}).");
+        }
+
         var staffUser = new StaffUserEntity
         {
             StaffUserId = Guid.NewGuid(),
@@ -550,8 +564,6 @@ public sealed class EfPlatformOrganizationService(
             RoleName = OrganizationRoleNames.OrganizationOwner
         });
 
-        invite.Status = OrganizationOwnerInviteStatusNames.Accepted;
-        invite.AcceptedAtUtc = now;
         invite.AcceptedByStaffUserId = staffUser.StaffUserId;
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -561,6 +573,44 @@ public sealed class EfPlatformOrganizationService(
                 invite.OrganizationId,
                 invite.BranchId,
                 "sign_in_to_organization_admin"));
+    }
+
+    private async Task<bool> TryClaimOwnerInviteAsync(
+        OrganizationOwnerInviteEntity invite, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (!dbContext.Database.IsRelational())
+        {
+            // InMemory условного обновления не умеет; гонки в нём нет, её проверяет Postgres-тест.
+            invite.Status = OrganizationOwnerInviteStatusNames.Accepted;
+            invite.AcceptedAtUtc = now;
+            return true;
+        }
+
+        var inviteId = invite.OrganizationOwnerInviteId;
+        var affected = await dbContext.OrganizationOwnerInvites
+            .Where(candidate => candidate.OrganizationOwnerInviteId == inviteId
+                && candidate.Status == OrganizationOwnerInviteStatusNames.Pending)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(candidate => candidate.Status, OrganizationOwnerInviteStatusNames.Accepted)
+                    .SetProperty(candidate => candidate.AcceptedAtUtc, now),
+                cancellationToken);
+        if (affected != 1)
+        {
+            return false;
+        }
+
+        // Записано уже условным UPDATE: следующий SaveChanges не должен писать эти поля заново.
+        var entry = dbContext.Entry(invite);
+        var status = entry.Property(candidate => candidate.Status);
+        status.CurrentValue = OrganizationOwnerInviteStatusNames.Accepted;
+        status.OriginalValue = OrganizationOwnerInviteStatusNames.Accepted;
+        status.IsModified = false;
+        var acceptedAt = entry.Property(candidate => candidate.AcceptedAtUtc);
+        acceptedAt.CurrentValue = now;
+        acceptedAt.OriginalValue = now;
+        acceptedAt.IsModified = false;
+        return true;
     }
 
     private static string DeriveDisplayNameFromLogin(string login)

@@ -105,42 +105,50 @@ public sealed class EfStaffPhoneVerificationService(
 
         var otp = verification.Record!;
 
-        // App-level uniqueness check (the DB partial-unique index is the production backstop;
-        // EF InMemory doesn't enforce it, so we check here too — and it yields a clean error).
-        var conflict = await db.StaffUsers.AnyAsync(
-            user => user.StaffUserId != staffUserId
-                && user.NormalizedPhone == otp.Phone
-                && user.PhoneVerifiedAtUtc != null
-                && user.IsActive,
-            cancellationToken);
-        if (conflict)
+        return await OneTimeClaimTransaction.RunAsync(db, async () =>
         {
-            return new PhoneConfirmResult(PhoneConfirmStatus.PhoneAlreadyInUse, 0, null);
-        }
+            // App-level uniqueness check (the DB partial-unique index is the production backstop;
+            // EF InMemory doesn't enforce it, so we check here too — and it yields a clean error).
+            var conflict = await db.StaffUsers.AnyAsync(
+                user => user.StaffUserId != staffUserId
+                    && user.NormalizedPhone == otp.Phone
+                    && user.PhoneVerifiedAtUtc != null
+                    && user.IsActive,
+                cancellationToken);
+            if (conflict)
+            {
+                return new PhoneConfirmResult(PhoneConfirmStatus.PhoneAlreadyInUse, 0, null);
+            }
 
-        var staff = await db.StaffUsers.FirstOrDefaultAsync(
-            user => user.StaffUserId == staffUserId, cancellationToken);
-        if (staff is null)
-        {
-            return new PhoneConfirmResult(PhoneConfirmStatus.NoActiveCode, 0, null);
-        }
+            var staff = await db.StaffUsers.FirstOrDefaultAsync(
+                user => user.StaffUserId == staffUserId, cancellationToken);
+            if (staff is null)
+            {
+                return new PhoneConfirmResult(PhoneConfirmStatus.NoActiveCode, 0, null);
+            }
 
-        staff.Phone = PhoneNumberNormalizer.ToE164(otp.Phone);
-        staff.NormalizedPhone = otp.Phone;
-        staff.PhoneVerifiedAtUtc = now;
-        otp.ConsumedAtUtc = now;
+            // Код гасится условным UPDATE: два параллельных подтверждения одним кодом не пройдут оба.
+            if (!await codes.TryConsumeAsync(otp, cancellationToken))
+            {
+                return new PhoneConfirmResult(PhoneConfirmStatus.NoActiveCode, 0, null);
+            }
 
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException)
-        {
-            // Lost a race against the partial-unique index.
-            return new PhoneConfirmResult(PhoneConfirmStatus.PhoneAlreadyInUse, 0, null);
-        }
+            staff.Phone = PhoneNumberNormalizer.ToE164(otp.Phone);
+            staff.NormalizedPhone = otp.Phone;
+            staff.PhoneVerifiedAtUtc = now;
 
-        return new PhoneConfirmResult(PhoneConfirmStatus.Confirmed, otpOptions.MaxAttempts, staff.Phone);
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException)
+            {
+                // Lost a race against the partial-unique index.
+                return new PhoneConfirmResult(PhoneConfirmStatus.PhoneAlreadyInUse, 0, null);
+            }
+
+            return new PhoneConfirmResult(PhoneConfirmStatus.Confirmed, otpOptions.MaxAttempts, staff.Phone);
+        }, cancellationToken);
     }
 
     public async Task<StaffPhoneStatus> GetStatusAsync(Guid staffUserId, CancellationToken cancellationToken)
