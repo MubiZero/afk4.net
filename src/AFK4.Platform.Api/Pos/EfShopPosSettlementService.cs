@@ -624,7 +624,8 @@ public sealed class EfShopPosSettlementService(
         payment.BranchId == sale.BranchId &&
         payment.PosSaleId == sale.PosSaleId &&
         payment.SessionId is null &&
-        payment.ShiftId == sale.ShiftId &&
+        // Смена платежа возврата — та, что открыта в момент возврата, а не смена продажи: возврат на
+        // следующий день ложится в сегодняшнюю кассу. Равенство со сменой продажи ломало повтор.
         payment.PaymentKind == PaymentKindNames.Refund &&
         payment.Provider == "wallet" &&
         payment.PaymentMethod == PaymentMethodNames.Wallet &&

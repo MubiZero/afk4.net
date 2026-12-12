@@ -64,10 +64,8 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 entry.OrganizationId == organizationId &&
                 entry.BranchId == branchId &&
                 entry.ShiftId.HasValue &&
-                shiftIds.Contains(entry.ShiftId.Value) &&
-                (entry.EntryType == LedgerEntryTypeNames.TopUp ||
-                 (entry.EntryType == LedgerEntryTypeNames.DebtPayment && entry.SessionId == null) ||
-                 entry.EntryType == LedgerEntryTypeNames.ManualCorrection))
+                shiftIds.Contains(entry.ShiftId.Value))
+            .Where(ShiftExpectedCash.CashLedgerEntry)
             .ToListAsync(cancellationToken);
 
         var rows = shifts.Select(shift =>
@@ -353,14 +351,10 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
             .Where(entry =>
                 entry.OrganizationId == organizationId &&
                 entry.BranchId == branchId &&
-                entry.ShiftId.HasValue &&
-                (entry.EntryType == LedgerEntryTypeNames.TopUp ||
-                 // Погашение на расчёте сессии — её же оплата наличными уже в списке выше.
-                 (entry.EntryType == LedgerEntryTypeNames.DebtPayment && entry.SessionId == null) ||
-                 entry.EntryType == LedgerEntryTypeNames.ManualCorrection ||
-                 // Возврат за игру уходит на баланс игрока, касса не двигается; в кассовых
-                 // операциях остаётся возврат пополнения — оно и было деньгами в ящике.
-                 (entry.EntryType == LedgerEntryTypeNames.Refund && entry.SessionId == null)));
+                entry.ShiftId.HasValue)
+            // Возврат за игру уходит на баланс игрока, касса не двигается; в кассовых операциях остаётся
+            // возврат пополнения — оно и было деньгами в ящике. Правило одно с закрытием смены.
+            .Where(ShiftExpectedCash.CashLedgerEntry);
 
         if (query.FromUtc is not null)
         {

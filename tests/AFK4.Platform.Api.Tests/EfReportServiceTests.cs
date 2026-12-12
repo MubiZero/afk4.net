@@ -394,6 +394,39 @@ public sealed class EfReportServiceTests
         Assert.DoesNotContain(result.Rows, row => row.OperationType == PaymentMethodNames.CardManual);
     }
 
+    // Аудит 12.2026: отчёт кассовых операций и расчёт кассы смены считали по разным правилам. Возврат
+    // пополнения видел только отчёт, правку долга засчитывали оба, и смена показывала ложную недостачу.
+    [Fact]
+    public async Task CashOperationReport_AgreesWithTheShiftExpectedCash_OnRefundsAndDebtCorrections()
+    {
+        await using var db = CreateDbContext();
+        var service = new EfReportService(db);
+        var shiftId = Guid.NewGuid();
+        SeedShift(db, shiftId, ShiftStateNames.Open, ReportDay.AddHours(8), countedCash: 0);
+        SeedShiftLedgerEntry(db, shiftId, LedgerEntryTypeNames.TopUp, 10_000, createdAtUtc: ReportDay.AddHours(9));
+        SeedShiftLedgerEntry(db, shiftId, LedgerEntryTypeNames.Refund, -2_500, createdAtUtc: ReportDay.AddHours(10));
+        SeedShiftLedgerEntry(db, shiftId, LedgerEntryTypeNames.ManualCorrection, 800, createdAtUtc: ReportDay.AddHours(11));
+        db.LedgerEntries.Add(new LedgerEntryEntity
+        {
+            LedgerEntryId = Guid.NewGuid(), OrganizationId = TestIds.OrganizationId, BranchId = TestIds.BranchId,
+            ShiftId = shiftId, PlayerAccountId = Guid.NewGuid(), EntryType = LedgerEntryTypeNames.ManualCorrection,
+            AccountType = LedgerAccountTypeNames.Debt, AmountMinorUnits = 1_900, CurrencyCode = "TJS",
+            Description = "debt correction", Reason = "report seed", CreatedByStaffUserId = ActorStaffUserId,
+            CreatedAtUtc = ReportDay.AddHours(12)
+        });
+        await db.SaveChangesAsync();
+        var query = new ReportSearchQuery(ReportDay, ReportDay.AddDays(1), 20);
+
+        var shiftRow = Assert.Single((await service.GetShiftReportAsync(
+            TestIds.OrganizationId, TestIds.BranchId, query, CancellationToken.None)).Rows);
+        var cashOperations = await service.GetCashOperationReportAsync(
+            TestIds.OrganizationId, TestIds.BranchId, query, CancellationToken.None);
+
+        // Пополнение, возврат пополнения и правка кошелька: правка долга наличных не двигает.
+        Assert.Equal(10_000 - 2_500 + 800, cashOperations.NetCashTotal.MinorUnits);
+        Assert.Equal(50_000 + cashOperations.NetCashTotal.MinorUnits, shiftRow.ExpectedCash.MinorUnits);
+    }
+
     // Журнал кассы отвечает на вопрос «кто взял деньги», и до этого в строке был только
     // идентификатор сотрудника. Экран смены подставлял в колонку «Оператор» имя того, кто сейчас
     // смотрит, — каждое чужое движение выглядело его собственным.
