@@ -1,7 +1,7 @@
 # Agent Installer Enrollment Runbook
 
-Status: current Setup Wizard MSI runbook after Slice 3.4 VM evidence
-Last updated: 2026-05-26
+Status: current client installer enrollment runbook (Burn bundle + Native AOT Setup Wizard)
+Last updated: 2026-12-12
 
 ## Purpose
 
@@ -42,7 +42,7 @@ wizard cannot finish a first install from it.
 5. Choose the target branch and a free floor-map seat. If the seat is missing,
    create it from inside the wizard.
 6. Choose the role: `gaming_pc` or `manager_workstation`.
-7. The wizard calls `POST /api/install/enroll`.
+7. The wizard calls `POST /api/organizations/{organizationId}/install/auth/enroll`.
 8. The backend issues:
    - device id;
    - organization id;
@@ -128,10 +128,6 @@ Code rules the platform enforces:
   a used-up code;
 - the code equals the right to install gaming PCs in its branch and nothing
   wider: no workstation role, no other branch.
-
-The legacy PC enrollment code path and coordinated `afk4-gaming-pc` MSI are
-retired from the default onboarding/publishing flow. Use them only as explicit
-staging recovery fallbacks for old test devices.
 
 ## Safety Rules
 

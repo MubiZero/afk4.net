@@ -1,7 +1,7 @@
 # Client Update Rollout Runbook
 
-Status: Staging-verified role-aware internal MSI rollout runbook
-Last updated: 2026-07-29
+Status: current role-aware MSI rollout runbook
+Last updated: 2026-12-12
 
 ## Purpose
 
@@ -55,7 +55,9 @@ state transitions such as rejected or retired.
 5. Register or promote equivalent metadata for `beta`.
 6. Roll out to a limited branch or device set.
 7. Register or promote equivalent metadata for `stable`.
-8. Roll out gradually by branch or explicit device targets.
+8. Roll out (until the first live clubs, updates go to all devices at once
+   without staged waves; see `docs/product/decisions.md` for wave rollout
+   prerequisites before multi-club production).
 
 ## Device Behavior
 

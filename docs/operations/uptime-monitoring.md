@@ -1,7 +1,7 @@
 # Uptime Monitoring Runbook
 
-Status: Phase 14 pilot operations runbook
-Last updated: 2026-05-24
+Status: active Cloudflare Worker uptime monitor (`api.afk4.net` / `platform.afk4.net`, which became production after the 2026-12-09 environment split; see `docs/operations/production-release.md`)
+Last updated: 2026-12-12
 
 ## Purpose
 
@@ -41,17 +41,19 @@ upgrade to a SaaS that provides one.
 
 ## What Is Monitored
 
-Four probes cover the staging surface that a real outage would break.
+Five probes in `worker.js` cover the public production surface that a real
+outage would break (these hostnames served staging before 2026-12-09).
 They run from Cloudflare's network on a 5-minute cron schedule.
 
 | # | Endpoint | Method | Expected status | Expected body keyword |
 |---|---|---|---|---|
 | 1 | `https://api.afk4.net/api/health` | GET | 200 | `"status":"ok"` |
-| 2 | `https://api.afk4.net/api/platform/auth/sign-in` (POST body `{}`) | POST | **401** | - |
-| 3 | `https://platform.afk4.net/healthz` | GET | 200 | `ok` |
-| 4 | `https://platform.afk4.net/` | GET | 200 | `Platform Control` |
+| 2 | `https://api.afk4.net/api/health/ready` | GET | 200 | `"status":"ok"` |
+| 3 | `https://api.afk4.net/api/platform/auth/sign-in` (POST body `{}`) | POST | **401** | - |
+| 4 | `https://platform.afk4.net/healthz` | GET | 200 | `ok` |
+| 5 | `https://platform.afk4.net/` | GET | 200 | `AFK4 Platform Platform Control` |
 
-Monitor 2 deliberately submits an empty body to the platform-admin
+Monitor 3 deliberately submits an empty body to the platform-admin
 sign-in endpoint. The endpoint MUST answer 401. A 5xx means the auth
 pipeline or DB is broken even though `/api/health` may still look
 healthy. A 200/204 means the platform-admin guard regressed and must
@@ -150,12 +152,12 @@ When a Telegram alert fires:
      transient. Watch the next intervals; the worker will send a
      RECOVERED message automatically once the streak resets.
    - If reproduction fails the same way, the outage is real.
-2. For Platform API alerts (monitors 1 and 2), check the Coolify
-   application logs for `afk4-platform-api-staging` first. The API
-   container most commonly crashes on a bad migration or an
-   exhausted DB connection pool.
-3. For SPA alerts (monitors 3 and 4), check the Coolify application
-   logs for `afk4-platform-control-staging` and the Traefik ingress
+2. For Platform API alerts (monitors 1–3), check the Coolify
+   application logs for `afk4-platform-api-prod` first (or `-staging` if
+   probing staging). The API container most commonly crashes on a bad
+   migration or an exhausted DB connection pool.
+3. For SPA alerts (monitors 4–5), check the Coolify application
+   logs for `afk4-platform-control-prod` and the Traefik ingress
    labels. The SPA most commonly fails on a broken build or a missing
    Let's Encrypt cert renewal.
 4. If the failure mode looks like a database problem, follow
@@ -167,12 +169,13 @@ When a Telegram alert fires:
    Logs](https://dash.cloudflare.com/)) to confirm RECOVERED fired
    and that the KV streak counter cleared.
 
-## Production Upgrade Notes
+## Staging & Multi-Channel Upgrade Notes
 
-When the production environment exists (separate domain, separate
-Coolify app, separate Postgres), add corresponding monitors to
-`worker.js` with the production hostname. Keep the staging monitors
-live so a staging regression is also visible.
+Since 2026-12-09, `api.afk4.net` and `platform.afk4.net` are production, while
+staging lives on `api.staging.afk4.net`, `platform.staging.afk4.net`, and
+`panel.staging.afk4.net` (`docs/operations/production-release.md`). Add probes
+for `*.staging.afk4.net` (and `panel.afk4.net`) to `worker.js` if staging
+regressions should also alert.
 
 Add a second alert channel for production:
 
@@ -191,7 +194,7 @@ required.
 
 - Cloudflare cron is best-effort. A 4-minute outage that resolves
   itself can go undetected. This is acceptable for the pilot.
-- The auth-pipeline monitor (#2) is a deliberate failed sign-in and
+- The auth-pipeline monitor (#3) is a deliberate failed sign-in and
   produces an `audit_records` row each interval. The audit table will
   accumulate ~288 such rows per day. When audit retention work lands,
   exclude these rows from the retention sweep either by actor IP

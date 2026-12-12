@@ -21,20 +21,22 @@ MinIO стоит в Coolify как сервис `afk4-minio` и обслужив
 
 ## Состояние
 
-**Staging настроен 13.09.2026.** Бакет `afk4-media-staging` создан в существующем MinIO, анонимное
-чтение объектов включено, список содержимого закрыт (`403`). У Platform API заведён отдельный ключ
-доступа с правами только на этот бакет: проверено: запись в `afk4-media-staging` проходит, чтение
-`afk4-updates-staging` тем же ключом отклоняется.
+**Среды разделены (09.12.2026, см. `docs/operations/production-release.md`).**
+В существующем MinIO (`afk4-minio`) у каждой среды свой бакет и свой ключ доступа
+только к нему (чтобы уборщик осиротевших файлов одной среды не удалял картинки другой):
 
-Переменные `Media__S3__*` заданы у приложения `afk4-platform-api-staging`, приложение передеплоено.
-Coolify по своему обыкновению продублировал их в preview-окружение: preview-деплои будут писать в
-тот же бакет; если они когда-нибудь понадобятся, стоит завести им отдельный.
+- **Staging** (`afk4-platform-api-staging`): бакет `afk4-staging-media`.
+- **Прод** (`afk4-platform-api-prod`): бакет `afk4-media-staging` (историческое имя от первой настройки 13.09.2026).
 
-Порядок ниже остаётся для продовой среды и для восстановления.
+У обоих бакетов включено анонимное чтение объектов (`readonly` на префикс `/`), а список
+содержимого закрыт (`403`). Ключи доступа `Media__S3__*` выданы отдельно на каждый бакет;
+чтение `afk4-updates-staging` ими отклоняется.
+
+Порядок ниже показывает настройку на примере бакета `<media-bucket>` (для staging — `afk4-staging-media`).
 
 ## Порядок настройки
 
-1. **Бакет.** В консоли MinIO создать бакет `afk4-media-staging`.
+1. **Бакет.** В консоли MinIO создать бакет `<media-bucket>` (например, `afk4-staging-media`).
 
    Отдельно от `afk4-updates-staging` намеренно: у пакетов обновлений и картинок клубов разный
    доступ (пакеты забирает агент по ссылке, картинки открыты всем) и разный срок жизни.
@@ -53,9 +55,9 @@ Coolify по своему обыкновению продублировал их
 
    ```
    Media__S3__Endpoint=https://updates.afk4.net
-   Media__S3__Bucket=afk4-media-staging
+   Media__S3__Bucket=afk4-staging-media
    Media__S3__Region=us-east-1
-   Media__S3__PublicBaseUri=https://updates.afk4.net/afk4-media-staging
+   Media__S3__PublicBaseUri=https://updates.afk4.net/afk4-staging-media
    Media__S3__AccessKey=<секрет Coolify>
    Media__S3__SecretKey=<секрет Coolify>
    ```

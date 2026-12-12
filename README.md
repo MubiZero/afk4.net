@@ -170,7 +170,7 @@ build at staging for pilot smoke, set `AFK4_ORGANIZATION_ADMIN_PLATFORM_BASE_URL
 launching the app:
 
 ```powershell
-$env:AFK4_ORGANIZATION_ADMIN_PLATFORM_BASE_URL = 'https://api.afk4.net'
+$env:AFK4_ORGANIZATION_ADMIN_PLATFORM_BASE_URL = 'https://api.staging.afk4.net'
 & .\src\AFK4.OrganizationAdmin.App\bin\Debug\net10.0-windows\AFK4.OrganizationAdmin.App.exe
 ```
 
@@ -195,12 +195,11 @@ Build the default local MSI package set:
 powershell -ExecutionPolicy Bypass -File scripts/build-client-packages.ps1 -Version 0.1.0-ci -Channel internal
 ```
 
-This produces the Organization Admin MSI, the Agent + Setup Wizard onboarding MSI
-(`afk4-agent-<version>-<channel>.msi`), and the standalone Player Shell MSI
-(`afk4-player-shell-<version>-<channel>.msi`). The legacy coordinated
-gaming-PC MSI and one-click staging bootstrapper are fallback/recovery paths
-only; see [Client Packaging](docs/operations/client-packaging.md) for those
-switches.
+This produces the single deliverable client installer bundle (`afk4-client-<version>-<channel>.exe`)
+and the component MSI inputs (`afk4-organization-admin-<version>-<channel>.msi`,
+`afk4-agent-<version>-<channel>.msi`, `afk4-player-shell-<version>-<channel>.msi`, and
+`afk4-setup-payload-<version>-<channel>.msi` under `intermediates/`). See
+[Client Packaging](docs/operations/client-packaging.md) for packaging details and switches.
 
 Signing, upload, package registration, and rollout are covered by:
 

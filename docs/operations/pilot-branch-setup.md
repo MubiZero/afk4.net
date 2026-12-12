@@ -70,7 +70,7 @@ Run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/configure-pilot-branch.ps1 `
-  -BaseUrl https://api.afk4.net `
+  -BaseUrl https://api.staging.afk4.net `   # для прода: https://api.afk4.net
   -OrganizationId '<organization-id>' `
   -BranchId '<branch-id>' `
   -AdminUserName '<owner-or-manager-user>' `
@@ -93,11 +93,10 @@ The script is intentionally idempotent for normal pilot reruns:
 
 ## Enroll And Assign Devices
 
-For a clean gaming PC, use the staging MinIO-hosted remote bootstrap
-`latest.json` and script. The script downloads and verifies the internal Gaming
-PC MSI, creates a PC enrollment code, enrolls the device, assigns the configured
-smoke seat, installs and configures the client, starts `AFK4.Agent.Service`,
-and waits for heartbeat evidence.
+For a clean PC, run the single client installer
+`afk4-client-<version>-<channel>.exe` and enroll via `AFK4.SetupWizard` (or
+silently via `AFK4_INSTALL_CODE`): see
+[`agent-installer-enrollment.md`](agent-installer-enrollment.md).
 
 For an already enrolled device, assign it through:
 
