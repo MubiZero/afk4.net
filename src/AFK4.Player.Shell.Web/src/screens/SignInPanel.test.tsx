@@ -106,6 +106,19 @@ describe('окно входа на свободном ПК', () => {
 
     expect(await screen.findByText('Номер или ПИН-код не подошли')).toBeInTheDocument();
     expect(screen.getByLabelText('ПИН-код')).toHaveValue('');
+    // Отказ и есть момент вопроса «а какой у меня ПИН»: ответ раскрыт сам.
+    expect(screen.getByText('Забыли ПИН-код?').closest('details')).toHaveAttribute('open');
+  });
+
+  it('«Забыли ПИН-код?» и «Впервые здесь?» свёрнуты и ведут к QR и приложению', async () => {
+    await approach();
+
+    const forgot = screen.getByText('Забыли ПИН-код?').closest('details');
+    const firstTime = screen.getByText('Впервые здесь?').closest('details');
+    expect(forgot).not.toHaveAttribute('open');
+    expect(firstTime).not.toHaveAttribute('open');
+    expect(forgot).toHaveTextContent(/Войдите по QR справа: ПИН-код не нужен/);
+    expect(firstTime).toHaveTextContent(/скачать приложение AFK4\.NET/);
   });
 
   it('много неудач с этого ПК — говорит, когда можно снова', async () => {

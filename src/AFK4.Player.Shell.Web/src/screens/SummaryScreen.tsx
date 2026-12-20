@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import type { PlayerShellStateDto, PlayerVisitReceiptDto } from '@afk4/contracts';
 import { formatDuration } from '@afk4/formatting';
 import { formatMinorUnits, useI18n, type MessageKey } from '@afk4/i18n';
-import { CheckCircle2, Star } from 'lucide-react';
+import { CheckCircle2, QrCode as QrCodeIcon, Star } from 'lucide-react';
 import { ApiError } from '@afk4/http';
 import { getJson, postJson } from '../api/playerApi';
 import { SUMMARY_TOKEN_WINDOW_MS, playedMinutes, type EndedVisit } from '../model/visit';
@@ -119,6 +119,11 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
         {facts.map((fact) => (
           <p key={fact.key} className={fact.strong ? 'summary__refund' : undefined}>{t(fact.key, fact.values)}</p>
         ))}
+        {/* Конец визита: самое время сказать, что в следующий раз номер и ПИН-код не нужны. */}
+        <p className="summary__hint">
+          <QrCodeIcon aria-hidden="true" />
+          {t('playerShell.summary.qrNextTime')}
+        </p>
       </section>
 
       {baseUrl ? (

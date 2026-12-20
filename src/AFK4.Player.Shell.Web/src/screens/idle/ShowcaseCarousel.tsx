@@ -118,7 +118,7 @@ function ShowcaseSlide({ card, state }: { card: ShowcaseCardDto; state: 'current
         {card.body ? <p className="showcase-slide__body">{card.body}</p> : null}
         {card.secondaryTitle || card.secondaryBody ? (
           <p className="showcase-slide__secondary" lang="ru">
-            {[card.secondaryTitle, card.secondaryBody].filter(Boolean).join(' — ')}
+            {[card.secondaryTitle, card.secondaryBody].filter(Boolean).join(': ')}
           </p>
         ) : null}
         {card.packages && card.packages.length > 0 ? (

@@ -1339,6 +1339,24 @@ button {
   font-size: 1.5rem;
 }
 
+/* Подсказка про QR на следующий раз: тише фактов визита, иконка вровень с первой строкой. */
+.summary__body .summary__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: 34rem;
+  margin-top: var(--space-4);
+  color: var(--text-secondary);
+  text-align: left;
+}
+
+.summary__hint svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.1rem;
+}
+
 /* «Выйти» и «Играть ещё» видны всегда — даже когда чек с оценкой длиннее экрана. */
 .summary__actions {
   position: sticky;
@@ -2164,6 +2182,24 @@ button {
   display: flex;
   align-items: center;
   cursor: pointer;
+}
+
+.sign-in__hint {
+  margin-top: var(--space-3);
+  color: var(--text-secondary);
+}
+
+.sign-in__hint summary {
+  min-height: 2.6rem;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--text-primary);
+}
+
+.sign-in__hint-text {
+  margin: var(--space-1) 0 0;
+  line-height: 1.5;
 }
 
 .sign-in__rules-text {
