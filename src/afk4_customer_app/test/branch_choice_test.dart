@@ -213,7 +213,7 @@ void main() {
       await tester.tap(_submit);
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Такого зала в сети больше нет'), findsOneWidget);
+      expect(find.textContaining('Такого филиала в сети больше нет'), findsOneWidget);
     });
 
     testWidgets('первое пополнение уезжает с названным залом', (tester) async {
