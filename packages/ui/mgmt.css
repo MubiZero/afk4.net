@@ -257,7 +257,8 @@
 .mgmt-form fieldset.mgmt-role-set {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Одна колонка: под каждой ролью строка о том, что она может. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px 12px;
   min-width: 0;
   margin: 0;
