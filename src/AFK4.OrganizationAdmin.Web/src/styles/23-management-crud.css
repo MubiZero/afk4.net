@@ -200,3 +200,19 @@
   color: var(--text-secondary);
   font-size: var(--text-caption);
 }
+
+/* Отчёты владельцу: карточка Telegram над расписанием писем. */
+.reports-owner {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.account-panel-reports {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-secondary);
+}

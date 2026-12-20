@@ -1,4 +1,6 @@
-import { useState, type JSX } from 'react';
+import { useCallback, useState, type JSX } from 'react';
+import { takeDestination, useDestinationIntent } from '../navigationIntent';
+import { TelegramReportsCard } from '../TelegramReportsCard';
 import { useI18n } from '@afk4/i18n';
 import { SectionHeader, Tabs } from '@afk4/ui/react';
 import { EmptyState } from '../operatorPrimitives';
@@ -19,7 +21,9 @@ export function ReportsWorkspace({ backend, currencyCode, onNavigate }: {
 }): JSX.Element {
   const { t } = useI18n();
   const destinations = allowedReportsDestinations(backend?.session ?? null);
-  const [active, setActive] = useState<ReportsDestinationId>('summary');
+  const [active, setActive] = useState<ReportsDestinationId>(() => (takeDestination('dashboard') as ReportsDestinationId | null) ?? 'summary');
+  const openRequested = useCallback((destination: string) => setActive(destination as ReportsDestinationId), []);
+  useDestinationIntent('dashboard', openRequested);
 
   if (destinations.length === 0) {
     return (
@@ -40,7 +44,8 @@ export function ReportsWorkspace({ backend, currencyCode, onNavigate }: {
         : current === 'operatorActions'
           ? <OperatorActionsReport backend={backend} />
           : current === 'schedules'
-            ? <ReportSchedules backend={backend} />
+            // Отчёты владельцу в одном месте: Telegram и письма. Раньше Telegram прятался в профиле.
+            ? <div className="reports-owner">{backend ? <TelegramReportsCard backend={backend} /> : null}<ReportSchedules backend={backend} /></div>
             : <RevenueReport backend={backend} currencyCode={currencyCode} />;
 
   // Шапка раздела — как у Кассы и Склада: «Отчёты» и вкладки; имя отчёта — выбранная вкладка, и

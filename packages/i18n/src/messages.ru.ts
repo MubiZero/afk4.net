@@ -2935,7 +2935,7 @@ export const ru = {
   "op.reports.dest.journal": "Выручка",
   "op.reports.dest.operatorActions": "Действия сотрудников",
   "op.reports.dest.overview": "Сводка",
-  "op.reports.dest.schedules": "Отчёты на почту",
+  "op.reports.dest.schedules": "Отчёты владельцу",
   "op.reports.empty": "Нет данных за выбранный период",
   "op.reports.emptyHint": "Выберите другие даты выше и нажмите «Применить».",
   "common.exportCsv": "Экспорт CSV",
@@ -5063,6 +5063,8 @@ export const ru = {
   "notify.telegram.unlinked.subject": "Отчёты AFK4.net отключены",
   "notify.telegram.unlinked.text": "Этот чат отключён от отчётов AFK4.NET. Подключить снова можно в Панели: «Отчёты в Telegram».",
   "notify.telegram.unlinked.html": "<p>Этот чат отключён от отчётов AFK4.NET.</p><p>Подключить снова можно в Панели: «Отчёты в Telegram».</p>",
+  "op.account.reportsMoved": "Отчёты в Telegram и на почту настраиваются в разделе «Отчёты».",
+  "op.account.reportsOpen": "Открыть",
   "op.players.accountName": "Аккаунт AFK4: {name}",
   "op.players.profile.phoneFromAccount": "Номер из аккаунта AFK4: сменить его может только сам клиент.",
   "op.error.code.phoneOwnedByPerson": "Номер из аккаунта AFK4, клуб его не меняет."

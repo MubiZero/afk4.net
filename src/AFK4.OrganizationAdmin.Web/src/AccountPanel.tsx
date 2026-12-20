@@ -1,8 +1,8 @@
 import { useI18n } from '@afk4/i18n';
 import { PhoneVerificationCard, type PhoneVerificationBackend } from './PhoneVerificationCard';
-import { TelegramReportsCard } from './TelegramReportsCard';
+import { requestNavigation } from './navigationIntent';
 import { initialsOf } from './RailAccount';
-import { CloseButton } from '@afk4/ui/react';
+import { Button, CloseButton } from '@afk4/ui/react';
 import { primaryRoleName, staffRoleLabel } from './operatorHelpers';
 
 interface Props {
@@ -36,7 +36,14 @@ export function AccountPanel({ backend, displayName, canReceiveReports, roleName
           </div>
         </header>
         <PhoneVerificationCard backend={backend} />
-        {canReceiveReports && <TelegramReportsCard backend={backend} />}
+        {canReceiveReports && (
+          <p className="account-panel-reports">
+            <span>{t('op.account.reportsMoved')}</span>
+            <Button variant="ghost" size="sm" onClick={() => { onClose(); requestNavigation({ workspace: 'dashboard', destination: 'schedules' }); }}>
+              {t('op.account.reportsOpen')}
+            </Button>
+          </p>
+        )}
       </div>
     </div>
   );

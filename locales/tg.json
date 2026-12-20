@@ -2934,7 +2934,7 @@
   "op.reports.dest.journal": "Даромад",
   "op.reports.dest.operatorActions": "Амалҳои кормандон",
   "op.reports.dest.overview": "Хулоса",
-  "op.reports.dest.schedules": "Ҳисоботҳо ба почта",
+  "op.reports.dest.schedules": "Ҳисобот барои соҳиб",
   "op.reports.empty": "Барои давраи интихобшуда маълумот нест",
   "op.reports.emptyHint": "Санаҳои дигарро дар боло интихоб кунед ва «Татбиқ кардан»-ро пахш кунед.",
   "common.exportCsv": "Содироти CSV",
@@ -5062,6 +5062,8 @@
   "notify.telegram.unlinked.subject": "Ҳисоботҳои AFK4.net қатъ шуданд",
   "notify.telegram.unlinked.text": "Ин чат аз ҳисоботҳои AFK4.NET ҷудо шуд. Аз нав пайваст кардан мумкин аст дар Панел: «Ҳисобот дар Telegram».",
   "notify.telegram.unlinked.html": "<p>Ин чат аз ҳисоботҳои AFK4.NET ҷудо шуд.</p><p>Аз нав пайваст кардан мумкин аст дар Панел: «Ҳисобот дар Telegram».</p>",
+  "op.account.reportsMoved": "Ҳисоботи Telegram ва почта дар бахши «Ҳисоботҳо» танзим мешаванд.",
+  "op.account.reportsOpen": "Кушодан",
   "op.players.accountName": "Ҳисоби AFK4: {name}",
   "op.players.profile.phoneFromAccount": "Рақам аз ҳисоби AFK4: онро танҳо худи муштарӣ иваз карда метавонад.",
   "op.error.code.phoneOwnedByPerson": "Ин рақам аз ҳисоби AFK4 аст, клуб онро иваз карда наметавонад."

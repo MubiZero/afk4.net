@@ -2934,7 +2934,7 @@
   "op.reports.dest.journal": "Revenue",
   "op.reports.dest.operatorActions": "Staff actions",
   "op.reports.dest.overview": "Summary",
-  "op.reports.dest.schedules": "Reports by email",
+  "op.reports.dest.schedules": "Owner reports",
   "op.reports.empty": "No data for the selected period",
   "op.reports.emptyHint": "Pick other dates above and press “Apply”.",
   "common.exportCsv": "Export CSV",
@@ -5062,6 +5062,8 @@
   "notify.telegram.unlinked.subject": "AFK4.net reports disconnected",
   "notify.telegram.unlinked.text": "This chat no longer receives AFK4.NET reports. To connect again, open “Reports in Telegram” in the Panel.",
   "notify.telegram.unlinked.html": "<p>This chat no longer receives AFK4.NET reports.</p><p>To connect again, open “Reports in Telegram” in the Panel.</p>",
+  "op.account.reportsMoved": "Telegram and email reports are set up under Reports.",
+  "op.account.reportsOpen": "Open",
   "op.players.accountName": "AFK4 account: {name}",
   "op.players.profile.phoneFromAccount": "Number from the AFK4 account: only the client can change it.",
   "op.error.code.phoneOwnedByPerson": "This number comes from the AFK4 account, the club cannot change it."
