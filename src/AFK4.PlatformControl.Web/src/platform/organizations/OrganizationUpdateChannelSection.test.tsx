@@ -33,7 +33,7 @@ describe('OrganizationUpdateChannelSection', () => {
     fireEvent.click(screen.getByRole('combobox'));
     const options = screen.getAllByRole('option').map(option => option.textContent);
 
-    expect(options).toEqual(['Стабильный', 'Бета', 'Внутренний']);
+    expect(options).toEqual(['Как при установке ПК', 'Стабильный', 'Бета', 'Внутренний']);
   });
 
   it('сохраняет выбранный канал и закреплённую версию', async () => {
@@ -59,6 +59,17 @@ describe('OrganizationUpdateChannelSection', () => {
 
     await waitFor(() => expect(client.updateUpdateChannel).toHaveBeenCalledTimes(1));
     expect(client.updateUpdateChannel.mock.calls[0][1].pinnedClientVersion).toBeNull();
+  });
+
+  // Свой канал клубу можно и снять: тогда клуб снова идёт по каналу установки его ПК.
+  it('«как при установке» отправляет пустой канал', async () => {
+    const client = setup();
+
+    chooseOption(screen.getByRole('combobox'), 'Как при установке ПК');
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+
+    await waitFor(() => expect(client.updateUpdateChannel).toHaveBeenCalledTimes(1));
+    expect(client.updateUpdateChannel.mock.calls[0][1].channel).toBeNull();
   });
 
   it('не даёт сохранить, пока ничего не изменили', () => {

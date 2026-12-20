@@ -108,6 +108,33 @@ internal static class PlatformUpdateEndpoints
                 AuditActionNames.PlatformChangeUpdateRolloutState, "UpdateRollout", rolloutId.ToString("D"), result, cancellationToken);
             return ToHttpResult(result);
         });
+
+        app.MapPost("/api/platform/updates/rollouts/{rolloutId:guid}/batch", async (
+            Guid rolloutId,
+            ChangePlatformUpdateRolloutBatchRequest request,
+            PlatformAdminAuthorizationService authorizationService,
+            EfPlatformUpdateReleaseService releaseService,
+            IAuditRecordWriter auditWriter,
+            CancellationToken cancellationToken) =>
+        {
+            var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageUpdateRollouts);
+            if (authorization.TryDeny(out var denial)) return denial;
+            var result = await releaseService.ChangeRolloutBatchAsync(rolloutId, request, cancellationToken);
+            await AuditResultAsync(auditWriter, authorization.PlatformAdminContext!.PlatformAdminUserId,
+                AuditActionNames.PlatformChangeUpdateRolloutBatch, "UpdateRollout", rolloutId.ToString("D"), result, cancellationToken);
+            return ToHttpResult(result);
+        });
+
+        app.MapGet("/api/platform/updates/rollouts/{rolloutId:guid}/progress", async (
+            Guid rolloutId,
+            PlatformAdminAuthorizationService authorizationService,
+            EfPlatformUpdateReleaseService releaseService,
+            CancellationToken cancellationToken) =>
+        {
+            var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ViewUpdates);
+            if (authorization.TryDeny(out var denial)) return denial;
+            return ToHttpResult(await releaseService.GetRolloutProgressAsync(rolloutId, cancellationToken));
+        });
     }
 
     private static IResult ToHttpResult<T>(UpdateServiceResult<T> result)

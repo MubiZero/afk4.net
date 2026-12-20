@@ -2331,7 +2331,6 @@ namespace AFK4.Platform.Api.Data.Migrations
                         .HasColumnType("character varying(32)");
 
                     b.Property<string>("UpdateChannel")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<DateTimeOffset>("UpdatedAtUtc")

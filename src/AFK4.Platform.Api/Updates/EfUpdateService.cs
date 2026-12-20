@@ -4,13 +4,17 @@ using AFK4.Shared.Contracts.Install;
 using AFK4.Shared.Contracts.Platform.Updates;
 using AFK4.Shared.Contracts.Updates;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace AFK4.Platform.Api.Updates;
 
 public sealed class EfUpdateService(
     PlatformDbContext dbContext,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IOptions<UpdateRolloutOptions>? rolloutOptions = null)
 {
+    private readonly UpdateRolloutOptions options = rolloutOptions?.Value ?? new UpdateRolloutOptions();
+
     public async Task<UpdateServiceResult<IReadOnlyList<UpdateRolloutStatusDto>>> ListRolloutStatusesAsync(
         Guid organizationId,
         Guid branchId,
@@ -28,8 +32,17 @@ public sealed class EfUpdateService(
 
         var rolloutIds = rollouts.Select(rollout => rollout.UpdateRolloutId).ToHashSet();
         var targets = await LoadTargetsAsync(rolloutIds, cancellationToken);
+        // Цель-устройство хранится без филиала, поэтому сверяется по списку ПК филиала. Раньше
+        // сравнивался пустой BranchId, и раскатка на отдельные ПК клубу не показывалась вовсе.
+        var branchDeviceIds = (await dbContext.Devices
+            .AsNoTracking()
+            .Where(device => device.OrganizationId == organizationId && device.BranchId == branchId)
+            .Select(device => device.DeviceId)
+            .ToListAsync(cancellationToken)).ToHashSet();
         var matchingRollouts = rollouts
-            .Where(rollout => TargetsBranch(targets, rollout.UpdateRolloutId, organizationId, branchId))
+            .Where(rollout =>
+                rollout.TargetKind == PlatformUpdateTargetKindNames.All ||
+                TargetsBranch(targets, rollout.UpdateRolloutId, organizationId, branchId, branchDeviceIds))
             .ToList();
         var matchingIds = matchingRollouts.Select(rollout => rollout.UpdateRolloutId).ToHashSet();
         var statuses = await dbContext.DeviceUpdateStatuses
@@ -94,13 +107,26 @@ public sealed class EfUpdateService(
             return UpdateServiceResult<DeviceUpdateCheckResponse>.Missing("Device was not found.");
         }
 
+        // Канал клуба, если платформа его задала, главнее канала, с которым ПК поставили: так клуб
+        // переводят на бету или обратно без переустановки. Закреплённая версия ограничивает сверху.
+        var clubUpdates = await dbContext.Organizations
+            .AsNoTracking()
+            .Where(organization => organization.OrganizationId == request.OrganizationId)
+            .Select(organization => new { organization.UpdateChannel, organization.PinnedClientVersion })
+            .SingleOrDefaultAsync(cancellationToken);
+        var clubChannel = clubUpdates?.UpdateChannel;
+        var channel = string.IsNullOrWhiteSpace(clubChannel) ? request.Channel : clubChannel;
+        var clubPinnedVersion = clubUpdates?.PinnedClientVersion;
+        var pinnedVersion = string.IsNullOrWhiteSpace(clubPinnedVersion) ? null : clubPinnedVersion;
+
         // Старт раскатки сверяется по серверным часам: у ПК клуба часы бывают сбиты, и отложенная
         // раскатка ушла бы раньше срока (или активная не пришла бы вовсе).
         var now = timeProvider.GetUtcNow();
         var activeRollouts = await dbContext.UpdateRollouts
             .AsNoTracking()
             .Where(rollout =>
-                rollout.Channel == request.Channel &&
+                // Раскатка на отдельные ПК — осознанная проба, она доходит до них в любом канале.
+                (rollout.Channel == channel || rollout.TargetKind == PlatformUpdateTargetKindNames.Device) &&
                 rollout.State == UpdateRolloutStateNames.Active &&
                 rollout.StartsAtUtc <= now)
             .ToListAsync(cancellationToken);
@@ -108,7 +134,8 @@ public sealed class EfUpdateService(
         var targets = await LoadTargetsAsync(rolloutIds, cancellationToken);
         var eligibleRollouts = activeRollouts
             .Where(rollout =>
-                TargetsDevice(targets, rollout.UpdateRolloutId, request.OrganizationId, request.BranchId, request.DeviceId) &&
+                (rollout.TargetKind == PlatformUpdateTargetKindNames.All ||
+                 TargetsDevice(targets, rollout.UpdateRolloutId, request.OrganizationId, request.BranchId, request.DeviceId)) &&
                 UpdateRolloutBucket.IsEligible(rollout.UpdateRolloutId, request.DeviceId, rollout.BatchPercent))
             .ToList();
         var packageIds = eligibleRollouts.Select(rollout => rollout.UpdatePackageId).ToHashSet();
@@ -126,6 +153,9 @@ public sealed class EfUpdateService(
             .Where(rollout => packages.ContainsKey(rollout.UpdatePackageId))
             .Select(rollout => (Rollout: rollout, Package: packages[rollout.UpdatePackageId]))
             .Where(candidate => IsComponentEligibleForDeviceRole(candidate.Package.Component, deviceRole))
+            .Where(candidate =>
+                pinnedVersion is null ||
+                UpdateVersionComparer.Instance.Compare(candidate.Package.Version, pinnedVersion) <= 0)
             .Where(candidate =>
                 !installed.TryGetValue(candidate.Package.Component, out var version) ||
                 !IsInstalledVersionAtLeastPackage(version, candidate.Package.Version))
@@ -221,6 +251,10 @@ public sealed class EfUpdateService(
         status.Message = request.Message.Trim();
         status.UpdatedAtUtc = request.ObservedAtUtc;
         await dbContext.SaveChangesAsync(cancellationToken);
+        if (status.Status is UpdateStatusNames.Failed or UpdateStatusNames.RolledBack)
+        {
+            await PauseRolloutIfFailingAsync(request.UpdateRolloutId, cancellationToken);
+        }
 
         return UpdateServiceResult<DeviceUpdateStatusResultDto>.Ok(new DeviceUpdateStatusResultDto(
             status.DeviceId,
@@ -230,6 +264,37 @@ public sealed class EfUpdateService(
             status.Status,
             status.Message,
             status.UpdatedAtUtc));
+    }
+
+    /// <summary>
+    /// Встаёт раскатка, на которой не обновились хотя бы <see cref="UpdateRolloutOptions.AutoPauseMinFailedDevices"/>
+    /// ПК и не меньше <see cref="UpdateRolloutOptions.AutoPauseFailedPercent"/> процентов ответивших. Пауза, а не
+    /// отмена: после разбора раскатку возобновляют той же кнопкой.
+    /// </summary>
+    private async Task PauseRolloutIfFailingAsync(Guid rolloutId, CancellationToken cancellationToken)
+    {
+        if (options.AutoPauseMinFailedDevices <= 0) return;
+        var rollout = await dbContext.UpdateRollouts.SingleOrDefaultAsync(
+            candidate => candidate.UpdateRolloutId == rolloutId,
+            cancellationToken);
+        if (rollout is null || rollout.State != UpdateRolloutStateNames.Active) return;
+
+        var latest = await dbContext.DeviceUpdateStatuses
+            .AsNoTracking()
+            .Where(candidate => candidate.UpdateRolloutId == rolloutId)
+            .Select(candidate => new { candidate.DeviceId, candidate.Status })
+            .ToListAsync(cancellationToken);
+        var reported = latest.Select(candidate => candidate.DeviceId).Distinct().Count();
+        var failed = latest
+            .Where(candidate => candidate.Status is UpdateStatusNames.Failed or UpdateStatusNames.RolledBack)
+            .Select(candidate => candidate.DeviceId)
+            .Distinct()
+            .Count();
+        if (failed < options.AutoPauseMinFailedDevices || failed * 100 < reported * options.AutoPauseFailedPercent) return;
+
+        rollout.State = UpdateRolloutStateNames.Paused;
+        rollout.Reason = $"Автопауза: не обновились {failed} из {reported} ПК.";
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     private async Task<List<UpdateRolloutTargetEntity>> LoadTargetsAsync(
@@ -246,10 +311,13 @@ public sealed class EfUpdateService(
         IReadOnlyList<UpdateRolloutTargetEntity> targets,
         Guid rolloutId,
         Guid organizationId,
-        Guid branchId) => targets.Any(target =>
+        Guid branchId,
+        IReadOnlySet<Guid> branchDeviceIds) => targets.Any(target =>
             target.UpdateRolloutId == rolloutId &&
             (target.TargetKind == PlatformUpdateTargetKindNames.Organization && target.OrganizationId == organizationId ||
-             target.TargetKind is PlatformUpdateTargetKindNames.Branch or PlatformUpdateTargetKindNames.Device && target.BranchId == branchId));
+             target.TargetKind == PlatformUpdateTargetKindNames.Branch && target.BranchId == branchId ||
+             target.TargetKind == PlatformUpdateTargetKindNames.Device &&
+             (target.BranchId == branchId || target.DeviceId is { } deviceId && branchDeviceIds.Contains(deviceId))));
 
     private static bool TargetsDevice(
         IReadOnlyList<UpdateRolloutTargetEntity> targets,
@@ -333,7 +401,7 @@ public sealed class EfUpdateService(
     internal static bool IsSupportedChannel(string channel) => channel is
         UpdateChannelNames.Stable or UpdateChannelNames.Beta or UpdateChannelNames.Internal;
 
-    private static bool IsComponentEligibleForDeviceRole(string component, string role) => component switch
+    internal static bool IsComponentEligibleForDeviceRole(string component, string role) => component switch
     {
         UpdateComponentNames.AgentService => true,
         UpdateComponentNames.PlayerShell => role == DeviceRoleNames.GamingPc,

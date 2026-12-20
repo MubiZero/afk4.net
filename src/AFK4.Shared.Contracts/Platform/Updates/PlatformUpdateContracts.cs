@@ -9,6 +9,12 @@ public static class PlatformUpdateTargetKindNames
     public const string Branch = "branch";
 
     public const string Device = "device";
+
+    /// <summary>
+    /// Все клубы канала, включая заведённые после публикации. Целей в таблице нет: раскатка
+    /// с этим видом подходит любому устройству, чей канал совпадает с каналом раскатки.
+    /// </summary>
+    public const string All = "all";
 }
 
 public sealed record CreatePlatformUpdatePackageRequest(
@@ -78,3 +84,36 @@ public sealed record PlatformUpdateRolloutDto(
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset StartsAtUtc,
     DateTimeOffset? CompletedAtUtc);
+
+/// <summary>Расширение волны: доля устройств только растёт, сузить можно паузой.</summary>
+public sealed record ChangePlatformUpdateRolloutBatchRequest(
+    int BatchPercent,
+    string Reason);
+
+public sealed record PlatformUpdateRolloutStatusCountDto(
+    string Status,
+    int DeviceCount);
+
+public sealed record PlatformUpdateRolloutProblemDeviceDto(
+    Guid OrganizationId,
+    Guid BranchId,
+    Guid DeviceId,
+    string Status,
+    string InstalledVersion,
+    string Message,
+    DateTimeOffset UpdatedAtUtc);
+
+/// <summary>
+/// Ход раскатки: сколько ПК подходит под цели и роль, сколько из них попало в волну,
+/// сколько уже ответило и чем. «Не ответили» — ПК волны без единого отчёта (выключен или без сети).
+/// </summary>
+public sealed record PlatformUpdateRolloutProgressDto(
+    Guid UpdateRolloutId,
+    string State,
+    int BatchPercent,
+    int TargetDeviceCount,
+    int InBatchDeviceCount,
+    int ReportedDeviceCount,
+    int NotReportedDeviceCount,
+    IReadOnlyList<PlatformUpdateRolloutStatusCountDto> Statuses,
+    IReadOnlyList<PlatformUpdateRolloutProblemDeviceDto> ProblemDevices);
