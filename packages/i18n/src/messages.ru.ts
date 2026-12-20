@@ -4883,6 +4883,7 @@ export const ru = {
   "setup.wizard.phoneLogin.field.credentials": "Логин или email",
   "setup.wizard.phoneLogin.hint.pin": "{min} цифр",
   "setup.wizard.phoneLogin.subtitle": "Войдите, чтобы настроить этот ПК для клуба",
+  "setup.wizard.phoneLogin.privacy": "Программа передаёт данные только на сервер AFK4.NET, с которым работает ваш клуб. Подробно: afk4.net/privacy",
   "setup.wizard.phoneLogin.title": "Вход",
   "setup.wizard.role.aria": "Для чего этот ПК",
   "setup.wizard.role.gamingPc.body": "Игры и приложения для гостей клуба.",
