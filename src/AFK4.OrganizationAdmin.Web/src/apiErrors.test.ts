@@ -34,7 +34,7 @@ describe('projectOperatorError', () => {
 
   it.each([
     ['reservation_not_found', 'Бронь не найдена. Обновите список броней.'],
-    ['organization_mismatch', 'Запрос относится к другой организации. Обновите подключение к клубу.'],
+    ['organization_mismatch', 'Запрос относится к другому клубу. Обновите подключение к клубу.'],
     ['invalid_payment_split', 'Проверьте распределение суммы между способами оплаты.'],
     ['mixed_currency', 'Все части оплаты должны быть в одной валюте.'],
     ['out_of_stock', 'Товара недостаточно на складе. Обновите остатки.'],
@@ -290,13 +290,13 @@ describe('retryCanHelp', () => {
 describe('accessHint', () => {
   it('на 403 называет, к кому идти за доступом', () => {
     expect(projectOperatorError(new PlatformApiError(403, 'failed'), t).accessHint)
-      .toBe('Попросите доступ у управляющего или владельца организации.');
+      .toBe('Попросите доступ у управляющего или владельца клуба.');
   });
 
   it('то же для отказа, который приложение проверило само', () => {
     const projection = projectOperatorError(new PermissionRefusal('Нет права смотреть чеки.'), t);
     expect(projection.detail).toBe('Нет права смотреть чеки.');
-    expect(projection.accessHint).toBe('Попросите доступ у управляющего или владельца организации.');
+    expect(projection.accessHint).toBe('Попросите доступ у управляющего или владельца клуба.');
   });
 
   // 401 — истёкший вход, а не нехватка прав: управляющий тут ничем не поможет.

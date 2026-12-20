@@ -105,6 +105,8 @@ class _SignInScreenState extends State<SignInScreen> {
       ? error.describe(l, fallback: l.customerSigninSaveError)
       : error.describe(
           l,
+          // SMS не ушла: сервер говорит это кодом, и «попробуйте позже» тут честнее, чем «не вышло».
+          codes: {PhoneVerificationErrorCodeNames.smsUnavailable: l.customerPhoneErrSms},
           statuses: {
             // Сервер считает попытки — сказать, сколько осталось, честнее, чем сухое «неверный код».
             400: _step == _Step.code
