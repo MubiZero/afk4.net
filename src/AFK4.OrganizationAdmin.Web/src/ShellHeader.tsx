@@ -27,10 +27,13 @@ export function ShellHeader({ onOpenPalette, branchSwitcher, messagesButton }: {
         type="button"
         className="command-search"
         aria-label={t('op.shell.searchLabel')}
+        aria-keyshortcuts="Control+K"
         onClick={onOpenPalette}
       >
         <Search size={16} />
         <span>{t('op.shell.searchPlaceholder')}</span>
+        {/* Горячая клавиша видна на самой кнопке: новичок узнаёт её, не читая инструкций. */}
+        <kbd className="command-search-key" aria-hidden="true">Ctrl+K</kbd>
       </button>
       <div className="top-right">
         {messagesButton}

@@ -3282,7 +3282,7 @@ export const ru = {
   "op.shell.queuedCommand": "Команда «{action}» поставлена в очередь и будет отправлена после восстановления связи.",
   "op.shell.rail.shiftSince": "с {time}",
   "op.shell.searchLabel": "Поиск",
-  "op.shell.searchPlaceholder": "Игрок, ПК, команда",
+  "op.shell.searchPlaceholder": "Найти ПК, клиента, чек",
   "op.shell.signInTitle": "Вход администратора",
   "op.shell.techMode": "{name}: связь есть, Агент {agentVersion}, оболочка {shellVersion}; команд в работе: {pending}, ошибок: {failed}",
   "op.shell.themeToDark": "Тёмная тема",

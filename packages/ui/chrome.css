@@ -101,6 +101,15 @@
   text-align: left;
 }
 
+.command-search-key {
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-xs);
+}
+
 .command-search:hover {
   border-color: var(--accent-hover);
 }

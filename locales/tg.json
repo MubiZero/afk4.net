@@ -3281,7 +3281,7 @@
   "op.shell.queuedCommand": "Фармони «{action}» ба навбат гузошта шуд. Пас аз барқарории алоқа фиристода мешавад.",
   "op.shell.rail.shiftSince": "аз {time}",
   "op.shell.searchLabel": "Ҷустуҷӯ",
-  "op.shell.searchPlaceholder": "Бозигар, ПК, фармон",
+  "op.shell.searchPlaceholder": "Ёфтани ПК, муштарӣ, чек",
   "op.shell.signInTitle": "Вуруди маъмур",
   "op.shell.techMode": "{name}: алоқа ҳаст, Агент {agentVersion}, оболочка {shellVersion}; фармонҳо дар кор: {pending}, хатоҳо: {failed}",
   "op.shell.themeToDark": "Мавзӯи торик",

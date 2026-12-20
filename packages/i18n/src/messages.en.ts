@@ -3282,7 +3282,7 @@ export const en = {
   "op.shell.queuedCommand": "Command «{action}» queued. It will be sent once the connection is restored.",
   "op.shell.rail.shiftSince": "since {time}",
   "op.shell.searchLabel": "Search",
-  "op.shell.searchPlaceholder": "Player, PC, command",
+  "op.shell.searchPlaceholder": "Find a PC, client, receipt",
   "op.shell.signInTitle": "Admin sign-in",
   "op.shell.techMode": "{name}: connection OK, Agent {agentVersion}, shell {shellVersion}; commands in progress: {pending}, errors: {failed}",
   "op.shell.themeToDark": "Dark theme",
