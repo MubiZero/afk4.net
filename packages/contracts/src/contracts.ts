@@ -134,6 +134,22 @@ export const AdRoutes = {
 export type AdRoute = (typeof AdRoutes)[keyof typeof AdRoutes];
 
 /**
+ * Что ПК делает, когда сессия кончилась и следы стёрты (docs/design/2026-12-20-player-shell-journey.md, §4).
+ *
+ * Словарь: Devices/ProtectionProfileContracts.cs
+ */
+export const AfterSessionActionNames = {
+  /** Остаётся включённым и показывает витрину: как было до этой настройки. */
+  None: 'none',
+  /**
+   * Перезагрузиться, если за 2 минуты никто не сел. Чистый Windows для следующего гостя ценой
+   * минуты ожидания; у клубов с заморозкой диска это и есть откат.
+   */
+  Restart: 'restart',
+} as const;
+export type AfterSessionActionName = (typeof AfterSessionActionNames)[keyof typeof AfterSessionActionNames];
+
+/**
  * Отметка «агент прочитал настройку и взялся за работу». Агент кладёт файл в свой каталог
  * состояния, как только убедился, что настройка пригодна; мастер установки перед запуском службы
  * файл стирает и ждёт, пока он появится.
@@ -774,6 +790,7 @@ export const GameLibraryErrorCodeNames = {
   InvalidGame: 'invalid_game',
   CatalogGameNotFound: 'catalog_game_not_found',
   LibraryFull: 'game_library_full',
+  InvalidInGameAccess: 'invalid_in_game_access',
 } as const;
 export type GameLibraryErrorCodeName = (typeof GameLibraryErrorCodeNames)[keyof typeof GameLibraryErrorCodeNames];
 
@@ -800,6 +817,25 @@ export const HardwareComponentNames = {
   Monitor: 'monitor',
 } as const;
 export type HardwareComponentName = (typeof HardwareComponentNames)[keyof typeof HardwareComponentNames];
+
+/**
+ * Как игрок во время игры добирается до клуба: продлить, бар, позвать администратора
+ * (docs/design/2026-12-20-player-shell-journey.md, §5). Хранится у игры; Auto решает
+ * по лаунчеру и античиту через InGameAccess.Resolve.
+ *
+ * Словарь: Games/GameLibraryContracts.cs
+ */
+export const InGameAccessNames = {
+  /** Решает правило: Steam — оверлей Steam, без античита — окно клуба, с античитом — переключение. */
+  Auto: 'auto',
+  /** Страница клуба во встроенном браузере оверлея Steam (Shift+Tab). Античит Steam-оверлей пропускает. */
+  SteamOverlay: 'steam_overlay',
+  /** Своё окно клуба поверх игры. Только для игр без античита: старые и пиратские сборки, CS 1.6, Generals. */
+  ClubOverlay: 'club_overlay',
+  /** Поверх игры ничего: сочетание клавиш сворачивает игру и выводит оболочку, как рабочий стол. */
+  SwitchScreen: 'switch_screen',
+} as const;
+export type InGameAccessName = (typeof InGameAccessNames)[keyof typeof InGameAccessNames];
 
 /**
  * Машинные имена отказов установки. Нужны затем, что мастер установки говорит на трёх языках, а
@@ -877,6 +913,33 @@ export const InvoiceStatusNames = {
   Overdue: 'overdue',
 } as const;
 export type InvoiceStatusName = (typeof InvoiceStatusNames)[keyof typeof InvoiceStatusNames];
+
+/** Словарь: Players/LauncherSignInContracts.cs */
+export const LauncherSignInErrorCodeNames = {
+  SessionNotOnDevice: 'launcher_sign_in_session_not_on_device',
+  NotAllowed: 'launcher_sign_in_not_allowed',
+  PayloadTooLarge: 'launcher_sign_in_payload_too_large',
+  UnknownLauncher: 'launcher_sign_in_unknown_launcher',
+} as const;
+export type LauncherSignInErrorCodeName = (typeof LauncherSignInErrorCodeNames)[keyof typeof LauncherSignInErrorCodeNames];
+
+/**
+ * Лаунчеры, вход в которые агент может хранить за аккаунтом игрока (§3 дизайна). Сначала только
+ * Steam: остальные хранят вход иначе, и каждый проверяется на живом ПК отдельно.
+ *
+ * Словарь: Devices/ProtectionProfileContracts.cs
+ */
+export const LauncherSignInNames = {
+  Steam: 'steam',
+} as const;
+export type LauncherSignInName = (typeof LauncherSignInNames)[keyof typeof LauncherSignInNames];
+
+/** Словарь: Players/LauncherSignInContracts.cs */
+export const LauncherSignInRoutes = {
+  Mine: '/api/me/launcher-sign-ins',
+  DeviceTemplate: '/api/devices/{deviceId:guid}/launcher-sign-ins',
+} as const;
+export type LauncherSignInRoute = (typeof LauncherSignInRoutes)[keyof typeof LauncherSignInRoutes];
 
 /** Словарь: Billing/LedgerAccountTypeNames.cs */
 export const LedgerAccountTypeNames = {
@@ -1900,6 +1963,33 @@ export const PlayerSeatUnavailableReasons = {
 } as const;
 export type PlayerSeatUnavailableReason = (typeof PlayerSeatUnavailableReasons)[keyof typeof PlayerSeatUnavailableReasons];
 
+/**
+ * Группы «Моих настроек», которые клуб разрешает применять на своих ПК.
+ *
+ * Словарь: Devices/ProtectionProfileContracts.cs
+ */
+export const PlayerSettingNames = {
+  /** Скорость указателя, повышенная точность, кнопки мыши, двойной щелчок. */
+  Mouse: 'mouse',
+  /** Громкость и микрофон в начале сессии. */
+  Sound: 'sound',
+  /** Раскладка клавиатуры и язык оболочки. */
+  Keyboard: 'keyboard',
+} as const;
+export type PlayerSettingName = (typeof PlayerSettingNames)[keyof typeof PlayerSettingNames];
+
+/** Словарь: Players/PlayerShellPreferencesContracts.cs */
+export const PlayerShellPreferencesErrorCodeNames = {
+  InvalidPreferences: 'invalid_shell_preferences',
+} as const;
+export type PlayerShellPreferencesErrorCodeName = (typeof PlayerShellPreferencesErrorCodeNames)[keyof typeof PlayerShellPreferencesErrorCodeNames];
+
+/** Словарь: Players/PlayerShellPreferencesContracts.cs */
+export const PlayerShellPreferencesRoutes = {
+  Preferences: '/api/me/shell-preferences',
+} as const;
+export type PlayerShellPreferencesRoute = (typeof PlayerShellPreferencesRoutes)[keyof typeof PlayerShellPreferencesRoutes];
+
 /** Словарь: Shell/PlayerShellStateNames.cs */
 export const PlayerShellStateNames = {
   Locked: 'locked',
@@ -2024,6 +2114,8 @@ export type ProtectionItemStatusName = (typeof ProtectionItemStatusNames)[keyof 
 export const ProtectionProfileErrorCodeNames = {
   /** Профиль успели сохранить после того, как его открыли: нужно перечитать. */
   VersionConflict: 'protection_profile_version_conflict',
+  /** Неизвестное действие после сессии, лаунчер или группа настроек игрока. */
+  InvalidSessionPolicy: 'protection_profile_invalid_session_policy',
 } as const;
 export type ProtectionProfileErrorCodeName = (typeof ProtectionProfileErrorCodeNames)[keyof typeof ProtectionProfileErrorCodeNames];
 
@@ -2498,6 +2590,12 @@ export const ShellBridgeRequestTypeNames = {
   SystemSetVolume: 'system.setVolume',
   SystemSetMicMuted: 'system.setMicMuted',
   SystemSetLayout: 'system.setLayout',
+  /**
+   * Применить «Мои настройки» игрока — ShellApplyPreferencesDto. Хост запоминает, как было у
+   * клуба, и возвращает это сам, когда игрок выходит или сессия кончается: страница об этом не
+   * просит, иначе зависшая страница оставила бы следующему гостю чужую мышь.
+   */
+  SystemApplyPreferences: 'system.applyPreferences',
   /** Язык интерфейса выбран на экране: хост запоминает его до выхода игрока. */
   UiSetLocale: 'ui.setLocale',
   /**
@@ -3130,6 +3228,13 @@ export const InstallCodeLimits = {
   MaxDevices: 200,
 } as const;
 
+/** Правило: Players/LauncherSignInContracts.cs */
+export const LauncherSignInLimits = {
+  /** Вход Steam — несколько файлов VDF, это килобайты; предел с запасом. */
+  MaxPayloadBytes: 262144,
+  CaptureWindowMinutes: 15,
+} as const;
+
 /**
  * Длины имён, общие для сервера, колонок базы и форм. Раньше число жило в каждом сервисе и
  * в схеме отдельно: поправили бы одно, и форма пропускала бы то, что сервер отклоняет.
@@ -3182,6 +3287,18 @@ export const PlayerBirthDateLimits = {
 export const PlayerReservationGroupLimits = {
   MinSeats: 1,
   MaxSeats: 8,
+} as const;
+
+/** Правило: Players/PlayerShellPreferencesContracts.cs */
+export const PlayerShellPreferencesLimits = {
+  MinMouseSpeed: 1,
+  MaxMouseSpeed: 20,
+  MinDoubleClickMs: 200,
+  MaxDoubleClickMs: 900,
+  MaxVolume: 100,
+  MaxFavoriteGames: 60,
+  MaxRecentGames: 12,
+  MaxGameKeyLength: 64,
 } as const;
 
 /** Правило: Devices/ProtectionProfileContracts.cs */
@@ -3730,6 +3847,12 @@ export interface BranchGameDto {
   sortOrder: number;
   /** Запускается сам в начале сессии: Discord, клиент Steam. */
   launchOnSessionStart?: boolean;
+  /** У игры из каталога — каталожный признак; у своей игры клуба — свой. */
+  hasAntiCheat?: boolean;
+  /** Выбор клуба (одно из InGameAccessNames); auto у игры из каталога берёт выбор каталога. */
+  inGameAccess?: InGameAccessName;
+  /** Что на самом деле будет на ПК — InGameAccess.Resolve, без auto. Панель показывает его рядом с выбором. */
+  effectiveInGameAccess?: string;
 }
 
 /** Контракт: Sessions/OfflineLeaseContracts.cs */
@@ -3909,6 +4032,19 @@ export interface CancelTournamentRequest {
 }
 
 /**
+ * Агент снял входы после сессии. Принимается только от ПК этой сессии, у владельца-игрока, в первые
+ * LauncherSignInLimits.CaptureWindowMinutes минут после её конца.
+ *
+ * Контракт: Players/LauncherSignInContracts.cs
+ */
+export interface CaptureDeviceLauncherSignInsRequest {
+  organizationId: Guid;
+  branchId: Guid;
+  sessionId: Guid;
+  items: DeviceLauncherSignInUploadDto[];
+}
+
+/**
  * Начисление кешбэка: сколько, когда и за что.
  *
  * Контракт: Loyalty/CashbackEntryDto.cs
@@ -3993,6 +4129,10 @@ export interface CatalogGameDto {
   coverUrl: string | null;
   isPublished: boolean;
   updatedAtUtc: IsoDateTime;
+  /** В игре античит (VAC, Easy Anti-Cheat, BattlEye, Vanguard, FACEIT): поверх неё не рисуем своё окно. */
+  hasAntiCheat?: boolean;
+  /** Одно из InGameAccessNames: как игрок попадает в оболочку из игры. */
+  inGameAccess?: InGameAccessName;
 }
 
 /**
@@ -4950,6 +5090,11 @@ export interface DeviceGameDto {
   arguments: string | null;
   availableWithoutSession: boolean;
   launchOnSessionStart?: boolean;
+  hasAntiCheat?: boolean;
+  /** Уже решённый режим (InGameAccess.Resolve): auto сюда не приходит. */
+  inGameAccess?: string;
+  /** Игра из каталога платформы: по нему «Избранное» игрока узнаёт игру в любом клубе. */
+  catalogGameId?: Guid | null;
 }
 
 /**
@@ -5186,6 +5331,37 @@ export interface DeviceInventoryItemDto {
   enrollmentState?: string;
   /** Железо отличается от принятого — в карточке видно, что поменялось, и кнопка «Принять». */
   hardwareChanged?: boolean;
+}
+
+/**
+ * Вход для агента: тело как агент его и отдал, уже расшифрованное, в base64.
+ *
+ * Контракт: Players/LauncherSignInContracts.cs
+ */
+export interface DeviceLauncherSignInDto {
+  launcher: string;
+  payloadBase64: string;
+  capturedAtUtc: IsoDateTime;
+}
+
+/**
+ * Что вернуть на ПК в начале сессии. Пусто — игрок не согласился, клуб не помнит этот лаунчер или нечего возвращать.
+ *
+ * Контракт: Players/LauncherSignInContracts.cs
+ */
+export interface DeviceLauncherSignInsDto {
+  sessionId: Guid;
+  items: DeviceLauncherSignInDto[];
+}
+
+/**
+ * <param name="PayloadBase64">Тело агента; null — игрок вышел из лаунчера сам, сохранённое стирается.</param>
+ *
+ * Контракт: Players/LauncherSignInContracts.cs
+ */
+export interface DeviceLauncherSignInUploadDto {
+  launcher: string;
+  payloadBase64: string | null;
 }
 
 /**
@@ -5982,6 +6158,9 @@ export interface LaunchedAppDto {
   displayName: string;
   /** Процессы игры и её дочерние. Окна ищет по ним оболочка: служба в сессии 0 окон игрока не видит. */
   processIds: number[];
+  /** Режим из InGameAccessNames: хост не рисует окно клуба поверх игры в режиме switch_screen. */
+  inGameAccess?: InGameAccessName | null;
+  hasAntiCheat?: boolean;
 }
 
 /** Контракт: Shell/LauncherAppDto.cs */
@@ -5998,6 +6177,13 @@ export interface LauncherAppDto {
    * рождения по желанию) — не заперта.
    */
   ageLocked?: boolean;
+  /** Ключ игры для «Избранного» и «Недавних»: CatalogGameId из каталога или AppId своей игры клуба. */
+  gameKey?: string | null;
+  /** Одно из GameLaunchKindNames. */
+  launchKind?: GameLaunchKindName | null;
+  hasAntiCheat?: boolean;
+  /** Решённый режим из InGameAccessNames: оболочка подсказывает на плитке, как вернуться к клубу из игры. */
+  inGameAccess?: InGameAccessName | null;
 }
 
 /** Контракт: Billing/LedgerEntryDto.cs */
@@ -7491,6 +7677,21 @@ export interface PlayerExtendOffersDto {
 }
 
 /**
+ * Сохранённый вход игрока в лаунчер (docs/design/2026-12-20-player-shell-journey.md, §3). Что
+ * внутри, видит только агент: сервер хранит зашифрованным и отдаёт только ПК, на котором этот
+ * игрок сейчас сидит в своей сессии.
+ *
+ * Контракт: Players/LauncherSignInContracts.cs
+ */
+export interface PlayerLauncherSignInDto {
+  /** Одно из LauncherSignInNames. */
+  launcher: LauncherSignInName;
+  capturedAtUtc: IsoDateTime;
+  /** Клуб, где вход сохранён в последний раз. */
+  capturedAtClubName: string | null;
+}
+
+/**
  * Строка выписки глазами игрока: что случилось с его деньгами и когда.
  * Не то же самое, что LedgerEntryDto у стойки, и не должно им быть: там есть
  * табельный номер проведшего сотрудника и служебная причина вида
@@ -7906,6 +8107,41 @@ export interface PlayerSelfStartRequest {
   playerPackageId?: Guid | null;
 }
 
+/**
+ * «Мои настройки» игрока: живут у аккаунта AFK4 и применяются на любом ПК любого клуба сети
+ * (docs/design/2026-12-20-player-shell-journey.md, §2). Пустое поле — «как у клуба»: оболочка его
+ * не трогает. Когда игрок уходит, хост возвращает каждую тронутую настройку к той, что была до входа.
+ *
+ * Контракт: Players/PlayerShellPreferencesContracts.cs
+ */
+export interface PlayerShellPreferencesDto {
+  /** Скорость указателя Windows, 1–20 (10 — середина). Пусто — как у клуба. */
+  mouseSpeed: number | null;
+  /** «Повышенная точность установки указателя» (ускорение мыши). Игроки в шутеры обычно выключают. */
+  mouseAcceleration: boolean | null;
+  /** Левша: основная кнопка — правая. */
+  mouseSwapButtons: boolean | null;
+  /** Скорость двойного щелчка, мс (200–900). */
+  doubleClickMs: number | null;
+  /** Громкость в начале сессии, 0–100. */
+  volume: number | null;
+  micMuted: boolean | null;
+  /** Раскладка в начале сессии — одно из ShellKeyboardLayoutNames. */
+  keyboardLayout: ShellKeyboardLayoutName | null;
+  /** Язык оболочки — ru, en, tg. */
+  locale: string | null;
+  /** Избранные игры: CatalogGameId игры из каталога (в любом клубе одна и та же) или AppId своей игры клуба. */
+  favoriteGames: string[];
+  /** Последние запущенные, новые первыми, те же ключи. */
+  recentGames: string[];
+  /**
+   * Игрок согласился, чтобы его вход в лаунчеры (Steam) хранился зашифрованным за аккаунтом и
+   * возвращался на ПК клубов после его входа. Выключение стирает всё сохранённое сразу.
+   */
+  rememberLauncherSignIns: boolean;
+  updatedAtUtc: IsoDateTime | null;
+}
+
 /** Контракт: Shell/PlayerShellStateDto.cs */
 export interface PlayerShellStateDto {
   organizationId: Guid;
@@ -7989,6 +8225,15 @@ export interface PlayerShellStateDto {
    * администратора. Экран пишет, что ПК занят, а не зовёт сесть. null — обычный свободный ПК.
    */
   holdKind?: DeviceLiveSessionHoldName | null;
+  /** Какие «Мои настройки» клуб разрешает применять (PlayerSettingNames). null — все. */
+  playerSettings?: string[] | null;
+  /**
+   * Входы в какие лаунчеры клуб помнит за аккаунтом (LauncherSignInNames): оболочка предлагает
+   * игроку согласие только на них. Пусто — клуб не помнит ничего, и переключателя нет.
+   */
+  keepLauncherSignIns?: string[] | null;
+  /** Вход в лаунчеры этого игрока возвращён на ПК в начале сессии: «Steam уже вошёл». */
+  restoredLauncherSignIns?: string[] | null;
 }
 
 /**
@@ -8384,6 +8629,15 @@ export interface ProtectionProfileDto {
    */
   wakeAtMinuteOfDay?: number | null;
   shutdownAtMinuteOfDay?: number | null;
+  /** Что ПК делает после уборки, когда игрок ушёл (AfterSessionActionNames). */
+  afterSessionAction?: AfterSessionActionName;
+  /**
+   * Входы в какие лаунчеры агент помнит за аккаунтом игрока (LauncherSignInNames). Пусто — не помнит
+   * ни одного: следующий гость получает чистый лаунчер, как сейчас.
+   */
+  keepLauncherSignIns?: string[] | null;
+  /** Какие «Мои настройки» игрока оболочка применяет на ПК клуба (PlayerSettingNames). */
+  playerSettings?: string[] | null;
 }
 
 /**
@@ -9378,6 +9632,22 @@ export interface SettlePosSaleRequest {
 }
 
 /**
+ * «Мои настройки» для этого ПК. Пусто — не трогать. Хост применяет только то, что разрешил клуб
+ * (PlayerShellStateDto.PlayerSettings), остальное молча пропускает.
+ *
+ * Контракт: Shell/ShellBridgeContracts.cs
+ */
+export interface ShellApplyPreferencesDto {
+  mouseSpeed: number | null;
+  mouseAcceleration: boolean | null;
+  mouseSwapButtons: boolean | null;
+  doubleClickMs: number | null;
+  volume: number | null;
+  micMuted: boolean | null;
+  keyboardLayout: string | null;
+}
+
+/**
  * Кто вошёл на этом ПК. Токены страница не видит: их держит хост.
  *
  * Контракт: Shell/ShellBridgeContracts.cs
@@ -10345,6 +10615,9 @@ export interface UpdateBranchProtectionProfileRequest {
   clubRules?: string | null;
   wakeAtMinuteOfDay?: number | null;
   shutdownAtMinuteOfDay?: number | null;
+  afterSessionAction?: string;
+  keepLauncherSignIns?: string[] | null;
+  playerSettings?: string[] | null;
 }
 
 /** Контракт: Branches/UpdateBranchSettingsRequest.cs */
@@ -10609,6 +10882,25 @@ export interface UpdatePlayerAccountRequest {
 export interface UpdatePlayerProfileRequest {
   preferredLocale: string | null;
   marketingOptIn: boolean | null;
+}
+
+/**
+ * Сохранить «Мои настройки» целиком: что не прислано — сбрасывается к «как у клуба».
+ *
+ * Контракт: Players/PlayerShellPreferencesContracts.cs
+ */
+export interface UpdatePlayerShellPreferencesRequest {
+  mouseSpeed: number | null;
+  mouseAcceleration: boolean | null;
+  mouseSwapButtons: boolean | null;
+  doubleClickMs: number | null;
+  volume: number | null;
+  micMuted: boolean | null;
+  keyboardLayout: string | null;
+  locale: string | null;
+  favoriteGames: string[] | null;
+  recentGames: string[] | null;
+  rememberLauncherSignIns: boolean;
 }
 
 /**
@@ -10884,6 +11176,9 @@ export interface UpsertBranchGameRequest {
   availableWithoutSession: boolean;
   isEnabled: boolean;
   launchOnSessionStart?: boolean;
+  /** Только для своей игры клуба: у игры из каталога признак каталожный. */
+  hasAntiCheat?: boolean;
+  inGameAccess?: string;
 }
 
 /** Контракт: Games/GameLibraryContracts.cs */
@@ -10896,6 +11191,8 @@ export interface UpsertCatalogGameRequest {
   launchTarget: string | null;
   coverUrl: string | null;
   isPublished: boolean;
+  hasAntiCheat?: boolean;
+  inGameAccess?: string;
 }
 
 /** Контракт: Platform/Billing/VoidInvoiceRequest.cs */

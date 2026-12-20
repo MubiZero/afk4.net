@@ -27,6 +27,63 @@ public static class GameLaunchKindNames
     public static readonly IReadOnlyList<string> All = [Steam, Epic, Riot, BattleNet, Executable];
 }
 
+/// <summary>
+/// Как игрок во время игры добирается до клуба: продлить, бар, позвать администратора
+/// (docs/design/2026-12-20-player-shell-journey.md, §5). Хранится у игры; <see cref="Auto"/> решает
+/// по лаунчеру и античиту через <see cref="InGameAccess.Resolve"/>.
+/// </summary>
+public static class InGameAccessNames
+{
+    /// <summary>Решает правило: Steam — оверлей Steam, без античита — окно клуба, с античитом — переключение.</summary>
+    public const string Auto = "auto";
+
+    /// <summary>Страница клуба во встроенном браузере оверлея Steam (Shift+Tab). Античит Steam-оверлей пропускает.</summary>
+    public const string SteamOverlay = "steam_overlay";
+
+    /// <summary>Своё окно клуба поверх игры. Только для игр без античита: старые и пиратские сборки, CS 1.6, Generals.</summary>
+    public const string ClubOverlay = "club_overlay";
+
+    /// <summary>Поверх игры ничего: сочетание клавиш сворачивает игру и выводит оболочку, как рабочий стол.</summary>
+    public const string SwitchScreen = "switch_screen";
+
+    public static readonly IReadOnlyList<string> All = [Auto, SteamOverlay, ClubOverlay, SwitchScreen];
+}
+
+/// <summary>Одно правило выбора режима на сервер, агента и Панель.</summary>
+public static class InGameAccess
+{
+    /// <summary>
+    /// Действующий режим. Окно клуба поверх игры с античитом не рисуется никогда: даже если клуб так
+    /// выбрал, античит может счесть чужое окно поверх игры вмешательством. Оверлей Steam — только у
+    /// игр, которые запускает Steam.
+    /// </summary>
+    public static string Resolve(string launchKind, bool hasAntiCheat, string? requested)
+    {
+        var mode = InGameAccessNames.All.Contains(requested ?? string.Empty) ? requested! : InGameAccessNames.Auto;
+        if (mode == InGameAccessNames.SteamOverlay && launchKind != GameLaunchKindNames.Steam)
+        {
+            mode = InGameAccessNames.Auto;
+        }
+
+        if (mode == InGameAccessNames.ClubOverlay && hasAntiCheat)
+        {
+            return InGameAccessNames.SwitchScreen;
+        }
+
+        if (mode != InGameAccessNames.Auto)
+        {
+            return mode;
+        }
+
+        if (launchKind == GameLaunchKindNames.Steam)
+        {
+            return InGameAccessNames.SteamOverlay;
+        }
+
+        return hasAntiCheat ? InGameAccessNames.SwitchScreen : InGameAccessNames.ClubOverlay;
+    }
+}
+
 /// <summary>Игра в каталоге платформы — из него клубы добавляют игры себе.</summary>
 public sealed record CatalogGameDto(
     Guid CatalogGameId,
@@ -41,7 +98,11 @@ public sealed record CatalogGameDto(
     string? LaunchTarget,
     string? CoverUrl,
     bool IsPublished,
-    DateTimeOffset UpdatedAtUtc);
+    DateTimeOffset UpdatedAtUtc,
+    /// В игре античит (VAC, Easy Anti-Cheat, BattlEye, Vanguard, FACEIT): поверх неё не рисуем своё окно.
+    bool HasAntiCheat = false,
+    /// Одно из InGameAccessNames: как игрок попадает в оболочку из игры.
+    string InGameAccess = InGameAccessNames.Auto);
 
 public sealed record UpsertCatalogGameRequest(
     string Name,
@@ -51,7 +112,9 @@ public sealed record UpsertCatalogGameRequest(
     string LaunchKind,
     string? LaunchTarget,
     string? CoverUrl,
-    bool IsPublished);
+    bool IsPublished,
+    bool HasAntiCheat = false,
+    string InGameAccess = InGameAccessNames.Auto);
 
 /// <summary>Игра в библиотеке филиала — то, что увидит игрок на ПК.</summary>
 public sealed record BranchGameDto(
@@ -73,7 +136,13 @@ public sealed record BranchGameDto(
     bool IsEnabled,
     int SortOrder,
     /// Запускается сам в начале сессии: Discord, клиент Steam.
-    bool LaunchOnSessionStart = false);
+    bool LaunchOnSessionStart = false,
+    /// У игры из каталога — каталожный признак; у своей игры клуба — свой.
+    bool HasAntiCheat = false,
+    /// Выбор клуба (одно из InGameAccessNames); auto у игры из каталога берёт выбор каталога.
+    string InGameAccess = InGameAccessNames.Auto,
+    /// Что на самом деле будет на ПК — InGameAccess.Resolve, без auto. Панель показывает его рядом с выбором.
+    string EffectiveInGameAccess = InGameAccessNames.ClubOverlay);
 
 public sealed record UpsertBranchGameRequest(
     Guid OrganizationId,
@@ -87,7 +156,10 @@ public sealed record UpsertBranchGameRequest(
     string? Arguments,
     bool AvailableWithoutSession,
     bool IsEnabled,
-    bool LaunchOnSessionStart = false);
+    bool LaunchOnSessionStart = false,
+    /// Только для своей игры клуба: у игры из каталога признак каталожный.
+    bool HasAntiCheat = false,
+    string InGameAccess = InGameAccessNames.Auto);
 
 /// <summary>Порядок игр в библиотеке: все игры филиала в новом порядке.</summary>
 public sealed record ReorderBranchGamesRequest(Guid OrganizationId, IReadOnlyList<Guid> BranchGameIds);
@@ -105,7 +177,12 @@ public sealed record DeviceGameDto(
     string? ExecutablePath,
     string? Arguments,
     bool AvailableWithoutSession,
-    bool LaunchOnSessionStart = false);
+    bool LaunchOnSessionStart = false,
+    bool HasAntiCheat = false,
+    /// Уже решённый режим (InGameAccess.Resolve): auto сюда не приходит.
+    string InGameAccess = InGameAccessNames.ClubOverlay,
+    /// Игра из каталога платформы: по нему «Избранное» игрока узнаёт игру в любом клубе.
+    Guid? CatalogGameId = null);
 
 /// <summary>Библиотека филиала для агента. Версия едет в сердцебиении.</summary>
 public sealed record DeviceGameLibraryDto(int Version, IReadOnlyList<DeviceGameDto> Games);
@@ -117,6 +194,8 @@ public static class GameLibraryErrorCodeNames
     public const string CatalogGameNotFound = "catalog_game_not_found";
 
     public const string LibraryFull = "game_library_full";
+
+    public const string InvalidInGameAccess = "invalid_in_game_access";
 }
 
 public static class GameLibraryLimits

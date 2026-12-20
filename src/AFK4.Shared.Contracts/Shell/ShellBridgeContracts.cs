@@ -45,6 +45,13 @@ public static class ShellBridgeRequestTypeNames
 
     public const string SystemSetLayout = "system.setLayout";
 
+    /// <summary>
+    /// Применить «Мои настройки» игрока — ShellApplyPreferencesDto. Хост запоминает, как было у
+    /// клуба, и возвращает это сам, когда игрок выходит или сессия кончается: страница об этом не
+    /// просит, иначе зависшая страница оставила бы следующему гостю чужую мышь.
+    /// </summary>
+    public const string SystemApplyPreferences = "system.applyPreferences";
+
     /// <summary>Язык интерфейса выбран на экране: хост запоминает его до выхода игрока.</summary>
     public const string UiSetLocale = "ui.setLocale";
 
@@ -131,6 +138,19 @@ public static class ShellKeyboardLayoutNames
 
     public const string Tajik = "TG";
 }
+
+/// <summary>
+/// «Мои настройки» для этого ПК. Пусто — не трогать. Хост применяет только то, что разрешил клуб
+/// (PlayerShellStateDto.PlayerSettings), остальное молча пропускает.
+/// </summary>
+public sealed record ShellApplyPreferencesDto(
+    int? MouseSpeed,
+    bool? MouseAcceleration,
+    bool? MouseSwapButtons,
+    int? DoubleClickMs,
+    int? Volume,
+    bool? MicMuted,
+    string? KeyboardLayout);
 
 /// <summary>Всё, что хост знает к моменту, когда страница загрузилась.</summary>
 public sealed record ShellSnapshotDto(
