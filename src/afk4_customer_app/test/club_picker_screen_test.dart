@@ -566,21 +566,35 @@ void main() {
 
   // Пустой список и сбой сети выглядят одинаково, если не различать их явно: игрок решит,
   // что клубов нет, и закроет приложение вместо повтора.
-  testWidgets('сбой показывает ошибку и кнопку повтора, а не «клуб не найден»', (tester) async {
+  testWidgets('сбой показывает ошибку и кнопку повтора, а не «клубов пока нет»', (tester) async {
     await tester.pumpWidget(harness(_StubDirectory(fails: true)));
     await tester.pumpAndSettle();
 
     expect(find.text('Не удалось загрузить список клубов'), findsOneWidget);
     expect(find.text('Повторить'), findsOneWidget);
-    expect(find.text('Клуб не найден'), findsNothing);
+    expect(find.text('Клубов пока нет'), findsNothing);
   });
 
-  testWidgets('пустой каталог говорит «клуб не найден» без кнопки повтора', (tester) async {
+  testWidgets('пустой каталог говорит «клубов пока нет» без кнопки повтора', (tester) async {
     await tester.pumpWidget(harness(_StubDirectory(clubs: const [])));
     await tester.pumpAndSettle();
 
-    expect(find.text('Клуб не найден'), findsOneWidget);
+    expect(find.text('Клубов пока нет'), findsOneWidget);
     expect(find.text('Повторить'), findsNothing);
+  });
+
+  // Пустой поиск и пустой каталог — разные ответы: «клубов пока нет» на опечатку в названии
+  // звучит так, будто сеть закрылась.
+  testWidgets('поиск без результата говорит «ничего не нашлось»', (tester) async {
+    await tester.pumpWidget(harness(_StubDirectory(clubs: const [])));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'нет такого');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ничего не нашлось'), findsOneWidget);
+    expect(find.text('Клубов пока нет'), findsNothing);
   });
 
   testWidgets('набор текста шлёт один запрос, а не по одному на букву', (tester) async {

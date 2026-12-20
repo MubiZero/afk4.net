@@ -217,6 +217,10 @@
   "customerClubDetailsHours": "Opening hours",
   "customerClubDetailsHoursUnknown": "The club has not set opening hours",
   "customerClubDetailsNoHalls": "The club has not said where it is",
+  "customerClubDetailsPackages": "Hour packages",
+  "customerClubDetailsPrices": "Prices",
+  "customerClubDetailsPricesUnknown": "The club has not set prices",
+  "customerClubDetailsSignInToChoose": "Sign in and choose this club",
   "customerClubDetailsZoneSeats": "{count, plural, one {{count} seat} other {{count} seats}}",
   "@customerClubDetailsZoneSeats": {
     "placeholders": {
@@ -239,7 +243,7 @@
       }
     }
   },
-  "customerClubPickerEmpty": "No clubs found",
+  "customerClubPickerEmpty": "No clubs yet",
   "customerClubPickerError": "Could not load the club list",
   "customerClubPickerFreeSeats": "{free} of {total} free",
   "@customerClubPickerFreeSeats": {
@@ -252,6 +256,7 @@
       }
     }
   },
+  "customerClubPickerGuestSubtitle": "Prices, seats and reviews without signing in",
   "customerClubPickerMapEmpty": "No club has put itself on the map yet",
   "customerClubPickerMapHint": "Tap a pin to pick the club",
   "customerClubPickerMorePlaces": "{count, plural, one {{count} more branch} other {{count} more branches}}",
@@ -267,6 +272,7 @@
   "customerClubPickerNearbyUnavailable": "Couldn't work out where you are. Pick a city",
   "customerClubPickerNoFreeSeats": "No free seats",
   "customerClubPickerNoRating": "No ratings yet",
+  "customerClubPickerNothingFound": "Nothing found",
   "customerClubPickerOpenAllDay": "Open around the clock",
   "customerClubPickerOpenUntil": "Open until {time}",
   "@customerClubPickerOpenUntil": {
@@ -1150,7 +1156,12 @@
   "customerShopStatusCancelled": "Order cancelled",
   "customerShopStatusDelivered": "Order delivered",
   "customerShopStatusPlaced": "Order received, preparing it",
+  "customerSigninAboutAccount": "One account at every AFK4.NET club",
+  "customerSigninAboutMoney": "Money and cashback stay with each club",
+  "customerSigninAboutQr": "Take a PC by QR code, no need for the desk",
+  "customerSigninAboutTitle": "What is AFK4.NET",
   "customerSigninBlocked": "This account is closed. Ask the club for help.",
+  "customerSigninBrowseClubs": "Browse clubs",
   "customerSigninCodeError": "Wrong code",
   "customerSigninCodeErrorLeft": "Wrong code. {attempts, plural, one {{attempts} attempt left} other {{attempts} attempts left}}",
   "@customerSigninCodeErrorLeft": {
@@ -1172,6 +1183,14 @@
   "customerSigninCodeTooMany": "Too many attempts. Request a new code",
   "customerSigninFailed": "Couldn't sign you in. Try again.",
   "customerSigninFinish": "Continue",
+  "customerSigninForClub": "Sign in to choose {club}",
+  "@customerSigninForClub": {
+    "placeholders": {
+      "club": {
+        "type": "String"
+      }
+    }
+  },
   "customerSigninIntro": "Enter your phone number and we'll text you a code. One account works in every club.",
   "customerSigninLangTitle": "App language",
   "customerSigninNameError": "Enter your name",

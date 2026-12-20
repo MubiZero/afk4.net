@@ -217,6 +217,10 @@
   "customerClubDetailsHours": "Часы работы",
   "customerClubDetailsHoursUnknown": "Часы работы клуб не указал",
   "customerClubDetailsNoHalls": "Клуб не указал, где он находится",
+  "customerClubDetailsPackages": "Пакеты часов",
+  "customerClubDetailsPrices": "Цены",
+  "customerClubDetailsPricesUnknown": "Цены клуб не указал",
+  "customerClubDetailsSignInToChoose": "Войти и выбрать клуб",
   "customerClubDetailsZoneSeats": "{count, plural, one {{count} место} few {{count} места} many {{count} мест} other {{count} места}}",
   "@customerClubDetailsZoneSeats": {
     "placeholders": {
@@ -239,7 +243,7 @@
       }
     }
   },
-  "customerClubPickerEmpty": "Клуб не найден",
+  "customerClubPickerEmpty": "Клубов пока нет",
   "customerClubPickerError": "Не удалось загрузить список клубов",
   "customerClubPickerFreeSeats": "Свободно {free} из {total}",
   "@customerClubPickerFreeSeats": {
@@ -252,6 +256,7 @@
       }
     }
   },
+  "customerClubPickerGuestSubtitle": "Цены, места и отзывы видны без входа",
   "customerClubPickerMapEmpty": "Клубы ещё не отметились на карте",
   "customerClubPickerMapHint": "Нажмите на точку, чтобы выбрать клуб",
   "customerClubPickerMorePlaces": "{count, plural, one {ещё {count} филиал} few {ещё {count} филиала} many {ещё {count} филиалов} other {ещё {count} филиала}}",
@@ -267,6 +272,7 @@
   "customerClubPickerNearbyUnavailable": "Не вышло определить, где вы. Выберите город",
   "customerClubPickerNoFreeSeats": "Свободных мест нет",
   "customerClubPickerNoRating": "Оценок пока нет",
+  "customerClubPickerNothingFound": "Ничего не нашлось",
   "customerClubPickerOpenAllDay": "Открыто круглосуточно",
   "customerClubPickerOpenUntil": "Открыто до {time}",
   "@customerClubPickerOpenUntil": {
@@ -1150,7 +1156,12 @@
   "customerShopStatusCancelled": "Заказ отменён",
   "customerShopStatusDelivered": "Заказ принесли",
   "customerShopStatusPlaced": "Заказ принят, готовим",
+  "customerSigninAboutAccount": "Один аккаунт во всех клубах AFK4.NET",
+  "customerSigninAboutMoney": "Деньги и кэшбек у каждого клуба свои",
+  "customerSigninAboutQr": "Садитесь за ПК по QR-коду, без стойки",
+  "customerSigninAboutTitle": "Что такое AFK4.NET",
   "customerSigninBlocked": "Вход в аккаунт закрыт. Обратитесь в клуб.",
+  "customerSigninBrowseClubs": "Посмотреть клубы",
   "customerSigninCodeError": "Неверный код",
   "customerSigninCodeErrorLeft": "Неверный код. {attempts, plural, one {Осталась {attempts} попытка} few {Осталось {attempts} попытки} many {Осталось {attempts} попыток} other {Осталось {attempts} попытки}}",
   "@customerSigninCodeErrorLeft": {
@@ -1172,6 +1183,14 @@
   "customerSigninCodeTooMany": "Слишком много попыток, запросите новый код",
   "customerSigninFailed": "Не удалось войти. Попробуйте ещё раз.",
   "customerSigninFinish": "Продолжить",
+  "customerSigninForClub": "Войдите, чтобы выбрать {club}",
+  "@customerSigninForClub": {
+    "placeholders": {
+      "club": {
+        "type": "String"
+      }
+    }
+  },
   "customerSigninIntro": "Введите номер телефона, пришлём код в SMS. Аккаунт один на все клубы сети.",
   "customerSigninLangTitle": "Язык приложения",
   "customerSigninNameError": "Введите имя",

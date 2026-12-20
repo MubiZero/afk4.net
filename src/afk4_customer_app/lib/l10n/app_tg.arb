@@ -217,6 +217,10 @@
   "customerClubDetailsHours": "Соатҳои корӣ",
   "customerClubDetailsHoursUnknown": "Клуб соатҳои кориро нишон надодааст",
   "customerClubDetailsNoHalls": "Клуб ҷойгиршавии худро нишон надодааст",
+  "customerClubDetailsPackages": "Бастаҳои соатӣ",
+  "customerClubDetailsPrices": "Нархҳо",
+  "customerClubDetailsPricesUnknown": "Клуб нархҳоро нишон надодааст",
+  "customerClubDetailsSignInToChoose": "Ворид шудан ва клубро интихоб кардан",
   "customerClubDetailsZoneSeats": "{count, plural, one {{count} ҷой} other {{count} ҷой}}",
   "@customerClubDetailsZoneSeats": {
     "placeholders": {
@@ -239,7 +243,7 @@
       }
     }
   },
-  "customerClubPickerEmpty": "Клуб ёфт нашуд",
+  "customerClubPickerEmpty": "Ҳоло клуб нест",
   "customerClubPickerError": "Рӯйхати клубҳоро бор кардан нашуд",
   "customerClubPickerFreeSeats": "{free} аз {total} ҷой озод",
   "@customerClubPickerFreeSeats": {
@@ -252,6 +256,7 @@
       }
     }
   },
+  "customerClubPickerGuestSubtitle": "Нархҳо, ҷойҳо ва баҳоҳо бе ворид шудан",
   "customerClubPickerMapEmpty": "Ҳанӯз ягон клуб дар харита нест",
   "customerClubPickerMapHint": "Барои интихоби клуб ба нуқта зер кунед",
   "customerClubPickerMorePlaces": "{count, plural, one {боз {count} филиал} other {боз {count} филиал}}",
@@ -267,6 +272,7 @@
   "customerClubPickerNearbyUnavailable": "Муайян карда натавонистем, ки шумо куҷоед. Шаҳрро интихоб кунед",
   "customerClubPickerNoFreeSeats": "Ҷойи озод нест",
   "customerClubPickerNoRating": "Ҳанӯз баҳо нест",
+  "customerClubPickerNothingFound": "Ҳеҷ чиз ёфт нашуд",
   "customerClubPickerOpenAllDay": "Шабонарӯзӣ кушода",
   "customerClubPickerOpenUntil": "То соати {time} кушода",
   "@customerClubPickerOpenUntil": {
@@ -1150,7 +1156,12 @@
   "customerShopStatusCancelled": "Фармоиш бекор карда шуд",
   "customerShopStatusDelivered": "Фармоиш оварда шуд",
   "customerShopStatusPlaced": "Фармоиш қабул шуд, тайёр карда истодаем",
+  "customerSigninAboutAccount": "Як ҳисоб дар ҳамаи клубҳои AFK4.NET",
+  "customerSigninAboutMoney": "Пул ва кэшбек дар ҳар клуб алоҳида",
+  "customerSigninAboutQr": "Бо рамзи QR пушти ПК нишинед, бе мизи қабул",
+  "customerSigninAboutTitle": "AFK4.NET чист",
   "customerSigninBlocked": "Ворид шудан ба ҳисоб баста аст. Ба клуб муроҷиат кунед.",
+  "customerSigninBrowseClubs": "Клубҳоро дидан",
   "customerSigninCodeError": "Рамз нодуруст аст",
   "customerSigninCodeErrorLeft": "Рамз нодуруст аст. {attempts, plural, one {{attempts} кӯшиш мондааст} other {{attempts} кӯшиш мондааст}}",
   "@customerSigninCodeErrorLeft": {
@@ -1172,6 +1183,14 @@
   "customerSigninCodeTooMany": "Кӯшишҳои аз ҳад зиёд. Рамзи нав дархост кунед",
   "customerSigninFailed": "Ворид шуда натавонистем. Аз нав кӯшиш кунед.",
   "customerSigninFinish": "Идома додан",
+  "customerSigninForClub": "Барои интихоби {club} ворид шавед",
+  "@customerSigninForClub": {
+    "placeholders": {
+      "club": {
+        "type": "String"
+      }
+    }
+  },
   "customerSigninIntro": "Рақами телефонро ворид кунед, рамзро бо SMS мефиристем. Як ҳисоб барои ҳамаи клубҳо.",
   "customerSigninLangTitle": "Забони барнома",
   "customerSigninNameError": "Номро ворид кунед",
