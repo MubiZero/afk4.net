@@ -4094,6 +4094,20 @@ export interface ClubAdsDto {
 }
 
 /**
+ * Пакет часов в витрине: название, цена и сколько времени в нём, бонус отдельно.
+ *
+ * Контракт: Branding/OrganizationDirectoryEntryDto.cs
+ */
+export interface ClubPackageDto {
+  name: string;
+  currencyCode: string;
+  priceMinorUnits: number;
+  includedSeconds: number;
+  bonusSeconds?: number;
+  expiresAfterDays?: number;
+}
+
+/**
  * A physical club of the network: what the card shows and where the map puts its pin.
  *
  * Контракт: Branding/OrganizationDirectoryEntryDto.cs
@@ -4123,6 +4137,13 @@ export interface ClubPlaceDto {
    * Считается независимо от расписания — «открыт ли зал» решает тот, кто показывает число.
    */
   freeSeatCount?: number;
+  /**
+   * Действующие тарифы филиала, дешёвые первыми. Гость видит цены до входа (решение
+   * владельца 20.12): «от 6 сомони» не отвечает, сколько стоит ночь. Пусто — тарифов нет.
+   */
+  tariffs?: ClubTariffDto[] | null;
+  /** Пакеты часов, которые филиал продаёт сейчас, дешёвые первыми. Пусто — пакетов нет. */
+  packages?: ClubPackageDto[] | null;
 }
 
 /** Контракт: Platform/Billing/ClubPlanContracts.cs */
@@ -4217,6 +4238,24 @@ export interface ClubReviewsPageDto {
   rating: number | null;
   reviewCount: number;
   items: ClubReviewDto[];
+}
+
+/**
+ * Тариф филиала в витрине: название, цена часа и когда действует. Только то, что видно у кассы:
+ * минимальное время и шаг округления считает биллинг при оплате.
+ * Расписание как у тарифа в Панели: `AppliesOnDaysMask` — биты с понедельника (1) по
+ * воскресенье (64), `0` — каждый день; часы — минуты от полуночи по времени филиала, оба
+ * `null` — круглые сутки, начало больше конца — окно через полночь.
+ *
+ * Контракт: Branding/OrganizationDirectoryEntryDto.cs
+ */
+export interface ClubTariffDto {
+  name: string;
+  currencyCode: string;
+  pricePerHourMinorUnits: number;
+  appliesOnDaysMask?: number;
+  appliesFromMinuteOfDay?: number | null;
+  appliesToMinuteOfDay?: number | null;
 }
 
 /**

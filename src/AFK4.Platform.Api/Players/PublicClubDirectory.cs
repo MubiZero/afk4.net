@@ -28,6 +28,10 @@ public sealed class PublicClubDirectoryOptions
 public static class PublicClubDirectory
 {
     private const int MaxResults = 50;
+
+    // Тарифов и пакетов у филиала обычно единицы; потолок только не даёт одному клубу
+    // раздуть общий ответ, который получает каждый открывший витрину.
+    private const int MaxOffersPerPlace = 10;
     private const string ListCacheKey = "public-club-directory:list";
 
     public static async Task<IReadOnlyList<OrganizationDirectoryEntryDto>> GetAsync(
@@ -161,6 +165,66 @@ public static class PublicClubDirectory
         int FreeInZone(Guid zoneId, int seatCount) =>
             Math.Max(0, seatCount - (takenByZone.TryGetValue(zoneId, out var taken) ? taken : 0));
 
+        // Цены филиала целиком: гость смотрит их до входа (решение владельца 20.12), и «от 6 сомони»
+        // не отвечает, сколько стоит ночь или пакет на пять часов. Только действующее: тариф
+        // включён, его версия вступила в силу и не снята; у тарифа берётся последняя версия, та
+        // же, по которой спишет касса (EfOperatorReferenceDataService.GetTariffOptionsAsync).
+        var tariffRows = await (
+            from tariff in dbContext.Tariffs.AsNoTracking()
+            join version in dbContext.TariffVersions.AsNoTracking() on tariff.TariffId equals version.TariffId
+            where branchIds.Contains(tariff.BranchId)
+                && tariff.IsActive
+                && version.OrganizationId == tariff.OrganizationId
+                && version.BranchId == tariff.BranchId
+                && version.EffectiveFromUtc <= now
+                && (version.RetiredAtUtc == null || version.RetiredAtUtc > now)
+            select new
+            {
+                tariff.TariffId, tariff.BranchId, tariff.Name,
+                tariff.AppliesOnDaysMask, tariff.AppliesFromMinuteOfDay, tariff.AppliesToMinuteOfDay,
+                version.CurrencyCode, version.PricePerHourMinorUnits, version.EffectiveFromUtc, version.VersionNumber
+            })
+            .ToListAsync(cancellationToken);
+        var tariffsByBranch = tariffRows
+            .GroupBy(row => row.TariffId)
+            .Select(group => group
+                .OrderByDescending(row => row.EffectiveFromUtc)
+                .ThenByDescending(row => row.VersionNumber)
+                .First())
+            .GroupBy(row => row.BranchId)
+            .ToDictionary(
+                group => group.Key,
+                group => (IReadOnlyList<ClubTariffDto>)group
+                    .OrderBy(row => row.PricePerHourMinorUnits)
+                    .ThenBy(row => row.Name, StringComparer.Ordinal)
+                    .Take(MaxOffersPerPlace)
+                    .Select(row => new ClubTariffDto(
+                        row.Name, row.CurrencyCode, row.PricePerHourMinorUnits,
+                        row.AppliesOnDaysMask, row.AppliesFromMinuteOfDay, row.AppliesToMinuteOfDay))
+                    .ToList());
+
+        var packageRows = await dbContext.PackageDefinitions
+            .AsNoTracking()
+            .Where(package => branchIds.Contains(package.BranchId) && package.IsActive)
+            .Select(package => new
+            {
+                package.BranchId, package.Name, package.CurrencyCode, package.PriceMinorUnits,
+                package.IncludedSeconds, package.BonusSeconds, package.ExpiresAfterDays
+            })
+            .ToListAsync(cancellationToken);
+        var packagesByBranch = packageRows
+            .GroupBy(row => row.BranchId)
+            .ToDictionary(
+                group => group.Key,
+                group => (IReadOnlyList<ClubPackageDto>)group
+                    .OrderBy(row => row.PriceMinorUnits)
+                    .ThenBy(row => row.Name, StringComparer.Ordinal)
+                    .Take(MaxOffersPerPlace)
+                    .Select(row => new ClubPackageDto(
+                        row.Name, row.CurrencyCode, row.PriceMinorUnits,
+                        row.IncludedSeconds, row.BonusSeconds, row.ExpiresAfterDays))
+                    .ToList());
+
         var places = branches.Select(b =>
         {
             var hallZones = zones.Where(zone => zone.BranchId == b.BranchId)
@@ -189,7 +253,9 @@ public static class PublicClubDirectory
                     // Числа зала — сумма его залов-зон, а не отдельный запрос: одно и то же
                     // число, посчитанное дважды, рано или поздно разойдётся.
                     hallZones.Sum(zone => zone.SeatCount),
-                    hallZones.Sum(zone => zone.FreeSeatCount))
+                    hallZones.Sum(zone => zone.FreeSeatCount),
+                    tariffsByBranch.GetValueOrDefault(b.BranchId, []),
+                    packagesByBranch.GetValueOrDefault(b.BranchId, []))
             };
         }).ToList();
 

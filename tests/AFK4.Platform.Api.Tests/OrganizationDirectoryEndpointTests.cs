@@ -391,6 +391,91 @@ public sealed class OrganizationDirectoryEndpointTests
         Assert.Equal(4, beta.SeatCount);
     }
 
+    /// Гость видит цены до входа (решение владельца 20.12): тарифы и пакеты филиала целиком,
+    /// дешёвые первыми, и только то, что касса продаёт сейчас.
+    [Fact]
+    public async Task GetDirectory_CarriesTheBranchPricesForGuests()
+    {
+        await using var factory = new PlatformApiFactory();
+        await SeedOrgAsync(factory, "cyberx", "CyberX");
+        var branchId = await SeedShowcaseAsync(factory, "cyberx", pricePerHourMinorUnits: 3000);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var organizationId = db.Organizations.Single(o => o.Slug == "cyberx").OrganizationId;
+            var created = DateTimeOffset.Parse("2026-08-11T00:00:00Z");
+
+            void AddTariff(string name, long price, bool active = true, DateTimeOffset? retiredAtUtc = null,
+                int? fromMinute = null, int? toMinute = null)
+            {
+                var tariffId = Guid.NewGuid();
+                db.Tariffs.Add(new TariffEntity
+                {
+                    TariffId = tariffId, OrganizationId = organizationId, BranchId = branchId, Name = name,
+                    IsActive = active, AppliesFromMinuteOfDay = fromMinute, AppliesToMinuteOfDay = toMinute,
+                    CreatedAtUtc = created
+                });
+                db.TariffVersions.Add(new TariffVersionEntity
+                {
+                    TariffVersionId = Guid.NewGuid(), TariffId = tariffId, OrganizationId = organizationId,
+                    BranchId = branchId, VersionNumber = 1, CurrencyCode = "TJS", PricePerHourMinorUnits = price,
+                    MinimumBillableMinutes = 60, RoundingIncrementMinutes = 1, EffectiveFromUtc = created,
+                    RetiredAtUtc = retiredAtUtc, CreatedAtUtc = created
+                });
+            }
+
+            AddTariff("Ночной", 1500, fromMinute: 22 * 60, toMinute: 6 * 60);
+            AddTariff("Выключенный", 500, active: false);
+            AddTariff("Снятый", 700, retiredAtUtc: created.AddDays(1));
+
+            PackageDefinitionEntity Package(string name, long price, int hours, bool active = true) => new()
+            {
+                PackageDefinitionId = Guid.NewGuid(), OrganizationId = organizationId, BranchId = branchId,
+                Name = name, CurrencyCode = "TJS", PriceMinorUnits = price, IncludedSeconds = hours * 3600,
+                BonusSeconds = 3600, ExpiresAfterDays = 30, IsActive = active, CreatedAtUtc = created
+            };
+            db.PackageDefinitions.AddRange(
+                Package("5 часов", 12_000, 5), Package("3 часа", 8000, 3), Package("Старый", 100, 1, active: false));
+            await db.SaveChangesAsync();
+        }
+
+        using var client = factory.CreateClient();
+
+        var body = await client.GetFromJsonAsync<OrganizationDirectoryEntryDto[]>("/api/public/organizations");
+
+        var place = Assert.Single(Assert.Single(body!).Places!);
+        Assert.Equal(["Ночной", "День"], place.Tariffs!.Select(tariff => tariff.Name));
+        var night = place.Tariffs![0];
+        Assert.Equal(1500, night.PricePerHourMinorUnits);
+        Assert.Equal("TJS", night.CurrencyCode);
+        Assert.Equal(22 * 60, night.AppliesFromMinuteOfDay);
+        Assert.Equal(6 * 60, night.AppliesToMinuteOfDay);
+        Assert.Null(place.Tariffs![1].AppliesFromMinuteOfDay);
+
+        Assert.Equal(["3 часа", "5 часов"], place.Packages!.Select(package => package.Name));
+        var three = place.Packages![0];
+        Assert.Equal(8000, three.PriceMinorUnits);
+        Assert.Equal(3 * 3600, three.IncludedSeconds);
+        Assert.Equal(3600, three.BonusSeconds);
+        Assert.Equal(30, three.ExpiresAfterDays);
+    }
+
+    /// Незаполненный филиал отдаёт пустые списки цен, а не пропадает и не роняет каталог.
+    [Fact]
+    public async Task GetDirectory_ABranchWithoutPrices_HasEmptyLists()
+    {
+        await using var factory = new PlatformApiFactory();
+        await SeedOrgAsync(factory, "retired", "Retired Price");
+        await SeedShowcaseAsync(factory, "retired", retiredAtUtc: DateTimeOffset.Parse("2026-08-12T00:00:00Z"));
+        using var client = factory.CreateClient();
+
+        var body = await client.GetFromJsonAsync<OrganizationDirectoryEntryDto[]>("/api/public/organizations");
+
+        var place = Assert.Single(Assert.Single(body!).Places!);
+        Assert.Empty(place.Tariffs!);
+        Assert.Empty(place.Packages!);
+    }
+
     /// Посадить человека за место зала: сессия в живом состоянии — первая из двух причин,
     /// по которым место занято.
     private static async Task SeatSomeoneAsync(PlatformApiFactory factory, string slug, int seatIndex)
