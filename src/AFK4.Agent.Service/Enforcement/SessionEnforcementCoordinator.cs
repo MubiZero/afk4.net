@@ -12,7 +12,8 @@ public sealed class SessionEnforcementCoordinator(
     IWorkstationLockController workstationLockController,
     TimeProvider timeProvider,
     ISessionCleanup? sessionCleanup = null,
-    AFK4.Agent.Service.Games.SessionAutostart? autostart = null) : ISessionEnforcementCoordinator
+    AFK4.Agent.Service.Games.SessionAutostart? autostart = null,
+    AFK4.Agent.Service.LauncherSignIns.LauncherSignInService? launcherSignIns = null) : ISessionEnforcementCoordinator
 {
     public async Task<SessionEnforcementResult> UnlockAsync(
         SessionLeaseDto lease,
@@ -30,6 +31,23 @@ public sealed class SessionEnforcementCoordinator(
         leaseStore.Save(lease);
         runtimeStateStore.MarkActive(lease, timeProvider.GetUtcNow());
         var unlock = await workstationLockController.OpenForSessionAsync(cancellationToken);
+
+        // Вход игрока в Steam — до автозапуска: открытый Steam перепишет свои файлы. Не вернулся —
+        // игрок войдёт сам, сессия от этого не страдает.
+        if (!before.SessionRuns && launcherSignIns is not null)
+        {
+            try
+            {
+                await launcherSignIns.RestoreAsync(
+                    lease.SessionId,
+                    OfflineLeaseSigning.TryGetKeyId(lease.SignatureAlgorithm, out _),
+                    runtimeStateStore.Current.SessionStartedAtUtc ?? timeProvider.GetUtcNow(),
+                    cancellationToken);
+            }
+            catch (Exception) when (!cancellationToken.IsCancellationRequested)
+            {
+            }
+        }
 
         // Автозапуск — только в начале сессии: повторное открытие той же сессии не повод
         // запускать Discord второй раз. Не запустилось — сессия всё равно началась.
@@ -104,7 +122,7 @@ public sealed class SessionEnforcementCoordinator(
         // Уборка — только после сессии: запереть свободный ПК ещё раз не повод закрывать на нём
         // что-то. Экран уже заперт, и игры закрываются под ним.
         var cleanup = ended.SessionRuns && sessionCleanup is not null
-            ? $"; {(await sessionCleanup.RunAsync(ended.SessionStartedAtUtc, cancellationToken)).Describe()}"
+            ? $"; {(await sessionCleanup.RunAsync(ended.ActiveSessionId, ended.SessionStartedAtUtc, cancellationToken)).Describe()}"
             : string.Empty;
 
         // Оболочка закрывает экран в любом случае — это её работа и она от машинных политик не

@@ -1,6 +1,7 @@
 import { formatMinuteOfDay } from '@afk4/formatting';
-import { SessionTraceNames } from '@afk4/contracts';
+import { AfterSessionActionNames, LauncherSignInNames, PlayerSettingNames, SessionTraceNames } from '@afk4/contracts';
 import type {
+  AfterSessionActionName,
   BlockedWindowRuleDto,
   BranchProtectionProfileDto,
   UpdateBranchProtectionProfileRequest
@@ -13,6 +14,15 @@ export const sessionTraces = [
   SessionTraceNames.Launchers,
   SessionTraceNames.Messengers
 ] as const;
+
+/** Что ПК делает, когда игрок ушёл и следы стёрты (§4 дизайна пути игрока). */
+export const afterSessionActions = [AfterSessionActionNames.None, AfterSessionActionNames.Restart] as const;
+
+/** Лаунчеры, вход в которые можно помнить за игроком. Пока только Steam: остальные не проверены на стенде. */
+export const launcherSignIns = [LauncherSignInNames.Steam] as const;
+
+/** Группы «Моих настроек» игрока, которые клуб пускает на свои ПК. */
+export const playerSettingGroups = [PlayerSettingNames.Mouse, PlayerSettingNames.Sound, PlayerSettingNames.Keyboard] as const;
 
 /**
  * Форма профиля защиты. Списки — текстом, строка на пункт: адресов и окон у клуба десяток, и
@@ -40,6 +50,10 @@ export interface ProtectionForm {
   /** Расписание ПК по времени филиала, «ЧЧ:ММ»; '' — не включать / не выключать. */
   wakeAt: string;
   shutdownAt: string;
+  /** Неизвестное значение с сервера новее экрана остаётся как есть: подмена молча переписала бы его. */
+  afterSessionAction: AfterSessionActionName;
+  keepLauncherSignIns: string[];
+  playerSettings: string[];
 }
 
 /** «09:30» ↔ минута дня: так время хранит сервер, а человек видит часы. */
@@ -80,7 +94,11 @@ export const protectionDefaults: ProtectionForm = {
   idleShutdownMinutes: '',
   clubRules: '',
   wakeAt: '',
-  shutdownAt: ''
+  shutdownAt: '',
+  afterSessionAction: AfterSessionActionNames.None,
+  // Входы игроков не помнятся, пока клуб сам не разрешит (ProtectionProfileDefaults.Initial).
+  keepLauncherSignIns: [],
+  playerSettings: [...playerSettingGroups]
 };
 
 export function protectionToForm(dto: BranchProtectionProfileDto): ProtectionForm {
@@ -102,7 +120,11 @@ export function protectionToForm(dto: BranchProtectionProfileDto): ProtectionFor
     idleShutdownMinutes: profile.idleShutdownMinutes == null ? '' : String(profile.idleShutdownMinutes),
     clubRules: profile.clubRules ?? '',
     wakeAt: minuteToTime(profile.wakeAtMinuteOfDay),
-    shutdownAt: minuteToTime(profile.shutdownAtMinuteOfDay)
+    shutdownAt: minuteToTime(profile.shutdownAtMinuteOfDay),
+    afterSessionAction: profile.afterSessionAction ?? AfterSessionActionNames.None,
+    keepLauncherSignIns: [...(profile.keepLauncherSignIns ?? [])],
+    // Профиль, сохранённый до этой настройки, приходит без списка: сервер тогда применяет все группы.
+    playerSettings: profile.playerSettings == null ? [...playerSettingGroups] : [...profile.playerSettings]
   };
 }
 
@@ -130,13 +152,21 @@ export function buildProtectionRequest(organizationId: string, form: ProtectionF
     idleShutdownMinutes: form.idleShutdownMinutes === '' ? null : Number(form.idleShutdownMinutes),
     clubRules: form.clubRules.trim() === '' ? null : form.clubRules.trim(),
     wakeAtMinuteOfDay: timeToMinute(form.wakeAt),
-    shutdownAtMinuteOfDay: timeToMinute(form.shutdownAt)
+    shutdownAtMinuteOfDay: timeToMinute(form.shutdownAt),
+    afterSessionAction: form.afterSessionAction,
+    keepLauncherSignIns: launcherSignIns.filter((item) => form.keepLauncherSignIns.includes(item)),
+    playerSettings: playerSettingGroups.filter((item) => form.playerSettings.includes(item))
   };
 }
 
-export function toggleTrace(items: string[], item: string, on: boolean): string[] {
+/** Включить или выключить пункт списка, сохранив порядок каталога: щелчки туда-обратно не дают новой версии. */
+export function toggleIn(catalog: readonly string[], items: string[], item: string, on: boolean): string[] {
   const next = on ? [...items, item] : items.filter((current) => current !== item);
-  return sessionTraces.filter((trace) => next.includes(trace));
+  return catalog.filter((entry) => next.includes(entry));
+}
+
+export function toggleTrace(items: string[], item: string, on: boolean): string[] {
+  return toggleIn(sessionTraces, items, item, on);
 }
 
 export function toggleDrive(drives: string[], drive: string): string[] {

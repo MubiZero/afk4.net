@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { I18nProvider } from '@afk4/i18n';
 import type { BranchGameDto, CatalogGameDto } from '../../../api/clients/games';
 import { ToastProvider } from '@afk4/ui/react';
+import { chooseOption } from '@afk4/ui/react/testing';
 
 const organizationId = 'o1';
 
@@ -122,6 +123,43 @@ describe('GamesDestination', () => {
     expect(screen.queryByText(/570/)).toBeNull();
     expect(screen.getByText('Программа на ПК · C:\\Steam\\steam.exe')).toBeInTheDocument();
     expect(screen.getByText('Всегда')).toBeInTheDocument();
+  });
+
+  // Своя игра с античитом: клуб просит окно поверх, форма честно говорит, что будет переключение.
+  it('an own anti-cheat game gets a screen switch, not the club window', async () => {
+    renderScreen();
+    await screen.findByText('Библиотека пуста');
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Своя игра' }));
+    fireEvent.change(screen.getByLabelText('Название на ПК'), { target: { value: 'Generals' } });
+    chooseOption(screen.getByRole('combobox', { name: /Чем запускать/ }), 'Программа на ПК');
+    fireEvent.change(screen.getByLabelText(/^Путь к exe на ПК/), { target: { value: 'C:\\Games\\generals.exe' } });
+    expect(screen.getByText('На ПК: Окно клуба поверх игры')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText('В игре есть античит'));
+    chooseOption(screen.getByRole('combobox', { name: /Как игрок попадает в клуб из игры/ }), 'Окно клуба поверх игры');
+    expect(screen.getByText('На ПК: Переключение экрана')).toBeInTheDocument();
+    expect(screen.getByText(/окна клуба поверх не будет/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+
+    await waitFor(() => expect(games.add).toHaveBeenCalledTimes(1));
+    expect(games.add.mock.calls[0][1]).toMatchObject({ launchKind: 'exe', hasAntiCheat: true, inGameAccess: 'club_overlay' });
+  });
+
+  // Античит игры из каталога ставит платформа: клуб его видит, но не меняет.
+  it('a catalog game shows the catalog anti-cheat flag read-only', async () => {
+    library = [libraryGame({ catalogGameId: 'c1', name: 'Counter-Strike 2', launchTarget: '730', hasAntiCheat: true, inGameAccess: 'auto', effectiveInGameAccess: 'steam_overlay' })];
+    renderScreen();
+
+    // Режим виден прямо в списке.
+    expect(await screen.findByText('Оверлей Steam')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Counter-Strike 2'));
+
+    const antiCheat = await screen.findByLabelText('В игре есть античит');
+    expect(antiCheat).toBeChecked();
+    expect(antiCheat).toBeDisabled();
+    expect(screen.getByText(/Признак из каталога платформы/)).toBeInTheDocument();
+    expect(screen.getByText('На ПК: Оверлей Steam')).toBeInTheDocument();
   });
 
   it('without the right, nothing can be added', async () => {

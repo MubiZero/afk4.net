@@ -40,16 +40,18 @@ public sealed class SessionTraceCatalogTests
         Assert.Contains(targets, target => target.Kind == TraceTargetKind.File && target.Path == Path.Combine(Steam, "config", "loginusers.vdf"));
         Assert.Contains(targets, target => target.Kind == TraceTargetKind.SteamConnectCache && target.Path == Path.Combine(Steam, "config", "config.vdf"));
         Assert.Contains(targets, target => target.Kind == TraceTargetKind.FilesMatching && target.Pattern == "ssfn*");
+        Assert.Contains(targets, target => target.Kind == TraceTargetKind.File && target.Path == Path.Combine(Profile, "AppData", "Local", "Steam", "local.vdf"));
         Assert.Contains(SessionTraceCatalog.RegistryTraces([SessionTraceNames.Steam]), trace => trace.ValueName == "AutoLoginUser");
         Assert.Contains("steam.exe", SessionTraceCatalog.ProcessesToClose([SessionTraceNames.Steam]));
     }
 
     [Fact]
-    public void WithoutSteam_OnlyItsBrowserCacheInTheProfileIsLeft()
+    public void WithoutSteam_OnlyItsTracesInTheProfileAreLeft()
     {
-        var target = Assert.Single(SessionTraceCatalog.Targets([SessionTraceNames.Steam], Profile, steamDirectory: null));
+        var targets = SessionTraceCatalog.Targets([SessionTraceNames.Steam], Profile, steamDirectory: null);
 
-        Assert.True(SessionTraceCatalog.IsInside(target.Path, Profile));
+        Assert.Equal(2, targets.Count);
+        Assert.All(targets, target => Assert.True(SessionTraceCatalog.IsInside(target.Path, Profile)));
     }
 
     [Fact]

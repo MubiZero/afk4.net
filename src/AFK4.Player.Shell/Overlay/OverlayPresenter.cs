@@ -1,3 +1,4 @@
+using AFK4.Shared.Contracts.Games;
 using AFK4.Shared.Contracts.Shell;
 
 namespace AFK4.Player.Shell.Overlay;
@@ -44,6 +45,12 @@ public static class OverlayPresenter
         ClubMessage? message,
         DateTimeOffset now)
     {
+        // Игра с античитом впереди: своё окно поверх неё не рисуем ничем, даже сообщением клуба.
+        if (!shellInFront && OverlayForbidden(state))
+        {
+            return null;
+        }
+
         if (message is not null && now - message.ReceivedAt < MessageLifetime)
         {
             return new OverlayContent(OverlayKind.ClubMessage, Text: message.Text);
@@ -75,4 +82,12 @@ public static class OverlayPresenter
 
         return null;
     }
+
+    /// <summary>
+    /// Запущена игра, поверх которой окно клуба нельзя (docs/design/2026-12-20-player-shell-journey.md,
+    /// §5): античит может счесть чужое окно поверх игры вмешательством. Хост окон игрока не делит на
+    /// «впереди» и «свёрнута», поэтому хватает одной такой игры среди запущенных.
+    /// </summary>
+    public static bool OverlayForbidden(PlayerShellStateDto? state) =>
+        state?.LaunchedApps?.Any(app => app.HasAntiCheat || app.InGameAccess == InGameAccessNames.SwitchScreen) == true;
 }

@@ -8,11 +8,17 @@
 import { permissionNames } from './operatorPermissions';
 import { priceForMinutes } from '@afk4/money';
 import { previewDeviceCommandResultEventName } from './operatorRealtime';
+import { resolveInGameAccess } from './management/destinations/games/gamesModel';
 import {
+  AfterSessionActionNames,
   BillingModeNames,
   ClubPlanErrorCodeNames,
   DeviceCommandErrorCodeNames,
   DeviceCommandTypeNames,
+  GameLibraryErrorCodeNames,
+  InGameAccessNames,
+  LauncherSignInNames,
+  PlayerSettingNames,
   ProtectionProfileErrorCodeNames,
   ReservationErrorCodeNames,
   ReservationStateNames,
@@ -552,7 +558,10 @@ let previewProtection = {
     hiddenDrives: ['D'],
     urlBlocklist: ['*.casino.example', 'betting.example'],
     blockedWindows: [{ titleContains: 'Командная строка', className: null }],
-    clearAfterSession: ['steam', 'browsers', 'launchers', 'messengers']
+    clearAfterSession: ['steam', 'browsers', 'launchers', 'messengers'],
+    afterSessionAction: AfterSessionActionNames.None as string,
+    keepLauncherSignIns: [LauncherSignInNames.Steam] as string[],
+    playerSettings: Object.values(PlayerSettingNames) as string[]
   },
   updatedAtUtc: '2026-09-20T12:00:00Z' as string | null
 };
@@ -1135,14 +1144,28 @@ const previewReviews: BranchReviewDto[] = [
 ];
 
 const previewCatalogGames: CatalogGameDto[] = [
-  { catalogGameId: 'preview-catalog-cs2', name: 'Counter-Strike 2', description: null, genre: 'Шутер', minAge: 16, launchKind: 'steam', launchTarget: '730', coverUrl: null, isPublished: true, updatedAtUtc: '2026-09-20T12:00:00Z' },
-  { catalogGameId: 'preview-catalog-dota', name: 'Dota 2', description: null, genre: 'MOBA', minAge: 12, launchKind: 'steam', launchTarget: '570', coverUrl: null, isPublished: true, updatedAtUtc: '2026-09-20T12:00:00Z' },
-  { catalogGameId: 'preview-catalog-valorant', name: 'Valorant', description: null, genre: 'Шутер', minAge: 16, launchKind: 'riot', launchTarget: 'valorant', coverUrl: null, isPublished: true, updatedAtUtc: '2026-09-20T12:00:00Z' }
+  { catalogGameId: 'preview-catalog-cs2', name: 'Counter-Strike 2', description: null, genre: 'Шутер', minAge: 16, launchKind: 'steam', launchTarget: '730', coverUrl: null, isPublished: true, updatedAtUtc: '2026-09-20T12:00:00Z', hasAntiCheat: true, inGameAccess: InGameAccessNames.Auto },
+  { catalogGameId: 'preview-catalog-dota', name: 'Dota 2', description: null, genre: 'MOBA', minAge: 12, launchKind: 'steam', launchTarget: '570', coverUrl: null, isPublished: true, updatedAtUtc: '2026-09-20T12:00:00Z', hasAntiCheat: true, inGameAccess: InGameAccessNames.Auto },
+  { catalogGameId: 'preview-catalog-valorant', name: 'Valorant', description: null, genre: 'Шутер', minAge: 16, launchKind: 'riot', launchTarget: 'valorant', coverUrl: null, isPublished: true, updatedAtUtc: '2026-09-20T12:00:00Z', hasAntiCheat: true, inGameAccess: InGameAccessNames.Auto },
+  { catalogGameId: 'preview-catalog-generals', name: 'Command & Conquer: Generals', description: null, genre: 'Стратегия', minAge: 12, launchKind: 'exe', launchTarget: 'C:\\Games\\Generals\\generals.exe', coverUrl: null, isPublished: true, updatedAtUtc: '2026-09-20T12:00:00Z', hasAntiCheat: false, inGameAccess: InGameAccessNames.Auto }
 ];
 
+function isPreviewInGameAccess(value: unknown): boolean {
+  return value === undefined || (Object.values(InGameAccessNames) as unknown[]).includes(value);
+}
+
+// Как сервер: у игры из каталога античит каталожный, а auto берёт выбор каталога; режим решает одно правило.
+function withPreviewAccess(game: BranchGameDto): BranchGameDto {
+  const catalog = previewCatalogGames.find((item) => item.catalogGameId === game.catalogGameId);
+  const hasAntiCheat = catalog ? (catalog.hasAntiCheat ?? false) : (game.hasAntiCheat ?? false);
+  const chosen = game.inGameAccess ?? InGameAccessNames.Auto;
+  const requested = chosen === InGameAccessNames.Auto && catalog ? (catalog.inGameAccess ?? InGameAccessNames.Auto) : chosen;
+  return { ...game, hasAntiCheat, inGameAccess: chosen, effectiveInGameAccess: resolveInGameAccess(game.launchKind, hasAntiCheat, requested) };
+}
+
 let previewBranchGames: BranchGameDto[] = [
-  { branchGameId: 'preview-game-1', catalogGameId: 'preview-catalog-dota', name: 'Dota 2', genre: 'MOBA', minAge: 12, coverUrl: null, launchKind: 'steam', launchTarget: '570', executablePath: null, arguments: null, availableWithoutSession: false, isEnabled: true, sortOrder: 0 },
-  { branchGameId: 'preview-game-2', catalogGameId: null, name: 'Steam', genre: null, minAge: null, coverUrl: null, launchKind: 'exe', launchTarget: null, executablePath: 'C:\\Program Files (x86)\\Steam\\steam.exe', arguments: null, availableWithoutSession: true, isEnabled: true, sortOrder: 1 }
+  { branchGameId: 'preview-game-1', catalogGameId: 'preview-catalog-dota', name: 'Dota 2', genre: 'MOBA', minAge: 12, coverUrl: null, launchKind: 'steam', launchTarget: '570', executablePath: null, arguments: null, availableWithoutSession: false, isEnabled: true, sortOrder: 0, hasAntiCheat: true, inGameAccess: InGameAccessNames.Auto, effectiveInGameAccess: InGameAccessNames.SteamOverlay },
+  { branchGameId: 'preview-game-2', catalogGameId: null, name: 'Steam', genre: null, minAge: null, coverUrl: null, launchKind: 'exe', launchTarget: null, executablePath: 'C:\\Program Files (x86)\\Steam\\steam.exe', arguments: null, availableWithoutSession: true, isEnabled: true, sortOrder: 1, hasAntiCheat: false, inGameAccess: InGameAccessNames.Auto, effectiveInGameAccess: InGameAccessNames.ClubOverlay }
 ];
 
 const previewOwnerBranches = [
@@ -1640,6 +1663,13 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
     if (request.expectedVersion !== previewProtection.profile.version) {
       return jsonError(409, ProtectionProfileErrorCodeNames.VersionConflict, 'The protection profile was saved by someone else.');
     }
+    // Как сервер: неизвестное действие после сессии, лаунчер или группа настроек — отказ, а не тишина.
+    const known = (values: unknown, allowed: readonly string[]) => values == null || (Array.isArray(values) && values.every((value) => allowed.includes(String(value))));
+    if ((request.afterSessionAction !== undefined && !(Object.values(AfterSessionActionNames) as string[]).includes(String(request.afterSessionAction)))
+      || !known(request.keepLauncherSignIns, Object.values(LauncherSignInNames))
+      || !known(request.playerSettings, Object.values(PlayerSettingNames))) {
+      return jsonError(400, ProtectionProfileErrorCodeNames.InvalidSessionPolicy, 'Unknown after-session action, launcher or player setting.');
+    }
     const { organizationId: _organization, expectedVersion: _expected, ...profile } = request;
     previewProtection = {
       ...previewProtection,
@@ -1970,7 +2000,8 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
     const request = JSON.parse(String(init?.body ?? '{}')) as Partial<BranchGameDto>;
     const current = previewBranchGames.find((game) => game.branchGameId === branchGamesMatch[1]);
     if (!current) return jsonError(404, 'not_found', 'Game not found.');
-    const updated: BranchGameDto = { ...current, ...request, branchGameId: current.branchGameId, sortOrder: current.sortOrder };
+    if (!isPreviewInGameAccess(request.inGameAccess)) return jsonError(400, GameLibraryErrorCodeNames.InvalidInGameAccess, 'Unknown in-game access mode.');
+    const updated: BranchGameDto = withPreviewAccess({ ...current, ...request, branchGameId: current.branchGameId, sortOrder: current.sortOrder });
     previewBranchGames = previewBranchGames.map((game) => (game.branchGameId === current.branchGameId ? updated : game));
     return json(updated);
   }
@@ -1981,7 +2012,8 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
   if (branchGamesMatch && !branchGamesMatch[1] && method === 'POST') {
     const request = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
     const catalog = previewCatalogGames.find((game) => game.catalogGameId === request.catalogGameId);
-    const added: BranchGameDto = {
+    if (!isPreviewInGameAccess(request.inGameAccess)) return jsonError(400, GameLibraryErrorCodeNames.InvalidInGameAccess, 'Unknown in-game access mode.');
+    const added: BranchGameDto = withPreviewAccess({
       branchGameId: `preview-game-${previewBranchGames.length + 1}`,
       catalogGameId: (request.catalogGameId as string | null) ?? null,
       name: String(request.name ?? ''),
@@ -1994,8 +2026,11 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
       arguments: (request.arguments as string | null) ?? null,
       availableWithoutSession: Boolean(request.availableWithoutSession),
       isEnabled: request.isEnabled !== false,
-      sortOrder: previewBranchGames.length
-    };
+      sortOrder: previewBranchGames.length,
+      launchOnSessionStart: Boolean(request.launchOnSessionStart),
+      hasAntiCheat: Boolean(request.hasAntiCheat),
+      inGameAccess: (request.inGameAccess as BranchGameDto['inGameAccess']) ?? InGameAccessNames.Auto
+    });
     previewBranchGames = [...previewBranchGames, added];
     return json(added);
   }

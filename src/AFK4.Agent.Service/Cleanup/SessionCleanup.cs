@@ -1,3 +1,5 @@
+using AFK4.Agent.Service.LauncherSignIns;
+using AFK4.Agent.Service.Power;
 using AFK4.Agent.Service.Protection;
 using AFK4.Shared.Contracts.Devices;
 
@@ -30,6 +32,18 @@ public interface IPlayerSessionHost
 
     /// <summary>Записать DWORD, если ключ есть. true — записано.</summary>
     bool SetUserDword(PlayerSessionUser user, string subKey, string valueName, int value);
+
+    /// <summary>Строка из куста игрока; null — значения нет или оно не строка.</summary>
+    string? ReadUserString(PlayerSessionUser user, string subKey, string valueName);
+
+    /// <summary>DWORD из куста игрока; null — значения нет или оно не DWORD.</summary>
+    int? ReadUserDword(PlayerSessionUser user, string subKey, string valueName);
+
+    /// <summary>Записать строку в куст игрока, создав ключ, если его нет. true — записано.</summary>
+    bool WriteUserString(PlayerSessionUser user, string subKey, string valueName, string value);
+
+    /// <summary>Записать DWORD в куст игрока, создав ключ, если его нет. true — записано.</summary>
+    bool WriteUserDword(PlayerSessionUser user, string subKey, string valueName, int value);
 }
 
 /// <param name="Cleared">Пункты каталога, по которым что-то нашлось и стёрто.</param>
@@ -66,6 +80,13 @@ public interface ISessionCleanup
     /// <summary>Сессия кончилась и ПК заперт: закрыть программы игрока и стереть следы.</summary>
     /// <param name="sessionStartedAtUtc">Когда ПК открылся игроку; null — неизвестно, закрываются только программы каталога.</param>
     Task<SessionCleanupOutcome> RunAsync(DateTimeOffset? sessionStartedAtUtc, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// То же, но с номером кончившейся сессии: по нему вход игрока в лаунчеры уходит за его аккаунтом
+    /// до стирания (docs/design/2026-12-20-player-shell-journey.md, §3).
+    /// </summary>
+    Task<SessionCleanupOutcome> RunAsync(Guid? endedSessionId, DateTimeOffset? sessionStartedAtUtc, CancellationToken cancellationToken) =>
+        RunAsync(sessionStartedAtUtc, cancellationToken);
 }
 
 /// <summary>
@@ -78,7 +99,9 @@ public sealed class SessionCleanup(
     IProtectionEnforcer protection,
     ILogger<SessionCleanup> logger,
     Func<TimeSpan, CancellationToken, Task>? delay = null,
-    AFK4.Agent.Service.Games.LaunchedApps? launched = null) : ISessionCleanup
+    AFK4.Agent.Service.Games.LaunchedApps? launched = null,
+    ILauncherSignInHandoff? signIns = null,
+    IAfterSessionAction? afterSession = null) : ISessionCleanup
 {
     /// <summary>Сколько ждать, пока закрытые программы действительно выйдут.</summary>
     internal static readonly TimeSpan ExitWait = TimeSpan.FromSeconds(5);
@@ -87,7 +110,10 @@ public sealed class SessionCleanup(
 
     private const int DeleteAttempts = 3;
 
-    public async Task<SessionCleanupOutcome> RunAsync(DateTimeOffset? sessionStartedAtUtc, CancellationToken cancellationToken)
+    public Task<SessionCleanupOutcome> RunAsync(DateTimeOffset? sessionStartedAtUtc, CancellationToken cancellationToken) =>
+        RunAsync(null, sessionStartedAtUtc, cancellationToken);
+
+    public async Task<SessionCleanupOutcome> RunAsync(Guid? endedSessionId, DateTimeOffset? sessionStartedAtUtc, CancellationToken cancellationToken)
     {
         if (!host.IsSupported)
         {
@@ -99,15 +125,24 @@ public sealed class SessionCleanup(
         if (user is null)
         {
             launched?.Clear();
+            afterSession?.SessionCleanedUp(endedSessionId);
             return SessionCleanupOutcome.NotRun("no one is signed in to Windows");
         }
 
         var items = protection.ClearAfterSession;
-        var closed = await CloseAppsAsync(user, sessionStartedAtUtc, SessionTraceCatalog.ProcessesToClose(items), cancellationToken);
+        var alwaysClose = SessionTraceCatalog.ProcessesToClose(items);
+        if (protection.Profile.KeepLauncherSignIns?.Contains(LauncherSignInNames.Steam) == true)
+        {
+            // Вход снимают с закрытого Steam: открытый перепишет свои файлы при выходе.
+            alwaysClose.UnionWith(SessionTraceCatalog.ProcessesToClose([SessionTraceNames.Steam]));
+        }
+
+        var closed = await CloseAppsAsync(user, sessionStartedAtUtc, alwaysClose, cancellationToken);
 
         var cleared = new HashSet<string>(StringComparer.Ordinal);
         var failed = new HashSet<string>(StringComparer.Ordinal);
         var steamDirectory = host.SteamDirectory(user);
+        await HandOffSignInsAsync(endedSessionId, user, steamDirectory, cancellationToken);
         foreach (var target in SessionTraceCatalog.Targets(items, user.ProfileDirectory, steamDirectory))
         {
             var root = target.Path.StartsWith(user.ProfileDirectory, StringComparison.OrdinalIgnoreCase)
@@ -148,7 +183,33 @@ public sealed class SessionCleanup(
             SessionTraceNames.All.Where(cleared.Contains).ToList(),
             SessionTraceNames.All.Where(failed.Contains).ToList());
         logger.LogInformation("Session cleanup: {Outcome}.", outcome.Describe());
+        afterSession?.SessionCleanedUp(endedSessionId);
         return outcome;
+    }
+
+    /// <summary>
+    /// Вход в лаунчеры — за аккаунтом игрока, до стирания. Не дольше
+    /// <see cref="LauncherSignInService.Timeout"/>: следующий гость не ждёт, пока сервер ответит, а
+    /// сбой здесь уборку не останавливает — Steam стирается в любом случае.
+    /// </summary>
+    private async Task HandOffSignInsAsync(Guid? endedSessionId, PlayerSessionUser user, string? steamDirectory, CancellationToken cancellationToken)
+    {
+        if (signIns is null)
+        {
+            return;
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(LauncherSignInService.Timeout);
+        try
+        {
+            await signIns.CaptureAsync(endedSessionId, user, steamDirectory, timeout.Token)
+                .WaitAsync(LauncherSignInService.Timeout, cancellationToken);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested && exception is not OutOfMemoryException)
+        {
+            logger.LogWarning("Launcher sign-ins were not handed off before the cleanup: {Error}.", exception.GetType().Name);
+        }
     }
 
     private async Task<int> CloseAppsAsync(

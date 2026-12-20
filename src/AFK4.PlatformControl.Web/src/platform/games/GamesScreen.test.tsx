@@ -121,7 +121,9 @@ describe('GamesScreen', () => {
       launchKind: 'steam',
       launchTarget: '570',
       coverUrl: 'https://cdn.example.com/dota2.jpg',
-      isPublished: true
+      isPublished: true,
+      hasAntiCheat: false,
+      inGameAccess: 'auto'
     }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(client.listGames).toHaveBeenCalledTimes(2);
@@ -253,6 +255,10 @@ describe('GamesScreen', () => {
 
     // Публикация — переключатель в той же форме: отдельной кнопки у строки нет.
     await userEvent.click(within(dialog).getByRole('switch', { name: 'Опубликовать' }));
+    // Окно клуба поверх игры с античитом не рисуется: форма говорит это у выбора, а не молчит.
+    await userEvent.click(within(dialog).getByRole('switch', { name: 'В игре есть античит' }));
+    chooseOption(within(dialog).getByRole('combobox', { name: /^Как игрок попадает в клуб из игры/ }), 'Окно клуба поверх игры');
+    expect(within(dialog).getByText(/окна клуба поверх не будет/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
 
     await waitFor(() => expect(client.updateGame).toHaveBeenCalledWith('22222222-2222-2222-2222-222222222222', {
@@ -263,7 +269,9 @@ describe('GamesScreen', () => {
       launchKind: 'epic',
       launchTarget: 'Fortnite',
       coverUrl: null,
-      isPublished: true
+      isPublished: true,
+      hasAntiCheat: true,
+      inGameAccess: 'club_overlay'
     }));
     expect(client.createGame).not.toHaveBeenCalled();
   });

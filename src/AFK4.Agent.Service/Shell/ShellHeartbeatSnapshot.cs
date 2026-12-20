@@ -39,6 +39,7 @@ public sealed class ShellHeartbeatSnapshot
     private DateTimeOffset? maintenanceSinceUtc;
     private string? maintenanceByName;
     private DeviceLiveSessionDto? liveSession;
+    private (Guid SessionId, DeviceSessionOwnerDto Owner)? lastOwned;
 
     public ShellHeartbeatSnapshot(string? stateDirectory = null)
     {
@@ -77,6 +78,32 @@ public sealed class ShellHeartbeatSnapshot
             {
                 RememberPaidEnd(new PaidEnd(liveSession.SessionId, endsAtUtc));
             }
+
+            RememberOwner();
+        }
+    }
+
+    /// <summary>
+    /// Чья была сессия <paramref name="sessionId"/> — по последнему сердцебиению, где сервер назвал
+    /// её владельца. Нужна после конца сессии: команда «Запереть» приходит, когда сервер уже говорит
+    /// «сессии нет», а уборке надо знать, сохранять ли вход игрока в лаунчеры. null — не знаем.
+    /// </summary>
+    public DeviceSessionOwnerDto? LastOwnerOf(Guid sessionId)
+    {
+        lock (gate)
+        {
+            return lastOwned is { } owned && owned.SessionId == sessionId ? owned.Owner : null;
+        }
+    }
+
+    // Под gate. Владелец и сессия приходят одним сердцебиением, но записываются двумя вызовами:
+    // работник пишет место с владельцем первым, сессию вторым — пара складывается на втором. На первом
+    // новый владелец встал бы рядом со старой сессией.
+    private void RememberOwner()
+    {
+        if (liveSession is not null && sessionOwner is { } owner && owner.Kind != DeviceSessionOwnerKindNames.None)
+        {
+            lastOwned = (liveSession.SessionId, owner);
         }
     }
 

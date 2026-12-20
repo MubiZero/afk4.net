@@ -17,7 +17,8 @@ public sealed class ShellBridgeHost(
     DevicePlayerSession session,
     Func<PlayerShellStateDto?> latestState,
     ISystemControls? system = null,
-    IAppWindowControl? appWindows = null)
+    IAppWindowControl? appWindows = null,
+    PlayerPreferences? preferences = null)
 {
     /// <summary>Язык, выбранный на экране; живёт до выхода игрока.</summary>
     public string? Locale { get; private set; }
@@ -27,6 +28,30 @@ public sealed class ShellBridgeHost(
 
     /// <summary>Агент запустил игру: окну пора отступить и выпустить её окно вперёд.</summary>
     public event Action? AppLaunched;
+
+    /// <summary>Хост сам поменял звук или раскладку («Мои настройки» или их возврат): странице — system.changed.</summary>
+    public event Action<ShellSystemStateDto>? SystemChanged;
+
+    /// <summary>
+    /// Вернуть настройки клуба: игрок вышел, сессия кончилась, хост закрывается. Повторный вызов
+    /// ничего не делает — возвращать уже нечего.
+    /// </summary>
+    public void RestorePreferences()
+    {
+        if (preferences?.Restore() == true && system is not null)
+        {
+            SystemChanged?.Invoke(system.Read());
+        }
+    }
+
+    /// <summary>Новое состояние агента: кончилась сессия — настройки клуба возвращаются без просьбы страницы.</summary>
+    public void ObserveState(PlayerShellStateDto state)
+    {
+        if (preferences?.ObserveSession(state.SessionId) == true && system is not null)
+        {
+            SystemChanged?.Invoke(system.Read());
+        }
+    }
 
     public async Task<string> HandleAsync(string requestJson, CancellationToken cancellationToken)
     {
@@ -63,6 +88,7 @@ public sealed class ShellBridgeHost(
             ShellBridgeRequestTypeNames.ShowcaseImpression => await ImpressionAsync(requestId, payload, cancellationToken),
             ShellBridgeRequestTypeNames.SystemSetVolume or ShellBridgeRequestTypeNames.SystemSetMicMuted
                 or ShellBridgeRequestTypeNames.SystemSetLayout when system is not null => ChangeSystem(requestId, type, payload),
+            ShellBridgeRequestTypeNames.SystemApplyPreferences when preferences is not null => ApplyPreferences(requestId, payload),
             _ => Error(requestId, ShellBridgeErrorCodeNames.NotSupported, $"The shell host does not handle '{type}' yet.")
         };
     }
@@ -97,6 +123,7 @@ public sealed class ShellBridgeHost(
     {
         await session.SignOutAsync(cancellationToken);
         Locale = null;
+        RestorePreferences();
         var signedOut = session.Current;
         AuthChanged?.Invoke(signedOut);
         return Ok(requestId, signedOut);
@@ -111,6 +138,11 @@ public sealed class ShellBridgeHost(
         if (await session.EnsureFreshAsync(cancellationToken, force: true))
         {
             Locale = null;
+            if (!session.Current.SignedIn)
+            {
+                RestorePreferences();
+            }
+
             AuthChanged?.Invoke(session.Current);
         }
 
@@ -219,6 +251,48 @@ public sealed class ShellBridgeHost(
         }
 
         return Ok(requestId, controls.Read());
+    }
+
+    /// <summary>
+    /// «Мои настройки» вошедшего игрока — только группы, которые разрешил клуб; остальное молча
+    /// пропускается. Ответ — что стало со звуком и раскладкой, как у остальных system.*.
+    /// </summary>
+    private string ApplyPreferences(string requestId, JsonElement payload)
+    {
+        if (payload.ValueKind != JsonValueKind.Object)
+        {
+            return Error(requestId, ShellPipeErrorCodeNames.InvalidPayload, $"{ShellBridgeRequestTypeNames.SystemApplyPreferences} needs a payload.");
+        }
+
+        // Без вошедшего игрока вернуть было бы некому и не по какому выходу.
+        if (!session.Current.SignedIn)
+        {
+            return Error(requestId, ShellPipeErrorCodeNames.InvalidPayload, $"{ShellBridgeRequestTypeNames.SystemApplyPreferences} needs a signed-in player.");
+        }
+
+        var applied = preferences!.Apply(
+            new ShellApplyPreferencesDto(
+                MouseSpeed: ReadInt(payload, "mouseSpeed"),
+                MouseAcceleration: ReadBool(payload, "mouseAcceleration"),
+                MouseSwapButtons: ReadBool(payload, "mouseSwapButtons"),
+                DoubleClickMs: ReadInt(payload, "doubleClickMs"),
+                Volume: ReadInt(payload, "volume"),
+                MicMuted: ReadBool(payload, "micMuted"),
+                KeyboardLayout: ReadString(payload, "keyboardLayout")),
+            latestState()?.PlayerSettings);
+        if (system is null)
+        {
+            return Ok(requestId, null);
+        }
+
+        // Раскладку Windows меняет сообщением окну — чтение сразу вернуло бы старую.
+        var now = applied.Layout is { } layout ? system.Read() with { Layout = layout } : system.Read();
+        if (applied.SystemChanged)
+        {
+            SystemChanged?.Invoke(now);
+        }
+
+        return Ok(requestId, now);
     }
 
     /// <summary>Коды отказов агента идут на страницу как есть: у канала и моста они общие.</summary>

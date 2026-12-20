@@ -1,4 +1,4 @@
-import { GameLaunchKindNames, GameLibraryLimits, GameLibraryPatterns } from '@afk4/contracts';
+import { GameLaunchKindNames, GameLibraryLimits, GameLibraryPatterns, InGameAccessNames, type InGameAccessName } from '@afk4/contracts';
 import type { MessageKey } from '@afk4/i18n';
 import type { BranchGameDto, CatalogGameDto, UpsertBranchGameRequest } from '../../../api/clients/games';
 
@@ -29,6 +29,60 @@ export const launchTargetLabel: Record<LaunchKind, MessageKey> = {
   exe: 'op.games.target.exe'
 };
 
+/** Порядок выбора «Как игрок попадает в клуб из игры» — порядок контракта. */
+export const inGameAccessModes = [
+  InGameAccessNames.Auto,
+  InGameAccessNames.SteamOverlay,
+  InGameAccessNames.ClubOverlay,
+  InGameAccessNames.SwitchScreen
+] as const;
+
+/** Действующий режим: всё, кроме auto. */
+export type EffectiveInGameAccess = Exclude<InGameAccessName, typeof InGameAccessNames.Auto>;
+
+export const inGameAccessLabel: Record<InGameAccessName, MessageKey> = {
+  auto: 'op.games.inGameAccess.auto',
+  steam_overlay: 'op.games.inGameAccess.steam_overlay',
+  club_overlay: 'op.games.inGameAccess.club_overlay',
+  switch_screen: 'op.games.inGameAccess.switch_screen'
+};
+
+/** Что игрок делает в этом режиме: строка под выбором. */
+export const inGameAccessHint: Record<EffectiveInGameAccess, MessageKey> = {
+  steam_overlay: 'op.games.inGameAccess.hint.steam_overlay',
+  club_overlay: 'op.games.inGameAccess.hint.club_overlay',
+  switch_screen: 'op.games.inGameAccess.hint.switch_screen'
+};
+
+/** Короткая отметка режима в строке списка игр. */
+export const inGameAccessBadge: Record<EffectiveInGameAccess, MessageKey> = {
+  steam_overlay: 'op.games.inGameAccess.badge.steam_overlay',
+  club_overlay: 'op.games.inGameAccess.badge.club_overlay',
+  switch_screen: 'op.games.inGameAccess.badge.switch_screen'
+};
+
+function isInGameAccess(value: string | null | undefined): value is InGameAccessName {
+  return (inGameAccessModes as readonly string[]).includes(value ?? '');
+}
+
+export function isEffectiveInGameAccess(value: string | null | undefined): value is EffectiveInGameAccess {
+  return isInGameAccess(value) && value !== InGameAccessNames.Auto;
+}
+
+/**
+ * Копия InGameAccess.Resolve (Games/GameLibraryContracts.cs) для несохранённой формы: сервер и
+ * агент решают тем же правилом, тесты держат копии вместе. Окно клуба поверх игры с античитом не
+ * рисуется никогда; оверлей Steam только у игр, которые запускает Steam.
+ */
+export function resolveInGameAccess(launchKind: string, hasAntiCheat: boolean, requested: string | null | undefined): EffectiveInGameAccess {
+  let mode: InGameAccessName = isInGameAccess(requested) ? requested : InGameAccessNames.Auto;
+  if (mode === InGameAccessNames.SteamOverlay && launchKind !== GameLaunchKindNames.Steam) mode = InGameAccessNames.Auto;
+  if (mode === InGameAccessNames.ClubOverlay && hasAntiCheat) return InGameAccessNames.SwitchScreen;
+  if (mode !== InGameAccessNames.Auto) return mode;
+  if (launchKind === GameLaunchKindNames.Steam) return InGameAccessNames.SteamOverlay;
+  return hasAntiCheat ? InGameAccessNames.SwitchScreen : InGameAccessNames.ClubOverlay;
+}
+
 export interface GameForm {
   id: string | null;
   catalogGameId: string | null;
@@ -44,6 +98,14 @@ export interface GameForm {
   launchOnSessionStart: boolean;
   /** Обложка и возраст из каталога — только показываются: их обновляет платформа. */
   catalogCoverUrl: string | null;
+  /** У игры из каталога признак каталожный и только показывается; у своей игры клуб ставит его сам. */
+  hasAntiCheat: boolean;
+  /** Выбор клуба; auto у игры из каталога берёт выбор каталога. */
+  inGameAccess: InGameAccessName;
+  /** Выбор каталога, когда он известен (игру только что взяли из каталога): по нему решается auto. */
+  catalogInGameAccess: InGameAccessName | null;
+  /** Что сервер решил для сохранённой игры и при каких полях: пока они те же, показываем его ответ. */
+  saved: { launchKind: string; hasAntiCheat: boolean; inGameAccess: InGameAccessName; effective: EffectiveInGameAccess } | null;
 }
 
 export const emptyGameForm: GameForm = {
@@ -59,7 +121,11 @@ export const emptyGameForm: GameForm = {
   availableWithoutSession: false,
   isEnabled: true,
   launchOnSessionStart: false,
-  catalogCoverUrl: null
+  catalogCoverUrl: null,
+  hasAntiCheat: false,
+  inGameAccess: InGameAccessNames.Auto,
+  catalogInGameAccess: null,
+  saved: null
 };
 
 export function formFromCatalog(game: CatalogGameDto): GameForm {
@@ -72,11 +138,14 @@ export function formFromCatalog(game: CatalogGameDto): GameForm {
     launchKind: asKind(game.launchKind),
     launchTarget: game.launchKind === GameLaunchKindNames.Executable ? '' : (game.launchTarget ?? ''),
     executablePath: game.launchKind === GameLaunchKindNames.Executable ? (game.launchTarget ?? '') : '',
-    catalogCoverUrl: game.coverUrl
+    catalogCoverUrl: game.coverUrl,
+    hasAntiCheat: game.hasAntiCheat ?? false,
+    catalogInGameAccess: isInGameAccess(game.inGameAccess) ? game.inGameAccess : InGameAccessNames.Auto
   };
 }
 
 export function formFromGame(game: BranchGameDto): GameForm {
+  const inGameAccess = isInGameAccess(game.inGameAccess) ? game.inGameAccess : InGameAccessNames.Auto;
   return {
     id: game.branchGameId,
     catalogGameId: game.catalogGameId,
@@ -90,8 +159,35 @@ export function formFromGame(game: BranchGameDto): GameForm {
     availableWithoutSession: game.availableWithoutSession,
     isEnabled: game.isEnabled,
     launchOnSessionStart: game.launchOnSessionStart ?? false,
-    catalogCoverUrl: game.catalogGameId ? game.coverUrl : null
+    catalogCoverUrl: game.catalogGameId ? game.coverUrl : null,
+    hasAntiCheat: game.hasAntiCheat ?? false,
+    inGameAccess,
+    catalogInGameAccess: null,
+    saved: isEffectiveInGameAccess(game.effectiveInGameAccess)
+      ? { launchKind: game.launchKind, hasAntiCheat: game.hasAntiCheat ?? false, inGameAccess, effective: game.effectiveInGameAccess }
+      : null
   };
+}
+
+/**
+ * Режим, который будет на ПК. Пока поля, от которых он зависит, не тронуты, это ответ сервера
+ * (у игры из каталога auto решает выбор каталога, которого в библиотеке нет); после правки форма
+ * считает сама тем же правилом.
+ */
+export function effectiveInGameAccess(form: GameForm): EffectiveInGameAccess {
+  const saved = form.saved;
+  if (saved !== null && saved.launchKind === form.launchKind && saved.hasAntiCheat === form.hasAntiCheat && saved.inGameAccess === form.inGameAccess) {
+    return saved.effective;
+  }
+  const requested = form.inGameAccess === InGameAccessNames.Auto && form.catalogGameId !== null
+    ? (form.catalogInGameAccess ?? InGameAccessNames.Auto)
+    : form.inGameAccess;
+  return resolveInGameAccess(form.launchKind, form.hasAntiCheat, requested);
+}
+
+/** Клуб выбрал окно поверх игры, а в игре античит: окна не будет, об этом строка под выбором. */
+export function clubOverlayBlockedByAntiCheat(form: GameForm): boolean {
+  return form.inGameAccess === InGameAccessNames.ClubOverlay && form.hasAntiCheat;
 }
 
 function asKind(kind: string): LaunchKind {
@@ -139,7 +235,10 @@ export function buildGameRequest(organizationId: string, form: GameForm): Upsert
     arguments: blank(form.arguments),
     availableWithoutSession: form.availableWithoutSession,
     isEnabled: form.isEnabled,
-    launchOnSessionStart: form.launchOnSessionStart
+    launchOnSessionStart: form.launchOnSessionStart,
+    // У игры из каталога сервер берёт каталожный признак; форма шлёт его же, чтобы не спорить.
+    hasAntiCheat: form.hasAntiCheat,
+    inGameAccess: form.inGameAccess
   };
 }
 

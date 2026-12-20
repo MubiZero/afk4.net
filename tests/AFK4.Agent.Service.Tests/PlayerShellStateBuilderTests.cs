@@ -569,6 +569,91 @@ public sealed class PlayerShellStateBuilderTests
         Assert.Equal(["news:1"], fixture.Build().Showcase!.Select(card => card.CardId));
     }
 
+    // Плитка знает, как вернуться к клубу из игры, и «Избранное» узнаёт игру каталога в любом клубе;
+    // запущенная игра несёт режим хосту — по нему он не рисует окно поверх игры с античитом.
+    [Fact]
+    public void TheGameMode_ReachesTheTile_AndTheLaunchedApp()
+    {
+        var present = typeof(PlayerShellStateBuilderTests).Assembly.Location;
+        var catalog = new FixedCatalog(
+        [
+            new AFK4.Agent.Service.Games.LauncherEntry("valorant", "Valorant", "Шутер", present, "", false, null, 16,
+                GameKey: "7f1c0d6e2b8a4f0e9c3d5a1b2c3d4e5f",
+                LaunchKind: AFK4.Shared.Contracts.Games.GameLaunchKindNames.Riot,
+                HasAntiCheat: true,
+                InGameAccess: AFK4.Shared.Contracts.Games.InGameAccessNames.SwitchScreen)
+        ]);
+        var host = new Games.FakePlayerSessionHost();
+        var launched = new AFK4.Agent.Service.Games.LaunchedApps(host);
+        launched.Register("valorant", "Valorant", rootProcessId: 100);
+        host.Running.Add(new AFK4.Agent.Service.Cleanup.SessionProcess(100, "VALORANT.exe", @"C:\Games\VALORANT.exe", DateTimeOffset.UtcNow, null));
+        var fixture = new Fixture(catalog: catalog, launchedApps: launched);
+        fixture.Contact(Now, intervalSeconds: 10);
+        fixture.StartSession(Now.AddHours(1));
+
+        var state = fixture.Build();
+
+        var tile = Assert.Single(state.LauncherApps);
+        Assert.Equal("7f1c0d6e2b8a4f0e9c3d5a1b2c3d4e5f", tile.GameKey);
+        Assert.Equal(AFK4.Shared.Contracts.Games.GameLaunchKindNames.Riot, tile.LaunchKind);
+        Assert.True(tile.HasAntiCheat);
+        Assert.Equal(AFK4.Shared.Contracts.Games.InGameAccessNames.SwitchScreen, tile.InGameAccess);
+        var app = Assert.Single(state.LaunchedApps!);
+        Assert.True(app.HasAntiCheat);
+        Assert.Equal(AFK4.Shared.Contracts.Games.InGameAccessNames.SwitchScreen, app.InGameAccess);
+    }
+
+    // Своя игра клуба без каталога: ключ «Избранного» — её AppId.
+    [Fact]
+    public void AClubOwnGame_IsKeyedByItsAppId()
+    {
+        var catalog = new FixedCatalog([new AFK4.Agent.Service.Games.LauncherEntry("generals", "Generals", "", null, "", false, null, null)]);
+
+        Assert.Equal("generals", Assert.Single(new Fixture(catalog: catalog).Build().LauncherApps).GameKey);
+    }
+
+    // Что клуб разрешил в «Когда игрок уходит»: какие «Мои настройки» применять и чьи входы помнить.
+    [Fact]
+    public void TheClubsChoices_ForPlayerSettingsAndLauncherSignIns_ReachTheShell()
+    {
+        var profile = new AFK4.Shared.Contracts.Devices.ProtectionProfileDto(0, false, false, false, false, [], [], [], [],
+            KeepLauncherSignIns: [AFK4.Shared.Contracts.Devices.LauncherSignInNames.Steam],
+            PlayerSettings: [AFK4.Shared.Contracts.Devices.PlayerSettingNames.Mouse]);
+
+        var state = new Fixture(protection: new ProfileProtection(profile)).Build();
+
+        Assert.Equal([AFK4.Shared.Contracts.Devices.PlayerSettingNames.Mouse], state.PlayerSettings!);
+        Assert.Equal([AFK4.Shared.Contracts.Devices.LauncherSignInNames.Steam], state.KeepLauncherSignIns!);
+    }
+
+    // Профиль старого сервера без поля: клуб не помнит ничего, переключателя у игрока нет.
+    [Fact]
+    public void AProfileWithoutLauncherSignIns_KeepsNone()
+    {
+        var profile = new AFK4.Shared.Contracts.Devices.ProtectionProfileDto(0, false, false, false, false, [], [], [], []);
+
+        Assert.Empty(new Fixture(protection: new ProfileProtection(profile)).Build().KeepLauncherSignIns!);
+    }
+
+    private sealed class ProfileProtection(AFK4.Shared.Contracts.Devices.ProtectionProfileDto profile)
+        : AFK4.Agent.Service.Protection.IProtectionEnforcer
+    {
+        public IReadOnlyList<AFK4.Shared.Contracts.Devices.BlockedWindowRuleDto> BlockedWindows => [];
+
+        public IReadOnlyList<string> ClearAfterSession => profile.ClearAfterSession;
+
+        public AFK4.Shared.Contracts.Devices.ProtectionProfileDto Profile => profile;
+
+        public Task ApplyAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task ReleaseAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task SyncAsync(int serverVersion, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task<SessionEnforcementResult> RefreshAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(SessionEnforcementResult.Accepted("ok", "protection-applied"));
+    }
+
     private sealed class FixedShowcase(IReadOnlyList<AFK4.Shared.Contracts.Showcase.ShowcaseCardDto> cards) : AFK4.Agent.Service.Showcase.IShowcaseSource
     {
         public IReadOnlyList<AFK4.Shared.Contracts.Showcase.ShowcaseCardDto> Cards() => cards;

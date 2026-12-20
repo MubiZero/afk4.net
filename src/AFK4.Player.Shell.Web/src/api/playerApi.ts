@@ -33,6 +33,14 @@ export function postJson<T>(baseUrl: string, path: string, body: unknown, timeou
   return call<T>(baseUrl, path, { method: 'POST', body, timeoutMs });
 }
 
+export function putJson<T>(baseUrl: string, path: string, body: unknown): Promise<T> {
+  return call<T>(baseUrl, path, { method: 'PUT', body });
+}
+
+export function deleteJson<T = null>(baseUrl: string, path: string): Promise<T> {
+  return call<T>(baseUrl, path, { method: 'DELETE' });
+}
+
 async function call<T>(
   baseUrl: string,
   path: string,

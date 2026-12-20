@@ -8,6 +8,8 @@ import {
   emptyGameForm,
   formFromGame,
   formatAgeMark,
+  inGameAccessOptions,
+  inGameAccessWarningKey,
   requestFromForm,
   validateGameForm,
   type GameForm
@@ -31,6 +33,8 @@ function game(overrides: Partial<CatalogGameDto> = {}): CatalogGameDto {
     coverUrl: null,
     isPublished: true,
     updatedAtUtc: '2026-09-25T10:00:00Z',
+    hasAntiCheat: true,
+    inGameAccess: 'switch_screen',
     ...overrides
   };
 }
@@ -99,7 +103,9 @@ describe('запрос из формы', () => {
       launchKind: 'steam',
       launchTarget: '730',
       coverUrl: null,
-      isPublished: true
+      isPublished: true,
+      hasAntiCheat: false,
+      inGameAccess: 'auto'
     });
   });
 
@@ -112,6 +118,34 @@ describe('запрос из формы', () => {
     const source = game();
     const { catalogGameId: _id, updatedAtUtc: _at, ...expected } = source;
     expect(requestFromForm(formFromGame(source))).toEqual(expected);
+  });
+});
+
+describe('вход в клуб из игры', () => {
+  it('игра, сохранённая до этих полей, читается как без античита и auto', () => {
+    const { hasAntiCheat: _a, inGameAccess: _m, ...old } = game();
+    const form = formFromGame(old);
+    expect(form.hasAntiCheat).toBe(false);
+    expect(form.inGameAccess).toBe('auto');
+  });
+
+  // Режим новее экрана остаётся как есть: подмена на auto молча переписала бы его при сохранении.
+  it('незнакомый режим не теряется', () => {
+    const form = formFromGame(game({ inGameAccess: 'future_mode' as never }));
+    expect(requestFromForm(form).inGameAccess).toBe('future_mode');
+    expect(inGameAccessOptions('future_mode')).toEqual(['auto', 'steam_overlay', 'club_overlay', 'switch_screen', 'future_mode']);
+  });
+
+  it('предупреждает там, где правило решит иначе, чем выбрано', () => {
+    expect(inGameAccessWarningKey({ launchKind: 'exe', hasAntiCheat: true, inGameAccess: 'club_overlay' })).toBe('platform.games.inGameAccess.antiCheatHint');
+    expect(inGameAccessWarningKey({ launchKind: 'exe', hasAntiCheat: false, inGameAccess: 'club_overlay' })).toBeNull();
+    expect(inGameAccessWarningKey({ launchKind: 'epic', hasAntiCheat: false, inGameAccess: 'steam_overlay' })).toBe('platform.games.inGameAccess.steamOnly');
+    expect(inGameAccessWarningKey({ launchKind: 'steam', hasAntiCheat: true, inGameAccess: 'steam_overlay' })).toBeNull();
+  });
+
+  it('invalid_in_game_access называет своей фразой', () => {
+    const cause = new PlatformApiError(400, 'Unknown in-game access mode.', { code: 'invalid_in_game_access' });
+    expect(describeGameError(cause, t)).toBe('platform.games.error.inGameAccess');
   });
 });
 

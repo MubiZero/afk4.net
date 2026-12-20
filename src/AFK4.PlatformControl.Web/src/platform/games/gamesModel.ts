@@ -1,5 +1,13 @@
 import type { MessageKey } from '@afk4/i18n';
-import { GameLaunchKindNames, GameLibraryErrorCodeNames, type GameLaunchKindName, GameLibraryLimits, GameLibraryPatterns } from '@afk4/contracts';
+import {
+  GameLaunchKindNames,
+  GameLibraryErrorCodeNames,
+  type GameLaunchKindName,
+  GameLibraryLimits,
+  GameLibraryPatterns,
+  InGameAccessNames,
+  type InGameAccessName
+} from '@afk4/contracts';
 import { PlatformApiError } from '@/api/platformTransport';
 import { describeApiError } from '@/api/describeApiError';
 import type { CatalogGameDto, UpsertCatalogGameRequest } from '@/api/types';
@@ -9,6 +17,9 @@ type Translate = (key: MessageKey, values?: Record<string, string | number>) => 
 
 /** Порядок способов запуска в форме — тот, в котором их перечисляет контракт. */
 export const LAUNCH_KINDS: readonly GameLaunchKindName[] = Object.values(GameLaunchKindNames);
+
+/** Как игрок попадает в клуб из игры (docs/design/2026-12-20-player-shell-journey.md, §5), порядок контракта. */
+export const IN_GAME_ACCESS_MODES: readonly InGameAccessName[] = Object.values(InGameAccessNames);
 
 export interface GameForm {
   name: string;
@@ -20,6 +31,9 @@ export interface GameForm {
   launchTarget: string;
   coverUrl: string;
   isPublished: boolean;
+  hasAntiCheat: boolean;
+  /** Как есть с сервера: режим новее экрана не подменяется на auto при сохранении. */
+  inGameAccess: string;
 }
 
 export type GameFormField = 'name' | 'description' | 'genre' | 'launchTarget' | 'coverUrl';
@@ -34,7 +48,9 @@ export function emptyGameForm(): GameForm {
     launchKind: GameLaunchKindNames.Steam,
     launchTarget: '',
     coverUrl: '',
-    isPublished: false
+    isPublished: false,
+    hasAntiCheat: false,
+    inGameAccess: InGameAccessNames.Auto
   };
 }
 
@@ -48,7 +64,9 @@ export function formFromGame(game: CatalogGameDto): GameForm {
     launchKind: game.launchKind,
     launchTarget: game.launchTarget ?? '',
     coverUrl: game.coverUrl ?? '',
-    isPublished: game.isPublished
+    isPublished: game.isPublished,
+    hasAntiCheat: game.hasAntiCheat ?? false,
+    inGameAccess: game.inGameAccess ?? InGameAccessNames.Auto
   };
 }
 
@@ -70,7 +88,9 @@ export function requestFromForm(form: GameForm): UpsertCatalogGameRequest {
     launchKind: form.launchKind,
     launchTarget: blankToNull(form.launchTarget),
     coverUrl: blankToNull(form.coverUrl),
-    isPublished: form.isPublished
+    isPublished: form.isPublished,
+    hasAntiCheat: form.hasAntiCheat,
+    inGameAccess: form.inGameAccess
   };
 }
 
@@ -147,6 +167,37 @@ const LAUNCH_TARGET_HINT_KEY: Record<GameLaunchKindName, MessageKey> = {
   exe: 'platform.games.target.exeHint'
 };
 
+const IN_GAME_ACCESS_LABEL_KEY: Record<InGameAccessName, MessageKey> = {
+  auto: 'platform.games.inGameAccess.auto',
+  steam_overlay: 'platform.games.inGameAccess.steam_overlay',
+  club_overlay: 'platform.games.inGameAccess.club_overlay',
+  switch_screen: 'platform.games.inGameAccess.switch_screen'
+};
+
+function isInGameAccess(value: string): value is InGameAccessName {
+  return (IN_GAME_ACCESS_MODES as readonly string[]).includes(value);
+}
+
+/** Режим, пришедший с сервера новее этого экрана, показывается своим машинным именем. */
+export function describeInGameAccess(mode: string, t: Translate): string {
+  return isInGameAccess(mode) ? t(IN_GAME_ACCESS_LABEL_KEY[mode]) : mode;
+}
+
+/** Режимы для выбора: из контракта и тот, что уже стоит у игры, если экран его не знает. */
+export function inGameAccessOptions(current: string): string[] {
+  return isInGameAccess(current) ? [...IN_GAME_ACCESS_MODES] : [...IN_GAME_ACCESS_MODES, current];
+}
+
+/**
+ * Предупреждение под выбором режима. Правило решения одно (InGameAccess.Resolve на сервере):
+ * окна клуба поверх игры с античитом не бывает, оверлей Steam есть только у игр Steam.
+ */
+export function inGameAccessWarningKey(form: Pick<GameForm, 'launchKind' | 'hasAntiCheat' | 'inGameAccess'>): MessageKey | null {
+  if (form.inGameAccess === InGameAccessNames.ClubOverlay && form.hasAntiCheat) return 'platform.games.inGameAccess.antiCheatHint';
+  if (form.inGameAccess === InGameAccessNames.SteamOverlay && form.launchKind !== GameLaunchKindNames.Steam) return 'platform.games.inGameAccess.steamOnly';
+  return null;
+}
+
 /** Способ запуска, пришедший с сервера новее этого экрана, показывается своим машинным именем. */
 export function describeLaunchKind(kind: string, t: Translate): string {
   return isLaunchKind(kind) ? t(LAUNCH_KIND_LABEL_KEY[kind]) : kind;
@@ -175,7 +226,8 @@ export function ageOptions(current: string): number[] {
 // Отказ `invalid_game` приходит с английской фразой про поле. Форма проверяет те же правила до
 // отправки, поэтому сюда доходит только расхождение с сервером — его и называем, а не «сбой».
 const ERROR_CODE_KEY: Record<string, MessageKey> = {
-  [GameLibraryErrorCodeNames.InvalidGame]: 'platform.games.error.invalid'
+  [GameLibraryErrorCodeNames.InvalidGame]: 'platform.games.error.invalid',
+  [GameLibraryErrorCodeNames.InvalidInGameAccess]: 'platform.games.error.inGameAccess'
 };
 
 export function describeGameError(cause: unknown, t: Translate): string {

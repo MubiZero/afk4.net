@@ -84,4 +84,44 @@ public sealed class OverlayPresenterTests
         Assert.Null(OverlayPresenter.Decide(
             GameForegroundTrackerTests.State(PlayerShellStateNames.Active), 1800, shellInFront: false, message: null, Now));
     }
+
+    // Игра с античитом впереди: своё окно поверх неё не рисуем ничем (§5 дизайна пути игрока).
+    [Theory]
+    [InlineData(true, AFK4.Shared.Contracts.Games.InGameAccessNames.SwitchScreen)]
+    [InlineData(true, AFK4.Shared.Contracts.Games.InGameAccessNames.SteamOverlay)]
+    [InlineData(false, AFK4.Shared.Contracts.Games.InGameAccessNames.SwitchScreen)]
+    public void OverAGameWithAnAntiCheat_TheClubWindowNeverShows(bool hasAntiCheat, string inGameAccess)
+    {
+        var state = WithGame(GameForegroundTrackerTests.State(PlayerShellStateNames.Ending), hasAntiCheat, inGameAccess);
+
+        Assert.True(OverlayPresenter.OverlayForbidden(state));
+        Assert.Null(OverlayPresenter.Decide(state, 42, shellInFront: false, message: null, Now));
+        Assert.Null(OverlayPresenter.Decide(state, 42, shellInFront: false, new ClubMessage("Закрываемся", Now), Now));
+    }
+
+    // Старые игры без античита (Generals, CS 1.6) — как раньше: последняя минута поверх игры.
+    [Fact]
+    public void OverAGameWithoutAnAntiCheat_TheClubWindowShowsAsBefore()
+    {
+        var state = WithGame(
+            GameForegroundTrackerTests.State(PlayerShellStateNames.Ending), false, AFK4.Shared.Contracts.Games.InGameAccessNames.ClubOverlay);
+
+        Assert.False(OverlayPresenter.OverlayForbidden(state));
+        Assert.Equal(new OverlayContent(OverlayKind.LastMinute, RemainingSeconds: 42), OverlayPresenter.Decide(state, 42, shellInFront: false, message: null, Now));
+    }
+
+    // Экран оболочки впереди: сообщение клуба рисуется над ней, а не над игрой.
+    [Fact]
+    public void WithTheShellInFront_AClubMessageStillShows()
+    {
+        var state = WithGame(
+            GameForegroundTrackerTests.State(PlayerShellStateNames.Active), true, AFK4.Shared.Contracts.Games.InGameAccessNames.SwitchScreen);
+
+        Assert.Equal(
+            new OverlayContent(OverlayKind.ClubMessage, Text: "Закрываемся"),
+            OverlayPresenter.Decide(state, 1800, shellInFront: true, new ClubMessage("Закрываемся", Now), Now));
+    }
+
+    private static PlayerShellStateDto WithGame(PlayerShellStateDto state, bool hasAntiCheat, string inGameAccess) =>
+        state with { LaunchedApps = [new LaunchedAppDto(Guid.NewGuid(), "game", "Game", [100], inGameAccess, hasAntiCheat)] };
 }
