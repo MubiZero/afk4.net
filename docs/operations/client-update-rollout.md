@@ -1,7 +1,7 @@
 # Client Update Rollout Runbook
 
 Status: current role-aware MSI rollout runbook
-Last updated: 2026-12-12
+Last updated: 2026-12-20
 
 ## Purpose
 
@@ -71,6 +71,21 @@ POST /api/devices/{deviceId}/updates/status
 Both requests must use the device credential header. The backend decides whether
 an update is eligible for that device. The Agent reports progress but does not
 change rollout targeting or package metadata.
+
+Delivery on the PC:
+
+- The check runs at start and then every `UpdateCheckIntervalSeconds` (300)
+  with a ±`UpdateCheckJitterPercent` (20%) spread, so PCs that came up together
+  after a power cut drift apart instead of downloading in the same second.
+- The MSI download keeps one `.partial` file per package and resumes it with an
+  HTTP `Range` request after a break or a silent connection; a server that
+  ignores the range gets the file rewritten from the start. Partials older than a
+  day are removed. Delta updates fetch only changed files (`update-delta-design.md`).
+- A package that fails the hash or signature check is deleted, so the second
+  attempt downloads it again instead of reusing the same bytes.
+- Agent and Player Shell install only on a locked (free) seat. If a guest takes
+  the seat while the shell installs, the old shell keeps running and is closed
+  at the first check after the seat is free.
 
 ## Organization Admin maintenance coordination
 

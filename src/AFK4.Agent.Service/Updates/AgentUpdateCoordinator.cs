@@ -16,9 +16,15 @@ public sealed class AgentUpdateCoordinator(
     AFK4.Agent.Service.Shell.IPlayerShellUpdateGate? shellUpdateGate = null,
     AFK4.Agent.Service.Updates.Delta.UpdateDeltaInstaller? deltaInstaller = null) : IAgentUpdateCoordinator
 {
+    /// <summary>
+    /// Оболочка поставилась, но к концу установки за ПК уже сел гость: старый процесс не закрывается
+    /// посреди его часа, а ждёт, пока место освободится. Проверяется в начале каждой проверки обновлений.
+    /// </summary>
+    private int shellRestartPending;
 
     public async Task<AgentUpdateExecutionResult> CheckAndApplyUpdatesAsync(CancellationToken cancellationToken)
     {
+        RestartShellIfPendingAndSeatFree();
         var installedComponents = componentVersionProvider.GetInstalledComponents();
         var check = await updateClient.CheckForUpdatesAsync(
             installedComponents,
@@ -122,6 +128,9 @@ public sealed class AgentUpdateCoordinator(
                 var verification = await packageVerifier.VerifyAsync(instruction, artifact, cancellationToken);
                 if (!verification.IsValid)
                 {
+                    // Файл с неверным хешем иначе остался бы на месте и, совпав по размеру, переиспользовался
+                    // бы и во второй попытке: она обязана скачать пакет заново.
+                    TryDeleteArtifact(artifact.FilePath);
                     failedCount++;
                     await ReportStatusAsync(
                         instruction,
@@ -238,7 +247,17 @@ public sealed class AgentUpdateCoordinator(
             var result = await install();
             if (result is { Succeeded: true, RestartPending: false })
             {
-                shellUpdateGate.StopRunningShells();
+                // Место проверяли перед установкой, но установка идёт минуты: если за это время за ПК
+                // сели, старая оболочка доработает до освобождения места, а не закроется посреди игры.
+                if (guestSeatGuard.Evaluate(UpdateComponentNames.PlayerShell).CanInstall)
+                {
+                    shellUpdateGate.StopRunningShells();
+                }
+                else
+                {
+                    Volatile.Write(ref shellRestartPending, 1);
+                    logger.LogInformation("Player Shell updated while a guest took the seat; the old shell keeps running until the seat is free.");
+                }
             }
 
             return result;
@@ -293,6 +312,28 @@ public sealed class AgentUpdateCoordinator(
     {
         var seat = guestSeatGuard.Evaluate(instruction.Component);
         return seat.CanInstall ? null : UpdateInstallResult.SeatTaken(seat.Message);
+    }
+
+    private void RestartShellIfPendingAndSeatFree()
+    {
+        if (shellUpdateGate is null || Volatile.Read(ref shellRestartPending) == 0) return;
+        if (!guestSeatGuard.Evaluate(UpdateComponentNames.PlayerShell).CanInstall) return;
+        if (Interlocked.Exchange(ref shellRestartPending, 0) == 1)
+        {
+            shellUpdateGate.StopRunningShells();
+        }
+    }
+
+    private void TryDeleteArtifact(string filePath)
+    {
+        try
+        {
+            if (File.Exists(filePath)) File.Delete(filePath);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(exception, "Unverified update artifact {FilePath} could not be deleted.", filePath);
+        }
     }
 
     private bool TryMarkAttempted(Guid rolloutId)

@@ -71,9 +71,17 @@ public sealed class AgentUpdateWorker(
         }
     }
 
+    /// <summary>
+    /// Интервал с разбросом: после общего включения клуба (свет дали) все ПК иначе проверяли бы и качали
+    /// обновление в одну и ту же секунду, забивая канал клуба. Разброс ±<see cref="AgentOptions.UpdateCheckJitterPercent"/>%
+    /// за несколько циклов разводит их по времени.
+    /// </summary>
     private TimeSpan GetUpdateCheckInterval()
     {
-        return TimeSpan.FromSeconds(Math.Max(1, options.Value.UpdateCheckIntervalSeconds));
+        var seconds = Math.Max(1, options.Value.UpdateCheckIntervalSeconds);
+        var jitter = Math.Clamp(options.Value.UpdateCheckJitterPercent, 0, 50) / 100.0;
+        var factor = 1 + (Random.Shared.NextDouble() * 2 - 1) * jitter;
+        return TimeSpan.FromSeconds(Math.Max(1, seconds * factor));
     }
 
     private async Task TryApplyUpdatesAsync(CancellationToken cancellationToken)

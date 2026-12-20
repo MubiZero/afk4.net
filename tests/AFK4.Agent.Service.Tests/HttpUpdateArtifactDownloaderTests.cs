@@ -112,6 +112,42 @@ public sealed class HttpUpdateArtifactDownloaderTests : IDisposable
         Assert.Equal(0, handler.CallCount);
     }
 
+    // Обрыв посреди пакета: вторая попытка просит только недостающее (Range) и дописывает его.
+    [Fact]
+    public async Task DownloadAsync_AfterABrokenDownload_ResumesFromWhereItStopped()
+    {
+        var bytes = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 };
+        var instruction = CreateInstruction(sizeBytes: bytes.Length);
+        using (var broken = new FailingContentHandler(bytes, failAfterBytes: 3))
+        {
+            await Assert.ThrowsAsync<IOException>(() => CreateDownloader(broken).DownloadAsync(instruction, CancellationToken.None));
+        }
+
+        using var ranged = new RangeHandler(bytes);
+        var artifact = await CreateDownloader(ranged).DownloadAsync(instruction, CancellationToken.None);
+
+        Assert.Equal(3, ranged.RequestedFrom);
+        Assert.Equal(bytes, await File.ReadAllBytesAsync(artifact.FilePath));
+        Assert.Empty(Directory.EnumerateFiles(tempRoot, $"*{HttpUpdateArtifactDownloader.PartialExtension}"));
+    }
+
+    // Сервер проигнорировал Range и прислал пакет целиком: файл пишется с начала, а не дописывается.
+    [Fact]
+    public async Task DownloadAsync_WhenTheServerIgnoresRange_RewritesTheWholeFile()
+    {
+        var bytes = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 };
+        var instruction = CreateInstruction(sizeBytes: bytes.Length);
+        using (var broken = new FailingContentHandler(bytes, failAfterBytes: 3))
+        {
+            await Assert.ThrowsAsync<IOException>(() => CreateDownloader(broken).DownloadAsync(instruction, CancellationToken.None));
+        }
+
+        using var whole = new StaticContentHandler(bytes);
+        var artifact = await CreateDownloader(whole).DownloadAsync(instruction, CancellationToken.None);
+
+        Assert.Equal(bytes, await File.ReadAllBytesAsync(artifact.FilePath));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(tempRoot))
@@ -215,6 +251,28 @@ public sealed class HttpUpdateArtifactDownloaderTests : IDisposable
 
             await Task.Delay(Timeout.Infinite, cancellationToken);
             return 0;
+        }
+    }
+
+    private sealed class RangeHandler(byte[] bytes) : HttpMessageHandler
+    {
+        public long? RequestedFrom { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            RequestedFrom = request.Headers.Range?.Ranges.Single().From;
+            var from = (int)(RequestedFrom ?? 0);
+            var response = new HttpResponseMessage(from > 0 ? HttpStatusCode.PartialContent : HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent(bytes[from..])
+            };
+            if (from > 0)
+            {
+                response.Content.Headers.ContentRange =
+                    new System.Net.Http.Headers.ContentRangeHeaderValue(from, bytes.Length - 1, bytes.Length);
+            }
+
+            return Task.FromResult(response);
         }
     }
 
