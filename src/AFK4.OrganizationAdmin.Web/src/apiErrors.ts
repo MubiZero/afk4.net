@@ -17,6 +17,7 @@ import {
   ReservationErrorCodeNames,
   SessionErrorCodeNames,
   ShiftErrorCodeNames,
+  ShopOrderErrorCodeNames,
   StaffInviteErrorCodeNames,
   StaffManagementErrorCodeNames,
   StaffTelegramErrorCodeNames,
@@ -199,6 +200,9 @@ const codeMessageKeys = {
   [PosErrorCodeNames.SaleSnapshotInvalid]: 'op.error.code.settlementFailed',
   [PosErrorCodeNames.PaymentSnapshotInvalid]: 'op.error.code.settlementFailed',
   [InventoryErrorCodeNames.CurrencyMismatch]: 'op.error.code.inventoryCurrencyMismatch',
+  [ShopOrderErrorCodeNames.InvalidTransition]: 'op.error.code.shopOrderInvalidTransition',
+  // Место заняли, пока стойка смотрела на карту: «данные изменились» не говорило, что делать.
+  [SessionErrorCodeNames.SeatOccupied]: 'op.error.code.seatOccupied',
   // Клуб приостановлен посреди работы: без кода это читалось как «нет прав», и человек шёл к
   // управляющему, а не проверял подписку.
   [OrganizationSuspendedErrorNames.Error]: 'op.error.code.organizationSuspended'

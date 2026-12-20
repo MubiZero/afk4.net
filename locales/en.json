@@ -5072,5 +5072,7 @@
   "op.error.code.posSaleNotFound": "The receipt wasn't found. Refresh the list and open the receipt again.",
   "op.error.code.settlementFailed": "The payment didn't go through: the server didn't accept the receipt. Refresh the receipt and take the payment again.",
   "op.error.code.inventoryCurrencyMismatch": "The product currency in the receipt doesn't match the catalog. Refresh the catalog and build the receipt again.",
-  "op.error.code.organizationSuspended": "The club is suspended on the platform, so the action wasn't done. Check the subscription or contact AFK4.NET support."
+  "op.error.code.organizationSuspended": "The club is suspended on the platform, so the action wasn't done. Check the subscription or contact AFK4.NET support.",
+  "op.error.code.shopOrderInvalidTransition": "The order is already in another state: it was changed elsewhere. Refresh the order list.",
+  "op.error.code.seatOccupied": "A session is already running at this seat. Refresh the floor map and pick another seat."
 }
