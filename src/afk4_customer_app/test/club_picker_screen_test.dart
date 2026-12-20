@@ -195,7 +195,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('2 зала · Душанбе, Худжанд'), findsOneWidget);
+    expect(find.text('2 филиала · Душанбе, Худжанд'), findsOneWidget);
     expect(find.text('Душанбе, пр. Рудаки, 1'), findsNothing);
     expect(find.text('Открыто до 23:00'), findsNothing);
     expect(find.text('Зал с новыми видеокартами'), findsNothing);

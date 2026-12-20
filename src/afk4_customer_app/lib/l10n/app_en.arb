@@ -194,16 +194,16 @@
       }
     }
   },
-  "customerBanTitle": "The platform closed your network access",
-  "customerBranchErrGone": "That hall is no longer part of the network. Pick another one.",
-  "customerBranchErrRequired": "Choose the hall you are coming to first.",
-  "customerBranchHint": "The club opens your balance and visit history at this hall.",
-  "customerBranchTitle": "Which hall are you coming to?",
+  "customerBanTitle": "Access to all AFK4.NET clubs is closed",
+  "customerBranchErrGone": "That branch is no longer part of the network. Pick another one.",
+  "customerBranchErrRequired": "Choose the branch you are coming to first.",
+  "customerBranchHint": "The club opens your balance and visit history at this branch.",
+  "customerBranchTitle": "Which branch are you coming to?",
   "customerClubErrClosed": "The club has closed your account. Only an administrator can seat you here.",
   "customerClubDetailsChoose": "Choose this club",
   "customerClubDetailsDayOff": "closed",
-  "customerClubDetailsHalls": "Halls in the network",
-  "customerClubDetailsHallsIn": "{count, plural, one {{count} hall} other {{count} halls}} · {cities}",
+  "customerClubDetailsHalls": "Branches",
+  "customerClubDetailsHallsIn": "{count, plural, one {{count} branch} other {{count} branches}} · {cities}",
   "@customerClubDetailsHallsIn": {
     "placeholders": {
       "count": {
@@ -254,7 +254,7 @@
   },
   "customerClubPickerMapEmpty": "No club has put itself on the map yet",
   "customerClubPickerMapHint": "Tap a pin to pick the club",
-  "customerClubPickerMorePlaces": "{count, plural, one {{count} more hall} other {{count} more halls}}",
+  "customerClubPickerMorePlaces": "{count, plural, one {{count} more branch} other {{count} more branches}}",
   "@customerClubPickerMorePlaces": {
     "placeholders": {
       "count": {
@@ -872,7 +872,7 @@
   },
   "customerReferralStepTopUpAny": "Your friend tops up their balance",
   "customerReferralTitle": "Invite a friend",
-  "customerReferralWindowClosedNote": "Someone else's code can only be named in the first days after the club creates your account.",
+  "customerReferralWindowClosedNote": "Someone else's code can only be entered in the first days after your account is created.",
   "customerReferralYourCode": "Your code",
   "customerReservationsCancelAction": "Cancel booking",
   "customerReservationsCancelCompany": "Cancel the whole group",

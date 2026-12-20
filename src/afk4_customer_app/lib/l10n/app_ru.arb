@@ -194,16 +194,16 @@
       }
     }
   },
-  "customerBanTitle": "Платформа закрыла вход в сеть",
-  "customerBranchErrGone": "Такого зала в сети больше нет. Выберите другой.",
-  "customerBranchErrRequired": "Сначала выберите зал, в который придёте.",
-  "customerBranchHint": "В этом зале клуб заведёт ваш баланс и историю визитов.",
-  "customerBranchTitle": "В какой зал вы придёте?",
+  "customerBanTitle": "Вход во все клубы AFK4.NET закрыт",
+  "customerBranchErrGone": "Такого филиала в сети больше нет. Выберите другой.",
+  "customerBranchErrRequired": "Сначала выберите филиал, в который придёте.",
+  "customerBranchHint": "В этом филиале клуб заведёт ваш баланс и историю визитов.",
+  "customerBranchTitle": "В какой филиал вы придёте?",
   "customerClubErrClosed": "Клуб закрыл ваш счёт: играть здесь можно только через администратора.",
   "customerClubDetailsChoose": "Выбрать клуб",
   "customerClubDetailsDayOff": "выходной",
-  "customerClubDetailsHalls": "Залы сети",
-  "customerClubDetailsHallsIn": "{count, plural, one {{count} зал} few {{count} зала} many {{count} залов} other {{count} зала}} · {cities}",
+  "customerClubDetailsHalls": "Филиалы сети",
+  "customerClubDetailsHallsIn": "{count, plural, one {{count} филиал} few {{count} филиала} many {{count} филиалов} other {{count} филиала}} · {cities}",
   "@customerClubDetailsHallsIn": {
     "placeholders": {
       "count": {
@@ -254,7 +254,7 @@
   },
   "customerClubPickerMapEmpty": "Клубы ещё не отметились на карте",
   "customerClubPickerMapHint": "Нажмите на точку, чтобы выбрать клуб",
-  "customerClubPickerMorePlaces": "{count, plural, one {ещё {count} зал} few {ещё {count} зала} many {ещё {count} залов} other {ещё {count} зала}}",
+  "customerClubPickerMorePlaces": "{count, plural, one {ещё {count} филиал} few {ещё {count} филиала} many {ещё {count} филиалов} other {ещё {count} филиала}}",
   "@customerClubPickerMorePlaces": {
     "placeholders": {
       "count": {
@@ -871,8 +871,8 @@
     }
   },
   "customerReferralStepTopUpAny": "Друг пополняет баланс",
-  "customerReferralTitle": "Приведи друга",
-  "customerReferralWindowClosedNote": "Назвать чужой код можно только в первые дни после того, как клуб завёл вам аккаунт.",
+  "customerReferralTitle": "Пригласите друга",
+  "customerReferralWindowClosedNote": "Назвать чужой код можно только в первые дни после создания аккаунта.",
   "customerReferralYourCode": "Ваш код",
   "customerReservationsCancelAction": "Отменить бронь",
   "customerReservationsCancelCompany": "Отменить всю компанию",
@@ -909,7 +909,7 @@
       }
     }
   },
-  "customerReservationsHeld": "{amount} удержано под бронь",
+  "customerReservationsHeld": "{amount} придержано под бронь",
   "@customerReservationsHeld": {
     "placeholders": {
       "amount": {
@@ -917,7 +917,7 @@
       }
     }
   },
-  "customerReservationsHoldNote": "Сумма брони удерживается на балансе и вернётся, если бронь отменить",
+  "customerReservationsHoldNote": "Сумма брони придерживается на балансе и вернётся, если бронь отменить",
   "customerReservationsLoadError": "Не удалось загрузить брони.",
   "customerReservationsMove": "Перенести",
   "customerReservationsMoveConfirm": "Перенести",
@@ -980,7 +980,7 @@
     }
   },
   "customerReservationsRuleOff": "Клуб не принимает брони из приложения. Позвоните на стойку.",
-  "customerReservationsRulePrepay": "Первые брони клуб держит под предоплату: сумма удерживается на балансе.",
+  "customerReservationsRulePrepay": "Первые брони клуб держит под предоплату: сумма придерживается на балансе.",
   "customerReservationsSeatNote": "Место назначит администратор клуба. Вы получите его в подтверждении.",
   "customerReservationsSeats": "Сколько мест",
   "customerReservationsSeatsAlone": "Бронь на одного",

@@ -140,7 +140,7 @@ void main() {
       await tester.pumpAndSettle();
       await _openForm(tester);
 
-      expect(find.text('В какой зал вы придёте?'), findsOneWidget);
+      expect(find.text('В какой филиал вы придёте?'), findsOneWidget);
       expect(find.text('На Рудаки'), findsOneWidget);
       expect(find.text('На Сомони'), findsOneWidget);
     });
@@ -223,7 +223,7 @@ void main() {
 
       await tester.tap(find.widgetWithText(FilledButton, 'Пополнить баланс'));
       await tester.pumpAndSettle();
-      expect(find.text('В какой зал вы придёте?'), findsOneWidget);
+      expect(find.text('В какой филиал вы придёте?'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField).first, '50');
       await tester.tap(find.widgetWithText(FilledButton, 'Внести на стойке'));
@@ -243,7 +243,7 @@ void main() {
       await tester.pumpAndSettle();
       await _openForm(tester);
 
-      expect(find.text('В какой зал вы придёте?'), findsNothing);
+      expect(find.text('В какой филиал вы придёте?'), findsNothing);
       expect(http.paths, contains('/api/me/branches/b-rudaki/booking-rules'));
 
       await _fillTimes(tester);
@@ -284,7 +284,7 @@ void main() {
       await tester.pumpAndSettle();
       await _openForm(tester);
 
-      expect(find.text('В какой зал вы придёте?'), findsNothing);
+      expect(find.text('В какой филиал вы придёте?'), findsNothing);
 
       await _fillTimes(tester);
       await tester.tap(_submit);

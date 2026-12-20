@@ -213,7 +213,7 @@ void main() {
     await tester.pumpWidget(harness(_club));
     await tester.pumpAndSettle();
 
-    expect(find.text('Залы сети'), findsNothing);
+    expect(find.text('Филиалы сети'), findsNothing);
     expect(find.text('На Рудаки'), findsNothing);
   });
 
@@ -223,7 +223,7 @@ void main() {
     await tester.pumpWidget(harness(_network));
     await tester.pumpAndSettle();
 
-    expect(find.text('2 зала · Душанбе, Худжанд'), findsOneWidget);
+    expect(find.text('2 филиала · Душанбе, Худжанд'), findsOneWidget);
     // Описание первого зала больше не выдаётся за описание всей сети.
     expect(find.text('Сорок машин и две PlayStation'), findsNothing);
   });
@@ -232,7 +232,7 @@ void main() {
     await tester.pumpWidget(harness(_network));
     await tester.pumpAndSettle();
 
-    expect(find.text('Залы сети'), findsOneWidget);
+    expect(find.text('Филиалы сети'), findsOneWidget);
     expect(find.text('На Рудаки'), findsOneWidget);
     expect(find.text('Душанбе, пр. Рудаки, 25'), findsOneWidget);
     expect(find.text('На Сино'), findsOneWidget);
@@ -316,7 +316,7 @@ void main() {
     expect(find.text('Bare Club'), findsOneWidget);
     expect(find.text('Выбрать клуб'), findsOneWidget);
     expect(find.text('Клуб не указал, где он находится'), findsOneWidget);
-    expect(find.text('Залы сети'), findsNothing);
+    expect(find.text('Филиалы сети'), findsNothing);
     expect(find.text('Зоны'), findsNothing);
   });
 }

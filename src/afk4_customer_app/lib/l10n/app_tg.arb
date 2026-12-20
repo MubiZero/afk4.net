@@ -194,16 +194,16 @@
       }
     }
   },
-  "customerBanTitle": "Платформа даромади шуморо ба шабака пӯшид",
-  "customerBranchErrGone": "Чунин толор дигар дар шабака нест. Дигарашро интихоб кунед.",
-  "customerBranchErrRequired": "Аввал толореро, ки ба он меоед, интихоб кунед.",
-  "customerBranchHint": "Клуб дар ҳамин толор тавозун ва таърихи ташрифҳои шуморо мекушояд.",
-  "customerBranchTitle": "Ба кадом толор меоед?",
+  "customerBanTitle": "Вуруд ба ҳамаи клубҳои AFK4.NET баста аст",
+  "customerBranchErrGone": "Чунин филиал дигар дар шабака нест. Дигарашро интихоб кунед.",
+  "customerBranchErrRequired": "Аввал филиалеро, ки ба он меоед, интихоб кунед.",
+  "customerBranchHint": "Клуб дар ҳамин филиал тавозун ва таърихи ташрифҳои шуморо мекушояд.",
+  "customerBranchTitle": "Ба кадом филиал меоед?",
   "customerClubErrClosed": "Клуб ҳисоби шуморо бастааст: дар ин ҷо танҳо тавассути маъмур бозӣ кардан мумкин аст.",
   "customerClubDetailsChoose": "Ин клубро интихоб кардан",
   "customerClubDetailsDayOff": "рӯзи истироҳат",
-  "customerClubDetailsHalls": "Толорҳои шабака",
-  "customerClubDetailsHallsIn": "{count, plural, one {{count} толор} other {{count} толор}} · {cities}",
+  "customerClubDetailsHalls": "Филиалҳои шабака",
+  "customerClubDetailsHallsIn": "{count, plural, one {{count} филиал} other {{count} филиал}} · {cities}",
   "@customerClubDetailsHallsIn": {
     "placeholders": {
       "count": {
@@ -254,7 +254,7 @@
   },
   "customerClubPickerMapEmpty": "Ҳанӯз ягон клуб дар харита нест",
   "customerClubPickerMapHint": "Барои интихоби клуб ба нуқта зер кунед",
-  "customerClubPickerMorePlaces": "{count, plural, one {боз {count} толор} other {боз {count} толор}}",
+  "customerClubPickerMorePlaces": "{count, plural, one {боз {count} филиал} other {боз {count} филиал}}",
   "@customerClubPickerMorePlaces": {
     "placeholders": {
       "count": {
