@@ -76,12 +76,17 @@ export function InstallDestination({ backend }: { backend: OperatorBackendContex
         </ol>
       </section>
 
-      <InstallCodesSection
-        clients={clients}
-        branches={branches}
-        preferredBranchId={backend?.branchId ?? null}
-        installerUrl={installerUrl}
-      />
+      {/* Установка скриптом на весь зал — работа техника. Владельцу хватает мастера выше,
+          поэтому раздел свёрнут и подписан, для кого он. */}
+      <details className="management-panel network-install-tech">
+        <summary>{t('op.network.install.tech.summary')}</summary>
+        <InstallCodesSection
+          clients={clients}
+          branches={branches}
+          preferredBranchId={backend?.branchId ?? null}
+          installerUrl={installerUrl}
+        />
+      </details>
     </ManagementScreen>
   );
 }

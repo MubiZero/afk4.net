@@ -329,3 +329,12 @@
   padding-inline: var(--space-4);
   font-size: var(--text-sm);
 }
+
+/* Установка скриптом свёрнута: заголовок-строка, раскрывается по клику. */
+.network-install-tech > summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
