@@ -29,12 +29,41 @@ public static class ProtectionProfiles
                 entity.IdleShutdownMinutes,
                 entity.ClubRules,
                 entity.WakeAtMinuteOfDay,
-                entity.ShutdownAtMinuteOfDay);
+                entity.ShutdownAtMinuteOfDay,
+                entity.AfterSessionAction,
+                ReadList(entity.KeepLauncherSignInsJson),
+                ReadList(entity.PlayerSettingsJson));
 
     public static async Task<ProtectionProfileDto> ResolveAsync(
         PlatformDbContext dbContext, Guid branchId, CancellationToken cancellationToken) =>
         For(await dbContext.BranchProtectionProfiles.AsNoTracking()
             .SingleOrDefaultAsync(profile => profile.BranchId == branchId, cancellationToken));
+
+    /// <summary>
+    /// Что не так с настройками ухода игрока: действие после сессии, лаунчеры, группы «Моих
+    /// настроек». Отдельно от <see cref="Validate"/>: ответ несёт свой код
+    /// (ProtectionProfileErrorCodeNames.InvalidSessionPolicy), и Панель показывает его у блока
+    /// «Когда игрок уходит». null — всё в порядке.
+    /// </summary>
+    public static string? ValidateSessionPolicy(UpdateBranchProtectionProfileRequest request)
+    {
+        if (!AfterSessionActionNames.All.Contains(request.AfterSessionAction ?? string.Empty))
+        {
+            return $"AfterSessionAction takes only: {string.Join(", ", AfterSessionActionNames.All)}.";
+        }
+
+        if (request.KeepLauncherSignIns?.Any(item => !LauncherSignInNames.All.Contains(item)) == true)
+        {
+            return $"KeepLauncherSignIns takes only: {string.Join(", ", LauncherSignInNames.All)}.";
+        }
+
+        if (request.PlayerSettings?.Any(item => !PlayerSettingNames.All.Contains(item)) == true)
+        {
+            return $"PlayerSettings takes only: {string.Join(", ", PlayerSettingNames.All)}.";
+        }
+
+        return null;
+    }
 
     /// <summary>Что не так с запросом, по-английски для журнала; null — всё в порядке.</summary>
     public static string? Validate(UpdateBranchProtectionProfileRequest request)
@@ -156,6 +185,19 @@ public static class ProtectionProfiles
         entity.ClubRules = Blank(request.ClubRules);
         entity.WakeAtMinuteOfDay = request.WakeAtMinuteOfDay;
         entity.ShutdownAtMinuteOfDay = request.ShutdownAtMinuteOfDay;
+        entity.AfterSessionAction = request.AfterSessionAction;
+        // Тоже в порядке каталога и без повторов. Не прислано (старая Панель) — лаунчеры не
+        // помнятся, «Мои настройки» применяются все: так же, как у профиля, который не сохраняли.
+        entity.KeepLauncherSignInsJson = JsonSerializer.Serialize(
+            request.KeepLauncherSignIns is null
+                ? new List<string>()
+                : LauncherSignInNames.All.Where(request.KeepLauncherSignIns.Contains).ToList(),
+            JsonSerializerOptions.Web);
+        entity.PlayerSettingsJson = JsonSerializer.Serialize(
+            request.PlayerSettings is null
+                ? PlayerSettingNames.All.ToList()
+                : PlayerSettingNames.All.Where(request.PlayerSettings.Contains).ToList(),
+            JsonSerializerOptions.Web);
         entity.UpdatedAtUtc = now;
         entity.UpdatedByStaffUserId = staffUserId;
 
@@ -178,4 +220,7 @@ public static class ProtectionProfiles
     }
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static List<string> ReadList(string json) =>
+        JsonSerializer.Deserialize<List<string>>(json, JsonSerializerOptions.Web) ?? [];
 }

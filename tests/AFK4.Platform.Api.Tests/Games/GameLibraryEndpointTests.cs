@@ -185,6 +185,106 @@ public sealed class GameLibraryEndpointTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await fixture.Client.SendAsync(stranger)).StatusCode);
     }
 
+    // Признак античита каталожный: клуб, выбравший окно поверх игры, его не перебьёт — поверх игры
+    // с античитом окно клуба не рисуется никогда (docs/design/2026-12-20-player-shell-journey.md, §5).
+    [Fact]
+    public async Task TheCatalogsAntiCheat_WinsOverTheClub_AndTheAgentGetsTheResolvedMode()
+    {
+        await using var fixture = DevicePlayerFixture.Create();
+        await fixture.SeedAsync();
+        using var platform = fixture.Factory.CreateClient();
+        await PlatformAdminTestHelper.AuthorizeAsAsync(fixture.Factory, platform, roles: [PlatformAdminRoleNames.PlatformAdmin]);
+        var valorant = await CreateCatalogAsync(platform,
+            new UpsertCatalogGameRequest("Valorant", null, "Шутер", 16, GameLaunchKindNames.Riot, "valorant", null, true, HasAntiCheat: true));
+        Assert.True(valorant.HasAntiCheat);
+        Assert.Equal(InGameAccessNames.Auto, valorant.InGameAccess);
+
+        var added = await AddAsync(fixture.Client, Own("Valorant", GameLaunchKindNames.Riot, null, catalogGameId: valorant.CatalogGameId) with
+        {
+            HasAntiCheat = false,
+            InGameAccess = InGameAccessNames.ClubOverlay
+        });
+
+        Assert.True(added.HasAntiCheat);
+        Assert.Equal(InGameAccessNames.ClubOverlay, added.InGameAccess);
+        Assert.Equal(InGameAccessNames.SwitchScreen, added.EffectiveInGameAccess);
+
+        var message = new HttpRequestMessage(HttpMethod.Get, GameLibraryRoutes.DeviceLibrary(fixture.Device.DeviceId, fixture.Device.OrganizationId, fixture.Device.BranchId));
+        message.Headers.Add(DeviceCredentialHeaders.CredentialSecret, fixture.Device.CredentialSecret);
+        var game = Assert.Single((await (await fixture.Client.SendAsync(message)).Content.ReadFromJsonAsync<DeviceGameLibraryDto>())!.Games);
+        Assert.True(game.HasAntiCheat);
+        Assert.Equal(InGameAccessNames.SwitchScreen, game.InGameAccess);
+        Assert.Equal(valorant.CatalogGameId, game.CatalogGameId);
+    }
+
+    // «auto» у игры из каталога берёт выбор каталога; свой выбор клуба — его. Правка режима в
+    // каталоге поднимает версию библиотек клубов: ПК должны узнать новый режим.
+    [Fact]
+    public async Task AutoInTheClub_FollowsTheCatalogsChoice()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var platform = factory.CreateClient();
+        await PlatformAdminTestHelper.AuthorizeAsAsync(factory, platform, roles: [PlatformAdminRoleNames.PlatformAdmin]);
+        using var club = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, club, OrganizationRoleNames.OrganizationOwner);
+        var cs2 = await CreateCatalogAsync(platform, Cs2());
+
+        var game = await AddAsync(club, Own("CS2", target: null, catalogGameId: cs2.CatalogGameId));
+        Assert.Equal(InGameAccessNames.Auto, game.InGameAccess);
+        Assert.Equal(InGameAccessNames.SteamOverlay, game.EffectiveInGameAccess);
+
+        var changed = await platform.PutAsJsonAsync($"/api/platform/games/{cs2.CatalogGameId:D}", Cs2() with { InGameAccess = InGameAccessNames.SwitchScreen });
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+        Assert.Equal(InGameAccessNames.SwitchScreen, Assert.Single((await club.GetFromJsonAsync<BranchGameDto[]>(Library))!).EffectiveInGameAccess);
+
+        var own = await club.PutAsJsonAsync($"{Library}/{game.BranchGameId:D}",
+            Own("CS2", target: null, catalogGameId: cs2.CatalogGameId) with { InGameAccess = InGameAccessNames.SteamOverlay });
+        Assert.Equal(InGameAccessNames.SteamOverlay, (await own.Content.ReadFromJsonAsync<BranchGameDto>())!.EffectiveInGameAccess);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(3, (await db.BranchGameLibraries.SingleAsync()).Version);
+    }
+
+    // Своя игра клуба: оверлея Steam у игры не из Steam не бывает, античит клуб отмечает сам.
+    [Fact]
+    public async Task AClubsOwnGame_KeepsItsOwnAntiCheat_AndASteamOverlayOnlyForSteam()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var club = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, club, OrganizationRoleNames.OrganizationOwner);
+
+        var generals = await AddAsync(club, Own("Generals", GameLaunchKindNames.Executable, null, @"C:\Games\Generals\generals.exe") with
+        {
+            InGameAccess = InGameAccessNames.SteamOverlay
+        });
+        Assert.Equal(InGameAccessNames.ClubOverlay, generals.EffectiveInGameAccess);
+
+        var faceit = await AddAsync(club, Own("Свой шутер", GameLaunchKindNames.Executable, null, @"C:\Games\Shooter\shooter.exe") with
+        {
+            HasAntiCheat = true
+        });
+        Assert.True(faceit.HasAntiCheat);
+        Assert.Equal(InGameAccessNames.SwitchScreen, faceit.EffectiveInGameAccess);
+    }
+
+    [Fact]
+    public async Task AnUnknownInGameMode_IsRefused_WithItsCode()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var platform = factory.CreateClient();
+        await PlatformAdminTestHelper.AuthorizeAsAsync(factory, platform, roles: [PlatformAdminRoleNames.PlatformAdmin]);
+        using var club = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, club, OrganizationRoleNames.OrganizationOwner);
+
+        var catalog = await platform.PostAsJsonAsync("/api/platform/games", Cs2() with { InGameAccess = "overlay" });
+        var branch = await club.PostAsJsonAsync(Library, Own() with { InGameAccess = "overlay" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, catalog.StatusCode);
+        Assert.Contains(GameLibraryErrorCodeNames.InvalidInGameAccess, await catalog.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.BadRequest, branch.StatusCode);
+        Assert.Contains(GameLibraryErrorCodeNames.InvalidInGameAccess, await branch.Content.ReadAsStringAsync());
+    }
+
     private static async Task<CatalogGameDto> CreateCatalogAsync(HttpClient client, UpsertCatalogGameRequest request)
     {
         var response = await client.PostAsJsonAsync("/api/platform/games", request);

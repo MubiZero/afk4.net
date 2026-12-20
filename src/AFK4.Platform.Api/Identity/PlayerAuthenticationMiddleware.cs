@@ -24,7 +24,8 @@ public sealed class PlayerAuthenticationMiddleware(RequestDelegate next)
     /// меня счета» и его сетевой PIN. PIN принадлежит личности, и задают его обычно ещё до первого
     /// визита куда бы то ни было — требовать для этого выбранный клуб значило бы запереть дверь
     /// перед тем, кто зарегистрировался дома. День рождения и номер аккаунта — туда же: они тоже
-    /// личности, а не клуба.
+    /// личности, а не клуба. «Мои настройки» и входы в лаунчеры тоже живут у аккаунта AFK4: один
+    /// раз настроил — в любом клубе сети то же самое.
     /// </summary>
     private static readonly string[] PersonScopeRoutes =
     [
@@ -34,6 +35,13 @@ public sealed class PlayerAuthenticationMiddleware(RequestDelegate next)
         PersonScopePath + "/birth-date",
         PersonScopePath + "/phone-change/start",
         PersonScopePath + "/phone-change/confirm",
+        PersonScopePath + "/shell-preferences",
+    ];
+
+    /// <summary>Маршруты личности вместе с хвостом: список входов и «забыть» один — /launcher-sign-ins/{launcher}.</summary>
+    private static readonly string[] PersonScopePrefixes =
+    [
+        PersonScopePath + "/launcher-sign-ins",
     ];
 
     public async Task InvokeAsync(
@@ -124,7 +132,8 @@ public sealed class PlayerAuthenticationMiddleware(RequestDelegate next)
     private static bool IsPersonScopeRoute(PathString path) =>
         PersonScopeRoutes.Any(route =>
             path.Equals(route, StringComparison.OrdinalIgnoreCase)
-            || path.Equals(route + "/", StringComparison.OrdinalIgnoreCase));
+            || path.Equals(route + "/", StringComparison.OrdinalIgnoreCase))
+        || PersonScopePrefixes.Any(prefix => path.StartsWithSegments(prefix, StringComparison.OrdinalIgnoreCase));
 
     private static bool TryReadRequestedOrganization(HttpContext httpContext, out Guid? organizationId)
     {
