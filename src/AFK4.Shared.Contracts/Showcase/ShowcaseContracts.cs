@@ -44,7 +44,12 @@ public sealed record ShowcaseCardDto(
     // Реклама с ценой или условиями: до какого дня действует предложение (ст. 26).
     DateTimeOffset? OfferUntilUtc = null);
 
-public sealed record ShowcasePackageLineDto(string Name, MoneyDto Price, int Minutes);
+public sealed record ShowcasePackageLineDto(
+    string Name,
+    MoneyDto Price,
+    int Minutes,
+    // Часы пакета по времени клуба, «22:00–08:00», как у тарифа. Пусто — круглые сутки.
+    string? TimeWindow = null);
 
 public sealed record ShowcaseSellerDto(string LegalName, string TaxId, string Address);
 

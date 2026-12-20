@@ -6,10 +6,10 @@ import { ALL_HOURS } from './tariffSchedule';
 
 afterEach(cleanup);
 
-const renderFields = (from: string, to: string) =>
+const renderFields = (from: string, to: string, kind?: 'tariff' | 'package') =>
   render(
     <I18nProvider initialLocale="ru">
-      <TariffScheduleFields value={{ ...ALL_HOURS, from, to }} onChange={() => {}} />
+      <TariffScheduleFields value={{ ...ALL_HOURS, from, to }} kind={kind} onChange={() => {}} />
     </I18nProvider>
   );
 
@@ -23,5 +23,14 @@ describe('TariffScheduleFields', () => {
   it('does not talk about the start rule for a round-the-clock tariff', () => {
     renderFields('', '');
     expect(screen.queryByText(/до конца считается по этому тарифу/)).toBeNull();
+  });
+
+  it('for a package shows only the hours and says the package is spent only within them', () => {
+    renderFields('22:00', '08:00', 'package');
+    expect(screen.getByText('Часы действия')).toBeInTheDocument();
+    expect(screen.getByText('Пакет тратится только в эти часы. Время вне их оплачивают тарифом.')).toBeInTheDocument();
+    expect(screen.getByText('Окно переходит через полночь.')).toBeInTheDocument();
+    expect(screen.queryByText(/до конца считается по этому тарифу/)).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Дни недели' })).toBeNull();
   });
 });

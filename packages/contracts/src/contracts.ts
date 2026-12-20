@@ -1380,6 +1380,11 @@ export type OrganizationSuspendedErrorName = (typeof OrganizationSuspendedErrorN
 export const PackageErrorCodeNames = {
   /** Пакет с таким именем в филиале уже есть. */
   NameTaken: 'package_name_taken',
+  /**
+   * У пакета есть часы действия, а оплатить им просят время вне их: сейчас не его часы, или
+   * сессия заходит за их конец. Это время оплачивают тарифом.
+   */
+  OutsideItsHours: 'package_outside_its_hours',
 } as const;
 export type PackageErrorCodeName = (typeof PackageErrorCodeNames)[keyof typeof PackageErrorCodeNames];
 
@@ -4401,7 +4406,11 @@ export interface CreateOrganizationSupportNoteRequest {
   body: string;
 }
 
-/** Контракт: Packages/CreatePackageDefinitionRequest.cs */
+/**
+ * `Hours` не передан — новый пакет действует круглые сутки.
+ *
+ * Контракт: Packages/CreatePackageDefinitionRequest.cs
+ */
 export interface CreatePackageDefinitionRequest {
   organizationId: Guid;
   name: string;
@@ -4410,6 +4419,7 @@ export interface CreatePackageDefinitionRequest {
   bonusSeconds: number;
   expiresAfterDays: number;
   idempotencyKey: string;
+  hours?: PackageHoursDto | null;
 }
 
 /** Контракт: Platform/Billing/CreatePlanRequest.cs */
@@ -6963,7 +6973,12 @@ export interface OwnerDailySummaryResultDto {
   totalDiscrepancyMinorUnits: number;
 }
 
-/** Контракт: Packages/PackageDefinitionDto.cs */
+/**
+ * Часы действия — минуты от полуночи по местному времени филиала; оба `null` — круглые сутки,
+ * начало больше конца — окно через полночь.
+ *
+ * Контракт: Packages/PackageDefinitionDto.cs
+ */
 export interface PackageDefinitionDto {
   packageDefinitionId: Guid;
   organizationId: Guid;
@@ -6975,6 +6990,22 @@ export interface PackageDefinitionDto {
   expiresAfterDays: number;
   isActive: boolean;
   createdAtUtc: IsoDateTime;
+  appliesFromMinuteOfDay?: number | null;
+  appliesToMinuteOfDay?: number | null;
+}
+
+/**
+ * Часы действия пакета: окно местного времени филиала, минуты от полуночи. Оба `null` —
+ * круглые сутки, начало больше конца — окно через полночь («ночной» пакет с 22:00 до 08:00).
+ * Проверка та же, что у часов тарифа (Tariffs.TariffScheduleDto), только без дней недели.
+ * Отдельным объектом по той же причине, что расписание тарифа: в запросе на изменение пропущенный
+ * объект значит «не трогать», и вызывающий, не знающий про часы, их не сотрёт.
+ *
+ * Контракт: Packages/PackageHoursDto.cs
+ */
+export interface PackageHoursDto {
+  appliesFromMinuteOfDay?: number | null;
+  appliesToMinuteOfDay?: number | null;
 }
 
 /**
@@ -6994,6 +7025,12 @@ export interface PackageOptionDto {
   includedSeconds: number;
   bonusSeconds: number;
   expiresAfterDays: number;
+  /**
+   * Часы действия по времени клуба, минуты от полуночи. Оба пусты — круглые сутки, начало
+   * больше конца — переход через полночь.
+   */
+  appliesFromMinuteOfDay?: number | null;
+  appliesToMinuteOfDay?: number | null;
 }
 
 /**
@@ -9722,6 +9759,8 @@ export interface ShowcasePackageLineDto {
   name: string;
   price: MoneyDto;
   minutes: number;
+  /** Часы пакета по времени клуба, «22:00–08:00», как у тарифа. Пусто — круглые сутки. */
+  timeWindow?: string | null;
 }
 
 /** Контракт: Showcase/ShowcaseContracts.cs */
@@ -10517,7 +10556,12 @@ export interface UpdateOrganizationUpdateChannelRequest {
   pinnedClientVersion: string | null;
 }
 
-/** Контракт: Packages/UpdatePackageDefinitionRequest.cs */
+/**
+ * `Hours` не передан — часы действия остаются прежними: снятие пакета с продажи не должно
+ * требовать знания о часах. Передан с пустыми полями — пакет снова действует круглые сутки.
+ *
+ * Контракт: Packages/UpdatePackageDefinitionRequest.cs
+ */
 export interface UpdatePackageDefinitionRequest {
   organizationId: Guid;
   name: string;
@@ -10526,6 +10570,7 @@ export interface UpdatePackageDefinitionRequest {
   bonusSeconds: number;
   expiresAfterDays: number;
   isActive: boolean;
+  hours?: PackageHoursDto | null;
 }
 
 /** Контракт: Updates/UpdatePackageDto.cs */

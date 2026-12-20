@@ -239,6 +239,7 @@ public sealed class EfSessionCommandService(
                 tariffVersionId,
                 playerPackageId,
                 request.AdditionalMinutes,
+                session.EndsAtUtc,
                 cancellationToken);
 
             if (!billingValidation.Succeeded)

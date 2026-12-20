@@ -134,6 +134,7 @@ const codeMessageKeys = {
   // Продление и старт по условиям сессии: отказ называет причину, а не просит «проверить ввод».
   [BillingErrorCodeNames.InsufficientPackageTime]: 'op.error.code.insufficientPackageTime',
   [TariffErrorCodeNames.OutsideItsHours]: 'op.error.code.tariffOutsideItsHours',
+  [PackageErrorCodeNames.OutsideItsHours]: 'op.error.code.packageOutsideItsHours',
   [SessionErrorCodeNames.CheckoutSplitMismatch]: 'op.error.code.checkoutSplitMismatch',
   // Гость платит наличными у стойки: сумма, названная гостю, или режим не сошлись с сервером.
   [SessionErrorCodeNames.PriceChanged]: 'op.error.code.priceChanged',
