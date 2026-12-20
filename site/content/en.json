@@ -8,7 +8,9 @@
     "contact": "Contact us",
     "features": "Features",
     "signing": "Code signing policy",
-    "privacy": "Privacy"
+    "privacy": "Privacy",
+    "panel": "Panel sign-in",
+    "play": "For players"
   },
   "meta": {
     "title": "Software for a gaming club: AFK4.NET",
@@ -30,7 +32,7 @@
     "buttonNote": "The latest version is on the GitHub releases page. The software updates itself.",
     "requirementsTitle": "Requirements",
     "requirements": [
-      "Windows 10 or 11, 64-bit",
+      "Windows 7, 8, 10 or 11, 32- or 64-bit",
       "Administrator rights during setup",
       "Internet for sign-in and updates"
     ],
@@ -152,7 +154,7 @@
       "imageAlt": "AFK4.NET Panel: a floor map with PCs, guests’ remaining time and a card of the selected PC"
     },
     "board": {
-      "label": "The program at work",
+      "label": "What it looks like",
       "synthetic": "Example on an invented club",
       "have": "In the program",
       "planned": "In development",
@@ -364,7 +366,7 @@
         },
         {
           "title": "One account across a club network",
-          "status": "planned",
+          "status": "have",
           "items": [
             "Phone, PIN and reputation shared across the network’s clubs",
             "Each club keeps its own money",
@@ -398,8 +400,8 @@
           "body": "One installer for the admin PC and for the gaming PCs. The wizard asks what kind of PC it is."
         },
         {
-          "title": "Sign in by phone",
-          "body": "The owner signs in with a phone number and an SMS code and adds staff themselves."
+          "title": "Sign in to the Panel",
+          "body": "We give the owner an invite code; with it you set a login and a PIN. You add staff yourself."
         },
         {
           "title": "Work",
@@ -440,5 +442,45 @@
       "next": "Next",
       "language": "Language"
     }
+  },
+  "play": {
+    "title": "AFK4.NET for players",
+    "lead": "One account across all gaming clubs on AFK4.NET: your phone number and a PIN.",
+    "points": [
+      {
+        "title": "Sit down without queuing at the desk",
+        "body": "Walk up to a free PC and sign in with your phone number and PIN. Or scan the QR on the screen in the AFK4.NET app.",
+        "when": ""
+      },
+      {
+        "title": "One account in every club",
+        "body": "Number, PIN and history are shared across AFK4.NET clubs. Money, packages and cashback stay with each club.",
+        "when": ""
+      },
+      {
+        "title": "First time in a club",
+        "body": "Go to the desk: the admin will seat you and, if you like, open an account by your phone number.",
+        "when": ""
+      },
+      {
+        "title": "Time and money in sight",
+        "body": "The PC screen shows the time left, and you can extend without getting up.",
+        "when": ""
+      }
+    ],
+    "appTitle": "The AFK4.NET app",
+    "appBody": "Clubs nearby, free seats and prices, bookings, balance and PC sign-in by QR.",
+    "appSoon": "The Android app is getting ready for release. Until then, sign in on the PC with your number and PIN.",
+    "forClubs": "Own a gaming club? The club software is on the home page."
+  },
+  "scan": {
+    "title": "This QR signs you in to a PC",
+    "lead": "It lets you sit down without the desk.",
+    "steps": [
+      "Have the AFK4.NET app: open it and scan the code again.",
+      "No app: sign in on this PC with your phone number and PIN.",
+      "First time in the club: go to the desk and they will seat you."
+    ],
+    "more": "More for players"
   }
 }

@@ -27,6 +27,8 @@
         <a href="{{anchor .Lang "inside"}}" class="nav-extra">{{.C.Nav.Features}}</a>
         <a href="{{href .Lang "download"}}" class="nav-download"{{if eq .Page "download"}} aria-current="page"{{end}}>{{.C.Nav.Download}}</a>
         <a href="{{.L.Links.Demo}}" class="nav-extra">{{.C.Nav.Demo}}</a>
+        <a href="{{href .Lang "play"}}" class="nav-extra"{{if eq .Page "play"}} aria-current="page"{{end}}>{{.C.Nav.Play}}</a>
+        <a href="{{.L.Links.Panel}}" class="nav-extra">{{.C.Nav.Panel}}</a>
         <a class="btn btn-lamp btn-small" href="{{anchor .Lang "contact"}}">{{.C.Home.Hero.Write}}</a>
       </nav>
       <nav class="langs" aria-label="Language">{{range .Switcher}}<a href="{{.Href}}" hreflang="{{.HTMLLang}}" lang="{{.HTMLLang}}"{{if .Current}} aria-current="true"{{end}}>{{.Name}}</a>{{end}}</nav>
@@ -48,6 +50,8 @@
           <a href="{{anchor .Lang "inside"}}">{{.C.Nav.Features}}</a>
           <a href="{{href .Lang "download"}}">{{.C.Nav.Download}}</a>
           <a href="{{.L.Links.Demo}}">{{.C.Nav.Demo}}</a>
+          <a href="{{.L.Links.Panel}}">{{.C.Nav.Panel}}</a>
+          <a href="{{href .Lang "play"}}">{{.C.Nav.Play}}</a>
           <a href="{{.L.Links.Repo}}">{{.C.Footer.License}}</a>
         </nav>
         <nav class="foot-col" aria-label="{{.C.Footer.Contact}}">

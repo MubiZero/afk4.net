@@ -23,7 +23,7 @@ var assets embed.FS
 
 var langs = []string{"ru", "tg", "en"}
 
-var pages = []string{"index", "download", "code-signing", "privacy"}
+var pages = []string{"index", "download", "code-signing", "privacy", "play"}
 
 // Seat — одно место на карте зала (пример на выдуманном клубе).
 type Seat struct {
@@ -43,7 +43,7 @@ type Feature struct{ Title, Body, When string }
 type Content struct {
 	HTMLLang string
 	LangName string
-	Nav      struct{ Home, Download, Demo, Contact, Features, Signing, Privacy string }
+	Nav      struct{ Home, Download, Demo, Contact, Features, Signing, Privacy, Panel, Play string }
 	Meta     struct{ Title, Description string }
 	Footer   struct{ Tagline, License, Contact, Product, Docs, Made, Windows string }
 	Download struct {
@@ -65,6 +65,21 @@ type Content struct {
 	Privacy struct {
 		Title, Updated string
 		Sections       []Feature
+	}
+	// Play — страница для игрока: что такое AFK4.NET для гостя клуба и как сесть за ПК.
+	Play struct {
+		Title, Lead string
+		Points      []Feature
+		AppTitle    string
+		AppBody     string
+		AppSoon     string
+		ForClubs    string
+	}
+	// Scan — что видит человек, который отсканировал QR с экрана ПК камерой телефона без приложения.
+	Scan struct {
+		Title, Lead string
+		Steps       []string
+		More        string
 	}
 	Home Home
 }
@@ -148,7 +163,7 @@ type Home struct {
 
 type Links struct {
 	Links struct {
-		Repo, Releases, Members, Owner, Demo, Signpath, SignpathFoundation, Email string
+		Repo, Releases, Members, Owner, Demo, Signpath, SignpathFoundation, Email, Panel, App string
 	}
 	Contacts struct {
 		Telegram, TelegramHandle, Phone, PhoneShown string
@@ -307,6 +322,8 @@ func build(root, dist string) {
 				view.Title, view.Desc = c.Signing.Title+" · AFK4.NET", c.Meta.Description
 			case "privacy":
 				view.Title, view.Desc = c.Privacy.Title+" · AFK4.NET", c.Meta.Description
+			case "play":
+				view.Title, view.Desc = c.Play.Title, c.Play.Lead
 			}
 			for _, other := range langs {
 				oc := contents[other]
@@ -319,6 +336,8 @@ func build(root, dist string) {
 			must(file.Close())
 		}
 	}
+
+	buildScan(dist, links, contents)
 
 	copyEmbedded("static", dist)
 	// Токены и логотип берём из канона продукта, а не копируем руками: сайт идёт за ними.
@@ -333,6 +352,9 @@ func build(root, dist string) {
 	headers := "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n" +
 		"  Content-Security-Policy: default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src " + connect + "; form-action 'self'; base-uri 'self'; frame-ancestors 'none'\n"
 	must(os.WriteFile(filepath.Join(dist, "_headers"), []byte(headers), 0o644))
+	// QR на экране ПК ведёт на afk4.net/s/<код>. Приложение перехватывает ссылку само; у кого его
+	// нет, тот попадает на одну страницу с подсказкой, как сесть (код в адресе ей не нужен).
+	must(os.WriteFile(filepath.Join(dist, "_redirects"), []byte("/s/* /s/index.html 200\n"), 0o644))
 	fmt.Printf("site built: %d languages × %d pages → %s\n", len(langs), len(pages), dist)
 }
 
@@ -374,4 +396,39 @@ func cicon(i int) template.HTML {
 		return ""
 	}
 	return template.HTML(`<svg class="gicon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">` + changeIcons[i] + `</svg>`)
+}
+
+// ScanView — страница /s/: три языка на одной странице, потому что язык человека с телефоном
+// в руке неизвестен, а ссылка в QR одна.
+type ScanView struct {
+	Blocks []ScanBlock
+	L      Links
+	Year   int
+}
+
+type ScanBlock struct {
+	Lang, HTMLLang, LangName string
+	S                        struct {
+		Title, Lead string
+		Steps       []string
+		More        string
+	}
+	PlayHref string
+}
+
+func buildScan(dist string, links Links, contents map[string]*Content) {
+	view := ScanView{L: links, Year: time.Now().Year()}
+	for _, lang := range []string{"tg", "ru", "en"} {
+		c := contents[lang]
+		block := ScanBlock{Lang: lang, HTMLLang: c.HTMLLang, LangName: c.LangName, PlayHref: href(lang, "play")}
+		block.S.Title, block.S.Lead, block.S.Steps, block.S.More = c.Scan.Title, c.Scan.Lead, c.Scan.Steps, c.Scan.More
+		view.Blocks = append(view.Blocks, block)
+	}
+	t := template.Must(template.New("scan").ParseFS(assets, "templates/scan.gohtml"))
+	dir := filepath.Join(dist, "s")
+	must(os.MkdirAll(dir, 0o755))
+	file, err := os.Create(filepath.Join(dir, "index.html"))
+	must(err)
+	must(t.ExecuteTemplate(file, "scan", view))
+	must(file.Close())
 }

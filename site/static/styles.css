@@ -582,3 +582,27 @@ html.lite .ask[open] { animation: none; }
 /* Подвал: «Оставить заявку» стоит в ряду текстовых ссылок колонки, а не кнопкой */
 .foot-ask { align-self: flex-start; margin: 0; padding: 5px 0; border: 0; border-radius: 4px; background: none; font: inherit; font-size: inherit; font-weight: 400; color: var(--ink-3); text-align: left; cursor: pointer; }
 .foot-ask:hover { color: var(--ink); background: none; border-color: transparent; }
+
+/* /s/: страница после скана QR с экрана ПК без приложения. Три языка подряд, без скриптов. */
+.scan {
+  padding-block: var(--space-6);
+}
+
+.scan-block {
+  padding-block: var(--space-5);
+  border-top: 1px solid var(--border-default);
+}
+
+.scan-lang {
+  margin: 0;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: var(--text-xs);
+}
+
+.scan-steps {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: 1.2em;
+}

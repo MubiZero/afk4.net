@@ -7,7 +7,8 @@
     "demo": "https://demo.afk4.net",
     "signpath": "https://signpath.io",
     "signpathFoundation": "https://signpath.org",
-    "email": "mailto:hello@afk4.net"
+    "email": "mailto:hello@afk4.net",
+    "panel": "https://panel.afk4.net"
   },
   "contacts": {
     "telegram": "https://t.me/MubiDev",
