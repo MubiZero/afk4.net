@@ -193,7 +193,7 @@ public sealed class GameLibraryEndpointTests
         await using var fixture = DevicePlayerFixture.Create();
         await fixture.SeedAsync();
         using var platform = fixture.Factory.CreateClient();
-        await PlatformAdminTestHelper.AuthorizeAsAsync(fixture.Factory, platform, roles: [PlatformAdminRoleNames.PlatformAdmin]);
+        await PlatformAdminTestHelper.AuthorizeAsAsync(fixture.Factory, platform, roles: [PlatformAdminRoleNames.PlatformAdmin], clock: fixture.Clock);
         var valorant = await CreateCatalogAsync(platform,
             new UpsertCatalogGameRequest("Valorant", null, "Шутер", 16, GameLaunchKindNames.Riot, "valorant", null, true, HasAntiCheat: true));
         Assert.True(valorant.HasAntiCheat);
