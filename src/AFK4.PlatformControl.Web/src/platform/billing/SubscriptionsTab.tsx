@@ -1,4 +1,5 @@
 import { formatMinorUnits } from '@afk4/i18n';
+import { PLAN_LABEL } from '@/platform/organizations/organizationsModel';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -70,7 +71,7 @@ export function SubscriptionsTab({ client }: { client: SubscriptionsApi }) {
             {rows.map(subscription => (
               <TableRow key={subscription.organizationSubscriptionId}>
                 <TableCell>{subscription.organizationName}</TableCell>
-                <TableCell>{subscription.planCode}</TableCell>
+                <TableCell title={subscription.planCode}>{PLAN_LABEL[subscription.planCode] !== undefined ? t(PLAN_LABEL[subscription.planCode]) : subscription.planCode}</TableCell>
                 <TableCell>
                   <Badge variant={SUBSCRIPTION_STATUS_VARIANT[subscription.status] ?? 'outline'}>
                     {SUBSCRIPTION_STATUS_LABEL[subscription.status] !== undefined ? t(SUBSCRIPTION_STATUS_LABEL[subscription.status]) : subscription.status}
