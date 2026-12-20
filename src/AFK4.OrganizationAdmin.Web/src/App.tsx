@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { PanelI18nProvider } from './PanelI18nProvider';
 import { projectOperatorError } from './apiErrors';
@@ -49,6 +49,8 @@ import { useOperatorConnection } from './useOperatorConnection';
 import { usePostAuthShiftGate } from './usePostAuthShiftGate';
 import { setNavigationGuard, subscribeNavigation } from './navigationIntent';
 import { allowedManagementDestinations } from './management/managementNav';
+import { allowedNetworkDestinations } from './network/networkNav';
+import { allowedReportsDestinations } from './reports/reportsNav';
 import { useFloorMap } from './useFloorMap';
 import { floorActionsEnabled } from './floorMapState';
 import { OfflineDeskProvider, useOfflineDesk, withOfflineSessions } from './offline/useOfflineDesk';
@@ -324,10 +326,30 @@ function AppInner() {
     // недоступного воркспейса, а не оставить на разделе, к которому больше нет доступа.
   }, [authStatus, authSession, workspace, activeBranchId, isWorkspaceOpen]);
 
+  // Владелец и управляющий начинают с «Сегодня» (дела дня и запуск клуба), а не с карты: за
+  // стойкой они не стоят. Администратор, как и раньше, сразу на карте. Один раз на вход
+  // сотрудника: потом человек ходит сам, и обновление сессии его не дёргает.
+  const landedForRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (authStatus !== 'signed-in' || authSession === null) {
+      landedForRef.current = null;
+      return;
+    }
+    if (landedForRef.current === authSession.staffUserId) return;
+    landedForRef.current = authSession.staffUserId;
+    const runsTheClub = (authSession.roleNames ?? []).some((role) => role === 'organization_owner' || role === 'branch_manager');
+    if (runsTheClub && isWorkspaceOpen('dashboard')) {
+      setWorkspace('dashboard');
+    }
+  }, [authStatus, authSession, isWorkspaceOpen]);
+
   useEffect(() => setNavigationGuard((intent) => {
     if (!isWorkspaceOpen(intent.workspace)) return false;
-    if (intent.workspace !== 'management' || intent.destination === undefined) return true;
-    return allowedManagementDestinations(authSession).some((item) => item.id === intent.destination);
+    if (intent.destination === undefined) return true;
+    if (intent.workspace === 'management') return allowedManagementDestinations(authSession).some((item) => item.id === intent.destination);
+    if (intent.workspace === 'network') return allowedNetworkDestinations(authSession).some((item) => item.id === intent.destination);
+    if (intent.workspace === 'dashboard') return allowedReportsDestinations(authSession).some((item) => item.id === intent.destination);
+    return true;
   }), [isWorkspaceOpen, authSession]);
 
   // Переход из пустого экрана, «Сегодня» или списка запуска: раздел переключаем здесь, подраздел

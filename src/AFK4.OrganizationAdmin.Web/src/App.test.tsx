@@ -1090,7 +1090,10 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
     gotoWorkspace('Сводка');
     // Раздел подгружается отдельным чанком: первый кадр — заглушка, поэтому ждём.
-    expect(await screen.findByRole('tab', { name: 'Сводка' })).toHaveAttribute('aria-selected', 'true');
+    // Отчёты открываются на «Сегодня»; сводка за период — следующая вкладка.
+    expect(await screen.findByRole('tab', { name: 'Сегодня' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Сводка' }));
+    expect(screen.getByRole('tab', { name: 'Сводка' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Смены и касса' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Выручка' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Применить' })).toBeInTheDocument();

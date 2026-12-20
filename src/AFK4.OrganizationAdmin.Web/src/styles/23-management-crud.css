@@ -216,3 +216,110 @@
   margin: 0;
   color: var(--text-secondary);
 }
+
+/* «Сегодня»: список запуска клуба и плитки дня. Плитка — кнопка: каждая цифра ведёт к делу. */
+.today {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.today-date {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.today-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-3);
+}
+
+.today-tile {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) ease, transform var(--duration-fast) ease;
+}
+
+.today-tile:hover,
+.today-tile:focus-visible {
+  border-color: var(--border-accent);
+}
+
+.today-tile span {
+  color: var(--text-secondary);
+}
+
+.today-tile strong {
+  font-size: var(--text-lg);
+}
+
+.today-tile--warn strong {
+  color: var(--warning-text);
+}
+
+.today-launch {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+}
+
+.today-launch header h2,
+.today-launch header p {
+  margin: 0;
+}
+
+.today-launch header p {
+  color: var(--text-secondary);
+}
+
+.today-launch ol {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.today-launch-step {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.today-launch-step div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.today-launch-step span,
+.today-launch-step small {
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.today-launch-step.done {
+  color: var(--text-secondary);
+}
+
+.today-launch-step.done svg {
+  color: var(--success-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .today-tile {
+    transition: none;
+  }
+}

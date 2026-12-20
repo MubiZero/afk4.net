@@ -9,6 +9,7 @@ import { RevenueReport } from './RevenueReport';
 import { ShiftCashReport } from './ShiftCashReport';
 import { ReportSchedules } from './ReportSchedules';
 import { SummaryReport } from './SummaryReport';
+import { TodayReport } from './TodayReport';
 import { GameplayTimeReport } from './GameplayTimeReport';
 import { OperatorActionsReport } from './OperatorActionsReport';
 import { allowedReportsDestinations, type ReportsDestinationId } from './reportsNav';
@@ -21,7 +22,7 @@ export function ReportsWorkspace({ backend, currencyCode, onNavigate }: {
 }): JSX.Element {
   const { t } = useI18n();
   const destinations = allowedReportsDestinations(backend?.session ?? null);
-  const [active, setActive] = useState<ReportsDestinationId>(() => (takeDestination('dashboard') as ReportsDestinationId | null) ?? 'summary');
+  const [active, setActive] = useState<ReportsDestinationId>(() => (takeDestination('dashboard') as ReportsDestinationId | null) ?? 'today');
   const openRequested = useCallback((destination: string) => setActive(destination as ReportsDestinationId), []);
   useDestinationIntent('dashboard', openRequested);
 
@@ -35,7 +36,9 @@ export function ReportsWorkspace({ backend, currencyCode, onNavigate }: {
   }
 
   const current = destinations.some((destination) => destination.id === active) ? active : destinations[0].id;
-  const panel = current === 'summary'
+  const panel = current === 'today'
+    ? <TodayReport backend={backend} />
+    : current === 'summary'
     ? <SummaryReport backend={backend} onNavigate={onNavigate} />
     : current === 'shiftsCash'
       ? <ShiftCashReport backend={backend} currencyCode={currencyCode} />
