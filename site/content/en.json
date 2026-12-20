@@ -482,5 +482,66 @@
       "First time in the club: go to the desk and they will seat you."
     ],
     "more": "More for players"
+  },
+  "club": {
+    "title": "A gaming club on AFK4.NET",
+    "description": "Address, opening hours, prices and reviews of a gaming club on AFK4.NET.",
+    "pageTitle": "{name} · AFK4.NET",
+    "pageDescription": "{name}: address, opening hours, prices and player reviews.",
+    "loading": "Loading the club.",
+    "noScript": "The club details load with a script. Turn on JavaScript or open the club in the AFK4.NET app.",
+    "notFoundTitle": "Club not found",
+    "notFoundBody": "Check the address. The club may have changed it or no longer works with AFK4.NET.",
+    "errorTitle": "Cannot reach AFK4.NET",
+    "errorBody": "The club did not load. Check your internet and try again.",
+    "retry": "Try again",
+    "home": "AFK4.NET home page",
+    "halls": "Branches",
+    "noHalls": "The club has not said where it is",
+    "hours": "Opening hours",
+    "hoursUnknown": "The club has not set opening hours",
+    "dayOff": "closed",
+    "allDay": "Around the clock",
+    "everyDay": "Every day",
+    "weekdays": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+    ],
+    "zones": "Zones",
+    "seats": {
+      "one": "{count} seat",
+      "other": "{count} seats"
+    },
+    "prices": "Prices",
+    "pricesUnknown": "The club has not set prices",
+    "tariffs": "Rates",
+    "packages": "Hour packages",
+    "perHour": "{price} per hour",
+    "bonus": "+{bonus} free",
+    "expiresIn": {
+      "one": "{count} day to use it",
+      "other": "{count} days to use it"
+    },
+    "hoursShort": "{hours} h",
+    "minutesShort": "{minutes} min",
+    "photoAlt": "Photo: {name}",
+    "reviews": "Player reviews",
+    "reviewsEmpty": "No reviews yet.",
+    "reviewsError": "Could not load the reviews",
+    "reviewHidden": "The club hid the text of this review. The rating stays.",
+    "rating": "Rating {rating} of 5",
+    "reviewCount": {
+      "one": "{count} review",
+      "other": "{count} reviews"
+    },
+    "noRating": "No ratings yet",
+    "clubReply": "Reply from the club",
+    "appButton": "Download the AFK4.NET app",
+    "back": "AFK4.NET website"
   }
 }

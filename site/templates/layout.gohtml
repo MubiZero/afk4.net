@@ -1,5 +1,5 @@
 {{define "layout"}}<!doctype html>
-<html lang="{{.C.HTMLLang}}" data-theme="dark">
+<html lang="{{.C.HTMLLang}}" data-theme="dark"{{if eq .Page "clubs"}} data-tail="{{href .Lang "clubs"}}"{{end}}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">

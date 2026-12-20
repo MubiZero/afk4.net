@@ -482,5 +482,72 @@
       "Первый раз в клубе: подойдите к стойке, вас посадят."
     ],
     "more": "Подробнее для игроков"
+  },
+  "club": {
+    "title": "Игровой клуб на AFK4.NET",
+    "description": "Адрес, часы работы, цены и отзывы игрового клуба на AFK4.NET.",
+    "pageTitle": "{name} · AFK4.NET",
+    "pageDescription": "{name}: адрес, часы работы, цены и отзывы игроков.",
+    "loading": "Загружаем клуб.",
+    "noScript": "Данные клуба загружаются скриптом. Включите JavaScript или откройте клуб в приложении AFK4.NET.",
+    "notFoundTitle": "Клуб не найден",
+    "notFoundBody": "Проверьте адрес. Возможно, клуб его сменил или больше не работает с AFK4.NET.",
+    "errorTitle": "Нет связи с AFK4.NET",
+    "errorBody": "Не удалось загрузить клуб. Проверьте интернет и попробуйте ещё раз.",
+    "retry": "Попробовать снова",
+    "home": "На главную AFK4.NET",
+    "halls": "Филиалы",
+    "noHalls": "Клуб не указал, где он находится",
+    "hours": "Часы работы",
+    "hoursUnknown": "Часы работы клуб не указал",
+    "dayOff": "выходной",
+    "allDay": "Круглосуточно",
+    "everyDay": "Каждый день",
+    "weekdays": [
+      "Пн",
+      "Вт",
+      "Ср",
+      "Чт",
+      "Пт",
+      "Сб",
+      "Вс"
+    ],
+    "zones": "Зоны",
+    "seats": {
+      "one": "{count} место",
+      "few": "{count} места",
+      "many": "{count} мест",
+      "other": "{count} места"
+    },
+    "prices": "Цены",
+    "pricesUnknown": "Цены клуб не указал",
+    "tariffs": "Тарифы",
+    "packages": "Пакеты часов",
+    "perHour": "{price} в час",
+    "bonus": "+{bonus} в подарок",
+    "expiresIn": {
+      "one": "действует {count} день",
+      "few": "действует {count} дня",
+      "many": "действует {count} дней",
+      "other": "действует {count} дня"
+    },
+    "hoursShort": "{hours} ч",
+    "minutesShort": "{minutes} мин",
+    "photoAlt": "Фото: {name}",
+    "reviews": "Отзывы игроков",
+    "reviewsEmpty": "Отзывов пока нет.",
+    "reviewsError": "Не удалось загрузить отзывы",
+    "reviewHidden": "Клуб скрыл текст отзыва, оценка осталась.",
+    "rating": "Оценка {rating} из 5",
+    "reviewCount": {
+      "one": "{count} отзыв",
+      "few": "{count} отзыва",
+      "many": "{count} отзывов",
+      "other": "{count} отзыва"
+    },
+    "noRating": "Оценок пока нет",
+    "clubReply": "Ответ клуба",
+    "appButton": "Скачать приложение AFK4.NET",
+    "back": "Сайт AFK4.NET"
   }
 }
