@@ -14,8 +14,27 @@ const TAB_SECTION: Record<string, string> = {
   'Настройки': 'Управление', 'Платежи и лояльность': 'Управление', 'Новости': 'Управление', 'Логи': 'Управление'
 };
 
+// Касса: три дела наверху и вторая строка внутри. Старое имя вкладки → [дело, подпись второй строки].
+const CASH_PATH: Record<string, [string, string]> = {
+  'Продажи': ['Продажа', 'Товары'], 'Пополнения': ['Продажа', 'Пополнения'],
+  'Смена': ['Смена', 'Итоги смены'], 'Кассовые операции': ['Смена', 'Движение наличных'],
+  'Чеки': ['Чеки', 'Все чеки'], 'Согласования': ['Чеки', 'Согласования']
+};
+
 function gotoWorkspace(label: string) {
   const rail = within(screen.getByRole('navigation', { name: 'Рабочие места' }));
+  const cash = CASH_PATH[label];
+  if (cash) {
+    fireEvent.click(rail.getByTitle('Касса'));
+    const top = screen.queryByRole('tablist', { name: 'Касса' });
+    if (top) {
+      const groupTab = within(top).queryByRole('tab', { name: cash[0] });
+      if (groupTab) fireEvent.click(groupTab);
+    }
+    const sub = screen.queryByRole('tablist', { name: cash[0] });
+    if (sub) fireEvent.click(within(sub).getByRole('tab', { name: cash[1] }));
+    return;
+  }
   const section = TAB_SECTION[label];
   if (!section) {
     fireEvent.click(rail.getByTitle(label));
@@ -1982,9 +2001,9 @@ describe('App', () => {
     // Без прав на чеки и согласования раздел «Касса» открывается, но этих вкладок в нём нет.
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Рабочие места' })).getByTitle('Касса'));
     const strip = screen.getByRole('tablist', { name: 'Касса' });
-    expect(within(strip).getByRole('tab', { name: 'Продажи' })).toBeInTheDocument();
+    expect(within(strip).getByRole('tab', { name: 'Продажа' })).toBeInTheDocument();
     expect(within(strip).queryByRole('tab', { name: 'Чеки' })).toBeNull();
-    expect(within(strip).queryByRole('tab', { name: 'Согласования' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Согласования' })).toBeNull();
   });
 
   // Одна доступная вкладка — полоски вкладок нет, касса сразу открыта на чеках.
@@ -2004,7 +2023,7 @@ describe('App', () => {
     await screen.findByRole('heading', { name: 'Карта зала' });
 
     gotoWorkspace('Кассовые операции');
-    expect(await screen.findByRole('tab', { name: 'Кассовые операции' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('tab', { name: 'Движение наличных' })).toHaveAttribute('aria-selected', 'true');
     gotoWorkspace('Согласования');
     expect(await screen.findByText('Клиент отменил заказ')).toBeInTheDocument();
   });

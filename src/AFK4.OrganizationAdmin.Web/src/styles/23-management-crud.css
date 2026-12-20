@@ -323,3 +323,9 @@
     transition: none;
   }
 }
+
+/* Вторая строка вкладок Кассы: тише первой, прямо над содержимым. */
+.cash-subtabs {
+  padding-inline: var(--space-4);
+  font-size: var(--text-sm);
+}
