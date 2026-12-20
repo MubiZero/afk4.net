@@ -641,4 +641,65 @@ public sealed class OrganizationDirectoryEndpointTests
         Assert.NotNull(body);
         Assert.Single(body!);
     }
+
+    /// Страница клуба на сайте (afk4.net/clubs/<адрес>) ищет ровно один клуб: подстрока «cyber»
+    /// нашла бы и «cyberx», а при полусотне совпадений нужный мог бы не попасть в ответ.
+    [Fact]
+    public async Task GetDirectory_SlugFindsExactlyThatClub()
+    {
+        await using var factory = new PlatformApiFactory();
+        await SeedOrgAsync(factory, "cyber", "Cyber");
+        await SeedOrgAsync(factory, "cyberx", "CyberX");
+        await SeedOrgAsync(factory, "frozen", "Frozen Club", status: "suspended");
+        using var client = factory.CreateClient();
+
+        var exact = await client.GetFromJsonAsync<OrganizationDirectoryEntryDto[]>(
+            "/api/public/organizations?slug=Cyber");
+        var unknown = await client.GetFromJsonAsync<OrganizationDirectoryEntryDto[]>(
+            "/api/public/organizations?slug=cybe");
+        var suspended = await client.GetFromJsonAsync<OrganizationDirectoryEntryDto[]>(
+            "/api/public/organizations?slug=frozen");
+
+        Assert.Equal("cyber", Assert.Single(exact!).Slug);
+        Assert.Empty(unknown!);
+        Assert.Empty(suspended!);
+    }
+
+    /// Каталог и отзывы читает из браузера страница клуба на сайте: адреса сайта пускаются,
+    /// чужие нет, и cookie к этим ручкам не прикладываются.
+    [Theory]
+    [InlineData("https://afk4.net", true)]
+    [InlineData("https://www.afk4.net", true)]
+    [InlineData("https://evil.example", false)]
+    public async Task OnlyTheSiteMayReadTheClubPageFromABrowser(string origin, bool allowed)
+    {
+        await using var factory = new PlatformApiFactory();
+        await SeedOrgAsync(factory, "cyberx", "CyberX");
+        Guid organizationId;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            organizationId = scope.ServiceProvider.GetRequiredService<PlatformDbContext>()
+                .Organizations.Single(o => o.Slug == "cyberx").OrganizationId;
+        }
+
+        using var client = factory.CreateClient();
+
+        foreach (var route in new[]
+        {
+            "/api/public/organizations?slug=cyberx",
+            $"/api/public/organizations/{organizationId}/reviews"
+        })
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, route);
+            request.Headers.Add("Origin", origin);
+
+            using var response = await client.SendAsync(request);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(
+                allowed,
+                response.Headers.TryGetValues("Access-Control-Allow-Origin", out var values) && values.Contains(origin));
+            Assert.False(response.Headers.Contains("Access-Control-Allow-Credentials"));
+        }
+    }
 }

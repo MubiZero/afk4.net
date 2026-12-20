@@ -27,6 +27,12 @@ public sealed class PublicClubDirectoryOptions
 /// </summary>
 public static class PublicClubDirectory
 {
+    /// <summary>
+    /// CORS для страницы клуба на публичном сайте: только его адреса, только GET, без cookie.
+    /// Ставится на каталог и на отзывы клуба, больше никуда.
+    /// </summary>
+    public const string SiteReadCorsPolicyName = "public-site-read";
+
     private const int MaxResults = 50;
 
     // Тарифов и пакетов у филиала обычно единицы; потолок только не даёт одному клубу
@@ -40,14 +46,18 @@ public static class PublicClubDirectory
         PublicClubDirectoryOptions options,
         string? query,
         DateTimeOffset now,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? slug = null)
     {
         var trimmed = query?.Trim();
+        // Адрес клуба — точное совпадение: страница afk4.net/clubs/<адрес> ищет один клуб, и поиск
+        // по подстроке мог бы не донести его до верха списка из полусотни.
+        var exactSlug = slug?.Trim().ToLowerInvariant();
         // Поиск не кэшируется: строк поиска бесконечно много, и память сервера раздувалась бы от
-        // случайных запросов. Горячий путь — общий список, его и держим.
-        if (!string.IsNullOrEmpty(trimmed) || options.ListCacheDuration <= TimeSpan.Zero)
+        // случайных запросов. Горячий путь — общий список, его и держим. Адрес клуба — тот же поиск.
+        if (!string.IsNullOrEmpty(trimmed) || !string.IsNullOrEmpty(exactSlug) || options.ListCacheDuration <= TimeSpan.Zero)
         {
-            return await BuildAsync(dbContext, trimmed, now, cancellationToken);
+            return await BuildAsync(dbContext, trimmed, exactSlug, now, cancellationToken);
         }
 
         if (cache.TryGetValue(ListCacheKey, out IReadOnlyList<OrganizationDirectoryEntryDto>? cached) && cached is not null)
@@ -55,7 +65,7 @@ public static class PublicClubDirectory
             return cached;
         }
 
-        var built = await BuildAsync(dbContext, null, now, cancellationToken);
+        var built = await BuildAsync(dbContext, null, null, now, cancellationToken);
         cache.Set(ListCacheKey, built, options.ListCacheDuration);
         return built;
     }
@@ -63,12 +73,18 @@ public static class PublicClubDirectory
     private static async Task<IReadOnlyList<OrganizationDirectoryEntryDto>> BuildAsync(
         PlatformDbContext dbContext,
         string? query,
+        string? slug,
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
         var organizations = dbContext.Organizations
             .AsNoTracking()
             .Where(o => o.Status == OrganizationStatusNames.Active);
+
+        if (!string.IsNullOrEmpty(slug))
+        {
+            organizations = organizations.Where(o => o.Slug == slug);
+        }
 
         if (!string.IsNullOrEmpty(query))
         {

@@ -216,16 +216,19 @@ internal static class AuthEndpoints
         // Каталог клубов для мобильного приложения: у него нет поддомена, из которого веб-сборка
         // берёт организацию, а вход без неё невозможен (игрок опознаётся парой организация+телефон).
         // Отдаём витрину и только её: статус, подписка, долги и лимиты сюда не попадают.
+        // slug — точный адрес клуба для страницы afk4.net/clubs/<адрес>; сайт читает ручку из браузера.
         app.MapGet("/api/public/organizations", async (
             string? query,
+            string? slug,
             PlatformDbContext dbContext,
             IMemoryCache cache,
             IOptions<PublicClubDirectoryOptions> directoryOptions,
             TimeProvider timeProvider,
             CancellationToken cancellationToken) =>
             Results.Ok(await PublicClubDirectory.GetAsync(
-                dbContext, cache, directoryOptions.Value, query, timeProvider.GetUtcNow(), cancellationToken)))
-            .RequireRateLimiting("player-session");
+                dbContext, cache, directoryOptions.Value, query, timeProvider.GetUtcNow(), cancellationToken, slug)))
+            .RequireRateLimiting("player-session")
+            .RequireCors(PublicClubDirectory.SiteReadCorsPolicyName);
 
         organizations.MapPost("auth/staff/sign-in-by-phone", async (
             Guid organizationId,
