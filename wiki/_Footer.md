@@ -1,0 +1,1 @@
+[afk4.net](https://afk4.net) · [Code signing policy](https://afk4.net/en/code-signing.html) · [Privacy](https://afk4.net/en/privacy.html) · [AGPL-3.0-or-later](https://github.com/MubiZero/afk4.net/blob/main/LICENSE)
