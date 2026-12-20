@@ -55,8 +55,8 @@ describe('Сеть → Реклама', () => {
   it('на тарифе без рекламы говорит, почему её нет', async () => {
     show({ adsEnabled: false, from: '2026-08-28', to: '2026-09-26', ads: [] });
 
-    expect(await screen.findByText('На вашем тарифе рекламы платформы нет')).toBeInTheDocument();
-    expect(screen.getByText('Реклама идёт только на бесплатном тарифе.')).toBeInTheDocument();
+    expect(await screen.findByText('На вашем плане рекламы платформы нет')).toBeInTheDocument();
+    expect(screen.getByText('Реклама идёт только на бесплатном плане.')).toBeInTheDocument();
   });
 
   it('на бесплатном тарифе без кампаний — спокойное «пока нет»', async () => {

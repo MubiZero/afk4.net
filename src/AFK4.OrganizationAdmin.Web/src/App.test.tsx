@@ -114,7 +114,7 @@ describe('App', () => {
     // Панель выбранного места — одна главная кнопка по его положению, команды ПК — в «Ещё»,
     // статус ПК — строкой внизу (дизайн-проход 29.09).
     expect(screen.getByRole('button', { name: 'Ещё действия' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Завершить и/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Завершить (и|сессию)/ })).toBeInTheDocument();
     expect(screen.getByText(/^(за|раз)блокирован$/)).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: /15 мин/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Свернуть' })).toBeInTheDocument();
@@ -247,7 +247,7 @@ describe('App', () => {
     // Money surfaces (the checkout breakdown) render amounts in the configured host currency.
     expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
     expect(await screen.findByTitle(/Сервер на связи/)).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole('button', { name: /Завершить и/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Завершить (и|сессию)/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Завершить и принять оплату' });
     await within(dialog).findByText('К оплате');
     expect(within(dialog).getAllByText(/\$/).length).toBeGreaterThan(0);
@@ -638,7 +638,7 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
     expect(await screen.findByTitle(/Сервер на связи/)).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole('button', { name: /Завершить и/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Завершить (и|сессию)/ }));
 
     // Finish opens the checkout modal; with nothing owed (zero-bill quote) the primary action
     // just ends the session through /end without recording a payment.
@@ -700,7 +700,7 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
     expect(await screen.findByTitle(/Сервер на связи/)).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole('button', { name: /Завершить и/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Завершить (и|сессию)/ }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Завершить и принять оплату' });
     await within(dialog).findByText('К оплате');
@@ -761,7 +761,7 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
     await waitFor(() => expect(realtimeMock.clients).toHaveLength(1));
-    fireEvent.click(await screen.findByRole('button', { name: /Завершить и/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Завершить (и|сессию)/ }));
     const realtimeFinishDialog = await screen.findByRole('dialog', { name: 'Завершить и принять оплату' });
     fireEvent.click(await within(realtimeFinishDialog).findByRole('button', { name: 'Завершить' }));
     await waitFor(() => expect(floorMapRequestCount).toBeGreaterThanOrEqual(2));
@@ -779,7 +779,7 @@ describe('App', () => {
 
     await waitFor(() => expect(floorMapRequestCount).toBeGreaterThanOrEqual(3));
     expect(await screen.findByRole('button', { name: /Посадить гостя/ })).toBeEnabled();
-    expect(screen.queryByRole('button', { name: /Завершить и/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Завершить (и|сессию)/ })).not.toBeInTheDocument();
   });
 
   it('reconciles the floor map and dashboard when a session-lifecycle event arrives over realtime', async () => {
@@ -994,7 +994,7 @@ describe('App', () => {
     const startDialog = await screen.findByRole('dialog', { name: 'Новая сессия' });
     // Клиент клуба → списание по умолчанию «Баланс» (prepaid_wallet).
     fireEvent.click(within(startDialog).getByRole('tab', { name: 'Клиент клуба' }));
-    fireEvent.change(screen.getByLabelText('Игрок для биллинга'), { target: { value: 'Madina' } });
+    fireEvent.change(screen.getByLabelText('Кто платит'), { target: { value: 'Madina' } });
     fireEvent.click(await within(startDialog).findByRole('option', { name: /Madina S\./ }));
     // Биллинг готов → окно показывает превью «Запустим …».
     expect(await screen.findByText('Запустим')).toBeInTheDocument();
@@ -1035,7 +1035,7 @@ describe('App', () => {
     expect(screen.queryByTitle('Касса')).not.toBeInTheDocument();
     expect(screen.queryByTitle('Брони')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /15 мин/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Завершить и/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Завершить (и|сессию)/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ещё действия' })).not.toBeInTheDocument();
   });
 

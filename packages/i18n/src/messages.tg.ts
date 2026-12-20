@@ -1098,7 +1098,7 @@ export const tg = {
   "op.cash.report.zTitle": "Ҳисоботи Z",
   "op.cash.sales.segOrders": "Фармоишҳо",
   "op.cash.sales.tab": "Фурӯш",
-  "op.cash.shift.cashier": "Кассир",
+  "op.cash.shift.cashier": "Навбатро кушод",
   "op.cash.shift.counted": "Ҳисобшуда",
   "op.cash.shift.empty": "Навбати кушода нест",
   "op.cash.shift.expected": "Интизор",

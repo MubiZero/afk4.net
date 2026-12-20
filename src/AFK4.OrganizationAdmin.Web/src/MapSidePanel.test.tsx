@@ -182,7 +182,7 @@ describe('MapSidePanel diagnostics (A3)', () => {
 
   it('shows the real running total for an open tab in the host currency', () => {
     const { getByText } = renderPanel(seat({ remaining: '≈ 54 c.', remainingSeconds: null, accruedCostMinorUnits: 5400 }));
-    getByText('Набежало');
+    getByText('Начислено');
   });
 
   it('offers no PC line for a seat without a device', () => {
@@ -266,10 +266,10 @@ describe('MapSidePanel new session client picker', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Посадить гостя' }));
       const dialog = screen.getByRole('dialog', { name: 'Новая сессия' });
       fireEvent.click(within(dialog).getByRole('tab', { name: 'Клиент клуба' }));
-      fireEvent.change(within(dialog).getByRole('combobox', { name: 'Игрок для биллинга' }), { target: { value: 'Ма' } });
+      fireEvent.change(within(dialog).getByRole('combobox', { name: 'Кто платит' }), { target: { value: 'Ма' } });
       fireEvent.click(await within(dialog).findByRole('option', { name: /\u041c\u0430\u0434\u0438\u043d\u0430 \u0421\./ }));
 
-      expect(within(dialog).getByRole('combobox', { name: 'Игрок для биллинга' })).toHaveValue('Мадина С.');
+      expect(within(dialog).getByRole('combobox', { name: 'Кто платит' })).toHaveValue('Мадина С.');
       expect(within(dialog).getByText('Клиент клуба', { selector: '.booking-client-badge' })).toBeInTheDocument();
       expect(await within(dialog).findByText(/450.*хватит/)).toBeInTheDocument();
 
@@ -278,7 +278,7 @@ describe('MapSidePanel new session client picker', () => {
 
       fireEvent.click(within(dialog).getByRole('tab', { name: 'Гость' }));
       fireEvent.click(within(dialog).getByRole('tab', { name: 'Клиент клуба' }));
-      expect(within(dialog).getByRole('combobox', { name: 'Игрок для биллинга' })).toHaveValue('');
+      expect(within(dialog).getByRole('combobox', { name: 'Кто платит' })).toHaveValue('');
       expect(within(dialog).queryByText('Клиент клуба', { selector: '.booking-client-badge' })).toBeNull();
     } finally {
       globalThis.fetch = originalFetch;
@@ -302,7 +302,7 @@ describe('MapSidePanel new session client picker', () => {
 
     try {
       const dialog = openClientStartDialog();
-      const input = within(dialog).getByRole('combobox', { name: 'Игрок для биллинга' });
+      const input = within(dialog).getByRole('combobox', { name: 'Кто платит' });
       fireEvent.change(input, { target: { value: 'Al' } });
       await waitFor(() => expect(fetchMock.mock.calls.some(([request]) => new URL(String(request)).searchParams.get('query') === 'Al')).toBe(true));
       fireEvent.change(input, { target: { value: 'Bo' } });
@@ -338,7 +338,7 @@ describe('MapSidePanel new session client picker', () => {
 
     try {
       const dialog = openClientStartDialog(onSeatAction);
-      const input = within(dialog).getByRole('combobox', { name: 'Игрок для биллинга' });
+      const input = within(dialog).getByRole('combobox', { name: 'Кто платит' });
       fireEvent.change(input, { target: { value: 'Al' } });
       fireEvent.click(await within(dialog).findByRole('option', { name: /Alice A\./ }));
       fireEvent.click(within(dialog).getByRole('tab', { name: 'Пакет' }));
@@ -379,7 +379,7 @@ describe('MapSidePanel new session client picker', () => {
 
     try {
       const dialog = openClientStartDialog();
-      const input = within(dialog).getByRole('combobox', { name: 'Игрок для биллинга' });
+      const input = within(dialog).getByRole('combobox', { name: 'Кто платит' });
       fireEvent.change(input, { target: { value: 'Ma' } });
 
       expect(await within(dialog).findByRole('alert')).toHaveTextContent('Сервер вернул ошибку. Повторите позже.');
@@ -452,7 +452,7 @@ describe('MapSidePanel: одна главная кнопка по положен
   it('идёт сессия — «Завершить и рассчитать», рядом +15 · +30 · Перенести…', () => {
     const target = free({ id: 'seat-2', name: 'PC-08' });
     renderWith(seat({ remainingSeconds: 1800 }), { seats: [seat({ remainingSeconds: 1800 }), target] });
-    expect(primaryButton()?.textContent).toBe('Завершить и рассчитать');
+    expect(primaryButton()?.textContent).toBe('Завершить сессию');
     const secondary = [...document.querySelectorAll('.ui-inspector-secondary .ui-btn')].map((button) => button.textContent);
     expect(secondary).toEqual(['15 мин', '30 мин', 'Перенести…']);
   });
@@ -523,7 +523,7 @@ describe('MapSidePanel: одна главная кнопка по положен
 
   it('с сессией без связи — всё равно «Завершить и рассчитать»: деньги считает сервер', () => {
     renderWith(seat({ tone: 'offline', isDeviceOnline: false, remainingSeconds: 1200 }));
-    expect(primaryButton()?.textContent).toBe('Завершить и рассчитать');
+    expect(primaryButton()?.textContent).toBe('Завершить сессию');
   });
 
   it('обслуживание — «Вернуть в зал», без вопросов: это безопасно', async () => {
@@ -534,10 +534,10 @@ describe('MapSidePanel: одна главная кнопка по положен
     expect((onPcControlAction.mock.calls[0] as unknown[])[1]).toBe('maintenance-off');
   });
 
-  it('ПК сверх тарифа — кнопки нет, одна строка почему', () => {
-    renderWith(free({ tone: 'service', isOutsidePlan: true, stateLabel: 'Вне тарифа' }));
+  it('ПК сверх плана — кнопки нет, одна строка почему', () => {
+    renderWith(free({ tone: 'service', isOutsidePlan: true, stateLabel: 'Вне плана' }));
     expect(primaryButton()).toBeUndefined();
-    expect(screen.getByText(/ПК сверх тарифа/)).toBeInTheDocument();
+    expect(screen.getByText(/ПК сверх плана/)).toBeInTheDocument();
   });
 
   // Киоск снят — ПК вышел из зала: кнопки посадки нет, одна строка почему и что делать.
@@ -546,14 +546,14 @@ describe('MapSidePanel: одна главная кнопка по положен
     expect(primaryButton()).toBeUndefined();
     expect(screen.getByText(/Не игровое место: киоск снят/)).toBeInTheDocument();
     expect(screen.getByText(/мастер установки заново/)).toBeInTheDocument();
-    expect(screen.queryByText(/ПК сверх тарифа/)).toBeNull();
+    expect(screen.queryByText(/ПК сверх плана/)).toBeNull();
   });
 
   // Серый «сервис» без решения клуба (ПК не одобрен) — это не «сверх тарифа» и не «вернуть в зал».
   it('неодобренный ПК — ни «Вернуть в зал», ни строки про тариф', () => {
     renderWith(free({ tone: 'service', stateLabel: 'Обслуживание' }));
     expect(primaryButton()).toBeUndefined();
-    expect(screen.queryByText(/ПК сверх тарифа/)).toBeNull();
+    expect(screen.queryByText(/ПК сверх плана/)).toBeNull();
   });
 
   // Нет права — кнопки нет вовсе: серая кнопка с «попросите доступ» у каждой была шумом.
@@ -615,7 +615,7 @@ describe('MapSidePanel: «Повторить» упавшую команду', (
   it('в сессии упавшая команда — строкой с «Повторить», главная остаётся сессии', async () => {
     const onPcControlAction = mock(async () => ({ detail: '' }));
     renderWith(seat({ remainingSeconds: 1800, lastFailedCommandType: 'unlock' }), { onPcControlAction });
-    expect(primaryButton()?.textContent).toBe('Завершить и рассчитать');
+    expect(primaryButton()?.textContent).toBe('Завершить сессию');
     expect(screen.getByText('Не прошла команда: Разблокировка')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
     await waitFor(() => expect(onPcControlAction).toHaveBeenCalledTimes(1));

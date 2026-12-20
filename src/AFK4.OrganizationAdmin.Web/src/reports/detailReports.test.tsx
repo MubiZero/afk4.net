@@ -157,7 +157,7 @@ describe('OperatorActionsReport', () => {
     render(<I18nProvider initialLocale="ru"><OperatorActionsReport backend={backend} /></I18nProvider>);
 
     expect(await screen.findByText('Недостаточно прав для этого действия.')).toBeInTheDocument();
-    expect(screen.getByText('Попросите доступ у управляющего или владельца организации.')).toBeInTheDocument();
+    expect(screen.getByText('Попросите доступ у управляющего или владельца клуба.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Повторить' })).toBeNull();
   });
 

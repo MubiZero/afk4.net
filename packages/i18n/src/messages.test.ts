@@ -72,7 +72,7 @@ const TG_IDENTICAL_TO_RU_ALLOWED = new Set<string>([
     // что у «Клуб» в отчёте рекламы; «ПК» пишется одинаково на всех трёх языках.
     'platform.audit.organization', 'platform.audit.target.Organization', 'platform.billing.column.organization',
     'platform.newOrganization.section.organization', 'platform.search.kind.organization', 'platform.organization.health.devices',
-    'op.pc.bulk.seats', 'op.hardware.os', 'op.games.age', 'op.games.kind.steam', 'op.games.kind.epic', 'op.games.kind.riot', 'op.games.kind.battlenet', 'common.genre', 'op.status.club', 'platform.search.kind.club', 'op.cash.shift.cashier',
+    'op.pc.bulk.seats', 'op.hardware.os', 'op.games.age', 'op.games.kind.steam', 'op.games.kind.epic', 'op.games.kind.riot', 'op.games.kind.battlenet', 'common.genre', 'op.status.club', 'platform.search.kind.club',
     'common.target',
     'roles.technician',
     'op.network.billing.col.number',
