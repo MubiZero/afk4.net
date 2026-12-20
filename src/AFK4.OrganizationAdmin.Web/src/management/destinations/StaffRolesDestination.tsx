@@ -489,13 +489,15 @@ export function StaffRolesDestination({
                       <label key={role} className="mgmt-check">
                         <input
                           type="checkbox"
+                          aria-label={staffRoleLabel(role, t)}
+                          aria-describedby={`staff-role-hint-${role}`}
                           checked={roleNames.includes(role)}
                           disabled={!canManageRoles || busy}
                           onChange={() => setRoleNames((current) => toggleRole(current, role))}
                         />
                         <span className="mgmt-role-text">
                           <span>{staffRoleLabel(role, t)}</span>
-                          <small>{staffRoleHint(role, t)}</small>
+                          <small id={`staff-role-hint-${role}`}>{staffRoleHint(role, t)}</small>
                         </span>
                       </label>
                     ))}

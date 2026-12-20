@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Select, useBlockedReason } from '@afk4/ui/react';
+import { Button, Select, useBlockedReason } from '@afk4/ui/react';
+import { canNavigate, requestNavigation, type NavigationIntent } from '../navigationIntent';
+
+const TARIFFS: NavigationIntent = { workspace: 'management', destination: 'tariffs' };
 import { formatDuration } from '@afk4/formatting';
 import { useI18n } from '@afk4/i18n';
 import type { PlayerPackageDto, TariffOptionDto } from '../operatorApiClients';
@@ -286,7 +289,10 @@ export function SessionStartForm({
           const item = tariffs.find((candidate) => candidate.tariffVersionId === tariffVersionId);
           onChange({ ...value, tariffVersionId, tariffRuleVersionId: item ? (item.tariffRuleVersionId || defaultTariffRuleVersionId) : defaultTariffRuleVersionId });
         }} />
-      {tariffsLoaded && tariffs.length === 0 && <p className="ui-blocked-reason" role="status">{t('op.map.panel.noTariffsHint')}</p>}
+      {tariffsLoaded && tariffs.length === 0 && <p className="ui-blocked-reason" role="status">
+        {t('op.map.panel.noTariffsHint')}
+        {canNavigate(TARIFFS) && <>{' '}<Button variant="ghost" size="sm" onClick={() => requestNavigation(TARIFFS)}>{t('op.nav.goto.tariffs')}</Button></>}
+      </p>}
     </>}
     {mode === 'package' && <>
       <div className="start-section-head">{t('op.map.panel.packageLabel')}</div>

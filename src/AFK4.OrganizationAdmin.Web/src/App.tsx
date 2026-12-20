@@ -47,6 +47,8 @@ import { useOperatorRealtime } from './useOperatorRealtime';
 import { usePlayersPreload } from './usePlayersPreload';
 import { useOperatorConnection } from './useOperatorConnection';
 import { usePostAuthShiftGate } from './usePostAuthShiftGate';
+import { setNavigationGuard, subscribeNavigation } from './navigationIntent';
+import { allowedManagementDestinations } from './management/managementNav';
 import { useFloorMap } from './useFloorMap';
 import { floorActionsEnabled } from './floorMapState';
 import { OfflineDeskProvider, useOfflineDesk, withOfflineSessions } from './offline/useOfflineDesk';
@@ -321,6 +323,21 @@ function AppInner() {
     // activeBranchId: после смены филиала доступные разделы могут отличаться — увести с
     // недоступного воркспейса, а не оставить на разделе, к которому больше нет доступа.
   }, [authStatus, authSession, workspace, activeBranchId, isWorkspaceOpen]);
+
+  useEffect(() => setNavigationGuard((intent) => {
+    if (!isWorkspaceOpen(intent.workspace)) return false;
+    if (intent.workspace !== 'management' || intent.destination === undefined) return true;
+    return allowedManagementDestinations(authSession).some((item) => item.id === intent.destination);
+  }), [isWorkspaceOpen, authSession]);
+
+  // Переход из пустого экрана, «Сегодня» или списка запуска: раздел переключаем здесь, подраздел
+  // забирает сам экран (navigationIntent). Нет права на раздел: остаёмся, как при клике в рейле.
+  useEffect(() => subscribeNavigation((intent) => {
+    if (isWorkspaceOpen(intent.workspace)) {
+      setWorkspaceFeedback(null);
+      setWorkspace(intent.workspace);
+    }
+  }), [isWorkspaceOpen]);
 
   const handleWorkspaceNavigation = async (
     workspaceId: WorkspaceId,

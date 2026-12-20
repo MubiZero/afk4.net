@@ -1,4 +1,5 @@
 import { BillingErrorCodeNames, CommonErrorCodeNames, PosErrorCodeNames, ShiftErrorCodeNames } from '@afk4/contracts';
+import { nextStepIn } from './navigationIntent';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Minus, Plus, Search, UserRoundPlus, X } from 'lucide-react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
@@ -646,7 +647,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
                   className="pos-empty-state"
                   title={t('op.pos.catalog.emptyTitle')}
                   description={t('op.pos.catalog.emptyBackend')}
-                  next={{ kind: 'elsewhere', hint: t('op.pos.catalog.emptyWhere') }}
+                  next={nextStepIn({ workspace: 'management', destination: 'goods' }, t('op.pos.catalog.emptyWhere'), t('op.nav.goto.goods'))}
                 />
               ) : (
                 <EmptyState className="pos-empty-state" title={t('op.pos.catalog.emptyTitle')} next={{ kind: 'elsewhere', hint: t('op.pos.catalog.emptyLoad') }} />
