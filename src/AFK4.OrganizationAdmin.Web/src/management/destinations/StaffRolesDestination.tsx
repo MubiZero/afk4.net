@@ -14,7 +14,8 @@ import {
   isGuid,
   operatorDisplayNameLabel,
   requireBackend,
-  staffRoleLabel
+  staffRoleLabel,
+  staffRoleHint
 } from '../../operatorHelpers';
 import { managementScreenState, type DestinationProps } from './types';
 import type { StaffUserDto } from '../../operatorApiClients';
@@ -492,7 +493,10 @@ export function StaffRolesDestination({
                           disabled={!canManageRoles || busy}
                           onChange={() => setRoleNames((current) => toggleRole(current, role))}
                         />
-                        {staffRoleLabel(role, t)}
+                        <span className="mgmt-role-text">
+                          <span>{staffRoleLabel(role, t)}</span>
+                          <small>{staffRoleHint(role, t)}</small>
+                        </span>
                       </label>
                     ))}
                   </fieldset>

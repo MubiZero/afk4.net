@@ -117,10 +117,15 @@ export function SessionStartForm({
     setLoadError(null);
     void loadTariffs().then((items) => {
       if (disposed) return;
-      setTariffs(items);
+      // Сессия стартует сейчас: тариф, который в этот час не действует (утренний вечером, ночной
+      // днём), сервер всё равно отклонит. Не предлагаем его вовсе, как и экран гостя. Если не
+      // подходит ни один, оставляем весь список: отказ сервера назовёт часы тарифа.
+      const usable = items.filter((item) => item.appliesNow !== false);
+      const offered = usable.length > 0 ? usable : items;
+      setTariffs(offered);
       setTariffsLoaded(true);
       const latest = valueRef.current;
-      const current = items.find((item) => item.tariffVersionId === latest.tariffVersionId) ?? items[0];
+      const current = offered.find((item) => item.tariffVersionId === latest.tariffVersionId) ?? offered[0];
       if (current && (latest.isComp || latest.billingMode !== 'package')) {
         onChange({
           ...latest,

@@ -519,6 +519,7 @@ function AppInner() {
             backend={backendContext}
             displayName={operatorDisplayName}
             canReceiveReports={hasPermission(authSession, permissionNames.viewReports)}
+            roleNames={authSession.roleNames}
             onClose={() => setAccountPanelOpen(false)}
           />
         )}

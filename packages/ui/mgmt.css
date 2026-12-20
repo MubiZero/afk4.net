@@ -433,6 +433,21 @@
   font-weight: 500;
 }
 
+.mgmt-role-set label.mgmt-check {
+  align-items: flex-start;
+}
+
+.mgmt-role-text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.mgmt-role-text small {
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  font-weight: 400;
+}
+
 .mgmt-form label.mgmt-check:has(input:disabled) {
   color: var(--text-tertiary);
   cursor: not-allowed;

@@ -3,17 +3,21 @@ import { PhoneVerificationCard, type PhoneVerificationBackend } from './PhoneVer
 import { TelegramReportsCard } from './TelegramReportsCard';
 import { initialsOf } from './RailAccount';
 import { CloseButton } from '@afk4/ui/react';
+import { primaryRoleName, staffRoleLabel } from './operatorHelpers';
 
 interface Props {
   backend: PhoneVerificationBackend;
   displayName: string;
   /** Отчёты о выручке в Telegram — только тем, кто видит отчёты в Панели. */
   canReceiveReports: boolean;
+  /** Роли сотрудника из сессии: подпись под именем говорит, кто он в клубе. */
+  roleNames?: readonly string[];
   onClose: () => void;
 }
 
-export function AccountPanel({ backend, displayName, canReceiveReports, onClose }: Props) {
+export function AccountPanel({ backend, displayName, canReceiveReports, roleNames, onClose }: Props) {
   const { t } = useI18n();
+  const role = primaryRoleName(roleNames);
   return (
     <div className="account-panel-overlay" onClick={onClose}>
       <div
@@ -28,7 +32,7 @@ export function AccountPanel({ backend, displayName, canReceiveReports, onClose 
           <span className="account-panel-avatar" aria-hidden="true">{initialsOf(displayName)}</span>
           <div className="account-panel-identity-text">
             <strong id="account-panel-title">{displayName}</strong>
-            <span>{t('op.auth.operator')}</span>
+            <span>{role ? staffRoleLabel(role, t) : t('op.auth.operator')}</span>
           </div>
         </header>
         <PhoneVerificationCard backend={backend} />
