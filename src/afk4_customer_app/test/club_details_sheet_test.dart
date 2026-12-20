@@ -77,24 +77,21 @@ const _network = Organization(
 /// часы читаются у каждого зала свои, а не у первого за всех.
 final _mondayMorning = DateTime(2026, 8, 24, 11);
 
-Widget harness(
-  Organization club, {
-  VoidCallback? onChoose,
-  DateTime? now,
-  bool guest = false,
-}) => MaterialApp(
-  locale: const Locale('ru'),
-  localizationsDelegates: appLocalizationsDelegates,
-  supportedLocales: appSupportedLocales,
-  home: Scaffold(
-    body: ClubDetailsSheet(
-      club: club,
-      onChoose: onChoose ?? () {},
-      guest: guest,
-      clock: () => now ?? _mondayMorning,
+Widget harness(Organization club, {VoidCallback? onChoose, DateTime? now, bool guest = false}) {
+  return MaterialApp(
+    locale: const Locale('ru'),
+    localizationsDelegates: appLocalizationsDelegates,
+    supportedLocales: appSupportedLocales,
+    home: Scaffold(
+      body: ClubDetailsSheet(
+        club: club,
+        onChoose: onChoose ?? () {},
+        guest: guest,
+        clock: () => now ?? _mondayMorning,
+      ),
     ),
-  ),
-);
+  );
+}
 
 void main() {
   testWidgets('показывает описание, адрес и цену', (tester) async {
