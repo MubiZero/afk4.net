@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using AFK4.Shared.Contracts.Common;
 
 namespace AFK4.Platform.Api.Identity;
 
@@ -52,7 +53,7 @@ public sealed record StaffAuthorizationResult(
     {
         if (requestOrganizationId != StaffContext!.OrganizationId)
         {
-            rejection = Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization." });
+            rejection = Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization.", Code = CommonErrorCodeNames.OrganizationMismatch });
             return true;
         }
 

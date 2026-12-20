@@ -450,6 +450,19 @@ abstract final class DeviceCredentialHeaders {
   static const String credentialSecret = 'X-AFK4-Device-Credential';
 }
 
+/// Почему сервер не принял решение по устройству в очереди на подключение. Без кода Панель
+/// показывала английскую фразу сервера или общее «данные не приняты».
+///
+/// Словарь: Devices/DeviceEnrollmentErrorCodeNames.cs
+abstract final class DeviceEnrollmentErrorCodeNames {
+  /// Устройство уже отклонили или удалили: одобрить его нельзя, только подключить заново.
+  static const String notApprovable = 'device_not_approvable';
+  /// Устройство уже одобрено: отклонять поздно, его можно только удалить.
+  static const String alreadyApproved = 'device_already_approved';
+  /// Устройство уже удалено.
+  static const String alreadyRemoved = 'device_already_removed';
+}
+
 /// Словарь: Install/DeviceEnrollmentStateNames.cs
 abstract final class DeviceEnrollmentStateNames {
   static const String approved = 'approved';
@@ -719,6 +732,28 @@ abstract final class InvoiceStatusNames {
   static const String paid = 'paid';
   static const String void_ = 'void';
   static const String overdue = 'overdue';
+}
+
+/// Почему сервер не принял правку схемы залов и мест. Раньше отказ ехал английской фразой
+/// («Zone must be empty before deletion.»), и владелец не понимал, что делать дальше: Панель
+/// показывала одно «данные не приняты». По коду она называет причину и следующий шаг.
+///
+/// Словарь: Layout/LayoutErrorCodeNames.cs
+abstract final class LayoutErrorCodeNames {
+  /// Зала нет: его удалили в другом окне или он из другого филиала.
+  static const String zoneNotFound = 'zone_not_found';
+  /// В филиале уже есть зал с таким названием.
+  static const String zoneNameTaken = 'zone_name_taken';
+  /// В зале есть места: удалять можно только пустой зал.
+  static const String zoneNotEmpty = 'zone_not_empty';
+  /// Места нет: его удалили в другом окне или оно из другого филиала.
+  static const String seatNotFound = 'seat_not_found';
+  /// В зале уже есть место с таким названием.
+  static const String seatNameTaken = 'seat_name_taken';
+  /// К месту привязано устройство: сначала его надо отвязать.
+  static const String seatHasDevice = 'seat_has_device';
+  /// На месте уже были сессии: удалить его нельзя, история нужна отчётам.
+  static const String seatHasSessionHistory = 'seat_has_session_history';
 }
 
 /// Словарь: Billing/LedgerAccountTypeNames.cs
@@ -2304,6 +2339,21 @@ abstract final class StaffInviteStatusNames {
   static const String expired = 'expired';
   /// Три неверных кода — этот больше не пустит.
   static const String exhausted = 'exhausted';
+}
+
+/// Почему сервер не дал изменить сотрудника: роли, филиалы, отключение. Отказы по правилу, а не
+/// по сбою, поэтому Панель называет причину и того, кто может сделать это вместо человека.
+///
+/// Словарь: Identity/StaffManagementErrorCodeNames.cs
+abstract final class StaffManagementErrorCodeNames {
+  /// Себя из филиала не убирают: так легко остаться без доступа.
+  static const String removeSelf = 'staff_remove_self';
+  /// Владельца клуба из филиала не убирают.
+  static const String removeOwner = 'staff_remove_owner';
+  /// Владельца и управляющего филиалом меняет только владелец клуба.
+  static const String targetOutranks = 'staff_target_outranks';
+  /// Свою учётную запись не отключают: выйти из неё обратно будет нельзя.
+  static const String deactivateSelf = 'staff_deactivate_self';
 }
 
 /// Второй шаг входа по номеру. Код первого входа нужен, потому что номер — не секрет: без него
