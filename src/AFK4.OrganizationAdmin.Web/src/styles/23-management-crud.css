@@ -190,3 +190,13 @@
   align-items: center;
   gap: 4px;
 }
+
+/* Ссылка из карт: на всю ширину сетки полей, строка состояния под полем. */
+.club-map-link {
+  grid-column: 1 / -1;
+}
+
+.club-map-link small {
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+}

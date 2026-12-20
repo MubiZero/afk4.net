@@ -1890,7 +1890,7 @@ describe('App', () => {
     // Task 1.6: the old 'Настройки' rail button is now the 'Клуб' destination inside the
     // consolidated 'Управление' section's left nav (no tab strip).
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Рабочие места' })).getByTitle('Управление'));
-    fireEvent.click(screen.getByRole('button', { name: 'Клуб' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Филиал' }));
     // Пилюля «Настройки загружены» убрана — ждём догрузку профиля по значению инпута
     // (мок GET /profile отдаёт name «AFK4 Dushanbe», ≠ дефолт), иначе поздний .then перезатрёт ввод.
     await waitFor(() => expect(screen.getByLabelText('Название клуба')).toHaveValue('AFK4 Dushanbe'));
