@@ -189,6 +189,9 @@ class _CustomerAppState extends State<CustomerApp> {
 
 /// Решает, что показать при запуске. Порядок один: нет сессии — вход (без клуба: аккаунт один на
 /// всю сеть), есть сессия, но нет клуба — выбор клуба, дальше главная клуба.
+///
+/// Без сессии открыта и витрина клубов (решение владельца 20.12): гость смотрит цены, места и
+/// отзывы до входа. Выбор клуба на витрине ведёт ко входу, а после входа открывается этот клуб.
 class _Root extends StatefulWidget {
   const _Root({
     required this.directory,
@@ -233,6 +236,13 @@ class _RootState extends State<_Root> {
   /// Игрок открыл витрину, чтобы перейти в другой клуб. Выбранный до этого никуда не делся.
   bool _pickingClub = false;
 
+  /// Гость без входа смотрит витрину клубов.
+  bool _browsing = false;
+
+  /// Клуб, который гость выбрал на витрине: вход идёт ради него, и после входа открывается он,
+  /// а не общий выбор клуба, где гость его только что видел.
+  Organization? _guestChoice;
+
   /// После входа выясняем, в какой клуб вести: пока список клубов игрока не пришёл, витрину
   /// показывать рано — она мигнула бы перед тем, как единственный клуб откроется сам.
   bool _openingClub = false;
@@ -274,6 +284,8 @@ class _RootState extends State<_Root> {
     final link = parsePcSignInLink(uri.toString());
     if (link == null) return;
     _pendingPcSignIn = link;
+    // Гость с QR в руке пришёл сесть за ПК: витрина ему сейчас ни к чему, нужен вход.
+    if (_session == null && _browsing && mounted) setState(() => _browsing = false);
     _openPendingPcSignIn();
   }
 
@@ -399,6 +411,7 @@ class _RootState extends State<_Root> {
 
   Future<void> _onSignedIn() async {
     final session = widget.api.session;
+    final chosen = _guestChoice;
     if (session != null) {
       await widget.sessionStore.write(session);
       await _push?.syncAfterSignIn();
@@ -408,10 +421,35 @@ class _RootState extends State<_Root> {
       _session = session;
       _pickingClub = false;
       _openingClub = session != null;
+      _browsing = false;
+      _guestChoice = null;
     });
     _openPendingPcSignIn();
-    if (session != null) await _chooseClubAfterSignIn();
+    if (session == null) return;
+    if (chosen == null) {
+      await _chooseClubAfterSignIn();
+      return;
+    }
+    // Гость вошёл ради клуба, выбранного на витрине: туда и ведём, не спрашивая второй раз.
+    await _loadMe();
+    await _selectOrganization(chosen);
+    if (mounted) setState(() => _openingClub = false);
   }
+
+  /// Гость открыл витрину с экрана входа.
+  void _openCatalog() => setState(() => _browsing = true);
+
+  /// Гость ушёл с витрины ко входу сам, не выбрав клуба.
+  void _leaveCatalog() => setState(() {
+    _browsing = false;
+    _guestChoice = null;
+  });
+
+  /// Гость выбрал клуб на витрине: выбор начинается со входа.
+  void _signInFor(Organization club) => setState(() {
+    _browsing = false;
+    _guestChoice = club;
+  });
 
   /// Выход стирает и сессию, и сохранённые данные: устройство бывает общим, и следующий
   /// вошедший не должен видеть чужой кошелёк. Правило перенесено из веб-версии.
@@ -449,10 +487,34 @@ class _RootState extends State<_Root> {
     widget.onOrganizationChanged(session == null ? null : _organization);
 
     if (session == null) {
-      return SignInScreen(
-        api: widget.api,
-        onSignedIn: _onSignedIn,
-        onLocaleChanged: widget.onLocaleChanged,
+      // Системное «назад» возвращает гостя туда, откуда он пришёл: с витрины ко входу, а со
+      // входа ради клуба обратно на витрину. Иначе оно закрывало бы приложение.
+      if (_browsing) {
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _leaveCatalog();
+          },
+          child: ClubPickerScreen(
+            directory: widget.directory,
+            onSelected: _signInFor,
+            onSignIn: _leaveCatalog,
+          ),
+        );
+      }
+      final guestChoice = _guestChoice;
+      return PopScope(
+        canPop: guestChoice == null,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _openCatalog();
+        },
+        child: SignInScreen(
+          api: widget.api,
+          onSignedIn: _onSignedIn,
+          onLocaleChanged: widget.onLocaleChanged,
+          onBrowseClubs: _openCatalog,
+          forClub: guestChoice?.name,
+        ),
       );
     }
 

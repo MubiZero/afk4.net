@@ -194,16 +194,16 @@
       }
     }
   },
-  "customerBanTitle": "The platform closed your network access",
-  "customerBranchErrGone": "That hall is no longer part of the network. Pick another one.",
-  "customerBranchErrRequired": "Choose the hall you are coming to first.",
-  "customerBranchHint": "The club opens your balance and visit history at this hall.",
-  "customerBranchTitle": "Which hall are you coming to?",
+  "customerBanTitle": "Access to all AFK4.NET clubs is closed",
+  "customerBranchErrGone": "That branch is no longer part of the network. Pick another one.",
+  "customerBranchErrRequired": "Choose the branch you are coming to first.",
+  "customerBranchHint": "The club opens your balance and visit history at this branch.",
+  "customerBranchTitle": "Which branch are you coming to?",
   "customerClubErrClosed": "The club has closed your account. Only an administrator can seat you here.",
   "customerClubDetailsChoose": "Choose this club",
   "customerClubDetailsDayOff": "closed",
-  "customerClubDetailsHalls": "Halls in the network",
-  "customerClubDetailsHallsIn": "{count, plural, one {{count} hall} other {{count} halls}} · {cities}",
+  "customerClubDetailsHalls": "Branches",
+  "customerClubDetailsHallsIn": "{count, plural, one {{count} branch} other {{count} branches}} · {cities}",
   "@customerClubDetailsHallsIn": {
     "placeholders": {
       "count": {
@@ -217,6 +217,10 @@
   "customerClubDetailsHours": "Opening hours",
   "customerClubDetailsHoursUnknown": "The club has not set opening hours",
   "customerClubDetailsNoHalls": "The club has not said where it is",
+  "customerClubDetailsPackages": "Hour packages",
+  "customerClubDetailsPrices": "Prices",
+  "customerClubDetailsPricesUnknown": "The club has not set prices",
+  "customerClubDetailsSignInToChoose": "Sign in and choose this club",
   "customerClubDetailsZoneSeats": "{count, plural, one {{count} seat} other {{count} seats}}",
   "@customerClubDetailsZoneSeats": {
     "placeholders": {
@@ -239,7 +243,7 @@
       }
     }
   },
-  "customerClubPickerEmpty": "No clubs found",
+  "customerClubPickerEmpty": "No clubs yet",
   "customerClubPickerError": "Could not load the club list",
   "customerClubPickerFreeSeats": "{free} of {total} free",
   "@customerClubPickerFreeSeats": {
@@ -252,9 +256,10 @@
       }
     }
   },
+  "customerClubPickerGuestSubtitle": "Prices, seats and reviews without signing in",
   "customerClubPickerMapEmpty": "No club has put itself on the map yet",
   "customerClubPickerMapHint": "Tap a pin to pick the club",
-  "customerClubPickerMorePlaces": "{count, plural, one {{count} more hall} other {{count} more halls}}",
+  "customerClubPickerMorePlaces": "{count, plural, one {{count} more branch} other {{count} more branches}}",
   "@customerClubPickerMorePlaces": {
     "placeholders": {
       "count": {
@@ -267,6 +272,7 @@
   "customerClubPickerNearbyUnavailable": "Couldn't work out where you are. Pick a city",
   "customerClubPickerNoFreeSeats": "No free seats",
   "customerClubPickerNoRating": "No ratings yet",
+  "customerClubPickerNothingFound": "Nothing found",
   "customerClubPickerOpenAllDay": "Open around the clock",
   "customerClubPickerOpenUntil": "Open until {time}",
   "@customerClubPickerOpenUntil": {
@@ -872,7 +878,7 @@
   },
   "customerReferralStepTopUpAny": "Your friend tops up their balance",
   "customerReferralTitle": "Invite a friend",
-  "customerReferralWindowClosedNote": "Someone else's code can only be named in the first days after the club creates your account.",
+  "customerReferralWindowClosedNote": "Someone else's code can only be entered in the first days after your account is created.",
   "customerReferralYourCode": "Your code",
   "customerReservationsCancelAction": "Cancel booking",
   "customerReservationsCancelCompany": "Cancel the whole group",
@@ -1150,7 +1156,12 @@
   "customerShopStatusCancelled": "Order cancelled",
   "customerShopStatusDelivered": "Order delivered",
   "customerShopStatusPlaced": "Order received, preparing it",
+  "customerSigninAboutAccount": "One account at every AFK4.NET club",
+  "customerSigninAboutMoney": "Money and cashback stay with each club",
+  "customerSigninAboutQr": "Take a PC by QR code, no need for the desk",
+  "customerSigninAboutTitle": "What is AFK4.NET",
   "customerSigninBlocked": "This account is closed. Ask the club for help.",
+  "customerSigninBrowseClubs": "Browse clubs",
   "customerSigninCodeError": "Wrong code",
   "customerSigninCodeErrorLeft": "Wrong code. {attempts, plural, one {{attempts} attempt left} other {{attempts} attempts left}}",
   "@customerSigninCodeErrorLeft": {
@@ -1172,6 +1183,14 @@
   "customerSigninCodeTooMany": "Too many attempts. Request a new code",
   "customerSigninFailed": "Couldn't sign you in. Try again.",
   "customerSigninFinish": "Continue",
+  "customerSigninForClub": "Sign in to choose {club}",
+  "@customerSigninForClub": {
+    "placeholders": {
+      "club": {
+        "type": "String"
+      }
+    }
+  },
   "customerSigninIntro": "Enter your phone number and we'll text you a code. One account works in every club.",
   "customerSigninLangTitle": "App language",
   "customerSigninNameError": "Enter your name",

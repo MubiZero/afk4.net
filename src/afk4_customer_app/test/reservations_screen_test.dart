@@ -759,7 +759,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('удержано под бронь'), findsOneWidget);
+    expect(find.textContaining('придержано под бронь'), findsOneWidget);
     expect(find.textContaining('240'), findsOneWidget);
   });
 

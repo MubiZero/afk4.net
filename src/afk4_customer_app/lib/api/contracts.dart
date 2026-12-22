@@ -5089,6 +5089,45 @@ class ClubAdsDto {
       };
 }
 
+/// Пакет часов в витрине: название, цена и сколько времени в нём, бонус отдельно.
+///
+/// Контракт: Branding/OrganizationDirectoryEntryDto.cs
+class ClubPackageDto {
+  const ClubPackageDto({
+    required this.name,
+    required this.currencyCode,
+    required this.priceMinorUnits,
+    required this.includedSeconds,
+    this.bonusSeconds,
+    this.expiresAfterDays,
+  });
+
+  final String name;
+  final String currencyCode;
+  final int priceMinorUnits;
+  final int includedSeconds;
+  final int? bonusSeconds;
+  final int? expiresAfterDays;
+
+  factory ClubPackageDto.fromJson(Map<String, dynamic> json) => ClubPackageDto(
+        name: json['name'] as String,
+        currencyCode: json['currencyCode'] as String,
+        priceMinorUnits: (json['priceMinorUnits'] as num).toInt(),
+        includedSeconds: (json['includedSeconds'] as num).toInt(),
+        bonusSeconds: json['bonusSeconds'] == null ? null : (json['bonusSeconds'] as num).toInt(),
+        expiresAfterDays: json['expiresAfterDays'] == null ? null : (json['expiresAfterDays'] as num).toInt(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'currencyCode': currencyCode,
+        'priceMinorUnits': priceMinorUnits,
+        'includedSeconds': includedSeconds,
+        'bonusSeconds': bonusSeconds,
+        'expiresAfterDays': expiresAfterDays,
+      };
+}
+
 /// A physical club of the network: what the card shows and where the map puts its pin.
 ///
 /// Контракт: Branding/OrganizationDirectoryEntryDto.cs
@@ -5107,6 +5146,8 @@ class ClubPlaceDto {
     this.photoUrls,
     this.seatCount,
     this.freeSeatCount,
+    this.tariffs,
+    this.packages,
   });
 
   final String branchId;
@@ -5135,6 +5176,13 @@ class ClubPlaceDto {
   /// Считается независимо от расписания — «открыт ли зал» решает тот, кто показывает число.
   final int? freeSeatCount;
 
+  /// Действующие тарифы филиала, дешёвые первыми. Гость видит цены до входа (решение
+  /// владельца 20.12): «от 6 сомони» не отвечает, сколько стоит ночь. Пусто — тарифов нет.
+  final List<ClubTariffDto>? tariffs;
+
+  /// Пакеты часов, которые филиал продаёт сейчас, дешёвые первыми. Пусто — пакетов нет.
+  final List<ClubPackageDto>? packages;
+
   factory ClubPlaceDto.fromJson(Map<String, dynamic> json) => ClubPlaceDto(
         branchId: json['branchId'] as String,
         name: json['name'] as String,
@@ -5149,6 +5197,8 @@ class ClubPlaceDto {
         photoUrls: json['photoUrls'] == null ? null : (json['photoUrls'] as List<dynamic>).map((item) => item as String).toList(),
         seatCount: json['seatCount'] == null ? null : (json['seatCount'] as num).toInt(),
         freeSeatCount: json['freeSeatCount'] == null ? null : (json['freeSeatCount'] as num).toInt(),
+        tariffs: json['tariffs'] == null ? null : (json['tariffs'] as List<dynamic>).map((item) => ClubTariffDto.fromJson(item as Map<String, dynamic>)).toList(),
+        packages: json['packages'] == null ? null : (json['packages'] as List<dynamic>).map((item) => ClubPackageDto.fromJson(item as Map<String, dynamic>)).toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -5165,6 +5215,8 @@ class ClubPlaceDto {
         'photoUrls': photoUrls?.map((item) => item).toList(),
         'seatCount': seatCount,
         'freeSeatCount': freeSeatCount,
+        'tariffs': tariffs?.map((item) => item.toJson()).toList(),
+        'packages': packages?.map((item) => item.toJson()).toList(),
       };
 }
 
@@ -5426,6 +5478,49 @@ class ClubReviewsPageDto {
         'rating': rating,
         'reviewCount': reviewCount,
         'items': items.map((item) => item.toJson()).toList(),
+      };
+}
+
+/// Тариф филиала в витрине: название, цена часа и когда действует. Только то, что видно у кассы:
+/// минимальное время и шаг округления считает биллинг при оплате.
+/// Расписание как у тарифа в Панели: `AppliesOnDaysMask` — биты с понедельника (1) по
+/// воскресенье (64), `0` — каждый день; часы — минуты от полуночи по времени филиала, оба
+/// `null` — круглые сутки, начало больше конца — окно через полночь.
+///
+/// Контракт: Branding/OrganizationDirectoryEntryDto.cs
+class ClubTariffDto {
+  const ClubTariffDto({
+    required this.name,
+    required this.currencyCode,
+    required this.pricePerHourMinorUnits,
+    this.appliesOnDaysMask,
+    this.appliesFromMinuteOfDay,
+    this.appliesToMinuteOfDay,
+  });
+
+  final String name;
+  final String currencyCode;
+  final int pricePerHourMinorUnits;
+  final int? appliesOnDaysMask;
+  final int? appliesFromMinuteOfDay;
+  final int? appliesToMinuteOfDay;
+
+  factory ClubTariffDto.fromJson(Map<String, dynamic> json) => ClubTariffDto(
+        name: json['name'] as String,
+        currencyCode: json['currencyCode'] as String,
+        pricePerHourMinorUnits: (json['pricePerHourMinorUnits'] as num).toInt(),
+        appliesOnDaysMask: json['appliesOnDaysMask'] == null ? null : (json['appliesOnDaysMask'] as num).toInt(),
+        appliesFromMinuteOfDay: json['appliesFromMinuteOfDay'] == null ? null : (json['appliesFromMinuteOfDay'] as num).toInt(),
+        appliesToMinuteOfDay: json['appliesToMinuteOfDay'] == null ? null : (json['appliesToMinuteOfDay'] as num).toInt(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'currencyCode': currencyCode,
+        'pricePerHourMinorUnits': pricePerHourMinorUnits,
+        'appliesOnDaysMask': appliesOnDaysMask,
+        'appliesFromMinuteOfDay': appliesFromMinuteOfDay,
+        'appliesToMinuteOfDay': appliesToMinuteOfDay,
       };
 }
 

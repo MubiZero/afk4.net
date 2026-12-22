@@ -27,6 +27,9 @@ import '../shell/skeleton.dart';
 /// организацию, а аккаунт один на всю сеть, поэтому клуб называется уже узнанным игроком.
 /// Сюда попадает тот, у кого клубов со счётом ноль или несколько; единственный открывается сам.
 ///
+/// Та же витрина открыта и гостю без входа (решение владельца 20.12): цены, места и отзывы он
+/// смотрит до регистрации, а вход начинается, когда он выбирает клуб (см. [onSignIn]).
+///
 /// Это витрина, а не список настроек: клуб выбирают по тому, где он, сколько стоит час и как
 /// выглядит зал. Списком удобно сравнивать, картой — понять, что рядом; поэтому и то, и другое.
 class ClubPickerScreen extends StatefulWidget {
@@ -37,6 +40,7 @@ class ClubPickerScreen extends StatefulWidget {
     this.myClubs = const [],
     this.selectedOrganizationId,
     this.location = const DeviceNearbyLocation(),
+    this.onSignIn,
   });
 
   final OrganizationDirectory directory;
@@ -52,6 +56,11 @@ class ClubPickerScreen extends StatefulWidget {
   /// Откуда берётся «рядом со мной». Спрашивается только по нажатию игрока — см.
   /// [NearbyLocation].
   final NearbyLocation location;
+
+  /// Витрину смотрит гость, который ещё не вошёл. Задан — экран в гостевом виде: наверху кнопка
+  /// «Войти», нажатие по клубу открывает подробности, а не выбирает его, и выбор из подробностей
+  /// ведёт ко входу ([onSelected] получает клуб, ради которого гость входит).
+  final VoidCallback? onSignIn;
 
   @override
   State<ClubPickerScreen> createState() => _ClubPickerScreenState();
@@ -134,11 +143,14 @@ class _ClubPickerScreenState extends State<ClubPickerScreen> {
     showAppSheet<void>(context, (_) => ClubReviewsSheet(directory: widget.directory, club: club));
   }
 
+  bool get _guest => widget.onSignIn != null;
+
   void _openDetails(Organization club) {
     showAppSheet<void>(
       context,
       (sheetContext) => ClubDetailsSheet(
         club: club,
+        guest: _guest,
         onChoose: () {
           Navigator.of(sheetContext).pop();
           widget.onSelected(club);
@@ -163,12 +175,19 @@ class _ClubPickerScreenState extends State<ClubPickerScreen> {
               padding: const EdgeInsets.fromLTRB(Space.screen, Space.s3, Space.screen, 0),
               sliver: SliverList.list(
                 children: [
-                  const BrandMark(),
+                  Row(
+                    children: [
+                      const BrandMark(),
+                      const Spacer(),
+                      if (widget.onSignIn != null)
+                        TextButton(onPressed: widget.onSignIn, child: Text(l.commonSignIn)),
+                    ],
+                  ),
                   const SizedBox(height: Space.s5),
                   Text(l.customerClubPickerTitle, style: theme.textTheme.headlineMedium),
                   const SizedBox(height: Space.s1),
                   Text(
-                    l.customerClubPickerSubtitle,
+                    _guest ? l.customerClubPickerGuestSubtitle : l.customerClubPickerSubtitle,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -414,14 +433,23 @@ class _ClubPickerScreenState extends State<ClubPickerScreen> {
       _Failed(offline: final offline) => [
         fill(LoadFailure(message: l.customerClubPickerError, onRetry: _fetch, isOffline: offline)),
       ],
+      // Пустой каталог и пустой поиск — разные ответы: «клубов пока нет» на опечатку в названии
+      // звучит так, будто сеть закрылась.
       _Ready(clubs: final clubs) when clubs.isEmpty => [
-        fill(EmptyState(icon: Icons.storefront_outlined, title: l.customerClubPickerEmpty)),
+        fill(
+          EmptyState(
+            icon: Icons.storefront_outlined,
+            title: _query.trim().isEmpty
+                ? l.customerClubPickerEmpty
+                : l.customerClubPickerNothingFound,
+          ),
+        ),
       ],
       _Ready(clubs: final clubs) when _inCity(clubs).isEmpty => [
         fill(
           EmptyState(
             icon: Icons.storefront_outlined,
-            title: l.customerClubPickerEmpty,
+            title: l.customerClubPickerNothingFound,
             action: SecondaryButton(
               action: AppAction(l.customerClubPickerAllCities, () => setState(() => _city = null)),
             ),
@@ -439,7 +467,9 @@ class _ClubPickerScreenState extends State<ClubPickerScreen> {
                   ClubCard(
                     club: club,
                     distanceMeters: _distanceMeters(club),
-                    onTap: () => widget.onSelected(club),
+                    // Гость нажатием смотрит клуб, а не выбирает его: выбор у гостя начинается
+                    // со входа, и случайное касание не должно уводить на экран телефона и кода.
+                    onTap: _guest ? () => _openDetails(club) : () => widget.onSelected(club),
                     onOpenReviews: () => _openReviews(club),
                     onOpenDetails: () => _openDetails(club),
                   ),
@@ -456,7 +486,10 @@ class _ClubPickerScreenState extends State<ClubPickerScreen> {
           SliverFillRemaining(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, Space.s6),
-              child: ClubMap(clubs: _inCity(clubs), onSelected: widget.onSelected),
+              child: ClubMap(
+                clubs: _inCity(clubs),
+                onSelected: _guest ? _openDetails : widget.onSelected,
+              ),
             ),
           ),
         ],

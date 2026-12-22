@@ -63,6 +63,49 @@ public sealed class DeviceShowcaseTests
         Assert.Equal("Кола", hit.Title);
     }
 
+    // У нового клуба отметки «на экране ПК» выключены, и свободный ПК показывал один логотип.
+    // Не отмечен ни один тариф — экран всё равно называет цены: три самых дешёвых действующих.
+    [Fact]
+    public async Task WithoutMarkedTariffs_TheCheapestActiveOnesAreShown()
+    {
+        await using var fixture = DevicePlayerFixture.Create();
+        await fixture.SeedAsync();
+        await using (var scope = fixture.Factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var now = DevicePlayerFixture.Start;
+            void AddTariff(string name, long price, bool active = true)
+            {
+                var tariffId = Guid.NewGuid();
+                db.Tariffs.Add(new TariffEntity
+                {
+                    TariffId = tariffId, OrganizationId = fixture.Device.OrganizationId, BranchId = fixture.Device.BranchId,
+                    Name = name, IsActive = active, CreatedAtUtc = now
+                });
+                db.TariffVersions.Add(new TariffVersionEntity
+                {
+                    TariffVersionId = Guid.NewGuid(), TariffId = tariffId, OrganizationId = fixture.Device.OrganizationId,
+                    BranchId = fixture.Device.BranchId, VersionNumber = 1, CurrencyCode = "TJS", PricePerHourMinorUnits = price,
+                    MinimumBillableMinutes = 30, RoundingIncrementMinutes = 15, EffectiveFromUtc = now.AddDays(-1),
+                    CreatedAtUtc = now
+                });
+            }
+
+            AddTariff("VIP", 1500);
+            AddTariff("Дневной", 600);
+            AddTariff("Ночной", 500);
+            AddTariff("Утренний", 800);
+            AddTariff("Выключенный", 100, active: false);
+            await db.SaveChangesAsync();
+        }
+
+        var showcase = (await (await GetAsync(fixture)).Content.ReadFromJsonAsync<DeviceShowcaseDto>())!;
+
+        var tariffs = showcase.Cards.Where(card => card.Kind == ShowcaseCardKindNames.Tariff).ToList();
+        Assert.Equal(["Ночной", "Дневной", "Утренний"], tariffs.Select(card => card.Title));
+        Assert.Equal(new MoneyDto("TJS", 500), tariffs[0].Price);
+    }
+
     [Fact]
     public async Task AnUnchangedShowcase_AnswersNotModified_ToTheSameETag()
     {
