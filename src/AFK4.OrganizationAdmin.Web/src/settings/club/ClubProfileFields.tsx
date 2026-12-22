@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { BRAND_COLORS, BRAND_COLOR_LABEL_KEYS, Select } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
@@ -8,6 +8,7 @@ import { GalleryUpload, type GalleryPhoto } from '../../components/GalleryUpload
 import type { OperatorBackendContext } from '../../operatorTypes';
 import type { BranchWorkingHoursDay } from '../../api/clients/settings';
 import { WorkingHoursEditor } from './WorkingHoursEditor';
+import { parseMapPoint, type MapPoint } from './mapPoint';
 import { SkeletonControl, SkeletonLine } from '../../LoadingSkeleton';
 
 export interface ClubProfileForm {
@@ -142,7 +143,12 @@ export function ClubProfileFields({ form, brand, currencyCode, backend, disabled
               <input value={form.instagram} placeholder={t('op.club.ph.instagram')} disabled={disabled} onChange={(e) => onField('instagram', e.currentTarget.value)} />
             </label>
             {/* Координаты ставят клуб на карту в приложении. Пустое поле — не ошибка: клуб
-                останется в списке, просто без точки на карте. */}
+                останется в списке, просто без точки на карте. Числа руками почти никто не знает,
+                поэтому первым идёт поле для ссылки «Поделиться» из карт: она сама заполнит оба. */}
+            <MapLinkField disabled={disabled} onPoint={(point) => {
+              onField('latitude', String(point.latitude));
+              onField('longitude', String(point.longitude));
+            }} />
             <label>{t('op.club.field.latitude')}
               <input
                 value={form.latitude}
@@ -309,5 +315,34 @@ export function ClubProfileSkeleton() {
         </div>
       </section>
     </div>
+  );
+}
+
+/** Ссылка из Google Maps, Яндекс Карт или 2ГИС (или два числа) заполняет широту и долготу. */
+function MapLinkField({ disabled = false, onPoint }: { disabled?: boolean; onPoint: (point: MapPoint) => void }) {
+  const { t } = useI18n();
+  const [value, setValue] = useState('');
+  const [state, setState] = useState<'idle' | 'ok' | 'bad'>('idle');
+  return (
+    <label className="club-map-link">{t('op.club.field.mapLink')}
+      <input
+        value={value}
+        placeholder={t('op.club.ph.mapLink')}
+        disabled={disabled}
+        aria-describedby="club-map-link-state"
+        onChange={(event) => {
+          const next = event.currentTarget.value;
+          setValue(next);
+          if (next.trim() === '') { setState('idle'); return; }
+          const point = parseMapPoint(next);
+          if (point === null) { setState('bad'); return; }
+          setState('ok');
+          onPoint(point);
+        }}
+      />
+      <small id="club-map-link-state" role="status">
+        {state === 'ok' ? t('op.club.mapLink.ok') : state === 'bad' ? t('op.club.mapLink.bad') : t('op.club.mapLink.hint')}
+      </small>
+    </label>
   );
 }

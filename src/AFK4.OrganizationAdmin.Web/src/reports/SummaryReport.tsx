@@ -8,6 +8,25 @@ import { SkeletonLine } from '../LoadingSkeleton';
 import { todayReportRange, toReportQuery, type ReportDateRange } from './reportRange';
 import { createReportClients } from './reportClient';
 import { useReportData } from './useReportData';
+import { auditActionLabel, type TFunc } from '../operatorHelpers';
+
+type AttentionItem = { kind: string; title: string; detail: string | null };
+type Translate = TFunc;
+
+// Сервер пишет пункты «требует проверки» служебным текстом (английская фраза, номер смены).
+// Владельцу показываем человеческое имя по виду пункта; незнакомый вид получает общее «Проверьте».
+export function attentionTitle(item: AttentionItem, t: Translate): string {
+  switch (item.kind) {
+    case 'shift_discrepancy': return t('op.reports.summary.item.shiftDiscrepancy');
+    case 'money_operation_failed': return t('op.reports.summary.item.moneyDenied');
+    default: return t('op.reports.summary.item.other');
+  }
+}
+
+export function attentionDetail(item: AttentionItem, t: Translate): string | null {
+  if (item.kind === 'money_operation_failed' && item.detail) return auditActionLabel(item.detail, t);
+  return null;
+}
 
 // Точка тренда несёт календарную дату (IsoDate), а не момент времени: разобрана и показана в UTC,
 // без часового пояса зрителя, иначе дата "плывёт" на границе полуночи (23 сент. в поясе клуба
@@ -50,7 +69,7 @@ export function SummaryReport({ backend, onNavigate }: { backend: OperatorBacken
           </dl>
           <section className={`reports-day-state ${data.attentionTotalCount ? 'warning' : 'ok'}`}>
             <h2>{data.attentionTotalCount ? t('op.reports.summary.attention', { count: data.attentionTotalCount }) : t('op.reports.summary.ok')}</h2>
-            {data.attentionItems.length ? <div className="reports-attention-list">{data.attentionItems.map((item) => <button key={`${item.kind}-${item.targetId}`} type="button" onClick={() => onNavigate('cash')}><span>{item.title}</span><strong>{item.amount ? <Money minorUnits={item.amount.minorUnits} currencyCode={item.amount.currencyCode} /> : item.detail}</strong></button>)}</div> : null}
+            {data.attentionItems.length ? <div className="reports-attention-list">{data.attentionItems.map((item) => <button key={`${item.kind}-${item.targetId}`} type="button" onClick={() => onNavigate('cash')}><span>{attentionTitle(item, t)}</span><strong>{item.amount ? <Money minorUnits={item.amount.minorUnits} currencyCode={item.amount.currencyCode} /> : attentionDetail(item, t)}</strong></button>)}</div> : null}
             {data.attentionTotalCount > data.attentionItems.length ? <p>{t('op.reports.summary.more', { count: data.attentionTotalCount - data.attentionItems.length })}</p> : null}
           </section>
           <section className="reports-trend"><div><strong>{t('op.reports.summary.trend')}</strong></div><div className="reports-trend-points">{data.trend.map((point) => <div key={point.date}><span>{trendDayLabel(point.date, locale)}</span><strong><Money minorUnits={point.netRevenue.minorUnits} currencyCode={point.netRevenue.currencyCode} /></strong></div>)}</div></section>

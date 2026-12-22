@@ -75,7 +75,7 @@ describe('BillingDestination', () => {
         <BillingDestination backend={backend as never} client={client} planClient={planClient(plan())} />
       </I18nProvider>
     );
-    await waitFor(() => expect(screen.getByText('Тариф за ПК')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('План за ПК')).toBeInTheDocument());
     expect(screen.getByText('14')).toBeInTheDocument();
     expect(screen.getByText(/^40\s?с\.$/)).toBeInTheDocument();
     // 1 200 с. — и у подписки, и у счёта; на экране остаётся только строка счёта: сумму подписки
@@ -115,7 +115,7 @@ describe('тариф клуба', () => {
         <BillingDestination backend={backend as never} client={client} planClient={planClient(plan({ kind: 'free', trialAvailable: true }))} />
       </I18nProvider>
     );
-    await screen.findByText('Бесплатный тариф');
+    await screen.findByText('Бесплатный план');
     expect(screen.queryByRole('button', { name: /Попробовать/ })).toBeNull();
   });
 });
@@ -177,7 +177,7 @@ describe('приведи клуб', () => {
 
     expect(await screen.findByText('AFK-7Q2MXR')).toBeInTheDocument();
     // Условия бесплатного тарифа — простыми словами, под тарифом (владелец, 2026-09-26).
-    expect(screen.getByText('Условия бесплатного тарифа')).toBeInTheDocument();
+    expect(screen.getByText('Условия бесплатного плана')).toBeInTheDocument();
     expect(screen.getByText(/Нажмите «Пожаловаться»/)).toBeInTheDocument();
     expect(screen.getByText('Приведено клубов: 1 · бесплатных месяцев впереди: 1')).toBeInTheDocument();
   });

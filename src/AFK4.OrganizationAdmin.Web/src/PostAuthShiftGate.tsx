@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LogOut, RefreshCw, Unlock } from 'lucide-react';
+import { Eye, LogOut, RefreshCw, Unlock } from 'lucide-react';
 import { Button, Spinner, Alert, Field } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { AuthFrame } from './AuthFrame';
@@ -111,6 +111,16 @@ export function PostAuthShiftGate({
               <span>{t('op.cash.open.submit')}</span>
             </Button>
           </form>
+        )}
+
+        {controller.canBrowseWithoutShift && (showForm || checkFailed) && !opening && (
+          <div className="shift-gate-browse">
+            <Button variant="secondary" block onClick={controller.browseWithoutShift}>
+              <Eye size={16} aria-hidden="true" />
+              <span>{t('op.shiftGate.browse')}</span>
+            </Button>
+            <p>{t('op.shiftGate.browseHint')}</p>
+          </div>
         )}
 
         <button type="button" className="shift-gate-signout" onClick={onSignOut}>

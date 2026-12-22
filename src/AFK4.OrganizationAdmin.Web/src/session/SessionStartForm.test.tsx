@@ -107,7 +107,7 @@ describe('SessionStartForm', () => {
     render(<I18nProvider><Harness /></I18nProvider>);
     await act(async () => { await Promise.resolve(); });
 
-    expect(screen.queryByRole('combobox', { name: 'Игрок для биллинга' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Кто платит' })).toBeNull();
     expect(screen.getByText('Мадина')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Тариф для сессии' })).toHaveTextContent('Standard'));
     await waitFor(() => expect(onValidityChange).toHaveBeenLastCalledWith(true, null));
@@ -123,10 +123,10 @@ describe('SessionStartForm', () => {
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Пакет для сессии' })).toHaveTextContent('Night 5h'));
     await waitFor(() => expect(onValidityChange).toHaveBeenLastCalledWith(true, null));
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Комплиментарная сессия' }));
-    expect(screen.getByRole('textbox', { name: 'Причина комплиментарной сессии' })).toHaveAttribute('minlength', '8');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Бесплатное время' }));
+    expect(screen.getByRole('textbox', { name: 'Почему время бесплатное' })).toHaveAttribute('minlength', '8');
     await waitFor(() => expect(onValidityChange).toHaveBeenLastCalledWith(false, expect.any(String)));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Причина комплиментарной сессии' }), { target: { value: 'manager courtesy' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Почему время бесплатное' }), { target: { value: 'manager courtesy' } });
     await waitFor(() => expect(onValidityChange).toHaveBeenLastCalledWith(true, null));
     expect(screen.getByRole('button', { name: 'Открытый счёт' })).toBeDisabled();
     expect(screen.getByRole('combobox', { name: 'Тариф для сессии' })).toHaveTextContent('Standard');
