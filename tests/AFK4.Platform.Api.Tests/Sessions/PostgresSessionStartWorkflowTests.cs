@@ -111,6 +111,76 @@ public sealed class PostgresSessionStartWorkflowTests
         Assert.Single(await verification.Sessions.AsNoTracking().ToListAsync());
     }
 
+    // Тот же повтор, но первый запрос записался после проверки ключа и до транзакции повтора: предпроверка
+    // видит занятое место без всякого исключения. Соперник запускается ровно в этом промежутке.
+    [PostgresSessionFact]
+    public async Task RepeatedStart_WhenFirstCommitsJustBeforeItsTransaction_AnswersWithTheSameSession()
+    {
+        await using var database = await SessionStartPostgresFixture.CreateAsync(
+            Environment.GetEnvironmentVariable(PostgresSessionFactAttribute.EnvironmentVariable)!);
+        await database.SeedAsync();
+        var request = new StartGuestSessionRequest(
+            database.OrganizationId,
+            database.SeatId,
+            TariffRuleVersionId: "postgres-same-key",
+            IdempotencyKey: "postgres-start-late-repeat",
+            DurationMode: SessionDurationModes.Fixed,
+            DurationMinutes: 60,
+            PlayerAccountId: database.PlayerAccountId,
+            BillingMode: BillingModeNames.PrepaidWallet);
+
+        async Task<SessionCommandServiceResult> StartAsync(StartGuestSessionRequest start, Func<Task>? beforeStage)
+        {
+            await using var db = database.CreateDbContext();
+            var dispatcher = new SavingCommandDispatchService(db);
+            var billing = new TrackingSessionBillingService(db, database.OrganizationId, database.BranchId);
+            var lifecycle = new RecordingLifecycleNotifier();
+            var timeProvider = new FixedTimeProvider(database.Now);
+            ISessionStartWorkflow workflow = new EfSessionStartWorkflow(
+                db, dispatcher, new FakeSessionLeaseSigner(), timeProvider, billing, lifecycle, new EfPlanLimitGuard(db));
+            if (beforeStage is not null)
+            {
+                workflow = new RunBeforeStageWorkflow(workflow, beforeStage);
+            }
+
+            var service = new EfSessionCommandService(
+                db, dispatcher, new FakeSessionLeaseSigner(), timeProvider, billing, lifecycle, workflow);
+            return await service.StartGuestSessionAsync(
+                database.BranchId, database.StaffUserId, start, SessionOriginNames.Operator, CancellationToken.None);
+        }
+
+        SessionCommandServiceResult? first = null;
+        var repeat = await StartAsync(request, async () => first = await StartAsync(request, null));
+
+        Assert.True(first!.Succeeded, first.Code ?? first.Error);
+        Assert.True(repeat.Succeeded, repeat.Code ?? repeat.Error);
+        Assert.Equal(first.Response!.Session.SessionId, repeat.Response!.Session.SessionId);
+
+        // Чужой ключ на занятое место по-прежнему получает честный отказ.
+        var other = await StartAsync(request with { IdempotencyKey = "postgres-start-other-key" }, null);
+        Assert.Equal(SessionErrorCodeNames.SeatOccupied, other.Code);
+        await using var verification = database.CreateDbContext();
+        Assert.Single(await verification.Sessions.AsNoTracking().ToListAsync());
+    }
+
+    private sealed class RunBeforeStageWorkflow(ISessionStartWorkflow inner, Func<Task> beforeStage) : ISessionStartWorkflow
+    {
+        public async Task<SessionStartStage> StageAsync(
+            Guid branchId,
+            Guid actorStaffUserId,
+            StartGuestSessionRequest request,
+            bool actorCanApproveComp,
+            string origin,
+            CancellationToken cancellationToken)
+        {
+            await beforeStage();
+            return await inner.StageAsync(branchId, actorStaffUserId, request, actorCanApproveComp, origin, cancellationToken);
+        }
+
+        public Task NotifyCommittedAsync(SessionStartStage stage, CancellationToken cancellationToken) =>
+            inner.NotifyCommittedAsync(stage, cancellationToken);
+    }
+
     private sealed class FailAfterStageWorkflow(
         ISessionStartWorkflow inner,
         PlatformDbContext db) : ISessionStartWorkflow

@@ -109,6 +109,15 @@ public sealed class EfSessionCommandService(
                 await sessionStartWorkflow.NotifyCommittedAsync(stage, cancellationToken);
             }
 
+            // Первый запрос с этим ключом мог записаться между проверкой ключа и нашей транзакцией: тогда место
+            // занял он сам, и повтору полагается его ответ. Исключения тут нет, поэтому ветки выше не сработали.
+            if (result.Code == SessionErrorCodeNames.SeatOccupied)
+            {
+                dbContext.ChangeTracker.Clear();
+                return await GetExistingIdempotencyAsync(
+                    request.OrganizationId, branchId, "start", request.IdempotencyKey, request, cancellationToken) ?? result;
+            }
+
             return result;
         }
 
