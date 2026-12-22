@@ -852,8 +852,8 @@ public sealed class EfPlatformOrganizationService(
         }
 
         // Пустой канал значит «как при установке ПК»: так клуб возвращают с пробного канала.
-        var normalizedChannel = string.IsNullOrWhiteSpace(request.Channel) ? null : request.Channel.Trim();
-        var channelError = normalizedChannel is null ? null : ValidateUpdateChannel(normalizedChannel);
+        var normalizedChannel = request.Channel?.Trim() ?? string.Empty;
+        var channelError = normalizedChannel.Length == 0 ? null : ValidateUpdateChannel(normalizedChannel);
         if (channelError is not null)
         {
             return PlatformOrganizationOperationResult<OrganizationDetailDto>.BadRequest(channelError);
@@ -1104,7 +1104,7 @@ public sealed class EfPlatformOrganizationService(
             ContactEmail: organization.ContactEmail,
             ContactPhone: organization.ContactPhone,
             LegalDetails: organization.LegalDetails,
-            UpdateChannel: organization.UpdateChannel,
+            UpdateChannel: organization.UpdateChannel.Length == 0 ? null : organization.UpdateChannel,
             PinnedClientVersion: organization.PinnedClientVersion);
     }
 

@@ -257,7 +257,7 @@ public sealed class EfPlatformUpdateReleaseService(
         {
             PlatformUpdateTargetKindNames.All => devices.Where(device => dbContext.Organizations.Any(organization =>
                 organization.OrganizationId == device.OrganizationId &&
-                (organization.UpdateChannel == null || organization.UpdateChannel == channel))),
+                (organization.UpdateChannel == "" || organization.UpdateChannel == channel))),
             PlatformUpdateTargetKindNames.Organization => devices.Where(device => organizationIds.Contains(device.OrganizationId)),
             PlatformUpdateTargetKindNames.Branch => devices.Where(device => branchIds.Contains(device.BranchId)),
             _ => devices.Where(device => deviceIds.Contains(device.DeviceId))

@@ -310,7 +310,7 @@ public sealed class EfUpdateServiceTests
             OrganizationId = TestIds.OrganizationId,
             Slug = "update-club",
             Name = "Update club",
-            UpdateChannel = channel,
+            UpdateChannel = channel ?? string.Empty,
             PinnedClientVersion = pinnedVersion,
             CreatedAtUtc = Now,
             UpdatedAtUtc = Now

@@ -115,6 +115,12 @@ public sealed class PlatformOrganizationUpdateChannelTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(body);
         Assert.Null(body.UpdateChannel);
+
+        // В базе пустая строка, а не null: прошлая версия сервера читает эту колонку как обязательную.
+        await using var scope = factory.Services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var organization = await dbContext.Organizations.SingleAsync(candidate => candidate.OrganizationId == organizationId);
+        Assert.Equal(string.Empty, organization.UpdateChannel);
     }
 
     [Fact]
