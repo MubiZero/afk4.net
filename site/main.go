@@ -1,4 +1,4 @@
-// Генератор публичного сайта afk4.net (docs/operations/public-site.md): четыре страницы на трёх языках в site/dist.
+// Генератор публичного сайта afk4.net (docs/operations/public-site.md): страницы на трёх языках в site/dist.
 // Go, html/template и embed, без внешних зависимостей: сайт должен открываться на плохом канале клуба.
 //
 //	cd site && go run .
@@ -23,7 +23,7 @@ var assets embed.FS
 
 var langs = []string{"ru", "tg", "en"}
 
-var pages = []string{"index", "download", "code-signing", "privacy"}
+var pages = []string{"index", "download", "code-signing", "privacy", "play", "clubs"}
 
 // Seat — одно место на карте зала (пример на выдуманном клубе).
 type Seat struct {
@@ -43,7 +43,7 @@ type Feature struct{ Title, Body, When string }
 type Content struct {
 	HTMLLang string
 	LangName string
-	Nav      struct{ Home, Download, Demo, Contact, Features, Signing, Privacy string }
+	Nav      struct{ Home, Download, Demo, Contact, Features, Signing, Privacy, Panel, Play string }
 	Meta     struct{ Title, Description string }
 	Footer   struct{ Tagline, License, Contact, Product, Docs, Made, Windows string }
 	Download struct {
@@ -66,7 +66,71 @@ type Content struct {
 		Title, Updated string
 		Sections       []Feature
 	}
+	// Play — страница для игрока: что такое AFK4.NET для гостя клуба и как сесть за ПК.
+	Play struct {
+		Title, Lead string
+		Points      []Feature
+		AppTitle    string
+		AppBody     string
+		AppSoon     string
+		ForClubs    string
+	}
+	// Scan — что видит человек, который отсканировал QR с экрана ПК камерой телефона без приложения.
+	Scan struct {
+		Title, Lead string
+		Steps       []string
+		More        string
+	}
+	// Club — страница клуба afk4.net/clubs/<адрес>: данные приходят из API в браузере, строки берёт club.js.
+	Club ClubText
 	Home Home
+}
+
+// ClubText — строки страницы клуба. Уходят в club.js одним JSON в data-атрибуте: {name}, {count} и
+// подобное подставляет скрипт, формы множественного числа выбирает Intl.PluralRules (нет формы: other).
+type ClubText struct {
+	Title           string            `json:"title"`
+	Description     string            `json:"description"`
+	PageTitle       string            `json:"pageTitle"`
+	PageDescription string            `json:"pageDescription"`
+	Loading         string            `json:"loading"`
+	NoScript        string            `json:"noScript"`
+	NotFoundTitle   string            `json:"notFoundTitle"`
+	NotFoundBody    string            `json:"notFoundBody"`
+	ErrorTitle      string            `json:"errorTitle"`
+	ErrorBody       string            `json:"errorBody"`
+	Retry           string            `json:"retry"`
+	Home            string            `json:"home"`
+	Halls           string            `json:"halls"`
+	NoHalls         string            `json:"noHalls"`
+	Hours           string            `json:"hours"`
+	HoursUnknown    string            `json:"hoursUnknown"`
+	DayOff          string            `json:"dayOff"`
+	AllDay          string            `json:"allDay"`
+	EveryDay        string            `json:"everyDay"`
+	Weekdays        []string          `json:"weekdays"`
+	Zones           string            `json:"zones"`
+	Seats           map[string]string `json:"seats"`
+	Prices          string            `json:"prices"`
+	PricesUnknown   string            `json:"pricesUnknown"`
+	Tariffs         string            `json:"tariffs"`
+	Packages        string            `json:"packages"`
+	PerHour         string            `json:"perHour"`
+	Bonus           string            `json:"bonus"`
+	ExpiresIn       map[string]string `json:"expiresIn"`
+	HoursShort      string            `json:"hoursShort"`
+	MinutesShort    string            `json:"minutesShort"`
+	PhotoAlt        string            `json:"photoAlt"`
+	Reviews         string            `json:"reviews"`
+	ReviewsEmpty    string            `json:"reviewsEmpty"`
+	ReviewsError    string            `json:"reviewsError"`
+	ReviewHidden    string            `json:"reviewHidden"`
+	Rating          string            `json:"rating"`
+	ReviewCount     map[string]string `json:"reviewCount"`
+	NoRating        string            `json:"noRating"`
+	ClubReply       string            `json:"clubReply"`
+	AppButton       string            `json:"appButton"`
+	Back            string            `json:"back"`
 }
 
 type Tile struct{ Title, Text string }
@@ -148,12 +212,16 @@ type Home struct {
 
 type Links struct {
 	Links struct {
-		Repo, Releases, Members, Owner, Demo, Signpath, SignpathFoundation, Email string
+		Repo, Releases, Members, Owner, Demo, Signpath, SignpathFoundation, Email, Panel, App string
 	}
 	Contacts struct {
 		Telegram, TelegramHandle, Phone, PhoneShown string
 	}
 	ContactEndpoint string
+	// PublicApi — откуда страница клуба читает каталог и отзывы (GET, CORS только для сайта);
+	// PublicMedia — откуда приходят логотипы и фото клубов. Оба попадают в CSP.
+	PublicApi   string
+	PublicMedia string
 }
 
 // LangLink — ссылка переключателя языка.
@@ -174,6 +242,8 @@ type View struct {
 	Desc     string
 	Alts     []LangLink
 	Year     int
+	// ClubJSON — строки страницы клуба для club.js (только на ней).
+	ClubJSON string
 }
 
 func prefix(lang string) string {
@@ -184,10 +254,45 @@ func prefix(lang string) string {
 }
 
 func href(lang, page string) string {
-	if page == "index" {
+	switch page {
+	case "index":
 		return prefix(lang)
+	case "clubs":
+		// Одна страница на все клубы: адрес клуба дописывается после /clubs/ (правило в _redirects).
+		return prefix(lang) + "clubs/"
 	}
 	return prefix(lang) + page + ".html"
+}
+
+// pageFile — куда ложится страница: клубная лежит в clubs/index.html, чтобы её отдавало правило /clubs/*.
+func pageFile(dir, page string) string {
+	if page == "clubs" {
+		return filepath.Join(dir, "clubs", "index.html")
+	}
+	return filepath.Join(dir, page+".html")
+}
+
+// origin — схема и хост адреса («https://api.afk4.net»); пусто, если адрес не задан или кривой.
+func origin(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return ""
+	}
+	return u.Scheme + "://" + u.Host
+}
+
+// sources — 'self' и перечисленные источники без повторов, строкой для CSP.
+func sources(origins ...string) string {
+	out := "'self'"
+	seen := map[string]bool{}
+	for _, o := range origins {
+		if o == "" || seen[o] {
+			continue
+		}
+		seen[o] = true
+		out += " " + o
+	}
+	return out
 }
 
 func clock(total int) string {
@@ -307,32 +412,52 @@ func build(root, dist string) {
 				view.Title, view.Desc = c.Signing.Title+" · AFK4.NET", c.Meta.Description
 			case "privacy":
 				view.Title, view.Desc = c.Privacy.Title+" · AFK4.NET", c.Meta.Description
+			case "play":
+				view.Title, view.Desc = c.Play.Title, c.Play.Lead
+			case "clubs":
+				// Общие заголовок и описание: имя клуба подставляет club.js, когда клуб загрузится.
+				view.Title, view.Desc = c.Club.Title, c.Club.Description
+				text, err := json.Marshal(c.Club)
+				must(err)
+				view.ClubJSON = string(text)
 			}
 			for _, other := range langs {
 				oc := contents[other]
 				link := LangLink{Code: other, HTMLLang: oc.HTMLLang, Name: oc.LangName, Href: href(other, page), Current: other == lang}
 				view.Switcher = append(view.Switcher, link)
 			}
-			file, err := os.Create(filepath.Join(dir, page+".html"))
+			out := pageFile(dir, page)
+			must(os.MkdirAll(filepath.Dir(out), 0o755))
+			file, err := os.Create(out)
 			must(err)
 			must(t.ExecuteTemplate(file, "layout", view))
 			must(file.Close())
 		}
 	}
 
+	buildScan(dist, links, contents)
+
 	copyEmbedded("static", dist)
 	// Токены и логотип берём из канона продукта, а не копируем руками: сайт идёт за ними.
 	copyFile(filepath.Join(root, "..", "packages", "tokens", "tokens.css"), filepath.Join(dist, "tokens.css"))
 	copyFile(filepath.Join(root, "..", "brand", "afk4-logo-horizontal.svg"), filepath.Join(dist, "img", "logo.svg"))
 	copyFile(filepath.Join(root, "..", "brand", "afk4-icon.svg"), filepath.Join(dist, "img", "favicon.svg"))
-	// Форма связи ходит в API по другому адресу: его, и только его, разрешаем в connect-src.
-	connect := "'self'"
-	if api, err := url.Parse(links.ContactEndpoint); err == nil && api.Host != "" {
-		connect += " " + api.Scheme + "://" + api.Host
-	}
+	// Форма связи и страница клуба ходят в API по другому адресу: его, и только его, разрешаем в connect-src.
+	// Логотипы и фото клубов приходят из API (готовые эмблемы) и из хранилища файлов: их хосты в img-src.
+	connect := sources(origin(links.ContactEndpoint), origin(links.PublicApi))
+	images := sources(origin(links.PublicApi), origin(links.PublicMedia))
 	headers := "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n" +
-		"  Content-Security-Policy: default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src " + connect + "; form-action 'self'; base-uri 'self'; frame-ancestors 'none'\n"
+		"  Content-Security-Policy: default-src 'self'; img-src " + images + "; style-src 'self'; script-src 'self'; connect-src " + connect + "; form-action 'self'; base-uri 'self'; frame-ancestors 'none'\n"
 	must(os.WriteFile(filepath.Join(dist, "_headers"), []byte(headers), 0o644))
+	// QR на экране ПК ведёт на afk4.net/s/<код>. Приложение перехватывает ссылку само; у кого его
+	// нет, тот попадает на одну страницу с подсказкой, как сесть (код в адресе ей не нужен).
+	// Страница клуба afk4.net/clubs/<адрес> (и /tg/clubs/…, /en/clubs/…) тоже одна на все клубы:
+	// адрес клуба club.js берёт из пути и спрашивает API.
+	redirects := "/s/* /s/index.html 200\n"
+	for _, lang := range langs {
+		redirects += prefix(lang) + "clubs/* " + prefix(lang) + "clubs/index.html 200\n"
+	}
+	must(os.WriteFile(filepath.Join(dist, "_redirects"), []byte(redirects), 0o644))
 	fmt.Printf("site built: %d languages × %d pages → %s\n", len(langs), len(pages), dist)
 }
 
@@ -374,4 +499,39 @@ func cicon(i int) template.HTML {
 		return ""
 	}
 	return template.HTML(`<svg class="gicon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">` + changeIcons[i] + `</svg>`)
+}
+
+// ScanView — страница /s/: три языка на одной странице, потому что язык человека с телефоном
+// в руке неизвестен, а ссылка в QR одна.
+type ScanView struct {
+	Blocks []ScanBlock
+	L      Links
+	Year   int
+}
+
+type ScanBlock struct {
+	Lang, HTMLLang, LangName string
+	S                        struct {
+		Title, Lead string
+		Steps       []string
+		More        string
+	}
+	PlayHref string
+}
+
+func buildScan(dist string, links Links, contents map[string]*Content) {
+	view := ScanView{L: links, Year: time.Now().Year()}
+	for _, lang := range []string{"tg", "ru", "en"} {
+		c := contents[lang]
+		block := ScanBlock{Lang: lang, HTMLLang: c.HTMLLang, LangName: c.LangName, PlayHref: href(lang, "play")}
+		block.S.Title, block.S.Lead, block.S.Steps, block.S.More = c.Scan.Title, c.Scan.Lead, c.Scan.Steps, c.Scan.More
+		view.Blocks = append(view.Blocks, block)
+	}
+	t := template.Must(template.New("scan").ParseFS(assets, "templates/scan.gohtml"))
+	dir := filepath.Join(dist, "s")
+	must(os.MkdirAll(dir, 0o755))
+	file, err := os.Create(filepath.Join(dir, "index.html"))
+	must(err)
+	must(t.ExecuteTemplate(file, "scan", view))
+	must(file.Close())
 }

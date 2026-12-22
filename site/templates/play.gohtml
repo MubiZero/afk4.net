@@ -1,0 +1,30 @@
+{{define "main"}}{{with .C.Play}}    <section class="page-hero">
+      <div class="hero-glow page-glow" aria-hidden="true"></div>
+      <div class="hero-lines" aria-hidden="true"></div>
+      <div class="wrap page-hero-inner">
+        <h1 class="page-title">{{.Title}}</h1>
+        <p class="lead">{{.Lead}}</p>
+      </div>
+    </section>
+
+    <section class="block block-tight">
+      <div class="wrap">
+        <ul class="changes-grid">{{range .Points}}
+          <li class="card spot"><h3>{{.Title}}</h3><p>{{.Body}}</p></li>{{end}}
+        </ul>
+      </div>
+    </section>
+
+    <section class="block block-tight">
+      <div class="wrap">
+        <div class="panel">
+          <svg class="gicon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+          <div>
+            <h2 class="panel-title">{{.AppTitle}}</h2>
+            <p>{{.AppBody}}</p>
+            {{if $.L.Links.App}}<a class="btn btn-lamp" href="{{$.L.Links.App}}">{{$.C.Nav.Download}}</a>{{else}}<p class="note">{{.AppSoon}}</p>{{end}}
+          </div>
+        </div>
+        <p class="note"><a class="link" href="{{href $.Lang "index"}}">{{.ForClubs}}</a></p>
+      </div>
+    </section>{{end}}{{end}}

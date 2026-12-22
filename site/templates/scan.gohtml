@@ -1,0 +1,30 @@
+{{define "scan"}}<!doctype html>
+<html lang="tg" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AFK4.NET · QR</title>
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main id="main" class="scan">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/img/logo.svg" alt="AFK4.NET" width="150" height="34"></a>{{range .Blocks}}
+      <section class="scan-block" lang="{{.HTMLLang}}">
+        <p class="scan-lang">{{.LangName}}</p>
+        <h1 class="page-title">{{.S.Title}}</h1>
+        <p class="lead">{{.S.Lead}}</p>
+        <ol class="scan-steps">{{range .S.Steps}}
+          <li>{{.}}</li>{{end}}
+        </ol>
+        <a class="link" href="{{.PlayHref}}">{{.S.More}}</a>
+      </section>{{end}}
+    </div>
+  </main>
+</body>
+</html>
+{{end}}

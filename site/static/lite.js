@@ -30,7 +30,10 @@
     }
     if (target && target !== 'ru') {
       var alt = document.querySelector('link[rel="alternate"][hreflang="' + target + '"]');
-      if (alt) location.replace(new URL(alt.href).pathname + location.search + location.hash);
+      // На странице клуба адрес клуба идёт после /clubs/: переносим его на страницу другого языка.
+      var tail = root.getAttribute('data-tail');
+      var rest = tail && location.pathname.indexOf(tail) === 0 ? location.pathname.slice(tail.length) : '';
+      if (alt) location.replace(new URL(alt.href).pathname + rest + location.search + location.hash);
     }
   } catch (e) {}
 })();

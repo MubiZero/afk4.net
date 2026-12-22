@@ -58,3 +58,30 @@ func TestContactSubmitIsAbortedAfterATimeout(t *testing.T) {
 		t.Error("app.js must read the endpoint from data-endpoint, not from a native form action")
 	}
 }
+
+// Страница клуба (afk4.net/clubs/<адрес>): одна страница на язык под правилом _redirects, API и хранилище
+// картинок разрешены в CSP, данные из API в разметку попадают только текстом.
+func TestClubPageIsServedForEveryClubAddress(t *testing.T) {
+	dist := buildSite(t)
+	redirects := read(t, filepath.Join(dist, "_redirects"))
+	for _, dir := range []string{"", "tg/", "en/"} {
+		page := read(t, filepath.Join(dist, dir+"clubs", "index.html"))
+		for _, want := range []string{`data-api="https://api.afk4.net"`, `data-text="{`, `src="/club.js"`, `data-tail="/` + dir + `clubs/"`} {
+			if !strings.Contains(page, want) {
+				t.Errorf("%sclubs/index.html is missing %s", dir, want)
+			}
+		}
+		rule := "/" + dir + "clubs/* /" + dir + "clubs/index.html 200"
+		if !strings.Contains(redirects, rule) {
+			t.Errorf("_redirects is missing %q: %s", rule, redirects)
+		}
+	}
+	headers := read(t, filepath.Join(dist, "_headers"))
+	if !strings.Contains(headers, "img-src 'self' https://api.afk4.net https://updates.afk4.net;") {
+		t.Errorf("CSP must let club logos and photos in from the API and the media storage: %s", headers)
+	}
+	script := read(t, filepath.Join("static", "club.js"))
+	if strings.Contains(script, "innerHTML") || strings.Contains(script, "insertAdjacentHTML") {
+		t.Error("club.js must put API data on the page as text only")
+	}
+}
