@@ -1,5 +1,7 @@
 using AFK4.Agent.Service.Cleanup;
 using AFK4.Agent.Service.Enforcement;
+using AFK4.Agent.Service.LauncherSignIns;
+using AFK4.Agent.Service.Power;
 using AFK4.Agent.Service.Protection;
 using AFK4.Shared.Contracts.Devices;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -129,16 +131,97 @@ public sealed class SessionCleanupTests : IDisposable
             (await Cleanup(new FakeHost(this) { SignedIn = false }).RunAsync(SessionStart, CancellationToken.None)).Describe());
     }
 
+    // Вход игрока в Steam снимается, когда Steam уже закрыт, а его файлы ещё на месте.
+    [Fact]
+    public async Task LauncherSignIns_AreHandedOff_AfterTheAppsClose_AndBeforeTheTracesGo()
+    {
+        var host = new FakeHost(this);
+        host.Running.Add(new SessionProcess(2, "steam.exe", Path.Combine(Steam, "steam.exe"), SessionStart.AddHours(-2)));
+        var loginUsers = Write(Path.Combine(Steam, "config", "loginusers.vdf"), "\"users\" {}");
+        var sessionId = Guid.NewGuid();
+        var handoff = new RecordingHandoff(() => (host.Terminated.Contains(2), File.Exists(loginUsers)));
+
+        var outcome = await Cleanup(host, signIns: handoff).RunAsync(sessionId, SessionStart, CancellationToken.None);
+
+        var call = Assert.Single(handoff.Calls);
+        Assert.Equal(sessionId, call.SessionId);
+        Assert.Equal(Steam, call.SteamDirectory);
+        Assert.True(call.SteamClosed);
+        Assert.True(call.FilesStillThere);
+        Assert.False(File.Exists(loginUsers));
+        Assert.Contains(SessionTraceNames.Steam, outcome.Cleared);
+    }
+
+    // Сервер не ответил, тело не собралось — Steam всё равно стирается: гость не войдёт в чужой аккаунт.
+    [Fact]
+    public async Task AFailedHandoff_DoesNotStopTheCleanup()
+    {
+        var host = new FakeHost(this);
+        var loginUsers = Write(Path.Combine(Steam, "config", "loginusers.vdf"), "x");
+
+        var outcome = await Cleanup(host, signIns: new RecordingHandoff(() => throw new IOException("disk"))).RunAsync(Guid.NewGuid(), SessionStart, CancellationToken.None);
+
+        Assert.False(File.Exists(loginUsers));
+        Assert.Contains(SessionTraceNames.Steam, outcome.Cleared);
+    }
+
+    // Клуб помнит вход, но Steam не стирает: Steam всё равно закрывается — вход снимают с закрытого.
+    [Fact]
+    public async Task KeepingTheSteamSignIn_ClosesSteam_EvenIfSteamIsNotWiped()
+    {
+        var host = new FakeHost(this);
+        host.Running.Add(new SessionProcess(2, "steam.exe", Path.Combine(Steam, "steam.exe"), SessionStart.AddHours(-2)));
+        var protection = new AFK4.Agent.Service.Tests.LauncherSignIns.LauncherSignInTests.KeepingProtection([LauncherSignInNames.Steam], clear: [SessionTraceNames.Browsers]);
+
+        await Cleanup(host, protection: protection).RunAsync(SessionStart, CancellationToken.None);
+
+        Assert.Equal([2], host.Terminated);
+    }
+
+    [Fact]
+    public async Task AfterTheCleanup_TheClubsAfterSessionAction_IsCalled()
+    {
+        var after = new RecordingAfterSession();
+        var sessionId = Guid.NewGuid();
+
+        await Cleanup(new FakeHost(this), afterSession: after).RunAsync(sessionId, SessionStart, CancellationToken.None);
+        await Cleanup(new FakeHost(this) { SignedIn = false }, afterSession: after).RunAsync(sessionId, SessionStart, CancellationToken.None);
+
+        Assert.Equal(new Guid?[] { sessionId, sessionId }, after.Calls);
+    }
+
     private SessionCleanup Cleanup(
         FakeHost host,
         List<TimeSpan>? delays = null,
         IReadOnlyList<string>? clear = null,
-        AFK4.Agent.Service.Games.LaunchedApps? launched = null) =>
-        new(host, new FixedProtection(clear ?? SessionTraceNames.All), NullLogger<SessionCleanup>.Instance, (delay, _) =>
+        AFK4.Agent.Service.Games.LaunchedApps? launched = null,
+        ILauncherSignInHandoff? signIns = null,
+        IAfterSessionAction? afterSession = null,
+        IProtectionEnforcer? protection = null) =>
+        new(host, protection ?? new FixedProtection(clear ?? SessionTraceNames.All), NullLogger<SessionCleanup>.Instance, (delay, _) =>
         {
             delays?.Add(delay);
             return Task.CompletedTask;
-        }, launched);
+        }, launched, signIns, afterSession);
+
+    private sealed class RecordingHandoff(Func<(bool SteamClosed, bool FilesStillThere)> look) : ILauncherSignInHandoff
+    {
+        public List<(Guid? SessionId, string? SteamDirectory, bool SteamClosed, bool FilesStillThere)> Calls { get; } = [];
+
+        public Task CaptureAsync(Guid? endedSessionId, PlayerSessionUser user, string? steamDirectory, CancellationToken cancellationToken)
+        {
+            var (closed, there) = look();
+            Calls.Add((endedSessionId, steamDirectory, closed, there));
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class RecordingAfterSession : IAfterSessionAction
+    {
+        public List<Guid?> Calls { get; } = [];
+
+        public void SessionCleanedUp(Guid? endedSessionId) => Calls.Add(endedSessionId);
+    }
 
     private static string Write(string path, string content)
     {
@@ -192,6 +275,14 @@ public sealed class SessionCleanupTests : IDisposable
         }
 
         public bool SetUserDword(PlayerSessionUser user, string subKey, string valueName, int value) => true;
+
+        public string? ReadUserString(PlayerSessionUser user, string subKey, string valueName) => null;
+
+        public int? ReadUserDword(PlayerSessionUser user, string subKey, string valueName) => null;
+
+        public bool WriteUserString(PlayerSessionUser user, string subKey, string valueName, string value) => true;
+
+        public bool WriteUserDword(PlayerSessionUser user, string subKey, string valueName, int value) => true;
     }
 
     private sealed class FixedProtection(IReadOnlyList<string> clear) : IProtectionEnforcer

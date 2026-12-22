@@ -3,7 +3,7 @@ import { formatMinorUnits, useI18n } from '@afk4/i18n';
 import { ORDER_STATUS_KEYS } from '../../model/bar';
 import { clubTime } from '../../model/offers';
 import type { SessionRole } from '../../model/session';
-import { AppWindow, LogOut } from 'lucide-react';
+import { AppWindow, ChevronRight, LogOut } from 'lucide-react';
 import { AssistButton } from '../../ui/AssistButton';
 import { Countdown, Elapsed } from '../../ui/Countdown';
 import { sessionUntilUtc } from '../../model/sessionTime';
@@ -30,6 +30,9 @@ interface TimeMoneyColumnProps {
   onOpenApps?: () => void;
   /** Сколько запущенных из библиотеки ещё работает — число на кнопке. */
   runningApps?: number;
+  /** Имя вошедшего владельца: кнопка профиля и «Моих настроек». */
+  profileName?: string | null;
+  onOpenProfile?: () => void;
 }
 
 /**
@@ -50,13 +53,26 @@ export function TimeMoneyColumn({
   onSignIn,
   onSignOut,
   onOpenApps,
-  runningApps = 0
+  runningApps = 0,
+  profileName = null,
+  onOpenProfile
 }: TimeMoneyColumnProps) {
   const { t, locale } = useI18n();
   const until = sessionUntilUtc(state);
 
   return (
     <aside className="time-money" aria-label={t('playerShell.session.remaining')}>
+      {role === 'owner' && onOpenProfile ? (
+        // Профиль — первым в колонке: чья это сессия, видно сразу, и настройки под рукой.
+        <button type="button" className="time-money__profile" onClick={onOpenProfile}>
+          <span className="time-money__avatar" aria-hidden="true">{(profileName || t('playerShell.profile.fallbackName')).slice(0, 1)}</span>
+          <span className="time-money__profile-text">
+            <span className="time-money__profile-name">{profileName || t('playerShell.profile.fallbackName')}</span>
+            <span className="time-money__label">{t('playerShell.profile.caption')}</span>
+          </span>
+          <ChevronRight aria-hidden="true" />
+        </button>
+      ) : null}
       <div className="time-money__time">
         {until ? (
           <>

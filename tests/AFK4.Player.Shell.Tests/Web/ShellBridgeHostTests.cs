@@ -327,6 +327,63 @@ public sealed class ShellBridgeHostTests
         Assert.Equal(1, launched);
     }
 
+    // «Мои настройки»: только разрешённое клубом; выход игрока возвращает клубу его звук и мышь.
+    [Fact]
+    public async Task ApplyPreferences_TouchesOnlyWhatTheClubAllows_AndSignOutPutsItBack()
+    {
+        var system = new FakeSystemControls();
+        var mouse = new AFK4.Player.Shell.Tests.Workstation.PlayerPreferencesTests.FakeMouse();
+        var fixture = new Fixture(system, preferences: new PlayerPreferences(system, mouse, (_, _) => { }))
+        {
+            State = State() with { PlayerSettings = [AFK4.Shared.Contracts.Devices.PlayerSettingNames.Sound] }
+        };
+        fixture.Session.Accept(Session());
+        var pushed = new List<ShellSystemStateDto>();
+        fixture.Bridge.SystemChanged += pushed.Add;
+
+        var response = await fixture.SendAsync(
+            ShellBridgeRequestTypeNames.SystemApplyPreferences,
+            new { mouseSpeed = 15, volume = 30, keyboardLayout = ShellKeyboardLayoutNames.English });
+
+        Assert.True(response.GetProperty("ok").GetBoolean());
+        Assert.Equal(30, response.GetProperty("payload").GetProperty("volume").GetInt32());
+        Assert.Equal(10, mouse.State.Speed);
+        Assert.Equal("RU", system.State.Layout);
+        Assert.Equal(30, Assert.Single(pushed).Volume);
+
+        await fixture.SendAsync(ShellBridgeRequestTypeNames.AuthSignOut);
+
+        Assert.Equal(60, system.State.Volume);
+        Assert.Equal(60, pushed[^1].Volume);
+    }
+
+    [Fact]
+    public async Task ApplyPreferences_WithNobodySignedIn_IsRefused()
+    {
+        var system = new FakeSystemControls();
+        var fixture = new Fixture(system, preferences: new PlayerPreferences(system, null, (_, _) => { })) { State = State() };
+
+        var response = await fixture.SendAsync(ShellBridgeRequestTypeNames.SystemApplyPreferences, new { volume = 30 });
+
+        Assert.False(response.GetProperty("ok").GetBoolean());
+        Assert.Equal(60, system.State.Volume);
+    }
+
+    // Сессия кончилась, а выхода страница не прислала: клубу всё равно его звук.
+    [Fact]
+    public async Task WhenTheStateShowsTheSessionOver_TheClubsSettingsComeBack()
+    {
+        var system = new FakeSystemControls();
+        var fixture = new Fixture(system, preferences: new PlayerPreferences(system, null, (_, _) => { })) { State = State() };
+        fixture.Session.Accept(Session());
+        fixture.Bridge.ObserveState(State() with { SessionId = Guid.NewGuid() });
+
+        await fixture.SendAsync(ShellBridgeRequestTypeNames.SystemApplyPreferences, new { volume = 30 });
+        fixture.Bridge.ObserveState(State());
+
+        Assert.Equal(60, system.State.Volume);
+    }
+
     [Fact]
     public void AnEvent_IsTypeAndPayload()
     {
@@ -356,14 +413,17 @@ public sealed class ShellBridgeHostTests
 
     private sealed class Fixture
     {
-        public Fixture(ISystemControls? system = null, Func<HttpRequestMessage, HttpResponseMessage>? refresh = null)
+        public Fixture(
+            ISystemControls? system = null,
+            Func<HttpRequestMessage, HttpResponseMessage>? refresh = null,
+            PlayerPreferences? preferences = null)
         {
             // Без адреса API выход не ходит на сервер — мосту это и не нужно проверять; обновление
             // входа получает адрес и подставной ответ сервера.
             Session = refresh is null
                 ? new DevicePlayerSession(new HttpClient(), () => null, TimeProvider.System)
                 : new DevicePlayerSession(new HttpClient(new StubHandler(refresh)), () => "https://api.example.test/", TimeProvider.System);
-            Bridge = new ShellBridgeHost(Agent, Session, () => State, system, Windows);
+            Bridge = new ShellBridgeHost(Agent, Session, () => State, system, Windows, preferences);
         }
 
         public RecordingWindows Windows { get; } = new();

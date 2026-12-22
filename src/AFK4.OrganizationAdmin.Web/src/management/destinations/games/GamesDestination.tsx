@@ -15,9 +15,16 @@ import type { BranchGameDto, CatalogGameDto } from '../../../api/clients/games';
 import type { DestinationProps } from '../types';
 import {
   buildGameRequest,
+  clubOverlayBlockedByAntiCheat,
+  effectiveInGameAccess,
   emptyGameForm,
   formFromCatalog,
   formFromGame,
+  inGameAccessBadge,
+  inGameAccessHint,
+  inGameAccessLabel,
+  inGameAccessModes,
+  isEffectiveInGameAccess,
   launchKindLabel,
   launchKinds,
   launchSummary,
@@ -165,6 +172,7 @@ export function GamesDestination({ backend, session, onDirtyChange }: Destinatio
   };
 
   const kindLabel = (kind: LaunchKind) => t(launchKindLabel[kind]);
+  const effectiveAccess = effectiveInGameAccess(form);
   const inLibrary = new Set(games.map((game) => game.catalogGameId).filter((id): id is string => id !== null));
 
   const content = () => {
@@ -209,7 +217,21 @@ export function GamesDestination({ backend, session, onDirtyChange }: Destinatio
                 </span>
               )
             },
-            { key: 'launch', header: t('common.launch'), render: (game) => launchSummary(game, kindLabel) },
+            {
+              key: 'launch',
+              header: t('common.launch'),
+              // Режим рядом с запуском: по нему видно, увидит ли игрок окно клуба поверх игры.
+              render: (game) => (
+                <span className="games-name">
+                  <span>{launchSummary(game, kindLabel)}</span>
+                  {isEffectiveInGameAccess(game.effectiveInGameAccess) && (
+                    <span className="ui-chip ui-chip--xs" title={t(inGameAccessLabel[game.effectiveInGameAccess])}>
+                      {t(inGameAccessBadge[game.effectiveInGameAccess])}
+                    </span>
+                  )}
+                </span>
+              )
+            },
             {
               key: 'status',
               header: t('op.games.col.status'),
@@ -380,6 +402,34 @@ export function GamesDestination({ backend, session, onDirtyChange }: Destinatio
                   onChange={(event) => setForm({ ...form, launchOnSessionStart: event.target.checked })}
                 />
                 {t('op.games.field.autostart')}
+              </label>
+              {/* Античит своей игры ставит клуб; у игры из каталога он каталожный и только виден. */}
+              <label className="mgmt-check mgmt-form-wide">
+                <input
+                  type="checkbox"
+                  checked={form.hasAntiCheat}
+                  disabled={!canManage || form.catalogGameId !== null}
+                  onChange={(event) => setForm({ ...form, hasAntiCheat: event.target.checked })}
+                />
+                {t('op.games.field.antiCheat')}
+              </label>
+              <p className="payset-field-hint mgmt-form-wide">
+                {t(form.catalogGameId !== null ? 'op.games.field.antiCheatFromCatalog' : 'op.games.field.antiCheatHint')}
+              </p>
+              <label className="mgmt-form-wide">
+                {t('op.games.field.inGameAccess')}
+                <Select
+                  value={form.inGameAccess}
+                  disabled={!canManage}
+                  onChange={(mode) => setForm({ ...form, inGameAccess: mode as GameForm['inGameAccess'] })}
+                  options={inGameAccessModes.map((mode) => ({ value: mode, label: t(inGameAccessLabel[mode]) }))}
+                />
+                <span className="payset-field-hint">
+                  <strong>{t('op.games.inGameAccess.effective', { mode: t(inGameAccessLabel[effectiveAccess]) })}</strong>
+                  {' '}
+                  {t(inGameAccessHint[effectiveAccess])}
+                </span>
+                {clubOverlayBlockedByAntiCheat(form) && <span className="payset-field-hint">{t('op.games.inGameAccess.antiCheatHint')}</span>}
               </label>
               {formError && <p className="ui-inline-error mgmt-form-wide" role="alert">{formError}</p>}
             </form>

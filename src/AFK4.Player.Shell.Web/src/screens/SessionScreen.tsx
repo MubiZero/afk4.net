@@ -4,15 +4,15 @@ import {
   PlatformFeatureNames,
   PlayerShellWarningKinds,
   ShellBridgeEventTypeNames,
+  LauncherSignInNames,
   ShellBridgeRequestTypeNames,
-  type LauncherAppDto,
   type PlayerSelfEndSessionResponse,
   type PlayerShellStateDto,
   type ShellAuthStateDto,
   type ShellSystemStateDto
 } from '@afk4/contracts';
-import { useI18n, type MessageKey } from '@afk4/i18n';
-import { AlertTriangle, CheckCircle2, Play, WifiOff } from 'lucide-react';
+import { useI18n, type Locale, type MessageKey } from '@afk4/i18n';
+import { AlertTriangle, CheckCircle2, WifiOff } from 'lucide-react';
 import { apiBaseUrl } from '../api/playerApi';
 import { requestHost } from '../host/shellHost';
 import { isOrderActive } from '../model/bar';
@@ -24,10 +24,13 @@ import { SystemControls } from '../ui/SystemControls';
 import { BarTab } from './session/BarTab';
 import { EndEarlySheet } from './session/EndEarlySheet';
 import { ExtendSheet } from './session/ExtendSheet';
+import { Library } from './session/Library';
 import { MyAppsSheet } from './session/MyAppsSheet';
+import { ProfileSheet } from './session/ProfileSheet';
 import { TimeMoneyColumn } from './session/TimeMoneyColumn';
 import { TopUpPanel } from './session/TopUpPanel';
 import { useBarOrders } from './session/useBarOrders';
+import { usePlayerPreferences } from './session/usePlayerPreferences';
 import { useWalletBalance } from './session/useWalletBalance';
 
 interface SessionScreenProps {
@@ -41,6 +44,8 @@ interface SessionScreenProps {
   onSignIn?: () => void;
   /** Встал раньше — итог показывает следующий экран. */
   onEnded?: (result: PlayerSelfEndSessionResponse) => void;
+  /** Язык пришёл из «Моих настроек»: язык филиала больше не перебивает выбор игрока. */
+  onLocaleChosen?: () => void;
 }
 
 const signedOut: ShellAuthStateDto = { signedIn: false, displayName: null, playerAccountId: null };
@@ -61,10 +66,11 @@ export function SessionScreen({
   system = null,
   auth = signedOut,
   onSignIn = () => {},
-  onEnded = () => {}
+  onEnded = () => {},
+  onLocaleChosen
 }: SessionScreenProps) {
-  const { t, locale } = useI18n();
-  const [sheet, setSheet] = useState<'extend' | 'end' | 'apps' | null>(null);
+  const { t, locale, setLocale } = useI18n();
+  const [sheet, setSheet] = useState<'extend' | 'end' | 'apps' | 'profile' | null>(null);
   const [extendedUntil, setExtendedUntil] = useState<string | null>(null);
   // В отличие от плашки «Продлено до …», не гаснет: агент может догнать конец и позже тридцати секунд.
   const [confirmedEnd, setConfirmedEnd] = useState<{ sessionId: string; endsAtUtc: string } | null>(null);
@@ -88,6 +94,19 @@ export function SessionScreen({
     void reloadBalance();
   };
   const activeOrder = barAvailable ? bar.orders.find(isOrderActive) ?? null : null;
+  const preferences = usePlayerPreferences({
+    baseUrl,
+    enabled: role === 'owner',
+    accountId: role === 'owner' ? auth.playerAccountId ?? null : null,
+    sessionId: state.sessionId,
+    playerSettings: state.playerSettings,
+    onLocale: (next: Locale) => {
+      onLocaleChosen?.();
+      setLocale(next);
+    }
+  });
+  const { prefs } = preferences;
+  const steamRestored = useSteamRestoredNotice(state);
 
   // Сочетание клавиш «Мои приложения» нажато в игре: хост вывел оболочку вперёд и зовёт открыть лист.
   useEffect(() => onHostMessage(ShellBridgeEventTypeNames.AppsPanelRequested, () => setSheet('apps')), []);
@@ -118,10 +137,23 @@ export function SessionScreen({
               {t('playerShell.ending.banner')}
             </p>
           ) : null}
+          {steamRestored ? (
+            <p className="banner banner--success" role="status">
+              <CheckCircle2 aria-hidden="true" />
+              {t('playerShell.session.steamRestored')}
+            </p>
+          ) : null}
           {extendedUntil ? (
             <p className="banner banner--success" role="status">
               <CheckCircle2 aria-hidden="true" />
               {t('playerShell.extend.done', { time: clubTime(extendedUntil, undefined, locale) })}
+            </p>
+          ) : null}
+          {/* Звезда или «Недавние» не сохранились: тихо, без красного, следующее изменение повторит. */}
+          {preferences.saveFailed && sheet !== 'profile' ? (
+            <p className="banner banner--warning" role="status">
+              <AlertTriangle aria-hidden="true" />
+              {t('playerShell.prefs.saveFailed')}
             </p>
           ) : null}
           {/* Предупреждения агента: деньги кончаются, упёрлись в лимит долга. Связь и «мало
@@ -195,18 +227,14 @@ export function SessionScreen({
               ? { role: 'tabpanel', id: `${tabsId}-panel`, 'aria-labelledby': `${tabsId}-games` }
               : { 'aria-labelledby': 'library-title' })}
           >
-            {tabsShown ? null : <h2 id="library-title" className="library__title">{t('playerShell.session.library')}</h2>}
-            {state.launcherApps.length === 0 ? (
-              <p className="library__empty">{t('playerShell.session.libraryEmpty')}</p>
-            ) : (
-              <ul className="library__grid">
-                {state.launcherApps.map((app) => (
-                  <li key={app.appId}>
-                    <LibraryTile app={app} />
-                  </li>
-                ))}
-              </ul>
-            )}
+            <Library
+              apps={state.launcherApps}
+              titled={!tabsShown}
+              favorites={prefs ? prefs.favoriteGames : null}
+              recent={prefs ? prefs.recentGames : []}
+              onToggleFavorite={preferences.toggleFavorite}
+              onLaunched={preferences.pushRecent}
+            />
           </section>
         )}
       </div>
@@ -226,9 +254,20 @@ export function SessionScreen({
         onSignOut={() => void requestHost(ShellBridgeRequestTypeNames.AuthSignOut).catch(() => {})}
         onOpenApps={() => setSheet('apps')}
         runningApps={state.launchedApps?.length ?? 0}
+        profileName={auth.displayName ?? null}
+        onOpenProfile={baseUrl ? () => setSheet('profile') : undefined}
       />
       </div>
 
+      {sheet === 'profile' && baseUrl && role === 'owner' ? (
+        <ProfileSheet
+          name={auth.displayName || t('playerShell.profile.fallbackName')}
+          baseUrl={baseUrl}
+          preferences={preferences}
+          keepLauncherSignIns={state.keepLauncherSignIns ?? []}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
       {sheet === 'apps' ? (
         <MyAppsSheet apps={state.launchedApps ?? []} library={state.launcherApps} onClose={() => setSheet(null)} />
       ) : null}
@@ -260,87 +299,26 @@ export function SessionScreen({
   );
 }
 
-type LaunchState = 'idle' | 'launching' | 'failed';
+/** Сколько держится «Steam уже вошёл»: подтверждение, а не вывеска. */
+const STEAM_NOTICE_MS = 30_000;
 
 /**
- * Сколько плитка держит «Запускается…» после ответа хоста. Хост отвечает, как только процесс
- * создан, а окно игры появляется через секунды: вернись кнопка сразу — человек нажал бы второй раз
- * и получил две копии игры.
+ * «Steam уже вошёл» — один раз за сессию: агент вернул вход игрока в начале сессии. Повторное
+ * состояние с тем же признаком плашку не возвращает.
  */
-const LAUNCH_SETTLE_MS = 8000;
-
-function LibraryTile({ app }: { app: LauncherAppDto }) {
-  const { t } = useI18n();
-  const [launch, setLaunch] = useState<LaunchState>('idle');
-  const settle = useRef<number | null>(null);
-  useEffect(() => () => {
-    if (settle.current !== null) window.clearTimeout(settle.current);
-  }, []);
-
-  const start = async () => {
-    if (launch === 'launching') return;
-    setLaunch('launching');
-    try {
-      await requestHost(ShellBridgeRequestTypeNames.AppLaunch, { appId: app.appId });
-      settle.current = window.setTimeout(() => setLaunch('idle'), LAUNCH_SETTLE_MS);
-    } catch {
-      setLaunch('failed');
-    }
-  };
-
-  // Жанр не задан в клубе — не показываем ничего, а не выдуманное слово.
-  const category = app.category.trim();
-  const cover = app.iconUri
-    ? <img className="library-tile__cover" src={app.iconUri} alt="" loading="lazy" decoding="async" />
-    : <span className="library-tile__cover library-tile__cover--name" aria-hidden="true">{app.displayName.slice(0, 1)}</span>;
-  const title = (
-    <span className="library-tile__name">
-      {app.displayName}
-      {app.minAge ? <span className="library-tile__age">{app.minAge}+</span> : null}
-    </span>
-  );
-
-  // Недоступную игру не нажать: плитка — не кнопка, и причина написана на ней.
-  if (app.ageLocked || !app.isAvailable) {
-    return (
-      <div className={app.ageLocked ? 'library-tile library-tile--locked' : 'library-tile library-tile--unavailable'}>
-        {cover}
-        {title}
-        {category ? <span className="library-tile__category">{category}</span> : null}
-        <span className="library-tile__missing">
-          {app.ageLocked
-            // Возраст из дня рождения в профиле: агент такую игру и не запустит.
-            ? t('playerShell.session.ageLocked', { age: app.minAge ?? 0 })
-            : t('playerShell.session.unavailable')}
-        </span>
-      </div>
-    );
-  }
-
-  // Нажимается вся плитка, как в любом лаунчере: раньше попасть надо было в кнопку «Играть»
-  // внизу. Сама кнопка видна на наведении и фокусе — остальное время плитку читают по обложке.
-  const launchLabel = launch === 'launching' ? t('playerShell.session.launching') : t('playerShell.session.launch');
-  return (
-    <>
-      <button
-        type="button"
-        className="library-tile library-tile--playable"
-        data-launching={launch === 'launching' || undefined}
-        aria-label={`${launchLabel}: ${app.displayName}`}
-        onClick={start}
-        disabled={launch === 'launching'}
-      >
-        <span className="library-tile__art">
-          {cover}
-          <span className="library-tile__play ui-btn ui-btn--primary" aria-hidden="true">
-            <Play aria-hidden="true" />
-            {launchLabel}
-          </span>
-        </span>
-        {title}
-        {category ? <span className="library-tile__category">{category}</span> : null}
-      </button>
-      {launch === 'failed' ? <p className="banner banner--danger library-tile__error" role="alert">{t('playerShell.session.launchFailed')}</p> : null}
-    </>
-  );
+function useSteamRestoredNotice(state: PlayerShellStateDto): boolean {
+  const restored = Boolean(state.sessionId) && (state.restoredLauncherSignIns ?? []).includes(LauncherSignInNames.Steam);
+  const shownFor = useRef<string | null>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!restored || !state.sessionId || shownFor.current === state.sessionId) return;
+    shownFor.current = state.sessionId;
+    setVisible(true);
+  }, [restored, state.sessionId]);
+  useEffect(() => {
+    if (!visible) return undefined;
+    const timer = window.setTimeout(() => setVisible(false), STEAM_NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [visible]);
+  return visible;
 }

@@ -9,8 +9,11 @@ import { useFieldErrors } from '../useFieldErrors';
 import {
   LAUNCH_KINDS,
   ageOptions,
+  describeInGameAccess,
   describeLaunchKind,
   formatAgeMark,
+  inGameAccessOptions,
+  inGameAccessWarningKey,
   isHttpsUrl,
   launchTargetHintKey,
   launchTargetLabelKey,
@@ -60,6 +63,7 @@ export function GameFormDialog({ mode, form, pending, error, onChange, onSubmit,
   }
 
   const coverUrl = form.coverUrl.trim();
+  const accessWarning = inGameAccessWarningKey(form);
   const showCover = isHttpsUrl(coverUrl);
   const steamAppId = form.launchKind === 'steam' && /^\d{1,10}$/.test(form.launchTarget.trim()) ? form.launchTarget.trim() : null;
 
@@ -188,6 +192,23 @@ export function GameFormDialog({ mode, form, pending, error, onChange, onSubmit,
           />
         ) : null}
         {showCover && brokenCover === coverUrl ? <p className="ui-field-error">{t('platform.games.field.coverBroken')}</p> : null}
+
+        {/* §5 дизайна пути игрока: клубы берут оба поля у игры каталога и могут переопределить у себя. */}
+        <label className="pc-check-row">
+          <Switch checked={form.hasAntiCheat} onCheckedChange={checked => onChange({ ...form, hasAntiCheat: checked })} />
+          {t('platform.games.field.antiCheat')}
+        </label>
+        <p className="mgmt-drawer-hint">{t('platform.games.field.antiCheatHint')}</p>
+
+        <Field label={t('platform.games.field.inGameAccess')} htmlFor="game-in-game-access" hint={t('platform.games.field.inGameAccessHint')}>
+          <Select
+            id="game-in-game-access"
+            value={form.inGameAccess}
+            onChange={inGameAccess => onChange({ ...form, inGameAccess })}
+            options={inGameAccessOptions(form.inGameAccess).map(mode => ({ value: mode, label: describeInGameAccess(mode, t) }))}
+          />
+        </Field>
+        {accessWarning !== null ? <p className="mgmt-drawer-hint">{t(accessWarning)}</p> : null}
 
         <label className="pc-check-row">
           <Switch checked={form.isPublished} onCheckedChange={checked => onChange({ ...form, isPublished: checked })} />

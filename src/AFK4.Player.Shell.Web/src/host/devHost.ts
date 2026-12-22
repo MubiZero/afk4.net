@@ -3,8 +3,14 @@ import {
   BillingErrorCodeNames,
   DevicePlayerSignInErrorCodeNames,
   DeviceSessionOwnerKindNames,
+  GameLaunchKindNames,
+  InGameAccessNames,
+  LauncherSignInNames,
+  LauncherSignInRoutes,
   PaymentIntentStateNames,
   PlatformFeatureNames,
+  PlayerSettingNames,
+  PlayerShellPreferencesRoutes,
   PlayerShellStateNames,
   SessionLeaseLimits,
   ShellBridgeEventTypeNames,
@@ -15,7 +21,11 @@ import {
   TariffErrorCodeNames,
   TipUnavailableReasonNames,
   TopUpMethodNames,
+  type LauncherAppDto,
+  type PlayerLauncherSignInDto,
+  type PlayerShellPreferencesDto,
   type PlayerShellStateDto,
+  type ShellApplyPreferencesDto,
   type ShellAuthStateDto,
   type PlayerExtendOffersDto,
   type LaunchedAppDto,
@@ -81,6 +91,46 @@ const DEV_SHOWCASE = (minutes: (count: number) => string): PlayerShellStateDto['
   { cardId: 'bar_hit:dev', kind: ShowcaseCardKindNames.BarHit, title: 'Кола 0,5', price: { currencyCode: 'TJS', minorUnits: 1000 } }
 ];
 
+/**
+ * Библиотека учебного клуба: игры с разными лаунчерами и режимами «как вернуться к клубу» (§5
+ * дизайна пути игрока). Первая — Counter-Strike 2: на неё смотрят тесты запуска.
+ */
+const DEV_GAMES: LauncherAppDto[] = [
+  {
+    appId: 'cs2', displayName: 'Counter-Strike 2', category: 'Шутеры', iconUri: null, isAvailable: true,
+    gameKey: '00000000-0000-4000-8000-00000000c001', launchKind: GameLaunchKindNames.Steam, hasAntiCheat: true, inGameAccess: InGameAccessNames.SteamOverlay
+  },
+  {
+    appId: 'dota2', displayName: 'Dota 2', category: 'MOBA', iconUri: null, isAvailable: true,
+    gameKey: '00000000-0000-4000-8000-00000000c002', launchKind: GameLaunchKindNames.Steam, hasAntiCheat: false, inGameAccess: InGameAccessNames.SteamOverlay
+  },
+  {
+    appId: 'valorant', displayName: 'Valorant', category: 'Шутеры', iconUri: null, isAvailable: false,
+    gameKey: '00000000-0000-4000-8000-00000000c003', launchKind: GameLaunchKindNames.Riot, hasAntiCheat: true, inGameAccess: InGameAccessNames.SwitchScreen
+  },
+  {
+    appId: 'lol', displayName: 'League of Legends', category: 'MOBA', iconUri: null, isAvailable: true,
+    gameKey: '00000000-0000-4000-8000-00000000c004', launchKind: GameLaunchKindNames.Riot, hasAntiCheat: true, inGameAccess: InGameAccessNames.SwitchScreen
+  },
+  {
+    appId: 'fortnite', displayName: 'Fortnite', category: 'Королевская битва', iconUri: null, isAvailable: true,
+    gameKey: '00000000-0000-4000-8000-00000000c005', launchKind: GameLaunchKindNames.Epic, hasAntiCheat: true, inGameAccess: InGameAccessNames.SwitchScreen
+  },
+  {
+    appId: 'gta5', displayName: 'Grand Theft Auto V', category: 'Экшен', iconUri: null, isAvailable: true, minAge: 18,
+    gameKey: '00000000-0000-4000-8000-00000000c006', launchKind: GameLaunchKindNames.Steam, hasAntiCheat: false, inGameAccess: InGameAccessNames.SteamOverlay
+  },
+  // Старые сборки без лаунчера и античита: окно клуба можно рисовать поверх игры.
+  {
+    appId: 'cs16', displayName: 'Counter-Strike 1.6', category: 'Шутеры', iconUri: null, isAvailable: true,
+    gameKey: 'cs16', launchKind: GameLaunchKindNames.Executable, hasAntiCheat: false, inGameAccess: InGameAccessNames.ClubOverlay
+  },
+  {
+    appId: 'generals', displayName: 'Command & Conquer: Generals', category: 'Стратегии', iconUri: null, isAvailable: true,
+    gameKey: 'generals', launchKind: GameLaunchKindNames.Executable, hasAntiCheat: false, inGameAccess: InGameAccessNames.ClubOverlay
+  }
+];
+
 /** Сколько минут до конца у сценариев с идущей сессией, если сессию не начинали и не продлевали. */
 const DEFAULT_SESSION_MINUTES: Partial<Record<DevScenario, number>> = { session: 95, ending: 0.8, grace: 12 };
 
@@ -101,11 +151,7 @@ export function devScenarioState(scenario: DevScenario, nowMs = Date.now(), rema
     isGraceMode: false,
     warningThresholdSeconds: 300,
     message: '',
-    launcherApps: [
-      { appId: 'cs2', displayName: 'Counter-Strike 2', category: 'Шутеры', iconUri: null, isAvailable: true },
-      { appId: 'dota2', displayName: 'Dota 2', category: 'MOBA', iconUri: null, isAvailable: true },
-      { appId: 'valorant', displayName: 'Valorant', category: 'Шутеры', iconUri: null, isAvailable: false }
-    ],
+    launcherApps: DEV_GAMES,
     locale: 'ru',
     warningKind: 'none',
     branding: { clubName: 'Орбита', logoUrl: null, accentColor: '#2cc592' },
@@ -119,7 +165,10 @@ export function devScenarioState(scenario: DevScenario, nowMs = Date.now(), rema
     sessionOwnerKind: DeviceSessionOwnerKindNames.None,
     sessionOwnerPlayerAccountId: null,
     features: [PlatformFeatureNames.PlayerShop, PlatformFeatureNames.Loyalty, PlatformFeatureNames.OnlineTopUp],
-    showcase: DEV_SHOWCASE(minutes)
+    showcase: DEV_SHOWCASE(minutes),
+    // Учебный клуб разрешает все «Мои настройки», кроме звука: видно, что группа может исчезнуть.
+    playerSettings: [PlayerSettingNames.Mouse, PlayerSettingNames.Keyboard],
+    keepLauncherSignIns: [LauncherSignInNames.Steam]
   };
 
   const playing = (untilMinutes: number, state: string): PlayerShellStateDto => ({
@@ -136,7 +185,12 @@ export function devScenarioState(scenario: DevScenario, nowMs = Date.now(), rema
     seatingCodeExpiresAtUtc: null,
     sessionOwnerKind: DeviceSessionOwnerKindNames.Player,
     sessionOwnerPlayerAccountId: '00000000-0000-4000-8000-000000000020',
-    launchedApps: [{ launchId: '00000000-0000-4000-8000-000000000030', appId: 'cs2', displayName: 'Counter-Strike 2', processIds: [4242] }]
+    launchedApps: [{
+      launchId: '00000000-0000-4000-8000-000000000030', appId: 'cs2', displayName: 'Counter-Strike 2', processIds: [4242],
+      inGameAccess: InGameAccessNames.SteamOverlay, hasAntiCheat: true
+    }],
+    // Агент вернул вход Steam этого игрока в начале сессии.
+    restoredLauncherSignIns: [LauncherSignInNames.Steam]
   });
 
   switch (scenario) {
@@ -279,6 +333,19 @@ export function installDevHost(): DevHostControl {
             reply(system);
             emit({ type: ShellBridgeEventTypeNames.SystemChanged, payload: system });
             break;
+          case ShellBridgeRequestTypeNames.SystemApplyPreferences: {
+            // «Мои настройки»: звук и раскладка видны в шапке, мышь учебному хосту применить негде.
+            const applied = payload as Partial<ShellApplyPreferencesDto>;
+            system = {
+              ...system,
+              ...(applied.volume != null ? { volume: applied.volume } : {}),
+              ...(applied.micMuted != null ? { micMuted: applied.micMuted } : {}),
+              ...(applied.keyboardLayout ? { layout: applied.keyboardLayout as ShellSystemStateDto['layout'] } : {})
+            };
+            reply({});
+            emit({ type: ShellBridgeEventTypeNames.SystemChanged, payload: system });
+            break;
+          }
           case ShellBridgeRequestTypeNames.MaintenanceReturn:
             // «Вернуть в зал»: агент закрыл бы рабочий стол, а сервер прислал бы «Свободен».
             reply({});
@@ -359,8 +426,33 @@ function installDevApi(session: DevSessionControl): void {
   const realFetch = window.fetch.bind(window);
   const devFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, window.location.href);
-    const post = init?.method === 'POST';
+    const method = init?.method ?? 'GET';
+    const post = method === 'POST';
     const body = () => JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+    if (url.pathname === PlayerShellPreferencesRoutes.Preferences) {
+      if (method === 'PUT') {
+        const next = body() as Partial<PlayerShellPreferencesDto>;
+        // Выключили согласие — сервер стирает сохранённые входы сразу.
+        if (!next.rememberLauncherSignIns) devSignIns = [];
+        devPreferences = {
+          ...devPreferences,
+          ...next,
+          favoriteGames: next.favoriteGames ?? devPreferences.favoriteGames,
+          recentGames: next.recentGames ?? devPreferences.recentGames,
+          rememberLauncherSignIns: next.rememberLauncherSignIns === true,
+          updatedAtUtc: new Date().toISOString()
+        };
+      }
+      return json(devPreferences);
+    }
+    if (url.pathname === LauncherSignInRoutes.Mine) {
+      return json(devPreferences.rememberLauncherSignIns ? devSignIns : []);
+    }
+    if (url.pathname.startsWith(`${LauncherSignInRoutes.Mine}/`) && method === 'DELETE') {
+      const launcher = decodeURIComponent(url.pathname.slice(LauncherSignInRoutes.Mine.length + 1));
+      devSignIns = devSignIns.filter((item) => item.launcher !== launcher);
+      return new Response(null, { status: 204 });
+    }
     if (url.pathname === '/api/me/this-pc/start-offers') {
       return json(devStartOffers(Date.now(), devBalance, devPackageMinutes));
     }
@@ -598,3 +690,22 @@ function devOrder(lines: { productId: string; quantity: number }[]): ShopOrderDt
 let devBalance = 4_500;
 let devPackageMinutes = 200;
 let devTopUp: { amount: number; asked: number } | null = null;
+
+// «Мои настройки» учебного игрока: своя мышь и раскладка, две избранные игры, вход Steam помнится.
+let devPreferences: PlayerShellPreferencesDto = {
+  mouseSpeed: 14,
+  mouseAcceleration: false,
+  mouseSwapButtons: null,
+  doubleClickMs: null,
+  volume: 40,
+  micMuted: null,
+  keyboardLayout: 'EN',
+  locale: null,
+  favoriteGames: ['00000000-0000-4000-8000-00000000c002', 'cs16'],
+  recentGames: ['00000000-0000-4000-8000-00000000c001', 'generals'],
+  rememberLauncherSignIns: true,
+  updatedAtUtc: null
+};
+let devSignIns: PlayerLauncherSignInDto[] = [
+  { launcher: LauncherSignInNames.Steam, capturedAtUtc: new Date(Date.now() - 2 * 86_400_000).toISOString(), capturedAtClubName: 'Орбита' }
+];

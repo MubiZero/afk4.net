@@ -105,6 +105,14 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
         <Button type="submit" variant="primary" block disabled={!ready}>
           {submitting ? t('playerShell.signIn.submitting') : t('common.signIn')}
         </Button>
+        {/* Сбросить ПИН-код на ПК нечем: код из SMS спрашивает приложение у вошедшего. Поэтому здесь
+            путь, а не форма: QR справа входит без ПИН-кода, новый задаётся в приложении. Открыта сама,
+            когда номер или ПИН-код не подошли: тогда этот вопрос и возникает. */}
+        <Hint
+          summary={t('playerShell.signIn.forgotPin')}
+          body={t('playerShell.signIn.forgotPinBody')}
+          open={error === 'playerShell.signIn.error.refused' || undefined}
+        />
       </form>
 
       <div className="sign-in__column sign-in__column--phone">
@@ -117,10 +125,22 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
             <p>{t('playerShell.signIn.qrHint', { code: groupCode(code) })}</p>
           </div>
         ) : null}
+        {/* Камера телефона без приложения ведёт по QR на страницу сайта, где взять приложение. */}
+        {code ? <Hint summary={t('playerShell.signIn.firstTime')} body={t('playerShell.signIn.firstTimeBody')} /> : null}
         <AssistButton />
         {state.clubRules ? <ClubRules text={state.clubRules} /> : null}
       </div>
     </div>
+  );
+}
+
+/** Свёрнутая подсказка под вопросом: окно входа остаётся про вход, ответ раскрывается по клику. */
+function Hint({ summary, body, open }: { summary: string; body: string; open?: boolean }) {
+  return (
+    <details className="sign-in__hint" open={open}>
+      <summary>{summary}</summary>
+      <p className="sign-in__hint-text">{body}</p>
+    </details>
   );
 }
 

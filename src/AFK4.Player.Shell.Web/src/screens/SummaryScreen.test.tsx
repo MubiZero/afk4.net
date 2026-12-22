@@ -78,6 +78,7 @@ describe('итог визита', () => {
     expect(screen.getByText(/За время 16/)).toBeInTheDocument();
     expect(screen.getByText(/Бар 24/)).toBeInTheDocument();
     expect(screen.getByText(/Итого 40/)).toBeInTheDocument();
+    expect(screen.getByText(/В следующий раз садитесь по QR/)).toBeInTheDocument();
   });
 
   it('после раннего выхода — и что вернулось', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { buildProtectionRequest, lines, minuteToTime, protectionDefaults, protectionToForm, timeToMinute, toggleDrive, toggleTrace } from './protectionModel';
+import { buildProtectionRequest, lines, minuteToTime, playerSettingGroups, protectionDefaults, protectionToForm, timeToMinute, toggleDrive, toggleIn, toggleTrace } from './protectionModel';
 
 const dto = {
   organizationId: 'o1',
@@ -44,8 +44,49 @@ describe('protectionModel', () => {
       idleShutdownMinutes: 30,
       clubRules: 'Не есть за ПК.',
       wakeAtMinuteOfDay: null,
-      shutdownAtMinuteOfDay: null
+      shutdownAtMinuteOfDay: null,
+      afterSessionAction: 'none',
+      keepLauncherSignIns: [],
+      playerSettings: ['mouse', 'sound', 'keyboard']
     });
+  });
+
+  it('round-trips what happens when the player leaves', () => {
+    const form = protectionToForm({
+      ...dto,
+      profile: { ...dto.profile, afterSessionAction: 'restart', keepLauncherSignIns: ['steam'], playerSettings: ['keyboard', 'mouse'] }
+    });
+
+    expect(buildProtectionRequest('o1', form)).toMatchObject({
+      afterSessionAction: 'restart',
+      keepLauncherSignIns: ['steam'],
+      // Порядок каталога, а не порядок с сервера: иначе пересохранение давало бы новую версию.
+      playerSettings: ['mouse', 'keyboard']
+    });
+  });
+
+  // Профиль, сохранённый до этих настроек, приходит без них: витрина, входы не помнятся, настройки
+  // игрока все, как решает сервер для пустого списка.
+  it('reads a profile saved before the leave settings existed as the server does', () => {
+    const form = protectionToForm(dto);
+
+    expect(form.afterSessionAction).toBe('none');
+    expect(form.keepLauncherSignIns).toEqual([]);
+    expect(form.playerSettings).toEqual([...playerSettingGroups]);
+  });
+
+  // Клуб, выключивший все группы, сохраняет пустой список, а не «все» по умолчанию.
+  it('keeps an empty player settings list empty', () => {
+    const form = protectionToForm({ ...dto, profile: { ...dto.profile, playerSettings: [] } });
+
+    expect(buildProtectionRequest('o1', form).playerSettings).toEqual([]);
+  });
+
+  // Вход помнить нельзя, пока клуб сам не разрешил: следующий гость получает чистый лаунчер.
+  it('remembers no sign-ins and keeps the showcase by default', () => {
+    expect(protectionDefaults.keepLauncherSignIns).toEqual([]);
+    expect(protectionDefaults.afterSessionAction).toBe('none');
+    expect(toggleIn(playerSettingGroups, ['keyboard'], 'mouse', true)).toEqual(['mouse', 'keyboard']);
   });
 
   // Правило с заголовком и классом сразу Панель не правит — но и терять не должна: сохранённое
