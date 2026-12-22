@@ -117,7 +117,7 @@ void main() {
 
     // Сеть из двух залов: сервер не знает, в какой из них придёт человек, и спрашивает его
     // приложение — до формы, а не отказом после неё.
-    expect(find.text('В какой зал вы придёте?'), findsOneWidget);
+    expect(find.text('В какой филиал вы придёте?'), findsOneWidget);
     expect(find.text(FakeBackend.rudakiName), findsOneWidget);
     expect(find.text(FakeBackend.somoniName), findsOneWidget);
     // Пока зал не назван, бронировать нечем.

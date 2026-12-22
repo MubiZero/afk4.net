@@ -233,7 +233,9 @@ function FailuresCard({ failures }: { failures: QueueFailure[] }) {
                     {failure.recipientMasked === '' ? '' : ` · ${failure.recipientMasked}`}
                   </span>
                   {/* Техническая строка от канала доставки — экран под правом платформенной роли. */}
-                  {failure.lastError === null ? null : <span>{failure.lastError}</span>}
+                  {failure.lastError === null ? null : (
+                    <details className="pc-tech-detail"><summary>{t('platform.health.details')}</summary><span>{failure.lastError}</span></details>
+                  )}
                 </span>
                 <span className="pc-cell-actions">
                   <Badge variant="secondary">
@@ -276,7 +278,9 @@ function JobsCard({ jobs }: { jobs: JobHealth[] }) {
                   <strong>{translate(t, JOB_LABEL_KEYS, job.jobName)}</strong>
                   {/* lastError — сырое техническое сообщение исключения; экран под правом
                       платформенной роли, показывать можно, но как техническую строку. */}
-                  {status === 'failing' && job.lastError !== null ? <span>{job.lastError}</span> : null}
+                  {status === 'failing' && job.lastError !== null ? (
+                    <details className="pc-tech-detail"><summary>{t('platform.health.details')}</summary><span>{job.lastError}</span></details>
+                  ) : null}
                 </span>
                 <Badge variant={status === 'failing' ? 'destructive' : status === 'never' ? 'secondary' : 'success'}>
                   {detail}

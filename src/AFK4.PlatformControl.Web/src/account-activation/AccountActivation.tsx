@@ -19,6 +19,10 @@ export interface AccountActivationProps {
 // Тексты и поля расходятся: владелец заводит учётную запись для админки клуба, администратор
 // платформы — для этой панели, и в списке админов его увидят коллеги, поэтому имя у него
 // обязательное, а не пустая строка.
+// Веб-Панель и страница загрузки Панели для Windows (docs/operations/dns-and-hosts.md, public-site.md).
+const OWNER_PANEL_URL = 'https://panel.afk4.net';
+const OWNER_DOWNLOAD_URL = 'https://afk4.net/download.html';
+
 const COPY: Record<AccountActivationKind, {
   title: MessageKey;
   subtitle: MessageKey;
@@ -85,7 +89,17 @@ export function AccountActivation({ client, initialCode, kind }: AccountActivati
   }
 
   if (accepted) {
-    return <Frame title={t(copy.successTitle)} subtitle={t(copy.successBody)} />;
+    // Владелец после активации не должен гадать, куда идти дальше: сразу две двери в Панель.
+    return (
+      <Frame title={t(copy.successTitle)} subtitle={t(copy.successBody)}>
+        {kind === 'organization-owner' ? (
+          <div className="auth-next">
+            <a className="ui-btn ui-btn--primary ui-btn--block" href={OWNER_PANEL_URL}>{t('auth.accept.success.openPanel')}</a>
+            <a className="ui-btn ui-btn--block" href={OWNER_DOWNLOAD_URL}>{t('auth.accept.success.download')}</a>
+          </div>
+        ) : null}
+      </Frame>
+    );
   }
 
   return (

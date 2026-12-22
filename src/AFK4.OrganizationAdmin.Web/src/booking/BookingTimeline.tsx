@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { nextStepIn } from '../navigationIntent';
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { Check, Clock, Globe, RotateCcw, User, X } from 'lucide-react';
 import { formatClock } from '@afk4/formatting';
@@ -326,7 +327,7 @@ export function BookingTimeline({
       <div className="booking-grid-body">
         {/* Строк нет только тогда, когда в филиале нет ни одного ПК: пустой день рисуется пустыми
             дорожками, и бронь ставится кликом по ним. Звать «создайте бронь» здесь некуда. */}
-        <EmptyState title={t('op.booking.empty.title')} next={{ kind: 'elsewhere', hint: t('op.booking.empty.hint') }} className="booking-empty" />
+        <EmptyState title={t('op.booking.empty.title')} next={nextStepIn({ workspace: 'management', destination: 'halls' }, t('op.booking.empty.hint'), t('op.nav.goto.halls'))} className="booking-empty" />
       </div>
     );
   } else {

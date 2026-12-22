@@ -14,7 +14,8 @@ import {
   isGuid,
   operatorDisplayNameLabel,
   requireBackend,
-  staffRoleLabel
+  staffRoleLabel,
+  staffRoleHint
 } from '../../operatorHelpers';
 import { managementScreenState, type DestinationProps } from './types';
 import type { StaffUserDto } from '../../operatorApiClients';
@@ -488,11 +489,16 @@ export function StaffRolesDestination({
                       <label key={role} className="mgmt-check">
                         <input
                           type="checkbox"
+                          aria-label={staffRoleLabel(role, t)}
+                          aria-describedby={`staff-role-hint-${role}`}
                           checked={roleNames.includes(role)}
                           disabled={!canManageRoles || busy}
                           onChange={() => setRoleNames((current) => toggleRole(current, role))}
                         />
-                        {staffRoleLabel(role, t)}
+                        <span className="mgmt-role-text">
+                          <span>{staffRoleLabel(role, t)}</span>
+                          <small id={`staff-role-hint-${role}`}>{staffRoleHint(role, t)}</small>
+                        </span>
                       </label>
                     ))}
                   </fieldset>

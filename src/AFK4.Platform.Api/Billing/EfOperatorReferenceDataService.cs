@@ -348,7 +348,9 @@ public sealed class EfOperatorReferenceDataService(
                 package.PriceMinorUnits,
                 package.IncludedSeconds,
                 package.BonusSeconds,
-                package.ExpiresAfterDays))
+                package.ExpiresAfterDays,
+                package.AppliesFromMinuteOfDay,
+                package.AppliesToMinuteOfDay))
             .ToListAsync(cancellationToken);
     }
 

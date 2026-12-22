@@ -133,6 +133,8 @@ class ClubPlace {
     this.zones = const [],
     this.seatCount = 0,
     this.freeSeatCount,
+    this.tariffs,
+    this.packages,
   });
 
   final String branchId;
@@ -164,6 +166,13 @@ class ClubPlace {
   /// «неизвестно» — разные вещи: показать «мест нет» вместо «не знаю» значит выдумать отказ.
   final int seatCount;
   final int? freeSeatCount;
+
+  /// Цены зала: действующие тарифы и пакеты часов, дешёвые первыми. Гость видит их до входа.
+  ///
+  /// null — сервер о ценах не сказал (старая сборка на той стороне), и экран молчит о них, а не
+  /// пишет «цены клуб не указал». Пустой список — клуб и правда ничего не завёл.
+  final List<ClubTariffDto>? tariffs;
+  final List<ClubPackageDto>? packages;
 
   bool get hasPoint => latitude != null && longitude != null;
 
@@ -198,6 +207,8 @@ class ClubPlace {
     zones: dto.zones ?? const [],
     seatCount: dto.seatCount ?? 0,
     freeSeatCount: dto.freeSeatCount,
+    tariffs: dto.tariffs,
+    packages: dto.packages,
   );
 
   ClubPlaceDto toDto() => ClubPlaceDto(
@@ -214,5 +225,7 @@ class ClubPlace {
     zones: zones,
     seatCount: seatCount,
     freeSeatCount: freeSeatCount,
+    tariffs: tariffs,
+    packages: packages,
   );
 }

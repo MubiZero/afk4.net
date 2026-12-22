@@ -2773,6 +2773,12 @@ namespace AFK4.Platform.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("AppliesFromMinuteOfDay")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("AppliesToMinuteOfDay")
+                        .HasColumnType("integer");
+
                     b.Property<int>("BonusSeconds")
                         .HasColumnType("integer");
 

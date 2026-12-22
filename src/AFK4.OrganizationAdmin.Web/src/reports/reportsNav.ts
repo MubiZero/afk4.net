@@ -3,7 +3,7 @@ import type { OperatorAuthSession } from '../authClient';
 import { hasAnyPermission } from '../operatorPermissions';
 import { permissionNames } from '../permissionNames';
 
-export type ReportsDestinationId = 'summary' | 'shiftsCash' | 'revenue' | 'gameplay' | 'operatorActions' | 'schedules';
+export type ReportsDestinationId = 'today' | 'summary' | 'shiftsCash' | 'revenue' | 'gameplay' | 'operatorActions' | 'schedules';
 
 export interface ReportsDestination {
   id: ReportsDestinationId;
@@ -12,6 +12,8 @@ export interface ReportsDestination {
 }
 
 export const reportsDestinations: readonly ReportsDestination[] = [
+  // «Сегодня» — первый экран владельца: дела прямо сейчас и, пока клуб не запущен, что ещё сделать.
+  { id: 'today', labelKey: 'op.reports.dest.today', permissions: [permissionNames.viewReports] },
   { id: 'summary', labelKey: 'op.reports.dest.overview', permissions: [permissionNames.viewReports] },
   { id: 'shiftsCash', labelKey: 'op.reports.dest.history', permissions: [permissionNames.viewReports] },
   { id: 'revenue', labelKey: 'op.reports.dest.journal', permissions: [permissionNames.viewReports] },

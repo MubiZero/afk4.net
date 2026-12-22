@@ -14,16 +14,25 @@ import '../theme/space.dart';
 ///
 /// Здесь не решается, действует ли тариф на выбранное время: у клуба свой часовой пояс, у
 /// телефона свой, и в поездке они разные. Ответ даёт сервер при бронировании, а это подпись.
-String? tariffScheduleLabel(TariffOptionDto tariff, L l) {
-  final from = tariff.appliesFromMinuteOfDay;
-  final to = tariff.appliesToMinuteOfDay;
+String? tariffScheduleLabel(TariffOptionDto tariff, L l) => tariffWindowLabel(
+  l,
+  daysMask: tariff.appliesOnDaysMask,
+  fromMinute: tariff.appliesFromMinuteOfDay,
+  toMinute: tariff.appliesToMinuteOfDay,
+);
+
+/// То же по голым полям расписания: им пользуется и витрина клуба до входа, где тариф приходит
+/// не выбираемым вариантом, а строкой прайса.
+String? tariffWindowLabel(L l, {int? daysMask, int? fromMinute, int? toMinute}) {
+  final from = fromMinute;
+  final to = toMinute;
   final hours = from != null && to != null && from != to
       ? formatHoursRange(formatMinuteOfDay(from), formatMinuteOfDay(to))
       : null;
 
   const everyDay = 0;
   const allDays = 0x7F;
-  final mask = tariff.appliesOnDaysMask;
+  final mask = daysMask;
   // null — сервер вообще не ограничивал тариф днями; 0 и все семь бит — то же самое другими
   // словами. Во всех трёх случаях перечислять дни нечего.
   final days = mask == null || mask == everyDay || mask == allDays

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { nextStepIn } from '../../../navigationIntent';
 import { useI18n } from '@afk4/i18n';
 import { ScreenAction } from '../../ManagementScreen';
 import { KeyRound, Lock, MonitorSmartphone, Unlock, Wifi, WifiOff } from 'lucide-react';
@@ -451,7 +452,7 @@ export function DevicesTab({
             icon: <MonitorSmartphone size={22} aria-hidden="true" />,
             title: t('op.management.halls.devicesEmpty.title'),
             // Устройство здесь не создаётся: ПК встаёт в список сам, когда его подключили Мастером.
-            next: { kind: 'elsewhere', hint: t('op.management.halls.devicesEmpty.description') }
+            next: nextStepIn({ workspace: 'network', destination: 'install' }, t('op.management.halls.devicesEmpty.description'), t('op.launch.pcs.action'))
           }}
         />
         {canAssignDeviceSeat && (

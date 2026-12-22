@@ -6,6 +6,7 @@ import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
 import '../phone/resend_countdown.dart';
+import '../shell/actions.dart';
 import '../theme/brand_mark.dart';
 import '../shell/group_header.dart';
 import '../theme/space.dart';
@@ -20,12 +21,17 @@ import '../shell/api_error_text.dart';
 ///
 /// Клуб на входе не участвует: аккаунт один на все клубы сети, поэтому игрока сначала узнают, а
 /// где он играет, спрашивают после (см. `_Root`).
+///
+/// Вход не обязателен, чтобы посмотреть клубы (решение владельца 20.12): под формой коротко
+/// сказано, что такое AFK4.NET, и есть дорога к витрине без аккаунта.
 class SignInScreen extends StatefulWidget {
   const SignInScreen({
     super.key,
     required this.api,
     required this.onSignedIn,
     this.onLocaleChanged,
+    this.onBrowseClubs,
+    this.forClub,
   });
 
   final PlayerApiClient api;
@@ -34,6 +40,13 @@ class SignInScreen extends StatefulWidget {
   /// Язык, выбранный при регистрации, применяется сразу — человек назвал его как раз затем,
   /// чтобы читать приложение на нём.
   final ValueChanged<Locale>? onLocaleChanged;
+
+  /// Открыть витрину клубов без входа. null — дороги нет (тесты и места, где витрина не нужна).
+  final VoidCallback? onBrowseClubs;
+
+  /// Клуб, который гость выбрал на витрине и ради которого входит. Вход говорит, зачем он, а
+  /// после входа приложение открывает этот клуб.
+  final String? forClub;
 
   @override
   State<SignInScreen> createState() => _SignInScreenState();
@@ -105,6 +118,8 @@ class _SignInScreenState extends State<SignInScreen> {
       ? error.describe(l, fallback: l.customerSigninSaveError)
       : error.describe(
           l,
+          // SMS не ушла: сервер говорит это кодом, и «попробуйте позже» тут честнее, чем «не вышло».
+          codes: {PhoneVerificationErrorCodeNames.smsUnavailable: l.customerPhoneErrSms},
           statuses: {
             // Сервер считает попытки — сказать, сколько осталось, честнее, чем сухое «неверный код».
             400: _step == _Step.code
@@ -192,8 +207,18 @@ class _SignInScreenState extends State<SignInScreen> {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-              ] else
+              ] else ...[
                 Text(l.customerSigninTitle, style: theme.textTheme.headlineLarge),
+                if (widget.forClub case final club?) ...[
+                  const SizedBox(height: Space.s1),
+                  Text(
+                    l.customerSigninForClub(club),
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
               const SizedBox(height: Space.s8),
               ..._fields(l, theme),
               if (_notice != null) ...[
@@ -211,6 +236,10 @@ class _SignInScreenState extends State<SignInScreen> {
               ],
               const SizedBox(height: Space.s6),
               ..._actions(l),
+              if (_step == _Step.phone && widget.onBrowseClubs != null) ...[
+                const SizedBox(height: Space.s8),
+                _AboutNetwork(onBrowseClubs: widget.onBrowseClubs!),
+              ],
             ],
           ),
         ),
@@ -321,4 +350,53 @@ class _SignInScreenState extends State<SignInScreen> {
       ),
     ],
   };
+}
+
+/// Что такое AFK4.NET — для того, кто открыл приложение впервые и ещё не решил, зачем ему
+/// аккаунт. Три факта и дорога к клубам без входа: посмотреть цены и отзывы можно и так.
+class _AboutNetwork extends StatelessWidget {
+  const _AboutNetwork({required this.onBrowseClubs});
+
+  final VoidCallback onBrowseClubs;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GroupHeader(l.customerSigninAboutTitle),
+        _AboutLine(icon: Icons.person_outline, text: l.customerSigninAboutAccount),
+        _AboutLine(icon: Icons.qr_code_2, text: l.customerSigninAboutQr),
+        _AboutLine(icon: Icons.account_balance_wallet_outlined, text: l.customerSigninAboutMoney),
+        const SizedBox(height: Space.s3),
+        SecondaryButton(action: AppAction(l.customerSigninBrowseClubs, onBrowseClubs)),
+      ],
+    );
+  }
+}
+
+class _AboutLine extends StatelessWidget {
+  const _AboutLine({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.s2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: IconSize.md, color: theme.colorScheme.primary),
+          const SizedBox(width: Space.s3),
+          Expanded(child: Text(text, style: theme.textTheme.bodyMedium)),
+        ],
+      ),
+    );
+  }
 }

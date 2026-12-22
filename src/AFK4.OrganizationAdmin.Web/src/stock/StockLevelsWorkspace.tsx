@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { nextStepIn } from '../navigationIntent';
 import { useI18n } from '@afk4/i18n';
 import { AlertTriangle, Boxes, PackageMinus, Plus } from 'lucide-react';
 import { useDeferredFlag, Alert, Button, useLoadable } from '@afk4/ui/react';
@@ -178,7 +179,7 @@ export function StockLevelsWorkspace({
           <EmptyState
             icon={<Boxes size={28} aria-hidden="true" />}
             title={t('op.stock.levels.empty')}
-            next={{ kind: 'elsewhere', hint: t('op.empty.trackStockWhere') }}
+            next={nextStepIn({ workspace: 'management', destination: 'goods' }, t('op.empty.trackStockWhere'), t('op.nav.goto.goods'))}
           />
         ) : filtered.length === 0 ? (
           <EmptyState

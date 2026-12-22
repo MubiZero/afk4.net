@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { nextStepIn } from './navigationIntent';
 import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react';
 import { WifiOff } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
@@ -349,7 +350,7 @@ export function MapWorkspace({
           ) : floorMap.loadStatus === 'failed' ? null : (
             <EmptyState
               title={t('op.map.noSeats.emptyTitle')}
-              next={{ kind: 'elsewhere', hint: t('op.map.noSeats.emptyHint') }}
+              next={nextStepIn({ workspace: 'management', destination: 'halls' }, t('op.map.noSeats.emptyHint'), t('op.nav.goto.halls'))}
               className="map-empty-state"
             />
           )

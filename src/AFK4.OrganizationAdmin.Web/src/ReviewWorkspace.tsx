@@ -68,7 +68,7 @@ export function ReviewWorkspace({ currencyCode, backend }: { currencyCode: strin
   const [auditMaxAmount, setAuditMaxAmount] = useState('');
 
   const resolveStaffName = (staffUserId: string) =>
-    staffNames[staffUserId.toLowerCase()] ?? `${staffUserId.slice(0, 8)}…`;
+    staffNames[staffUserId.toLowerCase()] ?? t('op.review.unknownStaff');
 
   const reviewAuditActorLabel = (record: AuditRecordDto) => {
     const actorStaffUserId = record.actorStaffUserId ?? '';

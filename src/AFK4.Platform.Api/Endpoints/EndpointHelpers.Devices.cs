@@ -3,6 +3,7 @@ using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Devices;
 using AFK4.Platform.Api.Identity;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Shared.Contracts.Sessions;
@@ -242,7 +243,7 @@ internal static partial class EndpointHelpers
         if (requestOrganizationId != authorization.StaffContext!.OrganizationId ||
             requestOrganizationId != device.OrganizationId)
         {
-            return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization and device." });
+            return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization and device.", Code = CommonErrorCodeNames.OrganizationMismatch });
         }
 
         return null;
@@ -283,7 +284,7 @@ internal static partial class EndpointHelpers
         {
             return new DeviceSeatAssignmentOperationResult(
                 null,
-                Results.Conflict(new { Error = "Seat or device has an active, paused, or ending session." }),
+                Results.Conflict(new { Error = "Seat or device has an active, paused, or ending session.", Code = DeviceCommandErrorCodeNames.ActiveSession }),
                 [device.DeviceId],
                 observedAtUtc);
         }

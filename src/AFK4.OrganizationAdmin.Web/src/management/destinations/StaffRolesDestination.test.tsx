@@ -249,7 +249,7 @@ describe('StaffRolesDestination', () => {
     expect(screen.getByRole('checkbox', { name: 'Администратор' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Обновить роль' })).toBeDisabled();
     // Почему серое — сказано словами: роли назначает только владелец.
-    expect(screen.getByRole('note')).toHaveTextContent('Роли сотрудника назначает только владелец организации.');
+    expect(screen.getByRole('note')).toHaveTextContent('Роли сотрудника назначает только владелец клуба.');
   });
 
   it('does not offer access deactivation for the authenticated staff user', () => {

@@ -225,6 +225,31 @@ void main() {
     expect(find.text('Выбрать другой клуб'), findsNothing);
   });
 
+  // Гость смотрит клубы без входа (решение владельца 20.12), а выбор клуба ведёт ко входу и
+  // после него открывает именно этот клуб, без второго выбора.
+  testWidgets('гость смотрит клубы без входа и входит ради клуба', (tester) async {
+    await tester.pumpWidget(buildApp(clubs: const [_cyberx, _arena]));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Посмотреть клубы'));
+    await tester.tap(find.text('Посмотреть клубы'));
+    await tester.pumpAndSettle();
+    expect(find.text('Выберите клуб'), findsOneWidget);
+    expect(find.text('Цены, места и отзывы видны без входа'), findsOneWidget);
+
+    await tester.tap(find.text('CyberX').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Войти и выбрать клуб'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Войдите, чтобы выбрать CyberX'), findsOneWidget);
+    await signIn(tester);
+
+    expect(find.text('Выберите клуб'), findsNothing);
+    expect(find.text('Доступно'), findsOneWidget);
+    await unmount(tester);
+  });
+
   testWidgets('единственный клуб игрока открывается сам, без выбора', (tester) async {
     await tester.pumpWidget(buildApp(clubs: const [_cyberx, _arena]));
     await tester.pumpAndSettle();

@@ -137,7 +137,8 @@ The target style is modern, restrained, and operational:
 
 Future Organization Admin UI work should be reviewed against this checklist:
 
-- Floor map is the first useful screen after sign-in.
+- Floor map is the first useful screen after sign-in for admins and shift supervisors; the club owner and
+  branch manager start on Reports → Today (see [screen map](organization-admin-screen-map.md)).
 - A trained operator can start, extend, transfer, and end a normal session from
   the floor map context without navigating through raw forms.
 - Pending and failed backend/device states are obvious.

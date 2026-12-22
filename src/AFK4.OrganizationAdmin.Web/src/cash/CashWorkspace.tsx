@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useI18n } from '@afk4/i18n';
+import { useI18n, type MessageKey } from '@afk4/i18n';
 import { Tabs } from '@afk4/ui/react';
 import type { OperatorAuthSession } from '../authClient';
 import type { Feedback, OperatorBackendContext } from '../operatorTypes';
@@ -14,6 +14,12 @@ import { ReviewWorkspace } from '../ReviewWorkspace';
 import { useFeedbackToasts } from '../useFeedbackToasts';
 import { OfflineCashScreen } from '../offline/OfflineCashScreen';
 import { useOfflineDeskContext } from '../offline/useOfflineDesk';
+
+const CASH_GROUPS: { labelKey: MessageKey; leaves: CashTab[] }[] = [
+  { labelKey: 'op.cash.group.sale', leaves: ['sales', 'topups'] },
+  { labelKey: 'op.cash.group.shift', leaves: ['shift', 'ops'] },
+  { labelKey: 'op.cash.group.receipts', leaves: ['receipts', 'review'] }
+];
 
 // Раздел «Касса» = шапка раздела (деньги смены и её команды — на любой вкладке) + вкладки.
 export function CashWorkspace({
@@ -56,15 +62,26 @@ export function CashWorkspace({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openOrder]);
-  const allTabs: { value: CashTab; label: string }[] = [
-    { value: 'sales', label: t('op.cash.sales.tab') },
-    { value: 'shift', label: t('op.cash.tab.shift') },
-    { value: 'topups', label: t('op.cash.topups.tab') },
-    { value: 'ops', label: t('op.cash.journal.segOps') },
-    { value: 'receipts', label: t('op.cash.journal.segReceipts') },
-    { value: 'review', label: t('op.cash.journal.segReview') }
-  ];
-  const tabs = allTabs.filter((tab) => visible.has(tab.value));
+  // Шесть вкладок подряд администратор не держал в голове. Наверху три дела: продать, вести
+  // смену, найти чек. Остальное — второй строкой внутри своего дела: пополнение рядом с продажей,
+  // движение наличных рядом со сменой, согласования рядом с чеками (решение владельца 20.12).
+  // Подписи второй строки не повторяют первую: «Чеки → Все чеки», а не «Чеки → Чеки».
+  const leafLabel: Record<CashTab, string> = {
+    sales: t('op.cash.sub.sales'),
+    shift: t('op.cash.sub.shift'),
+    topups: t('op.cash.topups.tab'),
+    ops: t('op.cash.journal.segOps'),
+    receipts: t('op.cash.sub.receipts'),
+    review: t('op.cash.journal.segReview')
+  };
+  const groups = CASH_GROUPS
+    .map((group) => ({ ...group, leaves: group.leaves.filter((leaf) => visible.has(leaf)) }))
+    .filter((group) => group.leaves.length > 0);
+  const activeGroup = groups.find((group) => group.leaves.includes(activeTab)) ?? groups[0];
+  const tabs = groups.map((group) => ({ value: group.leaves[0], label: t(group.labelKey) }));
+  const subTabs = activeGroup && activeGroup.leaves.length > 1
+    ? activeGroup.leaves.map((leaf) => ({ value: leaf, label: leafLabel[leaf] }))
+    : [];
   const bumpShift = () => setShiftNonce((n) => n + 1);
 
   // Без связи вкладки кассы спрашивать некого: продажа и пересменка идут через журнал на ПК стойки.
@@ -80,8 +97,11 @@ export function CashWorkspace({
         session={session}
         shiftNonce={shiftNonce}
         onShiftChanged={bumpShift}
-        tabs={tabs.length > 1 ? <Tabs items={tabs} value={activeTab} onChange={setActiveTab} label={t('op.shell.navGroup.cashier')} /> : undefined}
+        tabs={tabs.length > 1 ? <Tabs items={tabs} value={activeGroup?.leaves[0] ?? activeTab} onChange={setActiveTab} label={t('op.shell.navGroup.cashier')} /> : undefined}
       />
+      {subTabs.length > 0 && (
+        <Tabs className="cash-subtabs" items={subTabs} value={activeTab} onChange={setActiveTab} label={activeGroup ? t(activeGroup.labelKey) : ''} />
+      )}
       <div className="cash-tab-content">
         {activeTab === 'sales' && (
           <CashSalesWorkspace backend={backend} currencyCode={currencyCode} session={session} openOrder={openOrder} />

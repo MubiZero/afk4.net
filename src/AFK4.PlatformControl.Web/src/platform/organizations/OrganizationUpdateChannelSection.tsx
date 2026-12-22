@@ -6,7 +6,6 @@ import { Select, Field, useToast } from '@afk4/ui/react';
 import { describeApiError } from '@/api/describeApiError';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
-import { UpdateChannelNames } from '@afk4/contracts';
 import type { OrganizationDetail } from '@/api/types';
 import { UPDATE_CHANNELS } from '@/platform/updates/updatesModel';
 
@@ -18,11 +17,13 @@ interface Props {
   onUpdated: (next: OrganizationDetail) => void;
 }
 
+const FOLLOW_INSTALL = '';
+
 export function OrganizationUpdateChannelSection({ client, organization, onUpdated }: Props) {
   const { t } = useI18n();
   const toast = useToast();
-  // Сервер всегда присылает канал; необязательным его делает только генератор контрактов (у поля есть значение по умолчанию).
-  const currentChannel = organization.updateChannel ?? UpdateChannelNames.Stable;
+  // Пустой канал: клуб идёт по каналу, с которым ставили его ПК. Свой канал главнее него.
+  const currentChannel = organization.updateChannel ?? FOLLOW_INSTALL;
   const [channel, setChannel] = useState<string>(currentChannel);
   const [pinnedClientVersion, setPinnedClientVersion] = useState(organization.pinnedClientVersion ?? '');
   const [pending, setPending] = useState(false);
@@ -33,7 +34,7 @@ export function OrganizationUpdateChannelSection({ client, organization, onUpdat
     setPending(true);
     try {
       const next = await client.updateUpdateChannel(organization.organizationId, {
-        channel,
+        channel: channel === FOLLOW_INSTALL ? null : channel,
         pinnedClientVersion: pinnedClientVersion.trim() === '' ? null : pinnedClientVersion.trim()
       });
       onUpdated(next);
@@ -53,7 +54,10 @@ export function OrganizationUpdateChannelSection({ client, organization, onUpdat
           <Select
             value={channel}
             onChange={setChannel}
-            options={UPDATE_CHANNELS.map(option => ({ value: option.name, label: t(option.labelKey) }))}
+            options={[
+              { value: FOLLOW_INSTALL, label: t('platform.organization.updateChannelForm.followInstall') },
+              ...UPDATE_CHANNELS.map(option => ({ value: option.name, label: t(option.labelKey) }))
+            ]}
           />
         </Field>
         <Field label={t('platform.organization.updateChannelForm.pinnedVersion')}>

@@ -18,7 +18,7 @@ const createProduct = mock(async () => ({
 }));
 const updateProduct = mock(async () => ({ productId: 'p1' }));
 const listProductCategories = mock(async () => [] as unknown[]);
-const updateProductCategory = mock(async () => ({ categoryId: 'cat-new', name: 'Снеки' }));
+const updateProductCategory = mock(async () => ({ categoryId: 'cat-new', name: 'Бар' }));
 const reorderProductCategories = mock(async () => ([]));
 const getProductBarcodes = mock(async () => []);
 
@@ -259,7 +259,7 @@ describe('GoodsDestination', () => {
   it('with stock rights only: no create button, and it says who adds products', () => {
     const { container } = wrap(<GoodsDestination backend={backend} session={session([permissionNames.manageInventoryStock])} currencyCode="TJS" catalog={[]} />);
     expect(container.querySelector('.empty-state button')).toBeNull();
-    expect(screen.getByText('Это делает управляющий или владелец организации.')).toBeTruthy();
+    expect(screen.getByText('Это делает управляющий или владелец клуба.')).toBeTruthy();
   });
 
   it('"+ Товар" opens the create modal and submits createProductCategory then createProduct', async () => {
@@ -277,7 +277,7 @@ describe('GoodsDestination', () => {
     expect(screen.getByRole('dialog', { name: 'Новый товар' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('radio', { name: 'Новая категория' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Категория' }), { target: { value: 'Снеки' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Категория' }), { target: { value: 'Бар' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Товар' }), { target: { value: 'Chips' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Артикул' }), { target: { value: 'CHIPS-01' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Цена' }), { target: { value: '5.00' } });
@@ -285,7 +285,7 @@ describe('GoodsDestination', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Создать товар' }));
 
     await waitFor(() => expect(createProductCategory).toHaveBeenCalledTimes(1));
-    expect(createProductCategory).toHaveBeenCalledWith('b1', expect.objectContaining({ organizationId: 'o1', name: 'Снеки' }));
+    expect(createProductCategory).toHaveBeenCalledWith('b1', expect.objectContaining({ organizationId: 'o1', name: 'Бар' }));
     await waitFor(() => expect(createProduct).toHaveBeenCalledTimes(1));
     expect(createProduct).toHaveBeenCalledWith('b1', expect.objectContaining({
       organizationId: 'o1',
@@ -514,7 +514,7 @@ describe('GoodsDestination categories', () => {
 describe('GoodsDestination view-only', () => {
   it('says the catalog is view-only for someone who may only manage stock', () => {
     wrap(<GoodsDestination backend={backend} session={session([permissionNames.manageInventoryStock])} currencyCode="TJS" catalog={[cola]} />);
-    expect(screen.getByRole('note')).toHaveTextContent('Только просмотр: товары и категории меняют управляющий и владелец организации.');
+    expect(screen.getByRole('note')).toHaveTextContent('Только просмотр: товары и категории меняют управляющий и владелец клуба.');
   });
 
   it('says nothing to someone who may change the catalog', () => {

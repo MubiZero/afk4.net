@@ -355,10 +355,12 @@ jobs:
       # Every suite isolates itself in its own generated schema, so one database serves them all.
       # The name must end in _test: each attribute refuses to touch a database that is not marked
       # disposable.
-      AFK4_POS_POSTGRES_TEST_CONNECTION_STRING: Host=127.0.0.1;Port=5432;Database=afk4_ci_test;Username=postgres;Password=postgres
-      AFK4_RESERVATION_POSTGRES_TEST_CONNECTION_STRING: Host=127.0.0.1;Port=5432;Database=afk4_ci_test;Username=postgres;Password=postgres
-      AFK4_COMMERCE_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Database=afk4_ci_test;Username=postgres;Password=postgres
-      AFK4_PLATFORM_ADMIN_POSTGRES_TEST_CONNECTION_STRING: Host=127.0.0.1;Port=5432;Database=afk4_ci_test;Username=postgres;Password=postgres
+      # Каждая схема это свой пул: без короткой жизни простоя подключения копятся по пять минут, и набор
+      # упирается в стандартные сто («too many clients already»).
+      AFK4_POS_POSTGRES_TEST_CONNECTION_STRING: Host=127.0.0.1;Port=5432;Database=afk4_ci_test;Username=postgres;Password=postgres;Connection Idle Lifetime=5;Connection Pruning Interval=1
+      AFK4_RESERVATION_POSTGRES_TEST_CONNECTION_STRING: Host=127.0.0.1;Port=5432;Database=afk4_ci_test;Username=postgres;Password=postgres;Connection Idle Lifetime=5;Connection Pruning Interval=1
+      AFK4_COMMERCE_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Database=afk4_ci_test;Username=postgres;Password=postgres;Connection Idle Lifetime=5;Connection Pruning Interval=1
+      AFK4_PLATFORM_ADMIN_POSTGRES_TEST_CONNECTION_STRING: Host=127.0.0.1;Port=5432;Database=afk4_ci_test;Username=postgres;Password=postgres;Connection Idle Lifetime=5;Connection Pruning Interval=1
       # Turns a broken database configuration into a red build instead of a green one full of
       # skipped tests. See PostgresTestAvailabilityTests.
       AFK4_REQUIRE_POSTGRES_TESTS: '1'

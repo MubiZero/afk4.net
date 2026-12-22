@@ -22,14 +22,21 @@ public static class UpdateManifestVerifier
         ComponentUpdateInstructionDto instruction,
         UpdateManifestDto manifest,
         byte[] manifestBytes,
-        string publicKeyPem)
+        string publicKeyPem) => Verify(instruction, manifest, manifestBytes, [publicKeyPem]);
+
+    /// <summary>Подпись принимается любым из доверенных ключей: так переживается смена ключа подписи.</summary>
+    public static UpdateManifestVerification Verify(
+        ComponentUpdateInstructionDto instruction,
+        UpdateManifestDto manifest,
+        byte[] manifestBytes,
+        IReadOnlyList<string> publicKeyPems)
     {
         if (!string.Equals(manifest.SignatureAlgorithm, UpdatePackageSignatureAlgorithmNames.EcdsaP256Sha256IeeeP1363, StringComparison.Ordinal))
         {
             return UpdateManifestVerification.Invalid("Unsupported update manifest signature algorithm.");
         }
 
-        if (string.IsNullOrWhiteSpace(publicKeyPem))
+        if (!publicKeyPems.Any(pem => !string.IsNullOrWhiteSpace(pem)))
         {
             return UpdateManifestVerification.Invalid("Update verification public key is not configured.");
         }
@@ -47,7 +54,7 @@ public static class UpdateManifestVerifier
 
         var payload = UpdateManifestSignaturePayload.Create(
             instruction.Component, instruction.Version, instruction.Channel, manifest.Uri, hash, manifest.SizeBytes);
-        if (!VerifySignature(publicKeyPem, manifest.Signature, payload))
+        if (!publicKeyPems.Any(pem => !string.IsNullOrWhiteSpace(pem) && VerifySignature(pem, manifest.Signature, payload)))
         {
             return UpdateManifestVerification.Invalid("Update manifest signature does not match its metadata.");
         }

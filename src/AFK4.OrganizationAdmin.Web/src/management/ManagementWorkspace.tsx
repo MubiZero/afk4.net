@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { useI18n } from '@afk4/i18n';
 import type { OperatorAuthSession } from '../authClient';
 import { projectOperatorError } from '../apiErrors';
@@ -20,6 +20,7 @@ import { allowedManagementDestinations, managementGroups, type ManagementDestina
 import { SectionNav } from './SectionNav';
 import { useUnsavedGuard } from './useUnsavedGuard';
 import { ClubDestination } from './destinations/ClubDestination';
+import { takeDestination, useDestinationIntent } from '../navigationIntent';
 import { BookingIntakeDestination } from './destinations/booking/BookingIntakeDestination';
 import { ProtectionDestination } from './destinations/protection/ProtectionDestination';
 import { GoodsDestination } from './destinations/GoodsDestination';
@@ -54,8 +55,11 @@ export function ManagementWorkspace({
   currencyCode: string;
 }) {
   const { t } = useI18n();
-  const destinations = allowedManagementDestinations(session);
-  const [active, setActive] = useState<ManagementDestinationId | null>(destinations[0]?.id ?? null);
+  const destinations = useMemo(() => allowedManagementDestinations(session), [session]);
+  const [active, setActive] = useState<ManagementDestinationId | null>(() => {
+    const requested = takeDestination('management');
+    return destinations.find((item) => item.id === requested)?.id ?? destinations[0]?.id ?? null;
+  });
   const [dirty, setDirty] = useState(false);
 
   const navigate = useCallback((target: ManagementDestinationId) => {
@@ -68,6 +72,12 @@ export function ManagementWorkspace({
     onNavigate: navigate,
     onDiscard: () => setDirty(false)
   });
+  const requestNavigate = guard.requestNavigate;
+  const openRequestedDestination = useCallback((destination: string) => {
+    const target = destinations.find((item) => item.id === destination);
+    if (target) requestNavigate(target.id);
+  }, [destinations, requestNavigate]);
+  useDestinationIntent('management', openRequestedDestination);
 
   const [settingsFeedback, setSettingsFeedback] = useState<Feedback>(emptyFeedback);
   useFeedbackToasts(settingsFeedback);

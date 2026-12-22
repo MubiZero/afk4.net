@@ -75,6 +75,11 @@ public sealed class EfPackageService(
             return BillingCommandServiceResult<PackageDefinitionDto>.Invalid("Currency code must be exactly 3 alphabetic letters.");
         }
 
+        if (PackageHours.Validate(request.Hours) is { } hoursError)
+        {
+            return BillingCommandServiceResult<PackageDefinitionDto>.Invalid(hoursError);
+        }
+
         var normalizedName = NormalizePackageName(request.Name);
         var existingNames = await dbContext.PackageDefinitions
             .AsNoTracking()
@@ -104,6 +109,8 @@ public sealed class EfPackageService(
                 IncludedSeconds = request.IncludedSeconds,
                 BonusSeconds = request.BonusSeconds,
                 ExpiresAfterDays = request.ExpiresAfterDays,
+                AppliesFromMinuteOfDay = request.Hours?.AppliesFromMinuteOfDay,
+                AppliesToMinuteOfDay = request.Hours?.AppliesToMinuteOfDay,
                 IsActive = true,
                 CreatedAtUtc = now
             };
@@ -180,6 +187,12 @@ public sealed class EfPackageService(
         package.BonusSeconds = request.BonusSeconds;
         package.ExpiresAfterDays = request.ExpiresAfterDays;
         package.IsActive = request.IsActive;
+        // Часы не переданы — остаются прежними (см. UpdatePackageDefinitionRequest).
+        if (request.Hours is { } hours)
+        {
+            package.AppliesFromMinuteOfDay = hours.AppliesFromMinuteOfDay;
+            package.AppliesToMinuteOfDay = hours.AppliesToMinuteOfDay;
+        }
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
@@ -816,7 +829,9 @@ public sealed class EfPackageService(
             package.BonusSeconds,
             package.ExpiresAfterDays,
             package.IsActive,
-            package.CreatedAtUtc);
+            package.CreatedAtUtc,
+            package.AppliesFromMinuteOfDay,
+            package.AppliesToMinuteOfDay);
     }
 
     private static string? ValidateUpdatePackageDefinitionRequest(UpdatePackageDefinitionRequest request)
@@ -856,7 +871,7 @@ public sealed class EfPackageService(
             return "Currency code must be exactly 3 alphabetic letters.";
         }
 
-        return null;
+        return PackageHours.Validate(request.Hours);
     }
 
 

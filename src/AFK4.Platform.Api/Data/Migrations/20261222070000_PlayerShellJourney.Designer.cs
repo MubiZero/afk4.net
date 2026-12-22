@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace AFK4.Platform.Api.Data.Migrations
 {
     [DbContext(typeof(PlatformDbContext))]
-    [Migration("20261220100000_PlayerShellJourney")]
+    [Migration("20261222070000_PlayerShellJourney")]
     partial class PlayerShellJourney
     {
         /// <inheritdoc />
@@ -2775,6 +2775,12 @@ namespace AFK4.Platform.Api.Data.Migrations
                     b.Property<Guid>("PackageDefinitionId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<int?>("AppliesFromMinuteOfDay")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("AppliesToMinuteOfDay")
+                        .HasColumnType("integer");
 
                     b.Property<int>("BonusSeconds")
                         .HasColumnType("integer");

@@ -12,6 +12,7 @@ Last updated: 2026-12-12
 - [Publish Ready MSI Packages](#publish-ready-msi-packages)
 - [Register The Package](#register-the-package)
 - [Configure Agent Verification](#configure-agent-verification)
+- [Rotating the signing key](#rotating-the-signing-key)
 - [Verification](#verification)
 
 ## Purpose
@@ -411,6 +412,27 @@ reports the update as failed and does not install the package.
 The Setup Wizard receives the environment's update verification public key from
 the install enrollment response. Keep the matching private key outside the
 repository and use it only from a release workstation or secret-injected runner.
+
+### Rotating the signing key
+
+The Agent accepts a package or manifest signed by its main key
+(`Agent:UpdatePackageSigningPublicKeyPem`) or by any key in
+`Agent:UpdatePackageSigningAdditionalPublicKeyPems` (machine variables
+`Agent__UpdatePackageSigningAdditionalPublicKeyPems__0`, `__1`, ...). A rotation:
+
+1. Generate the new key outside the repository.
+2. Get the new public key onto every PC as an additional key while packages are
+   still signed with the old one. Open step: the Agent MSI does not write this
+   variable yet; until it does, set it with the same tooling that provisions the
+   PC, then confirm on a test PC.
+3. Set `Install:UpdatePackageSigningPublicKeyPem` to the new key so new
+   enrollments get it as the main key.
+4. Sign new packages with the new key. Old PCs accept them through the
+   additional key.
+5. Retire the old key once every PC has re-enrolled or received the new main key.
+
+A leaked key is handled the same way, with step 4 as soon as step 2 is confirmed
+and the leaked key removed from the additional list afterwards.
 
 ## Verification
 

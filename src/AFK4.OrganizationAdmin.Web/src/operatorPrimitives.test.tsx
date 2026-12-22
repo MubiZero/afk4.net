@@ -44,7 +44,7 @@ describe('EmptyState', () => {
   it.each([
     ['calm', 'Заявки появятся здесь, как только игрок их подаст.'],
     ['elsewhere', 'Товары заводятся в Управлении → Товары.'],
-    ['denied', 'Это делает управляющий или владелец организации.']
+    ['denied', 'Это делает управляющий или владелец клуба.']
   ] as const)('%s: no button, and the hint says what to expect', (kind, hint) => {
     const { container } = render(<EmptyState title="Пусто" next={{ kind, hint }} />);
     expect(screen.getByText(hint)).toBeInTheDocument();

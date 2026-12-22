@@ -33,7 +33,7 @@ describe('clientMenuActions', () => {
       'Создать бронь',
       'Продать пакет',
       'Править профиль',
-      'Ручная корректировка',
+      'Поправка вручную',
       'Деактивировать',
     ]);
     items[0].onSelect();
@@ -48,6 +48,6 @@ describe('clientMenuActions', () => {
   it('omits reservation and correction without their permissions even for a manager', () => {
     const labels = build({ canCreateReservation: false, canCorrect: false }).map((item) => item.label);
     expect(labels).not.toContain('Создать бронь');
-    expect(labels).not.toContain('Ручная корректировка');
+    expect(labels).not.toContain('Поправка вручную');
   });
 });
