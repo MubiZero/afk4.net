@@ -5,7 +5,8 @@
 namespace AFK4.Platform.Api.Data.Migrations
 {
     /// <summary>
-    /// Канал клуба становится переопределением: null значит «как при установке ПК». До этой миграции
+    /// Канал клуба становится переопределением: пустая строка значит «как при установке ПК» (не null, чтобы
+    /// прошлая версия сервера читала таблицу и после отката выпуска). До этой миграции
     /// поле хранилось, но проверка обновлений его не читала, поэтому прежние значения сбрасываются:
     /// иначе выбранный когда-то для пробы канал молча включился бы на всех ПК клуба.
     /// </summary>
@@ -14,31 +15,13 @@ namespace AFK4.Platform.Api.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AlterColumn<string>(
-                name: "UpdateChannel",
-                table: "organizations",
-                type: "text",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.Sql("UPDATE organizations SET \"UpdateChannel\" = NULL;");
+            migrationBuilder.Sql("UPDATE organizations SET \"UpdateChannel\" = '';");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql("UPDATE organizations SET \"UpdateChannel\" = 'stable' WHERE \"UpdateChannel\" IS NULL;");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "UpdateChannel",
-                table: "organizations",
-                type: "text",
-                nullable: false,
-                defaultValue: "stable",
-                oldClrType: typeof(string),
-                oldType: "text",
-                oldNullable: true);
+            migrationBuilder.Sql("UPDATE organizations SET \"UpdateChannel\" = 'stable' WHERE \"UpdateChannel\" = '';");
         }
     }
 }

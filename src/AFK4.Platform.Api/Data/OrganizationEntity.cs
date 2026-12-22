@@ -57,9 +57,10 @@ public sealed class OrganizationEntity
 
     /// <summary>
     /// Канал обновлений клуба (<see cref="AFK4.Shared.Contracts.Updates.UpdateChannelNames"/>). Задан: проверка
-    /// обновлений берёт его вместо канала, с которым ПК поставили. null: канал установки ПК.
+    /// обновлений берёт его вместо канала, с которым ПК поставили. Пусто: канал установки ПК. Именно пустая
+    /// строка, а не null: прошлая версия сервера обязана читать эту строку после отката выпуска.
     /// </summary>
-    public string? UpdateChannel { get; set; }
+    public string UpdateChannel { get; set; } = string.Empty;
 
     /// <summary>Версия, выше которой ПК клуба ничего не предлагается; null: последняя версия канала.</summary>
     public string? PinnedClientVersion { get; set; }
