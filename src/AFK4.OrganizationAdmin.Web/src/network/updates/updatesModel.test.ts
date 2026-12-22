@@ -3,6 +3,7 @@ import {
   canRestartNow,
   findAdminRollout,
   isWindowValid,
+  summarizePcUpdates,
   latestDeviceStatus,
   safeUpdateMessage,
   toTimeInput,
@@ -97,5 +98,40 @@ describe('updatesModel', () => {
     expect(updateStatusTone('failed')).toBe('ui-chip--danger');
     expect(updateStatusTone('installed')).toBe('ui-chip--ok');
     expect(updateStatusTone('downloaded')).toBe('ui-chip--attention');
+  });
+});
+
+describe('summarizePcUpdates', () => {
+  const pcRollout = (component: string, state: string, statuses: Array<[string, string, string]>) => ({
+    updateRolloutId: `r-${component}`, organizationId: 'org-1', branchId: 'branch-1', updatePackageId: `p-${component}`,
+    component, version: '0.1.400', channel: 'internal', state, targetKind: 'all', targetDeviceIds: [], batchPercent: 100,
+    createdAtUtc: '2026-12-20T00:00:00Z', completedAtUtc: null, startsAtUtc: '2026-12-20T00:00:00Z',
+    deviceStatuses: statuses.map(([deviceId, status, updatedAtUtc]) => ({
+      deviceId, updateRolloutId: `r-${component}`, updatePackageId: `p-${component}`, component,
+      installedVersion: '0.1.399', targetVersion: '0.1.400', status, message: '', updatedAtUtc
+    }))
+  });
+
+  // ПК считается один раз, по худшему: сбой оболочки важнее успешного агента.
+  it('counts each PC once and lets a failure win over another component\'s success', () => {
+    const summary = summarizePcUpdates([
+      pcRollout('agent-service', 'active', [['pc-1', 'installed', '2026-12-20T10:00:00Z'], ['pc-2', 'deferred', '2026-12-20T10:00:00Z']]),
+      pcRollout('player-shell', 'active', [['pc-1', 'failed', '2026-12-20T09:00:00Z'], ['pc-3', 'installed', '2026-12-20T10:00:00Z']])
+    ] as never);
+
+    expect(summary).toEqual({ version: '0.1.400', installed: 1, waitingForSeat: 1, inProgress: 0, failed: 1, paused: false });
+  });
+
+  it('ignores finished deliveries', () => {
+    expect(summarizePcUpdates([pcRollout('agent-service', 'completed', [['pc-1', 'installed', '2026-12-20T10:00:00Z']])] as never)).toBeNull();
+  });
+});
+
+describe('findAdminRollout', () => {
+  // Старая законченная раздача не должна заслонять идущую.
+  it('prefers a live delivery over a newer finished one', () => {
+    const finished = { component: 'organization-admin', state: 'cancelled', updateRolloutId: 'old' };
+    const live = { component: 'organization-admin', state: 'active', updateRolloutId: 'live' };
+    expect(findAdminRollout([finished, live] as never)?.updateRolloutId).toBe('live');
   });
 });
