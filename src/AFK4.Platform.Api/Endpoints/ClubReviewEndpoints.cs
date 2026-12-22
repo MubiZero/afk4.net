@@ -185,7 +185,9 @@ internal static class ClubReviewEndpoints
 
             var summary = await SummarizeAsync(dbContext, organizationId, cancellationToken);
             return Results.Ok(new ClubReviewsPageDto(summary.Rating, summary.Count, reviews));
-        }).RequireRateLimiting("player-public");
+        })
+        .RequireRateLimiting("player-public")
+        .RequireCors(PublicClubDirectory.SiteReadCorsPolicyName);
 
         // Что предложить оценить. Пусто — значит спрашивать не о чем, и приложение молчит:
         // приглашение оценить визит, которого не было, раздражает сильнее, чем его отсутствие.

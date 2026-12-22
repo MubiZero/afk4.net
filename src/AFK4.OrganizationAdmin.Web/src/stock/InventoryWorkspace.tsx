@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { nextStepIn } from '../navigationIntent';
 import { useI18n } from '@afk4/i18n';
 import { Boxes, Check, RotateCcw, Search } from 'lucide-react';
 import { useDeferredFlag, Alert, Button, useLoadable, useToast } from '@afk4/ui/react';
@@ -174,7 +175,7 @@ export function InventoryWorkspace({
             <EmptyState
               icon={<Boxes size={28} aria-hidden="true" />}
               title={t('op.stock.noTracked')}
-              next={{ kind: 'elsewhere', hint: t('op.empty.trackStockWhere') }}
+              next={nextStepIn({ workspace: 'management', destination: 'goods' }, t('op.empty.trackStockWhere'), t('op.nav.goto.goods'))}
             />
           ) : (
             <>

@@ -43,8 +43,36 @@ public sealed record ClubPlaceDto(
     int SeatCount = 0,
     /// Сколько из них не занято прямо сейчас: ни сессии, ни чужой брони на ближайший час.
     /// Считается независимо от расписания — «открыт ли зал» решает тот, кто показывает число.
-    int FreeSeatCount = 0);
+    int FreeSeatCount = 0,
+    /// Действующие тарифы филиала, дешёвые первыми. Гость видит цены до входа (решение
+    /// владельца 20.12): «от 6 сомони» не отвечает, сколько стоит ночь. Пусто — тарифов нет.
+    IReadOnlyList<ClubTariffDto>? Tariffs = null,
+    /// Пакеты часов, которые филиал продаёт сейчас, дешёвые первыми. Пусто — пакетов нет.
+    IReadOnlyList<ClubPackageDto>? Packages = null);
 
 /// Зал клуба в витрине: название, сколько в нём мест, чем оснащён и сколько мест свободно.
 public sealed record ClubZoneDto(
     string Name, int SeatCount, string? HardwareSummary, int FreeSeatCount = 0);
+
+/// Тариф филиала в витрине: название, цена часа и когда действует. Только то, что видно у кассы:
+/// минимальное время и шаг округления считает биллинг при оплате.
+///
+/// Расписание как у тарифа в Панели: <c>AppliesOnDaysMask</c> — биты с понедельника (1) по
+/// воскресенье (64), <c>0</c> — каждый день; часы — минуты от полуночи по времени филиала, оба
+/// <c>null</c> — круглые сутки, начало больше конца — окно через полночь.
+public sealed record ClubTariffDto(
+    string Name,
+    string CurrencyCode,
+    long PricePerHourMinorUnits,
+    int AppliesOnDaysMask = 0,
+    int? AppliesFromMinuteOfDay = null,
+    int? AppliesToMinuteOfDay = null);
+
+/// Пакет часов в витрине: название, цена и сколько времени в нём, бонус отдельно.
+public sealed record ClubPackageDto(
+    string Name,
+    string CurrencyCode,
+    long PriceMinorUnits,
+    int IncludedSeconds,
+    int BonusSeconds = 0,
+    int ExpiresAfterDays = 0);

@@ -553,6 +553,22 @@ export const DeviceCredentialHeaders = {
 } as const;
 export type DeviceCredentialHeader = (typeof DeviceCredentialHeaders)[keyof typeof DeviceCredentialHeaders];
 
+/**
+ * Почему сервер не принял решение по устройству в очереди на подключение. Без кода Панель
+ * показывала английскую фразу сервера или общее «данные не приняты».
+ *
+ * Словарь: Devices/DeviceEnrollmentErrorCodeNames.cs
+ */
+export const DeviceEnrollmentErrorCodeNames = {
+  /** Устройство уже отклонили или удалили: одобрить его нельзя, только подключить заново. */
+  NotApprovable: 'device_not_approvable',
+  /** Устройство уже одобрено: отклонять поздно, его можно только удалить. */
+  AlreadyApproved: 'device_already_approved',
+  /** Устройство уже удалено. */
+  AlreadyRemoved: 'device_already_removed',
+} as const;
+export type DeviceEnrollmentErrorCodeName = (typeof DeviceEnrollmentErrorCodeNames)[keyof typeof DeviceEnrollmentErrorCodeNames];
+
 /** Словарь: Install/DeviceEnrollmentStateNames.cs */
 export const DeviceEnrollmentStateNames = {
   Approved: 'approved',
@@ -877,6 +893,31 @@ export const InvoiceStatusNames = {
   Overdue: 'overdue',
 } as const;
 export type InvoiceStatusName = (typeof InvoiceStatusNames)[keyof typeof InvoiceStatusNames];
+
+/**
+ * Почему сервер не принял правку схемы залов и мест. Раньше отказ ехал английской фразой
+ * («Zone must be empty before deletion.»), и владелец не понимал, что делать дальше: Панель
+ * показывала одно «данные не приняты». По коду она называет причину и следующий шаг.
+ *
+ * Словарь: Layout/LayoutErrorCodeNames.cs
+ */
+export const LayoutErrorCodeNames = {
+  /** Зала нет: его удалили в другом окне или он из другого филиала. */
+  ZoneNotFound: 'zone_not_found',
+  /** В филиале уже есть зал с таким названием. */
+  ZoneNameTaken: 'zone_name_taken',
+  /** В зале есть места: удалять можно только пустой зал. */
+  ZoneNotEmpty: 'zone_not_empty',
+  /** Места нет: его удалили в другом окне или оно из другого филиала. */
+  SeatNotFound: 'seat_not_found',
+  /** В зале уже есть место с таким названием. */
+  SeatNameTaken: 'seat_name_taken',
+  /** К месту привязано устройство: сначала его надо отвязать. */
+  SeatHasDevice: 'seat_has_device',
+  /** На месте уже были сессии: удалить его нельзя, история нужна отчётам. */
+  SeatHasSessionHistory: 'seat_has_session_history',
+} as const;
+export type LayoutErrorCodeName = (typeof LayoutErrorCodeNames)[keyof typeof LayoutErrorCodeNames];
 
 /** Словарь: Billing/LedgerAccountTypeNames.cs */
 export const LedgerAccountTypeNames = {
@@ -1380,6 +1421,11 @@ export type OrganizationSuspendedErrorName = (typeof OrganizationSuspendedErrorN
 export const PackageErrorCodeNames = {
   /** Пакет с таким именем в филиале уже есть. */
   NameTaken: 'package_name_taken',
+  /**
+   * У пакета есть часы действия, а оплатить им просят время вне их: сейчас не его часы, или
+   * сессия заходит за их конец. Это время оплачивают тарифом.
+   */
+  OutsideItsHours: 'package_outside_its_hours',
 } as const;
 export type PackageErrorCodeName = (typeof PackageErrorCodeNames)[keyof typeof PackageErrorCodeNames];
 
@@ -1748,6 +1794,11 @@ export const PlatformUpdateTargetKindNames = {
   Organization: 'organization',
   Branch: 'branch',
   Device: 'device',
+  /**
+   * Все клубы канала, включая заведённые после публикации. Целей в таблице нет: раскатка
+   * с этим видом подходит любому устройству, чей канал совпадает с каналом раскатки.
+   */
+  All: 'all',
 } as const;
 export type PlatformUpdateTargetKindName = (typeof PlatformUpdateTargetKindNames)[keyof typeof PlatformUpdateTargetKindNames];
 
@@ -2781,6 +2832,24 @@ export const StaffInviteStatusNames = {
   Exhausted: 'exhausted',
 } as const;
 export type StaffInviteStatusName = (typeof StaffInviteStatusNames)[keyof typeof StaffInviteStatusNames];
+
+/**
+ * Почему сервер не дал изменить сотрудника: роли, филиалы, отключение. Отказы по правилу, а не
+ * по сбою, поэтому Панель называет причину и того, кто может сделать это вместо человека.
+ *
+ * Словарь: Identity/StaffManagementErrorCodeNames.cs
+ */
+export const StaffManagementErrorCodeNames = {
+  /** Себя из филиала не убирают: так легко остаться без доступа. */
+  RemoveSelf: 'staff_remove_self',
+  /** Владельца клуба из филиала не убирают. */
+  RemoveOwner: 'staff_remove_owner',
+  /** Владельца и управляющего филиалом меняет только владелец клуба. */
+  TargetOutranks: 'staff_target_outranks',
+  /** Свою учётную запись не отключают: выйти из неё обратно будет нельзя. */
+  DeactivateSelf: 'staff_deactivate_self',
+} as const;
+export type StaffManagementErrorCodeName = (typeof StaffManagementErrorCodeNames)[keyof typeof StaffManagementErrorCodeNames];
 
 /**
  * Второй шаг входа по номеру. Код первого входа нужен, потому что номер — не секрет: без него
@@ -4014,6 +4083,16 @@ export interface ChangePlatformUpdatePackageStateRequest {
   reason: string;
 }
 
+/**
+ * Расширение волны: доля устройств только растёт, сузить можно паузой.
+ *
+ * Контракт: Platform/Updates/PlatformUpdateContracts.cs
+ */
+export interface ChangePlatformUpdateRolloutBatchRequest {
+  batchPercent: number;
+  reason: string;
+}
+
 /** Контракт: Platform/Updates/PlatformUpdateContracts.cs */
 export interface ChangePlatformUpdateRolloutStateRequest {
   state: string;
@@ -4094,6 +4173,20 @@ export interface ClubAdsDto {
 }
 
 /**
+ * Пакет часов в витрине: название, цена и сколько времени в нём, бонус отдельно.
+ *
+ * Контракт: Branding/OrganizationDirectoryEntryDto.cs
+ */
+export interface ClubPackageDto {
+  name: string;
+  currencyCode: string;
+  priceMinorUnits: number;
+  includedSeconds: number;
+  bonusSeconds?: number;
+  expiresAfterDays?: number;
+}
+
+/**
  * A physical club of the network: what the card shows and where the map puts its pin.
  *
  * Контракт: Branding/OrganizationDirectoryEntryDto.cs
@@ -4123,6 +4216,13 @@ export interface ClubPlaceDto {
    * Считается независимо от расписания — «открыт ли зал» решает тот, кто показывает число.
    */
   freeSeatCount?: number;
+  /**
+   * Действующие тарифы филиала, дешёвые первыми. Гость видит цены до входа (решение
+   * владельца 20.12): «от 6 сомони» не отвечает, сколько стоит ночь. Пусто — тарифов нет.
+   */
+  tariffs?: ClubTariffDto[] | null;
+  /** Пакеты часов, которые филиал продаёт сейчас, дешёвые первыми. Пусто — пакетов нет. */
+  packages?: ClubPackageDto[] | null;
 }
 
 /** Контракт: Platform/Billing/ClubPlanContracts.cs */
@@ -4217,6 +4317,24 @@ export interface ClubReviewsPageDto {
   rating: number | null;
   reviewCount: number;
   items: ClubReviewDto[];
+}
+
+/**
+ * Тариф филиала в витрине: название, цена часа и когда действует. Только то, что видно у кассы:
+ * минимальное время и шаг округления считает биллинг при оплате.
+ * Расписание как у тарифа в Панели: `AppliesOnDaysMask` — биты с понедельника (1) по
+ * воскресенье (64), `0` — каждый день; часы — минуты от полуночи по времени филиала, оба
+ * `null` — круглые сутки, начало больше конца — окно через полночь.
+ *
+ * Контракт: Branding/OrganizationDirectoryEntryDto.cs
+ */
+export interface ClubTariffDto {
+  name: string;
+  currencyCode: string;
+  pricePerHourMinorUnits: number;
+  appliesOnDaysMask?: number;
+  appliesFromMinuteOfDay?: number | null;
+  appliesToMinuteOfDay?: number | null;
 }
 
 /**
@@ -4401,7 +4519,11 @@ export interface CreateOrganizationSupportNoteRequest {
   body: string;
 }
 
-/** Контракт: Packages/CreatePackageDefinitionRequest.cs */
+/**
+ * `Hours` не передан — новый пакет действует круглые сутки.
+ *
+ * Контракт: Packages/CreatePackageDefinitionRequest.cs
+ */
 export interface CreatePackageDefinitionRequest {
   organizationId: Guid;
   name: string;
@@ -4410,6 +4532,7 @@ export interface CreatePackageDefinitionRequest {
   bonusSeconds: number;
   expiresAfterDays: number;
   idempotencyKey: string;
+  hours?: PackageHoursDto | null;
 }
 
 /** Контракт: Platform/Billing/CreatePlanRequest.cs */
@@ -6697,7 +6820,7 @@ export interface OrganizationDetailDto {
   contactEmail?: string | null;
   contactPhone?: string | null;
   legalDetails?: string | null;
-  updateChannel?: string;
+  updateChannel?: string | null;
   pinnedClientVersion?: string | null;
 }
 
@@ -6963,7 +7086,12 @@ export interface OwnerDailySummaryResultDto {
   totalDiscrepancyMinorUnits: number;
 }
 
-/** Контракт: Packages/PackageDefinitionDto.cs */
+/**
+ * Часы действия — минуты от полуночи по местному времени филиала; оба `null` — круглые сутки,
+ * начало больше конца — окно через полночь.
+ *
+ * Контракт: Packages/PackageDefinitionDto.cs
+ */
 export interface PackageDefinitionDto {
   packageDefinitionId: Guid;
   organizationId: Guid;
@@ -6975,6 +7103,22 @@ export interface PackageDefinitionDto {
   expiresAfterDays: number;
   isActive: boolean;
   createdAtUtc: IsoDateTime;
+  appliesFromMinuteOfDay?: number | null;
+  appliesToMinuteOfDay?: number | null;
+}
+
+/**
+ * Часы действия пакета: окно местного времени филиала, минуты от полуночи. Оба `null` —
+ * круглые сутки, начало больше конца — окно через полночь («ночной» пакет с 22:00 до 08:00).
+ * Проверка та же, что у часов тарифа (Tariffs.TariffScheduleDto), только без дней недели.
+ * Отдельным объектом по той же причине, что расписание тарифа: в запросе на изменение пропущенный
+ * объект значит «не трогать», и вызывающий, не знающий про часы, их не сотрёт.
+ *
+ * Контракт: Packages/PackageHoursDto.cs
+ */
+export interface PackageHoursDto {
+  appliesFromMinuteOfDay?: number | null;
+  appliesToMinuteOfDay?: number | null;
 }
 
 /**
@@ -6994,6 +7138,12 @@ export interface PackageOptionDto {
   includedSeconds: number;
   bonusSeconds: number;
   expiresAfterDays: number;
+  /**
+   * Часы действия по времени клуба, минуты от полуночи. Оба пусты — круглые сутки, начало
+   * больше конца — переход через полночь.
+   */
+  appliesFromMinuteOfDay?: number | null;
+  appliesToMinuteOfDay?: number | null;
 }
 
 /**
@@ -7337,6 +7487,41 @@ export interface PlatformUpdateRolloutDto {
   createdAtUtc: IsoDateTime;
   startsAtUtc: IsoDateTime;
   completedAtUtc: IsoDateTime | null;
+}
+
+/** Контракт: Platform/Updates/PlatformUpdateContracts.cs */
+export interface PlatformUpdateRolloutProblemDeviceDto {
+  organizationId: Guid;
+  branchId: Guid;
+  deviceId: Guid;
+  status: string;
+  installedVersion: string;
+  message: string;
+  updatedAtUtc: IsoDateTime;
+}
+
+/**
+ * Ход раскатки: сколько ПК подходит под цели и роль, сколько из них попало в волну,
+ * сколько уже ответило и чем. «Не ответили» — ПК волны без единого отчёта (выключен или без сети).
+ *
+ * Контракт: Platform/Updates/PlatformUpdateContracts.cs
+ */
+export interface PlatformUpdateRolloutProgressDto {
+  updateRolloutId: Guid;
+  state: string;
+  batchPercent: number;
+  targetDeviceCount: number;
+  inBatchDeviceCount: number;
+  reportedDeviceCount: number;
+  notReportedDeviceCount: number;
+  statuses: PlatformUpdateRolloutStatusCountDto[];
+  problemDevices: PlatformUpdateRolloutProblemDeviceDto[];
+}
+
+/** Контракт: Platform/Updates/PlatformUpdateContracts.cs */
+export interface PlatformUpdateRolloutStatusCountDto {
+  status: string;
+  deviceCount: number;
 }
 
 /** Контракт: Billing/PlayerAccountDto.cs */
@@ -9722,6 +9907,8 @@ export interface ShowcasePackageLineDto {
   name: string;
   price: MoneyDto;
   minutes: number;
+  /** Часы пакета по времени клуба, «22:00–08:00», как у тарифа. Пусто — круглые сутки. */
+  timeWindow?: string | null;
 }
 
 /** Контракт: Showcase/ShowcaseContracts.cs */
@@ -10511,13 +10698,23 @@ export interface UpdateOrganizationSupportNoteRequest {
   body: string;
 }
 
-/** Контракт: Platform/Organizations/UpdateOrganizationUpdateChannelRequest.cs */
+/**
+ * <param name="Channel">Канал клуба; null или пусто: как при установке ПК (`Install:UpdateChannel`).</param>
+ * <param name="PinnedClientVersion">Версия, выше которой клубу ничего не предлагается; null снимает закрепление.</param>
+ *
+ * Контракт: Platform/Organizations/UpdateOrganizationUpdateChannelRequest.cs
+ */
 export interface UpdateOrganizationUpdateChannelRequest {
-  channel: string;
+  channel: string | null;
   pinnedClientVersion: string | null;
 }
 
-/** Контракт: Packages/UpdatePackageDefinitionRequest.cs */
+/**
+ * `Hours` не передан — часы действия остаются прежними: снятие пакета с продажи не должно
+ * требовать знания о часах. Передан с пустыми полями — пакет снова действует круглые сутки.
+ *
+ * Контракт: Packages/UpdatePackageDefinitionRequest.cs
+ */
 export interface UpdatePackageDefinitionRequest {
   organizationId: Guid;
   name: string;
@@ -10526,6 +10723,7 @@ export interface UpdatePackageDefinitionRequest {
   bonusSeconds: number;
   expiresAfterDays: number;
   isActive: boolean;
+  hours?: PackageHoursDto | null;
 }
 
 /** Контракт: Updates/UpdatePackageDto.cs */

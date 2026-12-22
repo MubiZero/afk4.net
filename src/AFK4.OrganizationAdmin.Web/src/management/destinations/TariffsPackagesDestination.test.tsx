@@ -174,7 +174,7 @@ describe('TariffsPackagesDestination view-only', () => {
     wrap(
       <TariffsPackagesDestination backend={backend} session={session(['organization.packages.manage'])} currencyCode="TJS" tariffs={tariffs} packageOptions={packageOptions} />
     );
-    expect(screen.getByRole('note')).toHaveTextContent('Только просмотр: тарифы меняют управляющий и владелец организации.');
+    expect(screen.getByRole('note')).toHaveTextContent('Только просмотр: тарифы меняют управляющий и владелец клуба.');
     fireEvent.click(screen.getByRole('tab', { name: 'Пакеты' }));
     expect(screen.queryByRole('note')).toBeNull();
   });

@@ -19,10 +19,19 @@ import {
 } from '../../../operatorHelpers';
 import type { PackageOptionDto } from '../../../operatorApiClients';
 import type { Feedback, OperatorBackendContext } from '../../../operatorTypes';
+import { TariffScheduleFields } from './TariffScheduleFields';
+import {
+  ALL_HOURS,
+  EVERY_DAY_MASK,
+  describeSchedule,
+  scheduleFromOption,
+  toHoursPayload,
+  type TariffScheduleForm
+} from './tariffSchedule';
 
 type PackageOption = PackageOptionDto;
 
-const PACKAGES_GRID = '1.4fr 1fr 0.7fr 0.7fr 0.8fr 0.8fr';
+const PACKAGES_GRID = '1.4fr 1fr 0.7fr 0.7fr 0.8fr 1fr 0.8fr';
 
 export function PackagesTabSkeleton({ canManagePackages }: { canManagePackages: boolean }) {
   return (
@@ -68,6 +77,8 @@ export function PackagesTab({
   const [minutes, setMinutes] = useState('300');
   const [bonusMinutes, setBonusMinutes] = useState('30');
   const [expiresDays, setExpiresDays] = useState('30');
+  // Часы действия: пустые — круглые сутки. Дни недели у пакета не задаются.
+  const [hours, setHours] = useState<TariffScheduleForm>(ALL_HOURS);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -83,6 +94,10 @@ export function PackagesTab({
     setMinutes(String(Math.round(selectedPackage.includedSeconds / 60)));
     setBonusMinutes(String(Math.round(selectedPackage.bonusSeconds / 60)));
     setExpiresDays(String(selectedPackage.expiresAfterDays));
+    setHours(scheduleFromOption(
+      EVERY_DAY_MASK,
+      selectedPackage.appliesFromMinuteOfDay ?? null,
+      selectedPackage.appliesToMinuteOfDay ?? null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPackageDefinitionId]);
 
@@ -92,6 +107,7 @@ export function PackagesTab({
     setMinutes('300');
     setBonusMinutes('30');
     setExpiresDays('30');
+    setHours(ALL_HOURS);
     setCreateOpen(true);
   };
 
@@ -115,6 +131,10 @@ export function PackagesTab({
         || !Number.isInteger(expiresDaysValue) || expiresDaysValue <= 0) {
         throw new Error(t('op.settings.packages.error.fillCreate'));
       }
+      const hoursPayload = toHoursPayload(hours);
+      if (!hoursPayload) {
+        throw new Error(t('op.settings.tariffs.error.schedule'));
+      }
 
       const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
       const definition = {
@@ -123,7 +143,8 @@ export function PackagesTab({
         price: { currencyCode, minorUnits: priceMinorUnits },
         includedSeconds: includedMinutes * 60,
         bonusSeconds: bonusMinutesValue * 60,
-        expiresAfterDays: expiresDaysValue
+        expiresAfterDays: expiresDaysValue,
+        hours: hoursPayload
       };
       await retryKeys.send('package-definition-create', [nextBackend.branchId, definition], (idempotencyKey) =>
         apiClients.settings.createPackageDefinition(nextBackend.branchId, { ...definition, idempotencyKey }));
@@ -159,6 +180,10 @@ export function PackagesTab({
         || !Number.isInteger(expiresDaysValue) || expiresDaysValue <= 0) {
         throw new Error(t('op.settings.packages.error.fillUpdate'));
       }
+      const hoursPayload = toHoursPayload(hours);
+      if (!hoursPayload) {
+        throw new Error(t('op.settings.tariffs.error.schedule'));
+      }
 
       const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
       await apiClients.settings.updatePackageDefinition(nextBackend.branchId, packageDefinitionId, {
@@ -168,7 +193,8 @@ export function PackagesTab({
         includedSeconds: includedMinutes * 60,
         bonusSeconds: bonusMinutesValue * 60,
         expiresAfterDays: expiresDaysValue,
-        isActive: true
+        isActive: true,
+        hours: hoursPayload
       });
       await onReload(nextBackend);
       onFeedback({ label, state: 'confirmed' });
@@ -262,6 +288,16 @@ export function PackagesTab({
             { key: 'bonus', header: t('op.management.tariffs.col.bonus'), align: 'end', render: (option) => String(Math.round(option.bonusSeconds / 60)) },
             { key: 'expires', header: t('op.management.tariffs.col.expiresDays'), align: 'end', render: (option) => String(option.expiresAfterDays) },
             {
+              key: 'hours',
+              header: t('op.management.tariffs.col.schedule'),
+              // Как у тарифов: «Ночной» и «Дневной» пакеты различают по часам, а не по имени.
+              render: (option) => describeSchedule(
+                EVERY_DAY_MASK,
+                option.appliesFromMinuteOfDay ?? null,
+                option.appliesToMinuteOfDay ?? null,
+                { dayNames: [], always: t('op.management.tariffs.schedule.always') })
+            },
+            {
               key: 'status',
               header: t('common.status'),
               render: () => t('op.settings.tariffs.active')
@@ -319,6 +355,7 @@ export function PackagesTab({
                 <label>{t('op.settings.packages.expiresDays')}
                   <input inputMode="numeric" value={expiresDays} disabled={!canManagePackages || busy} onChange={(event) => setExpiresDays(event.currentTarget.value)} />
                 </label>
+                <TariffScheduleFields kind="package" value={hours} disabled={!canManagePackages || busy} onChange={setHours} />
               </div>
             </form>
           </Inspector>
@@ -344,6 +381,7 @@ export function PackagesTab({
               <label>{t('op.settings.packages.expiresDays')}
                 <input inputMode="numeric" value={expiresDays} onChange={(event) => setExpiresDays(event.currentTarget.value)} />
               </label>
+              <TariffScheduleFields kind="package" value={hours} disabled={busy} onChange={setHours} />
             </div>
             <div className="mgmt-form-actions">
               <Button onClick={() => setCreateOpen(false)} disabled={busy}>{t('common.cancel')}</Button>

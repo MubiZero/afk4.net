@@ -1,5 +1,8 @@
 namespace AFK4.Shared.Contracts.Packages;
 
+/// <summary>
+/// <c>Hours</c> не передан — новый пакет действует круглые сутки.
+/// </summary>
 public sealed record CreatePackageDefinitionRequest(
     Guid OrganizationId,
     string Name,
@@ -7,4 +10,5 @@ public sealed record CreatePackageDefinitionRequest(
     int IncludedSeconds,
     int BonusSeconds,
     int ExpiresAfterDays,
-    string IdempotencyKey);
+    string IdempotencyKey,
+    PackageHoursDto? Hours = null);

@@ -11,14 +11,70 @@ export const ADMIN_COMPONENT = 'organization-admin';
 // заблуждение.
 const RESTARTABLE_STATUSES = new Set(['offered', 'downloaded', 'deferred', 'ready-to-install', 'awaiting-app-exit']);
 
+const LIVE_STATES = new Set(['active', 'paused']);
+
+// Сервер отдаёт раскатки в любом состоянии, от новых к старым. Брать первую попавшуюся значило бы
+// показать давно законченную или отменённую раздачу: сначала ищем идущую или остановленную.
 export function findAdminRollout(rollouts: readonly UpdateRolloutStatusDto[]): UpdateRolloutStatusDto | null {
-  return rollouts.find((rollout) => rollout.component === ADMIN_COMPONENT) ?? null;
+  const admin = rollouts.filter((rollout) => rollout.component === ADMIN_COMPONENT);
+  return admin.find((rollout) => LIVE_STATES.has(rollout.state)) ?? admin[0] ?? null;
 }
 
 // Раскатка приходит со снимком по каждому устройству; администратора интересует самый свежий.
+// Пакет Панели ставится только на рабочее место, поэтому снимок другого ПК сюда не попадёт.
 export function latestDeviceStatus(rollout: UpdateRolloutStatusDto | null): DeviceUpdateStatusSnapshotDto | null {
   if (rollout === null || rollout.deviceStatuses.length === 0) return null;
-  return [...rollout.deviceStatuses].sort((left, right) => right.updatedAtUtc.localeCompare(left.updatedAtUtc))[0];
+  const own = rollout.deviceStatuses.filter((status) => status.component === ADMIN_COMPONENT);
+  const pool = own.length > 0 ? own : rollout.deviceStatuses;
+  return [...pool].sort((left, right) => right.updatedAtUtc.localeCompare(left.updatedAtUtc))[0];
+}
+
+// Компоненты игровых ПК: агент и оболочка. Клуб ими не управляет, но должен видеть, где они.
+const PC_COMPONENTS = new Set(['agent-service', 'player-shell']);
+const INSTALLED = new Set(['installed', 'superseded']);
+const FAILED = new Set(['failed', 'rolled-back', 'rollback-required']);
+const WAITING_FOR_SEAT = new Set(['deferred']);
+
+export interface PcUpdateSummary {
+  version: string;
+  installed: number;
+  waitingForSeat: number;
+  inProgress: number;
+  failed: number;
+  paused: boolean;
+}
+
+// Сводка по ПК филиала для идущих раздач агента и оболочки: сколько ПК уже обновились, сколько ждут,
+// пока за ними освободится место, сколько качают или ставят и где сбой. ПК считается по последнему
+// отчёту, один раз, даже если раздач две (агент и оболочка одной версии).
+export function summarizePcUpdates(rollouts: readonly UpdateRolloutStatusDto[]): PcUpdateSummary | null {
+  const live = rollouts.filter((rollout) => PC_COMPONENTS.has(rollout.component) && LIVE_STATES.has(rollout.state));
+  if (live.length === 0) return null;
+  const latestByDevice = new Map<string, DeviceUpdateStatusSnapshotDto>();
+  for (const rollout of live) {
+    for (const status of rollout.deviceStatuses) {
+      const known = latestByDevice.get(status.deviceId);
+      // Сбой на одном компоненте важнее успеха на другом: показываем худшее.
+      if (known === undefined || FAILED.has(status.status) || (!FAILED.has(known.status) && status.updatedAtUtc > known.updatedAtUtc)) {
+        latestByDevice.set(status.deviceId, status);
+      }
+    }
+  }
+  const summary: PcUpdateSummary = {
+    version: [...live].sort((left, right) => right.version.localeCompare(left.version, undefined, { numeric: true }))[0].version,
+    installed: 0,
+    waitingForSeat: 0,
+    inProgress: 0,
+    failed: 0,
+    paused: live.every((rollout) => rollout.state === 'paused')
+  };
+  for (const status of latestByDevice.values()) {
+    if (INSTALLED.has(status.status)) summary.installed++;
+    else if (FAILED.has(status.status)) summary.failed++;
+    else if (WAITING_FOR_SEAT.has(status.status)) summary.waitingForSeat++;
+    else summary.inProgress++;
+  }
+  return summary;
 }
 
 export function canRestartNow(status: DeviceUpdateStatusSnapshotDto | null): boolean {

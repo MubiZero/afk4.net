@@ -252,7 +252,7 @@
   gap: 5px;
   justify-content: flex-end;
   opacity: 0.6;
-  transition: opacity 0.12s;
+  transition: opacity var(--duration-fast);
 }
 
 /* «Приёмка» (плюс) — та же рамка, что у «Списать», чтобы не выглядеть как связанная
@@ -736,14 +736,14 @@
 .inv-diff.plus, .inv-sum.plus { color: var(--accent-text); }
 
 .inv-prog { height: 10px; border-radius: var(--radius-pill); background: var(--surface-sunken); overflow: hidden; box-shadow: inset 0 0 0 1px var(--border-default); }
-.inv-prog i { display: block; height: 100%; min-width: 4px; background: var(--accent); border-radius: var(--radius-pill); transition: width 0.2s ease; }
+.inv-prog i { display: block; height: 100%; min-width: 4px; background: var(--accent); border-radius: var(--radius-pill); transition: width var(--duration-medium) ease; }
 .inv-progtxt { display: flex; justify-content: space-between; margin-top: 6px; font-size: var(--text-caption); color: var(--text-secondary); }
 .inv-progtxt b { color: var(--text-primary); }
 .inv-pos { color: var(--accent-text); }
 .ctx-note { margin-top: 8px; text-align: center; font-size: 11px; color: var(--text-quaternary); }
 
 /* ── Микро-отклик нажатия + видимый фокус полей ввода ── */
-.recv-step button { transition: transform 0.08s var(--ease-out), border-color 0.12s, color 0.12s; }
+.recv-step button { transition: transform var(--duration-fast) var(--ease-out), border-color var(--duration-fast), color var(--duration-fast); }
 
 .recv-step button:active { transform: scale(0.96); }
 

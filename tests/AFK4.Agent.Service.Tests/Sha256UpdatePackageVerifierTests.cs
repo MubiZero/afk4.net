@@ -83,6 +83,32 @@ public sealed class Sha256UpdatePackageVerifierTests : IDisposable
         Assert.Equal("Unsupported update package signature algorithm.", result.Message);
     }
 
+    // Смена ключа подписи: пока новый ключ в списке дополнительных, пакет, подписанный им, принимается,
+    // а подписанный чужим ключом по-прежнему нет.
+    [Fact]
+    public async Task VerifyAsync_AcceptsASignatureByAnAdditionalTrustedKey_AndStillRejectsUnknownKeys()
+    {
+        var artifactFile = await CreateArtifactAsync([0x41, 0x46, 0x4b, 0x34]);
+        using var oldKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var newKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var strangerKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var verifier = new Sha256UpdatePackageVerifier(Options.Create(new AgentOptions
+        {
+            UpdatePackageSigningPublicKeyPem = oldKey.ExportSubjectPublicKeyInfoPem(),
+            UpdatePackageSigningAdditionalPublicKeyPems = [newKey.ExportSubjectPublicKeyInfoPem()]
+        }));
+        var byNewKey = CreateSignedInstruction(artifactFile.FilePath, artifactFile.SizeBytes, newKey);
+        var byStranger = CreateSignedInstruction(artifactFile.FilePath, artifactFile.SizeBytes, strangerKey);
+
+        var accepted = await verifier.VerifyAsync(
+            byNewKey, new DownloadedUpdateArtifact(byNewKey, artifactFile.FilePath, artifactFile.SizeBytes), CancellationToken.None);
+        var rejected = await verifier.VerifyAsync(
+            byStranger, new DownloadedUpdateArtifact(byStranger, artifactFile.FilePath, artifactFile.SizeBytes), CancellationToken.None);
+
+        Assert.True(accepted.IsValid);
+        Assert.False(rejected.IsValid);
+    }
+
     private Sha256UpdatePackageVerifier CreateVerifier(string publicKeyPem)
     {
         return new Sha256UpdatePackageVerifier(Options.Create(new AgentOptions

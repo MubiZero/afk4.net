@@ -450,6 +450,19 @@ abstract final class DeviceCredentialHeaders {
   static const String credentialSecret = 'X-AFK4-Device-Credential';
 }
 
+/// Почему сервер не принял решение по устройству в очереди на подключение. Без кода Панель
+/// показывала английскую фразу сервера или общее «данные не приняты».
+///
+/// Словарь: Devices/DeviceEnrollmentErrorCodeNames.cs
+abstract final class DeviceEnrollmentErrorCodeNames {
+  /// Устройство уже отклонили или удалили: одобрить его нельзя, только подключить заново.
+  static const String notApprovable = 'device_not_approvable';
+  /// Устройство уже одобрено: отклонять поздно, его можно только удалить.
+  static const String alreadyApproved = 'device_already_approved';
+  /// Устройство уже удалено.
+  static const String alreadyRemoved = 'device_already_removed';
+}
+
 /// Словарь: Install/DeviceEnrollmentStateNames.cs
 abstract final class DeviceEnrollmentStateNames {
   static const String approved = 'approved';
@@ -719,6 +732,28 @@ abstract final class InvoiceStatusNames {
   static const String paid = 'paid';
   static const String void_ = 'void';
   static const String overdue = 'overdue';
+}
+
+/// Почему сервер не принял правку схемы залов и мест. Раньше отказ ехал английской фразой
+/// («Zone must be empty before deletion.»), и владелец не понимал, что делать дальше: Панель
+/// показывала одно «данные не приняты». По коду она называет причину и следующий шаг.
+///
+/// Словарь: Layout/LayoutErrorCodeNames.cs
+abstract final class LayoutErrorCodeNames {
+  /// Зала нет: его удалили в другом окне или он из другого филиала.
+  static const String zoneNotFound = 'zone_not_found';
+  /// В филиале уже есть зал с таким названием.
+  static const String zoneNameTaken = 'zone_name_taken';
+  /// В зале есть места: удалять можно только пустой зал.
+  static const String zoneNotEmpty = 'zone_not_empty';
+  /// Места нет: его удалили в другом окне или оно из другого филиала.
+  static const String seatNotFound = 'seat_not_found';
+  /// В зале уже есть место с таким названием.
+  static const String seatNameTaken = 'seat_name_taken';
+  /// К месту привязано устройство: сначала его надо отвязать.
+  static const String seatHasDevice = 'seat_has_device';
+  /// На месте уже были сессии: удалить его нельзя, история нужна отчётам.
+  static const String seatHasSessionHistory = 'seat_has_session_history';
 }
 
 /// Словарь: Billing/LedgerAccountTypeNames.cs
@@ -1146,6 +1181,9 @@ abstract final class OrganizationSuspendedErrorNames {
 abstract final class PackageErrorCodeNames {
   /// Пакет с таким именем в филиале уже есть.
   static const String nameTaken = 'package_name_taken';
+  /// У пакета есть часы действия, а оплатить им просят время вне их: сейчас не его часы, или
+  /// сессия заходит за их конец. Это время оплачивают тарифом.
+  static const String outsideItsHours = 'package_outside_its_hours';
 }
 
 /// Отказы онлайн-пополнения.
@@ -1449,6 +1487,9 @@ abstract final class PlatformUpdateTargetKindNames {
   static const String organization = 'organization';
   static const String branch = 'branch';
   static const String device = 'device';
+  /// Все клубы канала, включая заведённые после публикации. Целей в таблице нет: раскатка
+  /// с этим видом подходит любому устройству, чей канал совпадает с каналом раскатки.
+  static const String all = 'all';
 }
 
 /// Отказы входа игрока в клуб: запрос не дошёл до ручки.
@@ -2304,6 +2345,21 @@ abstract final class StaffInviteStatusNames {
   static const String expired = 'expired';
   /// Три неверных кода — этот больше не пустит.
   static const String exhausted = 'exhausted';
+}
+
+/// Почему сервер не дал изменить сотрудника: роли, филиалы, отключение. Отказы по правилу, а не
+/// по сбою, поэтому Панель называет причину и того, кто может сделать это вместо человека.
+///
+/// Словарь: Identity/StaffManagementErrorCodeNames.cs
+abstract final class StaffManagementErrorCodeNames {
+  /// Себя из филиала не убирают: так легко остаться без доступа.
+  static const String removeSelf = 'staff_remove_self';
+  /// Владельца клуба из филиала не убирают.
+  static const String removeOwner = 'staff_remove_owner';
+  /// Владельца и управляющего филиалом меняет только владелец клуба.
+  static const String targetOutranks = 'staff_target_outranks';
+  /// Свою учётную запись не отключают: выйти из неё обратно будет нельзя.
+  static const String deactivateSelf = 'staff_deactivate_self';
 }
 
 /// Второй шаг входа по номеру. Код первого входа нужен, потому что номер — не секрет: без него
@@ -4851,6 +4907,29 @@ class ChangePlatformUpdatePackageStateRequest {
       };
 }
 
+/// Расширение волны: доля устройств только растёт, сузить можно паузой.
+///
+/// Контракт: Platform/Updates/PlatformUpdateContracts.cs
+class ChangePlatformUpdateRolloutBatchRequest {
+  const ChangePlatformUpdateRolloutBatchRequest({
+    required this.batchPercent,
+    required this.reason,
+  });
+
+  final int batchPercent;
+  final String reason;
+
+  factory ChangePlatformUpdateRolloutBatchRequest.fromJson(Map<String, dynamic> json) => ChangePlatformUpdateRolloutBatchRequest(
+        batchPercent: (json['batchPercent'] as num).toInt(),
+        reason: json['reason'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'batchPercent': batchPercent,
+        'reason': reason,
+      };
+}
+
 /// Контракт: Platform/Updates/PlatformUpdateContracts.cs
 class ChangePlatformUpdateRolloutStateRequest {
   const ChangePlatformUpdateRolloutStateRequest({
@@ -5089,6 +5168,45 @@ class ClubAdsDto {
       };
 }
 
+/// Пакет часов в витрине: название, цена и сколько времени в нём, бонус отдельно.
+///
+/// Контракт: Branding/OrganizationDirectoryEntryDto.cs
+class ClubPackageDto {
+  const ClubPackageDto({
+    required this.name,
+    required this.currencyCode,
+    required this.priceMinorUnits,
+    required this.includedSeconds,
+    this.bonusSeconds,
+    this.expiresAfterDays,
+  });
+
+  final String name;
+  final String currencyCode;
+  final int priceMinorUnits;
+  final int includedSeconds;
+  final int? bonusSeconds;
+  final int? expiresAfterDays;
+
+  factory ClubPackageDto.fromJson(Map<String, dynamic> json) => ClubPackageDto(
+        name: json['name'] as String,
+        currencyCode: json['currencyCode'] as String,
+        priceMinorUnits: (json['priceMinorUnits'] as num).toInt(),
+        includedSeconds: (json['includedSeconds'] as num).toInt(),
+        bonusSeconds: json['bonusSeconds'] == null ? null : (json['bonusSeconds'] as num).toInt(),
+        expiresAfterDays: json['expiresAfterDays'] == null ? null : (json['expiresAfterDays'] as num).toInt(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'currencyCode': currencyCode,
+        'priceMinorUnits': priceMinorUnits,
+        'includedSeconds': includedSeconds,
+        'bonusSeconds': bonusSeconds,
+        'expiresAfterDays': expiresAfterDays,
+      };
+}
+
 /// A physical club of the network: what the card shows and where the map puts its pin.
 ///
 /// Контракт: Branding/OrganizationDirectoryEntryDto.cs
@@ -5107,6 +5225,8 @@ class ClubPlaceDto {
     this.photoUrls,
     this.seatCount,
     this.freeSeatCount,
+    this.tariffs,
+    this.packages,
   });
 
   final String branchId;
@@ -5135,6 +5255,13 @@ class ClubPlaceDto {
   /// Считается независимо от расписания — «открыт ли зал» решает тот, кто показывает число.
   final int? freeSeatCount;
 
+  /// Действующие тарифы филиала, дешёвые первыми. Гость видит цены до входа (решение
+  /// владельца 20.12): «от 6 сомони» не отвечает, сколько стоит ночь. Пусто — тарифов нет.
+  final List<ClubTariffDto>? tariffs;
+
+  /// Пакеты часов, которые филиал продаёт сейчас, дешёвые первыми. Пусто — пакетов нет.
+  final List<ClubPackageDto>? packages;
+
   factory ClubPlaceDto.fromJson(Map<String, dynamic> json) => ClubPlaceDto(
         branchId: json['branchId'] as String,
         name: json['name'] as String,
@@ -5149,6 +5276,8 @@ class ClubPlaceDto {
         photoUrls: json['photoUrls'] == null ? null : (json['photoUrls'] as List<dynamic>).map((item) => item as String).toList(),
         seatCount: json['seatCount'] == null ? null : (json['seatCount'] as num).toInt(),
         freeSeatCount: json['freeSeatCount'] == null ? null : (json['freeSeatCount'] as num).toInt(),
+        tariffs: json['tariffs'] == null ? null : (json['tariffs'] as List<dynamic>).map((item) => ClubTariffDto.fromJson(item as Map<String, dynamic>)).toList(),
+        packages: json['packages'] == null ? null : (json['packages'] as List<dynamic>).map((item) => ClubPackageDto.fromJson(item as Map<String, dynamic>)).toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -5165,6 +5294,8 @@ class ClubPlaceDto {
         'photoUrls': photoUrls?.map((item) => item).toList(),
         'seatCount': seatCount,
         'freeSeatCount': freeSeatCount,
+        'tariffs': tariffs?.map((item) => item.toJson()).toList(),
+        'packages': packages?.map((item) => item.toJson()).toList(),
       };
 }
 
@@ -5426,6 +5557,49 @@ class ClubReviewsPageDto {
         'rating': rating,
         'reviewCount': reviewCount,
         'items': items.map((item) => item.toJson()).toList(),
+      };
+}
+
+/// Тариф филиала в витрине: название, цена часа и когда действует. Только то, что видно у кассы:
+/// минимальное время и шаг округления считает биллинг при оплате.
+/// Расписание как у тарифа в Панели: `AppliesOnDaysMask` — биты с понедельника (1) по
+/// воскресенье (64), `0` — каждый день; часы — минуты от полуночи по времени филиала, оба
+/// `null` — круглые сутки, начало больше конца — окно через полночь.
+///
+/// Контракт: Branding/OrganizationDirectoryEntryDto.cs
+class ClubTariffDto {
+  const ClubTariffDto({
+    required this.name,
+    required this.currencyCode,
+    required this.pricePerHourMinorUnits,
+    this.appliesOnDaysMask,
+    this.appliesFromMinuteOfDay,
+    this.appliesToMinuteOfDay,
+  });
+
+  final String name;
+  final String currencyCode;
+  final int pricePerHourMinorUnits;
+  final int? appliesOnDaysMask;
+  final int? appliesFromMinuteOfDay;
+  final int? appliesToMinuteOfDay;
+
+  factory ClubTariffDto.fromJson(Map<String, dynamic> json) => ClubTariffDto(
+        name: json['name'] as String,
+        currencyCode: json['currencyCode'] as String,
+        pricePerHourMinorUnits: (json['pricePerHourMinorUnits'] as num).toInt(),
+        appliesOnDaysMask: json['appliesOnDaysMask'] == null ? null : (json['appliesOnDaysMask'] as num).toInt(),
+        appliesFromMinuteOfDay: json['appliesFromMinuteOfDay'] == null ? null : (json['appliesFromMinuteOfDay'] as num).toInt(),
+        appliesToMinuteOfDay: json['appliesToMinuteOfDay'] == null ? null : (json['appliesToMinuteOfDay'] as num).toInt(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'currencyCode': currencyCode,
+        'pricePerHourMinorUnits': pricePerHourMinorUnits,
+        'appliesOnDaysMask': appliesOnDaysMask,
+        'appliesFromMinuteOfDay': appliesFromMinuteOfDay,
+        'appliesToMinuteOfDay': appliesToMinuteOfDay,
       };
 }
 
@@ -5976,6 +6150,8 @@ class CreateOrganizationSupportNoteRequest {
       };
 }
 
+/// `Hours` не передан — новый пакет действует круглые сутки.
+///
 /// Контракт: Packages/CreatePackageDefinitionRequest.cs
 class CreatePackageDefinitionRequest {
   const CreatePackageDefinitionRequest({
@@ -5986,6 +6162,7 @@ class CreatePackageDefinitionRequest {
     required this.bonusSeconds,
     required this.expiresAfterDays,
     required this.idempotencyKey,
+    this.hours,
   });
 
   final String organizationId;
@@ -5995,6 +6172,7 @@ class CreatePackageDefinitionRequest {
   final int bonusSeconds;
   final int expiresAfterDays;
   final String idempotencyKey;
+  final PackageHoursDto? hours;
 
   factory CreatePackageDefinitionRequest.fromJson(Map<String, dynamic> json) => CreatePackageDefinitionRequest(
         organizationId: json['organizationId'] as String,
@@ -6004,6 +6182,7 @@ class CreatePackageDefinitionRequest {
         bonusSeconds: (json['bonusSeconds'] as num).toInt(),
         expiresAfterDays: (json['expiresAfterDays'] as num).toInt(),
         idempotencyKey: json['idempotencyKey'] as String,
+        hours: json['hours'] == null ? null : PackageHoursDto.fromJson(json['hours'] as Map<String, dynamic>),
       );
 
   Map<String, dynamic> toJson() => {
@@ -6014,6 +6193,7 @@ class CreatePackageDefinitionRequest {
         'bonusSeconds': bonusSeconds,
         'expiresAfterDays': expiresAfterDays,
         'idempotencyKey': idempotencyKey,
+        'hours': hours?.toJson(),
       };
 }
 
@@ -13689,6 +13869,9 @@ class OwnerDailySummaryResultDto {
       };
 }
 
+/// Часы действия — минуты от полуночи по местному времени филиала; оба `null` — круглые сутки,
+/// начало больше конца — окно через полночь.
+///
 /// Контракт: Packages/PackageDefinitionDto.cs
 class PackageDefinitionDto {
   const PackageDefinitionDto({
@@ -13702,6 +13885,8 @@ class PackageDefinitionDto {
     required this.expiresAfterDays,
     required this.isActive,
     required this.createdAtUtc,
+    this.appliesFromMinuteOfDay,
+    this.appliesToMinuteOfDay,
   });
 
   final String packageDefinitionId;
@@ -13714,6 +13899,8 @@ class PackageDefinitionDto {
   final int expiresAfterDays;
   final bool isActive;
   final DateTime createdAtUtc;
+  final int? appliesFromMinuteOfDay;
+  final int? appliesToMinuteOfDay;
 
   factory PackageDefinitionDto.fromJson(Map<String, dynamic> json) => PackageDefinitionDto(
         packageDefinitionId: json['packageDefinitionId'] as String,
@@ -13726,6 +13913,8 @@ class PackageDefinitionDto {
         expiresAfterDays: (json['expiresAfterDays'] as num).toInt(),
         isActive: json['isActive'] as bool,
         createdAtUtc: DateTime.parse(json['createdAtUtc'] as String),
+        appliesFromMinuteOfDay: json['appliesFromMinuteOfDay'] == null ? null : (json['appliesFromMinuteOfDay'] as num).toInt(),
+        appliesToMinuteOfDay: json['appliesToMinuteOfDay'] == null ? null : (json['appliesToMinuteOfDay'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -13739,6 +13928,35 @@ class PackageDefinitionDto {
         'expiresAfterDays': expiresAfterDays,
         'isActive': isActive,
         'createdAtUtc': createdAtUtc.toIso8601String(),
+        'appliesFromMinuteOfDay': appliesFromMinuteOfDay,
+        'appliesToMinuteOfDay': appliesToMinuteOfDay,
+      };
+}
+
+/// Часы действия пакета: окно местного времени филиала, минуты от полуночи. Оба `null` —
+/// круглые сутки, начало больше конца — окно через полночь («ночной» пакет с 22:00 до 08:00).
+/// Проверка та же, что у часов тарифа (Tariffs.TariffScheduleDto), только без дней недели.
+/// Отдельным объектом по той же причине, что расписание тарифа: в запросе на изменение пропущенный
+/// объект значит «не трогать», и вызывающий, не знающий про часы, их не сотрёт.
+///
+/// Контракт: Packages/PackageHoursDto.cs
+class PackageHoursDto {
+  const PackageHoursDto({
+    this.appliesFromMinuteOfDay,
+    this.appliesToMinuteOfDay,
+  });
+
+  final int? appliesFromMinuteOfDay;
+  final int? appliesToMinuteOfDay;
+
+  factory PackageHoursDto.fromJson(Map<String, dynamic> json) => PackageHoursDto(
+        appliesFromMinuteOfDay: json['appliesFromMinuteOfDay'] == null ? null : (json['appliesFromMinuteOfDay'] as num).toInt(),
+        appliesToMinuteOfDay: json['appliesToMinuteOfDay'] == null ? null : (json['appliesToMinuteOfDay'] as num).toInt(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'appliesFromMinuteOfDay': appliesFromMinuteOfDay,
+        'appliesToMinuteOfDay': appliesToMinuteOfDay,
       };
 }
 
@@ -13754,6 +13972,8 @@ class PackageOptionDto {
     required this.includedSeconds,
     required this.bonusSeconds,
     required this.expiresAfterDays,
+    this.appliesFromMinuteOfDay,
+    this.appliesToMinuteOfDay,
   });
 
   final String packageDefinitionId;
@@ -13767,6 +13987,11 @@ class PackageOptionDto {
   final int bonusSeconds;
   final int expiresAfterDays;
 
+  /// Часы действия по времени клуба, минуты от полуночи. Оба пусты — круглые сутки, начало
+  /// больше конца — переход через полночь.
+  final int? appliesFromMinuteOfDay;
+  final int? appliesToMinuteOfDay;
+
   factory PackageOptionDto.fromJson(Map<String, dynamic> json) => PackageOptionDto(
         packageDefinitionId: json['packageDefinitionId'] as String,
         name: json['name'] as String,
@@ -13775,6 +14000,8 @@ class PackageOptionDto {
         includedSeconds: (json['includedSeconds'] as num).toInt(),
         bonusSeconds: (json['bonusSeconds'] as num).toInt(),
         expiresAfterDays: (json['expiresAfterDays'] as num).toInt(),
+        appliesFromMinuteOfDay: json['appliesFromMinuteOfDay'] == null ? null : (json['appliesFromMinuteOfDay'] as num).toInt(),
+        appliesToMinuteOfDay: json['appliesToMinuteOfDay'] == null ? null : (json['appliesToMinuteOfDay'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -13785,6 +14012,8 @@ class PackageOptionDto {
         'includedSeconds': includedSeconds,
         'bonusSeconds': bonusSeconds,
         'expiresAfterDays': expiresAfterDays,
+        'appliesFromMinuteOfDay': appliesFromMinuteOfDay,
+        'appliesToMinuteOfDay': appliesToMinuteOfDay,
       };
 }
 
@@ -14860,6 +15089,120 @@ class PlatformUpdateRolloutDto {
         'createdAtUtc': createdAtUtc.toIso8601String(),
         'startsAtUtc': startsAtUtc.toIso8601String(),
         'completedAtUtc': completedAtUtc?.toIso8601String(),
+      };
+}
+
+/// Контракт: Platform/Updates/PlatformUpdateContracts.cs
+class PlatformUpdateRolloutProblemDeviceDto {
+  const PlatformUpdateRolloutProblemDeviceDto({
+    required this.organizationId,
+    required this.branchId,
+    required this.deviceId,
+    required this.status,
+    required this.installedVersion,
+    required this.message,
+    required this.updatedAtUtc,
+  });
+
+  final String organizationId;
+  final String branchId;
+  final String deviceId;
+  final String status;
+  final String installedVersion;
+  final String message;
+  final DateTime updatedAtUtc;
+
+  factory PlatformUpdateRolloutProblemDeviceDto.fromJson(Map<String, dynamic> json) => PlatformUpdateRolloutProblemDeviceDto(
+        organizationId: json['organizationId'] as String,
+        branchId: json['branchId'] as String,
+        deviceId: json['deviceId'] as String,
+        status: json['status'] as String,
+        installedVersion: json['installedVersion'] as String,
+        message: json['message'] as String,
+        updatedAtUtc: DateTime.parse(json['updatedAtUtc'] as String),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'organizationId': organizationId,
+        'branchId': branchId,
+        'deviceId': deviceId,
+        'status': status,
+        'installedVersion': installedVersion,
+        'message': message,
+        'updatedAtUtc': updatedAtUtc.toIso8601String(),
+      };
+}
+
+/// Ход раскатки: сколько ПК подходит под цели и роль, сколько из них попало в волну,
+/// сколько уже ответило и чем. «Не ответили» — ПК волны без единого отчёта (выключен или без сети).
+///
+/// Контракт: Platform/Updates/PlatformUpdateContracts.cs
+class PlatformUpdateRolloutProgressDto {
+  const PlatformUpdateRolloutProgressDto({
+    required this.updateRolloutId,
+    required this.state,
+    required this.batchPercent,
+    required this.targetDeviceCount,
+    required this.inBatchDeviceCount,
+    required this.reportedDeviceCount,
+    required this.notReportedDeviceCount,
+    required this.statuses,
+    required this.problemDevices,
+  });
+
+  final String updateRolloutId;
+  final String state;
+  final int batchPercent;
+  final int targetDeviceCount;
+  final int inBatchDeviceCount;
+  final int reportedDeviceCount;
+  final int notReportedDeviceCount;
+  final List<PlatformUpdateRolloutStatusCountDto> statuses;
+  final List<PlatformUpdateRolloutProblemDeviceDto> problemDevices;
+
+  factory PlatformUpdateRolloutProgressDto.fromJson(Map<String, dynamic> json) => PlatformUpdateRolloutProgressDto(
+        updateRolloutId: json['updateRolloutId'] as String,
+        state: json['state'] as String,
+        batchPercent: (json['batchPercent'] as num).toInt(),
+        targetDeviceCount: (json['targetDeviceCount'] as num).toInt(),
+        inBatchDeviceCount: (json['inBatchDeviceCount'] as num).toInt(),
+        reportedDeviceCount: (json['reportedDeviceCount'] as num).toInt(),
+        notReportedDeviceCount: (json['notReportedDeviceCount'] as num).toInt(),
+        statuses: (json['statuses'] as List<dynamic>).map((item) => PlatformUpdateRolloutStatusCountDto.fromJson(item as Map<String, dynamic>)).toList(),
+        problemDevices: (json['problemDevices'] as List<dynamic>).map((item) => PlatformUpdateRolloutProblemDeviceDto.fromJson(item as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'updateRolloutId': updateRolloutId,
+        'state': state,
+        'batchPercent': batchPercent,
+        'targetDeviceCount': targetDeviceCount,
+        'inBatchDeviceCount': inBatchDeviceCount,
+        'reportedDeviceCount': reportedDeviceCount,
+        'notReportedDeviceCount': notReportedDeviceCount,
+        'statuses': statuses.map((item) => item.toJson()).toList(),
+        'problemDevices': problemDevices.map((item) => item.toJson()).toList(),
+      };
+}
+
+/// Контракт: Platform/Updates/PlatformUpdateContracts.cs
+class PlatformUpdateRolloutStatusCountDto {
+  const PlatformUpdateRolloutStatusCountDto({
+    required this.status,
+    required this.deviceCount,
+  });
+
+  final String status;
+  final int deviceCount;
+
+  factory PlatformUpdateRolloutStatusCountDto.fromJson(Map<String, dynamic> json) => PlatformUpdateRolloutStatusCountDto(
+        status: json['status'] as String,
+        deviceCount: (json['deviceCount'] as num).toInt(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'status': status,
+        'deviceCount': deviceCount,
       };
 }
 
@@ -21229,22 +21572,28 @@ class ShowcasePackageLineDto {
     required this.name,
     required this.price,
     required this.minutes,
+    this.timeWindow,
   });
 
   final String name;
   final MoneyDto price;
   final int minutes;
 
+  /// Часы пакета по времени клуба, «22:00–08:00», как у тарифа. Пусто — круглые сутки.
+  final String? timeWindow;
+
   factory ShowcasePackageLineDto.fromJson(Map<String, dynamic> json) => ShowcasePackageLineDto(
         name: json['name'] as String,
         price: MoneyDto.fromJson(json['price'] as Map<String, dynamic>),
         minutes: (json['minutes'] as num).toInt(),
+        timeWindow: json['timeWindow'] == null ? null : json['timeWindow'] as String,
       );
 
   Map<String, dynamic> toJson() => {
         'name': name,
         'price': price.toJson(),
         'minutes': minutes,
+        'timeWindow': timeWindow,
       };
 }
 
@@ -23618,18 +23967,21 @@ class UpdateOrganizationSupportNoteRequest {
       };
 }
 
+/// <param name="Channel">Канал клуба; null или пусто: как при установке ПК (`Install:UpdateChannel`).</param>
+/// <param name="PinnedClientVersion">Версия, выше которой клубу ничего не предлагается; null снимает закрепление.</param>
+///
 /// Контракт: Platform/Organizations/UpdateOrganizationUpdateChannelRequest.cs
 class UpdateOrganizationUpdateChannelRequest {
   const UpdateOrganizationUpdateChannelRequest({
-    required this.channel,
+    this.channel,
     this.pinnedClientVersion,
   });
 
-  final String channel;
+  final String? channel;
   final String? pinnedClientVersion;
 
   factory UpdateOrganizationUpdateChannelRequest.fromJson(Map<String, dynamic> json) => UpdateOrganizationUpdateChannelRequest(
-        channel: json['channel'] as String,
+        channel: json['channel'] == null ? null : json['channel'] as String,
         pinnedClientVersion: json['pinnedClientVersion'] == null ? null : json['pinnedClientVersion'] as String,
       );
 
@@ -23639,6 +23991,9 @@ class UpdateOrganizationUpdateChannelRequest {
       };
 }
 
+/// `Hours` не передан — часы действия остаются прежними: снятие пакета с продажи не должно
+/// требовать знания о часах. Передан с пустыми полями — пакет снова действует круглые сутки.
+///
 /// Контракт: Packages/UpdatePackageDefinitionRequest.cs
 class UpdatePackageDefinitionRequest {
   const UpdatePackageDefinitionRequest({
@@ -23649,6 +24004,7 @@ class UpdatePackageDefinitionRequest {
     required this.bonusSeconds,
     required this.expiresAfterDays,
     required this.isActive,
+    this.hours,
   });
 
   final String organizationId;
@@ -23658,6 +24014,7 @@ class UpdatePackageDefinitionRequest {
   final int bonusSeconds;
   final int expiresAfterDays;
   final bool isActive;
+  final PackageHoursDto? hours;
 
   factory UpdatePackageDefinitionRequest.fromJson(Map<String, dynamic> json) => UpdatePackageDefinitionRequest(
         organizationId: json['organizationId'] as String,
@@ -23667,6 +24024,7 @@ class UpdatePackageDefinitionRequest {
         bonusSeconds: (json['bonusSeconds'] as num).toInt(),
         expiresAfterDays: (json['expiresAfterDays'] as num).toInt(),
         isActive: json['isActive'] as bool,
+        hours: json['hours'] == null ? null : PackageHoursDto.fromJson(json['hours'] as Map<String, dynamic>),
       );
 
   Map<String, dynamic> toJson() => {
@@ -23677,6 +24035,7 @@ class UpdatePackageDefinitionRequest {
         'bonusSeconds': bonusSeconds,
         'expiresAfterDays': expiresAfterDays,
         'isActive': isActive,
+        'hours': hours?.toJson(),
       };
 }
 

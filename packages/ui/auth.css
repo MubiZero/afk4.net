@@ -90,6 +90,13 @@
   min-height: 52px;
   color: var(--text-secondary);
   font-size: 13px;
+}.shift-gate-browse {
+  display: grid;
+  gap: var(--space-2);
+}.shift-gate-browse p {
+  margin: 0;
+  color: var(--text-secondary);
+  text-align: center;
 }.shift-gate-signout {
   display: inline-flex;
   align-items: center;
@@ -342,4 +349,8 @@
   margin: 0;
   color: var(--text-secondary);
   font-size: 13px;
+}
+.auth-next {
+  display: grid;
+  gap: var(--space-2);
 }

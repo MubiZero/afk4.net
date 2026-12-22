@@ -68,6 +68,7 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [slugTouched, setSlugTouched] = useState(false);
+  const [branchSlugTouched, setBranchSlugTouched] = useState(false);
   const attempt = useAttemptKey();
 
   // Атрибут required ловит пустое поле только при нативной отправке формы, а сервер на пустое
@@ -129,23 +130,28 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
       <Card>
         <CardHeader><CardTitle>{t('platform.newOrganization.section.organization')}</CardTitle></CardHeader>
         <CardContent>
-          <LabeledInput label={t('platform.newOrganization.field.orgSlug')} hint={t('platform.newOrganization.field.orgSlugHint')}
-            value={form.organizationSlug} onChange={v => { setSlugTouched(true); update('organizationSlug', v); }} required />
+          {/* Сначала название: короткий адрес из него получается сам, руками его правят редко. */}
           <LabeledInput label={t('common.title')}
             value={form.organizationName} onChange={v => setForm(current => ({
               ...current,
               organizationName: v,
               organizationSlug: slugTouched ? current.organizationSlug : slugify(v)
             }))} required />
+          <LabeledInput label={t('platform.newOrganization.field.orgSlug')} hint={t('platform.newOrganization.field.orgSlugHint')}
+            value={form.organizationSlug} onChange={v => { setSlugTouched(true); update('organizationSlug', v); }} required />
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader><CardTitle>{t('platform.newOrganization.section.branch')}</CardTitle></CardHeader>
         <CardContent>
-          <LabeledInput label={t('platform.newOrganization.field.branchSlug')} value={form.branchSlug} onChange={v => update('branchSlug', v)} required />
           <LabeledInput label={t('platform.newOrganization.field.branchName')} placeholder={t('platform.newOrganization.field.branchNamePlaceholder')}
-            value={form.branchName} onChange={v => update('branchName', v)} required />
+            value={form.branchName} onChange={v => setForm(current => ({
+              ...current,
+              branchName: v,
+              branchSlug: branchSlugTouched ? current.branchSlug : slugify(v)
+            }))} required />
+          <LabeledInput label={t('platform.newOrganization.field.branchSlug')} value={form.branchSlug} onChange={v => { setBranchSlugTouched(true); update('branchSlug', v); }} required />
           <LabeledInput label={t('common.city')} value={form.branchCity} onChange={v => update('branchCity', v)} required />
         </CardContent>
       </Card>
@@ -169,9 +175,7 @@ export function NewOrganizationScreen({ client, onCreated, onCancel }: NewOrgani
               onChange={value => update('subscriptionStatus', value)}
               options={[
                 { value: SubscriptionStatusNames.Trial, label: t('platform.newOrganization.sub.trial') },
-                { value: SubscriptionStatusNames.Active, label: t('platform.newOrganization.sub.active') },
-                { value: SubscriptionStatusNames.PastDue, label: t('platform.newOrganization.sub.pastDue') },
-                { value: SubscriptionStatusNames.Cancelled, label: t('platform.newOrganization.sub.cancelled') }
+                { value: SubscriptionStatusNames.Active, label: t('platform.newOrganization.sub.active') }
               ]}
             />
           </Field>

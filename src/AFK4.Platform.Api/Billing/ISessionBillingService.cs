@@ -34,6 +34,31 @@ public interface ISessionBillingService
         int additionalMinutes,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Продление с нынешним концом сессии: добавленные минуты встают после него, и по этому отрезку
+    /// проверяются часы пакета (<see cref="PackageHours"/>). Подделкам биллинга часы не нужны, поэтому
+    /// по умолчанию — проверка без конца сессии.
+    /// </summary>
+    Task<SessionBillingValidationResult> ValidateExtendAsync(
+        Guid organizationId,
+        Guid branchId,
+        Guid? playerAccountId,
+        string billingMode,
+        Guid? tariffVersionId,
+        Guid? playerPackageId,
+        int additionalMinutes,
+        DateTimeOffset? currentEndUtc,
+        CancellationToken cancellationToken) =>
+        ValidateExtendAsync(
+            organizationId,
+            branchId,
+            playerAccountId,
+            billingMode,
+            tariffVersionId,
+            playerPackageId,
+            additionalMinutes,
+            cancellationToken);
+
     Task AppendStartLedgerEntriesAsync(
         Guid sessionId,
         Guid actorStaffUserId,

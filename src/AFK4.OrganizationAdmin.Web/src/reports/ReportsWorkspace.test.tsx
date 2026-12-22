@@ -42,8 +42,10 @@ describe('ReportsWorkspace', () => {
 
     const tabs = screen.getAllByRole('tab');
     // «Рассылки» и «Отчёты на почту» были одним экраном под двумя именами — осталось второе.
-    expect(tabs.map((tab) => tab.textContent)).toEqual(['Сводка', 'Смены и касса', 'Выручка', 'Время игры', 'Действия сотрудников', 'Отчёты на почту']);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Сегодня', 'Сводка', 'Смены и касса', 'Выручка', 'Время игры', 'Действия сотрудников', 'Отчёты владельцу']);
+    // Первым открывается «Сегодня»: дела прямо сейчас и список запуска клуба.
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Сводка' }));
     // Шапка раздела — «Отчёты»; имя вкладки внутри не повторяется заголовком с подписью.
     expect(screen.getByRole('heading', { level: 1, name: 'Отчёты' })).toBeInTheDocument();
     expect(screen.queryByText('Главное за выбранный день')).toBeNull();
@@ -58,6 +60,7 @@ describe('ReportsWorkspace', () => {
   // подписаны как деньги, а кнопка у идущей смены не обещает открыть новую.
   it('ставит выручку над списком проверки и называет деньги и переход честно', async () => {
     const { container } = render(<I18nProvider initialLocale="ru"><ReportsWorkspace backend={backendWith(['organization.reports.view'])} currencyCode="TJS" onNavigate={() => {}} onOpenSeat={() => {}} /></I18nProvider>);
+    fireEvent.click(screen.getByRole('tab', { name: 'Сводка' }));
     await screen.findByText('Требуют проверки: 1');
     const summary = container.querySelector('.reports-summary')!;
     expect(summary.firstElementChild).toHaveClass('reports-figures');
@@ -102,7 +105,7 @@ describe('ReportsWorkspace', () => {
     }) as typeof fetch;
 
     render(<I18nProvider initialLocale="ru"><ReportsWorkspace backend={backendWith(['organization.reports.view'])} currencyCode="TJS" onNavigate={() => {}} onOpenSeat={() => {}} /></I18nProvider>);
-    fireEvent.click(screen.getByRole('tab', { name: 'Отчёты на почту' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Отчёты владельцу' }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'Завести рассылку' }));
 
@@ -129,7 +132,7 @@ describe('ReportsWorkspace', () => {
     }) as typeof fetch;
 
     render(<I18nProvider initialLocale="ru"><ReportsWorkspace backend={backendWith(['organization.reports.view'])} currencyCode="TJS" onNavigate={() => {}} onOpenSeat={() => {}} /></I18nProvider>);
-    fireEvent.click(screen.getByRole('tab', { name: 'Отчёты на почту' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Отчёты владельцу' }));
 
     // Проверяется атрибут, а не сам элемент: при провале toBeDisabled печатает найденный узел
     // вместе с привязанной к нему фиброй React, и вывод сообщения об ошибке подвешивает прогон.

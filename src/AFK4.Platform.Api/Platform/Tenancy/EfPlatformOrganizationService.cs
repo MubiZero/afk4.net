@@ -851,7 +851,9 @@ public sealed class EfPlatformOrganizationService(
             return PlatformOrganizationOperationResult<OrganizationDetailDto>.BadRequest("OrganizationId is required.");
         }
 
-        var channelError = ValidateUpdateChannel(request.Channel);
+        // Пустой канал значит «как при установке ПК»: так клуб возвращают с пробного канала.
+        var normalizedChannel = request.Channel?.Trim() ?? string.Empty;
+        var channelError = normalizedChannel.Length == 0 ? null : ValidateUpdateChannel(normalizedChannel);
         if (channelError is not null)
         {
             return PlatformOrganizationOperationResult<OrganizationDetailDto>.BadRequest(channelError);
@@ -870,7 +872,6 @@ public sealed class EfPlatformOrganizationService(
             return PlatformOrganizationOperationResult<OrganizationDetailDto>.NotFound("Organization was not found.");
         }
 
-        var normalizedChannel = request.Channel.Trim();
         var trimmedPinnedVersion = string.IsNullOrWhiteSpace(request.PinnedClientVersion) ? null : request.PinnedClientVersion.Trim();
         var now = timeProvider.GetUtcNow();
         if (organization.UpdateChannel != normalizedChannel || organization.PinnedClientVersion != trimmedPinnedVersion)
@@ -1103,7 +1104,7 @@ public sealed class EfPlatformOrganizationService(
             ContactEmail: organization.ContactEmail,
             ContactPhone: organization.ContactPhone,
             LegalDetails: organization.LegalDetails,
-            UpdateChannel: organization.UpdateChannel,
+            UpdateChannel: organization.UpdateChannel.Length == 0 ? null : organization.UpdateChannel,
             PinnedClientVersion: organization.PinnedClientVersion);
     }
 

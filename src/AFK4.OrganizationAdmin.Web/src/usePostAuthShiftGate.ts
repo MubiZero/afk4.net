@@ -30,6 +30,10 @@ export interface PostAuthShiftGateController {
   retry(): void;
   /** Ключ даёт общий retryKeys по самой просьбе: повтор после обрыва уйдёт с тем же ключом. */
   openShift(request: Omit<OpenShiftRequest, 'idempotencyKey'>): Promise<void>;
+  /** Владелец и управляющий не работают за стойкой: им можно смотреть цифры и настраивать клуб
+   *  без открытой смены. Деньги и посадка гостей без смены всё равно не пройдут на сервере. */
+  canBrowseWithoutShift: boolean;
+  browseWithoutShift(): void;
 }
 
 interface GateSnapshot {
@@ -63,6 +67,8 @@ export function usePostAuthShiftGate({
   const gateKey = eligible
     ? `${backend.session.staffUserId}:${backend.branchId}`
     : null;
+  const canBrowseWithoutShift = eligible && hasPermission(backend.session, permissionNames.manageBranchSettings);
+  const [browsingKey, setBrowsingKey] = useState<string | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
   const [snapshot, setSnapshot] = useState<GateSnapshot>({
     key: null,
@@ -152,16 +158,25 @@ export function usePostAuthShiftGate({
     }
   }, [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, client, gateKey, t]);
 
+  const browseWithoutShift = useCallback(() => {
+    if (canBrowseWithoutShift && gateKey !== null) setBrowsingKey(gateKey);
+  }, [canBrowseWithoutShift, gateKey]);
+
   const keyMatches = gateKey !== null && snapshot.key === gateKey;
+  const browsing = gateKey !== null && browsingKey === gateKey;
   return {
     status: gateKey === null
       ? 'not-required'
-      : keyMatches
-        ? snapshot.status
-        : 'checking',
-    error: keyMatches ? snapshot.error : null,
-    failureKind: keyMatches ? snapshot.failureKind : null,
+      : browsing
+        ? 'ready'
+        : keyMatches
+          ? snapshot.status
+          : 'checking',
+    error: keyMatches && !browsing ? snapshot.error : null,
+    failureKind: keyMatches && !browsing ? snapshot.failureKind : null,
     retry,
-    openShift
+    openShift,
+    canBrowseWithoutShift,
+    browseWithoutShift
   };
 }

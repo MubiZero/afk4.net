@@ -241,6 +241,21 @@ export function staffRoleLabel(roleName: string, t: TFunc): string {
   }
 }
 
+/** Одна строка о том, что роль может: владелец выбирает роль сотруднику, не зная словаря прав. */
+export function staffRoleHint(roleName: string, t: TFunc): string {
+  const key = `op.helper.staff.hint.${roleName}` as MessageKey;
+  const translated = t(key);
+  return translated === key ? '' : translated;
+}
+
+/** Главная роль для подписи в профиле: владелец и управляющий важнее «администратора». */
+const ROLE_PRIORITY = ['organization_owner', 'branch_manager', 'shift_supervisor', 'accountant', 'technician', 'operator'];
+
+export function primaryRoleName(roleNames: readonly string[] | undefined): string | null {
+  if (!roleNames || roleNames.length === 0) return null;
+  return ROLE_PRIORITY.find((role) => roleNames.includes(role)) ?? roleNames[0];
+}
+
 export function stockMovementTypeLabel(type: string, t: TFunc): string {
   switch (type) {
     case 'purchase':

@@ -1021,7 +1021,7 @@ internal static class PosEndpoints
     {
         if (result.NotFound)
         {
-            return Results.NotFound(new { Error = "pos_sale_not_found" });
+            return Results.NotFound(new { Error = PosErrorCodeNames.SaleNotFound });
         }
 
         var error = result.Error switch

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
 import { CashWorkspace } from './CashWorkspace';
 import { ToastProvider } from '@afk4/ui/react';
@@ -37,10 +37,10 @@ describe('CashWorkspace · заказ из палитры', () => {
   });
 });
 
-// Журнал кассы был вкладкой с вкладками, а в «Согласованиях» — ещё вкладки: три уровня. Теперь
-// операции, чеки и согласования — вкладки самой кассы, и глубже одного уровня внутри нет.
-describe('CashWorkspace · вкладки одним уровнем', () => {
-  it('операции, чеки и согласования — вкладки кассы, у каждой свои права', () => {
+// Шесть вкладок подряд администратор не держал в голове (владелец, 20.12): наверху три дела —
+// продажа, смена, чеки, — а движение наличных и согласования второй строкой внутри своего дела.
+describe('CashWorkspace · три дела наверху', () => {
+  it('операции, чеки и согласования лежат внутри своего дела, у каждой свои права', () => {
     const session = { permissions: ['organization.reports.view', 'organization.receipts.view', 'organization.billing.money_action.approve'], organizationId: 'o' } as never;
     render(
       <I18nProvider initialLocale="ru">
@@ -49,11 +49,12 @@ describe('CashWorkspace · вкладки одним уровнем', () => {
         </ToastProvider>
       </I18nProvider>
     );
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Смена', 'Кассовые операции', 'Чеки', 'Согласования']);
+    const top = screen.getByRole('tablist', { name: 'Касса' });
+    expect(within(top).getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Смена', 'Чеки']);
+    expect(within(screen.getByRole('tablist', { name: 'Смена' })).getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Итоги смены', 'Движение наличных']);
+    fireEvent.click(within(top).getByRole('tab', { name: 'Чеки' }));
+    expect(within(screen.getByRole('tablist', { name: 'Чеки' })).getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Все чеки', 'Согласования']);
     expect(screen.queryByRole('tab', { name: 'Журнал кассы' })).toBeNull();
-    fireEvent.click(screen.getByRole('tab', { name: 'Согласования' }));
-    // Два ряда вкладок: касса и очередь согласований. Третьего нет.
-    expect(screen.getAllByRole('tablist')).toHaveLength(2);
   });
 
   it('чек из палитры открывает вкладку «Чеки»', () => {

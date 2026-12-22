@@ -6,6 +6,8 @@ import '../api/contracts.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
+import '../reservations/tariff_picker.dart';
+import '../theme/app_palette.dart';
 import 'halls_line.dart';
 import 'opening_hours.dart';
 import 'organization.dart';
@@ -30,11 +32,16 @@ class ClubDetailsSheet extends StatelessWidget {
     super.key,
     required this.club,
     required this.onChoose,
+    this.guest = false,
     this.clock = DateTime.now,
   });
 
   final Organization club;
   final VoidCallback onChoose;
+
+  /// Лист открыл гость, который ещё не вошёл. Смотреть можно всё, а выбор клуба начинается со
+  /// входа, и кнопка говорит об этом заранее, чтобы экран входа не стал сюрпризом.
+  final bool guest;
 
   /// Часы залов сверяются с этим временем. Отдельный параметр — ради тестов: «открыто
   /// сейчас» иначе проверялось бы в час, когда идёт прогон.
@@ -109,7 +116,12 @@ class ClubDetailsSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: Space.s4),
-            PrimaryButton(action: AppAction(l.customerClubDetailsChoose, onChoose)),
+            PrimaryButton(
+              action: AppAction(
+                guest ? l.customerClubDetailsSignInToChoose : l.customerClubDetailsChoose,
+                onChoose,
+              ),
+            ),
           ],
         ),
       ),
@@ -197,6 +209,7 @@ class _HallDetails extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
+        _Prices(hall: hall),
         const SizedBox(height: Space.s4),
         GroupHeader(l.customerClubDetailsZones),
         if (hall.zones.isEmpty)
@@ -212,6 +225,136 @@ class _HallDetails extends StatelessWidget {
         else
           _Schedule(days: hall.workingHours),
       ],
+    );
+  }
+}
+
+/// Цены зала: тарифы и пакеты часов. Гость видит их до входа (решение владельца 20.12): строка
+/// «от 6 сомони в час» не отвечает, сколько стоит ночь или пакет на пять часов. Сервер, который
+/// о ценах не сказал, не превращается в клуб без цен: тогда раздела нет вовсе.
+class _Prices extends StatelessWidget {
+  const _Prices({required this.hall});
+
+  final ClubPlace hall;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final tariffs = hall.tariffs;
+    final packages = hall.packages;
+    if (tariffs == null && packages == null) return const SizedBox.shrink();
+    final noPrices = (tariffs ?? const []).isEmpty && (packages ?? const []).isEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(height: Space.s4),
+        GroupHeader(l.customerClubDetailsPrices),
+        if (noPrices) _Missing(l.customerClubDetailsPricesUnknown),
+        for (final tariff in tariffs ?? const <ClubTariffDto>[]) _TariffRow(tariff: tariff),
+        if (packages != null && packages.isNotEmpty) ...[
+          const SizedBox(height: Space.s2),
+          GroupHeader(l.customerClubDetailsPackages),
+          for (final package in packages) _PackageRow(package: package),
+        ],
+      ],
+    );
+  }
+}
+
+/// Тариф строкой прайса: название с часами действия слева, цена часа справа.
+class _TariffRow extends StatelessWidget {
+  const _TariffRow({required this.tariff});
+
+  final ClubTariffDto tariff;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final theme = Theme.of(context);
+    final locale = context.languageCode;
+    final window = tariffWindowLabel(
+      l,
+      daysMask: tariff.appliesOnDaysMask,
+      fromMinute: tariff.appliesFromMinuteOfDay,
+      toMinute: tariff.appliesToMinuteOfDay,
+    );
+
+    return _PriceRow(
+      name: tariff.name,
+      note: window,
+      price: l.commonPlayerPerHour(
+        formatMoney(tariff.pricePerHourMinorUnits, tariff.currencyCode, locale: locale),
+      ),
+      noteColor: theme.colorScheme.onSurfaceVariant,
+    );
+  }
+}
+
+/// Пакет строкой прайса: сколько часов, бонус отдельно (ради него пакеты и берут), цена справа.
+class _PackageRow extends StatelessWidget {
+  const _PackageRow({required this.package});
+
+  final ClubPackageDto package;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final locale = context.languageCode;
+    final bonus = package.bonusSeconds ?? 0;
+    final hours = formatDurationMinutes(l, package.includedSeconds / 60);
+
+    return _PriceRow(
+      name: package.name,
+      note: bonus > 0
+          ? '$hours · ${l.customerPackagesBonus(formatDurationMinutes(l, bonus / 60))}'
+          : hours,
+      price: formatMoney(package.priceMinorUnits, package.currencyCode, locale: locale),
+      noteColor: bonus > 0 ? AppPalette.of(context).income : null,
+    );
+  }
+}
+
+class _PriceRow extends StatelessWidget {
+  const _PriceRow({required this.name, required this.price, this.note, this.noteColor});
+
+  final String name;
+  final String price;
+  final String? note;
+  final Color? noteColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.s3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: theme.textTheme.titleSmall),
+                if (note != null && note!.isNotEmpty)
+                  Text(
+                    note!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: noteColor ?? theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: Space.s3),
+          Text(
+            price,
+            style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
+          ),
+        ],
+      ),
     );
   }
 }

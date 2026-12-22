@@ -8,8 +8,10 @@ import { cx } from './cx';
 // без следующего шага оставляет перед стеной, а пока проп был необязательным, его не передал ни
 // один список. Молчание тоже бывает верным ответом — но это решение с названной причиной.
 export type EmptyNext =
-  /** Следующий шаг — кнопка здесь же: завести первое, пригласить, сбросить фильтр. */
-  | { kind: 'action'; label: string; onClick: () => void }
+  /** Следующий шаг — кнопка здесь же: завести первое, пригласить, сбросить фильтр. `hint` — строка
+   *  над кнопкой, когда шаг делается в другом разделе и кнопка туда ведёт («Залы и места заводят
+   *  в Управлении» + «Открыть залы»): человек видит и где, и как туда попасть. */
+  | { kind: 'action'; label: string; onClick: () => void; hint?: string }
   /** Шаг есть, но не у этого человека: кнопки нет, строка называет, у кого право. */
   | { kind: 'denied'; hint: string }
   /** Шаг делается в другом месте; строка называет где. */
@@ -21,6 +23,7 @@ export type EmptyNext =
   | { kind: 'formAbove' };
 
 function nextHint(next: EmptyNext): string | undefined {
+  if (next.kind === 'action') return next.hint;
   return next.kind === 'denied' || next.kind === 'elsewhere' || next.kind === 'calm' ? next.hint : undefined;
 }
 

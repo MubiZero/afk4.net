@@ -17,6 +17,8 @@ function createController(
     failureKind: null,
     retry: mock(() => {}),
     openShift: mock(async () => {}),
+    canBrowseWithoutShift: false,
+    browseWithoutShift: mock(() => {}),
     ...overrides
   };
 }
@@ -167,5 +169,16 @@ describe('PostAuthShiftGate', () => {
     expect(signOut).toBeEnabled();
     fireEvent.click(signOut);
     expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+  it('offers the owner to look around without opening a shift', () => {
+    const browseWithoutShift = mock(() => {});
+    renderGate(createController({ canBrowseWithoutShift: true, browseWithoutShift }));
+    fireEvent.click(screen.getByRole('button', { name: 'Посмотреть без смены' }));
+    expect(browseWithoutShift).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the admin at the shift form: no way around it', () => {
+    renderGate(createController({ canBrowseWithoutShift: false }));
+    expect(screen.queryByRole('button', { name: 'Посмотреть без смены' })).toBeNull();
   });
 });

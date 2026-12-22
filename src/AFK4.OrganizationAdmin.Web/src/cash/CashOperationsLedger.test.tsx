@@ -78,7 +78,7 @@ describe('CashOperationsLedger', () => {
     fireEvent.click(await screen.findByRole('row', { name: /Инкассация/ }));
     const inspector = screen.getByLabelText('Детали выбранной записи');
     expect(inspector).toHaveTextContent('Инкассация');
-    expect(inspector).toHaveTextContent('c2');
+    expect(inspector).toHaveTextContent('C2');
   });
 
   it('после ошибки отчёта предлагает локальный повтор', async () => {

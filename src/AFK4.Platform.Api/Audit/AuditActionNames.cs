@@ -193,6 +193,8 @@ public static class AuditActionNames
 
     public const string PlatformChangeUpdateRolloutState = "platform.updates.rollouts.state.change";
 
+    public const string PlatformChangeUpdateRolloutBatch = "platform.updates.rollouts.batch.change";
+
     public const string PlatformViewUpdates = "platform.updates.view";
 
     public const string UpdateOrganizationBranding = "organization.branding.update";
