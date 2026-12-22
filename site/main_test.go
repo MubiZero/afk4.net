@@ -71,10 +71,17 @@ func TestClubPageIsServedForEveryClubAddress(t *testing.T) {
 				t.Errorf("%sclubs/index.html is missing %s", dir, want)
 			}
 		}
-		rule := "/" + dir + "clubs/* /" + dir + "clubs/index.html 200"
+		rule := "/" + dir + "clubs/* /" + dir + "clubs/ 200\n"
 		if !strings.Contains(redirects, rule) {
 			t.Errorf("_redirects is missing %q: %s", rule, redirects)
 		}
+	}
+	// Такую цель Cloudflare Pages отбрасывает как бесконечный круг, и адрес открывает главную.
+	if strings.Contains(redirects, "index.html") {
+		t.Errorf("_redirects must point at folders, not index.html: %s", redirects)
+	}
+	if !strings.Contains(redirects, "/s/* /s/ 200\n") {
+		t.Errorf("_redirects is missing the QR rule: %s", redirects)
 	}
 	headers := read(t, filepath.Join(dist, "_headers"))
 	if !strings.Contains(headers, "img-src 'self' https://api.afk4.net https://updates.afk4.net;") {

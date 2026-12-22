@@ -453,9 +453,11 @@ func build(root, dist string) {
 	// нет, тот попадает на одну страницу с подсказкой, как сесть (код в адресе ей не нужен).
 	// Страница клуба afk4.net/clubs/<адрес> (и /tg/clubs/…, /en/clubs/…) тоже одна на все клубы:
 	// адрес клуба club.js берёт из пути и спрашивает API.
-	redirects := "/s/* /s/index.html 200\n"
+	// Цель это папка, а не index.html: правило «/s/* → /s/index.html» Cloudflare Pages считает
+	// бесконечным кругом и молча отбрасывает.
+	redirects := "/s/* /s/ 200\n"
 	for _, lang := range langs {
-		redirects += prefix(lang) + "clubs/* " + prefix(lang) + "clubs/index.html 200\n"
+		redirects += prefix(lang) + "clubs/* " + prefix(lang) + "clubs/ 200\n"
 	}
 	must(os.WriteFile(filepath.Join(dist, "_redirects"), []byte(redirects), 0o644))
 	fmt.Printf("site built: %d languages × %d pages → %s\n", len(langs), len(pages), dist)
