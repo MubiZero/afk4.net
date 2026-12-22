@@ -55,9 +55,40 @@ state transitions such as rejected or retired.
 5. Register or promote equivalent metadata for `beta`.
 6. Roll out to a limited branch or device set.
 7. Register or promote equivalent metadata for `stable`.
-8. Roll out (until the first live clubs, updates go to all devices at once
-   without staged waves; see `docs/product/decisions.md` for wave rollout
-   prerequisites before multi-club production).
+8. Roll out. Platform Control publishes to "all clubs" of the package channel
+   (target kind `all`, no target rows, so clubs created later are included) at
+   100% by default; a smaller first wave is an explicit choice in the publish
+   dialog and is widened from the row menu.
+
+## Channels and pins
+
+- A device sends the channel it was installed with (`Install:UpdateChannel`
+  at enrollment, stored in the agent's `Agent:UpdateChannel`).
+- `organizations.UpdateChannel`, set in Platform Control on the club card,
+  overrides it for every PC of the club. Empty means "as installed". This is
+  how a pilot club moves to `beta` and back without reinstalling PCs.
+- `organizations.PinnedClientVersion` caps what the club is offered: no
+  package newer than the pin, for any component.
+- A rollout that targets single devices is a deliberate test and reaches those
+  PCs whatever their channel.
+
+## Waves, progress and auto-pause
+
+- `BatchPercent` picks devices by a stable hash of rollout and device
+  (`UpdateRolloutBucket`). `POST /api/platform/updates/rollouts/{id}/batch`
+  only grows it, so every PC already in the wave stays in it.
+- `GET /api/platform/updates/rollouts/{id}/progress` returns target PCs (by
+  target and role), PCs in the wave, PCs that reported, PCs that did not, the
+  count per status and up to 50 failed PCs with their message. Platform
+  Control shows it under the rollout badge.
+- When at least `Updates:AutoPauseMinFailedDevices` (3) PCs and at least
+  `Updates:AutoPauseFailedPercent` (25%) of the reporting PCs end in `failed`
+  or `rolled-back`, the server pauses the rollout and writes the counts into
+  its reason. Resume it after the cause is understood. `0` disables it.
+- Rollout states move only forward: `active` and `paused` can go to each
+  other or to `completed`, `rollback-requested`, `rolled-back`, `cancelled`;
+  `rollback-requested` can only end as `rolled-back` or `cancelled`. A fixed
+  build ships as a new rollout.
 
 ## Device Behavior
 
@@ -120,7 +151,11 @@ For `organization-admin` updates:
 
 ## Rollback
 
-Rollback is represented as explicit rollout/status state, not deletion:
+The server never offers an older version and every MSI refuses a downgrade, so
+fleet rollback is fix-forward: pause or flag the rollout, then publish a fixed
+build. A device rolls back on its own only when its install fails (last known
+good MSI, delta journal). Rollback is represented as explicit rollout/status
+state, not deletion:
 
 - `rollback-requested`;
 - `rollback-started`;

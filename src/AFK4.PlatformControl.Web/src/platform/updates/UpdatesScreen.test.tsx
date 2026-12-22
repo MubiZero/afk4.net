@@ -4,6 +4,7 @@ import { I18nProvider } from '@/i18n/I18nProvider';
 import { PlatformApiError } from '@/api/platformTransport';
 import { UpdatesScreen } from './UpdatesScreen';
 import { ToastProvider } from '@afk4/ui/react';
+import { chooseOption } from '@afk4/ui/react/testing';
 
 afterEach(cleanup);
 
@@ -27,8 +28,8 @@ const packageRow = {
 function setup(
   state: string = 'registered',
   rollouts: unknown[] = [],
-  { packages = [{ ...packageRow, state }], canRegisterPackages = true, canManageRollouts = true, listRollouts = mock().mockResolvedValue(rollouts) }:
-    { packages?: unknown[]; canRegisterPackages?: boolean; canManageRollouts?: boolean; listRollouts?: ReturnType<typeof mock> } = {}
+  { packages = [{ ...packageRow, state }], canRegisterPackages = true, canManageRollouts = true, listRollouts = mock().mockResolvedValue(rollouts), progress = null }:
+    { packages?: unknown[]; canRegisterPackages?: boolean; canManageRollouts?: boolean; listRollouts?: ReturnType<typeof mock>; progress?: unknown } = {}
 ) {
   const updates = {
     listPackages: mock().mockResolvedValue(packages),
@@ -36,20 +37,16 @@ function setup(
     registerPackage: mock(),
     changePackageState: mock().mockResolvedValue({ ...packageRow, state: 'validated' }),
     createRollout: mock().mockResolvedValue({}),
-    changeRolloutState: mock().mockResolvedValue(rolloutRow('paused'))
-  };
-  const organizations = {
-    listOrganizations: mock().mockResolvedValue([
-      { organizationId: 'org-1' },
-      { organizationId: 'org-2' }
-    ])
+    changeRolloutState: mock().mockResolvedValue(rolloutRow('paused')),
+    changeRolloutBatch: mock().mockResolvedValue(rolloutRow('active')),
+    getRolloutProgress: progress === null ? mock().mockRejectedValue(new Error('no progress')) : mock().mockResolvedValue(progress)
   };
   render(
     <I18nProvider><ToastProvider>
-      <UpdatesScreen client={updates as never} organizationsClient={organizations as never} canManagePackages={canRegisterPackages} canManageRollouts={canManageRollouts} />
+      <UpdatesScreen client={updates as never} canManagePackages={canRegisterPackages} canManageRollouts={canManageRollouts} />
     </ToastProvider></I18nProvider>
   );
-  return { updates, organizations };
+  return { updates };
 }
 
 describe('UpdatesScreen', () => {
@@ -62,19 +59,49 @@ describe('UpdatesScreen', () => {
     await waitFor(() => expect(updates.changePackageState).toHaveBeenCalledWith('p1', 'validated', 'Подпись и хеш проверены.'));
   });
 
-  // Публикация обязана дойти до КАЖДОГО клиента: если этот тест ослабить до «вызвали
-  // createRollout», обратно вернётся поэтапная выкатка на часть парка, а половина клубов
-  // молча останется на старой версии.
-  it('publishes a validated package to every organization at once', async () => {
+  // Публикация по умолчанию доходит до КАЖДОГО ПК канала, включая клубы, заведённые позже:
+  // «все клубы» без списка, а не снимок списка клубов на момент нажатия.
+  it('publishes a validated package to every club at once by default', async () => {
     const { updates } = setup('validated');
     await screen.findByText('Панель AFK4.NET');
     fireEvent.click(screen.getByRole('button', { name: 'Опубликовать' }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Опубликовать' })[1]);
     await waitFor(() => expect(updates.createRollout).toHaveBeenCalled());
     const request = updates.createRollout.mock.calls[0][0];
-    expect(request.targetKind).toBe('organization');
-    expect(request.organizationIds).toEqual(['org-1', 'org-2']);
+    expect(request.targetKind).toBe('all');
+    expect(request.organizationIds).toEqual([]);
     expect(request.batchPercent).toBe(100);
+  });
+
+  // Волна выбирается явно: без выбора сборка уходит всем.
+  it('publishes to a part of the PCs when a smaller share is chosen', async () => {
+    const { updates } = setup('validated');
+    await screen.findByText('Панель AFK4.NET');
+    fireEvent.click(screen.getByRole('button', { name: 'Опубликовать' }));
+    chooseOption(screen.getByLabelText('Кому сначала'), '25% ПК');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Опубликовать' })[1]);
+    await waitFor(() => expect(updates.createRollout).toHaveBeenCalled());
+    expect(updates.createRollout.mock.calls[0][0].batchPercent).toBe(25);
+  });
+
+  // Ход раздачи на виду: волна, которую забыли расширить, и сбои не прячутся.
+  it('shows how far a live delivery got and widens a partial one', async () => {
+    const { updates } = setup('validated', [{ ...rolloutRow('active'), batchPercent: 25 }], {
+      progress: {
+        updateRolloutId: 'r1', state: 'active', batchPercent: 25, targetDeviceCount: 40, inBatchDeviceCount: 10,
+        reportedDeviceCount: 8, notReportedDeviceCount: 2,
+        statuses: [{ status: 'installed', deviceCount: 7 }, { status: 'failed', deviceCount: 1 }], problemDevices: []
+      }
+    });
+
+    expect(await screen.findByTestId('rollout-progress')).toHaveTextContent('Обновлено 7 из 10 ПК · 25% ПК · сбоев: 1 · не на связи: 2');
+
+    fireEvent.click(screen.getByRole('button', { name: /^Ещё действия/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Расширить раздачу' }));
+    fireEvent.change(screen.getByLabelText('Причина'), { target: { value: 'Первая волна прошла чисто' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Расширить' }));
+
+    await waitFor(() => expect(updates.changeRolloutBatch).toHaveBeenCalledWith('r1', 100, 'Первая волна прошла чисто'));
   });
 
   // Остановка и пометка к откату существовали на сервере и не вызывались ниоткуда: плохая сборка
@@ -130,11 +157,12 @@ describe('UpdatesScreen', () => {
     expect(updates.changeRolloutState).not.toHaveBeenCalled();
   });
 
-  it('offers no staged rollout controls', async () => {
-    setup('validated');
-    await screen.findByText('Панель AFK4.NET');
-    expect(screen.queryByRole('button', { name: 'Запустить rollout' })).toBeNull();
-    expect(screen.queryByLabelText('Размер партии, %')).toBeNull();
+  // Раздачу, которая уже идёт всем, расширять некуда: пункта нет.
+  it('offers no widening for a delivery that already reaches every PC', async () => {
+    setup('validated', [rolloutRow('active')]);
+    await screen.findByText('Раздаётся');
+    fireEvent.click(screen.getByRole('button', { name: /^Ещё действия/ }));
+    expect(screen.queryByRole('menuitem', { name: 'Расширить раздачу' })).toBeNull();
   });
 
   // Форма отправляла имена приложений, которых сервер не знает («organization_admin»), и

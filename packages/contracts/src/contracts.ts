@@ -1794,6 +1794,11 @@ export const PlatformUpdateTargetKindNames = {
   Organization: 'organization',
   Branch: 'branch',
   Device: 'device',
+  /**
+   * Все клубы канала, включая заведённые после публикации. Целей в таблице нет: раскатка
+   * с этим видом подходит любому устройству, чей канал совпадает с каналом раскатки.
+   */
+  All: 'all',
 } as const;
 export type PlatformUpdateTargetKindName = (typeof PlatformUpdateTargetKindNames)[keyof typeof PlatformUpdateTargetKindNames];
 
@@ -4075,6 +4080,16 @@ export interface ChangeNetworkPersonPhoneRequest {
 /** Контракт: Platform/Updates/PlatformUpdateContracts.cs */
 export interface ChangePlatformUpdatePackageStateRequest {
   state: string;
+  reason: string;
+}
+
+/**
+ * Расширение волны: доля устройств только растёт, сузить можно паузой.
+ *
+ * Контракт: Platform/Updates/PlatformUpdateContracts.cs
+ */
+export interface ChangePlatformUpdateRolloutBatchRequest {
+  batchPercent: number;
   reason: string;
 }
 
@@ -6805,7 +6820,7 @@ export interface OrganizationDetailDto {
   contactEmail?: string | null;
   contactPhone?: string | null;
   legalDetails?: string | null;
-  updateChannel?: string;
+  updateChannel?: string | null;
   pinnedClientVersion?: string | null;
 }
 
@@ -7472,6 +7487,41 @@ export interface PlatformUpdateRolloutDto {
   createdAtUtc: IsoDateTime;
   startsAtUtc: IsoDateTime;
   completedAtUtc: IsoDateTime | null;
+}
+
+/** Контракт: Platform/Updates/PlatformUpdateContracts.cs */
+export interface PlatformUpdateRolloutProblemDeviceDto {
+  organizationId: Guid;
+  branchId: Guid;
+  deviceId: Guid;
+  status: string;
+  installedVersion: string;
+  message: string;
+  updatedAtUtc: IsoDateTime;
+}
+
+/**
+ * Ход раскатки: сколько ПК подходит под цели и роль, сколько из них попало в волну,
+ * сколько уже ответило и чем. «Не ответили» — ПК волны без единого отчёта (выключен или без сети).
+ *
+ * Контракт: Platform/Updates/PlatformUpdateContracts.cs
+ */
+export interface PlatformUpdateRolloutProgressDto {
+  updateRolloutId: Guid;
+  state: string;
+  batchPercent: number;
+  targetDeviceCount: number;
+  inBatchDeviceCount: number;
+  reportedDeviceCount: number;
+  notReportedDeviceCount: number;
+  statuses: PlatformUpdateRolloutStatusCountDto[];
+  problemDevices: PlatformUpdateRolloutProblemDeviceDto[];
+}
+
+/** Контракт: Platform/Updates/PlatformUpdateContracts.cs */
+export interface PlatformUpdateRolloutStatusCountDto {
+  status: string;
+  deviceCount: number;
 }
 
 /** Контракт: Billing/PlayerAccountDto.cs */
@@ -10648,9 +10698,14 @@ export interface UpdateOrganizationSupportNoteRequest {
   body: string;
 }
 
-/** Контракт: Platform/Organizations/UpdateOrganizationUpdateChannelRequest.cs */
+/**
+ * <param name="Channel">Канал клуба; null или пусто: как при установке ПК (`Install:UpdateChannel`).</param>
+ * <param name="PinnedClientVersion">Версия, выше которой клубу ничего не предлагается; null снимает закрепление.</param>
+ *
+ * Контракт: Platform/Organizations/UpdateOrganizationUpdateChannelRequest.cs
+ */
 export interface UpdateOrganizationUpdateChannelRequest {
-  channel: string;
+  channel: string | null;
   pinnedClientVersion: string | null;
 }
 

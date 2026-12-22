@@ -1487,6 +1487,9 @@ abstract final class PlatformUpdateTargetKindNames {
   static const String organization = 'organization';
   static const String branch = 'branch';
   static const String device = 'device';
+  /// Все клубы канала, включая заведённые после публикации. Целей в таблице нет: раскатка
+  /// с этим видом подходит любому устройству, чей канал совпадает с каналом раскатки.
+  static const String all = 'all';
 }
 
 /// Отказы входа игрока в клуб: запрос не дошёл до ручки.
@@ -4900,6 +4903,29 @@ class ChangePlatformUpdatePackageStateRequest {
 
   Map<String, dynamic> toJson() => {
         'state': state,
+        'reason': reason,
+      };
+}
+
+/// Расширение волны: доля устройств только растёт, сузить можно паузой.
+///
+/// Контракт: Platform/Updates/PlatformUpdateContracts.cs
+class ChangePlatformUpdateRolloutBatchRequest {
+  const ChangePlatformUpdateRolloutBatchRequest({
+    required this.batchPercent,
+    required this.reason,
+  });
+
+  final int batchPercent;
+  final String reason;
+
+  factory ChangePlatformUpdateRolloutBatchRequest.fromJson(Map<String, dynamic> json) => ChangePlatformUpdateRolloutBatchRequest(
+        batchPercent: (json['batchPercent'] as num).toInt(),
+        reason: json['reason'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'batchPercent': batchPercent,
         'reason': reason,
       };
 }
@@ -15066,6 +15092,120 @@ class PlatformUpdateRolloutDto {
       };
 }
 
+/// Контракт: Platform/Updates/PlatformUpdateContracts.cs
+class PlatformUpdateRolloutProblemDeviceDto {
+  const PlatformUpdateRolloutProblemDeviceDto({
+    required this.organizationId,
+    required this.branchId,
+    required this.deviceId,
+    required this.status,
+    required this.installedVersion,
+    required this.message,
+    required this.updatedAtUtc,
+  });
+
+  final String organizationId;
+  final String branchId;
+  final String deviceId;
+  final String status;
+  final String installedVersion;
+  final String message;
+  final DateTime updatedAtUtc;
+
+  factory PlatformUpdateRolloutProblemDeviceDto.fromJson(Map<String, dynamic> json) => PlatformUpdateRolloutProblemDeviceDto(
+        organizationId: json['organizationId'] as String,
+        branchId: json['branchId'] as String,
+        deviceId: json['deviceId'] as String,
+        status: json['status'] as String,
+        installedVersion: json['installedVersion'] as String,
+        message: json['message'] as String,
+        updatedAtUtc: DateTime.parse(json['updatedAtUtc'] as String),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'organizationId': organizationId,
+        'branchId': branchId,
+        'deviceId': deviceId,
+        'status': status,
+        'installedVersion': installedVersion,
+        'message': message,
+        'updatedAtUtc': updatedAtUtc.toIso8601String(),
+      };
+}
+
+/// Ход раскатки: сколько ПК подходит под цели и роль, сколько из них попало в волну,
+/// сколько уже ответило и чем. «Не ответили» — ПК волны без единого отчёта (выключен или без сети).
+///
+/// Контракт: Platform/Updates/PlatformUpdateContracts.cs
+class PlatformUpdateRolloutProgressDto {
+  const PlatformUpdateRolloutProgressDto({
+    required this.updateRolloutId,
+    required this.state,
+    required this.batchPercent,
+    required this.targetDeviceCount,
+    required this.inBatchDeviceCount,
+    required this.reportedDeviceCount,
+    required this.notReportedDeviceCount,
+    required this.statuses,
+    required this.problemDevices,
+  });
+
+  final String updateRolloutId;
+  final String state;
+  final int batchPercent;
+  final int targetDeviceCount;
+  final int inBatchDeviceCount;
+  final int reportedDeviceCount;
+  final int notReportedDeviceCount;
+  final List<PlatformUpdateRolloutStatusCountDto> statuses;
+  final List<PlatformUpdateRolloutProblemDeviceDto> problemDevices;
+
+  factory PlatformUpdateRolloutProgressDto.fromJson(Map<String, dynamic> json) => PlatformUpdateRolloutProgressDto(
+        updateRolloutId: json['updateRolloutId'] as String,
+        state: json['state'] as String,
+        batchPercent: (json['batchPercent'] as num).toInt(),
+        targetDeviceCount: (json['targetDeviceCount'] as num).toInt(),
+        inBatchDeviceCount: (json['inBatchDeviceCount'] as num).toInt(),
+        reportedDeviceCount: (json['reportedDeviceCount'] as num).toInt(),
+        notReportedDeviceCount: (json['notReportedDeviceCount'] as num).toInt(),
+        statuses: (json['statuses'] as List<dynamic>).map((item) => PlatformUpdateRolloutStatusCountDto.fromJson(item as Map<String, dynamic>)).toList(),
+        problemDevices: (json['problemDevices'] as List<dynamic>).map((item) => PlatformUpdateRolloutProblemDeviceDto.fromJson(item as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'updateRolloutId': updateRolloutId,
+        'state': state,
+        'batchPercent': batchPercent,
+        'targetDeviceCount': targetDeviceCount,
+        'inBatchDeviceCount': inBatchDeviceCount,
+        'reportedDeviceCount': reportedDeviceCount,
+        'notReportedDeviceCount': notReportedDeviceCount,
+        'statuses': statuses.map((item) => item.toJson()).toList(),
+        'problemDevices': problemDevices.map((item) => item.toJson()).toList(),
+      };
+}
+
+/// Контракт: Platform/Updates/PlatformUpdateContracts.cs
+class PlatformUpdateRolloutStatusCountDto {
+  const PlatformUpdateRolloutStatusCountDto({
+    required this.status,
+    required this.deviceCount,
+  });
+
+  final String status;
+  final int deviceCount;
+
+  factory PlatformUpdateRolloutStatusCountDto.fromJson(Map<String, dynamic> json) => PlatformUpdateRolloutStatusCountDto(
+        status: json['status'] as String,
+        deviceCount: (json['deviceCount'] as num).toInt(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'status': status,
+        'deviceCount': deviceCount,
+      };
+}
+
 /// Контракт: Billing/PlayerAccountDto.cs
 class PlayerAccountDto {
   const PlayerAccountDto({
@@ -23827,18 +23967,21 @@ class UpdateOrganizationSupportNoteRequest {
       };
 }
 
+/// <param name="Channel">Канал клуба; null или пусто: как при установке ПК (`Install:UpdateChannel`).</param>
+/// <param name="PinnedClientVersion">Версия, выше которой клубу ничего не предлагается; null снимает закрепление.</param>
+///
 /// Контракт: Platform/Organizations/UpdateOrganizationUpdateChannelRequest.cs
 class UpdateOrganizationUpdateChannelRequest {
   const UpdateOrganizationUpdateChannelRequest({
-    required this.channel,
+    this.channel,
     this.pinnedClientVersion,
   });
 
-  final String channel;
+  final String? channel;
   final String? pinnedClientVersion;
 
   factory UpdateOrganizationUpdateChannelRequest.fromJson(Map<String, dynamic> json) => UpdateOrganizationUpdateChannelRequest(
-        channel: json['channel'] as String,
+        channel: json['channel'] == null ? null : json['channel'] as String,
         pinnedClientVersion: json['pinnedClientVersion'] == null ? null : json['pinnedClientVersion'] as String,
       );
 

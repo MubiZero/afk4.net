@@ -95,6 +95,28 @@ public sealed class PlatformOrganizationUpdateChannelTests
         Assert.Null(unpinBody.PinnedClientVersion);
     }
 
+    // Пустой канал возвращает клуб к каналу установки ПК, а не закрепляет «пустой» канал.
+    [Fact]
+    public async Task PatchUpdateChannel_WithEmptyChannel_ReturnsClubToTheInstalledChannel()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await PlatformAdminTestHelper.AuthorizeAsAsync(factory, client);
+        var organizationId = await CreateOrganizationAsync(client);
+        await client.PatchAsJsonAsync(
+            $"/api/platform/organizations/{organizationId:D}/update-channel",
+            new UpdateOrganizationUpdateChannelRequest("beta", null));
+
+        var response = await client.PatchAsJsonAsync(
+            $"/api/platform/organizations/{organizationId:D}/update-channel",
+            new UpdateOrganizationUpdateChannelRequest(null, null));
+        var body = await response.Content.ReadFromJsonAsync<OrganizationDetailDto>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(body);
+        Assert.Null(body.UpdateChannel);
+    }
+
     [Fact]
     public async Task PatchUpdateChannel_WithUnknownChannel_Returns400()
     {

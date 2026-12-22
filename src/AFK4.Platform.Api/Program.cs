@@ -438,6 +438,8 @@ builder.Services.AddScoped<OfflineCashRecords>();
 builder.Services.AddScoped<OfflineJournalIngest>();
 builder.Services.AddScoped<EfOperatorReferenceDataService>();
 builder.Services.AddScoped<EfBranchSearchService>();
+builder.Services.Configure<UpdateRolloutOptions>(
+    builder.Configuration.GetSection(UpdateRolloutOptions.SectionName));
 builder.Services.AddScoped<EfUpdateService>();
 builder.Services.AddScoped<EfPlatformUpdateReleaseService>();
 
