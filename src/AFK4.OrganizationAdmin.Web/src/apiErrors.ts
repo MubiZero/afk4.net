@@ -73,11 +73,14 @@ const codeMessageKeys = {
   // Библиотека игр и консоли.
   [GameLibraryErrorCodeNames.LibraryFull]: 'op.error.code.gameLibraryFull',
   [GameLibraryErrorCodeNames.CatalogGameNotFound]: 'op.error.code.catalogGameNotFound',
+  [GameLibraryErrorCodeNames.InvalidInGameAccess]: 'op.error.code.invalidInGameAccess',
   [ConsoleSeatErrorCodeNames.SeatTaken]: 'op.error.code.consoleSeatTaken',
   [ConsoleSeatErrorCodeNames.SeatNotFound]: 'op.error.code.consoleSeatNotFound',
   ...SHARED_ERROR_CODE_KEYS,
   // Двое правили профиль защиты одновременно: второму нужно перечитать, а не затереть первого.
   [ProtectionProfileErrorCodeNames.VersionConflict]: 'op.error.code.protectionProfileConflict',
+  // Действие после сессии, лаунчер или группа настроек, которых сервер не знает: экран старше сервера.
+  [ProtectionProfileErrorCodeNames.InvalidSessionPolicy]: 'op.error.code.protectionSessionPolicy',
   [ShiftErrorCodeNames.OpenShiftRequired]: 'op.error.code.openShiftRequired',
   [PosErrorCodeNames.InvalidPaymentSplit]: 'op.error.code.invalidPaymentSplit',
   [PosErrorCodeNames.MixedCurrency]: 'op.error.code.mixedCurrency',
