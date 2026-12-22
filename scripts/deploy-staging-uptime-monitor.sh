@@ -12,6 +12,10 @@
 #   TELEGRAM_BOT_TOKEN
 #   TELEGRAM_CHAT_ID
 #
+# Optional env (omit to keep the secret unchanged):
+#   GITHUB_RELEASE_TOKEN - fine-grained GitHub token for this repository only, Actions: Read and write.
+#                          The worker starts the 06:00 production release with it.
+#
 # Optional overrides:
 #   WORKER_NAME      (default: afk4-staging-uptime-monitor)
 #   KV_NAMESPACE     (default: afk4-staging-uptime-monitor-state)
@@ -24,6 +28,7 @@ export WORKER_NAME="${WORKER_NAME:-afk4-staging-uptime-monitor}"
 export KV_NAMESPACE="${KV_NAMESPACE:-afk4-staging-uptime-monitor-state}"
 export CRON_SCHEDULE="${CRON_SCHEDULE:-*/5 * * * *}"
 export COMPAT_DATE="${COMPAT_DATE:-2026-05-24}"
+RELEASE_CRON="0 1 * * *" # 06:00 Asia/Dushanbe; must match worker.js
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -123,12 +128,21 @@ cf_curl -X PUT \
 rm -f "$TMP_METADATA"
 echo "    OK"
 
-echo ">>> Setting cron schedule '$CRON_SCHEDULE'"
+echo ">>> Setting cron schedules '$CRON_SCHEDULE' and '$RELEASE_CRON'"
 cf_curl -X PUT -H "Content-Type: application/json" \
-  -d "[{\"cron\":\"$CRON_SCHEDULE\"}]" \
+  -d "[{\"cron\":\"$CRON_SCHEDULE\"},{\"cron\":\"$RELEASE_CRON\"}]" \
   "$CF_BASE/accounts/$CF_ACCOUNT_ID/workers/scripts/$WORKER_NAME/schedules" |
   cf_check >/dev/null
 echo "    OK"
+
+if [[ -n "${GITHUB_RELEASE_TOKEN:-}" ]]; then
+  echo ">>> Pushing GITHUB_RELEASE_TOKEN secret"
+  cf_curl -X PUT -H "Content-Type: application/json" \
+    -d "$(GITHUB_RELEASE_TOKEN="$GITHUB_RELEASE_TOKEN" python3 -c "import json,os; print(json.dumps({'name':'GITHUB_RELEASE_TOKEN','text':os.environ['GITHUB_RELEASE_TOKEN'],'type':'secret_text'}))")" \
+    "$CF_BASE/accounts/$CF_ACCOUNT_ID/workers/scripts/$WORKER_NAME/secrets" |
+    cf_check >/dev/null
+  echo "    OK"
+fi
 
 if [[ -n "${TELEGRAM_BOT_TOKEN:-}" && -n "${TELEGRAM_CHAT_ID:-}" ]]; then
   echo ">>> Pushing TELEGRAM_BOT_TOKEN secret"
