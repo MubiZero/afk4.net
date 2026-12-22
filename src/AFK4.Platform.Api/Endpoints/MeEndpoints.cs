@@ -272,6 +272,13 @@ internal static class MeEndpoints
             dbContext.PlatformPersonRefreshTokens.RemoveRange(
                 dbContext.PlatformPersonRefreshTokens.Where(token => token.PlatformPersonId == person.PlatformPersonId));
 
+            // Сохранённые входы в лаунчеры — ключи от чужих аккаунтов (Steam): держать их за удалённой
+            // личностью незачем. «Мои настройки» уходят вместе с ними.
+            dbContext.PlayerLauncherSignIns.RemoveRange(
+                dbContext.PlayerLauncherSignIns.Where(signIn => signIn.PlatformPersonId == person.PlatformPersonId));
+            dbContext.PlayerShellPreferences.RemoveRange(
+                dbContext.PlayerShellPreferences.Where(preferences => preferences.PlatformPersonId == person.PlatformPersonId));
+
             await dbContext.SaveChangesAsync(cancellationToken);
             return Results.NoContent();
         }).RequireRateLimiting("player-me");

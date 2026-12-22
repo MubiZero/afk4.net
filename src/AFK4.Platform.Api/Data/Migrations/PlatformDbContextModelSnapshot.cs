@@ -728,6 +728,16 @@ namespace AFK4.Platform.Api.Data.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");
 
+                    b.Property<bool>("HasAntiCheat")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("InGameAccess")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasDefaultValue("auto");
+
                     b.Property<bool>("IsEnabled")
                         .HasColumnType("boolean");
 
@@ -800,6 +810,13 @@ namespace AFK4.Platform.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AfterSessionAction")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasDefaultValue("none");
+
                     b.Property<bool>("BlockBrowserDownloads")
                         .HasColumnType("boolean");
 
@@ -834,8 +851,20 @@ namespace AFK4.Platform.Api.Data.Migrations
                     b.Property<int?>("IdleShutdownMinutes")
                         .HasColumnType("integer");
 
+                    b.Property<string>("KeepLauncherSignInsJson")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("[]");
+
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("PlayerSettingsJson")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("[\"mouse\",\"sound\",\"keyboard\"]");
 
                     b.Property<int?>("ShutdownAtMinuteOfDay")
                         .HasColumnType("integer");
@@ -930,6 +959,16 @@ namespace AFK4.Platform.Api.Data.Migrations
                     b.Property<string>("Genre")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");
+
+                    b.Property<bool>("HasAntiCheat")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("InGameAccess")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasDefaultValue("auto");
 
                     b.Property<bool>("IsPublished")
                         .HasColumnType("boolean");
@@ -3974,6 +4013,39 @@ namespace AFK4.Platform.Api.Data.Migrations
                     b.ToTable("player_devices", (string)null);
                 });
 
+            modelBuilder.Entity("AFK4.Platform.Api.Data.PlayerLauncherSignInEntity", b =>
+                {
+                    b.Property<Guid>("PlatformPersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Launcher")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("CapturedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CapturedBranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CapturedDeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CapturedOrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("SizeBytes")
+                        .HasColumnType("integer");
+
+                    b.HasKey("PlatformPersonId", "Launcher");
+
+                    b.ToTable("player_launcher_sign_ins", (string)null);
+                });
+
             modelBuilder.Entity("AFK4.Platform.Api.Data.PlayerPackageEntity", b =>
                 {
                     b.Property<Guid>("PlayerPackageId")
@@ -4103,6 +4175,57 @@ namespace AFK4.Platform.Api.Data.Migrations
                     b.HasIndex("OrganizationId", "ReferrerPlayerAccountId");
 
                     b.ToTable("player_referrals", (string)null);
+                });
+
+            modelBuilder.Entity("AFK4.Platform.Api.Data.PlayerShellPreferencesEntity", b =>
+                {
+                    b.Property<Guid>("PlatformPersonId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("DoubleClickMs")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("FavoriteGamesJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("KeyboardLayout")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<string>("Locale")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<bool?>("MicMuted")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("MouseAcceleration")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("MouseSpeed")
+                        .HasColumnType("integer");
+
+                    b.Property<bool?>("MouseSwapButtons")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("RecentGamesJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("RememberLauncherSignIns")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("Volume")
+                        .HasColumnType("integer");
+
+                    b.HasKey("PlatformPersonId");
+
+                    b.ToTable("player_shell_preferences", (string)null);
                 });
 
             modelBuilder.Entity("AFK4.Platform.Api.Data.PlayerSignInClaimEntity", b =>

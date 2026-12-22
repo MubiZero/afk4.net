@@ -105,6 +105,17 @@ abstract final class AdRoutes {
   static const String complaints = '/api/platform/ads/complaints';
 }
 
+/// Что ПК делает, когда сессия кончилась и следы стёрты (docs/design/2026-12-20-player-shell-journey.md, §4).
+///
+/// Словарь: Devices/ProtectionProfileContracts.cs
+abstract final class AfterSessionActionNames {
+  /// Остаётся включённым и показывает витрину: как было до этой настройки.
+  static const String none = 'none';
+  /// Перезагрузиться, если за 2 минуты никто не сел. Чистый Windows для следующего гостя ценой
+  /// минуты ожидания; у клубов с заморозкой диска это и есть откат.
+  static const String restart = 'restart';
+}
+
 /// Отметка «агент прочитал настройку и взялся за работу». Агент кладёт файл в свой каталог
 /// состояния, как только убедился, что настройка пригодна; мастер установки перед запуском службы
 /// файл стирает и ждёт, пока он появится.
@@ -648,6 +659,7 @@ abstract final class GameLibraryErrorCodeNames {
   static const String invalidGame = 'invalid_game';
   static const String catalogGameNotFound = 'catalog_game_not_found';
   static const String libraryFull = 'game_library_full';
+  static const String invalidInGameAccess = 'invalid_in_game_access';
 }
 
 /// Словарь: Players/GuestImportContracts.cs
@@ -670,6 +682,22 @@ abstract final class HardwareComponentNames {
   static const String disk = 'disk';
   static const String physicalDisk = 'physical_disk';
   static const String monitor = 'monitor';
+}
+
+/// Как игрок во время игры добирается до клуба: продлить, бар, позвать администратора
+/// (docs/design/2026-12-20-player-shell-journey.md, §5). Хранится у игры; Auto решает
+/// по лаунчеру и античиту через InGameAccess.Resolve.
+///
+/// Словарь: Games/GameLibraryContracts.cs
+abstract final class InGameAccessNames {
+  /// Решает правило: Steam — оверлей Steam, без античита — окно клуба, с античитом — переключение.
+  static const String auto = 'auto';
+  /// Страница клуба во встроенном браузере оверлея Steam (Shift+Tab). Античит Steam-оверлей пропускает.
+  static const String steamOverlay = 'steam_overlay';
+  /// Своё окно клуба поверх игры. Только для игр без античита: старые и пиратские сборки, CS 1.6, Generals.
+  static const String clubOverlay = 'club_overlay';
+  /// Поверх игры ничего: сочетание клавиш сворачивает игру и выводит оболочку, как рабочий стол.
+  static const String switchScreen = 'switch_screen';
 }
 
 /// Машинные имена отказов установки. Нужны затем, что мастер установки говорит на трёх языках, а
@@ -732,6 +760,28 @@ abstract final class InvoiceStatusNames {
   static const String paid = 'paid';
   static const String void_ = 'void';
   static const String overdue = 'overdue';
+}
+
+/// Словарь: Players/LauncherSignInContracts.cs
+abstract final class LauncherSignInErrorCodeNames {
+  static const String sessionNotOnDevice = 'launcher_sign_in_session_not_on_device';
+  static const String notAllowed = 'launcher_sign_in_not_allowed';
+  static const String payloadTooLarge = 'launcher_sign_in_payload_too_large';
+  static const String unknownLauncher = 'launcher_sign_in_unknown_launcher';
+}
+
+/// Лаунчеры, вход в которые агент может хранить за аккаунтом игрока (§3 дизайна). Сначала только
+/// Steam: остальные хранят вход иначе, и каждый проверяется на живом ПК отдельно.
+///
+/// Словарь: Devices/ProtectionProfileContracts.cs
+abstract final class LauncherSignInNames {
+  static const String steam = 'steam';
+}
+
+/// Словарь: Players/LauncherSignInContracts.cs
+abstract final class LauncherSignInRoutes {
+  static const String mine = '/api/me/launcher-sign-ins';
+  static const String deviceTemplate = '/api/devices/{deviceId:guid}/launcher-sign-ins';
 }
 
 /// Почему сервер не принял правку схемы залов и мест. Раньше отказ ехал английской фразой
@@ -1610,6 +1660,28 @@ abstract final class PlayerSeatUnavailableReasons {
   static const String outsidePlan = 'outside_plan';
 }
 
+/// Группы «Моих настроек», которые клуб разрешает применять на своих ПК.
+///
+/// Словарь: Devices/ProtectionProfileContracts.cs
+abstract final class PlayerSettingNames {
+  /// Скорость указателя, повышенная точность, кнопки мыши, двойной щелчок.
+  static const String mouse = 'mouse';
+  /// Громкость и микрофон в начале сессии.
+  static const String sound = 'sound';
+  /// Раскладка клавиатуры и язык оболочки.
+  static const String keyboard = 'keyboard';
+}
+
+/// Словарь: Players/PlayerShellPreferencesContracts.cs
+abstract final class PlayerShellPreferencesErrorCodeNames {
+  static const String invalidPreferences = 'invalid_shell_preferences';
+}
+
+/// Словарь: Players/PlayerShellPreferencesContracts.cs
+abstract final class PlayerShellPreferencesRoutes {
+  static const String preferences = '/api/me/shell-preferences';
+}
+
 /// Словарь: Shell/PlayerShellStateNames.cs
 abstract final class PlayerShellStateNames {
   static const String locked = 'locked';
@@ -1720,6 +1792,8 @@ abstract final class ProtectionItemStatusNames {
 abstract final class ProtectionProfileErrorCodeNames {
   /// Профиль успели сохранить после того, как его открыли: нужно перечитать.
   static const String versionConflict = 'protection_profile_version_conflict';
+  /// Неизвестное действие после сессии, лаунчер или группа настроек игрока.
+  static const String invalidSessionPolicy = 'protection_profile_invalid_session_policy';
 }
 
 /// Словарь: Platform/Pulse/PlatformPulseContracts.cs
@@ -2116,6 +2190,10 @@ abstract final class ShellBridgeRequestTypeNames {
   static const String systemSetVolume = 'system.setVolume';
   static const String systemSetMicMuted = 'system.setMicMuted';
   static const String systemSetLayout = 'system.setLayout';
+  /// Применить «Мои настройки» игрока — ShellApplyPreferencesDto. Хост запоминает, как было у
+  /// клуба, и возвращает это сам, когда игрок выходит или сессия кончается: страница об этом не
+  /// просит, иначе зависшая страница оставила бы следующему гостю чужую мышь.
+  static const String systemApplyPreferences = 'system.applyPreferences';
   /// Язык интерфейса выбран на экране: хост запоминает его до выхода игрока.
   static const String uiSetLocale = 'ui.setLocale';
   /// Рекламная карточка витрины ушла с экрана — ShellShowcaseImpressionDto. Хост передаёт агенту,
@@ -2669,6 +2747,13 @@ abstract final class InstallCodeLimits {
   static const int maxDevices = 200;
 }
 
+/// Правило: Players/LauncherSignInContracts.cs
+abstract final class LauncherSignInLimits {
+  /// Вход Steam — несколько файлов VDF, это килобайты; предел с запасом.
+  static const int maxPayloadBytes = 262144;
+  static const int captureWindowMinutes = 15;
+}
+
 /// Длины имён, общие для сервера, колонок базы и форм. Раньше число жило в каждом сервисе и
 /// в схеме отдельно: поправили бы одно, и форма пропускала бы то, что сервер отклоняет.
 ///
@@ -2713,6 +2798,18 @@ abstract final class PlayerBirthDateLimits {
 abstract final class PlayerReservationGroupLimits {
   static const int minSeats = 1;
   static const int maxSeats = 8;
+}
+
+/// Правило: Players/PlayerShellPreferencesContracts.cs
+abstract final class PlayerShellPreferencesLimits {
+  static const int minMouseSpeed = 1;
+  static const int maxMouseSpeed = 20;
+  static const int minDoubleClickMs = 200;
+  static const int maxDoubleClickMs = 900;
+  static const int maxVolume = 100;
+  static const int maxFavoriteGames = 60;
+  static const int maxRecentGames = 12;
+  static const int maxGameKeyLength = 64;
 }
 
 /// Правило: Devices/ProtectionProfileContracts.cs
@@ -4033,6 +4130,9 @@ class BranchGameDto {
     required this.isEnabled,
     required this.sortOrder,
     this.launchOnSessionStart,
+    this.hasAntiCheat,
+    this.inGameAccess,
+    this.effectiveInGameAccess,
   });
 
   final String branchGameId;
@@ -4060,6 +4160,15 @@ class BranchGameDto {
   /// Запускается сам в начале сессии: Discord, клиент Steam.
   final bool? launchOnSessionStart;
 
+  /// У игры из каталога — каталожный признак; у своей игры клуба — свой.
+  final bool? hasAntiCheat;
+
+  /// Выбор клуба (одно из InGameAccessNames); auto у игры из каталога берёт выбор каталога.
+  final String? inGameAccess;
+
+  /// Что на самом деле будет на ПК — InGameAccess.Resolve, без auto. Панель показывает его рядом с выбором.
+  final String? effectiveInGameAccess;
+
   factory BranchGameDto.fromJson(Map<String, dynamic> json) => BranchGameDto(
         branchGameId: json['branchGameId'] as String,
         catalogGameId: json['catalogGameId'] == null ? null : json['catalogGameId'] as String,
@@ -4075,6 +4184,9 @@ class BranchGameDto {
         isEnabled: json['isEnabled'] as bool,
         sortOrder: (json['sortOrder'] as num).toInt(),
         launchOnSessionStart: json['launchOnSessionStart'] == null ? null : json['launchOnSessionStart'] as bool,
+        hasAntiCheat: json['hasAntiCheat'] == null ? null : json['hasAntiCheat'] as bool,
+        inGameAccess: json['inGameAccess'] == null ? null : json['inGameAccess'] as String,
+        effectiveInGameAccess: json['effectiveInGameAccess'] == null ? null : json['effectiveInGameAccess'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -4092,6 +4204,9 @@ class BranchGameDto {
         'isEnabled': isEnabled,
         'sortOrder': sortOrder,
         'launchOnSessionStart': launchOnSessionStart,
+        'hasAntiCheat': hasAntiCheat,
+        'inGameAccess': inGameAccess,
+        'effectiveInGameAccess': effectiveInGameAccess,
       };
 }
 
@@ -4590,6 +4705,38 @@ class CancelTournamentRequest {
       };
 }
 
+/// Агент снял входы после сессии. Принимается только от ПК этой сессии, у владельца-игрока, в первые
+/// LauncherSignInLimits.CaptureWindowMinutes минут после её конца.
+///
+/// Контракт: Players/LauncherSignInContracts.cs
+class CaptureDeviceLauncherSignInsRequest {
+  const CaptureDeviceLauncherSignInsRequest({
+    required this.organizationId,
+    required this.branchId,
+    required this.sessionId,
+    required this.items,
+  });
+
+  final String organizationId;
+  final String branchId;
+  final String sessionId;
+  final List<DeviceLauncherSignInUploadDto> items;
+
+  factory CaptureDeviceLauncherSignInsRequest.fromJson(Map<String, dynamic> json) => CaptureDeviceLauncherSignInsRequest(
+        organizationId: json['organizationId'] as String,
+        branchId: json['branchId'] as String,
+        sessionId: json['sessionId'] as String,
+        items: (json['items'] as List<dynamic>).map((item) => DeviceLauncherSignInUploadDto.fromJson(item as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'organizationId': organizationId,
+        'branchId': branchId,
+        'sessionId': sessionId,
+        'items': items.map((item) => item.toJson()).toList(),
+      };
+}
+
 /// Начисление кешбэка: сколько, когда и за что.
 ///
 /// Контракт: Loyalty/CashbackEntryDto.cs
@@ -4811,6 +4958,8 @@ class CatalogGameDto {
     this.coverUrl,
     required this.isPublished,
     required this.updatedAtUtc,
+    this.hasAntiCheat,
+    this.inGameAccess,
   });
 
   final String catalogGameId;
@@ -4830,6 +4979,12 @@ class CatalogGameDto {
   final bool isPublished;
   final DateTime updatedAtUtc;
 
+  /// В игре античит (VAC, Easy Anti-Cheat, BattlEye, Vanguard, FACEIT): поверх неё не рисуем своё окно.
+  final bool? hasAntiCheat;
+
+  /// Одно из InGameAccessNames: как игрок попадает в оболочку из игры.
+  final String? inGameAccess;
+
   factory CatalogGameDto.fromJson(Map<String, dynamic> json) => CatalogGameDto(
         catalogGameId: json['catalogGameId'] as String,
         name: json['name'] as String,
@@ -4841,6 +4996,8 @@ class CatalogGameDto {
         coverUrl: json['coverUrl'] == null ? null : json['coverUrl'] as String,
         isPublished: json['isPublished'] as bool,
         updatedAtUtc: DateTime.parse(json['updatedAtUtc'] as String),
+        hasAntiCheat: json['hasAntiCheat'] == null ? null : json['hasAntiCheat'] as bool,
+        inGameAccess: json['inGameAccess'] == null ? null : json['inGameAccess'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -4854,6 +5011,8 @@ class CatalogGameDto {
         'coverUrl': coverUrl,
         'isPublished': isPublished,
         'updatedAtUtc': updatedAtUtc.toIso8601String(),
+        'hasAntiCheat': hasAntiCheat,
+        'inGameAccess': inGameAccess,
       };
 }
 
@@ -7847,6 +8006,9 @@ class DeviceGameDto {
     this.arguments,
     required this.availableWithoutSession,
     this.launchOnSessionStart,
+    this.hasAntiCheat,
+    this.inGameAccess,
+    this.catalogGameId,
   });
 
   final String appId;
@@ -7862,6 +8024,13 @@ class DeviceGameDto {
   final String? arguments;
   final bool availableWithoutSession;
   final bool? launchOnSessionStart;
+  final bool? hasAntiCheat;
+
+  /// Уже решённый режим (InGameAccess.Resolve): auto сюда не приходит.
+  final String? inGameAccess;
+
+  /// Игра из каталога платформы: по нему «Избранное» игрока узнаёт игру в любом клубе.
+  final String? catalogGameId;
 
   factory DeviceGameDto.fromJson(Map<String, dynamic> json) => DeviceGameDto(
         appId: json['appId'] as String,
@@ -7875,6 +8044,9 @@ class DeviceGameDto {
         arguments: json['arguments'] == null ? null : json['arguments'] as String,
         availableWithoutSession: json['availableWithoutSession'] as bool,
         launchOnSessionStart: json['launchOnSessionStart'] == null ? null : json['launchOnSessionStart'] as bool,
+        hasAntiCheat: json['hasAntiCheat'] == null ? null : json['hasAntiCheat'] as bool,
+        inGameAccess: json['inGameAccess'] == null ? null : json['inGameAccess'] as String,
+        catalogGameId: json['catalogGameId'] == null ? null : json['catalogGameId'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -7889,6 +8061,9 @@ class DeviceGameDto {
         'arguments': arguments,
         'availableWithoutSession': availableWithoutSession,
         'launchOnSessionStart': launchOnSessionStart,
+        'hasAntiCheat': hasAntiCheat,
+        'inGameAccess': inGameAccess,
+        'catalogGameId': catalogGameId,
       };
 }
 
@@ -8466,6 +8641,79 @@ class DeviceInventoryItemDto {
         'role': role,
         'enrollmentState': enrollmentState,
         'hardwareChanged': hardwareChanged,
+      };
+}
+
+/// Вход для агента: тело как агент его и отдал, уже расшифрованное, в base64.
+///
+/// Контракт: Players/LauncherSignInContracts.cs
+class DeviceLauncherSignInDto {
+  const DeviceLauncherSignInDto({
+    required this.launcher,
+    required this.payloadBase64,
+    required this.capturedAtUtc,
+  });
+
+  final String launcher;
+  final String payloadBase64;
+  final DateTime capturedAtUtc;
+
+  factory DeviceLauncherSignInDto.fromJson(Map<String, dynamic> json) => DeviceLauncherSignInDto(
+        launcher: json['launcher'] as String,
+        payloadBase64: json['payloadBase64'] as String,
+        capturedAtUtc: DateTime.parse(json['capturedAtUtc'] as String),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'launcher': launcher,
+        'payloadBase64': payloadBase64,
+        'capturedAtUtc': capturedAtUtc.toIso8601String(),
+      };
+}
+
+/// Что вернуть на ПК в начале сессии. Пусто — игрок не согласился, клуб не помнит этот лаунчер или нечего возвращать.
+///
+/// Контракт: Players/LauncherSignInContracts.cs
+class DeviceLauncherSignInsDto {
+  const DeviceLauncherSignInsDto({
+    required this.sessionId,
+    required this.items,
+  });
+
+  final String sessionId;
+  final List<DeviceLauncherSignInDto> items;
+
+  factory DeviceLauncherSignInsDto.fromJson(Map<String, dynamic> json) => DeviceLauncherSignInsDto(
+        sessionId: json['sessionId'] as String,
+        items: (json['items'] as List<dynamic>).map((item) => DeviceLauncherSignInDto.fromJson(item as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'sessionId': sessionId,
+        'items': items.map((item) => item.toJson()).toList(),
+      };
+}
+
+/// <param name="PayloadBase64">Тело агента; null — игрок вышел из лаунчера сам, сохранённое стирается.</param>
+///
+/// Контракт: Players/LauncherSignInContracts.cs
+class DeviceLauncherSignInUploadDto {
+  const DeviceLauncherSignInUploadDto({
+    required this.launcher,
+    this.payloadBase64,
+  });
+
+  final String launcher;
+  final String? payloadBase64;
+
+  factory DeviceLauncherSignInUploadDto.fromJson(Map<String, dynamic> json) => DeviceLauncherSignInUploadDto(
+        launcher: json['launcher'] as String,
+        payloadBase64: json['payloadBase64'] == null ? null : json['payloadBase64'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'launcher': launcher,
+        'payloadBase64': payloadBase64,
       };
 }
 
@@ -10793,6 +11041,8 @@ class LaunchedAppDto {
     required this.appId,
     required this.displayName,
     required this.processIds,
+    this.inGameAccess,
+    this.hasAntiCheat,
   });
 
 
@@ -10804,11 +11054,17 @@ class LaunchedAppDto {
   /// Процессы игры и её дочерние. Окна ищет по ним оболочка: служба в сессии 0 окон игрока не видит.
   final List<int> processIds;
 
+  /// Режим из InGameAccessNames: хост не рисует окно клуба поверх игры в режиме switch_screen.
+  final String? inGameAccess;
+  final bool? hasAntiCheat;
+
   factory LaunchedAppDto.fromJson(Map<String, dynamic> json) => LaunchedAppDto(
         launchId: json['launchId'] as String,
         appId: json['appId'] as String,
         displayName: json['displayName'] as String,
         processIds: (json['processIds'] as List<dynamic>).map((item) => (item as num).toInt()).toList(),
+        inGameAccess: json['inGameAccess'] == null ? null : json['inGameAccess'] as String,
+        hasAntiCheat: json['hasAntiCheat'] == null ? null : json['hasAntiCheat'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
@@ -10816,6 +11072,8 @@ class LaunchedAppDto {
         'appId': appId,
         'displayName': displayName,
         'processIds': processIds.map((item) => item).toList(),
+        'inGameAccess': inGameAccess,
+        'hasAntiCheat': hasAntiCheat,
       };
 }
 
@@ -10829,6 +11087,10 @@ class LauncherAppDto {
     required this.isAvailable,
     this.minAge,
     this.ageLocked,
+    this.gameKey,
+    this.launchKind,
+    this.hasAntiCheat,
+    this.inGameAccess,
   });
 
   final String appId;
@@ -10844,6 +11106,16 @@ class LauncherAppDto {
   /// рождения по желанию) — не заперта.
   final bool? ageLocked;
 
+  /// Ключ игры для «Избранного» и «Недавних»: CatalogGameId из каталога или AppId своей игры клуба.
+  final String? gameKey;
+
+  /// Одно из GameLaunchKindNames.
+  final String? launchKind;
+  final bool? hasAntiCheat;
+
+  /// Решённый режим из InGameAccessNames: оболочка подсказывает на плитке, как вернуться к клубу из игры.
+  final String? inGameAccess;
+
   factory LauncherAppDto.fromJson(Map<String, dynamic> json) => LauncherAppDto(
         appId: json['appId'] as String,
         displayName: json['displayName'] as String,
@@ -10852,6 +11124,10 @@ class LauncherAppDto {
         isAvailable: json['isAvailable'] as bool,
         minAge: json['minAge'] == null ? null : (json['minAge'] as num).toInt(),
         ageLocked: json['ageLocked'] == null ? null : json['ageLocked'] as bool,
+        gameKey: json['gameKey'] == null ? null : json['gameKey'] as String,
+        launchKind: json['launchKind'] == null ? null : json['launchKind'] as String,
+        hasAntiCheat: json['hasAntiCheat'] == null ? null : json['hasAntiCheat'] as bool,
+        inGameAccess: json['inGameAccess'] == null ? null : json['inGameAccess'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -10862,6 +11138,10 @@ class LauncherAppDto {
         'isAvailable': isAvailable,
         'minAge': minAge,
         'ageLocked': ageLocked,
+        'gameKey': gameKey,
+        'launchKind': launchKind,
+        'hasAntiCheat': hasAntiCheat,
+        'inGameAccess': inGameAccess,
       };
 }
 
@@ -15571,6 +15851,39 @@ class PlayerExtendOffersDto {
       };
 }
 
+/// Сохранённый вход игрока в лаунчер (docs/design/2026-12-20-player-shell-journey.md, §3). Что
+/// внутри, видит только агент: сервер хранит зашифрованным и отдаёт только ПК, на котором этот
+/// игрок сейчас сидит в своей сессии.
+///
+/// Контракт: Players/LauncherSignInContracts.cs
+class PlayerLauncherSignInDto {
+  const PlayerLauncherSignInDto({
+    required this.launcher,
+    required this.capturedAtUtc,
+    this.capturedAtClubName,
+  });
+
+
+  /// Одно из LauncherSignInNames.
+  final String launcher;
+  final DateTime capturedAtUtc;
+
+  /// Клуб, где вход сохранён в последний раз.
+  final String? capturedAtClubName;
+
+  factory PlayerLauncherSignInDto.fromJson(Map<String, dynamic> json) => PlayerLauncherSignInDto(
+        launcher: json['launcher'] as String,
+        capturedAtUtc: DateTime.parse(json['capturedAtUtc'] as String),
+        capturedAtClubName: json['capturedAtClubName'] == null ? null : json['capturedAtClubName'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'launcher': launcher,
+        'capturedAtUtc': capturedAtUtc.toIso8601String(),
+        'capturedAtClubName': capturedAtClubName,
+      };
+}
+
 /// Строка выписки глазами игрока: что случилось с его деньгами и когда.
 /// Не то же самое, что LedgerEntryDto у стойки, и не должно им быть: там есть
 /// табельный номер проведшего сотрудника и служебная причина вида
@@ -16549,6 +16862,92 @@ class PlayerSelfStartRequest {
       };
 }
 
+/// «Мои настройки» игрока: живут у аккаунта AFK4 и применяются на любом ПК любого клуба сети
+/// (docs/design/2026-12-20-player-shell-journey.md, §2). Пустое поле — «как у клуба»: оболочка его
+/// не трогает. Когда игрок уходит, хост возвращает каждую тронутую настройку к той, что была до входа.
+///
+/// Контракт: Players/PlayerShellPreferencesContracts.cs
+class PlayerShellPreferencesDto {
+  const PlayerShellPreferencesDto({
+    this.mouseSpeed,
+    this.mouseAcceleration,
+    this.mouseSwapButtons,
+    this.doubleClickMs,
+    this.volume,
+    this.micMuted,
+    this.keyboardLayout,
+    this.locale,
+    required this.favoriteGames,
+    required this.recentGames,
+    required this.rememberLauncherSignIns,
+    this.updatedAtUtc,
+  });
+
+
+  /// Скорость указателя Windows, 1–20 (10 — середина). Пусто — как у клуба.
+  final int? mouseSpeed;
+
+  /// «Повышенная точность установки указателя» (ускорение мыши). Игроки в шутеры обычно выключают.
+  final bool? mouseAcceleration;
+
+  /// Левша: основная кнопка — правая.
+  final bool? mouseSwapButtons;
+
+  /// Скорость двойного щелчка, мс (200–900).
+  final int? doubleClickMs;
+
+  /// Громкость в начале сессии, 0–100.
+  final int? volume;
+  final bool? micMuted;
+
+  /// Раскладка в начале сессии — одно из ShellKeyboardLayoutNames.
+  final String? keyboardLayout;
+
+  /// Язык оболочки — ru, en, tg.
+  final String? locale;
+
+  /// Избранные игры: CatalogGameId игры из каталога (в любом клубе одна и та же) или AppId своей игры клуба.
+  final List<String> favoriteGames;
+
+  /// Последние запущенные, новые первыми, те же ключи.
+  final List<String> recentGames;
+
+  /// Игрок согласился, чтобы его вход в лаунчеры (Steam) хранился зашифрованным за аккаунтом и
+  /// возвращался на ПК клубов после его входа. Выключение стирает всё сохранённое сразу.
+  final bool rememberLauncherSignIns;
+  final DateTime? updatedAtUtc;
+
+  factory PlayerShellPreferencesDto.fromJson(Map<String, dynamic> json) => PlayerShellPreferencesDto(
+        mouseSpeed: json['mouseSpeed'] == null ? null : (json['mouseSpeed'] as num).toInt(),
+        mouseAcceleration: json['mouseAcceleration'] == null ? null : json['mouseAcceleration'] as bool,
+        mouseSwapButtons: json['mouseSwapButtons'] == null ? null : json['mouseSwapButtons'] as bool,
+        doubleClickMs: json['doubleClickMs'] == null ? null : (json['doubleClickMs'] as num).toInt(),
+        volume: json['volume'] == null ? null : (json['volume'] as num).toInt(),
+        micMuted: json['micMuted'] == null ? null : json['micMuted'] as bool,
+        keyboardLayout: json['keyboardLayout'] == null ? null : json['keyboardLayout'] as String,
+        locale: json['locale'] == null ? null : json['locale'] as String,
+        favoriteGames: (json['favoriteGames'] as List<dynamic>).map((item) => item as String).toList(),
+        recentGames: (json['recentGames'] as List<dynamic>).map((item) => item as String).toList(),
+        rememberLauncherSignIns: json['rememberLauncherSignIns'] as bool,
+        updatedAtUtc: json['updatedAtUtc'] == null ? null : DateTime.parse(json['updatedAtUtc'] as String),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'mouseSpeed': mouseSpeed,
+        'mouseAcceleration': mouseAcceleration,
+        'mouseSwapButtons': mouseSwapButtons,
+        'doubleClickMs': doubleClickMs,
+        'volume': volume,
+        'micMuted': micMuted,
+        'keyboardLayout': keyboardLayout,
+        'locale': locale,
+        'favoriteGames': favoriteGames.map((item) => item).toList(),
+        'recentGames': recentGames.map((item) => item).toList(),
+        'rememberLauncherSignIns': rememberLauncherSignIns,
+        'updatedAtUtc': updatedAtUtc?.toIso8601String(),
+      };
+}
+
 /// Контракт: Shell/PlayerShellStateDto.cs
 class PlayerShellStateDto {
   const PlayerShellStateDto({
@@ -16587,6 +16986,9 @@ class PlayerShellStateDto {
     this.sessionEndsAtUtc,
     this.launchedApps,
     this.holdKind,
+    this.playerSettings,
+    this.keepLauncherSignIns,
+    this.restoredLauncherSignIns,
   });
 
   final String organizationId;
@@ -16671,6 +17073,16 @@ class PlayerShellStateDto {
   /// администратора. Экран пишет, что ПК занят, а не зовёт сесть. null — обычный свободный ПК.
   final String? holdKind;
 
+  /// Какие «Мои настройки» клуб разрешает применять (PlayerSettingNames). null — все.
+  final List<String>? playerSettings;
+
+  /// Входы в какие лаунчеры клуб помнит за аккаунтом (LauncherSignInNames): оболочка предлагает
+  /// игроку согласие только на них. Пусто — клуб не помнит ничего, и переключателя нет.
+  final List<String>? keepLauncherSignIns;
+
+  /// Вход в лаунчеры этого игрока возвращён на ПК в начале сессии: «Steam уже вошёл».
+  final List<String>? restoredLauncherSignIns;
+
   factory PlayerShellStateDto.fromJson(Map<String, dynamic> json) => PlayerShellStateDto(
         organizationId: json['organizationId'] as String,
         branchId: json['branchId'] as String,
@@ -16707,6 +17119,9 @@ class PlayerShellStateDto {
         sessionEndsAtUtc: json['sessionEndsAtUtc'] == null ? null : DateTime.parse(json['sessionEndsAtUtc'] as String),
         launchedApps: json['launchedApps'] == null ? null : (json['launchedApps'] as List<dynamic>).map((item) => LaunchedAppDto.fromJson(item as Map<String, dynamic>)).toList(),
         holdKind: json['holdKind'] == null ? null : json['holdKind'] as String,
+        playerSettings: json['playerSettings'] == null ? null : (json['playerSettings'] as List<dynamic>).map((item) => item as String).toList(),
+        keepLauncherSignIns: json['keepLauncherSignIns'] == null ? null : (json['keepLauncherSignIns'] as List<dynamic>).map((item) => item as String).toList(),
+        restoredLauncherSignIns: json['restoredLauncherSignIns'] == null ? null : (json['restoredLauncherSignIns'] as List<dynamic>).map((item) => item as String).toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -16745,6 +17160,9 @@ class PlayerShellStateDto {
         'sessionEndsAtUtc': sessionEndsAtUtc?.toIso8601String(),
         'launchedApps': launchedApps?.map((item) => item.toJson()).toList(),
         'holdKind': holdKind,
+        'playerSettings': playerSettings?.map((item) => item).toList(),
+        'keepLauncherSignIns': keepLauncherSignIns?.map((item) => item).toList(),
+        'restoredLauncherSignIns': restoredLauncherSignIns?.map((item) => item).toList(),
       };
 }
 
@@ -17790,6 +18208,9 @@ class ProtectionProfileDto {
     this.clubRules,
     this.wakeAtMinuteOfDay,
     this.shutdownAtMinuteOfDay,
+    this.afterSessionAction,
+    this.keepLauncherSignIns,
+    this.playerSettings,
   });
 
   final int version;
@@ -17829,6 +18250,16 @@ class ProtectionProfileDto {
   final int? wakeAtMinuteOfDay;
   final int? shutdownAtMinuteOfDay;
 
+  /// Что ПК делает после уборки, когда игрок ушёл (AfterSessionActionNames).
+  final String? afterSessionAction;
+
+  /// Входы в какие лаунчеры агент помнит за аккаунтом игрока (LauncherSignInNames). Пусто — не помнит
+  /// ни одного: следующий гость получает чистый лаунчер, как сейчас.
+  final List<String>? keepLauncherSignIns;
+
+  /// Какие «Мои настройки» игрока оболочка применяет на ПК клуба (PlayerSettingNames).
+  final List<String>? playerSettings;
+
   factory ProtectionProfileDto.fromJson(Map<String, dynamic> json) => ProtectionProfileDto(
         version: (json['version'] as num).toInt(),
         blockRemovableStorage: json['blockRemovableStorage'] as bool,
@@ -17843,6 +18274,9 @@ class ProtectionProfileDto {
         clubRules: json['clubRules'] == null ? null : json['clubRules'] as String,
         wakeAtMinuteOfDay: json['wakeAtMinuteOfDay'] == null ? null : (json['wakeAtMinuteOfDay'] as num).toInt(),
         shutdownAtMinuteOfDay: json['shutdownAtMinuteOfDay'] == null ? null : (json['shutdownAtMinuteOfDay'] as num).toInt(),
+        afterSessionAction: json['afterSessionAction'] == null ? null : json['afterSessionAction'] as String,
+        keepLauncherSignIns: json['keepLauncherSignIns'] == null ? null : (json['keepLauncherSignIns'] as List<dynamic>).map((item) => item as String).toList(),
+        playerSettings: json['playerSettings'] == null ? null : (json['playerSettings'] as List<dynamic>).map((item) => item as String).toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -17859,6 +18293,9 @@ class ProtectionProfileDto {
         'clubRules': clubRules,
         'wakeAtMinuteOfDay': wakeAtMinuteOfDay,
         'shutdownAtMinuteOfDay': shutdownAtMinuteOfDay,
+        'afterSessionAction': afterSessionAction,
+        'keepLauncherSignIns': keepLauncherSignIns?.map((item) => item).toList(),
+        'playerSettings': playerSettings?.map((item) => item).toList(),
       };
 }
 
@@ -20580,6 +21017,50 @@ class SettlePosSaleRequest {
         'payments': payments.map((item) => item.toJson()).toList(),
         'note': note,
         'idempotencyKey': idempotencyKey,
+      };
+}
+
+/// «Мои настройки» для этого ПК. Пусто — не трогать. Хост применяет только то, что разрешил клуб
+/// (PlayerShellStateDto.PlayerSettings), остальное молча пропускает.
+///
+/// Контракт: Shell/ShellBridgeContracts.cs
+class ShellApplyPreferencesDto {
+  const ShellApplyPreferencesDto({
+    this.mouseSpeed,
+    this.mouseAcceleration,
+    this.mouseSwapButtons,
+    this.doubleClickMs,
+    this.volume,
+    this.micMuted,
+    this.keyboardLayout,
+  });
+
+  final int? mouseSpeed;
+  final bool? mouseAcceleration;
+  final bool? mouseSwapButtons;
+  final int? doubleClickMs;
+  final int? volume;
+  final bool? micMuted;
+  final String? keyboardLayout;
+
+  factory ShellApplyPreferencesDto.fromJson(Map<String, dynamic> json) => ShellApplyPreferencesDto(
+        mouseSpeed: json['mouseSpeed'] == null ? null : (json['mouseSpeed'] as num).toInt(),
+        mouseAcceleration: json['mouseAcceleration'] == null ? null : json['mouseAcceleration'] as bool,
+        mouseSwapButtons: json['mouseSwapButtons'] == null ? null : json['mouseSwapButtons'] as bool,
+        doubleClickMs: json['doubleClickMs'] == null ? null : (json['doubleClickMs'] as num).toInt(),
+        volume: json['volume'] == null ? null : (json['volume'] as num).toInt(),
+        micMuted: json['micMuted'] == null ? null : json['micMuted'] as bool,
+        keyboardLayout: json['keyboardLayout'] == null ? null : json['keyboardLayout'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'mouseSpeed': mouseSpeed,
+        'mouseAcceleration': mouseAcceleration,
+        'mouseSwapButtons': mouseSwapButtons,
+        'doubleClickMs': doubleClickMs,
+        'volume': volume,
+        'micMuted': micMuted,
+        'keyboardLayout': keyboardLayout,
       };
 }
 
@@ -23435,6 +23916,9 @@ class UpdateBranchProtectionProfileRequest {
     this.clubRules,
     this.wakeAtMinuteOfDay,
     this.shutdownAtMinuteOfDay,
+    this.afterSessionAction,
+    this.keepLauncherSignIns,
+    this.playerSettings,
   });
 
   final String organizationId;
@@ -23451,6 +23935,9 @@ class UpdateBranchProtectionProfileRequest {
   final String? clubRules;
   final int? wakeAtMinuteOfDay;
   final int? shutdownAtMinuteOfDay;
+  final String? afterSessionAction;
+  final List<String>? keepLauncherSignIns;
+  final List<String>? playerSettings;
 
   factory UpdateBranchProtectionProfileRequest.fromJson(Map<String, dynamic> json) => UpdateBranchProtectionProfileRequest(
         organizationId: json['organizationId'] as String,
@@ -23467,6 +23954,9 @@ class UpdateBranchProtectionProfileRequest {
         clubRules: json['clubRules'] == null ? null : json['clubRules'] as String,
         wakeAtMinuteOfDay: json['wakeAtMinuteOfDay'] == null ? null : (json['wakeAtMinuteOfDay'] as num).toInt(),
         shutdownAtMinuteOfDay: json['shutdownAtMinuteOfDay'] == null ? null : (json['shutdownAtMinuteOfDay'] as num).toInt(),
+        afterSessionAction: json['afterSessionAction'] == null ? null : json['afterSessionAction'] as String,
+        keepLauncherSignIns: json['keepLauncherSignIns'] == null ? null : (json['keepLauncherSignIns'] as List<dynamic>).map((item) => item as String).toList(),
+        playerSettings: json['playerSettings'] == null ? null : (json['playerSettings'] as List<dynamic>).map((item) => item as String).toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -23484,6 +23974,9 @@ class UpdateBranchProtectionProfileRequest {
         'clubRules': clubRules,
         'wakeAtMinuteOfDay': wakeAtMinuteOfDay,
         'shutdownAtMinuteOfDay': shutdownAtMinuteOfDay,
+        'afterSessionAction': afterSessionAction,
+        'keepLauncherSignIns': keepLauncherSignIns?.map((item) => item).toList(),
+        'playerSettings': playerSettings?.map((item) => item).toList(),
       };
 }
 
@@ -24314,6 +24807,65 @@ class UpdatePlayerProfileRequest {
   Map<String, dynamic> toJson() => {
         'preferredLocale': preferredLocale,
         'marketingOptIn': marketingOptIn,
+      };
+}
+
+/// Сохранить «Мои настройки» целиком: что не прислано — сбрасывается к «как у клуба».
+///
+/// Контракт: Players/PlayerShellPreferencesContracts.cs
+class UpdatePlayerShellPreferencesRequest {
+  const UpdatePlayerShellPreferencesRequest({
+    this.mouseSpeed,
+    this.mouseAcceleration,
+    this.mouseSwapButtons,
+    this.doubleClickMs,
+    this.volume,
+    this.micMuted,
+    this.keyboardLayout,
+    this.locale,
+    this.favoriteGames,
+    this.recentGames,
+    required this.rememberLauncherSignIns,
+  });
+
+  final int? mouseSpeed;
+  final bool? mouseAcceleration;
+  final bool? mouseSwapButtons;
+  final int? doubleClickMs;
+  final int? volume;
+  final bool? micMuted;
+  final String? keyboardLayout;
+  final String? locale;
+  final List<String>? favoriteGames;
+  final List<String>? recentGames;
+  final bool rememberLauncherSignIns;
+
+  factory UpdatePlayerShellPreferencesRequest.fromJson(Map<String, dynamic> json) => UpdatePlayerShellPreferencesRequest(
+        mouseSpeed: json['mouseSpeed'] == null ? null : (json['mouseSpeed'] as num).toInt(),
+        mouseAcceleration: json['mouseAcceleration'] == null ? null : json['mouseAcceleration'] as bool,
+        mouseSwapButtons: json['mouseSwapButtons'] == null ? null : json['mouseSwapButtons'] as bool,
+        doubleClickMs: json['doubleClickMs'] == null ? null : (json['doubleClickMs'] as num).toInt(),
+        volume: json['volume'] == null ? null : (json['volume'] as num).toInt(),
+        micMuted: json['micMuted'] == null ? null : json['micMuted'] as bool,
+        keyboardLayout: json['keyboardLayout'] == null ? null : json['keyboardLayout'] as String,
+        locale: json['locale'] == null ? null : json['locale'] as String,
+        favoriteGames: json['favoriteGames'] == null ? null : (json['favoriteGames'] as List<dynamic>).map((item) => item as String).toList(),
+        recentGames: json['recentGames'] == null ? null : (json['recentGames'] as List<dynamic>).map((item) => item as String).toList(),
+        rememberLauncherSignIns: json['rememberLauncherSignIns'] as bool,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'mouseSpeed': mouseSpeed,
+        'mouseAcceleration': mouseAcceleration,
+        'mouseSwapButtons': mouseSwapButtons,
+        'doubleClickMs': doubleClickMs,
+        'volume': volume,
+        'micMuted': micMuted,
+        'keyboardLayout': keyboardLayout,
+        'locale': locale,
+        'favoriteGames': favoriteGames?.map((item) => item).toList(),
+        'recentGames': recentGames?.map((item) => item).toList(),
+        'rememberLauncherSignIns': rememberLauncherSignIns,
       };
 }
 
@@ -25198,6 +25750,8 @@ class UpsertBranchGameRequest {
     required this.availableWithoutSession,
     required this.isEnabled,
     this.launchOnSessionStart,
+    this.hasAntiCheat,
+    this.inGameAccess,
   });
 
   final String organizationId;
@@ -25213,6 +25767,10 @@ class UpsertBranchGameRequest {
   final bool isEnabled;
   final bool? launchOnSessionStart;
 
+  /// Только для своей игры клуба: у игры из каталога признак каталожный.
+  final bool? hasAntiCheat;
+  final String? inGameAccess;
+
   factory UpsertBranchGameRequest.fromJson(Map<String, dynamic> json) => UpsertBranchGameRequest(
         organizationId: json['organizationId'] as String,
         catalogGameId: json['catalogGameId'] == null ? null : json['catalogGameId'] as String,
@@ -25226,6 +25784,8 @@ class UpsertBranchGameRequest {
         availableWithoutSession: json['availableWithoutSession'] as bool,
         isEnabled: json['isEnabled'] as bool,
         launchOnSessionStart: json['launchOnSessionStart'] == null ? null : json['launchOnSessionStart'] as bool,
+        hasAntiCheat: json['hasAntiCheat'] == null ? null : json['hasAntiCheat'] as bool,
+        inGameAccess: json['inGameAccess'] == null ? null : json['inGameAccess'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -25241,6 +25801,8 @@ class UpsertBranchGameRequest {
         'availableWithoutSession': availableWithoutSession,
         'isEnabled': isEnabled,
         'launchOnSessionStart': launchOnSessionStart,
+        'hasAntiCheat': hasAntiCheat,
+        'inGameAccess': inGameAccess,
       };
 }
 
@@ -25255,6 +25817,8 @@ class UpsertCatalogGameRequest {
     this.launchTarget,
     this.coverUrl,
     required this.isPublished,
+    this.hasAntiCheat,
+    this.inGameAccess,
   });
 
   final String name;
@@ -25265,6 +25829,8 @@ class UpsertCatalogGameRequest {
   final String? launchTarget;
   final String? coverUrl;
   final bool isPublished;
+  final bool? hasAntiCheat;
+  final String? inGameAccess;
 
   factory UpsertCatalogGameRequest.fromJson(Map<String, dynamic> json) => UpsertCatalogGameRequest(
         name: json['name'] as String,
@@ -25275,6 +25841,8 @@ class UpsertCatalogGameRequest {
         launchTarget: json['launchTarget'] == null ? null : json['launchTarget'] as String,
         coverUrl: json['coverUrl'] == null ? null : json['coverUrl'] as String,
         isPublished: json['isPublished'] as bool,
+        hasAntiCheat: json['hasAntiCheat'] == null ? null : json['hasAntiCheat'] as bool,
+        inGameAccess: json['inGameAccess'] == null ? null : json['inGameAccess'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -25286,6 +25854,8 @@ class UpsertCatalogGameRequest {
         'launchTarget': launchTarget,
         'coverUrl': coverUrl,
         'isPublished': isPublished,
+        'hasAntiCheat': hasAntiCheat,
+        'inGameAccess': inGameAccess,
       };
 }
 

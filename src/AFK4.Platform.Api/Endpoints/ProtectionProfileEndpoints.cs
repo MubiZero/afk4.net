@@ -92,6 +92,11 @@ internal static class ProtectionProfileEndpoints
                 return Results.BadRequest(new { Error = validationError });
             }
 
+            if (ProtectionProfiles.ValidateSessionPolicy(request) is { } policyError)
+            {
+                return Results.BadRequest(new { Error = policyError, Code = ProtectionProfileErrorCodeNames.InvalidSessionPolicy });
+            }
+
             if (!await BranchResolver.ExistsInOrganizationAsync(dbContext, organizationId, branchId, cancellationToken))
             {
                 return Results.NotFound();
