@@ -9,6 +9,11 @@
 // configuration sits with the script that uses it. Editing requires a
 // redeploy via scripts/deploy-staging-uptime-monitor.sh.
 
+// 06:00 Asia/Dushanbe. Must match RELEASE_CRON in the deploy script.
+const RELEASE_CRON = '0 1 * * *';
+const RELEASE_DISPATCH_URL =
+  'https://api.github.com/repos/MubiZero/afk4.net/actions/workflows/coolify-production-deploy.yml/dispatches';
+
 const FAIL_CONSEC_THRESHOLD = 2;
 const PROBE_TIMEOUT_MS = 30_000;
 const KV_STATE_TTL_SECONDS = 86_400 * 7;
@@ -139,8 +144,40 @@ async function processResult(env, monitor, result) {
   }
 }
 
+// GitHub starts its own schedules hours late, so the morning release is started from here.
+// The workflow picks the newest tag itself and does nothing when production already runs it.
+async function startRelease(env) {
+  let reason;
+  try {
+    if (!env.GITHUB_RELEASE_TOKEN) throw new Error('GITHUB_RELEASE_TOKEN not set');
+    const res = await fetch(RELEASE_DISPATCH_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.GITHUB_RELEASE_TOKEN}`,
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'afk4-release-trigger',
+      },
+      body: JSON.stringify({ ref: 'main' }),
+      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+    });
+    if (res.ok) return;
+    reason = `GitHub answered ${res.status}`;
+  } catch (err) {
+    reason = err && err.message ? err.message : String(err);
+  }
+  await sendTelegram(env,
+    `🚨 <b>AFK4 morning release did not start</b>\n` +
+    `Reason: ${escapeHtml(reason)}\n` +
+    `Run "Coolify Production Deploy" by hand.`);
+}
+
 export default {
   async scheduled(controller, env, ctx) {
+    if (controller.cron === RELEASE_CRON) {
+      await startRelease(env);
+      return;
+    }
+
     const results = await Promise.all(
       MONITORS.map(async (monitor) => ({ monitor, result: await probe(monitor) }))
     );
