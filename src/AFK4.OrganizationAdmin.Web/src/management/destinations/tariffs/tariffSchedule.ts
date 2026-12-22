@@ -4,7 +4,7 @@
 // всех тарифов, заведённых до расписаний, поэтому клуб, который ничего не настраивал, ничего и
 // не замечает.
 
-import type { TariffScheduleDto } from '@afk4/contracts';
+import type { PackageHoursDto, TariffScheduleDto } from '@afk4/contracts';
 import { formatMinuteOfDay } from '@afk4/formatting';
 
 export const EVERY_DAY_MASK = 0;
@@ -90,6 +90,19 @@ export function toSchedulePayload(form: TariffScheduleForm): TariffScheduleDto |
   if (from === null || to === null || from === to) return null;
 
   return { appliesOnDaysMask: form.daysMask, appliesFromMinuteOfDay: from, appliesToMinuteOfDay: to };
+}
+
+/**
+ * Часы пакета в запрос: то же окно, что у тарифа, без дней недели. <c>null</c> — окно заполнено
+ * наполовину или нулевое, как у {@link toSchedulePayload}.
+ */
+export function toHoursPayload(form: TariffScheduleForm): PackageHoursDto | null {
+  const schedule = toSchedulePayload({ ...form, daysMask: EVERY_DAY_MASK });
+  if (!schedule) return null;
+  return {
+    appliesFromMinuteOfDay: schedule.appliesFromMinuteOfDay ?? null,
+    appliesToMinuteOfDay: schedule.appliesToMinuteOfDay ?? null
+  };
 }
 
 /**

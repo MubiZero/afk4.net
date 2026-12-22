@@ -5160,5 +5160,10 @@
   "op.error.code.inventoryCurrencyMismatch": "Валюта товара в чеке не совпадает с валютой в каталоге. Обновите каталог кассы и соберите чек заново.",
   "op.error.code.organizationSuspended": "Работа клуба на платформе приостановлена, поэтому действие не выполнено. Проверьте подписку или напишите в поддержку AFK4.NET.",
   "op.error.code.shopOrderInvalidTransition": "Заказ уже в другом состоянии: его изменили в другом окне. Обновите список заказов.",
-  "op.error.code.seatOccupied": "На этом месте уже идёт сессия. Обновите карту зала и выберите другое место."
+  "op.error.code.seatOccupied": "На этом месте уже идёт сессия. Обновите карту зала и выберите другое место.",
+  "op.error.code.packageOutsideItsHours": "Пакет не действует в это время. Выберите тариф или меньше времени.",
+  "op.management.tariffs.packageHours.legend": "Часы действия",
+  "op.management.tariffs.packageHours.overnightNote": "Окно переходит через полночь.",
+  "op.management.tariffs.packageHours.ruleHint": "Пакет тратится только в эти часы. Время вне их оплачивают тарифом.",
+  "playerShell.chooseTime.error.packageClosed": "Пакет не действует в это время. Выберите тариф или меньше времени."
 }

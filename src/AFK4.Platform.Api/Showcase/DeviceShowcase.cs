@@ -125,7 +125,8 @@ public sealed class DeviceShowcase(
             .Select(package => new ShowcasePackageLineDto(
                 package.Name,
                 new MoneyDto(package.CurrencyCode, package.PriceMinorUnits),
-                (package.IncludedSeconds + package.BonusSeconds) / 60))
+                (package.IncludedSeconds + package.BonusSeconds) / 60,
+                TimeWindow(package.AppliesFromMinuteOfDay, package.AppliesToMinuteOfDay)))
             .ToList();
         if (packages.Count > 0)
         {

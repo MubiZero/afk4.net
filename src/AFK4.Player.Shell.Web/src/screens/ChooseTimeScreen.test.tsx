@@ -110,7 +110,9 @@ describe('сколько играем', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: /Начать/ })));
 
     expect(await screen.findByText(/Не хватает денег на балансе/)).toBeInTheDocument();
-    await waitFor(() => expect(calls.filter((call) => call.method === 'GET').map((call) => call.url)).toEqual(['/api/me/this-pc/start-offers', '/api/me/this-pc/start-offers']));
+    // Считаем только чтения цен: запрос, оставшийся от прошлого теста (баланс из /api/me/dashboard),
+    // может прийти в этот же подменённый fetch и ничего не говорит о перечитывании цен.
+    await waitFor(() => expect(calls.filter((call) => call.method === 'GET' && call.url === '/api/me/this-pc/start-offers')).toHaveLength(2));
   });
 
   it('пополнить можно прямо отсюда, если у клуба есть онлайн-оплата', async () => {

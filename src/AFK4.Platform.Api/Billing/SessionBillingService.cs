@@ -38,6 +38,7 @@ public sealed class SessionBillingService(
             playerPackageId,
             durationMinutes,
             isExtension: false,
+            currentEndUtc: null,
             cancellationToken);
     }
 
@@ -51,6 +52,29 @@ public sealed class SessionBillingService(
         int additionalMinutes,
         CancellationToken cancellationToken)
     {
+        return ValidateExtendAsync(
+            organizationId,
+            branchId,
+            playerAccountId,
+            billingMode,
+            tariffVersionId,
+            playerPackageId,
+            additionalMinutes,
+            currentEndUtc: null,
+            cancellationToken);
+    }
+
+    public Task<SessionBillingValidationResult> ValidateExtendAsync(
+        Guid organizationId,
+        Guid branchId,
+        Guid? playerAccountId,
+        string billingMode,
+        Guid? tariffVersionId,
+        Guid? playerPackageId,
+        int additionalMinutes,
+        DateTimeOffset? currentEndUtc,
+        CancellationToken cancellationToken)
+    {
         return ValidateAsync(
             organizationId,
             branchId,
@@ -61,8 +85,10 @@ public sealed class SessionBillingService(
             additionalMinutes,
             // Продление расписанием не проверяется: сессия началась в часы своего тарифа и до
             // конца считается по нему — решение владельца 2026-09-23. Минимум тарифа к продлению
-            // тоже не применяется: его оплатили на старте.
+            // тоже не применяется: его оплатили на старте. Часы пакета проверяются и здесь
+            // (PackageHours): добавленные минуты пакетом оплачиваются только в его часы.
             isExtension: true,
+            currentEndUtc,
             cancellationToken);
     }
 
@@ -117,6 +143,7 @@ public sealed class SessionBillingService(
         Guid? playerPackageId,
         int durationMinutes,
         bool isExtension,
+        DateTimeOffset? currentEndUtc,
         CancellationToken cancellationToken)
     {
         if (durationMinutes <= 0)
@@ -213,6 +240,7 @@ public sealed class SessionBillingService(
                 playerAccountId!.Value,
                 playerPackageId,
                 durationMinutes,
+                currentEndUtc,
                 cancellationToken),
             _ => Invalid("Unsupported billing mode.")
         };
@@ -306,6 +334,7 @@ public sealed class SessionBillingService(
         Guid playerAccountId,
         Guid? playerPackageId,
         int durationMinutes,
+        DateTimeOffset? currentEndUtc,
         CancellationToken cancellationToken)
     {
         if (playerPackageId is null)
@@ -332,6 +361,19 @@ public sealed class SessionBillingService(
         if (playerPackage.ExpiresAtUtc is not null && playerPackage.ExpiresAtUtc <= now)
         {
             return Invalid("Player package is expired.");
+        }
+
+        // Пакет с часами оплачивает только минуты внутри них (PackageHours). Старт оплачивает отрезок
+        // от «сейчас», продление — от нынешнего конца сессии: минуты добавляются в конец. Уже
+        // прошедшая часть этого отрезка (продление сессии, у которой время вышло) не играется и не
+        // проверяется.
+        var paidUntil = (currentEndUtc ?? now).AddMinutes(durationMinutes);
+        var paidFrom = currentEndUtc is { } currentEnd && currentEnd > now ? currentEnd : now;
+        if (!await PackageHours.CoversAsync(
+            dbContext, organizationId, branchId, playerPackage.PackageDefinitionId, paidFrom, paidUntil,
+            cancellationToken))
+        {
+            return Invalid("Player package does not apply at this time.", PackageHours.OutsideHoursCode);
         }
 
         var requestedSeconds = checked(durationMinutes * 60);
