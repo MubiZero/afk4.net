@@ -168,12 +168,24 @@ describe('UpdatesDestination', () => {
 
   // Раскатки клиентских ПК приходят в том же ответе — экран про рабочее место администратора
   // не должен показывать чужой компонент как свой.
-  it('игнорирует раскатки других компонентов', async () => {
+  // Раздача оболочки не выдаётся за обновление программы администратора: она идёт в сводку по ПК.
+  it('показывает раздачу оболочки в сводке по ПК, а не как обновление программы', async () => {
     renderUpdates(makeClient({
-      getRolloutStatuses: mock(async () => [{ ...rollout, component: 'player-shell', version: '9.9.9' }])
+      getRolloutStatuses: mock(async () => [{
+        ...rollout,
+        component: 'player-shell',
+        version: '9.9.9',
+        deviceStatuses: [
+          { ...rollout.deviceStatuses[0], deviceId: 'pc-1', component: 'player-shell', status: 'installed' },
+          { ...rollout.deviceStatuses[0], deviceId: 'pc-2', component: 'player-shell', status: 'deferred' }
+        ]
+      }])
     }));
 
     expect(await screen.findByText('Обновлений нет')).toBeInTheDocument();
-    expect(screen.queryByText('9.9.9')).toBeNull();
+    const pcs = await screen.findByTestId('pc-updates');
+    expect(pcs).toHaveTextContent('9.9.9');
+    expect(pcs).toHaveTextContent('Обновлено ПК1');
+    expect(pcs).toHaveTextContent('Ждут свободного места1');
   });
 });

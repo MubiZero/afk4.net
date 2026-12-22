@@ -91,7 +91,7 @@ describe('screens wait in the shape of their content', () => {
 
   // Шапка экрана (описание и кнопка по праву) стоит сразу, как встанет над таблицей.
   it('updates: the full page head above a six-column table', async () => {
-    const { container, getByRole } = renderRu(<UpdatesScreen client={silent} organizationsClient={silent} canManagePackages canManageRollouts />);
+    const { container, getByRole } = renderRu(<UpdatesScreen client={silent} canManagePackages canManageRollouts />);
     await waitFor(() => expect(shape(container, 'table')).not.toBeNull());
     expect(columns(container)).toBe(6);
     expect(getByRole('button', { name: /зарегистрировать/i })).toBeInTheDocument();

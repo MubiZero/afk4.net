@@ -126,6 +126,9 @@ public sealed class AgentOptions
 
     public int UpdateCheckIntervalSeconds { get; set; } = 300;
 
+    /// <summary>Разброс интервала проверки обновлений в процентах (0–50), чтобы ПК клуба не качали одновременно.</summary>
+    public int UpdateCheckJitterPercent { get; set; } = 20;
+
     /// <summary>
     /// Порт, на котором агент принимает офлайн-аренды от Панели по сети клуба (docs/roadmap/offline-front-desk.md).
     /// 0 — не слушать.
@@ -153,6 +156,20 @@ public sealed class AgentOptions
     public int UpdateRestartTimeoutSeconds { get; set; } = 120;
 
     public string UpdatePackageSigningPublicKeyPem { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Дополнительные доверенные ключи подписи пакетов на время смены ключа: агент принимает подпись любым
+    /// из них. Порядок смены: <c>docs/operations/update-package-publishing.md</c>, раздел о смене ключа.
+    /// </summary>
+    public List<string> UpdatePackageSigningAdditionalPublicKeyPems { get; set; } = [];
+
+    /// <summary>Основной ключ и дополнительные, без пустых и повторов. Метод, а не свойство: привязка конфигурации его не трогает.</summary>
+    public IReadOnlyList<string> GetTrustedUpdateSigningPublicKeyPems() =>
+        new[] { UpdatePackageSigningPublicKeyPem }
+            .Concat(UpdatePackageSigningAdditionalPublicKeyPems)
+            .Where(pem => !string.IsNullOrWhiteSpace(pem))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
 
     /// <summary>
     /// True when the agent has a usable enrollment: real org/branch/device identifiers and an

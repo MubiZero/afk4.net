@@ -165,7 +165,7 @@ describe('ClientDrawer', () => {
     renderDrawer({ canCorrect: true });
     expect(screen.queryByRole('button', { name: /корректировк/i })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Действия с клиентом' }));
-    expect(screen.getByRole('menuitem', { name: /Ручная корректировка/ })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /Поправка вручную/ })).toBeInTheDocument();
   });
 
   it('fires onTopUp from the top-up form', () => {
@@ -225,7 +225,7 @@ describe('ClientDrawer', () => {
     it('adds the correction item when canCorrect is granted', () => {
       renderDrawer({ canCorrect: true });
       fireEvent.click(screen.getByRole('button', { name: 'Действия с клиентом' }));
-      expect(screen.getByRole('menuitem', { name: /Ручная корректировка/ })).toBeInTheDocument();
+      expect(screen.getByRole('menuitem', { name: /Поправка вручную/ })).toBeInTheDocument();
     });
 
     it('fires onCreateReservation/onCorrect from their menu items', () => {
@@ -237,7 +237,7 @@ describe('ClientDrawer', () => {
       expect(onCreateReservation).toHaveBeenCalled();
 
       fireEvent.click(screen.getByRole('button', { name: 'Действия с клиентом' }));
-      fireEvent.click(screen.getByRole('menuitem', { name: /Ручная корректировка/ }));
+      fireEvent.click(screen.getByRole('menuitem', { name: /Поправка вручную/ }));
       expect(onCorrect).toHaveBeenCalled();
     });
 

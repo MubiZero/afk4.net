@@ -30,7 +30,8 @@ public sealed class Sha256UpdatePackageVerifier(IOptions<AgentOptions> options) 
             return UpdatePackageVerificationResult.Invalid("Unsupported update package signature algorithm.");
         }
 
-        if (string.IsNullOrWhiteSpace(options.Value.UpdatePackageSigningPublicKeyPem))
+        var trustedKeys = options.Value.GetTrustedUpdateSigningPublicKeyPems();
+        if (trustedKeys.Count == 0)
         {
             return UpdatePackageVerificationResult.Invalid("Update package verification public key is not configured.");
         }
@@ -62,7 +63,8 @@ public sealed class Sha256UpdatePackageVerifier(IOptions<AgentOptions> options) 
             artifact.SizeBytes,
             instruction.ReleaseNotes);
 
-        if (!VerifySignature(options.Value.UpdatePackageSigningPublicKeyPem, instruction.Signature, payload))
+        // Любой доверенный ключ: на время смены ключа подписи агент принимает и старый, и новый.
+        if (!trustedKeys.Any(publicKeyPem => VerifySignature(publicKeyPem, instruction.Signature, payload)))
         {
             return UpdatePackageVerificationResult.Invalid("Update package signature does not match package metadata.");
         }

@@ -74,7 +74,7 @@ powershell -ExecutionPolicy Bypass -File scripts/configure-pilot-branch.ps1 `
   -OrganizationId '<organization-id>' `
   -BranchId '<branch-id>' `
   -AdminUserName '<owner-or-manager-user>' `
-  -AdminPassword '<password>' `
+  -AdminPassword '<PIN>' `   # ПИН-код сотрудника из шести цифр: отдельного пароля в системе нет
   -SeatCount 20 `
   -TariffName 'Standard' `
   -PricePerHourMinorUnits 6000 `

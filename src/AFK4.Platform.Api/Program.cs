@@ -151,6 +151,13 @@ builder.Services.AddCors(options =>
             .WithOrigins(publicSiteOrigins)
             .WithMethods("POST")
             .WithHeaders("Content-Type"));
+    // Страница клуба на сайте (afk4.net/clubs/…) читает каталог и отзывы из браузера: те же адреса
+    // сайта, только GET, без cookie. Висит лишь на этих двух ручках, остальное API сайту закрыто.
+    options.AddPolicy(
+        PublicClubDirectory.SiteReadCorsPolicyName,
+        policy => policy
+            .WithOrigins(publicSiteOrigins)
+            .WithMethods("GET"));
 });
 builder.Services.AddDbContext<PlatformDbContext>(options =>
 {
@@ -431,6 +438,8 @@ builder.Services.AddScoped<OfflineCashRecords>();
 builder.Services.AddScoped<OfflineJournalIngest>();
 builder.Services.AddScoped<EfOperatorReferenceDataService>();
 builder.Services.AddScoped<EfBranchSearchService>();
+builder.Services.Configure<UpdateRolloutOptions>(
+    builder.Configuration.GetSection(UpdateRolloutOptions.SectionName));
 builder.Services.AddScoped<EfUpdateService>();
 builder.Services.AddScoped<EfPlatformUpdateReleaseService>();
 

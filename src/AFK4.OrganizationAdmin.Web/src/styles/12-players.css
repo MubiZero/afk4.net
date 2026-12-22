@@ -64,7 +64,7 @@
   color: var(--text-primary);
   color-scheme: dark;
   font-size: var(--text-caption);
-  transition: border-color 100ms ease, box-shadow 100ms ease;
+  transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
 }
 
 .clients-new-form > input:focus,

@@ -17,5 +17,5 @@ public sealed record OrganizationDetailDto(
     string? ContactEmail = null,
     string? ContactPhone = null,
     string? LegalDetails = null,
-    string UpdateChannel = "stable",
+    string? UpdateChannel = null,
     string? PinnedClientVersion = null);

@@ -77,18 +77,21 @@ const _network = Organization(
 /// часы читаются у каждого зала свои, а не у первого за всех.
 final _mondayMorning = DateTime(2026, 8, 24, 11);
 
-Widget harness(Organization club, {VoidCallback? onChoose, DateTime? now}) => MaterialApp(
-  locale: const Locale('ru'),
-  localizationsDelegates: appLocalizationsDelegates,
-  supportedLocales: appSupportedLocales,
-  home: Scaffold(
-    body: ClubDetailsSheet(
-      club: club,
-      onChoose: onChoose ?? () {},
-      clock: () => now ?? _mondayMorning,
+Widget harness(Organization club, {VoidCallback? onChoose, DateTime? now, bool guest = false}) {
+  return MaterialApp(
+    locale: const Locale('ru'),
+    localizationsDelegates: appLocalizationsDelegates,
+    supportedLocales: appSupportedLocales,
+    home: Scaffold(
+      body: ClubDetailsSheet(
+        club: club,
+        onChoose: onChoose ?? () {},
+        guest: guest,
+        clock: () => now ?? _mondayMorning,
+      ),
     ),
-  ),
-);
+  );
+}
 
 void main() {
   testWidgets('показывает описание, адрес и цену', (tester) async {
@@ -213,7 +216,7 @@ void main() {
     await tester.pumpWidget(harness(_club));
     await tester.pumpAndSettle();
 
-    expect(find.text('Залы сети'), findsNothing);
+    expect(find.text('Филиалы сети'), findsNothing);
     expect(find.text('На Рудаки'), findsNothing);
   });
 
@@ -223,7 +226,7 @@ void main() {
     await tester.pumpWidget(harness(_network));
     await tester.pumpAndSettle();
 
-    expect(find.text('2 зала · Душанбе, Худжанд'), findsOneWidget);
+    expect(find.text('2 филиала · Душанбе, Худжанд'), findsOneWidget);
     // Описание первого зала больше не выдаётся за описание всей сети.
     expect(find.text('Сорок машин и две PlayStation'), findsNothing);
   });
@@ -232,7 +235,7 @@ void main() {
     await tester.pumpWidget(harness(_network));
     await tester.pumpAndSettle();
 
-    expect(find.text('Залы сети'), findsOneWidget);
+    expect(find.text('Филиалы сети'), findsOneWidget);
     expect(find.text('На Рудаки'), findsOneWidget);
     expect(find.text('Душанбе, пр. Рудаки, 25'), findsOneWidget);
     expect(find.text('На Сино'), findsOneWidget);
@@ -316,7 +319,78 @@ void main() {
     expect(find.text('Bare Club'), findsOneWidget);
     expect(find.text('Выбрать клуб'), findsOneWidget);
     expect(find.text('Клуб не указал, где он находится'), findsOneWidget);
-    expect(find.text('Залы сети'), findsNothing);
+    expect(find.text('Филиалы сети'), findsNothing);
     expect(find.text('Зоны'), findsNothing);
+  });
+
+  // Гость видит цены до входа (решение владельца 20.12): тарифы с часами и пакеты часов.
+  testWidgets('показывает тарифы и пакеты зала', (tester) async {
+    const priced = Organization(
+      organizationId: '33333333-3333-3333-3333-333333333333',
+      slug: 'priced',
+      name: 'Priced',
+      places: [
+        ClubPlace(
+          branchId: 'b4',
+          name: 'На Рудаки',
+          city: 'Душанбе',
+          tariffs: [
+            ClubTariffDto(
+              name: 'Ночной',
+              currencyCode: 'TJS',
+              pricePerHourMinorUnits: 600,
+              appliesFromMinuteOfDay: 22 * 60,
+              appliesToMinuteOfDay: 6 * 60,
+            ),
+          ],
+          packages: [
+            ClubPackageDto(
+              name: 'Пять часов',
+              currencyCode: 'TJS',
+              priceMinorUnits: 4000,
+              includedSeconds: 5 * 3600,
+            ),
+          ],
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(harness(priced));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Цены'), findsOneWidget);
+    expect(find.text('Ночной'), findsOneWidget);
+    expect(find.text('6 с. в час'), findsOneWidget);
+    expect(find.text('22:00–06:00'), findsOneWidget);
+    expect(find.text('Пять часов'), findsOneWidget);
+    expect(find.text('40 с.'), findsOneWidget);
+  });
+
+  // Сервер, который о ценах не сказал, и клуб без цен — разные вещи: первое молчит.
+  testWidgets('без цен от сервера раздела цен нет, без цен у клуба сказано прямо', (tester) async {
+    await tester.pumpWidget(harness(_club));
+    await tester.pumpAndSettle();
+    expect(find.text('Цены'), findsNothing);
+
+    const empty = Organization(
+      organizationId: '44444444-4444-4444-4444-444444444444',
+      slug: 'empty',
+      name: 'Empty',
+      places: [
+        ClubPlace(branchId: 'b5', name: 'На Айни', city: 'Душанбе', tariffs: [], packages: []),
+      ],
+    );
+    await tester.pumpWidget(harness(empty));
+    await tester.pumpAndSettle();
+    expect(find.text('Цены клуб не указал'), findsOneWidget);
+  });
+
+  // Гость смотрит всё, а выбор клуба у него начинается со входа: кнопка говорит это заранее.
+  testWidgets('гостю кнопка говорит, что выбор начнётся со входа', (tester) async {
+    await tester.pumpWidget(harness(_club, guest: true));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Войти и выбрать клуб'), findsOneWidget);
+    expect(find.text('Выбрать клуб'), findsNothing);
   });
 }

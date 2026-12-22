@@ -116,6 +116,61 @@ describe('PackagesTab', () => {
     })));
   });
 
+  it('shows the package hours in the list, round the clock when there are none', () => {
+    const night = { ...packageOptions[0], appliesFromMinuteOfDay: 22 * 60, appliesToMinuteOfDay: 8 * 60 };
+    const allDay = { ...packageOptions[0], packageDefinitionId: '44444444-4444-4444-4444-444444444444', name: 'Дневной' };
+    wrap(<PackagesTab packageOptions={[night, allDay]} currencyCode="TJS" backend={null} canManagePackages={false} onReload={onReload} onFeedback={onFeedback} />);
+    expect(screen.getByText('22:00–08:00')).toBeTruthy();
+    expect(screen.getByText('Круглосуточно')).toBeTruthy();
+  });
+
+  it('creates a package with hours that cross midnight', async () => {
+    wrap(<PackagesTab packageOptions={packageOptions} currencyCode="TJS" backend={backend as never} canManagePackages onReload={onReload} onFeedback={onFeedback} />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Пакет' }));
+    const dialog = screen.getByRole('dialog', { name: 'Новый пакет' });
+    expect(within(dialog).getByText('Часы действия')).toBeTruthy();
+    // У пакета нет дней недели: только часы.
+    expect(within(dialog).queryByRole('group', { name: 'Дни недели' })).toBeNull();
+
+    fireEvent.change(within(dialog).getByLabelText('С'), { target: { value: '22:00' } });
+    fireEvent.change(within(dialog).getByLabelText('До'), { target: { value: '08:00' } });
+    expect(within(dialog).getByText('Пакет тратится только в эти часы. Время вне их оплачивают тарифом.')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Создать пакет' }));
+
+    await waitFor(() => expect(createPackageDefinition).toHaveBeenCalledTimes(1));
+    expect(createPackageDefinition).toHaveBeenCalledWith('b1', expect.objectContaining({
+      hours: { appliesFromMinuteOfDay: 22 * 60, appliesToMinuteOfDay: 8 * 60 }
+    }));
+  });
+
+  it('does not create a package with only one end of the hours', async () => {
+    onFeedback.mockClear();
+    wrap(<PackagesTab packageOptions={packageOptions} currencyCode="TJS" backend={backend as never} canManagePackages onReload={onReload} onFeedback={onFeedback} />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Пакет' }));
+    const dialog = screen.getByRole('dialog', { name: 'Новый пакет' });
+    fireEvent.change(within(dialog).getByLabelText('С'), { target: { value: '22:00' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Создать пакет' }));
+
+    await waitFor(() => expect(onFeedback).toHaveBeenCalledWith(expect.objectContaining({ state: 'failed' })));
+    expect(createPackageDefinition).not.toHaveBeenCalled();
+  });
+
+  it('edits the hours of a package and clears them back to round the clock', async () => {
+    const night = { ...packageOptions[0], appliesFromMinuteOfDay: 22 * 60, appliesToMinuteOfDay: 8 * 60 };
+    wrap(<PackagesTab packageOptions={[night]} currencyCode="TJS" backend={backend as never} canManagePackages onReload={onReload} onFeedback={onFeedback} />);
+    fireEvent.click(screen.getByText('Ночной пакет'));
+    expect(screen.getByLabelText('С')).toHaveValue('22:00');
+    expect(screen.getByLabelText('До')).toHaveValue('08:00');
+
+    fireEvent.change(screen.getByLabelText('С'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('До'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+
+    await waitFor(() => expect(updatePackageDefinition).toHaveBeenCalledWith('b1', packageDefinitionId, expect.objectContaining({
+      hours: { appliesFromMinuteOfDay: null, appliesToMinuteOfDay: null }
+    })));
+  });
+
   it('retiring a package via the row menu asks for confirmation before calling updatePackageDefinition with isActive:false', async () => {
     const { container } = wrap(
       <PackagesTab packageOptions={packageOptions} currencyCode="TJS" backend={backend as never} canManagePackages onReload={onReload} onFeedback={onFeedback} />
@@ -128,5 +183,8 @@ describe('PackagesTab', () => {
 
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Снять пакет' }));
     await waitFor(() => expect(updatePackageDefinition).toHaveBeenCalledWith('b1', packageDefinitionId, expect.objectContaining({ isActive: false })));
+    // Снятие с продажи о часах не знает и не стирает их: поле не передаётся вовсе.
+    const retireCalls = updatePackageDefinition.mock.calls as unknown as Array<[string, string, Record<string, unknown>]>;
+    expect('hours' in retireCalls[0][2]).toBe(false);
   });
 });

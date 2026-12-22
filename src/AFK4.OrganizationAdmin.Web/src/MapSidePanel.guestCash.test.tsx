@@ -122,7 +122,7 @@ describe('окно «Завершить и рассчитать»', () => {
     serve((pathname) => pathname.endsWith('/checkout/quote') ? json(quote({ prepaidCharged: money(3000) })) : null);
     renderPanel(seat({ sessionBillingMode: 'prepaid_cash', player: 'Активный клиент' }), async () => ({}));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Завершить и рассчитать' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Завершить сессию' }));
     const dialog = await screen.findByRole('dialog', { name: 'Завершить и принять оплату' });
 
     expect(await within(dialog).findByText(/Сыграно 20 мин/)).toBeInTheDocument();
@@ -140,7 +140,7 @@ describe('окно «Завершить и рассчитать»', () => {
       : null);
     renderPanel(seat({ sessionBillingMode: 'prepaid_wallet', playerDisplayName: 'Мадина С.' }), async () => ({}));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Завершить и рассчитать' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Завершить сессию' }));
     const dialog = await screen.findByRole('dialog', { name: 'Завершить и принять оплату' });
 
     expect(await within(dialog).findByText(/Сыграно 40 мин/)).toBeInTheDocument();

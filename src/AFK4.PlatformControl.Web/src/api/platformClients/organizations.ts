@@ -63,7 +63,7 @@ export class OrganizationsApi {
 
   public updateUpdateChannel(
     organizationId: string,
-    request: { channel: string; pinnedClientVersion: string | null }
+    request: { channel: string | null; pinnedClientVersion: string | null }
   ): Promise<OrganizationDetail> {
     return this.transport.send<OrganizationDetail>(
       'PATCH',

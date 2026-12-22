@@ -19,6 +19,7 @@ import {
   isWindowValid,
   latestDeviceStatus,
   safeUpdateMessage,
+  summarizePcUpdates,
   toTimeInput,
   toTimeRequest,
   updateStatusLabelKey,
@@ -63,6 +64,7 @@ export function UpdatesDestination({
   const preference = preferenceSection.status === 'ready' ? preferenceSection.data : null;
   const rollout = rollouts.status === 'ready' ? findAdminRollout(rollouts.data) : null;
   const deviceStatus = latestDeviceStatus(rollout);
+  const pcSummary = rollouts.status === 'ready' ? summarizePcUpdates(rollouts.data) : null;
 
   // Черновик правки, а не копия сохранённого: пока его нет, поля показывают то, что на сервере.
   // Копировать через эффект нельзя — первый кадр вышел бы с пустыми полями, и правка пользователя
@@ -216,6 +218,41 @@ export function UpdatesDestination({
               </>
             )}
           </section>
+
+          {rollouts.status === 'ready' && (
+            <section className="management-panel network-updates-state" data-testid="pc-updates">
+              <div className="mgmt-section-title"><span>{t('op.network.updates.pcs.title')}</span></div>
+              {pcSummary === null ? (
+                <EmptyState title={t('op.network.updates.pcs.none')} next={{ kind: 'calm', hint: t('op.network.updates.pcs.rule') }} />
+              ) : (
+                <>
+                  <dl className="network-updates-facts">
+                    <div>
+                      <dt>{t('op.network.updates.targetVersion')}</dt>
+                      <dd>{pcSummary.version}</dd>
+                    </div>
+                    <div>
+                      <dt>{t('op.network.updates.pcs.installed')}</dt>
+                      <dd>{pcSummary.installed}</dd>
+                    </div>
+                    <div>
+                      <dt>{t('op.network.updates.pcs.waiting')}</dt>
+                      <dd>{pcSummary.waitingForSeat + pcSummary.inProgress}</dd>
+                    </div>
+                    {pcSummary.failed > 0 && (
+                      <div>
+                        <dt>{t('op.network.updates.pcs.failed')}</dt>
+                        <dd><span className="ui-chip ui-chip--status ui-chip--danger">{pcSummary.failed}</span></dd>
+                      </div>
+                    )}
+                  </dl>
+                  <p className="network-updates-hint">
+                    {pcSummary.paused ? t('op.network.updates.pcs.paused') : t('op.network.updates.pcs.rule')}
+                  </p>
+                </>
+              )}
+            </section>
+          )}
 
           <section className="management-panel network-updates-window">
             <div className="mgmt-form">

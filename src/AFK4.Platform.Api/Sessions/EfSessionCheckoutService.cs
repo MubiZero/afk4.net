@@ -618,6 +618,7 @@ public sealed class EfSessionCheckoutService(
             tariffVersionId,
             playerPackageId,
             additionalMinutes,
+            session.EndsAtUtc,
             cancellationToken);
         return validation.Succeeded
             ? SessionExtendQuoteResult.Ok(new SessionExtendQuoteResponse(

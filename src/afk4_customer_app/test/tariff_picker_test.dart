@@ -224,13 +224,13 @@ void main() {
   });
 
   // Заморозка денег объясняется до брони: молча уменьшенный баланс читается как списание.
-  testWidgets('сказано, что сумма удерживается и вернётся при отмене', (tester) async {
+  testWidgets('сказано, что сумма придерживается и вернётся при отмене', (tester) async {
     await tester.pumpWidget(harness(_serve(tariffs: _tariffsJson(1))));
     await tester.pumpAndSettle();
     await openForm(tester);
     await fillTimes(tester);
 
-    expect(find.textContaining('удерживается на балансе'), findsOneWidget);
+    expect(find.textContaining('придерживается на балансе'), findsOneWidget);
   });
 
   // Отказ по деньгам и занятое время — разные новости: из первого выход в пополнение,

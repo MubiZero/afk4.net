@@ -125,7 +125,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Платформа закрыла вход в сеть'), findsOneWidget);
+    expect(find.text('Вход во все клубы AFK4.NET закрыт'), findsOneWidget);
     expect(find.text('Причина: Подобрал чужой кошелёк'), findsOneWidget);
 
     // Деньги при этом видно: они остаются деньгами человека.
@@ -137,7 +137,7 @@ void main() {
     await tester.pumpWidget(harness(_serve(), me: _me()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Платформа закрыла вход в сеть'), findsNothing);
+    expect(find.text('Вход во все клубы AFK4.NET закрыт'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

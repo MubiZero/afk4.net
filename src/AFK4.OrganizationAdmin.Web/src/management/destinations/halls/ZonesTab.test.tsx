@@ -93,7 +93,7 @@ describe('ZonesTab', () => {
     const { container } = wrap(<ZonesTab zones={[]} backend={null} canManageLayout={false} onReload={onReload} onFeedback={onFeedback} />);
     expect(screen.queryByText('Создайте первый зал')).toBeNull();
     expect(container.querySelector('.empty-state button')).toBeNull();
-    expect(screen.getAllByText('Это делает управляющий или владелец организации.').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Это делает управляющий или владелец клуба.').length).toBeGreaterThan(0);
   });
 
   it('switches the right panel to another zone on click', () => {

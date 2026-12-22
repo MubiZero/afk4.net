@@ -1,4 +1,11 @@
-import { BillingErrorCodeNames, PlanLimitNames, PlayerOfferErrorCodeNames, SessionErrorCodeNames, TariffErrorCodeNames } from '@afk4/contracts';
+import {
+  BillingErrorCodeNames,
+  PackageErrorCodeNames,
+  PlanLimitNames,
+  PlayerOfferErrorCodeNames,
+  SessionErrorCodeNames,
+  TariffErrorCodeNames
+} from '@afk4/contracts';
 import type {
   PlayerDurationOfferDto,
   PlayerPackageOfferDto,
@@ -67,6 +74,9 @@ export function startErrorKey(reason: unknown): { key: MessageKey; reload: boole
     case TariffErrorCodeNames.OutsideItsHours:
     case PlayerOfferErrorCodeNames.InvalidTariff:
       return { key: 'playerShell.chooseTime.error.tariffClosed', reload: true };
+    // Пакет с часами: сейчас не его часы или выбранное время заходит за их конец.
+    case PackageErrorCodeNames.OutsideItsHours:
+      return { key: 'playerShell.chooseTime.error.packageClosed', reload: false };
     case SessionErrorCodeNames.DeviceInMaintenance:
       return { key: 'playerShell.chooseTime.error.maintenance', reload: false };
     case PlanLimitNames.DeviceOutsidePlanCode:

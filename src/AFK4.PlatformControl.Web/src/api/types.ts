@@ -57,6 +57,7 @@ export type {
   PlatformSupportAccessGrantIssue as SupportAccessGrantIssue,
   PlatformUpdatePackageDto as PlatformUpdatePackage,
   PlatformUpdateRolloutDto as PlatformUpdateRollout,
+  PlatformUpdateRolloutProgressDto as PlatformUpdateRolloutProgress,
   OrganizationHealthErrorDto as OrganizationHealthError,
   OrganizationHealthDto as OrganizationHealth,
   AuditRecordDto as AuditRecord,

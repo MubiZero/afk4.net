@@ -126,7 +126,9 @@ function ShowcaseSlide({ card, state }: { card: ShowcaseCardDto; state: 'current
             {card.packages.map((line) => (
               <li key={`${line.name}-${line.minutes}`}>
                 <span className="showcase-slide__package-name">{line.name}</span>
-                <span className="showcase-slide__package-time">{formatDuration(line.minutes, t)}</span>
+                <span className="showcase-slide__package-time">
+                  {line.timeWindow ? `${formatDuration(line.minutes, t)}, ${line.timeWindow}` : formatDuration(line.minutes, t)}
+                </span>
                 <span className="showcase-slide__package-price">{money(line.price)}</span>
               </li>
             ))}

@@ -76,7 +76,7 @@ describe('ManagementWorkspace', () => {
     wrap(<ManagementWorkspace backend={null} session={session([permissionNames.manageNews, permissionNames.manageLoyaltySettings])} currencyCode="TJS" />);
     expect(screen.getByRole('button', { name: 'Новости' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Платежи и лояльность' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Клуб' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Филиал' })).toBeNull();
   });
 
   it('under a support session, hides Тарифы/Товары/Платежи/Новости — no tab that would 403 on save — and keeps Клуб', () => {
@@ -89,7 +89,7 @@ describe('ManagementWorkspace', () => {
     const allAreas = ['branch-settings', 'devices', 'staff', 'floor-map', 'branch-profile'];
     wrap(<ManagementWorkspace backend={null} session={session(supportPermissions(allAreas))} currencyCode="TJS" />);
 
-    expect(screen.getByRole('button', { name: 'Клуб' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Филиал' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Залы и ПК' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Сотрудники и роли' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Тарифы и пакеты' })).toBeNull();
@@ -105,12 +105,12 @@ describe('ManagementWorkspace', () => {
 
   it('switches the active destination on nav click', () => {
     wrap(<ManagementWorkspace backend={null} session={session([permissionNames.manageBranchSettings, permissionNames.manageNews])} currencyCode="TJS" />);
-    expect(screen.getByRole('button', { name: 'Клуб' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('button', { name: 'Филиал' }).getAttribute('aria-current')).toBe('page');
     fireEvent.click(screen.getByRole('button', { name: 'Новости' }));
     expect(screen.getByRole('heading', { name: 'Новости', level: 1 })).toBeTruthy();
     // Выбранный пункт помечен для диктора, а не только подложкой.
     expect(screen.getByRole('button', { name: 'Новости' }).getAttribute('aria-current')).toBe('page');
-    expect(screen.getByRole('button', { name: 'Клуб' }).getAttribute('aria-current')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Филиал' }).getAttribute('aria-current')).toBeNull();
   });
 
   // Группа без доступных разделов не рисует голую подпись.

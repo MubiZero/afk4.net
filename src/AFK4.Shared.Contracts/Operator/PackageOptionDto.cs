@@ -12,4 +12,8 @@ public sealed record PackageOptionDto(
     // отдельных счётчика, и складывать их полагается тому, кто показывает.
     int IncludedSeconds,
     int BonusSeconds,
-    int ExpiresAfterDays);
+    int ExpiresAfterDays,
+    // Часы действия по времени клуба, минуты от полуночи. Оба пусты — круглые сутки, начало
+    // больше конца — переход через полночь.
+    int? AppliesFromMinuteOfDay = null,
+    int? AppliesToMinuteOfDay = null);

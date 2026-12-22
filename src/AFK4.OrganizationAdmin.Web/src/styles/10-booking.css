@@ -240,7 +240,7 @@
   background: transparent;
   color: var(--text-secondary);
   font-size: 15px;
-  transition: background 100ms ease, color 100ms ease;
+  transition: background var(--duration-fast) ease, color var(--duration-fast) ease;
 }
 
 .booking-gutter-datenav button:hover {
@@ -486,7 +486,7 @@
 .booking-row-track {
   position: relative;
   cursor: crosshair;
-  transition: background 80ms ease;
+  transition: background var(--duration-fast) ease;
 }
 
 .booking-row-track:hover {
@@ -597,7 +597,7 @@
   border-radius: 999px;
   background: transparent;
   color: var(--text-tertiary);
-  transition: background 100ms ease, color 100ms ease;
+  transition: background var(--duration-fast) ease, color var(--duration-fast) ease;
 }
 
 .booking-seat-chip button:hover:not(:disabled) {
@@ -633,7 +633,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
-  transition: opacity 100ms ease, transform 100ms ease, box-shadow 100ms ease;
+  transition: opacity var(--duration-fast) ease, transform var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
 
   /* Тон по умолчанию — нейтральный */
   background: var(--surface-elevated);
@@ -837,7 +837,7 @@
   color-scheme: dark;
   font-size: var(--text-caption);
   font-weight: 500;
-  transition: border-color 100ms ease, box-shadow 100ms ease;
+  transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
   outline: none;
 }
 
@@ -878,7 +878,7 @@
   border: 1px solid var(--border-default);
   border-radius: 5px;
   background: var(--surface-sunken);
-  transition: border-color 100ms ease, box-shadow 100ms ease;
+  transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
 }
 
 .booking-client-field:focus-within {
@@ -922,7 +922,7 @@
   border-radius: 4px;
   background: transparent;
   color: var(--text-tertiary);
-  transition: background 100ms ease, color 100ms ease;
+  transition: background var(--duration-fast) ease, color var(--duration-fast) ease;
 }
 
 .booking-client-clear:hover:not(:disabled) {
@@ -1016,7 +1016,7 @@
   border-radius: 5px;
   background: var(--surface-sunken);
   overflow: hidden;
-  transition: border-color 100ms ease, box-shadow 100ms ease;
+  transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
 }
 
 .booking-phone-field:focus-within {
@@ -1059,7 +1059,7 @@
   border-radius: 5px;
   background: var(--surface-sunken);
   overflow: hidden;
-  transition: border-color 100ms ease, box-shadow 100ms ease;
+  transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
 }
 
 .booking-duration-field:focus-within {
@@ -1137,7 +1137,7 @@
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  transition: background 100ms ease, color 100ms ease, transform 100ms ease;
+  transition: background var(--duration-fast) ease, color var(--duration-fast) ease, transform var(--duration-fast) ease;
 }
 
 .booking-dtp-date button:hover:not(:disabled) {
@@ -1356,7 +1356,7 @@
   color: var(--text-secondary);
   font-size: 11px;
   font-weight: 600;
-  transition: border-color 100ms ease, background 100ms ease, color 100ms ease, transform 100ms ease;
+  transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease, color var(--duration-fast) ease, transform var(--duration-fast) ease;
 }
 
 .booking-duration-quick button:hover:not(:disabled) {
@@ -1394,7 +1394,7 @@
   border-radius: 5px;
   background: transparent;
   color: var(--text-secondary);
-  transition: background 100ms ease, color 100ms ease, border-color 100ms ease;
+  transition: background var(--duration-fast) ease, color var(--duration-fast) ease, border-color var(--duration-fast) ease;
 }
 
 .booking-phone-copy:hover {

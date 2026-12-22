@@ -6,6 +6,7 @@ using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Platform.Entitlements;
 using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Operator;
 using AFK4.Shared.Contracts.Platform.Features;
 using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Showcase;
@@ -64,9 +65,7 @@ public sealed class DeviceShowcase(
         // Цена — из той же действующей версии, по которой списывает касса: витрина не обещает
         // цифру, которой нет в продаже. Тариф без действующей версии не попадёт.
         var tariffs = await referenceData.GetTariffOptionsAsync(organizationId, branchId, ct);
-        cards.AddRange(tariffs
-            .Where(option => option.FeaturedOnPcs)
-            .Take(ShowcaseLimits.MaxTariffs)
+        cards.AddRange(TariffsForScreen(tariffs)
             .Select(option => new ShowcaseCardDto(
                 $"tariff:{option.TariffId:N}",
                 ShowcaseCardKindNames.Tariff,
@@ -126,7 +125,8 @@ public sealed class DeviceShowcase(
             .Select(package => new ShowcasePackageLineDto(
                 package.Name,
                 new MoneyDto(package.CurrencyCode, package.PriceMinorUnits),
-                (package.IncludedSeconds + package.BonusSeconds) / 60))
+                (package.IncludedSeconds + package.BonusSeconds) / 60,
+                TimeWindow(package.AppliesFromMinuteOfDay, package.AppliesToMinuteOfDay)))
             .ToList();
         if (packages.Count > 0)
         {
@@ -149,6 +149,24 @@ public sealed class DeviceShowcase(
 
         var ads = await PlatformAds.CardsForBranchAsync(db, organizationId, branchId, now, install.Value.ApiBaseUrl, ct);
         return new DeviceShowcaseDto(PlatformAds.Interleave(club, ads));
+    }
+
+    /// <summary>
+    /// Какие тарифы крутить на экране. Отмеченные клубом — они, и только они. Не отмечен ни один —
+    /// цены всё равно на экране: у нового клуба отметки выключены, и свободный ПК показывал один
+    /// логотип, хотя человек у экрана первым делом спрашивает, сколько стоит час. Тогда идут самые
+    /// дешёвые действующие тарифы филиала.
+    /// </summary>
+    public static IEnumerable<TariffOptionDto> TariffsForScreen(IReadOnlyList<TariffOptionDto> tariffs)
+    {
+        var featured = tariffs.Where(option => option.FeaturedOnPcs).ToList();
+        var shown = featured.Count > 0
+            ? featured
+            : tariffs
+                .OrderBy(option => option.PricePerHourMinorUnits)
+                .ThenBy(option => option.Name, StringComparer.Ordinal)
+                .ToList();
+        return shown.Take(ShowcaseLimits.MaxTariffs);
     }
 
     /// <summary>

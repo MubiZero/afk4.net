@@ -14,7 +14,7 @@ const t = createTranslator('ru');
 const refusal = (status: number) => new PlatformApiError(status, 'failed');
 const failure = (status: number) => projectOperatorError(refusal(status), t);
 const renderRu = (ui: ReactNode) => render(<I18nProvider initialLocale="ru">{ui}</I18nProvider>);
-const accessHint = 'Попросите доступ у управляющего или владельца организации.';
+const accessHint = 'Попросите доступ у управляющего или владельца клуба.';
 
 // Отказ по правам не чинится кнопкой: ответ останется тем же, сколько её ни жми. Кнопка, которая
 // обещает обратное, уводит от единственного настоящего действия — попросить доступ, — поэтому на

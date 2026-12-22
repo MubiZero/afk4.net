@@ -26,7 +26,7 @@ it('activates the owner and directs them to Organization Admin without exposing 
   fireEvent.change(screen.getByLabelText('Логин или email'), { target: { value: ' owner@example.test ' } });
   fireEvent.change(screen.getByLabelText('ПИН-код'), { target: { value: '246813' } });
   fireEvent.change(screen.getByLabelText('Повторите ПИН-код'), { target: { value: '246813' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Активировать владельца' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Создать вход' }));
 
   await waitFor(() => expect(accept).toHaveBeenCalledWith({
     code: 'invite-1',
@@ -34,7 +34,7 @@ it('activates the owner and directs them to Organization Admin without exposing 
     displayName: '',
     password: '246813'
   }, 'organization-owner'));
-  expect(screen.getByRole('heading', { name: 'Владелец активирован' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Вход создан' })).toBeInTheDocument();
 });
 
 // Приглашение администратора платформы сервер принимал с самого начала, а позвать его было

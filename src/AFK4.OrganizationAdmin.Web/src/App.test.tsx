@@ -14,8 +14,27 @@ const TAB_SECTION: Record<string, string> = {
   'Настройки': 'Управление', 'Платежи и лояльность': 'Управление', 'Новости': 'Управление', 'Логи': 'Управление'
 };
 
+// Касса: три дела наверху и вторая строка внутри. Старое имя вкладки → [дело, подпись второй строки].
+const CASH_PATH: Record<string, [string, string]> = {
+  'Продажи': ['Продажа', 'Товары'], 'Пополнения': ['Продажа', 'Пополнения'],
+  'Смена': ['Смена', 'Итоги смены'], 'Кассовые операции': ['Смена', 'Движение наличных'],
+  'Чеки': ['Чеки', 'Все чеки'], 'Согласования': ['Чеки', 'Согласования']
+};
+
 function gotoWorkspace(label: string) {
   const rail = within(screen.getByRole('navigation', { name: 'Рабочие места' }));
+  const cash = CASH_PATH[label];
+  if (cash) {
+    fireEvent.click(rail.getByTitle('Касса'));
+    const top = screen.queryByRole('tablist', { name: 'Касса' });
+    if (top) {
+      const groupTab = within(top).queryByRole('tab', { name: cash[0] });
+      if (groupTab) fireEvent.click(groupTab);
+    }
+    const sub = screen.queryByRole('tablist', { name: cash[0] });
+    if (sub) fireEvent.click(within(sub).getByRole('tab', { name: cash[1] }));
+    return;
+  }
   const section = TAB_SECTION[label];
   if (!section) {
     fireEvent.click(rail.getByTitle(label));
@@ -114,7 +133,7 @@ describe('App', () => {
     // Панель выбранного места — одна главная кнопка по его положению, команды ПК — в «Ещё»,
     // статус ПК — строкой внизу (дизайн-проход 29.09).
     expect(screen.getByRole('button', { name: 'Ещё действия' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Завершить и/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Завершить (и|сессию)/ })).toBeInTheDocument();
     expect(screen.getByText(/^(за|раз)блокирован$/)).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: /15 мин/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Свернуть' })).toBeInTheDocument();
@@ -247,7 +266,7 @@ describe('App', () => {
     // Money surfaces (the checkout breakdown) render amounts in the configured host currency.
     expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
     expect(await screen.findByTitle(/Сервер на связи/)).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole('button', { name: /Завершить и/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Завершить (и|сессию)/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Завершить и принять оплату' });
     await within(dialog).findByText('К оплате');
     expect(within(dialog).getAllByText(/\$/).length).toBeGreaterThan(0);
@@ -638,7 +657,7 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
     expect(await screen.findByTitle(/Сервер на связи/)).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole('button', { name: /Завершить и/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Завершить (и|сессию)/ }));
 
     // Finish opens the checkout modal; with nothing owed (zero-bill quote) the primary action
     // just ends the session through /end without recording a payment.
@@ -700,7 +719,7 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
     expect(await screen.findByTitle(/Сервер на связи/)).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole('button', { name: /Завершить и/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Завершить (и|сессию)/ }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Завершить и принять оплату' });
     await within(dialog).findByText('К оплате');
@@ -761,7 +780,7 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
     await waitFor(() => expect(realtimeMock.clients).toHaveLength(1));
-    fireEvent.click(await screen.findByRole('button', { name: /Завершить и/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Завершить (и|сессию)/ }));
     const realtimeFinishDialog = await screen.findByRole('dialog', { name: 'Завершить и принять оплату' });
     fireEvent.click(await within(realtimeFinishDialog).findByRole('button', { name: 'Завершить' }));
     await waitFor(() => expect(floorMapRequestCount).toBeGreaterThanOrEqual(2));
@@ -779,7 +798,7 @@ describe('App', () => {
 
     await waitFor(() => expect(floorMapRequestCount).toBeGreaterThanOrEqual(3));
     expect(await screen.findByRole('button', { name: /Посадить гостя/ })).toBeEnabled();
-    expect(screen.queryByRole('button', { name: /Завершить и/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Завершить (и|сессию)/ })).not.toBeInTheDocument();
   });
 
   it('reconciles the floor map and dashboard when a session-lifecycle event arrives over realtime', async () => {
@@ -994,7 +1013,7 @@ describe('App', () => {
     const startDialog = await screen.findByRole('dialog', { name: 'Новая сессия' });
     // Клиент клуба → списание по умолчанию «Баланс» (prepaid_wallet).
     fireEvent.click(within(startDialog).getByRole('tab', { name: 'Клиент клуба' }));
-    fireEvent.change(screen.getByLabelText('Игрок для биллинга'), { target: { value: 'Madina' } });
+    fireEvent.change(screen.getByLabelText('Кто платит'), { target: { value: 'Madina' } });
     fireEvent.click(await within(startDialog).findByRole('option', { name: /Madina S\./ }));
     // Биллинг готов → окно показывает превью «Запустим …».
     expect(await screen.findByText('Запустим')).toBeInTheDocument();
@@ -1035,7 +1054,7 @@ describe('App', () => {
     expect(screen.queryByTitle('Касса')).not.toBeInTheDocument();
     expect(screen.queryByTitle('Брони')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /15 мин/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Завершить и/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Завершить (и|сессию)/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ещё действия' })).not.toBeInTheDocument();
   });
 
@@ -1090,7 +1109,10 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
     gotoWorkspace('Сводка');
     // Раздел подгружается отдельным чанком: первый кадр — заглушка, поэтому ждём.
-    expect(await screen.findByRole('tab', { name: 'Сводка' })).toHaveAttribute('aria-selected', 'true');
+    // Отчёты открываются на «Сегодня»; сводка за период — следующая вкладка.
+    expect(await screen.findByRole('tab', { name: 'Сегодня' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Сводка' }));
+    expect(screen.getByRole('tab', { name: 'Сводка' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Смены и касса' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Выручка' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Применить' })).toBeInTheDocument();
@@ -1890,7 +1912,7 @@ describe('App', () => {
     // Task 1.6: the old 'Настройки' rail button is now the 'Клуб' destination inside the
     // consolidated 'Управление' section's left nav (no tab strip).
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Рабочие места' })).getByTitle('Управление'));
-    fireEvent.click(screen.getByRole('button', { name: 'Клуб' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Филиал' }));
     // Пилюля «Настройки загружены» убрана — ждём догрузку профиля по значению инпута
     // (мок GET /profile отдаёт name «AFK4 Dushanbe», ≠ дефолт), иначе поздний .then перезатрёт ввод.
     await waitFor(() => expect(screen.getByLabelText('Название клуба')).toHaveValue('AFK4 Dushanbe'));
@@ -1979,9 +2001,9 @@ describe('App', () => {
     // Без прав на чеки и согласования раздел «Касса» открывается, но этих вкладок в нём нет.
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Рабочие места' })).getByTitle('Касса'));
     const strip = screen.getByRole('tablist', { name: 'Касса' });
-    expect(within(strip).getByRole('tab', { name: 'Продажи' })).toBeInTheDocument();
+    expect(within(strip).getByRole('tab', { name: 'Продажа' })).toBeInTheDocument();
     expect(within(strip).queryByRole('tab', { name: 'Чеки' })).toBeNull();
-    expect(within(strip).queryByRole('tab', { name: 'Согласования' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Согласования' })).toBeNull();
   });
 
   // Одна доступная вкладка — полоски вкладок нет, касса сразу открыта на чеках.
@@ -2001,7 +2023,7 @@ describe('App', () => {
     await screen.findByRole('heading', { name: 'Карта зала' });
 
     gotoWorkspace('Кассовые операции');
-    expect(await screen.findByRole('tab', { name: 'Кассовые операции' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('tab', { name: 'Движение наличных' })).toHaveAttribute('aria-selected', 'true');
     gotoWorkspace('Согласования');
     expect(await screen.findByText('Клиент отменил заказ')).toBeInTheDocument();
   });

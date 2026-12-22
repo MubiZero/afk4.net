@@ -137,3 +137,9 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+/* Техническая строка ошибки — за «Подробнее»: на виду имя очереди и что сломалось. */
+.pc-tech-detail summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+}

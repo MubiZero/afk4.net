@@ -318,7 +318,7 @@ internal static class StaffEndpoints
 
             if (staffUserId == authorization.StaffContext.StaffUserId)
             {
-                return Results.Conflict(new { Error = "You cannot remove yourself from a branch.", Code = "staff_remove_self" });
+                return Results.Conflict(new { Error = "You cannot remove yourself from a branch.", Code = StaffManagementErrorCodeNames.RemoveSelf });
             }
 
             var assignments = await dbContext.StaffRoleAssignments
@@ -335,7 +335,7 @@ internal static class StaffEndpoints
 
             if (assignments.Any(roleAssignment => roleAssignment.RoleName == OrganizationRoleNames.OrganizationOwner))
             {
-                return Results.Conflict(new { Error = "An organization owner cannot be removed from a branch.", Code = "staff_remove_owner" });
+                return Results.Conflict(new { Error = "An organization owner cannot be removed from a branch.", Code = StaffManagementErrorCodeNames.RemoveOwner });
             }
 
             dbContext.StaffRoleAssignments.RemoveRange(assignments);
@@ -442,7 +442,7 @@ internal static class StaffEndpoints
 
             if (duplicateUserNameExists)
             {
-                return Results.Conflict(new { Error = "Staff user name already exists in the organization." });
+                return Results.Conflict(new { Error = "Staff user name already exists in the organization.", Code = StaffInviteErrorCodeNames.UserNameTaken });
             }
 
             var previousUserName = staffUser.UserName;
@@ -513,7 +513,7 @@ internal static class StaffEndpoints
 
             if (!request.IsActive && staffUserId == authorization.StaffContext.StaffUserId)
             {
-                return Results.BadRequest(new { Error = "Staff user cannot deactivate the current authenticated account." });
+                return Results.BadRequest(new { Error = "Staff user cannot deactivate the current authenticated account.", Code = StaffManagementErrorCodeNames.DeactivateSelf });
             }
 
             var staffUser = await dbContext.StaffUsers
@@ -709,6 +709,6 @@ internal static class StaffEndpoints
 
     private static IResult TargetOutranksActorResult() =>
         Results.Json(
-            new { Error = "Only the organization owner can change an owner or a branch manager.", Code = "staff_target_outranks" },
+            new { Error = "Only the organization owner can change an owner or a branch manager.", Code = StaffManagementErrorCodeNames.TargetOutranks },
             statusCode: StatusCodes.Status403Forbidden);
 }

@@ -1,7 +1,6 @@
 import { cloneElement, useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react';
-import type { OrganizationsApi } from '@/api/platformClients/organizations';
 import type { UpdatesApi } from '@/api/platformClients/updates';
-import type { PlatformUpdatePackage, PlatformUpdateRollout } from '@/api/types';
+import type { PlatformUpdatePackage, PlatformUpdateRollout, PlatformUpdateRolloutProgress } from '@/api/types';
 import { Page } from '@/components/layout/Page';
 import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,20 +16,20 @@ import type { MessageKey } from '@/i18n/messages';
 import { useLoadable } from '../useLoadable';
 import { UPDATE_CHANNELS, UPDATE_COMPONENTS, channelLabelKey, componentLabelKey } from './updatesModel';
 
-export type UpdatesClient = Pick<UpdatesApi, 'listPackages' | 'registerPackage' | 'changePackageState' | 'listRollouts' | 'createRollout' | 'changeRolloutState'>;
-type OrganizationsClient = Pick<OrganizationsApi, 'listOrganizations'>;
+export type UpdatesClient = Pick<UpdatesApi, 'listPackages' | 'registerPackage' | 'changePackageState' | 'listRollouts' | 'createRollout' | 'changeRolloutState' | 'changeRolloutBatch' | 'getRolloutProgress'>;
 
-// Раздел «Обновления»: сборка публикуется — и её получают ВСЕ клубы.
+/** Доли волны, которые предлагает публикация и расширение. 100 — все ПК канала сразу. */
+export const ROLLOUT_BATCHES = [100, 50, 25, 10] as const;
+
+// Раздел «Обновления»: сборка публикуется на все клубы канала, включая заведённые позже.
 //
-// Поэтапные выкатки с процентом партии и ручным выбором целей убраны из интерфейса сознательно:
-// на нынешнем масштабе церемония дороже пользы, а разные версии у разных клубов — это лишний
-// источник расхождений в поддержке. Механизм выкаток при этом жив: публикация создаёт выкатку
-// на все организации сразу (100%), поэтому тревога «обновление не установилось» продолжает
-// считаться по реальным отчётам устройств. Точечный рычаг остался один — закрепить версию
-// конкретному клиенту в его карточке, когда у него что-то сломалось.
-export function UpdatesScreen({ client, organizationsClient, canManagePackages, canManageRollouts }: {
+// По умолчанию сборка уходит всем ПК сразу, как и раньше. Волна (часть ПК) выбирается явно при
+// публикации, и рядом с раздачей виден её ход: сколько ПК обновилось, сколько со сбоем, сколько не
+// на связи. Так волна, которую забыли расширить, видна, а не молча оставляет часть парка позади.
+// Раздачу с массовыми сбоями сервер останавливает сам. Точечные рычаги: канал и закреплённая
+// версия клуба в его карточке.
+export function UpdatesScreen({ client, canManagePackages, canManageRollouts }: {
   client: UpdatesClient;
-  organizationsClient: OrganizationsClient;
   /// Раздел открыт по праву на просмотр, а регистрацию сервер спрашивает по праву на пакеты. Без
   /// него кнопки нет: единственным ответом на неё был бы отказ.
   /// Зарегистрировать, проверить и отозвать пакет сервер даёт по праву на пакеты.
@@ -51,6 +50,8 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
   const [publishing, setPublishing] = useState(false);
   const [rolloutAction, setRolloutAction] = useState<RolloutAction | null>(null);
   const [changingRollout, setChangingRollout] = useState(false);
+  const [publishBatch, setPublishBatch] = useState<number>(100);
+  const [widenTarget, setWidenTarget] = useState<PlatformUpdateRollout | null>(null);
 
   // После собственного действия перечитываем оба списка: публикация и смена состояния трогают
   // и пакет, и его раскатку.
@@ -66,23 +67,22 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
   async function publish(target: PlatformUpdatePackage) {
     setPublishing(true);
     try {
-      const organizations = await organizationsClient.listOrganizations();
-      if (organizations.length === 0) {
-        toast.error(t('platform.updates.publish.noOrganizations'));
-        return;
-      }
+      // «Все клубы» без списка: клуб, заведённый после публикации, тоже получит сборку.
       await client.createRollout({
         updatePackageId: target.updatePackageId,
         channel: target.channel,
-        targetKind: 'organization',
-        organizationIds: organizations.map(organization => organization.organizationId),
+        targetKind: 'all',
+        organizationIds: [],
         branchIds: [],
         deviceIds: [],
-        batchPercent: 100,
+        batchPercent: publishBatch,
         startsAtUtc: new Date().toISOString(),
-        reason: t('platform.updates.publish.reason', { version: target.version })
+        reason: publishBatch >= 100
+          ? t('platform.updates.publish.reason', { version: target.version })
+          : t('platform.updates.publish.reasonBatch', { version: target.version, percent: publishBatch })
       });
       setPublishTarget(null);
+      setPublishBatch(100);
       reload();
       toast.success(t('platform.updates.publish.done'));
     } catch (cause) {
@@ -97,6 +97,20 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
     try {
       await client.changeRolloutState(action.rollout.updateRolloutId, action.next, reason);
       setRolloutAction(null);
+      reload();
+      toast.success(t('platform.updates.rollout.changed'));
+    } catch (cause) {
+      toast.error(describeApiError(cause, t));
+    } finally {
+      setChangingRollout(false);
+    }
+  }
+
+  async function widenRollout(rollout: PlatformUpdateRollout, batchPercent: number, reason: string) {
+    setChangingRollout(true);
+    try {
+      await client.changeRolloutBatch(rollout.updateRolloutId, batchPercent, reason);
+      setWidenTarget(null);
       reload();
       toast.success(t('platform.updates.rollout.changed'));
     } catch (cause) {
@@ -177,6 +191,7 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
                 <TableCell>
                   <StateBadge state={row.state} />
                   <RolloutBadge rollout={rolloutByPackageId.get(row.updatePackageId)} />
+                  <RolloutProgressLine client={client} rollout={rolloutByPackageId.get(row.updatePackageId)} />
                 </TableCell>
                 <TableCell>{formatDate(row.createdAtUtc)}</TableCell>
                 <TableCell>
@@ -190,6 +205,7 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
                     onRetire={() => setStateTarget({ id: row.updatePackageId, state: 'retired' })}
                     onPublish={() => setPublishTarget(row)}
                     onRollout={setRolloutAction}
+                    onWiden={setWidenTarget}
                   />
                 </TableCell>
               </TableRow>
@@ -214,6 +230,22 @@ export function UpdatesScreen({ client, organizationsClient, canManagePackages, 
             </Button>
           </>
         }
+      >
+        <Field label={t('platform.updates.publish.batch')} htmlFor="publish-batch" hint={t('platform.updates.publish.batchHint')}>
+          <Select
+            id="publish-batch"
+            value={String(publishBatch)}
+            onChange={next => setPublishBatch(Number(next))}
+            options={ROLLOUT_BATCHES.map(percent => ({ value: String(percent), label: batchLabel(percent, t) }))}
+          />
+        </Field>
+      </Dialog>
+
+      <WidenDialog
+        rollout={widenTarget}
+        pending={changingRollout}
+        onClose={() => setWidenTarget(null)}
+        onConfirm={(rollout, percent, reason) => void widenRollout(rollout, percent, reason)}
       />
 
       <ConfirmDialog
@@ -285,7 +317,7 @@ function RolloutBadge({ rollout }: { rollout: PlatformUpdateRollout | undefined 
 // Строка пакета — одна кнопка следующего шага по жизни сборки (проверить → опубликовать →
 // остановить или возобновить раздачу) и «⋯» для необратимого: откат и снятие пакета. Раньше их
 // было до четырёх в ряд, откат — красной кнопкой рядом с «Остановить».
-function PackageRowActions({ row, rollout, rolloutsKnown, canManagePackages, canManageRollouts, onValidate, onRetire, onPublish, onRollout }: {
+function PackageRowActions({ row, rollout, rolloutsKnown, canManagePackages, canManageRollouts, onValidate, onRetire, onPublish, onRollout, onWiden }: {
   row: PlatformUpdatePackage;
   rollout: PlatformUpdateRollout | undefined;
   rolloutsKnown: boolean;
@@ -295,6 +327,7 @@ function PackageRowActions({ row, rollout, rolloutsKnown, canManagePackages, can
   onRetire: () => void;
   onPublish: () => void;
   onRollout: (action: RolloutAction) => void;
+  onWiden: (rollout: PlatformUpdateRollout) => void;
 }) {
   const { t } = useI18n();
   // Раздана, откачена, отменена — итог; сервер их менять не даст, и кнопка обещала бы неправду.
@@ -309,6 +342,7 @@ function PackageRowActions({ row, rollout, rolloutsKnown, canManagePackages, can
           : <Button size="sm" variant="outline" onClick={() => onRollout({ rollout: liveRollout, next: 'active' })}>{t('platform.updates.rollout.resume')}</Button>
         : null;
   const menu: RowAction[] = [
+    ...(liveRollout !== undefined && liveRollout.batchPercent < 100 ? [{ id: 'widen', label: t('platform.updates.rollout.widen'), onSelect: () => onWiden(liveRollout) }] : []),
     ...(liveRollout !== undefined ? [{ id: 'rollback', label: t('platform.updates.rollout.rollback'), danger: true, onSelect: () => onRollout({ rollout: liveRollout, next: 'rollback-requested' }) }] : []),
     ...(canManagePackages && row.state === 'validated' ? [{ id: 'retire', label: t('platform.updates.package.retire'), danger: true, onSelect: onRetire }] : [])
   ];
@@ -317,6 +351,90 @@ function PackageRowActions({ row, rollout, rolloutsKnown, canManagePackages, can
       {primary}
       <RowActions label={t('platform.row.more', { name: `${t(componentLabelKey(row.component))} ${row.version}` })} actions={menu} />
     </span>
+  );
+}
+
+function batchLabel(percent: number, t: ReturnType<typeof useI18n>['t']): string {
+  return percent >= 100 ? t('platform.updates.batch.all') : t('platform.updates.batch.part', { percent });
+}
+
+// Ход раздачи под её значком. Читается только для идущей или остановленной раздачи: у итоговых
+// он уже ничего не решает. Ошибка чтения не мешает экрану, строка просто не появляется.
+function RolloutProgressLine({ client, rollout }: { client: UpdatesClient; rollout: PlatformUpdateRollout | undefined }) {
+  const { t } = useI18n();
+  const [progress, setProgress] = useState<PlatformUpdateRolloutProgress | null>(null);
+  const live = rollout !== undefined && (rollout.state === 'active' || rollout.state === 'paused');
+  const rolloutId = live ? rollout.updateRolloutId : null;
+  const batchPercent = rollout?.batchPercent;
+  useEffect(() => {
+    setProgress(null);
+    if (rolloutId === null) return;
+    let cancelled = false;
+    client.getRolloutProgress(rolloutId)
+      .then(next => { if (!cancelled) setProgress(next); })
+      .catch(() => { /* строка хода необязательна */ });
+    return () => { cancelled = true; };
+  }, [client, rolloutId, batchPercent]);
+  if (progress === null) return null;
+  const count = (status: string) => progress.statuses.find(entry => entry.status === status)?.deviceCount ?? 0;
+  const installed = count('installed') + count('superseded');
+  const failed = count('failed') + count('rolled-back') + count('rollback-required');
+  return (
+    <span className="ui-muted" data-testid="rollout-progress">
+      {t('platform.updates.rollout.progress', { installed, total: progress.inBatchDeviceCount })}
+      {progress.batchPercent < 100 ? ` · ${batchLabel(progress.batchPercent, t)}` : ''}
+      {failed > 0 ? ` · ${t('platform.updates.rollout.progressFailed', { count: failed })}` : ''}
+      {progress.notReportedDeviceCount > 0 ? ` · ${t('platform.updates.rollout.progressSilent', { count: progress.notReportedDeviceCount })}` : ''}
+    </span>
+  );
+}
+
+// Волна только растёт: сервер не даст её сузить, поэтому предлагаются лишь доли больше текущей.
+function WidenDialog({ rollout, pending, onClose, onConfirm }: {
+  rollout: PlatformUpdateRollout | null;
+  pending: boolean;
+  onClose: () => void;
+  onConfirm: (rollout: PlatformUpdateRollout, percent: number, reason: string) => void;
+}) {
+  const { t } = useI18n();
+  const choices = rollout === null ? [] : ROLLOUT_BATCHES.filter(percent => percent > rollout.batchPercent);
+  const [percent, setPercent] = useState<number>(100);
+  const [reason, setReason] = useState('');
+  useEffect(() => {
+    if (rollout === null) return;
+    setPercent(100);
+    setReason('');
+  }, [rollout]);
+  return (
+    <Dialog
+      open={rollout !== null}
+      title={t('platform.updates.rollout.widen.title')}
+      subtitle={rollout === null ? undefined : t('platform.updates.rollout.widen.body', { percent: rollout.batchPercent })}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="outline" disabled={pending} onClick={onClose}>{t('common.cancel')}</Button>
+          <Button
+            disabled={pending || reason.trim() === ''}
+            onClick={() => { if (rollout !== null) onConfirm(rollout, percent, reason.trim()); }}
+          >
+            {t('platform.updates.rollout.widen.confirm')}
+          </Button>
+        </>
+      }
+    >
+      <Field label={t('platform.updates.publish.batch')} htmlFor="widen-batch">
+        <Select
+          id="widen-batch"
+          value={String(percent)}
+          onChange={next => setPercent(Number(next))}
+          options={choices.map(choice => ({ value: String(choice), label: batchLabel(choice, t) }))}
+        />
+      </Field>
+      <Field label={t('common.reason')} htmlFor="widen-reason">
+        <Textarea id="widen-reason" value={reason} onChange={event => setReason(event.target.value)} />
+      </Field>
+    </Dialog>
   );
 }
 
