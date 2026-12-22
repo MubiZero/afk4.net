@@ -54,7 +54,7 @@ public sealed class UpdateManifestClient(IHttpClientFactory httpClientFactory, I
             }
 
             return UpdateManifestVerifier.Verify(
-                instruction, manifest, buffer.ToArray(), options.Value.UpdatePackageSigningPublicKeyPem);
+                instruction, manifest, buffer.ToArray(), options.Value.GetTrustedUpdateSigningPublicKeyPems());
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {

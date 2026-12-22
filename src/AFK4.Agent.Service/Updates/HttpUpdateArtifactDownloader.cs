@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Headers;
 using AFK4.Shared.Contracts.Updates;
 using Microsoft.Extensions.Options;
 
@@ -7,6 +9,8 @@ public sealed class HttpUpdateArtifactDownloader(
     IHttpClientFactory httpClientFactory,
     IOptions<AgentOptions> options) : IUpdateArtifactDownloader
 {
+    public const string PartialExtension = ".partial";
+
     public async Task<DownloadedUpdateArtifact> DownloadAsync(
         ComponentUpdateInstructionDto instruction,
         CancellationToken cancellationToken)
@@ -32,27 +36,55 @@ public sealed class HttpUpdateArtifactDownloader(
             File.Delete(filePath);
         }
 
-        var tempPath = $"{filePath}.{Guid.NewGuid():N}.tmp";
+        // Недокачанное копится в одном файле на пакет и после обрыва докачивается с места разрыва
+        // (Range): на медленном канале клуба 60 МБ иначе начинались бы заново каждые пять минут.
+        // Размер пакета известен из подписанных метаданных, целостность проверяет хеш после загрузки.
+        var partialPath = $"{filePath}{PartialExtension}";
+        var resumable = instruction.SizeBytes > 0;
+        var resumeFrom = resumable && File.Exists(partialPath) ? new FileInfo(partialPath).Length : 0;
+        if (resumeFrom <= 0 || resumeFrom >= instruction.SizeBytes)
+        {
+            TryDelete(partialPath);
+            resumeFrom = 0;
+        }
 
         // Предел — на тишину, а не на всю загрузку: медленная, но живая сеть клуба докачает пакет,
         // а соединение, которое замолчало, больше не вешает цикл обновлений до перезапуска службы.
         var stallTimeout = options.Value.UpdateDownloadStallTimeout;
         using var stall = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         stall.CancelAfter(stallTimeout);
+        var completed = false;
 
         try
         {
             var client = httpClientFactory.CreateClient("updates");
-            using var response = await client.GetAsync(
-                artifactUri,
+            using var request = new HttpRequestMessage(HttpMethod.Get, artifactUri);
+            if (resumeFrom > 0)
+            {
+                request.Headers.Range = new RangeHeaderValue(resumeFrom, null);
+            }
+
+            using var response = await client.SendAsync(
+                request,
                 HttpCompletionOption.ResponseHeadersRead,
                 stall.Token);
+            if (resumeFrom > 0 && response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
+            {
+                // Недокачанный файл не сходится с тем, что лежит на сервере: следующая проверка начнёт с нуля.
+                TryDelete(partialPath);
+                throw new IOException("Update artifact could not be resumed; the download restarts on the next check.");
+            }
+
             response.EnsureSuccessStatusCode();
+            // Сервер мог проигнорировать Range и отдать пакет целиком: тогда пишем с начала.
+            var append = resumeFrom > 0
+                && response.StatusCode == HttpStatusCode.PartialContent
+                && response.Content.Headers.ContentRange?.From == resumeFrom;
 
             using (var source = await response.Content.ReadAsStreamAsync(stall.Token))
             using (var target = new FileStream(
-                tempPath,
-                FileMode.CreateNew,
+                partialPath,
+                append ? FileMode.Append : FileMode.Create,
                 FileAccess.Write,
                 FileShare.None,
                 bufferSize: 81920,
@@ -69,13 +101,15 @@ public sealed class HttpUpdateArtifactDownloader(
                 await target.FlushAsync(cancellationToken);
             }
 
-            var downloadedLength = new FileInfo(tempPath).Length;
+            var downloadedLength = new FileInfo(partialPath).Length;
             if (instruction.SizeBytes > 0 && downloadedLength != instruction.SizeBytes)
             {
+                TryDelete(partialPath);
                 throw new IOException("Downloaded update artifact size does not match package metadata.");
             }
 
-            File.Move(tempPath, filePath, overwrite: true);
+            File.Move(partialPath, filePath, overwrite: true);
+            completed = true;
 
             return new DownloadedUpdateArtifact(
                 instruction,
@@ -89,7 +123,11 @@ public sealed class HttpUpdateArtifactDownloader(
         }
         finally
         {
-            TryDelete(tempPath);
+            // Без известного размера докачивать не к чему: такой обрывок не оставляем.
+            if (!completed && !resumable)
+            {
+                TryDelete(partialPath);
+            }
         }
     }
 
@@ -102,6 +140,15 @@ public sealed class HttpUpdateArtifactDownloader(
         foreach (var path in Directory.EnumerateFiles(directory, "*.tmp", SearchOption.TopDirectoryOnly))
         {
             if (DateTime.UtcNow - File.GetLastWriteTimeUtc(path) > TimeSpan.FromHours(1))
+            {
+                TryDelete(path);
+            }
+        }
+
+        // Недокачанный пакет живёт до суток: дольше его раскатку, скорее всего, сменила новая.
+        foreach (var path in Directory.EnumerateFiles(directory, $"*{PartialExtension}", SearchOption.TopDirectoryOnly))
+        {
+            if (DateTime.UtcNow - File.GetLastWriteTimeUtc(path) > TimeSpan.FromDays(1))
             {
                 TryDelete(path);
             }

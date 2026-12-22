@@ -536,6 +536,82 @@ public sealed class AgentUpdateCoordinatorTests
         Assert.Equal(0, gate.StopCount);
     }
 
+    // Оболочка ставилась минуты, и за это время за ПК сел гость: старый процесс не закрывается посреди
+    // его часа, а закрывается при первой проверке после того, как место освободилось.
+    [Fact]
+    public async Task PlayerShellUpdate_WhenAGuestSitsDownDuringInstall_RestartsTheShellOnlyOnceTheSeatIsFree()
+    {
+        var gate = new RecordingShellUpdateGate();
+        var store = new SeatRuntimeStateStore(isLocked: true);
+        var coordinator = new AgentUpdateCoordinator(
+            NullLogger<AgentUpdateCoordinator>.Instance,
+            new RecordingAgentUpdateClient([CreateInstruction() with { Component = UpdateComponentNames.PlayerShell }]),
+            new AgentComponentVersionProvider(Options.Create(CreateOptions())),
+            new RecordingUpdateArtifactDownloader(),
+            new FixedUpdatePackageVerifier(UpdatePackageVerificationResult.Valid("hash verified")),
+            new SeatTakingInstaller(store),
+            new FixedTimeProvider(DateTimeOffset.Parse("2026-05-14T16:00:00Z")),
+            new OneAttemptLedger(),
+            new GuestSeatUpdateGuard(store),
+            shellUpdateGate: gate);
+
+        await coordinator.CheckAndApplyUpdatesAsync(CancellationToken.None);
+        Assert.Equal(0, gate.StopCount);
+
+        await coordinator.CheckAndApplyUpdatesAsync(CancellationToken.None);
+        Assert.Equal(0, gate.StopCount);
+
+        store.MarkLocked(DateTimeOffset.Parse("2026-05-14T17:00:00Z"));
+        await coordinator.CheckAndApplyUpdatesAsync(CancellationToken.None);
+        Assert.Equal(1, gate.StopCount);
+    }
+
+    // Пакет не прошёл проверку хеша: файл удаляется, иначе вторая попытка взяла бы его же по размеру.
+    [Fact]
+    public async Task CheckAndApplyUpdatesAsync_WhenVerificationFails_DeletesTheDownloadedFile()
+    {
+        var instruction = CreateInstruction();
+        var artifactPath = Path.Combine(Path.GetTempPath(), $"{instruction.UpdatePackageId:D}.msi");
+        await File.WriteAllBytesAsync(artifactPath, [1, 2, 3]);
+        var coordinator = new AgentUpdateCoordinator(
+            NullLogger<AgentUpdateCoordinator>.Instance,
+            new RecordingAgentUpdateClient([instruction]),
+            new AgentComponentVersionProvider(Options.Create(CreateOptions())),
+            new RecordingUpdateArtifactDownloader(),
+            new FixedUpdatePackageVerifier(UpdatePackageVerificationResult.Invalid("hash mismatch")),
+            new RecordingUpdateInstaller(UpdateInstallResult.Success("installed")),
+            new FixedTimeProvider(DateTimeOffset.Parse("2026-05-14T16:00:00Z")),
+            new InMemoryUpdateAttemptLedger(),
+            FreeSeatGuard());
+
+        await coordinator.CheckAndApplyUpdatesAsync(CancellationToken.None);
+
+        Assert.False(File.Exists(artifactPath));
+    }
+
+    private sealed class SeatTakingInstaller(SeatRuntimeStateStore store) : IUpdateInstaller
+    {
+        public Task<UpdateInstallResult> InstallAsync(
+            ComponentUpdateInstructionDto instruction,
+            DownloadedUpdateArtifact artifact,
+            CancellationToken cancellationToken)
+        {
+            store.Save(new SeatRuntimeStateStore(isLocked: false).Current);
+            return Task.FromResult(UpdateInstallResult.Success("installer completed"));
+        }
+    }
+
+    private sealed class OneAttemptLedger : IUpdateAttemptLedger
+    {
+        private readonly HashSet<Guid> attempted = [];
+
+        public bool ShouldAttempt(Guid rolloutId) => !attempted.Contains(rolloutId);
+
+        public void RecordAttempt(Guid rolloutId) => attempted.Add(rolloutId);
+
+        public void ForgetAttempt(Guid rolloutId) => attempted.Remove(rolloutId);
+    }
+
     [Fact]
     public async Task AgentUpdate_DoesNotTouchTheShell()
     {
