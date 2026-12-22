@@ -9,6 +9,7 @@ using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Install;
 using AFK4.Platform.Api.Platform.Tenancy;
 using AFK4.Platform.Api.Sessions;
+using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Install;
@@ -918,7 +919,7 @@ internal static class DeviceEndpoints
 
             if (device.EnrollmentState is DeviceEnrollmentStateNames.Rejected or DeviceEnrollmentStateNames.Removed)
             {
-                return Results.Conflict(new { Error = "Rejected or removed devices cannot be approved." });
+                return Results.Conflict(new { Error = "Rejected or removed devices cannot be approved.", Code = DeviceEnrollmentErrorCodeNames.NotApprovable });
             }
 
             var previousState = device.EnrollmentState;
@@ -996,12 +997,12 @@ internal static class DeviceEndpoints
 
             if (device.EnrollmentState == DeviceEnrollmentStateNames.Approved)
             {
-                return Results.Conflict(new { Error = "Approved devices must be removed instead of rejected." });
+                return Results.Conflict(new { Error = "Approved devices must be removed instead of rejected.", Code = DeviceEnrollmentErrorCodeNames.AlreadyApproved });
             }
 
             if (device.EnrollmentState == DeviceEnrollmentStateNames.Removed)
             {
-                return Results.Conflict(new { Error = "Removed devices cannot be rejected." });
+                return Results.Conflict(new { Error = "Removed devices cannot be rejected.", Code = DeviceEnrollmentErrorCodeNames.AlreadyRemoved });
             }
 
             var now = timeProvider.GetUtcNow();
@@ -1162,7 +1163,7 @@ internal static class DeviceEndpoints
             var hasActiveSession = await HasActiveDeviceSessionAsync(dbContext, device, cancellationToken);
             if (hasActiveSession)
             {
-                return Results.Conflict(new { Error = "Device has an active, paused, or ending session." });
+                return Results.Conflict(new { Error = "Device has an active, paused, or ending session.", Code = DeviceCommandErrorCodeNames.ActiveSession });
             }
 
             var now = timeProvider.GetUtcNow();
@@ -1261,7 +1262,7 @@ internal static class DeviceEndpoints
             if (request.OrganizationId != authorization.StaffContext!.OrganizationId ||
                 request.OrganizationId != device.OrganizationId)
             {
-                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization and device." });
+                return Results.BadRequest(new { Error = "OrganizationId must match the authenticated staff organization and device.", Code = CommonErrorCodeNames.OrganizationMismatch });
             }
 
             var result = await seatAssignmentService.AssignAsync(device, request.SeatId, cancellationToken);

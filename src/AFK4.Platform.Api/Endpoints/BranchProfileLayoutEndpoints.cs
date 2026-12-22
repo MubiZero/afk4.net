@@ -480,7 +480,7 @@ internal static class BranchProfileLayoutEndpoints
 
             if (zone is null)
             {
-                return Results.NotFound(new { Error = "Zone was not found." });
+                return Results.NotFound(new { Error = "Zone was not found.", Code = LayoutErrorCodeNames.ZoneNotFound });
             }
 
             var trimmedName = request.Name.Trim();
@@ -495,7 +495,7 @@ internal static class BranchProfileLayoutEndpoints
 
             if (duplicateName)
             {
-                return Results.Conflict(new { Error = "Zone name already exists." });
+                return Results.Conflict(new { Error = "Zone name already exists.", Code = LayoutErrorCodeNames.ZoneNameTaken });
             }
 
             zone.Name = trimmedName;
@@ -578,7 +578,7 @@ internal static class BranchProfileLayoutEndpoints
 
             if (zone is null)
             {
-                return Results.NotFound(new { Error = "Zone was not found." });
+                return Results.NotFound(new { Error = "Zone was not found.", Code = LayoutErrorCodeNames.ZoneNotFound });
             }
 
             var hasSeats = await dbContext.Seats.AnyAsync(
@@ -590,7 +590,7 @@ internal static class BranchProfileLayoutEndpoints
 
             if (hasSeats)
             {
-                return Results.Conflict(new { Error = "Zone must be empty before deletion." });
+                return Results.Conflict(new { Error = "Zone must be empty before deletion.", Code = LayoutErrorCodeNames.ZoneNotEmpty });
             }
 
             var zoneName = zone.Name;
@@ -671,7 +671,7 @@ internal static class BranchProfileLayoutEndpoints
                 cancellationToken);
             if (!zoneExists)
             {
-                return Results.NotFound(new { Error = "Zone was not found." });
+                return Results.NotFound(new { Error = "Zone was not found.", Code = LayoutErrorCodeNames.ZoneNotFound });
             }
 
             var normalizedName = request.Name.Trim().ToUpperInvariant();
@@ -773,7 +773,7 @@ internal static class BranchProfileLayoutEndpoints
                 cancellationToken);
             if (!zoneExists)
             {
-                return Results.NotFound(new { Error = "Zone was not found." });
+                return Results.NotFound(new { Error = "Zone was not found.", Code = LayoutErrorCodeNames.ZoneNotFound });
             }
 
             var seat = await dbContext.Seats.SingleOrDefaultAsync(
@@ -785,7 +785,7 @@ internal static class BranchProfileLayoutEndpoints
 
             if (seat is null)
             {
-                return Results.NotFound(new { Error = "Seat was not found." });
+                return Results.NotFound(new { Error = "Seat was not found.", Code = LayoutErrorCodeNames.SeatNotFound });
             }
 
             var trimmedName = request.Name.Trim();
@@ -801,7 +801,7 @@ internal static class BranchProfileLayoutEndpoints
 
             if (duplicateName)
             {
-                return Results.Conflict(new { Error = "Seat name already exists in the target zone." });
+                return Results.Conflict(new { Error = "Seat name already exists in the target zone.", Code = LayoutErrorCodeNames.SeatNameTaken });
             }
 
             seat.ZoneId = request.ZoneId;
@@ -874,7 +874,7 @@ internal static class BranchProfileLayoutEndpoints
 
             if (seat is null)
             {
-                return Results.NotFound(new { Error = "Seat was not found." });
+                return Results.NotFound(new { Error = "Seat was not found.", Code = LayoutErrorCodeNames.SeatNotFound });
             }
 
             var hasActiveAssignment = await dbContext.DeviceSeatAssignments.Active().AnyAsync(
@@ -886,7 +886,7 @@ internal static class BranchProfileLayoutEndpoints
 
             if (hasActiveAssignment)
             {
-                return Results.Conflict(new { Error = "Seat has an active device assignment." });
+                return Results.Conflict(new { Error = "Seat has an active device assignment.", Code = LayoutErrorCodeNames.SeatHasDevice });
             }
 
             var hasSessionHistory = await dbContext.Sessions.AnyAsync(
@@ -898,7 +898,7 @@ internal static class BranchProfileLayoutEndpoints
 
             if (hasSessionHistory)
             {
-                return Results.Conflict(new { Error = "Seat has session history and cannot be deleted." });
+                return Results.Conflict(new { Error = "Seat has session history and cannot be deleted.", Code = LayoutErrorCodeNames.SeatHasSessionHistory });
             }
 
             var zoneId = seat.ZoneId;

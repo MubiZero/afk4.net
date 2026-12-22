@@ -553,6 +553,22 @@ export const DeviceCredentialHeaders = {
 } as const;
 export type DeviceCredentialHeader = (typeof DeviceCredentialHeaders)[keyof typeof DeviceCredentialHeaders];
 
+/**
+ * Почему сервер не принял решение по устройству в очереди на подключение. Без кода Панель
+ * показывала английскую фразу сервера или общее «данные не приняты».
+ *
+ * Словарь: Devices/DeviceEnrollmentErrorCodeNames.cs
+ */
+export const DeviceEnrollmentErrorCodeNames = {
+  /** Устройство уже отклонили или удалили: одобрить его нельзя, только подключить заново. */
+  NotApprovable: 'device_not_approvable',
+  /** Устройство уже одобрено: отклонять поздно, его можно только удалить. */
+  AlreadyApproved: 'device_already_approved',
+  /** Устройство уже удалено. */
+  AlreadyRemoved: 'device_already_removed',
+} as const;
+export type DeviceEnrollmentErrorCodeName = (typeof DeviceEnrollmentErrorCodeNames)[keyof typeof DeviceEnrollmentErrorCodeNames];
+
 /** Словарь: Install/DeviceEnrollmentStateNames.cs */
 export const DeviceEnrollmentStateNames = {
   Approved: 'approved',
@@ -877,6 +893,31 @@ export const InvoiceStatusNames = {
   Overdue: 'overdue',
 } as const;
 export type InvoiceStatusName = (typeof InvoiceStatusNames)[keyof typeof InvoiceStatusNames];
+
+/**
+ * Почему сервер не принял правку схемы залов и мест. Раньше отказ ехал английской фразой
+ * («Zone must be empty before deletion.»), и владелец не понимал, что делать дальше: Панель
+ * показывала одно «данные не приняты». По коду она называет причину и следующий шаг.
+ *
+ * Словарь: Layout/LayoutErrorCodeNames.cs
+ */
+export const LayoutErrorCodeNames = {
+  /** Зала нет: его удалили в другом окне или он из другого филиала. */
+  ZoneNotFound: 'zone_not_found',
+  /** В филиале уже есть зал с таким названием. */
+  ZoneNameTaken: 'zone_name_taken',
+  /** В зале есть места: удалять можно только пустой зал. */
+  ZoneNotEmpty: 'zone_not_empty',
+  /** Места нет: его удалили в другом окне или оно из другого филиала. */
+  SeatNotFound: 'seat_not_found',
+  /** В зале уже есть место с таким названием. */
+  SeatNameTaken: 'seat_name_taken',
+  /** К месту привязано устройство: сначала его надо отвязать. */
+  SeatHasDevice: 'seat_has_device',
+  /** На месте уже были сессии: удалить его нельзя, история нужна отчётам. */
+  SeatHasSessionHistory: 'seat_has_session_history',
+} as const;
+export type LayoutErrorCodeName = (typeof LayoutErrorCodeNames)[keyof typeof LayoutErrorCodeNames];
 
 /** Словарь: Billing/LedgerAccountTypeNames.cs */
 export const LedgerAccountTypeNames = {
@@ -2781,6 +2822,24 @@ export const StaffInviteStatusNames = {
   Exhausted: 'exhausted',
 } as const;
 export type StaffInviteStatusName = (typeof StaffInviteStatusNames)[keyof typeof StaffInviteStatusNames];
+
+/**
+ * Почему сервер не дал изменить сотрудника: роли, филиалы, отключение. Отказы по правилу, а не
+ * по сбою, поэтому Панель называет причину и того, кто может сделать это вместо человека.
+ *
+ * Словарь: Identity/StaffManagementErrorCodeNames.cs
+ */
+export const StaffManagementErrorCodeNames = {
+  /** Себя из филиала не убирают: так легко остаться без доступа. */
+  RemoveSelf: 'staff_remove_self',
+  /** Владельца клуба из филиала не убирают. */
+  RemoveOwner: 'staff_remove_owner',
+  /** Владельца и управляющего филиалом меняет только владелец клуба. */
+  TargetOutranks: 'staff_target_outranks',
+  /** Свою учётную запись не отключают: выйти из неё обратно будет нельзя. */
+  DeactivateSelf: 'staff_deactivate_self',
+} as const;
+export type StaffManagementErrorCodeName = (typeof StaffManagementErrorCodeNames)[keyof typeof StaffManagementErrorCodeNames];
 
 /**
  * Второй шаг входа по номеру. Код первого входа нужен, потому что номер — не секрет: без него

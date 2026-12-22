@@ -9,7 +9,9 @@ const MEDIA_ERROR_KEY: Record<string, MessageKey> = {
   [PlatformMediaErrorCodeNames.SteamCoverNotFound]: 'platform.games.cover.error.steamNotFound',
   [PlatformMediaErrorCodeNames.StorageNotConfigured]: 'platform.media.error.storageOff',
   [PlatformMediaErrorCodeNames.TooLarge]: 'platform.media.error.tooLarge',
-  [PlatformMediaErrorCodeNames.NotAnImage]: 'platform.media.error.notImage'
+  [PlatformMediaErrorCodeNames.NotAnImage]: 'platform.media.error.notImage',
+  [PlatformMediaErrorCodeNames.SteamAppIdInvalid]: 'platform.games.cover.error.steamAppIdInvalid',
+  [PlatformMediaErrorCodeNames.FileRequired]: 'platform.media.error.fileRequired'
 };
 
 /** Почему картинку не подтянули или не загрузили — фразой, с которой ясно, что делать дальше. */

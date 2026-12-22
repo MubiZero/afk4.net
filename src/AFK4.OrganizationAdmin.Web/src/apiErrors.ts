@@ -4,8 +4,11 @@ import {
   CommonErrorCodeNames,
   ConsoleSeatErrorCodeNames,
   DeviceCommandErrorCodeNames,
+  DeviceEnrollmentErrorCodeNames,
   GameLibraryErrorCodeNames,
   InventoryErrorCodeNames,
+  LayoutErrorCodeNames,
+  OrganizationSuspendedErrorNames,
   PackageErrorCodeNames,
   PlanLimitNames,
   PlayerCardErrorCodeNames,
@@ -14,6 +17,10 @@ import {
   ReservationErrorCodeNames,
   SessionErrorCodeNames,
   ShiftErrorCodeNames,
+  ShopOrderErrorCodeNames,
+  StaffInviteErrorCodeNames,
+  StaffManagementErrorCodeNames,
+  StaffTelegramErrorCodeNames,
   TariffErrorCodeNames,
   TipErrorCodeNames
 } from '@afk4/contracts';
@@ -161,7 +168,44 @@ const codeMessageKeys = {
   [ReservationErrorCodeNames.RejectReasonUnsupported]: 'op.error.code.reservationRejectReasonUnsupported',
   [ReservationErrorCodeNames.NoShowNotAllowed]: 'op.error.code.reservationNoShowNotAllowed',
   // Соседняя смена подтвердила бронь на то же место и время быстрее, чем этот экран.
-  [ReservationErrorCodeNames.SeatBooked]: 'op.error.code.reservationSeatBooked'
+  [ReservationErrorCodeNames.SeatBooked]: 'op.error.code.reservationSeatBooked',
+  // Схема залов: владелец правит её редко и без опыта, поэтому отказ называет следующий шаг
+  // («сначала перенесите ПК»), а не только запрет. Раньше здесь была английская фраза сервера.
+  [LayoutErrorCodeNames.ZoneNotFound]: 'op.error.code.layoutZoneNotFound',
+  [LayoutErrorCodeNames.ZoneNameTaken]: 'op.error.code.layoutZoneNameTaken',
+  [LayoutErrorCodeNames.ZoneNotEmpty]: 'op.error.code.layoutZoneNotEmpty',
+  [LayoutErrorCodeNames.SeatNotFound]: 'op.error.code.layoutSeatNotFound',
+  [LayoutErrorCodeNames.SeatNameTaken]: 'op.error.code.layoutSeatNameTaken',
+  [LayoutErrorCodeNames.SeatHasDevice]: 'op.error.code.layoutSeatHasDevice',
+  [LayoutErrorCodeNames.SeatHasSessionHistory]: 'op.error.code.layoutSeatHasSessionHistory',
+  // Очередь новых ПК: решение уже приняли в другом окне или устройство давно удалено.
+  [DeviceEnrollmentErrorCodeNames.NotApprovable]: 'op.error.code.deviceNotApprovable',
+  [DeviceEnrollmentErrorCodeNames.AlreadyApproved]: 'op.error.code.deviceAlreadyApproved',
+  [DeviceEnrollmentErrorCodeNames.AlreadyRemoved]: 'op.error.code.deviceAlreadyRemoved',
+  [DeviceCommandErrorCodeNames.UnknownType]: 'op.error.code.unknownCommandType',
+  // Сотрудники: отказы по правилу. Текст говорит, кто может сделать это вместо человека.
+  [StaffManagementErrorCodeNames.RemoveSelf]: 'op.error.code.staffRemoveSelf',
+  [StaffManagementErrorCodeNames.RemoveOwner]: 'op.error.code.staffRemoveOwner',
+  [StaffManagementErrorCodeNames.TargetOutranks]: 'op.error.code.staffTargetOutranks',
+  [StaffManagementErrorCodeNames.DeactivateSelf]: 'op.error.code.staffDeactivateSelf',
+  [StaffInviteErrorCodeNames.UserNameTaken]: 'op.error.code.staffUserNameTaken',
+  [StaffInviteErrorCodeNames.PhoneTaken]: 'op.error.code.staffPhoneTaken',
+  [StaffInviteErrorCodeNames.InvalidPhone]: 'op.error.code.invalidPhone',
+  [StaffTelegramErrorCodeNames.NotConfigured]: 'op.error.code.telegramNotConfigured',
+  [StaffTelegramErrorCodeNames.Unreachable]: 'op.error.code.telegramUnreachable',
+  // Касса и заказы бара: эти коды доезжали до экрана заказов без текста.
+  [PosErrorCodeNames.InsufficientStock]: 'op.error.code.outOfStock',
+  [PosErrorCodeNames.SaleNotFound]: 'op.error.code.posSaleNotFound',
+  [PosErrorCodeNames.SettlementFailed]: 'op.error.code.settlementFailed',
+  [PosErrorCodeNames.SaleSnapshotInvalid]: 'op.error.code.settlementFailed',
+  [PosErrorCodeNames.PaymentSnapshotInvalid]: 'op.error.code.settlementFailed',
+  [InventoryErrorCodeNames.CurrencyMismatch]: 'op.error.code.inventoryCurrencyMismatch',
+  [ShopOrderErrorCodeNames.InvalidTransition]: 'op.error.code.shopOrderInvalidTransition',
+  // Место заняли, пока стойка смотрела на карту: «данные изменились» не говорило, что делать.
+  [SessionErrorCodeNames.SeatOccupied]: 'op.error.code.seatOccupied',
+  // Клуб приостановлен посреди работы: без кода это читалось как «нет прав», и человек шёл к
+  // управляющему, а не проверял подписку.
+  [OrganizationSuspendedErrorNames.Error]: 'op.error.code.organizationSuspended'
 } as const satisfies Record<string, MessageKey>;
 
 /**
@@ -235,8 +279,10 @@ export function retryCanHelp(error: unknown): boolean {
 }
 
 // 401 — истёкший вход, а не нехватка прав: к управляющему с ним идти незачем.
+// Приостановленный клуб тоже отвечает 403, но управляющий тут не поможет: дело в подписке.
 function isAccessRefusal(error: unknown): boolean {
-  return error instanceof PermissionRefusal || (error instanceof PlatformApiError && error.status === 403);
+  if (error instanceof PermissionRefusal) return true;
+  return error instanceof PlatformApiError && error.status === 403 && readKnownErrorCode(error) !== OrganizationSuspendedErrorNames.Error;
 }
 
 /** Сервер не ответил по существу: связи нет или он сам лёг. Ответ 4xx сюда не относится. */

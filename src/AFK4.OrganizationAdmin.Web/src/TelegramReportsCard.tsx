@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { useI18n } from '@afk4/i18n';
 import { useLoadable, usePolling } from '@afk4/ui/react';
 import type { StaffTelegramLinkDto, } from '@afk4/contracts';
+import { knownErrorMessage } from './apiErrors';
 import { authenticatedPlatformApi, formatDateTime } from './operatorHelpers';
 import { createOperatorApiClients } from './operatorApiClients';
 import { DeferredSkeleton, SkeletonLine } from './LoadingSkeleton';
@@ -58,8 +59,9 @@ export function TelegramReportsCard({ backend }: { backend: PhoneVerificationBac
     setError(null);
     try {
       setLink(await api.createTelegramLink());
-    } catch {
-      setError(t('account.telegram.err.generic'));
+    } catch (cause) {
+      // «Бот не настроен» и «Telegram не отвечает» лечатся по-разному: первое не пройдёт повтором.
+      setError(knownErrorMessage(cause, t) ?? t('account.telegram.err.generic'));
     } finally {
       setBusy(false);
     }

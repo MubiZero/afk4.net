@@ -24,6 +24,16 @@ internal static class PlatformRegistrationEndpoints
                 PhoneVerificationStartStatus.Sent => Results.Ok(
                     new RegistrationStartedResponse(result.ExpiresInSeconds, result.ResendAfterSeconds)),
                 PhoneVerificationStartStatus.InvalidPhone => Results.BadRequest(new { error = PhoneVerificationErrorCodeNames.InvalidPhone }),
+                // Служба сейчас прячет эти три исхода под «отправлено» (иначе по ответу считали бы,
+                // чей номер у нас есть). Если она однажды начнёт их называть, отказ уйдёт с кодом
+                // и честным статусом, как у входа сотрудника, а не голым 500 «сервер упал».
+                PhoneVerificationStartStatus.CooldownActive => Results.Json(
+                    new { error = PhoneVerificationErrorCodeNames.CooldownActive, resendAfterSeconds = result.ResendAfterSeconds },
+                    statusCode: StatusCodes.Status429TooManyRequests),
+                PhoneVerificationStartStatus.RateLimited => Results.Json(
+                    new { error = PhoneVerificationErrorCodeNames.RateLimited }, statusCode: StatusCodes.Status429TooManyRequests),
+                PhoneVerificationStartStatus.SmsFailed => Results.Json(
+                    new { error = PhoneVerificationErrorCodeNames.SmsUnavailable }, statusCode: StatusCodes.Status502BadGateway),
                 _ => Results.StatusCode(StatusCodes.Status500InternalServerError),
             };
         }).RequireRateLimiting("register-public");

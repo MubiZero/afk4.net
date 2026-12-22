@@ -78,7 +78,8 @@ const ERROR_CODE_KEY: Record<string, MessageKey> = {
   [PlatformAdminDirectoryErrorCodeNames.SelfDemotion]: 'platform.settings.error.selfAction',
   [PlatformAdminDirectoryErrorCodeNames.Conflict]: 'platform.settings.error.conflict',
   [PlatformAdminDirectoryErrorCodeNames.UnknownRole]: 'platform.settings.error.unknownRole',
-  [PlatformAdminDirectoryErrorCodeNames.NotFound]: 'platform.settings.error.notFound'
+  [PlatformAdminDirectoryErrorCodeNames.NotFound]: 'platform.settings.error.notFound',
+  [PlatformAdminDirectoryErrorCodeNames.InvalidInvitationLifetime]: 'platform.settings.error.invitationLifetime'
 };
 
 export function describeAdminActionError(cause: unknown, t: Translate): string {
