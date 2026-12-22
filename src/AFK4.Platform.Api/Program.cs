@@ -219,6 +219,8 @@ builder.Services.AddHostedService<PlatformRoleSeedHostedService>();
 builder.Services.AddHostedService<PlatformAdminBootstrapHostedService>();
 builder.Services.Configure<PlatformOrganizationOptions>(
     builder.Configuration.GetSection(PlatformOrganizationOptions.ConfigurationSection));
+builder.Services.Configure<PublicClubDirectoryOptions>(
+    builder.Configuration.GetSection(PublicClubDirectoryOptions.ConfigurationSection));
 builder.Services.Configure<OrganizationAdminCompatibilityOptions>(
     builder.Configuration.GetSection(OrganizationAdminCompatibilityOptions.SectionName));
 builder.Services.AddSingleton<RandomOrganizationOwnerInviteCodeGenerator>();

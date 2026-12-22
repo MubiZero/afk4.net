@@ -12,6 +12,14 @@ namespace AFK4.Platform.Api.Players;
 
 public sealed class PublicClubDirectoryOptions
 {
+    public const string ConfigurationSection = "PublicClubDirectory";
+
+    /// <summary>
+    /// Служебные клубы: работают как обычные, но в общий список и поиск не попадают. По точному адресу
+    /// открываются. Приостановить их нельзя: на одном из них Package Smoke проверяет Панель.
+    /// </summary>
+    public Guid[] HiddenOrganizationIds { get; set; } = [];
+
     /// <summary>
     /// Сколько держать общий список клубов (без поиска). Его открывает каждый игрок, выбирающий клуб,
     /// и все они получают одно и то же — считать заново для каждого незачем. Цена — «свободных мест»
@@ -57,7 +65,7 @@ public static class PublicClubDirectory
         // случайных запросов. Горячий путь — общий список, его и держим. Адрес клуба — тот же поиск.
         if (!string.IsNullOrEmpty(trimmed) || !string.IsNullOrEmpty(exactSlug) || options.ListCacheDuration <= TimeSpan.Zero)
         {
-            return await BuildAsync(dbContext, trimmed, exactSlug, now, cancellationToken);
+            return await BuildAsync(dbContext, options.HiddenOrganizationIds, trimmed, exactSlug, now, cancellationToken);
         }
 
         if (cache.TryGetValue(ListCacheKey, out IReadOnlyList<OrganizationDirectoryEntryDto>? cached) && cached is not null)
@@ -65,13 +73,14 @@ public static class PublicClubDirectory
             return cached;
         }
 
-        var built = await BuildAsync(dbContext, null, null, now, cancellationToken);
+        var built = await BuildAsync(dbContext, options.HiddenOrganizationIds, null, null, now, cancellationToken);
         cache.Set(ListCacheKey, built, options.ListCacheDuration);
         return built;
     }
 
     private static async Task<IReadOnlyList<OrganizationDirectoryEntryDto>> BuildAsync(
         PlatformDbContext dbContext,
+        Guid[] hiddenOrganizationIds,
         string? query,
         string? slug,
         DateTimeOffset now,
@@ -84,6 +93,10 @@ public static class PublicClubDirectory
         if (!string.IsNullOrEmpty(slug))
         {
             organizations = organizations.Where(o => o.Slug == slug);
+        }
+        else if (hiddenOrganizationIds.Length > 0)
+        {
+            organizations = organizations.Where(o => !hiddenOrganizationIds.Contains(o.OrganizationId));
         }
 
         if (!string.IsNullOrEmpty(query))
