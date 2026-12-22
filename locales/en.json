@@ -4882,6 +4882,7 @@
   "setup.wizard.phoneLogin.field.credentials": "Login or email",
   "setup.wizard.phoneLogin.hint.pin": "{min} digits",
   "setup.wizard.phoneLogin.subtitle": "Sign in to set up this PC for the club",
+  "setup.wizard.phoneLogin.privacy": "The software sends data only to the AFK4.NET server your club works with. Details: afk4.net/en/privacy",
   "setup.wizard.phoneLogin.title": "Sign in",
   "setup.wizard.role.aria": "What this PC is for",
   "setup.wizard.role.gamingPc.body": "Games and apps for club guests.",

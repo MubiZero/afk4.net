@@ -327,8 +327,13 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
           INPUT_CHANNEL: ${{ inputs.channel }}
           INPUT_PLATFORM_BASE_URL: ${{ inputs.platform_base_url }}
+          INPUT_SIGN_PACKAGES: ${{ inputs.sign_packages }}
+          INPUT_SIGNING_PROVIDER: ${{ inputs.signing_provider }}
         run: |
-          powershell -ExecutionPolicy Bypass -File scripts/build-client-packages.ps1 -Version $env:INPUT_VERSION -Channel $env:INPUT_CHANNEL -PlatformBaseUrl "$env:INPUT_PLATFORM_BASE_URL"
+          # С SignPath MSI собираются после подписи программ (этап Packages ниже): в пакеты и в манифест
+          # дельты должны попасть уже подписанные exe и dll.
+          $stage = if ($env:INPUT_SIGN_PACKAGES -eq 'true' -and $env:INPUT_SIGNING_PROVIDER -eq 'signpath') { 'Programs' } else { 'All' }
+          powershell -ExecutionPolicy Bypass -File scripts/build-client-packages.ps1 -Version $env:INPUT_VERSION -Channel $env:INPUT_CHANNEL -PlatformBaseUrl "$env:INPUT_PLATFORM_BASE_URL" -Stage $stage
 
       - name: Prepare Authenticode certificate
         if: ${{ inputs.sign_packages && inputs.signing_provider == 'authenticode-pfx' }}
@@ -364,29 +369,130 @@ jobs:
             exit $signExitCode
           }
 
-      - name: Sign client packages (SignPath)
+      # SignPath Foundation принимает только сборки GitHub Actions на раннерах GitHub (проверка
+      # происхождения), поэтому подпись идёт через их action, а не через API-токен из скрипта.
+      # Три запроса, каждый подтверждает владелец в SignPath: свои программы, движок бандла, бандл.
+      # Чужие файлы (Miniblink, рантайм) не подписываются. Конфигурации: .signpath/artifact-configurations/.
+      - name: Upload unsigned programs for SignPath
+        id: signpath-programs-upload
+        if: ${{ inputs.sign_packages && inputs.signing_provider == 'signpath' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: afk4-unsigned-programs-${{ inputs.version }}-${{ inputs.channel }}
+          path: |
+            artifacts/client-packages/publish/**/AFK4*.exe
+            artifacts/client-packages/publish/**/AFK4*.dll
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Sign programs (SignPath)
+        if: ${{ inputs.sign_packages && inputs.signing_provider == 'signpath' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.AFK4_SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.AFK4_SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.AFK4_SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.AFK4_SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: programs
+          github-artifact-id: ${{ steps.signpath-programs-upload.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: artifacts/signpath/programs
+
+      - name: Package signed programs
         if: ${{ inputs.sign_packages && inputs.signing_provider == 'signpath' }}
         shell: pwsh
         env:
-          AFK4_SIGNPATH_API_TOKEN: ${{ secrets.AFK4_SIGNPATH_API_TOKEN }}
-          AFK4_SIGNPATH_ORGANIZATION_ID: ${{ vars.AFK4_SIGNPATH_ORGANIZATION_ID }}
-          AFK4_SIGNPATH_PROJECT_SLUG: ${{ vars.AFK4_SIGNPATH_PROJECT_SLUG }}
-          AFK4_SIGNPATH_SIGNING_POLICY_SLUG: ${{ vars.AFK4_SIGNPATH_SIGNING_POLICY_SLUG }}
-          AFK4_SIGNPATH_ARTIFACT_CONFIGURATION_SLUG: ${{ vars.AFK4_SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_CHANNEL: ${{ inputs.channel }}
+          INPUT_PLATFORM_BASE_URL: ${{ inputs.platform_base_url }}
         run: |
-          $arguments = @(
-            '-PackageDirectory', 'artifacts/client-packages',
-            '-UseSignPath',
-            '-SignPathOrganizationId', $env:AFK4_SIGNPATH_ORGANIZATION_ID,
-            '-SignPathProjectSlug', $env:AFK4_SIGNPATH_PROJECT_SLUG,
-            '-SignPathSigningPolicySlug', $env:AFK4_SIGNPATH_SIGNING_POLICY_SLUG,
-            '-SignPathApiTokenEnvVar', 'AFK4_SIGNPATH_API_TOKEN')
-
-          if (-not [string]::IsNullOrWhiteSpace($env:AFK4_SIGNPATH_ARTIFACT_CONFIGURATION_SLUG)) {
-            $arguments += @('-SignPathArtifactConfigurationSlug', $env:AFK4_SIGNPATH_ARTIFACT_CONFIGURATION_SLUG)
+          $signedRoot = (Resolve-Path -LiteralPath artifacts/signpath/programs).Path
+          $publishRoot = (Resolve-Path -LiteralPath artifacts/client-packages/publish).Path
+          $signed = @(Get-ChildItem -LiteralPath $signedRoot -Recurse -File)
+          if ($signed.Count -eq 0) { throw 'SignPath returned no programs.' }
+          foreach ($file in $signed) {
+            if ((Get-AuthenticodeSignature -LiteralPath $file.FullName).Status -ne 'Valid') { throw "$($file.Name) is not validly signed." }
+            $target = Join-Path $publishRoot $file.FullName.Substring($signedRoot.Length).TrimStart('\', '/')
+            if (-not (Test-Path -LiteralPath $target)) { throw "SignPath returned $target, which the build did not publish." }
+            Copy-Item -LiteralPath $file.FullName -Destination $target -Force
           }
+          powershell -ExecutionPolicy Bypass -File scripts/build-client-packages.ps1 -Version $env:INPUT_VERSION -Channel $env:INPUT_CHANNEL -PlatformBaseUrl "$env:INPUT_PLATFORM_BASE_URL" -Stage Packages
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          powershell -ExecutionPolicy Bypass -File scripts/sign-client-packages.ps1 @arguments
+          # Движок Burn извлекается в кеш и запускается с правами администратора: без своей подписи UAC
+          # показал бы «неизвестный издатель». Порядок WiX: detach, подписать движок, reattach, подписать бандл.
+          $bundle = (Get-ChildItem -LiteralPath artifacts/client-packages -Filter 'afk4-client-*.exe' -File | Select-Object -First 1).FullName
+          New-Item -ItemType Directory -Force -Path artifacts/signpath/engine-unsigned | Out-Null
+          dotnet wix burn detach $bundle -engine artifacts/signpath/engine-unsigned/engine.exe -acceptEula wix7
+          if ($LASTEXITCODE -ne 0) { throw "wix burn detach failed with exit code $LASTEXITCODE." }
+
+      - name: Upload bundle engine for SignPath
+        id: signpath-engine-upload
+        if: ${{ inputs.sign_packages && inputs.signing_provider == 'signpath' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: afk4-unsigned-engine-${{ inputs.version }}-${{ inputs.channel }}
+          path: artifacts/signpath/engine-unsigned/engine.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Sign bundle engine (SignPath)
+        if: ${{ inputs.sign_packages && inputs.signing_provider == 'signpath' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.AFK4_SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.AFK4_SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.AFK4_SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.AFK4_SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: bundle-engine
+          github-artifact-id: ${{ steps.signpath-engine-upload.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: artifacts/signpath/engine
+
+      - name: Reattach signed engine
+        if: ${{ inputs.sign_packages && inputs.signing_provider == 'signpath' }}
+        shell: pwsh
+        run: |
+          $bundle = (Get-ChildItem -LiteralPath artifacts/client-packages -Filter 'afk4-client-*.exe' -File | Select-Object -First 1).FullName
+          $engine = 'artifacts/signpath/engine/engine.exe'
+          if ((Get-AuthenticodeSignature -LiteralPath $engine).Status -ne 'Valid') { throw 'The bundle engine came back without a valid signature.' }
+          New-Item -ItemType Directory -Force -Path artifacts/signpath/bundle-unsigned | Out-Null
+          $reattached = Join-Path 'artifacts/signpath/bundle-unsigned' (Split-Path -Leaf $bundle)
+          dotnet wix burn reattach $bundle -engine $engine -o $reattached -acceptEula wix7
+          if ($LASTEXITCODE -ne 0) { throw "wix burn reattach failed with exit code $LASTEXITCODE." }
+
+      - name: Upload bundle for SignPath
+        id: signpath-bundle-upload
+        if: ${{ inputs.sign_packages && inputs.signing_provider == 'signpath' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: afk4-unsigned-bundle-${{ inputs.version }}-${{ inputs.channel }}
+          path: artifacts/signpath/bundle-unsigned/afk4-client-*.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Sign bundle (SignPath)
+        if: ${{ inputs.sign_packages && inputs.signing_provider == 'signpath' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.AFK4_SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.AFK4_SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.AFK4_SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.AFK4_SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: bundle
+          github-artifact-id: ${{ steps.signpath-bundle-upload.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: artifacts/signpath/bundle
+
+      - name: Use the signed bundle
+        if: ${{ inputs.sign_packages && inputs.signing_provider == 'signpath' }}
+        shell: pwsh
+        run: |
+          $signed = Get-ChildItem -LiteralPath artifacts/signpath/bundle -Filter 'afk4-client-*.exe' -File | Select-Object -First 1
+          if ($null -eq $signed -or (Get-AuthenticodeSignature -LiteralPath $signed.FullName).Status -ne 'Valid') {
+            throw 'The bundle came back without a valid signature.'
+          }
+          Copy-Item -LiteralPath $signed.FullName -Destination artifacts/client-packages -Force
 
       - name: Publish update metadata
         if: ${{ inputs.publish_update_metadata }}

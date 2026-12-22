@@ -4883,6 +4883,7 @@ export const tg = {
   "setup.wizard.phoneLogin.field.credentials": "Логин ё email",
   "setup.wizard.phoneLogin.hint.pin": "{min} рақам",
   "setup.wizard.phoneLogin.subtitle": "Ворид шавед, то ин ПК-ро барои клуб танзим кунед",
+  "setup.wizard.phoneLogin.privacy": "Барнома маълумотро танҳо ба сервери AFK4.NET мефиристад, ки клуби шумо бо он кор мекунад. Муфассал: afk4.net/tg/privacy",
   "setup.wizard.phoneLogin.title": "Ворид шудан",
   "setup.wizard.role.aria": "Ин ПК барои чист",
   "setup.wizard.role.gamingPc.body": "Бозиҳо ва барномаҳо барои меҳмонони клуб.",
