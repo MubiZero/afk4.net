@@ -177,7 +177,7 @@ describe('TariffsTab', () => {
     fireEvent.change(from, { target: { value: '08:00' } });
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 
-    await waitFor(() => expect(onFeedback).toHaveBeenCalledWith(expect.objectContaining({ state: 'failed' })));
+    expect(await screen.findByText('Укажите оба конца окна, и пусть они различаются')).toBeInTheDocument();
     expect(updateTariff).not.toHaveBeenCalled();
   });
 

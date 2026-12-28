@@ -42,6 +42,9 @@ import { DcTopUpDialog } from './players/DcTopUpDialog';
 
 type PlayerActionId = 'topUp' | 'writeOffDebt' | 'booking' | 'newCard' | 'correction' | 'refund' | 'updateProfile' | 'toggleActive';
 const NO_PACKAGES: PlayerPackageDto[] = [];
+// Пополнение от этой суммы (1000 с.) переспрашивается: лишний ноль при наличных ломает и баланс
+// клиента, и кассу, а вернуть крупное можно только через согласование.
+const LARGE_TOP_UP_MINOR_UNITS = 100_000;
 
 export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
   currencyCode: string;
@@ -81,6 +84,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
   // причины не выдумываем, отказ всё равно скажет сервер.
   const [walletSummary, setWalletSummary] = useState<WalletSummaryDto | null>(null);
   const [walletTopUpAmount, setWalletTopUpAmount] = useState('');
+  const [largeTopUpMinorUnits, setLargeTopUpMinorUnits] = useState<number | null>(null);
   const [walletTopUpReason] = useState('');
   const [debtPaymentAmount, setDebtPaymentAmount] = useState('');
   const [debtPaymentReason, setDebtPaymentReason] = useState('');
@@ -537,7 +541,19 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
     }
   };
 
-  const runClientAction = async (id: PlayerActionId, label: string, options?: { topUpMinorUnits?: number; refundMinorUnits?: number }) => {
+  // Успех называется готовой фразой, а не «<кнопка>: подтверждено».
+  const doneMessage = (id: PlayerActionId): string => ({
+    topUp: t('op.players.done.topUp'),
+    writeOffDebt: t('op.players.done.debtPaid'),
+    newCard: t('op.players.done.created'),
+    booking: t('op.players.done.booked'),
+    correction: t('op.players.done.corrected'),
+    refund: t('op.players.done.refunded'),
+    updateProfile: t('op.players.done.saved'),
+    toggleActive: isSelectedInactive ? t('op.players.done.reactivated') : t('op.players.done.deactivated')
+  })[id];
+
+  const runClientAction = async (id: PlayerActionId, label: string, options?: { topUpMinorUnits?: number; refundMinorUnits?: number }): Promise<boolean> => {
     setFeedback({ label, state: 'pending' });
     try {
       const nextBackend = requireBackend(backend, t);
@@ -555,7 +571,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
         // берёт введённую в поле сумму как раньше.
         const topUpMinorUnits = options?.topUpMinorUnits ?? parseMoneyInputMinorUnits(walletTopUpAmount);
         if (topUpMinorUnits === null) {
-          throw new Error(t('op.players.error.topUpInvalid'));
+          throw new Error(t('op.form.money'));
         }
         // §7.5: поле причины пустое с плейсхолдером — пустой ввод сабмитится тем же
         // дефолтом, что и раньше был значением поля (единая аудиторская строка).
@@ -581,7 +597,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
 
         const debtPaymentMinorUnits = parseMoneyInputMinorUnits(debtPaymentAmount);
         if (debtPaymentMinorUnits === null || debtPaymentMinorUnits > debt) {
-          throw new Error(t('op.players.error.debtInvalid'));
+          throw new Error(t('op.players.error.debtAmount'));
         }
         // §7.5: та же сабмит-время подстановка дефолта для пустого поля причины.
         const reason = resolveReasonInput(debtPaymentReason, t('op.players.actions.writeOffDebtDefault'));
@@ -654,6 +670,9 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
 
         requireSelectedBackendClient();
         openBookingModal();
+        // Открылся диалог, а не случилось действие: сообщать пока не о чем.
+        setFeedback(emptyFeedback);
+        return true;
       } else if (id === 'correction') {
         if (!hasPermission(nextBackend.session, permissionNames.manualCorrection)) {
           throw new Error(t('op.players.error.noPermCorrection'));
@@ -697,7 +716,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
             return null;
           }
         });
-        if (wallet === null) return;
+        if (wallet === null) return false;
         setWalletSummary(wallet);
         bumpLedger();
         setCorrectionOpen(false);
@@ -748,7 +767,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
             return false;
           }
         });
-        if (!refunded) return;
+        if (!refunded) return false;
         const wallet = await apiClients.players.getWalletSummary(backendClient.playerAccountId);
         setWalletSummary(wallet);
         bumpLedger();
@@ -800,10 +819,21 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
         throw new Error(t('op.players.error.actionNotConnected'));
       }
 
-      setFeedback({ label, state: 'confirmed' });
+      setFeedback({ label, state: 'confirmed', done: doneMessage(id) });
+      return true;
     } catch (error) {
       setFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
+      return false;
     }
+  };
+
+  const topUp = () => {
+    const minorUnits = parseMoneyInputMinorUnits(walletTopUpAmount);
+    if (minorUnits !== null && minorUnits >= LARGE_TOP_UP_MINOR_UNITS) {
+      setLargeTopUpMinorUnits(minorUnits);
+      return;
+    }
+    void runClientAction('topUp', t('op.players.actions.topUpBtn'));
   };
 
   // Скелетон — только на холодном входе (данных ещё нет). Тёплый возврат/поиск держит текущий список,
@@ -859,7 +889,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
         note: t('op.players.note.createdFromCard')
       });
       setBookingDraft(null);
-      setFeedback({ label, state: 'confirmed' });
+      setFeedback({ label, state: 'confirmed', done: t('op.players.done.booked') });
       // Обновляем кросс-контекст профиля, чтобы новая бронь сразу появилась полосой «ближайшая бронь».
       bumpLedger();
     } catch (error) {
@@ -870,8 +900,8 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
   };
 
   const submitNewClient = async () => {
-    await runClientAction('newCard', t('op.pos.cart.newCardLabel'));
-    setNewClientOpen(false);
+    // Окно закрывается только по успеху: после отказа набранное остаётся на месте.
+    if (await runClientAction('newCard', t('op.pos.cart.newCardLabel'))) setNewClientOpen(false);
   };
 
   const loadMoreLedger = async () => {
@@ -979,7 +1009,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
             canTopUp={canTopUpWallet}
             topUpBlockedReason={shiftOpen === false ? t('op.players.actions.topUpNeedsShift') : null}
             onChangeTopUpAmount={setWalletTopUpAmount}
-            onTopUp={() => runClientAction('topUp', t('op.players.actions.topUpBtn'))}
+            onTopUp={topUp}
             onOpenDcTopUp={() => setDcTopUpOpen(true)}
             canPayDebt={canPayDebt}
             onOpenPayDebt={() => setPayDebtOpen(true)}
@@ -1025,7 +1055,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
           onClose={() => setSessionModalOpen(false)}
           onStarted={(seatName) => {
             setSessionModalOpen(false);
-            setFeedback({ label: t('op.players.session.start'), state: 'confirmed', detail: seatName });
+            setFeedback({ label: t('op.players.session.start'), state: 'confirmed', done: `${t('op.booking.done.started')}: ${seatName}` });
             bumpLedger();
           }}
         />
@@ -1038,7 +1068,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
           onClose={() => setPackageModalOpen(false)}
           onPurchased={() => {
             setPackageModalOpen(false);
-            setFeedback({ label: t('op.players.packages.sellBtn'), state: 'confirmed' });
+            setFeedback({ label: t('op.players.packages.sellBtn'), state: 'confirmed', done: t('op.players.done.packageSold') });
             bumpLedger();
           }}
         />
@@ -1093,8 +1123,26 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
         />
       )}
 
+      {largeTopUpMinorUnits !== null && selectedClient !== null && (
+        <Dialog title={t('op.players.topUpConfirm.title')} onClose={() => setLargeTopUpMinorUnits(null)}>
+          <p>{t('op.players.topUpConfirm.body', { amount: formatMinorUnits(largeTopUpMinorUnits, currencyCode), client: selectedClient.name })}</p>
+          <div className="critical-confirmation-actions">
+            <button type="button" onClick={() => setLargeTopUpMinorUnits(null)}>{t('common.back')}</button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                const minorUnits = largeTopUpMinorUnits;
+                setLargeTopUpMinorUnits(null);
+                void runClientAction('topUp', t('op.players.actions.topUpBtn'), { topUpMinorUnits: minorUnits });
+              }}
+            >{t('op.players.topUpConfirm.confirm', { amount: formatMinorUnits(largeTopUpMinorUnits, currencyCode) })}</Button>
+          </div>
+        </Dialog>
+      )}
+
       {payDebtOpen && (
         <PayDebtModal
+          debtMinorUnits={debt}
           amount={debtPaymentAmount}
           reason={debtPaymentReason}
           onChangeAmount={setDebtPaymentAmount}

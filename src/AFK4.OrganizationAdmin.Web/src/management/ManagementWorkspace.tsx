@@ -65,6 +65,8 @@ export function ManagementWorkspace({
   const navigate = useCallback((target: ManagementDestinationId) => {
     setActive(target);
     setDirty(false);
+    // Отказ прошлого раздела не переезжает в соседний.
+    setSettingsFeedback(emptyFeedback);
   }, []);
 
   const guard = useUnsavedGuard({

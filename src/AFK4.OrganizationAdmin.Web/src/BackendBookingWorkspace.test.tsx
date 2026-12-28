@@ -633,3 +633,36 @@ describe('BackendBookingWorkspace no-show', () => {
     expect(await screen.findByText(/Ничего не удерживали/)).toBeInTheDocument();
   });
 });
+
+// Сервер не ответил: пустая лента читалась бы как «всё свободно», и забронированный ПК отдали бы
+// другому. На месте ленты причина и «Повторить».
+describe('BackendBookingWorkspace без ответа сервера', () => {
+  it('не рисует пустой день и даёт повторить', async () => {
+    const realFetch = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = (async () => { calls += 1; return new Response('', { status: 500 }); }) as unknown as typeof fetch;
+    try {
+      const view = render(
+        <I18nProvider initialLocale="ru">
+          <ToastProvider>
+            <BackendBookingWorkspace
+              floorMap={{ seats: [] } as never}
+              backend={{ config: { platformBaseUrl: 'http://test' }, session: { accessToken: 't', organizationId: 'org', permissions: ['organization.reservations.manage'] }, branchId: 'b1' } as never}
+              currencyCode="TJS"
+              onOpenSeat={() => {}}
+            />
+          </ToastProvider>
+        </I18nProvider>
+      );
+      const retry = await view.findByRole('button', { name: 'Повторить' }, { timeout: 10000 });
+      expect(view.getByText('Брони не загрузились')).toBeTruthy();
+      expect(view.container.querySelector('.booking-layout')).toBeNull();
+      expect(view.queryByRole('button', { name: 'Добавить бронь' })).toBeNull();
+      const before = calls;
+      fireEvent.click(retry);
+      await waitFor(() => expect(calls).toBeGreaterThan(before));
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  }, 20000);
+});

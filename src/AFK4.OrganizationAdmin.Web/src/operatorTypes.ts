@@ -6,7 +6,8 @@ import type { SeatSummary } from './operatorData';
 export type WorkspaceId = 'map' | 'dashboard' | 'booking' | 'cash' | 'players' | 'management' | 'stock' | 'network';
 export type AuthStatus = 'checking' | 'signed-out' | 'signed-in';
 export type FeedbackState = 'idle' | 'pending' | 'confirmed' | 'failed';
-export type Feedback = { label: string; state: FeedbackState; detail?: string };
+// `done` — готовая фраза об успехе («Бронь создана»); без неё успех назван по кнопке действия.
+export type Feedback = { label: string; state: FeedbackState; detail?: string; done?: string };
 export type CriticalConfirmationTone = 'warning' | 'danger';
 export type LoadStatus = 'fixture' | 'loading' | 'backend' | 'failed';
 // Фильтры карты: всё / свободно / сессии / нет связи. Один серый бакет «нет связи» вместо

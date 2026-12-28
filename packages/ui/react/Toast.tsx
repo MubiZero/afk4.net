@@ -49,7 +49,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((options: ToastOptions) => {
     seq.current += 1;
     const id = String(seq.current);
-    setToasts((current) => [...current, {
+    // Та же надпись второй раз не добавляет вторую карточку: без связи их складывалась стопка.
+    setToasts((current) => [...current.filter((toast) => toast.tone !== options.tone || toast.message !== options.message), {
       id,
       tone: options.tone,
       message: options.message,

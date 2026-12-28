@@ -1,4 +1,5 @@
 import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
+import { useFormErrors } from '../../useFormErrors';
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { MediaPurposeNames } from '@afk4/contracts';
@@ -14,6 +15,7 @@ import { retryKeys } from '../../unsettledKeys';
 import { hasPermission, permissionNames } from '../../operatorPermissions';
 import {
   createAuthenticatedOperatorClients,
+  emptyFeedback,
   isGuid,
   requireBackend
 } from '../../operatorHelpers';
@@ -69,6 +71,8 @@ export function GoodsDestination({
 
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const createForm = useFormErrors<'category' | 'name' | 'sku' | 'price'>();
+  const editForm = useFormErrors<'name' | 'sku' | 'price'>();
   const [delistAction, setDelistAction] = useState<DelistAction | null>(null);
   const [categoryName, setCategoryName] = useState('');
   const [categoryMode, setCategoryMode] = useState<'existing' | 'new'>('new');
@@ -145,6 +149,7 @@ export function GoodsDestination({
     setAllowNegativeStock(false);
     setAvailableInShell(false);
     setReorderThreshold('0');
+    createForm.reset();
     setCreateOpen(true);
   };
 
@@ -162,8 +167,14 @@ export function GoodsDestination({
       const trimmedName = name.trim();
       const trimmedSku = sku.trim();
       const priceMinorUnits = parseMoneyInput(price);
-      if ((categoryMode === 'new' ? !trimmedCategoryName : !selectedCategoryId) || !trimmedName || !trimmedSku || priceMinorUnits === null) {
-        throw new Error(t('op.settings.pos.error.fillCreate'));
+      if (!createForm.check({
+        category: (categoryMode === 'new' ? !trimmedCategoryName : !selectedCategoryId) && t('op.form.required'),
+        name: !trimmedName && t('op.form.required'),
+        sku: !trimmedSku && t('op.form.required'),
+        price: priceMinorUnits === null && t('op.form.money')
+      }) || priceMinorUnits === null) {
+        onFeedback?.(emptyFeedback);
+        return;
       }
 
       const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
@@ -223,7 +234,15 @@ export function GoodsDestination({
       const trimmedName = name.trim();
       const trimmedSku = sku.trim();
       const priceMinorUnits = parseMoneyInput(price);
-      if (!isGuid(productId) || !trimmedName || !trimmedSku || priceMinorUnits === null) {
+      if (!editForm.check({
+        name: !trimmedName && t('op.form.required'),
+        sku: !trimmedSku && t('op.form.required'),
+        price: priceMinorUnits === null && t('op.form.money')
+      }) || priceMinorUnits === null) {
+        onFeedback?.(emptyFeedback);
+        return;
+      }
+      if (!isGuid(productId)) {
         throw new Error(t('op.settings.pos.error.fillUpdate'));
       }
 
@@ -455,10 +474,10 @@ export function GoodsDestination({
           >
             <div className="mgmt-drawer-section">
               <div className="mgmt-section-title"><span>{t('op.management.goods.productSection.title')}</span></div>
-              <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitEdit(); }}>
+              <form className="mgmt-form" {...editForm.formProps} onSubmit={(event) => { event.preventDefault(); void submitEdit(); }}>
                 <div className="mgmt-form-grid">
                   <label>{t('op.settings.pos.productName')}
-                    <input value={name} disabled={!canManagePosCatalog || busy} onChange={(event) => setName(event.currentTarget.value)} />
+                    <input {...editForm.fieldProps('name')} value={name} disabled={!canManagePosCatalog || busy} onChange={(event) => setName(event.currentTarget.value)} />{editForm.note('name')}
                   </label>
                   <label>{t('common.category')}
                     <Select
@@ -469,10 +488,10 @@ export function GoodsDestination({
                     />
                   </label>
                   <label>{t('op.settings.pos.sku')}
-                    <input value={sku} disabled={!canManagePosCatalog || busy} onChange={(event) => setSku(event.currentTarget.value)} />
+                    <input {...editForm.fieldProps('sku')} value={sku} disabled={!canManagePosCatalog || busy} onChange={(event) => setSku(event.currentTarget.value)} />{editForm.note('sku')}
                   </label>
                   <label>{t('common.price')}
-                    <input inputMode="decimal" value={price} disabled={!canManagePosCatalog || busy} onChange={(event) => setPrice(event.currentTarget.value)} />
+                    <input {...editForm.fieldProps('price')} inputMode="decimal" value={price} disabled={!canManagePosCatalog || busy} onChange={(event) => setPrice(event.currentTarget.value)} />{editForm.note('price')}
                   </label>
                   <label>{t('op.settings.pos.trackStock')}
                     <Select
@@ -534,7 +553,7 @@ export function GoodsDestination({
 
       {createOpen && (
         <Dialog title={t('op.management.goods.productModal.createTitle')} onClose={() => setCreateOpen(false)} closeDisabled={busy}>
-          <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitCreate(); }}>
+          <form className="mgmt-form" {...createForm.formProps} onSubmit={(event) => { event.preventDefault(); void submitCreate(); }}>
             <div className="mgmt-form-grid">
               {categoryOptions.length > 0 && <div className="mgmt-form-wide">
                 <label><input type="radio" name="category-mode" checked={categoryMode === 'existing'} onChange={() => setCategoryMode('existing')} />{t('op.management.goods.categoryExisting')}</label>
@@ -551,17 +570,17 @@ export function GoodsDestination({
                 </label>
               ) : (
                 <label>{t('common.category')}
-                  <input value={categoryName} disabled={busy} onChange={(event) => setCategoryName(event.currentTarget.value)} autoFocus />
+                  <input {...createForm.fieldProps('category')} value={categoryName} disabled={busy} onChange={(event) => setCategoryName(event.currentTarget.value)} autoFocus />{createForm.note('category')}
                 </label>
               )}
               <label>{t('op.settings.pos.productName')}
-                <input value={name} disabled={busy} onChange={(event) => setName(event.currentTarget.value)} />
+                <input {...createForm.fieldProps('name')} value={name} disabled={busy} onChange={(event) => setName(event.currentTarget.value)} />{createForm.note('name')}
               </label>
               <label>{t('op.settings.pos.sku')}
-                <input value={sku} disabled={busy} onChange={(event) => setSku(event.currentTarget.value)} />
+                <input {...createForm.fieldProps('sku')} value={sku} disabled={busy} onChange={(event) => setSku(event.currentTarget.value)} />{createForm.note('sku')}
               </label>
               <label>{t('common.price')}
-                <input inputMode="decimal" value={price} disabled={busy} onChange={(event) => setPrice(event.currentTarget.value)} />
+                <input {...createForm.fieldProps('price')} inputMode="decimal" value={price} disabled={busy} onChange={(event) => setPrice(event.currentTarget.value)} />{createForm.note('price')}
               </label>
               <label>{t('op.settings.pos.trackStock')}
                 <Select

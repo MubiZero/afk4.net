@@ -29,7 +29,7 @@ describe('WalletZone', () => {
 
   it('fires onTopUp from the button and from Enter in the field', () => {
     const onTopUp = mock(() => {});
-    renderZone({ onTopUp });
+    renderZone({ onTopUp, topUpAmount: '50' });
     fireEvent.click(screen.getByRole('button', { name: 'Пополнить баланс' }));
     fireEvent.submit(screen.getByLabelText('Сумма пополнения').closest('form')!);
     expect(onTopUp).toHaveBeenCalledTimes(2);
@@ -45,5 +45,17 @@ describe('WalletZone', () => {
     expect(button).toHaveAccessibleDescription('Откройте смену.');
     fireEvent.submit(screen.getByLabelText('Сумма пополнения').closest('form')!);
     expect(onTopUp).not.toHaveBeenCalled();
+  });
+
+  it('пишет у поля, что не так с суммой, и не пополняет', () => {
+    for (const amount of ['', '-50', 'abc', '12,345']) {
+      const onTopUp = mock(() => {});
+      renderZone({ onTopUp, topUpAmount: amount });
+      fireEvent.click(screen.getByRole('button', { name: 'Пополнить баланс' }));
+      expect(screen.getByText('Введите сумму больше нуля, до двух знаков')).toBeInTheDocument();
+      expect(screen.getByLabelText('Сумма пополнения')).toHaveAttribute('aria-invalid', 'true');
+      expect(onTopUp).not.toHaveBeenCalled();
+      cleanup();
+    }
   });
 });

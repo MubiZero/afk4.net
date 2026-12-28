@@ -1,4 +1,6 @@
 import { useI18n } from '@afk4/i18n';
+import { useFormErrors } from '../useFormErrors';
+import { parseMoneyInputMinorUnits } from '../operatorHelpers';
 import { Button, useBlockedReason, Field } from '@afk4/ui/react';
 
 // Пополнение баланса у стойки: поле суммы и под ним главная кнопка карточки клиента во всю ширину.
@@ -13,24 +15,29 @@ export function WalletZone({ topUpAmount, onChangeTopUpAmount, onTopUp, blockedR
 }) {
   const { t } = useI18n();
   const blocked = useBlockedReason(blockedReason);
+  const form = useFormErrors<'topUp'>();
 
   return (
     <form
       className="clients-topup"
+      {...form.formProps}
       onSubmit={(event) => {
         event.preventDefault();
         if (blockedReason !== null) return;
+        if (!form.check({ topUp: parseMoneyInputMinorUnits(topUpAmount) === null && t('op.form.money') })) return;
         onTopUp();
       }}
     >
       <Field label={t('op.players.actions.topUpAmountLabel')} htmlFor="wallet-topup-amount">
         <input
+          {...form.fieldProps('topUp')}
           id="wallet-topup-amount"
           inputMode="decimal"
           placeholder={t('op.players.wallet.customAmountPlaceholder')}
           value={topUpAmount}
           onChange={(event) => onChangeTopUpAmount(event.currentTarget.value)}
         />
+        {form.note('topUp')}
       </Field>
       <Button type="submit" variant="primary" block disabled={blockedReason !== null} aria-describedby={blocked.describedBy}>{t('op.players.actions.topUpBtn')}</Button>
       {blocked.hint}

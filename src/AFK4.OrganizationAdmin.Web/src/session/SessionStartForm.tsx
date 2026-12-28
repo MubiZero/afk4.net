@@ -17,6 +17,7 @@ import {
 } from '../operatorHelpers';
 import { formatDurationCompact } from '../floorMapState';
 import { ClientPicker } from '../booking/ClientPicker';
+import { packageHoursLabel } from '../players/playersModel';
 import { projectOperatorError } from '../apiErrors';
 import { PlatformApiError } from '../platformApi';
 import { SkeletonLine } from '../LoadingSkeleton';
@@ -152,7 +153,9 @@ export function SessionStartForm({
       setPackagesLoaded(true);
       const latest = valueRef.current;
       if (latest.billingMode === 'package') {
-        const current = items.find((item) => item.playerPackageId === latest.playerPackageId) ?? items[0];
+        // Сначала тот, что действует сейчас: пакет вне своих часов сервер всё равно отклонит.
+        const current = items.find((item) => item.playerPackageId === latest.playerPackageId)
+          ?? items.find((item) => item.appliesNow !== false) ?? items[0];
         onChange({ ...latest, playerPackageId: current ? current.playerPackageId || null : null });
       }
     }).catch((error) => { if (request === requestRef.current) setLoadError(safeReferenceLoadError(error, t)); });
@@ -172,6 +175,8 @@ export function SessionStartForm({
   const selectedTariff = tariffs.find((item) => item.tariffVersionId === value.tariffVersionId) ?? tariffs[0] ?? null;
   const pricePerHour = selectedTariff ? selectedTariff.pricePerHourMinorUnits : 0;
   const durationMinutes = value.durationMode === 'open' ? null : (value.durationMinutes ?? 60);
+  const chosenPackage = mode === 'package' ? packages.find((item) => item.playerPackageId === value.playerPackageId) ?? null : null;
+  const outsideHours = chosenPackage?.appliesNow === false ? packageHoursLabel(chosenPackage) : null;
   const missing = value.isComp && (value.compReason?.trim().length ?? 0) < 8
     ? t('op.map.panel.compReasonRequired')
     : value.isComp && !value.tariffVersionId
@@ -182,7 +187,9 @@ export function SessionStartForm({
         ? t('op.map.panel.billingMissingTariff')
         : mode === 'package' && !value.playerPackageId
           ? t('op.map.panel.billingMissingPackage')
-          : null;
+          : outsideHours !== null
+            ? t('op.map.panel.packageOutsideNow', { hours: outsideHours })
+            : null;
   const valid = missing === null;
   // Цена по правилам тарифа — с минимумом и округлением, как её посчитает сервер.
   const estimate = durationMinutes != null && !value.isComp && mode !== 'package' && selectedTariff !== null && pricePerHour > 0
@@ -219,7 +226,9 @@ export function SessionStartForm({
       durationMinutes: open && value.durationMode === 'open' ? null : (value.durationMinutes ?? 60),
       tariffVersionId: nextMode === 'package' ? null : (nextTariff ? nextTariff.tariffVersionId || null : null),
       tariffRuleVersionId: nextTariff ? (nextTariff.tariffRuleVersionId || defaultTariffRuleVersionId) : defaultTariffRuleVersionId,
-      playerPackageId: nextMode === 'package' ? (packages[0]?.playerPackageId || null) : null
+      playerPackageId: nextMode === 'package'
+        ? ((packages.find((item) => item.appliesNow !== false) ?? packages[0])?.playerPackageId || null)
+        : null
     });
   };
 
@@ -239,7 +248,7 @@ export function SessionStartForm({
     const rate = mode === 'package'
       ? (packages.find((item) => item.playerPackageId === value.playerPackageId) ?? packages[0])?.name ?? ''
       : selectedTariff ? selectedTariff.name : '';
-    const duration = mode === 'package' ? '' : value.durationMode === 'open'
+    const duration = value.durationMode === 'open'
       ? t('op.map.panel.openTab')
       : formatDurationCompact((durationMinutes ?? 60) * 60, t);
     const price = estimate == null ? '' : formatMinorUnits(estimate, currencyCode);
@@ -299,18 +308,23 @@ export function SessionStartForm({
       <Select className="start-select" aria-label={t('op.map.panel.packageSession')}
         value={value.playerPackageId ?? ''} disabled={disabled || packages.length === 0}
         placeholder={t('op.map.panel.noPackages')}
-        options={packages.map((item) => ({
-          value: item.playerPackageId,
-          label: t('op.helper.player.packageLabel', {
+        options={packages.map((item) => {
+          const hours = packageHoursLabel(item);
+          const label = [t('op.helper.player.packageLabel', {
             name: item.name || t('op.helper.player.packageFallback'),
             duration: formatDuration((item.remainingIncludedSeconds + item.remainingBonusSeconds) / 60, t)
-          })
-        }))}
+          }), hours].filter(Boolean).join(' · ');
+          return {
+            value: item.playerPackageId,
+            label: item.appliesNow === false ? t('op.helper.player.packageOutsideNow', { label }) : label
+          };
+        })}
         onChange={(playerPackageId) => onChange({ ...value, playerPackageId })} />
       {packagesLoaded && packages.length === 0 && <p className="ui-blocked-reason" role="status">{t('op.map.panel.noPackagesHint')}</p>}
     </>}
 
-    {mode !== 'package' && <>
+    {/* Время выбирают и на пакете: у края его часов помогает только «меньше времени». */}
+    <>
       <div className="start-section-head">{t('common.time')}</div>
       <div className="start-duration-chips" role="group" aria-label={t('op.map.panel.sessionDuration')}>
         {START_DURATIONS.map((minutes) => <button key={minutes} type="button"
@@ -318,12 +332,12 @@ export function SessionStartForm({
           disabled={disabled} onClick={() => onChange({ ...value, durationMode: 'fixed', durationMinutes: minutes })}>
           {formatDurationCompact(minutes * 60, t)}
         </button>)}
-        <button type="button" className={value.durationMode === 'open' ? 'active' : undefined}
+        {mode !== 'package' && <button type="button" className={value.durationMode === 'open' ? 'active' : undefined}
           disabled={disabled || value.isComp || !openAllowed} title={openAllowed && !value.isComp ? t('op.map.panel.openTabAllowedTitle') : undefined}
           aria-describedby={openBlocked.describedBy}
-          onClick={() => onChange({ ...value, durationMode: 'open', durationMinutes: null })}>{t('op.map.panel.openTab')}</button>
+          onClick={() => onChange({ ...value, durationMode: 'open', durationMinutes: null })}>{t('op.map.panel.openTab')}</button>}
       </div>
-      {openBlocked.hint}
+      {mode !== 'package' && openBlocked.hint}
       {estimate != null && !isGuest && <p className="start-price">{t('op.map.panel.startPriceEstimate', {
         duration: formatDurationCompact((durationMinutes ?? 60) * 60, t), amount: formatMinorUnits(estimate, currencyCode)
       })}</p>}
@@ -332,7 +346,7 @@ export function SessionStartForm({
         amount: formatMinorUnits(cashDue, currencyCode)
       })}</p>}
       {isGuest && !value.isComp && value.durationMode === 'open' && <p className="start-price" role="status">{t('op.map.panel.guestOpenTabNote')}</p>}
-    </>}
+    </>
 
     <label className="start-comp-toggle"><input type="checkbox" disabled={disabled} checked={value.isComp}
       onChange={(event) => {
