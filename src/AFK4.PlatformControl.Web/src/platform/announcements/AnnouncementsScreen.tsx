@@ -195,7 +195,7 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    {formatDate(announcement.showFromUtc)} — {formatDate(announcement.showUntilUtc)}
+                    {t('common.range', { from: formatDate(announcement.showFromUtc), to: formatDate(announcement.showUntilUtc) })}
                   </TableCell>
                   <TableCell>{t(audienceLabelKey(announcement.audienceKind))}</TableCell>
                   <TableCell>

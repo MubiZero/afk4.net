@@ -34,7 +34,7 @@ describe('Сеть → Реклама', () => {
     expect(within(card).getByText('Реклама · Сомон Телеком')).toBeInTheDocument();
     expect(within(card).getByText('Идёт на ваших ПК')).toBeInTheDocument();
     const tajik = within(card).getByText('Интернети бемаҳдуд');
-    const russian = within(card).getByText('Безлимит — Для игроков');
+    const russian = within(card).getByText('Безлимит: Для игроков');
     expect(tajik.compareDocumentPosition(russian) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(card).getByText(/^1\s?240 показов · 3 ч 6 мин на экране$/)).toBeInTheDocument();
     expect(within(card).getByText(/^Продавец: ООО «Сомон Телеком» · ИНН 123456789 · Душанбе · Подлежит обязательной сертификации · Предложение действует до/))
