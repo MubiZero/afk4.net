@@ -181,7 +181,10 @@ public sealed class EfOrganizationSubscriptionService(
                     now)
                 : grossProration;
             var prorationDiscount = Math.Max(0, grossProration - proration);
-            if (proration > 0)
+            // Пробный и отменённый тариф счётом не выставляют, доплатой за смену тарифа тоже.
+            var billed = SubscriptionPricing.IsBilled(subscription.Status)
+                && SubscriptionPricing.IsBilled(request.Status?.Trim() ?? subscription.Status);
+            if (billed && proration > 0)
             {
                 prorationInvoice = new InvoiceEntity
                 {

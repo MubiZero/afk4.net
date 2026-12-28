@@ -124,7 +124,7 @@ public sealed class EfInvoiceService(
         }
 
         // Счёт во время пробного периода брал бы деньги за бесплатный месяц и сдвигал сам пробный срок.
-        if (subscription.Status is SubscriptionStatusNames.Trial or SubscriptionStatusNames.Cancelled)
+        if (!SubscriptionPricing.IsBilled(subscription.Status))
         {
             return (subscription, null, BillingOperationResult<InvoiceDto>.Conflict(
                 $"A {subscription.Status} subscription is not invoiced.",

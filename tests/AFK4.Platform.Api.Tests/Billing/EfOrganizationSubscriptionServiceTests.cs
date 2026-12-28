@@ -94,6 +94,31 @@ public sealed class EfOrganizationSubscriptionServiceTests
         Assert.Equal(13000, result.Value!.AmountMinorUnits);
     }
 
+    // Пробный и отменённый тариф не выставляют: смена тарифа внутри него не должна делать это в обход.
+    [Theory]
+    [InlineData(SubscriptionStatusNames.Trial, null)]
+    [InlineData(SubscriptionStatusNames.Cancelled, null)]
+    [InlineData(SubscriptionStatusNames.Trial, SubscriptionStatusNames.Active)]
+    [InlineData(SubscriptionStatusNames.Active, SubscriptionStatusNames.Trial)]
+    public async Task UpdateAsync_UpgradeOutsideBilling_IssuesNoProration(string current, string? requested)
+    {
+        await using var db = NewContext();
+        var orgId = await SeedOrgAndPlansAsync(db, "starter");
+        var service = new EfOrganizationSubscriptionService(db, new FixedTimeProvider(Now));
+        await service.GetAsync(orgId, CancellationToken.None);
+        (await db.OrganizationSubscriptions.SingleAsync()).Status = current;
+        await db.SaveChangesAsync();
+
+        var result = await service.UpdateAsync(orgId, new UpdateSubscriptionRequest(
+            PlanCode: "scale", BillingInterval: null, Status: requested, CancelAtPeriodEnd: null,
+            AmountMinorUnits: null, CurrentPeriodEndUtc: requested == SubscriptionStatusNames.Trial ? Now.AddDays(14) : null,
+            PaymentGraceUntilUtc: null), CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(1990000, result.Value!.AmountMinorUnits);
+        Assert.Empty(await db.Invoices.ToListAsync());
+    }
+
     [Fact]
     public async Task UpdateAsync_UpgradeMidCycle_IssuesProrationInvoiceAndSyncsOrg()
     {
