@@ -285,7 +285,7 @@ class _RootState extends State<_Root> {
     if (link == null) return;
     _pendingPcSignIn = link;
     // Гость с QR в руке пришёл сесть за ПК: витрина ему сейчас ни к чему, нужен вход.
-    if (_session == null && _browsing && mounted) setState(() => _browsing = false);
+    if (!_signedIn && _browsing && mounted) setState(() => _browsing = false);
     _openPendingPcSignIn();
   }
 
@@ -417,11 +417,9 @@ class _RootState extends State<_Root> {
   Future<void> _onSignedIn() async {
     final session = widget.api.session;
     final chosen = _guestChoice;
-    if (session != null) {
-      await widget.sessionStore.write(session);
-      await _push?.syncAfterSignIn();
-    }
     if (!mounted) return;
+    // Ожидание включается до записи и пушей: сессия уже есть, и пока они идут, на экране успел
+    // бы мелькнуть выбор клуба, которого гостю, пришедшему ради клуба, не задают.
     setState(() {
       _session = session;
       _pickingClub = false;
@@ -429,6 +427,11 @@ class _RootState extends State<_Root> {
       _browsing = false;
       _guestChoice = null;
     });
+    if (session != null) {
+      await widget.sessionStore.write(session);
+      await _push?.syncAfterSignIn();
+      if (!mounted) return;
+    }
     _openPendingPcSignIn();
     if (session == null) return;
     if (chosen == null) {

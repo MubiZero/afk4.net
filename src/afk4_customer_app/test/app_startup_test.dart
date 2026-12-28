@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:afk4_customer_app/api/player_api_client.dart';
 import 'package:afk4_customer_app/app.dart';
+import 'package:afk4_customer_app/auth/player_session.dart';
 import 'package:afk4_customer_app/auth/player_session_store.dart';
 import 'package:afk4_customer_app/organization/organization.dart';
 import 'package:afk4_customer_app/profile/profile_screen.dart';
@@ -112,6 +113,17 @@ const _dashboardJson = '''
  "debtBalance":{"currencyCode":"TJS","minorUnits":0},
  "activeSession":null}''';
 
+/// Хранилище, запись в которое ждёт своего часа: медленный телефон и плохая сеть.
+class _SlowSessionStore extends PlayerSessionStore {
+  final release = Completer<void>();
+
+  @override
+  Future<void> write(PlayerSession session) async {
+    await release.future;
+    await super.write(session);
+  }
+}
+
 /// Штатный мок пакета пишет сюда же — заглядываем внутрь, чтобы проверить, что выход
 /// действительно стирает сессию с устройства, а не только убирает её с экрана.
 late Map<String, String> secureValues;
@@ -191,11 +203,12 @@ Widget buildApp({
   Locale? locale = const Locale('ru'),
   http.Client? httpClient,
   List<Organization> clubs = const [_cyberx],
+  PlayerSessionStore sessionStore = const PlayerSessionStore(),
 }) => CustomerApp(
   locale: locale,
   directory: _StubDirectory(clubs),
   api: PlayerApiClient(baseUrl: 'https://api', httpClient: httpClient ?? _FakeHttp()),
-  sessionStore: const PlayerSessionStore(),
+  sessionStore: sessionStore,
 );
 
 /// Снимает дерево: у главной экрана есть опрос раз в 30 секунд, и оставленный таймер
@@ -317,6 +330,53 @@ void main() {
     expect(find.text('Выберите клуб'), findsNothing);
     await nameSelf(tester);
     expect(find.text('Выберите клуб'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  // Шаг имени после перезапуска говорит на языке приложения, а не телефона: иначе кнопка «Готово»
+  // молча переключила бы его на язык устройства.
+  testWidgets('после перезапуска на шаге имени выбран язык приложения', (tester) async {
+    final server = _NewPersonHttp();
+    await tester.pumpWidget(buildApp(httpClient: server, locale: const Locale('tg')));
+    await tester.pumpAndSettle();
+    await signIn(tester);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(buildApp(httpClient: server, locale: const Locale('tg')));
+    await tester.pumpAndSettle();
+
+    final picker = tester.widget<SegmentedButton<String>>(find.byType(SegmentedButton<String>));
+    expect(picker.selected, {'tg'});
+    await unmount(tester);
+  });
+
+  // Пока сессия пишется на диск, нельзя мелькать экраном, на который человека не поведут.
+  testWidgets('после имени выбор клуба не мелькает у вошедшего ради клуба', (tester) async {
+    final store = _SlowSessionStore();
+    await tester.pumpWidget(
+      buildApp(
+        httpClient: _NewPersonHttp(),
+        clubs: const [_cyberx, _arena],
+        sessionStore: store,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Посмотреть клубы'));
+    await tester.tap(find.text('Посмотреть клубы'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('CyberX').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Войти и выбрать клуб'));
+    await tester.pumpAndSettle();
+    await signIn(tester);
+    await tester.enterText(find.byType(TextField).first, 'Иван');
+    await tester.tap(find.byType(FilledButton));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Выберите клуб'), findsNothing);
+    store.release.complete();
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey(_cyberx.organizationId)), findsOneWidget);
     await unmount(tester);
   });
 

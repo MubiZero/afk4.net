@@ -61,7 +61,11 @@ class _SignInScreenState extends State<SignInScreen> {
   final _name = TextEditingController();
 
   _Step _step = _Step.phone;
-  String _locale = SupportedLocales.russian;
+
+  /// Язык, названный на этом экране или в сессии. Пока не назван — тот, на котором приложение уже
+  /// говорит: после перезапуска на шаге имени это сохранённый выбор, а не язык телефона.
+  String? _picked;
+  String get _locale => _picked ?? Localizations.localeOf(context).languageCode;
   bool _busy = false;
   String? _error;
   String? _notice;
@@ -77,15 +81,7 @@ class _SignInScreenState extends State<SignInScreen> {
     // Код уже введён (вход прерван перезапуском или имя не спрашивали раньше) — остаётся назваться.
     final session = widget.api.session;
     if (session != null && !session.profileCompleted) _step = _Step.profile;
-    _locale =
-        session?.preferredLocale ?? WidgetsBinding.instance.platformDispatcher.locale.languageCode;
-    if (!const [
-      SupportedLocales.russian,
-      SupportedLocales.tajik,
-      SupportedLocales.english,
-    ].contains(_locale)) {
-      _locale = SupportedLocales.russian;
-    }
+    _picked = session?.preferredLocale;
   }
 
   @override
@@ -167,7 +163,7 @@ class _SignInScreenState extends State<SignInScreen> {
     setState(() {
       _step = _Step.profile;
       _notice = null;
-      _locale = session.preferredLocale ?? _locale;
+      _picked = session.preferredLocale ?? _picked;
     });
   });
 
@@ -270,7 +266,7 @@ class _SignInScreenState extends State<SignInScreen> {
           onSelectionChanged: _busy
               ? null
               : (selection) {
-                  setState(() => _locale = selection.first);
+                  setState(() => _picked = selection.first);
                   widget.onLocaleChanged?.call(Locale(_locale));
                 },
         ),
