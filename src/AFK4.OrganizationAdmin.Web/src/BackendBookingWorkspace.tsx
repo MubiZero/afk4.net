@@ -54,7 +54,7 @@ import { BookingTimeline } from './booking/BookingTimeline';
 import { BookingRequestsLane } from './booking/BookingRequestsLane';
 import { useReputation } from './players/useReputation';
 import type { SeatSummary } from './operatorData';
-import { e164Phone, formatDateParts, localPhoneDigits, toDateInputValue, toDateTimeLocalValue, utcDayEnd, utcDayStart } from '@afk4/formatting';
+import { e164Phone, formatDateParts, localPhoneDigits, toDateInputValue, toDateTimeLocalValue } from '@afk4/formatting';
 import { Button, Num, SectionHeader, useBlockedReason, useLoadable } from '@afk4/ui/react';
 import { Plus } from 'lucide-react';
 import { createSessionStartSelection, SessionStartForm, type SessionStartSelection } from './session/SessionStartForm';
@@ -164,8 +164,11 @@ export function BackendBookingWorkspace({
   const readySeats = floorMap.seats.filter((seat) => seat.tone === 'ready' && !seat.activeSessionId);
   const activeSeats = floorMap.seats.filter((seat) => seat.tone === 'active' || seat.activeSessionId);
 
-  const bookingFromUtc = utcDayStart(toDateInputValue(selectedDate));
-  const bookingToUtc = utcDayEnd(toDateInputValue(selectedDate));
+  // Сутки — по часам клуба, как рисует лента. Сутки по UTC в Душанбе начинаются в 05:00, и ночные
+  // брони (00:00–05:00) пропадали со своего дня.
+  const bookingDayStart = new Date(`${toDateInputValue(selectedDate)}T00:00:00`);
+  const bookingFromUtc = bookingDayStart.toISOString();
+  const bookingToUtc = new Date(addDays(bookingDayStart, 1).getTime() - 1).toISOString();
   const dayKey = `${backend?.branchId ?? ''}:${bookingFromUtc}`;
 
   useEffect(() => {
@@ -225,7 +228,7 @@ export function BackendBookingWorkspace({
   const dayIsTruncated = dayReservations.length >= DAY_RESERVATION_LIMIT;
   const items = mapReservationsToItems(dayReservations, t('op.booking.guest'));
 
-  const dayStartMs = new Date(`${toDateInputValue(selectedDate)}T00:00:00`).getTime();
+  const dayStartMs = bookingDayStart.getTime();
   const nowMs = Date.now();
   const axis = useMemo(() => computeAxis(items, dayStartMs, nowMs), [items, dayStartMs, nowMs]);
   // Сессии (активные и завершённые) приходят отдельным эндпоинтом и привязываются к строкам мест
@@ -386,7 +389,7 @@ export function BackendBookingWorkspace({
         note: null
       });
       // Бронь, уехавшая на другой день, иначе пропала бы из открытой карточки.
-    }, () => setSelectedDate(next), undefined, t('op.booking.done.rescheduled'));
+    }, () => { if (startChanged) setSelectedDate(next); }, undefined, t('op.booking.done.rescheduled'));
   };
 
   const moveReservation = (targetSeatId: string) => runReservationAction(t('op.booking.action.move'), async (clients) => {

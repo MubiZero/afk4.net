@@ -140,7 +140,7 @@ function DurationFields({ value, disabled, onChange }: { value: number; disabled
 
 export function BookingDrawer(props: BookingDrawerProps) {
   // Правка времени открытой брони: черновик живёт, пока открыт блок; у другой брони свой.
-  const [reschedule, setReschedule] = useState<{ reservationId: string; startsAt: string; durationMinutes: number } | null>(null);
+  const [reschedule, setReschedule] = useState<{ reservationId: string; version: number; startsAt: string; durationMinutes: number } | null>(null);
   // Панель отказа живёт в карточке, а не в модалке: причина выбирается там же, где видно, кому и
   // на какое время отказывают.
   const [rejecting, setRejecting] = useState(false);
@@ -428,11 +428,13 @@ export function BookingDrawer(props: BookingDrawerProps) {
       )}
 
       {canManage && (selected.state === 'pending' || selected.state === 'confirmed') && (
-        reschedule?.reservationId !== selected.reservationId ? (
+        // Сохранённая бронь получает новую версию, и блок правки закрывается сам.
+        reschedule?.reservationId !== selected.reservationId || reschedule.version !== selected.version ? (
           <Button
             disabled={busy}
             onClick={() => setReschedule({
               reservationId: selected.reservationId,
+              version: selected.version,
               startsAt: toDateTimeLocalValue(new Date(selected.startMs)),
               durationMinutes: selected.durationMinutes
             })}
