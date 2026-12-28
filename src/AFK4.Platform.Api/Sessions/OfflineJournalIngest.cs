@@ -89,6 +89,12 @@ public sealed class OfflineJournalIngest(
         Guid organizationId, Guid branchId, Guid staffUserId, OfflineJournalRecordDto record, IReadOnlySet<string> granted,
         CancellationToken cancellationToken)
     {
+        // Без номера или вида запись не положить и в таблицу отказов: отказываем сразу, остальная пачка идёт дальше.
+        if (string.IsNullOrWhiteSpace(record.Id) || record.Id.Length > 64 || string.IsNullOrWhiteSpace(record.Kind))
+        {
+            return new OfflineJournalRecordResultDto(record.Id ?? string.Empty, OfflineJournalStatusNames.Rejected, OfflineJournalRejectionNames.Invalid);
+        }
+
         var seen = await db.OfflineJournalRecords.AsNoTracking()
             .Where(row => row.BranchId == branchId && row.RecordId == record.Id)
             .Select(row => new { row.Status })
@@ -181,7 +187,7 @@ public sealed class OfflineJournalIngest(
         CancellationToken cancellationToken)
     {
         var isSessionRecord = record.Kind is OfflineJournalKindNames.SessionStarted or OfflineJournalKindNames.SessionExtended or OfflineJournalKindNames.SessionEnded;
-        if (string.IsNullOrWhiteSpace(record.Id) || record.Id.Length > 64 || (isSessionRecord && record.SessionId == Guid.Empty))
+        if (isSessionRecord && record.SessionId == Guid.Empty)
         {
             return OfflineJournalRejectionNames.Invalid;
         }

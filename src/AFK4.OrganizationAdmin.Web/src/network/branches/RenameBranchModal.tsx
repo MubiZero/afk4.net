@@ -1,3 +1,4 @@
+import { NameLimits } from '@afk4/contracts';
 import { useState } from 'react';
 import type { JSX } from 'react';
 import { useI18n } from '@afk4/i18n';
@@ -34,7 +35,7 @@ export function RenameBranchModal({ organizationId, initialName, initialCity, on
       <form className="mgmt-form" onSubmit={(e) => { e.preventDefault(); if (valid) void submit(); }}>
         <div className="mgmt-form-grid">
           <label>{t('common.title')}
-            <input value={name} disabled={busy} autoFocus onChange={(e) => setName(e.currentTarget.value)} />
+            <input value={name} maxLength={NameLimits.NameMax} disabled={busy} autoFocus onChange={(e) => setName(e.currentTarget.value)} />
           </label>
           <label>{t('common.city')}
             <input value={city} disabled={busy} onChange={(e) => setCity(e.currentTarget.value)} />

@@ -98,6 +98,11 @@ const codeMessageKeys = {
   // Клуб сам закрыл этот ПК на обслуживание: «место недоступно» не сказало бы, что делать дальше.
   [SessionErrorCodeNames.DeviceInMaintenance]: 'op.error.code.deviceInMaintenance',
   [CommonErrorCodeNames.VersionConflict]: 'op.error.code.versionConflict',
+  // Два действия встретились на сервере: это не принято, свежий запрос увидит, чем кончилось первое.
+  [CommonErrorCodeNames.ConcurrentChange]: 'op.error.code.versionConflict',
+  [CommonErrorCodeNames.TooLong]: 'op.error.code.tooLong',
+  [CommonErrorCodeNames.InvalidRequest]: 'error.status.invalid',
+  [CommonErrorCodeNames.ServerError]: 'error.status.server',
   // Сессию изменили с тех пор, как оператор её открыл. Отдельно от version_conflict: там речь про
   // бронь, и оператору полезно знать, что именно устарело.
   [SessionErrorCodeNames.StaleVersion]: 'op.error.code.staleSessionVersion',
@@ -257,6 +262,8 @@ export function knownErrorMessage(error: unknown, t: TFn): string | null {
 // получит свежий ответ. Остальные известные коды — правила бизнеса, их повтор не меняет.
 const codesRetryResolves: ReadonlySet<keyof typeof codeMessageKeys> = new Set([
   'version_conflict',
+  'concurrent_change',
+  'server_error',
   'stale_version',
   'idempotency_key_required'
 ]);
@@ -299,15 +306,15 @@ export function projectOperatorError(error: unknown, t: TFn): OperatorErrorProje
   };
 
   if (error instanceof PlatformApiError) {
-    const known = knownErrorMessage(error, t);
-    if (known !== null) {
-      return { title, detail: known, ...next };
-    }
-
     // Текст самой PlatformApiError — диагностика для журнала: «Platform API returned 400 Bad
     // Request: {"Error":"An open shift already exists for this branch."}». До сих пор он ехал
     // прямо на экран кассы: английская фраза и сырой JSON вместо причины.
-    return { title, detail: t(statusErrorKey(error.status, error.code)), ...next };
+    const reason = knownErrorMessage(error, t) ?? t(statusErrorKey(error.status, error.code));
+    // По коду обращения сбой находят в журнале сервера: без него жалобу «не работает» не с чем связать.
+    const detail = error.status >= 500 && error.traceId !== null
+      ? `${reason} ${t('error.traceId', { code: error.traceId.slice(0, 8) })}`
+      : reason;
+    return { title, detail, ...next };
   }
 
   // Сбой до ответа сервера: fetch бросает TypeError («Failed to fetch», «NetworkError…»).

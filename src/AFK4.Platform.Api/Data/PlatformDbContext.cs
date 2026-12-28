@@ -240,6 +240,51 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
 
     public DbSet<ShiftTipPayoutEntity> ShiftTipPayouts => Set<ShiftTipPayoutEntity>();
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcDateTimeOffsetConverter>();
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        RejectTooLongStrings();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        RejectTooLongStrings();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    // Отказ базы 22001 не называет колонку, а человеку нужно знать, что именно сократить. Длина меряется
+    // так, как её меряет Postgres: по символам, а не по единицам UTF-16.
+    private void RejectTooLongStrings()
+    {
+        if (!Database.IsRelational())
+        {
+            return;
+        }
+
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified))
+            {
+                continue;
+            }
+
+            foreach (var property in entry.Properties)
+            {
+                if (property.CurrentValue is string value
+                    && property.Metadata.GetMaxLength() is { } maxLength
+                    && value.Length > maxLength
+                    && (entry.State == EntityState.Added || property.IsModified)
+                    && value.EnumerateRunes().Count() > maxLength)
+                {
+                    throw new FieldTooLongException(property.Metadata.Name, maxLength);
+                }
+            }
+        }
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<OrganizationEntity>(entity =>
@@ -302,7 +347,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         {
             entity.ToTable("news_items");
             entity.HasKey(news => news.Id);
-            entity.Property(news => news.Title).HasMaxLength(200).IsRequired();
+            entity.Property(news => news.Title).HasMaxLength(NameLimits.TitleMax).IsRequired();
             entity.Property(news => news.Body).HasMaxLength(4000).IsRequired();
             entity.Property(news => news.ImageUrl).HasMaxLength(2048);
             entity.HasIndex(news => news.OrganizationId);
@@ -325,7 +370,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         {
             entity.ToTable("tournaments");
             entity.HasKey(tournament => tournament.TournamentId);
-            entity.Property(tournament => tournament.Title).HasMaxLength(200).IsRequired();
+            entity.Property(tournament => tournament.Title).HasMaxLength(NameLimits.TitleMax).IsRequired();
             entity.Property(tournament => tournament.Description).HasMaxLength(4000).IsRequired();
             entity.Property(tournament => tournament.Discipline).HasMaxLength(100).IsRequired();
             entity.Property(tournament => tournament.CurrencyCode).HasMaxLength(3).IsRequired();
@@ -560,7 +605,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             entity.ToTable("zones");
             entity.Property(zone => zone.HardwareSummary).HasMaxLength(200);
             entity.HasKey(zone => zone.ZoneId);
-            entity.Property(zone => zone.Name).HasMaxLength(120).IsRequired();
+            entity.Property(zone => zone.Name).HasMaxLength(NameLimits.ZoneNameMax).IsRequired();
             entity.HasIndex(zone => new { zone.OrganizationId, zone.BranchId, zone.SortOrder });
         });
 
@@ -568,7 +613,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         {
             entity.ToTable("seats");
             entity.HasKey(seat => seat.SeatId);
-            entity.Property(seat => seat.Name).HasMaxLength(80).IsRequired();
+            entity.Property(seat => seat.Name).HasMaxLength(NameLimits.SeatNameMax).IsRequired();
             entity.HasIndex(seat => new { seat.OrganizationId, seat.BranchId, seat.ZoneId, seat.SortOrder });
         });
 
@@ -609,7 +654,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             entity.ToTable("devices");
             entity.HasKey(device => device.DeviceId);
             entity.Property(device => device.MachineName).HasMaxLength(128).IsRequired();
-            entity.Property(device => device.DisplayName).HasMaxLength(80).IsRequired();
+            entity.Property(device => device.DisplayName).HasMaxLength(NameLimits.SeatNameMax).IsRequired();
             entity.Property(device => device.DevicePublicKey).HasMaxLength(4096).IsRequired();
             entity.Property(device => device.Role).HasMaxLength(32).IsRequired();
             entity.Property(device => device.EnrollmentState).HasMaxLength(32).IsRequired();
@@ -867,7 +912,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         {
             entity.ToTable("pos_product_categories");
             entity.HasKey(category => category.CategoryId);
-            entity.Property(category => category.Name).HasMaxLength(160).IsRequired();
+            entity.Property(category => category.Name).HasMaxLength(NameLimits.NameMax).IsRequired();
             entity.HasIndex(category => new
             {
                 category.OrganizationId,
@@ -880,7 +925,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         {
             entity.ToTable("pos_products");
             entity.HasKey(product => product.ProductId);
-            entity.Property(product => product.Name).HasMaxLength(160).IsRequired();
+            entity.Property(product => product.Name).HasMaxLength(NameLimits.NameMax).IsRequired();
             entity.Property(product => product.Sku).HasMaxLength(80).IsRequired();
             entity.Property(product => product.CurrencyCode).HasMaxLength(3).IsRequired();
             entity.Property(product => product.ImageUrl).HasMaxLength(2048);

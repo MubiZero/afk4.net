@@ -1,7 +1,7 @@
 import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { MediaPurposeNames } from '@afk4/contracts';
+import { MediaPurposeNames, NameLimits } from '@afk4/contracts';
 import { Archive, ArchiveRestore, Package, Pencil } from 'lucide-react';
 import { ManagementScreen, ScreenAction } from '../ManagementScreen';
 import { MgmtTable } from '../kit/MgmtTable';
@@ -458,7 +458,7 @@ export function GoodsDestination({
               <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitEdit(); }}>
                 <div className="mgmt-form-grid">
                   <label>{t('op.settings.pos.productName')}
-                    <input value={name} disabled={!canManagePosCatalog || busy} onChange={(event) => setName(event.currentTarget.value)} />
+                    <input value={name} maxLength={NameLimits.NameMax} disabled={!canManagePosCatalog || busy} onChange={(event) => setName(event.currentTarget.value)} />
                   </label>
                   <label>{t('common.category')}
                     <Select
@@ -551,11 +551,11 @@ export function GoodsDestination({
                 </label>
               ) : (
                 <label>{t('common.category')}
-                  <input value={categoryName} disabled={busy} onChange={(event) => setCategoryName(event.currentTarget.value)} autoFocus />
+                  <input value={categoryName} maxLength={NameLimits.NameMax} disabled={busy} onChange={(event) => setCategoryName(event.currentTarget.value)} autoFocus />
                 </label>
               )}
               <label>{t('op.settings.pos.productName')}
-                <input value={name} disabled={busy} onChange={(event) => setName(event.currentTarget.value)} />
+                <input value={name} maxLength={NameLimits.NameMax} disabled={busy} onChange={(event) => setName(event.currentTarget.value)} />
               </label>
               <label>{t('op.settings.pos.sku')}
                 <input value={sku} disabled={busy} onChange={(event) => setSku(event.currentTarget.value)} />

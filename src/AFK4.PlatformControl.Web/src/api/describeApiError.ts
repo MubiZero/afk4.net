@@ -68,7 +68,8 @@ export function describeApiError(
     // чинятся по-разному, и одно «конфликт» на оба ничего человеку не говорит.
     const byCode = cause.code !== null ? CODE_KEYS[cause.code] : undefined;
     if (byCode !== undefined) return t(byCode);
-    return t(statusErrorKey(cause.status, cause.code));
+    const reason = t(statusErrorKey(cause.status, cause.code));
+    return cause.status < 500 || cause.traceId === null ? reason : `${reason} ${t('error.traceId', { code: cause.traceId.slice(0, 8) })}`;
   }
   // Сетевой сбой до ответа — fetch бросает TypeError без статуса.
   if (cause instanceof TypeError) return t('error.status.network');

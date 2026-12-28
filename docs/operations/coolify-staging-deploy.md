@@ -321,6 +321,10 @@ Database rollback is separate:
 
 ## Diagnostics
 
+The API writes failed SQL commands only (`Microsoft.EntityFrameworkCore.Database.Command=Warning`).
+Keep Docker log rotation (`max-size`, `max-file`) on the API container, so that logs cannot fill the
+disk shared with the database. A failed request answers with `traceId`; search the container log for it.
+
 When deploy or smoke fails:
 
 1. Check Coolify build logs for restore/publish failures.
@@ -339,7 +343,9 @@ Common failure signals:
 
 - `Host=localhost` in the app connection string means the API container is
   trying to connect to itself, not PostgreSQL.
-- Missing or malformed `Sessions__SigningPrivateKeyPem` causes session lease
-  operations to fail.
+- Outside `Development` the API does not start without
+  `ConnectionStrings__PlatformDatabase`, a signing `Sessions__SigningPrivateKeyPem`,
+  a 32-byte `Secrets__EncryptionKeyBase64` and `Sms__ApiToken`; the log names the
+  missing settings and Coolify keeps the previous container.
 - Public PostgreSQL ports are unnecessary for normal Coolify operation and
   should be closed after any approved migration tunnel is removed.

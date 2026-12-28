@@ -117,6 +117,7 @@ export function EskhataGatewayForm({ backend }: Props) {
               <label>{t('op.eskhata.companyId')}
                 <input
                   value={companyId}
+                  maxLength={256}
                   disabled={saving}
                   onChange={(event) => setCompanyId(event.currentTarget.value)}
                 />

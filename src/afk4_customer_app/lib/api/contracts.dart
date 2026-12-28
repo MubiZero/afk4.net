@@ -296,6 +296,14 @@ abstract final class CommonErrorCodeNames {
   static const String versionConflict = 'version_conflict';
   /// Ссылка ведёт в другую организацию.
   static const String organizationMismatch = 'organization_mismatch';
+  /// Два действия встретились: это не принято, а первое могло пройти. Повтор с тем же ключом безопасен.
+  static const String concurrentChange = 'concurrent_change';
+  /// Строка длиннее, чем вмещает поле.
+  static const String tooLong = 'too_long';
+  /// Запрос нельзя разобрать: не тот тип, пустое обязательное поле, непригодный символ или дата.
+  static const String invalidRequest = 'invalid_request';
+  /// Сбой сервера: в ответе есть traceId, по нему его находят в журнале.
+  static const String serverError = 'server_error';
 }
 
 /// Словарь: Consoles/ConsoleSeatContracts.cs
@@ -2678,6 +2686,12 @@ abstract final class NameLimits {
   static const int nameMax = 160;
   /// Логин сотрудника.
   static const int userNameMax = 256;
+  /// Название зала.
+  static const int zoneNameMax = 120;
+  /// Название ПК или места.
+  static const int seatNameMax = 80;
+  /// Заголовок турнира и новости.
+  static const int titleMax = 200;
 }
 
 /// Форма PIN — ровно шесть цифр, и это единственное правило входа во всей системе: им садится за

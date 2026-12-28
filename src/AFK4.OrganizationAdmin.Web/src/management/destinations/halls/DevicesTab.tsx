@@ -1,3 +1,4 @@
+import { NameLimits } from '@afk4/contracts';
 import { useEffect, useMemo, useState } from 'react';
 import { nextStepIn } from '../../../navigationIntent';
 import { useI18n } from '@afk4/i18n';
@@ -535,7 +536,7 @@ export function DevicesTab({
               <div className="mgmt-section-title"><span>{t('op.settings.devices.lifecycle')}</span></div>
               <div className="mgmt-form">
                 {canAssignDeviceSeat && <label>{t('op.settings.devices.displayName')}
-                  <input value={displayName} disabled={busy} onChange={(event) => setDisplayName(event.currentTarget.value)} />
+                  <input value={displayName} maxLength={NameLimits.SeatNameMax} disabled={busy} onChange={(event) => setDisplayName(event.currentTarget.value)} />
                 </label>}
                 {canAssignDeviceSeat && <Button disabled={busy || !displayName.trim()} onClick={() => void renameDevice()}>{t('common.rename')}</Button>}
                 {canRevokeDeviceCredential && <label>{t('op.settings.devices.removeReason')}

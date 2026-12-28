@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -14,6 +15,7 @@ public sealed class PlatformHealthWatchJob(
     TimeProvider timeProvider,
     IOptions<PlatformHealthOptions> healthOptions,
     PlatformJobIntervalCatalog jobIntervalCatalog,
+    ServerErrorCounter serverErrors,
     ILogger<PlatformHealthWatchJob> logger)
     : PlatformPeriodicJob(serviceProvider, timeProvider, logger)
 {
@@ -68,7 +70,7 @@ public sealed class PlatformHealthWatchJob(
             await notifier.NotifyResolvedAsync(incident, cancellationToken);
         }
 
-        await PruneJobRunsAsync(db, now, cancellationToken);
+        await PruneServiceRowsAsync(db, now, cancellationToken);
         return opened + resolved.Count;
     }
 
@@ -126,10 +128,18 @@ public sealed class PlatformHealthWatchJob(
         var outboxStuck = await db.OutboxMessages
             .CountAsync(row => row.Status == OutboxMessageStatus.Pending && row.CreatedAtUtc < stuckBefore, cancellationToken);
 
-        return new HealthSnapshot(jobs, notificationFailed, notificationStuck, outboxFailed, outboxStuck, processStartedAtUtc);
+        return new HealthSnapshot(jobs, notificationFailed, notificationStuck, outboxFailed, outboxStuck, processStartedAtUtc,
+            serverErrors.CountSince(now - healthOptions.ServerErrorWindow) is var errors
+                && errors >= healthOptions.ServerErrorThreshold ? errors : 0);
     }
 
-    private async Task PruneJobRunsAsync(PlatformDbContext db, DateTimeOffset now, CancellationToken cancellationToken)
+    /// <summary>
+    /// Сколько запись ключа повтора живёт после своего срока. Сервисы отвечают по ключу, не глядя на срок,
+    /// поэтому запас широкий: повтор из досылки или забытого окна не должен провести деньги второй раз.
+    /// </summary>
+    private static readonly TimeSpan IdempotencyKeptAfterExpiry = TimeSpan.FromDays(30);
+
+    internal async Task PruneServiceRowsAsync(PlatformDbContext db, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (now - lastPruneAtUtc < TimeSpan.FromDays(1)) return;
         lastPruneAtUtc = now;
@@ -142,10 +152,14 @@ public sealed class PlatformHealthWatchJob(
         {
             var cutoff = now - healthOptions.JobRunRetention;
             await db.PlatformJobRuns.Where(run => run.StartedAtUtc < cutoff).ExecuteDeleteAsync(cancellationToken);
+            var expired = now - IdempotencyKeptAfterExpiry;
+            await db.SessionCommandIdempotency.Where(row => row.ExpiresAtUtc < expired).ExecuteDeleteAsync(cancellationToken);
+            await db.BillingCommandIdempotency.Where(row => row.ExpiresAtUtc < expired).ExecuteDeleteAsync(cancellationToken);
+            await db.PlatformIdempotencyRecords.Where(row => row.ExpiresAtUtc < expired).ExecuteDeleteAsync(cancellationToken);
         }
         catch (Exception exception)
         {
-            Log.LogError(exception, "Failed to prune old rows of {JobName} runs.", JobName);
+            Log.LogError(exception, "Failed to prune old service rows in {JobName}.", JobName);
         }
     }
 }

@@ -21,7 +21,10 @@ internal static class OfflineJournalEndpoints
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(branchId, OrganizationPermissionNames.StartSession, ct);
             if (authorization.TryDeny(out var denial)) return denial;
-            if (request.Records is null || request.Records.Count is 0 or > OfflineJournalIngest.MaxRecordsPerUpload)
+            // Пустое место в списке нечего ни применять, ни возвращать: у него нет номера, по которому
+            // Панель убрала бы запись из своего журнала.
+            var records = request.Records?.Where(record => record is not null).ToList();
+            if (records is null || records.Count is 0 || request.Records!.Count > OfflineJournalIngest.MaxRecordsPerUpload)
             {
                 return Results.BadRequest(new { error = $"Send 1 to {OfflineJournalIngest.MaxRecordsPerUpload} records." });
             }
@@ -34,7 +37,7 @@ internal static class OfflineJournalEndpoints
             }
 
             var staff = authorization.StaffContext!;
-            return Results.Ok(await ingest.IngestAsync(staff.OrganizationId, branchId, staff.StaffUserId, request.Records, granted, ct));
+            return Results.Ok(await ingest.IngestAsync(staff.OrganizationId, branchId, staff.StaffUserId, records, granted, ct));
         });
     }
 }
