@@ -49,34 +49,63 @@ public sealed class PowerOutage(
         }
 
         var toUtc = now - TimeSpan.FromSeconds(uptime);
-        if (toUtc <= fromUtc || toUtc - fromUtc > MaxOutage
-            || await dbContext.DevicePowerLosses.AnyAsync(loss => loss.DeviceId == device.DeviceId && loss.FromUtc == fromUtc, cancellationToken))
+        if (toUtc <= fromUtc || toUtc - fromUtc > MaxOutage)
         {
             await dbContext.SaveChangesAsync(cancellationToken);
             return;
         }
 
-        dbContext.DevicePowerLosses.Add(new DevicePowerLossEntity
+        if (!await dbContext.DevicePowerLosses.AnyAsync(loss => loss.DeviceId == device.DeviceId && loss.FromUtc == fromUtc, cancellationToken))
         {
-            DevicePowerLossId = Guid.NewGuid(),
-            OrganizationId = device.OrganizationId,
-            BranchId = device.BranchId,
-            DeviceId = device.DeviceId,
-            FromUtc = fromUtc,
-            ToUtc = toUtc,
-            ReportedAtUtc = now
-        });
+            dbContext.DevicePowerLosses.Add(new DevicePowerLossEntity
+            {
+                DevicePowerLossId = Guid.NewGuid(),
+                OrganizationId = device.OrganizationId,
+                BranchId = device.BranchId,
+                DeviceId = device.DeviceId,
+                FromUtc = fromUtc,
+                ToUtc = toUtc,
+                ReportedAtUtc = now
+            });
+        }
+
         await dbContext.SaveChangesAsync(cancellationToken);
+        // Повторный отчёт тоже доводит до конца: в прошлый раз возврат мог не пройти.
         await RestoreIfClubOutageAsync(device.OrganizationId, device.BranchId, fromUtc, cancellationToken);
     }
 
-    private async Task RestoreIfClubOutageAsync(Guid organizationId, Guid branchId, DateTimeOffset fromUtc, CancellationToken cancellationToken)
+    /// <summary>
+    /// Добирает отключения, время по которым вернуть не вышло: агент отчёт повторять уже не будет.
+    /// Идёт вместе с автозащитой (AutoProtectionHostedService).
+    /// </summary>
+    public async Task<int> SweepAsync(CancellationToken cancellationToken)
+    {
+        var since = clock.GetUtcNow() - MaxOutage;
+        var pending = await dbContext.DevicePowerLosses.AsNoTracking()
+            .Where(loss => !loss.Compensated && loss.ReportedAtUtc > since)
+            .Select(loss => new { loss.OrganizationId, loss.BranchId, loss.FromUtc })
+            .ToListAsync(cancellationToken);
+        var returned = 0;
+        foreach (var loss in pending)
+        {
+            returned += await RestoreIfClubOutageAsync(loss.OrganizationId, loss.BranchId, loss.FromUtc, cancellationToken);
+        }
+
+        return returned;
+    }
+
+    private async Task<int> RestoreIfClubOutageAsync(Guid organizationId, Guid branchId, DateTimeOffset fromUtc, CancellationToken cancellationToken)
     {
         var earliest = fromUtc - SameOutageWindow;
         var latest = fromUtc + SameOutageWindow;
-        var cluster = await dbContext.DevicePowerLosses
+        var cluster = await dbContext.DevicePowerLosses.AsNoTracking()
             .Where(loss => loss.BranchId == branchId && loss.FromUtc >= earliest && loss.FromUtc <= latest)
             .ToListAsync(cancellationToken);
+        if (cluster.All(loss => loss.Compensated))
+        {
+            return 0;
+        }
+
         var powerLostPcs = cluster.Select(loss => loss.DeviceId).Distinct().Count();
         var upsWitness = await dbContext.Devices.AnyAsync(
             device => device.BranchId == branchId && device.OnBatterySinceUtc != null
@@ -84,39 +113,38 @@ public sealed class PowerOutage(
             cancellationToken);
         if (powerLostPcs < 2 && !(powerLostPcs == 1 && upsWitness))
         {
-            return;
+            return 0;
         }
 
-        var firstConfirmation = cluster.All(loss => !loss.Compensated);
+        var returned = 0;
         foreach (var loss in cluster.Where(loss => !loss.Compensated))
         {
-            // Забираем запись раньше, чем возвращаем время: два ПК, включившихся разом, иначе вернули бы его дважды.
-            loss.Compensated = true;
             try
             {
-                await dbContext.SaveChangesAsync(cancellationToken);
+                var restored = await sessions.RestoreAfterPowerLossAsync(loss.DevicePowerLossId, cancellationToken);
+                if (restored is not null)
+                {
+                    returned++;
+                    logger.LogInformation(
+                        "Power outage at branch {BranchId}: session {SessionId} got {Minutes} min back{Paused}.",
+                        branchId, restored.SessionId, restored.ReturnedMinutes, restored.Paused ? " and waits paused" : string.Empty);
+                }
             }
-            catch (DbUpdateConcurrencyException)
+            catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                dbContext.Entry(loss).State = EntityState.Detached;
-                continue;
-            }
-
-            var restored = await sessions.RestoreAfterPowerLossAsync(loss.DeviceId, loss.FromUtc, loss.ToUtc, cancellationToken);
-            if (restored is not null)
-            {
-                loss.SessionId = restored.SessionId;
-                loss.ReturnedMinutes = restored.ReturnedMinutes;
-                await dbContext.SaveChangesAsync(cancellationToken);
-                logger.LogInformation(
-                    "Power outage at branch {BranchId}: session {SessionId} got {Minutes} min back{Paused}.",
-                    branchId, restored.SessionId, restored.ReturnedMinutes, restored.Paused ? " and waits paused" : string.Empty);
+                // Один ПК не должен отнять время у остальных и уронить сердцебиение: запись осталась
+                // непомеченной, её доберёт следующий отчёт или фоновый проход.
+                dbContext.ChangeTracker.Clear();
+                logger.LogError(exception, "Power outage at branch {BranchId}: time for PC {DeviceId} was not returned yet.", branchId, loss.DeviceId);
             }
         }
 
-        if (firstConfirmation && telegramReports is not null)
+        // Одно сообщение на отключение: у него свой ключ повтора по началу отключения.
+        if (telegramReports is not null)
         {
             await telegramReports.PowerOutageAsync(organizationId, branchId, cluster.Min(loss => loss.FromUtc), powerLostPcs, cancellationToken);
         }
+
+        return returned;
     }
 }

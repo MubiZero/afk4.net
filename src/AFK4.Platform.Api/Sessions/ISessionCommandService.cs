@@ -55,7 +55,7 @@ public interface ISessionCommandService
     /// простой. Отключение дольше <see cref="PowerRestore.LongOutage"/> оставляет сессию на паузе «свет»: гость
     /// мог уйти переждать, продолжит администратор. null — на ПК не шла сессия с оставшимся временем.
     /// </summary>
-    Task<PowerRestore?> RestoreAfterPowerLossAsync(Guid deviceId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken);
+    Task<PowerRestore?> RestoreAfterPowerLossAsync(Guid powerLossId, CancellationToken cancellationToken);
 
     /// <param name="origin">
     /// Откуда взялась сессия (<see cref="SessionOriginNames"/>) — решает маршрут, а не запрос.
