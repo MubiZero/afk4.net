@@ -55,7 +55,7 @@ public sealed class OrganizationAdminReportService(
                 activeShift,
                 await dbContext.CashMovements.AsNoTracking().Where(movement => movement.ShiftId == activeShift.ShiftId).ToListAsync(cancellationToken),
                 await dbContext.Payments.AsNoTracking().Where(payment => payment.ShiftId == activeShift.ShiftId).ToListAsync(cancellationToken),
-                await dbContext.LedgerEntries.AsNoTracking().Where(entry => entry.ShiftId == activeShift.ShiftId).ToListAsync(cancellationToken))
+                await dbContext.LedgerEntries.AsNoTracking().Where(entry => entry.ShiftId == activeShift.ShiftId).CashEntries(dbContext.LedgerEntries).ToListAsync(cancellationToken))
                 .Expected;
 
         var trend = new List<OrganizationAdminRevenueTrendPointDto>(7);
@@ -142,6 +142,13 @@ public sealed class OrganizationAdminReportService(
         var paymentMethods = payments.GroupBy(row => row.PaymentMethod)
             .Select(group => new OrganizationAdminRevenueBreakdownDto(group.Key, group.Key, Money(currency, group.Sum(row => row.AmountMinorUnits))))
             .OrderByDescending(row => row.Revenue.MinorUnits).ToList();
+        // Бар, оплаченный при расчёте сессии, приходит одним платежом вместе с игрой, и по способам его не
+        // разделить. Без этой строки разбивка не сходилась с выручкой бара.
+        var withSession = posMoney.Net - payments.Sum(row => row.AmountMinorUnits);
+        if (withSession != 0)
+        {
+            paymentMethods.Add(new(SessionCheckoutMethodKey, SessionCheckoutMethodKey, Money(currency, withSession)));
+        }
         var operatorAmounts = goods.Select(row => (CreatedByStaffUserId: row.StaffUserId, row.AmountMinorUnits))
             .Concat(gameplayEntries.Select(row => (row.CreatedByStaffUserId, row.Impact)))
             .GroupBy(row => row.CreatedByStaffUserId)
@@ -219,6 +226,9 @@ public sealed class OrganizationAdminReportService(
             return new(paid, refunded);
         }
     }
+
+    /// <summary>Строка разбивки «способ не выделить»: бар оплачен вместе со временем за ПК.</summary>
+    public const string SessionCheckoutMethodKey = "session_checkout";
 
     // Оплаты по чекам — только для разбивки бара по способам оплаты.
     private Task<List<PaymentEntity>> PosMoneyAsync(

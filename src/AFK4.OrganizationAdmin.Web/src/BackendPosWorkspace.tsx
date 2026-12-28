@@ -485,7 +485,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
             minorUnits: part.amount.minorUnits
           }
         })),
-        note: 'operator POS checkout'
+        note: ''
       };
       attempt.settlement = settlement;
       const settle = () => retryKeys.send('pos-payment', [saleId, settlement], (idempotencyKey) =>

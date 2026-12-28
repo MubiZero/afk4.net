@@ -250,7 +250,21 @@ public static class PlayerLedgerProjector
             entries.RemoveAt(entries.Count - 1);
         }
 
-        var items = entries.Select(LedgerBalanceProjector.ToDto).ToList();
+        // Возвращённое целиком кнопку «Вернуть» не получает: сервер всё равно отказал бы.
+        var ids = entries.Select(entry => (Guid?)entry.LedgerEntryId).ToList();
+        var refunded = await dbContext.LedgerEntries
+            .AsNoTracking()
+            .Where(entry => ids.Contains(entry.ReversesLedgerEntryId) &&
+                (entry.EntryType == LedgerEntryTypeNames.Refund || entry.EntryType == LedgerEntryTypeNames.Reversal))
+            .GroupBy(entry => entry.ReversesLedgerEntryId!.Value)
+            .Select(group => new { group.Key, Amount = group.Sum(entry => Math.Abs(entry.AmountMinorUnits)) })
+            .ToDictionaryAsync(row => row.Key, row => row.Amount, cancellationToken);
+        var items = entries
+            .Select(entry => LedgerBalanceProjector.ToDto(entry) with
+            {
+                RefundableMinorUnits = Math.Max(0, Math.Abs(entry.AmountMinorUnits) - refunded.GetValueOrDefault(entry.LedgerEntryId))
+            })
+            .ToList();
 
         string? nextCursor = hasMore && entries.Count > 0
             ? CursorToken.Encode(entries[^1].CreatedAtUtc, entries[^1].LedgerEntryId)

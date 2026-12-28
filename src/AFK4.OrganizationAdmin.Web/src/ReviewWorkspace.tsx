@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
+import { formatDuration } from '@afk4/formatting';
+import { ownerRoleName } from './operatorPermissions';
 import { projectOperatorError, type OperatorErrorProjection } from './apiErrors';
 import type { AuditRecordDto, AuditSearchResultDto, MoneyActionRequestDto } from './operatorApiClients';
 import type { Feedback, OperatorBackendContext } from './operatorTypes';
@@ -8,6 +10,7 @@ import {
   auditActorLabel,
   createAuthenticatedOperatorClients,
   emptyFeedback,
+  formatDateTime,
   formatTime,
   operatorDisplayNameLabel,
   requireBackend
@@ -45,6 +48,23 @@ function reviewExpiryBadge(expiresAtUtc: string, nowMs: number, t: (key: Message
     return { label: t('op.review.expirySoon'), tone: 'soon' };
   }
   return null;
+}
+
+type TFn = (key: MessageKey, values?: Record<string, string | number>) => string;
+
+// «Начислить · Баланс · +150 с.» или «Списать · Пакетное время · 60 мин»: что именно случится с деньгами.
+function ReviewChange({ request, currencyCode, t }: { request: MoneyActionRequestDto; currencyCode: string; t: TFn }) {
+  const signed = request.signedAmountMinorUnits || request.quantitySeconds || 0;
+  if (!signed) return null;
+  const account = request.accountType === 'debt' ? t('common.debt') : t(`ledger.account.${request.accountType}` as MessageKey);
+  return (
+    <>
+      {t(signed > 0 ? 'op.players.correction.directionCredit' : 'op.players.correction.directionDebit')} · {account} ·{' '}
+      {request.signedAmountMinorUnits
+        ? <Money minorUnits={request.signedAmountMinorUnits} currencyCode={request.currencyCode || currencyCode} signed />
+        : formatDuration(Math.abs(request.quantitySeconds ?? 0) / 60, t, 'round')}
+    </>
+  );
 }
 
 // Вкладка «Согласования» кассы: очередь заявок, история решений и журнал денежных действий.
@@ -201,6 +221,10 @@ export function ReviewWorkspace({ currencyCode, backend }: { currencyCode: strin
   const decisionRecords = auditRecords.filter((record) => /approv|reject|money.action/i.test(record.action));
   const staffOptions = Object.entries(staffNames);
   const selectedRequest = requests.find((request) => request.moneyActionRequestId === selectedRequestId) ?? null;
+  // Свою заявку одобряет только владелец клуба: остальным кнопка «Одобрить» отвечала бы отказом.
+  const ownRequest = selectedRequest !== null
+    && selectedRequest.requestedByStaffUserId === backend?.session.staffUserId
+    && backend?.session.roleNames?.includes(ownerRoleName) !== true;
   // Число заявок — на вкладке очереди, а «истекает скоро» и «просрочена» — меткой на самой заявке.
   // Три карточки «Заявки 1 · Истекают 1 · Просрочены 0» над одной заявкой повторяли её же трижды.
   const selectSegment = (segment: ReviewSegment) => {
@@ -236,14 +260,15 @@ export function ReviewWorkspace({ currencyCode, backend }: { currencyCode: strin
             ? <p className="review-empty">{loadError}</p>
             : <EmptyState inline className="review-empty" title={t('op.review.emptyQueue')} next={{ kind: 'calm', hint: t('op.review.emptyQueueHint') }} />) : <CashRegisterRows rows={requests} selectedId={selectedRequestId} getId={(request) => request.moneyActionRequestId} onSelect={setSelectedRequestId} ariaLabel={t('op.review.queueAria')} renderRow={(request) => {
             const expiryBadge = reviewExpiryBadge(request.expiresAtUtc, Date.now(), t);
-            return <div className="review-approval-row"><span>{reviewActionTypeLabel(request.actionType, t)}</span><strong><Money minorUnits={request.amountMinorUnits} currencyCode={request.currencyCode || currencyCode} /></strong><em>{request.reason}</em><small>{resolveStaffName(request.requestedByStaffUserId)}</small>{expiryBadge ? <b className={expiryBadge.tone}>{expiryBadge.label}</b> : null}</div>;
+            return <div className="review-approval-row"><span>{reviewActionTypeLabel(request.actionType, t)}{request.playerDisplayName ? ` · ${request.playerDisplayName}` : ''}</span><strong><Money minorUnits={request.amountMinorUnits} currencyCode={request.currencyCode || currencyCode} /></strong><em>{request.reason}</em><small>{resolveStaffName(request.requestedByStaffUserId)}</small>{expiryBadge ? <b className={expiryBadge.tone}>{expiryBadge.label}</b> : null}</div>;
           }} />}
           inspector={selectedRequest ? <div className="review-approval-inspector">
             <p>{reviewActionTypeLabel(selectedRequest.actionType, t)}</p>
             <h2>{selectedRequest.reason}</h2>
             <strong><Money minorUnits={selectedRequest.amountMinorUnits} currencyCode={selectedRequest.currencyCode || currencyCode} /></strong>
-            <dl><div><dt>{t('op.review.requestedByLabel')}</dt><dd>{resolveStaffName(selectedRequest.requestedByStaffUserId)}</dd></div><div><dt>{t('op.review.createdLabel')}</dt><dd>{formatTime(selectedRequest.createdAtUtc)}</dd></div><div><dt>{t('op.review.expiresLabel')}</dt><dd>{formatTime(selectedRequest.expiresAtUtc)} {reviewExpiryBadge(selectedRequest.expiresAtUtc, Date.now(), t)?.label ?? ''}</dd></div></dl>
-            {rejectingId === selectedRequest.moneyActionRequestId ? <div className="review-reject-form"><label>{t('op.review.rejectReasonLabel')}<input value={decisionReason} onChange={(event) => setDecisionReason(event.currentTarget.value)} placeholder={t('op.review.rejectReasonPlaceholder')} /></label><div className="review-request-actions"><Button variant="primary" disabled={deciding} onClick={() => void confirmReject(selectedRequest)}>{t('op.review.confirmRejectBtn')}</Button><Button variant="ghost" onClick={() => { setRejectingId(''); setDecisionReason(''); }}>{t('common.cancel')}</Button></div></div> : <div className="review-request-actions"><Button variant="primary" disabled={deciding} onClick={() => void approveRequest(selectedRequest)}>{t('op.review.approveBtn')}</Button><Button disabled={deciding} onClick={() => { setRejectingId(selectedRequest.moneyActionRequestId); setDecisionReason(''); }}>{t('common.reject')}</Button></div>}
+            <dl>{selectedRequest.playerDisplayName ? <div><dt>{t('op.review.playerLabel')}</dt><dd>{selectedRequest.playerDisplayName}</dd></div> : null}<div><dt>{t('op.review.changeLabel')}</dt><dd><ReviewChange request={selectedRequest} currencyCode={currencyCode} t={t} /></dd></div><div><dt>{t('op.review.requestedByLabel')}</dt><dd>{resolveStaffName(selectedRequest.requestedByStaffUserId)}</dd></div><div><dt>{t('op.review.createdLabel')}</dt><dd>{formatDateTime(selectedRequest.createdAtUtc)}</dd></div><div><dt>{t('op.review.expiresLabel')}</dt><dd>{formatDateTime(selectedRequest.expiresAtUtc)} {reviewExpiryBadge(selectedRequest.expiresAtUtc, Date.now(), t)?.label ?? ''}</dd></div></dl>
+            {ownRequest && <p>{t('op.review.selfHint')}</p>}
+            {rejectingId === selectedRequest.moneyActionRequestId ? <div className="review-reject-form"><label>{t('op.review.rejectReasonLabel')}<input value={decisionReason} onChange={(event) => setDecisionReason(event.currentTarget.value)} placeholder={t('op.review.rejectReasonPlaceholder')} /></label><div className="review-request-actions"><Button variant="primary" disabled={deciding} onClick={() => void confirmReject(selectedRequest)}>{t('op.review.confirmRejectBtn')}</Button><Button variant="ghost" onClick={() => { setRejectingId(''); setDecisionReason(''); }}>{t('common.cancel')}</Button></div></div> : <div className="review-request-actions"><Button variant="primary" disabled={deciding || ownRequest} onClick={() => void approveRequest(selectedRequest)}>{t('op.review.approveBtn')}</Button><Button disabled={deciding} onClick={() => { setRejectingId(selectedRequest.moneyActionRequestId); setDecisionReason(''); }}>{t('common.reject')}</Button></div>}
           </div> : <p className="cash-inspector-empty">{t('op.review.selectHint')}</p>}
         />
       )}

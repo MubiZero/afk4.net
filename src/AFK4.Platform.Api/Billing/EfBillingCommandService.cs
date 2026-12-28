@@ -406,6 +406,15 @@ public sealed class EfBillingCommandService(
                     BillingErrorCodeNames.RefundExceedsRemaining);
             }
 
+            if (await RefusePackageRefundAsync(original, request.Amount.MinorUnits, cancellationToken) is { } packageRefusal)
+            {
+                return packageRefusal;
+            }
+
+            var package = original.EntryType == LedgerEntryTypeNames.PackagePurchase && original.PlayerPackageId is { } packageId
+                ? await dbContext.PlayerPackages.SingleAsync(candidate => candidate.PlayerPackageId == packageId, cancellationToken)
+                : null;
+
             var openShift = await RequireOpenShiftAsync<LedgerEntryDto>(
                 request.OrganizationId,
                 branchId,
@@ -437,6 +446,11 @@ public sealed class EfBillingCommandService(
                 openShift.ShiftId);
 
             dbContext.LedgerEntries.Add(refund);
+            if (package is not null)
+            {
+                await ExtinguishPackageAsync(package, request.Reason.Trim(), actorStaffUserId, now, openShift.ShiftId, cancellationToken);
+            }
+
             await dbContext.SaveChangesAsync(cancellationToken);
 
             var response = LedgerBalanceProjector.ToDto(refund);
@@ -461,6 +475,77 @@ public sealed class EfBillingCommandService(
             cancellationToken),
             IsolationLevel.Serializable,
             cancellationToken);
+    }
+
+    /// <summary>
+    /// Пакет возвращается только нетронутый и целиком: деньги без часов клуб терял дважды — клиент получал
+    /// сумму обратно и всё равно играл оплаченное время. Эндпоинт спрашивает это до порога одобрения, чтобы
+    /// невозможный возврат не уходил на подпись.
+    /// </summary>
+    public async Task<BillingCommandServiceResult<LedgerEntryDto>?> RefusePackageRefundAsync(
+        LedgerEntryEntity original,
+        long amountMinorUnits,
+        CancellationToken cancellationToken)
+    {
+        if (original.EntryType != LedgerEntryTypeNames.PackagePurchase || original.PlayerPackageId is not { } packageId ||
+            original.AccountType != LedgerAccountTypeNames.Wallet)
+        {
+            return null;
+        }
+
+        var package = await dbContext.PlayerPackages
+            .AsNoTracking()
+            .SingleAsync(candidate => candidate.PlayerPackageId == packageId, cancellationToken);
+        var remaining = await LedgerBalanceProjector.GetPackageRemainingSecondsAsync(dbContext, packageId, cancellationToken);
+        if (remaining.IncludedSeconds < package.IncludedSeconds || remaining.BonusSeconds < package.BonusSeconds)
+        {
+            return BillingCommandServiceResult<LedgerEntryDto>.Invalid(
+                "A used package cannot be refunded.", BillingErrorCodeNames.PackageAlreadyUsed);
+        }
+
+        var left = Math.Abs(original.AmountMinorUnits) - await GetAlreadyRefundedAmountAsync(original.LedgerEntryId, cancellationToken);
+        return amountMinorUnits != left
+            ? BillingCommandServiceResult<LedgerEntryDto>.Invalid(
+                "A package can only be refunded in full.", BillingErrorCodeNames.PackageRefundWholeOnly)
+            : null;
+    }
+
+    /// <summary>Гасит возвращённый пакет: оба начисления времени отменяются, срок кончается сейчас.</summary>
+    private async Task ExtinguishPackageAsync(
+        PlayerPackageEntity package,
+        string reason,
+        Guid actorStaffUserId,
+        DateTimeOffset now,
+        Guid? shiftId,
+        CancellationToken cancellationToken)
+    {
+        var grants = await dbContext.LedgerEntries
+            .AsNoTracking()
+            .Where(entry => entry.PlayerPackageId == package.PlayerPackageId && entry.QuantitySeconds > 0 &&
+                (entry.EntryType == LedgerEntryTypeNames.PackagePurchase || entry.EntryType == LedgerEntryTypeNames.BonusGrant))
+            .ToListAsync(cancellationToken);
+        foreach (var grant in grants)
+        {
+            dbContext.LedgerEntries.Add(BillingEntryFactory.Create(
+                grant.OrganizationId,
+                grant.BranchId,
+                grant.PlayerAccountId,
+                sessionId: null,
+                package.PlayerPackageId,
+                LedgerEntryTypeNames.Refund,
+                grant.AccountType,
+                amountMinorUnits: 0,
+                -grant.QuantitySeconds,
+                grant.CurrencyCode,
+                description: LedgerEntryTypeNames.Refund,
+                reason,
+                grant.LedgerEntryId,
+                actorStaffUserId,
+                now,
+                shiftId));
+        }
+
+        package.ExpiresAtUtc = now;
     }
 
     public async Task<BillingCommandServiceResult<WalletSummaryDto>> ManualCorrectionAsync(

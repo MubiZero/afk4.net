@@ -97,6 +97,9 @@ export function CorrectionModal({
           onChange={(event) => onChangeAmount(event.currentTarget.value)}
         />
 
+        {/* Поправка баланса — приём наличных: касса смены будет ждать эти деньги. */}
+        {account === 'wallet' && <p className="clients-confirm-impact">{t(direction === 'credit' ? 'op.players.correction.cashCredit' : 'op.players.correction.cashDebit')}</p>}
+
         <label htmlFor="correction-reason">{t('common.reason')}</label>
         <input
           id="correction-reason"

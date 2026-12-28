@@ -307,6 +307,7 @@ export function CashShiftCommandBar({
           onClose={() => setActiveModal(null)}
           onSubmit={submitMovement(activeModal)}
           busy={busy}
+          inDrawer={expectedCash}
         />
       )}
       {activeModal === 'close' && (

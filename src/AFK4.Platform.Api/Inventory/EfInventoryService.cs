@@ -496,6 +496,23 @@ public sealed class EfInventoryService(
                 return BillingCommandServiceResult<StockMovementDto>.Invalid("Stock movements require a tracked product.");
             }
 
+            // Пересчёт шёл от остатка, который уже изменился (продажа в баре, пока считали): провести
+            // такую корректировку значит списать эту продажу второй раз.
+            if (request.ExpectedStockOnHand is { } expected)
+            {
+                var onHand = await dbContext.StockMovements
+                    .Where(candidate =>
+                        candidate.OrganizationId == product.OrganizationId &&
+                        candidate.BranchId == product.BranchId &&
+                        candidate.ProductId == product.ProductId)
+                    .SumAsync(candidate => (int?)candidate.QuantityDelta, cancellationToken) ?? 0;
+                if (onHand != expected)
+                {
+                    return BillingCommandServiceResult<StockMovementDto>.RequestConflict(
+                        "Stock changed since it was counted.", InventoryErrorCodeNames.StockChanged);
+                }
+            }
+
             var now = timeProvider.GetUtcNow();
             if (request.MovementType.Trim() == StockMovementTypeNames.Purchase)
             {

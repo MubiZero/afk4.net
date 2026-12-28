@@ -130,7 +130,7 @@ public sealed class EfOperatorDashboardService(
                 currentShift,
                 await dbContext.CashMovements.AsNoTracking().Where(movement => movement.ShiftId == currentShift.ShiftId).ToListAsync(cancellationToken),
                 await dbContext.Payments.AsNoTracking().Where(payment => payment.ShiftId == currentShift.ShiftId).ToListAsync(cancellationToken),
-                await dbContext.LedgerEntries.AsNoTracking().Where(entry => entry.ShiftId == currentShift.ShiftId).ToListAsync(cancellationToken))
+                await dbContext.LedgerEntries.AsNoTracking().Where(entry => entry.ShiftId == currentShift.ShiftId).CashEntries(dbContext.LedgerEntries).ToListAsync(cancellationToken))
                 .Expected;
         var goodsSales = await dbContext.PosSales
             .AsNoTracking()

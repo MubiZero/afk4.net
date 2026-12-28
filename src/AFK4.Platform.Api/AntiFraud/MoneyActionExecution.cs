@@ -22,12 +22,13 @@ public sealed record MoneyActionExecutionResult(
     Guid? ResultingLedgerEntryId,
     string? Error,
     bool NotFound,
-    bool Conflict)
+    bool Conflict,
+    string? Code = null)
 {
     public static MoneyActionExecutionResult Ok(Guid? resultingLedgerEntryId) =>
         new(true, resultingLedgerEntryId, null, false, false);
 
-    public static MoneyActionExecutionResult Invalid(string error) => new(false, null, error, false, false);
+    public static MoneyActionExecutionResult Invalid(string error, string? code = null) => new(false, null, error, false, false, code);
 
     public static MoneyActionExecutionResult Missing(string error) => new(false, null, error, true, false);
 

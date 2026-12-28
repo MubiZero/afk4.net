@@ -9,4 +9,6 @@ public sealed record CreateStockMovementRequest(
     int QuantityDelta,
     MoneyDto UnitCost,
     string Reason,
-    string IdempotencyKey);
+    string IdempotencyKey,
+    // Инвентаризация: учётный остаток, от которого посчитано расхождение. Не совпал с текущим — отказ.
+    int? ExpectedStockOnHand = null);

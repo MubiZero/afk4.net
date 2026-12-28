@@ -1,4 +1,4 @@
-import { useI18n } from '@afk4/i18n';
+import { formatMinorUnits, useI18n } from '@afk4/i18n';
 import { ArrowDownToLine, ArrowUpFromLine } from 'lucide-react';
 import { Button, Dialog } from '@afk4/ui/react';
 
@@ -12,7 +12,8 @@ export function CashMovementModal({
   onChangeReason,
   onClose,
   onSubmit,
-  busy
+  busy,
+  inDrawer = null
 }: {
   movementType: 'cash_in' | 'cash_out';
   amount: string;
@@ -22,6 +23,8 @@ export function CashMovementModal({
   onClose: () => void;
   onSubmit: () => void;
   busy: boolean;
+  /// Сколько наличных ждут в кассе: больше этого сервер изъять не даст.
+  inDrawer?: { currencyCode: string; minorUnits: number } | null;
 }) {
   const { t } = useI18n();
   const isIn = movementType === 'cash_in';
@@ -48,6 +51,9 @@ export function CashMovementModal({
           disabled={busy}
           onChange={(event) => onChangeAmount(event.currentTarget.value)}
         />
+        {!isIn && inDrawer !== null && (
+          <p className="ctx-note">{t('op.cash.movement.available', { amount: formatMinorUnits(inDrawer.minorUnits, inDrawer.currencyCode) })}</p>
+        )}
         <label htmlFor="cash-movement-reason">{t('common.reason')}</label>
         <input
           id="cash-movement-reason"

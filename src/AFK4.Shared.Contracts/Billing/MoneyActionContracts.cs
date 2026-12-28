@@ -40,7 +40,12 @@ public sealed record MoneyActionRequestDto(
     string Reason,
     string State,
     DateTimeOffset CreatedAtUtc,
-    DateTimeOffset ExpiresAtUtc);
+    DateTimeOffset ExpiresAtUtc,
+    // Чьи деньги, какой счёт и в какую сторону: без этого одобряющий подписывал сумму вслепую.
+    string? PlayerDisplayName = null,
+    string AccountType = "",
+    long SignedAmountMinorUnits = 0,
+    int QuantitySeconds = 0);
 
 /// <summary>The pending-approvals feed.</summary>
 public sealed record MoneyActionRequestListResponse(IReadOnlyList<MoneyActionRequestDto> Requests);

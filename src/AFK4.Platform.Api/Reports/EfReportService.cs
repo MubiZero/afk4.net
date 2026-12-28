@@ -65,7 +65,7 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 entry.BranchId == branchId &&
                 entry.ShiftId.HasValue &&
                 shiftIds.Contains(entry.ShiftId.Value))
-            .Where(ShiftExpectedCash.CashLedgerEntry)
+            .CashEntries(dbContext.LedgerEntries)
             .ToListAsync(cancellationToken);
 
         var rows = shifts.Select(shift =>
@@ -354,7 +354,7 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 entry.ShiftId.HasValue)
             // Возврат за игру уходит на баланс игрока, касса не двигается; в кассовых операциях остаётся
             // возврат пополнения — оно и было деньгами в ящике. Правило одно с закрытием смены.
-            .Where(ShiftExpectedCash.CashLedgerEntry);
+            .CashEntries(dbContext.LedgerEntries);
 
         if (query.FromUtc is not null)
         {
@@ -408,9 +408,7 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 entry.CreatedByStaffUserId,
                 "ledger_entry",
                 entry.EntryType,
-                Money(entry.CurrencyCode, entry.EntryType == LedgerEntryTypeNames.DebtPayment
-                    ? -entry.AmountMinorUnits
-                    : entry.AmountMinorUnits),
+                Money(entry.CurrencyCode, ShiftExpectedCash.CashImpact(entry)),
                 entry.Reason,
                 entry.CreatedAtUtc)))
             .OrderByDescending(row => row.CreatedAtUtc)
@@ -618,11 +616,17 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
             .Where(e => e.OrganizationId == organizationId && e.BranchId == branchId && e.ShiftId != null && shiftIds.Contains(e.ShiftId.Value))
             .RevenueEntries(dbContext.LedgerEntries)
             .ToListAsync(cancellationToken);
-        return new ShiftRevenueSources(ledger, payments, sales, cashMovements, revenue);
+        var cashLedger = await dbContext.LedgerEntries
+            .AsNoTracking()
+            .Where(e => e.OrganizationId == organizationId && e.BranchId == branchId && e.ShiftId != null && shiftIds.Contains(e.ShiftId.Value))
+            .CashEntries(dbContext.LedgerEntries)
+            .ToListAsync(cancellationToken);
+        return new ShiftRevenueSources(ledger, cashLedger, payments, sales, cashMovements, revenue);
     }
 
     private sealed record ShiftRevenueSources(
         IReadOnlyList<LedgerEntryEntity> Ledger,
+        IReadOnlyList<LedgerEntryEntity> CashLedger,
         IReadOnlyList<PaymentEntity> Payments,
         IReadOnlyList<PosSaleEntity> Sales,
         IReadOnlyList<CashMovementEntity> CashMovements,
@@ -664,7 +668,7 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
             .Where(e => e.EntryType == LedgerEntryTypeNames.TopUp && Cur(e.CurrencyCode))
             .Sum(e => e.AmountMinorUnits);
 
-        var expectedCash = ShiftExpectedCash.Compute(shift, cashMovements, payments, ledger).Expected;
+        var expectedCash = ShiftExpectedCash.Compute(shift, cashMovements, payments, data.CashLedger).Expected;
         var isClosed = shift.State == ShiftStateNames.Closed;
 
         return new ShiftRevenueDto(

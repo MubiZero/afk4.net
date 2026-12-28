@@ -187,7 +187,7 @@ public sealed class OfflineCashRecords(
             shift,
             await db.CashMovements.Where(movement => movement.ShiftId == shift.ShiftId).ToListAsync(cancellationToken),
             await db.Payments.Where(payment => payment.ShiftId == shift.ShiftId).ToListAsync(cancellationToken),
-            await db.LedgerEntries.Where(entry => entry.ShiftId == shift.ShiftId).ToListAsync(cancellationToken))
+            await db.LedgerEntries.Where(entry => entry.ShiftId == shift.ShiftId).CashEntries(db.LedgerEntries).ToListAsync(cancellationToken))
             .Expected;
         var difference = record.CashMinorUnits - expected;
         var tolerance = MoneyControlPolicy.ResolveDiscrepancyTolerance(

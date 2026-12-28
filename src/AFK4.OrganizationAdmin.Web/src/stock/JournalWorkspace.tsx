@@ -9,7 +9,7 @@ import { StockSkeleton } from './StockSkeleton';
 import { StockHero } from './StockHero';
 import { signedCount } from './stockModel';
 import { Button, downloadTextFile } from '@afk4/ui/react';
-import { createAuthenticatedOperatorClients, stockMovementTypeLabel } from '../operatorHelpers';
+import { cashReasonLabel, createAuthenticatedOperatorClients, stockMovementTypeLabel } from '../operatorHelpers';
 import { projectOperatorError } from '../apiErrors';
 import { side, type Side } from '../partialLoad';
 import { hasAnyPermission, permissionNames } from '../operatorPermissions';
@@ -106,7 +106,7 @@ export function JournalWorkspace({
     return <div className="stock-layout"><section className="stock-journal"><Alert spaced>{loadError}</Alert></section></div>;
   }
 
-  const allRows = mapMovementsToRows(movements, catalog);
+  const allRows = mapMovementsToRows(movements, catalog).map((row) => ({ ...row, reason: cashReasonLabel(row.reason, t) }));
   const nowMs = Date.now();
   const periodRows = filterByPeriod(allRows, period, nowMs);
   const query = search.trim().toLowerCase();

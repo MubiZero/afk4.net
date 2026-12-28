@@ -623,7 +623,7 @@ public sealed class BillingEndpointTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(body);
-        Assert.Equal("NIGHT 5H", body.Name);
+        Assert.Equal("Night 5h", body.Name);
 
         await using var scope = factory.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
@@ -654,7 +654,7 @@ public sealed class BillingEndpointTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(body);
-        Assert.Equal("NIGHT 6H", body.Name);
+        Assert.Equal("Night 6h", body.Name);
         Assert.False(body.IsActive);
 
         await using var scope = factory.Services.CreateAsyncScope();

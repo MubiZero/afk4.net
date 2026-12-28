@@ -11,6 +11,7 @@ export interface CountLine {
   avgCostMinorUnits: number;  // средняя себестоимость — для суммы расхождения
   countedText: string;
   fresh: boolean;
+  movedFrom?: number;         // учётный остаток изменился, пока строку считали: каким он был
 }
 
 const NON_NEGATIVE_INT = /^\d+$/;
@@ -68,6 +69,17 @@ export function setCounted(lines: CountLine[], productId: string, countedText: s
   return withFresh(lines, productId, (line) => ({ ...line, countedText }));
 }
 
+// Свежий каталог поверх черновика: введённые факты остаются, расхождение считается от нового остатка.
+export function refreshCounts(lines: CountLine[], catalog: PosProductDto[]): CountLine[] {
+  const previous = new Map(lines.map((line) => [line.productId, line]));
+  return mapCatalogToCountLines(catalog).map((line) => {
+    const old = previous.get(line.productId);
+    if (old === undefined || old.countedText === '') return line;
+    const movedFrom = old.systemQty !== line.systemQty ? old.systemQty : old.movedFrom;
+    return { ...line, countedText: old.countedText, fresh: old.fresh, movedFrom };
+  });
+}
+
 // Подсветить только что отсканированную строку без изменения факта.
 export function markFresh(lines: CountLine[], productId: string): CountLine[] {
   return withFresh(lines, productId, (line) => line);
@@ -84,7 +96,7 @@ export function markPosted(lines: CountLine[], productId: string): CountLine[] {
   return lines.map((line) => {
     if (line.productId !== productId) return line;
     const counted = lineCounted(line);
-    return counted === null ? line : { ...line, systemQty: counted };
+    return counted === null ? line : { ...line, systemQty: counted, movedFrom: undefined };
   });
 }
 
@@ -123,6 +135,7 @@ export function inventoryTotals(lines: CountLine[]): InventoryTotals {
 export interface InventoryAdjustment {
   productId: string;
   quantityDelta: number;        // знаковая, != 0
+  expectedStockOnHand: number;  // учётный остаток, от которого посчитана
   unitCostMinorUnits: number;   // из средней себестоимости (>= 0)
 }
 
@@ -132,7 +145,7 @@ export function inventoryAdjustments(lines: CountLine[]): InventoryAdjustment[] 
   for (const line of lines) {
     const diff = lineDiff(line);
     if (diff === null || diff === 0) continue;
-    out.push({ productId: line.productId, quantityDelta: diff, unitCostMinorUnits: Math.max(line.avgCostMinorUnits, 0) });
+    out.push({ productId: line.productId, quantityDelta: diff, expectedStockOnHand: line.systemQty, unitCostMinorUnits: Math.max(line.avgCostMinorUnits, 0) });
   }
   return out;
 }

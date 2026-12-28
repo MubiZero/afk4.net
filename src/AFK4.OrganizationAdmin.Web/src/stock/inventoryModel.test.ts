@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'bun:test';
 import {
   parseCounted, lineCounted, lineDiff, lineDiffSumMinorUnits,
-  mapCatalogToCountLines, setCounted, markFresh, resetCounts, markPosted,
+  mapCatalogToCountLines, setCounted, markFresh, resetCounts, markPosted, refreshCounts,
   inventoryTotals, inventoryAdjustments, type CountLine,
 } from './inventoryModel';
 
@@ -16,6 +16,14 @@ const product = (over: Record<string, unknown> = {}) => ({
 }) as never;
 
 describe('inventoryModel', () => {
+  it('свежий каталог не стирает пересчёт, а расхождение считает от нового остатка', () => {
+    const counted = setCounted(mapCatalogToCountLines([product()]), 'p1', '10');
+    const [after] = refreshCounts(counted, [product({ stockOnHand: 10 })]);
+    expect(after.countedText).toBe('10');
+    expect(after.movedFrom).toBe(12);
+    expect(inventoryAdjustments([after])).toHaveLength(0);
+  });
+
   it('parseCounted: целое >=0; пусто/невалид/отрицат → null', () => {
     expect(parseCounted('0')).toBe(0);
     expect(parseCounted('28')).toBe(28);
@@ -113,8 +121,8 @@ describe('inventoryModel', () => {
       line({ productId: 'd', systemQty: 2, countedText: '' }),     // null → пропуск
     ];
     expect(inventoryAdjustments(lines)).toEqual([
-      { productId: 'b', quantityDelta: -2, unitCostMinorUnits: 200 },
-      { productId: 'c', quantityDelta: 1, unitCostMinorUnits: 700 },
+      { productId: 'b', quantityDelta: -2, expectedStockOnHand: 30, unitCostMinorUnits: 200 },
+      { productId: 'c', quantityDelta: 1, expectedStockOnHand: 6, unitCostMinorUnits: 700 },
     ]);
   });
 

@@ -1,5 +1,5 @@
 import { useState, type JSX } from 'react';
-import { useI18n } from '@afk4/i18n';
+import { useI18n, type MessageKey } from '@afk4/i18n';
 import { downloadTextFile } from '../operatorHelpers';
 import { Money } from '@afk4/ui/react';
 import type { OperatorBackendContext } from '../operatorTypes';
@@ -8,6 +8,13 @@ import { SkeletonLine } from '../LoadingSkeleton';
 import { todayReportRange, toReportQuery, type ReportDateRange } from './reportRange';
 import { createReportClients } from './reportClient';
 import { useReportData } from './useReportData';
+
+const methodKeys: Record<string, MessageKey> = {
+  cash: 'op.checkout.method.cash',
+  card_manual: 'op.checkout.method.card',
+  wallet: 'op.checkout.method.wallet',
+  session_checkout: 'op.reports.revenue.withSession'
+};
 
 export function RevenueReport({ backend }: { backend: OperatorBackendContext | null; currencyCode: string }): JSX.Element {
   const { t, formatNumber } = useI18n();
@@ -24,7 +31,7 @@ export function RevenueReport({ backend }: { backend: OperatorBackendContext | n
   }
   return <ReportScreen state={state} skeleton={<RevenueSkeleton />} failure={error} onRetry={reload}
     controls={<ReportRangeControls range={range} onChange={setRange} onRefresh={reload} onExport={() => void exportCsv()} refreshing={refreshing} />}>
-    <ReportBody refreshing={refreshing}>{data ? <div className="reports-revenue"><dl className="reports-figures"><div><dt>{t('op.reports.revenue.total')}</dt><dd><Money minorUnits={data.netRevenue.minorUnits} currencyCode={data.netRevenue.currencyCode} /></dd></div><div><dt>{t('op.reports.revenue.refunds')}</dt><dd><Money minorUnits={data.refunds.minorUnits} currencyCode={data.refunds.currencyCode} /></dd></div><div><dt>{t('op.reports.gameplay.total')}</dt><dd>{formatNumber(Math.round(data.gameplaySeconds / 360) / 10)}</dd></div></dl><section className="reports-comparison"><span>{t('op.reports.revenue.comparison')}</span><strong>{data.comparison.changePercent == null ? '—' : `${data.comparison.changePercent >= 0 ? '+' : ''}${formatNumber(data.comparison.changePercent)}%`}</strong><small><Money minorUnits={data.comparison.previousNetRevenue.minorUnits} currencyCode={data.comparison.previousNetRevenue.currencyCode} /></small></section><div className="reports-source-split">{data.sources.filter((source) => source.source !== 'tournaments' || source.revenue.minorUnits !== 0).map((source) => <section key={source.source}><span>{source.source === 'gameplay' ? t('op.reports.gameplay.revenue') : source.source === 'tournaments' ? t('op.reports.revenue.tournaments') : t('op.reports.revenue.pos')}</span><strong><Money minorUnits={source.revenue.minorUnits} currencyCode={source.revenue.currencyCode} /></strong></section>)}</div><div className="reports-breakdowns"><Breakdown title={t('op.reports.revenue.paymentMethods')} rows={data.paymentMethods} /><Breakdown title={t('op.reports.revenue.operators')} rows={data.operators} /></div></div> : null}</ReportBody>
+    <ReportBody refreshing={refreshing}>{data ? <div className="reports-revenue"><dl className="reports-figures"><div><dt>{t('op.reports.revenue.total')}</dt><dd><Money minorUnits={data.netRevenue.minorUnits} currencyCode={data.netRevenue.currencyCode} /></dd></div><div><dt>{t('op.reports.revenue.refunds')}</dt><dd><Money minorUnits={data.refunds.minorUnits} currencyCode={data.refunds.currencyCode} /></dd></div><div><dt>{t('op.reports.gameplay.total')}</dt><dd>{formatNumber(Math.round(data.gameplaySeconds / 360) / 10)}</dd></div></dl><section className="reports-comparison"><span>{t('op.reports.revenue.comparison')}</span><strong>{data.comparison.changePercent == null ? '—' : `${data.comparison.changePercent >= 0 ? '+' : ''}${formatNumber(data.comparison.changePercent)}%`}</strong><small><Money minorUnits={data.comparison.previousNetRevenue.minorUnits} currencyCode={data.comparison.previousNetRevenue.currencyCode} /></small></section><div className="reports-source-split">{data.sources.filter((source) => source.source !== 'tournaments' || source.revenue.minorUnits !== 0).map((source) => <section key={source.source}><span>{source.source === 'gameplay' ? t('op.reports.gameplay.revenue') : source.source === 'tournaments' ? t('op.reports.revenue.tournaments') : t('op.reports.revenue.pos')}</span><strong><Money minorUnits={source.revenue.minorUnits} currencyCode={source.revenue.currencyCode} /></strong></section>)}</div><div className="reports-breakdowns"><Breakdown title={t('op.reports.revenue.paymentMethods')} rows={data.paymentMethods.map((row) => ({ ...row, label: methodKeys[row.key] ? t(methodKeys[row.key]) : row.label }))} /><Breakdown title={t('op.reports.revenue.operators')} rows={data.operators} /></div></div> : null}</ReportBody>
   </ReportScreen>;
 }
 
