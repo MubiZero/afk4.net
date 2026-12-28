@@ -11,7 +11,7 @@ export interface CountLine {
   avgCostMinorUnits: number;  // средняя себестоимость — для суммы расхождения
   countedText: string;
   fresh: boolean;
-  movedFrom?: number;         // учётный остаток изменился, пока строку считали: каким он был
+  movedCount?: string;        // остаток изменился, пока строку считали: что было введено и сброшено
 }
 
 const NON_NEGATIVE_INT = /^\d+$/;
@@ -66,17 +66,20 @@ function withFresh(lines: CountLine[], productId: string, patch: (line: CountLin
 
 // Записать факт для товара (помечает строку fresh, снимает fresh с прочих).
 export function setCounted(lines: CountLine[], productId: string, countedText: string): CountLine[] {
-  return withFresh(lines, productId, (line) => ({ ...line, countedText }));
+  return withFresh(lines, productId, (line) => ({ ...line, countedText, movedCount: undefined }));
 }
 
-// Свежий каталог поверх черновика: введённые факты остаются, расхождение считается от нового остатка.
+// Свежий каталог поверх черновика: введённые факты остаются. Факт строки, чей остаток за это время
+// изменился, сбрасывается: неизвестно, до продажи считали или после, и любое расхождение было бы выдумкой.
 export function refreshCounts(lines: CountLine[], catalog: PosProductDto[]): CountLine[] {
   const previous = new Map(lines.map((line) => [line.productId, line]));
   return mapCatalogToCountLines(catalog).map((line) => {
     const old = previous.get(line.productId);
-    if (old === undefined || old.countedText === '') return line;
-    const movedFrom = old.systemQty !== line.systemQty ? old.systemQty : old.movedFrom;
-    return { ...line, countedText: old.countedText, fresh: old.fresh, movedFrom };
+    if (old === undefined) return line;
+    if (old.countedText === '') return { ...line, movedCount: old.movedCount };
+    return old.systemQty === line.systemQty
+      ? { ...line, countedText: old.countedText, fresh: old.fresh }
+      : { ...line, movedCount: old.countedText };
   });
 }
 
@@ -87,7 +90,7 @@ export function markFresh(lines: CountLine[], productId: string): CountLine[] {
 
 // Сбросить весь пересчёт.
 export function resetCounts(lines: CountLine[]): CountLine[] {
-  return lines.map((line) => ({ ...line, countedText: '', fresh: false }));
+  return lines.map((line) => ({ ...line, countedText: '', fresh: false, movedCount: undefined }));
 }
 
 // После успешного проведения строки: учётный := факт (расхождение → 0), чтобы ретрай при
@@ -96,7 +99,7 @@ export function markPosted(lines: CountLine[], productId: string): CountLine[] {
   return lines.map((line) => {
     if (line.productId !== productId) return line;
     const counted = lineCounted(line);
-    return counted === null ? line : { ...line, systemQty: counted, movedFrom: undefined };
+    return counted === null ? line : { ...line, systemQty: counted };
   });
 }
 

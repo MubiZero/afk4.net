@@ -85,7 +85,9 @@ export interface LedgerEntryView {
 
 function humanReason(entry: LedgerEntryDto, t: TFunc): string {
   const birthday = entry.entryType === 'birthday_bonus' ? /^birthday (\d{4})$/.exec(entry.reason ?? '') : null;
-  return birthday ? t('op.players.ledger.birthdayYear', { year: birthday[1] }) : cashReasonLabel(entry.reason, t);
+  if (birthday) return t('op.players.ledger.birthdayYear', { year: birthday[1] });
+  // Причина, повторяющая тип записи («tip»), ничего не добавляет к названию строки.
+  return entry.reason === entry.entryType ? '' : cashReasonLabel(entry.reason, t);
 }
 
 export function projectLedgerEntry(entry: LedgerEntryDto, t: TFunc): LedgerEntryView {

@@ -155,7 +155,7 @@ export function InventoryWorkspace({
       const partial = posted > 0 ? t('op.stock.partial', { posted, total: adjustments.length }) : null;
       const reason = stockChanged || partial === null ? projectOperatorError(error, t).detail : null;
       setPost({ kind: 'error', detail: [partial, reason].filter(Boolean).join(' ') });
-      // Остаток изменился (продажа в баре): берём свежий, введённые факты остаются.
+      // Остаток изменился (продажа в баре): берём свежий, такие строки просим пересчитать.
       if (stockChanged) {
         setReloadNonce((n) => n + 1);
         onStockChanged?.();
@@ -220,7 +220,7 @@ export function InventoryWorkspace({
                       <Boxes size={15} aria-hidden="true" />
                       <div className="inv-name">
                         <strong>{line.name}</strong>
-                        <em>{line.sku}{line.movedFrom !== undefined && line.countedText !== '' ? ` · ${t('op.stock.inventory.moved', { was: line.movedFrom })}` : ''}</em>
+                        <em>{line.sku}{line.movedCount !== undefined ? ` · ${t('op.stock.inventory.moved', { was: line.movedCount })}` : ''}</em>
                       </div>
                       <div className="inv-sys">{line.systemQty}</div>
                       <div className={`inv-fact${pending ? ' empty' : ''}`}>

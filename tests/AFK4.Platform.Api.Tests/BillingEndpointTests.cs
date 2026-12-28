@@ -695,6 +695,47 @@ public sealed class BillingEndpointTests
     }
 
     [Fact]
+    public async Task RefundPackage_RepeatedAfterALostResponse_ReturnsTheSameRefund()
+    {
+        await using var factory = new PlatformApiFactory();
+        await SeedPlayerAsync(factory);
+        var package = await SeedPackageDefinitionAsync(factory);
+        await SeedOpenShiftAsync(factory);
+        await SeedLedgerEntryAsync(
+            factory, LedgerEntryTypeNames.TopUp, LedgerAccountTypeNames.Wallet, 100_000);
+        var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.OrganizationOwner);
+        var players = $"/api/organizations/{TestIds.OrganizationId:D}/players/{PlayerAccountId:D}";
+        var purchased = await client.PostAsJsonAsync(
+            $"{players}/packages/purchases",
+            new PurchasePackageRequest(TestIds.OrganizationId, package.PackageDefinitionId, "package-refund-buy"));
+        purchased.EnsureSuccessStatusCode();
+        LedgerEntryEntity purchase;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            purchase = await db.LedgerEntries.SingleAsync(entry =>
+                entry.EntryType == LedgerEntryTypeNames.PackagePurchase && entry.AmountMinorUnits < 0);
+        }
+
+        var request = new RefundLedgerEntryRequest(
+            TestIds.OrganizationId,
+            purchase.LedgerEntryId,
+            new MoneyDto(purchase.CurrencyCode, -purchase.AmountMinorUnits),
+            "Клиент передумал играть",
+            "package-refund-retry");
+        var url = $"{players}/ledger/{purchase.LedgerEntryId:D}/refunds";
+        var first = await client.PostAsJsonAsync(url, request);
+        var repeated = await client.PostAsJsonAsync(url, request);
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, repeated.StatusCode);
+        Assert.Equal(
+            (await first.Content.ReadFromJsonAsync<LedgerEntryDto>())!.LedgerEntryId,
+            (await repeated.Content.ReadFromJsonAsync<LedgerEntryDto>())!.LedgerEntryId);
+    }
+
+    [Fact]
     public async Task DuplicateIdempotencyKeyWithDifferentSameOperationRequest_ReturnsConflict()
     {
         await using var factory = new PlatformApiFactory();

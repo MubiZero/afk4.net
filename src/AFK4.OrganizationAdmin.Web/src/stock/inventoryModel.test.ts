@@ -16,12 +16,25 @@ const product = (over: Record<string, unknown> = {}) => ({
 }) as never;
 
 describe('inventoryModel', () => {
-  it('свежий каталог не стирает пересчёт, а расхождение считает от нового остатка', () => {
+  it('свежий каталог не стирает пересчёт строки, чей остаток не менялся', () => {
     const counted = setCounted(mapCatalogToCountLines([product()]), 'p1', '10');
-    const [after] = refreshCounts(counted, [product({ stockOnHand: 10 })]);
+    const [after] = refreshCounts(counted, [product()]);
     expect(after.countedText).toBe('10');
-    expect(after.movedFrom).toBe(12);
-    expect(inventoryAdjustments([after])).toHaveLength(0);
+    expect(after.movedCount).toBeUndefined();
+  });
+
+  it('остаток изменился, пока считали: факт сбрасывается, а не превращается в ложный излишек', () => {
+    // Насчитали 12 из 12, потом продали две: проведи это как есть, появился бы излишек +2.
+    const counted = setCounted(mapCatalogToCountLines([product()]), 'p1', '12');
+    const moved = refreshCounts(counted, [product({ stockOnHand: 10 })]);
+    expect(moved[0]!.countedText).toBe('');
+    expect(moved[0]!.movedCount).toBe('12');
+    expect(inventoryAdjustments(moved)).toHaveLength(0);
+    // Пометка переживает следующее перечитывание и уходит, когда строку пересчитали.
+    const again = refreshCounts(moved, [product({ stockOnHand: 10 })]);
+    expect(again[0]!.movedCount).toBe('12');
+    const [recounted] = setCounted(again, 'p1', '10');
+    expect(recounted!.movedCount).toBeUndefined();
   });
 
   it('parseCounted: целое >=0; пусто/невалид/отрицат → null', () => {

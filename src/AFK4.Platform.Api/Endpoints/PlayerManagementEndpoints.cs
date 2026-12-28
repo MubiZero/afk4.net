@@ -622,7 +622,7 @@ internal static class PlayerManagementEndpoints
                 return Results.NotFound();
             }
 
-            if (await billingCommandService.RefusePackageRefundAsync(originalEntry, request.Amount.MinorUnits, cancellationToken) is { } packageRefusal)
+            if (await billingCommandService.PrecheckPackageRefundAsync(player.BranchId, request, originalEntry, cancellationToken) is { } packageRefusal)
             {
                 return ToHttpResult(packageRefusal);
             }

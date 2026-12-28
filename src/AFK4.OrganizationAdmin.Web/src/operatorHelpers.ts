@@ -787,8 +787,9 @@ export function cashReasonLabel(reason: string | null | undefined, t: TFunc): st
     default:
       break;
   }
-  if (/^POS sale refund /.test(value)) return t('op.note.posRefund');
-  if (/^POS sale /.test(value)) return t('op.note.posSale');
+  if (/^(POS sale refund |shop-order-cancel:)/.test(value)) return t('op.note.posRefund');
+  // shop-order-…: заказ из оболочки или приложения, в хвосте — отпечаток ключа или номер заказа.
+  if (/^(POS sale |shop-order-place:)/.test(value)) return t('op.note.posSale');
   if (value.startsWith('Session checkout ')) return t('op.cash.reason.sessionCheckout');
   if (machineNote.test(value)) return '';
   return value;
