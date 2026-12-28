@@ -74,6 +74,19 @@ public static class PackageHours
         return untilUtc <= windowEndUtc;
     }
 
+    /// <summary>Часы описаний пакетов — чтобы показать их там, где показывают купленный пакет.</summary>
+    internal static async Task<Dictionary<Guid, PackageHoursDto>> ByDefinitionAsync(
+        PlatformDbContext dbContext,
+        IReadOnlyCollection<Guid> packageDefinitionIds,
+        CancellationToken cancellationToken) =>
+        await dbContext.PackageDefinitions
+            .AsNoTracking()
+            .Where(definition => packageDefinitionIds.Contains(definition.PackageDefinitionId))
+            .ToDictionaryAsync(
+                definition => definition.PackageDefinitionId,
+                definition => new PackageHoursDto(definition.AppliesFromMinuteOfDay, definition.AppliesToMinuteOfDay),
+                cancellationToken);
+
     /// <summary>
     /// Можно ли оплатить купленным пакетом отрезок <c>[fromUtc, untilUtc)</c>. Часы читаются из
     /// описания пакета в прайсе клуба. Неизвестный пакет — не наш вопрос: его отсутствие назовёт

@@ -362,6 +362,7 @@
   },
   "customerErrorFeatureOff": "Клуб отключил эту возможность",
   "customerErrorOffline": "Нет связи с сервером. Проверьте интернет.",
+  "customerErrorPackageHours": "Пакет не действует в это время. Выберите тариф или меньше времени.",
   "customerEventsCancel": "Не пойду",
   "customerEventsCancelConfirmFree": "Место освободится для другого игрока.",
   "customerEventsCancelConfirmPaid": "Взнос {price} вернётся на баланс.",
@@ -569,6 +570,17 @@
     "placeholders": {
       "count": {
         "type": "num"
+      }
+    }
+  },
+  "customerPackagesHours": "Действует с {from} до {to}",
+  "@customerPackagesHours": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
       }
     }
   },

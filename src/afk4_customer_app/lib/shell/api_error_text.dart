@@ -27,6 +27,7 @@ extension ApiErrorText on PlayerApiException {
     PlayerAccessErrorCodeNames.networkBanned => l.customerBanTitle,
     PlayerClubMembershipErrors.clubAccountClosed => l.customerClubErrClosed,
     PlatformFeatureNames.disabledError => l.customerErrorFeatureOff,
+    PackageErrorCodeNames.outsideItsHours => l.customerErrorPackageHours,
     _ => null,
   };
 }

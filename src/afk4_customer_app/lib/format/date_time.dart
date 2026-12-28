@@ -143,3 +143,10 @@ String formatDurationMinutes(
   final total = rounded < 0 ? 0 : rounded;
   return l.commonDuration(total ~/ 60, total % 60);
 }
+
+/// «Действует с 00:00 до 08:00» у пакета с часами; null у пакета на круглые сутки. Часы клуба: пакет,
+/// купленный ночным, днём не тратится, и узнать это игрок должен до покупки.
+String? packageHoursLabel(L l, int? fromMinute, int? toMinute) {
+  if (fromMinute == null || toMinute == null || fromMinute == toMinute) return null;
+  return l.customerPackagesHours(formatMinuteOfDay(fromMinute), formatMinuteOfDay(toMinute));
+}

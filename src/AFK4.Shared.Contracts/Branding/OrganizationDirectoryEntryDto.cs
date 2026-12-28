@@ -75,4 +75,8 @@ public sealed record ClubPackageDto(
     long PriceMinorUnits,
     int IncludedSeconds,
     int BonusSeconds = 0,
-    int ExpiresAfterDays = 0);
+    int ExpiresAfterDays = 0,
+    // Часы действия по времени клуба, минуты от полуночи. Оба пусты — круглые сутки, начало
+    // больше конца — переход через полночь.
+    int? AppliesFromMinuteOfDay = null,
+    int? AppliesToMinuteOfDay = null);

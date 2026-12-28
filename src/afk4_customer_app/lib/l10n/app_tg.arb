@@ -362,6 +362,7 @@
   },
   "customerErrorFeatureOff": "Клуб ин имкониятро хомӯш кардааст",
   "customerErrorOffline": "Бо сервер алоқа нест. Интернетро санҷед.",
+  "customerErrorPackageHours": "Баста дар ин вақт амал намекунад. Тариф ё вақти камтарро интихоб кунед.",
   "customerEventsCancel": "Намеравам",
   "customerEventsCancelConfirmFree": "Ҷой ба бозигари дигар мемонад.",
   "customerEventsCancelConfirmPaid": "Пардохти {price} ба тавозун бармегардад.",
@@ -569,6 +570,17 @@
     "placeholders": {
       "count": {
         "type": "num"
+      }
+    }
+  },
+  "customerPackagesHours": "Аз {from} то {to} амал мекунад",
+  "@customerPackagesHours": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
       }
     }
   },

@@ -4184,6 +4184,12 @@ export interface ClubPackageDto {
   includedSeconds: number;
   bonusSeconds?: number;
   expiresAfterDays?: number;
+  /**
+   * Часы действия по времени клуба, минуты от полуночи. Оба пусты — круглые сутки, начало
+   * больше конца — переход через полночь.
+   */
+  appliesFromMinuteOfDay?: number | null;
+  appliesToMinuteOfDay?: number | null;
 }
 
 /**
@@ -7796,6 +7802,9 @@ export interface PlayerPackageDto {
   remainingBonusSeconds: number;
   purchasedAtUtc: IsoDateTime;
   expiresAtUtc: IsoDateTime | null;
+  /** Часы действия из прайса клуба, по ним же сервер и отказывает. Оба пусты — круглые сутки. */
+  appliesFromMinuteOfDay?: number | null;
+  appliesToMinuteOfDay?: number | null;
 }
 
 /** Контракт: Players/PlayerOfferContracts.cs */

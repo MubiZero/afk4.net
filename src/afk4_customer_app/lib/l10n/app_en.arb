@@ -362,6 +362,7 @@
   },
   "customerErrorFeatureOff": "The club turned this off",
   "customerErrorOffline": "No connection to the server. Check the internet.",
+  "customerErrorPackageHours": "This package does not apply at this time. Choose a tariff or less time.",
   "customerEventsCancel": "Not going",
   "customerEventsCancelConfirmFree": "Your spot goes back to the others.",
   "customerEventsCancelConfirmPaid": "The {price} entry fee returns to your balance.",
@@ -569,6 +570,17 @@
     "placeholders": {
       "count": {
         "type": "num"
+      }
+    }
+  },
+  "customerPackagesHours": "Valid from {from} to {to}",
+  "@customerPackagesHours": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
       }
     }
   },
