@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, jest } from 'bun:test';
-import { act, cleanup, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, jest, mock } from 'bun:test';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
 import type { SeatSummary } from './operatorData';
 import { SeatTile } from './SeatTile';
@@ -25,7 +25,7 @@ function seat(overrides: Partial<SeatSummary>): SeatSummary {
 function renderTile(s: SeatSummary) {
   return render(
     <I18nProvider>
-      <SeatTile seat={s} onSelect={() => {}} />
+      <SeatTile seat={s} onSelect={() => {}} onStartSession={() => {}} />
     </I18nProvider>
   );
 }
@@ -71,6 +71,28 @@ describe('SeatTile', () => {
     expect(container.querySelector('.seat-main')).toBeNull();
     expect(container.querySelector('.seat-billing')).toBeNull();
     expect(container.textContent).not.toContain('Гость');
+  });
+
+  // Режим поддержки и роли без права посадки: «Посадить гостя» открывало бы тупик.
+  it('does not invite to seat a guest when the viewer may not', () => {
+    const onSelect = mock(() => {});
+    const { container, getByRole } = render(
+      <I18nProvider>
+        <SeatTile seat={seat({ tone: 'ready' })} onSelect={onSelect} />
+      </I18nProvider>
+    );
+    expect(container.querySelector('.seat-invite')).toBeNull();
+    expect(container.querySelector('.seat-status-line')?.textContent).toBe('Свободно');
+    fireEvent.click(getByRole('button'));
+    expect(onSelect).toHaveBeenCalled();
+  });
+
+  // В шапке «на паузе» наезжало на имя ПК: у сессии пауза стоит над цифрой.
+  it('says the pause where the clock label is, not beside the PC name', () => {
+    const { container } = renderTile(seat({ tone: 'active', hasActiveSession: true, sessionState: 'Paused', remainingSeconds: 4740, remaining: '1 ч 19 мин' }));
+    expect(container.querySelector('.seat-head .seat-paused-mark')).toBeNull();
+    expect(container.querySelector('.seat-clock-wrap .seat-paused-mark')).not.toBeNull();
+    expect(container.querySelector('.seat-clock-label')).toBeNull();
   });
 
   it('leads an active prepaid session with the remaining time and no placeholder data', () => {

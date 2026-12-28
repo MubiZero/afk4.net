@@ -21,7 +21,7 @@ export type BranchRollupState =
 // only a failure of getOwnerBranches itself (the org-wide list) fails the whole screen.
 // Клиента может не быть вовсе (сессия ещё не поднялась) — тогда экран честно остаётся в загрузке,
 // а не притворяется пустым филиалом через клиент-заглушку.
-export function useBranchRollup(client: RollupClient | null, unnamedLabel: string): BranchRollupState {
+export function useBranchRollup(client: RollupClient | null, unnamedLabel: string, withSummary = true): BranchRollupState {
   const loaded = useLoadable(
     async (signal) => {
       const c = client!;
@@ -29,7 +29,7 @@ export function useBranchRollup(client: RollupClient | null, unnamedLabel: strin
       const fetched = await Promise.all(branches.map(async (b) => {
         const [profile, summary] = await Promise.all([
           c.getBranchProfile(b.branchId, signal).catch(() => null),
-          c.getBranchSummary(b.branchId, signal).catch(() => null)
+          withSummary ? c.getBranchSummary(b.branchId, signal).catch(() => null) : Promise.resolve(null)
         ]);
         const entry: BranchRollupEntry = {
           branchId: b.branchId,
@@ -44,7 +44,7 @@ export function useBranchRollup(client: RollupClient | null, unnamedLabel: strin
         profiles: Object.fromEntries(fetched.map((f) => [f.entry.branchId, f.profile])) as Record<string, BranchProfileDto | null>
       };
     },
-    [unnamedLabel],
+    [unnamedLabel, withSummary],
     { enabled: client !== null }
   );
 

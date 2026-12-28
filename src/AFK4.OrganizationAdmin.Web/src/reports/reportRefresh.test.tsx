@@ -41,7 +41,8 @@ interface Pending { url: string; resolve: (response: Response) => void }
 let pending: Pending[] = [];
 let reportRequests = 0;
 
-const isReportRequest = (url: string) => !url.includes('/floor-map');
+// Только запросы отчётов этого филиала: чужой таймер из соседнего файла набора сюда не считается.
+const isReportRequest = (url: string) => url.includes('/branches/branch-1/reports/');
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
 beforeEach(() => {

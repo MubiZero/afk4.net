@@ -126,6 +126,17 @@
   "commonPrice": "Нарх",
   "commonProfile": "Профил",
   "commonPublish": "Нашр кардан",
+  "commonRange": "аз {from} то {to}",
+  "@commonRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "commonReason": "Сабаб",
   "commonReject": "Рад кардан",
   "commonRename": "Иваз кардани ном",

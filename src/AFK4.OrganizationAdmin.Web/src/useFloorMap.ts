@@ -82,6 +82,8 @@ export interface FloorMap {
   setSelectedSeatId: Dispatch<SetStateAction<string>>;
   setFloorMap: Dispatch<SetStateAction<OperatorFloorMapState>>;
   offlineActionAudit: string[];
+  /** Перечитать карту молча: раскладку и привязки ПК меняют без событий в канал. */
+  reloadFloorMap: () => void;
   handleSeatAction: (request: SeatActionRequest) => Promise<SeatActionResult>;
   handleResolveAssistance: (seat: SeatSummary) => Promise<PcControlActionResult>;
   handlePcControlAction: (seat: SeatSummary, action: PcControlActionId, options?: PcControlActionOptions) => Promise<PcControlActionResult>;
@@ -141,7 +143,8 @@ export function useFloorMap({
 
     // Повтор поверх офлайн-снимка того же филиала идёт молча: скелетон на месте зала при каждой
     // попытке мигал бы у кассира весь обрыв.
-    setFloorMap((current) => current.isOffline && current.branchId === branchId
+    // Так же молча перечитывается и живая карта того же филиала (возврат на «Карту», опрос).
+    setFloorMap((current) => (current.isOffline || current.loadStatus === 'ready') && current.branchId === branchId
       ? current
       : {
           ...current,
@@ -633,6 +636,7 @@ export function useFloorMap({
     setSelectedSeatId,
     setFloorMap,
     offlineActionAudit,
+    reloadFloorMap: () => setReloadAttempt((attempt) => attempt + 1),
     handleSeatAction,
     handleResolveAssistance,
     handlePcControlAction

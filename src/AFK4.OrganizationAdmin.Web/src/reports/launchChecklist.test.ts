@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { launchComplete, launchSteps, type LaunchFacts } from './launchChecklist';
 
-const fresh: LaunchFacts = { seats: 0, connectedPcs: 0, tariffs: 0, products: 0, otherStaff: 0, telegramLinked: false, tariffsOnIdlePc: 0 };
+const fresh: LaunchFacts = { seats: 0, connectedPcs: 0, waitingPcs: 0, tariffs: 0, products: 0, otherStaff: 0, telegramLinked: false, tariffsOnIdlePc: 0 };
 
 describe('launch checklist', () => {
   it('starts a new club with every step open, required ones first', () => {
@@ -20,7 +20,7 @@ describe('launch checklist', () => {
   });
 
   it('hides itself once everything is done', () => {
-    expect(launchComplete(launchSteps({ seats: 10, connectedPcs: 10, tariffs: 2, products: 5, otherStaff: 1, telegramLinked: true, tariffsOnIdlePc: 1 }))).toBe(true);
+    expect(launchComplete(launchSteps({ seats: 10, connectedPcs: 10, waitingPcs: 0, tariffs: 2, products: 5, otherStaff: 1, telegramLinked: true, tariffsOnIdlePc: 1 }))).toBe(true);
   });
 
   it('sends each step to the screen where it is done', () => {

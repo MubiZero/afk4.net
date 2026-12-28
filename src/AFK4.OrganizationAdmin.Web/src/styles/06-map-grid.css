@@ -129,6 +129,7 @@
 
 .seat-menu-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 9px;
   width: 100%;
@@ -149,12 +150,9 @@
   color: var(--text-secondary);
 }
 
+/* Название пункта не сжимается никогда: длинная подсказка уходит строкой ниже. */
 .seat-menu-item-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1 0 auto;
 }
 
 .seat-menu-item:hover,
@@ -213,6 +211,22 @@
   font-size: 10px;
   font-style: normal;
   font-weight: 700;
+}
+
+/* Причина закрытого пункта — своей строкой под названием, в одну колонку с ним. */
+.seat-menu-item-hint.is-reason {
+  flex-basis: 100%;
+  margin-left: 0;
+  padding-left: 24px;
+}
+
+.shift-closed-notice {
+  flex: none;
+  justify-content: space-between;
+}
+
+.shift-closed-notice button {
+  flex: none;
 }
 
 .seat-menu-foot {
@@ -805,6 +819,9 @@
      148px и не шире 260px. У auto-fill с голым минимумом на 1920 оставались пустые колонки справа,
      и зал из шести ПК занимал левую половину доски. Одна формула на все залы — плитки одной ширины. */
   grid-template-columns: repeat(auto-fill, minmax(max(148px, min(260px, (100% - (var(--seat-cols, 1) - 1) * 8px) / var(--seat-cols, 1))), 1fr));
+  /* Имя игрока, подпись над цифрой, цифра и полоса: в 92px имя срезалось. Ряд растёт, если метки
+     шапки ушли на вторую строку. */
+  grid-auto-rows: minmax(104px, auto);
   height: auto;
   padding: 0;
   overflow: visible;
@@ -962,6 +979,11 @@
   color: var(--text-tertiary);
 }
 
+/* Метки шапки (вызов, связь, перегрев) не наезжают на имя ПК: не влезли — уходят строкой ниже. */
+.seat-head {
+  flex-wrap: wrap;
+}
+
 /* Шапка плитки: статус-точка + имя ПК. Точка дублирует статус канта на уровне текста
    (помогает и при дальтонизме, и делает цвет читаемым крупнее тонкого канта). */
 .seat-id {
@@ -969,7 +991,7 @@
   flex: 1;
   align-items: center;
   gap: 7px;
-  min-width: 0;
+  min-width: max-content;
 }
 
 .seat-dot {
@@ -1061,23 +1083,23 @@
   flex: none;
 }
 
-/* Предоплата: время-герой. Мелкая подпись «осталось» + крупное само время в одну строку. */
+/* Предоплата: время-герой. Подпись «осталось» — строкой над ним, как «Открытый счёт» над суммой:
+   в одной строке на плитке 155 px (1366x768) от остатка оставалось «2 ч 24 …». */
 .seat-clock-wrap {
   display: flex;
-  align-items: baseline;
-  gap: 5px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
   min-width: 0;
 }
 
 .seat-clock-label {
-  flex: none;
   color: var(--text-secondary);
   font-size: 11px;
   font-weight: 600;
 }
 
 .seat-clock {
-  overflow: hidden;
   color: var(--text-primary);
   font-size: 16px;
   font-weight: 800;
@@ -1085,8 +1107,6 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   line-height: 1;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Открытый счёт: подпись над набегающей суммой, как «осталось» у предоплаты. */

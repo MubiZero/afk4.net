@@ -126,6 +126,17 @@
   "commonPrice": "Цена",
   "commonProfile": "Профиль",
   "commonPublish": "Опубликовать",
+  "commonRange": "с {from} по {to}",
+  "@commonRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "commonReason": "Причина",
   "commonReject": "Отклонить",
   "commonRename": "Переименовать",

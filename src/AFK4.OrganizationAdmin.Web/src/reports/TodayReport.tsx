@@ -3,7 +3,7 @@ import { formatDateParts } from '@afk4/formatting';
 import { CheckCircle2, Circle, HelpCircle } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
 import { Button, Money, useLoadable } from '@afk4/ui/react';
-import type { OperatorDashboardSummaryDto, OrganizationAdminSummaryReportDto, StaffTelegramStatusDto, StaffUserDto, TariffOptionDto } from '@afk4/contracts';
+import type { DeviceInventoryItemDto, OperatorDashboardSummaryDto, OrganizationAdminSummaryReportDto, StaffTelegramStatusDto, StaffUserDto, TariffOptionDto } from '@afk4/contracts';
 import { createAuthenticatedOperatorClients, dashboardRangeQuery } from '../operatorHelpers';
 import type { OperatorBackendContext } from '../operatorTypes';
 import { canNavigate, requestNavigation, type NavigationIntent } from '../navigationIntent';
@@ -30,20 +30,24 @@ async function settle<T>(promise: Promise<T>): Promise<T | null> {
 export async function loadToday(backend: OperatorBackendContext, signal: AbortSignal): Promise<TodayData> {
   const clients = createAuthenticatedOperatorClients(backend.config, backend.session, signal);
   const query = toReportQuery(todayReportRange());
-  const [summary, dashboard, tariffs, catalog, staff, telegram, zones] = await Promise.all([
+  const [summary, dashboard, tariffs, catalog, staff, telegram, zones, devices] = await Promise.all([
     settle(createReportClients(backend, signal).getWorkspaceSummary(backend.branchId, query)),
     settle(clients.dashboard.getSummary(backend.branchId, dashboardRangeQuery(todayReportRange().from, todayReportRange().to))),
     settle<TariffOptionDto[]>(clients.settings.getTariffOptions(backend.branchId)),
     settle(clients.pos.getCatalog(backend.branchId)),
     settle<StaffUserDto[]>(clients.settings.getStaffUsers(backend.branchId)),
     settle<StaffTelegramStatusDto>(clients.account.getMyTelegram()),
-    settle(clients.settings.getLayoutZones(backend.branchId))
+    settle(clients.settings.getLayoutZones(backend.branchId)),
+    settle<DeviceInventoryItemDto[]>(clients.devices.listDevices(backend.branchId))
   ]);
   if (signal.aborted) throw new DOMException('aborted', 'AbortError');
   const seatsFromZones = zones === null ? null : zones.reduce((sum, zone) => sum + zone.seats.length, 0);
+  // Считаем по местам: ПК без места гостя не примет. Рабочий ПК администратора места не ждёт.
+  const playable = devices?.filter((device) => device.role !== 'manager_workstation') ?? null;
   const facts: LaunchFacts = {
     seats: dashboard?.utilization.totalSeats ?? seatsFromZones,
-    connectedPcs: dashboard === null ? null : dashboard.utilization.onlineDevices + dashboard.utilization.offlineDevices,
+    connectedPcs: playable === null ? null : playable.filter((device) => device.seatId !== null).length,
+    waitingPcs: playable === null ? null : playable.filter((device) => device.seatId === null).length,
     tariffs: tariffs?.length ?? null,
     products: catalog?.length ?? null,
     otherStaff: staff === null ? null : staff.filter((user) => user.isActive && user.staffUserId.toLowerCase() !== backend.session.staffUserId.toLowerCase()).length,
@@ -145,9 +149,9 @@ function LaunchChecklist({ steps }: { steps: readonly LaunchStep[] }) {
                 : <Circle size={18} aria-label={t('op.launch.todo')} />}
             <div>
               <strong>{t(step.labelKey)}{step.optional ? <small> · {t('op.launch.optional')}</small> : null}</strong>
-              {step.done !== true && <span>{t(step.hintKey)}</span>}
+              {step.note ? <span>{t(step.note.key, { count: step.note.count })}</span> : step.done !== true && <span>{t(step.hintKey)}</span>}
             </div>
-            {step.done !== true && canNavigate(step.intent) && (
+            {(step.done !== true || step.note) && canNavigate(step.intent) && (
               <Button size="sm" variant={step.optional ? 'ghost' : 'secondary'} onClick={() => requestNavigation(step.intent)}>{t(step.actionKey)}</Button>
             )}
           </li>

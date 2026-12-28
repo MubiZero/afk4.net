@@ -43,6 +43,8 @@ import { seatTileLead } from './seatTilePresentation';
 import { formatDurationCompact, isPendingSeatCommand } from './floorMapState';
 import { createSessionStartSelection, SessionStartForm, type SessionStartClient, type SessionStartSelection } from './session/SessionStartForm';
 import { useLiveSeat } from './useLiveSeat';
+import { canNavigate, requestNavigation } from './navigationIntent';
+import { ShiftClosedNotice } from './ShiftClosedNotice';
 
 // Местное настенное время HH:MM начала сессии — оператор читает зал в локальном времени.
 function formatSessionClock(iso: string | null | undefined): string | null {
@@ -282,7 +284,7 @@ export function seatPanelState(seat: SeatSummary): SeatPanelState {
   // Серый «сервис» — и обслуживание, и ПК сверх тарифа, и ПК без киоска. У двух последних своя
   // строка-причина; вернуть в зал можно только уведённый туда клубом (maintenanceSinceUtc), а не
   // неодобренный ПК.
-  return seat.isOutsidePlan || seat.isKioskAbsent ? 'closed' : 'maintenance';
+  return seat.isOutsidePlan || seat.isKioskAbsent || seat.isPcMissing ? 'closed' : 'maintenance';
 }
 
 const STATUS_TONE: Record<SeatTone, StatusTone> = {
@@ -318,6 +320,8 @@ export function MapSidePanel({
   actionsEnabled,
   canUsePcControl,
   startRequestToken,
+  shiftClosed = false,
+  onStartDialogOpen,
   onSeatAction,
   onPcControlAction,
   onResolveAssistance
@@ -329,6 +333,9 @@ export function MapSidePanel({
   actionsEnabled: boolean;
   canUsePcControl: boolean;
   startRequestToken?: number;
+  shiftClosed?: boolean;
+  /** Смену могли открыть на соседнем ПК — окно посадки спрашивает о ней заново. */
+  onStartDialogOpen?: () => void;
   onSeatAction: (request: SeatActionRequest) => Promise<SeatActionResult>;
   onPcControlAction: (seat: SeatSummary, action: PcControlActionId, options?: PcControlActionOptions) => Promise<PcControlActionResult>;
   onResolveAssistance?: (seat: SeatSummary) => Promise<PcControlActionResult>;
@@ -426,6 +433,10 @@ export function MapSidePanel({
     }
   }, [startRequestToken]);
 
+  useEffect(() => {
+    if (dialog === 'start') onStartDialogOpen?.();
+  }, [dialog]);
+
   // Успех показываем галочкой и сами гасим — оператору не нужно его закрывать.
   // Ошибку оставляем на экране: её надо прочитать и решить.
   useEffect(() => {
@@ -510,6 +521,10 @@ export function MapSidePanel({
     : startCashDue !== null
       ? t('op.map.panel.startCashCta', { amount: formatMinorUnits(startCashDue, currencyCode) })
       : t('op.map.panel.startCta', { duration: formatDurationCompact((startSelection.durationMinutes ?? 60) * 60, t) });
+  // Без смены сервер пускает только то, за что на старте не берут денег: открытый счёт гостя и
+  // бесплатное время (SessionBillingService).
+  const startNeedsShift = shiftClosed && !startSelection.isComp
+    && !(startSelection.billingMode === 'guest' && startSelection.durationMode === 'open');
   const endLabel = state === 'open-tab' && seat.accruedCostMinorUnits != null
     ? t('op.map.panel.finishAndTake', { amount: formatMinorUnits(seat.accruedCostMinorUnits, currencyCode) })
     : t('op.map.panel.finishLabel');
@@ -665,6 +680,15 @@ export function MapSidePanel({
           <Spinner size={14} />
           {commandLabel(seat.command, t)}
         </p>
+      ) : seat.isPcMissing && state === 'closed' ? (
+        <>
+          <p className="ui-blocked-reason">{t('op.map.panel.noPcHint')}</p>
+          {canNavigate({ workspace: 'management', destination: 'halls' }) && (
+            <Button variant="primary" block onClick={() => requestNavigation({ workspace: 'management', destination: 'halls' })}>
+              {t('op.map.panel.linkPc')}
+            </Button>
+          )}
+        </>
       ) : state === 'closed' ? (
         <p className="ui-blocked-reason">{t(seat.isKioskAbsent ? 'op.map.panel.kioskAbsentHint' : 'op.map.panel.outsidePlanHint')}</p>
       ) : (primary !== null || secondaryButtons.length > 0) && (
@@ -771,11 +795,12 @@ export function MapSidePanel({
           onValidityChange={(valid) => setStartFormValid(valid)}
           onChargeChange={setStartCharge}
         />
+        {startNeedsShift && <ShiftClosedNotice session={session} messageKey="op.map.shiftClosed.start" />}
         <div className="critical-confirmation-actions">
           <Button onClick={() => setDialog(null)} disabled={isBusy}>{t('common.cancel')}</Button>
           <Button
             variant="primary"
-            disabled={!actionsEnabled || !can.start || !startFormValid || isBusy}
+            disabled={!actionsEnabled || !can.start || !startFormValid || startNeedsShift || isBusy}
             onClick={() => void runSeatAction(startLabel, {
               type: 'start', seat, billing: billingSelection,
               durationMode: startSelection.durationMode === 'open' ? 'open' : 'fixed',

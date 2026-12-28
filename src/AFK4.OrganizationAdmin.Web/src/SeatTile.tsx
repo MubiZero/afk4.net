@@ -1,4 +1,4 @@
-import { Ban, BellRing, Hourglass, PauseCircle, Plus, Thermometer, TrendingUp, TriangleAlert, Wrench, WifiOff } from 'lucide-react';
+import { Ban, BellRing, Hourglass, PauseCircle, Plus, Thermometer, TrendingUp, TriangleAlert, Unplug, Wrench, WifiOff } from 'lucide-react';
 import type { ComponentType, MouseEvent as ReactMouseEvent } from 'react';
 import { useI18n } from '@afk4/i18n';
 import type { SeatSummary, SeatTone } from './operatorData';
@@ -49,7 +49,9 @@ export function SeatTile({
     selected ? 'selected' : '',
     picked ? 'picked' : ''].filter(Boolean).join(' ');
   // ПК вне тарифа и ПК без киоска — не ремонт: свой знак, иначе стойка пойдёт чинить исправный ПК.
-  const ProblemIcon = lead.kind !== 'plain' ? undefined : seat.isOutsidePlan || seat.isKioskAbsent ? Ban : PROBLEM_ICON[seat.tone];
+  const ProblemIcon = lead.kind !== 'plain' ? undefined
+    : seat.isPcMissing ? Unplug
+      : seat.isOutsidePlan || seat.isKioskAbsent ? Ban : PROBLEM_ICON[seat.tone];
   // Сессия идёт, но ПК без связи: тон серый, время/сумма сессии остаются — значок обрыва говорит,
   // что деньги капают без контроля над ПК (сессия не теряется, см. модель SeatTone).
   const sessionOffline = seat.isDeviceOnline === false && (lead.kind === 'prepaid' || lead.kind === 'postpaid');
@@ -61,9 +63,19 @@ export function SeatTile({
   // Тон места огрубляет состояние: пауза и игра одинаково «занято». Для оператора это разные
   // вещи — на паузе счётчик стоит, — поэтому паузу плитка называет словом.
   const paused = seat.sessionState === 'Paused';
+  const pausedMark = paused ? (
+    <span className="seat-paused-mark">
+      <PauseCircle size={12} aria-hidden="true" />
+      {t('op.map.seatPaused')}
+    </span>
+  ) : null;
+  // У сессии пауза стоит на месте подписи над цифрой: в шапке она наезжала на имя ПК.
+  const metric = lead.kind === 'prepaid' || lead.kind === 'postpaid';
+  // Приглашение «＋» — только тому, кто вправе посадить: остальным оно открывало бы тупик.
+  const invites = lead.kind === 'free' && onStartSession !== undefined;
   // Свободная плитка — это и есть «＋»-приглашение: клик сразу открывает запуск сессии (выбрав место).
   // Остальные плитки просто выбираются (раскрывают карточку справа).
-  const activate = lead.kind === 'free' && onStartSession ? onStartSession : onSelect;
+  const activate = invites ? onStartSession : onSelect;
 
   return (
     <article
@@ -103,12 +115,7 @@ export function SeatTile({
             {formatDurationCompact(callingForSeconds, t)}
           </span>
         )}
-        {paused && (
-          <span className="seat-paused-mark">
-            <PauseCircle size={12} aria-hidden="true" />
-            {t('op.map.seatPaused')}
-          </span>
-        )}
+        {!metric && pausedMark}
         {sessionOffline && (
           <WifiOff className="seat-offline-mark" size={13} aria-label={t('op.floor.remaining.pcOffline')} />
         )}
@@ -121,19 +128,19 @@ export function SeatTile({
           суммой имя игрока сжималось до пары букв, а следом и имя ПК. */}
       {clientName && <span className="seat-client">{clientName}</span>}
 
-      {lead.kind === 'free' ? (
+      {invites ? (
         // Свободное место — приглашение: крупный «＋» по центру + подпись-аффорданс.
         <div className="seat-invite">
           <span className="seat-free" aria-hidden="true"><Plus size={22} strokeWidth={2.25} /></span>
           <span className="seat-invite-label">{t('op.map.seatInvite')}</span>
         </div>
       ) : lead.kind === 'prepaid' ? (
-        // Предоплата: время-герой (компактное, без слова «осталось» — оно мелкой подписью),
+        // Предоплата: время-герой (компактное, без слова «осталось» — оно мелкой подписью над ним),
         // под ним убывающая полоса.
         <div className="seat-body seat-body--metric">
           <div className="seat-clock-wrap">
             {/* «осталось» — только пока время ещё идёт; при истечении герой сам несёт «Истекло». */}
-            {!lead.expired && <span className="seat-clock-label">{t('op.map.seatLeft')}</span>}
+            {pausedMark ?? (!lead.expired && <span className="seat-clock-label">{t('op.map.seatLeft')}</span>)}
             <strong className={`seat-clock${lead.expired ? ' seat-clock--expired' : ''}`}>
               {seat.remainingSeconds != null ? formatDurationCompact(seat.remainingSeconds, t) : lead.remaining}
             </strong>
@@ -150,7 +157,7 @@ export function SeatTile({
         // Открытый счёт: сумма — герой тела, как время у предоплаты. Раньше она стояла в шапке
         // рядом с именем игрока и сжимала его до пары букв.
         <div className="seat-body seat-body--metric">
-          <span className="seat-open-tab">{t('op.map.seatOpenTab')}</span>
+          {pausedMark ?? <span className="seat-open-tab">{t('op.map.seatOpenTab')}</span>}
           <strong className="seat-clock seat-amount" title={t('op.map.seatRising')}>
             {lead.amount}
             <TrendingUp size={13} aria-hidden="true" />
@@ -160,7 +167,7 @@ export function SeatTile({
         // Проблемное / ожидающее место: иконка типа проблемы + человеческая строка состояния.
         <div className="seat-body seat-body--status">
           {ProblemIcon && <ProblemIcon size={18} aria-hidden={true} />}
-          <strong className="seat-status-line">{lead.remaining}</strong>
+          <strong className="seat-status-line">{lead.kind === 'plain' ? lead.remaining : seat.remaining}</strong>
         </div>
       )}
     </article>

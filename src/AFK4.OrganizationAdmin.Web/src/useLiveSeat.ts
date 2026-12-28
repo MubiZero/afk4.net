@@ -15,5 +15,8 @@ export function useLiveSeat(seat: SeatSummary): SeatSummary {
   const { t } = useI18n();
   const counting = seat.hasActiveSession === true && seat.sessionState !== 'Paused' && seat.remainingDeadlineMs != null;
   const nowMs = useClock('second', { active: counting || Boolean(seat.assistanceRequestedAtUtc) });
-  return useMemo(() => refreshSeatRemaining(seat, t, nowMs), [seat, t, nowMs]);
+  // Часы говорят только, когда пересчитать; время берётся настоящее. Тик часов бывает старше только
+  // что перечитанной карты, и вышедшая сессия на секунду показывала «осталось 1 с».
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => refreshSeatRemaining(seat, t, Date.now()), [seat, t, nowMs]);
 }

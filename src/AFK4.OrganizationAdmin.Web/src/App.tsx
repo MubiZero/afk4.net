@@ -56,7 +56,7 @@ import { floorActionsEnabled } from './floorMapState';
 import { OfflineDeskProvider, useOfflineDesk, withOfflineSessions } from './offline/useOfflineDesk';
 import { OfflineSeatActions } from './offline/OfflineSeatActions';
 import { useHotkeys } from './useHotkeys';
-import { ToastProvider } from '@afk4/ui/react';
+import { ToastProvider, usePolling } from '@afk4/ui/react';
 import type {
   AuthStatus,
   WorkspaceId,
@@ -72,6 +72,7 @@ import {
 import {
   operatorDisplayNameLabel,
   shellShiftBadge,
+  shellOperationalRefreshMs,
   shouldShowBillingBanner,
   resolveActiveBranchId,
   createAuthenticatedOperatorClients
@@ -89,7 +90,7 @@ export function App() {
 }
 
 function AppInner() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const baseConfig = getOperatorConfig();
   const {
     config,
@@ -248,6 +249,7 @@ function AppInner() {
     setSelectedSeatId,
     setFloorMap,
     offlineActionAudit,
+    reloadFloorMap,
     handleSeatAction,
     handleResolveAssistance,
     handlePcControlAction
@@ -291,7 +293,7 @@ function AppInner() {
     setSelectedSeatId,
     onShellReconcile: () => setShellReconcileSignal((signal) => signal + 1)
   });
-  const { shellCurrentShift, shellDashboardSummary, shellLoadStatus, shellLoadError } = useShellData(
+  const { shellCurrentShift, shellDashboardSummary, shellLoadStatus, shellLoadError, shellShiftClosed } = useShellData(
     operationalAuthStatus,
     authSession,
     config,
@@ -299,6 +301,24 @@ function AppInner() {
     shellReconcileSignal,
     activeBranchId
   );
+  // Залы, места и привязки меняют в Управлении (и на соседнем ПК), а смену открывают в Кассе —
+  // событий об этом в канале нет. Возврат на «Карту» перечитывает и зал, и смену.
+  const refreshShellData = useCallback(() => setShellReconcileSignal((signal) => signal + 1), []);
+  const previousViewRef = useRef({ workspace, locale });
+  useEffect(() => {
+    const previous = previousViewRef.current;
+    previousViewRef.current = { workspace, locale };
+    const enteredMap = workspace === 'map' && previous.workspace !== 'map';
+    // Подписи мест («Свободно», «Нет ПК») складываются при загрузке карты: сменили язык — перечитать.
+    if (!enteredMap && previous.locale === locale) return;
+    reloadFloorMap();
+    refreshShellData();
+    // reloadFloorMap — новая функция на каждый рендер; повод здесь только раздел и язык.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspace, locale]);
+  usePolling(() => {
+    if (workspace === 'map' && operationalAuthStatus === 'signed-in' && !floorMap.isOffline) reloadFloorMap();
+  }, shellOperationalRefreshMs);
   // Прогрев кэша клиентов при входе → первый заход в «Клиенты» мгновенный (как заранее загруженный зал).
   usePlayersPreload(operationalAuthStatus, authSession, config, t, activeBranchId);
   // Задолженность перед платформой — привязана к РЕАЛЬНОМУ логину сотрудника клуба
@@ -494,6 +514,8 @@ function AppInner() {
   // Панель места — Inspector кита: его ширина и отступ 10px справа от края окна.
   const contextCol = hasContextContent ? 'calc(var(--inspector-w) + 10px)' : '0px';
   const actionsEnabled = floorActionsEnabled(floorMap);
+  // Без связи смену знает касса у стойки, а не этот ответ.
+  const shiftClosed = shellShiftClosed && !floorMap.isOffline;
   // Сессия поддержки приходит с именем, которое сервер записал по-русски («Поддержка
   // платформы»): в английском и таджикском окне оно оставалось русской строкой в трёх местах
   // сразу — в рельсе, в панели аккаунта и в строке состояния.
@@ -646,6 +668,7 @@ function AppInner() {
               currencyCode={config.currencyCode}
               displayedFloorMap={mapForDisplay}
               actionsEnabled={actionsEnabled}
+              shiftClosed={shiftClosed}
               selectedSeatId={selectedSeat?.id ?? ''}
               mapFilter={mapFilter}
               offlineActionAudit={offlineActionAudit}
@@ -678,6 +701,8 @@ function AppInner() {
               actionsEnabled={actionsEnabled}
               canUsePcControl={canUsePcControl}
               startRequestToken={startSeatToken}
+              shiftClosed={shiftClosed}
+              onStartDialogOpen={refreshShellData}
               onSeatAction={handleSeatAction}
               onPcControlAction={handlePcControlAction}
               onResolveAssistance={handleResolveAssistance}
