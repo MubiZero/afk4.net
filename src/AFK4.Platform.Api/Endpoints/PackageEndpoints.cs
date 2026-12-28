@@ -264,6 +264,7 @@ internal static class PackageEndpoints
             PlatformDbContext dbContext,
             IStaffContextAccessor staffContextAccessor,
             StaffAuthorizationService authorizationService,
+            TimeProvider timeProvider,
             CancellationToken cancellationToken) =>
         {
             var player = await LoadPlayerScopedEndpointAsync(
@@ -303,7 +304,13 @@ internal static class PackageEndpoints
                 response.Add(package.ToDto(remaining));
             }
 
-            return Results.Ok(response);
+            return Results.Ok(await PackageHours.DescribeAsync(
+                dbContext,
+                authorization.StaffContext!.OrganizationId,
+                player.BranchId,
+                response,
+                timeProvider.GetUtcNow(),
+                cancellationToken));
         });
 
     }

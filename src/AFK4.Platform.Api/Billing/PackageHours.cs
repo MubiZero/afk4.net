@@ -75,6 +75,48 @@ public static class PackageHours
     }
 
     /// <summary>
+    /// Дописывает купленным пакетам часы из прайса и то, действуют ли они сейчас: стойка должна видеть
+    /// это до нажатия «Посадить», а не из отказа.
+    /// </summary>
+    internal static async Task<IReadOnlyList<PlayerPackageDto>> DescribeAsync(
+        PlatformDbContext dbContext,
+        Guid organizationId,
+        Guid branchId,
+        IReadOnlyList<PlayerPackageDto> packages,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var definitionIds = packages.Select(package => package.PackageDefinitionId).Distinct().ToList();
+        var hours = await dbContext.PackageDefinitions
+            .AsNoTracking()
+            .Where(definition =>
+                definition.OrganizationId == organizationId &&
+                definition.BranchId == branchId &&
+                definitionIds.Contains(definition.PackageDefinitionId))
+            .ToDictionaryAsync(definition => definition.PackageDefinitionId, cancellationToken);
+        var zone = BranchLocalTime.ResolveZone(await dbContext.Branches
+            .AsNoTracking()
+            .Where(branch => branch.OrganizationId == organizationId && branch.BranchId == branchId)
+            .Select(branch => branch.PreferredTimeZone)
+            .SingleOrDefaultAsync(cancellationToken));
+
+        return packages
+            .Select(package =>
+                hours.TryGetValue(package.PackageDefinitionId, out var definition) &&
+                HasHours(definition.AppliesFromMinuteOfDay, definition.AppliesToMinuteOfDay)
+                    ? package with
+                    {
+                        AppliesFromMinuteOfDay = definition.AppliesFromMinuteOfDay,
+                        AppliesToMinuteOfDay = definition.AppliesToMinuteOfDay,
+                        AppliesNow = Covers(
+                            definition.AppliesFromMinuteOfDay, definition.AppliesToMinuteOfDay,
+                            now, now.AddSeconds(1), zone)
+                    }
+                    : package)
+            .ToList();
+    }
+
+    /// <summary>
     /// Можно ли оплатить купленным пакетом отрезок <c>[fromUtc, untilUtc)</c>. Часы читаются из
     /// описания пакета в прайсе клуба. Неизвестный пакет — не наш вопрос: его отсутствие назовёт
     /// проверка, которая идёт рядом.

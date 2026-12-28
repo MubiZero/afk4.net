@@ -7796,6 +7796,13 @@ export interface PlayerPackageDto {
   remainingBonusSeconds: number;
   purchasedAtUtc: IsoDateTime;
   expiresAtUtc: IsoDateTime | null;
+  /**
+   * Часы действия из прайса клуба на сейчас (см. PackageHours) и действует ли пакет в эту минуту.
+   * Заполняются в списке пакетов клиента у стойки; пусто: круглые сутки или не спрашивали.
+   */
+  appliesFromMinuteOfDay?: number | null;
+  appliesToMinuteOfDay?: number | null;
+  appliesNow?: boolean | null;
 }
 
 /** Контракт: Players/PlayerOfferContracts.cs */
