@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { cx } from './cx';
 import { useDismiss } from './useDismiss';
@@ -56,6 +56,42 @@ export function Select({
 
   useDismiss(open, () => setOpen(false), [rootRef], { closeOnEscape: false });
 
+  // Внутри окна список выходит из его прокрутки: иначе от пятнадцати мест видно четыре, а низ
+  // перекрыт краем окна. Встаёт под кнопкой или над ней — где места больше. Положение считается
+  // до открытия: список, открывшийся сначала внутри окна, успевал бы прокрутить его под собой.
+  const [floating, setFloating] = useState<CSSProperties>();
+  const openList = () => {
+    const trigger = triggerRef.current;
+    if (trigger?.closest('.panel-modal')) {
+      const rect = trigger.getBoundingClientRect();
+      const below = window.innerHeight - rect.bottom - 8;
+      const above = rect.top - 8;
+      const up = below < 240 && above > below;
+      setFloating({
+        position: 'fixed',
+        left: rect.left,
+        width: rect.width,
+        right: 'auto',
+        top: up ? 'auto' : rect.bottom + 4,
+        bottom: up ? window.innerHeight - rect.top + 4 : 'auto',
+        maxHeight: Math.min(320, up ? above : below)
+      });
+    } else {
+      setFloating(undefined);
+    }
+    setOpen(true);
+  };
+
+  // Прокрутили окно — кнопка уехала из-под списка: закрываем, а не оставляем его висеть в воздухе.
+  useEffect(() => {
+    if (!open || floating === undefined) return undefined;
+    const onScroll = (event: Event) => {
+      if (!listRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    window.addEventListener('scroll', onScroll, true);
+    return () => window.removeEventListener('scroll', onScroll, true);
+  }, [open, floating]);
+
   // На открытии подсвечен уже выбранный пункт, и он прокручен в середину списка.
   useEffect(() => {
     if (!open) return;
@@ -63,13 +99,19 @@ export function Select({
     const index = selectedIndex >= 0 ? selectedIndex : options.findIndex(option => option.disabled !== true);
     setActiveIndex(index);
     const list = listRef.current;
-    list?.focus();
+    list?.focus({ preventScroll: true });
     const item = list?.children[index] as HTMLElement | undefined;
     if (list && item) list.scrollTop = item.offsetTop - list.clientHeight / 2 + item.clientHeight / 2;
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (open) (listRef.current?.children[activeIndex] as HTMLElement | undefined)?.scrollIntoView?.({ block: 'nearest' });
+    if (!open) return;
+    // Крутим только сам список: scrollIntoView прокручивал бы и окно под ним.
+    const list = listRef.current;
+    const item = list?.children[activeIndex] as HTMLElement | undefined;
+    if (!list || !item) return;
+    if (item.offsetTop < list.scrollTop) list.scrollTop = item.offsetTop;
+    else if (item.offsetTop + item.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight;
   }, [open, activeIndex]);
 
   const close = () => {
@@ -104,7 +146,7 @@ export function Select({
     if (!canOpen) return;
     if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
       event.preventDefault();
-      setOpen(true);
+      openList();
     }
   };
 
@@ -148,7 +190,7 @@ export function Select({
         aria-describedby={ariaDescribedBy}
         aria-invalid={ariaInvalid}
         disabled={disabled}
-        onClick={() => { if (canOpen) setOpen(current => !current); }}
+        onClick={() => { if (!canOpen) return; if (open) setOpen(false); else openList(); }}
         onKeyDown={onTriggerKeyDown}
       >
         <span className={cx('ui-dropdown-value', !selected && 'is-placeholder')}>{selected?.label ?? placeholder ?? ''}</span>
@@ -159,6 +201,7 @@ export function Select({
           ref={listRef}
           id={listboxId}
           className="ui-dropdown-list"
+          style={floating}
           role="listbox"
           aria-label={ariaLabel}
           aria-labelledby={ariaLabel === undefined ? ariaLabelledBy : undefined}

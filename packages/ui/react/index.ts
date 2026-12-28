@@ -17,7 +17,7 @@ export { ResetCodeForm } from './ResetCodeForm';
 export { PhoneField, type PhoneFieldProps } from './PhoneField';
 export { DateRange, type DateRangeValue } from './DateRange';
 export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './Table';
-export { Dialog, useDialogFocus, useEscapeToClose } from './Dialog';
+export { Dialog, useDialogFocus, useEscapeLayer, useEscapeToClose } from './Dialog';
 export { ToastProvider, useToast, type ToastAction, type ToastApi, type ToastOptions, type ToastTone } from './Toast';
 export { DeferredSkeleton, SKELETON_DELAY_MS, SkeletonControl, SkeletonLine, SkeletonTabs, SkeletonTiles, skeletonLineWidth, useDeferredFlag } from './Skeleton';
 export { Select, type SelectOption } from './Select';
