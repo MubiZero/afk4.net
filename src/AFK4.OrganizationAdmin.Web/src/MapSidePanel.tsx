@@ -181,7 +181,7 @@ function CheckoutDialog({
       onClose={onCancel}
       tone="warning"
     >
-      <p className="checkout-subtitle">{t('op.map.panel.checkoutSubtitle')}</p>
+      {!writingOff && <p className="checkout-subtitle">{t('op.map.panel.checkoutSubtitle')}</p>}
 
       {status === 'loading' && <p className="checkout-loading">{t('op.map.panel.checkoutLoading')}</p>}
       {status === 'failed' && <p className="checkout-error">{error ?? t('op.map.panel.checkoutFailed')}</p>}
@@ -189,7 +189,7 @@ function CheckoutDialog({
       {status === 'ready' && quote && writingOff && (
         <>
           <p className="checkout-subtitle">{t('op.map.panel.writeOffBody', { amount: formatMinorUnits(grandTotal, currencyCode) })}</p>
-          <label className="checkout-received">
+          <label className="critical-confirmation-field">
             <span>{t('op.map.panel.writeOffReason')}</span>
             <input type="text" autoFocus maxLength={200} value={reason} onChange={(event) => setReason(event.currentTarget.value)} />
           </label>
@@ -686,7 +686,10 @@ export function MapSidePanel({
   // Одна главная цифра: сколько осталось или сколько набежало. У остальных положений её нет —
   // статус уже сказал всё.
   const overtimeSeconds = lead.kind === 'prepaid' && lead.expired && seat.remainingSeconds != null ? Math.max(0, -seat.remainingSeconds) : 0;
-  const figure = lead.kind === 'prepaid' && seat.remainingSeconds != null
+  // У заканчивающейся сессии считать уже нечего.
+  const figure = isEndingSeat(seat)
+    ? undefined
+    : lead.kind === 'prepaid' && seat.remainingSeconds != null
     ? {
         label: t('op.map.panel.timeLeft'),
         value: lead.expired ? t('op.floor.duration.expiredShort') : formatDurationCompact(seat.remainingSeconds, t),

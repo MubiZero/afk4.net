@@ -2279,7 +2279,7 @@ export const en = {
   "op.map.panel.transferTitle": "Move the session",
   "op.map.panel.transferTo": "Transfer to",
   "op.map.panel.unknown": "unknown",
-  "op.map.panel.writeOffBody": "The guest will not pay {amount}. The amount and reason go to the log and the shift report.",
+  "op.map.panel.writeOffBody": "The amount and reason go to the log and the shift report. Not paid: {amount}",
   "op.map.panel.writeOffReason": "Reason",
   "op.map.pick.picked": "selected",
   "op.map.pick.zone": "Select hall",

@@ -146,6 +146,31 @@ describe('CashReceiptsLedger', () => {
     expect(await screen.findByText('Возврат')).toBeInTheDocument();
   });
 
+  // Ответ на возврат пропал: чек оставался «Оплачен», и деньги из ящика отдавали второй раз.
+  const confirmRefund = async () => {
+    renderReceipts();
+    fireEvent.click(await screen.findByText('Оплачен'));
+    fireEvent.click(await screen.findByRole('button', { name: /Возврат по чеку/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Подтвердить возврат' }));
+  };
+
+  it('потерянный ответ на возврат повторяется тем же ключом и показывает «возвращён»', async () => {
+    refundSale.mockImplementationOnce(async () => { throw new TypeError('Failed to fetch'); });
+    await confirmRefund();
+    expect(await screen.findByText('Возврат')).toBeInTheDocument();
+    const keys = (refundSale.mock.calls as unknown as [string, { idempotencyKey: string }][]).map((call) => call[1].idempotencyKey);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBe(keys[1]!);
+  });
+
+  it('связи нет совсем: говорит, что исход неизвестен, и перечитывает чеки', async () => {
+    const lost = async () => { throw new TypeError('Failed to fetch'); };
+    refundSale.mockImplementationOnce(lost).mockImplementationOnce(lost);
+    await confirmRefund();
+    expect(await screen.findByText(/неизвестно, прошло ли/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Возврат по чеку/ })).toBeNull();
+  });
+
   // Отмены не было в интерфейсе ни для кого: серверный маршрут существовал, клиентский метод
   // был объявлен и не вызывался. Кассир при этом не мог исправить собственную опечатку вовсе —
   // ошибка не исправлялась, а обходилась, и расходилась история продаж.

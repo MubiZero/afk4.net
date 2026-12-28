@@ -2275,7 +2275,7 @@ export const ru = {
   "op.map.panel.transferTitle": "Перенести сессию",
   "op.map.panel.transferTo": "Перенести на",
   "op.map.panel.unknown": "неизвестно",
-  "op.map.panel.writeOffBody": "Гость не заплатит {amount}. Сумма и причина попадут в журнал и отчёт смены.",
+  "op.map.panel.writeOffBody": "Сумма и причина попадут в журнал и отчёт смены. Гость не заплатит {amount}",
   "op.map.panel.writeOffReason": "Причина",
   "op.map.pick.picked": "выбрано",
   "op.map.pick.zone": "Выбрать зал",
