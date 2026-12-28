@@ -669,19 +669,19 @@ function AppInner() {
           <ContextPanel>
             <OfflineDeskProvider value={offlineDesk}>
               <OfflineSeatActions seat={seatForPanel} />
+              <MapSidePanel
+                seat={seatForPanel}
+                seats={mapForDisplay.seats}
+                currencyCode={config.currencyCode}
+                backend={backendContext}
+                actionsEnabled={actionsEnabled}
+                canUsePcControl={canUsePcControl}
+                startRequestToken={startSeatToken}
+                onSeatAction={handleSeatAction}
+                onPcControlAction={handlePcControlAction}
+                onResolveAssistance={handleResolveAssistance}
+              />
             </OfflineDeskProvider>
-            <MapSidePanel
-              seat={seatForPanel}
-              seats={mapForDisplay.seats}
-              currencyCode={config.currencyCode}
-              backend={backendContext}
-              actionsEnabled={actionsEnabled}
-              canUsePcControl={canUsePcControl}
-              startRequestToken={startSeatToken}
-              onSeatAction={handleSeatAction}
-              onPcControlAction={handlePcControlAction}
-              onResolveAssistance={handleResolveAssistance}
-            />
           </ContextPanel>
         )}
 

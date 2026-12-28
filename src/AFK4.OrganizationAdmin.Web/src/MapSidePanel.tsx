@@ -34,6 +34,7 @@ import {
 } from './operatorHelpers';
 import { CriticalActionConfirmation } from './operatorPrimitives';
 import { PaymentDialog, type PaymentBillLine } from './PaymentDialog';
+import { useOfflineDeskContext } from './offline/useOfflineDesk';
 import { PcCommandDialog } from './pc/PcCommandDialog';
 import { planBulk, type BulkPlan } from './pc/pcBulk';
 import { DANGEROUS_PC_COMMANDS, PC_COMMAND_CONFIRM } from './pc/pcCommandCopy';
@@ -335,6 +336,7 @@ export function MapSidePanel({
 }) {
   const { t } = useI18n();
   const seat = useLiveSeat(loadedSeat);
+  const offlineDesk = useOfflineDeskContext();
   const session = backend?.session ?? null;
   const state = seatPanelState(seat);
   const lead = seatTileLead(seat);
@@ -568,7 +570,8 @@ export function MapSidePanel({
     primary = <Button variant="primary" block disabled={!actionsEnabled || isBusy} onClick={() => void runPc(t('op.pc.maintenanceOff'), 'maintenance-off')}>{t('op.pc.maintenanceOff')}</Button>;
   }
   // Посаженного без связи ведёт касса без связи над карточкой: второй набор тех же кнопок, мёртвый, не нужен.
-  if (seat.isOfflineSession) {
+  // То же со свободным местом, пока касса без связи сама предлагает посадить.
+  if (seat.isOfflineSession || (offlineDesk?.isOffline && offlineDesk.ready && state === 'free')) {
     primary = null;
     secondary = [];
   }

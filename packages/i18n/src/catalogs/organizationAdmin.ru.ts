@@ -960,6 +960,7 @@ export const organizationAdminRu: Readonly<Record<string, string>> = {
   "op.floor.kioskAbsent": "Не игровое место",
   "op.floor.offlineBanner": "Нет связи с сервером. Данные от {time}, только просмотр",
   "op.floor.offlineBannerCash": "Нет связи с сервером. Гостей за наличные сажать можно. Данные от {time}",
+  "op.floor.offlineBannerNoShift": "Нет связи с сервером. Чтобы брать деньги, откройте новую смену в «Кассе». Данные от {time}",
   "op.floor.outsidePlan": "Вне плана",
   "op.floor.player.guest": "Гость",
   "op.floor.player.none": "Нет игрока",

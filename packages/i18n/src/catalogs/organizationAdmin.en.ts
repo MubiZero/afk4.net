@@ -960,6 +960,7 @@ export const organizationAdminEn: Readonly<Record<string, string>> = {
   "op.floor.kioskAbsent": "Not a gaming place",
   "op.floor.offlineBanner": "No connection to the server. Data from {time}, view only",
   "op.floor.offlineBannerCash": "No connection to the server. You can still seat guests for cash. Data from {time}",
+  "op.floor.offlineBannerNoShift": "No connection to the server. Open a new shift in Cash to take money. Data from {time}",
   "op.floor.outsidePlan": "Outside plan",
   "op.floor.player.guest": "Guest",
   "op.floor.player.none": "No player",

@@ -1506,6 +1506,7 @@ export const en = {
   "op.offline.cash.cannotOpen": "You are not allowed to open a shift.",
   "op.offline.cash.invalidAmount": "Enter an amount like 150 or 150.50.",
   "op.floor.offlineBannerCash": "No connection to the server. You can still seat guests for cash. Data from {time}",
+  "op.floor.offlineBannerNoShift": "No connection to the server. Open a new shift in Cash to take money. Data from {time}",
   "op.offline.reason.shiftClosed": "The shift was closed while offline. Open a new one in Cash to take money.",
   "op.offline.extendNeedsShift": "To add time, open a new shift in Cash.",
   "op.offline.online.fixed": "This guest was seated while online: without internet you cannot add time or check them out. The PC locks when the paid time ends, then you can seat the guest again for cash.",

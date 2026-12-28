@@ -472,8 +472,18 @@
 
 .offline-rejected {
   display: grid;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+  padding: 0 var(--space-3);
+}
+
+.offline-rejected h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.offline-rejected p {
+  margin: 0;
 }
 
 .offline-rejected ul {

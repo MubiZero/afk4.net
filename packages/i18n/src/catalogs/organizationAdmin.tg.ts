@@ -960,6 +960,7 @@ export const organizationAdminTg: Readonly<Record<string, string>> = {
   "op.floor.kioskAbsent": "Ҷойи бозӣ нест",
   "op.floor.offlineBanner": "Бо сервер алоқа нест. Маълумот аз {time}, танҳо барои дидан",
   "op.floor.offlineBannerCash": "Бо сервер алоқа нест. Меҳмононро бо пули нақд шинондан мумкин аст. Маълумот аз {time}",
+  "op.floor.offlineBannerNoShift": "Бо сервер алоқа нест. Барои гирифтани пул дар «Касса» сменаи нав кушоед. Маълумот аз {time}",
   "op.floor.outsidePlan": "Берун аз тариф",
   "op.floor.player.guest": "Меҳмон",
   "op.floor.player.none": "Бозигар нест",
