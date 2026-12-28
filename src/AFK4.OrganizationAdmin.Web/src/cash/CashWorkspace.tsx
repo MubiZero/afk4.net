@@ -13,6 +13,8 @@ import { CashTopUpRequests } from './CashTopUpRequests';
 import { ReviewWorkspace } from '../ReviewWorkspace';
 import { useFeedbackToasts } from '../useFeedbackToasts';
 import { OfflineCashScreen } from '../offline/OfflineCashScreen';
+import { RejectedOfflineRecords } from '../offline/RejectedOfflineRecords';
+import { createAuthenticatedOperatorClients } from '../operatorHelpers';
 import { useOfflineDeskContext } from '../offline/useOfflineDesk';
 
 const CASH_GROUPS: { labelKey: MessageKey; leaves: CashTab[] }[] = [
@@ -105,6 +107,14 @@ export function CashWorkspace({
       <div className="cash-tab-content">
         {activeTab === 'sales' && (
           <CashSalesWorkspace backend={backend} currencyCode={currencyCode} session={session} openOrder={openOrder} />
+        )}
+        {activeTab === 'shift' && backend !== null && (
+          <RejectedOfflineRecords
+            client={createAuthenticatedOperatorClients(backend.config, backend.session).offlineDesk}
+            branchId={backend.branchId}
+            shiftNonce={shiftNonce}
+            onShiftChanged={bumpShift}
+          />
         )}
         {activeTab === 'shift' && backend !== null && (
           <CashShiftWorkspace backend={backend} branchId={backend.branchId} currencyCode={currencyCode} session={session} shiftNonce={shiftNonce} onShiftChanged={bumpShift} />

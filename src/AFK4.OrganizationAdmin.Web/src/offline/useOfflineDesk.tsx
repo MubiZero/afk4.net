@@ -39,7 +39,7 @@ export interface OfflineDesk {
   /** Хост есть, право сажать гостей есть, кэш тарифов и смены тоже: офлайн-касса работает. */
   ready: boolean;
   /** Почему офлайн-касса не работает — для одной строки в карточке места. */
-  unavailableReason: 'no-host' | 'no-cache' | 'no-shift' | null;
+  unavailableReason: 'no-host' | 'no-cache' | 'no-shift' | 'shift-closed' | null;
   isOffline: boolean;
   sessionsBySeat: Map<string, OfflineSession>;
   pendingCount: number;
@@ -288,7 +288,8 @@ export function useOfflineDesk({
     : !cache || cache.tariffs.length === 0
       ? 'no-cache'
       : !shiftId
-        ? 'no-shift'
+        // Смену закрыли уже без связи — это не «не открыта, когда пропала связь».
+        ? records.some((record) => record.kind === 'shift_closed') ? 'shift-closed' : 'no-shift'
         : null;
 
   const send = useCallback(async (address: string, lease: Parameters<OfflineDeskClient['sendLease']>[1]) => {
@@ -377,7 +378,8 @@ export function useOfflineDesk({
   }, [append, backend, discard, send, shiftId]);
 
   const end = useCallback(async (session: OfflineSession) => {
-    if (!backend || !shiftId) throw new Error('not-ready');
+    // Денег «конец» не берёт и смены не требует: гость уходит и между сменами.
+    if (!backend) throw new Error('not-ready');
     const now = new Date();
     const sequence = session.sequence + 1;
     await send(session.deviceAddress, {
@@ -386,7 +388,7 @@ export function useOfflineDesk({
       expiresAtUtc: new Date(now.getTime() + END_LEASE_MS).toISOString()
     });
     await append({
-      id: crypto.randomUUID(), kind: 'session_ended', sessionId: session.sessionId, occurredAtUtc: now.toISOString(), shiftId,
+      id: crypto.randomUUID(), kind: 'session_ended', sessionId: session.sessionId, occurredAtUtc: now.toISOString(), shiftId: shiftId ?? session.shiftId,
       sequence, leaseExpiresAtUtc: now.toISOString()
     });
   }, [append, backend, send, shiftId]);
@@ -457,7 +459,7 @@ function toServerRecord(record: OfflineJournalRecord) {
  * Карта без связи: места, где по журналу сидит гость, — заняты, со своим «осталось». Сервер о них ещё не
  * знает, поэтому без наложения карта показала бы их свободными, и кассир посадил бы второго гостя.
  */
-export function withOfflineSessions(seats: SeatSummary[], sessionsBySeat: Map<string, OfflineSession>, guestLabel: string): SeatSummary[] {
+export function withOfflineSessions(seats: SeatSummary[], sessionsBySeat: Map<string, OfflineSession>, guestLabel: string, sessionLabel: string): SeatSummary[] {
   if (sessionsBySeat.size === 0) return seats;
   return seats.map((seat) => {
     const session = sessionsBySeat.get(seat.id);
@@ -466,6 +468,7 @@ export function withOfflineSessions(seats: SeatSummary[], sessionsBySeat: Map<st
     return {
       ...seat,
       tone: 'active',
+      stateLabel: sessionLabel,
       player: guestLabel,
       hasActiveSession: true,
       activeSessionId: session.sessionId,

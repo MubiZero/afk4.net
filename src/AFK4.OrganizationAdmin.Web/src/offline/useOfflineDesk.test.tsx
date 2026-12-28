@@ -65,9 +65,10 @@ describe('касса без связи', () => {
     expect(client.sendLease).toHaveBeenCalledTimes(1);
     expect(journal[0]).toMatchObject({ kind: 'session_started', seatId: 'seat-1', chargeMinorUnits: 12000, shiftId: 'shift-1', sequence: 1 });
     await waitFor(() => expect(result.current.sessionsBySeat.get('seat-1')).toBeDefined());
-    const [overlaid] = withOfflineSessions([seat], result.current.sessionsBySeat, 'Гость');
+    const [overlaid] = withOfflineSessions([seat], result.current.sessionsBySeat, 'Гость', 'В сессии');
     expect(overlaid.tone).toBe('active');
     expect(overlaid.isOfflineSession).toBe(true);
+    expect(overlaid.stateLabel).toBe('В сессии');
   });
 
   // ПК открыт, а запись о деньгах не легла: открытый ПК без записи — бесплатная игра. Запираем обратно.
@@ -528,9 +529,28 @@ describe('касса без связи', () => {
     expect(screen.getByRole('button', { name: /Взял наличными/ })).toBeInTheDocument();
   });
 
-  it('место с идущей онлайн-сессией: офлайн-посадки нет', () => {
-    const { container } = seatCard({ activeSessionId: 'online-1', hasActiveSession: true, remainingSeconds: 900, remainingDeadlineMs: Date.now() + 900_000, sessionState: 'Active' });
-    expect(container.innerHTML).toBe('');
+  it('место с идущей онлайн-сессией: офлайн-посадки нет, есть строка, что делать', () => {
+    seatCard({ activeSessionId: 'online-1', hasActiveSession: true, remainingSeconds: 900, remainingDeadlineMs: Date.now() + 900_000, sessionState: 'Active' });
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText(/потом|после этого гостя можно посадить заново/)).toBeInTheDocument();
+  });
+
+  // Пересменка без интернета: гость уходит или просит продлить, а новая смена ещё не открыта.
+  it('смену сдали без связи: «закончить» работает, продление и посадка называют причину', async () => {
+    writeOfflineDeskCache('branch-a', { tariffs: [tariff], shiftId: 'shift-1', cachedAtMs: Date.now() });
+    const { client, journal } = fakeClient();
+    const { result } = renderHook(() => useOfflineDesk({ backend, isOffline: true, canSeat: true, client }), { wrapper });
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    await act(() => result.current.seatGuest(seat, tariff, 60));
+    await act(() => result.current.closeShift(12000, ''));
+
+    expect(result.current.unavailableReason).toBe('shift-closed');
+    const session = result.current.sessionsBySeat.get('seat-1')!;
+    render(<I18nProvider initialLocale="ru"><OfflineDeskProvider value={result.current}><OfflineSeatActions seat={seat} /></OfflineDeskProvider></I18nProvider>);
+    expect(screen.getByRole('button', { name: /15 мин/ })).toBeDisabled();
+    expect(screen.getByText(/откройте новую смену/i)).toBeInTheDocument();
+    await act(() => result.current.end(session));
+    expect(journal.at(-1)).toMatchObject({ kind: 'session_ended', shiftId: 'shift-1' });
   });
 
   it('место вне плана и место на обслуживании: офлайн-посадки нет', () => {

@@ -490,9 +490,17 @@ describe('MapSidePanel: одна главная кнопка по положен
   it('пауза после отключения света — причина названа, снимается той же кнопкой', async () => {
     const onSeatAction = mock(async (_request: SeatActionRequest) => ({}));
     renderWith(seat({ sessionState: 'Paused', sessionPauseReason: 'power', remainingSeconds: 1800 }), { onSeatAction });
-    expect(screen.getByText('Пауза: отключали свет, время гостя сохранено')).toBeInTheDocument();
+    expect(screen.getByText('Пауза: свет')).toBeInTheDocument();
+    expect(screen.getByText('Отключали свет: время гостя сохранено.')).toBeInTheDocument();
     fireEvent.click(primaryButton()!);
     await waitFor(() => expect(onSeatAction.mock.calls[0]?.[0]).toMatchObject({ type: 'resume' }));
+  });
+
+  // Посаженного без связи ведёт касса без связи над карточкой: второго, мёртвого набора кнопок тут нет.
+  it('гость, посаженный без связи: серверных кнопок в карточке нет', () => {
+    renderWith(seat({ tone: 'active', hasActiveSession: true, activeSessionId: 'offline-1', remainingSeconds: 3600, isOfflineSession: true }), { actionsEnabled: false });
+    expect(primaryButton()).toBeUndefined();
+    expect(screen.queryByRole('button', { name: /15 мин|30 мин/ })).not.toBeInTheDocument();
   });
 
   // Пока ПК не ответил на прошлую команду, вторая либо продублирует её, либо ударит по

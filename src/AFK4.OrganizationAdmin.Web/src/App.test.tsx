@@ -894,14 +894,14 @@ describe('App', () => {
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
     await waitFor(() => expect(realtimeMock.clients).toHaveLength(1));
-    expect(screen.queryByText(/только просмотр/)).toBeNull();
+    expect(screen.queryByText(/Нет связи с сервером\. /)).toBeNull();
 
     networkDown = true;
     await act(async () => {
       realtimeMock.clients.at(-1)?.onConnectionStateChanged?.('reconnecting');
     });
 
-    await waitFor(() => expect(screen.getByText(/Офлайн: данные от .*только просмотр/)).toBeInTheDocument(), { timeout: 4000 });
+    await waitFor(() => expect(screen.getByText(/Нет связи с сервером\. .*/)).toBeInTheDocument(), { timeout: 4000 });
 
     // Приёмка 10.12.2026: касса без связи оставалась онлайн-экраном («Каталог пуст», «Откройте смену»),
     // потому что режим стойки доходил только до боковой панели карты.
