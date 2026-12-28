@@ -35,7 +35,17 @@ public sealed class PasswordHashingPlatformAdminCredentialService(
         }
 
         var now = timeProvider.GetUtcNow();
-        if (user.PasswordLockedUntilUtc is { } lockedUntil && lockedUntil > now)
+        var counted = await AttemptCounter.ChangeAsync(dbContext, user, row =>
+        {
+            if (AttemptCounter.Lockout(row.FailedPasswordAttempts, row.PasswordLockedUntilUtc, now) is not { } next)
+            {
+                return false;
+            }
+
+            (row.FailedPasswordAttempts, row.PasswordLockedUntilUtc) = next;
+            return true;
+        }, cancellationToken);
+        if (!counted)
         {
             return PlatformAdminSignInResult.LockedOut();
         }
@@ -43,25 +53,19 @@ public sealed class PasswordHashingPlatformAdminCredentialService(
         var result = passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
         if (result == PasswordVerificationResult.Failed)
         {
-            user.FailedPasswordAttempts++;
-            var lockedOut = user.FailedPasswordAttempts >= CredentialLockoutLimits.MaxFailedAttempts;
-            if (lockedOut)
-            {
-                user.PasswordLockedUntilUtc = now.Add(CredentialLockoutLimits.LockoutDuration);
-            }
-
-            await dbContext.SaveChangesAsync(cancellationToken);
-            return lockedOut ? PlatformAdminSignInResult.LockedOut() : PlatformAdminSignInResult.Rejected();
+            return user.FailedPasswordAttempts >= CredentialLockoutLimits.MaxFailedAttempts
+                ? PlatformAdminSignInResult.LockedOut()
+                : PlatformAdminSignInResult.Rejected();
         }
 
-        if (user.FailedPasswordAttempts != 0 || user.PasswordLockedUntilUtc is not null)
+        // Верный пароль снимает счётчик: иначе пять промахов за месяц однажды запрут того, кто
+        // каждый раз заходил успешно.
+        await AttemptCounter.ChangeAsync(dbContext, user, row =>
         {
-            // Верный пароль снимает счётчик: иначе пять промахов за месяц однажды запрут того, кто
-            // каждый раз заходил успешно.
-            user.FailedPasswordAttempts = 0;
-            user.PasswordLockedUntilUtc = null;
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
+            row.FailedPasswordAttempts = 0;
+            row.PasswordLockedUntilUtc = null;
+            return true;
+        }, cancellationToken);
 
         var challenge = await twoFactorService.StartChallengeAsync(user, cancellationToken);
         return PlatformAdminSignInResult.Started(challenge);

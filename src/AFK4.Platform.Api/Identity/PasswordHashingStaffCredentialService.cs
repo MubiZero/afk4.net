@@ -46,7 +46,7 @@ public sealed class PasswordHashingStaffCredentialService(
         CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
-        if (user.PasswordLockedUntilUtc is { } lockedUntil && lockedUntil > now)
+        if (!await TryCountAttemptAsync(user, now, cancellationToken))
         {
             return StaffSignInOutcome.Locked;
         }
@@ -54,29 +54,39 @@ public sealed class PasswordHashingStaffCredentialService(
         var result = passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
         if (result == PasswordVerificationResult.Failed)
         {
-            user.FailedPasswordAttempts++;
-            var lockedOut = user.FailedPasswordAttempts >= CredentialLockoutLimits.MaxFailedAttempts;
-            if (lockedOut)
-            {
-                user.PasswordLockedUntilUtc = now.Add(CredentialLockoutLimits.LockoutDuration);
-            }
-
-            await dbContext.SaveChangesAsync(cancellationToken);
-
-            return lockedOut ? StaffSignInOutcome.Locked : StaffSignInOutcome.Rejected;
+            return user.FailedPasswordAttempts >= CredentialLockoutLimits.MaxFailedAttempts
+                ? StaffSignInOutcome.Locked
+                : StaffSignInOutcome.Rejected;
         }
 
-        if (user.FailedPasswordAttempts != 0 || user.PasswordLockedUntilUtc is not null)
-        {
-            // Верный пароль снимает счёт: иначе пять промахов за месяц однажды запрут того, кто
-            // каждый раз заходил успешно.
-            user.FailedPasswordAttempts = 0;
-            user.PasswordLockedUntilUtc = null;
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
-
+        await ClearAttemptsAsync(user, cancellationToken);
         return StaffSignInOutcome.Success(await tokenService.IssueAsync(user, cancellationToken));
     }
+
+    /// <summary>Засчитывает попытку до сверки пароля; false — учётная запись заперта.</summary>
+    private Task<bool> TryCountAttemptAsync(StaffUserEntity user, DateTimeOffset now, CancellationToken cancellationToken) =>
+        AttemptCounter.ChangeAsync(dbContext, user, row =>
+        {
+            if (AttemptCounter.Lockout(row.FailedPasswordAttempts, row.PasswordLockedUntilUtc, now) is not { } next)
+            {
+                return false;
+            }
+
+            (row.FailedPasswordAttempts, row.PasswordLockedUntilUtc) = next;
+            return true;
+        }, cancellationToken);
+
+    /// <summary>
+    /// Верный пароль снимает счёт: иначе пять промахов за месяц однажды запрут того, кто каждый раз
+    /// заходил успешно.
+    /// </summary>
+    private Task ClearAttemptsAsync(StaffUserEntity user, CancellationToken cancellationToken) =>
+        AttemptCounter.ChangeAsync(dbContext, user, row =>
+        {
+            row.FailedPasswordAttempts = 0;
+            row.PasswordLockedUntilUtc = null;
+            return true;
+        }, cancellationToken);
 
     /// <param name="organizationId">
     /// Организация, в которой искать учётную запись, или <c>null</c> — «искать по всей сети».
@@ -113,12 +123,11 @@ public sealed class PasswordHashingStaffCredentialService(
         var now = timeProvider.GetUtcNow();
         var matched = new List<(Guid OrganizationId, Guid StaffUserId)>();
         var anyLocked = false;
-        var changed = false;
         foreach (var candidate in candidates)
         {
             // Запертую учётную запись даже не проверяем: иначе пятнадцать минут ожидания можно
             // было бы пересидеть, заходя этим же логином из мастера.
-            if (candidate.PasswordLockedUntilUtc is { } lockedUntil && lockedUntil > now)
+            if (!await TryCountAttemptAsync(candidate, now, cancellationToken))
             {
                 anyLocked = true;
                 continue;
@@ -128,28 +137,11 @@ public sealed class PasswordHashingStaffCredentialService(
             if (result != PasswordVerificationResult.Failed)
             {
                 matched.Add((candidate.OrganizationId, candidate.StaffUserId));
-                if (candidate.FailedPasswordAttempts != 0 || candidate.PasswordLockedUntilUtc is not null)
-                {
-                    candidate.FailedPasswordAttempts = 0;
-                    candidate.PasswordLockedUntilUtc = null;
-                    changed = true;
-                }
-
+                await ClearAttemptsAsync(candidate, cancellationToken);
                 continue;
             }
 
-            candidate.FailedPasswordAttempts++;
-            changed = true;
-            if (candidate.FailedPasswordAttempts >= CredentialLockoutLimits.MaxFailedAttempts)
-            {
-                candidate.PasswordLockedUntilUtc = now.Add(CredentialLockoutLimits.LockoutDuration);
-                anyLocked = true;
-            }
-        }
-
-        if (changed)
-        {
-            await dbContext.SaveChangesAsync(cancellationToken);
+            anyLocked |= candidate.FailedPasswordAttempts >= CredentialLockoutLimits.MaxFailedAttempts;
         }
 
         var matchedOrgIds = matched.Select(entry => entry.OrganizationId).Distinct().ToList();

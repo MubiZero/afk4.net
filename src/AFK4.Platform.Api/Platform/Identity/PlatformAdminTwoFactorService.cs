@@ -146,9 +146,20 @@ public sealed class PlatformAdminTwoFactorService(
         }
 
         var now = timeProvider.GetUtcNow();
-        if (user.TwoFactorLockedUntilUtc is { } lockedUntil && lockedUntil > now)
+        // Попытка засчитывается до сверки кода: залп параллельных вводов не пройдёт мимо предела.
+        var counted = await AttemptCounter.ChangeAsync(dbContext, user, row =>
         {
-            return (null, user.PlatformAdminUserId, lockedUntil, TwoFactorError.LockedOut);
+            if (AttemptCounter.Lockout(row.FailedTwoFactorAttempts, row.TwoFactorLockedUntilUtc, now) is not { } next)
+            {
+                return false;
+            }
+
+            (row.FailedTwoFactorAttempts, row.TwoFactorLockedUntilUtc) = next;
+            return true;
+        }, cancellationToken);
+        if (!counted)
+        {
+            return (null, user.PlatformAdminUserId, user.TwoFactorLockedUntilUtc, TwoFactorError.LockedOut);
         }
 
         var succeeded = false;
@@ -175,13 +186,6 @@ public sealed class PlatformAdminTwoFactorService(
 
         if (!succeeded)
         {
-            user.FailedTwoFactorAttempts++;
-            if (user.FailedTwoFactorAttempts >= CredentialLockoutLimits.MaxFailedAttempts)
-            {
-                user.TwoFactorLockedUntilUtc = now.Add(CredentialLockoutLimits.LockoutDuration);
-            }
-
-            await dbContext.SaveChangesAsync(cancellationToken);
             return (null, user.PlatformAdminUserId, null, TwoFactorError.InvalidCode);
         }
 

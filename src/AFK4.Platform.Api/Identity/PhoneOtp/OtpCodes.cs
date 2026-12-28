@@ -153,8 +153,8 @@ public sealed class OtpCodes(
     }
 
     /// <summary>
-    /// Срок, потолок попыток, сверка. Потолок проверяется до сверки: иначе верный код после промахов
-    /// пускал бы, и счётчик не значил бы ничего. Промах записывается сразу.
+    /// Срок, потолок попыток, сверка. Попытка засчитывается в базе до сверки, иначе параллельные
+    /// запросы сверили бы сколько угодно кодов; верный код свою попытку возвращает.
     /// </summary>
     public async Task<PhoneOtpCheckResult> CheckAsync(
         IOtpAttempts otp, string code, CancellationToken cancellationToken)
@@ -164,19 +164,32 @@ public sealed class OtpCodes(
             return new PhoneOtpCheckResult(PhoneOtpCheckStatus.Expired, 0);
         }
 
-        if (otp.AttemptCount >= options.MaxAttempts)
+        var counted = await AttemptCounter.ChangeAsync(db, otp, row =>
+        {
+            if (row.AttemptCount >= options.MaxAttempts)
+            {
+                return false;
+            }
+
+            row.AttemptCount++;
+            return true;
+        }, cancellationToken);
+        if (!counted)
         {
             return new PhoneOtpCheckResult(PhoneOtpCheckStatus.TooManyAttempts, 0);
         }
 
         if (hasher.Hash(PhoneOtpCode.KeepDigits(code)) != otp.CodeHash)
         {
-            otp.AttemptCount++;
-            await db.SaveChangesAsync(cancellationToken);
             return new PhoneOtpCheckResult(
                 PhoneOtpCheckStatus.InvalidCode, Math.Max(0, options.MaxAttempts - otp.AttemptCount));
         }
 
+        await AttemptCounter.ChangeAsync(db, otp, row =>
+        {
+            row.AttemptCount--;
+            return true;
+        }, cancellationToken);
         return new PhoneOtpCheckResult(PhoneOtpCheckStatus.Confirmed, options.MaxAttempts);
     }
 }

@@ -182,7 +182,7 @@ public sealed class PersonPhoneChangeService(
                 return new PhoneChangeResult(PhoneChangeStatus.ActiveSession);
             }
 
-            if (!EfPlatformPinService.CheckPin(person, pin ?? string.Empty, timeProvider.GetUtcNow()))
+            if (!await EfPlatformPinService.CheckPinAsync(db, person, pin ?? string.Empty, timeProvider.GetUtcNow(), cancellationToken))
             {
                 StageAudit(AuditActionNames.ChangeOwnPhone, person, AuditOutcome.Denied, null,
                     new { Reason = PhoneChangeStatus.PinRefused.ToString(), NewPhone = newPhone });
@@ -194,8 +194,6 @@ public sealed class PersonPhoneChangeService(
                 normalizedPhone, PlatformPhoneOtpPurpose.PhoneChange, code ?? string.Empty, cancellationToken);
             if (check.Status != PhoneOtpCheckStatus.Confirmed)
             {
-                // Счётчик промахов PIN обнулился верным PIN: сохраняем и его вместе с промахом кода.
-                await db.SaveChangesAsync(cancellationToken);
                 return new PhoneChangeResult(
                     check.Status switch
                     {
