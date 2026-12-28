@@ -63,17 +63,21 @@ public sealed class PosEndpointTests
         }
     }
 
+    // Продавец читает то, что продаёт; журнал склада и закупочные цены остаются складу.
     [Fact]
-    public async Task InventoryReads_WithCashierWithoutInventoryView_ReturnForbidden()
+    public async Task InventoryReads_WithCashierWithoutInventoryView_ServeOnlyTheSalesCatalog()
     {
         await using var factory = new PlatformApiFactory();
         using var client = factory.CreateClient();
         await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.Operator);
+        var branch = $"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId:D}";
 
-        var catalogResponse = await client.GetAsync($"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId:D}/pos/catalog");
-        var stockHistoryResponse = await client.GetAsync($"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId:D}/inventory/stock-movements");
+        var catalogResponse = await client.GetAsync($"{branch}/pos/catalog");
+        var categoriesResponse = await client.GetAsync($"{branch}/pos/categories");
+        var stockHistoryResponse = await client.GetAsync($"{branch}/inventory/stock-movements");
 
-        Assert.Equal(HttpStatusCode.Forbidden, catalogResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, catalogResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, categoriesResponse.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, stockHistoryResponse.StatusCode);
     }
 

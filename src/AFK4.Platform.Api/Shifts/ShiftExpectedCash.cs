@@ -39,11 +39,14 @@ public static class ShiftExpectedCash
             shiftId == shift.ShiftId &&
             string.Equals(currencyCode.Trim(), shift.CurrencyCode.Trim(), StringComparison.OrdinalIgnoreCase);
 
-        var cashMovementTotal = cashMovements
+        var shiftMovements = cashMovements
             .Where(movement => InShift(movement.ShiftId, movement.CurrencyCode))
-            .Sum(movement => movement.MovementType == CashMovementTypeNames.CashIn
-                ? movement.AmountMinorUnits
-                : -movement.AmountMinorUnits);
+            .ToList();
+        var cashIn = shiftMovements
+            .Where(movement => movement.MovementType == CashMovementTypeNames.CashIn)
+            .Sum(movement => movement.AmountMinorUnits);
+        var cashOut = shiftMovements.Sum(movement => movement.AmountMinorUnits) - cashIn;
+        var cashMovementTotal = cashIn - cashOut;
         // Возврат хранится с отрицательной суммой, поэтому оплаты и возвраты складываются как есть.
         var posCash = payments
             .Where(payment => InShift(payment.ShiftId, payment.CurrencyCode) &&
@@ -56,15 +59,22 @@ public static class ShiftExpectedCash
         // Какие записи журнала двигают ящик — одно правило на закрытие и на отчёт кассовых операций
         // (см. CashLedgerEntry). Погашение долга записано со знаком списания с игрока, поэтому для ящика
         // оно меняет знак.
-        var billingCashTotal = ledgerEntries
+        var billingEntries = ledgerEntries
             .Where(entry => entry.ShiftId is { } shiftId &&
                             InShift(shiftId, entry.CurrencyCode) &&
                             IsCashLedgerEntry(entry))
-            .Sum(entry => entry.EntryType == LedgerEntryTypeNames.DebtPayment
-                ? -entry.AmountMinorUnits
-                : entry.AmountMinorUnits);
+            .ToList();
+        var debtCash = -billingEntries
+            .Where(entry => entry.EntryType == LedgerEntryTypeNames.DebtPayment)
+            .Sum(entry => entry.AmountMinorUnits);
+        var billingCashTotal = debtCash + billingEntries
+            .Where(entry => entry.EntryType != LedgerEntryTypeNames.DebtPayment)
+            .Sum(entry => entry.AmountMinorUnits);
 
         return new ShiftCashBreakdown(
+            cashIn,
+            cashOut,
+            debtCash,
             cashMovementTotal,
             posCashPayments,
             posCashRefunds,
@@ -75,6 +85,9 @@ public static class ShiftExpectedCash
 
 /// <summary>Из чего сложилась ожидаемая наличность смены, в копейках валюты смены.</summary>
 public sealed record ShiftCashBreakdown(
+    long CashIn,
+    long CashOut,
+    long DebtCash,
     long CashMovements,
     long PosCashPayments,
     long PosCashRefunds,

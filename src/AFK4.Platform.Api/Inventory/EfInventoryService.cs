@@ -569,16 +569,15 @@ public sealed class EfInventoryService(
             .OrderBy(product => product.Name)
             .ToListAsync(cancellationToken);
         var productIds = products.Select(product => product.ProductId).ToHashSet();
-        var stockMovements = await dbContext.StockMovements
-            .AsNoTracking()
+        // Остаток складывает база: журнал движений растёт с каждой продажей, тащить его весь незачем.
+        var stockByProductId = await dbContext.StockMovements
             .Where(movement =>
                 movement.OrganizationId == organizationId &&
                 movement.BranchId == branchId &&
                 productIds.Contains(movement.ProductId))
-            .ToListAsync(cancellationToken);
-        var stockByProductId = stockMovements
             .GroupBy(movement => movement.ProductId)
-            .ToDictionary(group => group.Key, group => group.Sum(movement => movement.QuantityDelta));
+            .Select(group => new { ProductId = group.Key, Quantity = group.Sum(movement => movement.QuantityDelta) })
+            .ToDictionaryAsync(row => row.ProductId, row => row.Quantity, cancellationToken);
         var productIdList = products.Select(p => p.ProductId).ToList();
         var barcodeRows = await dbContext.ProductBarcodes.AsNoTracking()
             .Where(b => b.OrganizationId == organizationId && b.BranchId == branchId && productIdList.Contains(b.ProductId))

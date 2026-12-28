@@ -20,6 +20,10 @@ namespace AFK4.Platform.Api.Endpoints;
 
 internal static class PosEndpoints
 {
+    // Каталог читает и тот, кто продаёт: без него касса не пробьёт ни одного товара.
+    private static readonly string[] CatalogReadPermissions =
+        [OrganizationPermissionNames.ViewInventory, OrganizationPermissionNames.CreatePosSale];
+
     public static void MapPosEndpoints(this IEndpointRouteBuilder app)
     {
         // Список категорий отдельным маршрутом. Раньше его не было вовсе, и стойка собирала
@@ -31,9 +35,9 @@ internal static class PosEndpoints
             IInventoryService inventoryService,
             CancellationToken cancellationToken) =>
         {
-            var authorization = await authorizationService.RequireBranchPermissionAsync(
+            var authorization = await authorizationService.RequireBranchAnyPermissionAsync(
                 branchId,
-                OrganizationPermissionNames.ViewInventory,
+                CatalogReadPermissions,
                 cancellationToken);
 
             if (authorization.TryDeny(out var denial))
@@ -370,9 +374,9 @@ internal static class PosEndpoints
             IInventoryService inventoryService,
             CancellationToken cancellationToken) =>
         {
-            var authorization = await authorizationService.RequireBranchPermissionAsync(
+            var authorization = await authorizationService.RequireBranchAnyPermissionAsync(
                 branchId,
-                OrganizationPermissionNames.ViewInventory,
+                CatalogReadPermissions,
                 cancellationToken);
 
             if (authorization.TryDeny(out var denial))
@@ -384,6 +388,12 @@ internal static class PosEndpoints
                 authorization.StaffContext!.OrganizationId,
                 branchId,
                 cancellationToken);
+
+            // Кассе нужны цена и остаток. Закупочная цена — складское дело, без права на склад её нет.
+            if (result.Succeeded && !authorization.StaffContext.HasBranchPermission(branchId, OrganizationPermissionNames.ViewInventory))
+            {
+                return Results.Ok(result.Response!.Select(product => product with { AvgCostMinorUnits = 0 }).ToList());
+            }
 
             return ToHttpResult(result);
         });
