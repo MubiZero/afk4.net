@@ -114,8 +114,8 @@ describe('GameplayTimeReport', () => {
 
     await screen.findByText('PC-01');
     const reportUrl = requestedUrls.find((url) => url.includes('/reports/gameplay-time'))!;
-    expect(reportUrl).toContain('fromUtc=');
-    expect(decodeURIComponent(reportUrl)).toContain('T23:59:59.999Z');
+    // Датами: границы суток берёт сервер по поясу филиала, а не Панель по UTC.
+    expect(reportUrl).toMatch(/fromDate=\d{4}-\d{2}-\d{2}&toDate=\d{4}-\d{2}-\d{2}/);
   });
 
   it('выгружает тот же период в CSV', async () => {

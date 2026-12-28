@@ -18,4 +18,5 @@ public sealed record GameplayTimeReportRowDto(
     MoneyDto GameplayRevenue,
     DateTimeOffset? StartedAtUtc,
     DateTimeOffset? EndedAtUtc,
-    DateTimeOffset? EndsAtUtc);
+    DateTimeOffset? EndsAtUtc,
+    string? PlayerName = null);

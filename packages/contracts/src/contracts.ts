@@ -4014,6 +4014,7 @@ export interface CashOperationReportResultDto {
   cashInTotal: MoneyDto;
   cashOutTotal: MoneyDto;
   netCashTotal: MoneyDto;
+  totalRows?: number;
 }
 
 /** Контракт: Reports/CashOperationReportRowDto.cs */
@@ -5738,10 +5739,13 @@ export interface FriendsDto {
 export interface GameplayTimeReportResultDto {
   rows: GameplayTimeReportRowDto[];
   limit: number;
+  /** long: год большого клуба — больше двух миллиардов секунд. */
   totalDurationSeconds: number;
   totalPackageSeconds: number;
   totalBonusSeconds: number;
   gameplayRevenueTotal: MoneyDto;
+  /** Сколько строк за период всего: экран пишет «показано N из M». */
+  totalRows?: number;
 }
 
 /** Контракт: Reports/GameplayTimeReportRowDto.cs */
@@ -5762,6 +5766,7 @@ export interface GameplayTimeReportRowDto {
   startedAtUtc: IsoDateTime | null;
   endedAtUtc: IsoDateTime | null;
   endsAtUtc: IsoDateTime | null;
+  playerName?: string | null;
 }
 
 /**
@@ -6545,6 +6550,7 @@ export interface OperatorActionReportResultDto {
   rows: OperatorActionReportRowDto[];
   limit: number;
   totalActionCount: number;
+  totalRows?: number;
 }
 
 /** Контракт: Reports/OperatorActionReportRowDto.cs */

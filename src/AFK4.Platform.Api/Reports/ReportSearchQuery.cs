@@ -8,4 +8,7 @@ public sealed record ReportSearchQuery(
     // "every refund Alice did this week over 50 TJS".
     Guid? ActorStaffUserId = null,
     long? MinAmountMinorUnits = null,
-    long? MaxAmountMinorUnits = null);
+    long? MaxAmountMinorUnits = null,
+    // Без страницы: выгрузка, список смен периода, операции одной смены.
+    bool All = false,
+    Guid? ShiftId = null);

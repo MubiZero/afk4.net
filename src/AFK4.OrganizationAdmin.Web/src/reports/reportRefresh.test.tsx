@@ -30,6 +30,7 @@ function reportBody(url: string, fresh: boolean): unknown {
   if (url.includes('/workspace/revenue')) {
     return { period, grossRevenue: money(amount), refunds: money(0), netRevenue: money(amount), gameplayRevenue: money(0), gameplaySeconds: 0, posNetSales: money(0), tournamentRevenue: money(0), comparison: { previousNetRevenue: money(0), differenceMinorUnits: 0, changePercent: null }, sources: [], paymentMethods: [], operators: [] };
   }
+  if (url.includes('/reports/cash-operations')) return { limit: 200, rows: [], cashInTotal: money(0), cashOutTotal: money(0), netCashTotal: money(0), totalRows: 0 };
   if (url.includes('/floor-map')) return { branchId: 'branch-1', branchName: 'Главный', zones: [], seats: [] };
   if (url.includes('/reports/gameplay-time')) {
     return { limit: 200, totalDurationSeconds: 0, totalPackageSeconds: 0, totalBonusSeconds: 0, gameplayRevenueTotal: money(amount), rows: [] };
@@ -41,7 +42,8 @@ interface Pending { url: string; resolve: (response: Response) => void }
 let pending: Pending[] = [];
 let reportRequests = 0;
 
-const isReportRequest = (url: string) => !url.includes('/floor-map');
+// План зала и операции выбранной смены — вспомогательные запросы, не сам отчёт.
+const isReportRequest = (url: string) => !url.includes('/floor-map') && !url.includes('/reports/cash-operations');
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
 beforeEach(() => {

@@ -1,3 +1,4 @@
+import { toDateInputValue } from '@afk4/formatting';
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
@@ -159,7 +160,8 @@ describe('BackendBookingWorkspace modifier draft transitions', () => {
     const startsAtUtc = new Date();
     startsAtUtc.setDate(startsAtUtc.getDate() + 1);
     startsAtUtc.setHours(18, 0, 0, 0);
-    const day = startsAtUtc.toISOString().slice(0, 10);
+    // Сутки местные: запрос дня начинается в местную полночь выбранной даты.
+    const day = toDateInputValue(startsAtUtc);
     const reservation = {
       reservationId: 'reservation-tomorrow', reservationGroupId: null, organizationId: 'org-1', branchId: 'branch-1',
       seatId: 'a', seatName: 'PC-01', zoneName: 'Зал A', customerName: 'Далер Назаров',
@@ -170,8 +172,9 @@ describe('BackendBookingWorkspace modifier draft transitions', () => {
       const url = new URL(String(input));
       if (url.pathname.endsWith('/reservations') && init?.method === 'GET') {
         const from = url.searchParams.get('fromUtc') ?? '';
-        requestedDays.push(from.slice(0, 10));
-        return json({ reservations: from.startsWith(day) ? [reservation] : [], limit: 40 });
+        const requested = toDateInputValue(new Date(from));
+        requestedDays.push(requested);
+        return json({ reservations: requested === day ? [reservation] : [], limit: 40 });
       }
       if (url.pathname.endsWith('/sessions/timeline')) {
         return json({ sessions: [], limit: 40 });

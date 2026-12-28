@@ -30,6 +30,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Подписи действий журнала для CSV — тот же словарь, что читает Панель. -->
+    <EmbeddedResource Include="..\..\packages\i18n\src\auditActionLabels.ts">
+      <LogicalName>AFK4.Platform.Api.auditActionLabels.ts</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
       <_Parameter1>AFK4.Platform.Api.Tests</_Parameter1>
     </AssemblyAttribute>

@@ -1,6 +1,6 @@
 import { CashMovementReasonNames } from '@afk4/contracts';
 import { parseMoneyInput, priceForMinutes } from '@afk4/money';
-import { formatClock, formatDateParts, formatDuration, utcDayEnd, utcDayStart } from '@afk4/formatting';
+import { formatClock, formatDateParts, formatDuration, toDateInputValue } from '@afk4/formatting';
 import { activeLocaleTag } from '@afk4/i18n';
 import { formatMinorUnits } from '@afk4/i18n';
 import { getOperatorConfig } from './operatorConfig';
@@ -217,6 +217,12 @@ export function operatorDisplayNameLabel(displayName: string | null | undefined,
   if (/^local branch manager$/i.test(normalized)) {
     return t('op.helper.staff.branchMgr');
   }
+
+  // Действия без сотрудника сервер подписывает служебными именами.
+  if (normalized === 'System') return t('common.system');
+  if (normalized === 'Player Shop') return t('op.reports.actor.playerShop');
+  if (normalized === 'Player Self-Service') return t('op.reports.actor.playerApp');
+  if (normalized === 'Auto-protection') return t('op.reports.actor.autoProtection');
 
   return normalized;
 }
@@ -652,10 +658,18 @@ export function resolveReasonInput(rawReason: string, fallback: string): string 
 
 export function dashboardRangeQuery(from: string, to: string) {
   return {
-    fromUtc: utcDayStart(from),
-    toUtc: utcDayEnd(to),
+    // Датами: границы суток считает сервер по часовому поясу филиала.
+    fromDate: from,
+    toDate: to,
     limit: 8
   };
+}
+
+/** Выгрузки из «Кассы»: последние 30 дней целиком, а не последние полсотни строк. */
+export function lastMonthExportQuery(locale: string) {
+  const to = new Date();
+  const from = new Date(to.getFullYear(), to.getMonth(), to.getDate() - 29);
+  return { fromDate: toDateInputValue(from), toDate: toDateInputValue(to), locale };
 }
 
 export function formatTime(value: unknown): string {

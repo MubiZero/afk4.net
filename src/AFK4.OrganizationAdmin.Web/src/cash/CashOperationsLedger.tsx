@@ -7,6 +7,7 @@ import {
   cashReasonLabel,
   createAuthenticatedOperatorClients,
   downloadTextFile,
+  lastMonthExportQuery,
   formatDateTime,
   formatTime
 } from '../operatorHelpers';
@@ -37,7 +38,7 @@ export function CashOperationsLedger({
   shiftNonce?: number;
   reports?: LedgerReports;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const reports = useMemo(
     () => injectedReports ?? (backend ? createAuthenticatedOperatorClients(backend.config, backend.session).shifts : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -66,8 +67,8 @@ export function CashOperationsLedger({
     if (backend === null) return;
     try {
       const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
-      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-      downloadTextFile(`afk4-cash-operations-${stamp}.csv`, await clients.shifts.exportCashOperationReportCsv(branchId, { limit: 200 }), 'text/csv;charset=utf-8');
+      const period = lastMonthExportQuery(locale);
+      downloadTextFile(`afk4-cash-operations-${period.fromDate}-${period.toDate}.csv`, await clients.shifts.exportCashOperationReportCsv(branchId, period), 'text/csv;charset=utf-8');
       setExportError(null);
     } catch (error) {
       setExportError(projectOperatorError(error, t).detail);

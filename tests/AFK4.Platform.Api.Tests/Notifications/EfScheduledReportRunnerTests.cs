@@ -85,8 +85,8 @@ public sealed class EfScheduledReportRunnerTests
         Assert.Equal("sales_2026-06-01.csv", attachment.FileName);
         Assert.Equal("text/csv", attachment.ContentType);
         var csv = Encoding.UTF8.GetString(attachment.Content);
-        Assert.Contains("pos_sale_id", csv, StringComparison.Ordinal);
-        Assert.Contains("5000", csv, StringComparison.Ordinal);
+        Assert.Contains("Себестоимость", csv, StringComparison.Ordinal);
+        Assert.Contains("50.00", csv, StringComparison.Ordinal);
 
         var advanced = await db.ReportSchedules.SingleAsync(s => s.ReportScheduleId == schedule.ReportScheduleId);
         Assert.Equal(DateTimeOffset.Parse("2026-06-03T00:00:00Z"), advanced.NextRunUtc);

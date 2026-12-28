@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { JSX } from 'react';
 import { Download } from 'lucide-react';
 import { Button, DateRange, Select } from '@afk4/ui/react';
-import { utcDayEnd, utcDayStart } from '@afk4/formatting';
+import { localDayEnd, localDayStart } from '@afk4/formatting';
 import { useI18n } from '@afk4/i18n';
 import { presetRange, isoToDateInput, type RangePreset, type UtcRange } from './dateRange';
 
@@ -50,7 +50,7 @@ export function OrgAuditFilters({ range, onRangeChange, onApply, onReset, onExpo
       <div className="mgmt-form-grid">
         <DateRange
           value={{ from: isoToDateInput(range.fromUtc), to: isoToDateInput(range.toUtc) }}
-          onChange={(next) => onRangeChange({ fromUtc: utcDayStart(next.from), toUtc: utcDayEnd(next.to) })}
+          onChange={(next) => onRangeChange({ fromUtc: localDayStart(next.from), toUtc: localDayEnd(next.to) })}
           fromLabel={t('op.network.journal.range.from')}
           toLabel={t('op.network.journal.range.to')}
         />

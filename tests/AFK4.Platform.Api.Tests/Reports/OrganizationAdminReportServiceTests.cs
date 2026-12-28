@@ -145,6 +145,8 @@ public sealed class OrganizationAdminReportServiceTests
         Assert.Equal(13_000, revenue.NetRevenue.MinorUnits);
         Assert.Equal(13_000, summary.Figures.NetRevenue.MinorUnits);
         Assert.Equal(13_000, revenue.Operators.Sum(row => row.Revenue.MinorUnits));
+        var method = Assert.Single(revenue.PaymentMethods);
+        Assert.Equal(("cash", 3_000L), (method.Key, method.Revenue.MinorUnits));
     }
 
     // Колонку ExpectedCashMinorUnits пишет только закрытие смены; у открытой смены она всегда 0.
@@ -183,6 +185,41 @@ public sealed class OrganizationAdminReportServiceTests
         Assert.NotNull(result.ActiveShift);
         // 10 000 старта + 4 000 наличной оплаты = 14 000, не хранимый 0.
         Assert.Equal(14_000, result.ActiveShift.ExpectedCash.MinorUnits);
+    }
+
+    // Счёт сессии, оплаченный несколькими способами, по чекам не разложить: блок всё равно сходится с баром.
+    [Fact]
+    public async Task BarPaidAtCheckoutByTwoMethods_IsShownAsMixed_AndStillAddsUpToGoods()
+    {
+        await using var db = CreateDbContext();
+        db.Branches.Add(new BranchEntity { BranchId = TestIds.BranchId, OrganizationId = TestIds.OrganizationId, Slug = "central", Name = "Central", PreferredTimeZone = "Asia/Dushanbe" });
+        var at = DateTimeOffset.Parse("2026-07-29T07:00:00Z");
+        var sessionId = Guid.NewGuid();
+        AddSale(db, 2_000, at);
+        db.PosSales.Add(new PosSaleEntity
+        {
+            PosSaleId = Guid.NewGuid(), OrganizationId = TestIds.OrganizationId, BranchId = TestIds.BranchId, ShiftId = Guid.NewGuid(),
+            CreatedByStaffUserId = Guid.NewGuid(), SessionId = sessionId, State = "paid", CurrencyCode = "TJS",
+            TotalMinorUnits = 3_000, CreatedAtUtc = at, PaidAtUtc = at
+        });
+        foreach (var method in new[] { "cash", "card_manual" })
+        {
+            db.Payments.Add(new PaymentEntity
+            {
+                PaymentId = Guid.NewGuid(), OrganizationId = TestIds.OrganizationId, BranchId = TestIds.BranchId, SessionId = sessionId,
+                ShiftId = Guid.NewGuid(), CreatedByStaffUserId = Guid.NewGuid(), PaymentKind = "payment", Provider = "manual",
+                PaymentMethod = method, CurrencyCode = "TJS", AmountMinorUnits = 5_000, CreatedAtUtc = at
+            });
+        }
+        await db.SaveChangesAsync();
+        var service = new OrganizationAdminReportService(db, new RevenueReportStub());
+        var day = new DateOnly(2026, 7, 29);
+
+        var revenue = await service.GetRevenueAsync(TestIds.OrganizationId, TestIds.BranchId, day, day, CancellationToken.None);
+
+        Assert.Equal(5_000, revenue.PosNetSales.MinorUnits);
+        Assert.Equal(5_000, revenue.PaymentMethods.Sum(row => row.Revenue.MinorUnits));
+        Assert.Equal(3_000, revenue.PaymentMethods.Single(row => row.Key == "mixed").Revenue.MinorUnits);
     }
 
     /// <summary>Чек бара как в жизни: оплаченный чек, его платёж и, если был, возврат (только целиком).</summary>
@@ -230,20 +267,20 @@ public sealed class OrganizationAdminReportServiceTests
     {
         public List<ReportSearchQuery> Queries { get; } = [];
 
-        public Task<SalesReportResultDto> GetSalesReportAsync(Guid organizationId, Guid branchId, ReportSearchQuery query, CancellationToken cancellationToken)
+        public Task<string> ResolveSalesCurrencyAsync(Guid organizationId, Guid branchId, ReportSearchQuery query, CancellationToken cancellationToken)
         {
             Queries.Add(query);
-            var current = query.FromUtc == DateTimeOffset.Parse("2026-07-28T19:00:00Z");
-            var gross = current ? 6_000 : 4_000;
-            var refunds = -1_000;
-            return Task.FromResult(new SalesReportResultDto([], 200, Money(gross), Money(refunds), Money(gross + refunds), Money(0), Money(0), Money(0)));
+            return Task.FromResult("TJS");
         }
 
-        public Task<GameplayTimeReportResultDto> GetGameplayTimeReportAsync(Guid organizationId, Guid branchId, ReportSearchQuery query, CancellationToken cancellationToken)
+        public Task<(long Seconds, int Sessions)> GetPlayedSecondsAsync(Guid organizationId, Guid branchId, ReportSearchQuery query, CancellationToken cancellationToken)
         {
             Queries.Add(query);
-            return Task.FromResult(new GameplayTimeReportResultDto([], 200, 7_200, 0, 0, Money(2_000)));
+            return Task.FromResult((7_200L, 1));
         }
+
+        public Task<SalesReportResultDto> GetSalesReportAsync(Guid organizationId, Guid branchId, ReportSearchQuery query, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<GameplayTimeReportResultDto> GetGameplayTimeReportAsync(Guid organizationId, Guid branchId, ReportSearchQuery query, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<ShiftReportResultDto> GetShiftReportAsync(Guid organizationId, Guid branchId, ReportSearchQuery query, CancellationToken cancellationToken) =>
             Task.FromResult(new ShiftReportResultDto(Enumerable.Range(0, 5).Select(index =>
