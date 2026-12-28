@@ -35,6 +35,31 @@ html:root {
   height: 100%;
 }
 
+/* Обслуживание: полоса настоящей высоты, под ней — заглушка рабочего стола, иначе вся вкладка
+   заливалась цветом полосы и выглядела поломкой. */
+.demo-stage:has(> .demo-desktop) {
+  display: flex;
+  flex-direction: column;
+}
+
+.demo-stage > .shell[data-screen='maintenance'] {
+  flex: none;
+  height: 56px;
+  min-height: 0;
+}
+
+.demo-desktop {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
 .demo-band {
   display: flex;
   flex-wrap: wrap;
