@@ -42,8 +42,8 @@ public sealed class PlayerPushNotifier(
             branchId,
             new Dictionary<string, string>
             {
-                ["amount"] = MoneyFormatting.ToDisplayString(amountMinorUnits, currencyCode, locale),
-                ["balance"] = MoneyFormatting.ToDisplayString(balanceMinorUnits, currencyCode, locale),
+                ["amount"] = ReportMoney.Format(amountMinorUnits, currencyCode, locale),
+                ["balance"] = ReportMoney.Format(balanceMinorUnits, currencyCode, locale),
             },
             $"player.balance_topped_up:{idempotencyKey}",
             cancellationToken);
@@ -139,7 +139,7 @@ public sealed class PlayerPushNotifier(
             branchId,
             new Dictionary<string, string>
             {
-                ["amount"] = MoneyFormatting.ToDisplayString(amountMinorUnits, currencyCode, locale),
+                ["amount"] = ReportMoney.Format(amountMinorUnits, currencyCode, locale),
                 ["club"] = club,
             },
             $"player.birthday_gift:{giftId}",

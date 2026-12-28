@@ -3408,6 +3408,11 @@ export interface ActiveSessionDto {
   tariffName?: string | null;
   pricePerHourMinorUnits?: number | null;
   zoneName?: string | null;
+  /**
+   * Почему игрок не может продлить сам (PlayerOfferUnavailableReasonNames); null — может.
+   * Без этого приложение предлагало «Продлить», а внутри отвечало «продлевает администратор».
+   */
+  extendUnavailableReason?: PlayerOfferUnavailableReasonName | null;
 }
 
 /**
@@ -7804,6 +7809,11 @@ export interface PlayerPackageOfferDto {
   name: string;
   remainingMinutes: number;
   expiresAtUtc: IsoDateTime | null;
+  /**
+   * Сколько минут пакетом можно оплатить прямо сейчас: меньше остатка, когда скоро конец его
+   * часов, и ноль вне их. Клиент часы пакета не знает и не считает.
+   */
+  usableMinutes: number;
 }
 
 /** Контракт: Players/PlayerPhoneVerificationContracts.cs */

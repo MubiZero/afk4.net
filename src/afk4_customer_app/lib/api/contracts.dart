@@ -2921,6 +2921,7 @@ class ActiveSessionDto {
     this.tariffName,
     this.pricePerHourMinorUnits,
     this.zoneName,
+    this.extendUnavailableReason,
   });
 
   final String sessionId;
@@ -2949,6 +2950,10 @@ class ActiveSessionDto {
   final int? pricePerHourMinorUnits;
   final String? zoneName;
 
+  /// Почему игрок не может продлить сам (PlayerOfferUnavailableReasonNames); null — может.
+  /// Без этого приложение предлагало «Продлить», а внутри отвечало «продлевает администратор».
+  final String? extendUnavailableReason;
+
   factory ActiveSessionDto.fromJson(Map<String, dynamic> json) => ActiveSessionDto(
         sessionId: json['sessionId'] as String,
         seatId: json['seatId'] as String,
@@ -2961,6 +2966,7 @@ class ActiveSessionDto {
         tariffName: json['tariffName'] == null ? null : json['tariffName'] as String,
         pricePerHourMinorUnits: json['pricePerHourMinorUnits'] == null ? null : (json['pricePerHourMinorUnits'] as num).toInt(),
         zoneName: json['zoneName'] == null ? null : json['zoneName'] as String,
+        extendUnavailableReason: json['extendUnavailableReason'] == null ? null : json['extendUnavailableReason'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -2975,6 +2981,7 @@ class ActiveSessionDto {
         'tariffName': tariffName,
         'pricePerHourMinorUnits': pricePerHourMinorUnits,
         'zoneName': zoneName,
+        'extendUnavailableReason': extendUnavailableReason,
       };
 }
 
@@ -15867,6 +15874,7 @@ class PlayerPackageOfferDto {
     required this.name,
     required this.remainingMinutes,
     this.expiresAtUtc,
+    required this.usableMinutes,
   });
 
   final String playerPackageId;
@@ -15874,11 +15882,16 @@ class PlayerPackageOfferDto {
   final int remainingMinutes;
   final DateTime? expiresAtUtc;
 
+  /// Сколько минут пакетом можно оплатить прямо сейчас: меньше остатка, когда скоро конец его
+  /// часов, и ноль вне их. Клиент часы пакета не знает и не считает.
+  final int usableMinutes;
+
   factory PlayerPackageOfferDto.fromJson(Map<String, dynamic> json) => PlayerPackageOfferDto(
         playerPackageId: json['playerPackageId'] as String,
         name: json['name'] as String,
         remainingMinutes: (json['remainingMinutes'] as num).toInt(),
         expiresAtUtc: json['expiresAtUtc'] == null ? null : DateTime.parse(json['expiresAtUtc'] as String),
+        usableMinutes: (json['usableMinutes'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -15886,6 +15899,7 @@ class PlayerPackageOfferDto {
         'name': name,
         'remainingMinutes': remainingMinutes,
         'expiresAtUtc': expiresAtUtc?.toIso8601String(),
+        'usableMinutes': usableMinutes,
       };
 }
 

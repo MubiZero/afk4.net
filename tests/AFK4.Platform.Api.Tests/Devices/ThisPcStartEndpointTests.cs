@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Devices;
+using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Shifts;
@@ -46,6 +47,28 @@ public sealed class ThisPcStartEndpointTests
         var package = Assert.Single(offers.Packages);
         Assert.Equal(packageId, package.PlayerPackageId);
         Assert.Equal(180, package.RemainingMinutes);
+    }
+
+    /// <summary>
+    /// Ночной пакет днём не тратится, а за полчаса до конца окна им можно оплатить только полчаса.
+    /// Телефон часов пакета не знает: сколько минут взять сейчас, говорит сервер.
+    /// </summary>
+    [Theory]
+    [InlineData(-60, 90, 90)]
+    [InlineData(-60, 600, 180)]
+    [InlineData(120, 240, 0)]
+    public async Task PackageOffers_SayHowManyMinutesCanBePaidRightNow(int opensInMinutes, int closesInMinutes, int usable)
+    {
+        await using var fixture = DevicePlayerFixture.Create();
+        await fixture.SeedAsync();
+        await SeedPackageAsync(fixture, includedSeconds: 3 * 3600, hours: (opensInMinutes, closesInMinutes));
+        using var pc = await PcClientAsync(fixture);
+
+        var offers = await pc.GetFromJsonAsync<PlayerStartOffersDto>("/api/me/this-pc/start-offers");
+
+        var package = Assert.Single(offers!.Packages);
+        Assert.Equal(180, package.RemainingMinutes);
+        Assert.Equal(usable, package.UsableMinutes);
     }
 
     [Fact]
@@ -134,17 +157,40 @@ public sealed class ThisPcStartEndpointTests
         return client;
     }
 
-    /// <summary>Тариф 10 с./мин, открытая смена и деньги на кошельке игрока.</summary>
-    private static async Task<Guid> SeedPackageAsync(DevicePlayerFixture fixture, int includedSeconds)
+    /// <summary>Пакет игрока; <paramref name="hours"/> — окно его часов минутами от «сейчас».</summary>
+    private static async Task<Guid> SeedPackageAsync(
+        DevicePlayerFixture fixture, int includedSeconds, (int Opens, int Closes)? hours = null)
     {
         await using var scope = fixture.Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         var start = DevicePlayerFixture.Start;
         var packageId = Guid.NewGuid();
+        var definitionId = Guid.NewGuid();
+        if (hours is { } window)
+        {
+            var timeZoneId = await db.Branches.Where(branch => branch.BranchId == TestIds.BranchId)
+                .Select(branch => branch.PreferredTimeZone).SingleAsync();
+            var minuteNow = BranchLocalTime.MinuteOfDay(
+                BranchLocalTime.At(fixture.Clock.GetUtcNow(), BranchLocalTime.ResolveZone(timeZoneId)));
+            db.PackageDefinitions.Add(new PackageDefinitionEntity
+            {
+                PackageDefinitionId = definitionId,
+                OrganizationId = TestIds.OrganizationId,
+                BranchId = TestIds.BranchId,
+                Name = "Пакет 3 часа",
+                CurrencyCode = "TJS",
+                IncludedSeconds = includedSeconds,
+                AppliesFromMinuteOfDay = (minuteNow + window.Opens + 1440) % 1440,
+                AppliesToMinuteOfDay = (minuteNow + window.Closes + 1440) % 1440,
+                IsActive = true,
+                CreatedAtUtc = start
+            });
+        }
+
         db.PlayerPackages.Add(new PlayerPackageEntity
         {
             PlayerPackageId = packageId,
-            PackageDefinitionId = Guid.NewGuid(),
+            PackageDefinitionId = definitionId,
             OrganizationId = TestIds.OrganizationId,
             BranchId = TestIds.BranchId,
             PlayerAccountId = fixture.PlayerAccountId,

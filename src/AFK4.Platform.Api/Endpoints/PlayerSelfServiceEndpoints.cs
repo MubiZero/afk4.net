@@ -1012,7 +1012,7 @@ internal static class PlayerSelfServiceEndpoints
             // от «ПК на обслуживании» по нему.
             if (result.Conflict) return Results.Conflict(new { error = result.Code ?? result.Error });
             if (result.NotFound) return Results.NotFound(new { error = result.Error });
-            if (!result.Succeeded) return Results.BadRequest(new { error = result.Error });
+            if (!result.Succeeded) return Results.BadRequest(new { error = result.Code ?? result.Error, code = result.Code });
 
             // Сели — код своё отработал. Машина получит новый на ближайшем сердцебиении.
             if (!string.IsNullOrWhiteSpace(request.SeatingCode))
@@ -1051,19 +1051,13 @@ internal static class PlayerSelfServiceEndpoints
             var wallet = await LedgerBalanceProjector.GetWalletSummaryAsync(dbContext, player.PlayerAccountId, cancellationToken);
             var balance = wallet?.WalletBalance ?? new MoneyDto(CurrencyCodes.Default, 0);
 
-            if (session.TariffRuleVersionId.StartsWith("package:", StringComparison.Ordinal))
+            var reason = PlayerOffers.ExtendUnavailableReason(session.BillingMode, session.TariffRuleVersionId);
+            if (reason is not null)
             {
-                return Results.Ok(new PlayerExtendOffersDto(
-                    sessionId, balance, [], PlayerOfferUnavailableReasonNames.PackageSession));
+                return Results.Ok(new PlayerExtendOffersDto(sessionId, balance, [], reason));
             }
 
-            if (!string.Equals(session.BillingMode, BillingModeNames.PrepaidWallet, StringComparison.Ordinal)
-                || !Guid.TryParse(session.TariffRuleVersionId, out var tariffVersionId))
-            {
-                return Results.Ok(new PlayerExtendOffersDto(
-                    sessionId, balance, [], PlayerOfferUnavailableReasonNames.NotPrepaid));
-            }
-
+            var tariffVersionId = Guid.Parse(session.TariffRuleVersionId);
             var version = await dbContext.TariffVersions.AsNoTracking().SingleOrDefaultAsync(
                 v => v.OrganizationId == session.OrganizationId
                      && v.BranchId == session.BranchId
@@ -1263,7 +1257,7 @@ internal static class PlayerSelfServiceEndpoints
             // изменился» по нему, а английская фраза из Error для человека бесполезна.
             if (result.Conflict) return Results.Conflict(new { error = result.Code ?? result.Error, code = result.Code });
             if (result.NotFound) return Results.NotFound();
-            if (!result.Succeeded) return Results.BadRequest(new { error = result.Code ?? result.Error, code = result.Code });
+            if (!result.Succeeded) return Results.BadRequest(new { error = result.Error });
             return Results.Ok(result.Response);
         }).RequireRateLimiting("player-me");
 
@@ -1412,17 +1406,35 @@ internal static class PlayerSelfServiceEndpoints
                 .Where(package => package.PlayerAccountId == player.PlayerAccountId
                     && package.BranchId == seat.BranchId
                     && (package.ExpiresAtUtc == null || package.ExpiresAtUtc > now))
-                .Select(package => new { package.PlayerPackageId, package.Name, package.ExpiresAtUtc })
+                .Select(package => new
+                {
+                    package.PlayerPackageId,
+                    package.Name,
+                    package.ExpiresAtUtc,
+                    Hours = dbContext.PackageDefinitions
+                        .Where(definition => definition.PackageDefinitionId == package.PackageDefinitionId
+                            && definition.BranchId == package.BranchId)
+                        .Select(definition => new { definition.AppliesFromMinuteOfDay, definition.AppliesToMinuteOfDay })
+                        .FirstOrDefault()
+                })
                 .ToListAsync(cancellationToken);
             var remaining = await LedgerBalanceProjector.GetPackageRemainingSecondsAsync(
                 dbContext, owned.Select(package => package.PlayerPackageId).ToList(), cancellationToken);
             packages = owned
-                .Select(package => new PlayerPackageOfferDto(
-                    package.PlayerPackageId,
-                    package.Name,
-                    (remaining[package.PlayerPackageId].IncludedSeconds + remaining[package.PlayerPackageId].BonusSeconds) / 60,
-                    package.ExpiresAtUtc))
-                .Where(package => package.RemainingMinutes > 0)
+                .Select(package => new
+                {
+                    package,
+                    Minutes = (remaining[package.PlayerPackageId].IncludedSeconds + remaining[package.PlayerPackageId].BonusSeconds) / 60
+                })
+                .Where(row => row.Minutes > 0)
+                .Select(row => new PlayerPackageOfferDto(
+                    row.package.PlayerPackageId,
+                    row.package.Name,
+                    row.Minutes,
+                    row.package.ExpiresAtUtc,
+                    PackageHours.UsableMinutes(
+                        row.package.Hours?.AppliesFromMinuteOfDay, row.package.Hours?.AppliesToMinuteOfDay,
+                        now, zone, row.Minutes)))
                 .ToList();
         }
 

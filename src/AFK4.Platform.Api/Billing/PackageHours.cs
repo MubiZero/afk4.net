@@ -57,21 +57,48 @@ public static class PackageHours
             return true;
         }
 
-        var local = BranchLocalTime.At(fromUtc, zone);
+        return WindowEndUtc(windowStart, windowEnd, fromUtc, zone) is { } end && untilUtc <= end;
+    }
+
+    /// <summary>
+    /// Сколько минут из остатка можно оплатить пакетом, начав сейчас: не дальше конца его окна.
+    /// Без часов — весь остаток, вне часов — ноль. Тот же расчёт, что отказывает на старте.
+    /// </summary>
+    public static int UsableMinutes(
+        int? fromMinuteOfDay,
+        int? toMinuteOfDay,
+        DateTimeOffset nowUtc,
+        TimeZoneInfo zone,
+        int remainingMinutes)
+    {
+        if (fromMinuteOfDay is not int windowStart ||
+            toMinuteOfDay is not int windowEnd ||
+            windowStart == windowEnd)
+        {
+            return remainingMinutes;
+        }
+
+        return WindowEndUtc(windowStart, windowEnd, nowUtc, zone) is { } end
+            ? Math.Clamp((int)(end - nowUtc).TotalMinutes, 0, remainingMinutes)
+            : 0;
+    }
+
+    /// <summary>Конец того окна, в котором лежит <paramref name="atUtc"/>; null — момент вне окна.</summary>
+    private static DateTimeOffset? WindowEndUtc(int windowStart, int windowEnd, DateTimeOffset atUtc, TimeZoneInfo zone)
+    {
+        var local = BranchLocalTime.At(atUtc, zone);
         var minuteOfDay = BranchLocalTime.MinuteOfDay(local);
         if (!DailyWindow.Contains(windowStart, windowEnd, minuteOfDay))
         {
-            return false;
+            return null;
         }
 
-        // Конец того окна, в котором лежит начало отрезка: столько местных минут до конца окна,
-        // через полночь, если окно ночное. Момент переводится в UTC тем же способом, что и начало
-        // окна у тарифа (TariffSchedule.NextStartUtc).
+        // Столько местных минут до конца окна, через полночь, если окно ночное. Момент переводится
+        // в UTC тем же способом, что и начало окна у тарифа (TariffSchedule.NextStartUtc).
         var minutesToWindowEnd = DailyWindow.MinutesSince(minuteOfDay, windowEnd);
         var localWindowEnd = DateTime.SpecifyKind(
             local.Date.AddMinutes(minuteOfDay + minutesToWindowEnd), DateTimeKind.Unspecified);
-        var windowEndUtc = new DateTimeOffset(localWindowEnd, zone.GetUtcOffset(localWindowEnd));
-        return untilUtc <= windowEndUtc;
+        return new DateTimeOffset(localWindowEnd, zone.GetUtcOffset(localWindowEnd));
     }
 
     /// <summary>
