@@ -123,3 +123,11 @@ html:root {
   outline: 3px solid var(--focus-outline);
   outline-offset: 2px;
 }
+
+/* На телефоне длинная подпись полосы выталкивала «Вернуть в зал» за край. */
+.demo-stage .maintenance-band__title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
