@@ -56,14 +56,150 @@ public sealed class OfflineJournalIngest(
         IReadOnlySet<string> granted, CancellationToken cancellationToken)
     {
         var results = new List<OfflineJournalRecordResultDto>(records.Count);
+        // Владельцу сообщаем только о новом исходе: повтор того же отказа — не новый отказ.
+        var news = new List<OfflineJournalRecordResultDto>(records.Count);
         foreach (var record in records)
         {
-            results.Add(await IngestOneAsync(organizationId, branchId, staffUserId, record, granted, cancellationToken));
+            var (result, repeat) = await IngestOneAsync(organizationId, branchId, staffUserId, record, granted, cancellationToken);
+            results.Add(result);
+            if (!repeat) news.Add(result);
         }
 
-        await ReportToOwnerAsync(organizationId, branchId, records, results, cancellationToken);
+        await ReportToOwnerAsync(organizationId, branchId, records, news, cancellationToken);
         return new OfflineJournalUploadResponse(results);
     }
+
+    /// <summary>Записи с деньгами, которые сервер не принял: что взято, когда и за что.</summary>
+    public async Task<IReadOnlyList<OfflineRejectedRecordDto>> ListRejectedAsync(
+        Guid organizationId, Guid branchId, CancellationToken cancellationToken)
+    {
+        var rows = await db.OfflineJournalRecords.AsNoTracking()
+            .Where(row => row.OrganizationId == organizationId && row.BranchId == branchId
+                && row.Status == OfflineJournalStatusNames.Rejected
+                && (row.Kind == OfflineJournalKindNames.SessionStarted
+                    || row.Kind == OfflineJournalKindNames.SessionExtended
+                    || row.Kind == OfflineJournalKindNames.Sale))
+            .OrderByDescending(row => row.OccurredAtUtc)
+            .Take(MaxRecordsPerUpload)
+            .ToListAsync(cancellationToken);
+        var records = rows.Select(row => (Row: row, Record: Read(row))).ToList();
+        var seats = await db.Seats.AsNoTracking()
+            .Where(seat => seat.BranchId == branchId)
+            .ToDictionaryAsync(seat => seat.SeatId, seat => seat.Name, cancellationToken);
+        var productIds = records.SelectMany(item => item.Record.Lines ?? []).Select(line => line.ProductId).Distinct().ToList();
+        var products = await db.PosProducts.AsNoTracking()
+            .Where(product => product.BranchId == branchId && productIds.Contains(product.ProductId))
+            .ToDictionaryAsync(product => product.ProductId, product => product.Name, cancellationToken);
+        // Продление места не несёт: берём его у посадки той же сессии — отклонённой или уже принятой.
+        var sessionIds = rows.Where(row => row.Kind == OfflineJournalKindNames.SessionExtended).Select(row => row.SessionId).Distinct().ToList();
+        var seatsBySession = await db.Sessions.AsNoTracking()
+            .Where(session => sessionIds.Contains(session.SessionId))
+            .ToDictionaryAsync(session => session.SessionId, session => session.SeatId, cancellationToken);
+        foreach (var item in records.Where(item => item.Record.Kind == OfflineJournalKindNames.SessionStarted && item.Record.SeatId is not null))
+        {
+            seatsBySession[item.Row.SessionId] = item.Record.SeatId!.Value;
+        }
+
+        string? Describe(OfflineJournalRecordDto record) => record.Kind == OfflineJournalKindNames.Sale
+            ? string.Join(", ", (record.Lines ?? []).Select(line => $"{products.GetValueOrDefault(line.ProductId, "?")} × {line.Quantity}"))
+            : (record.SeatId ?? (seatsBySession.TryGetValue(record.SessionId, out var seatId) ? seatId : null)) is { } id
+                ? seats.GetValueOrDefault(id)
+                : null;
+
+        return records
+            .Select(item => new OfflineRejectedRecordDto(
+                item.Row.RecordId, item.Row.Kind, item.Row.OccurredAtUtc, item.Record.ChargeMinorUnits,
+                string.IsNullOrWhiteSpace(item.Record.CurrencyCode) ? CurrencyCodes.Default : CurrencyCodes.Normalize(item.Record.CurrencyCode),
+                item.Row.RejectionCode ?? OfflineJournalRejectionNames.Invalid, Describe(item.Record)))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Провести отклонённую запись в открытую сейчас смену: деньги в ящике есть, а той смены уже нет. Записи
+    /// сессии идут вместе и по порядку (посадка, продление, конец) и либо все, либо ни одной.
+    /// </summary>
+    /// <returns>null — такой записи в филиале нет.</returns>
+    public async Task<OfflineJournalRecordResultDto?> CarryIntoOpenShiftAsync(
+        Guid organizationId, Guid branchId, Guid staffUserId, string recordId, IReadOnlySet<string> granted,
+        CancellationToken cancellationToken)
+    {
+        if (!await db.OfflineJournalRecords.AnyAsync(
+                row => row.OrganizationId == organizationId && row.BranchId == branchId && row.RecordId == recordId, cancellationToken))
+        {
+            return null;
+        }
+
+        var applied = new List<OfflineJournalRecordDto>();
+        OfflineJournalRecordResultDto result;
+        try
+        {
+            // Серийная транзакция: два нажатия «Провести» не берут деньги дважды.
+            result = await SerializableTransaction.RunAsync(db, async () =>
+            {
+                applied.Clear();
+                var target = await db.OfflineJournalRecords.SingleAsync(
+                    row => row.BranchId == branchId && row.RecordId == recordId, cancellationToken);
+                if (target.Status != OfflineJournalStatusNames.Rejected)
+                {
+                    return new OfflineJournalRecordResultDto(recordId, OfflineJournalStatusNames.Duplicate, null);
+                }
+
+                var shiftId = await db.Shifts
+                    .Where(shift => shift.OrganizationId == organizationId && shift.BranchId == branchId && shift.State == ShiftStateNames.Open)
+                    .Select(shift => (Guid?)shift.ShiftId)
+                    .FirstOrDefaultAsync(cancellationToken);
+                if (shiftId is null)
+                {
+                    return new OfflineJournalRecordResultDto(recordId, OfflineJournalStatusNames.Rejected, OfflineJournalRejectionNames.ShiftClosed);
+                }
+
+                var chain = target.SessionId == Guid.Empty
+                    ? [target]
+                    : await db.OfflineJournalRecords
+                        .Where(row => row.BranchId == branchId && row.SessionId == target.SessionId && row.Status == OfflineJournalStatusNames.Rejected)
+                        .OrderBy(row => row.OccurredAtUtc)
+                        .ToListAsync(cancellationToken);
+                foreach (var row in chain)
+                {
+                    var record = Read(row) with { ShiftId = shiftId.Value };
+                    var rejection = await ApplyAsync(organizationId, branchId, staffUserId, record, granted, cancellationToken);
+                    if (rejection is not null)
+                    {
+                        throw new CarryRefusedException(rejection);
+                    }
+
+                    row.Status = OfflineJournalStatusNames.Applied;
+                    row.RejectionCode = null;
+                    await db.SaveChangesAsync(cancellationToken);
+                    applied.Add(record);
+                }
+
+                return new OfflineJournalRecordResultDto(recordId, OfflineJournalStatusNames.Applied, null);
+            }, null, () => new OfflineJournalRecordResultDto(recordId, OfflineJournalStatusNames.Rejected, OfflineJournalRejectionNames.Conflict), cancellationToken);
+        }
+        catch (CarryRefusedException refused)
+        {
+            return new OfflineJournalRecordResultDto(recordId, OfflineJournalStatusNames.Rejected, refused.Code);
+        }
+
+        if (result.Status == OfflineJournalStatusNames.Applied)
+        {
+            foreach (var record in applied)
+            {
+                await WriteAuditAsync(organizationId, branchId, staffUserId, record, rejection: null, cancellationToken);
+            }
+        }
+
+        return result;
+    }
+
+    private sealed class CarryRefusedException(string code) : Exception
+    {
+        public string Code { get; } = code;
+    }
+
+    private static OfflineJournalRecordDto Read(OfflineJournalRecordEntity row) =>
+        JsonSerializer.Deserialize<OfflineJournalRecordDto>(row.PayloadJson, JsonSerializerOptions.Web)!;
 
     /// <summary>Сбой отчёта не должен отнять у Панели ответ: записи уже приняты, а без ответа она отправила бы журнал заново.</summary>
     private async Task ReportToOwnerAsync(
@@ -85,17 +221,22 @@ public sealed class OfflineJournalIngest(
         }
     }
 
-    private async Task<OfflineJournalRecordResultDto> IngestOneAsync(
+    /// <returns>Ответ Панели и признак повтора: этот исход уже был, сообщать о нём заново не надо.</returns>
+    private async Task<(OfflineJournalRecordResultDto Result, bool Repeat)> IngestOneAsync(
         Guid organizationId, Guid branchId, Guid staffUserId, OfflineJournalRecordDto record, IReadOnlySet<string> granted,
         CancellationToken cancellationToken)
     {
-        var seen = await db.OfflineJournalRecords.AsNoTracking()
-            .Where(row => row.BranchId == branchId && row.RecordId == record.Id)
-            .Select(row => new { row.Status })
-            .SingleOrDefaultAsync(cancellationToken);
+        var seen = await SeenAsync(branchId, record.Id, cancellationToken);
         if (seen is not null)
         {
-            return new OfflineJournalRecordResultDto(record.Id, OfflineJournalStatusNames.Duplicate, null);
+            // «Нет права» — не окончательный отказ: запись ждала в Панели того, у кого оно есть.
+            if (seen.Value.Code != OfflineJournalRejectionNames.NotAllowed)
+            {
+                return (seen.Value.Repeat(record.Id), true);
+            }
+
+            var retried = await RetryRefusedAsync(organizationId, branchId, staffUserId, record, granted, cancellationToken);
+            return (retried, retried.Status != OfflineJournalStatusNames.Applied);
         }
 
         string? rejection;
@@ -111,9 +252,10 @@ public sealed class OfflineJournalIngest(
             catch (DbUpdateException)
             {
                 // Две отправки одного журнала встретились: запись приняла первая.
-                if (await IsDuplicateAsync(branchId, record.Id, cancellationToken))
+                db.ChangeTracker.Clear();
+                if (await SeenAsync(branchId, record.Id, cancellationToken) is { } winner)
                 {
-                    return new OfflineJournalRecordResultDto(record.Id, OfflineJournalStatusNames.Duplicate, null);
+                    return (winner.Repeat(record.Id), true);
                 }
 
                 // Иначе запись столкнулась с параллельной записью сервера (уникальный индекс места или номера
@@ -135,9 +277,10 @@ public sealed class OfflineJournalIngest(
                 }
                 catch (DbUpdateException)
                 {
-                    if (await IsDuplicateAsync(branchId, record.Id, cancellationToken))
+                    db.ChangeTracker.Clear();
+                    if (await SeenAsync(branchId, record.Id, cancellationToken) is { } first)
                     {
-                        return new OfflineJournalRecordResultDto(record.Id, OfflineJournalStatusNames.Duplicate, null);
+                        return (first.Repeat(record.Id), true);
                     }
 
                     throw;
@@ -147,15 +290,60 @@ public sealed class OfflineJournalIngest(
             }
         }
 
-        if (rejection is null)
+        await WriteAuditAsync(organizationId, branchId, staffUserId, record, rejection, cancellationToken);
+        return (Outcome(record.Id, rejection), false);
+    }
+
+    private static OfflineJournalRecordResultDto Outcome(string recordId, string? rejection) =>
+        new(recordId, rejection is null ? OfflineJournalStatusNames.Applied : OfflineJournalStatusNames.Rejected, rejection);
+
+    private readonly record struct SeenRecord(string Status, string? Code)
+    {
+        /// <summary>Повтор отказа — тот же отказ, а не «дубль»: дубль Панель считает приёмом.</summary>
+        public OfflineJournalRecordResultDto Repeat(string recordId) => Status == OfflineJournalStatusNames.Rejected
+            ? new(recordId, OfflineJournalStatusNames.Rejected, Code)
+            : new(recordId, OfflineJournalStatusNames.Duplicate, null);
+    }
+
+    private async Task<SeenRecord?> SeenAsync(Guid branchId, string recordId, CancellationToken cancellationToken)
+    {
+        var row = await db.OfflineJournalRecords.AsNoTracking()
+            .Where(row => row.BranchId == branchId && row.RecordId == recordId)
+            .Select(row => new { row.Status, row.RejectionCode })
+            .SingleOrDefaultAsync(cancellationToken);
+        return row is null ? null : new SeenRecord(row.Status, row.RejectionCode);
+    }
+
+    private async Task<OfflineJournalRecordResultDto> RetryRefusedAsync(
+        Guid organizationId, Guid branchId, Guid staffUserId, OfflineJournalRecordDto record, IReadOnlySet<string> granted,
+        CancellationToken cancellationToken)
+    {
+        var retried = false;
+        var result = await SerializableTransaction.RunAsync(db, async () =>
         {
-            await WriteAuditAsync(organizationId, branchId, staffUserId, record, cancellationToken);
+            retried = false;
+            var row = await db.OfflineJournalRecords.SingleAsync(
+                candidate => candidate.BranchId == branchId && candidate.RecordId == record.Id, cancellationToken);
+            if (row.RejectionCode != OfflineJournalRejectionNames.NotAllowed)
+            {
+                return new SeenRecord(row.Status, row.RejectionCode).Repeat(record.Id);
+            }
+
+            var rejection = await ApplyAsync(organizationId, branchId, staffUserId, record, granted, cancellationToken);
+            row.Status = Outcome(record.Id, rejection).Status;
+            row.RejectionCode = rejection;
+            row.UploadedByStaffUserId = staffUserId;
+            await db.SaveChangesAsync(cancellationToken);
+            retried = true;
+            return Outcome(record.Id, rejection);
+        }, null, () => Outcome(record.Id, OfflineJournalRejectionNames.NotAllowed), cancellationToken);
+
+        if (retried && result.Status == OfflineJournalStatusNames.Applied)
+        {
+            await WriteAuditAsync(organizationId, branchId, staffUserId, record, rejection: null, cancellationToken);
         }
 
-        return new OfflineJournalRecordResultDto(
-            record.Id,
-            rejection is null ? OfflineJournalStatusNames.Applied : OfflineJournalStatusNames.Rejected,
-            rejection);
+        return result;
     }
 
     private void AddJournalRow(Guid organizationId, Guid branchId, Guid staffUserId, OfflineJournalRecordDto record, string? rejection) =>
@@ -379,13 +567,8 @@ public sealed class OfflineJournalIngest(
             DetailsJson = JsonSerializer.Serialize(new { offline = true, recordId = record.Id, record.Minutes, record.ChargeMinorUnits }, JsonSerializerOptions.Web)
         });
 
-    private Task<bool> IsDuplicateAsync(Guid branchId, string recordId, CancellationToken cancellationToken)
-    {
-        db.ChangeTracker.Clear();
-        return db.OfflineJournalRecords.AnyAsync(row => row.BranchId == branchId && row.RecordId == recordId, cancellationToken);
-    }
-
-    private Task WriteAuditAsync(Guid organizationId, Guid branchId, Guid staffUserId, OfflineJournalRecordDto record, CancellationToken cancellationToken) =>
+    /// <summary>Отказ тоже пишется: деньги взяты, и в аудите должно быть видно, что они не легли в кассу.</summary>
+    private Task WriteAuditAsync(Guid organizationId, Guid branchId, Guid staffUserId, OfflineJournalRecordDto record, string? rejection, CancellationToken cancellationToken) =>
         audit.WriteAsync(new AuditRecordWriteRequest(
             organizationId,
             branchId,
@@ -408,8 +591,8 @@ public sealed class OfflineJournalIngest(
             record.Kind is OfflineJournalKindNames.ShiftClosed or OfflineJournalKindNames.ShiftOpened
                 ? record.ShiftId.ToString("D")
                 : record.SessionId.ToString("D"),
-            AuditOutcome.Succeeded,
+            rejection is null ? AuditOutcome.Succeeded : AuditOutcome.Failed,
             "PlatformApi",
-            JsonSerializer.Serialize(new { offline = true, recordId = record.Id, record.OccurredAtUtc, record.Minutes, record.ChargeMinorUnits, record.CashMinorUnits }, JsonSerializerOptions.Web)),
+            JsonSerializer.Serialize(new { offline = true, recordId = record.Id, record.OccurredAtUtc, record.Minutes, record.ChargeMinorUnits, record.CashMinorUnits, rejection }, JsonSerializerOptions.Web)),
             cancellationToken);
 }

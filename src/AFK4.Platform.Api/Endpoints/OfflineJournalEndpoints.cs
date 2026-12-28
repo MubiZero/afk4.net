@@ -26,15 +26,40 @@ internal static class OfflineJournalEndpoints
                 return Results.BadRequest(new { error = $"Send 1 to {OfflineJournalIngest.MaxRecordsPerUpload} records." });
             }
 
-            // Продажа и смена — свои права: кто сажает гостей, не обязательно продаёт или сдаёт смену.
-            var granted = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var permission in OfflineJournalIngest.CashPermissions)
-            {
-                if ((await authorizationService.RequireBranchPermissionAsync(branchId, permission, ct)).IsAllowed) granted.Add(permission);
-            }
-
+            var granted = await GrantedAsync(authorizationService, branchId, ct);
             var staff = authorization.StaffContext!;
             return Results.Ok(await ingest.IngestAsync(staff.OrganizationId, branchId, staff.StaffUserId, request.Records, granted, ct));
         });
+
+        organizations.MapGet("branches/{branchId:guid}/offline-journal/rejected", async (
+            Guid branchId, StaffAuthorizationService authorizationService, OfflineJournalIngest ingest, CancellationToken ct) =>
+        {
+            var authorization = await authorizationService.RequireBranchPermissionAsync(branchId, OrganizationPermissionNames.StartSession, ct);
+            if (authorization.TryDeny(out var denial)) return denial;
+            return Results.Ok(await ingest.ListRejectedAsync(authorization.StaffContext!.OrganizationId, branchId, ct));
+        });
+
+        organizations.MapPost("branches/{branchId:guid}/offline-journal/{recordId}/apply", async (
+            Guid branchId, string recordId, StaffAuthorizationService authorizationService, OfflineJournalIngest ingest, CancellationToken ct) =>
+        {
+            var authorization = await authorizationService.RequireBranchPermissionAsync(branchId, OrganizationPermissionNames.StartSession, ct);
+            if (authorization.TryDeny(out var denial)) return denial;
+            var granted = await GrantedAsync(authorizationService, branchId, ct);
+            var staff = authorization.StaffContext!;
+            var result = await ingest.CarryIntoOpenShiftAsync(staff.OrganizationId, branchId, staff.StaffUserId, recordId, granted, ct);
+            return result is null ? Results.NotFound() : Results.Ok(result);
+        });
+    }
+
+    // Продажа и смена — свои права: кто сажает гостей, не обязательно продаёт или сдаёт смену.
+    private static async Task<HashSet<string>> GrantedAsync(StaffAuthorizationService authorizationService, Guid branchId, CancellationToken ct)
+    {
+        var granted = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var permission in OfflineJournalIngest.CashPermissions)
+        {
+            if ((await authorizationService.RequireBranchPermissionAsync(branchId, permission, ct)).IsAllowed) granted.Add(permission);
+        }
+
+        return granted;
     }
 }

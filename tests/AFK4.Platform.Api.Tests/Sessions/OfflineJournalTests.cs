@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Sessions;
@@ -140,6 +141,99 @@ public sealed class OfflineJournalTests
         var kept = await db.OfflineJournalRecords.SingleAsync();
         Assert.Equal(OfflineJournalRejectionNames.ShiftClosed, kept.RejectionCode);
         Assert.Contains("12000", kept.PayloadJson, StringComparison.Ordinal);
+    }
+
+    // Ответ потерялся на плохом интернете, и Панель прислала журнал снова: отказ остаётся отказом. Раньше
+    // повтор отвечал «дубль», Панель считала это приёмом и писала «Досланы».
+    [Fact]
+    public async Task ARejectedRecordSentAgain_IsStillRejected_AndAudited()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        using var client = factory.CreateClient();
+        await SeedAsync(factory, client);
+        var journal = new OfflineJournalUploadRequest([Started("r1", Guid.NewGuid(), Guid.NewGuid(), 60, 12000)]);
+
+        await UploadAsync(client, journal);
+        var again = Assert.Single((await UploadAsync(client, journal)).Results);
+
+        Assert.Equal((OfflineJournalStatusNames.Rejected, OfflineJournalRejectionNames.UnknownTarget), (again.Status, again.Code));
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var audit = await db.AuditRecords.SingleAsync(row => row.Outcome == AuditOutcome.Failed);
+        Assert.Contains(OfflineJournalRejectionNames.UnknownTarget, audit.DetailsJson, StringComparison.Ordinal);
+    }
+
+    // Оператору нельзя закрыть чужую смену, запись ждёт управляющего на ПК стойки. Управляющий досылает её
+    // же — и она применяется, а не отвечает «дубль» с открытой сменой.
+    [Fact]
+    public async Task ARecordRefusedForLackOfRight_IsAppliedWhenAManagerSendsIt()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        using var client = factory.CreateClient();
+        var shiftId = await SeedAsync(factory, client, OrganizationRoleNames.Operator, openedBy: Guid.NewGuid());
+        var close = new OfflineJournalUploadRequest(
+            [new OfflineJournalRecordDto("c1", OfflineJournalKindNames.ShiftClosed, Guid.Empty, Offline, shiftId, CashMinorUnits: 0)]);
+        Assert.Equal(OfflineJournalRejectionNames.NotAllowed, Assert.Single((await UploadAsync(client, close)).Results).Code);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var managers = await scope.ServiceProvider.GetRequiredService<OfflineJournalIngest>().IngestAsync(
+            TestIds.OrganizationId, TestIds.BranchId, Guid.NewGuid(), close.Records,
+            OfflineJournalIngest.CashPermissions.ToHashSet(), CancellationToken.None);
+
+        Assert.Equal(OfflineJournalStatusNames.Applied, Assert.Single(managers.Results).Status);
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(ShiftStateNames.Closed, (await db.Shifts.AsNoTracking().SingleAsync(row => row.ShiftId == shiftId)).State);
+        Assert.Equal(OfflineJournalStatusNames.Applied, (await db.OfflineJournalRecords.AsNoTracking().SingleAsync()).Status);
+    }
+
+    // Смену закрыли с другого места: деньги, взятые без связи, видны списком и проводятся в открытую смену.
+    [Fact]
+    public async Task MoneyRefusedForAClosedShift_IsListed_AndCarriedIntoTheOpenShift_Once()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        using var client = factory.CreateClient();
+        var shiftId = await SeedAsync(factory, client);
+        var cola = await SeedProductAsync(factory, "Cola", priceMinorUnits: 1500);
+        var sessionId = Guid.NewGuid();
+        var next = Guid.NewGuid();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var shift = await db.Shifts.SingleAsync(row => row.ShiftId == shiftId);
+            shift.State = ShiftStateNames.Closed;
+            db.Shifts.Add(new ShiftEntity
+            {
+                ShiftId = next, OrganizationId = shift.OrganizationId, BranchId = shift.BranchId, OpenedByStaffUserId = shift.OpenedByStaffUserId,
+                State = ShiftStateNames.Open, CurrencyCode = "TJS", OpeningNote = string.Empty, ClosingNote = string.Empty, OpenedAtUtc = DateTimeOffset.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await UploadAsync(client, new OfflineJournalUploadRequest(
+        [
+            new OfflineJournalRecordDto("s1", OfflineJournalKindNames.Sale, Guid.Empty, Offline, shiftId,
+                ChargeMinorUnits: 3000, CurrencyCode: "TJS", Lines: [new OfflineSaleLineDto(cola, 2, 1500)]),
+            Started("r1", sessionId, shiftId, minutes: 60, charge: 12000),
+            new OfflineJournalRecordDto("r2", OfflineJournalKindNames.SessionEnded, sessionId, Offline.AddMinutes(30), shiftId)
+        ]));
+
+        var listed = await client.GetFromJsonAsync<List<OfflineRejectedRecordDto>>($"{Route}/rejected");
+        Assert.Equal([("r1", 12000L, "PC-01"), ("s1", 3000L, "Cola × 2")],
+            listed!.Select(row => (row.Id, row.AmountMinorUnits, row.Description)).OrderBy(row => row.Id));
+        foreach (var id in new[] { "r1", "s1", "s1" })
+        {
+            using var response = await client.PostAsync($"{Route}/{id}/apply", null);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        Assert.Empty((await client.GetFromJsonAsync<List<OfflineRejectedRecordDto>>($"{Route}/rejected"))!);
+        await using var verify = factory.Services.CreateAsyncScope();
+        var check = verify.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var payments = await check.Payments.ToListAsync();
+        Assert.Equal([3000L, 12000L], payments.Select(row => row.AmountMinorUnits).Order());
+        Assert.All(payments, payment => Assert.Equal(next, payment.ShiftId));
+        // Конец сессии пришёл вместе с посадкой: гостя, который ушёл, карта занятым не покажет.
+        Assert.Equal(SessionStateNames.Ended, (await check.Sessions.SingleAsync()).State);
     }
 
     [Fact]
