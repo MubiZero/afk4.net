@@ -1257,7 +1257,7 @@ internal static class PlayerSelfServiceEndpoints
             // изменился» по нему, а английская фраза из Error для человека бесполезна.
             if (result.Conflict) return Results.Conflict(new { error = result.Code ?? result.Error, code = result.Code });
             if (result.NotFound) return Results.NotFound();
-            if (!result.Succeeded) return Results.BadRequest(new { error = result.Error });
+            if (!result.Succeeded) return Results.BadRequest(new { error = result.Code ?? result.Error, code = result.Code });
             return Results.Ok(result.Response);
         }).RequireRateLimiting("player-me");
 

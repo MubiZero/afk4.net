@@ -77,7 +77,7 @@ export function startErrorKey(reason: unknown): { key: MessageKey; reload: boole
       return { key: 'playerShell.chooseTime.error.tariffClosed', reload: true };
     // Пакет с часами: сейчас не его часы или выбранное время заходит за их конец.
     case PackageErrorCodeNames.OutsideItsHours:
-      return { key: 'common.player.packageClosed', reload: false };
+      return { key: 'common.player.packageClosed', reload: true };
     case SessionErrorCodeNames.DeviceInMaintenance:
       return { key: 'playerShell.chooseTime.error.maintenance', reload: false };
     case PlanLimitNames.DeviceOutsidePlanCode:

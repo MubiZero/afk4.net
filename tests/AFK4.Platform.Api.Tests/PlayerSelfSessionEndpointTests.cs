@@ -487,6 +487,30 @@ public class PlayerSelfSessionEndpointTests
     // переплаты, а не доплата. Тариф здесь 1000 дирамов за минуту при минимуме в минуту, так что
     // час стоит 60 000, а «встал сразу» стоит минимум — одну минуту.
 
+    /// <summary>Отказ продления несёт код: по нему телефон и ПК называют причину своими словами.</summary>
+    [Fact]
+    public async Task SelfExtend_WithTheShiftClosed_AnswersWithTheCode()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 100_000);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+        var sessionId = await StartHourSessionAsync(factory, client, ctx);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            (await db.Shifts.SingleAsync(shift => shift.State == ShiftStateNames.Open)).State = ShiftStateNames.Closed;
+            await db.SaveChangesAsync();
+        }
+
+        var response = await client.PostAsJsonAsync($"/api/me/sessions/{sessionId}/extend",
+            new PlayerSelfExtendRequest(30, Guid.NewGuid().ToString("N")));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(ShiftErrorCodeNames.OpenShiftRequired, body.GetProperty("code").GetString());
+    }
+
     private static async Task<Guid> StartHourSessionAsync(PlatformApiFactory factory, HttpClient client, SelfStartContext ctx)
     {
         var start = await client.PostAsJsonAsync("/api/me/sessions/start",

@@ -106,6 +106,10 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
 
   final TextEditingController _code = TextEditingController();
   _Stage _stage = _Stage.scanning;
+
+  /// Код, который сервер уже отверг на шаге тарифа. Камера всё ещё смотрит на него и без этого
+  /// открывала бы тот же шаг по кругу, пока не кончатся попытки.
+  String? _deadCode;
   String? _seat;
   String? _problem;
 
@@ -136,7 +140,7 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
     if (_stage != _Stage.scanning || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
     for (final barcode in capture.barcodes) {
       final link = parsePcSignInLink(barcode.rawValue ?? '');
-      if (link != null) {
+      if (link != null && link.code != _deadCode) {
         HapticFeedback.mediumImpact();
         _proceed(link);
         return;
@@ -286,6 +290,7 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
         await _submit(link);
       case CodeExpired():
         setState(() {
+          _deadCode = link.code;
           _code.clear();
           _problem = L.of(context).customerPlayErrCode;
         });

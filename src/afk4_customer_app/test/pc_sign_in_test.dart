@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'package:afk4_customer_app/api/player_api_client.dart';
 import 'package:afk4_customer_app/auth/player_session.dart';
@@ -112,6 +113,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
     expect(http.requests, hasLength(1));
+  });
+
+  // Камера всё ещё смотрит на отвергнутый QR: без памяти о нём шаг тарифа открывался бы по кругу,
+  // пока не кончатся попытки.
+  testWidgets('отвергнутый код с камеры не открывает тариф снова', (tester) async {
+    final http = FakeHttpClient(
+      (request) => request.url.path.contains('start-offers')
+          ? (jsonEncode({'error': 'seating_code_invalid'}), 400)
+          : ('[]', 200),
+    );
+    // Под квадратом камеры поле кода должно оставаться построенным.
+    tester.view.physicalSize = const Size(400, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: PcSignInScreen(api: _api(http), branchId: 'b1'),
+      ),
+    );
+    void scan() => tester
+        .widget<MobileScanner>(find.byType(MobileScanner))
+        .onDetect!(
+          const BarcodeCapture(
+            barcodes: [Barcode(rawValue: 'https://afk4.net/s/482913')],
+          ),
+        );
+
+    scan();
+    await tester.pumpAndSettle();
+    expect(find.text('Код сменился. Введите новый с экрана ПК.'), findsOneWidget);
+    final asked = http.requests.length;
+
+    scan();
+    await tester.pumpAndSettle();
+    expect(http.requests, hasLength(asked));
   });
 
   testWidgets('неполный код не советует сканировать и читается целиком', (tester) async {
