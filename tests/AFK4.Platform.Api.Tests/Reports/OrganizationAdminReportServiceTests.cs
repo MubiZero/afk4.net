@@ -131,7 +131,7 @@ public sealed class OrganizationAdminReportServiceTests
         {
             PaymentId = Guid.NewGuid(), OrganizationId = TestIds.OrganizationId, BranchId = TestIds.BranchId, SessionId = sessionId,
             ShiftId = Guid.NewGuid(), CreatedByStaffUserId = cashierId, PaymentKind = "payment", Provider = "manual",
-            PaymentMethod = "cash", CurrencyCode = "TJS", AmountMinorUnits = 13_000, CreatedAtUtc = at
+            PaymentMethod = "cash", CurrencyCode = "TJS", AmountMinorUnits = 13_000, CreatedAtUtc = at, Note = CashMovementReasonNames.SessionCheckout
         });
         await db.SaveChangesAsync();
         var service = new OrganizationAdminReportService(db, new RevenueReportStub());
@@ -208,7 +208,8 @@ public sealed class OrganizationAdminReportServiceTests
             {
                 PaymentId = Guid.NewGuid(), OrganizationId = TestIds.OrganizationId, BranchId = TestIds.BranchId, SessionId = sessionId,
                 ShiftId = Guid.NewGuid(), CreatedByStaffUserId = Guid.NewGuid(), PaymentKind = "payment", Provider = "manual",
-                PaymentMethod = method, CurrencyCode = "TJS", AmountMinorUnits = 5_000, CreatedAtUtc = at
+                PaymentMethod = method, CurrencyCode = "TJS", AmountMinorUnits = 5_000, CreatedAtUtc = at,
+                Note = CashMovementReasonNames.SessionCheckout
             });
         }
         await db.SaveChangesAsync();
@@ -220,6 +221,40 @@ public sealed class OrganizationAdminReportServiceTests
         Assert.Equal(5_000, revenue.PosNetSales.MinorUnits);
         Assert.Equal(5_000, revenue.PaymentMethods.Sum(row => row.Revenue.MinorUnits));
         Assert.Equal(3_000, revenue.PaymentMethods.Single(row => row.Key == "mixed").Revenue.MinorUnits);
+    }
+
+    // Гость заплатил за игру наличными при посадке, а на выходе взял бар и отдал картой. Бар оплачен
+    // картой: деньги посадки к нему не относятся.
+    [Fact]
+    public async Task BarPaidAtCheckoutByCard_AfterCashPrepaidPlay_IsCard()
+    {
+        await using var db = CreateDbContext();
+        db.Branches.Add(new BranchEntity { BranchId = TestIds.BranchId, OrganizationId = TestIds.OrganizationId, Slug = "central", Name = "Central", PreferredTimeZone = "Asia/Dushanbe" });
+        var at = DateTimeOffset.Parse("2026-07-29T07:00:00Z");
+        var sessionId = Guid.NewGuid();
+        db.PosSales.Add(new PosSaleEntity
+        {
+            PosSaleId = Guid.NewGuid(), OrganizationId = TestIds.OrganizationId, BranchId = TestIds.BranchId, ShiftId = Guid.NewGuid(),
+            CreatedByStaffUserId = Guid.NewGuid(), SessionId = sessionId, State = "paid", CurrencyCode = "TJS",
+            TotalMinorUnits = 3_000, CreatedAtUtc = at, PaidAtUtc = at
+        });
+        foreach (var (method, note) in new[] { ("cash", CashMovementReasonNames.GuestGameplayCash), ("card_manual", CashMovementReasonNames.SessionCheckout) })
+        {
+            db.Payments.Add(new PaymentEntity
+            {
+                PaymentId = Guid.NewGuid(), OrganizationId = TestIds.OrganizationId, BranchId = TestIds.BranchId, SessionId = sessionId,
+                ShiftId = Guid.NewGuid(), CreatedByStaffUserId = Guid.NewGuid(), PaymentKind = "payment", Provider = "manual",
+                PaymentMethod = method, CurrencyCode = "TJS", AmountMinorUnits = 3_000, CreatedAtUtc = at, Note = note
+            });
+        }
+        await db.SaveChangesAsync();
+        var service = new OrganizationAdminReportService(db, new RevenueReportStub());
+        var day = new DateOnly(2026, 7, 29);
+
+        var revenue = await service.GetRevenueAsync(TestIds.OrganizationId, TestIds.BranchId, day, day, CancellationToken.None);
+
+        var method1 = Assert.Single(revenue.PaymentMethods);
+        Assert.Equal(("card_manual", 3_000L), (method1.Key, method1.Revenue.MinorUnits));
     }
 
     /// <summary>Чек бара как в жизни: оплаченный чек, его платёж и, если был, возврат (только целиком).</summary>

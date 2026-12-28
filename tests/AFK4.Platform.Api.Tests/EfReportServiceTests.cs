@@ -1,3 +1,4 @@
+using AFK4.Shared.Contracts.Sessions;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Reports;
 using AFK4.Shared.Contracts.Billing;
@@ -334,6 +335,31 @@ public sealed class EfReportServiceTests
                 Assert.Equal(600, second.BonusSeconds);
                 Assert.Equal(15000, second.GameplayRevenue.MinorUnits);
             });
+    }
+
+    // Расчёт прошёл, а ПК не на связи и блокировку не подтвердил: сессия «завершается» без конца.
+    // Время игры на этом останавливается, а не тикает до сих пор.
+    [Fact]
+    public async Task GetGameplayTimeReportAsync_EndingSession_StopsAtTheMomentItWasClosed()
+    {
+        await using var db = CreateDbContext();
+        var sessionId = Guid.NewGuid();
+        SeedSession(db, sessionId, "guest", ReportDay.AddHours(10), null);
+        var session = db.Sessions.Local.Single();
+        session.State = SessionStateNames.Ending;
+        session.UpdatedAtUtc = ReportDay.AddHours(11);
+        await db.SaveChangesAsync();
+
+        var result = await new EfReportService(db).GetGameplayTimeReportAsync(
+            TestIds.OrganizationId,
+            TestIds.BranchId,
+            new ReportSearchQuery(ReportDay, ReportDay.AddDays(1), 10),
+            CancellationToken.None);
+
+        var row = Assert.Single(result.Rows);
+        Assert.Equal(3_600, row.DurationSeconds);
+        Assert.Equal(ReportDay.AddHours(11), row.EndedAtUtc);
+        Assert.Equal(3_600, result.TotalDurationSeconds);
     }
 
     [Fact]

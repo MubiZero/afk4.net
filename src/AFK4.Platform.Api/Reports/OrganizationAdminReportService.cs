@@ -102,8 +102,9 @@ public sealed class OrganizationAdminReportService(
             + GameplayTotals.Of(await GameplayMoneyAsync(organizationId, branchId, period, cancellationToken)).Net;
     }
 
-    /// <param name="full">Для выгрузки: вместе со всеми кассовыми операциями периода. Экран их не берёт —
-    /// операции он читает по выбранной смене (<c>reports/cash-operations?shiftId=</c>).</param>
+    /// <param name="full">Для выгрузки: вместе со всеми кассовыми операциями периода. Экрану хватает
+    /// последних 200: выбранную смену он читает целиком по <c>reports/cash-operations?shiftId=</c>, а эти
+    /// строки показывает только Панель прошлой сборки.</param>
     public async Task<OrganizationAdminShiftCashReportDto> GetShiftCashAsync(
         Guid organizationId, Guid branchId, DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken,
         bool full = false)
@@ -111,9 +112,9 @@ public sealed class OrganizationAdminReportService(
         var period = await ResolvePeriodAsync(organizationId, branchId, fromDate, toDate, cancellationToken);
         var shifts = await reports.GetShiftReportAsync(organizationId, branchId, Query(period), cancellationToken);
         var cash = await reports.GetCashOperationReportAsync(organizationId, branchId,
-            full ? Query(period) : Query(period) with { All = false, Limit = 1 }, cancellationToken);
+            full ? Query(period) : Query(period) with { All = false, Limit = 200 }, cancellationToken);
         return new OrganizationAdminShiftCashReportDto(
-            Dto(period), shifts.Rows, full ? cash.Rows : [], cash.CashInTotal, cash.CashOutTotal, cash.NetCashTotal);
+            Dto(period), shifts.Rows, cash.Rows, cash.CashInTotal, cash.CashOutTotal, cash.NetCashTotal);
     }
 
     public async Task<OrganizationAdminRevenueReportDto> GetRevenueAsync(
@@ -274,16 +275,17 @@ public sealed class OrganizationAdminReportService(
                 group payment by payment.PaymentMethod into methods
                 select new { Method = methods.Key, Amount = methods.Sum(payment => payment.AmountMinorUnits) })
             .ToListAsync(cancellationToken);
+        // Только платежи самого расчёта: наличные, взятые за игру при посадке, к бару не относятся.
+        var checkout = payments.Where(payment =>
+            payment.PaymentKind == PaymentKindNames.Payment && payment.Note == CashMovementReasonNames.SessionCheckout);
         var withSession = await paidSales
             .Where(sale => sale.SessionId != null &&
                 !payments.Any(payment => payment.PosSaleId == sale.PosSaleId && payment.PaymentKind == PaymentKindNames.Payment))
             .Select(sale => new
             {
                 sale.TotalMinorUnits,
-                First = payments.Where(payment => payment.SessionId == sale.SessionId && payment.PaymentKind == PaymentKindNames.Payment)
-                    .Min(payment => payment.PaymentMethod),
-                Last = payments.Where(payment => payment.SessionId == sale.SessionId && payment.PaymentKind == PaymentKindNames.Payment)
-                    .Max(payment => payment.PaymentMethod)
+                First = checkout.Where(payment => payment.SessionId == sale.SessionId).Min(payment => payment.PaymentMethod),
+                Last = checkout.Where(payment => payment.SessionId == sale.SessionId).Max(payment => payment.PaymentMethod)
             })
             .ToListAsync(cancellationToken);
         var returned = await (

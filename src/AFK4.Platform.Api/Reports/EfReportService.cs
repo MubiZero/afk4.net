@@ -5,6 +5,7 @@ using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Payments;
 using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Reports;
+using AFK4.Shared.Contracts.Sessions;
 using AFK4.Shared.Contracts.Shifts;
 using Microsoft.EntityFrameworkCore;
 
@@ -319,10 +320,10 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
     {
         var now = Now();
         var times = await SessionsStartedIn(organizationId, branchId, query)
-            .Select(session => new { session.StartedAtUtc, session.EndedAtUtc, session.EndsAtUtc, session.PausedAtUtc, session.TotalPausedSeconds })
+            .Select(session => new { session.State, session.UpdatedAtUtc, session.StartedAtUtc, session.EndedAtUtc, session.EndsAtUtc, session.PausedAtUtc, session.TotalPausedSeconds })
             .ToListAsync(cancellationToken);
         return (
-            times.Sum(row => (long)PlayedSeconds(row.StartedAtUtc, row.EndedAtUtc, row.EndsAtUtc, row.PausedAtUtc, row.TotalPausedSeconds, now)),
+            times.Sum(row => (long)PlayedSeconds(row.StartedAtUtc, ClosedAt(row.State, row.EndedAtUtc, row.UpdatedAtUtc), row.EndsAtUtc, row.PausedAtUtc, row.TotalPausedSeconds, now)),
             times.Count);
     }
 
@@ -387,6 +388,8 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
                 _ => 0
             });
 
+            var endedAtUtc = ClosedAt(session.State, session.EndedAtUtc, session.UpdatedAtUtc);
+
             return new GameplayTimeReportRowDto(
                 session.SessionId,
                 session.OrganizationId,
@@ -397,12 +400,12 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
                 session.PlayerKind,
                 session.PlayerAccountId,
                 session.State,
-                PlayedSeconds(session.StartedAtUtc, session.EndedAtUtc, session.EndsAtUtc, session.PausedAtUtc, session.TotalPausedSeconds, now),
+                PlayedSeconds(session.StartedAtUtc, endedAtUtc, session.EndsAtUtc, session.PausedAtUtc, session.TotalPausedSeconds, now),
                 (int)entries.Where(entry => entry.EntryType == LedgerEntryTypeNames.PackageConsumption).Sum(entry => Math.Abs((long)entry.QuantitySeconds)),
                 (int)entries.Where(entry => entry.EntryType == LedgerEntryTypeNames.BonusConsumption).Sum(entry => Math.Abs((long)entry.QuantitySeconds)),
                 Money(currencyCode, revenue),
                 session.StartedAtUtc,
-                session.EndedAtUtc,
+                endedAtUtc,
                 session.EndsAtUtc,
                 session.PlayerAccountId is { } playerId ? playerNames.GetValueOrDefault(playerId) : null);
         }).ToList();
@@ -830,6 +833,11 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
     }
 
     private DateTimeOffset Now() => (timeProvider ?? TimeProvider.System).GetUtcNow();
+
+    // «Завершается» — уже закрыта и посчитана, ждём только, пока ПК подтвердит блокировку. ПК без связи
+    // не подтвердит часами, поэтому игра кончилась в момент закрытия, а не «идёт» дальше.
+    private static DateTimeOffset? ClosedAt(string state, DateTimeOffset? endedAtUtc, DateTimeOffset updatedAtUtc) =>
+        endedAtUtc ?? (state == SessionStateNames.Ending ? updatedAtUtc : null);
 
     // Сыгранное, а не заказанное: идущая сессия — по «сейчас» (на паузе — по началу паузы), законченная —
     // по концу. Будущие часы до EndsAtUtc ещё никто не играл.

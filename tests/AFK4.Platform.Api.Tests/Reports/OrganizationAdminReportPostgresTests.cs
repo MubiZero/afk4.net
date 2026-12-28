@@ -84,10 +84,10 @@ public sealed class OrganizationAdminReportPostgresTests
         Assert.Contains("К предыдущему периоду,Чистая выручка,40.00,TJS,2026-07-28,2026-07-28", revenueCsv);
         Assert.Contains("Сотрудники,Cashier Dilnoza,65.00,TJS,2026-07-29,2026-07-29", revenueCsv);
 
-        // Смена открыта ровно в местную полночь: начало периода включительно. Экрану операции списком
-        // не нужны (он берёт их по смене), в файле они все.
+        // Смена открыта ровно в местную полночь: начало периода включительно. Экран берёт операции по
+        // смене, но Панель прошлой сборки читает их из этого же ответа: последние 200 остаются.
         Assert.Equal(ShiftId, Assert.Single(shiftCash.Shifts).ShiftId);
-        Assert.Empty(shiftCash.CashOperations);
+        Assert.NotEmpty(shiftCash.CashOperations);
         var full = await service.GetShiftCashAsync(OrgId, BranchId, ReportDate, ReportDate, CancellationToken.None, full: true);
         Assert.Equal(shiftCash.CashInTotal, full.CashInTotal);
         Assert.Equal(full.CashInTotal.MinorUnits, full.CashOperations.Where(row => row.CashImpact.MinorUnits > 0).Sum(row => row.CashImpact.MinorUnits));
