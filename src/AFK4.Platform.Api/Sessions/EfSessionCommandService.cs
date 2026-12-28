@@ -731,6 +731,15 @@ public sealed class EfSessionCommandService(
         await using var transaction = dbContext.Database.IsRelational()
             ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
             : null;
+        if (transaction is not null)
+        {
+            // Все сердцебиения берутся за одни и те же записи: второй ждёт здесь и видит запись уже помеченной,
+            // а не сталкивается с первым на сохранении.
+            var lockKey = $"power-loss:{powerLossId:N}";
+            await dbContext.Database.ExecuteSqlAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", cancellationToken);
+        }
+
         var loss = await dbContext.DevicePowerLosses.SingleOrDefaultAsync(
             candidate => candidate.DevicePowerLossId == powerLossId && !candidate.Compensated, cancellationToken);
         if (loss is null)
