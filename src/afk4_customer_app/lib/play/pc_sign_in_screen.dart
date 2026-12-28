@@ -70,6 +70,7 @@ class PcSignInScreen extends StatefulWidget {
     this.enableCamera = true,
     this.branchId,
     this.pinSet,
+    this.canTopUp = false,
   });
 
   final PlayerApiClient api;
@@ -80,6 +81,9 @@ class PcSignInScreen extends StatefulWidget {
 
   /// Задан ли ПИН — для предупреждения на шаге тарифа.
   final bool? pinSet;
+
+  /// Можно ли пополнить баланс из приложения — для шага тарифа.
+  final bool canTopUp;
 
   /// Ссылка, которой открыли приложение (системная камера): тогда сканировать уже нечего.
   final PcSignInLink? initialLink;
@@ -128,7 +132,8 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
   }
 
   void _onDetect(BarcodeCapture capture) {
-    if (_stage != _Stage.scanning) return;
+    // Камера не гаснет под шагом тарифа: без этой проверки тот же QR открывал бы его снова.
+    if (_stage != _Stage.scanning || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
     for (final barcode in capture.barcodes) {
       final link = parsePcSignInLink(barcode.rawValue ?? '');
       if (link != null) {
@@ -161,6 +166,8 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
       // Сервер решил (4xx со своим кодом) — заявка закрыта, повтор пойдёт с новым ключом.
       // Исход неизвестен (сеть, 408, 425, 429, 5xx) — сервер мог принять запрос, ключ переживает.
       if (!error.isOutcomeUnknown) _attempt.done();
+      // Отвергнутый код не остаётся в поле: «Повторить» не должен слать его же.
+      if (error.message == SeatingCodeErrorCodeNames.invalid) _code.clear();
       _fail(_problemText(l, error));
     }
   }
@@ -226,7 +233,7 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
   static String _problemText(L l, PlayerApiException error) => error.describe(
     l,
     codes: {
-      SeatingCodeErrorCodeNames.invalid: l.customerPcSignInInvalid,
+      SeatingCodeErrorCodeNames.invalid: l.customerPlayErrCode,
       SeatingCodeErrorCodeNames.attemptsExceeded: l.customerPcSignInTooMany,
       DevicePlayerSignInErrorCodeNames.sessionNotYours: l.customerPcSignInBusy,
       SeatingCodeErrorCodeNames.platformAccountRequired: l.customerPcSignInNeedsAccount,
@@ -267,6 +274,7 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
           branchId: branchId,
           seatingCode: link.code,
           pinSet: widget.pinSet,
+          canTopUp: widget.canTopUp,
         ),
       ),
     );
@@ -276,6 +284,11 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
         Navigator.of(context).pop(seatName);
       case ChooseOnPc():
         await _submit(link);
+      case CodeExpired():
+        setState(() {
+          _code.clear();
+          _problem = L.of(context).customerPlayErrCode;
+        });
       case null:
         // Вернулись назад — остаёмся на шаге кода: может, человек ошибся монитором.
         break;

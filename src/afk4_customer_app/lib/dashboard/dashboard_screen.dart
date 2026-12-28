@@ -344,7 +344,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final l = L.of(context);
     final seatName = await Navigator.of(context).push<String>(
       MaterialPageRoute(
-        builder: (_) => PcSignInScreen(api: widget.api, branchId: _branchId, pinSet: widget.pinSet),
+        builder: (_) => PcSignInScreen(
+          api: widget.api,
+          branchId: _branchId,
+          pinSet: widget.pinSet,
+          canTopUp: _canTopUpHere,
+        ),
       ),
     );
     if (!mounted) return;
@@ -508,12 +513,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
         l.customerSessionEndQuoteRefund(refund.format(locale)),
       PlayerEndQuoteDto(:final packageMinutesReturned) when packageMinutesReturned > 0 =>
         l.customerSessionEndQuotePackage(formatDurationMinutes(l, packageMinutesReturned)),
-      _ => l.customerSessionEndQuoteNothing,
+      PlayerEndQuoteDto(billedMinutes: > 0) => l.customerSessionEndQuoteNothing,
+      _ => null,
     };
+    // Вперёд с этой сессии ничего не списано (постоплата, наличные у стойки): обещать возврат на
+    // баланс и «всё сыграно» было бы неправдой.
+    final atCounter =
+        quote != null &&
+        quote.billedMinutes == 0 &&
+        quote.refund.minorUnits == 0 &&
+        quote.packageMinutesReturned == 0;
     final confirmed = await confirmAction(
       context,
       title: l.customerSessionEndTitle,
-      body: quoteLine == null
+      body: atCounter
+          ? l.customerSessionEndBodyCounter
+          : quoteLine == null
           ? l.customerSessionEndBody
           : '${l.customerSessionEndBody}\n\n$quoteLine',
       cancelLabel: l.commonStay,

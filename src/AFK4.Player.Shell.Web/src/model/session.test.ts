@@ -42,3 +42,10 @@ describe('почему продлить нельзя', () => {
     expect(sessionActionErrorKey(new TypeError('Failed to fetch'))).toBe('playerShell.chooseTime.error.offline');
   });
 });
+
+describe('отказ продления', () => {
+  it('закрытая касса и тариф вне часов названы, а не «попробуйте ещё раз»', () => {
+    expect(sessionActionErrorKey(new ApiError(400, 'x', { code: 'open_shift_required' }))).toBe('common.player.noShift');
+    expect(sessionActionErrorKey(new ApiError(400, 'x', { code: 'tariff_outside_its_hours' }))).toBe('playerShell.chooseTime.error.tariffClosed');
+  });
+});

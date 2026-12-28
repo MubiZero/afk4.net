@@ -99,6 +99,19 @@ describe('сколько играем', () => {
     });
   });
 
+  it('пакет вне своих часов назван и не выбирается; у конца окна берётся только остаток окна', async () => {
+    const offers = devStartOffers(Date.now());
+    const night = { ...offers.packages[0]!, name: 'Ночь', usableMinutes: 0 };
+    const morning = { ...offers.packages[0]!, playerPackageId: '00000000-0000-4000-8000-000000000202', name: 'Утро', usableMinutes: 90 };
+    serve(() => ({ status: 200, body: { ...offers, packages: [night, morning] } }));
+    renderScreen();
+
+    expect(await screen.findByText('Сейчас пакет не действует')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Ночь' })).queryAllByRole('button')).toHaveLength(0);
+    const tiles = within(screen.getByRole('group', { name: 'Утро' })).getAllByRole('button');
+    expect(tiles.map((tile) => tile.querySelector('.offer-tile__duration')?.textContent)).toEqual(['1 ч', '1 ч 30 мин']);
+  });
+
   it('не хватило денег к моменту старта — говорит и перечитывает цены', async () => {
     serve((url) => url.pathname.endsWith('/start')
       ? { status: 409, body: { error: 'insufficient_balance' } }

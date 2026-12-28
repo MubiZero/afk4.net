@@ -28,6 +28,7 @@ describe('предложения времени', () => {
     });
     expect(startErrorKey(new ApiError(409, 'x', { code: 'device_in_maintenance' })).key).toBe('playerShell.chooseTime.error.maintenance');
     expect(startErrorKey(new TypeError('Failed to fetch')).key).toBe('playerShell.chooseTime.error.offline');
-    expect(startErrorKey(new ApiError(409, 'x', { code: 'package_outside_its_hours' })).key).toBe('playerShell.chooseTime.error.packageClosed');
+    expect(startErrorKey(new ApiError(409, 'x', { code: 'package_outside_its_hours' })).key).toBe('common.player.packageClosed');
+    expect(startErrorKey(new ApiError(400, 'x', { code: 'open_shift_required' })).key).toBe('common.player.noShift');
   });
 });

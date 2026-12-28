@@ -538,7 +538,7 @@ export function devStartOffers(nowMs: number, balance = 4_500, packageMinutes = 
       }
     ],
     packages: packageMinutes <= 0 ? [] : [
-      { playerPackageId: '00000000-0000-4000-8000-000000000201', name: 'Пакет «5 часов»', remainingMinutes: packageMinutes, expiresAtUtc: null }
+      { playerPackageId: '00000000-0000-4000-8000-000000000201', name: 'Пакет «5 часов»', remainingMinutes: packageMinutes, expiresAtUtc: null, usableMinutes: packageMinutes }
     ]
   };
 }

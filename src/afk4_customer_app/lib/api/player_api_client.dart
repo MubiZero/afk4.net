@@ -513,12 +513,14 @@ class PlayerApiClient {
     required String tariffRuleVersionId,
     required int durationMinutes,
     required String idempotencyKey,
+    String? playerPackageId,
   }) async {
     final request = PlayerSelfStartRequest(
       seatingCode: seatingCode,
       tariffRuleVersionId: tariffRuleVersionId,
       durationMinutes: durationMinutes,
       idempotencyKey: idempotencyKey,
+      playerPackageId: playerPackageId,
     );
     final body = await sendJson('POST', '/api/me/sessions/start', _wire(request.toJson()));
     final session = body['session'] as Map<String, dynamic>?;

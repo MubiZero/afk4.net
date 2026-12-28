@@ -207,7 +207,10 @@ class _FriendsScreenState extends State<FriendsScreen> {
           enabled: !_busy,
           keyboardType: TextInputType.phone,
           autofillHints: const [AutofillHints.telephoneNumber],
-          decoration: InputDecoration(labelText: l.customerFriendsAddHint),
+          decoration: InputDecoration(
+            labelText: l.customerFriendsPhoneLabel,
+            helperText: l.customerFriendsAddHint,
+          ),
           onSubmitted: (_) => _invite(),
         ),
         const SizedBox(height: Space.s3),

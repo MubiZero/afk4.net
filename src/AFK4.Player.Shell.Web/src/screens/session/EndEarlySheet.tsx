@@ -31,6 +31,10 @@ export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarly
   );
   const quote = loadedQuote.status === 'ready' ? loadedQuote.data : null;
   const failed = loadedQuote.status === 'error';
+  // Постоплата и наличные у стойки: вперёд с этой сессии ничего не списано, и «оплачено за 0 мин»
+  // было бы неправдой.
+  const atCounter = quote !== null && quote.billedMinutes === 0 && quote.refund.minorUnits === 0
+    && quote.packageMinutesReturned === 0;
 
   const money = (value: MoneyDto) => formatMinorUnits(value.minorUnits, value.currencyCode);
   const duration = (minutes: number) => formatDuration(minutes, t);
@@ -56,7 +60,11 @@ export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarly
     // Здесь выбирать не из чего — только «да» или «нет»: окно по центру, а не лист во всю высоту
     // экрана с двумя строками наверху и кнопками у самого низа.
     <Sheet title={t('playerShell.endEarly.title')} onClose={onClose} closeDisabled={sending} compact>
-      {quote ? (
+      {atCounter ? (
+        <ul className="sheet__facts">
+          <li className="sheet__fact--strong">{t('common.player.settleAtCounter')}</li>
+        </ul>
+      ) : quote ? (
         <ul className="sheet__facts">
           <li>{t('playerShell.endEarly.billed', { duration: duration(quote.billedMinutes) })}</li>
           <li className="sheet__fact--strong">

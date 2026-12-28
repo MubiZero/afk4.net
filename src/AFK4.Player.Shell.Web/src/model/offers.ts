@@ -4,6 +4,7 @@ import {
   PlanLimitNames,
   PlayerOfferErrorCodeNames,
   SessionErrorCodeNames,
+  ShiftErrorCodeNames,
   TariffErrorCodeNames
 } from '@afk4/contracts';
 import type {
@@ -76,11 +77,14 @@ export function startErrorKey(reason: unknown): { key: MessageKey; reload: boole
       return { key: 'playerShell.chooseTime.error.tariffClosed', reload: true };
     // Пакет с часами: сейчас не его часы или выбранное время заходит за их конец.
     case PackageErrorCodeNames.OutsideItsHours:
-      return { key: 'playerShell.chooseTime.error.packageClosed', reload: false };
+      return { key: 'common.player.packageClosed', reload: false };
     case SessionErrorCodeNames.DeviceInMaintenance:
       return { key: 'playerShell.chooseTime.error.maintenance', reload: false };
     case PlanLimitNames.DeviceOutsidePlanCode:
       return { key: 'playerShell.chooseTime.error.outsidePlan', reload: false };
+    // Касса клуба не открыта: повтор не поможет, нужен администратор.
+    case ShiftErrorCodeNames.OpenShiftRequired:
+      return { key: 'common.player.noShift', reload: false };
     case SessionErrorCodeNames.SeatOccupied:
       return { key: 'playerShell.chooseTime.error.taken', reload: false };
     default:

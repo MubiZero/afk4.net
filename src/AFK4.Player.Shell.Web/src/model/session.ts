@@ -4,7 +4,9 @@ import {
   PlayerOfferUnavailableReasonNames,
   type PlayerShellStateDto,
   SessionErrorCodeNames,
-  type ShellAuthStateDto
+  type ShellAuthStateDto,
+  ShiftErrorCodeNames,
+  TariffErrorCodeNames
 } from '@afk4/contracts';
 import type { MessageKey } from '@afk4/i18n';
 import { ApiError } from '@afk4/http';
@@ -48,6 +50,10 @@ export function sessionActionErrorKey(reason: unknown): MessageKey {
   switch (reason.code) {
     case BillingErrorCodeNames.InsufficientBalance:
       return 'playerShell.chooseTime.error.insufficient';
+    case ShiftErrorCodeNames.OpenShiftRequired:
+      return 'common.player.noShift';
+    case TariffErrorCodeNames.OutsideItsHours:
+      return 'playerShell.chooseTime.error.tariffClosed';
     case SessionErrorCodeNames.StaleVersion:
       return 'playerShell.session.error.changed';
     default:

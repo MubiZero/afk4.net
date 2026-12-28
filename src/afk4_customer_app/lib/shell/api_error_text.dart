@@ -27,6 +27,8 @@ extension ApiErrorText on PlayerApiException {
     PlayerAccessErrorCodeNames.networkBanned => l.customerBanTitle,
     PlayerClubMembershipErrors.clubAccountClosed => l.customerClubErrClosed,
     PlatformFeatureNames.disabledError => l.customerErrorFeatureOff,
+    // Касса клуба не открыта: продлить и сесть не выйдет, пока её не откроет администратор.
+    ShiftErrorCodeNames.openShiftRequired => l.commonPlayerNoShift,
     _ => null,
   };
 }

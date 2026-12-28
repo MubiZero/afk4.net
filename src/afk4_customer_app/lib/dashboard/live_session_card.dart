@@ -74,6 +74,8 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
     final session = widget.session;
     final now = widget.clock();
     final fixed = session.mode == SessionDurationMode.fixed;
+    final canExtend =
+        fixed && widget.onExtend != null && session.extendUnavailableReason == null;
 
     final remaining = fixed
         ? projectRemainingSeconds(session.remainingSeconds ?? 0, widget.fetchedAt, now: now)
@@ -205,12 +207,26 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
             // тот момент, когда смотрят на убегающие цифры. Бар — второе действие, «закончить» —
             // третье и тише остальных: уйти можно в любой момент, а главное на этой карточке —
             // «остаться подольше».
-            if ((fixed && widget.onExtend != null) ||
+            // Кому продлевает не приложение, тому кнопка не нужна: она вела в лист с отказом.
+            if (fixed && session.extendUnavailableReason != null)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.s3),
+                child: Text(
+                  session.extendUnavailableReason ==
+                          PlayerOfferUnavailableReasonNames.packageSession
+                      ? l.customerSessionExtendUnavailablePackage
+                      : l.commonPlayerExtendByAdmin,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            if (canExtend ||
                 widget.onOrder != null ||
                 widget.onEnd != null) ...[
               const SizedBox(height: Space.s4),
               ActionStack(
-                primary: fixed && widget.onExtend != null
+                primary: canExtend
                     ? AppAction(
                         l.customerSessionExtendAction,
                         widget.onExtend,
