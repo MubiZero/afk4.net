@@ -248,7 +248,7 @@ label.ui-field,
 }
 .ui-field > input,
 .ui-field .ui-dropdown-trigger,
-.mgmt-form input:not([type="checkbox"]),
+.mgmt-form input:not([type="checkbox"], [type="radio"]),
 .mgmt-form .ui-dropdown-trigger,
 .ui-password > input {
   height: var(--control-h);
@@ -272,12 +272,12 @@ label.ui-field,
    отличался от курсора над подписью, и поле читалось как текст, а не как то, что можно править. */
 .ui-field > input:hover:not(:disabled),
 .ui-field .ui-dropdown-trigger:hover:not(:disabled),
-.mgmt-form input:not([type="checkbox"]):hover:not(:disabled),
+.mgmt-form input:not([type="checkbox"], [type="radio"]):hover:not(:disabled),
 .mgmt-form .ui-dropdown-trigger:hover:not(:disabled),
 .ui-password > input:hover:not(:disabled) { border-color: var(--border-accent); }
 .ui-field > input:focus,
 .ui-field .ui-dropdown-trigger:focus,
-.mgmt-form input:not([type="checkbox"]):focus,
+.mgmt-form input:not([type="checkbox"], [type="radio"]):focus,
 .mgmt-form .ui-dropdown-trigger:focus,
 .ui-password > input:focus {
   border-color: var(--accent);
@@ -285,7 +285,7 @@ label.ui-field,
 }
 .ui-field > input:disabled,
 .ui-field .ui-dropdown-trigger:disabled,
-.mgmt-form input:not([type="checkbox"]):disabled,
+.mgmt-form input:not([type="checkbox"], [type="radio"]):disabled,
 .mgmt-form .ui-dropdown-trigger:disabled,
 .ui-password > input:disabled {
   color: var(--text-quaternary);

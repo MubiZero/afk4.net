@@ -85,7 +85,8 @@ export function TariffsTab({
   const [createOpen, setCreateOpen] = useState(false);
   const [retireAction, setRetireAction] = useState<RetireTariffAction | null>(null);
   const [name, setName] = useState('');
-  const [pricePerHour, setPricePerHour] = useState('90.00');
+  const [pricePerHour, setPricePerHour] = useState('');
+  const [tried, setTried] = useState(false);
   const [minimumMinutes, setMinimumMinutes] = useState('15');
   const [roundingMinutes, setRoundingMinutes] = useState('5');
   const [effectiveFromUtc, setEffectiveFromUtc] = useState(() => new Date().toISOString());
@@ -123,15 +124,23 @@ export function TariffsTab({
   }, [selectedTariffVersionId]);
 
   const openCreate = () => {
-    setName(t('op.settings.prefill.tariffName'));
-    setPricePerHour('90.00');
+    setName('');
+    setPricePerHour('');
+    setTried(false);
     setMinimumMinutes('15');
     setRoundingMinutes('5');
     setSchedule(ALL_HOURS);
     setCreateOpen(true);
   };
 
+  const nameMissing = !name.trim();
+  const priceMissing = !((parseMoneyInputMinorUnits(pricePerHour) ?? 0) > 0);
+
   const submitCreate = async () => {
+    if (nameMissing || priceMissing) {
+      setTried(true);
+      return;
+    }
     const label = t('op.settings.action.createTariff');
     setBusy(true);
     onFeedback({ label, state: 'pending' });
@@ -182,7 +191,7 @@ export function TariffsTab({
       }
       setCreateOpen(false);
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.tariffCreated', { name: trimmedName }) });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -235,7 +244,7 @@ export function TariffsTab({
         isActive: true
       });
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.tariffSaved') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -275,7 +284,7 @@ export function TariffsTab({
       });
       setSelectedTariffVersionId((current) => (current === tariffVersionId ? null : current));
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.tariffRetired') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -446,10 +455,12 @@ export function TariffsTab({
           <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitCreate(); }}>
             <div className="mgmt-form-grid">
               <label>{t('op.settings.tariffs.name')}
-                <input value={name} onChange={(event) => setName(event.currentTarget.value)} autoFocus />
+                <input value={name} onChange={(event) => setName(event.currentTarget.value)} autoFocus placeholder={t('op.settings.placeholder.tariffName')} aria-invalid={tried && nameMissing} />
+                {tried && nameMissing && <span className="ui-field-error">{t('op.form.nameRequired')}</span>}
               </label>
               <label>{t('op.settings.tariffs.pricePerHour')}
-                <input inputMode="decimal" value={pricePerHour} onChange={(event) => setPricePerHour(event.currentTarget.value)} />
+                <input inputMode="decimal" value={pricePerHour} onChange={(event) => setPricePerHour(event.currentTarget.value)} placeholder={t('op.settings.placeholder.tariffPrice')} aria-invalid={tried && priceMissing} />
+                {tried && priceMissing && <span className="ui-field-error">{t('op.form.pricePositive')}</span>}
               </label>
               <label>{t('op.settings.tariffs.minMinutes')}
                 <input inputMode="numeric" value={minimumMinutes} onChange={(event) => setMinimumMinutes(event.currentTarget.value)} />

@@ -4,6 +4,7 @@ import { I18nProvider } from '@afk4/i18n';
 import { permissionNames } from '../../../operatorPermissions';
 import type { DeviceInventoryItemDto } from '../../../operatorApiClients';
 import { ToastProvider } from '@afk4/ui/react';
+import { chooseOption } from '@afk4/ui/react/testing';
 
 const getDeviceDetail = mock(async () => ({
   machineName: 'PC-VIP-01',
@@ -331,5 +332,31 @@ describe('DevicesTab', () => {
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Удалить устройство' }));
     await waitFor(() => expect(removeDevice).toHaveBeenCalledWith('11111111-1111-1111-1111-111111111111', { organizationId: 'org', reason: 'списан' }));
     await waitFor(() => expect(baseProps.onReload).toHaveBeenCalled());
+  });
+});
+
+// «Назначить устройство» заранее выбирало первое место, даже занятое, и молча снимало с него другой ПК.
+describe('DevicesTab: занятое место', () => {
+  const free = '44444444-4444-4444-4444-444444444444';
+  const newcomer = { ...deviceInventory[0], deviceId: '55555555-5555-5555-5555-555555555555', machineName: 'DESKTOP-7Q2KL', seatId: null, seatName: null, zoneName: null };
+  const seats = [...layoutSeatOptions, { seatId: free, label: 'Зал VIP · PC-02' }];
+  const open = () => {
+    wrap(<DevicesTab {...baseProps} deviceInventory={[deviceInventory[0], newcomer as never]} layoutSeatOptions={seats} backend={backend as never} canAssignDeviceSeat canViewDeviceDetail={false} canRotateDeviceCredential={false} canRevokeDeviceCredential={false} />);
+    fireEvent.click(screen.getByText('DESKTOP-7Q2KL'));
+  };
+
+  it('по умолчанию выбрано свободное место', async () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Назначить устройство' }));
+    await waitFor(() => expect(assignDeviceSeat).toHaveBeenCalledWith('b1', newcomer.deviceId, expect.objectContaining({ seatId: free })));
+  });
+
+  it('занятое место подписано именем ПК, замена спрашивает подтверждение', async () => {
+    open();
+    chooseOption(screen.getByRole('combobox', { name: 'Рабочее место' }), 'Зал VIP · PC-01 · занято: PC-VIP-01');
+    fireEvent.click(screen.getByRole('button', { name: 'Назначить устройство' }));
+    expect(assignDeviceSeat).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Заменить' }));
+    await waitFor(() => expect(assignDeviceSeat).toHaveBeenCalledTimes(1));
   });
 });

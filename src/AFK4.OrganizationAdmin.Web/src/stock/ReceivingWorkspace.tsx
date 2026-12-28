@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useStockDraft } from './stockDrafts';
 import { useI18n } from '@afk4/i18n';
 import { Boxes, Check, Minus, Plus, Search, X } from 'lucide-react';
 import { useDeferredFlag, Alert, Button, Field, useLoadable, useToast } from '@afk4/ui/react';
-import { EmptyState, Money } from '../operatorPrimitives';
+import { EmptyState, LoadFailureState, Money } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { StockHero } from './StockHero';
 import { ScanSearchBar } from './ScanSearchBar';
 import { useBlockedReason } from '@afk4/ui/react';
 import { createAuthenticatedOperatorClients, requireBackend } from '../operatorHelpers';
-import { projectOperatorError } from '../apiErrors';
+import { projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
 import { retryKeys } from '../unsettledKeys';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import { matchByBarcode } from '../barcodeScanner';
@@ -26,6 +27,7 @@ import {
 type TrackedProduct = PosProductDto & { barcodes: string[] };
 
 const NO_PRODUCTS: TrackedProduct[] = [];
+const NO_LINES: ReceiptLine[] = [];
 
 type PostState = { kind: 'idle' } | { kind: 'posting' } | { kind: 'done'; count: number } | { kind: 'error'; detail: string };
 
@@ -58,19 +60,20 @@ export function ReceivingWorkspace({
     [backend?.config, backend?.session, canManage]
   );
 
-  const [lines, setLines] = useState<ReceiptLine[]>([]);
+  const draftKey = `receiving:${session?.staffUserId ?? ''}:${backend?.branchId ?? ''}`;
+  const [lines, setLines] = useStockDraft<ReceiptLine[]>(`${draftKey}:lines`, NO_LINES);
   const [search, setSearch] = useState('');
-  const [supplier, setSupplier] = useState('');
-  const [invoiceNo, setInvoiceNo] = useState('');
-  const [post, setPost] = useState<PostState>({ kind: 'idle' });
+  const [supplier, setSupplier] = useStockDraft(`${draftKey}:supplier`, '');
+  const [invoiceNo, setInvoiceNo] = useStockDraft(`${draftKey}:invoice`, '');
+  const [post, setPost] = useStockDraft<PostState>(`${draftKey}:post`, { kind: 'idle' });
   // Пустую накладную провести нельзя — и кнопка говорит почему, а не гаснет молча.
   const postBlocked = useBlockedReason(lines.length === 0 ? t('op.stock.receiving.postNeedsLines') : null);
 
   const enabled = canManage && clients !== null && backend !== null;
-  const loaded = useLoadable<TrackedProduct[], string>(
+  const loaded = useLoadable<TrackedProduct[], OperatorErrorProjection>(
     async () => (await clients!.pos.getCatalog(backend!.branchId)).map((p) => ({ ...p, barcodes: p.barcodes ?? [] })),
     [clients, backend?.branchId],
-    { enabled, quietDeps: [refreshNonce], projectError: (error) => projectOperatorError(error, t).detail }
+    { enabled, quietDeps: [refreshNonce], projectError: (error) => projectOperatorError(error, t) }
   );
   const loading = enabled && loaded.status === 'loading';
   const loadError = loaded.status === 'error' ? loaded.error : null;
@@ -110,7 +113,7 @@ export function ReceivingWorkspace({
       : <div className="stock-layout" />;
   }
   if (loadError) {
-    return <div className="stock-layout"><section className="stock-receiving"><Alert spaced>{loadError}</Alert></section></div>;
+    return <div className="stock-layout"><section className="stock-receiving"><LoadFailureState title={t('op.management.state.errorTitle')} failure={loadError} onRetry={loaded.retry} /></section></div>;
   }
 
   const query = search.trim().toLowerCase();
@@ -132,7 +135,6 @@ export function ReceivingWorkspace({
     const api = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
     const reason = receiptReason(t('op.stock.receiving.reasonBase'), supplier, invoiceNo);
     setPost({ kind: 'posting' });
-    const remaining = [...lines];
     let posted = 0;
     try {
       for (const line of lines) {
@@ -147,16 +149,16 @@ export function ReceivingWorkspace({
         // Строка остаётся в приёмке при сбое — повтор с тем же ключом не оприходует её дважды.
         await retryKeys.send('stock-movement-create', [nextBackend.branchId, movement], (idempotencyKey) =>
           api.inventory.createStockMovement(nextBackend.branchId, { ...movement, idempotencyKey }));
-        remaining.shift();
+        // Проведённая строка уходит из накладной сразу: если экран в это время закроют, в черновике
+        // не останется того, что уже на складе.
+        setLines((current) => current.filter((item) => item.productId !== line.productId));
         posted += 1;
       }
-      setLines([]);
       setSupplier('');
       setInvoiceNo('');
       setPost({ kind: 'done', count: posted });
       onStockChanged?.();
     } catch (error) {
-      setLines(remaining);
       setPost(posted > 0
         ? { kind: 'error', detail: t('op.stock.partial', { posted, total: lines.length }) }
         : { kind: 'error', detail: projectOperatorError(error, t).detail });

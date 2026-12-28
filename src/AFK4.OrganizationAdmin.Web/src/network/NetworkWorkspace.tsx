@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { takeDestination, useDestinationIntent } from '../navigationIntent';
+import { peekDestination, useDestinationIntent } from '../navigationIntent';
 import type { JSX } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { EmptyState } from '../operatorPrimitives';
@@ -23,7 +23,7 @@ export function NetworkWorkspace({ backend }: { backend: OperatorBackendContext 
   const session = backend?.session ?? null;
   const destinations = allowedNetworkDestinations(session);
   const [active, setActive] = useState<NetworkDestinationId | null>(() => {
-    const requested = takeDestination('network');
+    const requested = peekDestination('network');
     return destinations.find((item) => item.id === requested)?.id ?? destinations[0]?.id ?? null;
   });
   const openRequested = useCallback((destination: string) => {

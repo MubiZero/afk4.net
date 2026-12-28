@@ -104,3 +104,24 @@ describe('MgmtTable', () => {
     expect(screen.getAllByRole('button', { name: 'Действия' })).toHaveLength(zones.length);
   });
 });
+
+// Enter и пробел на «…» всплывали в строку: она гасила нажатие и открывала карточку вместо меню.
+describe('MgmtTable с клавиатуры', () => {
+  const actions = () => [{ id: 'edit', label: 'Изменить', onSelect: () => {} }];
+  const table = (onSelectRow: (z: Zone) => void) => wrap(<MgmtTable columns={columns} rows={zones} rowKey={(z) => z.id} gridTemplate="1fr 80px" onSelectRow={onSelectRow} rowActions={actions} empty={{ title: 'Пусто', next: { kind: 'calm', hint: 'Появится здесь.' } }} />);
+
+  it('Enter и пробел на кнопке «Действия» остаются кнопке', () => {
+    const onSelectRow = mock((_z: Zone) => {});
+    table(onSelectRow);
+    const menu = screen.getAllByRole('button', { name: 'Действия' })[0];
+    for (const key of ['Enter', ' ']) expect(fireEvent.keyDown(menu, { key })).toBe(true);
+    expect(onSelectRow).not.toHaveBeenCalled();
+  });
+
+  it('Enter на самой строке по-прежнему открывает её', () => {
+    const onSelectRow = mock((_z: Zone) => {});
+    table(onSelectRow);
+    fireEvent.keyDown(screen.getByText('Зал А').closest('.mgmt-row')!, { key: 'Enter' });
+    expect(onSelectRow).toHaveBeenCalledTimes(1);
+  });
+});

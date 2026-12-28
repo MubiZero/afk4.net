@@ -56,6 +56,16 @@ export function mapCatalogToCountLines(catalog: PosProductDto[]): CountLine[] {
     }));
 }
 
+// Посчитанное переживает перечитывание каталога вместе с тем учётным остатком, против которого
+// считали: расхождение уходит дельтой, и продажи, прошедшие после счёта, её не искажают.
+export function keepCounts(fresh: CountLine[], draft: CountLine[]): CountLine[] {
+  const counted = new Map(draft.filter((line) => line.countedText !== '').map((line) => [line.productId, line]));
+  return fresh.map((line) => {
+    const kept = counted.get(line.productId);
+    return kept ? { ...line, systemQty: kept.systemQty, countedText: kept.countedText } : line;
+  });
+}
+
 function withFresh(lines: CountLine[], productId: string, patch: (line: CountLine) => CountLine): CountLine[] {
   return lines.map((line) =>
     line.productId === productId ? patch({ ...line, fresh: true })

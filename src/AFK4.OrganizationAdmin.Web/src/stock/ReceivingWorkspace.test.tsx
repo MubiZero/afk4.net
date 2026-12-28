@@ -14,6 +14,7 @@ const actual = (globalThis as Record<string, unknown>).__afk4RealOperatorHelpers
 mock.module('../operatorHelpers', () => ({ ...actual, createAuthenticatedOperatorClients: () => ({ pos: { getCatalog }, inventory: { createStockMovement } }) }));
 
 const { ReceivingWorkspace } = await import('./ReceivingWorkspace');
+const { clearStockDrafts } = await import('./stockDrafts');
 
 const backend = { config: { platformBaseUrl: 'http://x' }, session: { accessToken: 't', organizationId: 'o' }, branchId: 'b' } as never;
 const session = { permissions: ['organization.inventory.view', 'organization.inventory.stock.manage'], organizationId: 'o' } as never;
@@ -37,7 +38,7 @@ function scan(code: string) {
   });
 }
 
-afterEach(() => { createStockMovement.mockClear(); getCatalog.mockClear(); cleanup(); });
+afterEach(() => { createStockMovement.mockClear(); getCatalog.mockClear(); cleanup(); clearStockDrafts(); });
 afterAll(() => { mock.restore(); mock.module('../operatorHelpers', () => actual); });
 
 describe('ReceivingWorkspace', () => {
@@ -194,5 +195,47 @@ describe('ReceivingWorkspace', () => {
     await waitFor(() => expect(screen.getByText('Штрих-код не привязан')).toBeInTheDocument());
     // Накладная пуста — пустое сообщение присутствует
     expect(screen.getByText('Накладная пуста')).toBeInTheDocument();
+  });
+});
+
+// Администратора позвали за стойку, он ушёл на Карту и вернулся: накладная из двадцати позиций не пропадает.
+describe('ReceivingWorkspace: черновик накладной', () => {
+  it('переживает уход с экрана и возврат', async () => {
+    const first = view();
+    fireEvent.change(await screen.findByLabelText('Добавить товар'), { target: { value: 'cola' } });
+    fireEvent.click(await screen.findByRole('button', { name: /Cola 0\.5/ }));
+    fireEvent.change(screen.getByLabelText('Поставщик'), { target: { value: 'Барака' } });
+    first.unmount();
+
+    view();
+    const lines = await screen.findByLabelText('Позиции прихода');
+    expect(within(lines).getByText('Cola 0.5')).toBeInTheDocument();
+    expect(screen.getByLabelText('Поставщик')).toHaveValue('Барака');
+  });
+
+  it('проведённое, пока экран был закрыт, в накладную не возвращается', async () => {
+    let release = () => {};
+    createStockMovement.mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve({ stockMovementId: 'm1' }); }));
+    const first = view();
+    fireEvent.change(await screen.findByLabelText('Добавить товар'), { target: { value: 'cola' } });
+    fireEvent.click(await screen.findByRole('button', { name: /Cola 0\.5/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Провести приёмку' }));
+    first.unmount();
+
+    view();
+    // Пока проведение идёт, второй раз провести нельзя.
+    expect(await screen.findByRole('button', { name: 'Проведение…' })).toBeDisabled();
+    await act(async () => { release(); });
+    await waitFor(() => expect(within(screen.getByLabelText('Позиции прихода')).queryByText('Cola 0.5')).toBeNull());
+    expect(createStockMovement).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ReceivingWorkspace: отказ загрузки', () => {
+  it('предлагает повторить', async () => {
+    getCatalog.mockImplementationOnce(async () => { throw new TypeError('Failed to fetch'); });
+    view();
+    fireEvent.click(await screen.findByRole('button', { name: 'Повторить' }));
+    expect(await screen.findByLabelText('Добавить товар')).toBeInTheDocument();
   });
 });

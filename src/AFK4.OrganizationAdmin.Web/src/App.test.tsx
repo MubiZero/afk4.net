@@ -1903,6 +1903,26 @@ describe('App', () => {
   // exercised the old settings/logs/loyalty rail buttons, which collapsed into a single
   // 'Управление' entry in Task 1.5 (see docs/superpowers/specs/2026-07-16-operator-management-
   // redesign-design.md). Un-skip once the Управление scaffold routes to real content.
+  // Переход по боковому меню и из палитры выбрасывал несохранённую форму молча.
+  it('не выбрасывает несохранённую форму Управления при переходе по боковому меню', async () => {
+    installSessionBridge();
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
+    const rail = () => within(screen.getByRole('navigation', { name: 'Рабочие места' }));
+    fireEvent.click(rail().getByTitle('Управление'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Филиал' }));
+    await waitFor(() => expect(screen.getByLabelText('Название клуба')).toHaveValue('AFK4 Dushanbe'));
+    fireEvent.change(screen.getByLabelText('Название клуба'), { target: { value: 'AFK4 Pilot' } });
+
+    fireEvent.click(rail().getByTitle('Карта'));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Несохранённые изменения' })).getByRole('button', { name: 'Остаться' }));
+    expect(screen.getByLabelText('Название клуба')).toHaveValue('AFK4 Pilot');
+
+    fireEvent.click(rail().getByTitle('Карта'));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Несохранённые изменения' })).getByRole('button', { name: 'Уйти без сохранения' }));
+    expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
+  });
+
   it('saves the Club branch profile through the backend', async () => {
     installSessionBridge();
 

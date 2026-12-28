@@ -428,3 +428,25 @@ describe('StaffRolesDestination', () => {
     expect(screen.queryByRole('button', { name: 'Снять с филиала' })).toBeNull();
   });
 });
+
+// Повторное нажатие после выдачи кода гасило показанный код и слало второе SMS.
+describe('StaffRolesDestination: код первого входа', () => {
+  it('после выдачи кода остаётся одна кнопка «Готово», а форма второй раз не уходит', async () => {
+    createStaffInvite.mockImplementationOnce(async () => ({ staffInviteId: 'i2', code: '482915', expiresAtUtc: '2026-09-26T10:00:00Z' }));
+    wrap(<StaffRolesDestination backend={backend as never} session={session([permissionNames.manageBranchStaff])} currencyCode="TJS" staffUsers={[]} />);
+    fireEvent.click(screen.getAllByRole('button', { name: /Сотрудник/ })[0]);
+    const dialog = screen.getByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Телефон сотрудника' }), { target: { value: '+992935556677' } });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Имя в смене' }), { target: { value: 'Фаррух' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Добавить сотрудника' }));
+    await within(dialog).findByDisplayValue('482 915');
+
+    expect(within(dialog).queryByRole('button', { name: 'Добавить сотрудника' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'Отмена' })).toBeNull();
+    expect(within(dialog).getByRole('textbox', { name: 'Телефон сотрудника' })).toBeDisabled();
+    fireEvent.submit(dialog.querySelector('form')!);
+    expect(createStaffInvite).toHaveBeenCalledTimes(1);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Готово' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});

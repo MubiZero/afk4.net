@@ -56,7 +56,7 @@ export function CategoriesPanel({ backend, categories, canManage, onChanged, onF
     try {
       await action();
       await onChanged();
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.saved') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {

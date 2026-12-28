@@ -73,9 +73,10 @@ export function PackagesTab({
   const [createOpen, setCreateOpen] = useState(false);
   const [retireAction, setRetireAction] = useState<RetirePackageAction | null>(null);
   const [name, setName] = useState('');
-  const [price, setPrice] = useState('250.00');
-  const [minutes, setMinutes] = useState('300');
-  const [bonusMinutes, setBonusMinutes] = useState('30');
+  const [price, setPrice] = useState('');
+  const [minutes, setMinutes] = useState('');
+  const [bonusMinutes, setBonusMinutes] = useState('0');
+  const [tried, setTried] = useState(false);
   const [expiresDays, setExpiresDays] = useState('30');
   // Часы действия: пустые — круглые сутки. Дни недели у пакета не задаются.
   const [hours, setHours] = useState<TariffScheduleForm>(ALL_HOURS);
@@ -102,16 +103,25 @@ export function PackagesTab({
   }, [selectedPackageDefinitionId]);
 
   const openCreate = () => {
-    setName(t('op.settings.prefill.packageName'));
-    setPrice('250.00');
-    setMinutes('300');
-    setBonusMinutes('30');
+    setName('');
+    setPrice('');
+    setMinutes('');
+    setBonusMinutes('0');
+    setTried(false);
     setExpiresDays('30');
     setHours(ALL_HOURS);
     setCreateOpen(true);
   };
 
+  const nameMissing = !name.trim();
+  const priceMissing = parseMoneyInputMinorUnits(price) === null;
+  const minutesMissing = !(Number(minutes) > 0);
+
   const submitCreate = async () => {
+    if (nameMissing || priceMissing || minutesMissing) {
+      setTried(true);
+      return;
+    }
     const label = t('op.settings.action.createPackage');
     setBusy(true);
     onFeedback({ label, state: 'pending' });
@@ -150,7 +160,7 @@ export function PackagesTab({
         apiClients.settings.createPackageDefinition(nextBackend.branchId, { ...definition, idempotencyKey }));
       setCreateOpen(false);
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.packageCreated', { name: trimmedName }) });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -197,7 +207,7 @@ export function PackagesTab({
         hours: hoursPayload
       });
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.packageSaved') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -230,7 +240,7 @@ export function PackagesTab({
       });
       setSelectedPackageDefinitionId((current) => (current === packageDefinitionId ? null : current));
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.packageRetired') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -367,13 +377,16 @@ export function PackagesTab({
           <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitCreate(); }}>
             <div className="mgmt-form-grid">
               <label>{t('op.settings.packages.name')}
-                <input value={name} onChange={(event) => setName(event.currentTarget.value)} autoFocus />
+                <input value={name} onChange={(event) => setName(event.currentTarget.value)} autoFocus placeholder={t('op.settings.placeholder.packageName')} aria-invalid={tried && nameMissing} />
+                {tried && nameMissing && <span className="ui-field-error">{t('op.form.nameRequired')}</span>}
               </label>
               <label>{t('common.price')}
-                <input inputMode="decimal" value={price} onChange={(event) => setPrice(event.currentTarget.value)} />
+                <input inputMode="decimal" value={price} onChange={(event) => setPrice(event.currentTarget.value)} placeholder={t('op.settings.placeholder.packagePrice')} aria-invalid={tried && priceMissing} />
+                {tried && priceMissing && <span className="ui-field-error">{t('op.form.priceRequired')}</span>}
               </label>
               <label>{t('op.settings.packages.minutes')}
-                <input inputMode="numeric" value={minutes} onChange={(event) => setMinutes(event.currentTarget.value)} />
+                <input inputMode="numeric" value={minutes} onChange={(event) => setMinutes(event.currentTarget.value)} placeholder={t('op.settings.placeholder.packageMinutes')} aria-invalid={tried && minutesMissing} />
+                {tried && minutesMissing && <span className="ui-field-error">{t('op.form.minutesRequired')}</span>}
               </label>
               <label>{t('op.settings.packages.bonusMinutes')}
                 <input inputMode="numeric" value={bonusMinutes} onChange={(event) => setBonusMinutes(event.currentTarget.value)} />
