@@ -4,6 +4,11 @@ param(
     [Parameter(Mandatory)] [string] $AppUuid,
     # Пусто: здоровье не проверяем (у Platform Control своя проверка контейнера в Coolify).
     [string] $HealthUrl = "",
+    # Коммит, который обязан ответить в /api/health после выкладки. Пусто: не сверяем.
+    [string] $ExpectedCommit = "",
+    # Только staging: пуши идут пачкой, и пропавший deployment значит, что нас обогнал более свежий.
+    # В проде выпуск один, и пропажа без подтверждения новой версии это провал.
+    [switch] $AllowSupersede,
     [switch] $ForceRebuild
 )
 
@@ -42,11 +47,12 @@ $successStatuses = @("finished", "success", "succeeded")
 $failureStatuses = @("failed", "error", "cancelled", "canceled")
 
 # Пуши идут пачкой (мерж десятка PR подряд), и Coolify подменяет очередь: наш deployment исчезает,
-# а на его месте оказывается более свежий. Тогда опрос получает 404 — это не поломка деплоя, а «нас
-# обогнали»: следующий запуск доведёт дело сам. Прочие сетевые ошибки — повод повторить, а не валить
-# весь прогон с первого раза.
+# а на его месте оказывается более свежий. Тогда опрос получает 404: на staging это «нас обогнали»,
+# следующий запуск доведёт дело сам. Прочие сетевые ошибки — повод повторить, а не валить весь прогон
+# с первого раза.
 $transientFailures = 0
 $finished = $false
+$gone = $false
 for ($attempt = 1; $attempt -le 80; $attempt++) {
     try {
         $state = Invoke-RestMethod -Method Get -Uri $deploymentUri -Headers $headers -TimeoutSec 60
@@ -55,8 +61,16 @@ for ($attempt = 1; $attempt -le 80; $attempt++) {
     catch {
         $statusCode = $_.Exception.Response.StatusCode.value__
         if ($statusCode -eq 404) {
-            Write-Host "::warning::Coolify deployment $deploymentUuid is gone — superseded by a newer push. The newer run owns the deploy."
-            exit 0
+            if ($AllowSupersede) {
+                Write-Host "::warning::Coolify deployment $deploymentUuid is gone — superseded by a newer push. The newer run owns the deploy."
+                exit 0
+            }
+            if ([string]::IsNullOrWhiteSpace($HealthUrl) -or [string]::IsNullOrWhiteSpace($ExpectedCommit)) {
+                throw "Coolify deployment $deploymentUuid is gone (404): nothing proves this release was deployed."
+            }
+            Write-Host "::warning::Coolify deployment $deploymentUuid is gone (404); only the version at $HealthUrl can confirm it."
+            $gone = $true
+            break
         }
 
         $transientFailures++
@@ -84,17 +98,47 @@ for ($attempt = 1; $attempt -le 80; $attempt++) {
     Start-Sleep -Seconds 15
 }
 
-if (-not $finished) {
+if (-not $finished -and -not $gone) {
     throw "Timed out waiting for Coolify deployment $deploymentUuid."
 }
-Write-Host "Coolify deployment finished successfully."
+if ($finished) {
+    Write-Host "Coolify deployment finished successfully."
+}
 
-if (-not [string]::IsNullOrWhiteSpace($HealthUrl)) {
-    $health = Invoke-RestMethod -Method Get -Uri $HealthUrl.Trim() -TimeoutSec 60
-    if ($health.status -ne "ok") {
-        $healthJson = $health | ConvertTo-Json -Depth 10
-        throw "Health check did not return status=ok. Response: $healthJson"
+if ([string]::IsNullOrWhiteSpace($HealthUrl)) {
+    exit 0
+}
+
+# Новый контейнер принимает запросы не сразу, а /api/health одинаково отвечает и на старой сборке:
+# ждём нужный коммит и готовность (база отвечает).
+$healthUri = $HealthUrl.Trim()
+$problem = ""
+for ($attempt = 1; $attempt -le 20; $attempt++) {
+    try {
+        $health = Invoke-RestMethod -Method Get -Uri $healthUri -TimeoutSec 60
+        $ready = Invoke-RestMethod -Method Get -Uri "$healthUri/ready" -TimeoutSec 60
+        $running = [string]$health.commit
+        if ($health.status -ne "ok" -or $ready.status -ne "ok") {
+            $problem = "Health check did not return status=ok. Response: $($health.status), ready: $($ready.status)"
+        }
+        elseif ([string]::IsNullOrWhiteSpace($ExpectedCommit) -or $running -eq $ExpectedCommit) {
+            Write-Host "Health check passed at $healthUri"
+            exit 0
+        }
+        elseif ([string]::IsNullOrWhiteSpace($running) -and -not $gone) {
+            Write-Host "::warning::$healthUri does not report its commit, so the running version is unverified. Enable 'Include Source Commit in Build' in Coolify."
+            exit 0
+        }
+        else {
+            $problem = "$healthUri runs commit '$running', expected '$ExpectedCommit'."
+        }
+    }
+    catch {
+        $problem = "Health check failed: $($_.Exception.Message)"
     }
 
-    Write-Host "Health check passed at $HealthUrl"
+    Write-Host "Waiting for the new version (attempt ${attempt}): $problem"
+    Start-Sleep -Seconds 15
 }
+
+throw $problem

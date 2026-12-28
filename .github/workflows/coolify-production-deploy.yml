@@ -5,7 +5,8 @@ name: Coolify Production Deploy
 # на нём: ночные игроки разошлись, дневные не пришли, а поломку видно до открытия дневной смены.
 # GitHub опаздывает с расписанием на часы, поэтому вовремя запускает его воркер Cloudflare
 # (docs/operations/uptime-monitoring.md); расписание здесь лишь запас, пока воркер не включён.
-# Ручной запуск выкатывает сразу: срочное исправление или откат на прежний тег.
+# Ручной запуск выкатывает сразу: срочное исправление или откат на прежний тег. После отката сами
+# выходят только теги новее снятого (scripts/release-state.sh, docs/operations/production-release.md).
 on:
   schedule:
     - cron: "0 1 * * *"
@@ -47,47 +48,13 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Какой тег, не удержан ли он после отката и не выкачен ли уже: scripts/release-state.sh.
       - name: Pick the release
         id: release
-        shell: pwsh
+        shell: bash
         env:
           REQUESTED_TAG: ${{ inputs.tag }}
-        run: |
-          git fetch --force --tags origin
-          $tag = "$env:REQUESTED_TAG".Trim()
-          # Только календарные теги: старый v0.2.0 из первых сборок иначе выглядел бы релизом и откатил прод.
-          if ([string]::IsNullOrWhiteSpace($tag)) {
-            $tag = git tag --list 'v20[0-9][0-9].*' --sort=-version:refname | Select-Object -First 1
-          }
-          if ([string]::IsNullOrWhiteSpace($tag)) {
-            Write-Host "No release tag yet; production stays as it is."
-            "deploy=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-            exit 0
-          }
-
-          $commit = git rev-list -n 1 "refs/tags/$tag"
-          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($commit)) {
-            throw "Release tag $tag does not exist."
-          }
-
-          # В прод идёт только то, что прошло проверку PR и уже стоит на staging.
-          git merge-base --is-ancestor $commit origin/main
-          if ($LASTEXITCODE -ne 0) {
-            throw "Release tag $tag ($commit) is not on main."
-          }
-
-          $current = ((git ls-remote origin refs/heads/production) -split '\s+')[0]
-          if ($current -eq $commit -and [string]::IsNullOrWhiteSpace($env:REQUESTED_TAG) -and "$env:COOLIFY_FORCE_REBUILD" -ne "true") {
-            Write-Host "Production already runs $tag ($commit)."
-            "deploy=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-            exit 0
-          }
-
-          Write-Host "Releasing $tag ($commit); production was at '$current'."
-          "deploy=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "commit=$commit" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "previous=$current" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+        run: bash scripts/release-state.sh pick
 
       - name: Report EF migrations in this release
         if: steps.release.outputs.deploy == 'true'
@@ -137,6 +104,7 @@ jobs:
           ./scripts/coolify-deploy.ps1 `
             -AppUuid $env:COOLIFY_PRODUCTION_APP_UUID `
             -HealthUrl "$platformBaseUrl/api/health" `
+            -ExpectedCommit "${{ steps.release.outputs.commit }}" `
             -ForceRebuild:($env:COOLIFY_FORCE_REBUILD -eq 'true')
 
       - name: Deploy Platform Control
@@ -219,3 +187,28 @@ jobs:
           }
 
           Write-Host "Organization Admin $version from Package Smoke run $($build.id) is now the production installer."
+
+      # Ставится последним: упавший на любом шаге выпуск повторится следующим утром.
+      - name: Record the release as deployed
+        if: steps.release.outputs.deploy == 'true'
+        shell: bash
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
+        run: bash scripts/release-state.sh done "${{ steps.release.outputs.commit }}"
+
+      - name: Report a failed release to Telegram
+        if: failure()
+        shell: bash
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.AFK4_ALERT_TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.AFK4_ALERT_TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::warning::AFK4_ALERT_TELEGRAM_BOT_TOKEN / AFK4_ALERT_TELEGRAM_CHAT_ID are not set; no Telegram alert."
+            exit 0
+          fi
+          curl --silent --show-error --fail --output /dev/null \
+            "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+            --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
+            --data-urlencode "text=AFK4: выпуск в прод не прошёл. $RUN_URL"

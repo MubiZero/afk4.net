@@ -12,6 +12,8 @@ const NO_BRANCHES: { branchId: string; name: string }[] = [];
 
 // Гайд по установке нового ПК: ссылка на дистрибутив (когда задана в конфиге релиза), пошаговый
 // флоу Мастера — для одного ПК, и код тихой установки — для зала, который ставят разом скриптом.
+const DOWNLOAD_PAGE_URL = 'https://afk4.net/download.html';
+
 export function InstallDestination({ backend }: { backend: OperatorBackendContext | null }): JSX.Element {
   const { t } = useI18n();
   const installerUrl = backend === null ? null : getInstallerUrl(backend.config);
@@ -63,7 +65,15 @@ export function InstallDestination({ backend }: { backend: OperatorBackendContex
             {t('op.network.install.download')}
           </a>
         ) : (
-          <p className="network-install-nolink">{t('op.network.install.noUrl')}</p>
+          <>
+            {/* Адрес пишем текстом: установщик нужен на другом ПК, а окно Панели в Windows внешние ссылки не открывает. */}
+            <p className="network-install-nolink">{t('op.network.install.noUrl')}</p>
+            {backend?.config.shellMode === 'web' && (
+              <a className="ui-btn ui-btn--primary" href={DOWNLOAD_PAGE_URL} target="_blank" rel="noreferrer">
+                {t('op.network.install.openDownloadPage')}
+              </a>
+            )}
+          </>
         )}
       </section>
 

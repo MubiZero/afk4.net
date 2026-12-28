@@ -17,7 +17,7 @@
 # Runtime image serves the Vite `dist/` output via nginx with SPA-style fallback. TLS and host
 # routing are terminated by the Coolify-managed Traefik in front of this container — see ingress.md.
 
-FROM oven/bun:1 AS build
+FROM oven/bun:1.3.14 AS build
 WORKDIR /src
 # The repo is a single Bun workspace with one root lockfile, so a frozen install needs the root
 # manifest + lockfile plus every workspace member's package.json (the lockfile resolves the whole
