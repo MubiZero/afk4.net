@@ -80,6 +80,10 @@ public sealed class EfScheduledReportRunnerTests
         Assert.Equal(NotificationCategory.Digest, request.Category);
         Assert.Equal("owner@club.example", request.Recipient.EmailAddress);
         Assert.Equal($"report-scheduled:{schedule.ReportScheduleId:N}:2026-06-01", request.IdempotencyKey);
+        // Владелец читает название отчёта и даты, а не внутренний код.
+        Assert.Equal("Продажи", request.Tokens["reportType"]);
+        Assert.Equal("01.06.2026", request.Tokens["periodStart"]);
+        Assert.Equal("01.06.2026", request.Tokens["periodEnd"]);
 
         var attachment = Assert.Single(request.Attachments!);
         Assert.Equal("sales_2026-06-01.csv", attachment.FileName);

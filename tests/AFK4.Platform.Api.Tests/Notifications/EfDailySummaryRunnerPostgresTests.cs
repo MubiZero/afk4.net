@@ -65,8 +65,8 @@ public sealed class EfDailySummaryRunnerPostgresTests
             Assert.Equal(1, count);
             var request = Assert.Single(recorder.Requests);
             Assert.Equal("owner@club.example", request.Recipient.EmailAddress);
-            Assert.Equal("2026-06-01", request.Tokens["date"]);
-            Assert.Equal("50.00", request.Tokens["revenue"]);
+            Assert.Equal("01.06.2026", request.Tokens["date"]);
+            Assert.Equal(ReportMoney.Format(5000, "TJS", "ru"), request.Tokens["revenue"]);
         }
         finally
         {

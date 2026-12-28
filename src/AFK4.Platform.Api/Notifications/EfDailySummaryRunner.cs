@@ -9,6 +9,7 @@ using AFK4.Shared.Contracts.Notifications;
 using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Shifts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace AFK4.Platform.Api.Notifications;
 
@@ -16,8 +17,11 @@ public sealed class EfDailySummaryRunner(
     PlatformDbContext dbContext,
     IOrganizationOwnerResolver ownerResolver,
     INotificationService notifications,
-    OrganizationAdminReportService revenueReports) : IDailySummaryRunner
+    OrganizationAdminReportService revenueReports,
+    IOptions<NotificationOptions>? options = null) : IDailySummaryRunner
 {
+    private readonly string locale = (options?.Value ?? new NotificationOptions()).DefaultLocale;
+
     public async Task<int> RunAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
         // Сводка за деловой день, который уже закончился: «вчера» по часам филиала, а не по UTC и не по
@@ -171,18 +175,17 @@ public sealed class EfDailySummaryRunner(
             {
                 ["displayName"] = recipient.DisplayName,
                 ["organizationName"] = recipient.OrganizationName,
-                ["date"] = summaryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                ["revenue"] = Money(revenueMinorUnits),
+                ["date"] = ReportMoney.Date(summaryDate),
+                ["revenue"] = ReportMoney.Format(revenueMinorUnits, currency, locale),
                 ["salesCount"] = sales.Count.ToString(CultureInfo.InvariantCulture),
-                ["currency"] = currency,
                 ["shiftsClosed"] = shifts.Count.ToString(CultureInfo.InvariantCulture),
                 ["discrepancyCount"] = discrepancyCount.ToString(CultureInfo.InvariantCulture),
-                ["discrepancyTotal"] = Money(discrepancyTotalMinorUnits),
-                ["refundTotal"] = Money(antiFraud.TotalRefundMinorUnits),
+                ["discrepancyTotal"] = ReportMoney.Format(discrepancyTotalMinorUnits, currency, locale, signed: true),
+                ["refundTotal"] = ReportMoney.Format(antiFraud.TotalRefundMinorUnits, currency, locale),
                 ["compCount"] = antiFraud.TotalCompCount.ToString(CultureInfo.InvariantCulture),
-                ["compValueTotal"] = Money(antiFraud.TotalCompValueMinorUnits),
-                ["manualCorrectionTotal"] = Money(antiFraud.TotalManualCorrectionMinorUnits),
-                ["writeOffTotal"] = Money(antiFraud.TotalWriteOffMinorUnits),
+                ["compValueTotal"] = ReportMoney.Format(antiFraud.TotalCompValueMinorUnits, currency, locale),
+                ["manualCorrectionTotal"] = ReportMoney.Format(antiFraud.TotalManualCorrectionMinorUnits, currency, locale),
+                ["writeOffTotal"] = ReportMoney.Format(antiFraud.TotalWriteOffMinorUnits, currency, locale),
             },
             IdempotencyKey: $"daily-summary:{organizationId:N}:{summaryDate:yyyy-MM-dd}",
             OrganizationId: organizationId);
@@ -209,6 +212,4 @@ public sealed class EfDailySummaryRunner(
 
         return total;
     }
-
-    private static string Money(long minorUnits) => MoneyFormatting.ToPlainAmount(minorUnits);
 }

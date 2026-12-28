@@ -260,7 +260,7 @@ public sealed class RevenueParityPostgresTests
         var email = Assert.Single(recorder.Requests, request => request.TemplateKey == NotificationTemplateKeys.OwnerDailySummary);
         var telegram = Assert.Single(recorder.Requests, request => request.TemplateKey == NotificationTemplateKeys.BranchDailySummary);
         var locale = (await db.Branches.SingleAsync(row => row.BranchId == BranchId)).PreferredLocale;
-        Assert.Equal(MoneyFormatting.ToPlainAmount(summary.MinorUnits), email.Tokens["revenue"]);
+        Assert.Equal(ReportMoney.Format(summary.MinorUnits, summary.CurrencyCode, "ru"), email.Tokens["revenue"]);
         Assert.Equal(ReportMoney.Format(summary.MinorUnits, summary.CurrencyCode, locale), telegram.Tokens["revenue"]);
     }
 

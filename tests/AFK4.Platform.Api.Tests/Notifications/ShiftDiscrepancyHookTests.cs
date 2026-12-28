@@ -74,7 +74,7 @@ public sealed class ShiftDiscrepancyHookTests
 
         var request = Assert.Single(recorder.Requests);
         Assert.Equal(NotificationTemplateKeys.ShiftDiscrepancy, request.TemplateKey);
-        Assert.Equal("-50.00", request.Tokens["difference"]);
+        Assert.Equal(ReportMoney.Format(-5000, "TJS", "ru", signed: true), request.Tokens["difference"]);
     }
 
     private static async Task<Guid> SeedManagerAsync(PlatformDbContext db)

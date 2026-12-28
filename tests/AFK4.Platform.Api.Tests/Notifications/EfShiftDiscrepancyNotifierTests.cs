@@ -82,8 +82,24 @@ public sealed class EfShiftDiscrepancyNotifierTests
         Assert.Equal($"shift-discrepancy:{shift.ShiftId:N}", request.IdempotencyKey);
         Assert.Equal("Demo Club", request.Tokens["organizationName"]);
         Assert.Equal("Central Branch", request.Tokens["branchName"]);
-        Assert.Equal("-25.00", request.Tokens["difference"]);
-        Assert.Equal("TJS", request.Tokens["currency"]);
+        Assert.Equal(ReportMoney.Format(-2500, "TJS", "ru", signed: true), request.Tokens["difference"]);
+    }
+
+    // Ночная смена, закрытая в 02:00 по Душанбе, по UTC ещё «вчера»: в письме должен стоять день клуба.
+    [Fact]
+    public async Task NotifyIfOverToleranceAsync_DatesTheShiftByTheClubsClock()
+    {
+        await using var db = NewContext();
+        await SeedOrgWithOwnerAsync(db);
+        (await db.Branches.SingleAsync()).PreferredTimeZone = "Asia/Dushanbe";
+        await db.SaveChangesAsync();
+        var recorder = new RecordingNotificationService();
+        var shift = ClosedShift(-2500);
+        shift.ClosedAtUtc = DateTimeOffset.Parse("2026-06-01T21:00:00Z");
+
+        await NewNotifier(db, recorder, toleranceMinorUnits: 500).NotifyIfOverToleranceAsync(shift, CancellationToken.None);
+
+        Assert.Equal("02.06.2026 02:00", Assert.Single(recorder.Requests).Tokens["closedDate"]);
     }
 
     [Fact]
