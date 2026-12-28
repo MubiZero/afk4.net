@@ -8,7 +8,7 @@ import { useLoadable } from '../useLoadable';
 import { describeApiError } from '@/api/describeApiError';
 import { PartialFailure } from '@/components/ui/states';
 import { useI18n } from '@/i18n/I18nProvider';
-import { parseMoneyInput } from '@afk4/money';
+import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
 import type { PlansApi } from '@/api/platformClients/plans';
 import type { SubscriptionsApi } from '@/api/platformClients/subscriptions';
 import type { OrganizationSubscription, SubscriptionPlan } from '@/api/types';
@@ -55,6 +55,15 @@ export function SubscriptionDialog({ client, plansClient, organizationId, subscr
   const plansFailed = loadedPlans.status === 'error';
 
   const problem = validateSubscriptionForm(form);
+  // У тарифа за ПК цены в каталоге нет: сумму считает сервер по числу ПК, и вписывать её нечего.
+  const perDevice = (plans.find(plan => plan.planCode === form.planCode)?.pricePerDeviceMinorUnits ?? 0) > 0;
+
+  function choosePlan(planCode: string) {
+    const plan = plans.find(candidate => candidate.planCode === planCode);
+    const fixedPrice = plan !== undefined && planCode !== subscription.planCode && !((plan.pricePerDeviceMinorUnits ?? 0) > 0);
+    // Сумма едет за тарифом: оставшаяся от прежнего уходила бы на сервер вместе с новым.
+    setForm(current => ({ ...current, planCode, amount: formatMoneyInput(fixedPrice ? plan.priceMinorUnits : subscription.amountMinorUnits) }));
+  }
   const planOptions = plans.some(plan => plan.planCode === form.planCode)
     ? plans
     : [...plans, { planCode: subscription.planCode, name: subscription.planCode } as SubscriptionPlan];
@@ -63,7 +72,8 @@ export function SubscriptionDialog({ client, plansClient, organizationId, subscr
     if (problem !== null) return;
     setPending(true);
     try {
-      const next = await client.updateSubscription(organizationId, subscriptionFormToRequest(form, subscription));
+      const request = subscriptionFormToRequest(form, subscription);
+      const next = await client.updateSubscription(organizationId, perDevice ? { ...request, amountMinorUnits: null } : request);
       onUpdated(next);
       toast.success(t('platform.organization.subscriptionDialog.updated'));
     } catch (cause) {
@@ -90,7 +100,7 @@ export function SubscriptionDialog({ client, plansClient, organizationId, subscr
           <Select
             id="subscription-plan"
             value={form.planCode}
-            onChange={planCode => setForm(current => ({ ...current, planCode }))}
+            onChange={choosePlan}
             options={planOptions.map(plan => ({ value: plan.planCode, label: plan.name }))}
           />
         </Field>
@@ -133,18 +143,22 @@ export function SubscriptionDialog({ client, plansClient, organizationId, subscr
           {t('platform.organization.subscriptionForm.cancelAtPeriodEnd')}
         </label>
 
-        <Field
-          label={t('platform.organization.subscriptionDialog.amount')}
-          htmlFor="subscription-amount"
-          hint={problem === null ? formatMinorUnits(parseMoneyInput(form.amount) ?? 0, subscription.currencyCode) : undefined}
-        >
-          <Input
-            id="subscription-amount"
-            inputMode="decimal"
-            value={form.amount}
-            onChange={event => setForm(current => ({ ...current, amount: event.target.value }))}
-          />
-        </Field>
+        {perDevice ? (
+          <p className="mgmt-drawer-hint">{t('platform.organization.subscriptionDialog.perPc')}</p>
+        ) : (
+          <Field
+            label={t('platform.organization.subscriptionDialog.amount')}
+            htmlFor="subscription-amount"
+            hint={problem === null ? formatMinorUnits(parseMoneyInput(form.amount) ?? 0, subscription.currencyCode) : undefined}
+          >
+            <Input
+              id="subscription-amount"
+              inputMode="decimal"
+              value={form.amount}
+              onChange={event => setForm(current => ({ ...current, amount: event.target.value }))}
+            />
+          </Field>
+        )}
 
         <Field label={t('platform.organization.subscriptionDialog.currentPeriodEnd')} htmlFor="subscription-period-end">
           <Input

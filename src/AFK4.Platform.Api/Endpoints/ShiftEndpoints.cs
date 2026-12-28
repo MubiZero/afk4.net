@@ -307,7 +307,7 @@ internal static class ShiftEndpoints
             }
 
             return Results.Ok(result.Response);
-        });
+        }).WorksWhenClubSuspended();
 
     }
 

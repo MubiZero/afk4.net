@@ -200,6 +200,7 @@
   "customerBranchHint": "В этом филиале клуб заведёт ваш баланс и историю визитов.",
   "customerBranchTitle": "В какой филиал вы придёте?",
   "customerClubErrClosed": "Клуб закрыл ваш счёт: играть здесь можно только через администратора.",
+  "customerClubErrSuspended": "Клуб временно не работает.",
   "customerClubDetailsChoose": "Выбрать клуб",
   "customerClubDetailsDayOff": "выходной",
   "customerClubDetailsHalls": "Филиалы сети",

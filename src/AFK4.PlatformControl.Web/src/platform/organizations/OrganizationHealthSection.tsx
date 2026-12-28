@@ -1,6 +1,6 @@
 import { RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { IconButton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@afk4/ui/react';
+import { Alert, IconButton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@afk4/ui/react';
 import { ErrorState, EmptyState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonTable, SkeletonTiles } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -37,7 +37,7 @@ export function OrganizationHealthSection({ client, organizationId }: Props) {
         ) : state.status === 'loading' ? (
           <DeferredSkeleton>
             <SkeletonTiles count={4} className="pc-facts" tileClassName="pc-fact" />
-            <SkeletonTable columns={5} rows={2} />
+            <SkeletonTable columns={4} rows={2} />
           </DeferredSkeleton>
         ) : (
           <>
@@ -48,8 +48,10 @@ export function OrganizationHealthSection({ client, organizationId }: Props) {
               <Fact label={t('platform.organization.health.lastSignIn')} value={state.data.latestStaffSignInAtUtc !== null ? formatDate(state.data.latestStaffSignInAtUtc) : '—'} />
             </dl>
 
+            {state.data.status !== 'active' ? <Alert>{t('platform.organization.health.suspended')}</Alert> : null}
+
             {state.data.recentErrors.length === 0 ? (
-              <EmptyState message={t('platform.organization.health.recentErrorsEmpty')} next="calm" />
+              state.data.status !== 'active' ? null : <EmptyState message={t('platform.organization.health.recentErrorsEmpty')} next="calm" />
             ) : (
               <Table>
                 <TableHeader>
@@ -58,7 +60,6 @@ export function OrganizationHealthSection({ client, organizationId }: Props) {
                     <TableHead>{t('common.source')}</TableHead>
                     <TableHead>{t('common.action')}</TableHead>
                     <TableHead>{t('platform.organization.health.col.outcome')}</TableHead>
-                    <TableHead>{t('platform.organization.health.col.message')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -68,7 +69,6 @@ export function OrganizationHealthSection({ client, organizationId }: Props) {
                       <TableCell>{auditSourceLabel(entry.source, t)}</TableCell>
                       <TableCell><AuditAction action={entry.action} /></TableCell>
                       <TableCell>{auditOutcomeLabel(entry.outcome, t)}</TableCell>
-                      <TableCell>{entry.message ?? ''}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

@@ -13,6 +13,10 @@ public static class PulseAlertKindNames
     public const string ShiftNotClosed = "shift_not_closed";
     public const string PaymentOverdue = "payment_overdue";
     public const string RolloutFailed = "rollout_failed";
+    /// <summary>Клуб приостановлен платформой.</summary>
+    public const string ClubSuspended = "club_suspended";
+    /// <summary>Клуб уходит: помечен на удаление.</summary>
+    public const string ClubLeaving = "club_leaving";
 }
 
 // DetailValue carries the single numeric figure behind an alert, meaning depends on Kind:

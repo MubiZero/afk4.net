@@ -18,3 +18,8 @@ describe('slugify', () => {
     expect(slugify('——')).toBe('');
   });
 });
+
+it('keeps Tajik letters instead of dropping them', () => {
+  expect(slugify('Киберарена Ҷавон')).toBe('kiberarena-javon');
+  expect(slugify('Ғалаба Қӯрғон Ҳисорӣ')).toBe('ghalaba-qurghon-hisori');
+});

@@ -200,6 +200,7 @@
   "customerBranchHint": "The club opens your balance and visit history at this branch.",
   "customerBranchTitle": "Which branch are you coming to?",
   "customerClubErrClosed": "The club has closed your account. Only an administrator can seat you here.",
+  "customerClubErrSuspended": "The club is temporarily closed.",
   "customerClubDetailsChoose": "Choose this club",
   "customerClubDetailsDayOff": "closed",
   "customerClubDetailsHalls": "Branches",

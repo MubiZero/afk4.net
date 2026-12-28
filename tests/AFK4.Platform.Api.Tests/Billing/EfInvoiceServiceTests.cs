@@ -78,6 +78,41 @@ public sealed class EfInvoiceServiceTests
         Assert.Equal(BillingOperationStatus.Conflict, result.Status);
     }
 
+    [Theory]
+    [InlineData("trial")]
+    [InlineData("cancelled")]
+    public async Task GenerateAsync_TrialOrCancelled_IssuesNothingAndKeepsThePeriod(string status)
+    {
+        await using var db = NewContext();
+        var orgId = await SeedOrganizationWithSubscriptionAsync(db);
+        (await db.OrganizationSubscriptions.SingleAsync()).Status = status;
+        await db.SaveChangesAsync();
+        var service = NewService(db, new FixedTimeProvider(Now.AddDays(2)));
+
+        var generated = await service.GenerateAsync(orgId, CancellationToken.None);
+        var preview = await service.PreviewAsync(orgId, CancellationToken.None);
+
+        Assert.Equal(PlatformErrorCodeNames.InvoiceSubscriptionNotBillable, generated.Code);
+        Assert.Equal(PlatformErrorCodeNames.InvoiceSubscriptionNotBillable, preview.Code);
+        Assert.Empty(await db.Invoices.ToListAsync());
+        Assert.Equal(Now, (await db.OrganizationSubscriptions.SingleAsync()).CurrentPeriodStartUtc);
+    }
+
+    [Fact]
+    public async Task PreviewAsync_ShowsAmountAndPeriodWithoutWritingAnything()
+    {
+        await using var db = NewContext();
+        var orgId = await SeedOrganizationWithSubscriptionAsync(db);
+        var service = NewService(db, new FixedTimeProvider(Now.AddDays(2)));
+
+        var preview = await service.PreviewAsync(orgId, CancellationToken.None);
+
+        Assert.Equal(290000, preview.Value!.AmountMinorUnits);
+        Assert.Equal(Now, preview.Value.PeriodStartUtc);
+        Assert.Empty(await db.Invoices.ToListAsync());
+        Assert.Equal(Now, (await db.OrganizationSubscriptions.SingleAsync()).CurrentPeriodStartUtc);
+    }
+
     [Fact]
     public async Task ListForOrganizationAsync_FiltersByStatus()
     {

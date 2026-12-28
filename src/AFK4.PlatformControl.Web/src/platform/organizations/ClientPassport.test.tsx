@@ -36,7 +36,7 @@ function organization(overrides: Partial<OrganizationDetail> = {}): Organization
 
 function client(): ClientPassportClients {
   return {
-    organizations: { updateProfile: mock(), updateStatus: mock(), updateUpdateChannel: mock(), transferOwner: mock() },
+    organizations: { getOrganization: mock(async () => undefined as never), updateProfile: mock(), updateStatus: mock(), updateUpdateChannel: mock(), transferOwner: mock() },
     plans: { listPlans: mock().mockResolvedValue([]) },
     subscriptions: {
       getSubscription: mock().mockResolvedValue({
@@ -53,7 +53,8 @@ function client(): ClientPassportClients {
         { organizationOwnerInviteId: 'i1', organizationId: 'o1', branchId: 'b1', codeSuffix: '1234', status: 'accepted', ownerUserName: 'owner@orion.tj', ownerDisplayName: 'Alice Owner', expiresAtUtc: '2026-02-01T00:00:00Z', acceptedAtUtc: '2026-01-05T00:00:00Z', revokedAtUtc: null, revokedReason: null, createdAtUtc: '2026-01-01T00:00:00Z' }
       ])
     },
-    debt: { listDebt: mock().mockResolvedValue([]) }
+    debt: { listDebt: mock().mockResolvedValue([]) },
+    pulse: { getPulse: mock().mockResolvedValue({ generatedAtUtc: '2026-01-01T00:00:00Z', organizations: [] }) }
   };
 }
 

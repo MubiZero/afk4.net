@@ -10,7 +10,9 @@ const ALERT_KIND_KEY: Record<string, MessageKey> = {
   agent_silent: 'platform.clubs.alert.kind.agentSilent',
   shift_not_closed: 'platform.clubs.alert.kind.shiftNotClosed',
   payment_overdue: 'platform.clubs.alert.kind.paymentOverdue',
-  rollout_failed: 'platform.clubs.alert.kind.rolloutFailed'
+  rollout_failed: 'platform.clubs.alert.kind.rolloutFailed',
+  club_suspended: 'platform.clubs.alert.kind.clubSuspended',
+  club_leaving: 'platform.clubs.alert.kind.clubLeaving'
 };
 
 /** The translated label for an alert badge — the only alert text every screen must show;

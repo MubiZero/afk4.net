@@ -300,7 +300,7 @@ internal static class SessionEndpoints
             }
 
             return Results.Ok(result.Response);
-        });
+        }).WorksWhenClubSuspended();
 
         app.MapGet("sessions/{sessionId:guid}/checkout/quote", async (
             Guid sessionId,
@@ -411,7 +411,7 @@ internal static class SessionEndpoints
         Func<TRequest, string?, object> deniedDetails,
         Func<TRequest, SessionCommandServiceResult, object> succeededDetails)
     {
-        app.MapPost($"sessions/{{sessionId:guid}}/{verb}", async (
+        var route = app.MapPost($"sessions/{{sessionId:guid}}/{verb}", async (
             Guid sessionId,
             TRequest request,
             PlatformDbContext dbContext,
@@ -477,6 +477,13 @@ internal static class SessionEndpoints
 
             return Results.Ok(result.Response);
         });
+
+        // Приостановленному клубу идущий сеанс можно только закончить: продлить, поставить на паузу
+        // или пересадить значило бы продолжать торговать.
+        if (verb == "end")
+        {
+            route.WorksWhenClubSuspended();
+        }
     }
 
     private static IResult? ToSessionCommandFailure(SessionCommandServiceResult result)

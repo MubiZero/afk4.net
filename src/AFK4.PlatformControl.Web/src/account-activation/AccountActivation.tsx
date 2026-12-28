@@ -91,7 +91,7 @@ export function AccountActivation({ client, initialCode, kind }: AccountActivati
   if (accepted) {
     // Владелец после активации не должен гадать, куда идти дальше: сразу две двери в Панель.
     return (
-      <Frame title={t(copy.successTitle)} subtitle={t(copy.successBody)}>
+      <Frame kind={kind} title={t(copy.successTitle)} subtitle={t(copy.successBody)}>
         {kind === 'organization-owner' ? (
           <div className="auth-next">
             <a className="ui-btn ui-btn--primary ui-btn--block" href={OWNER_PANEL_URL}>{t('auth.accept.success.openPanel')}</a>
@@ -103,7 +103,7 @@ export function AccountActivation({ client, initialCode, kind }: AccountActivati
   }
 
   return (
-    <Frame title={t(copy.title)} subtitle={t(copy.subtitle)}>
+    <Frame kind={kind} title={t(copy.title)} subtitle={t(copy.subtitle)}>
       <form className="auth-form" onSubmit={handleSubmit}>
         {error ? <Alert spaced icon onDismiss={() => setError(null)}>{error}</Alert> : null}
         <Field label={t('auth.accept.field.code')} htmlFor="accept-code">
@@ -153,14 +153,15 @@ function describeActivationError(cause: unknown, t: Translate): string {
 
 // Активация — тот же экран-панель, что и вход: знак над заголовком, форма в приподнятой карточке.
 // Раньше это была третья по счёту непохожая обёртка в одном приложении.
-function Frame({ title, subtitle, children }: { title: string; subtitle: string; children?: ReactNode }) {
+function Frame({ kind, title, subtitle, children }: { kind: AccountActivationKind; title: string; subtitle: string; children?: ReactNode }) {
   const { t } = useI18n();
   return (
     <div className="pc-auth-shell">
       <header className="top-command auth-top-command">
         <div className="brand-block">
           <BrandLogo className="brand-logo" />
-          <span>{t('shell.brand.section')}</span>
+          {/* Владелец клуба заводит вход в Панель клуба: «Пульт платформы» над формой сбивал бы с толку. */}
+          {kind === 'platform-admin' ? <span>{t('shell.brand.section')}</span> : null}
         </div>
       </header>
       <main className="auth-workspace">

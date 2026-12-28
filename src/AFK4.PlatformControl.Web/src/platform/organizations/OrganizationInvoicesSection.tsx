@@ -18,7 +18,7 @@ import { ManualInvoiceDialog } from './ManualInvoiceDialog';
 
 type Client = Pick<
   InvoicesApi,
-  'listOrganizationInvoices' | 'generateInvoice' | 'createInvoice' | 'markInvoicePaid' | 'voidInvoice'
+  'listOrganizationInvoices' | 'previewInvoice' | 'generateInvoice' | 'createInvoice' | 'markInvoicePaid' | 'voidInvoice'
 >;
 
 /// Что делают со счётом прямо здесь. Раньше карточка клиента показывала список без единой
@@ -41,6 +41,19 @@ export function OrganizationInvoicesSection({ client, organizationId, canManage 
   const [manualOpen, setManualOpen] = useState(false);
   const [action, setAction] = useState<InvoiceAction | null>(null);
   const attempt = useAttemptKey();
+  // Счёт по подписке уходит клубу письмом, поэтому сумму и период сначала показывают.
+  const [preview, setPreview] = useState<Invoice | null>(null);
+
+  async function askGenerate() {
+    setPending(true);
+    try {
+      setPreview(await client.previewInvoice(organizationId));
+    } catch (cause) {
+      toast.error(describeApiError(cause, t));
+    } finally {
+      setPending(false);
+    }
+  }
 
   async function generate() {
     setPending(true);
@@ -48,6 +61,7 @@ export function OrganizationInvoicesSection({ client, organizationId, canManage 
       await client.generateInvoice(organizationId, attempt.forSubject({ action: 'generate', organizationId }));
       attempt.settle();
       toast.success(t('platform.billing.generate.done'));
+      setPreview(null);
       state.retry();
     } catch (cause) {
       // Исход неизвестен (обрыв, 5xx): ключ остаётся, повтор не задвоит. Отказ сервера: ключ новый.
@@ -91,7 +105,7 @@ export function OrganizationInvoicesSection({ client, organizationId, canManage 
       {canManage ? (
         <CardToolbar>
           <span className="pc-cell-actions">
-            <Button variant="outline" disabled={pending} onClick={() => void generate()}>{t('platform.organization.invoices.generate')}</Button>
+            <Button variant="outline" disabled={pending} onClick={() => void askGenerate()}>{t('platform.organization.invoices.generate')}</Button>
             <Button variant="outline" onClick={() => setManualOpen(true)}>{t('platform.organization.invoices.manual')}</Button>
           </span>
         </CardToolbar>
@@ -126,6 +140,20 @@ export function OrganizationInvoicesSection({ client, organizationId, canManage 
           ))
         )}
       </CardContent>
+      <ConfirmDialog
+        open={preview !== null}
+        title={t('platform.billing.generate.title')}
+        description={preview === null ? undefined : t('platform.billing.generate.body', {
+          amount: formatMinorUnits(preview.amountMinorUnits, preview.currencyCode),
+          from: formatDate(preview.periodStartUtc),
+          to: formatDate(preview.periodEndUtc)
+        })}
+        confirmLabel={t('platform.billing.generate.confirm')}
+        cancelLabel={t('common.cancel')}
+        pending={pending}
+        onConfirm={() => void generate()}
+        onOpenChange={open => { if (!open) setPreview(null); }}
+      />
       <ConfirmDialog
         open={action !== null}
         title={action?.kind === 'void' ? t('platform.billing.void.title') : t('platform.billing.markPaid.title')}

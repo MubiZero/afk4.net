@@ -70,6 +70,30 @@ public sealed class EfOrganizationSubscriptionServiceTests
         Assert.Equal(BillingOperationStatus.NotFound, result.Status);
     }
 
+    // Цена тарифа за ПК в каталоге нулевая: карточка клуба после смены тарифа показывала «0 с.».
+    [Fact]
+    public async Task UpdateAsync_ToPerPcPlan_PricesByTheClubsPcsNow()
+    {
+        await using var db = NewContext();
+        var orgId = await SeedOrgAndPlansAsync(db, "starter");
+        db.SubscriptionPlans.Add(new SubscriptionPlanEntity { PlanCode = "per_pc", Name = "PerPc", PriceMinorUnits = 0, PricePerDeviceMinorUnits = 1000, IncludedDevices = 10, CurrencyCode = "TJS", BillingInterval = "monthly", IsActive = true, SortOrder = 2, CreatedAtUtc = Now, UpdatedAtUtc = Now });
+        for (var index = 0; index < 23; index++)
+        {
+            db.Devices.Add(new DeviceEntity { DeviceId = Guid.NewGuid(), OrganizationId = orgId, BranchId = Guid.NewGuid(), Role = AFK4.Shared.Contracts.Install.DeviceRoleNames.GamingPc, EnrollmentState = AFK4.Shared.Contracts.Install.DeviceEnrollmentStateNames.Approved });
+        }
+        await db.SaveChangesAsync();
+        var service = new EfOrganizationSubscriptionService(db, new FixedTimeProvider(Now));
+        await service.GetAsync(orgId, CancellationToken.None);
+
+        var result = await service.UpdateAsync(
+            orgId,
+            new UpdateSubscriptionRequest("per_pc", null, null, null, null, null, null, null, null, null, null, null, null),
+            CancellationToken.None);
+
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Equal(13000, result.Value!.AmountMinorUnits);
+    }
+
     [Fact]
     public async Task UpdateAsync_UpgradeMidCycle_IssuesProrationInvoiceAndSyncsOrg()
     {

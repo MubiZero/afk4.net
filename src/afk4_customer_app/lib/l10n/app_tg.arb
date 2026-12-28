@@ -200,6 +200,7 @@
   "customerBranchHint": "Клуб дар ҳамин филиал тавозун ва таърихи ташрифҳои шуморо мекушояд.",
   "customerBranchTitle": "Ба кадом филиал меоед?",
   "customerClubErrClosed": "Клуб ҳисоби шуморо бастааст: дар ин ҷо танҳо тавассути маъмур бозӣ кардан мумкин аст.",
+  "customerClubErrSuspended": "Клуб муваққатан кор намекунад.",
   "customerClubDetailsChoose": "Ин клубро интихоб кардан",
   "customerClubDetailsDayOff": "рӯзи истироҳат",
   "customerClubDetailsHalls": "Филиалҳои шабака",

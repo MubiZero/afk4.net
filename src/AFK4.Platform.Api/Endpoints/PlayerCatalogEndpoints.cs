@@ -289,6 +289,6 @@ internal static class PlayerCatalogEndpoints
                 charge.AmountMinorUnits * request.SeatCount,
                 charge.CurrencyCode,
                 request.SeatCount));
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
     }
 }
