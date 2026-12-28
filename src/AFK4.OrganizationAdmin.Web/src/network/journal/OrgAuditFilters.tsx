@@ -43,13 +43,6 @@ export function OrgAuditFilters({ range, onRangeChange, onApply, onReset, onExpo
 
   return (
     <div className="network-journal-filters mgmt-form">
-      <div className="network-journal-presets">
-        {PRESETS.map((p) => (
-          <Button key={p.preset} onClick={() => onRangeChange(presetRange(p.preset, new Date()))}>
-            {t(p.labelKey)}
-          </Button>
-        ))}
-      </div>
       <div className="mgmt-form-grid">
         <DateRange
           value={{ from: isoToDateInput(range.fromUtc), to: isoToDateInput(range.toUtc) }}
@@ -79,6 +72,13 @@ export function OrgAuditFilters({ range, onRangeChange, onApply, onReset, onExpo
         </label>
       </div>
       <div className="mgmt-form-actions">
+        <div className="network-journal-presets">
+          {PRESETS.map((p) => (
+            <Button key={p.preset} onClick={() => onRangeChange(presetRange(p.preset, new Date()))}>
+              {t(p.labelKey)}
+            </Button>
+          ))}
+        </div>
         <Button variant="primary" onClick={() => onApply({ action, outcome, targetType })}>
           {t('op.network.journal.filter.apply')}
         </Button>

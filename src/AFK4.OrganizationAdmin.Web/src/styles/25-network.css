@@ -247,7 +247,16 @@
 .network-journal-presets {
   display: flex;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-right: auto;
+}
+
+/* Фильтры в одну строку: в две колонки они занимали весь экран 1366×768, а записей было видно четыре. */
+.network-journal-filters .mgmt-form-grid {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.network-journal-filters .mgmt-form-actions {
+  flex-wrap: wrap;
 }
 
 /* Код, которого нет в словаре действий: мелко и как код — видно, что это не название. */

@@ -248,7 +248,7 @@ export function UpdatesDestination({
                     {pcSummary.failed > 0 && (
                       <div>
                         <dt>{t('op.network.updates.pcs.failed')}</dt>
-                        <dd><span className="ui-chip ui-chip--status ui-chip--danger">{pcSummary.failed}</span></dd>
+                        <dd><span className="ui-chip ui-chip--status is-danger">{pcSummary.failed}</span></dd>
                       </div>
                     )}
                   </dl>

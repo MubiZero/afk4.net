@@ -118,9 +118,9 @@ export function updateStatusLabelKey(status: string): MessageKey | null {
 }
 
 export function updateStatusTone(status: string): string {
-  if (FAILED.has(status)) return 'ui-chip--danger';
-  if (INSTALLED.has(status)) return 'ui-chip--ok';
-  return 'ui-chip--attention';
+  if (FAILED.has(status)) return 'is-danger';
+  if (INSTALLED.has(status)) return 'is-live';
+  return 'is-warning';
 }
 
 // Окно обслуживания хранится как время с секундами («02:00:00»), а <input type="time"> работает с

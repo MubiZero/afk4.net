@@ -99,9 +99,9 @@ describe('updatesModel', () => {
   });
 
   it('провал установки помечает тревожным тоном, успех — спокойным', () => {
-    expect(updateStatusTone('failed')).toBe('ui-chip--danger');
-    expect(updateStatusTone('installed')).toBe('ui-chip--ok');
-    expect(updateStatusTone('downloaded')).toBe('ui-chip--attention');
+    expect(updateStatusTone('failed')).toBe('is-danger');
+    expect(updateStatusTone('installed')).toBe('is-live');
+    expect(updateStatusTone('downloaded')).toBe('is-warning');
   });
 });
 

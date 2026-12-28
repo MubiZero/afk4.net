@@ -42,12 +42,13 @@ function CashOperations({ rows }: { rows: readonly CashOperationReportRowDto[] }
   const { t, locale } = useI18n();
   if (rows.length === 0) return <p>{t('op.reports.shifts.noOperations')}</p>;
   return <ul>{rows.map((row) => {
+    const kind = cashKindLabel(row, t);
+    // Комментарий, повторяющий название операции («Оплата наличными»), второй раз не пишется.
     const note = cashReasonLabel(row.reason, t);
     return <li key={row.operationId}>
       <div>
-        <strong>{cashKindLabel(row, t)}</strong>
-        <span>{formatDateParts(row.createdAtUtc, locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · {operatorDisplayNameLabel(row.createdByDisplayName, t)}</span>
-        {note && <span>{note}</span>}
+        <strong>{kind}</strong>
+        <span>{[formatDateParts(row.createdAtUtc, locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), operatorDisplayNameLabel(row.createdByDisplayName, t), note === kind ? '' : note].filter(Boolean).join(' · ')}</span>
       </div>
       <strong className="reports-cash-amount">{row.cashImpact.minorUnits > 0 ? '+' : ''}<Money minorUnits={row.cashImpact.minorUnits} currencyCode={row.cashImpact.currencyCode} /></strong>
     </li>;
