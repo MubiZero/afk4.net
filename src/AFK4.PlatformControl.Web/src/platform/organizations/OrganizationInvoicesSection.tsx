@@ -1,4 +1,5 @@
 import { formatMinorUnits } from '@afk4/i18n';
+import { formatDateParts } from '@afk4/formatting';
 import { useState } from 'react';
 import { Card, CardContent, CardToolbar } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -34,7 +35,7 @@ export function OrganizationInvoicesSection({ client, organizationId, canManage 
   /// общему «управлению деньгами».
   canManageInvoices?: boolean;
 }) {
-  const { t, formatDate } = useI18n();
+  const { t, formatDate, locale } = useI18n();
   const toast = useToast();
   const state = useLoadable(() => client.listOrganizationInvoices(organizationId), [organizationId]);
   const [pending, setPending] = useState(false);
@@ -145,8 +146,9 @@ export function OrganizationInvoicesSection({ client, organizationId, canManage 
         title={t('platform.billing.generate.title')}
         description={preview === null ? undefined : t('platform.billing.generate.body', {
           amount: formatMinorUnits(preview.amountMinorUnits, preview.currencyCode),
-          from: formatDate(preview.periodStartUtc),
-          to: formatDate(preview.periodEndUtc)
+          // Период считается днями: минуты в нём читались бы как обещание точного времени.
+          from: formatDateParts(preview.periodStartUtc, locale, { dateStyle: 'medium' }),
+          to: formatDateParts(preview.periodEndUtc, locale, { dateStyle: 'medium' })
         })}
         confirmLabel={t('platform.billing.generate.confirm')}
         cancelLabel={t('common.cancel')}

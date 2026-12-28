@@ -166,6 +166,9 @@ it('does not claim the club has no debt when the staffer lacks billing.view (the
   expect(block.textContent).toContain('Неизвестно');
   expect(block.textContent).not.toContain('Долгов нет');
   expect(c.debt.listDebt).not.toHaveBeenCalled();
+  // Подписку сервер отдаёт по тому же праву: запрос без него ломал карточку роли «Поддержка».
+  expect(c.subscriptions.getSubscription).not.toHaveBeenCalled();
+  expect(screen.queryByText('Повторить')).toBeNull();
 });
 
 it('does not claim the club has no debt when the debt request fails over a flaky network', async () => {
