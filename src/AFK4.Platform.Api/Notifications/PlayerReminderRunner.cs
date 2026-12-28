@@ -99,7 +99,9 @@ public sealed class PlayerReminderRunner(
         var upcoming = await dbContext.Reservations
             .AsNoTracking()
             .Where(reservation =>
-                (reservation.State == ReservationStateNames.Confirmed || reservation.State == ReservationStateNames.Pending) &&
+                // Только подтверждённые: по заявке без ответа «ждём вас» было бы враньём. Подтвердят позже —
+                // напоминание уйдёт тогда, один раз (ключ по брони).
+                reservation.State == ReservationStateNames.Confirmed &&
                 reservation.PlayerAccountId != null &&
                 reservation.StartsAtUtc <= until &&
                 reservation.StartsAtUtc > now - Window)

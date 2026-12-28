@@ -183,6 +183,19 @@ public sealed class PlayerReminderRunnerTests
         Assert.Equal(sent.Requests[0].IdempotencyKey, sent.Requests[1].IdempotencyKey);
     }
 
+    /// Заявку, на которую клуб не ответил, «ждём вас» не обещают: место ещё не его.
+    [Fact]
+    public async Task Run_UnconfirmedReservation_StaysQuiet()
+    {
+        using var dbContext = NewContext();
+        AddReservation(dbContext, Now.AddMinutes(40), ReservationStateNames.Pending);
+        var (runner, sent) = Build(dbContext);
+
+        await runner.RunAsync(CancellationToken.None);
+
+        Assert.Empty(sent.Requests);
+    }
+
     /// Час до брони — это «пора выходить». Время показываем по часам клуба, а не по UTC.
     [Fact]
     public async Task Run_ReservationWithinAnHour_NotifiesInClubLocalTime()
