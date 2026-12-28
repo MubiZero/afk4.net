@@ -23,7 +23,13 @@ var assets embed.FS
 
 var langs = []string{"ru", "tg", "en"}
 
-var pages = []string{"index", "download", "code-signing", "privacy", "play", "clubs"}
+var pages = []string{"index", "download", "code-signing", "privacy", "play", "clubs", notFound}
+
+// notFound — 404.html в каталоге языка: Cloudflare Pages берёт ближайший, без него отдаёт главную с кодом 200.
+const notFound = "404"
+
+// siteURL — адрес сайта для canonical, hreflang и sitemap.
+const siteURL = "https://afk4.net"
 
 // Seat — одно место на карте зала (пример на выдуманном клубе).
 type Seat struct {
@@ -82,8 +88,9 @@ type Content struct {
 		More        string
 	}
 	// Club — страница клуба afk4.net/clubs/<адрес>: данные приходят из API в браузере, строки берёт club.js.
-	Club ClubText
-	Home Home
+	Club     ClubText
+	NotFound struct{ Title, Lead, Home string }
+	Home     Home
 }
 
 // ClubText — строки страницы клуба. Уходят в club.js одним JSON в data-атрибуте: {name}, {count} и
@@ -196,7 +203,7 @@ type Home struct {
 		Groups      []Group
 	}
 	UI struct {
-		PaletteOpen, PalettePlaceholder, PaletteHint, PaletteEmpty, Next, Language string
+		PaletteOpen, PalettePlaceholder, PaletteHint, PaletteEmpty, Next, Language, Menu string
 	}
 	How struct {
 		Title string
@@ -206,7 +213,7 @@ type Home struct {
 	Open    struct{ Title, Body, Link string }
 	Contact struct {
 		Title, Lead, Name, Phone, Send, Sending, Sent, Error, Cta, PopupTitle, PopupLead, Close string
-		Channels, Telegram, Call, Email, Wait                                                   string
+		Channels, Telegram, Call, Email, Wait, Limit, Invalid                                   string
 	}
 }
 
@@ -215,7 +222,11 @@ type Links struct {
 		Repo, Releases, Members, Owner, Demo, Signpath, SignpathFoundation, Email, Panel, App string
 	}
 	Contacts struct {
-		Telegram, TelegramHandle, Phone, PhoneShown string
+		Telegram, TelegramHandle string
+		// Phone — ссылка tel:. html/template считает эту схему опасной и подставляет #ZgotmplZ,
+		// поэтому тип явно говорит, что значение из нашего links.json можно класть в href.
+		Phone      template.URL
+		PhoneShown string
 	}
 	ContactEndpoint string
 	// PublicApi — откуда страница клуба читает каталог и отзывы (GET, CORS только для сайта);
@@ -414,6 +425,8 @@ func build(root, dist string) {
 				view.Title, view.Desc = c.Privacy.Title+" · AFK4.NET", c.Meta.Description
 			case "play":
 				view.Title, view.Desc = c.Play.Title, c.Play.Lead
+			case notFound:
+				view.Title, view.Desc = c.NotFound.Title+" · AFK4.NET", c.Meta.Description
 			case "clubs":
 				// Общие заголовок и описание: имя клуба подставляет club.js, когда клуб загрузится.
 				view.Title, view.Desc = c.Club.Title, c.Club.Description
@@ -423,7 +436,11 @@ func build(root, dist string) {
 			}
 			for _, other := range langs {
 				oc := contents[other]
-				link := LangLink{Code: other, HTMLLang: oc.HTMLLang, Name: oc.LangName, Href: href(other, page), Current: other == lang}
+				target := page
+				if page == notFound {
+					target = "index" // переключатель языка со страницы «не найдено» ведёт на главную
+				}
+				link := LangLink{Code: other, HTMLLang: oc.HTMLLang, Name: oc.LangName, Href: href(other, target), Current: other == lang}
 				view.Switcher = append(view.Switcher, link)
 			}
 			out := pageFile(dir, page)
@@ -436,6 +453,7 @@ func build(root, dist string) {
 	}
 
 	buildScan(dist, links, contents)
+	buildSearchFiles(dist, contents)
 
 	copyEmbedded("static", dist)
 	// Токены и логотип берём из канона продукта, а не копируем руками: сайт идёт за ними.
@@ -461,6 +479,29 @@ func build(root, dist string) {
 	}
 	must(os.WriteFile(filepath.Join(dist, "_redirects"), []byte(redirects), 0o644))
 	fmt.Printf("site built: %d languages × %d pages → %s\n", len(langs), len(pages), dist)
+}
+
+// buildSearchFiles пишет sitemap.xml и robots.txt. В карте только настоящие страницы: клубная одна на
+// все клубы, а 404 не адрес.
+func buildSearchFiles(dist string, contents map[string]*Content) {
+	var sitemap strings.Builder
+	sitemap.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" +
+		`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">` + "\n")
+	for _, page := range pages {
+		if page == "clubs" || page == notFound {
+			continue
+		}
+		for _, lang := range langs {
+			sitemap.WriteString("  <url>\n    <loc>" + siteURL + href(lang, page) + "</loc>\n")
+			for _, other := range langs {
+				sitemap.WriteString(`    <xhtml:link rel="alternate" hreflang="` + contents[other].HTMLLang + `" href="` + siteURL + href(other, page) + `"/>` + "\n")
+			}
+			sitemap.WriteString("  </url>\n")
+		}
+	}
+	sitemap.WriteString("</urlset>\n")
+	must(os.WriteFile(filepath.Join(dist, "sitemap.xml"), []byte(sitemap.String()), 0o644))
+	must(os.WriteFile(filepath.Join(dist, "robots.txt"), []byte("User-agent: *\nAllow: /\nSitemap: "+siteURL+"/sitemap.xml\n"), 0o644))
 }
 
 // groupIcons — значки групп возможностей в том же порядке, что группы в content/*.json: один штрих, 24 px.

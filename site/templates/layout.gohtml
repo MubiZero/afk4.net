@@ -7,11 +7,13 @@
   <meta name="description" content="{{.Desc}}">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#121212">
-  <meta property="og:title" content="{{.Title}}">
+  {{if eq .Page "404"}}<meta name="robots" content="noindex">
+  {{else if ne .Page "clubs"}}<link rel="canonical" href="https://afk4.net{{href .Lang .Page}}">
+  {{end}}<meta property="og:title" content="{{.Title}}">
   <meta property="og:description" content="{{.Desc}}">
   <meta property="og:image" content="https://afk4.net/img/panel.jpg">
-  {{range .Switcher}}<link rel="alternate" hreflang="{{.HTMLLang}}" href="https://afk4.net{{.Href}}">
-  {{end}}<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  {{if ne .Page "404"}}{{range .Switcher}}<link rel="alternate" hreflang="{{.HTMLLang}}" href="https://afk4.net{{.Href}}">
+  {{end}}{{end}}<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/tokens.css">
   <link rel="stylesheet" href="/styles.css">
   <script src="/lite.js"></script>
@@ -31,6 +33,7 @@
         <a href="{{.L.Links.Panel}}" class="nav-extra">{{.C.Nav.Panel}}</a>
         <a class="btn btn-lamp btn-small" href="{{anchor .Lang "contact"}}">{{.C.Home.Hero.Write}}</a>
       </nav>
+      <button class="menu-btn" type="button" data-menu aria-haspopup="dialog" aria-label="{{.C.Home.UI.Menu}}" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <nav class="langs" aria-label="Language">{{range .Switcher}}<a href="{{.Href}}" hreflang="{{.HTMLLang}}" lang="{{.HTMLLang}}"{{if .Current}} aria-current="true"{{end}}>{{.Name}}</a>{{end}}</nav>
     </div>
   </header>
@@ -79,7 +82,7 @@
     </div>
   </footer>
   {{if .L.ContactEndpoint}}<dialog class="ask" data-ask{{if eq .Page "index"}} data-ask-auto{{end}} aria-labelledby="ask-title">
-    <form class="ask-form" method="dialog" data-contact data-endpoint="{{.L.ContactEndpoint}}" data-sending="{{.C.Home.Contact.Sending}}" data-sent="{{.C.Home.Contact.Sent}}" data-error="{{.C.Home.Contact.Error}}">
+    <form class="ask-form" method="dialog" data-contact data-endpoint="{{.L.ContactEndpoint}}" data-sending="{{.C.Home.Contact.Sending}}" data-sent="{{.C.Home.Contact.Sent}}" data-error="{{.C.Home.Contact.Error}}" data-limit="{{.C.Home.Contact.Limit}}" data-invalid="{{.C.Home.Contact.Invalid}}">
       <button class="ask-close" type="button" data-ask-close aria-label="{{.C.Home.Contact.Close}}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h2 id="ask-title">{{.C.Home.Contact.PopupTitle}}</h2>
       <p class="ask-lead">{{.C.Home.Contact.PopupLead}}</p>
@@ -89,15 +92,19 @@
       <input type="hidden" name="lang" value="{{.Lang}}">
       <button class="btn btn-lamp" type="submit">{{.C.Home.Contact.Send}}</button>
       <p class="form-state" role="status" aria-live="polite" data-form-state></p>
+      <p class="form-alt" data-form-alt hidden><a class="btn btn-small" href="{{.L.Contacts.Telegram}}">Telegram {{.L.Contacts.TelegramHandle}}</a><a class="btn btn-small" href="{{.L.Contacts.Phone}}">{{.L.Contacts.PhoneShown}}</a></p>
     </form>
   </dialog>
   {{end}}
   <dialog class="palette" data-palette aria-label="{{.C.Home.UI.PaletteOpen}}">
+    <button class="palette-close" type="button" data-palette-close aria-label="{{.C.Home.Contact.Close}}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <input class="palette-input" type="text" placeholder="{{.C.Home.UI.PalettePlaceholder}}" aria-label="{{.C.Home.UI.PalettePlaceholder}}" autocomplete="off" data-palette-input>
     <ul class="palette-list" data-palette-list>
       <li><a href="{{anchor .Lang "inside"}}">{{.C.Nav.Features}}</a></li>
       <li><a href="{{href .Lang "download"}}">{{.C.Nav.Download}}</a></li>
       <li><a href="{{.L.Links.Demo}}">{{.C.Nav.Demo}}</a></li>
+      <li><a href="{{href .Lang "play"}}">{{.C.Nav.Play}}</a></li>
+      <li><a href="{{.L.Links.Panel}}">{{.C.Nav.Panel}}</a></li>
       <li><a href="{{anchor .Lang "contact"}}">{{.C.Home.Hero.Write}}</a></li>
       <li><a href="{{.L.Contacts.Telegram}}">Telegram {{.L.Contacts.TelegramHandle}}</a></li>
       <li><a href="{{.L.Contacts.Phone}}">{{.L.Contacts.PhoneShown}}</a></li>
