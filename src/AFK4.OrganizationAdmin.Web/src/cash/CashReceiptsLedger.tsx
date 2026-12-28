@@ -47,7 +47,8 @@ export function CashReceiptsLedger({
   branchId,
   currencyCode,
   session,
-  openReceipt
+  openReceipt,
+  onMoneyChanged
 }: {
   backend: OperatorBackendContext | null;
   branchId: string;
@@ -56,6 +57,7 @@ export function CashReceiptsLedger({
   // Чек, выбранный в командной палитре. Лента показывает последние 50 продаж смены, а с чеком
   // приходят и через неделю — такой чек открывается по идентификатору, мимо ленты.
   openReceipt?: { receiptId: string } | null;
+  onMoneyChanged?: () => void;
 }) {
   const { t } = useI18n();
   const clients = useMemo(
@@ -77,7 +79,13 @@ export function CashReceiptsLedger({
   const [nonce, setNonce] = useState(0);
 
   const loaded = useLoadable(
-    (signal) => createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).shifts.getSalesReport(branchId, { limit: 50 }),
+    async (signal) => {
+      const shifts = createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).shifts;
+      // Без отчётов клуба — чеки идущей смены: свой только что пробитый найти и отменить можно.
+      return hasPermission(session, permissionNames.viewReports)
+        ? await shifts.getSalesReport(branchId, { limit: 50 })
+        : await shifts.getCurrentShiftSales(branchId, 50);
+    },
     [clients, branchId],
     { quietDeps: [nonce], enabled: clients !== null, projectError: (error) => projectOperatorError(error, t).detail }
   );
@@ -222,6 +230,7 @@ export function CashReceiptsLedger({
       setFeedback({ label: t('op.pos.feedback.void'), state: 'confirmed' });
       setVoidReason('');
       setNonce((value) => value + 1);
+      onMoneyChanged?.();
       void loadSaleDetail(selectedId);
     } catch (error) {
       setFeedback({ label: t('op.pos.feedback.void'), state: 'failed', detail: projectOperatorError(error, t).detail });
@@ -247,6 +256,7 @@ export function CashReceiptsLedger({
       setSaleDetail(null);
       setDetailState({ status: 'idle', saleId: '', receiptId: '', error: null });
       setNonce((value) => value + 1);
+      onMoneyChanged?.();
     } catch (error) {
       setFeedback({ label: t('op.pos.feedback.refund'), state: 'failed', detail: projectOperatorError(error, t).detail });
     }

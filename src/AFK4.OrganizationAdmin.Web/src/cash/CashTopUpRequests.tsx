@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react';
 import { TopUpMethodNames } from '@afk4/contracts';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { useLoadable } from '@afk4/ui/react';
-import { createAuthenticatedOperatorClients, formatTime } from '../operatorHelpers';
+import { displayPhone } from '@afk4/formatting';
+import { createAuthenticatedOperatorClients, formatMinorUnits, formatTime } from '../operatorHelpers';
 import { projectOperatorError } from '../apiErrors';
-import { EmptyState, Money, PartialLoadFailure } from '../operatorPrimitives';
+import { CriticalActionConfirmation, EmptyState, Money, PartialLoadFailure } from '../operatorPrimitives';
 import type { Feedback, OperatorBackendContext } from '../operatorTypes';
 import type { OperatorTopUpIntentDto } from '../operatorApiClients';
 import { DeferredSkeleton, SkeletonControl, SkeletonLine } from '../LoadingSkeleton';
@@ -34,12 +35,14 @@ export function CashTopUpRequests({
   branchId,
   currencyCode,
   onFeedback,
+  onMoneyChanged,
   client: injectedClient
 }: {
   backend: OperatorBackendContext | null;
   branchId: string;
   currencyCode: string;
   onFeedback?: (feedback: Feedback) => void;
+  onMoneyChanged?: () => void;
   client?: TopUpQueueClient;
 }) {
   const { t } = useI18n();
@@ -50,6 +53,10 @@ export function CashTopUpRequests({
   );
 
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [asking, setAsking] = useState<OperatorTopUpIntentDto | null>(null);
+  const phoneOf = (intent: OperatorTopUpIntentDto) => intent.phoneNumber ? displayPhone(intent.phoneNumber) : null;
+  // У нового игрока имени может не быть: тогда его зовут по номеру.
+  const nameOf = (intent: OperatorTopUpIntentDto) => intent.displayName || phoneOf(intent) || '';
 
   const loaded = useLoadable(
     (signal) => (injectedClient ?? createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).dcTopUps).listPending(branchId),
@@ -62,13 +69,15 @@ export function CashTopUpRequests({
 
   const confirm = async (intent: OperatorTopUpIntentDto) => {
     if (client === null) return;
+    setAsking(null);
     setConfirmingId(intent.paymentIntentId);
     try {
       await client.confirm(intent.paymentIntentId);
+      onMoneyChanged?.();
       onFeedback?.({
         label: t('op.cash.topups.feedbackLabel'),
         state: 'confirmed',
-        detail: `${t('op.cash.topups.confirmed')} · ${intent.displayName}`
+        detail: `${t('op.cash.topups.confirmed')} · ${nameOf(intent)}`
       });
       loaded.retry();
     } catch (error) {
@@ -101,6 +110,19 @@ export function CashTopUpRequests({
 
   return (
     <section className="cash-topups" aria-label={t('op.cash.topups.listAria')}>
+      {/* Наличные и зачисление не откатить одним нажатием: сначала имя, номер и сумма. */}
+      {asking && (
+        <CriticalActionConfirmation
+          title={t('op.cash.topups.askTitle')}
+          detail={[asking.displayName, phoneOf(asking), formatMinorUnits(asking.amountMinorUnits, asking.currencyCode || currencyCode)].filter(Boolean).join(' · ')}
+          impact={t('op.cash.topups.askImpact')}
+          confirmLabel={t('op.cash.topups.askConfirm')}
+          tone="warning"
+          disabled={confirmingId !== null}
+          onConfirm={() => void confirm(asking)}
+          onCancel={() => setAsking(null)}
+        />
+      )}
       {requests.map((intent) => {
         const bankConfirmed = BANK_CONFIRMED_METHODS.has(intent.method);
         const methodKey = METHOD_LABELS[intent.method];
@@ -108,8 +130,9 @@ export function CashTopUpRequests({
           <article key={intent.paymentIntentId} className="ui-ledger-row cash-topup-row">
             <span className="ui-ledger-time">{formatTime(intent.createdAtUtc)}</span>
             <div className="ui-ledger-body">
-              <span className="ui-ledger-title">{intent.displayName}</span>
+              <span className="ui-ledger-title">{nameOf(intent)}</span>
               <span className="ui-ledger-detail">
+                {intent.displayName && phoneOf(intent) ? `${phoneOf(intent)} · ` : ''}
                 {intent.seatName ?? t('op.cash.topups.seatUnknown')}
                 {' · '}
                 {methodKey ? t(methodKey) : intent.method}
@@ -128,7 +151,7 @@ export function CashTopUpRequests({
                 size="sm"
                 className="cash-topup-confirm"
                 disabled={confirmingId !== null}
-                onClick={() => void confirm(intent)}
+                onClick={() => setAsking(intent)}
               >
                 {t('op.cash.topups.confirm')}
               </Button>

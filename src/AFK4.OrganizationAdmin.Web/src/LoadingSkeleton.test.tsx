@@ -217,7 +217,7 @@ describe('cash, news, events and client screens wait in the shape of their conte
     const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     globalThis.fetch = ((input: RequestInfo | URL) => {
       const url = input instanceof Request ? input.url : String(input);
-      if (url.includes('/reports/sales')) return ok(salesReport);
+      if (url.includes('/shifts/current/sales')) return ok(salesReport);
       if (url.includes('/shifts/current')) return ok(null);
       return new Promise<Response>(() => {});
     }) as typeof fetch;

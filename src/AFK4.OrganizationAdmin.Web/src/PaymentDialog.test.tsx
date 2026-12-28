@@ -36,3 +36,29 @@ describe('PaymentDialog split method choices', () => {
     expect(optionLabels(selects[0]!)).toEqual(['Наличные']);
   });
 });
+
+describe('PaymentDialog keyboard', () => {
+  it('focuses the tendered field and accepts the payment on Enter', () => {
+    const paid: unknown[] = [];
+    render(
+      <I18nProvider initialLocale="ru">
+        <PaymentDialog
+          lines={[{ label: 'Cola', amountMinorUnits: 600 }]}
+          dueLabel="Итого"
+          grandTotalMinorUnits={600}
+          currencyCode="TJS"
+          walletBalanceMinorUnits={null}
+          allowSplit
+          disabled={false}
+          onCancel={() => undefined}
+          onConfirm={(payments) => paid.push(payments)}
+        />
+      </I18nProvider>
+    );
+
+    const tendered = screen.getByRole('textbox', { name: 'Получено' });
+    expect(document.activeElement).toBe(tendered);
+    fireEvent.submit(tendered.closest('form')!);
+    expect(paid).toHaveLength(1);
+  });
+});

@@ -640,6 +640,7 @@ function AppInner() {
           {/* Касса без связи берёт режим отсюда же: провайдер только вокруг карты оставлял кассу онлайн-экраном. */}
           <OfflineDeskProvider value={offlineDesk}>
             <WorkspaceRouter
+              onShiftStateChanged={() => setShellReconcileSignal((signal) => signal + 1)}
               workspace={workspace}
               session={authSession}
               backend={backendContext}

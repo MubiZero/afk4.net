@@ -24,6 +24,10 @@
   box-shadow: var(--shadow-card);
 }
 
+.pos-orders-ticker[hidden] {
+  display: none;
+}
+
 .pos-orders-ticker-label {
   flex: none;
   text-transform: uppercase;
@@ -359,7 +363,7 @@
   display: grid;
   gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-4) var(--space-4) 0;
+  padding: var(--space-3) var(--space-4) 0;
 }
 
 .pos-panel-title span {
@@ -435,7 +439,7 @@
 /* ── Поиск каталога — чром взят из общего атома .ui-search-field (02-ui-kit.css),
    здесь только отступ размещения внутри панели каталога. ── */
 .pos-catalog-search {
-  margin: var(--space-3) var(--space-4) var(--space-2);
+  margin: var(--space-2) var(--space-4);
 }
 
 /* ── Категории-сегменты ── */
@@ -451,7 +455,7 @@
 /* ── Сетка товаров: всплывающие карточки, цена-герой моно ── */
 .pos-catalog-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   align-content: start;
   gap: var(--space-3);
   /* Верхний буфер = место для hover-подъёма плитки (-2px) и фокус-кольца,
@@ -508,7 +512,12 @@
   transform: translateY(0);
 }
 
-.pos-product-card > strong,
+.pos-product-card:disabled {
+  transform: none;
+  cursor: default;
+  opacity: 0.55;
+}
+
 .pos-product-card > span,
 .pos-product-card > b,
 .pos-product-card > em {
@@ -517,9 +526,15 @@
   white-space: nowrap;
 }
 
+/* Название переносится: «Чипсы L…» дважды подряд продают не тот товар. */
 .pos-product-card > strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
   color: var(--text-primary);
-  font-size: var(--text-lg);
+  font-size: var(--text-sm);
   font-weight: 700;
   line-height: 1.15;
 }

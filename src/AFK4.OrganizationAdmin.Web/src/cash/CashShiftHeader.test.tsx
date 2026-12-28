@@ -20,7 +20,7 @@ function openShift(): ShiftRevenueDto {
     openedByStaffUserId: 'u1', closedByStaffUserId: null, state: 'open',
     earned: { time: m(1000), goods: m(500), noShow: m(0), tournaments: m(0), total: m(1500) },
     inflow: { cash: m(0), nonCash: m(0), walletTopUps: m(0), directTotal: m(0) },
-    cash: { starting: m(10000), expected: m(11500), counted: null, difference: null },
+    cash: { starting: m(10000), expected: m(11500), counted: null, difference: null, cashSales: m(0), topUps: m(0), debtPayments: m(0), cashIn: m(0), cashOut: m(0) },
     openedAtUtc: '2026-06-24T08:00:00Z', closedAtUtc: null
   };
 }

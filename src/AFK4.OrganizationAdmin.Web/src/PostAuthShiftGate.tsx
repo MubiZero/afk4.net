@@ -4,14 +4,14 @@ import { Button, Spinner, Alert, Field } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import { AuthFrame } from './AuthFrame';
 import { parseMoneyInput } from '@afk4/money';
-import { usePrefillStartingCash, type ClosedShiftHistoryReader } from './cash/useLastClosingCash';
+import { usePrefillStartingCash, type LastClosedShiftReader } from './cash/useLastClosingCash';
 import type { OperatorBackendContext } from './operatorTypes';
 import type { PostAuthShiftGateController } from './usePostAuthShiftGate';
 
 export function PostAuthShiftGate({
   controller,
   backend = null,
-  shiftHistory,
+  lastClosedShift,
   organizationId,
   currencyCode,
   onSignOut
@@ -19,7 +19,7 @@ export function PostAuthShiftGate({
   controller: PostAuthShiftGateController;
   /** Откуда взять остаток прошлой смены для «Старта наличных»; нет — поле начинается с нуля. */
   backend?: OperatorBackendContext | null;
-  shiftHistory?: ClosedShiftHistoryReader;
+  lastClosedShift?: LastClosedShiftReader;
   organizationId: string;
   currencyCode: string;
   onSignOut: () => void;
@@ -36,7 +36,7 @@ export function PostAuthShiftGate({
     || opening
     || (controller.status === 'failed' && controller.failureKind === 'open');
 
-  usePrefillStartingCash(backend, showForm, setStartingCash, shiftHistory);
+  usePrefillStartingCash(backend, showForm, setStartingCash, lastClosedShift);
 
   const submit = () => {
     if (opening) return;

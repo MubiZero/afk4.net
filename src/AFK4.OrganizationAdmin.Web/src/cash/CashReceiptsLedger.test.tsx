@@ -38,10 +38,11 @@ const getSale = mock(async () => ({
 }));
 const getReceipt = mock(async () => ({ receiptId: 'r1', receiptNumber: '1048', receiptType: 'sale', total: m(1200) }));
 
+const getCurrentShiftSales = mock(async () => getSalesReport());
 const actualHelpers = await import('../operatorHelpers');
 mock.module('../operatorHelpers', () => ({
   ...actualHelpers,
-  createAuthenticatedOperatorClients: () => ({ shifts: { getSalesReport, getCurrentShift }, pos: { getSale, getReceipt, refundSale, voidSale } })
+  createAuthenticatedOperatorClients: () => ({ shifts: { getSalesReport, getCurrentShift, getCurrentShiftSales }, pos: { getSale, getReceipt, refundSale, voidSale } })
 }));
 
 const { CashReceiptsLedger } = await import('./CashReceiptsLedger');
@@ -54,7 +55,7 @@ afterAll(() => {
 
 const session = {
   staffUserId: 'cashier-1',
-  permissions: ['organization.receipts.view', 'organization.pos.sales.refund'],
+  permissions: ['organization.receipts.view', 'organization.pos.sales.refund', 'organization.reports.view'],
   organizationId: 'o'
 };
 const backend = { config: { platformBaseUrl: 'http://test' }, session: { accessToken: 't', ...session }, branchId: 'b1' };
@@ -78,6 +79,11 @@ function renderReceipts(overrides: Partial<typeof session> = {}, openReceipt: { 
 }
 
 describe('CashReceiptsLedger', () => {
+  it('без права на отчёты берёт чеки идущей смены', async () => {
+    renderReceipts({ permissions: ['organization.receipts.view'] });
+    await waitFor(() => expect(getCurrentShiftSales).toHaveBeenCalledWith('b1', 50));
+  });
+
   afterEach(() => {
     cleanup();
     getSalesReport.mockClear();
@@ -86,6 +92,7 @@ describe('CashReceiptsLedger', () => {
     refundSale.mockClear();
     voidSale.mockClear();
     getCurrentShift.mockClear();
+    getCurrentShiftSales.mockClear();
     serverSaleState = PosSaleStateNames.Paid;
     mock.restore();
   });

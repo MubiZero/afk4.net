@@ -469,3 +469,6 @@
   gap: var(--space-2);
   align-items: center;
 }
+
+/* Окно оплаты — форма ради Enter; раскладку окна она не меняет. */
+.checkout-form { display: contents; }

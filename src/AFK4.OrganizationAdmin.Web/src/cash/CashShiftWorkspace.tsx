@@ -79,6 +79,12 @@ export function CashShiftWorkspace({
     [backend?.config, backend?.session, built]
   );
 
+  // Прошлые смены и выгрузки — отчёты клуба; без права на них смена остаётся рабочей без этой половины.
+  const canReports = hasPermission(session, permissionNames.viewReports);
+  const readHistory = () => canReports
+    ? revenueClient!.history(branchId, 20)
+    : Promise.resolve({ shifts: NO_SHIFTS, limit: 0 });
+
   const [exportError, setExportError] = useState<string | null>(null);
   const [selectedShiftId, setSelectedShiftId] = useState('');
 
@@ -90,11 +96,11 @@ export function CashShiftWorkspace({
     async () => {
       const [current, history] = await Promise.all([
         revenueClient!.current(branchId),
-        side(revenueClient!.history(branchId, 20))
+        side(readHistory())
       ]);
       return { current, history };
     },
-    [revenueClient, branchId],
+    [revenueClient, branchId, canReports],
     { enabled: revenueClient !== null, quietDeps: [shiftNonce], projectError: (reason) => projectOperatorError(reason, t).detail }
   );
   const loading = loaded.status === 'loading';
@@ -106,7 +112,7 @@ export function CashShiftWorkspace({
 
   const retryHistory = async () => {
     if (loaded.status !== 'ready' || revenueClient === null) return;
-    loaded.apply({ current: loaded.data.current, history: await side(revenueClient.history(branchId, 20)) });
+    loaded.apply({ current: loaded.data.current, history: await side(readHistory()) });
   };
 
   const exportCsv = async (kind: 'shifts' | 'cash' | 'sales') => {
@@ -136,7 +142,7 @@ export function CashShiftWorkspace({
   const earnedTotal = current?.earned.total.minorUnits ?? 0;
   const percent = (value: number) => earnedTotal > 0 ? Math.round(value / earnedTotal * 100) : 0;
 
-  const exportMenu = (
+  const exportMenu = canReports && (
     <details className="cash-shift-export-menu">
       <summary aria-label={t('op.cash.shift.exportTitle')}><MoreHorizontal size={18} aria-hidden="true" /><span>{t('op.cash.shift.exportTitle')}</span></summary>
       <div className="cash-shift-export-popover">
@@ -164,7 +170,7 @@ export function CashShiftWorkspace({
             {/* Команды смены — в шапке раздела: она не пропадает на этой вкладке, и второй ряд тех
                 же кнопок здесь был бы повтором. Сверка ящика — в окне закрытия смены: до пересчёта
                 «Фактически» и «Расхождение» всегда пусты, а «Ожидается» уже стоит в шапке. */}
-            <div className="cash-shift-status-actions">{exportMenu}</div>
+            {canReports && <div className="cash-shift-status-actions">{exportMenu}</div>}
           </section>
 
           <div className="cash-shift-main-grid">
@@ -194,7 +200,7 @@ export function CashShiftWorkspace({
               <OwedTipsSection client={tipsClient} session={session} branchId={branchId} currencyCode={currencyCode} shiftNonce={shiftNonce} onShiftChanged={onShiftChanged} />
             </div>
 
-            <section className="cash-shift-history-panel">
+            {canReports && <section className="cash-shift-history-panel">
               <header><h2>{t('op.cash.shift.pastShifts')}</h2>{historyError === null && <span>{history.length}</span>}</header>
               {historyError !== null ? <PartialLoadFailure text={t('op.cash.shift.historyFailed', { reason: historyError.detail })} failure={historyError} onRetry={retryHistory} /> : history.length === 0 ? <EmptyState inline className="cash-shift-empty-note" title={t('op.cash.shift.historyEmpty')} next={{ kind: 'calm', hint: t('op.cash.shift.historyEmptyHint') }} /> : <CashRegisterRows rows={history.slice(0, 8)} selectedId={selectedShift?.shiftId ?? ''} getId={(shift) => shift.shiftId} onSelect={setSelectedShiftId} ariaLabel={t('op.cash.shift.pastShifts')} renderRow={(shift) => <div className="cash-shift-history-row">
                 <span>{formatShortDate(shift.openedAtUtc)}</span>
@@ -211,7 +217,7 @@ export function CashShiftWorkspace({
                   <div><dt>{t('common.difference')}</dt><dd>{selectedShift.cash.difference ? <Money minorUnits={selectedShift.cash.difference.minorUnits} currencyCode={currencyCode} /> : '—'}</dd></div>
                 </dl>
               </div> : null}
-            </section>
+            </section>}
           </div>
         </>
       ) : (
@@ -222,10 +228,10 @@ export function CashShiftWorkspace({
           <span>{t('op.cash.shift.empty')}</span><h2>{t('op.cash.shift.noOpenNow')}</h2><p>{
             !hasPermission(session, permissionNames.openShift)
               ? t('op.cash.shift.noOpenAskManager')
-              : history.length || historyError !== null ? t('op.cash.shift.noOpenHint') : t('op.cash.shift.historyEmpty')
+              : !canReports || history.length || historyError !== null ? t('op.cash.shift.noOpenHint') : t('op.cash.shift.historyEmpty')
           }</p>
           {historyError !== null && <PartialLoadFailure text={t('op.cash.shift.historyFailed', { reason: historyError.detail })} failure={historyError} onRetry={retryHistory} />}
-          <div className="cash-shift-no-open-actions">{exportMenu}</div>
+          {canReports && <div className="cash-shift-no-open-actions">{exportMenu}</div>}
           {selectedShift ? <div className="cash-shift-last-closed"><span>{t('op.cash.shift.lastClosed')}</span><strong>{formatShortDate(selectedShift.openedAtUtc)}</strong><b><Money minorUnits={selectedShift.earned.total.minorUnits} currencyCode={currencyCode} /></b></div> : null}
         </section>
       )}

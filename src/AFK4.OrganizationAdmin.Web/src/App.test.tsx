@@ -1137,7 +1137,7 @@ describe('App', () => {
 
     gotoWorkspace('Продажи');
     // Вкладка «Продажи»: POS встроен (section.pos-embed, без собственной screen-head) + лента
-    // входящих заказов сверху (section.pos-orders-ticker). Сегментов-переключателей больше нет.
+    // входящих заказов (section.pos-orders-ticker), скрытая, пока заказов нет. Сегментов-переключателей больше нет.
     expect(await screen.findByText('Каталог')).toBeInTheDocument();
     expect(document.querySelector('section.pos-orders-ticker')).not.toBeNull();
     expect(screen.queryByRole('tab', { name: 'Заказы' })).toBeNull();
@@ -2327,6 +2327,18 @@ async function mockPlatformFetch(input: RequestInfo | URL, init?: RequestInit): 
     return jsonResponse(createCurrentShiftRevenue());
   }
 
+  if (/\/shifts\/[^/]+\/revenue$/.test(pathname)) {
+    return jsonResponse(createCurrentShiftRevenue());
+  }
+
+  if (pathname.endsWith('/close-context')) {
+    return jsonResponse({ toleranceMinorUnits: 1000, signers: [] });
+  }
+
+  if (pathname.endsWith('/shifts/current/sales')) {
+    return jsonResponse(createSalesReport());
+  }
+
   if (pathname.endsWith('/shifts/revenue')) {
     return jsonResponse({ shifts: [], limit: 20 });
   }
@@ -3201,7 +3213,7 @@ function createCurrentShiftRevenue() {
       starting: { currencyCode: 'TJS', minorUnits: 100000 },
       expected: { currencyCode: 'TJS', minorUnits: 190000 },
       counted: null,
-      difference: null
+      difference: null, cashSales: { currencyCode: 'TJS', minorUnits: 0 }, topUps: { currencyCode: 'TJS', minorUnits: 0 }, debtPayments: { currencyCode: 'TJS', minorUnits: 0 }, cashIn: { currencyCode: 'TJS', minorUnits: 0 }, cashOut: { currencyCode: 'TJS', minorUnits: 0 }
     },
     openedAtUtc: '2026-05-21T08:00:00Z',
     closedAtUtc: null
