@@ -416,6 +416,54 @@ public sealed class OrganizationSuspensionEnforcementTests
         Assert.Equal("Unpaid invoice", status.Reason);
     }
 
+    // Смену сдали, а гости ещё сидят: без новой смены наличные за них принять некуда.
+    [Fact]
+    public async Task OpenShift_OnSuspendedOrganization_OnlyToSettleRunningSessions()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.OrganizationOwner);
+        await SetOrganizationStatusAsync(factory, OrganizationStatusNames.Suspended, "Unpaid invoice");
+        var path = $"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId:D}/shifts/open";
+        var request = new OpenShiftRequest(TestIds.OrganizationId, new MoneyDto("TJS", 0), "open", "susp-reopen");
+
+        await AssertOrganizationSuspendedAsync(
+            await client.PostAsJsonAsync(path, request), OrganizationStatusNames.Suspended, "Unpaid invoice");
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            db.Sessions.Add(new SessionEntity
+            {
+                SessionId = Guid.NewGuid(), OrganizationId = TestIds.OrganizationId, BranchId = TestIds.BranchId,
+                SeatId = Guid.NewGuid(), DeviceId = Guid.NewGuid(), State = SessionStateNames.Active,
+                RequestedAtUtc = DateTimeOffset.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(path, request)).StatusCode);
+    }
+
+    // Уже случившееся и уже оплаченное доводят: журнал кассы без связи и заказы из бара.
+    [Fact]
+    public async Task OfflineJournalAndPaidShopOrders_OnSuspendedOrganization_AreNotRefusedForSuspension()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.OrganizationOwner);
+        await SetOrganizationStatusAsync(factory, OrganizationStatusNames.Suspended, "Unpaid invoice");
+        var branch = $"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId:D}";
+
+        var journal = await client.PostAsJsonAsync($"{branch}/offline-journal", new OfflineJournalUploadRequest([]));
+        Assert.Equal(HttpStatusCode.BadRequest, journal.StatusCode);
+        foreach (var verb in new[] { "accept", "deliver", "cancel" })
+        {
+            var order = await client.PostAsJsonAsync($"{branch}/shop/orders/{Guid.NewGuid():D}/{verb}", new { expectedVersion = 1 });
+            Assert.Equal(HttpStatusCode.NotFound, order.StatusCode);
+        }
+    }
+
     // Игрок приостановленного клуба читает и отменяет, но не бронирует и не пополняет.
     [Fact]
     public async Task Player_OfSuspendedOrganization_CannotBookOrTopUpButCanCancel()

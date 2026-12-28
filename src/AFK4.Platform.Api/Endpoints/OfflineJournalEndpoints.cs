@@ -35,6 +35,7 @@ internal static class OfflineJournalEndpoints
 
             var staff = authorization.StaffContext!;
             return Results.Ok(await ingest.IngestAsync(staff.OrganizationId, branchId, staff.StaffUserId, request.Records, granted, ct));
-        });
+        // Журнал пишет уже случившееся за наличные: отказ приостановленному клубу только потерял бы деньги из учёта.
+        }).WorksWhenClubSuspended();
     }
 }

@@ -1,10 +1,13 @@
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
+using AFK4.Platform.Api.Platform.Tenancy;
 using AFK4.Platform.Api.Reports;
 using AFK4.Platform.Api.Shifts;
 using AFK4.Shared.Contracts.Identity;
+using AFK4.Shared.Contracts.Sessions;
 using AFK4.Shared.Contracts.Shifts;
+using Microsoft.EntityFrameworkCore;
 using static AFK4.Platform.Api.Endpoints.EndpointHelpers;
 
 namespace AFK4.Platform.Api.Endpoints;
@@ -19,6 +22,8 @@ internal static class ShiftEndpoints
             StaffAuthorizationService authorizationService,
             IAuditRecordWriter auditRecordWriter,
             EfShiftService shiftService,
+            PlatformDbContext dbContext,
+            EfOrganizationStatusGuard organizationStatusGuard,
             CancellationToken cancellationToken) =>
         {
             var authorization = await authorizationService.RequireBranchPermissionAsync(
@@ -51,6 +56,19 @@ internal static class ShiftEndpoints
                 return rejection;
             }
 
+            // Приостановленному клубу смена нужна только затем, чтобы принять деньги за уже идущие сеансы:
+            // сдали кассу раньше, чем гости встали, и расчёт без смены не пройдёт.
+            var organizationId = authorization.StaffContext.OrganizationId;
+            if (!await dbContext.Sessions.AnyAsync(
+                    session => session.OrganizationId == organizationId
+                        && session.BranchId == branchId
+                        && SessionStateNames.Live.Contains(session.State),
+                    cancellationToken)
+                && await organizationStatusGuard.RequireActiveAsync(organizationId, cancellationToken) is { } suspended)
+            {
+                return suspended;
+            }
+
             var result = await shiftService.OpenShiftAsync(
                 branchId,
                 authorization.StaffContext.StaffUserId,
@@ -75,7 +93,7 @@ internal static class ShiftEndpoints
                 cancellationToken);
 
             return Results.Ok(result.Response);
-        });
+        }).WorksWhenClubSuspended();
 
         app.MapGet("branches/{branchId:guid}/shifts/current", async (
             Guid branchId,
