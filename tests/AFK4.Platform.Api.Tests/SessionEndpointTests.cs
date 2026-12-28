@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
+using AFK4.Platform.Api.Reports;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Sessions;
 using AFK4.Shared.Contracts.Shifts;
@@ -241,6 +242,51 @@ public sealed class SessionEndpointTests
 
         Assert.Equal(HttpStatusCode.OK, quote.StatusCode);
         Assert.Equal(750, quoted!.Charge.MinorUnits);
+    }
+
+    // «Завершить без оплаты» отпускало гостя одним нажатием: ни причины, ни суммы.
+    [Fact]
+    public async Task EndSession_WithAnUnpaidOpenTab_NeedsAReasonAndWritesTheAmountToAuditAndShiftReport()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.BranchManager);
+        await SeedLayoutAsync(factory, includeTargetSeat: false);
+        var tariffVersion = await SeedBillingAsync(factory, Guid.Parse("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"));
+        await SeedOpenShiftAsync(factory);
+        var sessionId = await SeedActiveSessionAsync(factory);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var dbContext = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var session = await dbContext.Sessions.SingleAsync();
+            session.TariffRuleVersionId = tariffVersion.TariffVersionId.ToString("D");
+            session.StartedAtUtc = DateTimeOffset.UtcNow.AddMinutes(-60);
+            session.EndsAtUtc = null;
+            await dbContext.SaveChangesAsync();
+        }
+
+        var url = $"/api/organizations/{TestIds.OrganizationId:D}/sessions/{sessionId:D}/end";
+        var refused = await client.PostAsJsonAsync(url, new EndSessionRequest("operator", "end-unpaid-1"));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("\"code\":\"unpaid_reason_required\"", await refused.Content.ReadAsStringAsync());
+
+        var ended = await client.PostAsJsonAsync(url, new EndSessionRequest("operator", "end-unpaid-2", UnpaidReason: "гость ушёл"));
+        Assert.Equal(HttpStatusCode.OK, ended.StatusCode);
+        // Повтор после обрыва не списывает долг в журнал второй раз.
+        await client.PostAsJsonAsync(url, new EndSessionRequest("operator", "end-unpaid-2", UnpaidReason: "гость ушёл"));
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var dbContext = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var audits = await dbContext.AuditRecords.Where(record => record.Action == AuditActionNames.EndSession && record.AmountMinorUnits != null).ToListAsync();
+            var audit = Assert.Single(audits);
+            Assert.True(audit.AmountMinorUnits >= 3000);
+            Assert.Contains("UnpaidReason", audit.DetailsJson);
+            var shift = await dbContext.Shifts.SingleAsync();
+            var reports = scope.ServiceProvider.GetRequiredService<IReportService>();
+            var revenue = await reports.GetShiftRevenueAsync(TestIds.OrganizationId, TestIds.BranchId, shift.ShiftId, CancellationToken.None);
+            Assert.Equal(audit.AmountMinorUnits, revenue!.Unpaid!.MinorUnits);
+        }
     }
 
     [Fact]

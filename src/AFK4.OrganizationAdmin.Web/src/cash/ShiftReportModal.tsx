@@ -46,6 +46,9 @@ export function ShiftReportModal({
           <div className="cash-shift-row"><span>{t('op.shifts.cash')}</span><strong>{money(data.inflow.cash)}</strong></div>
           <div className="cash-shift-row"><span>{t('op.shifts.nonCash')}</span><strong>{money(data.inflow.nonCash)}</strong></div>
           <div className="cash-shift-row"><span>{t('op.shifts.walletTopUps')}</span><strong>{money(data.inflow.walletTopUps)}</strong></div>
+          {data.unpaid && data.unpaid.minorUnits > 0 && (
+            <div className="cash-shift-row attention"><span>{t('op.cash.report.unpaid')}</span><strong>{money(data.unpaid)}</strong></div>
+          )}
         </section>
 
         <section className="cash-report-section">

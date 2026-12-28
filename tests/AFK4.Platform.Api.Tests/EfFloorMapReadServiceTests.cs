@@ -782,6 +782,42 @@ public sealed class EfFloorMapReadServiceTests
         Assert.Null(seats[quietSeat].LastFailedCommandType);
     }
 
+    // ПК на связи, а на разблокировку не отвечает: место выглядело играющим без единого признака.
+    [Fact]
+    public async Task GetFloorMapAsync_NamesAnUnlockThatThePcNeverAnswered()
+    {
+        var options = new DbContextOptionsBuilder<PlatformDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+            .Options;
+        var zoneId = Guid.NewGuid();
+        var now = DateTimeOffset.Parse("2026-09-29T10:00:00Z");
+        var deafSeat = Guid.NewGuid();
+        var freshSeat = Guid.NewGuid();
+
+        await using (var db = new PlatformDbContext(options))
+        {
+            db.Branches.Add(new BranchEntity { BranchId = TestIds.BranchId, OrganizationId = TestIds.OrganizationId, Name = "Branch", CreatedAtUtc = now });
+            db.Zones.Add(new ZoneEntity { ZoneId = zoneId, OrganizationId = TestIds.OrganizationId, BranchId = TestIds.BranchId, Name = "Hall", CreatedAtUtc = now });
+            foreach (var (seatId, seconds, sort) in new[] { (deafSeat, 90, 10), (freshSeat, 10, 20) })
+            {
+                var deviceId = Guid.NewGuid();
+                db.Seats.Add(new SeatEntity { SeatId = seatId, OrganizationId = TestIds.OrganizationId, BranchId = TestIds.BranchId, ZoneId = zoneId, Name = $"PC-{sort}", SortOrder = sort, CreatedAtUtc = now });
+                db.Devices.Add(new DeviceEntity { DeviceId = deviceId, OrganizationId = TestIds.OrganizationId, BranchId = TestIds.BranchId, MachineName = $"PC-{sort}", EnrolledAtUtc = now, LastHeartbeatAtUtc = now, IsOnline = true, IsLocked = true });
+                db.DeviceSeatAssignments.Add(new DeviceSeatAssignmentEntity { DeviceSeatAssignmentId = Guid.NewGuid(), OrganizationId = TestIds.OrganizationId, BranchId = TestIds.BranchId, SeatId = seatId, DeviceId = deviceId, AttachedAtUtc = now });
+                db.DeviceCommands.Add(new DeviceCommandEntity { CommandId = Guid.NewGuid(), DeviceId = deviceId, Type = DeviceCommandTypeNames.Unlock, Status = DeviceCommandStatusNames.Pending, CreatedAtUtc = now.AddSeconds(-seconds), UpdatedAtUtc = now.AddSeconds(-seconds) });
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        await using var readDb = new PlatformDbContext(options);
+        var result = await new EfFloorMapReadService(readDb, new FixedTimeProvider(now)).GetFloorMapAsync(TestIds.BranchId, CancellationToken.None);
+
+        var seats = result!.FloorMap.Seats.ToDictionary(seat => seat.SeatId);
+        Assert.Equal(DeviceCommandTypeNames.Unlock, seats[deafSeat].LastFailedCommandType);
+        Assert.Null(seats[freshSeat].LastFailedCommandType);
+    }
+
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow()

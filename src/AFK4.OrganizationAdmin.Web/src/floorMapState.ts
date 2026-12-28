@@ -178,6 +178,11 @@ export function isPendingSeatCommand(seat: SeatSummary): boolean {
   return seat.tone === 'pending' || seat.command.toLowerCase().includes('pending');
 }
 
+/** Сессию уже завершают, ПК ещё не подтвердил блокировку. */
+export function isEndingSeat(seat: Pick<SeatSummary, 'sessionState'>): boolean {
+  return seat.sessionState === 'Ending';
+}
+
 function mapFloorMapSeat(dto: SeatStatusDto, t: TFn, loadedAtMs: number): SeatSummary {
   const normalizedState = normalizeState(dto.state);
   const hasActiveSession = dto.activeSessionId !== null && dto.activeSessionId !== undefined;

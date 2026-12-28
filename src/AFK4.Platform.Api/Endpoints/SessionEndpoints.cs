@@ -206,15 +206,18 @@ internal static class SessionEndpoints
 
         MapSessionAction<EndSessionRequest>(
             app, "end", OrganizationPermissionNames.EndSession, AuditActionNames.EndSession,
-            (service, sessionId, staffUserId, request, ct) => service.EndSessionAsync(sessionId, staffUserId, request, ct),
+            (service, sessionId, staffUserId, request, ct) => service.EndSessionAsync(sessionId, staffUserId, request, ct, requireUnpaidReason: true),
             (request, denialReason) => new { request.Reason, DenialReason = denialReason },
             (request, result) => new
             {
                 request.Reason,
+                UnpaidReason = result.UnpaidMinorUnits is null ? null : request.UnpaidReason!.Trim(),
+                result.UnpaidMinorUnits,
                 // Ранний выход у стойки возвращает игроку неиграное — в журнале видно, сколько.
                 RefundedMinorUnits = result.EarlyEnd?.Money.RefundMinorUnits,
                 PackageMinutesReturned = result.EarlyEnd?.PackageSecondsReturned / 60
-            });
+            },
+            succeededAmount: result => result.UnpaidMinorUnits);
 
         app.MapPost("sessions/{sessionId:guid}/checkout", async (
             Guid sessionId,
@@ -409,7 +412,8 @@ internal static class SessionEndpoints
         string auditAction,
         Func<ISessionCommandService, Guid, Guid, TRequest, CancellationToken, Task<SessionCommandServiceResult>> action,
         Func<TRequest, string?, object> deniedDetails,
-        Func<TRequest, SessionCommandServiceResult, object> succeededDetails)
+        Func<TRequest, SessionCommandServiceResult, object> succeededDetails,
+        Func<SessionCommandServiceResult, long?>? succeededAmount = null)
     {
         app.MapPost($"sessions/{{sessionId:guid}}/{verb}", async (
             Guid sessionId,
@@ -473,7 +477,8 @@ internal static class SessionEndpoints
                 sessionId,
                 AuditOutcome.Succeeded,
                 succeededDetails(request, result),
-                cancellationToken);
+                cancellationToken,
+                succeededAmount?.Invoke(result));
 
             return Results.Ok(result.Response);
         });
@@ -502,7 +507,8 @@ internal static class SessionEndpoints
         Guid sessionId,
         string outcome,
         object details,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken,
+        long? amountMinorUnits = null) =>
         auditRecordWriter.WriteAsync(new AuditRecordWriteRequest(
             authorization.StaffContext!.OrganizationId,
             branchId,
@@ -512,6 +518,9 @@ internal static class SessionEndpoints
             sessionId.ToString("D"),
             outcome,
             "PlatformApi",
-            JsonSerializer.Serialize(details)),
+            JsonSerializer.Serialize(details))
+        {
+            AmountMinorUnits = amountMinorUnits
+        },
             cancellationToken);
 }

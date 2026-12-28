@@ -36,7 +36,8 @@ export type SeatActionRequest =
   | { type: 'transfer'; seat: SeatSummary; targetSeatId: string }
   | { type: 'pause'; seat: SeatSummary }
   | { type: 'resume'; seat: SeatSummary }
-  | { type: 'end'; seat: SeatSummary }
+  // unpaidReason — только когда гостя отпускают с долгом.
+  | { type: 'end'; seat: SeatSummary; unpaidReason?: string }
   | { type: 'checkout'; seat: SeatSummary; payments: PaymentPartDto[] };
 export type PcControlActionId =
   | 'status'

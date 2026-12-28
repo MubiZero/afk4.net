@@ -22,6 +22,9 @@ public static class SessionErrorCodeNames
     /// <summary>Закончить можно только идущую или на паузе сессию.</summary>
     public const string NotEndable = "session_not_endable";
 
+    /// <summary>Завершить без оплаты сессию с долгом можно только с причиной.</summary>
+    public const string UnpaidReasonRequired = "unpaid_reason_required";
+
     /// <summary>Рассчитать и закрыть счёт можно только по идущей сессии — эту уже закрыли.</summary>
     public const string NotCheckoutable = "session_not_checkoutable";
 

@@ -174,7 +174,7 @@ public sealed class EfAutoProtectionRunnerTests
         public Task<PowerRestore?> RestoreAfterPowerLossAsync(Guid deviceId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<SessionCommandServiceResult> EndSessionAsync(Guid sessionId, Guid actorStaffUserId, EndSessionRequest request, CancellationToken cancellationToken)
+        public Task<SessionCommandServiceResult> EndSessionAsync(Guid sessionId, Guid actorStaffUserId, EndSessionRequest request, CancellationToken cancellationToken, bool requireUnpaidReason = false)
         {
             Ended.Add((sessionId, actorStaffUserId, request.Reason));
             return Task.FromResult(SessionCommandServiceResult.Ok(null!));
@@ -281,6 +281,26 @@ public sealed class EfAutoProtectionRunnerTests
         await CreateRunner(db, new RecordingDispatch(), commands).RunOnceAsync(CancellationToken.None);
 
         Assert.Single(commands.Ended);
+    }
+
+    // ПК обесточен или не отвечает: подтверждения блокировки не будет, а место держать нельзя.
+    [Theory]
+    [InlineData(31, SessionStateNames.Ended)]
+    [InlineData(5, SessionStateNames.Ending)]
+    public async Task RunOnceAsync_EndingWithoutAnAnswerFromThePc_FreesTheSeatAfterTheTimeout(int secondsAgo, string expected)
+    {
+        await using var db = CreateDbContext();
+        await SeedCoreAsync(db);
+        await SeedSessionAsync(db, endsAtUtc: Now.AddHours(1), startedAtUtc: Now.AddHours(-1));
+        var session = await db.Sessions.SingleAsync();
+        session.State = SessionStateNames.Ending;
+        session.UpdatedAtUtc = Now.AddSeconds(-secondsAgo);
+        await db.SaveChangesAsync();
+
+        await CreateRunner(db, new RecordingDispatch()).RunOnceAsync(CancellationToken.None);
+
+        Assert.Equal(expected, (await db.Sessions.SingleAsync()).State);
+        Assert.Equal(expected == SessionStateNames.Ended ? 1 : 0, await db.SessionEvents.CountAsync(item => item.EventType == "session-ended"));
     }
 
     private static async Task SeedPausedSessionAsync(PlatformDbContext db, DateTimeOffset pausedAtUtc)
