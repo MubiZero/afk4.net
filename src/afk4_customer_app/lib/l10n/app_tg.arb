@@ -947,7 +947,7 @@
     }
   },
   "customerReservationsHoldNote": "Маблағи брон дар тавозун нигоҳ дошта мешавад ва ҳангоми бекоркунӣ бармегардад",
-  "customerReservationsLoadError": "Брониҳоро бор кардан нашуд.",
+  "customerReservationsLoadError": "Бронҳоро бор кардан нашуд.",
   "customerReservationsMove": "Кӯчонидан",
   "customerReservationsMoveConfirm": "Кӯчонидан",
   "customerReservationsMoveErrGone": "Ин фармоишро дигар кӯчонидан мумкин нест: он бекор шудааст ё вақташ сар шуд",

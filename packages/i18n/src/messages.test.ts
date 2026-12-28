@@ -118,6 +118,8 @@ const TG_IDENTICAL_TO_RU_ALLOWED = new Set<string>([
     'platform.newOrganization.field.planCode', 'platform.newOrganization.section.plan', 'platform.plan.growth',
     'platform.plan.scale', 'platform.plan.starter', 'platform.organization.subscriptionForm.plan',
     'platform.organization.tab.history', 'platform.settings.column.twoFactor',
+    // «Касса» — то же слово и в таджикском, одно на меню и заголовок раздела.
+    'op.cash.title', 'op.shell.navGroup.cashier', 'op.pos.feedback.pos', 'op.helper.billing.paySource.fallback', 'op.helper.pos.receiptHeader',
     // Чистый шаблон склейки «{day}, {time}» — переводить в нём нечего.
     'customer.common.dayAtTime',
     // Чистая склейка «{name} · {duration}»: длительность подставляется из общего `common.duration`.

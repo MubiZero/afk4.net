@@ -167,7 +167,10 @@ const TG_ONE_WORD: { name: string; forbidden: RegExp; instead: string }[] = [
   { name: 'списание', forbidden: /списани/i, instead: 'аз ҳисоб баровардан' },
   // «Сармуҳосиб» — главный бухгалтер, а рядом в том же списке ролей стоит «Муҳосиб» — бухгалтер.
   // Старший смены читался как начальник бухгалтера. Старший смены — «сардори навбат».
-  { name: 'сармуҳосиб', forbidden: /сармуҳосиб/i, instead: 'сардори навбат' }
+  { name: 'сармуҳосиб', forbidden: /сармуҳосиб/i, instead: 'сардори навбат' },
+  // Пункт меню и заголовок раздела говорили разными словами: «Хазина»/«Касса», «Брониҳо»/«Бронҳо».
+  { name: 'хазина', forbidden: /хазина/i, instead: 'касса' },
+  { name: 'брониҳо', forbidden: /брониҳо/i, instead: 'бронҳо' }
 ];
 
 it.each(TG_ONE_WORD)('таджикский: вместо $name — $instead', ({ forbidden }) => {
@@ -175,6 +178,14 @@ it.each(TG_ONE_WORD)('таджикский: вместо $name — $instead', ({
     .filter(([, value]) => forbidden.test(value))
     .map(([key, value]) => `tg:${key} = "${value}"`);
   expect(hits).toEqual([]);
+});
+
+// Имя раздела равно подписи в меню Панели.
+it.each([
+  ['op.shell.navGroup.cashier', 'op.cash.title'],
+  ['op.shell.nav.booking', 'op.booking.title']
+] as const)('меню %s и заголовок %s называются одинаково', (nav, title) => {
+  for (const loc of ['ru', 'en', 'tg'] as const) expect(messages[loc][nav]).toBe(messages[loc][title]);
 });
 
 it('мастер установки зовётся одним именем во всех поверхностях', () => {
