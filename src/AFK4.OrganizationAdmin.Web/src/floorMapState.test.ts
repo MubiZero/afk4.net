@@ -9,6 +9,7 @@ import {
   refreshFloorMapRemaining
 } from './floorMapState';
 import type { FloorMapDto } from './operatorApiClients';
+import { seatTileLead } from './seatTilePresentation';
 
 const branchId = 'acfc0212-967f-4d84-94be-9003387b09c2';
 const organizationId = '0c04d6c0-bfa8-4e26-9263-fc0d307d0f08';
@@ -31,6 +32,22 @@ describe('isHeldByOnlineSession', () => {
 });
 
 describe('floor-map state', () => {
+  // Сессию уже завершают: плитка не должна показывать «осталось 59 мин», будто гость играет.
+  it('заканчивающаяся сессия называется «Завершаем», а не остатком времени', () => {
+    const state = mapFloorMapDtoToState({
+      branchId,
+      branchName: 'Demo Branch',
+      zones: [],
+      seats: [createSeat({ state: 'Ending', activeSessionId: '33333333-3333-3333-3333-333333333333', remainingSeconds: 3540 })]
+    }, t);
+    const ticked = refreshFloorMapRemaining(state, t, Date.now() + 5000).seats[0]!;
+
+    expect(ticked.remaining).toBe('Завершаем');
+    expect(ticked.stateLabel).toBe('Завершаем');
+    expect(ticked.remainingSeconds).toBeNull();
+    expect(seatTileLead(ticked).kind).toBe('plain');
+  });
+
   it('starts from an empty seat set so the map shows a skeleton, not placeholder PCs', () => {
     const state = createFixtureFloorMapState();
 

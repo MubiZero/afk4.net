@@ -1373,7 +1373,7 @@ export const ru = {
   "op.error.code.seatUnavailable": "Выбранное место недоступно для запуска сессии.",
   "op.error.code.sessionNotCheckoutable": "Рассчитать счёт можно только по идущей сессии, эту уже закрыли.",
   "op.error.code.sessionNotEndable": "Закончить можно только идущую или сессию на паузе. Обновите карту.",
-  "op.error.code.sessionNotExtendable": "Эту сессию уже нельзя продлить: её закрыли или отменили. Обновите карту.",
+  "op.error.code.sessionNotExtendable": "Эту сессию продлить нельзя: это открытый счёт, или она уже закрыта. Обновите карту.",
   "op.error.code.sessionNotPausable": "На паузу можно поставить только идущую сессию. Обновите карту.",
   "op.error.code.sessionNotResumable": "Снять с паузы можно только сессию на паузе. Обновите карту.",
   "op.error.code.sessionNotTransferable": "Перенести можно только идущую сессию. Обновите карту.",

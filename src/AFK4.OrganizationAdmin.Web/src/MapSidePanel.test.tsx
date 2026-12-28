@@ -726,7 +726,7 @@ describe('MapSidePanel: деньги и тупики карточки', () => {
   });
 
   it('заканчивающаяся сессия без связи с ПК говорит, что ждём, и не предлагает ни продлить, ни перенести', () => {
-    const s = seat({ tone: 'offline', sessionState: 'Ending', isDeviceOnline: false, hasActiveSession: true, remainingSeconds: 3000 });
+    const s = seat({ tone: 'offline', stateLabel: 'Завершаем', sessionState: 'Ending', isDeviceOnline: false, hasActiveSession: true, remainingSeconds: null });
     renderLive(s, async () => ({}));
     expect(screen.getByText('Завершаем')).not.toBeNull();
     expect(screen.getByText(/Ждём ответа ПК/)).not.toBeNull();
@@ -751,6 +751,8 @@ describe('MapSidePanel: деньги и тупики карточки', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Завершить без оплаты' }));
       expect(onSeatAction).not.toHaveBeenCalled();
       expect(screen.getByText(/Гость не заплатит 42/)).not.toBeNull();
+      // Шапка окна не должна и дальше обещать приём оплаты.
+      expect(screen.queryByText('Завершить и принять оплату')).toBeNull();
       const confirm = screen.getByRole('button', { name: 'Завершить без оплаты' });
       expect(confirm).toBeDisabled();
       fireEvent.change(screen.getByLabelText('Причина'), { target: { value: 'гость ушёл' } });

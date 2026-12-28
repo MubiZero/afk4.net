@@ -176,7 +176,7 @@ function CheckoutDialog({
 
   return (
     <Dialog
-      title={t('op.map.panel.checkoutLabel')}
+      title={t(writingOff ? 'op.map.panel.endWithoutPay' : 'op.map.panel.checkoutLabel')}
       subtitle={`${seat.name} · ${seat.playerDisplayName?.trim() || t('op.floor.player.guest')}`}
       onClose={onCancel}
       tone="warning"
@@ -686,10 +686,7 @@ export function MapSidePanel({
   // Одна главная цифра: сколько осталось или сколько набежало. У остальных положений её нет —
   // статус уже сказал всё.
   const overtimeSeconds = lead.kind === 'prepaid' && lead.expired && seat.remainingSeconds != null ? Math.max(0, -seat.remainingSeconds) : 0;
-  // У заканчивающейся сессии считать уже нечего.
-  const figure = isEndingSeat(seat)
-    ? undefined
-    : lead.kind === 'prepaid' && seat.remainingSeconds != null
+  const figure = lead.kind === 'prepaid' && seat.remainingSeconds != null
     ? {
         label: t('op.map.panel.timeLeft'),
         value: lead.expired ? t('op.floor.duration.expiredShort') : formatDurationCompact(seat.remainingSeconds, t),
@@ -711,7 +708,7 @@ export function MapSidePanel({
     : null;
   const statusLabel = state === 'paused'
     ? t(seat.sessionPauseReason === 'power' ? 'op.map.panel.powerPausedStatus' : 'op.map.panel.pausedStatus')
-    : isEndingSeat(seat) ? t('op.map.panel.endingStatus') : seat.stateLabel;
+    : seat.stateLabel;
 
   return (
     <Inspector

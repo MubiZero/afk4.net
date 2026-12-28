@@ -381,6 +381,27 @@ public sealed class EfSessionCheckoutServiceTests
         Assert.Empty(db.Receipts);
     }
 
+    // Расчёт прошёл, ПК ещё не подтвердил блокировку: второй расчёт брал бы деньги второй раз.
+    [Fact]
+    public async Task CheckoutAsync_OfASessionThatIsAlreadyEnding_IsRefused()
+    {
+        await using var db = CreateDbContext();
+        await SeedCoreAsync(db);
+        await SeedOpenPostpaidSessionAsync(db);
+        var service = CreateService(db, new RecordingDispatch());
+        SessionCheckoutRequest Pay(string key) => new(
+            TestIds.OrganizationId,
+            [new PaymentPartDto(PaymentMethodNames.Cash, new MoneyDto("TJS", ExpectedTimeCharge))],
+            key);
+
+        Assert.True((await service.CheckoutAsync(SessionId, ActorStaffUserId, Pay("checkout-first"), CancellationToken.None)).Succeeded);
+        var second = await service.CheckoutAsync(SessionId, ActorStaffUserId, Pay("checkout-second"), CancellationToken.None);
+
+        Assert.False(second.Succeeded);
+        Assert.Equal(SessionErrorCodeNames.NotCheckoutable, second.Code);
+        Assert.Single(db.Payments);
+    }
+
     [Fact]
     public async Task CheckoutAsync_WithCurrentExpectedVersion_SettlesAndBumpsVersion()
     {

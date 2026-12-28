@@ -49,7 +49,8 @@ export function CashReceiptsLedger({
   branchId,
   currencyCode,
   session,
-  openReceipt
+  openReceipt,
+  onMoneyChanged = () => {}
 }: {
   backend: OperatorBackendContext | null;
   branchId: string;
@@ -58,6 +59,8 @@ export function CashReceiptsLedger({
   // Чек, выбранный в командной палитре. Лента показывает последние 50 продаж смены, а с чеком
   // приходят и через неделю — такой чек открывается по идентификатору, мимо ленты.
   openReceipt?: { receiptId: string } | null;
+  // Возврат и отмена меняют деньги смены: шапка кассы («В кассе», «Выручка») перечитывает их.
+  onMoneyChanged?: () => void;
 }) {
   const { t } = useI18n();
   const clients = useMemo(
@@ -212,6 +215,7 @@ export function CashReceiptsLedger({
       setReceiptDetail(null);
       setDetailState({ status: 'idle', saleId: '', receiptId: '', error: null });
       setNonce((value) => value + 1);
+      onMoneyChanged();
       setFeedback({ label, state: 'failed', detail: t('op.pos.error.outcomeUnknown') });
       return;
     }
@@ -238,6 +242,7 @@ export function CashReceiptsLedger({
       setFeedback({ label: t('op.pos.feedback.void'), state: 'confirmed' });
       setVoidReason('');
       setNonce((value) => value + 1);
+      onMoneyChanged();
       void loadSaleDetail(selectedId);
     } catch (error) {
       reportMoneyFailure(t('op.pos.feedback.void'), error);
@@ -263,6 +268,7 @@ export function CashReceiptsLedger({
       setSaleDetail(null);
       setDetailState({ status: 'idle', saleId: '', receiptId: '', error: null });
       setNonce((value) => value + 1);
+      onMoneyChanged();
     } catch (error) {
       reportMoneyFailure(t('op.pos.feedback.refund'), error);
     }

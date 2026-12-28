@@ -59,13 +59,14 @@ const session = {
 };
 const backend = { config: { platformBaseUrl: 'http://test' }, session: { accessToken: 't', ...session }, branchId: 'b1' };
 
-function renderReceipts(overrides: Partial<typeof session> = {}, openReceipt: { receiptId: string } | null = null) {
+function renderReceipts(overrides: Partial<typeof session> = {}, openReceipt: { receiptId: string } | null = null, onMoneyChanged?: () => void) {
   const merged = { ...session, ...overrides };
   const mergedBackend = { ...backend, session: { accessToken: 't', ...merged } };
   render(
     <I18nProvider initialLocale="ru">
       <ToastProvider>
         <CashReceiptsLedger
+          onMoneyChanged={onMoneyChanged}
           backend={mergedBackend as never}
           branchId="b1"
           currencyCode="TJS"
@@ -153,6 +154,15 @@ describe('CashReceiptsLedger', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Возврат по чеку/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Подтвердить возврат' }));
   };
+
+  it('после возврата шапка кассы перечитывает деньги смены', async () => {
+    const onMoneyChanged = mock(() => {});
+    renderReceipts({}, null, onMoneyChanged);
+    fireEvent.click(await screen.findByText('Оплачен'));
+    fireEvent.click(await screen.findByRole('button', { name: /Возврат по чеку/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Подтвердить возврат' }));
+    await waitFor(() => expect(onMoneyChanged).toHaveBeenCalled());
+  });
 
   it('потерянный ответ на возврат повторяется тем же ключом и показывает «возвращён»', async () => {
     refundSale.mockImplementationOnce(async () => { throw new TypeError('Failed to fetch'); });
