@@ -11,12 +11,14 @@ export function CashSalesWorkspace({
   backend,
   currencyCode,
   session,
-  openOrder
+  openOrder,
+  onMoneyChanged
 }: {
   backend: OperatorBackendContext | null;
   currencyCode: string;
   session: OperatorAuthSession | null;
   openOrder?: { orderId: string } | null;
+  onMoneyChanged?: () => void;
 }) {
   const canPos = hasAnyPermission(session, [
     permissionNames.createPosSale,
@@ -34,8 +36,8 @@ export function CashSalesWorkspace({
 
   return (
     <main className="workspace-screen cash-sales-screen">
-      {canOrders && <PosOrdersTicker backend={backend} canCancel={canCancelOrders} openOrder={openOrder} />}
-      {canPos && <BackendPosWorkspace currencyCode={currencyCode} backend={backend} embedded />}
+      {canOrders && <PosOrdersTicker backend={backend} canCancel={canCancelOrders} openOrder={openOrder} onMoneyChanged={onMoneyChanged} />}
+      {canPos && <BackendPosWorkspace currencyCode={currencyCode} backend={backend} embedded onMoneyChanged={onMoneyChanged} />}
     </main>
   );
 }

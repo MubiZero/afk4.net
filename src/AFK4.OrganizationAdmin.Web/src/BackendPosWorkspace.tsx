@@ -135,7 +135,13 @@ function projectPosProduct(
   };
 }
 
-export function BackendPosWorkspace({ currencyCode, backend, embedded = false }: { currencyCode: string; backend: OperatorBackendContext | null; embedded?: boolean }) {
+export function BackendPosWorkspace({ currencyCode, backend, embedded = false, onMoneyChanged }: {
+  currencyCode: string;
+  backend: OperatorBackendContext | null;
+  embedded?: boolean;
+  /** Чек оплачен: шапке «Кассы» пора перечитать деньги смены. */
+  onMoneyChanged?: () => void;
+}) {
   const { t } = useI18n();
   const toast = useToast();
 
@@ -422,6 +428,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
         setPaymentCloseLocked(false);
         setPayOpen(false);
         setFeedback({ label, state: 'confirmed' });
+        onMoneyChanged?.();
         await loadBackendPos(backend);
         setCartItems([]);
         return;
@@ -506,6 +513,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
       setPaymentCloseLocked(false);
       setPayOpen(false);
       setFeedback({ label: t('op.pos.feedback.payment'), state: 'confirmed' });
+      onMoneyChanged?.();
       await loadBackendPos(nextBackend);
       setCartItems([]);
     } catch (error) {
@@ -522,6 +530,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
             setPaymentCloseLocked(false);
             setPayOpen(false);
             setFeedback({ label: t('op.pos.feedback.payment'), state: 'confirmed' });
+            onMoneyChanged?.();
             await loadBackendPos(backend);
             setCartItems([]);
             return;

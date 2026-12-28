@@ -104,7 +104,7 @@ export function CashWorkspace({
       )}
       <div className="cash-tab-content">
         {activeTab === 'sales' && (
-          <CashSalesWorkspace backend={backend} currencyCode={currencyCode} session={session} openOrder={openOrder} />
+          <CashSalesWorkspace backend={backend} currencyCode={currencyCode} session={session} openOrder={openOrder} onMoneyChanged={bumpShift} />
         )}
         {activeTab === 'shift' && backend !== null && (
           <CashShiftWorkspace backend={backend} branchId={backend.branchId} currencyCode={currencyCode} session={session} shiftNonce={shiftNonce} onShiftChanged={bumpShift} />
@@ -114,7 +114,10 @@ export function CashWorkspace({
             backend={backend}
             branchId={backend.branchId}
             currencyCode={currencyCode}
-            onFeedback={setFeedback}
+            onFeedback={(next) => {
+              setFeedback(next);
+              if (next.state === 'confirmed') bumpShift();
+            }}
           />
         )}
         {/* Без бэкенда лента честно остаётся в загрузке: подсунутый клиент-заглушка с пустым ответом
@@ -123,7 +126,7 @@ export function CashWorkspace({
           <CashOperationsLedger backend={backend} branchId={backend?.branchId ?? ''} currencyCode={currencyCode} shiftNonce={shiftNonce} />
         )}
         {activeTab === 'receipts' && backend !== null && (
-          <CashReceiptsLedger backend={backend} branchId={backend.branchId} currencyCode={currencyCode} session={session} openReceipt={openReceipt} />
+          <CashReceiptsLedger backend={backend} branchId={backend.branchId} currencyCode={currencyCode} session={session} openReceipt={openReceipt} onMoneyChanged={bumpShift} />
         )}
         {activeTab === 'review' && <ReviewWorkspace currencyCode={currencyCode} backend={backend} />}
       </div>
