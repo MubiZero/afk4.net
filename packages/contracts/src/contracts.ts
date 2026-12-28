@@ -1853,6 +1853,8 @@ export const PlayerBookingErrorCodeNames = {
   InvalidSeatCount: 'invalid_seat_count',
   /** Свободных ПК на это время не осталось. */
   NoSeatsAvailable: 'no_seats_available',
+  /** Клуб в это время закрыт. */
+  OutsideWorkingHours: 'outside_working_hours',
 } as const;
 export type PlayerBookingErrorCodeName = (typeof PlayerBookingErrorCodeNames)[keyof typeof PlayerBookingErrorCodeNames];
 
@@ -7605,6 +7607,11 @@ export interface PlayerBookingRulesDto {
   activeReservations: number;
   maxActiveReservations: number | null;
   holdSeatAfterStartMinutes: number;
+  /**
+   * Часы работы, по местному времени клуба: вне их бронь из приложения не принимается. Пусто — клуб их
+   * не заполнял.
+   */
+  workingHours?: BranchWorkingHoursDayDto[] | null;
 }
 
 /**

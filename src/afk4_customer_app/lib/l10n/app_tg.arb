@@ -360,6 +360,7 @@
       }
     }
   },
+  "customerErrorClubClosed": "Клуб дар ин вақт пӯшида аст. Вақти кориро интихоб кунед.",
   "customerErrorFeatureOff": "Клуб ин имкониятро хомӯш кардааст",
   "customerErrorOffline": "Бо сервер алоқа нест. Интернетро санҷед.",
   "customerErrorPackageHours": "Баста дар ин вақт амал намекунад. Тариф ё вақти камтарро интихоб кунед.",
@@ -900,6 +901,15 @@
   "customerReservationsCancelError": "Бекор кардан муяссар нашуд",
   "customerReservationsCancelKeep": "Нигоҳ доштан",
   "customerReservationsCancelled": "Брон бекор карда шуд",
+  "customerReservationsClubClosedDay": "Дар ин рӯз клуб пӯшида аст",
+  "customerReservationsClubHours": "Соатҳои кории клуб дар ин рӯз: {hours}",
+  "@customerReservationsClubHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
   "customerReservationsCompanySeats": "{count, plural, one {{count} ҷой} other {{count} ҷой}}",
   "@customerReservationsCompanySeats": {
     "placeholders": {

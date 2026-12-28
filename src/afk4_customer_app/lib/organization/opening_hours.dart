@@ -103,3 +103,21 @@ BranchWorkingHoursDayDto? _dayFor(List<BranchWorkingHoursDayDto> schedule, int w
     OpeningStatusKind.unknown => null,
   };
 }
+
+/// Ближайший целый час не раньше [from], когда клуб открыт. Расписания нет или открытого часа в
+/// ближайшую неделю не нашлось — возвращается [from].
+DateTime firstOpenHour(List<BranchWorkingHoursDayDto> schedule, DateTime from) {
+  for (var hours = 0; hours < 24 * 7; hours++) {
+    final candidate = from.add(Duration(hours: hours));
+    final kind = openingStatusAt(schedule, candidate).kind;
+    if (kind == OpeningStatusKind.openUntil || kind == OpeningStatusKind.openAllDay) return candidate;
+  }
+  return from;
+}
+
+/// Часы работы в день [day]: «10:00–22:00». null — клуб в этот день закрыт или расписания нет.
+String? hoursOn(List<BranchWorkingHoursDayDto> schedule, DateTime day) {
+  final row = _dayFor(schedule, day.weekday);
+  if (row == null || row.isClosed) return null;
+  return formatHoursRange(row.openTime, row.closeTime);
+}

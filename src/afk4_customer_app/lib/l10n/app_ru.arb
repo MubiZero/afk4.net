@@ -360,6 +360,7 @@
       }
     }
   },
+  "customerErrorClubClosed": "Клуб в это время закрыт. Выберите время в часы работы.",
   "customerErrorFeatureOff": "Клуб отключил эту возможность",
   "customerErrorOffline": "Нет связи с сервером. Проверьте интернет.",
   "customerErrorPackageHours": "Пакет не действует в это время. Выберите тариф или меньше времени.",
@@ -900,6 +901,15 @@
   "customerReservationsCancelError": "Не удалось отменить",
   "customerReservationsCancelKeep": "Оставить",
   "customerReservationsCancelled": "Бронь отменена",
+  "customerReservationsClubClosedDay": "В этот день клуб закрыт",
+  "customerReservationsClubHours": "Часы клуба в этот день: {hours}",
+  "@customerReservationsClubHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
   "customerReservationsCompanySeats": "{count, plural, one {{count} место} few {{count} места} many {{count} мест} other {{count} места}}",
   "@customerReservationsCompanySeats": {
     "placeholders": {

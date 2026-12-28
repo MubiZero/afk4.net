@@ -19,6 +19,7 @@ class DateTimeField extends StatelessWidget {
     required this.value,
     required this.firstAllowed,
     required this.onChanged,
+    this.suggest,
   });
 
   final String label;
@@ -27,6 +28,9 @@ class DateTimeField extends StatelessWidget {
   /// Раньше этого момента выбирать нечего.
   final DateTime firstAllowed;
   final ValueChanged<DateTime> onChanged;
+
+  /// Поправить предлагаемое время: например, не предлагать час, когда клуб закрыт.
+  final DateTime Function(DateTime)? suggest;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +61,8 @@ class DateTimeField extends StatelessWidget {
       firstAllowed.day,
       firstAllowed.hour,
     );
-    return rounded.add(const Duration(hours: 1));
+    final next = rounded.add(const Duration(hours: 1));
+    return suggest?.call(next) ?? next;
   }
 
   Future<void> _pick(BuildContext context) async {

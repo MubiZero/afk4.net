@@ -1158,6 +1158,11 @@ public sealed class EfReservationService(
         }
 
         var endsAtUtc = request.StartsAtUtc.AddMinutes(durationMinutes);
+        if (!rules.IsOpenFor(request.StartsAtUtc, endsAtUtc))
+        {
+            return ReservationServiceResult<ReservationDto>.Invalid(PlayerBookingRules.OutsideWorkingHoursCode);
+        }
+
         var conflict = await FindConflictAsync(
             organizationId,
             branchId,
@@ -1420,6 +1425,13 @@ public sealed class EfReservationService(
         if (validation is not null)
         {
             return ReservationServiceResult<ReservationDto>.Invalid(validation);
+        }
+
+        if (startsAtUtc != reservation.StartsAtUtc && !(await PlayerBookingRules.EvaluateAsync(
+                dbContext, reservation.OrganizationId, reservation.BranchId, playerAccountId,
+                timeProvider.GetUtcNow(), cancellationToken)).IsOpenFor(startsAtUtc, nextEndsAtUtc))
+        {
+            return ReservationServiceResult<ReservationDto>.Invalid(PlayerBookingRules.OutsideWorkingHoursCode);
         }
 
         var conflict = await FindConflictAsync(
@@ -1732,6 +1744,10 @@ public sealed class EfReservationService(
 
         var now = timeProvider.GetUtcNow();
         var endsAtUtc = request.StartsAtUtc.AddMinutes(durationMinutes);
+        if (!rules.IsOpenFor(request.StartsAtUtc, endsAtUtc))
+        {
+            return ReservationServiceResult<IReadOnlyList<ReservationDto>>.Invalid(PlayerBookingRules.OutsideWorkingHoursCode);
+        }
 
         // Компания влезает целиком или не влезает вовсе. Посадить четверых из пятерых и промолчать
         // про пятого — это тот же подвод компании в клубе, что и «денег хватило на троих».

@@ -360,6 +360,7 @@
       }
     }
   },
+  "customerErrorClubClosed": "The club is closed at this time. Choose a time within opening hours.",
   "customerErrorFeatureOff": "The club turned this off",
   "customerErrorOffline": "No connection to the server. Check the internet.",
   "customerErrorPackageHours": "This package does not apply at this time. Choose a tariff or less time.",
@@ -900,6 +901,15 @@
   "customerReservationsCancelError": "Couldn't cancel",
   "customerReservationsCancelKeep": "Keep booking",
   "customerReservationsCancelled": "Booking cancelled",
+  "customerReservationsClubClosedDay": "The club is closed that day",
+  "customerReservationsClubHours": "Club hours that day: {hours}",
+  "@customerReservationsClubHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
   "customerReservationsCompanySeats": "{count, plural, one {{count} seat} other {{count} seats}}",
   "@customerReservationsCompanySeats": {
     "placeholders": {

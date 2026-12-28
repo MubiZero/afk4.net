@@ -273,7 +273,7 @@ public static class PublicClubDirectory
                 Place = new ClubPlaceDto(
                     b.BranchId, b.Name, b.City, b.Address, b.Description,
                     b.CoverImageUrl, b.Latitude, b.Longitude,
-                    BranchWorkingHours.Deserialize(b.WorkingHoursJson),
+                    BranchWorkingHours.Filled(b.WorkingHoursJson),
                     hallZones,
                     // Обложка идёт первой: она выбрана владельцем как лицо зала, остальные —
                     // за ней, в заданном им порядке.
