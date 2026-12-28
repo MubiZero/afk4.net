@@ -40,7 +40,7 @@ export function RefundModal({
   return (
     <Dialog
       title={t('op.players.refund.title')}
-      subtitle={t('op.players.refund.subtitle')}
+      subtitle={isPackage ? undefined : t('op.players.refund.subtitle')}
       onClose={onClose}
       tone="warning"
     >
