@@ -37,6 +37,22 @@ describe('приостановленный клуб', () => {
     expect(screen.getByRole('button', { name: 'Посадить гостя' })).toBeDisabled();
   });
 
+  // Нажатие на свободную плитку открывало окно с ценой и мёртвой кнопкой: деньги успевали попросить.
+  it('не открывает окно посадки по нажатию на плитку и объясняет почему', () => {
+    const panel = (token: number) => (
+      <I18nProvider>
+        <ClubSuspendedContext.Provider value>
+          <MapSidePanel seat={freeSeat} seats={[freeSeat]} currencyCode="TJS" backend={operator} actionsEnabled canUsePcControl
+            startRequestToken={token} onSeatAction={async () => ({})} onPcControlAction={async () => ({ detail: '' })} />
+        </ClubSuspendedContext.Provider>
+      </I18nProvider>
+    );
+    const view = render(panel(0));
+    view.rerender(panel(1));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('Клуб приостановлен: новое недоступно.')).toBeInTheDocument();
+  });
+
   it('отказ сервера сразу сообщает оболочке, что клуб отключён', async () => {
     const heard = mock();
     window.addEventListener(CLUB_SUSPENDED_EVENT, heard);

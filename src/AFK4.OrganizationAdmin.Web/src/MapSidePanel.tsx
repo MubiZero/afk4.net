@@ -337,7 +337,8 @@ export function MapSidePanel({
   const { t } = useI18n();
   const seat = useLiveSeat(loadedSeat);
   // Приостановленному клубу идущий сеанс можно закончить и рассчитать, а начать новое нельзя.
-  const canBegin = actionsEnabled && !useClubSuspended();
+  const suspended = useClubSuspended();
+  const canBegin = actionsEnabled && !suspended;
   const session = backend?.session ?? null;
   const state = seatPanelState(seat);
   const lead = seatTileLead(seat);
@@ -424,7 +425,8 @@ export function MapSidePanel({
       return;
     }
     lastStartTokenRef.current = startRequestToken;
-    if (startRequestToken && seat.tone === 'ready' && !seat.activeSessionId) {
+    // Приостановленному клубу окно с ценой не открываем: в нём нечего подтвердить, а деньги уже попросят.
+    if (startRequestToken && !suspended && seat.tone === 'ready' && !seat.activeSessionId) {
       setDialog('start');
     }
   }, [startRequestToken]);
@@ -572,17 +574,20 @@ export function MapSidePanel({
   const secondaryButtons = secondary.filter((node): node is ReactElement => node !== null).slice(0, 3) as [] | [ReactElement] | [ReactElement, ReactElement] | [ReactElement, ReactElement, ReactElement];
   // Сервер недоступен — объясняет одна строка у главной, а не каждая кнопка. Ожидающему месту
   // объяснять нечего: вместо кнопки стоит строка «ждём ответа ПК».
-  const blocked = useBlockedReason(primary !== null && !actionsEnabled ? t('op.map.panel.confirmStatusUnavailable') : null);
+  const blocked = useBlockedReason(primary === null ? null
+    : !actionsEnabled ? t('op.map.panel.confirmStatusUnavailable')
+    : suspended && (primary.key === 'start' || state === 'paused') ? t('op.shell.club.blocked')
+    : null);
 
   // «Ещё» — то же, что правый клик по плитке, без уже стоящего на панели. Опасное — в конец,
   // за разделителем.
   const menuItems = buildSeatMenu(seat, {
     actionsEnabled,
-    canStart: can.start,
-    canExtend: can.extend,
+    canStart: can.start && !suspended,
+    canExtend: can.extend && !suspended,
     canLockUnlock: can.dispatch,
     canResolveAssistance: can.resolve,
-    canPause: can.pause,
+    canPause: can.pause && !suspended,
     canMaintain: can.maintain
   }).flatMap((section) => section.items).filter((item) => !shownOnPanel.has(item.id));
   const toAction = (item: SeatMenuItem): RowAction => ({
