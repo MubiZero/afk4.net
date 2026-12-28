@@ -29,6 +29,10 @@ import { SupportModeBanner } from './support/SupportModeBanner';
 import { BillingStatusBanner } from './billing/BillingStatusBanner';
 import { DemoBanner } from './demo/DemoBanner';
 import { useBillingStatus } from './billing/useBillingStatus';
+import { ClubSuspendedContext, useClubStatus } from './billing/clubStatus';
+import { ClubStatusBanner } from './billing/ClubStatusBanner';
+import { SupportEndedScreen } from './support/SupportEndedScreen';
+import { SUPPORT_REVOKED_EVENT } from './platformApi';
 import { PostAuthShiftGate } from './PostAuthShiftGate';
 import { NoActiveBranchScreen } from './NoActiveBranchScreen';
 import { ShellHeader } from './ShellHeader';
@@ -183,6 +187,19 @@ function AppInner() {
       setActiveSupportSession(null);
     });
   }, [activeSupportSession, config.platformBaseUrl]);
+  // Отозванный доступ поддержки: раньше вкладка жила дальше, с отсчётом времени и картой из кэша.
+  const [supportEnded, setSupportEnded] = useState(false);
+  useEffect(() => {
+    if (activeSupportSession === null) return undefined;
+    const end = () => setSupportEnded(true);
+    window.addEventListener(SUPPORT_REVOKED_EVENT, end);
+    return () => window.removeEventListener(SUPPORT_REVOKED_EVENT, end);
+  }, [activeSupportSession]);
+  const closeSupportMode = () => {
+    clearSupportSession();
+    setActiveSupportSession(null);
+    setSupportEnded(false);
+  };
   const [accountPanelOpen, setAccountPanelOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   // Человек, выбранный в палитре: раздел клиентов открывается сразу на его карточке, а не на
@@ -232,13 +249,18 @@ function AppInner() {
     return { name: typeof profile.name === 'string' ? profile.name : '' };
   }, [config, authSession]);
   const branchDirectory = useBranchDirectory(getBranchProfileName, authSession?.branchIds ?? []);
+  const clubStatus = useClubStatus(authStatus, authSession, config);
+  const clubSuspended = clubStatus !== null;
   const shiftGate = usePostAuthShiftGate({
     authStatus,
     backend: backendContext,
     t
   });
+  // Открыть смену приостановленному клубу нельзя: ворота смены заперли бы его перед кнопкой,
+  // которая откажет, а идущие сеансы так и остались бы нерассчитанными.
   const workspaceAllowed = shiftGate.status === 'ready'
-    || shiftGate.status === 'not-required';
+    || shiftGate.status === 'not-required'
+    || clubSuspended;
   const operationalAuthStatus = workspaceAllowed ? authStatus : 'checking';
   const {
     floorMap,
@@ -419,6 +441,10 @@ function AppInner() {
     setStartSeatToken((value) => value + 1);
   };
 
+  if (supportEnded) {
+    return <SupportEndedScreen onClose={closeSupportMode} />;
+  }
+
   if (blockedResolution !== null) {
     return (
       <BlockedOrganizationScreen
@@ -515,6 +541,8 @@ function AppInner() {
         <DemoBanner />
       ) : activeSupportSession !== null ? (
         <SupportModeBanner session={activeSupportSession} onExit={handleExitSupportMode} />
+      ) : clubStatus !== null ? (
+        <ClubStatusBanner status={clubStatus} />
       ) : billingStatus !== null && showBillingBanner ? (
         <BillingStatusBanner status={billingStatus} />
       ) : (
@@ -523,12 +551,13 @@ function AppInner() {
         // уступленный слот ничего не прячет насовсем.
         <PlatformMessageBanner state={platformMessages} onOpenHistory={() => setMessagesHistoryOpen(true)} />
       )}
+      <ClubSuspendedContext.Provider value={clubSuspended}>
       <div
         className="operator-shell"
         style={{
           '--shell-tabstrip': showWorkspaceTabs ? '41px' : '0px',
           '--shell-context-col': contextCol,
-          '--shell-banner-h': baseConfig.demo === true || activeSupportSession !== null || showBillingBanner || platformMessages.unread.length > 0
+          '--shell-banner-h': baseConfig.demo === true || activeSupportSession !== null || clubSuspended || showBillingBanner || platformMessages.unread.length > 0
             ? '40px'
             : '0px'
         } as CSSProperties}
@@ -696,6 +725,7 @@ function AppInner() {
           workspaceFeedback={workspaceFeedback}
         />
       </div>
+      </ClubSuspendedContext.Provider>
     </>
   );
 }

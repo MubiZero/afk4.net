@@ -308,7 +308,7 @@ it('includes the organization health keys', () => {
     'platform.organization.health.devices', 'platform.organization.health.activeStaff', 'platform.organization.health.lastSignIn',
     'platform.organization.health.recentErrors', 'platform.organization.health.recentErrorsEmpty', 'common.time',
     'common.source', 'common.action', 'platform.organization.health.col.outcome',
-    'platform.organization.health.col.message', 'platform.organization.health.error'
+    'platform.organization.health.error'
   ] as const) {
     expect(messages.ru[key]).toBeTruthy();
     expect(messages.en[key]).toBeTruthy();

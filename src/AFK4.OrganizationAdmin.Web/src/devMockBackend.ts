@@ -1808,6 +1808,9 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
     // Учебный клуб долгов платформе не имеет — баннера нет, как у честного клуба.
     return json({ inArrears: false, outstandingMinorUnits: 0, currencyCode: 'TJS', oldestOverdueInvoiceNumber: null, daysOverdue: 0, graceUntilUtc: null });
   }
+  if (url.pathname.endsWith('/club-status') && method === 'GET') {
+    return json({ status: 'active', reason: null });
+  }
   if (url.pathname.endsWith('/plan/trial') && method === 'POST') {
     mockPlan = { ...mockPlan, planCode: 'per_pc', kind: 'trial', trialAvailable: false, canSwitchToPerPc: false, trialEndsAtUtc: minutesAgoUtc(-60 * 24 * 30) };
     return json(mockPlan);

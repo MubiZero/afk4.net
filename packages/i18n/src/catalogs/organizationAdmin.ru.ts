@@ -2784,7 +2784,7 @@ export const organizationAdminRu: Readonly<Record<string, string>> = {
   "op.shell.changeLanguage": "Сменить язык",
   "op.shell.club.bannerLeaving": "Клуб готовится к удалению",
   "op.shell.club.bannerSuspended": "Клуб приостановлен",
-  "op.shell.club.bannerText": "Идущие сеансы можно закончить и рассчитать, смену закрыть. Новое недоступно.",
+  "op.shell.club.bannerText": "Идущие сессии можно закончить и рассчитать, смену закрыть. Новое недоступно.",
   "op.shell.club.blocked": "Клуб приостановлен: новое недоступно.",
   "op.shell.club.changeConnection": "Сменить подключение",
   "op.shell.club.contactOwner": "Свяжитесь с владельцем клуба или поддержкой AFK4.NET для возобновления работы.",

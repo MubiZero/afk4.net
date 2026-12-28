@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from 'rea
 import { BellRing, Check, Plus, TriangleAlert, Wifi, WifiOff } from 'lucide-react';
 import { formatClock, formatDuration } from '@afk4/formatting';
 import { activeLocaleTag, type MessageKey, useI18n } from '@afk4/i18n';
+import { useClubSuspended } from './billing/clubStatus';
 import { healthIssueKey } from './management/destinations/halls/DeviceHealthReadings';
 import { Button, Inspector, Money, Select, Spinner, StatusBadge, useBlockedReason, useLoadable, type Fact, type RowAction, type StatusTone, Dialog } from '@afk4/ui/react';
 import { projectOperatorError } from './apiErrors';
@@ -335,6 +336,8 @@ export function MapSidePanel({
 }) {
   const { t } = useI18n();
   const seat = useLiveSeat(loadedSeat);
+  // Приостановленному клубу идущий сеанс можно закончить и рассчитать, а начать новое нельзя.
+  const canBegin = actionsEnabled && !useClubSuspended();
   const session = backend?.session ?? null;
   const state = seatPanelState(seat);
   const lead = seatTileLead(seat);
@@ -482,7 +485,7 @@ export function MapSidePanel({
     return (
       <Button
         key={`extend-${minutes}`}
-        disabled={!actionsEnabled || isBusy}
+        disabled={!canBegin || isBusy}
         onClick={() => {
           if (paysCash) {
             setCashExtendMinutes(minutes);
@@ -497,7 +500,7 @@ export function MapSidePanel({
     );
   };
   const transferButton = can.transfer ? (
-    <Button key="transfer" disabled={!actionsEnabled || isBusy || transferCandidates.length === 0} onClick={() => setDialog('transfer')}>
+    <Button key="transfer" disabled={!canBegin || isBusy || transferCandidates.length === 0} onClick={() => setDialog('transfer')}>
       {t('op.map.panel.transferOpen')}
     </Button>
   ) : null;
@@ -515,7 +518,7 @@ export function MapSidePanel({
     : t('op.map.panel.finishLabel');
   const openEnd = () => setDialog(backend !== null ? 'checkout' : 'end-session');
   const startGuestButton = (primaryVariant: boolean) => can.start ? (
-    <Button key="start" variant={primaryVariant ? 'primary' : 'secondary'} block={primaryVariant} disabled={!actionsEnabled || isBusy} onClick={() => setDialog('start')}>
+    <Button key="start" variant={primaryVariant ? 'primary' : 'secondary'} block={primaryVariant} disabled={!canBegin || isBusy} onClick={() => setDialog('start')}>
       {t('op.map.seatInvite')}
     </Button>
   ) : null;
@@ -556,7 +559,7 @@ export function MapSidePanel({
   } else if (state === 'paused') {
     shownOnPanel.add('session-resume');
     primary = can.pause
-      ? <Button variant="primary" block disabled={!actionsEnabled || isBusy} onClick={() => void runSeatAction(t('op.map.actionResume'), { type: 'resume', seat })}>{t('op.map.panel.resume')}</Button>
+      ? <Button variant="primary" block disabled={!canBegin || isBusy} onClick={() => void runSeatAction(t('op.map.actionResume'), { type: 'resume', seat })}>{t('op.map.panel.resume')}</Button>
       : null;
     secondary = [can.end ? <Button key="end" disabled={!actionsEnabled || isBusy} onClick={openEnd}>{t('op.map.panel.finishLabel')}</Button> : null, transferButton];
   } else if (state === 'offline' && can.dispatch && hasDevice) {
@@ -775,7 +778,7 @@ export function MapSidePanel({
           <Button onClick={() => setDialog(null)} disabled={isBusy}>{t('common.cancel')}</Button>
           <Button
             variant="primary"
-            disabled={!actionsEnabled || !can.start || !startFormValid || isBusy}
+            disabled={!canBegin || !can.start || !startFormValid || isBusy}
             onClick={() => void runSeatAction(startLabel, {
               type: 'start', seat, billing: billingSelection,
               durationMode: startSelection.durationMode === 'open' ? 'open' : 'fixed',

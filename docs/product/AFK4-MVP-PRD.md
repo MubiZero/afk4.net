@@ -350,7 +350,9 @@ Success criteria:
 2. Platform Admin changes organization status with a required reason.
 3. Backend records an audit entry and applies status enforcement.
 4. Suspended organizations cannot create new sessions, POS sales, payments, device
-   enrollments, or update rollouts.
+   enrollments, or update rollouts. Running sessions can still be ended and checked out,
+   and the open shift closed; players of the club can read and cancel, but not book,
+   top up or buy.
 5. Platform Admin can reactivate the organization after the issue is resolved.
 
 Success criteria:

@@ -3,6 +3,7 @@ import { nextStepIn } from './navigationIntent';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Minus, Plus, Search, UserRoundPlus, X } from 'lucide-react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
+import { useClubSuspended } from './billing/clubStatus';
 import { displayPhone } from '@afk4/formatting';
 import { knownErrorMessage, projectOperatorError } from './apiErrors';
 import type {
@@ -137,6 +138,7 @@ function projectPosProduct(
 
 export function BackendPosWorkspace({ currencyCode, backend, embedded = false }: { currencyCode: string; backend: OperatorBackendContext | null; embedded?: boolean }) {
   const { t } = useI18n();
+  const clubSuspended = useClubSuspended();
   const toast = useToast();
 
   const [activeCategory, setActiveCategory] = useState(CATEGORY_ALL);
@@ -333,7 +335,9 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
   // Почему оплата недоступна — четыре разные причины, и чинятся они по-разному: позвать
   // старшего, открыть смену, дождаться каталога. Раньше всё это было одним серым прямоугольником
   // без объяснения, и кассир под очередью гадал.
-  const paymentBlockedKey: MessageKey | null = backend === null
+  const paymentBlockedKey: MessageKey | null = clubSuspended
+    ? 'op.shell.club.blocked'
+    : backend === null
     ? 'op.pos.error.catalogNotLoaded'
     : !hasPermission(backend.session, permissionNames.createPosSale)
       || !hasPermission(backend.session, permissionNames.payPosSale)

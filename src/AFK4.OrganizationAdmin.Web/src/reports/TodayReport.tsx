@@ -2,6 +2,7 @@ import { useCallback, type JSX, type ReactNode } from 'react';
 import { formatDateParts } from '@afk4/formatting';
 import { CheckCircle2, Circle, HelpCircle } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
+import { useClubSuspended } from '../billing/clubStatus';
 import { Button, Money, useLoadable } from '@afk4/ui/react';
 import type { OperatorDashboardSummaryDto, OrganizationAdminSummaryReportDto, StaffTelegramStatusDto, StaffUserDto, TariffOptionDto } from '@afk4/contracts';
 import { createAuthenticatedOperatorClients, dashboardRangeQuery } from '../operatorHelpers';
@@ -125,6 +126,7 @@ function Tile({ label, tone, onClick, children }: { label: string; tone?: 'ok' |
 
 function LaunchChecklist({ steps }: { steps: readonly LaunchStep[] }) {
   const { t } = useI18n();
+  const clubSuspended = useClubSuspended();
   const required = steps.filter((step) => !step.optional);
   const doneRequired = required.filter((step) => step.done === true).length;
   return (
@@ -133,7 +135,7 @@ function LaunchChecklist({ steps }: { steps: readonly LaunchStep[] }) {
         <h2 id="today-launch-title">{t('op.launch.title')}</h2>
         <p>{doneRequired < required.length
           ? t('op.launch.progress', { done: doneRequired, total: required.length })
-          : t('op.launch.readyForGuests')}</p>
+          : t(clubSuspended ? 'op.shell.club.blocked' : 'op.launch.readyForGuests')}</p>
       </header>
       <ol>
         {steps.map((step) => (

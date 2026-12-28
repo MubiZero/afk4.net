@@ -2784,7 +2784,7 @@ export const organizationAdminTg: Readonly<Record<string, string>> = {
   "op.shell.changeLanguage": "Иваз кардани забон",
   "op.shell.club.bannerLeaving": "Клуб барои нест кардан омода мешавад",
   "op.shell.club.bannerSuspended": "Клуб боздошта шуд",
-  "op.shell.club.bannerText": "Сеансҳои равонро анҷом додан ва ҳисоб кардан, сменаро пӯшидан мумкин аст. Чизи нав дастнорас аст.",
+  "op.shell.club.bannerText": "Сессияҳои равонро анҷом додан ва ҳисоб кардан, сменаро пӯшидан мумкин аст. Чизи нав дастнорас аст.",
   "op.shell.club.blocked": "Клуб боздошта шудааст: чизи нав дастнорас аст.",
   "op.shell.club.changeConnection": "Иваз кардани пайвастшавӣ",
   "op.shell.club.contactOwner": "Барои аз сар гирифтани кор бо соҳиби клуб ё дастгирии AFK4.NET тамос гиред.",

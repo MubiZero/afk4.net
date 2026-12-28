@@ -53,4 +53,11 @@ void main() {
     );
     expect(const PlayerApiException(400, 'x').attemptsLeft, isNull);
   });
+
+  test('приостановленный клуб называется своим именем на любом экране', () {
+    expect(
+      describe(const PlayerApiException(403, OrganizationSuspendedErrorNames.error)),
+      l.customerClubErrSuspended,
+    );
+  });
 }
