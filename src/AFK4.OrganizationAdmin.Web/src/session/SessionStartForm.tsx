@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, Select, useBlockedReason } from '@afk4/ui/react';
 import { canNavigate, requestNavigation, type NavigationIntent } from '../navigationIntent';
 
@@ -74,6 +74,8 @@ export interface SessionStartFormProps {
    * запросом старта — сменился тариф, и сервер откажет, а не возьмёт другую сумму.
    */
   onChargeChange?: (chargeMinorUnits: number | null) => void;
+  /** Кнопки окна: встают под итогом и вместе с ним закреплены внизу, чтобы их было видно всегда. */
+  actions?: ReactNode;
 }
 
 export function SessionStartForm({
@@ -89,7 +91,8 @@ export function SessionStartForm({
   loadTariffs,
   loadPackages,
   onValidityChange,
-  onChargeChange
+  onChargeChange,
+  actions
 }: SessionStartFormProps) {
   const { t } = useI18n();
   const [localClient, setLocalClient] = useState<SessionStartClient | null>(null);
@@ -357,7 +360,10 @@ export function SessionStartForm({
       aria-label={t('op.map.panel.compReason')} required minLength={8} disabled={disabled} value={value.compReason ?? ''}
       onChange={(event) => onChange({ ...value, compReason: event.currentTarget.value })} /></label>}
     {loadError && <p className="checkout-error" role="alert">{loadError}</p>}
-    <div className={`start-plan${missing ? ' is-missing' : ''}`}><span>{missing ? t('op.map.panel.startNeed') : t('op.map.panel.startPlanLabel')}</span><strong>{missing ?? plan}</strong></div>
+    <div className={actions === undefined ? undefined : 'start-foot'}>
+      <div className={`start-plan${missing ? ' is-missing' : ''}`}><span>{missing ? t('op.map.panel.startNeed') : t('op.map.panel.startPlanLabel')}</span><strong>{missing ?? plan}</strong></div>
+      {actions}
+    </div>
   </div>;
 }
 

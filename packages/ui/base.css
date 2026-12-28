@@ -1,5 +1,4 @@
 :root {
-  color-scheme: dark;
   font-family: "Segoe UI", Arial, sans-serif;
   color: var(--text-primary);
   background: var(--surface-canvas);
@@ -26,6 +25,14 @@ textarea,
 
 button {
   cursor: default;
+}
+
+/* Кольцо фокуса на всём, что нажимается; мышью его не видно. !important — потому что десятки
+   правил экранов гасят outline ради своего «наведения», и с клавиатуры становилось не видно, где
+   стоишь. Отступ без !important: вкладки и пункты меню уводят кольцо внутрь, чтобы его не резало. */
+:is(button, a[href], summary, [role="button"], [role="tab"], [role="menuitem"], [role="row"], input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline: 2px solid var(--focus-outline) !important;
+  outline-offset: 1px;
 }
 @property --chart-value {
   syntax: "<percentage>";

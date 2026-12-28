@@ -6,8 +6,8 @@
      otherwise, see App.tsx and 27-support-mode.css) — kept out of 100vh so the shell's own rows
      stay within the viewport instead of pushing the bottom status row off-screen. */
   height: calc(100vh - var(--shell-banner-h, 0px));
-  min-width: 960px;
-  min-height: 600px;
+  min-width: 900px;
+  min-height: 480px;
   grid-template-columns: 74px minmax(0, 1fr) var(--shell-context-col, minmax(260px, 292px));
   grid-template-rows: 46px minmax(0, 1fr) 32px;
   background: var(--surface-canvas);

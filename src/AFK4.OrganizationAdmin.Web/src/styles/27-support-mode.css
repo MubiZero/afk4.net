@@ -11,7 +11,7 @@
   background: var(--warning-soft-bg);
   border-bottom: 1px solid var(--warning-soft-border);
   color: var(--warning-text);
-  font-size: 13px;
+  font-size: var(--text-sm);
   white-space: nowrap;
   overflow-x: auto;
 }
@@ -25,15 +25,13 @@
   border-radius: var(--radius-pill);
   background: var(--warning);
   color: var(--surface-canvas);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--text-caption);
+  font-weight: 600;
 }
 
 .support-mode-banner-club {
   flex-shrink: 0;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .support-mode-banner-reason {

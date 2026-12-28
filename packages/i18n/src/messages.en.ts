@@ -2779,7 +2779,7 @@ export const en = {
   "op.pos.catalog.priceLabel": "Price:",
   "op.pos.catalog.productFallback": "Product",
   "op.pos.catalog.searchPlaceholder": "Product, service, SKU",
-  "op.pos.catalog.subtitle": "active products, stock and search",
+  "op.pos.catalog.subtitle": "Active products, stock and search",
   "op.pos.catalog.title": "Catalog",
   "op.pos.checkout.title": "Payment",
   "op.pos.defaultRefundReason": "Client request refund",

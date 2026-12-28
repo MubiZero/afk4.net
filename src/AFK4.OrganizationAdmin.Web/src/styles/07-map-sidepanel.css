@@ -97,8 +97,8 @@
   border-radius: 8px;
   background: var(--accent);
   color: var(--text-on-accent);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 600;
   transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease, transform var(--duration-fast) ease;
 }
 

@@ -38,7 +38,7 @@
   gap: var(--space-3);
   padding: var(--space-2) 0;
   border-top: 1px solid var(--border-soft);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .review-audit-row:first-child { border-top: 0; }
 .review-audit-row span { color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
@@ -46,26 +46,26 @@
 .review-audit-row em { color: var(--text-secondary); font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .review-audit-row b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
 
-.review-empty { color: var(--text-secondary); font-size: 13px; padding: var(--space-2) 0; }
+.review-empty { color: var(--text-secondary); font-size: var(--text-sm); padding: var(--space-2) 0; }
 
 /* Согласования: плотный реестр риска с решением в стабильном инспекторе. */
 .review-embed { min-height: 0; }
 .review-segments { flex: none; }
 .review-embed > .cash-terminal-split { flex: 1; min-height: 380px; }
 .review-approval-row { display: grid; grid-template-columns: 92px 90px minmax(0, 1fr) 110px auto; align-items: center; gap: var(--space-3); min-height: 54px; padding: var(--space-2) var(--space-3); }
-.review-approval-row > span { color: var(--text-primary); font-size: var(--text-caption); font-weight: 650; }
-.review-approval-row > strong { color: var(--text-primary); font-size: 13px; font-variant-numeric: tabular-nums; }
+.review-approval-row > span { color: var(--text-primary); font-size: var(--text-caption); font-weight: 600; }
+.review-approval-row > strong { color: var(--text-primary); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 .review-approval-row > em { overflow: hidden; color: var(--text-secondary); font-size: var(--text-caption); font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
-.review-approval-row > small { overflow: hidden; color: var(--text-tertiary); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.review-approval-row > b { color: var(--text-tertiary); font-size: 10px; font-weight: 650; white-space: nowrap; }
+.review-approval-row > small { overflow: hidden; color: var(--text-tertiary); font-size: var(--text-caption); text-overflow: ellipsis; white-space: nowrap; }
+.review-approval-row > b { color: var(--text-tertiary); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
 .review-approval-row > b.soon { color: var(--warning-text); }
 .review-approval-row > b.overdue { color: var(--danger-text); }
 .review-approval-inspector { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
-.review-approval-inspector > p { margin: 0; color: var(--accent-text); font-size: 10px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+.review-approval-inspector > p { margin: 0; color: var(--accent-text); font-size: var(--text-caption); font-weight: 600; }
 .review-approval-inspector h2 { margin: 0; color: var(--text-primary); font-size: var(--text-lg); line-height: 1.35; }
 .review-approval-inspector > strong { color: var(--text-primary); font-size: var(--text-xl); font-variant-numeric: tabular-nums; }
 .review-approval-inspector dl { display: flex; flex-direction: column; margin: 0; border-top: 1px solid var(--border-soft); }
-.review-approval-inspector dl > div { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border-soft); font-size: 11px; }
+.review-approval-inspector dl > div { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border-soft); font-size: var(--text-caption); }
 .review-approval-inspector dt { color: var(--text-tertiary); }
 .review-approval-inspector dd { margin: 0; color: var(--text-primary); text-align: right; }
 .review-approval-inspector .review-reject-form { padding-top: var(--space-2); border-top: 1px solid var(--border-soft); }

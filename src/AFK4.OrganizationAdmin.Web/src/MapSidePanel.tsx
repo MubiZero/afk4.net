@@ -352,7 +352,8 @@ export function MapSidePanel({
   const transferCandidates = floorSeats.filter((candidate) =>
     candidate.id !== seat.id &&
     (candidate.tone === 'ready' || candidate.tone === 'failed') &&
-    !candidate.activeSessionId);
+    !candidate.activeSessionId)
+    .sort((a, b) => a.zone.localeCompare(b.zone) || a.name.localeCompare(b.name, undefined, { numeric: true }));
   const [targetSeatId, setTargetSeatId] = useState(transferCandidates[0]?.id ?? '');
   const isBusy = feedback.state === 'pending';
 
@@ -728,7 +729,7 @@ export function MapSidePanel({
             aria-label={t('op.map.panel.transferTo')}
             value={targetSeatId}
             placeholder={t('op.map.panel.noFreePc')}
-            options={transferCandidates.map((candidate) => ({ value: candidate.id, label: candidate.name }))}
+            options={transferCandidates.map((candidate) => ({ value: candidate.id, label: `${zoneLabel(candidate.zone, t)} · ${candidate.name}` }))}
             onChange={setTargetSeatId}
           />
           <div className="critical-confirmation-actions">
@@ -770,24 +771,26 @@ export function MapSidePanel({
           loadPackages={loadStartPackages}
           onValidityChange={(valid) => setStartFormValid(valid)}
           onChargeChange={setStartCharge}
+          actions={
+            <div className="critical-confirmation-actions">
+              <Button onClick={() => setDialog(null)} disabled={isBusy}>{t('common.cancel')}</Button>
+              <Button
+                variant="primary"
+                disabled={!actionsEnabled || !can.start || !startFormValid || isBusy}
+                onClick={() => void runSeatAction(startLabel, {
+                  type: 'start', seat, billing: billingSelection,
+                  durationMode: startSelection.durationMode === 'open' ? 'open' : 'fixed',
+                  durationMinutes: startSelection.durationMinutes,
+                  isComp: startSelection.isComp,
+                  compReason: startSelection.compReason,
+                  expectedChargeMinorUnits: startCashDue
+                })}
+              >
+                {startLabel}
+              </Button>
+            </div>
+          }
         />
-        <div className="critical-confirmation-actions">
-          <Button onClick={() => setDialog(null)} disabled={isBusy}>{t('common.cancel')}</Button>
-          <Button
-            variant="primary"
-            disabled={!actionsEnabled || !can.start || !startFormValid || isBusy}
-            onClick={() => void runSeatAction(startLabel, {
-              type: 'start', seat, billing: billingSelection,
-              durationMode: startSelection.durationMode === 'open' ? 'open' : 'fixed',
-              durationMinutes: startSelection.durationMinutes,
-              isComp: startSelection.isComp,
-              compReason: startSelection.compReason,
-              expectedChargeMinorUnits: startCashDue
-            })}
-          >
-            {startLabel}
-          </Button>
-        </div>
       </Dialog>
       )}
     </Inspector>

@@ -40,8 +40,8 @@
 
 .pc-queue-id strong {
   color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 .pc-queue-id span {
@@ -51,8 +51,8 @@
 
 .pc-queue-amount {
   color: var(--text-primary);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--text-base);
+  font-weight: 600;
 }
 
 .pc-debt-summary {
@@ -63,8 +63,8 @@
 
 .pc-debt-summary-amount {
   color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 /* Вкладка «Аналитика»: сводные плитки сверху, графики ниже. */
@@ -96,8 +96,8 @@
 
 .pc-analytics-tile-value {
   color: var(--text-primary);
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--text-md);
+  font-weight: 600;
 }
 
 /* Ширина графика ограничена контейнером карточки: recharts ResponsiveContainer сам не
@@ -108,7 +108,7 @@
 
 .pc-analytics-empty {
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .pc-analytics-footnote {
@@ -134,7 +134,7 @@
 
 .pc-plan-features legend {
   margin-bottom: 4px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 

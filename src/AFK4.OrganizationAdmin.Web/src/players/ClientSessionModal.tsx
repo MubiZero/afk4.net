@@ -158,20 +158,23 @@ export function ClientSessionModal({ backend, player, currencyCode, onClose, onS
             loadTariffs={loadTariffs}
             loadPackages={loadPackages}
             onValidityChange={(valid) => setFormValid(valid)}
+            actions={
+              <>
+                {error !== null && <p role="alert">{error}</p>}
+
+                <div className="critical-confirmation-actions">
+                  <Button disabled={busy} onClick={onClose}>{t('common.cancel')}</Button>
+                  <Button
+                    variant="primary"
+                    disabled={busy || !formValid || selectedSeat === null}
+                    onClick={() => void start()}
+                  >
+                    {t('op.players.session.start')}
+                  </Button>
+                </div>
+              </>
+            }
           />
-
-          {error !== null && <p role="alert">{error}</p>}
-
-          <div className="critical-confirmation-actions">
-            <button type="button" disabled={busy} onClick={onClose}>{t('common.cancel')}</button>
-            <Button
-              variant="primary"
-              disabled={busy || !formValid || selectedSeat === null}
-              onClick={() => void start()}
-            >
-              {t('op.players.session.start')}
-            </Button>
-          </div>
         </div>
       )}
     </Dialog>

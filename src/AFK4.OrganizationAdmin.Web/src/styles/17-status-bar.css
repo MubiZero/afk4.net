@@ -38,7 +38,7 @@
   padding: 0 14px;
   border-left: 1px solid var(--border-soft);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   line-height: 1;
 }
 
@@ -73,7 +73,7 @@
   gap: 5px;
   overflow: hidden;
   color: var(--danger-text);
-  font-size: 11px;
+  font-size: var(--text-caption);
   text-overflow: ellipsis;
 }
 

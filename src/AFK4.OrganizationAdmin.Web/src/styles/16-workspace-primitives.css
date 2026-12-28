@@ -11,13 +11,13 @@
 
 .panel-head strong {
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .panel-head span {
   overflow: hidden;
   color: var(--text-tertiary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -65,17 +65,17 @@
 
 .catalog-item strong {
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .catalog-item span {
   color: var(--text-tertiary);
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 
 .catalog-item b {
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .payment-row {
@@ -108,7 +108,7 @@
   border-radius: 5px;
   background: var(--accent);
   color: var(--text-on-accent);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ============ Critical confirmation (shared primitive: CriticalActionConfirmation) ============ */
@@ -145,7 +145,7 @@
 .critical-confirmation em {
   min-width: 0;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-style: normal;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -182,13 +182,18 @@
   align-items: center;
   justify-content: center;
   min-height: 40px;
+  padding: 0 var(--space-4);
+}
+
+/* Цвет и рамку получают только кнопки без кита: иначе это правило по специфичности перекрашивает
+   .ui-btn--primary, и «Принять и начать» выглядит как «Отмена». */
+.critical-confirmation-actions button:not(.ui-btn) {
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  padding: 0 18px;
+  border-radius: var(--radius-md);
   background: var(--surface-card);
   color: var(--text-strong);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
 
 .critical-confirmation-actions button.danger {
@@ -204,8 +209,8 @@
   color: var(--text-on-accent);
 }
 
-.critical-confirmation-actions button:hover,
-.critical-confirmation-actions button:focus-visible {
+.critical-confirmation-actions button:not(.ui-btn):hover,
+.critical-confirmation-actions button:not(.ui-btn):focus-visible {
   border-color: var(--border-accent);
   background: var(--surface-hover);
 }
@@ -234,6 +239,6 @@
   background: var(--accent-hover);
 }
 
-.critical-confirmation-actions button:disabled {
+.critical-confirmation-actions button:not(.ui-btn):disabled {
   opacity: 0.6;
 }
