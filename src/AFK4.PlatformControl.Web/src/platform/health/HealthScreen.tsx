@@ -25,7 +25,20 @@ const JOB_LABEL_KEYS: Record<string, MessageKey> = {
   scheduled_reports: 'platform.health.job.scheduled_reports',
   auto_protection: 'platform.health.job.auto_protection',
   health_watch: 'platform.health.job.health_watch',
-  alert_delivery: 'platform.health.job.alert_delivery'
+  alert_delivery: 'platform.health.job.alert_delivery',
+  subscription_snapshots: 'platform.health.job.subscription_snapshots',
+  branch_snapshots: 'platform.health.job.branch_snapshots',
+  reservation_no_show: 'platform.health.job.reservation_no_show',
+  reservation_request_expiry: 'platform.health.job.reservation_request_expiry',
+  device_maintenance_expiry: 'platform.health.job.device_maintenance_expiry',
+  player_reminders: 'platform.health.job.player_reminders',
+  reputation_snapshot: 'platform.health.job.reputation_snapshot',
+  birthday_gifts: 'platform.health.job.birthday_gifts',
+  orphan_media_sweep: 'platform.health.job.orphan_media_sweep',
+  eskhata_reconciliation: 'platform.health.job.eskhata_reconciliation',
+  telegram_updates: 'platform.health.job.telegram_updates',
+  pc_schedule: 'platform.health.job.pc_schedule',
+  device_offline_alerts: 'platform.health.job.device_offline_alerts'
 };
 
 const INCIDENT_LABEL_KEYS: Record<string, MessageKey> = {

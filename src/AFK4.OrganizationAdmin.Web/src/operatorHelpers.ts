@@ -23,7 +23,7 @@ import type {
   SessionBillingModeId,
   SessionBillingSelection
 } from './operatorTypes';
-import { CLUB_AUDIT_ACTION_LABELS, dictionaryLabel, type MessageKey } from '@afk4/i18n';
+import { auditActionName, type MessageKey } from '@afk4/i18n';
 import type { DeviceCommandTypeName, MoneyDto } from '@afk4/contracts';
 
 export type TFunc = (key: MessageKey, values?: Record<string, string | number>) => string;
@@ -1091,28 +1091,10 @@ export function isGuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.trim());
 }
 
-/**
- * Подпись действия, если код известен словарю, иначе null. Журнал сети показывает незнакомый код
- * мелко как есть, а не придумывает ему группу: «Операция кассы» на месте неизвестного кода
- * выглядела бы ответом, которого нет.
- */
-export function knownAuditActionLabel(action: string, t: TFunc): string | null {
-  return dictionaryLabel(CLUB_AUDIT_ACTION_LABELS, action, t);
-}
-
+// Действие словами. Коды сервера названы все (auditActionLabels.test.ts); незнакомый код из
+// старой записи показывается как есть: «Операция сервера» выглядела ответом, которого нет.
 export function auditActionLabel(action: string, t: TFunc): string {
-  const known = knownAuditActionLabel(action, t);
-  if (known !== null) return known;
-  // Незнакомый код — хотя бы его группа: отчёт действий читают по смыслу, а не по коду.
-  const normalized = action.toLowerCase();
-  if (normalized.includes('pos')) return t('op.helper.audit.opPos');
-  if (normalized.includes('session')) return t('op.helper.audit.opSession');
-  if (normalized.includes('reservation')) return t('op.helper.audit.opReservation');
-  if (normalized.includes('device')) return t('op.helper.audit.opDevice');
-  if (normalized.includes('shift')) return t('op.helper.audit.opShift');
-  if (normalized.includes('identity') || normalized.includes('staff')) return t('op.helper.audit.opStaff');
-  if (normalized.includes('update')) return t('op.helper.audit.opUpdate');
-  return action ? t('op.helper.audit.opPlatform') : t('op.helper.audit.record');
+  return auditActionName(action, t) ?? (action || t('op.helper.audit.record'));
 }
 
 export function auditActorLabel(record: AuditRecordDto, backend: OperatorBackendContext | null, t: TFunc): string {

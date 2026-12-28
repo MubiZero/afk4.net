@@ -73,6 +73,27 @@ public sealed class EfAuditSearchServiceTests
     }
 
     [Fact]
+    public async Task SearchAsync_HidesScreenViewsUntilTheViewActionIsAskedFor()
+    {
+        await using var db = CreateDbContext();
+        var service = new EfAuditSearchService(db);
+        var at = DateTimeOffset.Parse("2026-05-14T09:00:00Z");
+        var view = SeedRecord(db, AuditActionNames.ViewDashboardSummary, AuditOutcome.Succeeded, "Dashboard", at);
+        var refused = SeedRecord(db, AuditActionNames.ViewAudit, AuditOutcome.Denied, "AuditRecord", at.AddMinutes(1));
+        var change = SeedRecord(db, AuditActionNames.StartSession, AuditOutcome.Succeeded, "Session", at.AddMinutes(2));
+        await db.SaveChangesAsync();
+
+        var all = await service.SearchAsync(
+            TestIds.OrganizationId, TestIds.BranchId, new AuditSearchQuery(null, null, null, null, null, 2), CancellationToken.None);
+        var views = await service.SearchAsync(
+            TestIds.OrganizationId, TestIds.BranchId,
+            new AuditSearchQuery(AuditActionNames.ViewDashboardSummary, null, null, null, null, 10), CancellationToken.None);
+
+        Assert.Equal([change.AuditRecordId, refused.AuditRecordId], all.Records.Select(record => record.AuditRecordId));
+        Assert.Equal(view.AuditRecordId, Assert.Single(views.Records).AuditRecordId);
+    }
+
+    [Fact]
     public async Task SearchAsync_ClampsLimitAndIgnoresBlankFilters()
     {
         await using var db = CreateDbContext();

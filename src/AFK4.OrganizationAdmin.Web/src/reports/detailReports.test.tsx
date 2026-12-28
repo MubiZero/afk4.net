@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { I18nProvider } from '@afk4/i18n';
 import { GameplayTimeReport } from './GameplayTimeReport';
 import { OperatorActionsReport } from './OperatorActionsReport';
+import { ShiftCashReport } from './ShiftCashReport';
 
 const originalFetch = globalThis.fetch;
 let requestedUrls: string[] = [];
@@ -167,5 +168,35 @@ describe('OperatorActionsReport', () => {
 
     expect(await screen.findByText('Сервер вернул ошибку. Повторите позже.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Повторить' })).toBeInTheDocument();
+  });
+});
+
+// По одному комментарию нужную операцию при расхождении кассы не найти.
+describe('ShiftCashReport', () => {
+  it('shows what each cash operation was, who did it and a signed amount, even without a comment', async () => {
+    const operation = (operationId: string, sourceType: string, operationType: string, minorUnits: number, reason: string) => ({
+      operationId, organizationId: 'org-1', branchId: 'branch-1', shiftId: 'shift-1', createdByStaffUserId: 'staff-1',
+      sourceType, operationType, cashImpact: money(minorUnits), reason, createdAtUtc: '2026-07-29T10:00:00Z', createdByDisplayName: 'Cashier One'
+    });
+    globalThis.fetch = (async () => new Response(JSON.stringify({
+      period: { fromDate: '2026-07-29', toDate: '2026-07-29', timeZone: 'Asia/Dushanbe' },
+      shifts: [{ shiftId: 'shift-1', state: 'open', expectedCash: money(0), countedCash: null, difference: null, openedAtUtc: '2026-07-29T05:00:00Z' }],
+      cashOperations: [
+        operation('1', 'ledger_entry', 'top_up', 10000, 'VIP клиент'),
+        operation('2', 'cash_movement', 'cash_out', -500, ''),
+        operation('3', 'pos_payment', 'refund', -700, '')
+      ],
+      cashInTotal: money(10000), cashOutTotal: money(-1200), netCashTotal: money(8800)
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })) as unknown as typeof fetch;
+
+    render(<I18nProvider initialLocale="ru"><ShiftCashReport backend={backend as never} currencyCode="TJS" /></I18nProvider>);
+
+    const rows = await screen.findAllByRole('listitem');
+    expect(rows.map((row) => row.querySelector('strong')?.textContent)).toEqual(['Пополнение', 'Изъятие', 'Возврат по чеку']);
+    expect(rows[0].textContent).toContain('Анна');
+    expect(rows[0].textContent).toContain('VIP клиент');
+    expect(rows[0].textContent).toContain('+100');
+    expect(rows[1].textContent).not.toContain('cash_out');
+    expect(screen.getByText(/За весь период: приход 100/)).toBeInTheDocument();
   });
 });

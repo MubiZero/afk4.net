@@ -9,7 +9,7 @@ import type { OperatorBackendContext } from '../operatorTypes';
 import { canNavigate, requestNavigation, type NavigationIntent } from '../navigationIntent';
 import { createReportClients } from './reportClient';
 import { todayReportRange, toReportQuery } from './reportRange';
-import { launchComplete, launchSteps, type LaunchFacts, type LaunchStep } from './launchChecklist';
+import { launchSteps, launchView, type LaunchFacts, type LaunchStep } from './launchChecklist';
 import { SkeletonLine } from '../LoadingSkeleton';
 
 /**
@@ -71,12 +71,13 @@ export function TodayReport({ backend }: { backend: OperatorBackendContext | nul
 
   const { summary, dashboard, facts } = state.data;
   const steps = launchSteps(facts);
+  const launch = launchView(steps);
   const go = (intent: NavigationIntent) => () => requestNavigation(intent);
 
   return (
     <div className="today">
       <p className="today-date">{formatDateParts(new Date(), locale, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-      {!launchComplete(steps) && <LaunchChecklist steps={steps} />}
+      {launch === 'full' && <LaunchChecklist steps={steps} />}
       <div className="today-tiles">
         {summary && (
           <Tile label={t('op.today.revenue')} onClick={go({ workspace: 'dashboard', destination: 'summary' })}>
@@ -110,6 +111,7 @@ export function TodayReport({ backend }: { backend: OperatorBackendContext | nul
         )}
       </div>
       {summary === null && dashboard === null && <p className="today-empty">{t('op.today.noData')}</p>}
+      {launch === 'rest' && <LaunchRest steps={steps.filter((step) => step.done === false)} />}
     </div>
   );
 }
@@ -120,6 +122,18 @@ function Tile({ label, tone, onClick, children }: { label: string; tone?: 'ok' |
       <span>{label}</span>
       <strong>{children}</strong>
     </button>
+  );
+}
+
+function LaunchRest({ steps }: { steps: readonly LaunchStep[] }) {
+  const { t } = useI18n();
+  return (
+    <div className="today-launch-rest">
+      <span>{t('op.launch.rest')}</span>
+      {steps.map((step) => canNavigate(step.intent)
+        ? <Button key={step.id} size="sm" variant="ghost" onClick={() => requestNavigation(step.intent)}>{t(step.labelKey)}</Button>
+        : <span key={step.id}>{t(step.labelKey)}</span>)}
+    </div>
   );
 }
 
