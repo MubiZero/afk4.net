@@ -231,6 +231,22 @@ describe('ReceivingWorkspace: черновик накладной', () => {
   });
 });
 
+describe('ReceivingWorkspace: добавление во время проведения', () => {
+  it('не открывает вторую отправку той же накладной', async () => {
+    let release = () => {};
+    createStockMovement.mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve({ stockMovementId: 'm1' }); }));
+    view();
+    const search = await screen.findByLabelText('Добавить товар');
+    fireEvent.change(search, { target: { value: 'cola' } });
+    fireEvent.click(await screen.findByRole('button', { name: /Cola 0\.5/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Провести приёмку' }));
+    fireEvent.change(search, { target: { value: 'cola' } });
+    fireEvent.click(await screen.findByRole('button', { name: /Cola 0\.5 COLA/ }));
+    expect(screen.getByRole('button', { name: 'Проведение…' })).toBeDisabled();
+    await act(async () => { release(); });
+  });
+});
+
 describe('ReceivingWorkspace: отказ загрузки', () => {
   it('предлагает повторить', async () => {
     getCatalog.mockImplementationOnce(async () => { throw new TypeError('Failed to fetch'); });

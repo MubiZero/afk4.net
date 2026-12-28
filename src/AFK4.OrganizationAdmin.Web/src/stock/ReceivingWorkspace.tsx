@@ -124,7 +124,8 @@ export function ReceivingWorkspace({
   const addProduct = (product: TrackedProduct) => {
     setLines((current) => addOrAccumulate(current, product));
     setSearch('');
-    setPost({ kind: 'idle' });
+    // Идущее проведение не сбрасывается: иначе кнопка ожила бы и отправила накладную второй раз.
+    setPost((current) => (current.kind === 'posting' ? current : { kind: 'idle' }));
   };
 
   const totals = receiptTotals(lines);

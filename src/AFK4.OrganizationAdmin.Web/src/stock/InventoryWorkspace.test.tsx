@@ -158,6 +158,25 @@ describe('InventoryWorkspace: черновик пересчёта', () => {
   });
 });
 
+describe('InventoryWorkspace: пересчёт заново', () => {
+  it('после возврата берёт свежий учётный остаток, а не тот, что был при прошлом счёте', async () => {
+    const first = view();
+    await screen.findByText('Cola 0.5');
+    fireEvent.change(factInput('Cola 0.5'), { target: { value: '10' } });   // учёт 12
+    first.unmount();
+
+    getCatalog.mockImplementationOnce(async () => ([
+      { productId: 'p1', name: 'Cola 0.5', sku: 'COLA-05', trackStock: true, stockOnHand: 10, avgCostMinorUnits: 400, barcodes: ['111'], price: { currencyCode: 'TJS', minorUnits: 1000 } }
+    ]));
+    view();
+    await screen.findByText('Cola 0.5');
+    fireEvent.change(factInput('Cola 0.5'), { target: { value: '9' } });    // пересчитали: на полке 9 при учёте 10
+    fireEvent.click(screen.getByRole('button', { name: 'Провести инвентаризацию' }));
+    await waitFor(() => expect(createStockMovement).toHaveBeenCalledTimes(1));
+    expect(createStockMovement.mock.calls[0]![1]).toMatchObject({ quantityDelta: -1 });
+  });
+});
+
 describe('InventoryWorkspace: отказ загрузки', () => {
   it('предлагает повторить', async () => {
     getCatalog.mockImplementationOnce(async () => { throw new TypeError('Failed to fetch'); });

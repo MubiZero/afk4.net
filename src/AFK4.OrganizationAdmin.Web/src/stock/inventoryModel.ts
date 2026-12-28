@@ -7,7 +7,8 @@ export interface CountLine {
   name: string;
   sku: string;
   barcodes: string[];
-  systemQty: number;          // учётный остаток на момент загрузки
+  systemQty: number;          // учётный остаток, против которого считали
+  latestQty: number;          // учётный остаток из последнего чтения каталога
   avgCostMinorUnits: number;  // средняя себестоимость — для суммы расхождения
   countedText: string;
   fresh: boolean;
@@ -50,6 +51,7 @@ export function mapCatalogToCountLines(catalog: PosProductDto[]): CountLine[] {
       sku: product.sku,
       barcodes: product.barcodes ?? [],
       systemQty: product.stockOnHand,
+      latestQty: product.stockOnHand,
       avgCostMinorUnits: product.avgCostMinorUnits ?? 0,
       countedText: '',
       fresh: false,
@@ -57,7 +59,8 @@ export function mapCatalogToCountLines(catalog: PosProductDto[]): CountLine[] {
 }
 
 // Посчитанное переживает перечитывание каталога вместе с тем учётным остатком, против которого
-// считали: расхождение уходит дельтой, и продажи, прошедшие после счёта, её не искажают.
+// считали: расхождение уходит дельтой, и продажи, прошедшие после счёта, её не искажают. Новый ввод
+// факта: это новый счёт, и против него встаёт уже свежий остаток (setCounted).
 export function keepCounts(fresh: CountLine[], draft: CountLine[]): CountLine[] {
   const counted = new Map(draft.filter((line) => line.countedText !== '').map((line) => [line.productId, line]));
   return fresh.map((line) => {
@@ -75,7 +78,7 @@ function withFresh(lines: CountLine[], productId: string, patch: (line: CountLin
 
 // Записать факт для товара (помечает строку fresh, снимает fresh с прочих).
 export function setCounted(lines: CountLine[], productId: string, countedText: string): CountLine[] {
-  return withFresh(lines, productId, (line) => ({ ...line, countedText }));
+  return withFresh(lines, productId, (line) => ({ ...line, countedText, systemQty: line.latestQty }));
 }
 
 // Подсветить только что отсканированную строку без изменения факта.
@@ -85,7 +88,7 @@ export function markFresh(lines: CountLine[], productId: string): CountLine[] {
 
 // Сбросить весь пересчёт.
 export function resetCounts(lines: CountLine[]): CountLine[] {
-  return lines.map((line) => ({ ...line, countedText: '', fresh: false }));
+  return lines.map((line) => ({ ...line, systemQty: line.latestQty, countedText: '', fresh: false }));
 }
 
 // После успешного проведения строки: учётный := факт (расхождение → 0), чтобы ретрай при
@@ -94,7 +97,7 @@ export function markPosted(lines: CountLine[], productId: string): CountLine[] {
   return lines.map((line) => {
     if (line.productId !== productId) return line;
     const counted = lineCounted(line);
-    return counted === null ? line : { ...line, systemQty: counted };
+    return counted === null ? line : { ...line, systemQty: counted, latestQty: counted };
   });
 }
 

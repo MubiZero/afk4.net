@@ -7,7 +7,7 @@ import {
 
 const line = (over: Partial<CountLine> = {}): CountLine => ({
   productId: 'p1', name: 'Cola 0.5', sku: 'COLA-05', barcodes: ['111'],
-  systemQty: 12, avgCostMinorUnits: 400, countedText: '', fresh: false, ...over,
+  systemQty: 12, latestQty: 12, avgCostMinorUnits: 400, countedText: '', fresh: false, ...over,
 });
 
 const product = (over: Record<string, unknown> = {}) => ({
