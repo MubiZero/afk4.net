@@ -80,7 +80,9 @@ public sealed class EfAutoProtectionRunnerTests
         await CreateRunner(db, dispatcher).RunOnceAsync(CancellationToken.None);
 
         Assert.Contains(dispatcher.Commands, command => command.Type == DeviceCommandTypeNames.Warn);
-        Assert.Contains(dispatcher.Commands, command => command.Type == DeviceCommandTypeNames.Lock);
+        // Долг у лимита закрывает экран, но игры гостя не трогает: расплатится и продолжит.
+        var lockCommand = Assert.Single(dispatcher.Commands, command => command.Type == DeviceCommandTypeNames.Lock);
+        Assert.Equal("true", lockCommand.Payload[DeviceCommandPayloadNames.KeepSession]);
         var session = await db.Sessions.SingleAsync();
         Assert.Equal(Now, session.AutoLockedAtUtc);
         Assert.Equal(SessionStateNames.Active, session.State);

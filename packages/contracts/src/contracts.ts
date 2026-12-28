@@ -486,6 +486,21 @@ export const DeviceCommandOutcomeNames = {
 export type DeviceCommandOutcomeName = (typeof DeviceCommandOutcomeNames)[keyof typeof DeviceCommandOutcomeNames];
 
 /**
+ * Ключи тела команды ПК, о которых договариваются сервер и агент.
+ *
+ * Словарь: Devices/DeviceCommandTypeNames.cs
+ */
+export const DeviceCommandPayloadNames = {
+  /**
+   * DeviceCommandTypeNames.Lock с этим ключом и значением "true" только закрывает
+   * экран: сессия жива (пауза, блокировка администратором, лимит долга), программы и входы гостя
+   * остаются на месте. Агент, не знающий ключа, запирает по-старому.
+   */
+  KeepSession: 'keepSession',
+} as const;
+export type DeviceCommandPayloadName = (typeof DeviceCommandPayloadNames)[keyof typeof DeviceCommandPayloadNames];
+
+/**
  * Где команда: ждёт, отдана агенту, устарела или агент уже ответил.
  *
  * Словарь: Devices/DeviceCommandStatusNames.cs

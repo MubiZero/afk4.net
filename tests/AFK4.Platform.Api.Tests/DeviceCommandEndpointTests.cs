@@ -561,6 +561,46 @@ public sealed class DeviceCommandEndpointTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    // «Блокировать» посреди сессии — только экран; на свободном ПК метки нет, и клиент её не подделает.
+    [Theory]
+    [InlineData(SessionStateNames.Active, "true")]
+    [InlineData(SessionStateNames.Paused, "true")]
+    [InlineData(SessionStateNames.Ending, null)]
+    [InlineData(null, null)]
+    public async Task PostDeviceCommand_Lock_KeepsTheSessionOnlyWhileItIsAlive(string? sessionState, string? expected)
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.Technician);
+        await SeedDeviceAsync(factory);
+        if (sessionState is not null)
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            db.Sessions.Add(new SessionEntity
+            {
+                SessionId = Guid.NewGuid(),
+                OrganizationId = TestIds.OrganizationId,
+                BranchId = TestIds.BranchId,
+                DeviceId = TestIds.DeviceId,
+                SeatId = SeatId,
+                State = sessionState,
+                RequestedAtUtc = Now,
+                UpdatedAtUtc = Now
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var response = await client.PostAsJsonAsync(
+            $"/api/organizations/{TestIds.OrganizationId:D}/devices/{TestIds.DeviceId}/commands",
+            new CreateDeviceCommandRequest(
+                DeviceCommandTypeNames.Lock,
+                new Dictionary<string, string> { [DeviceCommandPayloadNames.KeepSession] = "true" }));
+        var command = await response.Content.ReadFromJsonAsync<DeviceCommandDto>();
+
+        Assert.Equal(expected, command!.Payload.GetValueOrDefault(DeviceCommandPayloadNames.KeepSession));
+    }
+
     private static async Task SeedDeviceAsync(
         PlatformApiFactory factory,
         Guid? deviceId = null,

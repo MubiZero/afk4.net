@@ -833,6 +833,8 @@ public sealed class EfSessionCommandServiceTests
         var call = Assert.Single(dispatcher.Calls);
         Assert.Equal("lock", call.Request.Type);
         Assert.Equal("session-pause", call.Request.Payload["reason"]);
+        // Пауза только закрывает экран: игры и входы гостя остаются.
+        Assert.Equal("true", call.Request.Payload[DeviceCommandPayloadNames.KeepSession]);
     }
 
     // Ради этого всё и делается: оплаченное время возвращается — конец сессии уезжает ровно на
@@ -866,6 +868,68 @@ public sealed class EfSessionCommandServiceTests
         var call = Assert.Single(dispatcher.Calls);
         Assert.Equal("unlock", call.Request.Type);
         Assert.Equal("session-resume", call.Request.Payload["reason"]);
+    }
+
+    // Продление добавляет минуты, а ПК остаётся закрытым: на паузе, под блокировкой администратора и
+    // под его блокировкой, поверх которой легла автозащита. Блокировку одной автозащиты продление снимает.
+    [Theory]
+    [InlineData("pause", null)]
+    [InlineData("operator", null)]
+    [InlineData("operator-then-time-up", null)]
+    [InlineData("time-up", "unlock")]
+    [InlineData("unlocked-again", "refresh-session-lease")]
+    public async Task ExtendSessionAsync_DoesNotReopenAPcThatIsHeldClosed(string hold, string? expectedCommand)
+    {
+        await using var db = CreateDbContext();
+        await SeedLayoutAsync(db, includeTargetSeat: false);
+        var dispatcher = new RecordingCommandDispatchService();
+        var service = CreateService(db, dispatcher);
+        var sessionId = await StartFixedSessionAsync(service);
+        var session = await db.Sessions.SingleAsync();
+        if (hold == "pause")
+        {
+            await service.PauseSessionAsync(sessionId, ActorStaffUserId, new PauseSessionRequest("out", "pause-1"), CancellationToken.None);
+        }
+
+        var minute = 0;
+        void Command(string type, string payload) => db.DeviceCommands.Add(new DeviceCommandEntity
+        {
+            CommandId = Guid.NewGuid(),
+            DeviceId = session.DeviceId,
+            Type = type,
+            PayloadJson = payload,
+            Status = DeviceCommandStatusNames.Completed,
+            CreatedAtUtc = Now.AddMinutes(++minute),
+            UpdatedAtUtc = Now.AddMinutes(minute)
+        });
+
+        if (hold is "operator" or "operator-then-time-up" or "unlocked-again")
+        {
+            Command("lock", "{}");
+        }
+
+        if (hold is "operator-then-time-up" or "time-up")
+        {
+            Command("lock", $$"""{"sessionId":"{{sessionId:D}}","reason":"auto-time-up"}""");
+            session.AutoLockedAtUtc = Now;
+        }
+
+        if (hold == "unlocked-again")
+        {
+            Command("unlock", "{}");
+        }
+
+        await db.SaveChangesAsync();
+        dispatcher.Clear();
+        var endsAtUtc = session.EndsAtUtc;
+
+        var result = await service.ExtendSessionAsync(
+            sessionId, ActorStaffUserId, new ExtendSessionRequest(15, "manual-v1", "extend-held"), CancellationToken.None);
+
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Equal(endsAtUtc!.Value.AddMinutes(15), (await db.Sessions.SingleAsync()).EndsAtUtc);
+        Assert.Equal(expectedCommand, result.Response!.DeviceCommands.SingleOrDefault()?.Type);
+        Assert.Equal(expectedCommand is null ? 0 : 1, dispatcher.Calls.Count);
     }
 
     [Fact]

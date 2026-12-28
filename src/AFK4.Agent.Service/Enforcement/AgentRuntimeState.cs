@@ -19,8 +19,21 @@ public sealed record AgentRuntimeState(
     // Сессия идёт по офлайн-аренде Панели: сервер её не знает, и оплаченный срок аренды жёсткий,
     // льготное окно после обрыва связи на неё не распространяется. Состояние переживает перезапуск,
     // а подписанной аренды после него уже нет, поэтому признак хранится здесь.
-    bool OfflineLease = false)
+    bool OfflineLease = false,
+    // ПК заперт, а сессия жива (пауза, блокировка администратором, лимит долга): программы и входы
+    // гостя на месте, уборка ждёт настоящего конца. В файлах прежних версий признака нет — false.
+    bool SessionHeld = false)
 {
+    /// <summary>Закрыть экран, не заканчивая сессию: кто играл и с какого времени, запоминается.</summary>
+    public static AgentRuntimeState Held(AgentRuntimeState running, DateTimeOffset updatedAtUtc) =>
+        Locked(updatedAtUtc) with
+        {
+            ActiveSessionId = running.ActiveSessionId,
+            SessionStartedAtUtc = running.SessionStartedAtUtc,
+            OfflineLease = running.OfflineLease,
+            SessionHeld = true
+        };
+
     public static AgentRuntimeState Locked(DateTimeOffset updatedAtUtc)
     {
         return new AgentRuntimeState(
@@ -74,6 +87,12 @@ public sealed record AgentRuntimeState(
     /// <summary>За ПК играют: по аренде или в льготном окне после обрыва связи.</summary>
     [JsonIgnore]
     public bool SessionRuns => State is PlayerShellStateNames.Active or PlayerShellStateNames.Grace;
+
+    /// <summary>Сессия на этом ПК не кончилась: играют или экран закрыт на время.</summary>
+    [JsonIgnore]
+    public bool HasSession => SessionRuns || SessionHeld;
+
+    public bool Holds(Guid sessionId) => SessionHeld && ActiveSessionId == sessionId;
 
     public static AgentRuntimeState Active(
         SessionLeaseDto lease,

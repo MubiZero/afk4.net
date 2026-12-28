@@ -149,7 +149,7 @@ public sealed class AutoProtectionRunner(
                 return false;
             }
 
-            await DispatchAsync(session, DeviceCommandTypeNames.Lock, "auto-time-up", cancellationToken);
+            await DispatchAsync(session, DeviceCommandTypeNames.Lock, SessionLockHold.TimeUpReason, cancellationToken);
             session.AutoLockedAtUtc = now;
             session.UpdatedAtUtc = now;
             return true;
@@ -205,7 +205,7 @@ public sealed class AutoProtectionRunner(
             session.AutoWarnedAtUtc = now;
         }
 
-        await DispatchAsync(session, DeviceCommandTypeNames.Lock, "credit-limit", cancellationToken);
+        await DispatchAsync(session, DeviceCommandTypeNames.Lock, SessionLockHold.CreditLimitReason, cancellationToken);
         session.AutoLockedAtUtc = now;
         session.UpdatedAtUtc = now;
         return true;
@@ -223,15 +223,23 @@ public sealed class AutoProtectionRunner(
         return accrued + posTotal;
     }
 
-    private Task DispatchAsync(SessionEntity session, string type, string reason, CancellationToken cancellationToken) =>
-        deviceCommandDispatchService.DispatchAsync(
+    private Task DispatchAsync(SessionEntity session, string type, string reason, CancellationToken cancellationToken)
+    {
+        var payload = new Dictionary<string, string>
+        {
+            ["sessionId"] = session.SessionId.ToString("D"),
+            ["reason"] = reason
+        };
+        // Долг у лимита — повод расплатиться и играть дальше: закрытые игры гостю вернуть нечем.
+        // «Время вышло» — конец оплаченного, там агент убирает ПК как обычно.
+        if (type == DeviceCommandTypeNames.Lock && reason == SessionLockHold.CreditLimitReason)
+        {
+            payload[DeviceCommandPayloadNames.KeepSession] = "true";
+        }
+
+        return deviceCommandDispatchService.DispatchAsync(
             session.DeviceId,
-            new CreateDeviceCommandRequest(
-                Type: type,
-                Payload: new Dictionary<string, string>
-                {
-                    ["sessionId"] = session.SessionId.ToString("D"),
-                    ["reason"] = reason
-                }),
+            new CreateDeviceCommandRequest(Type: type, Payload: payload),
             cancellationToken);
+    }
 }

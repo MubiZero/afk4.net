@@ -1,5 +1,16 @@
 namespace AFK4.Shared.Contracts.Devices;
 
+/// <summary>Ключи тела команды ПК, о которых договариваются сервер и агент.</summary>
+public static class DeviceCommandPayloadNames
+{
+    /// <summary>
+    /// <see cref="DeviceCommandTypeNames.Lock"/> с этим ключом и значением "true" только закрывает
+    /// экран: сессия жива (пауза, блокировка администратором, лимит долга), программы и входы гостя
+    /// остаются на месте. Агент, не знающий ключа, запирает по-старому.
+    /// </summary>
+    public const string KeepSession = "keepSession";
+}
+
 public static class DeviceCommandTypeNames
 {
     public const string Lock = "lock";

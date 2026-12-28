@@ -310,7 +310,7 @@ public sealed class MachineCommandHandlerTests
     {
         public int Locks { get; private set; }
 
-        public Task<SessionEnforcementResult> LockAsync(Guid? sessionId, CancellationToken cancellationToken)
+        public Task<SessionEnforcementResult> LockAsync(Guid? sessionId, bool keepSession, CancellationToken cancellationToken)
         {
             Locks++;
             runtimeState.MarkLocked(Now);

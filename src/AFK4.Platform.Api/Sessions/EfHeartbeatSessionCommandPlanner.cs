@@ -99,7 +99,7 @@ public sealed class EfHeartbeatSessionCommandPlanner(
             // На паузе у ПК локальной сессии быть не должно: «нет сессии» здесь норма, а не повод
             // продолжать. Держит её ПК — запираем (потерянный или опоздавший lock паузы).
             return hasMatchingLocalSession
-                ? [LockPlan(deviceId, session.SessionId, "heartbeat-session-paused")]
+                ? [LockPlan(deviceId, session.SessionId, "heartbeat-session-paused", keepSession: true)]
                 : [];
         }
 
@@ -200,16 +200,20 @@ public sealed class EfHeartbeatSessionCommandPlanner(
         return [LockPlan(deviceId, sessionId, reason)];
     }
 
-    private static HeartbeatSessionCommandPlan LockPlan(Guid deviceId, Guid sessionId, string reason) =>
-        new(
-            deviceId,
-            new CreateDeviceCommandRequest(
-                DeviceCommandTypeNames.Lock,
-                new Dictionary<string, string>
-                {
-                    ["sessionId"] = sessionId.ToString("D"),
-                    ["reason"] = reason
-                }));
+    private static HeartbeatSessionCommandPlan LockPlan(Guid deviceId, Guid sessionId, string reason, bool keepSession = false)
+    {
+        var payload = new Dictionary<string, string>
+        {
+            ["sessionId"] = sessionId.ToString("D"),
+            ["reason"] = reason
+        };
+        if (keepSession)
+        {
+            payload[DeviceCommandPayloadNames.KeepSession] = "true";
+        }
+
+        return new(deviceId, new CreateDeviceCommandRequest(DeviceCommandTypeNames.Lock, payload));
+    }
 
     private async Task<bool> HasPendingSessionCommandAsync(
         Guid deviceId,

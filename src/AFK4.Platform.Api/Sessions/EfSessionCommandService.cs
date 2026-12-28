@@ -298,17 +298,25 @@ public sealed class EfSessionCommandService(
             // Запертый автозащитой (время вышло, лимит) ПК сердцебиение само не откроет: lock держится
             // до unlock. Продление — это и есть «играй дальше», поэтому открывает ПК, а не только
             // обновляет аренду.
-            var command = await deviceCommandDispatchService.EnqueueAsync(
-                session.DeviceId,
-                new CreateDeviceCommandRequest(
-                    Type: wasAutoLocked
-                        ? DeviceCommandTypeNames.Unlock
-                        : DeviceCommandTypeNames.RefreshSessionLease,
-                    Payload: LeasePayload(session.SessionId, lease, "session-extend")),
-                cancellationToken);
-            deviceIdToNotify = session.DeviceId;
-            commandToNotify = command;
-            var response = CreateResponse(request.IdempotencyKey, session, lease, [command], now);
+            // На паузе и под блокировкой администратора минуты добавляются, а ПК остаётся закрытым:
+            // новую аренду ему выдаст «Продолжить» или «Разблокировать».
+            IReadOnlyList<DeviceCommandDto> commands = [];
+            if (session.State != SessionStateNames.Paused
+                && !await SessionLockHold.IsHeldByStaffAsync(dbContext, session.DeviceId, session.SessionId, cancellationToken))
+            {
+                commandToNotify = await deviceCommandDispatchService.EnqueueAsync(
+                    session.DeviceId,
+                    new CreateDeviceCommandRequest(
+                        Type: wasAutoLocked
+                            ? DeviceCommandTypeNames.Unlock
+                            : DeviceCommandTypeNames.RefreshSessionLease,
+                        Payload: LeasePayload(session.SessionId, lease, "session-extend")),
+                    cancellationToken);
+                deviceIdToNotify = session.DeviceId;
+                commands = [commandToNotify];
+            }
+
+            var response = CreateResponse(request.IdempotencyKey, session, lease, commands, now);
 
             AddIdempotencyRecord(
                 session.OrganizationId,
@@ -564,7 +572,8 @@ public sealed class EfSessionCommandService(
                     Payload: new Dictionary<string, string>
                     {
                         ["sessionId"] = session.SessionId.ToString("D"),
-                        ["reason"] = "session-pause"
+                        ["reason"] = "session-pause",
+                        [DeviceCommandPayloadNames.KeepSession] = "true"
                     }),
                 cancellationToken);
             deviceIdToNotify = session.DeviceId;
@@ -748,12 +757,19 @@ public sealed class EfSessionCommandService(
             AddEvent(session, "session-power-restored", SystemActorIds.AutoProtection, deviceId, now);
             await dbContext.SaveChangesAsync(cancellationToken);
             // Unlock, а не обновление аренды: пока ПК был обесточен, автозащита могла уже запереть его по времени.
-            commandToNotify = await deviceCommandDispatchService.EnqueueAsync(
-                deviceId,
-                new CreateDeviceCommandRequest(DeviceCommandTypeNames.Unlock, LeasePayload(session.SessionId, lease, "power-restored")),
-                cancellationToken);
+            // Свет не снимает блокировку администратора.
+            IReadOnlyList<DeviceCommandDto> commands = [];
+            if (!await SessionLockHold.IsHeldByStaffAsync(dbContext, deviceId, session.SessionId, cancellationToken))
+            {
+                commandToNotify = await deviceCommandDispatchService.EnqueueAsync(
+                    deviceId,
+                    new CreateDeviceCommandRequest(DeviceCommandTypeNames.Unlock, LeasePayload(session.SessionId, lease, "power-restored")),
+                    cancellationToken);
+                commands = [commandToNotify];
+            }
+
             await dbContext.SaveChangesAsync(cancellationToken);
-            return SessionCommandServiceResult.Ok(CreateResponse(key, session, lease, [commandToNotify], now));
+            return SessionCommandServiceResult.Ok(CreateResponse(key, session, lease, commands, now));
         }, IsolationLevel.Serializable, cancellationToken);
 
         if (!result.Succeeded)
