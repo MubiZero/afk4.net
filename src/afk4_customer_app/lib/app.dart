@@ -289,10 +289,13 @@ class _RootState extends State<_Root> {
     _openPendingPcSignIn();
   }
 
+  /// Вошёл и назвался. Без имени вход не окончен: экран входа держит шаг «как вас зовут».
+  bool get _signedIn => _session?.profileCompleted ?? false;
+
   /// Открыть вход на ПК, если ссылка ждёт и игрок уже вошёл в приложение.
   void _openPendingPcSignIn() {
     final link = _pendingPcSignIn;
-    if (link == null || _restoring || _session == null || !mounted) return;
+    if (link == null || _restoring || !_signedIn || !mounted) return;
     _pendingPcSignIn = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -321,6 +324,8 @@ class _RootState extends State<_Root> {
     widget.api.onSessionChanged = _onSessionRotated;
     if (session != null) {
       widget.api.updateSession(session);
+    }
+    if (session != null && session.profileCompleted) {
       // Токен FCM меняется сам по себе: без сверки при запуске пуши однажды просто
       // перестают доходить, и никто об этом не узнаёт.
       unawaited(_push?.syncAfterSignIn() ?? Future<void>.value());
@@ -329,11 +334,11 @@ class _RootState extends State<_Root> {
     setState(() {
       _organization = organization;
       _session = session;
-      _openingClub = session != null && organization == null;
+      _openingClub = session != null && session.profileCompleted && organization == null;
       _restoring = false;
     });
     _openPendingPcSignIn();
-    if (session == null) return;
+    if (session == null || !session.profileCompleted) return;
     // Клуб уже выбран — открываем его сразу, список клубов подтянется следом.
     await (organization == null ? _chooseClubAfterSignIn() : _loadMe());
   }
@@ -484,9 +489,11 @@ class _RootState extends State<_Root> {
     // Цвет клуба сообщается наружу из одного места — из построения экрана: сюда сходятся и
     // восстановление при запуске, и выбор, и смена клуба, и не надо помнить про каждый путь.
     // Вход клубу не принадлежит: пока игрока не узнали, приложение фирменного цвета.
-    widget.onOrganizationChanged(session == null ? null : _organization);
+    widget.onOrganizationChanged(_signedIn ? _organization : null);
 
-    if (session == null) {
+    // Сессия появляется раньше, чем кончается вход: новому человеку после кода ещё называть имя.
+    // Снять экран входа по одной сессии значило бы выкинуть этот шаг (и после перезапуска тоже).
+    if (session == null || !_signedIn) {
       // Системное «назад» возвращает гостя туда, откуда он пришёл: с витрины ко входу, а со
       // входа ради клуба обратно на витрину. Иначе оно закрывало бы приложение.
       if (_browsing) {

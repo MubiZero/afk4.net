@@ -74,7 +74,11 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   void initState() {
     super.initState();
-    _locale = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+    // Код уже введён (вход прерван перезапуском или имя не спрашивали раньше) — остаётся назваться.
+    final session = widget.api.session;
+    if (session != null && !session.profileCompleted) _step = _Step.profile;
+    _locale =
+        session?.preferredLocale ?? WidgetsBinding.instance.platformDispatcher.locale.languageCode;
     if (!const [
       SupportedLocales.russian,
       SupportedLocales.tajik,
@@ -106,6 +110,8 @@ class _SignInScreenState extends State<SignInScreen> {
       setState(() {
         _error = _message(L.of(context), error);
         _busy = false;
+        // Сессия умерла на шаге имени: спрашивать имя не у кого, вход начинается заново.
+        if (_step == _Step.profile && widget.api.session == null) _step = _Step.phone;
       });
       return;
     }

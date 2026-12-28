@@ -153,6 +153,40 @@ class _ExpiredTokenHttp extends http.BaseClient {
   );
 }
 
+/// Новый человек: номера сервер не знал, имени у него нет, пока он его не назовёт.
+class _NewPersonHttp extends _FakeHttp {
+  _NewPersonHttp() : super(me: _meNoClubsJson);
+
+  bool named = false;
+  final paths = <String>[];
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    paths.add('${request.method} ${request.url.path}');
+    final body = switch ((request.method, request.url.path)) {
+      (_, '/api/public/register/confirm') =>
+        _sessionJson.replaceFirst('"Иван"', '"","profileCompleted":false'),
+      ('PATCH', '/api/me') =>
+        '{"platformPersonId":"pp1","phoneNumber":"+992900000000","displayName":"Иван",'
+            '"preferredLocale":"ru","phoneVerified":true,"pinSet":false,"networkBanned":false}',
+      _ => null,
+    };
+    if (body == null) return super.send(request);
+    if (request.method == 'PATCH') named = true;
+    return http.StreamedResponse(
+      Stream.value(utf8.encode(body)),
+      200,
+      headers: const {'content-type': 'application/json; charset=utf-8'},
+    );
+  }
+}
+
+Future<void> nameSelf(WidgetTester tester) async {
+  await tester.enterText(find.byType(TextField).first, 'Иван');
+  await tester.tap(find.byType(FilledButton));
+  await tester.pumpAndSettle();
+}
+
 Widget buildApp({
   Locale? locale = const Locale('ru'),
   http.Client? httpClient,
@@ -247,6 +281,62 @@ void main() {
 
     expect(find.text('Выберите клуб'), findsNothing);
     expect(find.text('Доступно'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  // Вход нового человека кончается не кодом из SMS, а именем: без него не открыть ни клуб, ни
+  // бронь. Экран входа обязан дожить до этого шага, а не сняться, едва появилась сессия.
+  testWidgets('нового игрока спрашивают об имени и ведут дальше', (tester) async {
+    final server = _NewPersonHttp();
+    await tester.pumpWidget(buildApp(httpClient: server));
+    await tester.pumpAndSettle();
+    await signIn(tester);
+
+    expect(find.text('Выберите клуб'), findsNothing);
+    expect(find.widgetWithText(TextField, 'Имя'), findsOneWidget);
+    await nameSelf(tester);
+
+    expect(server.named, isTrue);
+    expect(find.text('Выберите клуб'), findsOneWidget);
+    // Вход доведён до конца: клубы игрока спрошены, а не пропущены.
+    expect(server.paths, contains('GET /api/me'));
+    await unmount(tester);
+  });
+
+  testWidgets('шаг имени переживает перезапуск приложения', (tester) async {
+    final server = _NewPersonHttp();
+    await tester.pumpWidget(buildApp(httpClient: server));
+    await tester.pumpAndSettle();
+    await signIn(tester);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(buildApp(httpClient: server));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(TextField, 'Имя'), findsOneWidget);
+    expect(find.text('Выберите клуб'), findsNothing);
+    await nameSelf(tester);
+    expect(find.text('Выберите клуб'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('новый гость входит ради клуба: после имени открывается он', (tester) async {
+    await tester.pumpWidget(
+      buildApp(httpClient: _NewPersonHttp(), clubs: const [_cyberx, _arena]),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Посмотреть клубы'));
+    await tester.tap(find.text('Посмотреть клубы'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('CyberX').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Войти и выбрать клуб'));
+    await tester.pumpAndSettle();
+    await signIn(tester);
+    await nameSelf(tester);
+
+    expect(find.text('Выберите клуб'), findsNothing);
+    expect(find.byKey(ValueKey(_cyberx.organizationId)), findsOneWidget);
     await unmount(tester);
   });
 
