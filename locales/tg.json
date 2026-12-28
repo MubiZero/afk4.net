@@ -454,6 +454,7 @@
   "customer.profile.delete.title": "Ҳисоби корбариро нест мекунед?",
   "customer.profile.deleteAccount": "Ҳисоби корбариро нест кардан",
   "customer.profile.errLocale": "Ин забон ҳанӯз дастгирӣ намешавад",
+  "customer.profile.editName": "Иваз кардани ном",
   "customer.profile.errName": "Номро санҷед: номи холӣ ё хеле дароз нигоҳ дошта намешавад",
   "customer.profile.langEn": "English",
   "customer.profile.langRu": "Русӣ",

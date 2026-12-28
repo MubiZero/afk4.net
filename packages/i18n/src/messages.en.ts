@@ -455,6 +455,7 @@ export const en = {
   "customer.profile.delete.title": "Delete your account?",
   "customer.profile.deleteAccount": "Delete my account",
   "customer.profile.errLocale": "That language is not supported yet",
+  "customer.profile.editName": "Change name",
   "customer.profile.errName": "Check the name: empty or too long will not save",
   "customer.profile.langEn": "English",
   "customer.profile.langRu": "Русский",

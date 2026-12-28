@@ -764,6 +764,7 @@
   "customerProfileDeleteError": "Не удалось удалить учётную запись. Попробуйте ещё раз.",
   "customerProfileDeleteTitle": "Удалить учётную запись?",
   "customerProfileDeleteAccount": "Удалить учётную запись",
+  "customerProfileEditName": "Изменить имя",
   "customerProfileErrLocale": "Этот язык пока не поддерживается",
   "customerProfileErrName": "Проверьте имя: пустое или слишком длинное не сохранится",
   "customerProfileLangEn": "English",

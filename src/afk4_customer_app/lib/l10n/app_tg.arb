@@ -764,6 +764,7 @@
   "customerProfileDeleteError": "Ҳисоби корбариро нест кардан нашуд. Бори дигар кӯшиш кунед.",
   "customerProfileDeleteTitle": "Ҳисоби корбариро нест мекунед?",
   "customerProfileDeleteAccount": "Ҳисоби корбариро нест кардан",
+  "customerProfileEditName": "Иваз кардани ном",
   "customerProfileErrLocale": "Ин забон ҳанӯз дастгирӣ намешавад",
   "customerProfileErrName": "Номро санҷед: номи холӣ ё хеле дароз нигоҳ дошта намешавад",
   "customerProfileLangEn": "English",

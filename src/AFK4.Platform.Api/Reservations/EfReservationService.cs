@@ -816,6 +816,11 @@ public sealed class EfReservationService(
             CommonErrorCodeNames.VersionConflict,
             currentVersion);
 
+    /// <summary>Имя на брони из приложения. Безымянного (имя в приложении ещё не спросили) стойка узнаёт
+    /// по номеру: отказывать ему в брони не за что, а чинить это отказом он не может.</summary>
+    private static string BookingName(PlayerAccountEntity account) =>
+        string.IsNullOrWhiteSpace(account.DisplayName) ? account.PhoneNumber ?? string.Empty : account.DisplayName;
+
     private async Task<string?> ValidateReservationShapeAsync(
         Guid organizationId,
         Guid branchId,
@@ -1141,7 +1146,7 @@ public sealed class EfReservationService(
             branchId,
             playerAccountId,
             request.SeatId,
-            account.DisplayName,
+            BookingName(account),
             request.StartsAtUtc,
             durationMinutes,
             ReservationSourceNames.Online,
@@ -1235,7 +1240,7 @@ public sealed class EfReservationService(
             BranchId = branchId,
             PlayerAccountId = playerAccountId,
             SeatId = request.SeatId,
-            CustomerName = account.DisplayName,
+            CustomerName = BookingName(account),
             PhoneNumber = account.PhoneNumber,
             StartsAtUtc = request.StartsAtUtc,
             EndsAtUtc = endsAtUtc,
@@ -1714,7 +1719,7 @@ public sealed class EfReservationService(
             branchId,
             playerAccountId,
             seatId: null,
-            account.DisplayName,
+            BookingName(account),
             request.StartsAtUtc,
             durationMinutes,
             ReservationSourceNames.Online,
@@ -1788,7 +1793,7 @@ public sealed class EfReservationService(
                 ReservationGroupId = groupId,
                 PlayerAccountId = playerAccountId,
                 SeatId = null,
-                CustomerName = account.DisplayName,
+                CustomerName = BookingName(account),
                 PhoneNumber = account.PhoneNumber,
                 StartsAtUtc = request.StartsAtUtc,
                 EndsAtUtc = endsAtUtc,

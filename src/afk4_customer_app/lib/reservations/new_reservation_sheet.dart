@@ -382,7 +382,9 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
         const SizedBox(height: Space.s4),
         // Тариф идёт после времени и мест: цена зависит от обоих, и до их выбора показывать
         // её нечем.
-        TariffPicker(
+        // Без счёта в клубе прайс не спрашивается (он идёт по профилю), и пустой список не значит,
+        // что клуб его не выложил.
+        if (widget.accountOpen) TariffPicker(
           tariffs: _tariffs,
           selectedId: _tariffId,
           quote: _quote,

@@ -5,6 +5,7 @@ using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Tests.Identity;
 using AFK4.Shared.Contracts.Branches;
+using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Reservations;
 using AFK4.Shared.Contracts.Sessions;
@@ -252,5 +253,47 @@ public sealed class PlayerBookingRulesEndpointTests
         var response = await client.GetAsync($"/api/me/branches/{stranger.BranchId:D}/booking-rules");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    private static async Task ForgetNameAsync(PlatformApiFactory factory, Guid playerId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        (await db.PlayerAccounts.SingleAsync(account => account.PlayerAccountId == playerId)).DisplayName = "";
+        await db.SaveChangesAsync();
+    }
+
+    // Приложение когда-то не спрашивало имя: такие карточки живые, и бронь им не отказывают.
+    [Fact]
+    public async Task NamelessPlayer_BooksUnderThePhoneNumber_AndTheNameReachesTheCard()
+    {
+        await using var factory = new PlatformApiFactory();
+        var seeded = await SeedAsync(factory, endedVisits: 3);
+        await ForgetNameAsync(factory, seeded.PlayerId);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, seeded.OrgId, seeded.Phone);
+
+        var start = DateTimeOffset.UtcNow.AddDays(1);
+        var response = await client.PostAsJsonAsync(
+            "/api/me/reservations", new CreatePlayerReservationRequest(null, start, start.AddHours(1), null));
+        response.EnsureSuccessStatusCode();
+        var booked = await response.Content.ReadFromJsonAsync<PlayerReservationDto>();
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var reservation = await db.Reservations.SingleAsync(row => row.ReservationId == booked!.ReservationId);
+            Assert.Equal(seeded.Phone, reservation.CustomerName);
+        }
+
+        var renamed = await client.PatchAsJsonAsync("/api/me", new UpdateMyProfileRequest("Фарход", null));
+        renamed.EnsureSuccessStatusCode();
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var card = await db.PlayerAccounts.SingleAsync(row => row.PlayerAccountId == seeded.PlayerId);
+            Assert.Equal("Фарход", card.DisplayName);
+        }
     }
 }

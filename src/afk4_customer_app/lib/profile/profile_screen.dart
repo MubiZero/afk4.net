@@ -261,6 +261,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     fallback: l.customerProfileSaveError,
   );
 
+  Future<void> _changeName(MePersonDto person) async {
+    final l = L.of(context);
+    final saved = await showAppSheet<bool>(
+      context,
+      (_) => _NameSheet(api: widget.api, person: person),
+    );
+    if (saved != true || !mounted) return;
+
+    showToast(context, l.customerProfileSaved);
+    await widget.onPersonChanged?.call();
+    if (mounted) await _load();
+  }
+
   /// Смена номера аккаунта: код на новый номер и PIN. Номер принадлежит человеку, поэтому карточки
   /// во всех клубах переезжают вместе с ним. PIN подтверждает смену, и без него просим задать его
   /// сначала, а не отказываем в конце. Свежим PIN номер сразу не меняют (сервер выдерживает сутки),
@@ -403,9 +416,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
               color: phoneVerified ? theme.colorScheme.onSurfaceVariant : theme.colorScheme.error,
             ),
           ),
-          // С личностью номер меняется для всего аккаунта, и клуб для этого не нужен.
+          // С личностью имя и номер меняются для всего аккаунта, и клуб для этого не нужен.
           if (person != null) ...[
             const SizedBox(height: Space.s3),
+            SecondaryButton(
+              action: AppAction(
+                l.customerProfileEditName,
+                _saving ? null : () => _changeName(person),
+              ),
+            ),
+            const SizedBox(height: Space.s2),
             SecondaryButton(
               action: AppAction(
                 l.customerProfileChangePhone,
@@ -598,4 +618,74 @@ class _Group extends StatelessWidget {
     padding: const EdgeInsets.all(Space.s4),
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
   );
+}
+
+/// Имя человека: его видит администратор клуба. Одно на все клубы сети.
+class _NameSheet extends StatefulWidget {
+  const _NameSheet({required this.api, required this.person});
+
+  final PlayerApiClient api;
+  final MePersonDto person;
+
+  @override
+  State<_NameSheet> createState() => _NameSheetState();
+}
+
+class _NameSheetState extends State<_NameSheet> {
+  late final _name = TextEditingController(text: widget.person.displayName);
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final l = L.of(context);
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      setState(() => _error = l.customerSigninNameError);
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.api.updateMe(displayName: name, preferredLocale: widget.person.preferredLocale);
+      if (mounted) Navigator.of(context).pop(true);
+    } on PlayerApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = _ProfileScreenState._saveProblem(l, error);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+
+    return AppSheet(
+      title: l.customerProfileEditName,
+      content: [
+        TextField(
+          controller: _name,
+          enabled: !_saving,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          autofillHints: const [AutofillHints.name],
+          decoration: InputDecoration(labelText: l.commonName),
+          onSubmitted: (_) => _save(),
+        ),
+      ],
+      actions: ActionStack(
+        error: _error,
+        primary: AppAction(l.commonSave, _saving ? null : _save),
+      ),
+    );
+  }
 }

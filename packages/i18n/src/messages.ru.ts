@@ -455,6 +455,7 @@ export const ru = {
   "customer.profile.delete.title": "Удалить учётную запись?",
   "customer.profile.deleteAccount": "Удалить учётную запись",
   "customer.profile.errLocale": "Этот язык пока не поддерживается",
+  "customer.profile.editName": "Изменить имя",
   "customer.profile.errName": "Проверьте имя: пустое или слишком длинное не сохранится",
   "customer.profile.langEn": "English",
   "customer.profile.langRu": "Русский",

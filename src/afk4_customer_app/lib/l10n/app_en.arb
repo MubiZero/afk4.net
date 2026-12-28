@@ -764,6 +764,7 @@
   "customerProfileDeleteError": "The account could not be deleted. Try again.",
   "customerProfileDeleteTitle": "Delete your account?",
   "customerProfileDeleteAccount": "Delete my account",
+  "customerProfileEditName": "Change name",
   "customerProfileErrLocale": "That language is not supported yet",
   "customerProfileErrName": "Check the name: empty or too long will not save",
   "customerProfileLangEn": "English",
