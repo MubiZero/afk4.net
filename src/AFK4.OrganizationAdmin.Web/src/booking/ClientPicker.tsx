@@ -123,6 +123,8 @@ export function ClientPicker({
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'Escape') {
+      // Пока список виден, Escape закрывает только его: окно с набранной формой остаётся.
+      if (showResults) event.stopPropagation();
       setOpen(false);
       return;
     }

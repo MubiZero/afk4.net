@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
+import { Dialog } from '@afk4/ui/react';
 import type { PlayerClientItem } from '../operatorHelpers';
 import { ClientPicker, type ClientPick } from './ClientPicker';
 
@@ -35,6 +36,19 @@ function Harness({ search, onPick }: { search: (q: string) => Promise<PlayerClie
 }
 
 describe('ClientPicker', () => {
+  it('Escape закрывает только подсказки, а не окно вокруг поля', async () => {
+    const onClose = mock(() => {});
+    render(<I18nProvider><Dialog title="Окно" onClose={onClose}><Harness search={async () => [client({})]} onPick={() => {}} /></Dialog></I18nProvider>);
+    const input = screen.getByRole('combobox');
+    fireEvent.change(input, { target: { value: 'Аз' } });
+    await screen.findByText('Азиз П.');
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.queryByText('Азиз П.')).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('ищет клиента и привязывает аккаунт при выборе', async () => {
     const search = mock(async () => [client({})]);
     const onPick = mock((_pick: ClientPick) => {});

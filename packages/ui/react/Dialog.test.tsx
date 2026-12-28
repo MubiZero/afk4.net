@@ -67,4 +67,22 @@ describe('Dialog', () => {
     expect(top).toHaveBeenCalledTimes(1);
     expect(below).not.toHaveBeenCalled();
   });
+
+  it('keeps the way back to the opener when one dialog replaces another', () => {
+    const opener = document.createElement('button');
+    document.body.append(opener);
+    opener.focus();
+    const Flow = ({ step }: { step: 1 | 2 | 0 }) => (
+      <I18nProvider initialLocale="ru">
+        {step === 1 && <Dialog key="a" title="Первое" onClose={() => {}}><input aria-label="Сумма" autoFocus /></Dialog>}
+        {step === 2 && <Dialog key="b" title="Второе" onClose={() => {}}><input aria-label="Итог" /></Dialog>}
+      </I18nProvider>
+    );
+    const { rerender } = render(<Flow step={1} />);
+    rerender(<Flow step={2} />);
+    expect(document.activeElement).toBe(screen.getByLabelText('Итог'));
+    rerender(<Flow step={0} />);
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
 });

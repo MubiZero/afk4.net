@@ -4,7 +4,7 @@
   align-items: center;
   gap: 9px;
   min-height: 0;
-  padding: 8px 4px 16px;
+  padding: 8px 2px 16px;
   /* Вертикальный список иконок: скроллим только по вертикали. Явный overflow-x:hidden
      убирает фантомный горизонтальный скролл (overflow-y:auto иначе делает и X = auto,
      и суб-пиксельный край ловит лишнюю полосу). */
@@ -18,9 +18,9 @@
   display: grid;
   place-items: center;
   gap: 4px;
-  width: 64px;
+  width: 68px;
   min-height: 46px;
-  padding: 4px 2px;
+  padding: 4px 0;
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -35,7 +35,7 @@
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  max-width: 64px;
+  max-width: 68px;
   overflow: hidden;
   overflow-wrap: break-word;
   font-size: var(--text-xs);

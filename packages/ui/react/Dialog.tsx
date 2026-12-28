@@ -69,7 +69,12 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>, active: boole
     if (!dialog) {
       return;
     }
-    const restoreTo = opener.current;
+    // Окно, сменившее другое окно, запомнило кнопку внутри него, а её уже нет. К этому моменту
+    // прежнее окно вернуло фокус тому, кто открывал его, — возвращаемся туда же.
+    const remembered = opener.current;
+    const restoreTo = remembered?.isConnected || dialog.contains(document.activeElement)
+      ? remembered
+      : (document.activeElement as HTMLElement | null);
     const focusable = () => [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
 
     // Первым фокусируем содержимое, а не кнопку закрытия: человек пришёл заполнять форму. Поле,
