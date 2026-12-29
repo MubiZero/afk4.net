@@ -847,7 +847,7 @@
   "customerProfileTheme": "Намуди зоҳирӣ",
   "customerProfileThemeDark": "Торик",
   "customerProfileThemeLight": "Равшан",
-  "customerProfileThemeSystem": "Мувофиқи система",
+  "customerProfileThemeSystem": "Система",
   "customerProgressAchievements": "Дастовардҳо",
   "customerProgressError": "Собиқаро бор карда натавонистем",
   "customerProgressHours": "{duration} дар ПК · {count, plural, one {{count} ташриф} other {{count} ташриф}}",

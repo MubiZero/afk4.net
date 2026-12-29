@@ -224,17 +224,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       await widget.api.updateMe(preferredLocale: code);
       await widget.onPersonChanged?.call();
-      // Строки берутся заново: ответ обязан прозвучать уже на выбранном языке.
-      if (mounted) showToast(context, L.of(context).customerProfileSaved);
+      if (mounted) showToast(context, lookupL(Locale(code)).customerProfileSaved);
     } on PlayerApiException catch (error) {
-      if (mounted) showToast(context, _saveProblem(L.of(context), error));
+      if (mounted) showToast(context, _saveProblem(lookupL(Locale(code)), error));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
   Future<void> _save({String? preferredLocale, bool? marketingOptIn}) async {
-    final l = L.of(context);
+    // Меняли язык — отвечаем уже на новом: перерисовки с ним к этой минуте может ещё не быть.
+    final l = preferredLocale == null ? L.of(context) : lookupL(Locale(preferredLocale));
     setState(() => _saving = true);
     try {
       final updated = await widget.api.updateProfile(
@@ -521,6 +521,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             GroupHeader(l.customerProfileTheme),
             SegmentedButton<ThemeMode>(
+              // Как у языка: с галочкой на телефоне 360 px названия рвались посреди слова.
+              showSelectedIcon: false,
               segments: [
                 ButtonSegment(value: ThemeMode.system, label: Text(l.customerProfileThemeSystem)),
                 ButtonSegment(value: ThemeMode.dark, label: Text(l.customerProfileThemeDark)),
