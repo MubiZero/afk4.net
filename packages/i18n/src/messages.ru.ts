@@ -5334,6 +5334,7 @@ export const ru = {
   "op.network.updates.status.rollbackRequired": "Нужно вернуть прежнюю версию",
   "op.network.updates.status.rollbackStarted": "Возвращается прежняя версия",
   "op.network.updates.status.rolledBack": "Возвращена прежняя версия",
+  "op.reports.shifts.partial": "Показаны не все операции периода. Полный список в выгрузке CSV.",
   "op.reports.shifts.periodTotals": "За весь период: приход {cashIn}, расход {cashOut}",
   "op.reports.shifts.op.payment": "Оплата наличными",
   "op.reports.shifts.op.refund": "Возврат по чеку",

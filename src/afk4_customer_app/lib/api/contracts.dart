@@ -12747,6 +12747,7 @@ class OrganizationAdminShiftCashReportDto {
     required this.cashInTotal,
     required this.cashOutTotal,
     required this.netCashTotal,
+    this.cashOperationsTruncated,
   });
 
   final OrganizationAdminReportPeriodDto period;
@@ -12756,6 +12757,9 @@ class OrganizationAdminShiftCashReportDto {
   final MoneyDto cashOutTotal;
   final MoneyDto netCashTotal;
 
+  /// Операций за период больше, чем показано: экран не вправе говорить «операций не было».
+  final bool? cashOperationsTruncated;
+
   factory OrganizationAdminShiftCashReportDto.fromJson(Map<String, dynamic> json) => OrganizationAdminShiftCashReportDto(
         period: OrganizationAdminReportPeriodDto.fromJson(json['period'] as Map<String, dynamic>),
         shifts: (json['shifts'] as List<dynamic>).map((item) => ShiftReportRowDto.fromJson(item as Map<String, dynamic>)).toList(),
@@ -12763,6 +12767,7 @@ class OrganizationAdminShiftCashReportDto {
         cashInTotal: MoneyDto.fromJson(json['cashInTotal'] as Map<String, dynamic>),
         cashOutTotal: MoneyDto.fromJson(json['cashOutTotal'] as Map<String, dynamic>),
         netCashTotal: MoneyDto.fromJson(json['netCashTotal'] as Map<String, dynamic>),
+        cashOperationsTruncated: json['cashOperationsTruncated'] == null ? null : json['cashOperationsTruncated'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
@@ -12772,6 +12777,7 @@ class OrganizationAdminShiftCashReportDto {
         'cashInTotal': cashInTotal.toJson(),
         'cashOutTotal': cashOutTotal.toJson(),
         'netCashTotal': netCashTotal.toJson(),
+        'cashOperationsTruncated': cashOperationsTruncated,
       };
 }
 

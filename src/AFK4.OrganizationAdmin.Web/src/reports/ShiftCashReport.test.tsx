@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { cleanup, render, screen } from '@testing-library/react';
-import { I18nProvider } from '@afk4/i18n';
+import { createTranslator, I18nProvider } from '@afk4/i18n';
 import { ShiftCashReport } from './ShiftCashReport';
 
 const originalFetch = globalThis.fetch;
+const t = createTranslator('ru');
 const money = (minorUnits: number) => ({ currencyCode: 'TJS', minorUnits });
 const backend = {
   config: { platformBaseUrl: 'https://platform.test', currencyCode: 'TJS' },
@@ -45,5 +46,22 @@ describe('ShiftCashReport', () => {
     expect(rows[0].textContent).toContain('+100');
     expect(rows[1].textContent).not.toContain('cash_out');
     expect(screen.getByText(/За весь период: приход 100/)).toBeInTheDocument();
+  });
+
+  it('does not say there were no operations when the server cut the list before this shift', async () => {
+    globalThis.fetch = (async () => new Response(JSON.stringify({
+      period: { fromDate: '2026-07-28', toDate: '2026-07-29', timeZone: 'Asia/Dushanbe' },
+      shifts: [{ shiftId: 'shift-old', state: 'closed', expectedCash: money(0), countedCash: money(0), difference: money(0), openedAtUtc: '2026-07-28T05:00:00Z' }],
+      cashOperations: [{
+        operationId: '1', organizationId: 'org-1', branchId: 'branch-1', shiftId: 'shift-new', createdByStaffUserId: 'staff-1',
+        sourceType: 'cash_movement', operationType: 'cash_in', cashImpact: money(100), reason: '', createdAtUtc: '2026-07-29T10:00:00Z', createdByDisplayName: 'Анна'
+      }],
+      cashInTotal: money(100), cashOutTotal: money(0), netCashTotal: money(100), cashOperationsTruncated: true
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })) as unknown as typeof fetch;
+
+    render(<I18nProvider initialLocale="ru"><ShiftCashReport backend={backend as never} currencyCode="TJS" /></I18nProvider>);
+
+    expect(await screen.findByText(/Показаны не все операции/)).toBeInTheDocument();
+    expect(screen.queryByText(t('op.reports.shifts.noOperations'))).not.toBeInTheDocument();
   });
 });

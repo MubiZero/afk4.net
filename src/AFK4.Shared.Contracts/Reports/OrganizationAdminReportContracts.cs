@@ -46,7 +46,9 @@ public sealed record OrganizationAdminShiftCashReportDto(
     IReadOnlyList<CashOperationReportRowDto> CashOperations,
     MoneyDto CashInTotal,
     MoneyDto CashOutTotal,
-    MoneyDto NetCashTotal);
+    MoneyDto NetCashTotal,
+    // Операций за период больше, чем показано: экран не вправе говорить «операций не было».
+    bool CashOperationsTruncated = false);
 
 public sealed record OrganizationAdminRevenueComparisonDto(
     MoneyDto PreviousNetRevenue,

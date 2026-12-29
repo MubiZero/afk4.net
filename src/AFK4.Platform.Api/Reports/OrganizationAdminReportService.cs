@@ -102,13 +102,15 @@ public sealed class OrganizationAdminReportService(
     }
 
     public async Task<OrganizationAdminShiftCashReportDto> GetShiftCashAsync(
-        Guid organizationId, Guid branchId, DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken)
+        Guid organizationId, Guid branchId, DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken,
+        bool allCashOperations = false)
     {
         var period = await ResolvePeriodAsync(organizationId, branchId, fromDate, toDate, cancellationToken);
-        var query = Query(period);
+        var query = Query(period) with { AllCashOperations = allCashOperations };
         var shifts = await reports.GetShiftReportAsync(organizationId, branchId, query, cancellationToken);
         var cash = await reports.GetCashOperationReportAsync(organizationId, branchId, query, cancellationToken);
-        return new OrganizationAdminShiftCashReportDto(Dto(period), shifts.Rows, cash.Rows, cash.CashInTotal, cash.CashOutTotal, cash.NetCashTotal);
+        return new OrganizationAdminShiftCashReportDto(Dto(period), shifts.Rows, cash.Rows, cash.CashInTotal, cash.CashOutTotal, cash.NetCashTotal,
+            CashOperationsTruncated: !allCashOperations && cash.Rows.Count >= DetailLimit);
     }
 
     public async Task<OrganizationAdminRevenueReportDto> GetRevenueAsync(

@@ -2761,6 +2761,7 @@ export const organizationAdminTg: Readonly<Record<string, string>> = {
   "op.reports.shifts.op.refund": "Баргардонидани пул аз рӯи чек",
   "op.reports.shifts.op.tipPayout": "Пардохти чойпулӣ",
   "op.reports.shifts.open": "Кушода",
+  "op.reports.shifts.partial": "На ҳамаи амалиётҳои давра нишон дода шудаанд. Рӯйхати пурра дар содироти CSV аст.",
   "op.reports.shifts.periodTotals": "Дар тамоми давра: даромад {cashIn}, хароҷот {cashOut}",
   "op.reports.shifts.provisional": "Пас аз бастан",
   "op.reports.summary.activeShift": "Навбати фаъол",

@@ -36,7 +36,7 @@ internal static class OrganizationAdminReportEndpoints
             StaffAuthorizationService authorizationService, IAuditRecordWriter auditRecordWriter,
             OrganizationAdminReportService service, CancellationToken cancellationToken) =>
             await ExecuteCsvAsync(branchId, "shifts-cash-csv", fromDate, toDate, authorizationService, auditRecordWriter,
-                async (organizationId, token) => OrganizationAdminReportCsvExporter.Export(await service.GetShiftCashAsync(organizationId, branchId, fromDate, toDate, token)), cancellationToken));
+                async (organizationId, token) => OrganizationAdminReportCsvExporter.Export(await service.GetShiftCashAsync(organizationId, branchId, fromDate, toDate, token, allCashOperations: true)), cancellationToken));
 
         app.MapGet("branches/{branchId:guid}/reports/workspace/revenue/export.csv", async (
             Guid branchId, DateOnly fromDate, DateOnly toDate,

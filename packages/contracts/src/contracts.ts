@@ -6745,6 +6745,8 @@ export interface OrganizationAdminShiftCashReportDto {
   cashInTotal: MoneyDto;
   cashOutTotal: MoneyDto;
   netCashTotal: MoneyDto;
+  /** Операций за период больше, чем показано: экран не вправе говорить «операций не было». */
+  cashOperationsTruncated?: boolean;
 }
 
 /** Контракт: Reports/OrganizationAdminReportContracts.cs */

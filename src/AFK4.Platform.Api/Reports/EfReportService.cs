@@ -427,7 +427,7 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
 
         // Имена нужны только для возвращаемой страницы — итоги считаются по всем строкам, а
         // читает оператор ровно эти.
-        var pageRows = allRows.Take(limit).ToList();
+        var pageRows = query.AllCashOperations ? allRows : allRows.Take(limit).ToList();
         var actorIds = pageRows
             .Select(row => row.CreatedByStaffUserId)
             .Distinct()

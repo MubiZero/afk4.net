@@ -363,11 +363,12 @@ export const auditTargetName = lookup('audit.target.', AUDIT_TARGET_TYPES);
 export const auditSourceName = lookup('audit.source.', AUDIT_SOURCE_APPS);
 
 /**
- * Пункты фильтра «Действие» по алфавиту подписей. Просмотры журнал и так прячет, поэтому в списке
- * их нет; `include` отсекает то, чего на этом экране не бывает.
+ * Пункты фильтра «Действие» по алфавиту подписей. Просмотры здесь есть: журнал прячет их, пока
+ * действие не выбрано, и увидеть их можно только так. `include` отсекает то, чего на этом экране
+ * не бывает.
  */
 export function auditActionOptions(t: Translate, include: (code: string) => boolean = () => true): { value: string; label: string }[] {
-  return AUDIT_ACTION_CODES.filter((code) => !code.endsWith('.view') && include(code))
+  return AUDIT_ACTION_CODES.filter(include)
     .map((code) => ({ value: code, label: auditActionName(code, t) ?? code }))
     .sort((left, right) => left.label.localeCompare(right.label));
 }

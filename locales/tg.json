@@ -5333,6 +5333,7 @@
   "op.network.updates.status.rollbackRequired": "Версияи пештараро баргардондан лозим",
   "op.network.updates.status.rollbackStarted": "Версияи пештара баргардонида мешавад",
   "op.network.updates.status.rolledBack": "Версияи пештара баргардонида шуд",
+  "op.reports.shifts.partial": "На ҳамаи амалиётҳои давра нишон дода шудаанд. Рӯйхати пурра дар содироти CSV аст.",
   "op.reports.shifts.periodTotals": "Дар тамоми давра: даромад {cashIn}, хароҷот {cashOut}",
   "op.reports.shifts.op.payment": "Пардохти нақд",
   "op.reports.shifts.op.refund": "Баргардонидани пул аз рӯи чек",

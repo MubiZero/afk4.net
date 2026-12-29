@@ -128,6 +128,31 @@ public sealed class OrganizationAdminReportPostgresTests
         Assert.Empty(cashOperations.Rows);
     }
 
+    [PlatformAdminPostgresFact]
+    public async Task ShiftCash_AgainstPostgres_SaysTheListIsCutAndTheCsvKeepsEveryOperation()
+    {
+        await using var schema = await ReportSchema.CreateAsync();
+        await using (var seed = schema.CreateDbContext())
+        {
+            Seed(seed);
+            for (var index = 0; index < 201; index++)
+                PaidSale(seed, 100, PaymentMethodNames.Cash, LocalMidnight.AddMinutes(index + 1));
+            await seed.SaveChangesAsync();
+        }
+
+        await using var db = schema.CreateDbContext();
+        var service = new OrganizationAdminReportService(db, new EfReportService(db));
+
+        var screen = await service.GetShiftCashAsync(OrgId, BranchId, ReportDate, ReportDate, CancellationToken.None);
+        var export = await service.GetShiftCashAsync(OrgId, BranchId, ReportDate, ReportDate, CancellationToken.None, allCashOperations: true);
+
+        Assert.True(screen.CashOperationsTruncated);
+        Assert.Equal(200, screen.CashOperations.Count);
+        Assert.False(export.CashOperationsTruncated);
+        Assert.True(export.CashOperations.Count > 200);
+        Assert.Equal(screen.CashInTotal, export.CashInTotal);
+    }
+
     private static void Seed(PlatformDbContext db)
     {
         SeedClub(db);

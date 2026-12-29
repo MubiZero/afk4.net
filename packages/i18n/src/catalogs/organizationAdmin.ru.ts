@@ -2761,6 +2761,7 @@ export const organizationAdminRu: Readonly<Record<string, string>> = {
   "op.reports.shifts.op.refund": "Возврат по чеку",
   "op.reports.shifts.op.tipPayout": "Выплата чаевых",
   "op.reports.shifts.open": "Открыта",
+  "op.reports.shifts.partial": "Показаны не все операции периода. Полный список в выгрузке CSV.",
   "op.reports.shifts.periodTotals": "За весь период: приход {cashIn}, расход {cashOut}",
   "op.reports.shifts.provisional": "После закрытия",
   "op.reports.summary.activeShift": "Активная смена",

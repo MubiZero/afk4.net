@@ -2761,6 +2761,7 @@ export const organizationAdminEn: Readonly<Record<string, string>> = {
   "op.reports.shifts.op.refund": "Receipt refund",
   "op.reports.shifts.op.tipPayout": "Tips paid out",
   "op.reports.shifts.open": "Open",
+  "op.reports.shifts.partial": "Not all operations of the period are shown. The CSV export has the full list.",
   "op.reports.shifts.periodTotals": "For the whole period: in {cashIn}, out {cashOut}",
   "op.reports.shifts.provisional": "After closing",
   "op.reports.summary.activeShift": "Active shift",
