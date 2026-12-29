@@ -3,6 +3,15 @@ import { Alert, Button } from '@afk4/ui/react';
 import type { OperatorAuthSession } from './authClient';
 import { canNavigate, requestNavigation } from './navigationIntent';
 import { hasPermission, permissionNames } from './operatorPermissions';
+import type { SessionStartSelection } from './session/SessionStartForm';
+
+/**
+ * Без смены сервер пускает только то, за что на старте не берут денег: открытый счёт гостя и
+ * бесплатное время (SessionBillingService).
+ */
+export function startNeedsOpenShift(selection: SessionStartSelection): boolean {
+  return !selection.isComp && !(selection.billingMode === 'guest' && selection.durationMode === 'open');
+}
 
 /** Смены нет: сказано до нажатия, а не отказом после, и тут же ход туда, где смену открывают. */
 export function ShiftClosedNotice({ session, messageKey, spaced }: {

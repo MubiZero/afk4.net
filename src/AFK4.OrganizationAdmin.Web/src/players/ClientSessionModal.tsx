@@ -10,6 +10,7 @@ import { retryKeys } from '../unsettledKeys';
 import type { PlayerClientItem } from '../operatorHelpers';
 import type { OperatorBackendContext, SessionBillingModeId } from '../operatorTypes';
 import { isSeatReadyForGuest } from '../floorMapState';
+import { ShiftClosedNotice, startNeedsOpenShift } from '../ShiftClosedNotice';
 
 interface FreeSeat {
   seatId: string;
@@ -68,6 +69,14 @@ export function ClientSessionModal({ backend, player, currencyCode, onClose, onS
     [backend.branchId, backend.config, backend.session],
     { projectError: (reason) => projectOperatorError(reason, t).detail }
   );
+  // Та же проверка, что в окне посадки на Карте: без смены сервер откажет после заполнения.
+  const loadedShift = useLoadable<boolean, string>(
+    async () => hasPermission(backend.session, permissionNames.viewShift)
+      && await createAuthenticatedOperatorClients(backend.config, backend.session).shifts.getCurrentShift(backend.branchId) === null,
+    [backend.branchId, backend.config, backend.session],
+    { projectError: (reason) => projectOperatorError(reason, t).detail }
+  );
+  const needsShift = loadedShift.status === 'ready' && loadedShift.data && startNeedsOpenShift(selection);
   const seats = loadedSeats.status === 'loading' ? null : loadedSeats.status === 'ready' ? loadedSeats.data : NO_SEATS;
   // Пока выбор не сделан (или выбранное место ушло), предложено первое свободное.
   const seatId = seats?.some((seat) => seat.seatId === pickedSeatId) ? pickedSeatId : (seats?.[0]?.seatId ?? '');
@@ -160,13 +169,14 @@ export function ClientSessionModal({ backend, player, currencyCode, onClose, onS
             onValidityChange={(valid) => setFormValid(valid)}
           />
 
+          {needsShift && <ShiftClosedNotice session={backend.session} messageKey="op.map.shiftClosed.text" />}
           {error !== null && <p role="alert">{error}</p>}
 
           <div className="critical-confirmation-actions">
             <button type="button" disabled={busy} onClick={onClose}>{t('common.cancel')}</button>
             <Button
               variant="primary"
-              disabled={busy || !formValid || selectedSeat === null}
+              disabled={busy || !formValid || selectedSeat === null || needsShift}
               onClick={() => void start()}
             >
               {t('op.players.session.start')}

@@ -44,7 +44,7 @@ import { formatDurationCompact, isPendingSeatCommand } from './floorMapState';
 import { createSessionStartSelection, SessionStartForm, type SessionStartClient, type SessionStartSelection } from './session/SessionStartForm';
 import { useLiveSeat } from './useLiveSeat';
 import { canNavigate, requestNavigation } from './navigationIntent';
-import { ShiftClosedNotice } from './ShiftClosedNotice';
+import { ShiftClosedNotice, startNeedsOpenShift } from './ShiftClosedNotice';
 
 // Местное настенное время HH:MM начала сессии — оператор читает зал в локальном времени.
 function formatSessionClock(iso: string | null | undefined): string | null {
@@ -521,10 +521,7 @@ export function MapSidePanel({
     : startCashDue !== null
       ? t('op.map.panel.startCashCta', { amount: formatMinorUnits(startCashDue, currencyCode) })
       : t('op.map.panel.startCta', { duration: formatDurationCompact((startSelection.durationMinutes ?? 60) * 60, t) });
-  // Без смены сервер пускает только то, за что на старте не берут денег: открытый счёт гостя и
-  // бесплатное время (SessionBillingService).
-  const startNeedsShift = shiftClosed && !startSelection.isComp
-    && !(startSelection.billingMode === 'guest' && startSelection.durationMode === 'open');
+  const startNeedsShift = shiftClosed && startNeedsOpenShift(startSelection);
   const endLabel = state === 'open-tab' && seat.accruedCostMinorUnits != null
     ? t('op.map.panel.finishAndTake', { amount: formatMinorUnits(seat.accruedCostMinorUnits, currencyCode) })
     : t('op.map.panel.finishLabel');

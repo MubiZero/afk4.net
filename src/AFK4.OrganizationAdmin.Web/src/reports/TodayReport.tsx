@@ -43,7 +43,8 @@ export async function loadToday(backend: OperatorBackendContext, signal: AbortSi
   if (signal.aborted) throw new DOMException('aborted', 'AbortError');
   const seatsFromZones = zones === null ? null : zones.reduce((sum, zone) => sum + zone.seats.length, 0);
   // Считаем по местам: ПК без места гостя не примет. Рабочий ПК администратора места не ждёт.
-  const playable = devices?.filter((device) => device.role !== 'manager_workstation') ?? null;
+  // Отклонённый ПК места тоже не ждёт (убранные сервер не присылает).
+  const playable = devices?.filter((device) => device.role !== 'manager_workstation' && device.enrollmentState !== 'rejected') ?? null;
   const facts: LaunchFacts = {
     seats: dashboard?.utilization.totalSeats ?? seatsFromZones,
     connectedPcs: playable === null ? null : playable.filter((device) => device.seatId !== null).length,

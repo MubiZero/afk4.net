@@ -940,7 +940,8 @@ describe('App', () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
 
     renamed = 'NEW-SNAPSHOT';
-    await act(async () => { realtimeMock.clients.at(-1)?.onConnectionStateChanged?.('reconnecting'); });
+    // Отключённые подписки событие пропускают; живая перечитывает карту.
+    await act(async () => { for (const client of realtimeMock.clients) client.onConnectionStateChanged?.('reconnecting'); });
     expect((await screen.findAllByText('NEW-SNAPSHOT', {}, { timeout: 4000 })).length).toBeGreaterThan(0);
 
     await act(async () => {
