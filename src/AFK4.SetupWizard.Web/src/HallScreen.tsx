@@ -155,7 +155,7 @@ export function HallScreen({
       </form>
 
       {countTooBig && (
-        <p className="ui-field-hint">{t('setup.wizard.hall.tooMany', { max: MAX_SEATS_PER_RUN })}</p>
+        <p className="wizard-step-note">{t('setup.wizard.hall.tooMany', { max: MAX_SEATS_PER_RUN })}</p>
       )}
 
       {failure === null ? null : (
@@ -164,15 +164,15 @@ export function HallScreen({
           {/* Места заводятся по одному, и обрыв связи на середине оставляет часть заведёнными.
               Повтор безопасен: место с тем же именем сервер не задваивает, а возвращает
               существующее. Без этой строки человек боится нажать и идёт в панель считать руками. */}
-          <p className="ui-field-hint">{t('setup.wizard.hall.retrySafe')}</p>
+          <p className="wizard-step-note">{t('setup.wizard.hall.retrySafe')}</p>
         </>
       )}
       {createdNames.length > 0 ? (
-        <p className="ui-field-hint">{t('setup.wizard.hall.created', { count: createdNames.length })}</p>
+        <p className="wizard-step-note">{t('setup.wizard.hall.created', { count: createdNames.length })}</p>
       ) : (
         /* Шаг можно пройти мимо, и это законно — но чем это обернётся, человек должен узнать
            здесь, а не открыв пустую карту зала перед первым гостем. */
-        <p className="ui-field-hint">{t('setup.wizard.hall.skipMeaning')}</p>
+        <p className="wizard-step-note">{t('setup.wizard.hall.skipMeaning')}</p>
       )}
 
     </WizardStepLayout>
