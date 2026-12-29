@@ -121,7 +121,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient, isO
   const [correctionOpen, setCorrectionOpen] = useState(false);
   const [correctionAccount, setCorrectionAccount] = useState<CorrectionAccount>('wallet');
   const [correctionDirection, setCorrectionDirection] = useState<CorrectionDirection>('credit');
-  const [correctionAmount, setCorrectionAmount] = useState('50.00');
+  const [correctionAmount, setCorrectionAmount] = useState('');
   const [correctionReason, setCorrectionReason] = useState('');
   const [refundTarget, setRefundTarget] = useState<LedgerEntryDto | null>(null);
   const [refundReason, setRefundReason] = useState('');
@@ -1088,7 +1088,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient, isO
             canCreateReservation={canCreateClientReservation}
             canSellPackage={canSellPackage}
             canStartSession={canStartClientSession}
-            onCorrect={() => { setCorrectionReason(''); setCorrectionOpen(true); }}
+            onCorrect={() => { setCorrectionAmount(''); setCorrectionReason(''); setCorrectionOpen(true); }}
             onCreateReservation={() => runClientAction('booking', t('op.players.actions.bookingBtn'))}
             onSellPackage={() => setPackageModalOpen(true)}
             onStartSession={() => setSessionModalOpen(true)}

@@ -162,7 +162,7 @@ it('TG_IDENTICAL_TO_RU_ALLOWED has no stale entries (every listed key exists and
 it('generated messages.ts matches the locales/*.json source of truth', () => {
   // Guards against forgetting to re-run `bun run gen` after editing the JSON.
   for (const loc of ['ru', 'en', 'tg'] as const) {
-    expect(messages[loc]).toEqual(readLocale(loc));
+    expect<Record<string, string>>(messages[loc]).toEqual(readLocale(loc));
   }
 });
 
