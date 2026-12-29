@@ -99,11 +99,16 @@ describe('RowActions', () => {
 });
 
 describe('RowActions: край таблицы', () => {
-  it('меню встаёт поверх окна и закрывается при прокрутке', () => {
+  it('меню встаёт в верхний слой и закрывается при прокрутке', () => {
+    const shown = mock(() => {});
+    const before = HTMLElement.prototype.showPopover;
+    HTMLElement.prototype.showPopover = shown;
     render(<div style={{ overflow: 'hidden' }}><RowActions label="Действия" actions={actions()} /></div>);
     open();
     expect(screen.getByRole('menu').style.position).toBe('fixed');
     fireEvent.scroll(window);
     expect(screen.queryByRole('menu')).toBeNull();
+    expect(shown).toHaveBeenCalled();
+    HTMLElement.prototype.showPopover = before;
   });
 });

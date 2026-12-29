@@ -35,19 +35,27 @@ export function RowActions({ actions, label, size = 'md' }: { actions: RowAction
   const separatorBeforeIndex = firstDangerIndex > 0 ? firstDangerIndex : -1;
 
   // Меню встаёт поверх окна, а не внутри таблицы: у таблицы в одну строку или карточки с прокруткой
-  // край обрезал его вместе с пунктами. Не помещается вниз — открывается вверх.
+  // край обрезал его вместе с пунктами. Именно верхний слой (popover), а не position: fixed: строка
+  // таблицы под курсором сдвинута transform, и fixed считался бы от неё. Старый движок без popover
+  // оставляет меню под кнопкой, как было. Не помещается вниз — открывается вверх.
   useLayoutEffect(() => {
     if (!open) return undefined;
     const list = listRef.current;
     const trigger = triggerRef.current;
-    if (list && trigger) {
+    if (list && trigger && typeof list.showPopover === 'function') {
+      list.setAttribute('popover', 'manual');
+      list.showPopover();
       const anchor = trigger.getBoundingClientRect();
       const height = list.offsetHeight;
       const up = anchor.bottom + 4 + height > window.innerHeight && anchor.top - 4 - height >= 0;
-      list.style.position = 'fixed';
-      list.style.right = 'auto';
-      list.style.left = `${Math.max(8, anchor.right - list.offsetWidth)}px`;
-      list.style.top = `${up ? anchor.top - 4 - height : anchor.bottom + 4}px`;
+      Object.assign(list.style, {
+        position: 'fixed',
+        margin: '0',
+        right: 'auto',
+        bottom: 'auto',
+        left: `${Math.max(8, anchor.right - list.offsetWidth)}px`,
+        top: `${up ? anchor.top - 4 - height : anchor.bottom + 4}px`
+      });
     }
     itemRefs.current[0]?.focus({ preventScroll: true });
     // Прокрутили или изменили окно — кнопка уехала из-под меню: закрываем.
