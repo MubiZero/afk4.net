@@ -33,7 +33,7 @@ const seatLabel = (order: ShopOrderDto): string => order.seatName ?? order.playe
 // Чип компактен (место + «N поз · сумма»), клик по нему раскрывает поповер со ВСЕМ составом.
 // На пике лента — FIFO-очередь: старые слева (sortByPlacedAt), счётчик в лейбле, горизонтальный
 // скролл с видимым скроллбаром и правой тенью-подсказкой «есть ещё».
-export function PosOrdersTicker({ backend, canCancel, openOrder }: {
+export function PosOrdersTicker({ backend, canCancel, openOrder, onMoneyChanged }: {
   backend: OperatorBackendContext | null;
   /// Отмена возвращает деньги, поэтому спрашивает право сильнее, чем вся остальная лента.
   /// Принять и выдать заказ может кассир, вернуть за него деньги — нет.
@@ -41,6 +41,7 @@ export function PosOrdersTicker({ backend, canCancel, openOrder }: {
   /// Заказ из командной палитры: поповер открывается сразу на нём. Грузится по идентификатору —
   /// лента держит только заказы в работе, а приходят и с выданным.
   openOrder?: { orderId: string } | null;
+  onMoneyChanged?: () => void;
 }) {
   const { t } = useI18n();
   const toast = useToast();
@@ -139,6 +140,7 @@ export function PosOrdersTicker({ backend, canCancel, openOrder }: {
       setOrders((current) => reconcile(current, { ...order, ...updated }, backend.branchId));
       setPinned((current) => (current?.id === order.id ? { ...order, ...updated } : current));
       toast.success(t(`op.shopOrders.toast.${verb}`));
+      if (verb === 'cancel') onMoneyChanged?.();
     } catch (error) {
       // 409 = другой оператор уже обработал; realtime сверит очередь, тост лишь объясняет почему.
       toast.error(projectOperatorError(error, t).detail);

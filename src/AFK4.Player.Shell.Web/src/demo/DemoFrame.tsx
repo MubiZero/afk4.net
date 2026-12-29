@@ -58,6 +58,8 @@ export function DemoBand({ control, reload = () => window.location.assign(window
 }
 
 export function DemoFrame({ control, children }: { control: DevHostControl; children: ReactNode }) {
+  const { t } = useI18n();
+  const scenario = useSyncExternalStore(control.subscribe, control.getScenario);
   // Клавиша — «подошли к ПК», как сообщил бы агент; кроме клавиш самой полосы (она не часть ПК) и
   // Tab: им посетитель идёт к переключателю, и окно входа не должно перехватывать фокус по дороге.
   useEffect(() => {
@@ -71,7 +73,11 @@ export function DemoFrame({ control, children }: { control: DevHostControl; chil
   return (
     <div className="demo-frame">
       <DemoBand control={control} />
-      <div className="demo-stage" onPointerMove={control.touch} onPointerDown={control.touch}>{children}</div>
+      <div className="demo-stage" onPointerMove={control.touch} onPointerDown={control.touch}>
+        {children}
+        {/* В программе обслуживание — полоса 56 px над рабочим столом (ShellWindowPolicy.BandHeight). */}
+        {scenario === 'maintenance' ? <div className="demo-desktop">{t('playerShell.demo.desktop')}</div> : null}
+      </div>
     </div>
   );
 }

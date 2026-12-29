@@ -36,7 +36,7 @@ export function CashSalesWorkspace({
 
   return (
     <main className="workspace-screen cash-sales-screen">
-      {canOrders && <PosOrdersTicker backend={backend} canCancel={canCancelOrders} openOrder={openOrder} />}
+      {canOrders && <PosOrdersTicker backend={backend} canCancel={canCancelOrders} openOrder={openOrder} onMoneyChanged={onMoneyChanged} />}
       {canPos && <BackendPosWorkspace currencyCode={currencyCode} backend={backend} embedded onMoneyChanged={onMoneyChanged} />}
     </main>
   );

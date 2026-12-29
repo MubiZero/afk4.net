@@ -147,7 +147,7 @@ export function CashWorkspace({
         {activeTab === 'receipts' && backend !== null && (
           <CashReceiptsLedger backend={backend} branchId={backend.branchId} currencyCode={currencyCode} session={session} openReceipt={openReceipt} onMoneyChanged={bumpShift} />
         )}
-        {activeTab === 'review' && <ReviewWorkspace currencyCode={currencyCode} backend={backend} />}
+        {activeTab === 'review' && <ReviewWorkspace currencyCode={currencyCode} backend={backend} onMoneyChanged={bumpShift} />}
       </div>
     </main>
   );

@@ -5567,5 +5567,9 @@ export const ru = {
   "op.pc.bulk.skip.noKiosk": "киоск снят",
   "op.pc.bulk.skip.noPlayer": "на ПК никого нет",
   "op.pc.bulk.skip.pending": "ждём ответа ПК",
-  "op.network.install.openDownloadPage": "Открыть страницу загрузки"
+  "op.network.install.openDownloadPage": "Открыть страницу загрузки",
+  "op.demo.narrow.title": "Панель рассчитана на большой экран",
+  "op.demo.narrow.body": "На телефоне она не помещается. Откройте эту ссылку на ПК или посмотрите экран игрока: он работает и здесь.",
+  "op.demo.narrow.open": "Всё равно открыть",
+  "playerShell.demo.desktop": "Здесь рабочий стол Windows. Пока ПК на обслуживании, им пользуется техник."
 } as const;

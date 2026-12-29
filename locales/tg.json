@@ -5566,5 +5566,9 @@
   "op.pc.bulk.skip.noKiosk": "киоск хомӯш аст",
   "op.pc.bulk.skip.noPlayer": "дар ПК касе нест",
   "op.pc.bulk.skip.pending": "ҷавоби ПК интизор аст",
-  "op.network.install.openDownloadPage": "Кушодани саҳифаи боргирӣ"
+  "op.network.install.openDownloadPage": "Кушодани саҳифаи боргирӣ",
+  "op.demo.narrow.title": "Панел барои экрани калон пешбинӣ шудааст",
+  "op.demo.narrow.body": "Дар телефон он ҷой намешавад. Ин пайвандро дар ПК кушоед ё экрани бозигарро бинед: он дар ин ҷо ҳам кор мекунад.",
+  "op.demo.narrow.open": "Ба ҳар ҳол кушодан",
+  "playerShell.demo.desktop": "Ин ҷо мизи кории Windows аст. То вақте ки ПК дар хизматрасонӣ аст, онро техник истифода мебарад."
 }

@@ -180,7 +180,22 @@
       if (list.length) { active = Math.max(0, Math.min(active, list.length - 1)); $('a', list[active]).classList.add('is-active'); }
       empty.hidden = list.length > 0;
     };
-    var openPalette = function () { input.value = ''; items.forEach(function (li) { li.hidden = false; }); active = 0; palette.showModal(); highlight(); input.focus(); };
+    // asMenu: кнопка меню на телефоне и планшете — тот же список без поля поиска, чтобы не выезжала клавиатура.
+    var openPalette = function (asMenu) {
+      palette.classList.toggle('is-menu', asMenu === true);
+      input.value = '';
+      items.forEach(function (li) { li.hidden = false; });
+      active = 0;
+      palette.showModal();
+      highlight();
+      if (asMenu !== true) input.focus();
+    };
+    var menu = $('[data-menu]');
+    if (menu) {
+      menu.hidden = false;
+      menu.addEventListener('click', function () { openPalette(true); });
+    }
+    $('[data-palette-close]', palette).addEventListener('click', function () { palette.close(); });
         document.addEventListener('keydown', function (event) {
       if ((event.ctrlKey || event.metaKey) && (event.key === 'k' || event.key === 'K' || event.code === 'KeyK')) {
         event.preventDefault();
@@ -294,11 +309,24 @@
   if (form) {
     var note = $('[data-form-state]', form);
     var submit = $('button[type="submit"]', form);
+    var alt = $('[data-form-alt]', form);
+    // Отказ называет причину; где ждать бесполезно, тут же ссылки на Telegram и телефон.
+    var fail = function (reason, withContacts) {
+      note.className = 'form-state is-error';
+      note.textContent = form.getAttribute('data-' + reason);
+      alt.hidden = !withContacts;
+    };
     form.addEventListener('submit', function (event) {
       event.preventDefault();
+      alt.hidden = true;
+      var contact = $('input[name="contact"]', form);
+      if (!contact.value.trim()) {
+        fail('invalid', false);
+        contact.focus();
+        return;
+      }
       if (!window.fetch) {
-        note.className = 'form-state is-error';
-        note.textContent = form.getAttribute('data-error');
+        fail('error', true);
         return;
       }
       note.className = 'form-state';
@@ -315,15 +343,15 @@
         signal: controller ? controller.signal : undefined
       })
         .then(function (response) {
-          if (!response.ok) throw new Error('status ' + response.status);
+          if (!response.ok) throw response;
           note.className = 'form-state is-ok';
           note.textContent = form.getAttribute('data-sent');
           form.reset();
           if (ask) setTimeout(function () { ask.close(); note.textContent = ''; note.className = 'form-state'; }, 2200);
         })
-        .catch(function () {
-          note.className = 'form-state is-error';
-          note.textContent = form.getAttribute('data-error');
+        .catch(function (reason) {
+          if (reason && reason.status === 400) fail('invalid', false);
+          else fail(reason && reason.status === 429 ? 'limit' : 'error', true);
         })
         .then(function () {
           clearTimeout(timer);

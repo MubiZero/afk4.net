@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { PanelI18nProvider } from './PanelI18nProvider';
 import { loadPanelLocale } from './panelCatalog';
 import { App } from './App';
+import { DemoNarrowGate } from './demo/DemoNarrowGate';
 import { loadIntlPolyfills } from '@afk4/formatting/intl-polyfills';
 import { readStoredLocale } from '@afk4/i18n';
 import { postHostWindowTheme } from '@afk4/host-bridge';
@@ -27,7 +28,7 @@ function mount(children: ReactElement): void {
 }
 
 function render(): void {
-  mount(<App />);
+  mount(import.meta.env.VITE_AFK4_DEMO === '1' ? <DemoNarrowGate><App /></DemoNarrowGate> : <App />);
 }
 
 // Support links land on /support-access?ticket=<one-shot ticket>. The ticket is a secret that only

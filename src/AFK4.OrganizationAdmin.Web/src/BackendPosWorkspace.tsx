@@ -145,7 +145,13 @@ function projectPosProduct(
   };
 }
 
-export function BackendPosWorkspace({ currencyCode, backend, embedded = false, onMoneyChanged }: { currencyCode: string; backend: OperatorBackendContext | null; embedded?: boolean; onMoneyChanged?: () => void }) {
+export function BackendPosWorkspace({ currencyCode, backend, embedded = false, onMoneyChanged }: {
+  currencyCode: string;
+  backend: OperatorBackendContext | null;
+  embedded?: boolean;
+  /** Чек оплачен: шапке «Кассы» пора перечитать деньги смены. */
+  onMoneyChanged?: () => void;
+}) {
   const { t } = useI18n();
   const clubSuspended = useClubSuspended();
   const toast = useToast();

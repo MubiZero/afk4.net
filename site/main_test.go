@@ -1,6 +1,7 @@
 package main
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -90,5 +91,94 @@ func TestClubPageIsServedForEveryClubAddress(t *testing.T) {
 	script := read(t, filepath.Join("static", "club.js"))
 	if strings.Contains(script, "innerHTML") || strings.Contains(script, "insertAdjacentHTML") {
 		t.Error("club.js must put API data on the page as text only")
+	}
+}
+
+// Ссылка tel: для html/template «небезопасна» и превращалась в #ZgotmplZ: телефон не нажимался нигде.
+func TestPhoneIsAClickableLinkOnEveryPage(t *testing.T) {
+	dist := buildSite(t)
+	for _, path := range htmlPages(t, dist) {
+		if strings.Contains(read(t, path), "ZgotmplZ") {
+			t.Errorf("%s: a link was rejected by html/template", path)
+		}
+	}
+	if !strings.Contains(read(t, filepath.Join(dist, "index.html")), `href="tel:`) {
+		t.Error("the home page must link the phone number")
+	}
+}
+
+func htmlPages(t *testing.T, dist string) []string {
+	t.Helper()
+	var pages []string
+	err := filepath.WalkDir(dist, func(path string, entry fs.DirEntry, err error) error {
+		if err == nil && strings.HasSuffix(path, ".html") {
+			pages = append(pages, path)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return pages
+}
+
+// Без 404.html Cloudflare Pages отдаёт на неверный адрес главную с кодом 200.
+func TestUnknownAddressesAndSearchRobotsGetTheirOwnFiles(t *testing.T) {
+	dist := buildSite(t)
+	sitemap := read(t, filepath.Join(dist, "sitemap.xml"))
+	for _, dir := range []string{"", "tg/", "en/"} {
+		missing := read(t, filepath.Join(dist, dir+"404.html"))
+		if !strings.Contains(missing, `content="noindex"`) || strings.Contains(missing, `rel="canonical"`) || strings.Contains(missing, `rel="alternate"`) {
+			t.Errorf("%s404.html must stay out of the index and must not redirect by language", dir)
+		}
+		page := read(t, filepath.Join(dist, dir+"download.html"))
+		address := "https://afk4.net/" + dir + "download.html"
+		if !strings.Contains(page, `<link rel="canonical" href="`+address+`">`) {
+			t.Errorf("%sdownload.html has no canonical address", dir)
+		}
+		if !strings.Contains(sitemap, "<loc>"+address+"</loc>") {
+			t.Errorf("sitemap is missing %s", address)
+		}
+	}
+	if strings.Contains(sitemap, "404") || strings.Contains(sitemap, "/clubs/") {
+		t.Errorf("sitemap lists pages that are not pages: %s", sitemap)
+	}
+	if robots := read(t, filepath.Join(dist, "robots.txt")); !strings.Contains(robots, "Sitemap: https://afk4.net/sitemap.xml") {
+		t.Errorf("robots.txt: %s", robots)
+	}
+}
+
+// Тексты сайта обещают только то, что программа уже умеет (docs/operations/public-site.md).
+func TestCopyMatchesWhatTheProgramDoes(t *testing.T) {
+	for _, lang := range langs {
+		c := load[Content]("content/" + lang + ".json")
+		for _, group := range c.Home.Inside.Groups {
+			for _, item := range group.Items {
+				if group.Status == "have" && strings.Contains(item, "QR") {
+					t.Errorf("%s: the app that scans the QR is not released, but %q is listed as available", lang, item)
+				}
+				if strings.Contains(item, "SMS") && !strings.Contains(item, "Telegram") && group.Status == "have" {
+					t.Errorf("%s: staff sign in with a PIN, not an SMS code: %q", lang, item)
+				}
+			}
+		}
+		if strings.Contains(c.Home.Board.Guest.Text, "QR") {
+			t.Errorf("%s: the guest screen block is marked as available and promises QR", lang)
+		}
+		if !strings.Contains(c.Scan.Steps[0], "PIN") && !strings.Contains(c.Scan.Steps[0], "ПИН") {
+			t.Errorf("%s: /s/ must start with the way that works today: %q", lang, c.Scan.Steps[0])
+		}
+	}
+}
+
+// Ошибка формы открывает контакты тут же: окно закрывает страницу, «рядом» ничего не было.
+func TestContactErrorsOfferOtherWaysInsideTheForm(t *testing.T) {
+	page := read(t, filepath.Join(buildSite(t), "index.html"))
+	start := strings.Index(page, "data-contact")
+	form := page[start : start+strings.Index(page[start:], "</form>")]
+	for _, want := range []string{`data-limit="`, `data-invalid="`, "data-form-alt", `href="https://t.me/`, `href="tel:`} {
+		if !strings.Contains(form, want) {
+			t.Errorf("contact form is missing %s", want)
+		}
 	}
 }

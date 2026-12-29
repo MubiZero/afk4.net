@@ -5567,5 +5567,9 @@ export const en = {
   "op.pc.bulk.skip.noKiosk": "kiosk removed",
   "op.pc.bulk.skip.noPlayer": "nobody at the PC",
   "op.pc.bulk.skip.pending": "waiting for the PC",
-  "op.network.install.openDownloadPage": "Open the download page"
+  "op.network.install.openDownloadPage": "Open the download page",
+  "op.demo.narrow.title": "The Panel needs a big screen",
+  "op.demo.narrow.body": "It does not fit on a phone. Open this link on a PC, or look at the player screen: it works here too.",
+  "op.demo.narrow.open": "Open anyway",
+  "playerShell.demo.desktop": "The Windows desktop is here. While the PC is in maintenance, a technician uses it."
 } as const;
