@@ -16,6 +16,7 @@ import type { OrganizationOwnerInvitesApi } from '@/api/platformClients/organiza
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
 import type { SubscriptionsApi } from '@/api/platformClients/subscriptions';
 import type { OrganizationDetail } from '@/api/types';
+import { SUBSCRIPTION_STATUS_LABEL } from '@/platform/billing/billingModel';
 import { channelLabelKey } from '@/platform/updates/updatesModel';
 import { PLAN_LABEL, STATUS_LABEL, STATUS_VARIANT } from './organizationsModel';
 import type { OrganizationPageAccess } from './OrganizationPage';
@@ -193,7 +194,17 @@ export function ClientPassport({ client, organization, access, onUpdated }: Prop
       ? t('platform.organization.passport.nextInvoiceOn', { date: formatDateParts(subscription.nextInvoiceUtc, locale, { dateStyle: 'medium' }) })
       : t('platform.organization.passport.noNextInvoice');
 
+  // Статус клуба («Активна») не говорит, платит ли он: пробная, просроченная и отменяемая
+  // подписка называются отдельной строкой теми же словами, что в окне «Изменить подписку».
+  const day = (iso: string) => formatDateParts(iso, locale, { dateStyle: 'medium' });
+  const subscriptionNote = subscription === null ? null
+    : subscription.cancelAtPeriodEnd ? t('platform.organization.passport.subscriptionCancelsOn', { date: day(subscription.currentPeriodEndUtc) })
+    : subscription.status === 'trial' ? t('platform.organization.passport.subscriptionTrialUntil', { date: day(subscription.currentPeriodEndUtc) })
+    : subscription.status !== 'active' && SUBSCRIPTION_STATUS_LABEL[subscription.status] !== undefined ? t(SUBSCRIPTION_STATUS_LABEL[subscription.status])
+    : null;
+
   const facts: Fact[] = [
+    ...(access.canViewBilling && subscriptionNote !== null ? [{ label: t('platform.organization.passport.subscriptionLabel'), value: subscriptionNote }] : []),
     { label: t('platform.organization.subscriptionForm.plan'), value: PLAN_LABEL[organization.planCode] !== undefined ? t(PLAN_LABEL[organization.planCode]) : organization.planCode },
     { label: t('platform.organization.passport.debt.label'), value: <OrganizationDebtBlock row={debtRow} status={debtStatus} /> },
     // «—» здесь значит «владельца нет», и подменять им несостоявшийся запрос нельзя: отсутствие

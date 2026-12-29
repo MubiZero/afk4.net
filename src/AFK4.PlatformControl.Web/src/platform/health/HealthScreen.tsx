@@ -277,7 +277,7 @@ function JobsCard({ jobs }: { jobs: JobHealth[] }) {
       </CardHeader>
       <CardContent>
         <ul className="pc-queue">
-          {jobs.map(job => {
+          {[...jobs].sort((a, b) => Number(jobStatus(a) === 'ok') - Number(jobStatus(b) === 'ok')).map(job => {
             const status = jobStatus(job);
             const detail = status === 'never'
               ? t('platform.health.neverRan')
@@ -287,7 +287,7 @@ function JobsCard({ jobs }: { jobs: JobHealth[] }) {
                   ? t('platform.health.lastSuccess', { time: formatDate(job.lastSuccessAtUtc) })
                   : t('platform.health.neverRan');
             return (
-              <li key={job.jobName} className="pc-queue-row" data-testid="job-row">
+              <li key={job.jobName} className={status === 'ok' ? 'pc-list-row' : 'pc-queue-row'} data-testid="job-row">
                 <span className="pc-queue-id">
                   <strong>{translate(t, JOB_LABEL_KEYS, job.jobName)}</strong>
                   {/* lastError — сырое техническое сообщение исключения; экран под правом
@@ -296,9 +296,9 @@ function JobsCard({ jobs }: { jobs: JobHealth[] }) {
                     <details className="pc-tech-detail"><summary>{t('platform.health.details')}</summary><span>{job.lastError}</span></details>
                   ) : null}
                 </span>
-                <Badge variant={status === 'failing' ? 'destructive' : status === 'never' ? 'secondary' : 'success'}>
-                  {detail}
-                </Badge>
+                {status === 'ok' ? <span className="pc-quiet ui-num">{detail}</span> : (
+                  <Badge variant={status === 'failing' ? 'destructive' : 'secondary'}>{detail}</Badge>
+                )}
               </li>
             );
           })}

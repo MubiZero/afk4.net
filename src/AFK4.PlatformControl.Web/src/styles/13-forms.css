@@ -16,7 +16,8 @@
 .pc-cell-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
 }
 
 /* ── Мелочи форм ─────────────────────────────────────────────────────────────────────── */
@@ -75,6 +76,50 @@
   gap: 10px;
   color: var(--text-primary);
   font-size: var(--text-sm);
+}
+
+/* `.mgmt-form label` кита ставит подпись над контролом. Строка с галочкой или тумблером —
+   наоборот, в ряд: без этого тумблер стоял по центру над своей подписью. */
+.mgmt-form label:has(> [type='checkbox'], > [type='radio'], > [role='switch']) {
+  flex-direction: row;
+  align-items: center;
+  color: var(--text-primary);
+  font-weight: 400;
+}
+
+/* Кнопка и значок в столбике формы — по своему размеру, а не во всю его ширину. */
+.mgmt-form > .ui-btn,
+.pc-panel-body > .ui-btn,
+.pc-panel-body > .ui-chip {
+  justify-self: start;
+  align-self: flex-start;
+}
+
+/* Значки рядом с названием: без просвета слова слипались («ПоддержкаВстроенная»). */
+.pc-badged {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Ячейка статуса: значки строкой, ход раздачи — под ними. */
+.pc-status-cell {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  color: var(--text-secondary);
+}
+
+.pc-permission-group {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: var(--text-sm);
+}
+
+.pc-quiet {
+  color: var(--text-secondary);
 }
 
 .panel-modal-foot {

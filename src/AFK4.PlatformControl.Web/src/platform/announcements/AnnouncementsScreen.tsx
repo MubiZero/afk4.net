@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Page } from '@/components/layout/Page';
 import { Button } from '@/components/ui/button';
-import { RowActions, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useToast } from '@afk4/ui/react';
+import { Dialog, Field, RowActions, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useToast } from '@afk4/ui/react';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { ErrorState, EmptyState } from '@/components/ui/states';
@@ -239,76 +239,80 @@ export function AnnouncementsScreen({ client }: { client: Client }) {
         )}
 
         {draft === null ? null : (
+          <Dialog
+            open
+            title={draft.announcementId === null ? t('platform.announcements.create') : t('common.edit')}
+            onClose={() => setDraft(null)}
+            footer={
+              <>
+                <Button variant="outline" disabled={pending} onClick={() => setDraft(null)}>{t('common.cancel')}</Button>
+                <Button disabled={pending || !canSave} onClick={save}>{t('common.save')}</Button>
+              </>
+            }
+          >
           <div className="mgmt-form">
-            <label>
-              {t('platform.announcements.field.title')}
+            <Field label={t('platform.announcements.field.title')}>
               <Input value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} />
-            </label>
-            <label>
-              {t('platform.announcements.field.body')}
+            </Field>
+            <Field label={t('platform.announcements.field.body')}>
               <textarea
                 className="ui-input"
                 rows={5}
                 value={draft.body}
                 onChange={event => setDraft({ ...draft, body: event.target.value })}
               />
-            </label>
+            </Field>
             {/* Тело пишет человек и хранится одной строкой: машинного перевода на en/tg нет
                 намеренно — иначе туда скопировали бы русский под видом перевода. */}
             <p className="mgmt-drawer-hint">{t('platform.announcements.field.bodyHint')}</p>
 
-            <label>
-              {t('platform.announcements.field.severity')}
+            <Field label={t('platform.announcements.field.severity')}>
               <Select
                 value={draft.severity}
                 disabled={locked}
                 onChange={severity => setDraft({ ...draft, severity })}
                 options={SEVERITIES.map(severity => ({ value: severity, label: t(severityLabelKey(severity)) }))}
               />
-            </label>
+            </Field>
 
-            <label>
-              {t('platform.announcements.field.showFrom')}
+            <div className="mgmt-form-grid">
+            <Field label={t('platform.announcements.field.showFrom')}>
               <Input
                 type="datetime-local"
                 value={draft.showFrom}
                 onChange={event => setDraft({ ...draft, showFrom: event.target.value })}
               />
-            </label>
-            <label>
-              {t('platform.announcements.field.showUntil')}
+            </Field>
+            <Field label={t('platform.announcements.field.showUntil')}>
               <Input
                 type="datetime-local"
                 value={draft.showUntil}
                 onChange={event => setDraft({ ...draft, showUntil: event.target.value })}
               />
-            </label>
+            </Field>
+            </div>
 
-            <label>
-              {t('platform.announcements.field.audience')}
+            <Field label={t('platform.announcements.field.audience')}>
               <Select
                 value={draft.audienceKind}
                 disabled={locked}
                 onChange={audienceKind => setDraft({ ...draft, audienceKind })}
                 options={AUDIENCE_KINDS.map(kind => ({ value: kind, label: t(audienceLabelKey(kind)) }))}
               />
-            </label>
+            </Field>
             {draft.audienceKind === 'plans' ? (
-              <label>
-                {t('platform.announcements.field.planCodes')}
+              <Field label={t('platform.announcements.field.planCodes')}>
                 <Input
                   value={draft.planCodes}
                   disabled={locked}
                   onChange={event => setDraft({ ...draft, planCodes: event.target.value })}
                 />
-              </label>
+              </Field>
             ) : null}
 
             {locked ? <p className="mgmt-drawer-hint">{t('platform.announcements.audienceLockedHint')}</p> : null}
-
-            <Button disabled={pending || !canSave} onClick={save}>{t('common.save')}</Button>
-            <Button variant="outline" disabled={pending} onClick={() => setDraft(null)}>{t('common.cancel')}</Button>
           </div>
+          </Dialog>
         )}
 
         <ConfirmDialog

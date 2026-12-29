@@ -5,7 +5,7 @@ import { loadPanelLocale } from './panelCatalog';
 import { App } from './App';
 import { DemoNarrowGate } from './demo/DemoNarrowGate';
 import { loadIntlPolyfills } from '@afk4/formatting/intl-polyfills';
-import { readStoredLocale } from '@afk4/i18n';
+import { adoptLinkedLocale, readStoredLocale } from '@afk4/i18n';
 import { postHostWindowTheme } from '@afk4/host-bridge';
 import { ThemeProvider } from '@afk4/ui/react';
 import { getOperatorConfig } from './operatorConfig';
@@ -64,6 +64,7 @@ async function acceptSupportTicketIfPresent(): Promise<boolean> {
 }
 
 async function start(): Promise<void> {
+  adoptLinkedLocale();
   // Строки активного языка ждём до первого кадра, как полифилы: экран не должен мигать ключами.
   await Promise.all([loadIntlPolyfills(), loadPanelLocale(readStoredLocale()).catch(() => undefined)]);
   const ticketAccepted = await acceptSupportTicketIfPresent();
