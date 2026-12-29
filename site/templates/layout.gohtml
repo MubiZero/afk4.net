@@ -11,7 +11,7 @@
   {{else if ne .Page "clubs"}}<link rel="canonical" href="https://afk4.net{{href .Lang .Page}}">
   {{end}}<meta property="og:title" content="{{.Title}}">
   <meta property="og:description" content="{{.Desc}}">
-  <meta property="og:image" content="https://afk4.net/img/panel.jpg">
+  <meta property="og:image" content="https://afk4.net/img/panel{{if eq .Lang "tg"}}.tg{{end}}.jpg">
   {{if ne .Page "404"}}{{range .Switcher}}<link rel="alternate" hreflang="{{.HTMLLang}}" href="https://afk4.net{{.Href}}">
   {{end}}{{end}}<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/tokens.css">
