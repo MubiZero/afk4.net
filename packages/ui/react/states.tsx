@@ -27,10 +27,10 @@ function nextHint(next: EmptyNext): string | undefined {
   return next.kind === 'denied' || next.kind === 'elsewhere' || next.kind === 'calm' ? next.hint : undefined;
 }
 
-// Пустой набор — это реальность, а не ошибка. `inline` — одна строка в классе вызывающего, для
-// панелей, где под пустоту места на одну фразу; решение о следующем шаге то же самое.
 const endsSentence = (line: ReactNode) => typeof line !== 'string' || /[.!?…:]$/.test(line.trim());
 
+// Пустой набор — это реальность, а не ошибка. `inline` — одна строка в классе вызывающего, для
+// панелей, где под пустоту места на одну фразу; решение о следующем шаге то же самое.
 export function EmptyState({ icon, title, description, next, inline = false, className }: {
   icon?: ReactNode;
   title?: string;

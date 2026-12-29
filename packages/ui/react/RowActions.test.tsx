@@ -111,4 +111,14 @@ describe('RowActions: край таблицы', () => {
     expect(shown).toHaveBeenCalled();
     HTMLElement.prototype.showPopover = before;
   });
+
+  it('изменение размера окна закрывает меню', () => {
+    const before = HTMLElement.prototype.showPopover;
+    HTMLElement.prototype.showPopover = () => {};
+    render(<RowActions label="Действия" actions={actions()} />);
+    open();
+    fireEvent(window, new Event('resize'));
+    expect(screen.queryByRole('menu')).toBeNull();
+    HTMLElement.prototype.showPopover = before;
+  });
 });

@@ -120,4 +120,13 @@ describe('Select: длинный список', () => {
     key(search, 'Escape');
     expect(screen.queryByRole('listbox')).toBeNull();
   });
+
+  it('щелчок мимо пункта внутри подписи поля не закрывает список', () => {
+    render(<I18nProvider initialLocale="ru"><label>Действие<Select value="a0" options={many} onChange={() => {}} /></label></I18nProvider>);
+    fireEvent.click(screen.getByRole('combobox'));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Поиск' }), { target: { value: 'щщщ' } });
+    // Браузер «нажимает» подписанную кнопку, только если щелчок не отменён. happy-dom делает это раньше
+    // обработчиков, поэтому проверяется сама отмена.
+    expect(fireEvent.click(screen.getByText('Ничего не найдено'))).toBe(false);
+  });
 });

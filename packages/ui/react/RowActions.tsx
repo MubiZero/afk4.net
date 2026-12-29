@@ -59,8 +59,10 @@ export function RowActions({ actions, label, size = 'md' }: { actions: RowAction
     }
     itemRefs.current[0]?.focus({ preventScroll: true });
     // Прокрутили или изменили окно — кнопка уехала из-под меню: закрываем.
+    // У resize цель — само окно, не узел: contains на нём бросает TypeError.
     const dismiss = (event: Event) => {
-      if (!listRef.current?.contains(event.target as Node)) setOpen(false);
+      if (event.target instanceof Node && listRef.current?.contains(event.target)) return;
+      setOpen(false);
     };
     window.addEventListener('scroll', dismiss, true);
     window.addEventListener('resize', dismiss);

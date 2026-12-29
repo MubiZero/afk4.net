@@ -292,7 +292,8 @@ export function Select({
       </button>
       {open && (searchable
         ? (
-          <div className="ui-dropdown-list ui-dropdown-list--search" style={floating}>
+          // Список стоит внутри <label> формы: щелчок мимо пункта «нажал» бы подписанную кнопку и закрыл его.
+          <div className="ui-dropdown-list ui-dropdown-list--search" style={floating} onClick={event => event.preventDefault()}>
             <SelectSearch
               value={query}
               onChange={search}
