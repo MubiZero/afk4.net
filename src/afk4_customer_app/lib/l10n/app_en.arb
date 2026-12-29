@@ -360,6 +360,7 @@
       }
     }
   },
+  "customerErrorConcurrentChange": "That did not work. Try again.",
   "customerErrorFeatureOff": "The club turned this off",
   "customerErrorOffline": "No connection to the server. Check the internet.",
   "customerEventsCancel": "Not going",

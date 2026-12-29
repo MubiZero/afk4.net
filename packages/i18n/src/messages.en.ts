@@ -251,6 +251,7 @@ export const en = {
   "customer.dashboard.sessionRemaining": "Remaining",
   "customer.demo.banner": "Demo mode: the club and money are made up, sign-in code {code}",
   "customer.error.featureOff": "The club turned this off",
+  "customer.error.concurrentChange": "That did not work. Try again.",
   "customer.error.offline": "No connection to the server. Check the internet.",
   "customer.events.cancel": "Not going",
   "customer.events.cancelConfirmFree": "Your spot goes back to the others.",

@@ -360,6 +360,7 @@
       }
     }
   },
+  "customerErrorConcurrentChange": "Нашуд. Боз кӯшиш кунед.",
   "customerErrorFeatureOff": "Клуб ин имкониятро хомӯш кардааст",
   "customerErrorOffline": "Бо сервер алоқа нест. Интернетро санҷед.",
   "customerEventsCancel": "Намеравам",

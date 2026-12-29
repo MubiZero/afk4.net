@@ -27,6 +27,8 @@ extension ApiErrorText on PlayerApiException {
     PlayerAccessErrorCodeNames.networkBanned => l.customerBanTitle,
     PlayerClubMembershipErrors.clubAccountClosed => l.customerClubErrClosed,
     PlatformFeatureNames.disabledError => l.customerErrorFeatureOff,
+    // Два действия встретились на сервере: «место занято» и прочие слова про 409 тут соврали бы.
+    CommonErrorCodeNames.concurrentChange => l.customerErrorConcurrentChange,
     _ => null,
   };
 }

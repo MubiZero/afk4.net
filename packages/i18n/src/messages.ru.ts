@@ -251,6 +251,7 @@ export const ru = {
   "customer.dashboard.sessionRemaining": "Осталось",
   "customer.demo.banner": "Учебный режим: клуб и деньги выдуманы, код входа {code}",
   "customer.error.featureOff": "Клуб отключил эту возможность",
+  "customer.error.concurrentChange": "Не получилось. Попробуйте ещё раз.",
   "customer.error.offline": "Нет связи с сервером. Проверьте интернет.",
   "customer.events.cancel": "Не пойду",
   "customer.events.cancelConfirmFree": "Место освободится для другого игрока.",
