@@ -2339,7 +2339,7 @@ export const organizationAdminEn: Readonly<Record<string, string>> = {
   "op.offline.rejected.applied": "Added to the current shift",
   "op.offline.rejected.apply": "Add to the current shift",
   "op.offline.rejected.dismiss": "Remove",
-  "op.offline.rejected.dismissHint": "This money will not be counted in the shift. The reason stays in the log.",
+  "op.offline.rejected.dismissHint": "The money will not count in the shift.",
   "op.offline.rejected.dismissTitle": "Remove this record?",
   "op.offline.rejected.dismissed": "Record removed",
   "op.offline.rejected.handled": "This record was already added or removed",

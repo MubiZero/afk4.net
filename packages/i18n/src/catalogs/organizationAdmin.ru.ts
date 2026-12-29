@@ -2339,7 +2339,7 @@ export const organizationAdminRu: Readonly<Record<string, string>> = {
   "op.offline.rejected.applied": "Проведено в текущую смену",
   "op.offline.rejected.apply": "Провести в текущую смену",
   "op.offline.rejected.dismiss": "Убрать",
-  "op.offline.rejected.dismissHint": "В учёт смены эти деньги не попадут. Причина останется в журнале.",
+  "op.offline.rejected.dismissHint": "Деньги не попадут в учёт смены.",
   "op.offline.rejected.dismissTitle": "Убрать запись?",
   "op.offline.rejected.dismissed": "Запись убрана",
   "op.offline.rejected.handled": "Эту запись уже провели или убрали",

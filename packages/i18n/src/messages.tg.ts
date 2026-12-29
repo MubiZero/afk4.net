@@ -5014,7 +5014,7 @@ export const tg = {
   "op.offline.rejected.apply": "Ба сменаи ҷорӣ гузаронидан",
   "op.offline.rejected.dismiss": "Нест кардан",
   "op.offline.rejected.dismissTitle": "Сабт нест карда шавад?",
-  "op.offline.rejected.dismissHint": "Ин пул ба ҳисоби навбат намедарояд. Сабаб дар журнал мемонад.",
+  "op.offline.rejected.dismissHint": "Пул ба ҳисоби навбат намедарояд.",
   "op.offline.rejected.reasonLabel": "Чаро",
   "op.offline.rejected.dismissed": "Сабт нест шуд",
   "op.offline.rejected.handled": "Ин сабт аллакай ворид ё нест шудааст",
