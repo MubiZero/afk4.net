@@ -104,7 +104,6 @@ FakeHttpClient _serve({
 Widget harness(
   FakeHttpClient http, {
   void Function(SitDownOutcome?)? onClosed,
-  bool? pinSet,
   String code = '482913',
   bool canTopUp = false,
 }) => MaterialApp(
@@ -121,7 +120,6 @@ Widget harness(
                 api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
                 branchId: 'branch-1',
                 seatingCode: code,
-                pinSet: pinSet,
                 canTopUp: canTopUp,
               ),
             ),
@@ -505,33 +503,24 @@ void main() {
     expect(find.text('Свободных мест нет'), findsNothing);
   });
 
-  /// Про ПИН человек узнавал, только дойдя до ПК: экран лаунчера просит номер и код, которого
-  /// нет, — и обещание «начните игру без оператора» кончалось дорогой к стойке.
-  testWidgets('без ПИН-кода экран предупреждает и предлагает задать его здесь', (tester) async {
+  // Начавшему с телефона ПК войдёт сам: спрашивать ПИН-код на этом шаге не о чем.
+  testWidgets('чужая бронь впритык: вместо цен сказано, на какое время ПК занят', (tester) async {
+    final offers = jsonDecode(_offersJson()) as Map<String, dynamic>;
+    for (final tariff in offers['tariffs'] as List<dynamic>) {
+      (tariff as Map<String, dynamic>)['options'] = <dynamic>[];
+    }
+    offers['packages'] = <dynamic>[];
+    offers['reservedFromUtc'] = '2026-10-01T05:00:00Z';
+    offers['utcOffsetMinutes'] = 300;
     final http = _serve(
       seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
-    );
-    await tester.pumpWidget(harness(http, pinSet: false));
-    await open(tester);
-
-    expect(find.textContaining('ПИН-код'), findsWidgets);
-
-    // Задать ПИН — второе действие экрана, главное здесь — начать игру.
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Задать ПИН-код'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('ПИН-код для посадки за ПК'), findsOneWidget);
-  });
-
-  // Профиль ещё не прочитан: пугать предупреждением о том, чего мы не знаем, хуже молчания.
-  testWidgets('пока про ПИН неизвестно, экран о нём молчит', (tester) async {
-    final http = _serve(
-      seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
+      offers: jsonEncode(offers),
     );
     await tester.pumpWidget(harness(http));
     await open(tester);
 
-    expect(find.text('Задать ПИН-код'), findsNothing);
+    expect(find.text('Этот ПК забронирован на 10:00. Выберите другой.'), findsOneWidget);
+    expect(find.textContaining('ПИН'), findsNothing);
   });
 
   // Выбирать на телефоне не обязательно: тот же прайс есть на экране ПК, и кому-то удобнее

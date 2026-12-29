@@ -56,14 +56,17 @@ class DashboardScreen extends StatefulWidget {
     this.openShopRequest = 0,
     this.openNotificationsRequest = 0,
     this.onOpenPushDestination,
-    this.pinSet,
     this.onPlaceNamed,
+    this.onClubSuspended,
     this.clock = DateTime.now,
   });
 
   /// Зал игрока стал известен из профиля — оболочке пора подписать им шапки остальных
   /// разделов, а не только главной.
   final ValueChanged<String>? onPlaceNamed;
+
+  /// Клуб приостановлен (или снова работает): об этом говорит оболочка, поверх всех разделов.
+  final ValueChanged<bool>? onClubSuspended;
 
   final PlayerApiClient api;
   final String displayName;
@@ -101,9 +104,6 @@ class DashboardScreen extends StatefulWidget {
   final VoidCallback? onOpenWallet;
 
   /// Номер подтвердили из карточки кошелька — оболочке пора считать игрока подтверждённым.
-
-  /// Задан ли ПИН для посадки за ПК. null — профиль ещё не прочитан.
-  final bool? pinSet;
 
   final DateTime Function() clock;
 
@@ -313,6 +313,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     try {
       final data = await widget.api.getDashboard();
       if (!mounted) return;
+      widget.onClubSuspended?.call(data.clubSuspended == true);
       setState(() {
         _data = data;
         _fetchedAt = widget.clock();
@@ -333,8 +334,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   /// null в списке возможностей — «считаем включённым», как и везде в приложении: спрятать
   /// заказ из-за сетевого сбоя значит соврать игроку, что клуб его не принимает.
+  /// Приостановленный клуб нового не начинает: остаётся смотреть и закончить идущее.
+  bool get _suspended => _data?.clubSuspended == true;
+
   bool get _shopEnabled =>
-      widget.features == null || widget.features!.contains(PlatformFeatureNames.playerShop);
+      !_suspended &&
+      (widget.features == null || widget.features!.contains(PlatformFeatureNames.playerShop));
 
   bool get _loyaltyEnabled =>
       widget.features == null || widget.features!.contains(PlatformFeatureNames.loyalty);
@@ -347,7 +352,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         builder: (_) => PcSignInScreen(
           api: widget.api,
           branchId: _branchId,
-          pinSet: widget.pinSet,
           canTopUp: _canTopUpHere,
         ),
       ),
@@ -475,6 +479,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// Пополнить прямо отсюда можно, когда клуб принимает онлайн и номер подтверждён — те же
   /// условия, что у кнопки в разделе баланса.
   bool get _canTopUpHere =>
+      !_suspended &&
       widget.phoneVerified &&
       (widget.features == null || widget.features!.contains(PlatformFeatureNames.onlineTopUp));
 
@@ -526,7 +531,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final confirmed = await confirmAction(
       context,
       title: l.customerSessionEndTitle,
-      body: atCounter
+      // Не заплачено — место не освободится: сессия будет ждать кассу, и возврата тут не обещают.
+      body: quote?.awaitingCheckout == true
+          ? l.customerSessionEndBodyUnpaid
+          : atCounter
           ? l.customerSessionEndBodyCounter
           : quoteLine == null
           ? l.customerSessionEndBody
@@ -565,7 +573,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   List<QuickAction> _actions(L l, PlayerDashboardDto data) => [
-    if (widget.onOpenReservations != null)
+    if (widget.onOpenReservations != null && !_suspended)
       QuickAction(
         icon: Icons.event_outlined,
         label: l.customerActionsBook,
@@ -581,7 +589,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     // Пакет часов — предоплата вперёд, самая доходная плитка для клуба. Показывается,
     // только когда прайс клуба их действительно содержит.
-    if (_hasPackages && _branchId != null)
+    if (_hasPackages && _branchId != null && !_suspended)
       QuickAction(
         icon: Icons.confirmation_number_outlined,
         label: l.customerPackagesTitle,
@@ -601,7 +609,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     // События показываются, только когда клуб что-то запланировал: пустое расписание —
     // такой же тупик, как список пакетов у клуба без пакетов.
-    if (_hasEvents && _branchId != null)
+    if (_hasEvents && _branchId != null && !_suspended)
       QuickAction(
         icon: Icons.emoji_events_outlined,
         label: l.customerEventsTitle,
@@ -694,14 +702,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   LiveSessionCard(
                     session: data.activeSession!,
                     fetchedAt: _fetchedAt ?? widget.clock(),
-                    onExtend: () => _extend(data.activeSession!),
+                    onExtend: _suspended ? null : () => _extend(data.activeSession!),
                     onEnd: () => _endSession(data.activeSession!),
                     // Только там, где бар вообще есть: кнопка, ведущая в пустое меню, хуже
                     // её отсутствия — и это ровно то же условие, что у плитки ниже.
                     onOrder: _shopEnabled ? _openShop : null,
                     clock: widget.clock,
                   )
-                else
+                else if (!_suspended)
                   _StartPlayingCard(onPlay: _sitDown),
                 const SizedBox(height: Space.s4),
                 QuickActions(actions: _actions(l, data), moreLabel: l.customerActionsMore),

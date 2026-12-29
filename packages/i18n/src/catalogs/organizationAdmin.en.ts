@@ -2016,6 +2016,7 @@ export const organizationAdminEn: Readonly<Record<string, string>> = {
   "op.map.panel.kioskAbsentHint": "Not a gaming place: the kiosk is removed. No guest can be seated and no booking taken until the PC is back on the floor. Run the setup wizard on it again with the “Gaming PC” role.",
   "op.map.panel.linkPc": "Link a PC",
   "op.map.panel.more": "More actions",
+  "op.map.panel.nextBooking": "Booked for {time}: {name}. If this guest stays longer, you will have to move them.",
   "op.map.panel.noActiveSession": "No active session on the selected PC.",
   "op.map.panel.noFreePc": "No free PCs",
   "op.map.panel.noPackages": "No active packages",

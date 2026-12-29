@@ -18,7 +18,9 @@ public sealed record PlayerStartOffersDto(
     // С какого времени этот ПК забронирован другим гостем: времени длиннее в вариантах нет.
     DateTimeOffset? ReservedFromUtc = null,
     // Начало своей брони, по которой игрок сейчас садится: придержанное под неё уже входит в Balance.
-    DateTimeOffset? OwnReservationStartsAtUtc = null);
+    DateTimeOffset? OwnReservationStartsAtUtc = null,
+    // Смещение клуба от UTC: по нему приложение называет время броней часами зала.
+    int UtcOffsetMinutes = 0);
 
 public sealed record PlayerTariffOfferDto(
     Guid TariffVersionId,
@@ -58,7 +60,8 @@ public sealed record PlayerExtendOffersDto(
     // Одно из PlayerOfferUnavailableReasonNames; пусто, если продлить можно.
     string? UnavailableReason = null,
     // С какого времени этот ПК забронирован другим гостем: продления дальше нет.
-    DateTimeOffset? ReservedFromUtc = null);
+    DateTimeOffset? ReservedFromUtc = null,
+    int UtcOffsetMinutes = 0);
 
 public static class PlayerOfferUnavailableReasonNames
 {

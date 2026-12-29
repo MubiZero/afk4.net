@@ -1089,6 +1089,10 @@ internal static class PlayerSelfServiceEndpoints
                 version.PricePerHourMinorUnits, version.MinimumBillableMinutes,
                 version.RoundingIncrementMinutes, version.CurrencyCode);
             var now = timeProvider.GetUtcNow();
+            var timeZoneId = await dbContext.Branches.AsNoTracking()
+                .Where(branch => branch.BranchId == session.BranchId)
+                .Select(branch => branch.PreferredTimeZone)
+                .SingleOrDefaultAsync(cancellationToken) ?? "UTC";
             var currentEnd = session.EndsAtUtc ?? now;
             var claim = await SeatClaims.NextForeignAsync(
                 dbContext, session.OrganizationId, session.BranchId, session.SeatId, session.PlayerAccountId,
@@ -1101,7 +1105,8 @@ internal static class PlayerSelfServiceEndpoints
                 balance,
                 options,
                 claim is not null && options.Count == 0 ? PlayerOfferUnavailableReasonNames.SeatReserved : null,
-                claim?.StartsAtUtc));
+                claim?.StartsAtUtc,
+                (int)BranchLocalTime.ResolveZone(timeZoneId).GetUtcOffset(now).TotalMinutes));
         }).RequireRateLimiting("player-me");
 
         // Вход на ПК с телефона: приложение отсканировало QR с монитора — в нём код посадки — и
@@ -1513,7 +1518,8 @@ internal static class PlayerSelfServiceEndpoints
                 .ToList(),
             packages,
             claim?.StartsAtUtc,
-            own?.StartsAtUtc));
+            own?.StartsAtUtc,
+            (int)zone.GetUtcOffset(now).TotalMinutes));
     }
 
     /// <summary>

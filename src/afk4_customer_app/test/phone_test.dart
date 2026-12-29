@@ -21,4 +21,15 @@ void main() {
     expect(phoneNumberFrom('93 738 00 70'), '+992937380070');
     expect(phoneNumberFrom('93 738'), isNull);
   });
+
+  // Вставленный «+7…» раньше обрезался в чужой «+992…», и SMS уходила постороннему.
+  test('номер другой страны не обрезается в таджикский', () {
+    expect(formatLocalPhone('+7 916 123-45-67'), '+79161234567');
+    expect(phoneNumberFrom('+79161234567'), '+79161234567');
+    expect(phoneNumberFrom('+998 90 123 45 67'), '+998901234567');
+    expect(phoneNumberFrom('+7 916'), isNull);
+    expect(phoneNumberFrom('89161234567'), isNull);
+    // Свой код, набранный с плюсом, по-прежнему не удваивается.
+    expect(formatLocalPhone('+992 93 738 00 70'), '93 738 00 70');
+  });
 }

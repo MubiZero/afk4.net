@@ -52,7 +52,7 @@ class _PhoneChangeSheetState extends State<PhoneChangeSheet> {
     final l = L.of(context);
     final phone = phoneNumberFrom(_phone.text);
     if (phone == null) {
-      setState(() => _problem = l.customerPhoneErrInvalidPhone);
+      setState(() => _problem = phoneProblem(l, _phone.text));
       return;
     }
     setState(() {

@@ -15815,6 +15815,7 @@ class PlayerExtendOffersDto {
     required this.options,
     this.unavailableReason,
     this.reservedFromUtc,
+    this.utcOffsetMinutes,
   });
 
   final String sessionId;
@@ -15826,6 +15827,7 @@ class PlayerExtendOffersDto {
 
   /// С какого времени этот ПК забронирован другим гостем: продления дальше нет.
   final DateTime? reservedFromUtc;
+  final int? utcOffsetMinutes;
 
   factory PlayerExtendOffersDto.fromJson(Map<String, dynamic> json) => PlayerExtendOffersDto(
         sessionId: json['sessionId'] as String,
@@ -15833,6 +15835,7 @@ class PlayerExtendOffersDto {
         options: (json['options'] as List<dynamic>).map((item) => PlayerDurationOfferDto.fromJson(item as Map<String, dynamic>)).toList(),
         unavailableReason: json['unavailableReason'] == null ? null : json['unavailableReason'] as String,
         reservedFromUtc: json['reservedFromUtc'] == null ? null : DateTime.parse(json['reservedFromUtc'] as String),
+        utcOffsetMinutes: json['utcOffsetMinutes'] == null ? null : (json['utcOffsetMinutes'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -15841,6 +15844,7 @@ class PlayerExtendOffersDto {
         'options': options.map((item) => item.toJson()).toList(),
         'unavailableReason': unavailableReason,
         'reservedFromUtc': reservedFromUtc?.toIso8601String(),
+        'utcOffsetMinutes': utcOffsetMinutes,
       };
 }
 
@@ -17273,6 +17277,7 @@ class PlayerStartOffersDto {
     required this.packages,
     this.reservedFromUtc,
     this.ownReservationStartsAtUtc,
+    this.utcOffsetMinutes,
   });
 
   final String? seatLabel;
@@ -17290,6 +17295,9 @@ class PlayerStartOffersDto {
   /// Начало своей брони, по которой игрок сейчас садится: придержанное под неё уже входит в Balance.
   final DateTime? ownReservationStartsAtUtc;
 
+  /// Смещение клуба от UTC: по нему приложение называет время броней часами зала.
+  final int? utcOffsetMinutes;
+
   factory PlayerStartOffersDto.fromJson(Map<String, dynamic> json) => PlayerStartOffersDto(
         seatLabel: json['seatLabel'] == null ? null : json['seatLabel'] as String,
         zoneName: json['zoneName'] == null ? null : json['zoneName'] as String,
@@ -17299,6 +17307,7 @@ class PlayerStartOffersDto {
         packages: (json['packages'] as List<dynamic>).map((item) => PlayerPackageOfferDto.fromJson(item as Map<String, dynamic>)).toList(),
         reservedFromUtc: json['reservedFromUtc'] == null ? null : DateTime.parse(json['reservedFromUtc'] as String),
         ownReservationStartsAtUtc: json['ownReservationStartsAtUtc'] == null ? null : DateTime.parse(json['ownReservationStartsAtUtc'] as String),
+        utcOffsetMinutes: json['utcOffsetMinutes'] == null ? null : (json['utcOffsetMinutes'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -17310,6 +17319,7 @@ class PlayerStartOffersDto {
         'packages': packages.map((item) => item.toJson()).toList(),
         'reservedFromUtc': reservedFromUtc?.toIso8601String(),
         'ownReservationStartsAtUtc': ownReservationStartsAtUtc?.toIso8601String(),
+        'utcOffsetMinutes': utcOffsetMinutes,
       };
 }
 

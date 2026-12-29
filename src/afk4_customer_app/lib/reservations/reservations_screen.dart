@@ -47,6 +47,7 @@ class ReservationsScreen extends StatefulWidget {
     this.onAccountOpened,
     this.active = true,
     this.bookingEnabled = true,
+    this.clubSuspended = false,
     this.place,
     this.placeLogoUrl,
     this.clock = DateTime.now,
@@ -55,6 +56,9 @@ class ReservationsScreen extends StatefulWidget {
   /// Принимает ли клуб брони из приложения. Нет — раздел остаётся (в нём уже сделанные брони),
   /// но без кнопки «Забронировать» и со строкой о том, где бронируют.
   final bool bookingEnabled;
+
+  /// Приостановленный клуб: свои брони видны и отменяются, новых не делают.
+  final bool clubSuspended;
 
   /// Клуб, в котором игрок сейчас, — над заголовком раздела.
   final String? place;
@@ -337,7 +341,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       placeLogoUrl: widget.placeLogoUrl,
       // Бронировать можно только с подтверждённым телефоном; без него кнопка не появляется,
       // а объяснение стоит на месте списка.
-      floatingActionButton: widget.phoneVerified && widget.bookingEnabled
+      floatingActionButton: widget.phoneVerified && widget.bookingEnabled && !widget.clubSuspended
           ? FloatingActionButton.extended(
               onPressed: _openForm,
               icon: const Icon(Icons.add),
@@ -351,7 +355,8 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
           padding: sectionPadding,
           sliver: SliverList.list(
             children: [
-              if (!widget.bookingEnabled) ...[
+              // Про приостановку уже сказано плашкой сверху: «бронируйте на стойке» тут соврало бы.
+              if (!widget.bookingEnabled && !widget.clubSuspended) ...[
                 Text(
                   l.customerReservationsRuleOff,
                   style: theme.textTheme.bodyMedium?.copyWith(
@@ -403,7 +408,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                         utcOffsetMinutes: _rulesFor(entry.first)?.utcOffsetMinutes,
                         busy: _busyId == entry.first.reservationId,
                         onCancel: () => _cancel(entry),
-                        onMove: entry.isCompany ? null : () => _move(entry),
+                        onMove: entry.isCompany || widget.clubSuspended ? null : () => _move(entry),
                       ),
                     );
                   },

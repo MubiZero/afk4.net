@@ -508,6 +508,7 @@
   "customerFriendsTitle": "Друзья",
   "customerFriendsVisibility": "Показывать друзьям, где я играю",
   "customerFriendsVisibilityOffHint": "Друзья остаются, но в залах вас не видно.",
+  "customerHistoryByPackage": "по пакету",
   "customerHistoryLoadError": "Не удалось загрузить историю.",
   "customerHistoryNoPurchases": "Пока нет покупок",
   "customerHistoryNoVisits": "Пока нет визитов",
@@ -665,6 +666,7 @@
   },
   "customerPhoneErrCooldown": "Код уже отправлен, подождите немного",
   "customerPhoneErrExpired": "Код устарел, запросите новый",
+  "customerPhoneErrForeignPhone": "Проверьте номер: после «+» нужны код страны и номер, всего от 11 до 15 цифр",
   "customerPhoneErrInvalidCode": "Неверный код",
   "customerPhoneErrInvalidPhone": "Проверьте номер телефона",
   "customerPhoneErrSms": "SMS не отправилась. Попробуйте позже",
@@ -738,7 +740,7 @@
   "customerPinScope": "ПИН-код работает во всех клубах сети. Для входа в приложение он не нужен: сюда вы входите по коду из SMS.",
   "customerPinSet": "Задать ПИН-код",
   "customerPinStateSet": "ПИН-код задан",
-  "customerPinStateUnset": "ПИН-код не задан, за ПК вас пока сажает администратор",
+  "customerPinStateUnset": "ПИН-код не задан. Он нужен, чтобы войти на ПК по номеру, без телефона",
   "customerPinTitle": "ПИН-код для посадки за ПК",
   "customerPlayChooseOnPc": "Выбрать время на экране ПК",
   "customerPlayConfirm": "Начать за {amount}",
@@ -775,6 +777,7 @@
   "customerPlayErrGeneric": "Не удалось начать сессию. Попробуйте ещё раз.",
   "customerPlayErrMaintenance": "Этот ПК на обслуживании, выберите другой или спросите у стойки",
   "customerPlayErrOutsidePlan": "Этот ПК сейчас не принимает новые сессии. Выберите другой или спросите администратора.",
+  "customerPlayErrReserved": "Этот ПК забронирован, выберите другой",
   "customerPlayErrTaken": "Место только что заняли, выберите другое",
   "customerPlayErrCode": "Код сменился. Введите новый с экрана ПК.",
   "customerPlayLoadError": "Не удалось загрузить места",
@@ -782,8 +785,31 @@
   "customerPlayNoSeatsHint": "Подойдите к стойке: администратор подскажет, когда освободится.",
   "customerPlayNoTariffs": "Клуб пока не назначил цены",
   "customerPlayNoTariffsHint": "Начать игру из приложения не получится. Подойдите к стойке, администратор посадит вас за ПК.",
+  "customerPlayOwnBooking": "Ваша бронь на {time} засчитается: придержанные деньги пойдут в оплату.",
+  "@customerPlayOwnBooking": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "customerPlayPickTariff": "Выберите тариф",
-  "customerPlayPinNeeded": "На экране ПК спросят ваш номер и ПИН-код. Задайте его сейчас, чтобы не возвращаться к стойке",
+  "customerPlayReservedFrom": "С {time} этот ПК забронирован: взять можно только время до этого.",
+  "@customerPlayReservedFrom": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "customerPlayReservedNow": "Этот ПК забронирован на {time}. Выберите другой.",
+  "@customerPlayReservedNow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "customerPlaySeatsFree": "Свободных мест: {count}",
   "@customerPlaySeatsFree": {
     "placeholders": {
@@ -1120,6 +1146,7 @@
   "customerSessionEndAction": "Закончить и встать",
   "customerSessionEndBody": "Место освободится сразу. Оплаченное, но неигранное время вернётся на баланс.",
   "customerSessionEndBodyCounter": "Место освободится сразу. Расчёт за эту сессию у администратора.",
+  "customerSessionEndBodyUnpaid": "За сессию или бар ещё не заплачено. ПК заблокируется, а место освободится после оплаты у администратора.",
   "customerSessionEndConfirm": "Закончить",
   "customerSessionEndFailed": "Не удалось закончить сессию. Попробуйте ещё раз или позовите администратора.",
   "customerSessionEndNoRefund": "Сессия закончена",
@@ -1171,10 +1198,19 @@
   "customerSessionExtendErrBalance": "На балансе не хватает денег. Пополните его.",
   "customerSessionExtendErrGeneric": "Не удалось продлить. Попробуйте ещё раз.",
   "customerSessionExtendErrGone": "Сессия уже завершилась",
+  "customerSessionExtendErrReserved": "ПК забронирован другим гостем, на столько продлить нельзя",
   "customerSessionExtendHint": "Время спишется с баланса по тарифу текущей сессии.",
   "customerSessionExtendLoadFailed": "Не удалось узнать цены продления.",
   "customerSessionExtendNothingAffordable": "На продление не хватает денег. Пополните баланс.",
   "customerSessionExtendPending": "Продлеваем…",
+  "customerSessionExtendReservedFrom": "С {time} этот ПК забронирован, дольше продлить нельзя.",
+  "@customerSessionExtendReservedFrom": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "customerSessionExtendSummary": "Играть до {time}. Спишется {amount}, на балансе останется {balance}",
   "@customerSessionExtendSummary": {
     "placeholders": {

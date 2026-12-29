@@ -2016,6 +2016,7 @@ export const organizationAdminTg: Readonly<Record<string, string>> = {
   "op.map.panel.kioskAbsentHint": "Ҷойи бозӣ нест: киоск бардошта шудааст. То даме ки ПК ба толор барнагардад, меҳмонро шинондан ва брон қабул кардан мумкин нест: устоди насбро дар он бо нақши «ПК-и бозӣ» аз нав оғоз кунед.",
   "op.map.panel.linkPc": "Пайваст кардани ПК",
   "op.map.panel.more": "Амалҳои дигар",
+  "op.map.panel.nextBooking": "Барои соати {time} банд аст: {name}. Агар меҳмон сари вақт нахезад, ӯро кӯчонидан лозим мешавад.",
   "op.map.panel.noActiveSession": "Дар ПК-и интихобшуда сессияи фаъол нест.",
   "op.map.panel.noFreePc": "ПК-и озод нест",
   "op.map.panel.noPackages": "Пакетҳои фаъол нест",

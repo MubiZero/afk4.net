@@ -488,7 +488,7 @@ void main() {
     'вход': () => _phone(SignInScreen(api: _api(), onSignedIn: () {}, onLocaleChanged: (_) {})),
     'сесть за ПК': () => _phone(PcSignInScreen(api: _api(), enableCamera: false, branchId: 'b1')),
     'шаг тарифа': () => _phone(
-      StartSessionScreen(api: _api(), branchId: 'b1', seatingCode: '482913', pinSet: false),
+      StartSessionScreen(api: _api(), branchId: 'b1', seatingCode: '482913'),
     ),
     'бар': () => _phone(ShopScreen(api: _api(), place: _club.name)),
     'пакеты': () =>

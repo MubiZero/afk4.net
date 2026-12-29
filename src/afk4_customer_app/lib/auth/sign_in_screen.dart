@@ -143,7 +143,7 @@ class _SignInScreenState extends State<SignInScreen> {
   Future<void> _requestCode() => _run(() async {
     final phone = phoneNumberFrom(_phone.text);
     if (phone == null) {
-      if (mounted) setState(() => _error = L.of(context).customerPhoneErrInvalidPhone);
+      if (mounted) setState(() => _error = phoneProblem(L.of(context), _phone.text));
       return;
     }
     final started = await widget.api.startSignIn(phone);

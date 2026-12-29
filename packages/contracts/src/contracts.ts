@@ -7826,6 +7826,7 @@ export interface PlayerExtendOffersDto {
   unavailableReason?: PlayerOfferUnavailableReasonName | null;
   /** С какого времени этот ПК забронирован другим гостем: продления дальше нет. */
   reservedFromUtc?: IsoDateTime | null;
+  utcOffsetMinutes?: number;
 }
 
 /**
@@ -8440,6 +8441,8 @@ export interface PlayerStartOffersDto {
   reservedFromUtc?: IsoDateTime | null;
   /** Начало своей брони, по которой игрок сейчас садится: придержанное под неё уже входит в Balance. */
   ownReservationStartsAtUtc?: IsoDateTime | null;
+  /** Смещение клуба от UTC: по нему приложение называет время броней часами зала. */
+  utcOffsetMinutes?: number;
 }
 
 /** Контракт: Players/PlayerOfferContracts.cs */
