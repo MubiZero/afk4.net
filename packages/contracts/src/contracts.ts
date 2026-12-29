@@ -1188,6 +1188,8 @@ export const OfflineJournalStatusNames = {
    * взятые без связи, не теряются, их видит владелец.
    */
   Rejected: 'rejected',
+  /** Отклонённую запись убрал человек (провёл её сам или денег не было), с причиной в аудите. */
+  Dismissed: 'dismissed',
 } as const;
 export type OfflineJournalStatusName = (typeof OfflineJournalStatusNames)[keyof typeof OfflineJournalStatusNames];
 
@@ -5660,6 +5662,15 @@ export interface DiskHealthDto {
   wearPercent: number | null;
   powerOnHours: number | null;
   readErrorsUncorrected: number | null;
+}
+
+/**
+ * Почему отклонённую запись убирают из списка: без причины деньги исчезали бы молча.
+ *
+ * Контракт: Sessions/OfflineJournalContracts.cs
+ */
+export interface DismissOfflineRecordRequest {
+  reason: string;
 }
 
 /**

@@ -260,6 +260,40 @@ public sealed class OfflineJournalTests
         Assert.Equal(SessionStateNames.Ended, (await check.Sessions.SingleAsync()).State);
     }
 
+    // Кассир провёл продажу руками (или запись не ляжет никогда): убрать её, чтобы деньги не взяли второй раз.
+    [Fact]
+    public async Task ARejectedRecordDismissedWithAReason_IsNeverAppliedAfterwards()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        using var client = factory.CreateClient();
+        var shiftId = await SeedAsync(factory, client);
+        var cola = await SeedProductAsync(factory, "Cola", priceMinorUnits: 1500);
+        var sale = new OfflineJournalRecordDto("s1", OfflineJournalKindNames.Sale, Guid.Empty, Offline, Guid.NewGuid(),
+            ChargeMinorUnits: 3000, CurrencyCode: "TJS", Lines: [new OfflineSaleLineDto(cola, 2, 1500)]);
+        await UploadAsync(client, new OfflineJournalUploadRequest([sale]));
+
+        using var silent = await client.PostAsJsonAsync($"{Route}/s1/dismiss", new DismissOfflineRecordRequest("  "));
+        Assert.Equal(HttpStatusCode.BadRequest, silent.StatusCode);
+        using var dismissed = await client.PostAsJsonAsync($"{Route}/s1/dismiss", new DismissOfflineRecordRequest("провёл вручную"));
+        Assert.Equal(HttpStatusCode.NoContent, dismissed.StatusCode);
+        using var twice = await client.PostAsJsonAsync($"{Route}/s1/dismiss", new DismissOfflineRecordRequest("ещё раз"));
+        Assert.Equal(HttpStatusCode.Conflict, twice.StatusCode);
+
+        using var carried = await client.PostAsync($"{Route}/s1/apply", null);
+        Assert.Equal(OfflineJournalStatusNames.Duplicate, (await carried.Content.ReadFromJsonAsync<OfflineJournalRecordResultDto>())!.Status);
+        var resent = await UploadAsync(client, new OfflineJournalUploadRequest([sale with { ShiftId = shiftId }]));
+        Assert.Equal(OfflineJournalStatusNames.Duplicate, Assert.Single(resent.Results).Status);
+
+        Assert.Empty((await client.GetFromJsonAsync<List<OfflineRejectedRecordDto>>($"{Route}/rejected"))!);
+        await using var verify = factory.Services.CreateAsyncScope();
+        var db = verify.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Empty(await db.Payments.ToListAsync());
+        var audit = await db.AuditRecords.SingleAsync(row => row.Action == AuditActionNames.DismissOfflineRecord);
+        Assert.Equal(3000L, audit.AmountMinorUnits);
+        using var details = System.Text.Json.JsonDocument.Parse(audit.DetailsJson);
+        Assert.Equal("провёл вручную", details.RootElement.GetProperty("reason").GetString());
+    }
+
     [Fact]
     public async Task SomeoneWhoCannotSeatGuests_CannotUploadAJournal()
     {

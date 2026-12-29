@@ -70,7 +70,13 @@ public static class OfflineJournalStatusNames
     /// взятые без связи, не теряются, их видит владелец.
     /// </summary>
     public const string Rejected = "rejected";
+
+    /// <summary>Отклонённую запись убрал человек (провёл её сам или денег не было), с причиной в аудите.</summary>
+    public const string Dismissed = "dismissed";
 }
+
+/// <summary>Почему отклонённую запись убирают из списка: без причины деньги исчезали бы молча.</summary>
+public sealed record DismissOfflineRecordRequest(string Reason);
 
 public static class OfflineJournalRejectionNames
 {

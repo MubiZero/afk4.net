@@ -991,6 +991,8 @@ abstract final class OfflineJournalStatusNames {
   /// Отказ окончательный: повтор не поможет. Запись всё равно хранится у сервера целиком — деньги,
   /// взятые без связи, не теряются, их видит владелец.
   static const String rejected = 'rejected';
+  /// Отклонённую запись убрал человек (провёл её сам или денег не было), с причиной в аудите.
+  static const String dismissed = 'dismissed';
 }
 
 /// Словарь: Sessions/OfflineLeaseContracts.cs
@@ -9327,6 +9329,25 @@ class DiskHealthDto {
         'wearPercent': wearPercent,
         'powerOnHours': powerOnHours,
         'readErrorsUncorrected': readErrorsUncorrected,
+      };
+}
+
+/// Почему отклонённую запись убирают из списка: без причины деньги исчезали бы молча.
+///
+/// Контракт: Sessions/OfflineJournalContracts.cs
+class DismissOfflineRecordRequest {
+  const DismissOfflineRecordRequest({
+    required this.reason,
+  });
+
+  final String reason;
+
+  factory DismissOfflineRecordRequest.fromJson(Map<String, dynamic> json) => DismissOfflineRecordRequest(
+        reason: json['reason'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'reason': reason,
       };
 }
 

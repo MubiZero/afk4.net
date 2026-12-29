@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { OfflineRejectedRecordDto } from '@afk4/contracts';
 import { useI18n, type MessageKey } from '@afk4/i18n';
-import { Button, Money, useLoadable, useToast } from '@afk4/ui/react';
+import { Button, Dialog, Money, useLoadable, useToast } from '@afk4/ui/react';
 import { projectOperatorError } from '../apiErrors';
 import { formatDateTime } from '../operatorHelpers';
 import { PartialLoadFailure } from '../operatorPrimitives';
@@ -9,6 +9,7 @@ import { PartialLoadFailure } from '../operatorPrimitives';
 export interface RejectedRecordsClient {
   listRejected(branchId: string): Promise<OfflineRejectedRecordDto[]>;
   carryIntoOpenShift(branchId: string, recordId: string): Promise<{ status: string; code?: string | null }>;
+  dismissRejected(branchId: string, recordId: string, reason: string): Promise<void>;
 }
 
 const KINDS: Record<string, MessageKey> = {
@@ -44,6 +45,8 @@ export function RejectedOfflineRecords({
   const { t } = useI18n();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [dismissing, setDismissing] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
   const loaded = useLoadable(
     async () => {
       const rows = await client.listRejected(branchId);
@@ -63,13 +66,29 @@ export function RejectedOfflineRecords({
     setBusy(true);
     try {
       const result = await client.carryIntoOpenShift(branchId, row.id);
-      if (result.status === 'rejected') {
+      if (result.status === 'duplicate') {
+        toast.error(t('op.offline.rejected.handled'));
+      } else if (result.status === 'rejected') {
         // Отказ «смены нет» здесь значит: в клубе сейчас не открыта ни одна.
         toast.error(t(result.code === 'offline_shift_closed' ? 'op.offline.rejected.noShift' : REASONS[result.code ?? ''] ?? 'op.offline.rejected.reason.invalid'));
       } else {
         toast.success(t('op.offline.rejected.applied'));
         onShiftChanged();
       }
+      loaded.retry();
+    } catch (failure) {
+      toast.error(projectOperatorError(failure, t).detail);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const dismiss = async (recordId: string) => {
+    setBusy(true);
+    try {
+      await client.dismissRejected(branchId, recordId, reason.trim());
+      toast.success(t('op.offline.rejected.dismissed'));
+      setDismissing(null);
       loaded.retry();
     } catch (failure) {
       toast.error(projectOperatorError(failure, t).detail);
@@ -89,10 +108,25 @@ export function RejectedOfflineRecords({
             <span>{t(KINDS[row.kind] ?? 'op.offline.rejected.sale')}{row.description ? ` · ${row.description}` : ''}</span>
             <Money minorUnits={row.amountMinorUnits} currencyCode={row.currencyCode} />
             <span className="offline-seat-hint">{t(REASONS[row.code] ?? 'op.offline.rejected.reason.invalid')}</span>
-            <Button size="sm" disabled={busy} onClick={() => void carry(row)}>{t('op.offline.rejected.apply')}</Button>
+            <span className="offline-rejected-actions">
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => { setReason(''); setDismissing(row.id); }}>{t('op.offline.rejected.dismiss')}</Button>
+              <Button size="sm" disabled={busy} onClick={() => void carry(row)}>{t('op.offline.rejected.apply')}</Button>
+            </span>
           </li>
         ))}
       </ul>
+      {dismissing !== null && (
+        <Dialog title={t('op.offline.rejected.dismissTitle')} subtitle={t('op.offline.rejected.dismissHint')} onClose={() => setDismissing(null)} closeDisabled={busy}>
+          <form className="cash-shift-form" onSubmit={(event) => { event.preventDefault(); void dismiss(dismissing); }}>
+            <label htmlFor="offline-dismiss-reason">{t('op.offline.rejected.reasonLabel')}</label>
+            <input id="offline-dismiss-reason" autoFocus maxLength={200} value={reason} disabled={busy} onChange={(event) => setReason(event.currentTarget.value)} />
+            <div className="critical-confirmation-actions">
+              <Button disabled={busy} onClick={() => setDismissing(null)}>{t('common.cancel')}</Button>
+              <Button type="submit" variant="primary" disabled={busy || reason.trim() === ''}>{t('op.offline.rejected.dismiss')}</Button>
+            </div>
+          </form>
+        </Dialog>
+      )}
     </section>
   );
 }

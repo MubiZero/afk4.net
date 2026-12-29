@@ -1,6 +1,7 @@
 import { PlatformApiClient } from '../../platformApi';
 import type {
   BranchOfflineLeaseKeyDto,
+  DismissOfflineRecordRequest,
   OfflineJournalUploadRequest,
   OfflineJournalUploadResponse,
   OfflineJournalRecordResultDto,
@@ -27,6 +28,9 @@ export function createOfflineDeskClient(api: PlatformApiClient) {
     },
     carryIntoOpenShift(branchId: string, recordId: string): Promise<OfflineJournalRecordResultDto> {
       return api.post<OfflineJournalRecordResultDto>(`branches/${branchId}/offline-journal/${encodeURIComponent(recordId)}/apply`);
+    },
+    dismissRejected(branchId: string, recordId: string, reason: string): Promise<void> {
+      return api.post<void, DismissOfflineRecordRequest>(`branches/${branchId}/offline-journal/${encodeURIComponent(recordId)}/dismiss`, { reason });
     },
     uploadJournal(branchId: string, request: OfflineJournalUploadRequest): Promise<OfflineJournalUploadResponse> {
       return api.post<OfflineJournalUploadResponse, OfflineJournalUploadRequest>(`branches/${branchId}/offline-journal`, request);

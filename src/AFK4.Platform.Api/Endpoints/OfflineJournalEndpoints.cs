@@ -53,6 +53,23 @@ internal static class OfflineJournalEndpoints
             var result = await ingest.CarryIntoOpenShiftAsync(staff.OrganizationId, branchId, staff.StaffUserId, recordId, granted, ct);
             return result is null ? Results.NotFound() : Results.Ok(result);
         }).WorksWhenClubSuspended();
+
+        organizations.MapPost("branches/{branchId:guid}/offline-journal/{recordId}/dismiss", async (
+            Guid branchId, string recordId, DismissOfflineRecordRequest request, StaffAuthorizationService authorizationService,
+            OfflineJournalIngest ingest, CancellationToken ct) =>
+        {
+            var authorization = await authorizationService.RequireBranchPermissionAsync(branchId, OrganizationPermissionNames.StartSession, ct);
+            if (authorization.TryDeny(out var denial)) return denial;
+            var reason = request.Reason?.Trim() ?? string.Empty;
+            if (reason.Length is 0 or > 200)
+            {
+                return Results.BadRequest(new { error = "A reason of up to 200 characters is required." });
+            }
+
+            var staff = authorization.StaffContext!;
+            var result = await ingest.DismissAsync(staff.OrganizationId, branchId, staff.StaffUserId, recordId, reason, ct);
+            return result is null ? Results.NotFound() : result.Dismissed ? Results.NoContent() : Results.Conflict(new { error = "Already handled." });
+        }).WorksWhenClubSuspended();
     }
 
     // Продажа и смена — свои права: кто сажает гостей, не обязательно продаёт или сдаёт смену.
