@@ -99,4 +99,22 @@ describe('@afk4/ui shared layer', () => {
       expect(css).not.toContain('.operator-shell');
     }
   });
+
+  // Правило подписи рейла перебивало аватар: инициалы прижимались к верху круга.
+  it('keeps the rail label rule off the account avatar', () => {
+    expect(read('rail.css')).not.toMatch(/\.workspace-rail button span\s*\{/);
+  });
+
+  // Переключатель это тоже checkbox: правила полей и квадратной галки его ломали (точка, косая таблетка).
+  it('keeps field and tick-box rules off the switch', () => {
+    expect(read('mgmt.css')).not.toMatch(/\.mgmt-form input\[type="checkbox"\](?!:not\(\[role="switch"\]\))/);
+    expect(kitCss).not.toMatch(/\.ui-field > input(?=[,:\s{])(?!:where\(|::placeholder|\[aria-invalid)/);
+  });
+
+  // Без этого абзацы и заголовки без класса шли браузерными размерами (16, 18.72, 24 px).
+  it('sizes unclassed headings and text by the type scale', () => {
+    const base = read('base.css');
+    expect(base).toMatch(/:where\(body\)\s*\{[^}]*--text-sm/);
+    expect(base).toMatch(/:where\(h1, h2\)\s*\{[^}]*--text-md/);
+  });
 });

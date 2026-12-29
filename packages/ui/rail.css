@@ -31,7 +31,7 @@
    не влезали в 56px одной строкой и подрезались до «Обновл…». overflow-wrap — на случай, если
    когда-нибудь появится ярлык длиннее и без пробела для переноса; ellipsis тогда — на третьей
    строке, а не подрезает вторую. */
-.workspace-rail button span {
+.workspace-rail button span:not(.rail-account-avatar) {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

@@ -135,3 +135,6 @@
   flex: none;
   margin-left: 8px;
 }
+
+/* Во вкладке браузера кнопок окна нет, и черта перед ними ни от чего не отделяет. */
+.titlebar-separator:last-child { display: none; }

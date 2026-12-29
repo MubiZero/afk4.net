@@ -62,14 +62,6 @@
 /* Сеть → Подписка: карточка подписки (.network-stat переиспускается для dt/dd-полей, как в
    карточке филиала выше) + таблица счетов на существующих .table-panel/.ctable-* атомах. */
 
-.network-billing-sub h3,
-.network-billing-invoices h3 {
-  margin: 0 0 14px;
-  color: var(--text-strong);
-  font-size: var(--text-md);
-  font-weight: 600;
-}
-
 .network-billing-sub {
   margin-bottom: 16px;
 }

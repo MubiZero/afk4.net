@@ -60,8 +60,8 @@
     "hex": 1
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/15-settings.css": {
-    "radius": 13,
-    "spacing": 25
+    "radius": 12,
+    "spacing": 22
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/16-workspace-primitives.css": {
     "radius": 6,
@@ -93,17 +93,16 @@
     "spacing": 3
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/24-payments-setup.css": {
-    "spacing": 17,
+    "spacing": 14,
     "mono": 1
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/25-network.css": {
     "radius": 3,
-    "spacing": 5,
+    "spacing": 4,
     "mono": 2
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/26-reports.css": {
-    "radius": 8,
-    "spacing": 11
+    "spacing": 3
   },
   "src/AFK4.PlatformControl.Web/src/styles/02-shell.css": {
     "radius": 3,

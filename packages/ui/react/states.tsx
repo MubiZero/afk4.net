@@ -27,10 +27,10 @@ function nextHint(next: EmptyNext): string | undefined {
   return next.kind === 'denied' || next.kind === 'elsewhere' || next.kind === 'calm' ? next.hint : undefined;
 }
 
-const endsSentence = (line: ReactNode) => typeof line !== 'string' || /[.!?…:]$/.test(line.trim());
-
 // Пустой набор — это реальность, а не ошибка. `inline` — одна строка в классе вызывающего, для
 // панелей, где под пустоту места на одну фразу; решение о следующем шаге то же самое.
+const endsSentence = (line: ReactNode) => typeof line !== 'string' || /[.!?…:]$/.test(line.trim());
+
 export function EmptyState({ icon, title, description, next, inline = false, className }: {
   icon?: ReactNode;
   title?: string;
@@ -42,12 +42,16 @@ export function EmptyState({ icon, title, description, next, inline = false, cla
   const hint = nextHint(next);
   const action = next.kind === 'action' ? next : undefined;
   if (inline) {
+    // Заголовок отдельной строкой с точкой, пояснение под ним: подряд в одну строку они читались
+    // одной склеенной фразой («Счетов нет Счета появятся здесь»).
+    const lines = [description, hint].filter(Boolean);
+    const stop = lines.length > 0 && title && !endsSentence(title) ? '.' : '';
     return (
       <p className={className}>
-        {/* Строки идут подряд в одном абзаце: заголовок без точки слипался со следующим предложением. */}
-        {[title, description, hint].filter(Boolean).map((line, index, lines) => (
+        {title ? <strong className="empty-inline-title">{title}{stop ? <span>{stop}</span> : null}</strong> : null}
+        {lines.map((line, index) => (
           <Fragment key={index}>
-            {index > 0 ? (endsSentence(lines[index - 1]) ? ' ' : '. ') : null}
+            {index > 0 ? (endsSentence(lines[index - 1]) ? ' ' : '. ') : title ? ' ' : null}
             <span>{line}</span>
           </Fragment>
         ))}

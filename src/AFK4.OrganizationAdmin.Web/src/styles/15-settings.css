@@ -67,26 +67,23 @@
 
 .ui-inline-error { color: var(--danger-text); font-size: var(--text-sm); margin: 0; }
 
-.management-save-bar {
+.management-save-foot {
   flex-shrink: 0;
-  position: sticky;
-  bottom: 4px;
+  padding-right: 16px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.management-save-bar {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
-  margin-top: 10px;
-  padding: 10px 14px;
-  border: 1px solid var(--border-default);
-  border-radius: 10px;
-  background: var(--surface-elevated);
-  box-shadow: var(--shadow-card);
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
 }
 
 .management-save-bar span {
   color: var(--text-secondary);
   font-size: var(--text-caption);
-  font-weight: 600;
 }
 
 /* Меню разделов «Управления» и «Сети»: левая колонка + экран выбранного раздела справа. Пункт —
@@ -421,7 +418,7 @@
 
 .reviews-average strong {
   color: var(--text-strong);
-  font-size: var(--text-2xl);
+  font-size: var(--text-xl);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
