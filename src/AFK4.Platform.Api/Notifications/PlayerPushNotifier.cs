@@ -82,7 +82,8 @@ public sealed class PlayerPushNotifier(
         DateTimeOffset startsAtUtc,
         bool confirmed,
         string? rejectReasonNote,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int? movedVersion = null)
     {
         var branch = await dbContext.Branches
             .AsNoTracking()
@@ -112,7 +113,7 @@ public sealed class PlayerPushNotifier(
             organizationId,
             branchId,
             tokens,
-            $"player.reservation_answered:{playerAccountId}:{startsAtUtc:O}:{confirmed}",
+            $"player.reservation_answered:{playerAccountId}:{startsAtUtc:O}:{confirmed}{(movedVersion is null ? null : $":{movedVersion}")}",
             cancellationToken);
     }
 

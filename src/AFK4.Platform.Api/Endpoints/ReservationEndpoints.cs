@@ -276,14 +276,19 @@ internal static class ReservationEndpoints
             (service, reservationId, staffUserId, request, ct) => service.UpdateAsync(reservationId, staffUserId, request, ct),
             (reservation, _) => new { reservation.SeatId, reservation.StartsAtUtc, reservation.State },
             request => request.OrganizationId,
-            deniedDetails: (request, denialReason) => new { request.SeatId, request.StartsAtUtc, DenialReason = denialReason });
+            deniedDetails: (request, denialReason) => new { request.SeatId, request.StartsAtUtc, DenialReason = denialReason },
+            // Подтверждённую бронь передвинули — игрок узнаёт новое время тем же сообщением, что и при подтверждении.
+            afterSuccess: (push, reservation, previousStartsAtUtc, ct) =>
+                reservation.StartsAtUtc != previousStartsAtUtc && reservation.State == ReservationStateNames.Confirmed
+                    ? NotifyReservationAnsweredAsync(push, reservation, confirmed: true, ct, moved: true)
+                    : Task.CompletedTask);
 
         MapReservationAction<ConfirmReservationRequest>(
             app, HttpMethods.Post, "/confirm", AuditActionNames.ConfirmReservation,
             (service, reservationId, staffUserId, request, ct) => service.ConfirmAsync(reservationId, staffUserId, request, ct),
             (reservation, _) => new { reservation.State },
             request => request.OrganizationId,
-            afterSuccess: (push, reservation, ct) => NotifyReservationAnsweredAsync(push, reservation, confirmed: true, ct));
+            afterSuccess: (push, reservation, _, ct) => NotifyReservationAnsweredAsync(push, reservation, confirmed: true, ct));
 
         MapReservationAction<SeatReservationRequest>(
             app, HttpMethods.Post, "/seat", AuditActionNames.SeatReservation,
@@ -298,7 +303,7 @@ internal static class ReservationEndpoints
             (service, reservationId, staffUserId, request, ct) => service.RejectAsync(reservationId, staffUserId, request, ct),
             (reservation, _) => new { reservation.RejectReasonCode, reservation.RejectReasonNote },
             request => request.OrganizationId,
-            afterSuccess: (push, reservation, ct) => NotifyReservationAnsweredAsync(push, reservation, confirmed: false, ct));
+            afterSuccess: (push, reservation, _, ct) => NotifyReservationAnsweredAsync(push, reservation, confirmed: false, ct));
 
         // Удержанная сумма пишется в аудит: это деньги, оставшиеся клубу по решению человека,
         // и вопрос «кто отметил неявку, за которую игрок заплатил» обязан иметь ответ.
@@ -422,7 +427,7 @@ internal static class ReservationEndpoints
         Func<ReservationDto, TRequest, object> succeededDetails,
         Func<TRequest, Guid> organizationOf,
         Func<TRequest, string?, object>? deniedDetails = null,
-        Func<PlayerPushNotifier, ReservationDto, CancellationToken, Task>? afterSuccess = null)
+        Func<PlayerPushNotifier, ReservationDto, DateTimeOffset, CancellationToken, Task>? afterSuccess = null)
     {
         app.MapMethods($"reservations/{{reservationId:guid}}{suffix}", [httpMethod], async (
             Guid reservationId,
@@ -472,6 +477,7 @@ internal static class ReservationEndpoints
                 return rejection;
             }
 
+            var previousStartsAtUtc = scoped.Reservation.StartsAtUtc;
             var result = await action(
                 reservationService,
                 reservationId,
@@ -497,7 +503,7 @@ internal static class ReservationEndpoints
 
             if (afterSuccess is not null)
             {
-                await afterSuccess(playerPush, result.Response, cancellationToken);
+                await afterSuccess(playerPush, result.Response, previousStartsAtUtc, cancellationToken);
             }
 
             return Results.Ok(result.Response);
@@ -512,7 +518,8 @@ internal static class ReservationEndpoints
         PlayerPushNotifier playerPush,
         ReservationDto reservation,
         bool confirmed,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool moved = false)
     {
         if (reservation.PlayerAccountId is not { } playerAccountId)
         {
@@ -526,6 +533,8 @@ internal static class ReservationEndpoints
             reservation.StartsAtUtc,
             confirmed,
             reservation.RejectReasonNote,
-            cancellationToken);
+            cancellationToken,
+            // Перенос и обратный перенос — два разных сообщения, даже если время совпало с уже названным.
+            movedVersion: moved ? reservation.Version : null);
     }
 }
