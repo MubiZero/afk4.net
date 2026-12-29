@@ -46,6 +46,7 @@ export function CashOperationsLedger({
   );
 
   const [exportError, setExportError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [query, setQuery] = useState('');
   const [operationType, setOperationType] = useState('all');
   const [selectedId, setSelectedId] = useState('');
@@ -65,6 +66,7 @@ export function CashOperationsLedger({
 
   const exportCsv = async () => {
     if (backend === null) return;
+    setExporting(true);
     try {
       const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
       const period = lastMonthExportQuery(locale);
@@ -72,6 +74,8 @@ export function CashOperationsLedger({
       setExportError(null);
     } catch (error) {
       setExportError(projectOperatorError(error, t).detail);
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -122,7 +126,7 @@ export function CashOperationsLedger({
               ]}
             />
             <span className="cash-ledger-result-count">{t('op.cash.journal.operationCount', { count: filtered.length })}</span>
-            <Button size="sm" onClick={() => void exportCsv()}><Download size={14} aria-hidden="true" />{t('op.cash.journal.export')}</Button>
+            <Button size="sm" busy={exporting} onClick={() => void exportCsv()}><Download size={14} aria-hidden="true" />{t('op.cash.journal.export')}</Button>
           </div>
           {exportError && <p className="cash-export-error" role="alert">{exportError}</p>}
           {filtered.length === 0 ? (rows.length === 0

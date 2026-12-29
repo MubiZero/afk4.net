@@ -5639,5 +5639,10 @@ export const en = {
   "op.map.panel.nextBooking": "Booking at {time}, {name}: if this guest stays longer, you will have to move them.",
   "playerShell.chooseTime.error.reserved": "This PC is booked. Take another one or call the administrator.",
   "playerShell.chooseTime.reservedFrom": "This PC is booked from {time}.",
-  "playerShell.extend.unavailable.reserved": "Another guest has booked this PC next, so it can’t be extended."
+  "playerShell.extend.unavailable.reserved": "Another guest has booked this PC next, so it can’t be extended.",
+  "op.pos.receipts.paidWithSession": "Paid together with the session. This receipt has no separate refund.",
+  "op.pos.receipts.refundByLead": "A shift lead can refund this receipt. You can refund your own receipt within 5 minutes while the same shift is open.",
+  "op.error.code.posSaleSelfRefundWindowClosed": "You can no longer refund this yourself: more than 5 minutes passed, the shift changed or the receipt is not yours. Ask a shift lead.",
+  "op.reports.gameplay.outsideSessions": "Packages, no-shows and payments from other days",
+  "op.reports.gameplay.revenueHint": "The same figure as in Revenue: by payment day, including packages sold."
 } as const;

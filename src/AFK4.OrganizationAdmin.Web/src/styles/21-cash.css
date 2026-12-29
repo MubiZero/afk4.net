@@ -367,6 +367,7 @@
 .cash-receipt-line > strong,
 .cash-receipt-payment > strong { color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .cash-receipt-payment > span { color: var(--text-secondary); }
+.cash-receipt-note { margin: 0; padding: var(--space-2) 0; color: var(--text-secondary); font-size: var(--text-caption); }
 
 @media (max-width: 1180px) {
   .cash-terminal-split { position: relative; grid-template-columns: minmax(0, 1fr); }

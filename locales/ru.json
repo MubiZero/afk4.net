@@ -5638,5 +5638,10 @@
   "op.map.panel.nextBooking": "Бронь на {time}, {name}: если гость не встанет вовремя, его придётся пересадить.",
   "playerShell.chooseTime.error.reserved": "Этот ПК забронирован. Сядьте за другой или позовите администратора.",
   "playerShell.chooseTime.reservedFrom": "С {time} этот ПК забронирован.",
-  "playerShell.extend.unavailable.reserved": "Дальше этот ПК забронирован другим гостем, продлить нельзя."
+  "playerShell.extend.unavailable.reserved": "Дальше этот ПК забронирован другим гостем, продлить нельзя.",
+  "op.pos.receipts.paidWithSession": "Оплачен вместе с сессией. Отдельного возврата по этому чеку нет.",
+  "op.pos.receipts.refundByLead": "Вернуть этот чек может старший смены. Свой чек можно вернуть самому в первые 5 минут, пока открыта та же смена.",
+  "op.error.code.posSaleSelfRefundWindowClosed": "Вернуть самому уже нельзя: прошло больше 5 минут, смена сменилась или чек чужой. Возврат сделает старший смены.",
+  "op.reports.gameplay.outsideSessions": "Пакеты, неявки и оплаты других дней",
+  "op.reports.gameplay.revenueHint": "Та же цифра, что в «Выручке»: по дню оплаты, вместе с проданными пакетами."
 }

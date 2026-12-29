@@ -1698,6 +1698,8 @@ abstract final class PlayerSignInClaimStatusNames {
 abstract final class PosErrorCodeNames {
   /// Аннулировать можно только черновик или ожидающий оплаты чек — этот уже оплачен или аннулирован.
   static const String notVoidable = 'pos_sale_not_voidable';
+  /// Кассир возвращает не свой или не свежий чек: это делает старший смены.
+  static const String selfRefundWindowClosed = 'pos_sale_self_refund_window_closed';
   /// Вернуть деньги можно только за оплаченный чек — этот уже возвращён или ещё не оплачен.
   static const String notRefundable = 'pos_sale_not_refundable';
   /// Категорию товара скрыли, пока чек уже собирали, — продать его нельзя.
@@ -4156,6 +4158,29 @@ class BranchGameDto {
         'isEnabled': isEnabled,
         'sortOrder': sortOrder,
         'launchOnSessionStart': launchOnSessionStart,
+      };
+}
+
+/// Название филиала для шапки Панели: доступно любому сотруднику филиала.
+///
+/// Контракт: Branches/BranchNameDto.cs
+class BranchNameDto {
+  const BranchNameDto({
+    required this.branchId,
+    required this.name,
+  });
+
+  final String branchId;
+  final String name;
+
+  factory BranchNameDto.fromJson(Map<String, dynamic> json) => BranchNameDto(
+        branchId: json['branchId'] as String,
+        name: json['name'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'branchId': branchId,
+        'name': name,
       };
 }
 

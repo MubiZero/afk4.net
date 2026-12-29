@@ -191,6 +191,37 @@ describe('CashReceiptsLedger', () => {
   // Отмены не было в интерфейсе ни для кого: серверный маршрут существовал, клиентский метод
   // был объявлен и не вызывался. Кассир при этом не мог исправить собственную опечатку вовсе —
   // ошибка не исправлялась, а обходилась, и расходилась история продаж.
+  const cashier = { permissions: ['organization.receipts.view', 'organization.pos.sales.void_own_recent'] };
+  const openPaidReceipt = async () => {
+    fireEvent.click(await screen.findByRole('row', { name: /Оплачен/ }));
+    await screen.findByText('Cola 0.5');
+  };
+
+  // Касса проводит чек сразу оплаченным: свою свежую опечатку кассир возвращает сам.
+  it('кассир возвращает свой только что пробитый оплаченный чек', async () => {
+    renderReceipts(cashier);
+    await openPaidReceipt();
+    fireEvent.click(await screen.findByRole('button', { name: /Возврат по чеку/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Подтвердить возврат' }));
+    await waitFor(() => expect(refundSale).toHaveBeenCalled());
+  });
+
+  it('после пяти минут кнопки нет, а на чеке написано, кто вернёт', async () => {
+    getSale.mockImplementationOnce(async () => ({ ...(await getSale()), createdAtUtc: new Date(Date.now() - 6 * 60_000).toISOString() }));
+    renderReceipts(cashier);
+    await openPaidReceipt();
+    expect(screen.getByText(/Вернуть этот чек может старший смены/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Возврат по чеку/ })).toBeNull();
+  });
+
+  it('у чека, оплаченного вместе с сессией, возврата нет и сказано почему', async () => {
+    getSale.mockImplementationOnce(async () => ({ ...(await getSale()), payments: [] }));
+    renderReceipts();
+    await openPaidReceipt();
+    expect(screen.getByText(/Оплачен вместе с сессией/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Возврат по чеку/ })).toBeNull();
+  });
+
   it('кассир отменяет свой чек, пока он ждёт оплаты', async () => {
     serverSaleState = PosSaleStateNames.PendingPayment;
     renderReceipts({ permissions: ['organization.receipts.view', 'organization.pos.sales.void_own_recent'] });

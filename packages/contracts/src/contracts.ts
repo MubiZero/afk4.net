@@ -2052,6 +2052,8 @@ export type PlayerSignInClaimStatusName = (typeof PlayerSignInClaimStatusNames)[
 export const PosErrorCodeNames = {
   /** Аннулировать можно только черновик или ожидающий оплаты чек — этот уже оплачен или аннулирован. */
   NotVoidable: 'pos_sale_not_voidable',
+  /** Кассир возвращает не свой или не свежий чек: это делает старший смены. */
+  SelfRefundWindowClosed: 'pos_sale_self_refund_window_closed',
   /** Вернуть деньги можно только за оплаченный чек — этот уже возвращён или ещё не оплачен. */
   NotRefundable: 'pos_sale_not_refundable',
   /** Категорию товара скрыли, пока чек уже собирали, — продать его нельзя. */
@@ -3870,6 +3872,16 @@ export interface BranchGameDto {
   sortOrder: number;
   /** Запускается сам в начале сессии: Discord, клиент Steam. */
   launchOnSessionStart?: boolean;
+}
+
+/**
+ * Название филиала для шапки Панели: доступно любому сотруднику филиала.
+ *
+ * Контракт: Branches/BranchNameDto.cs
+ */
+export interface BranchNameDto {
+  branchId: Guid;
+  name: string;
 }
 
 /** Контракт: Sessions/OfflineLeaseContracts.cs */

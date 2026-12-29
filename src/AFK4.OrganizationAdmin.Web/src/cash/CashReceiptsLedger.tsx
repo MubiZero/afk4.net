@@ -116,20 +116,8 @@ export function CashReceiptsLedger({
   const canView = backend !== null && hasPermission(session, permissionNames.viewReceipt);
   // Возврат и отмену приостановленному клубу сервер не проведёт.
   const clubSuspended = useClubSuspended();
-  const canRefund = backend !== null
-    && selectedId.length > 0
-    && saleState === 'paid'
-    && hasPermission(session, permissionNames.refundPosSale);
-  // Отмена вынимает деньги из смены. Широкое право отменяет что угодно; кассир — только свой
-  // только что пробитый чек, и ровно это правило зеркалит selfVoid.ts (решает всё равно сервер).
-  // Сервер (EfPosService.VoidSaleAsync) отменяет только черновик и чек, ждущий оплаты. Оплаченный
-  // чек отменить нельзя: по нему возврат (canRefund выше).
-  const saleIsVoidable = selectedId.length > 0
-    && (saleState === PosSaleStateNames.Draft || saleState === PosSaleStateNames.PendingPayment);
-  const canVoidAny = backend !== null && saleIsVoidable && hasPermission(session, permissionNames.voidPosSale);
-  const canSelfVoid = backend !== null
-    && saleIsVoidable
-    && !canVoidAny
+  // Своё и свежее: то же правило, что на сервере (PosSelfVoidPolicy). Решает всё равно он.
+  const ownAndFresh = backend !== null
     && session !== null
     && saleDetail !== null
     && hasPermission(session, permissionNames.voidOwnRecentPosSale)
@@ -141,7 +129,19 @@ export function CashReceiptsLedger({
       openShiftId,
       nowMs: Date.now()
     });
-  const canVoid = canVoidAny || canSelfVoid;
+  // Бар, оплаченный вместе с сессией, своих платежей не имеет — вернуть по чеку нечего.
+  const paidWithSession = saleState === PosSaleStateNames.Paid && saleDetail !== null && (saleDetail.payments ?? []).length === 0;
+  // Касса проводит чек сразу оплаченным, поэтому кассир исправляет свою опечатку возвратом.
+  const canRefund = backend !== null
+    && selectedId.length > 0
+    && saleState === PosSaleStateNames.Paid
+    && !paidWithSession
+    && (hasPermission(session, permissionNames.refundPosSale) || ownAndFresh);
+  // Отмена — для черновика и чека, ждущего оплаты (EfPosService.VoidSaleAsync); оплаченный возвращают.
+  const saleIsVoidable = selectedId.length > 0
+    && (saleState === PosSaleStateNames.Draft || saleState === PosSaleStateNames.PendingPayment);
+  const canVoid = saleIsVoidable
+    && ((backend !== null && hasPermission(session, permissionNames.voidPosSale)) || ownAndFresh);
 
   const paymentMethodLabel = (method: string) => {
     if (method.toLowerCase() === 'card') return t('op.checkout.method.card');
@@ -264,7 +264,7 @@ export function CashReceiptsLedger({
     setFeedback({ label: t('op.pos.feedback.refund'), state: 'pending' });
     try {
       const nextBackend = requireBackend(backend, t);
-      if (!hasPermission(nextBackend.session, permissionNames.refundPosSale)) {
+      if (!canRefund) {
         throw new Error(t('op.pos.error.noPermissionRefund'));
       }
       if (!selectedId) throw new Error(t('op.pos.error.selectReceiptForRefund'));
@@ -357,9 +357,10 @@ export function CashReceiptsLedger({
             <section><h3>{t('op.cash.receipts.lines')}</h3>{(saleDetail.lines ?? []).map((line) => <div className="cash-receipt-line" key={`${line.productId}-${line.quantity}`}><span>{line.productName || t('op.pos.receipts.productFallback')}<small>{line.quantity} × <Money minorUnits={line.unitPrice.minorUnits} currencyCode={currencyCode} /></small></span><strong><Money minorUnits={line.lineTotal.minorUnits} currencyCode={currencyCode} /></strong></div>)}</section>
             {/* Секция читала поле `payments`, которого в PosSaleDto не было, и потому всегда оставалась
                 пустой. Поле добавлено в контракт: строки оплат в базе лежали всё это время. */}
-            <section><h3>{t('op.cash.receipts.payments')}</h3>{(saleDetail.payments ?? []).map((payment, index) => <div className="cash-receipt-payment" key={`${payment.paymentMethod}-${index}`}><span>{paymentMethodLabel(payment.paymentMethod)}</span><strong><Money minorUnits={payment.amount.minorUnits} currencyCode={currencyCode} /></strong></div>)}</section>
+            <section><h3>{t('op.cash.receipts.payments')}</h3>{(saleDetail.payments ?? []).map((payment, index) => <div className="cash-receipt-payment" key={`${payment.paymentMethod}-${index}`}><span>{paymentMethodLabel(payment.paymentMethod)}</span><strong><Money minorUnits={payment.amount.minorUnits} currencyCode={currencyCode} /></strong></div>)}{paidWithSession && <p className="cash-receipt-note">{t('op.pos.receipts.paidWithSession')}</p>}</section>
             </>}
             {receiptDetail !== null ? <div className="pos-receipt-detail"><span>{t('op.pos.receipts.platformReceipt')}</span><strong>№ {receiptDetail.receiptNumber || t('op.pos.receipts.receiptFallback')}</strong><p>{posReceiptTypeLabel(receiptDetail.receiptType || 'sale', t)}</p></div> : null}
+            {saleDetail !== null && saleState === PosSaleStateNames.Paid && !paidWithSession && !canRefund && <p className="cash-receipt-note">{t('op.pos.receipts.refundByLead')}</p>}
             <div className="pos-receipt-actions">
               {canRefund ? <button type="button" disabled={clubSuspended || feedback.state === 'pending'} title={clubSuspended ? t('op.shell.club.blocked') : undefined} onClick={() => { setFeedback(emptyFeedback); setCriticalAction('refund'); }}><Undo2 size={13} aria-hidden="true" />{t('op.pos.quick.refundLabel')}</button> : null}
               {canVoid ? <button type="button" disabled={clubSuspended || feedback.state === 'pending'} title={clubSuspended ? t('op.shell.club.blocked') : undefined} onClick={() => { setFeedback(emptyFeedback); setCriticalAction('void'); }}><Ban size={13} aria-hidden="true" />{t('op.pos.quick.voidLabel')}</button> : null}

@@ -337,6 +337,72 @@ public sealed class EfReportServiceTests
             });
     }
 
+    // Пакет списывается вперёд на весь заказ: «из пакетов» не может быть больше сыгранного.
+    [Fact]
+    public async Task GetGameplayTimeReportAsync_PackageHoursNeverExceedPlayedHours()
+    {
+        await using var db = CreateDbContext();
+        var sessionId = Guid.NewGuid();
+        SeedSession(db, sessionId, "registered", ReportDay.AddHours(10), ReportDay.AddHours(10).AddMinutes(6));
+        SeedSessionLedgerEntry(db, sessionId, LedgerEntryTypeNames.PackageConsumption, 0, quantitySeconds: -3600);
+        SeedSessionLedgerEntry(db, sessionId, LedgerEntryTypeNames.BonusConsumption, 0, quantitySeconds: -600);
+        await db.SaveChangesAsync();
+
+        var result = await new EfReportService(db).GetGameplayTimeReportAsync(
+            TestIds.OrganizationId, TestIds.BranchId,
+            new ReportSearchQuery(ReportDay, ReportDay.AddDays(1), 10), CancellationToken.None);
+
+        Assert.Equal(360, result.TotalDurationSeconds);
+        Assert.Equal(360, result.TotalPackageSeconds);
+        Assert.Equal(0, result.TotalBonusSeconds);
+        Assert.Equal(360, Assert.Single(result.Rows).PackageSeconds);
+    }
+
+    // Та же «Выручка за игру», что в «Выручке»: проданный пакет входит, возврат за ранний конец вычтен.
+    [Fact]
+    public async Task GetGameplayTimeReportAsync_RevenueFollowsBranchRevenueRule()
+    {
+        await using var db = CreateDbContext();
+        var sessionId = Guid.NewGuid();
+        SeedSession(db, sessionId, "registered", ReportDay.AddHours(10), ReportDay.AddHours(11));
+        SeedSessionLedgerEntry(db, sessionId, LedgerEntryTypeNames.GameplayCharge, -1_200);
+        await db.SaveChangesAsync();
+        var charge = await db.LedgerEntries.SingleAsync();
+        SeedSessionLedgerEntry(db, sessionId, LedgerEntryTypeNames.Refund, 900);
+        db.ChangeTracker.Entries<LedgerEntryEntity>().Single(entry => entry.State == EntityState.Added)
+            .Entity.ReversesLedgerEntryId = charge.LedgerEntryId;
+        SeedSessionLedgerEntry(db, sessionId, LedgerEntryTypeNames.PackagePurchase, -4_000);
+        db.ChangeTracker.Entries<LedgerEntryEntity>().Single(entry => entry.Entity.EntryType == LedgerEntryTypeNames.PackagePurchase)
+            .Entity.SessionId = null;
+        await db.SaveChangesAsync();
+
+        var result = await new EfReportService(db).GetGameplayTimeReportAsync(
+            TestIds.OrganizationId, TestIds.BranchId,
+            new ReportSearchQuery(ReportDay, ReportDay.AddDays(1), 10), CancellationToken.None);
+
+        Assert.Equal(4_300, result.GameplayRevenueTotal.MinorUnits);
+        Assert.Equal(300, Assert.Single(result.Rows).GameplayRevenue.MinorUnits);
+    }
+
+    // Бар, оплаченный вместе с сессией, платежа на чек не имеет, но деньги за него взяты.
+    [Fact]
+    public async Task GetSalesReportAsync_SalePaidWithSession_CountsAsSold()
+    {
+        await using var db = CreateDbContext();
+        var saleId = Guid.NewGuid();
+        SeedSale(db, saleId, Guid.NewGuid(), PosSaleStateNames.Paid, 700, ReportDay.AddHours(10));
+        db.PosSales.Local.Single().SessionId = Guid.NewGuid();
+        SeedSaleLine(db, saleId, quantity: 1, lineTotal: 700, unitCostMinorUnits: 100);
+        await db.SaveChangesAsync();
+
+        var result = await new EfReportService(db).GetSalesReportAsync(
+            TestIds.OrganizationId, TestIds.BranchId,
+            new ReportSearchQuery(ReportDay, ReportDay.AddDays(1), 10), CancellationToken.None);
+
+        Assert.Equal(700, result.GrossSalesTotal.MinorUnits);
+        Assert.Equal(700, Assert.Single(result.Rows).PaidAmount.MinorUnits);
+    }
+
     // Расчёт прошёл, а ПК не на связи и блокировку не подтвердил: сессия «завершается» без конца.
     // Время игры на этом останавливается, а не тикает до сих пор.
     [Fact]

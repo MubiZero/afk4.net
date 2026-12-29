@@ -37,6 +37,10 @@ public sealed class MoneyIntegrityPostgresTests
         var full = await Billing(database, db).RefundLedgerEntryAsync(
             database.BranchId, database.StaffUserId, Refund(database, purchase, 20_000, "full"), CancellationToken.None);
         Assert.True(full.Succeeded, full.Error);
+        // Повторный возврат того же пакета отвечает «уже возвращено», а не «им пользовались».
+        var again = await Billing(database, db).RefundLedgerEntryAsync(
+            database.BranchId, database.StaffUserId, Refund(database, purchase, 20_000, "again"), CancellationToken.None);
+        Assert.Equal(BillingErrorCodeNames.RefundExceedsRemaining, again.Code);
 
         await using var verify = database.CreateDbContext();
         // В карточке клиента такой пакет «возвращён», а не «истёк».
