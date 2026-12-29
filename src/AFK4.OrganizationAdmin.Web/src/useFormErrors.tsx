@@ -6,10 +6,16 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
  *
  * `check` получает по строке на поле (пусто значит поле в порядке) и переводит фокус на первое
  * неверное. Ошибка уходит, как только поле начали править: для этого на форму вешается `formProps`.
+ * `subject` — о чём форма (выбранная строка): сменился объект, его ошибок у нового нет.
  */
-export function useFormErrors<Field extends string>() {
+export function useFormErrors<Field extends string>(subject?: string | null) {
   const id = useId();
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const [seenSubject, setSeenSubject] = useState(subject);
+  if (seenSubject !== subject) {
+    setSeenSubject(subject);
+    setErrors({});
+  }
   const focusNext = useRef<Field | null>(null);
 
   useEffect(() => {

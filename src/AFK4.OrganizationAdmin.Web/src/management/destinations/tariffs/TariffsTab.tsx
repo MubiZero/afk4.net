@@ -86,7 +86,7 @@ export function TariffsTab({
   const [selectedTariffVersionId, setSelectedTariffVersionId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const createForm = useFormErrors<'name' | 'price' | 'minimum' | 'rounding' | 'schedule'>();
-  const editForm = useFormErrors<'name' | 'price' | 'minimum' | 'rounding' | 'schedule'>();
+  const editForm = useFormErrors<'name' | 'price' | 'minimum' | 'rounding' | 'schedule'>(selectedTariffVersionId);
   const [retireAction, setRetireAction] = useState<RetireTariffAction | null>(null);
   const [name, setName] = useState('');
   const [pricePerHour, setPricePerHour] = useState('90.00');

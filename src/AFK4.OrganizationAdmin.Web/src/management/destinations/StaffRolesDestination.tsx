@@ -71,7 +71,7 @@ export function StaffRolesDestination({
   const [selectedStaffUserId, setSelectedStaffUserId] = useState<string | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
   const inviteForm = useFormErrors<'phone' | 'name' | 'roles'>();
-  const profileForm = useFormErrors<'login' | 'name'>();
+  const profileForm = useFormErrors<'login' | 'name'>(selectedStaffUserId);
   const [networkOpen, setNetworkOpen] = useState(false);
   const [criticalAction, setCriticalAction] = useState<CriticalAction | null>(null);
   const [inviteDisplayName, setInviteDisplayName] = useState(() => t('op.settings.prefill.inviteDisplayName'));
@@ -613,6 +613,7 @@ export function StaffRolesDestination({
                 {staffRoleOptions.map((role) => (
                   <label key={role} className="mgmt-check">
                     <input
+                      {...inviteForm.fieldProps('roles')}
                       type="checkbox"
                       checked={inviteRoleNames.includes(role)}
                       disabled={busy}

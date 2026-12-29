@@ -72,7 +72,7 @@ export function GoodsDestination({
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const createForm = useFormErrors<'category' | 'name' | 'sku' | 'price'>();
-  const editForm = useFormErrors<'name' | 'sku' | 'price'>();
+  const editForm = useFormErrors<'name' | 'sku' | 'price'>(selectedProductId);
   const [delistAction, setDelistAction] = useState<DelistAction | null>(null);
   const [categoryName, setCategoryName] = useState('');
   const [categoryMode, setCategoryMode] = useState<'existing' | 'new'>('new');

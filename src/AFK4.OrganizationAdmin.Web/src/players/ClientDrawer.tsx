@@ -173,7 +173,7 @@ export function ClientDrawer({
       {/* Неактивному деньги не проводят: ни пополнения, ни долга — только «Активировать» в «⋯». */}
       {!isInactive && (canTopUp || hasSecondary) && (
         <Inspector.Actions
-          primary={canTopUp ? <WalletZone topUpAmount={topUpAmount} onChangeTopUpAmount={onChangeTopUpAmount} onTopUp={onTopUp} blockedReason={topUpBlockedReason} /> : undefined}
+          primary={canTopUp ? <WalletZone key={client.playerAccountId} topUpAmount={topUpAmount} onChangeTopUpAmount={onChangeTopUpAmount} onTopUp={onTopUp} blockedReason={topUpBlockedReason} /> : undefined}
           secondary={hasSecondary ? [payDebt, dcTopUp, seat] : []}
         />
       )}

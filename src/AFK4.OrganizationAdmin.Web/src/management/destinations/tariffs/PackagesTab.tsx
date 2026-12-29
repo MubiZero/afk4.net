@@ -74,7 +74,7 @@ export function PackagesTab({
   const [selectedPackageDefinitionId, setSelectedPackageDefinitionId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const createForm = useFormErrors<'name' | 'price' | 'minutes' | 'bonus' | 'expires' | 'schedule'>();
-  const editForm = useFormErrors<'name' | 'price' | 'minutes' | 'bonus' | 'expires' | 'schedule'>();
+  const editForm = useFormErrors<'name' | 'price' | 'minutes' | 'bonus' | 'expires' | 'schedule'>(selectedPackageDefinitionId);
   const [retireAction, setRetireAction] = useState<RetirePackageAction | null>(null);
   const [name, setName] = useState('');
   const [price, setPrice] = useState('250.00');
