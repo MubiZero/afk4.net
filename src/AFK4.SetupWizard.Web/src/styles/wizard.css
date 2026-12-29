@@ -642,6 +642,10 @@ textarea,
     gap: var(--space-4);
     padding: var(--space-5) var(--space-6) var(--space-4);
   }
+
+  .wizard-form {
+    gap: var(--space-3);
+  }
 }
 
 .wizard-screen-head {
@@ -703,6 +707,12 @@ textarea,
      прокрутки — в правом жёлобе, контент по правому краю ровно с шапкой. */
   margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2)) calc(-1 * var(--space-1)) calc(-1 * var(--space-1));
   padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+}
+
+@media (max-height: 800px) {
+  .wizard-scroll {
+    gap: var(--space-3);
+  }
 }
 
 .wizard-scroll:empty {
