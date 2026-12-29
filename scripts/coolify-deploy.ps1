@@ -117,7 +117,9 @@ for ($attempt = 1; $attempt -le 20; $attempt++) {
     try {
         $health = Invoke-RestMethod -Method Get -Uri $healthUri -TimeoutSec 60
         $ready = Invoke-RestMethod -Method Get -Uri "$healthUri/ready" -TimeoutSec 60
+        # Не хеш («unknown» и подобное) значит, что Coolify коммит в сборку не передал.
         $running = [string]$health.commit
+        if ($running -notmatch '^[0-9a-f]{40}$') { $running = "" }
         if ($health.status -ne "ok" -or $ready.status -ne "ok") {
             $problem = "Health check did not return status=ok. Response: $($health.status), ready: $($ready.status)"
         }

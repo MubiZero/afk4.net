@@ -9,19 +9,21 @@ namespace AFK4.Agent.Service.Tests;
 public sealed class CoolifyDeployScriptBehaviorTests
 {
     private const string Commit = "1111111111111111111111111111111111111111";
+    private const string Previous = "2222222222222222222222222222222222222222";
 
     [Theory]
     // Deployment пропал (404): в проде успех только если отвечает именно выпускаемый коммит.
     [InlineData("gone", Commit, false, true)]
-    [InlineData("gone", "old", false, false)]
+    [InlineData("gone", Previous, false, false)]
     [InlineData("gone", "", false, false)]
     // Staging: пропажа значит, что нас обогнал более свежий пуш.
-    [InlineData("gone", "old", true, true)]
+    [InlineData("gone", Previous, true, true)]
     // Coolify сказал finished, а отвечает старый контейнер: провал.
-    [InlineData("finished", "old", false, false)]
+    [InlineData("finished", Previous, false, false)]
     [InlineData("finished", Commit, false, true)]
     // Coolify не передаёт коммит в сборку: выпуск не ломаем, но предупреждаем.
     [InlineData("finished", "", false, true)]
+    [InlineData("finished", "unknown", false, true)]
     public void DeploySucceedsOnlyWhenTheReleasedVersionAnswers(string deployment, string running, bool allowSupersede, bool succeeds)
     {
         Environment.SetEnvironmentVariable("COOLIFY_API_TOKEN", "test-token");

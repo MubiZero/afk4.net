@@ -45,5 +45,7 @@ describe('InstallDestination', () => {
     render(<I18nProvider initialLocale="ru"><InstallDestination backend={backend(undefined) as never} /></I18nProvider>);
     await waitFor(() => expect(screen.getByText(/afk4\.net\/download\.html/)).toBeInTheDocument());
     expect(screen.queryByRole('link')).toBeNull();
+    // Один абзац про скачивание, а не два.
+    expect(screen.queryByText(/запустите его на новом ПК/)).toBeNull();
   });
 });

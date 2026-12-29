@@ -59,7 +59,8 @@ export function InstallDestination({ backend }: { backend: OperatorBackendContex
     <ManagementScreen title={t('op.network.dest.install')} contentWidth="full">
       <section className="management-panel network-install-get">
         <h3>{t('op.network.install.get.title')}</h3>
-        <p>{t('op.network.install.get.lead')}</p>
+        {/* Без ссылки абзац ниже говорит то же самое: два раза «скачайте» не пишем. */}
+        {installerUrl !== null && <p>{t('op.network.install.get.lead')}</p>}
         {installerUrl !== null ? (
           <a className="ui-btn ui-btn--primary" href={installerUrl} download>
             {t('op.network.install.download')}

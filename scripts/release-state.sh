@@ -55,11 +55,12 @@ if [ -z "$requested" ]; then
 else
   newest_commit="$(git rev-list -n 1 "refs/tags/${newest:-$tag}")"
   # Удержание ставится до выкладки: даже упавший откат не должен утром смениться снятым релизом.
-  if [ "$commit" != "$newest_commit" ]; then
+  if [ "$commit" = "$newest_commit" ]; then
+    drop_hold
+  elif [ "$commit" != "$deployed" ] || [ "$commit" != "$(remote_ref production)" ]; then
+    # Пересборка того, что целиком стоит в проде, не откат: удержание остаётся как было.
     git push --quiet --force origin "$newest_commit:refs/heads/release-hold"
     echo "Automatic release is now held until a tag newer than $newest."
-  else
-    drop_hold
   fi
 fi
 

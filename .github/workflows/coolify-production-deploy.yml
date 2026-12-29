@@ -196,8 +196,9 @@ jobs:
           REQUESTED_TAG: ${{ inputs.tag }}
         run: bash scripts/release-state.sh done "${{ steps.release.outputs.commit }}"
 
+      # cancelled: выпуск, упёршийся в timeout-minutes, не «failure», но тоже не прошёл.
       - name: Report a failed release to Telegram
-        if: failure()
+        if: failure() || cancelled()
         shell: bash
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.AFK4_ALERT_TELEGRAM_BOT_TOKEN }}

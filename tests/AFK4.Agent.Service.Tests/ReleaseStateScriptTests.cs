@@ -83,6 +83,33 @@ public sealed class ReleaseStateScriptTests : IDisposable
         Assert.Equal("", RemoteRef("release-hold"));
     }
 
+    // Пересборка того, что уже в проде (сменили переменную), не откат: ждущий тег не удерживается.
+    [Fact]
+    public void RedeployingTheLiveVersionDoesNotHoldAPendingTag()
+    {
+        Release("v2026.12.22");
+        Deploy("");
+        var pending = Release("v2026.12.23");
+
+        Deploy("v2026.12.22");
+
+        Assert.Equal("", RemoteRef("release-hold"));
+        Assert.Equal(pending, Pick("")["commit"]);
+    }
+
+    [Fact]
+    public void RollbackAfterAFailedReleaseHoldsIt()
+    {
+        Release("v2026.12.22");
+        Deploy("");
+        var broken = Release("v2026.12.22.2");
+        Git(work, "push", "--quiet", "--force", "origin", $"{broken}:refs/heads/production"); // API упал, `done` не было
+
+        Deploy("v2026.12.22");
+
+        Assert.Equal("false", Pick("")["deploy"]);
+    }
+
     public void Dispose()
     {
         // Объекты git только для чтения: на Windows Delete без этого падает.
@@ -106,6 +133,8 @@ public sealed class ReleaseStateScriptTests : IDisposable
     {
         var picked = Pick(requested);
         Assert.Equal("true", picked["deploy"]);
+        // Как шаг workflow перед выкладкой: ветку production двигают на выбранный коммит.
+        Git(work, "push", "--quiet", "--force", "origin", $"{picked["commit"]}:refs/heads/production");
         Done(requested, picked["commit"]);
         return picked;
     }
