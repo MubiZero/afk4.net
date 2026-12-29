@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PosSaleStateNames } from '@afk4/contracts';
+import { useClubSuspended } from '../billing/clubStatus';
 import { useI18n } from '@afk4/i18n';
 import { useLoadable } from '@afk4/ui/react';
 import { ArrowRightLeft, Ban, ReceiptText, Undo2 } from 'lucide-react';
@@ -113,6 +114,8 @@ export function CashReceiptsLedger({
   const saleState = (saleDetail?.state ?? selected?.state ?? '').toLowerCase();
   const selectedTotal = saleDetail?.total ?? selected?.total ?? null;
   const canView = backend !== null && hasPermission(session, permissionNames.viewReceipt);
+  // Возврат и отмену приостановленному клубу сервер не проведёт.
+  const clubSuspended = useClubSuspended();
   const canRefund = backend !== null
     && selectedId.length > 0
     && saleState === 'paid'
@@ -358,8 +361,8 @@ export function CashReceiptsLedger({
             </>}
             {receiptDetail !== null ? <div className="pos-receipt-detail"><span>{t('op.pos.receipts.platformReceipt')}</span><strong>№ {receiptDetail.receiptNumber || t('op.pos.receipts.receiptFallback')}</strong><p>{posReceiptTypeLabel(receiptDetail.receiptType || 'sale', t)}</p></div> : null}
             <div className="pos-receipt-actions">
-              {canRefund ? <button type="button" disabled={feedback.state === 'pending'} onClick={() => { setFeedback(emptyFeedback); setCriticalAction('refund'); }}><Undo2 size={13} aria-hidden="true" />{t('op.pos.quick.refundLabel')}</button> : null}
-              {canVoid ? <button type="button" disabled={feedback.state === 'pending'} onClick={() => { setFeedback(emptyFeedback); setCriticalAction('void'); }}><Ban size={13} aria-hidden="true" />{t('op.pos.quick.voidLabel')}</button> : null}
+              {canRefund ? <button type="button" disabled={clubSuspended || feedback.state === 'pending'} title={clubSuspended ? t('op.shell.club.blocked') : undefined} onClick={() => { setFeedback(emptyFeedback); setCriticalAction('refund'); }}><Undo2 size={13} aria-hidden="true" />{t('op.pos.quick.refundLabel')}</button> : null}
+              {canVoid ? <button type="button" disabled={clubSuspended || feedback.state === 'pending'} title={clubSuspended ? t('op.shell.club.blocked') : undefined} onClick={() => { setFeedback(emptyFeedback); setCriticalAction('void'); }}><Ban size={13} aria-hidden="true" />{t('op.pos.quick.voidLabel')}</button> : null}
               {saleDetail !== null && <button type="button" disabled={feedback.state === 'pending'} onClick={printReceipt}><ReceiptText size={13} aria-hidden="true" />{t('op.pos.receipts.printBtn')}</button>}
               {saleDetail !== null && <button type="button" disabled={feedback.state === 'pending'} onClick={exportReceipt}><ArrowRightLeft size={13} aria-hidden="true" />{t('op.pos.receipts.exportBtn')}</button>}
             </div>

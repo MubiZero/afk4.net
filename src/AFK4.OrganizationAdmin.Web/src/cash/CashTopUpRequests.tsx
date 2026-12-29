@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { TopUpMethodNames } from '@afk4/contracts';
+import { useClubSuspended } from '../billing/clubStatus';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { useLoadable } from '@afk4/ui/react';
 import { displayPhone } from '@afk4/formatting';
@@ -46,6 +47,7 @@ export function CashTopUpRequests({
   client?: TopUpQueueClient;
 }) {
   const { t } = useI18n();
+  const clubSuspended = useClubSuspended();
   const client = useMemo(
     () => injectedClient ?? (backend ? createAuthenticatedOperatorClients(backend.config, backend.session).dcTopUps : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -110,6 +112,7 @@ export function CashTopUpRequests({
 
   return (
     <section className="cash-topups" aria-label={t('op.cash.topups.listAria')}>
+      {clubSuspended && <p className="ui-blocked-reason">{t('op.shell.club.blocked')}</p>}
       {/* Наличные и зачисление не откатить одним нажатием: сначала имя, номер и сумма. */}
       {asking && (
         <CriticalActionConfirmation
@@ -150,7 +153,7 @@ export function CashTopUpRequests({
                 variant="primary"
                 size="sm"
                 className="cash-topup-confirm"
-                disabled={confirmingId !== null}
+                disabled={clubSuspended || confirmingId !== null}
                 onClick={() => setAsking(intent)}
               >
                 {t('op.cash.topups.confirm')}

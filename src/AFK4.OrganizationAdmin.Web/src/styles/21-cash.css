@@ -516,7 +516,8 @@
   gap: var(--space-4);
   min-height: 44px;
   padding-inline-end: var(--space-4);
+  border-bottom: 1px solid var(--border-soft);
 }
-.cash-subrow .cash-subtabs { flex: none; }
+.cash-subrow .cash-subtabs { flex: none; align-self: stretch; align-items: center; border-bottom: 0; }
 .cash-subrow-slot { flex: 1; min-width: 0; }
 .cash-subrow-slot .pos-orders-ticker { margin-bottom: 0; }
