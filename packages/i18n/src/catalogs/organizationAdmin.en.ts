@@ -2561,6 +2561,8 @@ export const organizationAdminEn: Readonly<Record<string, string>> = {
   "op.players.packages.noOptions": "No packages are on sale. They are set up in «Tariffs and packages».",
   "op.players.packages.outsideNow": "Not valid right now",
   "op.players.packages.perpetual": "no expiry",
+  "op.players.packages.refunded": "refunded",
+  "op.players.packages.refundedOn": "refunded {date}",
   "op.players.packages.sellBtn": "Sell a package",
   "op.players.packages.sellTitle": "Selling a package",
   "op.players.packages.shiftFailed": "Could not check whether a shift is open, so the package cannot be sold for now. {reason}",

@@ -7926,6 +7926,8 @@ export interface PlayerPackageDto {
   appliesToMinuteOfDay?: number | null;
   /** Действует ли пакет в эту минуту. Пусто: не спрашивали. */
   appliesNow?: boolean | null;
+  /** Пакет вернули: деньги отданы, часы погашены. Срок такого пакета — момент возврата. */
+  refunded?: boolean;
 }
 
 /** Контракт: Players/PlayerOfferContracts.cs */

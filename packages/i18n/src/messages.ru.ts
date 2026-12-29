@@ -2594,6 +2594,8 @@ export const ru = {
   "op.players.packages.bonus": "+{duration} бонусом",
   "op.players.packages.emptyHint": "Купленные пакеты времени появятся здесь.",
   "op.players.packages.emptyTitle": "Нет активных пакетов",
+  "op.players.packages.refunded": "возвращён",
+  "op.players.packages.refundedOn": "возвращён {date}",
   "op.players.packages.expired": "истёк",
   "op.players.packages.expiresOn": "до {date}",
   "op.players.packages.included": "{duration} в пакете",

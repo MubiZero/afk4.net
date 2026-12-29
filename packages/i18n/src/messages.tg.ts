@@ -2598,6 +2598,8 @@ export const tg = {
   "op.players.packages.bonus": "+{duration} бонусӣ",
   "op.players.packages.emptyHint": "Пакетҳои вақти харидашуда дар ин ҷо пайдо мешаванд.",
   "op.players.packages.emptyTitle": "Пакетҳои фаъол нестанд",
+  "op.players.packages.refunded": "баргардонида шуд",
+  "op.players.packages.refundedOn": "{date} баргардонида шуд",
   "op.players.packages.expired": "мӯҳлаташ гузашт",
   "op.players.packages.expiresOn": "то {date}",
   "op.players.packages.included": "{duration} дар пакет",

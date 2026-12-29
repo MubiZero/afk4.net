@@ -16041,6 +16041,7 @@ class PlayerPackageDto {
     this.appliesFromMinuteOfDay,
     this.appliesToMinuteOfDay,
     this.appliesNow,
+    this.refunded,
   });
 
   final String playerPackageId;
@@ -16062,6 +16063,9 @@ class PlayerPackageDto {
   /// Действует ли пакет в эту минуту. Пусто: не спрашивали.
   final bool? appliesNow;
 
+  /// Пакет вернули: деньги отданы, часы погашены. Срок такого пакета — момент возврата.
+  final bool? refunded;
+
   factory PlayerPackageDto.fromJson(Map<String, dynamic> json) => PlayerPackageDto(
         playerPackageId: json['playerPackageId'] as String,
         packageDefinitionId: json['packageDefinitionId'] as String,
@@ -16077,6 +16081,7 @@ class PlayerPackageDto {
         appliesFromMinuteOfDay: json['appliesFromMinuteOfDay'] == null ? null : (json['appliesFromMinuteOfDay'] as num).toInt(),
         appliesToMinuteOfDay: json['appliesToMinuteOfDay'] == null ? null : (json['appliesToMinuteOfDay'] as num).toInt(),
         appliesNow: json['appliesNow'] == null ? null : json['appliesNow'] as bool,
+        refunded: json['refunded'] == null ? null : json['refunded'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
@@ -16094,6 +16099,7 @@ class PlayerPackageDto {
         'appliesFromMinuteOfDay': appliesFromMinuteOfDay,
         'appliesToMinuteOfDay': appliesToMinuteOfDay,
         'appliesNow': appliesNow,
+        'refunded': refunded,
       };
 }
 

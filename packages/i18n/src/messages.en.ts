@@ -2598,6 +2598,8 @@ export const en = {
   "op.players.packages.bonus": "+{duration} bonus",
   "op.players.packages.emptyHint": "Time packages the client buys will show up here.",
   "op.players.packages.emptyTitle": "No active packages",
+  "op.players.packages.refunded": "refunded",
+  "op.players.packages.refundedOn": "refunded {date}",
   "op.players.packages.expired": "expired",
   "op.players.packages.expiresOn": "until {date}",
   "op.players.packages.included": "{duration} in package",

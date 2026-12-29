@@ -2561,6 +2561,8 @@ export const organizationAdminRu: Readonly<Record<string, string>> = {
   "op.players.packages.noOptions": "Пакетов в продаже нет. Их заводят в «Тарифах и пакетах».",
   "op.players.packages.outsideNow": "Сейчас не действует",
   "op.players.packages.perpetual": "бессрочно",
+  "op.players.packages.refunded": "возвращён",
+  "op.players.packages.refundedOn": "возвращён {date}",
   "op.players.packages.sellBtn": "Продать пакет",
   "op.players.packages.sellTitle": "Продажа пакета",
   "op.players.packages.shiftFailed": "Не удалось узнать, открыта ли смена. Продать пакет пока нельзя. {reason}",

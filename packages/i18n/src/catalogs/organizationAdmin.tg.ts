@@ -2561,6 +2561,8 @@ export const organizationAdminTg: Readonly<Record<string, string>> = {
   "op.players.packages.noOptions": "Бастаҳо барои фурӯш нестанд. Онҳо дар «Тарифҳо ва бастаҳо» сохта мешаванд.",
   "op.players.packages.outsideNow": "Ҳозир амал намекунад",
   "op.players.packages.perpetual": "бемуҳлат",
+  "op.players.packages.refunded": "баргардонида шуд",
+  "op.players.packages.refundedOn": "{date} баргардонида шуд",
   "op.players.packages.sellBtn": "Фурӯши баста",
   "op.players.packages.sellTitle": "Фурӯши баста",
   "op.players.packages.shiftFailed": "Фаҳмидан нашуд, ки навбат кушода аст ё не. Ҳоло пакетро фурӯхтан мумкин нест. {reason}",
