@@ -766,6 +766,14 @@
 @container (max-width: 40px) {
   .booking-track-name > .booking-track-full { display: none; }
   .booking-track-name > .booking-track-initials { display: block; }
+  /* Значок и инициалы вместе не помещаются и резались; тон блока остаётся, состояние — в подписи. */
+  .booking-block-icon:not(:only-child) { display: none; }
+}
+
+/* Уже инициалов — остаётся значок состояния: обрезанная буква не говорит ничего. */
+@container (max-width: 20px) {
+  .booking-track-name { display: none; }
+  .booking-block-icon:not(:only-child) { display: inline-flex; }
 }
 
 /* Открытая сессия — конца нет: правый край растворяется, рядом с именем стрелка «дальше». */
@@ -1497,6 +1505,13 @@
 
 /* Значок состояния внутри блока: не сжимается, чтобы у узкой брони первым обрезалось имя,
    а не признак состояния. */
+/* Значок и имя — в одну строку: столбиком они не помещались в высоту дорожки. */
+.booking-block {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .booking-block-icon {
   display: inline-flex;
   flex: none;
