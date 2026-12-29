@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:afk4_customer_app/api/contracts.dart';
 import 'package:afk4_customer_app/api/player_api_client.dart';
+import 'package:afk4_customer_app/l10n/app_localizations.dart';
 import 'package:afk4_customer_app/l10n/localization_setup.dart';
 import 'package:afk4_customer_app/profile/profile_screen.dart';
 
@@ -131,7 +132,39 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(http.bodies.single, {'preferredLocale': 'tg'});
-    expect(find.text('Сохранено'), findsOneWidget);
+    expect(find.text(lookupL(const Locale('tg')).customerProfileSaved), findsOneWidget);
+  });
+
+  // Без аккаунта сети (старый профиль клуба) ответ тоже обязан звучать на выбранном языке.
+  testWidgets('смена языка отвечает уже на новом языке', (tester) async {
+    var locale = const Locale('ru');
+    final http = FakeHttpClient((_) => (_profileJson(), 200));
+    final api = PlayerApiClient(baseUrl: 'https://api', httpClient: http);
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => MaterialApp(
+          locale: locale,
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: appSupportedLocales,
+          home: ProfileScreen(
+            api: api,
+            onSignOut: () {},
+            onChangeClub: () {},
+            onLocaleChanged: (next) => setState(() => locale = next),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Тоҷикӣ'), 200);
+    await Scrollable.ensureVisible(tester.element(find.text('Тоҷикӣ')), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Тоҷикӣ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Сохранено'), findsNothing);
+    expect(find.text('Нигоҳ дошта шуд'), findsOneWidget);
   });
 
   // Веб оставлял вечный скелет: непонятно, грузится или сломалось.
@@ -171,7 +204,7 @@ void main() {
 
     expect(applied, const Locale('tg'));
     expect(http.bodies.single, {'preferredLocale': 'tg'});
-    expect(find.text('Сохранено'), findsOneWidget);
+    expect(find.text(lookupL(const Locale('tg')).customerProfileSaved), findsOneWidget);
   });
 
   // Язык — настройка интерфейса: заминка в сети не повод показывать игроку чужой язык.
@@ -187,7 +220,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(applied, const Locale('en'));
-    expect(find.text('Не удалось сохранить'), findsOneWidget);
+    expect(find.text(lookupL(const Locale('en')).customerProfileSaveError), findsOneWidget);
   });
 
   testWidgets('согласие на рассылку шлёт только изменённое поле', (tester) async {

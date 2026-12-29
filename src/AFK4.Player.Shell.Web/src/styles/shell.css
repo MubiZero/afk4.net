@@ -834,29 +834,36 @@ button {
 }
 
 .session-screen__top {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
   gap: 2rem;
 }
 
-/* Полосы — поверх пустой середины шапки: место под них не резервируется, и тело с таймером
-   не съезжает вниз, когда полоса появляется или уходит. */
+/* Полосы — в свободной середине шапки, нулевой высоты: место под них не резервируется, и тело с
+   таймером не съезжает вниз, когда полоса появляется или уходит. Ширина — ровно то, что осталось
+   между номером ПК и кнопками: раньше полоса ложилась поверх того, что стояло справа. */
 .session-screen__notices {
-  position: absolute;
-  top: 0;
-  left: 50%;
   z-index: 5;
   display: grid;
+  grid-column: 2;
+  justify-self: center;
   gap: 0.5rem;
-  width: min(40rem, calc(100% - 44rem));
-  transform: translateX(-50%);
+  width: min(40rem, 100%);
+  height: 0;
   pointer-events: none;
 }
 
 .session-screen__notices:empty {
   display: none;
+}
+
+/* Язык, раскладка, микрофон, звук — одной группой у правого края. */
+.session-screen__system {
+  display: flex;
+  grid-column: 3;
+  align-items: center;
+  gap: 1.2rem;
 }
 
 /* Тело сессии: игры слева, колонка «время и деньги» справа (кадр 03, каркас как у Senet). */
@@ -941,11 +948,17 @@ button {
   list-style: none;
 }
 
+/* Название — своей строкой рядом с обложкой, кнопки под ним: в одну строку названию оставалось
+   место на «Counter-Strik…». */
 .my-apps__row {
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr) auto auto;
+  grid-template-columns: 3rem minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: 0.8rem;
+  gap: 0.6rem 0.8rem;
+}
+
+.my-apps__row .ui-btn:first-of-type {
+  grid-column: 2;
 }
 
 .my-apps__cover {
@@ -964,6 +977,7 @@ button {
 }
 
 .my-apps__name {
+  grid-column: 2 / -1;
   min-width: 0;
   overflow-wrap: anywhere;
   font-weight: 600;

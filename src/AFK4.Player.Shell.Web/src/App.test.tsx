@@ -249,6 +249,22 @@ describe('действия идут через хост', () => {
     expect(await screen.findByText('Озод')).toBeInTheDocument();
     await waitFor(() => expect(host.requests).toContainEqual({ type: ShellBridgeRequestTypeNames.UiSetLocale, payload: { locale: 'tg' } }));
   });
+
+  // Посаженный со стойки не входит, поэтому «вышел» с ним не случается: выбор кончается с его сессией.
+  it('гость без входа выбрал язык в сессии: следующий видит язык клуба, и хост тоже', async () => {
+    const host = installFakeHost({ state: devScenarioState('session') });
+    renderShell();
+    await screen.findByRole('button', { name: 'Позвать администратора' });
+    const tajik = screen.getByRole('button', { name: 'Тоҷ' });
+    await act(async () => tajik.click());
+
+    await act(async () => {
+      host.send(ShellBridgeEventTypeNames.StateChanged, { ...devScenarioState('idle'), locale: 'ru' });
+    });
+
+    expect(await screen.findByText('Свободен')).toBeInTheDocument();
+    await waitFor(() => expect(host.requests).toContainEqual({ type: ShellBridgeRequestTypeNames.UiSetLocale, payload: { locale: 'ru' } }));
+  });
 });
 
 describe('итог после любого конца сессии', () => {

@@ -189,9 +189,13 @@ export function UpdatesScreen({ client, canManagePackages, canManageRollouts }: 
                 <TableCell className="ui-num">{row.version}</TableCell>
                 <TableCell>{t(channelLabelKey(row.channel))}</TableCell>
                 <TableCell>
-                  <StateBadge state={row.state} />
-                  <RolloutBadge rollout={rolloutByPackageId.get(row.updatePackageId)} />
-                  <RolloutProgressLine client={client} rollout={rolloutByPackageId.get(row.updatePackageId)} />
+                  <span className="pc-status-cell">
+                    <span className="pc-badged">
+                      <StateBadge state={row.state} />
+                      <RolloutBadge rollout={rolloutByPackageId.get(row.updatePackageId)} />
+                    </span>
+                    <RolloutProgressLine client={client} rollout={rolloutByPackageId.get(row.updatePackageId)} />
+                  </span>
                 </TableCell>
                 <TableCell>{formatDate(row.createdAtUtc)}</TableCell>
                 <TableCell>

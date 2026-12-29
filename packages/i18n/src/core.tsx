@@ -108,6 +108,29 @@ export function readStoredLocale(): Locale {
   }
 }
 
+/**
+ * Язык, с которым человек пришёл по ссылке (`?lang=tg`, её ставит экран активации в Пульте):
+ * у Панели свой адрес и своя память, и без ссылки выбранный там язык терялся. Параметр
+ * запоминается и убирается из адреса, чтобы перезагрузка не отменяла более поздний выбор.
+ */
+export function adoptLinkedLocale(): void {
+  const url = new URL(window.location.href);
+  const linked = url.searchParams.get('lang');
+  if (linked === null) return;
+  if (isLocale(linked)) writeStoredLocale(linked);
+  url.searchParams.delete('lang');
+  window.history.replaceState(window.history.state, '', url);
+}
+
+/** Выбирал ли кто-то язык на этом адресе; нет — решает первый экран (например, по браузеру). */
+export function hasStoredLocale(): boolean {
+  try {
+    return isLocale(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return false;
+  }
+}
+
 function writeStoredLocale(locale: Locale): void {
   try {
     if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY, locale);

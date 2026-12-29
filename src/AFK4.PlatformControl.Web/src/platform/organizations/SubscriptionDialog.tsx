@@ -50,7 +50,7 @@ export function SubscriptionDialog({ client, plansClient, organizationId, subscr
   // покажет только текущий: молча подставлять чужой план нельзя. Но и молчать нельзя:
   // диалог с одним пунктом в списке выглядит рабочим, и человек решает, что тариф сменить
   // не даёт правило платформы, а не потерянный запрос.
-  const loadedPlans = useLoadable(() => plansClient.listPlans(false), [plansClient]);
+  const loadedPlans = useLoadable(() => plansClient.listPlans(true), [plansClient]);
   const plans = loadedPlans.status === 'ready' ? loadedPlans.data : NO_PLANS;
   const plansFailed = loadedPlans.status === 'error';
 
@@ -64,9 +64,13 @@ export function SubscriptionDialog({ client, plansClient, organizationId, subscr
     // Сумма едет за тарифом: оставшаяся от прежнего уходила бы на сервер вместе с новым.
     setForm(current => ({ ...current, planCode, amount: formatMoneyInput(fixedPrice ? plan.priceMinorUnits : subscription.amountMinorUnits) }));
   }
-  const planOptions = plans.some(plan => plan.planCode === form.planCode)
-    ? plans
-    : [...plans, { planCode: subscription.planCode, name: subscription.planCode } as SubscriptionPlan];
+  // Скрытый тариф предлагается только тому клубу, что уже на нём: по имени и с пометкой.
+  const offered = plans
+    .filter(plan => plan.isActive || plan.planCode === subscription.planCode)
+    .map(plan => ({ value: plan.planCode, label: plan.isActive ? plan.name : `${plan.name} (${t('platform.billing.plans.state.hidden').toLocaleLowerCase()})` }));
+  const planOptions = offered.some(option => option.value === subscription.planCode)
+    ? offered
+    : [...offered, { value: subscription.planCode, label: subscription.planCode }];
 
   async function submit() {
     if (problem !== null) return;
@@ -101,7 +105,7 @@ export function SubscriptionDialog({ client, plansClient, organizationId, subscr
             id="subscription-plan"
             value={form.planCode}
             onChange={choosePlan}
-            options={planOptions.map(plan => ({ value: plan.planCode, label: plan.name }))}
+            options={planOptions}
           />
         </Field>
         {/* Полоса вне поля намеренно: внутри <label> её текст стал бы частью подписи «Тариф», а
