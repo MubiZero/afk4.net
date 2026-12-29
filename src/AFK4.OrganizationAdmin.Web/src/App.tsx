@@ -226,13 +226,16 @@ function AppInner() {
   const [startSeatToken, setStartSeatToken] = useState(0);
   // ⌘K / Ctrl+K открывают палитру даже из поля ввода (allowInInputs). Биндинги мемоизированы —
   // useHotkeys пересоздаёт слушатель только при смене массива.
-  const paletteHotkeys = useMemo(
-    () => [
-      { key: 'k', ctrl: true, allowInInputs: true, onTrigger: () => setPaletteOpen(true) },
-      { key: 'k', meta: true, allowInInputs: true, onTrigger: () => setPaletteOpen(true) }
-    ],
-    []
-  );
+  // Поверх открытого окна поиск не встаёт: переход по нему снёс бы набранное в окне.
+  const paletteHotkeys = useMemo(() => {
+    const openPalette = () => {
+      if (document.querySelector('[aria-modal="true"]') === null) setPaletteOpen(true);
+    };
+    return [
+      { key: 'k', ctrl: true, allowInInputs: true, onTrigger: openPalette },
+      { key: 'k', meta: true, allowInInputs: true, onTrigger: openPalette }
+    ];
+  }, []);
   useHotkeys(paletteHotkeys);
   // Bumped by the realtime hook to make the shell KPIs reconcile event-driven instead of polled.
   const [shellReconcileSignal, setShellReconcileSignal] = useState(0);

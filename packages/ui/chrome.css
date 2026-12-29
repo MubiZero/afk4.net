@@ -126,7 +126,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 /* Divides the app controls (language/theme) from the OS window controls (min/max/close). Line spec
    (1px hairline) is shared with the brand divider above; here we only add flex behaviour + a small

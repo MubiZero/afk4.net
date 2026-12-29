@@ -24,7 +24,7 @@
   border-radius: 5px;
   background: var(--surface-muted);
   color: var(--text-strong);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
   letter-spacing: 0.04em;
   transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease, color var(--duration-fast) ease;
@@ -68,15 +68,15 @@
 }.auth-panel h1 {
   margin: 0;
   color: var(--text-primary);
-  font-size: 24px;
-  font-weight: 700;
+  font-size: var(--text-lg);
+  font-weight: 600;
   letter-spacing: -0.015em;
   line-height: 1.1;
 }.auth-panel p {
   max-width: 46ch;
   margin: 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }.shift-gate-panel {
   width: min(440px, 100%);
@@ -89,7 +89,7 @@
   gap: 10px;
   min-height: 52px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }.shift-gate-browse {
   display: grid;
   gap: var(--space-2);
@@ -127,7 +127,7 @@
   padding: 0 12px;
   background: var(--surface-sunken);
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--text-base);
   outline: 0;
   transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease, background var(--duration-fast) ease;
 }.auth-form input::placeholder {
@@ -146,8 +146,8 @@
   padding: 0;
   background: none;
   color: var(--accent-bright);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: 600;
 }.auth-link-inline:hover {
   text-decoration: underline;
 }.auth-link-inline:active {
@@ -174,7 +174,7 @@
   background: var(--surface-card);
   color: var(--text-secondary);
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: 500;
   transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease, color var(--duration-fast) ease;
 }.auth-channel-toggle button:hover {
   border-color: var(--border-strong);
@@ -202,7 +202,7 @@
   padding: 0 14px;
   background: var(--surface-card);
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 600;
   transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease, transform var(--duration-fast) ease;
 }.auth-club-option:hover:not(:disabled) {
@@ -227,7 +227,7 @@
 .auth-hint {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.45;
 }.auth-link {
   justify-self: start;
@@ -236,7 +236,7 @@
   background: none;
   color: var(--accent-text);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: 600;
   text-align: left;
 }.auth-link:hover {
   text-decoration: underline;
@@ -260,7 +260,7 @@
   padding: 0 12px 0 8px;
   background: var(--surface-card);
   color: var(--text-strong);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease;
@@ -274,8 +274,8 @@
   color: var(--text-tertiary);
 }.auth-step-back-action {
   color: var(--accent-bright);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: 600;
 }/* Шесть клеток под ПИН-код. Настоящее поле лежит прозрачным поверх клеток: клик в любую клетку
    ставит фокус, а клетки рисуют набранное. Середина чуть шире — «123 456», как код и написан. */
 .auth-pin {
@@ -310,8 +310,8 @@
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
   color: var(--text-primary);
-  font-size: 22px;
-  font-weight: 700;
+  font-size: var(--text-lg);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
 }.auth-pin-cell[data-filled] {
@@ -348,7 +348,7 @@
   min-height: 20px;
   margin: 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .auth-next {
   display: grid;

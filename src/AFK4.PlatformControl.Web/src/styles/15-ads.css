@@ -52,13 +52,13 @@
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .pc-ad-card-label {
   color: var(--text-tertiary);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: 600;
 }
 
 /* Текст креатива: таджикский — первым и крупнее, как на карточке ПК; русский — ниже и мельче. */
@@ -166,7 +166,7 @@
   height: 44px;
   border-top: 1px solid var(--border-default);
   color: var(--text-primary);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Выбор клубов в форме кампании: строка поиска сверху, список отметок ниже. Своё fieldset, а не

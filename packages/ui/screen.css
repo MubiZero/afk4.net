@@ -31,7 +31,7 @@
   overflow: hidden;
   color: var(--text-primary);
   font-size: var(--text-md);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -96,7 +96,7 @@
   overflow: hidden;
   color: var(--text-primary);
   font-size: var(--text-md);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -142,7 +142,7 @@
 .ui-inspector-figure-value {
   color: var(--text-primary);
   font-size: var(--text-xl);
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }

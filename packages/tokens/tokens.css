@@ -73,8 +73,9 @@
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.7, 1);
 
-  /* Focus rings — resolve --accent-ring at the use site, so they pick up the active theme. */
-  --focus-ring: 0 0 0 3px var(--accent-ring);
+  /* Кольцо фокуса — сплошное, 2px с зазором: полупрозрачное свечение давало на светлой теме около
+     1,3:1 и терялось на выбранной строке. Цвета берутся по месту, от действующей темы. */
+  --focus-ring: 0 0 0 1px var(--surface-canvas), 0 0 0 3px var(--focus-outline);
   --focus-ring-danger: 0 0 0 3px rgba(220, 38, 38, 0.22);
 
   /* Моноширинный — только для кодов: артикул, штрихкод, версия, код приглашения. Числа (деньги,
@@ -193,7 +194,8 @@
      пяти правилах карты и броней. */
   --status-offline: #64748b;
 
-  --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.30), 0 8px 24px rgba(0, 0, 0, 0.40);
+  /* Карточка плоская, её держит граница; тень осталась у меню, окна и тоста (--shadow-elevated). */
+  --shadow-card: 0 0 0 0 transparent;
   --shadow-elevated: 0 1px 0 rgba(0, 0, 0, 0.35), 0 18px 40px rgba(0, 0, 0, 0.50);
   --shadow-press: 0 6px 14px var(--accent-glow);
 }
@@ -258,7 +260,7 @@
   --success-soft-border: #a7f3d0;
   --status-offline: #64748b;
 
-  --shadow-card: 0 1px 0 rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.08);
+  --shadow-card: 0 0 0 0 transparent;
   --shadow-elevated: 0 1px 0 rgba(15, 23, 42, 0.04), 0 18px 40px rgba(15, 23, 42, 0.12);
   --shadow-press: 0 6px 14px var(--accent-glow);
 }

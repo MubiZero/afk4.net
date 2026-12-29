@@ -172,7 +172,7 @@ textarea,
   background: var(--surface-sunken);
   color: var(--text-secondary);
   font-size: var(--text-xs);
-  font-weight: 800;
+  font-weight: 500;
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
   cursor: default;
@@ -209,7 +209,7 @@ textarea,
 }.wizard-brand-text strong {
   color: var(--text-primary);
   font-size: var(--text-lg);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.1;
 }.wizard-brand-accent {
@@ -218,7 +218,7 @@ textarea,
   overflow: hidden;
   color: var(--text-tertiary);
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -239,8 +239,8 @@ textarea,
   padding: 0;
   font: inherit;
   font-size: var(--text-xs);
-  font-weight: 700;
-  color: var(--accent);
+  font-weight: 600;
+  color: var(--accent-text);
   cursor: pointer;
 }.wizard-link-inline:hover {
   text-decoration: underline;
@@ -287,7 +287,7 @@ textarea,
 }.wizard-branch-card-body strong {
   color: var(--text-primary);
   font-size: var(--text-md);
-  font-weight: 700;
+  font-weight: 600;
 }.wizard-branch-card-body span {
   color: var(--text-tertiary);
   font-size: var(--text-xs);
@@ -394,11 +394,11 @@ textarea,
 }.wizard-segment-body strong {
   color: inherit;
   font-size: var(--text-base);
-  font-weight: 700;
+  font-weight: 600;
 }.wizard-segment-body span {
   color: var(--text-tertiary);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
 }.wizard-segment-button[aria-checked="true"] .wizard-segment-body span {
   color: var(--text-secondary);
 }.wizard-empty {
@@ -417,7 +417,7 @@ textarea,
   border-radius: var(--radius-md);
   padding: 12px 14px;
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: 600;
 }.wizard-shell-status.is-ok {
   border: 1px solid var(--accent-soft);
   border-left: 3px solid var(--accent);
@@ -492,7 +492,7 @@ textarea,
   border-radius: 12px;
 }.wizard-staff-code {
   font-size: var(--text-md);
-  font-weight: 700;
+  font-weight: 600;
 }.wizard-staff-expiry {
   grid-column: 1 / -1;
   font-size: 0.85em;
@@ -551,7 +551,7 @@ textarea,
 
 .wizard-stepper-item.active {
   color: var(--text-primary);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 /* Таджикские подписи длиннее: «Минбаъд» переносится, а не вылезает за полосу. */
@@ -571,7 +571,7 @@ textarea,
   background: var(--surface-canvas);
   color: var(--text-tertiary);
   font-size: var(--text-xs);
-  font-weight: 800;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -629,7 +629,7 @@ textarea,
   margin: 0;
   color: var(--text-primary);
   font-size: var(--text-xl);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.015em;
   line-height: 1.15;
 }
@@ -646,7 +646,7 @@ textarea,
 .wizard-screen-context {
   color: var(--text-tertiary);
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* «номер │ заголовок»: номер тем же акцентом, что текущий кружок в списке шагов. */
@@ -662,7 +662,7 @@ textarea,
   border-right: 1px solid var(--border-default);
   color: var(--accent-text);
   font-size: var(--text-xl);
-  font-weight: 800;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
 }
@@ -738,7 +738,7 @@ textarea,
 .wizard-summary dd {
   margin: 0;
   color: var(--text-primary);
-  font-weight: 700;
+  font-weight: 600;
   word-break: break-word;
 }
 

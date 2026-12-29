@@ -110,7 +110,7 @@
   align-items: center;
   gap: 5px;
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
 }
 
@@ -157,7 +157,7 @@
   overflow: hidden;
   color: var(--text-primary);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -181,8 +181,8 @@
   align-items: baseline;
   gap: 2px;
   color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 600;
   line-height: 1;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -239,7 +239,7 @@
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 15px;
+  font-size: var(--text-base);
   transition: background var(--duration-fast) ease, color var(--duration-fast) ease;
 }
 
@@ -258,8 +258,8 @@
   min-width: 0;
   overflow: hidden;
   color: var(--text-primary);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: 600;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -321,8 +321,8 @@
   top: 50%;
   transform: translate(-50%, -50%);
   color: var(--text-tertiary);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-xs);
+  font-weight: 600;
   letter-spacing: 0.03em;
   white-space: nowrap;
 }
@@ -397,9 +397,7 @@
   overflow: hidden;
   color: var(--text-primary);
   font-size: var(--text-caption);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -408,7 +406,7 @@
 .booking-zone-head strong {
   color: var(--text-tertiary);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .booking-zone-head strong::before {
@@ -450,7 +448,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -475,7 +473,7 @@
 .booking-row-status {
   overflow: hidden;
   color: var(--text-tertiary);
-  font-size: 9px;
+  font-size: var(--text-xs);
   font-weight: 500;
   line-height: 1.1;
   text-overflow: ellipsis;
@@ -524,8 +522,8 @@
   background: var(--surface-elevated);
   box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.35);
   color: var(--accent-bright);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-xs);
+  font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
@@ -559,8 +557,8 @@
   border-radius: 999px;
   background: var(--surface-card);
   color: var(--text-strong);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-caption);
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -573,7 +571,7 @@
 
 .booking-seat-chip small {
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 500;
 }
 
@@ -627,7 +625,7 @@
   border-radius: 4px;
   padding: 0 var(--space-1);
   overflow: hidden;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
   text-align: left;
   text-overflow: ellipsis;
@@ -712,7 +710,7 @@
 .booking-block b {
   display: block;
   overflow: hidden;
-  font-weight: 700;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
   line-height: 1.3;
@@ -736,7 +734,7 @@
     rgba(148, 163, 184, 0.12) 0, rgba(148, 163, 184, 0.12) 5px,
     rgba(148, 163, 184, 0.04) 5px, rgba(148, 163, 184, 0.04) 11px);
   color: var(--text-tertiary);
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 600;
   overflow: hidden;
   white-space: nowrap;
@@ -777,7 +775,7 @@
 .booking-session-arrow {
   flex: none;
   color: var(--text-secondary);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ── Скелетоны загрузки ───────────────────────────────────────────────────── */
@@ -834,7 +832,6 @@
   padding: 0 9px;
   background: var(--surface-sunken);
   color: var(--text-primary);
-  color-scheme: dark;
   font-size: var(--text-caption);
   font-weight: 500;
   transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
@@ -943,8 +940,8 @@
   border-radius: 999px;
   background: var(--surface-accent-soft);
   color: var(--accent-bright);
-  font-size: 9px;
-  font-weight: 700;
+  font-size: var(--text-xs);
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
@@ -964,7 +961,7 @@
 .booking-client-msg {
   padding: 8px;
   color: var(--text-tertiary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   text-align: center;
 }
 
@@ -996,7 +993,7 @@
 .booking-client-option span {
   flex: none;
   color: var(--text-tertiary);
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 
 .booking-client-option.is-active {
@@ -1102,7 +1099,7 @@
 
 .booking-duration-human {
   color: var(--accent-bright);
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 600;
   font-style: normal;
 }
@@ -1206,8 +1203,8 @@
 
 .booking-dtp-colon {
   color: var(--text-tertiary);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 /* ── Баланс выбранного клиента (чип под полем «Клиент») ─────────────────────── */
@@ -1220,8 +1217,8 @@
   border-radius: 999px;
   background: var(--surface-accent-soft);
   color: var(--accent-bright);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-xs);
+  font-weight: 600;
 }
 
 .booking-balance svg {
@@ -1263,7 +1260,7 @@
 
 .start-fixed-client span {
   color: var(--text-tertiary);
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 
 .start-comp-toggle {
@@ -1292,7 +1289,7 @@
   border-radius: 6px;
   background: rgba(245, 158, 11, 0.1);
   color: var(--warning-text);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -1329,14 +1326,14 @@
   overflow: hidden;
   color: var(--text-primary);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .booking-summary span {
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 
 /* Быстрый выбор длительности — чипы под полем: один тап вместо набора числа (быстрый кокпит). */
@@ -1354,8 +1351,8 @@
   padding: 0 11px;
   background: var(--surface-card);
   color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-caption);
+  font-weight: 500;
   transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease, color var(--duration-fast) ease, transform var(--duration-fast) ease;
 }
 
@@ -1436,7 +1433,7 @@
 .booking-reject-title {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -1458,7 +1455,7 @@
 .booking-reject-hint {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 
 .booking-reject-actions {
@@ -1480,7 +1477,7 @@
   font-size: var(--text-xs);
 }
 
-.booking-legend-title { font-weight: 700; }
+.booking-legend-title { font-weight: 600; }
 
 .booking-legend-item {
   display: inline-flex;

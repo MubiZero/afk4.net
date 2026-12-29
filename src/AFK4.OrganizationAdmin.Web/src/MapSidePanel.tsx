@@ -346,31 +346,35 @@ function StartSessionDialog({
         loadPackages={loadPackages}
         onValidityChange={setValid}
         onChargeChange={setCharge}
+        actions={
+          <>
+            {needsShift && <ShiftClosedNotice session={session} messageKey="op.map.shiftClosed.start" />}
+            <div className="critical-confirmation-actions">
+              <Button onClick={onCancel} disabled={busy}>{t('common.cancel')}</Button>
+              <Button
+                variant="primary"
+                disabled={disabled || !canStart || !valid || needsShift}
+                onClick={() => onStart(label, {
+                  billing: {
+                    mode: selection.billingMode as SessionBillingSelection['mode'],
+                    tariffRuleVersionId: selection.tariffRuleVersionId,
+                    playerAccountId: client?.playerAccountId ?? null,
+                    tariffVersionId: selection.tariffVersionId,
+                    playerPackageId: selection.playerPackageId
+                  },
+                  durationMode: selection.durationMode === 'open' ? 'open' : 'fixed',
+                  durationMinutes: selection.durationMinutes,
+                  isComp: selection.isComp,
+                  compReason: selection.compReason,
+                  expectedChargeMinorUnits: cashDue
+                })}
+              >
+                {label}
+              </Button>
+            </div>
+          </>
+        }
       />
-      {needsShift && <ShiftClosedNotice session={session} messageKey="op.map.shiftClosed.start" />}
-      <div className="critical-confirmation-actions">
-        <Button onClick={onCancel} disabled={busy}>{t('common.cancel')}</Button>
-        <Button
-          variant="primary"
-          disabled={disabled || !canStart || !valid || needsShift}
-          onClick={() => onStart(label, {
-            billing: {
-              mode: selection.billingMode as SessionBillingSelection['mode'],
-              tariffRuleVersionId: selection.tariffRuleVersionId,
-              playerAccountId: client?.playerAccountId ?? null,
-              tariffVersionId: selection.tariffVersionId,
-              playerPackageId: selection.playerPackageId
-            },
-            durationMode: selection.durationMode === 'open' ? 'open' : 'fixed',
-            durationMinutes: selection.durationMinutes,
-            isComp: selection.isComp,
-            compReason: selection.compReason,
-            expectedChargeMinorUnits: cashDue
-          })}
-        >
-          {label}
-        </Button>
-      </div>
     </Dialog>
   );
 }
@@ -472,7 +476,8 @@ export function MapSidePanel({
   const transferCandidates = floorSeats.filter((candidate) =>
     candidate.id !== seat.id &&
     (candidate.tone === 'ready' || candidate.tone === 'failed') &&
-    !candidate.activeSessionId);
+    !candidate.activeSessionId)
+    .sort((a, b) => a.zone.localeCompare(b.zone) || a.name.localeCompare(b.name, undefined, { numeric: true }));
   const [targetSeatId, setTargetSeatId] = useState(transferCandidates[0]?.id ?? '');
   const isBusy = feedback.state === 'pending';
 
@@ -861,7 +866,7 @@ export function MapSidePanel({
             aria-label={t('op.map.panel.transferTo')}
             value={targetSeatId}
             placeholder={t('op.map.panel.noFreePc')}
-            options={transferCandidates.map((candidate) => ({ value: candidate.id, label: candidate.name }))}
+            options={transferCandidates.map((candidate) => ({ value: candidate.id, label: `${zoneLabel(candidate.zone, t)} · ${candidate.name}` }))}
             onChange={setTargetSeatId}
           />
           <div className="critical-confirmation-actions">

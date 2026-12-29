@@ -8,7 +8,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: var(--space-4);
   background: rgba(0, 0, 0, 0.55);
   animation: panel-modal-fade var(--duration-fast) ease-out;
 }
@@ -17,9 +17,9 @@
   display: flex;
   flex-direction: column;
   width: min(500px, 100%);
-  max-height: min(88vh, 820px);
+  max-height: min(100%, 820px);
   border: 1px solid var(--border-default);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--surface-elevated);
   box-shadow: var(--shadow-elevated);
   overflow: hidden;
@@ -34,37 +34,53 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  padding: 20px 22px;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--border-soft);
 }
 
 .panel-modal-title {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
 }
 
 .panel-modal-title strong {
   color: var(--text-primary);
-  font-size: 19px;
-  font-weight: 700;
+  font-size: var(--text-md);
+  font-weight: 600;
 }
 
 .panel-modal-title span {
   overflow: hidden;
   color: var(--text-tertiary);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .panel-modal-body {
   display: grid;
-  gap: 16px;
-  padding: 20px 22px 22px;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-4) var(--space-5) var(--space-5);
   overflow-y: auto;
+  /* Поле под табом не прячется за закреплённым подвалом. */
+  scroll-padding-bottom: 128px;
+}
+
+/* Ряд действий в конце окна закреплён внизу: на 1366×768 длинная форма уводила кнопку запуска за
+   край, и было не видно, чем закончить. */
+.panel-modal-body > .critical-confirmation-actions:last-child,
+.panel-modal-body > * > .critical-confirmation-actions:last-child,
+.panel-modal-body .start-foot {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(-1 * var(--space-5));
+  margin: 0 calc(-1 * var(--space-5)) calc(-1 * var(--space-5));
+  border-top: 1px solid var(--border-soft);
+  padding: var(--space-3) var(--space-5);
+  background: var(--surface-elevated);
 }
 
 @keyframes panel-modal-fade {
@@ -82,6 +98,18 @@
   .panel-modal {
     animation: none;
   }
+}
+
+/* Итог и кнопки закреплены вместе: видно и что запустится, и чем. */
+.panel-modal-body .start-foot {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.panel-modal-body .start-foot .start-plan {
+  margin: 0;
+  border-top: 0;
+  padding-top: 0;
 }
 
 /* Toast — non-blocking ephemeral notices. Motion is CSS-only so the global
@@ -173,7 +201,10 @@
   color: var(--text-secondary);
 }
 .empty-state strong,
-.empty-state h2 { margin: 0; color: var(--text-primary); font-size: var(--text-md); }
+.empty-state h2 { margin: 0; color: var(--text-primary); font-size: var(--text-base); font-weight: 600; }
+/* Пояснение никогда не крупнее заголовка. */
+.empty-state p,
+.empty-state span { margin: 0; font-size: var(--text-sm); }
 .empty-state-icon { color: var(--text-tertiary); }
 /* Вид кнопки держит .ui-btn--primary из кита; здесь остаётся только место в колонке. */
 .empty-state-action { margin-top: 8px; }
@@ -215,7 +246,7 @@
   border-radius: 7px;
   background: var(--surface-sunken);
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 
 .command-palette-input:focus-visible {
@@ -241,10 +272,8 @@
   margin: 0;
   padding: 2px 4px;
   color: var(--text-tertiary);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--text-caption);
+  font-weight: 600;
 }
 
 .command-palette-list {
@@ -259,7 +288,7 @@
   padding: 9px 10px;
   border-radius: 6px;
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--text-base);
   cursor: pointer;
 }
 
@@ -279,7 +308,7 @@
   margin: 0;
   padding: 9px 10px;
   color: var(--text-tertiary);
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 
 /* Подсказка об отсечённом хвосте списка — не молчим, что показаны не все. */

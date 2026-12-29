@@ -73,7 +73,7 @@
 .pc-search-empty {
   padding: 10px;
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 /* Рабочая область панели скроллится сама: экраны здесь длинные (списки счетов, журнал),

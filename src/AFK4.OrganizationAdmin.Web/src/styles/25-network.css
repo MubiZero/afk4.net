@@ -10,7 +10,7 @@
 .network-branches-figure-value {
   color: var(--text-primary);
   font-size: var(--text-xl);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.1;
 }
 
@@ -49,14 +49,14 @@
 .network-stat dd {
   margin: 0;
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
 .network-branches-add-note {
   margin: 20px 0 0;
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 /* Сеть → Подписка: карточка подписки (.network-stat переиспускается для dt/dd-полей, как в
@@ -66,7 +66,7 @@
 .network-billing-invoices h3 {
   margin: 0 0 14px;
   color: var(--text-strong);
-  font-size: 16px;
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
@@ -84,7 +84,7 @@
 .network-billing-empty {
   margin: 0;
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 /* Сеть → Установка: гайд по установщику-Мастеру (карточки переиспользуют .management-panel). */
@@ -94,14 +94,14 @@
 .network-install-codes h3 {
   margin: 0;
   color: var(--text-strong);
-  font-size: 16px;
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
 .network-install-get p {
   margin: 0;
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .network-install-get .ui-btn {
@@ -112,7 +112,7 @@
 .network-install-nolink {
   margin: 0;
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .network-install-step-list {
@@ -122,13 +122,13 @@
   flex-direction: column;
   gap: 8px;
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 
 .network-install-branches-empty {
   margin: 0;
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .network-install-codes-lead,
@@ -136,7 +136,7 @@
 .network-install-codes-once {
   margin: 0;
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .network-install-codes-once {
@@ -164,7 +164,7 @@
 .network-install-codes-subtitle {
   margin: 4px 0 0;
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
@@ -200,13 +200,13 @@
 }
 
 .network-install-codes-value {
-  font-size: 18px;
+  font-size: var(--text-md);
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
 }
 
 .network-install-codes-command {
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .network-install-codes-copy .ui-btn {
@@ -231,7 +231,7 @@
   justify-content: space-between;
   gap: 8px;
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: var(--text-base);
   font-variant-numeric: tabular-nums;
 }
 
@@ -284,7 +284,7 @@
 .network-journal-limit-note {
   margin: 0;
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 /* Сеть → Обновления: состояние обновления рабочего места + окно, когда его можно ставить.
@@ -305,20 +305,20 @@
 .network-updates-facts dd {
   margin: 4px 0 0;
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 500;
 }
 
 .network-updates-detail {
   margin: 12px 0 0;
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .network-updates-lead {
   margin: 0 0 12px;
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 /* Время «с»/«до» держим рядом, но не растягиваем на всю ширину формы: поле времени узкое,
@@ -341,7 +341,7 @@
 .network-updates-hint {
   margin: 12px 0 0;
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .network-updates-actions .network-updates-hint {
@@ -350,56 +350,56 @@
 
 /* Тариф клуба словами — над сеткой подписки: что за тариф, сколько ПК, что можно сделать самим. */
 .network-plan { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border-soft); }
-.network-plan-head strong { font-size: 16px; }
-.network-plan-head p { margin: 4px 0 0; color: var(--text-secondary); font-size: 13px; max-width: 72ch; }
-.network-plan-note { margin: 0; color: var(--text-secondary); font-size: 13px; }
+.network-plan-head strong { font-size: var(--text-md); }
+.network-plan-head p { margin: 4px 0 0; color: var(--text-secondary); font-size: var(--text-sm); max-width: 72ch; }
+.network-plan-note { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
 .network-plan-note--attention { color: var(--danger-text, var(--danger)); }
 .network-plan-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 /* Подтверждение шага тарифа: слова и цена до того, как клуб согласится платить. */
 .network-plan-confirm { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--warning-soft-border); border-radius: 8px; background: var(--warning-soft-bg); }
-.network-plan-confirm p { margin: 0; color: var(--text-strong); font-size: 13px; max-width: 72ch; }
+.network-plan-confirm p { margin: 0; color: var(--text-strong); font-size: var(--text-sm); max-width: 72ch; }
 .network-stat--attention dd { color: var(--danger); }
 .network-plan-referral { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px dashed var(--border-soft); }
-.network-plan-referral p { margin: 0; color: var(--text-secondary); font-size: 13px; max-width: 72ch; }
+.network-plan-referral p { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); max-width: 72ch; }
 .network-plan-referral-code { display: flex; align-items: center; gap: var(--space-3); }
-.network-plan-referral-code code { font-family: var(--font-mono); font-size: 18px; letter-spacing: 0.08em; color: var(--text-strong); }
+.network-plan-referral-code code { font-family: var(--font-mono); font-size: var(--text-md); letter-spacing: 0.08em; color: var(--text-strong); }
 
 /* ПК сверх предела бесплатного тарифа (network/billing/FreePlanDevices.tsx): список с отметками,
  * которые включаются только в режиме выбора — иначе случайный щелчок менял бы, где играют. */
 .network-plan-outside { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px dashed var(--border-soft); }
-.network-plan-outside p { margin: 0; color: var(--text-secondary); font-size: 13px; max-width: 72ch; }
+.network-plan-outside p { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); max-width: 72ch; }
 .network-plan-outside-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-1) var(--space-3); }
-.network-plan-outside-list label { display: flex; align-items: center; gap: var(--space-2); min-height: 32px; font-size: 13px; }
+.network-plan-outside-list label { display: flex; align-items: center; gap: var(--space-2); min-height: 32px; font-size: var(--text-sm); }
 .network-plan-outside-name { font-weight: 600; color: var(--text-strong); }
 .network-plan-outside-hall { color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.network-plan-outside-tag { margin-left: auto; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface-muted, var(--border-soft)); color: var(--text-secondary); font-size: 11px; white-space: nowrap; }
+.network-plan-outside-tag { margin-left: auto; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface-muted, var(--border-soft)); color: var(--text-secondary); font-size: var(--text-caption); white-space: nowrap; }
 
 /* «Сеть → Реклама» (network/ads/AdsDestination.tsx): карточки рекламы в том виде, в каком её видит
  * игрок, — таджикский первым, пометки закона внизу. Идущая выделена рамкой. */
-.network-ads-lead { margin: 0 0 var(--space-3); color: var(--text-secondary); font-size: 13px; max-width: 80ch; }
+.network-ads-lead { margin: 0 0 var(--space-3); color: var(--text-secondary); font-size: var(--text-sm); max-width: 80ch; }
 .network-ads-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--space-3); }
 .network-ad { display: flex; flex-direction: column; border: 1px solid var(--border-soft); border-radius: var(--radius-lg, 10px); overflow: hidden; background: var(--surface-card); }
 .network-ad.is-running { border-color: var(--accent-ring, var(--border-soft)); }
 .network-ad-image { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--border-soft); }
 .network-ad-body { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); }
 .network-ad-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.network-ad-label { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-text, var(--text-secondary)); }
-.network-ad-title { font-size: 16px; line-height: 1.25; color: var(--text-strong); }
-.network-ad-text { margin: 0; font-size: 13px; color: var(--text-primary); }
+.network-ad-label { font-size: var(--text-caption); font-weight: 600; color: var(--accent-text, var(--text-secondary)); }
+.network-ad-title { font-size: var(--text-md); line-height: 1.25; color: var(--text-strong); }
+.network-ad-text { margin: 0; font-size: var(--text-sm); color: var(--text-primary); }
 .network-ad-ru { margin: 0; font-size: var(--text-caption); color: var(--text-secondary); }
 .network-ad-facts { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-3); font-size: var(--text-caption); }
 .network-ad-facts dt { color: var(--text-tertiary); }
 .network-ad-facts dd { margin: 0; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.network-ad-legal { margin: 0; font-size: 11px; color: var(--text-secondary); border-top: 1px dashed var(--border-soft); padding-top: var(--space-2); }
+.network-ad-legal { margin: 0; font-size: var(--text-caption); color: var(--text-secondary); border-top: 1px dashed var(--border-soft); padding-top: var(--space-2); }
 .network-ad-actions { display: flex; justify-content: flex-end; }
 .network-ad-complained { font-size: var(--text-caption); color: var(--text-secondary); }
-.network-ads-reported { margin: 0 0 var(--space-3); font-size: 13px; color: var(--success-text, var(--text-primary)); }
+.network-ads-reported { margin: 0 0 var(--space-3); font-size: var(--text-sm); color: var(--success-text, var(--text-primary)); }
 .network-ad-report-reasons { display: grid; gap: var(--space-2); margin: 0 0 var(--space-3); padding: 0; border: 0; }
-.network-ad-report-reasons legend { margin-bottom: var(--space-1); font-size: 13px; font-weight: 600; }
-.network-ad-report-reason { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; }
+.network-ad-report-reasons legend { margin-bottom: var(--space-1); font-size: var(--text-sm); font-weight: 600; }
+.network-ad-report-reason { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
 
 /* Условия бесплатного тарифа в «Сеть → Подписка»: свёрнуты, чтобы не заслонять тариф. */
-.network-plan-terms { padding-top: var(--space-3); border-top: 1px dashed var(--border-soft); font-size: 13px; }
+.network-plan-terms { padding-top: var(--space-3); border-top: 1px dashed var(--border-soft); font-size: var(--text-sm); }
 .network-plan-terms summary { cursor: pointer; font-weight: 600; color: var(--text-strong); }
 .network-plan-terms ol { margin: var(--space-2) 0 0; padding-left: 1.25em; display: grid; gap: var(--space-1); color: var(--text-secondary); max-width: 80ch; }
 .network-ad-answer { margin: 0; padding: var(--space-2); border-radius: var(--radius-md); background: var(--surface-sunken); font-size: var(--text-caption); color: var(--text-primary); }

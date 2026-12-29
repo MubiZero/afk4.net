@@ -2748,7 +2748,7 @@
   "op.pos.strip.shift": "Смена",
   "op.pos.strip.stock": "Склад",
   "op.pos.strip.stockLow": "{count} к дозаказу",
-  "op.pos.strip.stockOk": "В норме",
+  "op.pos.strip.stockOk": "в норме",
   "op.pos.title": "Продажи",
   "op.protection.appliesNote": "Правила доходят до всех ПК филиала примерно за минуту. На время обслуживания они снимаются.",
   "op.protection.baseNote": "Всегда, без настройки: в меню Ctrl+Alt+Del нет блокировки, выхода, смены пользователя и данных входа, а диспетчер задач Windows выключен. У игрока вместо него «Мои приложения».",

@@ -3,7 +3,7 @@ import { nextStepIn } from './navigationIntent';
 import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react';
 import { WifiOff } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
-import { FilterChip, SectionHeader, Alert } from '@afk4/ui/react';
+import { FilterChip, SectionHeader, Alert, useEscapeToClose } from '@afk4/ui/react';
 import { projectOperatorError } from './apiErrors';
 import { useDeferredFlag } from '@afk4/ui/react';
 import { offlineBannerText, refreshSeatRemaining, type OperatorFloorMapState } from './floorMapState';
@@ -179,14 +179,7 @@ export function MapWorkspace({
   };
 
   // Esc снимает выбор — если над картой не открыто окно или меню: их Esc закрывает первыми.
-  useEffect(() => {
-    if (picked.length === 0 || commandPlan !== null || seatMenu !== null) return undefined;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') clearPicks();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [clearPicks, commandPlan, picked.length, seatMenu]);
+  useEscapeToClose(clearPicks, picked.length > 0 && commandPlan === null && seatMenu === null);
 
   /**
    * Команда одному месту или нескольким. Одному и безопасной — сразу, как кнопкой карточки;
