@@ -281,6 +281,12 @@ function LibraryTile({ app, running }: { app: LauncherAppDto; running?: Launched
   }, []);
 
   const [focusError, setFocusError] = useState<MessageKey | null>(null);
+  // Окно могло открыться позже: вернувшись из игры, человек не должен читать, что его не видно.
+  useEffect(() => {
+    if (!focusError) return undefined;
+    const timer = window.setTimeout(() => setFocusError(null), LAUNCH_SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [focusError]);
 
   // Открытая игра второй раз не запускается (две копии вешают слабый ПК): нажатие возвращает в неё,
   // тем же вызовом, что «Вернуться» в «Моих приложениях».

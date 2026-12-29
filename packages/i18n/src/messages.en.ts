@@ -4431,7 +4431,7 @@ export const en = {
   "playerShell.apps.closing": "Closing…",
   "playerShell.apps.empty": "Nothing is running yet. Start a game from the list and it will appear here.",
   "playerShell.apps.error.gone": "This app has already closed.",
-  "playerShell.apps.error.window": "The game window has not opened yet. Wait a moment.",
+  "playerShell.apps.error.window": "Can't see the game window. Wait a moment, or close it in “My apps” and start it again.",
   "playerShell.apps.hint": "Only what you started from the game list during this session. Closing works like a power button: unsaved progress is lost.",
   "playerShell.apps.hotkey": "Open any time: Ctrl+Alt+F10.",
   "playerShell.apps.open": "My apps",

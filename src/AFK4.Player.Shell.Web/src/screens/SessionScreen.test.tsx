@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, jest, mock } from 'bun:test';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ShellI18nProvider } from '../i18n/ShellI18nProvider';
 import type { PlayerSelfEndSessionResponse, ShellAuthStateDto } from '@afk4/contracts';
@@ -326,7 +326,8 @@ describe('«Мои приложения» и библиотека в сесси�
     expect(screen.getByRole('button', { name: 'Играть: Dota 2' })).toBeInTheDocument();
   });
 
-  it('окна запущенной игры ещё нет — плитка говорит это словами', async () => {
+  it('окна запущенной игры не видно — плитка говорит, что делать, и сообщение не висит вечно', async () => {
+    jest.useFakeTimers();
     installFakeHost({ state: null, reply: () => ({ ok: false, error: { code: 'app_window_not_found', message: 'none' } }) });
     const state = { ...devScenarioState('session')!, launchedApps: [launched] };
     render(
@@ -337,7 +338,11 @@ describe('«Мои приложения» и библиотека в сесси�
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Вернуться: Counter-Strike 2' })));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Окно игры ещё не открылось');
+    // Выход из тупика: процесс остался без окна, а второй запуск агент не даст.
+    expect(screen.getByRole('alert')).toHaveTextContent('закройте её в «Моих приложениях»');
+    act(() => { jest.advanceTimersByTime(8_000); });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    jest.useRealTimers();
   });
 
   it('пустой жанр не превращается в английское «Games»', () => {
