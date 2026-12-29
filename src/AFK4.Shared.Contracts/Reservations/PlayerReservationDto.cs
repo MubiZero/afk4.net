@@ -36,4 +36,7 @@ public sealed record PlayerReservationDto(
     string? RejectReasonCode = null,
     string? RejectReasonNote = null,
     // Зал брони: часы работы у залов разные, и перенос сверяется с часами именно этого.
-    Guid? BranchId = null);
+    Guid? BranchId = null,
+    // Гость отыграл по этой брони: её сессия кончилась, а у отмеченного без сессии вышло время.
+    // Состояние остаётся `seated`: старые приложения не знают другого слова.
+    bool Played = false);

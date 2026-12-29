@@ -74,6 +74,7 @@
   "commonOpen": "Кушодан",
   "commonPause": "Таваққуф",
   "commonPhone": "Телефон",
+  "commonPhoneForeignNeedsPlus": "Барои рақами кишвари дигар «+» ва коди кишварро нависед.",
   "commonPhoneNumber": "Рақами телефон",
   "commonPinChange": "PIN-ро иваз кардан",
   "commonPinField": "PIN",
@@ -1102,6 +1103,7 @@
   "customerReservationsStateConfirmed": "Тасдиқшуда",
   "customerReservationsStateNoShow": "Шумо наомадед",
   "customerReservationsStatePending": "Дар интизори тасдиқ",
+  "customerReservationsStatePlayed": "Бозӣ шуд",
   "customerReservationsStateRejected": "Клуб рад кард",
   "customerReservationsStateSeated": "Шумо дар ҷой ҳастед",
   "customerReservationsTariffHint": "Тарифро интихоб кунед, нархро пеш аз тасдиқ нишон медиҳем",
@@ -1346,6 +1348,7 @@
   "customerWalletPendingCancel": "Дархостро бекор кардан",
   "customerWalletPendingCancelError": "Дархостро бекор кардан нашуд. Бори дигар кӯшиш кунед.",
   "customerWalletPendingCancelled": "Дархост бекор карда шуд",
+  "customerWalletPendingCredited": "Дархост аллакай ворид шудааст: пул дар баланс аст.",
   "customerWalletPendingHint": "Дархост барои {amount} интизори воридшавӣ аст",
   "@customerWalletPendingHint": {
     "placeholders": {

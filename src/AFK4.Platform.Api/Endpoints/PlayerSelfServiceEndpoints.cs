@@ -799,6 +799,19 @@ internal static class PlayerSelfServiceEndpoints
                         (version, tariff) => new { version.TariffVersionId, tariff.Name })
                     .ToDictionaryAsync(row => row.TariffVersionId, row => row.Name, cancellationToken);
 
+            var sessionIds = reservations
+                .Where(r => r.State == ReservationStateNames.Seated && r.StartedSessionId is not null)
+                .Select(r => r.StartedSessionId!.Value)
+                .ToList();
+            var endedSessionIds = sessionIds.Count == 0
+                ? []
+                : await dbContext.Sessions
+                    .AsNoTracking()
+                    .Where(session => sessionIds.Contains(session.SessionId) &&
+                        (session.State == SessionStateNames.Ended || session.State == SessionStateNames.Reconciled))
+                    .Select(session => session.SessionId)
+                    .ToListAsync(cancellationToken);
+
             var dtos = reservations.Select(r => new PlayerReservationDto(
                 r.ReservationId,
                 r.SeatId,
@@ -815,7 +828,9 @@ internal static class PlayerSelfServiceEndpoints
                 r.RespondByUtc,
                 r.RejectReasonCode,
                 r.RejectReasonNote,
-                r.BranchId))
+                r.BranchId,
+                r.State == ReservationStateNames.Seated &&
+                    (r.StartedSessionId is { } sessionId ? endedSessionIds.Contains(sessionId) : r.EndsAtUtc <= now)))
                 .ToList();
 
             return Results.Ok(dtos);

@@ -74,6 +74,7 @@
   "commonOpen": "Open",
   "commonPause": "Pause",
   "commonPhone": "Phone",
+  "commonPhoneForeignNeedsPlus": "For a number from another country, type “+” and the country code.",
   "commonPhoneNumber": "Phone number",
   "commonPinChange": "Change PIN",
   "commonPinField": "PIN",
@@ -1102,6 +1103,7 @@
   "customerReservationsStateConfirmed": "Confirmed",
   "customerReservationsStateNoShow": "You did not come",
   "customerReservationsStatePending": "Awaiting confirmation",
+  "customerReservationsStatePlayed": "Played",
   "customerReservationsStateRejected": "The club declined",
   "customerReservationsStateSeated": "Seated",
   "customerReservationsTariffHint": "Pick a rate and we'll show the price before you confirm",
@@ -1346,6 +1348,7 @@
   "customerWalletPendingCancel": "Cancel the request",
   "customerWalletPendingCancelError": "The request could not be cancelled. Try again.",
   "customerWalletPendingCancelled": "Request cancelled",
+  "customerWalletPendingCredited": "This request is already paid: the money is in your balance.",
   "customerWalletPendingHint": "A request for {amount} is awaiting credit",
   "@customerWalletPendingHint": {
     "placeholders": {

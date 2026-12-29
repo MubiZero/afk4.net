@@ -90,6 +90,47 @@ FakeHttpClient _serve({
 });
 
 void main() {
+  // Заявку приняли на стойке, пока игрок был на другой вкладке: остаток обновлялся, а плашка
+  // «ждёт зачисления» оставалась до перезапуска приложения.
+  testWidgets('вернувшись в раздел, кошелёк перечитывает и заявки', (tester) async {
+    var paid = false;
+    final api = clientWith(
+      FakeHttpClient((request) {
+        final path = request.url.path;
+        if (path.endsWith('/top-up-intents')) {
+          return (
+            jsonEncode([
+              {
+                'paymentIntentId': 'i1',
+                'amountMinorUnits': 10000,
+                'currencyCode': 'TJS',
+                'state': paid ? 'fulfilled' : 'pending',
+                'purpose': 'wallet_topup',
+                'method': 'cash',
+                'createdAtUtc': _now.toIso8601String(),
+                'fulfilledAtUtc': null,
+                'isExpired': false,
+              },
+            ]),
+            200,
+          );
+        }
+        if (path.endsWith('/dashboard')) return (_dashboard(wallet: paid ? 10000 : 0), 200);
+        return (_page(const []), 200);
+      }),
+    );
+    await tester.pumpWidget(harness(api));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ждёт зачисления'), findsOneWidget);
+
+    paid = true;
+    await tester.pumpWidget(harness(api, active: false));
+    await tester.pumpWidget(harness(api));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('ждёт зачисления'), findsNothing);
+  });
+
   // Деньги и их движение — один вопрос игрока, поэтому и раздел один: остаток сверху,
   // визиты и покупки под ним.
   testWidgets('остаток стоит над списками трат', (tester) async {
