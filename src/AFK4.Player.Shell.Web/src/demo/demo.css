@@ -124,10 +124,16 @@ html:root {
   outline-offset: 2px;
 }
 
-/* На телефоне длинная подпись полосы выталкивала «Вернуть в зал» за край. */
+/* Уже полосы программы: название ПК переносится в две строки, «Вернуть в зал» не уезжает за край.
+   На телефоне подробности не помещаются совсем: обрезанное «ПК 0…» ничего не говорит. */
 .demo-stage .maintenance-band__title {
   flex: 0 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+@media (max-width: 560px) {
+  .demo-stage .maintenance-band__detail {
+    display: none;
+  }
 }
