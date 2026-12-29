@@ -223,8 +223,11 @@ function OfferList({ offers, choice, disabled, onChoose, money, duration }: Offe
                   {t('common.player.packageLeft', { duration: duration(offer.remainingMinutes) })}
                 </span>
               </p>
+              {offer.usableMinutes <= 0 ? (
+                <p className="offer-group__later">{t('common.player.packageNotNow')}</p>
+              ) : null}
               <div className="offer-group__options" role="group" aria-label={offer.name}>
-                {packageMinuteOptions(offer.remainingMinutes).map((minutes) => {
+                {packageMinuteOptions(offer.usableMinutes).map((minutes) => {
                   const chosen = choice?.kind === 'package'
                     && choice.offer.playerPackageId === offer.playerPackageId
                     && choice.minutes === minutes;

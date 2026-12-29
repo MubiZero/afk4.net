@@ -395,6 +395,9 @@ class AppTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s4),
         labelStyle: TextStyle(color: textMuted),
         floatingLabelStyle: TextStyle(color: accent),
+        // Причина отказа и подсказка под полем читаются целиком, а не до многоточия.
+        errorMaxLines: 3,
+        helperMaxLines: 3,
         // Рамка по умолчанию не рисуется: поле — заливка, а не коробка. Обводка появляется
         // там, где она несёт смысл, — на фокусе и на ошибке.
         border: OutlineInputBorder(

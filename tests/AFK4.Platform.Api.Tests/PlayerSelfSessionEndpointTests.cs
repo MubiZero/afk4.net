@@ -4,7 +4,10 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Devices;
+using AFK4.Shared.Contracts.Billing;
+using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Shared.Contracts.Install;
+using AFK4.Shared.Contracts.Packages;
 using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Sessions;
 using AFK4.Shared.Contracts.Shifts;
@@ -484,6 +487,30 @@ public class PlayerSelfSessionEndpointTests
     // переплаты, а не доплата. Тариф здесь 1000 дирамов за минуту при минимуме в минуту, так что
     // час стоит 60 000, а «встал сразу» стоит минимум — одну минуту.
 
+    /// <summary>Отказ продления несёт код: по нему телефон и ПК называют причину своими словами.</summary>
+    [Fact]
+    public async Task SelfExtend_WithTheShiftClosed_AnswersWithTheCode()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 100_000);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+        var sessionId = await StartHourSessionAsync(factory, client, ctx);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            (await db.Shifts.SingleAsync(shift => shift.State == ShiftStateNames.Open)).State = ShiftStateNames.Closed;
+            await db.SaveChangesAsync();
+        }
+
+        var response = await client.PostAsJsonAsync($"/api/me/sessions/{sessionId}/extend",
+            new PlayerSelfExtendRequest(30, Guid.NewGuid().ToString("N")));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(ShiftErrorCodeNames.OpenShiftRequired, body.GetProperty("code").GetString());
+    }
+
     private static async Task<Guid> StartHourSessionAsync(PlatformApiFactory factory, HttpClient client, SelfStartContext ctx)
     {
         var start = await client.PostAsJsonAsync("/api/me/sessions/start",
@@ -870,6 +897,30 @@ public class PlayerSelfSessionEndpointTests
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         var endsAt = (await db.Sessions.SingleAsync(session => session.SessionId == sessionId)).EndsAtUtc!.Value;
         Assert.Equal(endsAt.AddMinutes(30), halfHour.EndsAtUtc);
+        // Главная знает то же самое, что и лист продления: эту сессию игрок продлевает сам.
+        var own = await client.GetFromJsonAsync<PlayerDashboardDto>("/api/me/dashboard");
+        Assert.Null(own!.ActiveSession!.ExtendUnavailableReason);
+    }
+
+    [Fact]
+    public async Task Dashboard_SaysThatACashSessionIsExtendedAtTheCounter()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 100_000);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+        var sessionId = await StartHourSessionAsync(factory, client, ctx);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            (await db.Sessions.SingleAsync(session => session.SessionId == sessionId)).BillingMode =
+                BillingModeNames.PrepaidCash;
+            await db.SaveChangesAsync();
+        }
+
+        var dashboard = await client.GetFromJsonAsync<PlayerDashboardDto>("/api/me/dashboard");
+
+        Assert.Equal(PlayerOfferUnavailableReasonNames.NotPrepaid, dashboard!.ActiveSession!.ExtendUnavailableReason);
     }
 
     /// <summary>
@@ -903,6 +954,50 @@ public class PlayerSelfSessionEndpointTests
         Assert.Equal(90, ended!.PackageMinutesReturned);
         Assert.Equal(150, await PackageRemainingMinutesAsync(factory, packageId));
         Assert.Equal(100_000, await WalletBalanceAsync(factory, ctx.PlayerId));
+    }
+
+    /// <summary>
+    /// Отказ по пакету доходил английской фразой, и телефон с ПК отвечали «попробуйте ещё раз».
+    /// </summary>
+    [Fact]
+    public async Task SelfStart_ByAPackageOutsideItsHours_AnswersWithTheCode()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 100_000);
+        var packageId = await SeedPackageAsync(factory, ctx, includedSeconds: 3 * 3600);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            // Пояс читается так же, как в проверке часов пакета: не задан — UTC.
+            var timeZoneId = await db.Branches.Where(branch => branch.BranchId == ctx.BranchId)
+                .Select(branch => branch.PreferredTimeZone).SingleOrDefaultAsync();
+            var minuteNow = BranchLocalTime.MinuteOfDay(
+                BranchLocalTime.At(DateTimeOffset.UtcNow, BranchLocalTime.ResolveZone(timeZoneId)));
+            db.PackageDefinitions.Add(new PackageDefinitionEntity
+            {
+                PackageDefinitionId = (await db.PlayerPackages.SingleAsync()).PackageDefinitionId,
+                OrganizationId = ctx.OrgId,
+                BranchId = ctx.BranchId,
+                Name = "Пакет 3 часа",
+                CurrencyCode = "TJS",
+                IncludedSeconds = 3 * 3600,
+                AppliesFromMinuteOfDay = (minuteNow + 120) % 1440,
+                AppliesToMinuteOfDay = (minuteNow + 240) % 1440,
+                IsActive = true,
+                CreatedAtUtc = Now
+            });
+            await db.SaveChangesAsync();
+        }
+
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+
+        var response = await client.PostAsJsonAsync("/api/me/sessions/start",
+            new PlayerSelfStartRequest(await SeatingCodeAsync(factory, ctx), string.Empty, 60, Guid.NewGuid().ToString("N"), packageId));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(PackageErrorCodeNames.OutsideItsHours, body.GetProperty("error").GetString());
     }
 
     /// <summary>Карточка тарифа к версии из сида: без неё тариф не попадает в список для игрока.</summary>

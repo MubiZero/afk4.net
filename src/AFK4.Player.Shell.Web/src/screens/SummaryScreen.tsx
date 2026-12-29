@@ -93,7 +93,7 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
   const facts: { key: MessageKey; values: Record<string, string>; strong?: boolean }[] = [];
   if (played !== null) facts.push({ key: 'playerShell.summary.played', values: { duration: duration(played) } });
   // Минимум тарифа: посидел двадцать минут, оплачен час. Сказать это прямо, а не выдать час за сыгранное.
-  if (billed !== null && billed !== played) facts.push({ key: 'playerShell.summary.charged', values: { duration: duration(billed) } });
+  if (billed !== null && billed > 0 && billed !== played) facts.push({ key: 'playerShell.summary.charged', values: { duration: duration(billed) } });
   if (refunded && refunded.minorUnits > 0) {
     facts.push({ key: 'playerShell.summary.refund', values: { amount: money(refunded.minorUnits, refunded.currencyCode) }, strong: true });
   }

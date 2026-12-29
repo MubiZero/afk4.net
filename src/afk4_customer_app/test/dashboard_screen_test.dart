@@ -593,4 +593,43 @@ void main() {
     expect(find.text('3'), findsOneWidget);
     await unmount(tester);
   });
+
+  testWidgets('сессию за наличные у стойки приложение не предлагает продлить самому', (tester) async {
+    final session = {
+      ..._fixedSession(remainingSeconds: 1800),
+      'extendUnavailableReason': 'not_prepaid',
+    };
+    await tester.pumpWidget(harness(clientWith(_serve((_dashboardJson(session: session), 200)))));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Продлить'), findsNothing);
+    expect(find.text('Эту сессию продлевает администратор.'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('перед уходом из сессии без списания вперёд не обещают возврат на баланс', (tester) async {
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/dashboard' => (_dashboardJson(session: _openSession()), 200),
+        '/api/me/sessions/s1/end-quote' => (
+          '{"billedMinutes":0,"refund":{"currencyCode":"TJS","minorUnits":0},"packageMinutesReturned":0}',
+          200,
+        ),
+        _ => ('[]', 200),
+      },
+    );
+    await tester.pumpWidget(harness(clientWith(http)));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Закончить и встать'));
+    await tester.tap(find.text('Закончить и встать'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Место освободится сразу. Расчёт за эту сессию у администратора.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('уже сыграно'), findsNothing);
+    await unmount(tester);
+  });
 }

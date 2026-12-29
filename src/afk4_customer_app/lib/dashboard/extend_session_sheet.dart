@@ -210,12 +210,15 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
           else
             Text(l.customerSessionExtendNothingAffordable, style: theme.textTheme.bodyMedium),
         ],
-        const SizedBox(height: Space.s3),
-        // Откуда возьмутся деньги — сказано до нажатия, а не после списания.
-        Text(
-          l.customerSessionExtendHint,
-          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-        ),
+        // Откуда возьмутся деньги — сказано до нажатия, а не после списания. Когда продлевает
+        // администратор, про списание молчим: рядом с отказом это противоречие.
+        if (unavailable == null) ...[
+          const SizedBox(height: Space.s3),
+          Text(
+            l.customerSessionExtendHint,
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ],
       ],
       // Ошибка живёт рядом с кнопкой, а не всплывашкой поверх: игрок должен видеть причину и
       // сразу выбрать другой вариант, а не ловить исчезающую подсказку.

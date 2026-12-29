@@ -21,6 +21,7 @@ import '../shell/skeleton.dart';
 import '../theme/space.dart';
 import '../shell/app_scaffold.dart';
 import '../shell/api_error_text.dart';
+import '../wallet/top_up_sheet.dart';
 
 /// Чем кончился шаг выбора времени.
 sealed class SitDownOutcome {
@@ -39,6 +40,18 @@ final class ChooseOnPc extends SitDownOutcome {
   const ChooseOnPc();
 }
 
+/// Код с монитора сменился, пока игрок выбирал: набирать новый надо на первом шаге, здесь поля нет.
+final class CodeExpired extends SitDownOutcome {
+  const CodeExpired();
+}
+
+/// Сколько брать из пакета: те же часы, что у тарифов, пока хватает, и всё, что можно взять сейчас.
+/// Тот же набор, что на экране ПК.
+List<int> packageMinuteOptions(int usableMinutes) {
+  final steps = [60, 120, 180, 300].where((minutes) => minutes <= usableMinutes).toList();
+  return usableMinutes > 0 && !steps.contains(usableMinutes) ? [...steps, usableMinutes] : steps;
+}
+
 /// Второй шаг «Сесть за ПК»: ПК уже назван кодом с его монитора, осталось выбрать тариф и время
 /// и начать играть с баланса.
 ///
@@ -52,9 +65,13 @@ class StartSessionScreen extends StatefulWidget {
     required this.branchId,
     required this.seatingCode,
     this.pinSet,
+    this.canTopUp = false,
   });
 
   final PlayerApiClient api;
+
+  /// Клуб принимает онлайн и номер подтверждён — тогда пополнить можно прямо отсюда.
+  final bool canTopUp;
 
   /// Код с монитора, прочитанный на первом шаге. Раньше здесь лежал выбранный из списка ПК — и
   /// занять машину можно было не приходя в клуб.
@@ -78,6 +95,11 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
   /// «5 часов») и цену решает он, а не приложение.
   List<PlayerTariffOfferDto> _tariffs = const [];
 
+  List<PlayerPackageOfferDto> _packages = const [];
+
+  /// Что сервер сказал про место и деньги: за каким ПК человек стоит и сколько у него на балансе.
+  PlayerStartOffersDto? _here;
+
   /// Часы работы тарифов для подписи: в предложениях сервера их нет, только время открытия.
   Map<String, TariffOptionDto> _schedules = const {};
   bool _loadFailed = false;
@@ -85,7 +107,9 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
   /// Код отказа сервера, если загрузка упала по понятной причине (чужой код, ПК не привязан).
   String? _loadError;
 
+  /// Выбрано либо одно, либо другое: пакет уже оплачен, тариф к нему не нужен.
   String? _tariffId;
+  String? _packageId;
   int? _minutes;
 
   bool _starting = false;
@@ -118,18 +142,33 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
       if (!mounted) return;
       setState(() {
         _seats = seats;
+        _here = offers;
         _tariffs = offers.tariffs;
+        _packages = offers.packages;
         _schedules = schedules;
         _loadFailed = false;
         _loadError = null;
         // Единственный тариф выбирать не из чего, а свободное место чаще всего одно и то же —
         // предвыбор экономит два касания в ситуации, где игрок торопится.
-        final selectable = offers.tariffs.where((tariff) => tariff.appliesNow).toList();
-        if (selectable.length == 1) _tariffId ??= selectable.single.tariffVersionId;
+        // Свой пакет — первый вариант: часы уже оплачены, и платить за них второй раз незачем.
+        if (_tariffId == null && _packageId == null) {
+          _packageId = offers.packages
+              .where((package) => package.usableMinutes > 0)
+              .firstOrNull
+              ?.playerPackageId;
+          final selectable = offers.tariffs.where((tariff) => tariff.appliesNow).toList();
+          if (_packageId == null && selectable.length == 1) {
+            _tariffId = selectable.single.tariffVersionId;
+          }
+        }
         _keepMinutesValid();
       });
     } on PlayerApiException catch (error) {
       if (!mounted) return;
+      if (error.message == SeatingCodeErrorCodeNames.invalid) {
+        Navigator.of(context).pop(const CodeExpired());
+        return;
+      }
       setState(() {
         _loadFailed = _seats == null;
         _loadError = error.message;
@@ -140,22 +179,52 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
   PlayerTariffOfferDto? get _offered =>
       _tariffs.where((tariff) => tariff.tariffVersionId == _tariffId).firstOrNull;
 
-  /// Выбранное время обязано быть среди вариантов выбранного тарифа; иначе берётся первый.
+  PlayerPackageOfferDto? get _package =>
+      _packages.where((package) => package.playerPackageId == _packageId).firstOrNull;
+
+  /// Выбранное время обязано быть среди вариантов выбранного пакета или тарифа — и по карману;
+  /// иначе берётся первый такой.
   void _keepMinutesValid() {
-    final options = _offered?.options ?? const <PlayerDurationOfferDto>[];
-    if (options.isEmpty) {
-      _minutes = null;
-    } else if (!options.any((option) => option.minutes == _minutes)) {
-      _minutes = options.first.minutes;
+    if (_packageId != null) {
+      final options = packageMinuteOptions(_package?.usableMinutes ?? 0);
+      if (options.isNotEmpty) {
+        if (!options.contains(_minutes)) _minutes = options.first;
+        return;
+      }
+      _packageId = null;
     }
+    final options = [
+      for (final option in _offered?.options ?? const <PlayerDurationOfferDto>[])
+        if (option.affordable) option.minutes,
+    ];
+    if (!options.contains(_minutes)) _minutes = options.firstOrNull;
   }
 
-  PlayerDurationOfferDto? get _chosen =>
-      _offered?.options.where((option) => option.minutes == _minutes).firstOrNull;
+  PlayerDurationOfferDto? get _chosen => _packageId != null
+      ? null
+      : _offered?.options
+            .where((option) => option.minutes == _minutes && option.affordable)
+            .firstOrNull;
+
+  Future<void> _topUp() async {
+    final l = L.of(context);
+    final outcome = await showAppSheet<TopUpOutcome>(
+      context,
+      (_) => TopUpSheet(
+        api: widget.api,
+        currencyCode: _here!.balance.currencyCode,
+        intents: const [],
+      ),
+    );
+    if (outcome == null || !mounted) return;
+    showToast(context, topUpOutcomeText(l, outcome));
+    await _load();
+  }
 
   Future<void> _start() async {
     final l = L.of(context);
-    final tariffId = _offered?.tariffRuleVersionId;
+    final packageId = _packageId;
+    final tariffId = packageId != null ? '' : _offered?.tariffRuleVersionId;
     final minutes = _minutes;
     final code = widget.seatingCode;
     if (tariffId == null || minutes == null) return;
@@ -170,25 +239,31 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
         seatingCode: code,
         tariffRuleVersionId: tariffId,
         durationMinutes: minutes,
-        idempotencyKey: _attempt.forSubject('$code:$tariffId:$minutes'),
+        playerPackageId: packageId,
+        idempotencyKey: _attempt.forSubject('$code:${packageId ?? tariffId}:$minutes'),
       );
       _attempt.done();
       if (!mounted) return;
       unawaited(HapticFeedback.mediumImpact());
       // Имя места подтверждает, что человек не ошибся монитором: код он набрал с одного экрана,
       // а сессия началась именно там, где он стоит.
-      final seatName = _seats?.where((seat) => seat.seatId == seatId).firstOrNull?.seatName;
+      final seatName =
+          _seats?.where((seat) => seat.seatId == seatId).firstOrNull?.seatName ?? _here?.seatLabel;
       Navigator.of(context).pop(SessionStarted(seatName ?? l.customerPlayTitle));
     } on PlayerApiException catch (error) {
       // Решённый отказ (4xx) закрывает попытку; неизвестный исход (сеть, 5xx, 429) держит ключ.
       if (!error.isOutcomeUnknown) _attempt.done();
       if (!mounted) return;
+      if (error.message == SeatingCodeErrorCodeNames.invalid) {
+        Navigator.of(context).pop(const CodeExpired());
+        return;
+      }
       setState(() {
         _starting = false;
         _error = error.describe(
           l,
           codes: {
-            SeatingCodeErrorCodeNames.invalid: l.customerPlayErrCode,
+            PackageErrorCodeNames.outsideItsHours: l.commonPlayerPackageClosed,
             BillingErrorCodeNames.insufficientBalance: l.customerPlayErrFunds,
             // ПК показывает код, но к платформе не привязан: сам игрок этого не исправит, а
             // «попробуйте ещё раз» отправило бы его набирать те же цифры до бесконечности.
@@ -227,11 +302,14 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
     return Scaffold(
       appBar: nestedAppBar(context, title: l.customerPlayTitle),
       body: _body(l),
-      bottomNavigationBar: (_seats?.any((seat) => seat.isAvailable) ?? false) && _tariffs.isNotEmpty
+      bottomNavigationBar: (_seats?.any((seat) => seat.isAvailable) ?? false) && _hasChoice
           ? _footer(l)
           : null,
     );
   }
+
+  bool get _hasChoice =>
+      _tariffs.isNotEmpty || _packages.any((package) => package.usableMinutes > 0);
 
   Future<void> _setPin() async {
     final saved = await showAppSheet<bool>(
@@ -250,7 +328,7 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
       return _loadFailed
           ? LoadFailure(
               message: switch (_loadError) {
-                SeatingCodeErrorCodeNames.invalid => l.customerPlayErrCode,
+                SeatingCodeErrorCodeNames.attemptsExceeded => l.customerPcSignInTooMany,
                 PlayerOfferErrorCodeNames.deviceNotAssigned => l.customerPlayErrDeviceGone,
                 _ => l.customerPlayLoadError,
               },
@@ -270,7 +348,7 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
     // Без тарифа сессию не начать, и выбирать на этом экране больше нечего. Раньше блок
     // тарифов просто исчезал, а кнопка оставалась серой — игрок видел неработающий экран
     // и не понимал, он что-то сделал не так или клуб.
-    if (_tariffs.isEmpty) {
+    if (!_hasChoice) {
       return EmptyState(
         icon: Icons.payments_outlined,
         title: l.customerPlayNoTariffs,
@@ -286,6 +364,21 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
       child: ListView(
         padding: const EdgeInsets.all(Space.s4),
         children: [
+          // За каким ПК садишься — крупно и первым: деньги спишутся именно за него, и ошибку
+          // монитором надо увидеть до нажатия, а не после.
+          if (_here case final here?) ...[
+            Text(
+              [?here.seatLabel, ?here.zoneName].join(' · '),
+              style: theme.textTheme.titleLarge,
+            ),
+            Text(
+              '${l.customerDashboardBalance}: ${here.balance.format(context.languageCode)}',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: Space.s4),
+          ],
           // Про ПИН человек узнавал, только дойдя до ПК: экран лаунчера просит номер и код,
           // которого нет, — и обещание «начните игру без оператора» кончалось дорогой к стойке.
           if (widget.pinSet == false && !_pinJustSet) ...[
@@ -310,6 +403,45 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
             l.customerPlaySeatsFree(seats.where((seat) => seat.isAvailable).length.toString()),
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
+          if (_packages.isNotEmpty) ...[
+            const SizedBox(height: Space.s4),
+            GroupHeader(l.customerPackagesMine),
+            for (final package in _packages) ...[
+              Text(
+                '${package.name} · '
+                '${l.commonPlayerPackageLeft(formatDurationMinutes(l, package.remainingMinutes))}',
+                style: theme.textTheme.bodyMedium,
+              ),
+              const SizedBox(height: Space.s2),
+              // Вне своих часов пакет не прячется: пропавшие оплаченные часы читаются как пропажа.
+              if (package.usableMinutes <= 0)
+                Text(
+                  l.commonPlayerPackageNotNow,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                )
+              else
+                Wrap(
+                  spacing: Space.s2,
+                  runSpacing: Space.s2,
+                  children: [
+                    for (final minutes in packageMinuteOptions(package.usableMinutes))
+                      ChoiceChip(
+                        label: Text(formatDurationMinutes(l, minutes)),
+                        selected: package.playerPackageId == _packageId && minutes == _minutes,
+                        onSelected: (_) => setState(() {
+                          _packageId = package.playerPackageId;
+                          _tariffId = null;
+                          _minutes = minutes;
+                          _error = null;
+                        }),
+                      ),
+                  ],
+                ),
+              const SizedBox(height: Space.s2),
+            ],
+          ],
           if (_tariffs.isNotEmpty) ...[
             const SizedBox(height: Space.s4),
             GroupHeader(l.commonPlayerTariff),
@@ -335,6 +467,8 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
                     onSelected: tariff.appliesNow
                         ? (_) => setState(() {
                             _tariffId = tariff.tariffVersionId;
+                            _packageId = null;
+                            _error = null;
                             _keepMinutesValid();
                           })
                         : null,
@@ -342,20 +476,36 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
               ],
             ),
           ],
-          const SizedBox(height: Space.s4),
-          GroupHeader(l.customerPlayDuration),
-          Wrap(
-            spacing: Space.s2,
-            runSpacing: Space.s2,
-            children: [
-              for (final option in _offered?.options ?? const <PlayerDurationOfferDto>[])
-                ChoiceChip(
-                  label: Text(formatDurationMinutes(l, option.minutes)),
-                  selected: option.minutes == _minutes,
-                  onSelected: (_) => setState(() => _minutes = option.minutes),
-                ),
-            ],
-          ),
+          if (_offered case final offered?) ...[
+            const SizedBox(height: Space.s4),
+            GroupHeader(l.customerPlayDuration),
+            Wrap(
+              spacing: Space.s2,
+              runSpacing: Space.s2,
+              children: [
+                for (final option in offered.options)
+                  ChoiceChip(
+                    // На что не хватает — видно, сколько не хватает, и не нажать: отказ после
+                    // нажатия хуже.
+                    label: Text(
+                      option.affordable
+                          ? formatDurationMinutes(l, option.minutes)
+                          : l.customerPlayShort(
+                              formatDurationMinutes(l, option.minutes),
+                              MoneyDto(
+                                currencyCode: option.balanceAfter.currencyCode,
+                                minorUnits: -option.balanceAfter.minorUnits,
+                              ).format(context.languageCode),
+                            ),
+                    ),
+                    selected: option.minutes == _minutes && option.affordable,
+                    onSelected: option.affordable
+                        ? (_) => setState(() => _minutes = option.minutes)
+                        : null,
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -364,17 +514,36 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
   Widget _footer(L l) {
     final locale = context.languageCode;
     final chosen = _chosen;
+    final package = _packageId == null ? null : _package;
+    final seat = _here?.seatLabel;
+    final short =
+        package == null && (_offered?.options.any((option) => !option.affordable) ?? false);
 
     return PinnedActions(
       child: ActionStack(
         error: _error,
         // Чего ждёт выключенная кнопка — строкой над ней, а не вместо её названия.
-        hint: _starting || _tariffId != null ? null : l.customerPlayPickTariff,
-        primary: AppAction(switch ((_starting, chosen)) {
-          (true, _) => l.customerPlayStarting,
-          (_, final ready?) => l.customerPlayConfirm(ready.amount.format(locale)),
-          _ => l.customerPlayTitle,
-        }, _starting || chosen == null ? null : _start),
+        hint: _starting || package != null || chosen != null
+            ? null
+            : _tariffId == null
+            ? l.customerPlayPickTariff
+            : l.customerPlayErrFunds,
+        primary: AppAction(
+          switch ((_starting, package, chosen)) {
+            (true, _, _) => l.customerPlayStarting,
+            (_, _?, _) =>
+              seat == null ? l.customerPlayConfirmPackage : l.customerPlayConfirmPackageAt(seat),
+            (_, _, final ready?) =>
+              seat == null
+                  ? l.customerPlayConfirm(ready.amount.format(locale))
+                  : l.customerPlayConfirmAt(seat, ready.amount.format(locale)),
+            _ => l.customerPlayTitle,
+          },
+          _starting || (package == null && chosen == null) ? null : _start,
+        ),
+        secondary: widget.canTopUp && short
+            ? AppAction(l.customerWalletTopUp, _starting ? null : _topUp)
+            : null,
         tertiary: AppAction(l.customerPlayChooseOnPc, _starting ? null : _chooseOnPc),
       ),
     );

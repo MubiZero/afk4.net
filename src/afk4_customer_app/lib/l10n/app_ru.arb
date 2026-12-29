@@ -92,7 +92,9 @@
       }
     }
   },
+  "commonPlayerNoShift": "Смена не открыта. Подойдите к администратору.",
   "commonPlayerOrderTitle": "Ваш заказ",
+  "commonPlayerPackageClosed": "Пакет не действует в это время. Выберите тариф или меньше времени.",
   "commonPlayerPackageLeft": "Осталось {duration}",
   "@commonPlayerPackageLeft": {
     "placeholders": {
@@ -101,6 +103,7 @@
       }
     }
   },
+  "commonPlayerPackageNotNow": "Сейчас пакет не действует",
   "commonPlayerPaymentFailed": "Банк не провёл оплату. Деньги не списаны.",
   "commonPlayerPaymentSlow": "Банк пока не ответил. Если оплата прошла, деньги зачислятся сами. Проверьте баланс через пару минут.",
   "commonPlayerPaymentWaiting": "Ждём подтверждения банка…",
@@ -122,6 +125,7 @@
   },
   "commonPlayerSending": "Отправляем…",
   "commonPlayerSessionActive": "Идёт сессия",
+  "commonPlayerSettleAtCounter": "Расчёт за эту сессию у администратора.",
   "commonPlayerTariff": "Тариф",
   "commonPrice": "Цена",
   "commonProfile": "Профиль",
@@ -387,7 +391,7 @@
     }
   },
   "customerEventsConfirmFree": "Участие бесплатное.",
-  "customerEventsConfirmPaid": "С баланса спишется {price}. Если снимете запись до начала, деньги вернутся.",
+  "customerEventsConfirmPaid": "С баланса спишется {price}, а если снимете запись до начала, деньги вернутся.",
   "@customerEventsConfirmPaid": {
     "placeholders": {
       "price": {
@@ -452,7 +456,7 @@
   },
   "customerEventsTitle": "События клуба",
   "customerFriendsAddCta": "Позвать",
-  "customerFriendsAddHint": "Номер телефона: тот, который вы и так знаете",
+  "customerFriendsAddHint": "Тот номер, который вы и так знаете",
   "customerFriendsAddTitle": "Позвать в друзья",
   "customerFriendsDecline": "Отклонить",
   "customerFriendsDismiss": "Отмена",
@@ -476,6 +480,7 @@
   "customerFriendsNoneHint": "Позовите того, с кем играете: он увидит заявку в своём приложении.",
   "customerFriendsNotInHall": "Не в зале",
   "customerFriendsOutgoing": "Ждут ответа",
+  "customerFriendsPhoneLabel": "Номер друга",
   "customerFriendsRemove": "Убрать из друзей",
   "customerFriendsRemoveHint": "Вы перестанете видеть друг друга в залах. Позвать снова можно в любой момент.",
   "customerFriendsRemoveTitle": "Убрать {name} из друзей?",
@@ -619,7 +624,7 @@
   "customerPcSignInExpired": "ПК не ответил. Проверьте, что на его экране QR-код, и попробуйте ещё раз.",
   "customerPcSignInFailed": "Не получилось войти на ПК. Попробуйте ещё раз или войдите на самом ПК номером и ПИН-кодом.",
   "customerPcSignInHint": "Наведите камеру на QR-код на экране свободного ПК: ПК войдёт сам, номер и ПИН-код набирать не нужно.",
-  "customerPcSignInInvalid": "Код не подошёл. Отсканируйте QR-код ещё раз: он меняется каждые пару минут.",
+  "customerPcSignInInvalid": "Проверьте 6 цифр: код на экране меняется каждые пару минут.",
   "customerPcSignInMaintenance": "ПК на обслуживании. Выберите другой.",
   "customerPcSignInNeedsAccount": "Для входа на ПК войдите в приложение по номеру телефона.",
   "customerPcSignInNotReady": "Этот ПК ещё не подключён к залу. Позовите администратора.",
@@ -730,6 +735,26 @@
       }
     }
   },
+  "customerPlayConfirmAt": "Начать на {seat} за {amount}",
+  "@customerPlayConfirmAt": {
+    "placeholders": {
+      "seat": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "customerPlayConfirmPackage": "Начать по пакету",
+  "customerPlayConfirmPackageAt": "Начать на {seat} по пакету",
+  "@customerPlayConfirmPackageAt": {
+    "placeholders": {
+      "seat": {
+        "type": "String"
+      }
+    }
+  },
   "customerPlayDuration": "Сколько играем",
   "customerPlayErrDeviceGone": "Этот ПК не подключён к платформе, позовите администратора",
   "customerPlayErrFunds": "На балансе не хватает денег на это время",
@@ -737,7 +762,7 @@
   "customerPlayErrMaintenance": "Этот ПК на обслуживании, выберите другой или спросите у стойки",
   "customerPlayErrOutsidePlan": "Этот ПК сейчас не принимает новые сессии. Выберите другой или спросите администратора.",
   "customerPlayErrTaken": "Место только что заняли, выберите другое",
-  "customerPlayErrCode": "Код не подошёл. Проверьте цифры на экране: он меняется каждые пару минут.",
+  "customerPlayErrCode": "Код сменился. Введите новый с экрана ПК.",
   "customerPlayLoadError": "Не удалось загрузить места",
   "customerPlayNoSeats": "Свободных мест нет",
   "customerPlayNoSeatsHint": "Подойдите к стойке: администратор подскажет, когда освободится.",
@@ -749,6 +774,17 @@
   "@customerPlaySeatsFree": {
     "placeholders": {
       "count": {
+        "type": "String"
+      }
+    }
+  },
+  "customerPlayShort": "{duration} · не хватает {amount}",
+  "@customerPlayShort": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      },
+      "amount": {
         "type": "String"
       }
     }
@@ -963,7 +999,7 @@
   "customerReservationsNoSeat": "Без места",
   "customerReservationsNoSeats": "На это время свободных ПК в зале не осталось. Выберите другое время.",
   "customerReservationsNone": "Броней пока нет",
-  "customerReservationsNoneHint": "Бронь держит выбранный ПК к вашему приходу",
+  "customerReservationsNoneHint": "Бронь держит для вас ПК к приходу",
   "customerReservationsNotChosen": "Не выбрано",
   "customerReservationsPrice": "К оплате {amount}",
   "@customerReservationsPrice": {
@@ -1067,6 +1103,7 @@
   "customerReviewsTitle": "Отзывы игроков",
   "customerSessionEndAction": "Закончить и встать",
   "customerSessionEndBody": "Место освободится сразу. Оплаченное, но неигранное время вернётся на баланс.",
+  "customerSessionEndBodyCounter": "Место освободится сразу. Расчёт за эту сессию у администратора.",
   "customerSessionEndConfirm": "Закончить",
   "customerSessionEndFailed": "Не удалось закончить сессию. Попробуйте ещё раз или позовите администратора.",
   "customerSessionEndNoRefund": "Сессия закончена",
@@ -1121,7 +1158,7 @@
   "customerSessionExtendLoadFailed": "Не удалось узнать цены продления.",
   "customerSessionExtendNothingAffordable": "На продление не хватает денег. Пополните баланс.",
   "customerSessionExtendPending": "Продлеваем…",
-  "customerSessionExtendSummary": "До {time}. Спишется {amount}, на балансе останется {balance}.",
+  "customerSessionExtendSummary": "Играть до {time}. Спишется {amount}, на балансе останется {balance}",
   "@customerSessionExtendSummary": {
     "placeholders": {
       "time": {
@@ -1180,7 +1217,7 @@
   "customerShopStatusAccepted": "Администратор несёт заказ",
   "customerShopStatusCancelled": "Заказ отменён",
   "customerShopStatusDelivered": "Заказ принесли",
-  "customerShopStatusPlaced": "Заказ принят, готовим",
+  "customerShopStatusPlaced": "Заказ отправлен, ждём администратора",
   "customerSigninAboutAccount": "Один аккаунт во всех клубах AFK4.NET",
   "customerSigninAboutMoney": "Деньги и кэшбек у каждого клуба свои",
   "customerSigninAboutQr": "Садитесь за ПК по QR-коду, без стойки",

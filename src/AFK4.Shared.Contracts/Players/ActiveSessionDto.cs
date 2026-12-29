@@ -21,4 +21,7 @@ public sealed record ActiveSessionDto(
     // подставленной ставкой хуже, чем честно промолчать.
     string? TariffName = null,
     long? PricePerHourMinorUnits = null,
-    string? ZoneName = null);
+    string? ZoneName = null,
+    // Почему игрок не может продлить сам (PlayerOfferUnavailableReasonNames); null — может.
+    // Без этого приложение предлагало «Продлить», а внутри отвечало «продлевает администратор».
+    string? ExtendUnavailableReason = null);

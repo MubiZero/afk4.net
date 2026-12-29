@@ -41,7 +41,10 @@ public sealed record PlayerPackageOfferDto(
     Guid PlayerPackageId,
     string Name,
     int RemainingMinutes,
-    DateTimeOffset? ExpiresAtUtc);
+    DateTimeOffset? ExpiresAtUtc,
+    // Сколько минут пакетом можно оплатить прямо сейчас: меньше остатка, когда скоро конец его
+    // часов, и ноль вне их. Клиент часы пакета не знает и не считает.
+    int UsableMinutes);
 
 /// <summary>Чем можно продлить идущую сессию — по тарифу, на котором она началась.</summary>
 public sealed record PlayerExtendOffersDto(

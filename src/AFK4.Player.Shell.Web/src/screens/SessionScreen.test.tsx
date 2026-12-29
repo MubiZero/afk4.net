@@ -172,6 +172,20 @@ describe('экран сессии', () => {
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
   });
 
+  // Постоплата: вперёд ничего не списано, и «Оплачено за 0 мин» было бы неправдой.
+  it('«Встать раньше» без списания вперёд говорит, что расчёт у администратора', async () => {
+    serve((path, method) => path.endsWith('/end-quote')
+      ? { status: 200, body: { billedMinutes: 0, refund: { currencyCode: 'TJS', minorUnits: 0 }, packageMinutesReturned: 0 } }
+      : api(path, method));
+    renderSession({ auth: owner });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Встать раньше' }));
+
+    expect(await screen.findByText('Расчёт за эту сессию у администратора.')).toBeInTheDocument();
+    expect(screen.queryByText(/Оплачено за/)).toBeNull();
+    expect(screen.queryByText(/возвращать нечего/)).toBeNull();
+  });
+
   it('у владельца есть вкладка бара, если у клуба он включён', async () => {
     serve((path, method) => path.includes('/api/me/shop/') ? { status: 200, body: [] } : api(path, method));
     renderSession({ auth: owner });

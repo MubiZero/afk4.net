@@ -32,6 +32,8 @@ extension ApiErrorText on PlayerApiException {
     CommonErrorCodeNames.concurrentChange => l.customerErrorConcurrentChange,
     PackageErrorCodeNames.outsideItsHours => l.customerErrorPackageHours,
     PlayerBookingErrorCodeNames.outsideWorkingHours => l.customerErrorClubClosed,
+    // Касса клуба не открыта: продлить и сесть не выйдет, пока её не откроет администратор.
+    ShiftErrorCodeNames.openShiftRequired => l.commonPlayerNoShift,
     _ => null,
   };
 }

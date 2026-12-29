@@ -109,7 +109,7 @@ public sealed class EfScheduledReportRunner(
     {
         var (organizationId, branchId) = (schedule.OrganizationId, schedule.BranchId);
         var query = new ReportSearchQuery(period.FromUtc, period.ToUtc.AddTicks(-1), null, All: true);
-        var text = await ReportCsvContext.LoadAsync(dbContext, organizationId, branchId, locale, cancellationToken);
+        var text = await ReportCsvContext.LoadAsync(dbContext, organizationId, branchId, locale: null, cancellationToken);
         return schedule.ReportType switch
         {
             ScheduledReportTypeNames.Shifts =>
