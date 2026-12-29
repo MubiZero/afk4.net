@@ -112,6 +112,16 @@ describe('сколько играем', () => {
     expect(tiles.map((tile) => tile.querySelector('.offer-tile__duration')?.textContent)).toEqual(['1 ч', '1 ч 30 мин']);
   });
 
+  it('бронь впритык: вместо пустых групп тарифов сказано сесть за другой ПК', async () => {
+    const offers = devStartOffers(Date.now());
+    const tariffs = offers.tariffs.map((tariff) => ({ ...tariff, options: [] }));
+    serve(() => ({ status: 200, body: { ...offers, tariffs, packages: [], reservedFromUtc: new Date().toISOString() } }));
+    renderScreen();
+
+    expect(await screen.findByText(/Сядьте за другой/)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: offers.tariffs[0]!.name })).toBeNull();
+  });
+
   it('не хватило денег к моменту старта — говорит и перечитывает цены', async () => {
     serve((url) => url.pathname.endsWith('/start')
       ? { status: 409, body: { error: 'insufficient_balance' } }

@@ -525,6 +525,31 @@ void main() {
     expect(find.text('Начать игру'), findsOneWidget, reason: 'только заголовок экрана');
   });
 
+  // Свой пакет ещё помещается, а тарифы — нет: это не «не хватает денег».
+  testWidgets('бронь срезала все цены тарифа: выбранный тариф не жалуется на деньги', (tester) async {
+    final offers = jsonDecode(
+      _offersJson(
+        tariffs: [_offerTariff('v1', 'Дневной', minutes: const [])],
+        packages: [_package('p1', 'Пакет 5 часов', usable: 30)],
+      ),
+    ) as Map<String, dynamic>;
+    offers['reservedFromUtc'] = '2026-10-01T05:00:00Z';
+    offers['utcOffsetMinutes'] = 300;
+    final http = _serve(
+      seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
+      offers: jsonEncode(offers),
+    );
+    await tester.pumpWidget(harness(http));
+    await open(tester);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Дневной'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Не хватает'), findsNothing);
+    expect(find.text('Длительность'), findsNothing);
+    expect(find.textContaining('С 10:00 этот ПК забронирован'), findsNWidgets(2));
+  });
+
   // Выбирать на телефоне не обязательно: тот же прайс есть на экране ПК, и кому-то удобнее
   // решать, уже сев. Тогда телефон только впускает — это решает первый шаг.
   testWidgets('время можно выбрать на самом ПК', (tester) async {

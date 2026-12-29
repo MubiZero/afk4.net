@@ -460,7 +460,8 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
               ],
             ),
           ],
-          if (_offered case final offered?) ...[
+          // Бронь могла срезать все варианты тарифа (свой пакет ещё помещается): пустой заголовок не нужен.
+          if (_offered case final offered? when offered.options.isNotEmpty) ...[
             const SizedBox(height: Space.s4),
             GroupHeader(l.customerPlayDuration),
             Wrap(
@@ -511,6 +512,8 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
             ? null
             : _tariffId == null
             ? l.customerPlayPickTariff
+            : (_offered?.options.isEmpty ?? false) && _here?.reservedFromUtc != null
+            ? l.customerPlayReservedFrom(_clubTime(_here!.reservedFromUtc!))
             : l.customerPlayErrFunds,
         primary: AppAction(switch ((_starting, package, chosen)) {
           (true, _, _) => l.customerPlayStarting,
