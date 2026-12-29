@@ -3905,7 +3905,7 @@
   "platform.billing.empty.subscriptions": "Подписок пока нет. Подписка появляется вместе с клубом, а тариф ей меняют в карточке клуба.",
   "platform.billing.filter.allStatuses": "Все статусы",
   "platform.billing.generate.done": "Счёт выставлен",
-  "platform.billing.generate.body": "{amount} за период с {from} по {to}.",
+  "platform.billing.generate.body": "{amount} за период {from} – {to}",
   "platform.billing.generate.confirm": "Выставить",
   "platform.billing.generate.title": "Выставить счёт по подписке?",
   "platform.billing.interval.monthly": "Ежемесячно",

@@ -3910,7 +3910,7 @@ export const tg = {
   "platform.billing.empty.subscriptions": "Ҳоло обуна нест. Обуна ҳамроҳи клуб пайдо мешавад, тарифи онро дар корти клуб иваз мекунанд.",
   "platform.billing.filter.allStatuses": "Ҳамаи ҳолатҳо",
   "platform.billing.generate.done": "Ҳисобнома бароварда шуд",
-  "platform.billing.generate.body": "{amount} барои давраи аз {from} то {to}.",
+  "platform.billing.generate.body": "{amount} барои давраи {from} – {to}",
   "platform.billing.generate.confirm": "Навиштани ҳисоб",
   "platform.billing.generate.title": "Ҳисоб барои обуна навишта шавад?",
   "platform.billing.interval.monthly": "Ҳармоҳа",

@@ -3909,7 +3909,7 @@
   "platform.billing.empty.subscriptions": "No subscriptions yet. A subscription is created together with its club; the plan is changed in the club’s card.",
   "platform.billing.filter.allStatuses": "All statuses",
   "platform.billing.generate.done": "Invoice created",
-  "platform.billing.generate.body": "{amount} for the period from {from} to {to}.",
+  "platform.billing.generate.body": "{amount} for the period {from} – {to}",
   "platform.billing.generate.confirm": "Issue invoice",
   "platform.billing.generate.title": "Issue the subscription invoice?",
   "platform.billing.interval.monthly": "Monthly",
