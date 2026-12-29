@@ -417,6 +417,15 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
     setSelectedClientId(id);
   };
 
+  // Набранные суммы принадлежат тому клиенту, для которого их набирали: на другой карточке они
+  // зачислились бы или списались с него одним нажатием Enter.
+  useEffect(() => {
+    setWalletTopUpAmount('');
+    setDebtPaymentAmount('');
+    setDebtPaymentReason('');
+    setLargeTopUpMinorUnits(null);
+  }, [selectedClientId]);
+
   // Поиск и отбор уже сделал сервер; отбор перепроверяем здесь только ради строк, что изменились
   // на этом экране (деактивировали — в «Неактивных» он виден сразу, а не после перезагрузки).
   const segments = buildClientSegments(clients, t, summary === null ? undefined : {
@@ -1130,6 +1139,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
             <button type="button" onClick={() => setLargeTopUpMinorUnits(null)}>{t('common.back')}</button>
             <Button
               variant="primary"
+              className="cta-primary"
               onClick={() => {
                 const minorUnits = largeTopUpMinorUnits;
                 setLargeTopUpMinorUnits(null);

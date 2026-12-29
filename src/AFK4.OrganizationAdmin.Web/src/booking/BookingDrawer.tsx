@@ -430,15 +430,19 @@ export function BookingDrawer(props: BookingDrawerProps) {
       {canManage && (selected.state === 'pending' || selected.state === 'confirmed') && (
         // Сохранённая бронь получает новую версию, и блок правки закрывается сам.
         reschedule?.reservationId !== selected.reservationId || reschedule.version !== selected.version ? (
-          <Button
-            disabled={busy}
-            onClick={() => setReschedule({
-              reservationId: selected.reservationId,
-              version: selected.version,
-              startsAt: toDateTimeLocalValue(new Date(selected.startMs)),
-              durationMinutes: selected.durationMinutes
-            })}
-          >{t('op.booking.reschedule.open')}</Button>
+          // Обёртка держит высоту: в тесной карточке голую кнопку колонка сжимает в полоску.
+          <div>
+            <Button
+              block
+              disabled={busy}
+              onClick={() => setReschedule({
+                reservationId: selected.reservationId,
+                version: selected.version,
+                startsAt: toDateTimeLocalValue(new Date(selected.startMs)),
+                durationMinutes: selected.durationMinutes
+              })}
+            >{t('op.booking.reschedule.open')}</Button>
+          </div>
         ) : (
           <div className="booking-reject" role="group" aria-label={t('op.booking.reschedule.open')}>
             <p className="booking-reject-title">{t('op.booking.reschedule.open')}</p>
