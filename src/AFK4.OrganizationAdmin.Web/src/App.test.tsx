@@ -1499,7 +1499,7 @@ describe('App', () => {
     gotoWorkspace('Смена');
 
     // Ждём загрузки кокпита и раскрываем компактное меню экспорта.
-    const exportTrigger = await screen.findByText('Экспорт');
+    const exportTrigger = await screen.findByText('Экспорт за 30 дней');
     fireEvent.click(exportTrigger.closest('summary')!);
     const exportSection = document.querySelector('.cash-shift-export-popover') as HTMLElement;
     expect(exportSection).toBeInTheDocument();

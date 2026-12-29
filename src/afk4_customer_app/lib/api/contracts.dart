@@ -4720,6 +4720,7 @@ class CashOperationReportResultDto {
     required this.cashInTotal,
     required this.cashOutTotal,
     required this.netCashTotal,
+    this.totalRows,
   });
 
   final List<CashOperationReportRowDto> rows;
@@ -4727,6 +4728,7 @@ class CashOperationReportResultDto {
   final MoneyDto cashInTotal;
   final MoneyDto cashOutTotal;
   final MoneyDto netCashTotal;
+  final int? totalRows;
 
   factory CashOperationReportResultDto.fromJson(Map<String, dynamic> json) => CashOperationReportResultDto(
         rows: (json['rows'] as List<dynamic>).map((item) => CashOperationReportRowDto.fromJson(item as Map<String, dynamic>)).toList(),
@@ -4734,6 +4736,7 @@ class CashOperationReportResultDto {
         cashInTotal: MoneyDto.fromJson(json['cashInTotal'] as Map<String, dynamic>),
         cashOutTotal: MoneyDto.fromJson(json['cashOutTotal'] as Map<String, dynamic>),
         netCashTotal: MoneyDto.fromJson(json['netCashTotal'] as Map<String, dynamic>),
+        totalRows: json['totalRows'] == null ? null : (json['totalRows'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -4742,6 +4745,7 @@ class CashOperationReportResultDto {
         'cashInTotal': cashInTotal.toJson(),
         'cashOutTotal': cashOutTotal.toJson(),
         'netCashTotal': netCashTotal.toJson(),
+        'totalRows': totalRows,
       };
 }
 
@@ -9719,14 +9723,20 @@ class GameplayTimeReportResultDto {
     required this.totalPackageSeconds,
     required this.totalBonusSeconds,
     required this.gameplayRevenueTotal,
+    this.totalRows,
   });
 
   final List<GameplayTimeReportRowDto> rows;
   final int limit;
+
+  /// long: год большого клуба — больше двух миллиардов секунд.
   final int totalDurationSeconds;
   final int totalPackageSeconds;
   final int totalBonusSeconds;
   final MoneyDto gameplayRevenueTotal;
+
+  /// Сколько строк за период всего: экран пишет «показано N из M».
+  final int? totalRows;
 
   factory GameplayTimeReportResultDto.fromJson(Map<String, dynamic> json) => GameplayTimeReportResultDto(
         rows: (json['rows'] as List<dynamic>).map((item) => GameplayTimeReportRowDto.fromJson(item as Map<String, dynamic>)).toList(),
@@ -9735,6 +9745,7 @@ class GameplayTimeReportResultDto {
         totalPackageSeconds: (json['totalPackageSeconds'] as num).toInt(),
         totalBonusSeconds: (json['totalBonusSeconds'] as num).toInt(),
         gameplayRevenueTotal: MoneyDto.fromJson(json['gameplayRevenueTotal'] as Map<String, dynamic>),
+        totalRows: json['totalRows'] == null ? null : (json['totalRows'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -9744,6 +9755,7 @@ class GameplayTimeReportResultDto {
         'totalPackageSeconds': totalPackageSeconds,
         'totalBonusSeconds': totalBonusSeconds,
         'gameplayRevenueTotal': gameplayRevenueTotal.toJson(),
+        'totalRows': totalRows,
       };
 }
 
@@ -9766,6 +9778,7 @@ class GameplayTimeReportRowDto {
     this.startedAtUtc,
     this.endedAtUtc,
     this.endsAtUtc,
+    this.playerName,
   });
 
   final String sessionId;
@@ -9784,6 +9797,7 @@ class GameplayTimeReportRowDto {
   final DateTime? startedAtUtc;
   final DateTime? endedAtUtc;
   final DateTime? endsAtUtc;
+  final String? playerName;
 
   factory GameplayTimeReportRowDto.fromJson(Map<String, dynamic> json) => GameplayTimeReportRowDto(
         sessionId: json['sessionId'] as String,
@@ -9802,6 +9816,7 @@ class GameplayTimeReportRowDto {
         startedAtUtc: json['startedAtUtc'] == null ? null : DateTime.parse(json['startedAtUtc'] as String),
         endedAtUtc: json['endedAtUtc'] == null ? null : DateTime.parse(json['endedAtUtc'] as String),
         endsAtUtc: json['endsAtUtc'] == null ? null : DateTime.parse(json['endsAtUtc'] as String),
+        playerName: json['playerName'] == null ? null : json['playerName'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -9821,6 +9836,7 @@ class GameplayTimeReportRowDto {
         'startedAtUtc': startedAtUtc?.toIso8601String(),
         'endedAtUtc': endedAtUtc?.toIso8601String(),
         'endsAtUtc': endsAtUtc?.toIso8601String(),
+        'playerName': playerName,
       };
 }
 
@@ -12136,22 +12152,26 @@ class OperatorActionReportResultDto {
     required this.rows,
     required this.limit,
     required this.totalActionCount,
+    this.totalRows,
   });
 
   final List<OperatorActionReportRowDto> rows;
   final int limit;
   final int totalActionCount;
+  final int? totalRows;
 
   factory OperatorActionReportResultDto.fromJson(Map<String, dynamic> json) => OperatorActionReportResultDto(
         rows: (json['rows'] as List<dynamic>).map((item) => OperatorActionReportRowDto.fromJson(item as Map<String, dynamic>)).toList(),
         limit: (json['limit'] as num).toInt(),
         totalActionCount: (json['totalActionCount'] as num).toInt(),
+        totalRows: json['totalRows'] == null ? null : (json['totalRows'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
         'rows': rows.map((item) => item.toJson()).toList(),
         'limit': limit,
         'totalActionCount': totalActionCount,
+        'totalRows': totalRows,
       };
 }
 

@@ -69,7 +69,12 @@ export class PlatformApiClient {
   }
 
   getText(path: string, query?: QueryParams): Promise<string> {
-    return this.send<string>('GET', path, undefined, query, { read: (response) => response.text() });
+    // Выгрузка за год — десятки мегабайт: ждём дольше обычного и не начинаем заново, если не дождались.
+    return this.send<string>('GET', path, undefined, query, {
+      read: (response) => response.text(),
+      timeoutMs: Math.max(this.timeoutMs ?? REQUEST_TIMEOUT_MS, UPLOAD_TIMEOUT_MS),
+      retries: 0
+    });
   }
 
   post<TResponse, TRequest = unknown>(path: string, body?: TRequest): Promise<TResponse> {
@@ -120,7 +125,7 @@ export class PlatformApiClient {
     path: string,
     body?: unknown,
     query?: QueryParams,
-    extra: Pick<RequestOptions<TResponse>, 'nullStatuses' | 'read' | 'timeoutMs'> = {}
+    extra: Pick<RequestOptions<TResponse>, 'nullStatuses' | 'read' | 'timeoutMs' | 'retries'> = {}
   ): Promise<TResponse> {
     const supportSession = readSupportSession();
     // Токен спрашивается один раз на запрос: повтор после 401 меняет только Authorization.

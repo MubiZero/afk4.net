@@ -73,8 +73,8 @@ public sealed class OrganizationAdminReportEndpointTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/csv", response.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(1, csv.Split("section,source,currency,amount_minor_units,from_date,to_date").Length - 1);
-        Assert.Contains("\"total\",\"net\"", csv);
-        Assert.Contains("\"source\",\"gameplay\"", csv);
+        Assert.Equal(1, csv.Split("Раздел,Статья,Сумма,Валюта,С,По").Length - 1);
+        Assert.Contains("Итого,Чистая выручка,", csv);
+        Assert.Contains("Источник,Выручка за игру,", csv);
     }
 }

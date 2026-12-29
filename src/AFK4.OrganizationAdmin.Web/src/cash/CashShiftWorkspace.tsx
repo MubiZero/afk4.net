@@ -3,7 +3,7 @@ import { formatDuration } from '@afk4/formatting';
 import { useI18n } from '@afk4/i18n';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import { ArrowRightLeft, Banknote, ChevronRight, Clock3, MoreHorizontal, ReceiptText } from 'lucide-react';
-import { createAuthenticatedOperatorClients, downloadTextFile, formatShortDate, formatTime } from '../operatorHelpers';
+import { createAuthenticatedOperatorClients, downloadTextFile, lastMonthExportQuery, formatShortDate, formatTime } from '../operatorHelpers';
 import { projectOperatorError, } from '../apiErrors';
 import { EmptyState, Money, PartialLoadFailure } from '../operatorPrimitives';
 import type { OperatorBackendContext } from '../operatorTypes';
@@ -62,7 +62,7 @@ export function CashShiftWorkspace({
   onShiftChanged?: () => void;
   revenueClient?: ShiftCockpitClient;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const built = useMemo(
     () => (backend && !injectedRevenue ? createAuthenticatedOperatorClients(backend.config, backend.session) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -113,13 +113,14 @@ export function CashShiftWorkspace({
     if (backend === null) return;
     try {
       const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
-      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const period = lastMonthExportQuery(locale);
+      const stamp = `${period.fromDate}-${period.toDate}`;
       if (kind === 'shifts') {
-        downloadTextFile(`afk4-shift-summary-${stamp}.csv`, await clients.shifts.exportShiftReportCsv(branchId, { limit: 50 }), 'text/csv;charset=utf-8');
+        downloadTextFile(`afk4-shift-summary-${stamp}.csv`, await clients.shifts.exportShiftReportCsv(branchId, period), 'text/csv;charset=utf-8');
       } else if (kind === 'cash') {
-        downloadTextFile(`afk4-cash-movements-${stamp}.csv`, await clients.shifts.exportCashOperationReportCsv(branchId, { limit: 50 }), 'text/csv;charset=utf-8');
+        downloadTextFile(`afk4-cash-movements-${stamp}.csv`, await clients.shifts.exportCashOperationReportCsv(branchId, period), 'text/csv;charset=utf-8');
       } else {
-        downloadTextFile(`afk4-check-list-${stamp}.csv`, await clients.shifts.exportSalesReportCsv(branchId, { limit: 50 }), 'text/csv;charset=utf-8');
+        downloadTextFile(`afk4-check-list-${stamp}.csv`, await clients.shifts.exportSalesReportCsv(branchId, period), 'text/csv;charset=utf-8');
       }
       setExportError(null);
     } catch (error) {

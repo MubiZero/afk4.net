@@ -11,6 +11,18 @@ public interface IReportService
         ReportSearchQuery query,
         CancellationToken cancellationToken);
 
+    Task<string> ResolveSalesCurrencyAsync(
+        Guid organizationId,
+        Guid branchId,
+        ReportSearchQuery query,
+        CancellationToken cancellationToken);
+
+    Task<(long Seconds, int Sessions)> GetPlayedSecondsAsync(
+        Guid organizationId,
+        Guid branchId,
+        ReportSearchQuery query,
+        CancellationToken cancellationToken);
+
     Task<SalesReportResultDto> GetSalesReportAsync(
         Guid organizationId,
         Guid branchId,

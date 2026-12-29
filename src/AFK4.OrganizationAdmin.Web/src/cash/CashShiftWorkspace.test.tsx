@@ -112,7 +112,7 @@ describe('CashShiftWorkspace', () => {
 
   it('прячет выгрузки в компактное меню вместо отдельной панели', async () => {
     renderWs(openShift());
-    const menu = await screen.findByText('Экспорт');
+    const menu = await screen.findByText('Экспорт за 30 дней');
     expect(menu.closest('details')).toHaveClass('cash-shift-export-menu');
     fireEvent.click(menu);
     expect(screen.getByRole('button', { name: /Сводка смены/i })).toBeInTheDocument();
@@ -159,7 +159,7 @@ describe('CashShiftWorkspace', () => {
     );
     // Дождаться окончания загрузки — кнопки экспорта появляются после рендера смены.
     // Кнопка «Сводка смены» = op.cash.shift.exportShiftSummary.
-    fireEvent.click(await screen.findByText('Экспорт'));
+    fireEvent.click(await screen.findByText('Экспорт за 30 дней'));
     const exportBtn = screen.getByRole('button', { name: /Сводка смены/i });
     expect(document.querySelector('.cash-export-error')).toBeNull();
     fireEvent.click(exportBtn);

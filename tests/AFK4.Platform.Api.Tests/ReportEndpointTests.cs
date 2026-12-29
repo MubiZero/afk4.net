@@ -234,8 +234,9 @@ public sealed class ReportEndpointTests
         Assert.Equal("text/csv", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal("utf-8", response.Content.Headers.ContentType?.CharSet);
         Assert.Contains("afk4-shifts-report.csv", response.Content.Headers.ContentDisposition?.FileName);
-        Assert.StartsWith("shift_id,organization_id,branch_id,opened_by_staff_user_id", csv);
-        Assert.Contains($"{ShiftId:D},{TestIds.OrganizationId:D},{TestIds.BranchId:D}", csv);
+        Assert.StartsWith("Открыта,Закрыта,Открыл,Закрыл,", csv);
+        Assert.Contains(",TJS\r\n", csv);
+        Assert.DoesNotContain(TestIds.OrganizationId.ToString("D"), csv);
 
         await using var scope = factory.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();

@@ -1,5 +1,6 @@
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Dashboard;
+using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Shared.Contracts.Identity;
 using static AFK4.Platform.Api.Endpoints.EndpointHelpers;
@@ -15,6 +16,9 @@ internal static class DashboardEndpoints
             DateTimeOffset? fromUtc,
             DateTimeOffset? toUtc,
             int? limit,
+            DateOnly? fromDate,
+            DateOnly? toDate,
+            PlatformDbContext dbContext,
             StaffAuthorizationService authorizationService,
             IAuditRecordWriter auditRecordWriter,
             EfOperatorDashboardService dashboardService,
@@ -45,7 +49,9 @@ internal static class DashboardEndpoints
                 return denial;
             }
 
-            var query = new DashboardSummaryQuery(fromUtc, toUtc, limit);
+            // Даты считаются сутками филиала: по UTC ночь с 00:00 до 05:00 по Душанбе уезжала во вчера.
+            var days = await ResolveBranchDaysAsync(dbContext, authorizationService, branchId, fromDate, toDate, cancellationToken);
+            var query = new DashboardSummaryQuery(days?.FromUtc ?? fromUtc, days?.ToUtc ?? toUtc, limit);
             var result = await dashboardService.GetSummaryAsync(
                 authorization.StaffContext!.OrganizationId,
                 branchId,

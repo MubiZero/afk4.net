@@ -217,6 +217,19 @@ export function utcDay(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+/**
+ * Начало местного дня «2026-06-01» мгновением: сутки клуба начинаются в его полночь, а не в UTC —
+ * по UTC ночь с 00:00 до 05:00 по Душанбе уезжала во вчера.
+ */
+export function localDayStart(day: string): string {
+  return new Date(`${day}T00:00:00.000`).toISOString();
+}
+
+/** Конец местного дня «2026-06-01»: последняя миллисекунда. */
+export function localDayEnd(day: string): string {
+  return new Date(`${day}T23:59:59.999`).toISOString();
+}
+
 /** Начало календарного дня «2026-06-01» по UTC, как его принимает сервер. */
 export function utcDayStart(day: string): string {
   return `${day}T00:00:00.000Z`;
