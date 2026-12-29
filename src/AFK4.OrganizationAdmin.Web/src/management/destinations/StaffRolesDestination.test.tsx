@@ -429,6 +429,16 @@ describe('StaffRolesDestination', () => {
   });
 });
 
+describe('StaffRolesDestination: пустое имя', () => {
+  it('просит имя, а не название', () => {
+    wrap(<StaffRolesDestination backend={backend as never} session={session([permissionNames.manageBranchStaff])} currencyCode="TJS" staffUsers={[]} />);
+    fireEvent.click(screen.getAllByRole('button', { name: /Сотрудник/ })[0]);
+    const dialog = screen.getByRole('dialog');
+    fireEvent.submit(dialog.querySelector('form')!);
+    expect(within(dialog).getByText('Введите имя')).toBeInTheDocument();
+  });
+});
+
 // Повторное нажатие после выдачи кода гасило показанный код и слало второе SMS.
 describe('StaffRolesDestination: код первого входа', () => {
   it('после выдачи кода остаётся одна кнопка «Готово», а форма второй раз не уходит', async () => {

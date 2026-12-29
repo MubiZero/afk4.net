@@ -1305,6 +1305,7 @@ export const ru = {
   "op.form.phoneRequired": "Введите телефон",
   "op.form.pricePositive": "Введите цену больше нуля",
   "op.form.priceRequired": "Введите цену",
+  "op.form.staffNameRequired": "Введите имя",
   "op.nav.goto.goods": "Открыть товары",
   "op.nav.goto.halls": "Открыть залы и ПК",
   "op.nav.goto.tariffs": "Добавить тариф",

@@ -1305,6 +1305,7 @@ export const tg = {
   "op.form.phoneRequired": "Рақами телефонро ворид кунед",
   "op.form.pricePositive": "Нархи аз сифр зиёдро ворид кунед",
   "op.form.priceRequired": "Нархро ворид кунед",
+  "op.form.staffNameRequired": "Номро ворид кунед",
   "op.nav.goto.goods": "Кушодани молҳо",
   "op.nav.goto.halls": "Кушодани толорҳо ва ПК",
   "op.nav.goto.tariffs": "Илова кардани тариф",

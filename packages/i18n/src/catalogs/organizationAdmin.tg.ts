@@ -974,6 +974,7 @@ export const organizationAdminTg: Readonly<Record<string, string>> = {
   "op.form.phoneRequired": "Рақами телефонро ворид кунед",
   "op.form.pricePositive": "Нархи аз сифр зиёдро ворид кунед",
   "op.form.priceRequired": "Нархро ворид кунед",
+  "op.form.staffNameRequired": "Номро ворид кунед",
   "op.games.addFromCatalog": "Аз феҳрист илова кардан",
   "op.games.addFromCatalogCta": "+ Бозӣ аз феҳрист",
   "op.games.addOwn": "Бозии худ",

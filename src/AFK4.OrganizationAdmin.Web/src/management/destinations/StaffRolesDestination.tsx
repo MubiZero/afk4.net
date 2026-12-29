@@ -596,7 +596,7 @@ export function StaffRolesDestination({
               </label>
               <label>{t('op.settings.staff.displayName')}
                 <input value={inviteDisplayName} placeholder={t('op.settings.placeholder.staffName')} disabled={busy || inviteCode !== null} aria-invalid={inviteTried && !inviteDisplayName.trim()} onChange={(event) => setInviteDisplayName(event.currentTarget.value)} />
-                {inviteTried && !inviteDisplayName.trim() && <span className="ui-field-error">{t('op.form.nameRequired')}</span>}
+                {inviteTried && !inviteDisplayName.trim() && <span className="ui-field-error">{t('op.form.staffNameRequired')}</span>}
               </label>
               <label>{t('op.settings.staff.emailOptional')}
                 <input type="email" value={inviteEmail} disabled={busy || inviteCode !== null} onChange={(event) => setInviteEmail(event.currentTarget.value)} />

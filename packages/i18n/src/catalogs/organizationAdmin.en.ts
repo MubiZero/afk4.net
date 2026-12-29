@@ -974,6 +974,7 @@ export const organizationAdminEn: Readonly<Record<string, string>> = {
   "op.form.phoneRequired": "Enter a phone number",
   "op.form.pricePositive": "Enter a price above zero",
   "op.form.priceRequired": "Enter a price",
+  "op.form.staffNameRequired": "Enter a name",
   "op.games.addFromCatalog": "Add from catalog",
   "op.games.addFromCatalogCta": "+ Game from catalog",
   "op.games.addOwn": "Own game",

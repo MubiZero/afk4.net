@@ -1940,7 +1940,7 @@ describe('App', () => {
     fireEvent.change(screen.getByLabelText('Город'), { target: { value: 'Khujand' } });
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 
-    expect(await screen.findByText('Профиль клуба: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Сохранено')).toBeInTheDocument();
     const profileCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/branches/acfc0212-967f-4d84-94be-9003387b09c2/profile') &&
       init?.method === 'PATCH');

@@ -1305,6 +1305,7 @@ export const en = {
   "op.form.phoneRequired": "Enter a phone number",
   "op.form.pricePositive": "Enter a price above zero",
   "op.form.priceRequired": "Enter a price",
+  "op.form.staffNameRequired": "Enter a name",
   "op.nav.goto.goods": "Open goods",
   "op.nav.goto.halls": "Open halls and PCs",
   "op.nav.goto.tariffs": "Add a tariff",
