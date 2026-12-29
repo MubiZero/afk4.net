@@ -238,7 +238,7 @@ textarea,
   background: none;
   padding: 0;
   font: inherit;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--accent-text);
   cursor: pointer;
@@ -321,7 +321,6 @@ textarea,
   font-size: var(--text-sm);
   line-height: 1.4;
 }.wizard-segment-button {
-  position: relative;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
@@ -329,7 +328,7 @@ textarea,
   min-height: 64px;
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
-  padding: 12px 44px 12px 16px;
+  padding: 12px 16px;
   background: var(--surface-muted);
   color: var(--text-secondary);
   cursor: pointer;
@@ -353,10 +352,7 @@ textarea,
 }/* Чек-бейдж: пустой круг по умолчанию, акцент с галкой когда выбрано.
    Постоянный slot справа в каждой плитке — чтобы взгляд сразу видел «есть выбор». */
 .wizard-segment-check {
-  position: absolute;
-  top: 50%;
-  right: 14px;
-  transform: translateY(-50%);
+  grid-column: 3;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -423,6 +419,12 @@ textarea,
   border-left: 3px solid var(--accent);
   background: var(--accent-soft);
   color: var(--accent);
+}/* Пояснение ко всему шагу (что будет, если пропустить, чего не хватает) читается как обычный
+   текст, а не как мелкая подсказка под полем. */
+.wizard-step-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
 }/* Причина сорвавшегося повтора — рядом с кнопкой, обычным весом: заголовок строки уже кричит
    красным, а это пояснение, а не второй крик. */
 .wizard-shell-status-detail {
@@ -521,15 +523,17 @@ textarea,
   flex: 0 0 auto;
   justify-content: center;
   width: min(100%, 760px);
-  min-height: 28px;
+  min-height: 46px;
 }
 
+/* Всегда одна строка: подпись стоит под кружком, а черты между шагами забирают остаток ширины.
+   С подписью сбоку девять шагов нового клуба ломались на две строки с повисшими чертами. */
 .wizard-stepper {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  gap: var(--space-2) var(--space-3);
+  width: 100%;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -537,9 +541,11 @@ textarea,
 
 .wizard-stepper-item {
   display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
-  min-height: 28px;
+  gap: var(--space-1);
+  min-width: 0;
   color: var(--text-tertiary);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -557,6 +563,7 @@ textarea,
 /* Таджикские подписи длиннее: «Минбаъд» переносится, а не вылезает за полосу. */
 .wizard-stepper-label {
   overflow-wrap: anywhere;
+  text-align: center;
 }
 
 .wizard-stepper-dot {
@@ -588,8 +595,11 @@ textarea,
 
 /* Связка между шагами — горизонтальная черта. */
 .wizard-stepper-separator {
-  width: 24px;
+  flex: 1 1 var(--space-2);
+  max-width: 40px;
   height: 2px;
+  position: relative;
+  top: 10px;
   border-radius: var(--radius-pill);
   background: var(--border-default);
 }
@@ -605,6 +615,7 @@ textarea,
   flex-direction: column;
   gap: 24px;
   min-width: 0;
+  min-height: 0;
   max-height: 100%;
   margin: 0;
   border: 1px solid var(--border-soft);
@@ -617,6 +628,24 @@ textarea,
 
 .wizard-body[data-nav-dir="back"] .wizard-screen {
   animation: wizard-screen-back 320ms var(--ease-out);
+}
+
+/* Ноутбук 1366x768: воздух уступает место содержимому, иначе на «Зале» и «Сотрудниках»
+   пояснение уходит под прокрутку. */
+@media (max-height: 800px) {
+  .wizard-body {
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .wizard-screen {
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-6) var(--space-4);
+  }
+
+  .wizard-form {
+    gap: var(--space-3);
+  }
 }
 
 .wizard-screen-head {
@@ -674,9 +703,16 @@ textarea,
   gap: 20px;
   min-height: 0;
   overflow-y: auto;
-  /* Полоса прокрутки — в правом жёлобе, контент по правому краю ровно с шапкой. */
-  margin-right: -8px;
-  padding: 2px 8px 2px 0;
+  /* Запас под кольцо фокуса: прокручиваемый блок обрезает всё, что выходит за край. Полоса
+     прокрутки — в правом жёлобе, контент по правому краю ровно с шапкой. */
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2)) calc(-1 * var(--space-1)) calc(-1 * var(--space-1));
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+}
+
+@media (max-height: 800px) {
+  .wizard-scroll {
+    gap: var(--space-3);
+  }
 }
 
 .wizard-scroll:empty {

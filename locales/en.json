@@ -4700,7 +4700,7 @@
   "setup.wizard.error.staffPhoneTaken": "This number already belongs to a club employee, so there is no need to invite them again.",
   "setup.wizard.error.staffUserNameTaken": "A club employee with this login already exists.",
   "setup.wizard.error.tariffNameTaken": "A tariff with this name already exists. Pick another name, or skip this step: the club already has one.",
-  "setup.wizard.error.timedOut": "The local agent did not answer in time. Try again.",
+  "setup.wizard.error.timedOut": "No answer in time. Check the internet and try again.",
   "setup.wizard.finished.agent.failed": "The app is installed, but the AFK4 service did not start: this PC will not come online.",
   "setup.wizard.finished.agent.notReady": "The app is installed, but the AFK4 service did not accept its settings: this PC will not come online yet. Try the install again; if that does not help, the reason is in the agent log.",
   "setup.wizard.finished.app.organizationAdmin": "the AFK4.NET Panel",
@@ -5585,5 +5585,8 @@
   "op.demo.narrow.title": "The Panel needs a big screen",
   "op.demo.narrow.body": "It does not fit on a phone. Open this link on a PC, or look at the player screen: it works here too.",
   "op.demo.narrow.open": "Open anyway",
-  "playerShell.demo.desktop": "The Windows desktop is here. While the PC is in maintenance, a technician uses it."
+  "playerShell.demo.desktop": "The Windows desktop is here. While the PC is in maintenance, a technician uses it.",
+  "setup.wizard.error.discover": "You are signed in, but the club data did not load. Try again.",
+  "setup.wizard.error.forbidden": "This account may not set up PCs. Sign in as the club owner, a branch manager or a technician.",
+  "setup.wizard.error.rateLimited": "Too many requests in a row. Wait a minute and try again."
 }
