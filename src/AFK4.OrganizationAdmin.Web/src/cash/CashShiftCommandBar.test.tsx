@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
 import { CashShiftCommandBar, type CashShiftActionsClient, type ShiftMoneyReader } from './CashShiftCommandBar';
+import { ClubSuspendedContext } from '../billing/clubStatus';
 import type { OperatorAuthSession } from '../authClient';
 import type { ShiftRevenueDto } from '../operatorApiClients';
 import { shiftDto } from './cashFixtures';
@@ -229,4 +230,20 @@ describe('CashShiftCommandBar', () => {
 
     expect(screen.getByRole('button', { name: 'Закрыть смену' })).toBeInTheDocument();
   });
+});
+
+it('приостановленный клуб: «Внести» и «Изъять» погашены с причиной, закрыть смену можно', () => {
+  render(
+    <I18nProvider initialLocale="ru">
+      <ToastProvider>
+        <ClubSuspendedContext.Provider value>
+          <CashShiftCommandBar backend={backend} session={session(allPerms)} shiftId="s1" isOpen expectedCash={null} currencyCode="TJS" onShiftChanged={() => {}} />
+        </ClubSuspendedContext.Provider>
+      </ToastProvider>
+    </I18nProvider>
+  );
+  expect(screen.getByRole('button', { name: 'Внести' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Изъять' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Закрыть смену' })).toBeEnabled();
+  expect(screen.getByText('Клуб приостановлен: новое недоступно.')).toBeInTheDocument();
 });

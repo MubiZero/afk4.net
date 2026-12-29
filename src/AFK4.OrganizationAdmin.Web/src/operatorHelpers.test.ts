@@ -205,6 +205,16 @@ describe('shouldReloadFloorMapAfterDeviceStatus', () => {
     expect(shouldReloadFloorMapAfterDeviceStatus({ ...seat, isKioskAbsent: true }, status)).toBe(true);
     expect(shouldReloadFloorMapAfterDeviceStatus({ ...seat, isKioskAbsent: true }, { ...status, isKioskAbsent: true })).toBe(false);
   });
+
+  // Запертый ПК с сессией шлёт сердцебиение каждые секунды — карту перечитывает только перемена.
+  it('reloads once when a PC with a session locks, not on every heartbeat', () => {
+    const locked = { ...status, isLocked: true };
+    const playing = { ...seat, tone: 'active', activeSessionId: 'x', command: 'Lease fresh' } as SeatSummary;
+    expect(shouldReloadFloorMapAfterDeviceStatus({ ...playing, isDeviceLocked: false }, locked)).toBe(true);
+    expect(shouldReloadFloorMapAfterDeviceStatus({ ...playing, isDeviceLocked: true }, locked)).toBe(false);
+    // Ждём ответа ПК — перечитываем, пока не ответил.
+    expect(shouldReloadFloorMapAfterDeviceStatus({ ...playing, tone: 'pending', isDeviceLocked: true }, locked)).toBe(true);
+  });
 });
 
 it('formatMoney treats null/missing as zero in the fallback currency', () => {

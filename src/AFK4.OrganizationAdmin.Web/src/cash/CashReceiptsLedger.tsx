@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PosSaleStateNames } from '@afk4/contracts';
+import { useClubSuspended } from '../billing/clubStatus';
 import { useI18n } from '@afk4/i18n';
 import { useLoadable } from '@afk4/ui/react';
 import { ArrowRightLeft, Ban, ReceiptText, Undo2 } from 'lucide-react';
@@ -113,6 +114,8 @@ export function CashReceiptsLedger({
   const saleState = (saleDetail?.state ?? selected?.state ?? '').toLowerCase();
   const selectedTotal = saleDetail?.total ?? selected?.total ?? null;
   const canView = backend !== null && hasPermission(session, permissionNames.viewReceipt);
+  // Возврат и отмену приостановленному клубу сервер не проведёт.
+  const clubSuspended = useClubSuspended();
   const canRefund = backend !== null
     && selectedId.length > 0
     && saleState === 'paid'
@@ -167,7 +170,8 @@ export function CashReceiptsLedger({
       setSaleDetail(sale);
       setReceiptDetail(receipt);
       setDetailState({ status: 'ready', saleId, receiptId: receiptId, error: null });
-      setFeedback({ label: t('op.pos.feedback.receiptDetails'), state: 'confirmed' });
+      // Открытый чек сам виден на экране: тост о загрузке не нужен.
+      setFeedback({ label: '', state: 'idle' });
     } catch (error) {
       if (request !== detailRequest.current) return;
       const failure = projectOperatorError(error, t);
@@ -197,7 +201,8 @@ export function CashReceiptsLedger({
       setSaleDetail(sale);
       setReceiptDetail(receipt);
       setDetailState({ status: 'ready', saleId: receipt.posSaleId ?? '', receiptId, error: null });
-      setFeedback({ label: t('op.pos.feedback.receiptDetails'), state: 'confirmed' });
+      // Открытый чек сам виден на экране: тост о загрузке не нужен.
+      setFeedback({ label: '', state: 'idle' });
     } catch (error) {
       if (request !== detailRequest.current) return;
       const failure = projectOperatorError(error, t);
@@ -244,7 +249,7 @@ export function CashReceiptsLedger({
       const request = { organizationId: nextBackend.session.organizationId, reason };
       await retryKeys.settle('pos-void', [selectedId, request], request, (idempotencyKey, first) =>
         pos.voidSale(selectedId, { ...first, idempotencyKey }));
-      setFeedback({ label: t('op.pos.feedback.void'), state: 'confirmed' });
+      setFeedback({ label: t('op.pos.feedback.void'), state: 'confirmed', result: t('op.cash.done.voided') });
       setVoidReason('');
       setNonce((value) => value + 1);
       onMoneyChanged?.();
@@ -269,7 +274,7 @@ export function CashReceiptsLedger({
       const request = { organizationId: nextBackend.session.organizationId, reason };
       await retryKeys.settle('pos-refund', [selectedId, request], request, (idempotencyKey, first) =>
         pos.refundSale(selectedId, { ...first, idempotencyKey }));
-      setFeedback({ label: t('op.pos.feedback.refund'), state: 'confirmed' });
+      setFeedback({ label: t('op.pos.feedback.refund'), state: 'confirmed', result: t('op.cash.done.refunded') });
       setSaleDetail(null);
       setDetailState({ status: 'idle', saleId: '', receiptId: '', error: null });
       setNonce((value) => value + 1);
@@ -292,7 +297,7 @@ export function CashReceiptsLedger({
       printWindow.document.close();
       printWindow.focus();
       printWindow.print();
-      setFeedback({ label: t('op.pos.feedback.print'), state: 'confirmed' });
+      setFeedback({ label: t('op.pos.feedback.print'), state: 'confirmed', result: t('op.cash.done.printed') });
     } catch (error) {
       setFeedback({ label: t('op.pos.feedback.print'), state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -305,7 +310,7 @@ export function CashReceiptsLedger({
       const receiptText = buildPosReceiptText(saleDetail, selectedReceiptRecord, t);
       const receiptNumber = selectedReceiptRecord?.receiptNumber || 'receipt';
       downloadTextFile(`${safeReceiptFileName(receiptNumber)}.txt`, receiptText);
-      setFeedback({ label: t('op.pos.feedback.export'), state: 'confirmed' });
+      setFeedback({ label: t('op.pos.feedback.export'), state: 'confirmed', result: t('op.cash.done.exported') });
     } catch (error) {
       setFeedback({ label: t('op.pos.feedback.export'), state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -356,8 +361,8 @@ export function CashReceiptsLedger({
             </>}
             {receiptDetail !== null ? <div className="pos-receipt-detail"><span>{t('op.pos.receipts.platformReceipt')}</span><strong>№ {receiptDetail.receiptNumber || t('op.pos.receipts.receiptFallback')}</strong><p>{posReceiptTypeLabel(receiptDetail.receiptType || 'sale', t)}</p></div> : null}
             <div className="pos-receipt-actions">
-              {canRefund ? <button type="button" disabled={feedback.state === 'pending'} onClick={() => { setFeedback(emptyFeedback); setCriticalAction('refund'); }}><Undo2 size={13} aria-hidden="true" />{t('op.pos.quick.refundLabel')}</button> : null}
-              {canVoid ? <button type="button" disabled={feedback.state === 'pending'} onClick={() => { setFeedback(emptyFeedback); setCriticalAction('void'); }}><Ban size={13} aria-hidden="true" />{t('op.pos.quick.voidLabel')}</button> : null}
+              {canRefund ? <button type="button" disabled={clubSuspended || feedback.state === 'pending'} title={clubSuspended ? t('op.shell.club.blocked') : undefined} onClick={() => { setFeedback(emptyFeedback); setCriticalAction('refund'); }}><Undo2 size={13} aria-hidden="true" />{t('op.pos.quick.refundLabel')}</button> : null}
+              {canVoid ? <button type="button" disabled={clubSuspended || feedback.state === 'pending'} title={clubSuspended ? t('op.shell.club.blocked') : undefined} onClick={() => { setFeedback(emptyFeedback); setCriticalAction('void'); }}><Ban size={13} aria-hidden="true" />{t('op.pos.quick.voidLabel')}</button> : null}
               {saleDetail !== null && <button type="button" disabled={feedback.state === 'pending'} onClick={printReceipt}><ReceiptText size={13} aria-hidden="true" />{t('op.pos.receipts.printBtn')}</button>}
               {saleDetail !== null && <button type="button" disabled={feedback.state === 'pending'} onClick={exportReceipt}><ArrowRightLeft size={13} aria-hidden="true" />{t('op.pos.receipts.exportBtn')}</button>}
             </div>

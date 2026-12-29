@@ -290,14 +290,18 @@ export function buildSeatRows(
   axis: TimelineAxis,
   sessions: SessionItem[] = []
 ): { groups: ZoneRowGroup[]; unplaced: BookingItem[] } {
-  const placeable = items.filter((i) => i.state !== 'cancelled' && i.seatId.length > 0);
+  const placeable = items.filter((i) => i.state !== 'cancelled');
   const bySeat = new Map<string, BookingBlock[]>();
   const seatIds = new Set(seats.map((s) => s.id));
   const unplaced: BookingItem[] = [];
 
   for (const item of placeable) {
     if (!seatIds.has(item.seatId)) {
-      unplaced.push(item);
+      // Строка «Без места»: закрытые там не нужны, а неотвеченную заявку из приложения уже держит полоса заявок.
+      const inRequestsLane = item.seatId === '' && item.source === 'online' && item.state === 'pending';
+      // Карта зала ещё не приехала: бронь с местом нельзя называть бронью без места.
+      const mapMissing = item.seatId !== '' && seats.length === 0;
+      if (item.tone !== 'cancelled' && !inRequestsLane && !mapMissing) unplaced.push(item);
       continue;
     }
     const list = bySeat.get(item.seatId) ?? [];

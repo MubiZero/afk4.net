@@ -55,6 +55,10 @@ export function PosOrdersTicker({ backend, canCancel, openOrder, onMoneyChanged 
   const tickerRef = useRef<HTMLElement | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Подписка живёт дольше одного рендера: свежий обработчик берётся в момент события.
+  const moneyChanged = useRef(onMoneyChanged);
+  moneyChanged.current = onMoneyChanged;
+
   const clients = useMemo(
     () => (backend ? createAuthenticatedOperatorClients(backend.config, backend.session) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -80,8 +84,13 @@ export function PosOrdersTicker({ backend, canCancel, openOrder, onMoneyChanged 
       baseUrl: backend.config.platformBaseUrl,
       getAccessToken: () => operatorAccessToken(backend.session),
       onDeviceStatusChanged: () => {},
-      onShopOrderCreated: (order) => setOrders((current) => reconcile(current, order, branchId)),
+      // Заказ с ПК гость оплачивает сам, отмена возвращает деньги: шапка кассы перечитывает смену.
+      onShopOrderCreated: (order) => {
+        setOrders((current) => reconcile(current, order, branchId));
+        moneyChanged.current?.();
+      },
       onShopOrderUpdated: (order) => {
+        moneyChanged.current?.();
         setOrders((current) => reconcile(current, order, branchId));
         setPinned((current) => (current?.id === order.id ? order : current));
       }

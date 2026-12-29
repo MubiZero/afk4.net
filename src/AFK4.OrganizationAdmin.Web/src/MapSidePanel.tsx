@@ -701,7 +701,8 @@ export function MapSidePanel({
   // объяснять нечего: вместо кнопки стоит строка «ждём ответа ПК».
   const blocked = useBlockedReason(primary === null ? null
     : !actionsEnabled ? t('op.map.panel.confirmStatusUnavailable')
-    : suspended && (primary.key === 'start' || state === 'paused') ? t('op.shell.club.blocked')
+    // «15 мин», «Перенести», посадка и «Продолжить» погашены: причина одна, строкой под кнопками.
+    : suspended && (primary.key === 'start' || state === 'paused' || secondaryButtons.length > 0) ? t('op.shell.club.blocked')
     : null);
 
   // «Ещё» — то же, что правый клик по плитке, без уже стоящего на панели. Опасное — в конец,

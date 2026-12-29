@@ -1497,3 +1497,35 @@
   flex: none;
   align-items: center;
 }
+
+/* «Без места»: брони, которым негде стоять на дорожках. Список, а не дорожка: пересекающиеся по
+   времени не ложатся друг на друга. */
+.booking-unseated ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  list-style: none;
+}
+.booking-unseated-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.booking-unseated-item:hover { background: var(--surface-hover); }
+.booking-unseated-item.active { border-color: var(--accent); }
+
+/* Ошибка загрузки дня: стрелки по датам остаются, чтобы уйти на другой день. */
+.booking-screen > .booking-gutter-datenav {
+  flex: none;
+  width: 240px;
+  height: 32px;
+}

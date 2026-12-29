@@ -2,7 +2,8 @@ import { parseMoneyInput } from '@afk4/money';
 import { useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Lock, ArrowDownToLine, ArrowUpFromLine, Unlock, FileText } from 'lucide-react';
-import { Button } from '@afk4/ui/react';
+import { Button, useBlockedReason } from '@afk4/ui/react';
+import { useClubSuspended } from '../billing/clubStatus';
 import {
   createAuthenticatedOperatorClients,
   parseMoneyInputMinorUnits,
@@ -205,10 +206,13 @@ export function CashShiftCommandBar({
   // «закрыть поверх недостачи» в одиночку нельзя.
   const canCloseAny = isOpen && hasPermission(session, permissionNames.closeShift);
   const canClose = canCloseAny || isOwnShift;
+  // Приостановленному клубу сервер не принимает ни внесений, ни изъятий: кнопки погашены с причиной.
+  const clubSuspended = useClubSuspended();
+  const cashBlocked = useBlockedReason(clubSuspended && canCash ? t('op.shell.club.blocked') : null);
   usePrefillStartingCash(backend, canOpen, setStartingCash, lastClosedShift);
   const canXReport = isOpen && (hasPermission(session, permissionNames.viewReports) || isOwnShift);
 
-  const run = async (label: string, fn: (actions: CashShiftActionsClient) => Promise<void>) => {
+  const run = async (label: string, done: string, fn: (actions: CashShiftActionsClient) => Promise<void>) => {
     const actions = getActions();
     if (actions === null || backend === null) return;
     setBusy(true);
@@ -216,7 +220,7 @@ export function CashShiftCommandBar({
     try {
       await fn(actions);
       setActiveModal(null);
-      setFeedback({ label, state: 'confirmed' });
+      setFeedback({ label, state: 'confirmed', result: done });
       onShiftChanged();
     } catch (error) {
       // Сервер сказал «нужна подпись старшего» — значит поле подписи обязано появиться, даже
@@ -233,7 +237,7 @@ export function CashShiftCommandBar({
   };
 
   const submitOpen = () =>
-    run(t('op.cash.action.open'), async (actions) => {
+    run(t('op.cash.action.open'), t('op.cash.done.opened'), async (actions) => {
       const minor = parseMoneyInput(startingCash);
       if (minor === null) throw new Error(t('op.cash.open.startingCashLabel'));
       const branchId = backend!.branchId;
@@ -247,7 +251,7 @@ export function CashShiftCommandBar({
     });
 
   const submitMovement = (movementType: 'cash_in' | 'cash_out') => () =>
-    run(movementType === 'cash_in' ? t('op.cash.movement.titleIn') : t('op.cash.movement.titleOut'), async (actions) => {
+    run(movementType === 'cash_in' ? t('op.cash.movement.titleIn') : t('op.cash.movement.titleOut'), t(movementType === 'cash_in' ? 'op.cash.done.cashIn' : 'op.cash.done.cashOut'), async (actions) => {
       const minor = parseMoneyInputMinorUnits(movementAmount);
       const reason = movementReason.trim();
       if (minor === null || !reason || shiftId === null) throw new Error(t('common.amount'));
@@ -265,7 +269,7 @@ export function CashShiftCommandBar({
 
   // counted=0 валиден (реально пустая касса), поэтому parseMoneyInput
   const submitClose = () =>
-    run(t('op.cash.action.close'), async (actions) => {
+    run(t('op.cash.action.close'), t('op.cash.done.closed'), async (actions) => {
       setSignOffDemanded(false);
       const minor = parseMoneyInput(countedCash);
       if (minor === null || shiftId === null) throw new Error(t('op.cash.close.countedLabel'));
@@ -316,10 +320,10 @@ export function CashShiftCommandBar({
       )}
       {canCash && (
         <>
-          <Button variant="ghost" size="sm" onClick={() => setActiveModal('cash_in')}>
+          <Button variant="ghost" size="sm" disabled={clubSuspended} aria-describedby={cashBlocked.describedBy} onClick={() => setActiveModal('cash_in')}>
             <ArrowDownToLine size={14} aria-hidden="true" />{t('op.cash.action.cashIn')}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setActiveModal('cash_out')}>
+          <Button variant="ghost" size="sm" disabled={clubSuspended} aria-describedby={cashBlocked.describedBy} onClick={() => setActiveModal('cash_out')}>
             <ArrowUpFromLine size={14} aria-hidden="true" />{t('op.cash.action.cashOut')}
           </Button>
         </>
@@ -334,6 +338,7 @@ export function CashShiftCommandBar({
           <FileText size={14} aria-hidden="true" />{t('op.cash.action.xReport')}
         </Button>
       )}
+      {cashBlocked.hint}
       {activeModal === 'open' && (
         <OpenShiftModal
           startingCash={startingCash}

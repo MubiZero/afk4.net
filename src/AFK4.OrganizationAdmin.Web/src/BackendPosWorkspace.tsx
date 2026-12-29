@@ -476,7 +476,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false, o
         paymentAttemptRef.current = null;
         setPaymentCloseLocked(false);
         setPayOpen(false);
-        setFeedback({ label, state: 'confirmed' });
+        setFeedback({ label, state: 'confirmed', result: t('op.cash.done.paid') });
         await afterSale(backend);
         return;
       }
@@ -559,7 +559,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false, o
       paymentAttemptRef.current = null;
       setPaymentCloseLocked(false);
       setPayOpen(false);
-      setFeedback({ label: t('op.pos.feedback.payment'), state: 'confirmed' });
+      setFeedback({ label: t('op.pos.feedback.payment'), state: 'confirmed', result: t('op.cash.done.paid') });
       await afterSale(nextBackend);
     } catch (error) {
       const attempt = paymentAttemptRef.current;
@@ -574,7 +574,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false, o
             paymentAttemptRef.current = null;
             setPaymentCloseLocked(false);
             setPayOpen(false);
-            setFeedback({ label: t('op.pos.feedback.payment'), state: 'confirmed' });
+            setFeedback({ label: t('op.pos.feedback.payment'), state: 'confirmed', result: t('op.cash.done.paid') });
             await afterSale(backend);
             return;
           }

@@ -223,7 +223,7 @@ export function MapWorkspace({
     const sent = plan.targets.length - failed.length;
     if (plan.targets.length === 1) {
       setFeedback(failed.length === 0
-        ? { label, state: 'confirmed', detail: lastDetail }
+        ? { label, state: 'confirmed', result: lastDetail }
         : { label, state: 'failed', detail: failed[0] });
       return;
     }
@@ -231,7 +231,7 @@ export function MapWorkspace({
     // Не вышло хоть у одного — тост красный: он не гаснет сам, и список «не вышло» остаётся на
     // экране, пока оператор его не прочтёт. Зелёный за четыре секунды уносил его вместе с собой.
     setFeedback(failed.length === 0
-      ? { label, state: 'confirmed', detail: t('op.pc.bulk.done', { sent }) }
+      ? { label, state: 'confirmed', result: t('op.pc.bulk.done', { sent }) }
       : { label, state: 'failed', detail: t('op.pc.bulk.partial', { sent, total: plan.targets.length, failed: failed.join('; ') }) });
   };
 
@@ -244,7 +244,7 @@ export function MapWorkspace({
     setFeedback({ label, state: 'pending' });
     try {
       const result = await onPcControlAction(seat, action);
-      setFeedback({ label, state: 'confirmed', detail: result.detail });
+      setFeedback({ label, state: 'confirmed', result: result.detail });
     } catch (error) {
       setFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -253,18 +253,18 @@ export function MapWorkspace({
   const runResolveAssistance = async (label: string, seat: SeatSummary) => {
     setFeedback({ label, state: 'pending' });
     try {
-      const result = await onResolveAssistance(seat);
-      setFeedback({ label, state: 'confirmed', detail: result.detail });
+      await onResolveAssistance(seat);
+      setFeedback({ label, state: 'confirmed', result: t('op.map.done.assistance', { seat: seat.name }) });
     } catch (error) {
       setFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     }
   };
 
-  const runSeatAction = async (label: string, request: SeatActionRequest) => {
+  const runSeatAction = async (label: string, request: SeatActionRequest, done: string) => {
     setFeedback({ label, state: 'pending' });
     try {
-      const result = await onSeatAction(request);
-      setFeedback({ label, state: 'confirmed', detail: result.detail });
+      await onSeatAction(request);
+      setFeedback({ label, state: 'confirmed', result: done });
     } catch (error) {
       setFeedback({ label, state: 'failed', detail: projectOperatorFacingError(error, t) });
     }
@@ -301,11 +301,13 @@ export function MapWorkspace({
       onSelectSeat(seat.id);
       onStartSeat?.(seat.id);
     } else if (run.kind === 'extend') {
-      void runSeatAction(label, { type: 'extend', seat, minutes: run.minutes, billing: guestBillingSelection });
+      void runSeatAction(label, { type: 'extend', seat, minutes: run.minutes, billing: guestBillingSelection },
+        t('op.map.done.extended', { seat: seat.name, minutes: run.minutes }));
     } else if (run.kind === 'resolve-assistance') {
       void runResolveAssistance(label, seat);
     } else if (run.kind === 'pause' || run.kind === 'resume') {
-      void runSeatAction(label, { type: run.kind, seat });
+      void runSeatAction(label, { type: run.kind, seat },
+        t(run.kind === 'pause' ? 'op.map.done.paused' : 'op.map.done.resumed', { seat: seat.name }));
     } else if (run.kind === 'pc-command') {
       askCommand([seat], run.command);
     } else if (run.kind === 'bulk') {

@@ -597,7 +597,11 @@ export function shouldReloadFloorMapAfterDeviceStatus(seat: SeatSummary, status:
     return equalsSeatId(seat.id, status.seatId);
   }
 
-  return status.isLocked && (Boolean(seat.activeSessionId) || seat.hasActiveSession === true || isPendingSeatCommand(seat));
+  if (!status.isLocked) return false;
+  if (isPendingSeatCommand(seat)) return true;
+  // За запертым ПК идёт сессия (в том числе на паузе): перечитываем один раз, когда он заперся,
+  // а не на каждом сердцебиении.
+  return seat.isDeviceLocked !== true && (Boolean(seat.activeSessionId) || seat.hasActiveSession === true);
 }
 
 /** `signal` загрузчика экрана (`useLoadable`): закрыли экран, и его запросы с повторами отменяются. */
