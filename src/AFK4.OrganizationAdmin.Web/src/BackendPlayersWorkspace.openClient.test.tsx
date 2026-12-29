@@ -57,6 +57,7 @@ mock.module('./operatorHelpers', () => ({
 }));
 
 const { BackendPlayersWorkspace } = await import('./BackendPlayersWorkspace');
+const { ClubSuspendedContext } = await import('./billing/clubStatus');
 
 afterAll(() => {
   mock.module('./operatorHelpers', () => (globalThis as typeof globalThis & {
@@ -72,11 +73,13 @@ const backend = {
   branchId: 'b1'
 };
 
-function renderWorkspace(openClient?: { playerAccountId: string; search: string }) {
+function renderWorkspace(openClient?: { playerAccountId: string; search: string }, state: { isOffline?: boolean; suspended?: boolean } = {}) {
   render(
     <I18nProvider initialLocale="ru">
       <ToastProvider>
-        <BackendPlayersWorkspace currencyCode="TJS" backend={backend as never} openClient={openClient} />
+        <ClubSuspendedContext.Provider value={state.suspended ?? false}>
+          <BackendPlayersWorkspace currencyCode="TJS" backend={backend as never} openClient={openClient} isOffline={state.isOffline} />
+        </ClubSuspendedContext.Provider>
       </ToastProvider>
     </I18nProvider>
   );
@@ -98,6 +101,29 @@ describe('BackendPlayersWorkspace · заход из палитры', () => {
     const drawerName = await screen.findByText('Фаррух Одинаев', { selector: '.ui-inspector-title' });
     expect(drawerName).toBeDefined();
     expect(searchPlayers.mock.calls[0]![1]).toBe('Фаррух');
+  });
+
+  it('без связи называет, от какого времени данные', async () => {
+    renderWorkspace(undefined, { isOffline: true });
+
+    await screen.findByText('Фаррух Азизов', { selector: '.ui-inspector-title' });
+    expect(screen.getByText(/Нет связи, данные от \d\d:\d\d/)).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Повторить' })).toBeDefined();
+  });
+
+  // Приостановленному клубу сервер откажет после того, как администратор возьмёт наличные.
+  it('приостановленному клубу не даёт завести клиента и говорит почему', async () => {
+    const before = backend.session.permissions;
+    backend.session.permissions = ['organization.players.create' as never];
+    try {
+      renderWorkspace(undefined, { suspended: true });
+
+      await screen.findByText('Фаррух Азизов', { selector: '.ui-inspector-title' });
+      expect(screen.getByRole('button', { name: /Новый клиент/ })).toBeDisabled();
+      expect(screen.getByText('Клуб приостановлен: новое недоступно.')).toBeDefined();
+    } finally {
+      backend.session.permissions = before;
+    }
   });
 
   // Обычный заход в раздел — как был: список без предвыбранного поиска.

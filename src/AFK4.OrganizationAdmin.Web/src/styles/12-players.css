@@ -581,3 +581,16 @@
 .guest-import-summary { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border-soft); border-radius: var(--radius-md, 8px); }
 .guest-import-summary ul { margin: 0; padding-left: 1.1em; display: grid; gap: 2px; font-size: var(--text-sm); }
 .guest-import-issues { color: var(--text-secondary); max-height: 12rem; overflow: auto; }
+
+/* Полоса «нет связи» в «Клиентах»: та же, что на карте, с «Повторить» у правого края. */
+.clients-screen > .floor-snapshot-banner .ui-btn {
+  margin-left: auto;
+}
+
+.clients-history-error {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  color: var(--danger-text);
+  font-size: var(--text-caption);
+}

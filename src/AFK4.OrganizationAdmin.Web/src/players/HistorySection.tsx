@@ -23,6 +23,8 @@ export function HistorySection({
   hasMore,
   onLoadMore,
   loading,
+  errorDetail = null,
+  onRetry,
   canRefund,
   onRefund,
   limit,
@@ -35,6 +37,8 @@ export function HistorySection({
   hasMore: boolean;
   onLoadMore: () => void;
   loading: boolean;
+  errorDetail?: string | null;
+  onRetry?: () => void;
   canRefund: boolean;
   onRefund: (entry: LedgerEntryDto) => void;
   limit?: number;
@@ -83,6 +87,11 @@ export function HistorySection({
           {Array.from({ length: limit !== undefined ? limit : 6 }).map((_, index) => (
             <Skeleton key={index} className="client-history-skel" />
           ))}
+        </div>
+      ) : errorDetail !== null ? (
+        <div role="alert" className="clients-history-error">
+          <p>{t('op.players.history.loadFailed')}. {errorDetail}</p>
+          {onRetry && <Button size="sm" onClick={onRetry}>{t('common.retry')}</Button>}
         </div>
       ) : visibleEntries.length === 0 ? (
         isMini ? (

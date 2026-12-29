@@ -333,15 +333,19 @@ export function MapWorkspace({
         title={t('op.map.title')}
         tools={(
           <div className="map-filters" role="group" aria-label={t('op.map.filterLabel')}>
-            {mapFilterOptions(t).map((option) => (
-              <FilterChip
-                key={option.id}
-                label={option.label}
-                count={countByMapFilter(seats, option.id)}
-                pressed={activeFilter === option.id}
-                onClick={() => onFilterChange(option.id)}
-              />
-            ))}
+            {mapFilterOptions(t).map((option) => {
+              const count = countByMapFilter(seats, option.id);
+              if (option.id === 'commandFailed' && count === 0 && activeFilter !== option.id) return null;
+              return (
+                <FilterChip
+                  key={option.id}
+                  label={option.label}
+                  count={count}
+                  pressed={activeFilter === option.id}
+                  onClick={() => onFilterChange(option.id)}
+                />
+              );
+            })}
           </div>
         )}
       />

@@ -1067,6 +1067,24 @@
   color: var(--warning-text);
 }
 
+/* «ПК не открылся» на плитке идущего сеанса — на месте подписи над цифрой. */
+.seat-command-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--warning-text);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seat-command-mark svg {
+  flex: none;
+}
+
 .seat-amount svg {
   flex: none;
 }

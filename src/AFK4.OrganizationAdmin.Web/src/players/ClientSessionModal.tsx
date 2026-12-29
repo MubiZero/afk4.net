@@ -16,6 +16,7 @@ interface FreeSeat {
   seatId: string;
   seatName: string;
   zoneName: string;
+  zoneId: string;
 }
 
 /**
@@ -64,7 +65,7 @@ export function ClientSessionModal({ backend, player, currencyCode, onClose, onS
       // Свободные места и без активной сессии — те же, что на Карте предлагают под запуск.
       return map.seats
         .filter(isSeatReadyForGuest)
-        .map((seat) => ({ seatId: seat.seatId, seatName: seat.seatName, zoneName: seat.zoneName }));
+        .map((seat) => ({ seatId: seat.seatId, seatName: seat.seatName, zoneName: seat.zoneName, zoneId: seat.zoneId }));
     },
     [backend.branchId, backend.config, backend.session],
     { projectError: (reason) => projectOperatorError(reason, t).detail }
@@ -153,6 +154,7 @@ export function ClientSessionModal({ backend, player, currencyCode, onClose, onS
 
           <SessionStartForm
             seatName={selectedSeat?.seatName ?? ''}
+            zoneId={selectedSeat?.zoneId}
             currencyCode={currencyCode}
             disabled={busy}
             value={selection}

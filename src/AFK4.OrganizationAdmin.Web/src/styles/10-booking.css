@@ -197,7 +197,8 @@
 /* Весь гант: ось + тело. Фикс-переменная для отступа-метки — используется
    в сдвиге now-line и в grid-template-columns строки. */
 .booking-grid {
-  --booking-gutter: 120px;
+  /* Стрелки, дата целиком и «сегодня»: в 120px дата резалась («31 де…»). */
+  --booking-gutter: 136px;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
@@ -729,11 +730,15 @@
   min-width: 2px;
   padding: 0 6px;
   border-radius: 4px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  /* От цвета текста, а не от фиксированного серого: на светлой теме полосы с альфой 0.04–0.22
+     сливались с белой дорожкой, и занятость не читалась. */
+  border: 1px solid color-mix(in srgb, var(--text-tertiary) 45%, transparent);
   background: repeating-linear-gradient(135deg,
-    rgba(148, 163, 184, 0.12) 0, rgba(148, 163, 184, 0.12) 5px,
-    rgba(148, 163, 184, 0.04) 5px, rgba(148, 163, 184, 0.04) 11px);
-  color: var(--text-tertiary);
+    color-mix(in srgb, var(--text-tertiary) 22%, transparent) 0,
+    color-mix(in srgb, var(--text-tertiary) 22%, transparent) 5px,
+    color-mix(in srgb, var(--text-tertiary) 10%, transparent) 5px,
+    color-mix(in srgb, var(--text-tertiary) 10%, transparent) 11px);
+  color: var(--text-secondary);
   font-size: var(--text-xs);
   font-weight: 600;
   overflow: hidden;

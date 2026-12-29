@@ -16,6 +16,37 @@ const tariffs: TariffOptionDto[] = [{
 }];
 
 describe('SessionStartForm', () => {
+  // Сервер отдаёт тарифы по алфавиту, и днём первым вставал «Ночной». Стойка помнит, что выбрала
+  // для этого зала в прошлый раз.
+  it('offers the tariff this desk picked for the zone last time', async () => {
+    localStorage.clear();
+    const two: TariffOptionDto[] = [
+      { ...tariffs[0]!, tariffId: 'night', tariffVersionId: 'v-night', name: 'Ночной' },
+      { ...tariffs[0]!, tariffId: 'std', tariffVersionId: 'v-std', name: 'Стандарт' }
+    ];
+    const loadTariffs = async () => two;
+    const loadPackages = async () => [];
+    const chosen: Array<string | null> = [];
+    function Harness() {
+      const [value, setValue] = useState(createSessionStartSelection());
+      chosen.push(value.tariffVersionId);
+      return <SessionStartForm
+        seatName="PC-01" zoneId="zone-main" currencyCode="TJS" disabled={false} value={value} onChange={setValue}
+        fixedClient={null} loadTariffs={loadTariffs} loadPackages={loadPackages}
+      />;
+    }
+    render(<I18nProvider><Harness /></I18nProvider>);
+    await waitFor(() => expect(chosen.at(-1)).toBe('v-night'));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Тариф для сессии' }));
+    fireEvent.click(screen.getByRole('option', { name: /Стандарт/ }));
+    cleanup();
+
+    chosen.length = 0;
+    render(<I18nProvider><Harness /></I18nProvider>);
+    await waitFor(() => expect(chosen.at(-1)).toBe('v-std'));
+    localStorage.clear();
+  });
+
   // Приёмка 30.09.2026: гость садился без тарифа и без суммы — час VIP бесплатно. Теперь гость платит
   // наличными у стойки: по умолчанию час вперёд, форма требует тариф и называет сумму.
   it('seats a guest for an hour by default and will not start without a tariff', async () => {

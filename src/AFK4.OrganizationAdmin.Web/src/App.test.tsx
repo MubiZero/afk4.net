@@ -3199,8 +3199,9 @@ function createReservation(overrides: Record<string, unknown> = {}) {
     zoneName: 'Main',
     customerName: 'Aziz P.',
     phoneNumber: '+992900000001',
-    startsAtUtc: '2026-05-21T16:00:00Z',
-    endsAtUtc: '2026-05-21T17:00:00Z',
+    // Бронь на сегодня: лента показывает только то, что пересекает выбранные сутки.
+    startsAtUtc: new Date(new Date().setHours(16, 0, 0, 0)).toISOString(),
+    endsAtUtc: new Date(new Date().setHours(17, 0, 0, 0)).toISOString(),
     durationMinutes: 60,
     state: 'pending',
     source: 'online',

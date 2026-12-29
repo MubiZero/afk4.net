@@ -110,6 +110,7 @@ export function WorkspaceRouter({
             openReservation={openReservation}
             shiftClosed={shiftClosed}
             onStartDialogOpen={onStartDialogOpen}
+            isOffline={displayedFloorMap.isOffline}
           />
         )}
         {workspace === 'cash' && (
@@ -124,7 +125,7 @@ export function WorkspaceRouter({
         )}
         {workspace === 'stock' && <StockWorkspace currencyCode={currencyCode} backend={backend} session={session} />}
         {workspace === 'players' && (
-          <BackendPlayersWorkspace currencyCode={currencyCode} backend={backend} openClient={openClient} />
+          <BackendPlayersWorkspace currencyCode={currencyCode} backend={backend} openClient={openClient} isOffline={displayedFloorMap.isOffline} />
         )}
         {workspace === 'management' && (
           <ManagementWorkspace backend={backend} session={session} currencyCode={currencyCode} />

@@ -37,6 +37,7 @@ function roundToQuarter(date: Date): Date {
 import { ViewOnlyNotice } from './management/ViewOnlyNotice';
 import { useDeferredFlag, Alert, Dialog } from '@afk4/ui/react';
 import { useFeedbackToasts } from './useFeedbackToasts';
+import { useOnReconnect } from './useOnReconnect';
 import {
   mapReservationsToItems,
   mapSessionDtosToItems,
@@ -93,7 +94,8 @@ export function BackendBookingWorkspace({
   onOpenSeat,
   openReservation,
   shiftClosed = false,
-  onStartDialogOpen
+  onStartDialogOpen,
+  isOffline = false
 }: {
   floorMap: OperatorFloorMapState;
   backend: OperatorBackendContext | null;
@@ -106,6 +108,7 @@ export function BackendBookingWorkspace({
   shiftClosed?: boolean;
   /** Смену могли открыть на соседнем ПК — окно старта спрашивает о ней заново. */
   onStartDialogOpen?: () => void;
+  isOffline?: boolean;
 }) {
   const { t, locale } = useI18n();
 
@@ -217,6 +220,8 @@ export function BackendBookingWorkspace({
     };
   }, [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, bookingFromUtc, bookingToUtc, reloadVersion]);
 
+  useOnReconnect(isOffline, () => setReloadVersion((v) => v + 1));
+
   // Сессии за тот же день — отдельный best-effort fetch: их слой не должен валить экран броней,
   // поэтому при ошибке просто скрываем сессии, а заявки/брони продолжают грузиться своим путём.
   // Пока приходит другой день, остаются прежние сессии: слой не мигает.
@@ -300,7 +305,6 @@ export function BackendBookingWorkspace({
       throw new Error(t('op.booking.error.startPassed'));
     }
 
-    const seat = floorMap.seats.find((s) => s.id === seatId);
     const localDigits = localPhoneDigits(draft.phoneNumber);
     return await clients.reservations.create(nextBackend.branchId, {
       organizationId: nextBackend.session.organizationId,
@@ -311,7 +315,7 @@ export function BackendBookingWorkspace({
       startsAtUtc: startsAt.toISOString(),
       durationMinutes: Math.max(15, draft.durationMinutes),
       source: 'operator',
-      note: t('op.booking.note.created', { seat: seat?.name ?? seatId })
+      note: ''
     });
   }, () => setDrawerMode(null), undefined, t('op.booking.done.created'));
 
@@ -346,7 +350,7 @@ export function BackendBookingWorkspace({
         startsAtUtc: startsAt.toISOString(),
         durationMinutes: Math.max(15, draft.durationMinutes),
         source: 'operator',
-        note: t('op.booking.note.group', { count: draft.seatIds.length })
+        note: ''
       });
       setGroupConflicts(new Set());
       setFeedback({ label, state: 'confirmed', result: t('op.booking.done.createdGroup') });
@@ -405,8 +409,8 @@ export function BackendBookingWorkspace({
     const nextBackend = requireBackend(backend, t);
     if (!selectedReservationId) throw new Error(t('op.booking.error.selectReservation'));
     if (!selectedItem) throw new Error(t('op.booking.error.selectReservation'));
-    const seat = floorMap.seats.find((s) => s.id === targetSeatId);
-    // null в поле — «не трогай это», сервер так и читает пропуск. Переезд меняет только место и заметку.
+    // null в поле — «не трогай это», сервер так и читает пропуск. Переезд меняет только место:
+    // комментарий брони — это пожелания гостя, а кто и куда перенёс, пишет журнал на сервере.
     return await clients.reservations.update(selectedReservationId, {
       organizationId: nextBackend.session.organizationId,
       expectedVersion: selectedItem.version,
@@ -417,7 +421,7 @@ export function BackendBookingWorkspace({
       startsAtUtc: null,
       durationMinutes: null,
       source: null,
-      note: t('op.booking.note.moved', { seat: seat?.name ?? targetSeatId })
+      note: null
     });
   }, undefined, undefined, selectedItem?.seatId
     ? t('op.booking.done.moved')
@@ -802,7 +806,7 @@ export function BackendBookingWorkspace({
   const isToday = dateValue === todayValue;
   const dateLabel = isToday
     ? t('common.today')
-    : formatDateParts(new Date(selectedDate), locale, { day: '2-digit', month: 'long' });
+    : formatDateParts(new Date(selectedDate), locale, { day: 'numeric', month: 'short' });
   const dateNav = {
     dateLabel,
     dateValue,
@@ -936,6 +940,7 @@ export function BackendBookingWorkspace({
             )}
             <SessionStartForm
               seatName={selectedItem.seatName}
+              zoneId={floorMap.seats.find((seat) => seat.id === selectedItem.seatId)?.zoneId}
               currencyCode={currencyCode}
               disabled={reservationBusy || startAttemptUnresolved}
               value={startSelection}

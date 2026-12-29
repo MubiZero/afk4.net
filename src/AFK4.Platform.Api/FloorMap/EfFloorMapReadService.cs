@@ -116,9 +116,24 @@ public sealed class EfFloorMapReadService(
                 .Where(account => playerAccountIds.Contains(account.PlayerAccountId))
                 .ToDictionaryAsync(account => account.PlayerAccountId, cancellationToken);
 
+        // Гость по брони — не безымянный: имя на брони и есть то, по чему его ищет стойка, когда он
+        // подходит продлить.
+        var guestSessionIds = sessionsBySeat.Values
+            .Where(session => session.PlayerAccountId is null)
+            .Select(session => (Guid?)session.SessionId)
+            .ToList();
+        var bookedNames = guestSessionIds.Count == 0
+            ? new Dictionary<Guid, string>()
+            : (await dbContext.Reservations
+                    .AsNoTracking()
+                    .Where(reservation => reservation.BranchId == branchId && guestSessionIds.Contains(reservation.StartedSessionId))
+                    .Select(reservation => new { reservation.StartedSessionId, reservation.CustomerName })
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(reservation => reservation.StartedSessionId!.Value, reservation => reservation.CustomerName);
+
         var allowance = await PlanDevices.ForOrganizationAsync(dbContext, branch.OrganizationId, cancellationToken);
         var seatStatuses = seats
-            .Select(seat => CreateSeatStatus(seat, zonesById, assignmentsBySeat, devices, sessionsBySeat, tariffVersionsById, tariffsById, playerAccountsById, allowance, lastFailedCommands, now))
+            .Select(seat => CreateSeatStatus(seat, zonesById, assignmentsBySeat, devices, sessionsBySeat, tariffVersionsById, tariffsById, playerAccountsById, bookedNames, allowance, lastFailedCommands, now))
             .OrderBy(seat => zonesById.TryGetValue(seat.ZoneId, out var zone) ? zone.SortOrder : int.MaxValue)
             .ThenBy(seat => seat.SortOrder)
             .ThenBy(seat => seat.SeatName, StringComparer.OrdinalIgnoreCase)
@@ -151,6 +166,7 @@ public sealed class EfFloorMapReadService(
         IReadOnlyDictionary<Guid, TariffVersionEntity> tariffVersionsById,
         IReadOnlyDictionary<Guid, TariffEntity> tariffsById,
         IReadOnlyDictionary<Guid, PlayerAccountEntity> playerAccountsById,
+        IReadOnlyDictionary<Guid, string> bookedNames,
         PlanDevices.Allowance allowance,
         IReadOnlyDictionary<Guid, string> lastFailedCommands,
         DateTimeOffset now)
@@ -188,7 +204,8 @@ public sealed class EfFloorMapReadService(
             AccruedCostMinorUnits: accruedCostMinorUnits,
             CurrencyCode: currencyCode,
             SessionVersion: activeSession?.Version,
-            PlayerDisplayName: GetPlayerDisplayName(activeSession, playerAccountsById),
+            PlayerDisplayName: GetPlayerDisplayName(activeSession, playerAccountsById)
+                ?? (activeSession is not null ? bookedNames.GetValueOrDefault(activeSession.SessionId) : null),
             TariffName: GetTariffName(activeSession, tariffVersionsById, tariffsById),
             SessionStartedAtUtc: activeSession?.StartedAtUtc,
             AssistanceRequestedAtUtc: device?.AssistanceRequestedAtUtc,

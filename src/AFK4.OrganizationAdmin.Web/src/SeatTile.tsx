@@ -69,6 +69,16 @@ export function SeatTile({
       {t(seat.sessionPauseReason === 'checkout' ? 'op.map.seatAwaiting' : 'op.map.seatPaused')}
     </span>
   ) : null;
+  // ПК не выполнил команду посреди сеанса — плитка игры выглядела бы как обычная. Это важнее
+  // паузы: незапертый на паузе ПК играет бесплатно, неоткрытый берёт деньги за чёрный экран.
+  const commandMark = hasSession && seat.lastFailedCommandType ? (
+    <span className="seat-command-mark">
+      <TriangleAlert size={12} aria-hidden="true" />
+      {t(seat.lastFailedCommandType === 'unlock' ? 'op.map.seatNotUnlocked'
+        : seat.lastFailedCommandType === 'lock' ? 'op.map.seatNotLocked' : 'op.map.seatCommandFailed')}
+    </span>
+  ) : null;
+  const sessionMark = commandMark ?? pausedMark;
   // У сессии пауза стоит на месте подписи над цифрой: в шапке она наезжала на имя ПК.
   const metric = lead.kind === 'prepaid' || lead.kind === 'postpaid';
   // Приглашение «＋» — только тому, кто вправе посадить: остальным оно открывало бы тупик.
@@ -115,7 +125,7 @@ export function SeatTile({
             {formatDurationCompact(callingForSeconds, t)}
           </span>
         )}
-        {!metric && pausedMark}
+        {!metric && sessionMark}
         {sessionOffline && (
           <WifiOff className="seat-offline-mark" size={13} aria-label={t('op.floor.remaining.pcOffline')} />
         )}
@@ -140,7 +150,7 @@ export function SeatTile({
         <div className="seat-body seat-body--metric">
           <div className="seat-clock-wrap">
             {/* «осталось» — только пока время ещё идёт; при истечении герой сам несёт «Истекло». */}
-            {pausedMark ?? (!lead.expired && <span className="seat-clock-label">{t('op.map.seatLeft')}</span>)}
+            {sessionMark ?? (!lead.expired && <span className="seat-clock-label">{t('op.map.seatLeft')}</span>)}
             <strong className={`seat-clock${lead.expired ? ' seat-clock--expired' : ''}`}>
               {seat.remainingSeconds != null ? formatDurationCompact(seat.remainingSeconds, t) : lead.remaining}
             </strong>
@@ -157,7 +167,7 @@ export function SeatTile({
         // Открытый счёт: сумма — герой тела, как время у предоплаты. Раньше она стояла в шапке
         // рядом с именем игрока и сжимала его до пары букв.
         <div className="seat-body seat-body--metric">
-          {pausedMark ?? <span className="seat-open-tab">{t('op.map.seatOpenTab')}</span>}
+          {sessionMark ?? <span className="seat-open-tab">{t('op.map.seatOpenTab')}</span>}
           <strong className="seat-clock seat-amount" title={paused ? undefined : t('op.map.seatRising')}>
             {lead.amount}
             {/* На паузе сумма стоит — стрелка «растёт» соврала бы. */}

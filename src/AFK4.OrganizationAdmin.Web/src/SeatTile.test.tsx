@@ -31,6 +31,16 @@ function renderTile(s: SeatSummary) {
 }
 
 describe('SeatTile', () => {
+  // Гость заплатил и сидит перед запертым экраном: идущий сеанс не должен выглядеть как обычный.
+  it('says on the tile that the PC of a running session did not unlock', () => {
+    const { container } = renderTile(seat({
+      tone: 'active', hasActiveSession: true, sessionState: 'Active', remainingSeconds: 3540,
+      remaining: '59 мин', lastFailedCommandType: 'unlock'
+    }));
+    expect(container.querySelector('.seat-command-mark')?.textContent).toBe('ПК не открылся');
+    expect(container.querySelector('.seat-clock')?.textContent).toBe('59 мин');
+  });
+
   // Отсчёт ведёт сама плитка: раньше его двигал секундный тик всего приложения, и каждую секунду
   // перерисовывалась вся Панель. Здесь плитке никто сверху новых данных не даёт — время всё равно идёт.
   it('counts its own remaining time down without new data from above', () => {

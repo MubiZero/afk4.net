@@ -291,6 +291,7 @@ function GuestExtendDialog({
  */
 function StartSessionDialog({
   seatName,
+  zoneId,
   currencyCode,
   disabled,
   busy,
@@ -304,6 +305,7 @@ function StartSessionDialog({
   onStart
 }: {
   seatName: string;
+  zoneId?: string | null;
   currencyCode: string;
   disabled: boolean;
   busy: boolean;
@@ -335,6 +337,7 @@ function StartSessionDialog({
     <Dialog title={t('op.map.panel.startSessionTitle')} subtitle={seatName} onClose={onCancel}>
       <SessionStartForm
         seatName={seatName}
+        zoneId={zoneId}
         currencyCode={currencyCode}
         disabled={disabled}
         value={selection}
@@ -901,6 +904,7 @@ export function MapSidePanel({
       {dialog === 'start' && (
         <StartSessionDialog
           seatName={seat.name}
+          zoneId={seat.zoneId}
           currencyCode={currencyCode}
           disabled={!canBegin || isBusy}
           busy={isBusy}

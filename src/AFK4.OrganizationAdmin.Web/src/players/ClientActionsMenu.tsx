@@ -19,6 +19,7 @@ export function clientMenuActions(t: TFunc, {
   onSellPackage,
   canCorrect = false,
   onCorrect,
+  blockedReason = null,
 }: {
   isActive: boolean;
   canManageClient: boolean;
@@ -30,6 +31,7 @@ export function clientMenuActions(t: TFunc, {
   onSellPackage?: () => void;
   canCorrect?: boolean;
   onCorrect?: () => void;
+  blockedReason?: string | null;
 }): RowAction[] {
   const items: RowAction[] = [];
   if (canCreateReservation && onCreateReservation) {
@@ -77,5 +79,5 @@ export function clientMenuActions(t: TFunc, {
       danger: isActive,
     });
   }
-  return items;
+  return blockedReason === null ? items : items.map((item) => ({ ...item, disabled: true, hint: blockedReason }));
 }
