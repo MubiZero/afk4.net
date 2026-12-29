@@ -570,4 +570,16 @@ describe('GoodsDestination: новая категория', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Товар' }));
     expect(within(screen.getByRole('dialog')).getByLabelText('Цена')).toHaveValue('');
   });
+
+  it('cancelled «+ Товар» leaves the selected product form untouched', async () => {
+    wrap(<GoodsDestination backend={backend} session={session([permissionNames.managePosCatalog])} currencyCode="TJS" catalog={[cola]} />);
+    fireEvent.click(screen.getByText('Cola 0.5'));
+    fireEvent.click(screen.getByRole('button', { name: '+ Товар' }));
+    const dialog = screen.getByRole('dialog');
+    for (const field of within(dialog).getAllByRole('textbox')) fireEvent.change(field, { target: { value: '7' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+    await waitFor(() => expect(updateProduct).toHaveBeenCalled());
+    expect(updateProduct.mock.calls[0]).toMatchObject(['b1', productId, { name: 'Cola 0.5', sku: 'COLA-05', price: { minorUnits: 1000 }, categoryId: 'cat1' }]);
+  });
 });

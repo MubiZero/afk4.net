@@ -252,4 +252,21 @@ describe('TariffsTab: новый тариф пустой', () => {
     expect(within(dialog).getByText('Введите название')).toBeTruthy();
     expect(within(dialog).getByText('Введите цену больше нуля')).toBeTruthy();
   });
+
+  // Окно «+ Тариф» и панель выбранного тарифа раньше делили поля: после отмены окна «Сохранить»
+  // записывал набранное в окне в чужой тариф.
+  it('cancelled «+ Тариф» leaves the selected tariff form untouched', async () => {
+    wrap(<TariffsTab tariffs={tariffs} currencyCode="TJS" backend={backend as never} canManageTariffs onReload={onReload} onFeedback={onFeedback} />);
+    fireEvent.click(screen.getByText('Стандарт'));
+    fireEvent.click(screen.getByRole('button', { name: '+ Тариф' }));
+    const dialog = screen.getByRole('dialog');
+    const [name, price] = within(dialog).getAllByRole('textbox');
+    fireEvent.change(name!, { target: { value: 'Ночной' } });
+    fireEvent.change(price!, { target: { value: '5' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+    await waitFor(() => expect(updateTariffVersion).toHaveBeenCalled());
+    expect(updateTariff.mock.calls[0]).toMatchObject(['b1', tariffId, { name: 'Стандарт' }]);
+    expect(updateTariffVersion.mock.calls[0]).toMatchObject(['b1', tariffId, tariffVersionId, { pricePerHourMinorUnits: 9000 }]);
+  });
 });
