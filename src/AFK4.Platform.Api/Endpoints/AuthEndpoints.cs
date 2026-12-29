@@ -134,7 +134,7 @@ internal static class AuthEndpoints
             return response is null
                 ? Results.Unauthorized()
                 : Results.Ok(response);
-        });
+        }).WorksWhenClubSuspended();
 
         // Выход отзывает предъявленную пару токенов. Без него «выйти» значило бы «стереть сессию
         // с этой машины»: refresh жил бы ещё месяц и пускал обратно любого, кто его унёс. Маршрут
@@ -161,7 +161,7 @@ internal static class AuthEndpoints
                 cancellationToken);
 
             return revoked ? Results.NoContent() : Results.Unauthorized();
-        });
+        }).WorksWhenClubSuspended();
 
         // Самопосадка за игровой ПК. Маршрут остался прежним, чтобы ни одна установленная в поле
         // оболочка не заметила перемены, но проверяет он теперь сетевой PIN личности: PIN

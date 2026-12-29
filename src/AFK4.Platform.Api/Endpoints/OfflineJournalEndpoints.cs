@@ -15,6 +15,7 @@ internal static class OfflineJournalEndpoints
 {
     public static void MapOfflineJournalEndpoints(this IEndpointRouteBuilder organizations)
     {
+        // Журнал пишет уже случившееся за наличные: отказ приостановленному клубу только потерял бы деньги из учёта.
         organizations.MapPost("branches/{branchId:guid}/offline-journal", async (
             Guid branchId, OfflineJournalUploadRequest request, StaffAuthorizationService authorizationService,
             OfflineJournalIngest ingest, CancellationToken ct) =>
@@ -32,7 +33,7 @@ internal static class OfflineJournalEndpoints
             var granted = await GrantedAsync(authorizationService, branchId, ct);
             var staff = authorization.StaffContext!;
             return Results.Ok(await ingest.IngestAsync(staff.OrganizationId, branchId, staff.StaffUserId, records, granted, ct));
-        });
+        }).WorksWhenClubSuspended();
 
         organizations.MapGet("branches/{branchId:guid}/offline-journal/rejected", async (
             Guid branchId, StaffAuthorizationService authorizationService, OfflineJournalIngest ingest, CancellationToken ct) =>
@@ -51,7 +52,7 @@ internal static class OfflineJournalEndpoints
             var staff = authorization.StaffContext!;
             var result = await ingest.CarryIntoOpenShiftAsync(staff.OrganizationId, branchId, staff.StaffUserId, recordId, granted, ct);
             return result is null ? Results.NotFound() : Results.Ok(result);
-        });
+        }).WorksWhenClubSuspended();
     }
 
     // Продажа и смена — свои права: кто сажает гостей, не обязательно продаёт или сдаёт смену.

@@ -111,7 +111,7 @@ internal static class PlayerSelfServiceEndpoints
             await dbContext.SaveChangesAsync(cancellationToken);
 
             return Results.Ok(await ToProfileDtoAsync(dbContext, account, player.PhoneVerified, cancellationToken));
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         app.MapGet("/api/me/dashboard", async (
             PlayerContextAccessor playerContextAccessor,
@@ -426,7 +426,7 @@ internal static class PlayerSelfServiceEndpoints
             // Ответ несёт саму заявку, как отмена заказа и брони: экрану нужно новое состояние, а
             // не пустота, за которой пришлось бы идти вторым запросом.
             return Results.Ok(PlayerTopUpIntentService.ToDto(intent));
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         // Intentionally no online_topup feature gate on this route. The intent behind it was
         // already legally created while the feature was on (that creation path IS gated, at
@@ -495,7 +495,7 @@ internal static class PlayerSelfServiceEndpoints
             }
 
             return Results.Ok(new BankPaymentStatusDto(BankPaymentStatusNames.Pending));
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         app.MapPost("/api/me/reservations", async (
             CreatePlayerReservationRequest request,
@@ -1319,7 +1319,7 @@ internal static class PlayerSelfServiceEndpoints
                 quote.BilledMinutes,
                 new MoneyDto(quote.CurrencyCode, quote.Money.RefundMinorUnits),
                 quote.PackageSecondsReturned / 60));
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         // «Сколько вернётся, если встать сейчас» — до нажатия (спека оболочки, §5.5). Тот же
         // расчёт, что у самого выхода, без записи: экран не должен обещать одну сумму, а вернуть

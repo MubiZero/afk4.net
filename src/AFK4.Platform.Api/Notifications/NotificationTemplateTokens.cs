@@ -41,7 +41,7 @@ public static class NotificationTemplateTokens
                 ["displayName", "organizationName", "date", "revenue", "salesCount", "currency", "shiftsClosed",
                  "discrepancyCount", "discrepancyTotal", "refundTotal", "compCount", "compValueTotal",
                  "manualCorrectionTotal", "writeOffTotal"],
-            [NotificationTemplateKeys.OrganizationOwnerInvite] = ["displayName", "code"],
+            [NotificationTemplateKeys.OrganizationOwnerInvite] = ["displayName", "code", "link"],
             [NotificationTemplateKeys.PlatformAnnouncement] = ["displayName", "organizationName", "title", "body"],
             [NotificationTemplateKeys.PlayerBalanceToppedUp] = ["amount", "balance"],
             [NotificationTemplateKeys.PlayerOrderReady] = ["items", "seat"],

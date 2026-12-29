@@ -59,6 +59,28 @@ public sealed class PlatformOrganizationHealthEndpointTests
         Assert.Equal(AuditOutcome.Denied, body.RecentErrors[0].Outcome);
     }
 
+    // Отказ сотруднику самой платформы не беда клуба: поддержка читала в карточке свои же отказы.
+    [Fact]
+    public async Task GetHealth_IgnoresDenialsOfPlatformStaff()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await PlatformAdminTestHelper.AuthorizeAsAsync(factory, client);
+        var organizationId = await CreateOrganizationAsync(client);
+        await SeedAuditAsync(factory, organizationId, AuditOutcome.Denied, "billing.view", DateTimeOffset.UtcNow.AddHours(-1));
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            (await db.AuditRecords.SingleAsync(record => record.Action == "billing.view")).ActorPlatformAdminUserId = Guid.NewGuid();
+            await db.SaveChangesAsync();
+        }
+
+        var body = await client.GetFromJsonAsync<OrganizationHealthDto>($"/api/platform/organizations/{organizationId:D}/health");
+
+        Assert.Equal(0, body!.RecentErrorCount);
+        Assert.Empty(body.RecentErrors);
+    }
+
     [Fact]
     public async Task GetHealth_OmitsAuditOutsideRecentWindow()
     {

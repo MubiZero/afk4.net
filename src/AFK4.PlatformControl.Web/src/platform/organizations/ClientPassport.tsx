@@ -10,6 +10,8 @@ import { useI18n } from '@/i18n/I18nProvider';
 import { formatDateParts } from '@afk4/formatting';
 import type { DebtApi } from '@/api/platformClients/debt';
 import type { PlansApi } from '@/api/platformClients/plans';
+import type { PulseApi } from '@/api/platformClients/pulse';
+import { aggregateOccupancy } from '@/platform/clubs/pulseModel';
 import type { OrganizationOwnerInvitesApi } from '@/api/platformClients/organizationOwnerInvites';
 import type { OrganizationsApi } from '@/api/platformClients/organizations';
 import type { SubscriptionsApi } from '@/api/platformClients/subscriptions';
@@ -23,7 +25,8 @@ import { SubscriptionDialog } from './SubscriptionDialog';
 import { PaymentGraceDialog } from './PaymentGraceDialog';
 import { OwnerTransferDialog } from './OwnerTransferDialog';
 
-type OrganizationsClient = Pick<OrganizationsApi, 'updateProfile' | 'updateStatus' | 'updateUpdateChannel' | 'transferOwner'>;
+type OrganizationsClient = Pick<OrganizationsApi, 'getOrganization' | 'updateProfile' | 'updateStatus' | 'updateUpdateChannel' | 'transferOwner'>;
+type PulseClient = Pick<PulseApi, 'getPulse'>;
 type SubscriptionsClient = Pick<SubscriptionsApi, 'getSubscription' | 'updateSubscription'>;
 type OwnerInvitesClient = Pick<OrganizationOwnerInvitesApi, 'listOrganizationOwnerInvites'>;
 type DebtClient = Pick<DebtApi, 'listDebt'>;
@@ -37,6 +40,8 @@ export interface ClientPassportClients {
   organizationOwnerInvites: OwnerInvitesClient;
   debt: DebtClient;
   plans: PlansClient;
+  /// Кто сейчас играет: это показывают, прежде чем приостановить клуб.
+  pulse: PulseClient;
 }
 
 interface Props {
@@ -65,9 +70,12 @@ export function ClientPassport({ client, organization, access, onUpdated }: Prop
   // ждал данных, которых уже не будет; владелец молча превращался в «—», неотличимо от «владельца
   // нет»; а кнопка «Изменить условия обслуживания» просто не открывала диалог, потому что подписки
   // в руках не было. Теперь каждая часть знает, спросили её или нет, и неудачу видно словами.
+  // Подписку сервер отдаёт по тому же праву, что и долг: без него запрос был бы вечным отказом.
   const subscriptionPart = usePassportPart(
-    () => client.subscriptions.getSubscription(organization.organizationId),
-    [client, organization.organizationId, tick]);
+    access.canViewBilling
+      ? () => client.subscriptions.getSubscription(organization.organizationId)
+      : null,
+    [client, organization.organizationId, access.canViewBilling, tick]);
   const ownerPart = usePassportPart(
     access.canManageAccess
       ? async () => {
@@ -90,6 +98,20 @@ export function ClientPassport({ client, organization, access, onUpdated }: Prop
       }
       : null,
     [client, organization.organizationId, access.canViewBilling, tick]);
+
+  const livePart = usePassportPart(
+    statusTarget === 'suspended'
+      ? async () => {
+        const pulse = await client.pulse.getPulse();
+        const clubs = pulse.organizations.find(row => row.organizationId === organization.organizationId)?.clubs ?? [];
+        return { sessions: aggregateOccupancy(clubs).seatsOccupied, shifts: clubs.filter(club => club.shiftOpen).length };
+      }
+      : null,
+    [client, organization.organizationId, statusTarget]);
+  const suspendDescription = [
+    t('platform.organization.passport.suspendBody'),
+    livePart.status === 'ready' ? t('platform.organization.passport.suspendNow', livePart.value) : null
+  ].filter(line => line !== null).join(' ');
 
   const subscription = subscriptionPart.status === 'ready' ? subscriptionPart.value : null;
   const owner = ownerPart.status === 'ready' ? ownerPart.value : null;
@@ -212,7 +234,7 @@ export function ClientPassport({ client, organization, access, onUpdated }: Prop
         )}
         subtitle={`${t('platform.organization.passport.branchCount', { count: organization.branches.length })}${cities.length > 0 ? ` · ${cities.join(', ')}` : ''}`}
         menu={menuActions.length > 0 ? { label: t('platform.organization.passport.more'), actions: menuActions } : undefined}
-        figure={{ label: t('common.price'), value: priceValue, hint: nextInvoiceHint }}
+        figure={access.canViewBilling ? { label: t('common.price'), value: priceValue, hint: nextInvoiceHint } : undefined}
       >
         {somethingFailed ? (
           <PartialFailure
@@ -248,7 +270,8 @@ export function ClientPassport({ client, organization, access, onUpdated }: Prop
         title={statusTarget === 'suspended' ? t('platform.organization.passport.suspendTitle')
           : statusTarget === 'deletion_pending' ? t('platform.organization.passport.offboardTitle')
           : t('platform.organization.passport.activateTitle')}
-        description={statusTarget === 'deletion_pending' ? t('platform.organization.passport.offboardBody') : undefined}
+        description={statusTarget === 'deletion_pending' ? t('platform.organization.passport.offboardBody')
+          : statusTarget === 'suspended' ? suspendDescription : undefined}
         confirmLabel={t('platform.organization.statusForm.confirm')}
         cancelLabel={t('common.cancel')}
         reasonLabel={statusTarget !== 'active' ? t('common.reason') : undefined}
@@ -273,7 +296,14 @@ export function ClientPassport({ client, organization, access, onUpdated }: Prop
           organizationId={organization.organizationId}
           subscription={subscription}
           onClose={() => setOpenDialog(null)}
-          onUpdated={() => { setOpenDialog(null); reloadParts(); }}
+          onUpdated={() => {
+            setOpenDialog(null);
+            reloadParts();
+            // Тариф паспорт берёт из карточки клуба: без перечитывания оставался прежний.
+            client.organizations.getOrganization(organization.organizationId)
+              .then(onUpdated)
+              .catch(cause => toast.error(describeApiError(cause, t)));
+          }}
         />
       ) : null}
       {openDialog === 'grace' ? (

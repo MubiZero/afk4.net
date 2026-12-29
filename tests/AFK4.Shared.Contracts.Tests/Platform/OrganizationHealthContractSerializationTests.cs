@@ -23,14 +23,12 @@ public sealed class OrganizationHealthContractSerializationTests
                     CreatedAtUtc: DateTimeOffset.Parse("2026-05-23T07:50:00Z"),
                     Source: "PlatformApi",
                     Action: "sessions.start",
-                    Outcome: "Denied",
-                    Message: "Staff user is not assigned to this branch."),
+                    Outcome: "Denied"),
                 new OrganizationHealthErrorDto(
                     CreatedAtUtc: DateTimeOffset.Parse("2026-05-23T07:51:00Z"),
                     Source: "PlatformApi",
                     Action: "pos.sales.create",
-                    Outcome: "Denied",
-                    Message: null)
+                    Outcome: "Denied")
             ]);
 
         var json = JsonSerializer.Serialize(health);
@@ -45,6 +43,6 @@ public sealed class OrganizationHealthContractSerializationTests
         Assert.Equal(health.LatestMigration, copy.LatestMigration);
         Assert.Equal(2, copy.RecentErrors.Count);
         Assert.Equal("sessions.start", copy.RecentErrors[0].Action);
-        Assert.Null(copy.RecentErrors[1].Message);
+        Assert.Equal("pos.sales.create", copy.RecentErrors[1].Action);
     }
 }

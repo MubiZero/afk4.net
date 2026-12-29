@@ -79,7 +79,7 @@ describe('DebtSection', () => {
       </ToastProvider></I18nProvider>
     );
     await waitFor(() => expect(screen.getByTestId('debt-row')).toBeInTheDocument());
-    expect(screen.getByTestId('debt-row').textContent).toContain('Долг погашен, клуб отключён');
+    expect(screen.getByTestId('debt-row').textContent).toContain('Клуб отключён, просрочки нет');
     // Debt is already settled — a reminder to reactivate isn't an alarm either.
     expect(screen.getByTestId('debt-stage-badge').className).not.toContain('is-danger');
   });
@@ -136,6 +136,6 @@ describe('DebtSection', () => {
       </ToastProvider></I18nProvider>
     );
     await waitFor(() => expect(screen.getByTestId('debt-row')).toBeInTheDocument());
-    expect(screen.getByText('Кто просрочил оплату и кто остался отключён после того, как расплатился.')).toBeInTheDocument();
+    expect(screen.getByText('Кто просрочил оплату и кто отключён без просрочки.')).toBeInTheDocument();
   });
 });

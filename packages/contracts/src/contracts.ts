@@ -1705,7 +1705,13 @@ export type PlatformAdminTwoFactorErrorCodeName = (typeof PlatformAdminTwoFactor
  * Словарь: Platform/Billing/PlatformErrorCodeNames.cs
  */
 export const PlatformErrorCodeNames = {
-  /** Счёт за текущий период уже выставлен. */
+  /**
+   * Счёт за текущий период уже выставлен.
+   * Пробную и отменённую подписку счётом не выставляют.
+   */
+  InvoiceSubscriptionNotBillable: 'invoice_subscription_not_billable',
+  /** ПК не больше включённых в тариф: платить не за что. */
+  InvoiceNothingToBill: 'invoice_nothing_to_bill',
   InvoicePeriodAlreadyBilled: 'invoice_period_already_billed',
   /** Счёт уже оплачен. */
   InvoiceAlreadyPaid: 'invoice_already_paid',
@@ -2117,6 +2123,10 @@ export const PulseAlertKindNames = {
   ShiftNotClosed: 'shift_not_closed',
   PaymentOverdue: 'payment_overdue',
   RolloutFailed: 'rollout_failed',
+  /** Клуб приостановлен платформой. */
+  ClubSuspended: 'club_suspended',
+  /** Клуб уходит: помечен на удаление. */
+  ClubLeaving: 'club_leaving',
 } as const;
 export type PulseAlertKindName = (typeof PulseAlertKindNames)[keyof typeof PulseAlertKindNames];
 
@@ -6890,6 +6900,16 @@ export interface OrganizationBrandingDto {
   accentColor: string | null;
 }
 
+/**
+ * Состояние клуба на платформе для его Панели: `OrganizationStatusNames` и причина.
+ *
+ * Контракт: Platform/Organizations/OrganizationClubStatusDto.cs
+ */
+export interface OrganizationClubStatusDto {
+  status: string;
+  reason: string | null;
+}
+
 /** Контракт: Platform/Organizations/OrganizationDetailDto.cs */
 export interface OrganizationDetailDto {
   organizationId: Guid;
@@ -6974,7 +6994,6 @@ export interface OrganizationHealthErrorDto {
   source: string;
   action: string;
   outcome: string;
-  message: string | null;
 }
 
 /** Контракт: Platform/Organizations/OrganizationLimitsDto.cs */

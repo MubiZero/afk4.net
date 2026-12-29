@@ -128,7 +128,10 @@ internal static class UpdateEndpoints
 
         // Короткий обрыв не теряет сообщений: соединение держит буфер (100 КБ по умолчанию) и досылает
         // пропущенное, если клиент вернулся с тем же соединением (агент и Панель включают это у себя).
-        app.MapHub<DeviceHub>("/hubs/devices", options => options.AllowStatefulReconnects = true);
+        // Подключение Панели к живой карте ничего не меняет в клубе, а приостановленному клубу нужно
+        // видеть, как заканчиваются идущие сеансы: без него ПК не получил бы и команду закрыться.
+        app.MapHub<DeviceHub>("/hubs/devices", options => options.AllowStatefulReconnects = true)
+            .WorksWhenClubSuspended();
     }
 
     private static OrganizationAdminUpdatePreferenceDto ToPreference(BranchEntity branch) => new(

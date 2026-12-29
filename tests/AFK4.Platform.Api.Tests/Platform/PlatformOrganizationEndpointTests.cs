@@ -552,14 +552,17 @@ public sealed class PlatformOrganizationEndpointTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    [Fact]
-    public async Task AcceptOrganizationOwnerInvite_WithBlankDisplayName_DerivesDisplayNameFromLogin()
+    // Имя набрали, заводя клуб, а страница активации его не спрашивает: оно не должно теряться.
+    [Theory]
+    [InlineData("Demo Owner", "Demo Owner")]
+    [InlineData(null, "owner")]
+    public async Task AcceptOrganizationOwnerInvite_WithBlankDisplayName_TakesInviteNameElseLogin(string? inviteName, string expected)
     {
         await using var factory = new PlatformApiFactory();
         using var client = factory.CreateClient();
         await PlatformAdminTestHelper.AuthorizeAsAsync(factory, client);
 
-        var createResponse = await client.PostAsJsonAsync("/api/platform/organizations", BuildCreateOrganizationRequest());
+        var createResponse = await client.PostAsJsonAsync("/api/platform/organizations", BuildCreateOrganizationRequest() with { OwnerDisplayName = inviteName });
         var created = await createResponse.Content.ReadFromJsonAsync<CreateOrganizationResponse>();
         Assert.NotNull(created);
 
@@ -574,7 +577,25 @@ public sealed class PlatformOrganizationEndpointTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         await using var scope = factory.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-        Assert.Equal("owner", (await dbContext.StaffUsers.SingleAsync()).DisplayName);
+        Assert.Equal(expected, (await dbContext.StaffUsers.SingleAsync()).DisplayName);
+    }
+
+    // Мастер «Новый клуб» письмо не слал вовсе, а письмо из вкладки «Доступ» несло только 32 знака кода.
+    [Fact]
+    public async Task PostOrganizations_WithEmailLogin_MailsTheOwnerTheActivationLink()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await PlatformAdminTestHelper.AuthorizeAsAsync(factory, client);
+
+        var createResponse = await client.PostAsJsonAsync("/api/platform/organizations", BuildCreateOrganizationRequest());
+        var created = await createResponse.Content.ReadFromJsonAsync<CreateOrganizationResponse>();
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var mail = await db.NotificationOutbox.SingleAsync();
+        Assert.Equal(created!.OrganizationOwnerInvite.OwnerUserName, mail.RecipientAddress);
+        Assert.Contains($"/account-activation?code={created.OrganizationOwnerInvite.Code}", mail.BodyText, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from 'rea
 import { BellRing, Check, Plus, TriangleAlert, Wifi, WifiOff } from 'lucide-react';
 import { formatClock, formatDuration } from '@afk4/formatting';
 import { activeLocaleTag, type MessageKey, useI18n } from '@afk4/i18n';
+import { useClubSuspended } from './billing/clubStatus';
 import { healthIssueKey } from './management/destinations/halls/DeviceHealthReadings';
 import { Button, Inspector, Money, Select, Spinner, StatusBadge, useBlockedReason, useLoadable, type Fact, type RowAction, type StatusTone, Dialog } from '@afk4/ui/react';
 import { projectOperatorError } from './apiErrors';
@@ -442,6 +443,9 @@ export function MapSidePanel({
   const { t } = useI18n();
   const seat = useLiveSeat(loadedSeat);
   const offlineDesk = useOfflineDeskContext();
+  // Приостановленному клубу идущий сеанс можно закончить и рассчитать, а начать новое нельзя.
+  const suspended = useClubSuspended();
+  const canBegin = actionsEnabled && !suspended;
   const session = backend?.session ?? null;
   const state = seatPanelState(seat);
   const lead = seatTileLead(seat);
@@ -516,7 +520,8 @@ export function MapSidePanel({
     }
     lastStartTokenRef.current = startRequestToken;
     // Без связи окно «Новая сессия» мёртвое (тарифы не спросить) и прячет кассу без связи под собой.
-    if (startRequestToken && actionsEnabled && seat.tone === 'ready' && !seat.activeSessionId) {
+    // Приостановленному клубу окно с ценой не открываем: в нём нечего подтвердить, а деньги уже попросят.
+    if (startRequestToken && canBegin && seat.tone === 'ready' && !seat.activeSessionId) {
       setDialog('start');
     }
   }, [startRequestToken]);
@@ -577,7 +582,7 @@ export function MapSidePanel({
     return (
       <Button
         key={`extend-${minutes}`}
-        disabled={!actionsEnabled || isBusy}
+        disabled={!canBegin || isBusy}
         onClick={() => {
           if (paysCash) {
             setCashExtendMinutes(minutes);
@@ -592,7 +597,7 @@ export function MapSidePanel({
     );
   };
   const transferButton = can.transfer ? (
-    <Button key="transfer" disabled={!actionsEnabled || isBusy || transferCandidates.length === 0} onClick={() => setDialog('transfer')}>
+    <Button key="transfer" disabled={!canBegin || isBusy || transferCandidates.length === 0} onClick={() => setDialog('transfer')}>
       {t('op.map.panel.transferOpen')}
     </Button>
   ) : null;
@@ -601,7 +606,7 @@ export function MapSidePanel({
     : t('op.map.panel.finishLabel');
   const openEnd = () => setDialog(backend !== null ? 'checkout' : 'end-session');
   const startGuestButton = (primaryVariant: boolean) => can.start ? (
-    <Button key="start" variant={primaryVariant ? 'primary' : 'secondary'} block={primaryVariant} disabled={!actionsEnabled || isBusy} onClick={() => setDialog('start')}>
+    <Button key="start" variant={primaryVariant ? 'primary' : 'secondary'} block={primaryVariant} disabled={!canBegin || isBusy} onClick={() => setDialog('start')}>
       {t('op.map.seatInvite')}
     </Button>
   ) : null;
@@ -644,7 +649,7 @@ export function MapSidePanel({
   } else if (state === 'paused') {
     shownOnPanel.add('session-resume');
     primary = can.pause
-      ? <Button variant="primary" block disabled={!actionsEnabled || isBusy} onClick={() => void runSeatAction(t('op.map.actionResume'), { type: 'resume', seat })}>{t('op.map.panel.resume')}</Button>
+      ? <Button variant="primary" block disabled={!canBegin || isBusy} onClick={() => void runSeatAction(t('op.map.actionResume'), { type: 'resume', seat })}>{t('op.map.panel.resume')}</Button>
       : null;
     secondary = [can.end ? <Button key="end" disabled={!actionsEnabled || isBusy} onClick={openEnd}>{t('op.map.panel.finishLabel')}</Button> : null, transferButton];
   } else if (state === 'offline' && can.dispatch && hasDevice) {
@@ -665,17 +670,20 @@ export function MapSidePanel({
   const secondaryButtons = secondary.filter((node): node is ReactElement => node !== null).slice(0, 3) as [] | [ReactElement] | [ReactElement, ReactElement] | [ReactElement, ReactElement, ReactElement];
   // Сервер недоступен — объясняет одна строка у главной, а не каждая кнопка. Ожидающему месту
   // объяснять нечего: вместо кнопки стоит строка «ждём ответа ПК».
-  const blocked = useBlockedReason(primary !== null && !actionsEnabled ? t('op.map.panel.confirmStatusUnavailable') : null);
+  const blocked = useBlockedReason(primary === null ? null
+    : !actionsEnabled ? t('op.map.panel.confirmStatusUnavailable')
+    : suspended && (primary.key === 'start' || state === 'paused') ? t('op.shell.club.blocked')
+    : null);
 
   // «Ещё» — то же, что правый клик по плитке, без уже стоящего на панели. Опасное — в конец,
   // за разделителем.
   const menuItems = buildSeatMenu(seat, {
     actionsEnabled,
-    canStart: can.start,
-    canExtend: can.extend,
+    canStart: can.start && !suspended,
+    canExtend: can.extend && !suspended,
     canLockUnlock: can.dispatch,
     canResolveAssistance: can.resolve,
-    canPause: can.pause,
+    canPause: can.pause && !suspended,
     canMaintain: can.maintain
   }).flatMap((section) => section.items).filter((item) => !shownOnPanel.has(item.id));
   const toAction = (item: SeatMenuItem): RowAction => ({
@@ -853,7 +861,7 @@ export function MapSidePanel({
         <StartSessionDialog
           seatName={seat.name}
           currencyCode={currencyCode}
-          disabled={!actionsEnabled || isBusy}
+          disabled={!canBegin || isBusy}
           busy={isBusy}
           canStart={can.start}
           searchClients={searchBillingPlayers}

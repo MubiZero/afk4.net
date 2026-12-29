@@ -266,7 +266,7 @@ export function UpdatesScreen({ client, canManagePackages, canManageRollouts }: 
 
 // Три состояния, в которые раскатку переводит человек. Остальные значения сервера — итоговые
 // (раскатана, откачена, отменена) и меняются не отсюда.
-type RolloutNextState = 'paused' | 'active' | 'rollback-requested';
+type RolloutNextState = 'paused' | 'active' | 'rollback-requested' | 'rolled-back' | 'cancelled';
 
 interface RolloutAction {
   rollout: PlatformUpdateRollout;
@@ -288,6 +288,16 @@ const ROLLOUT_ACTION_COPY: Record<RolloutNextState, { title: MessageKey; body: M
     title: 'platform.updates.rollout.rollback.title',
     body: 'platform.updates.rollout.rollback.body',
     confirm: 'platform.updates.rollout.rollback.confirm'
+  },
+  'rolled-back': {
+    title: 'platform.updates.rollout.rolledBack.title',
+    body: 'platform.updates.rollout.rolledBack.body',
+    confirm: 'platform.updates.rollout.rolledBack'
+  },
+  cancelled: {
+    title: 'platform.updates.rollout.cancelRollout.title',
+    body: 'platform.updates.rollout.cancelRollout.body',
+    confirm: 'platform.updates.rollout.cancelRollout'
   }
 };
 
@@ -332,6 +342,8 @@ function PackageRowActions({ row, rollout, rolloutsKnown, canManagePackages, can
   const { t } = useI18n();
   // Раздана, откачена, отменена — итог; сервер их менять не даст, и кнопка обещала бы неправду.
   const liveRollout = canManageRollouts && rollout !== undefined && (rollout.state === 'active' || rollout.state === 'paused') ? rollout : undefined;
+  // Помеченная к откату раздача держит тревогу у клубов, пока человек не закроет её одним из двух.
+  const rollingBack = canManageRollouts && rollout?.state === 'rollback-requested' ? rollout : undefined;
   const primary = canManagePackages && row.state === 'registered'
     ? <Button size="sm" variant="outline" onClick={onValidate}>{t('platform.updates.package.validate')}</Button>
     : canManageRollouts && rolloutsKnown && row.state === 'validated' && rollout === undefined
@@ -340,8 +352,11 @@ function PackageRowActions({ row, rollout, rolloutsKnown, canManagePackages, can
         ? liveRollout.state === 'active'
           ? <Button size="sm" variant="outline" onClick={() => onRollout({ rollout: liveRollout, next: 'paused' })}>{t('platform.updates.rollout.pause')}</Button>
           : <Button size="sm" variant="outline" onClick={() => onRollout({ rollout: liveRollout, next: 'active' })}>{t('platform.updates.rollout.resume')}</Button>
-        : null;
+        : rollingBack !== undefined
+          ? <Button size="sm" variant="outline" onClick={() => onRollout({ rollout: rollingBack, next: 'rolled-back' })}>{t('platform.updates.rollout.rolledBack')}</Button>
+          : null;
   const menu: RowAction[] = [
+    ...(rollingBack !== undefined ? [{ id: 'cancel', label: t('platform.updates.rollout.cancelRollout'), danger: true, onSelect: () => onRollout({ rollout: rollingBack, next: 'cancelled' }) }] : []),
     ...(liveRollout !== undefined && liveRollout.batchPercent < 100 ? [{ id: 'widen', label: t('platform.updates.rollout.widen'), onSelect: () => onWiden(liveRollout) }] : []),
     ...(liveRollout !== undefined ? [{ id: 'rollback', label: t('platform.updates.rollout.rollback'), danger: true, onSelect: () => onRollout({ rollout: liveRollout, next: 'rollback-requested' }) }] : []),
     ...(canManagePackages && row.state === 'validated' ? [{ id: 'retire', label: t('platform.updates.package.retire'), danger: true, onSelect: onRetire }] : [])

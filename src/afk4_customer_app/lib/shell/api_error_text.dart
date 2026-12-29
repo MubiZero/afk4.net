@@ -25,6 +25,7 @@ extension ApiErrorText on PlayerApiException {
     // Запрет платформы и закрытый клубом счёт не лечатся повтором ни на каком экране:
     // «попробуйте ещё раз» звало бы повторять то, что не выйдет ни с какого раза.
     PlayerAccessErrorCodeNames.networkBanned => l.customerBanTitle,
+    OrganizationSuspendedErrorNames.error => l.customerClubErrSuspended,
     PlayerClubMembershipErrors.clubAccountClosed => l.customerClubErrClosed,
     PlatformFeatureNames.disabledError => l.customerErrorFeatureOff,
     // Два действия встретились на сервере: «место занято» и прочие слова про 409 тут соврали бы.

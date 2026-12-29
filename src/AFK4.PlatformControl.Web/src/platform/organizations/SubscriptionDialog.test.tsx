@@ -175,3 +175,17 @@ describe('SubscriptionDialog', () => {
     expect(screen.getAllByRole('option')).toHaveLength(1);
   });
 });
+
+// У тарифа за ПК цены в каталоге нет: прежняя сумма не должна уезжать вместе с новым тарифом.
+it('does not send an amount when the club moves to the per-PC plan', async () => {
+  const { updateSubscription } = setup(subscription(), [plan('starter', 'Старт'), { ...plan('per_pc', 'За ПК'), priceMinorUnits: 0, pricePerDeviceMinorUnits: 1000 }]);
+  await waitFor(() => expect(screen.getByLabelText('Тариф')).toBeInTheDocument());
+  await new Promise(resolve => setTimeout(resolve, 0));
+  chooseOption(screen.getByLabelText('Тариф'), 'За ПК');
+  expect(screen.queryByLabelText('Сумма подписки')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+  await waitFor(() => expect(updateSubscription).toHaveBeenCalled());
+  const request = updateSubscription.mock.calls[0]![1] as UpdateSubscriptionRequest;
+  expect(request.planCode).toBe('per_pc');
+  expect(request.amountMinorUnits).toBeNull();
+});

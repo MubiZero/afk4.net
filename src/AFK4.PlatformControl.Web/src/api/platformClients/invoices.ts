@@ -26,6 +26,11 @@ export class InvoicesApi {
     return this.transport.sendIdempotent<Invoice>('POST', `/api/platform/organizations/${organizationId}/invoices`, request, attemptKey);
   }
 
+  /** Счёт по подписке, каким он выйдет: ничего не создаёт. */
+  public previewInvoice(organizationId: string): Promise<Invoice> {
+    return this.transport.send<Invoice>('GET', `/api/platform/organizations/${organizationId}/invoices/preview`);
+  }
+
   public generateInvoice(organizationId: string, attemptKey?: string): Promise<Invoice> {
     return this.transport.sendIdempotent<Invoice>('POST', `/api/platform/organizations/${organizationId}/invoices/generate`, undefined, attemptKey);
   }

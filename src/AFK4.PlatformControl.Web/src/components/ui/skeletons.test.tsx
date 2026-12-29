@@ -107,7 +107,7 @@ describe('screens wait in the shape of their content', () => {
     const { container } = renderRu(<OrganizationHealthSection client={silent} organizationId="org-1" />);
     await waitFor(() => expect(shape(container, 'tiles')).not.toBeNull());
     expect(container.querySelectorAll('.pc-facts > .pc-fact')).toHaveLength(4);
-    expect(columns(container)).toBe(5);
+    expect(columns(container)).toBe(4);
   });
 
   // Раньше на месте списка стояла строка «Загрузка…». Форма выдачи доступа от ответа не зависит и

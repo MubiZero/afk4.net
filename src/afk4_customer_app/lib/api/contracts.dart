@@ -1411,6 +1411,10 @@ abstract final class PlatformAdminTwoFactorErrorCodeNames {
 /// Словарь: Platform/Billing/PlatformErrorCodeNames.cs
 abstract final class PlatformErrorCodeNames {
   /// Счёт за текущий период уже выставлен.
+  /// Пробную и отменённую подписку счётом не выставляют.
+  static const String invoiceSubscriptionNotBillable = 'invoice_subscription_not_billable';
+  /// ПК не больше включённых в тариф: платить не за что.
+  static const String invoiceNothingToBill = 'invoice_nothing_to_bill';
   static const String invoicePeriodAlreadyBilled = 'invoice_period_already_billed';
   /// Счёт уже оплачен.
   static const String invoiceAlreadyPaid = 'invoice_already_paid';
@@ -1756,6 +1760,10 @@ abstract final class PulseAlertKindNames {
   static const String shiftNotClosed = 'shift_not_closed';
   static const String paymentOverdue = 'payment_overdue';
   static const String rolloutFailed = 'rollout_failed';
+  /// Клуб приостановлен платформой.
+  static const String clubSuspended = 'club_suspended';
+  /// Клуб уходит: помечен на удаление.
+  static const String clubLeaving = 'club_leaving';
 }
 
 /// Словарь: Platform/Pulse/PlatformPulseContracts.cs
@@ -13116,6 +13124,29 @@ class OrganizationBrandingDto {
       };
 }
 
+/// Состояние клуба на платформе для его Панели: `OrganizationStatusNames` и причина.
+///
+/// Контракт: Platform/Organizations/OrganizationClubStatusDto.cs
+class OrganizationClubStatusDto {
+  const OrganizationClubStatusDto({
+    required this.status,
+    this.reason,
+  });
+
+  final String status;
+  final String? reason;
+
+  factory OrganizationClubStatusDto.fromJson(Map<String, dynamic> json) => OrganizationClubStatusDto(
+        status: json['status'] as String,
+        reason: json['reason'] == null ? null : json['reason'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'status': status,
+        'reason': reason,
+      };
+}
+
 /// Контракт: Platform/Organizations/OrganizationDetailDto.cs
 class OrganizationDetailDto {
   const OrganizationDetailDto({
@@ -13377,21 +13408,18 @@ class OrganizationHealthErrorDto {
     required this.source,
     required this.action,
     required this.outcome,
-    this.message,
   });
 
   final DateTime createdAtUtc;
   final String source;
   final String action;
   final String outcome;
-  final String? message;
 
   factory OrganizationHealthErrorDto.fromJson(Map<String, dynamic> json) => OrganizationHealthErrorDto(
         createdAtUtc: DateTime.parse(json['createdAtUtc'] as String),
         source: json['source'] as String,
         action: json['action'] as String,
         outcome: json['outcome'] as String,
-        message: json['message'] == null ? null : json['message'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -13399,7 +13427,6 @@ class OrganizationHealthErrorDto {
         'source': source,
         'action': action,
         'outcome': outcome,
-        'message': message,
       };
 }
 

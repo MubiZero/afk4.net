@@ -221,7 +221,7 @@ export function CashReceiptsLedger({
       setReceiptDetail(null);
       setDetailState({ status: 'idle', saleId: '', receiptId: '', error: null });
       setNonce((value) => value + 1);
-      onMoneyChanged();
+      onMoneyChanged?.();
       setFeedback({ label, state: 'failed', detail: t('op.pos.error.outcomeUnknown') });
       return;
     }

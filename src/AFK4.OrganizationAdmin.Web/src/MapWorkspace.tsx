@@ -30,6 +30,7 @@ import { EmptyState, FeedbackNotice, Skeleton } from './operatorPrimitives';
 import { SeatContextMenu } from './SeatContextMenu';
 import { SeatTile } from './SeatTile';
 import { useFeedbackToasts } from './useFeedbackToasts';
+import { useClubSuspended } from './billing/clubStatus';
 
 export function MapWorkspace({
   floorMap,
@@ -68,15 +69,16 @@ export function MapWorkspace({
   const [pickAnchor, setPickAnchor] = useState<string | null>(null);
   const [commandPlan, setCommandPlan] = useState<BulkPlan | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const clubSuspended = useClubSuspended();
   const seatMenuCaps = useMemo(() => ({
     actionsEnabled,
-    canStart: hasPermission(session, permissionNames.startSession),
-    canExtend: hasPermission(session, permissionNames.extendSession),
+    canStart: !clubSuspended && hasPermission(session, permissionNames.startSession),
+    canExtend: !clubSuspended && hasPermission(session, permissionNames.extendSession),
     canLockUnlock: hasPermission(session, permissionNames.dispatchDeviceCommand),
     canResolveAssistance: hasPermission(session, permissionNames.resolveAssistanceRequest),
-    canPause: hasPermission(session, permissionNames.pauseSession),
+    canPause: !clubSuspended && hasPermission(session, permissionNames.pauseSession),
     canMaintain: hasPermission(session, permissionNames.maintainDevice)
-  }), [actionsEnabled, session]);
+  }), [actionsEnabled, clubSuspended, session]);
   const pcAccess = useMemo(
     () => ({ canDispatch: seatMenuCaps.canLockUnlock, canMaintain: seatMenuCaps.canMaintain }),
     [seatMenuCaps]

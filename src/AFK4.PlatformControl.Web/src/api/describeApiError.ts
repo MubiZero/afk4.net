@@ -16,6 +16,8 @@ type Translate = (key: MessageKey, values?: Record<string, string | number>) => 
 const CODE_KEYS: Record<string, MessageKey> = {
   // Счета
   [PlatformErrorCodeNames.InvoicePeriodAlreadyBilled]: 'platform.error.invoicePeriodAlreadyBilled',
+  [PlatformErrorCodeNames.InvoiceSubscriptionNotBillable]: 'platform.error.invoiceSubscriptionNotBillable',
+  [PlatformErrorCodeNames.InvoiceNothingToBill]: 'platform.error.invoiceNothingToBill',
   [PlatformErrorCodeNames.InvoiceAlreadyPaid]: 'platform.error.invoiceAlreadyPaid',
   [PlatformErrorCodeNames.InvoiceAlreadyVoid]: 'platform.error.invoiceAlreadyVoid',
   [PlatformErrorCodeNames.PaidInvoiceCannotBeVoided]: 'platform.error.paidInvoiceCannotBeVoided',
