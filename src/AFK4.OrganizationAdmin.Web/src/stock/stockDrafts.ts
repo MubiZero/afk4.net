@@ -1,4 +1,4 @@
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 /**
  * Черновики приёмки и пересчёта. Лежат вне экрана: уход на Карту и обратно их не стирает, а
@@ -28,4 +28,16 @@ export function useStockDraft<T>(key: string, initial: T): [T, (next: T | ((curr
 export function clearStockDrafts(): void {
   drafts.clear();
   for (const listener of [...listeners]) listener();
+}
+
+/**
+ * Проведение кончилось — пора перечитать склад. Смотрим на общий черновик, а не на место запуска:
+ * ушедший и вернувшийся до конца видит новый экран, а про окончание знало только старое.
+ */
+export function useAfterPosting(posting: boolean, reload: () => void): void {
+  const was = useRef(posting);
+  useEffect(() => {
+    if (was.current && !posting) reload();
+    was.current = posting;
+  }, [posting, reload]);
 }

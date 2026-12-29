@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useStockDraft } from './stockDrafts';
+import { useAfterPosting, useStockDraft } from './stockDrafts';
 import { useI18n } from '@afk4/i18n';
 import { Boxes, Check, Minus, Plus, Search, X } from 'lucide-react';
 import { useDeferredFlag, Alert, Button, Field, useLoadable, useToast } from '@afk4/ui/react';
@@ -69,11 +69,17 @@ export function ReceivingWorkspace({
   // Пустую накладную провести нельзя — и кнопка говорит почему, а не гаснет молча.
   const postBlocked = useBlockedReason(lines.length === 0 ? t('op.stock.receiving.postNeedsLines') : null);
 
+  const [reloadNonce, setReloadNonce] = useState(0);
+  useAfterPosting(post.kind === 'posting', useCallback(() => {
+    setReloadNonce((n) => n + 1);
+    onStockChanged?.();
+  }, [onStockChanged]));
+
   const enabled = canManage && clients !== null && backend !== null;
   const loaded = useLoadable<TrackedProduct[], OperatorErrorProjection>(
     async () => (await clients!.pos.getCatalog(backend!.branchId)).map((p) => ({ ...p, barcodes: p.barcodes ?? [] })),
     [clients, backend?.branchId],
-    { enabled, quietDeps: [refreshNonce], projectError: (error) => projectOperatorError(error, t) }
+    { enabled, quietDeps: [reloadNonce, refreshNonce], projectError: (error) => projectOperatorError(error, t) }
   );
   const loading = enabled && loaded.status === 'loading';
   const loadError = loaded.status === 'error' ? loaded.error : null;
@@ -158,7 +164,6 @@ export function ReceivingWorkspace({
       setSupplier('');
       setInvoiceNo('');
       setPost({ kind: 'done', count: posted });
-      onStockChanged?.();
     } catch (error) {
       setPost(posted > 0
         ? { kind: 'error', detail: t('op.stock.partial', { posted, total: lines.length }) }
