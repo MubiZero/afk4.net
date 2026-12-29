@@ -1301,7 +1301,7 @@
   "op.demo.shellLink": "Экран игрока",
   "op.empty.denied.managerOrOwner": "Это делает управляющий или владелец клуба.",
   "op.error.code.cashOutExceedsDrawer": "В кассе меньше денег, чем нужно выдать. Проверьте сумму или сначала внесите деньги.",
-  "op.error.code.moneyCapExceeded": "Больше вашего лимита: сейчас можно провести до {available}. Попросите управляющего.",
+  "op.error.code.moneyCapExceeded": "Сумма выше вашего лимита. Попросите управляющего. Вам сейчас доступно: {available}",
   "op.error.code.packageAlreadyUsed": "Пакетом уже пользовались, вернуть его нельзя.",
   "op.error.code.packageRefundWholeOnly": "Пакет возвращают только всей суммой.",
   "op.error.code.selfApprovalForbidden": "Свою заявку одобрить нельзя. Это делает другой сотрудник или владелец клуба.",

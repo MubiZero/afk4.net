@@ -1301,7 +1301,7 @@
   "op.demo.shellLink": "Экрани бозигар",
   "op.empty.denied.managerOrOwner": "Инро мудири филиал ё соҳиби ташкилот иҷро мекунад.",
   "op.error.code.cashOutExceedsDrawer": "Дар касса пул аз маблағи додашаванда камтар аст. Маблағро санҷед ё аввал пул гузоред.",
-  "op.error.code.moneyCapExceeded": "Аз лимити шумо зиёд аст: ҳоло то {available} гузаронидан мумкин аст. Аз мудир хоҳиш кунед.",
+  "op.error.code.moneyCapExceeded": "Аз лимити шумо зиёд аст. Аз мудир хоҳиш кунед. Ҳоло барои шумо дастрас: {available}",
   "op.error.code.packageAlreadyUsed": "Пакет аллакай истифода шудааст, онро баргардонидан мумкин нест.",
   "op.error.code.packageRefundWholeOnly": "Пакет танҳо бо маблағи пурра баргардонида мешавад.",
   "op.error.code.selfApprovalForbidden": "Дархости худро тасдиқ кардан мумкин нест. Ин корро корманди дигар ё соҳиби клуб мекунад.",

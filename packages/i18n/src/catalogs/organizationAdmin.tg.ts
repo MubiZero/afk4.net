@@ -832,7 +832,7 @@ export const organizationAdminTg: Readonly<Record<string, string>> = {
   "op.error.code.layoutZoneNotEmpty": "Дар толор ПК ҳаст. Аввал онҳоро ба толори дигар гузаронед ё нест кунед, баъд толорро нест кунед.",
   "op.error.code.layoutZoneNotFound": "Толор ёфт нашуд, шояд онро аллакай нест кардаанд. Рӯйхати толорҳоро нав кунед.",
   "op.error.code.mixedCurrency": "Ҳама қисмҳои пардохт бояд як асъор дошта бошанд.",
-  "op.error.code.moneyCapExceeded": "Аз лимити шумо зиёд аст: ҳоло то {available} гузаронидан мумкин аст. Аз мудир хоҳиш кунед.",
+  "op.error.code.moneyCapExceeded": "Аз лимити шумо зиёд аст. Аз мудир хоҳиш кунед. Ҳоло барои шумо дастрас: {available}",
   "op.error.code.noWakeHelper": "Дар шабакаи ин ПК ягон ҳамсояи фаъол нест: бедор кардан касе нест. Онро бо тугмаи барқ фаъол кунед.",
   "op.error.code.openShiftRequired": "Пеш аз қабули пардохт навбатро кушоед.",
   "op.error.code.organizationMismatch": "Ин дархост ба клуби дигар тааллуқ дорад. Пайвасти клубро нав кунед.",

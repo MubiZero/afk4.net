@@ -1301,7 +1301,7 @@
   "op.demo.shellLink": "Player screen",
   "op.empty.denied.managerOrOwner": "This is done by a branch manager or the organization owner.",
   "op.error.code.cashOutExceedsDrawer": "There is less cash in the drawer than you are taking out. Check the amount or put cash in first.",
-  "op.error.code.moneyCapExceeded": "Over your limit: you can put through up to {available} now. Ask a manager.",
+  "op.error.code.moneyCapExceeded": "Over your limit. Ask a manager. Available to you now: {available}",
   "op.error.code.packageAlreadyUsed": "This package has been used, so it can't be refunded.",
   "op.error.code.packageRefundWholeOnly": "A package can only be refunded in full.",
   "op.error.code.selfApprovalForbidden": "You can't approve your own request. Another staff member or the club owner has to.",

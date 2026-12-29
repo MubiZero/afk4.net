@@ -832,7 +832,7 @@ export const organizationAdminEn: Readonly<Record<string, string>> = {
   "op.error.code.layoutZoneNotEmpty": "The zone still has PCs. Move them to another zone or delete them first, then delete the zone.",
   "op.error.code.layoutZoneNotFound": "The zone wasn't found. It may have been deleted. Refresh the zone list.",
   "op.error.code.mixedCurrency": "All payment parts must use the same currency.",
-  "op.error.code.moneyCapExceeded": "Over your limit: you can put through up to {available} now. Ask a manager.",
+  "op.error.code.moneyCapExceeded": "Over your limit. Ask a manager. Available to you now: {available}",
   "op.error.code.noWakeHelper": "No other PC is on in this PC's network, so nobody can wake it. Use the power button.",
   "op.error.code.openShiftRequired": "Open a shift before accepting payment.",
   "op.error.code.organizationMismatch": "This request belongs to another club. Refresh the club connection.",

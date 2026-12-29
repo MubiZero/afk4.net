@@ -832,7 +832,7 @@ export const organizationAdminRu: Readonly<Record<string, string>> = {
   "op.error.code.layoutZoneNotEmpty": "В зале есть ПК. Сначала перенесите их в другой зал или удалите, потом удалите зал.",
   "op.error.code.layoutZoneNotFound": "Зал не найден: возможно, его уже удалили. Обновите список залов.",
   "op.error.code.mixedCurrency": "Все части оплаты должны быть в одной валюте.",
-  "op.error.code.moneyCapExceeded": "Больше вашего лимита: сейчас можно провести до {available}. Попросите управляющего.",
+  "op.error.code.moneyCapExceeded": "Сумма выше вашего лимита. Попросите управляющего. Вам сейчас доступно: {available}",
   "op.error.code.noWakeHelper": "В сети этого ПК нет ни одного включённого соседа, будить некому. Включите его кнопкой питания.",
   "op.error.code.openShiftRequired": "Чтобы принять оплату, сначала откройте смену.",
   "op.error.code.organizationMismatch": "Запрос относится к другому клубу. Обновите подключение к клубу.",
