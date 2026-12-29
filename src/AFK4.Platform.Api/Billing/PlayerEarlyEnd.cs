@@ -1,6 +1,7 @@
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Sessions;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Shifts;
 using Microsoft.EntityFrameworkCore;
 
@@ -69,6 +70,16 @@ public static class PlayerEarlyEnd
         // Постоплата и так выставляется по факту на закрытии, гостевой и комплиментарной
         // возвращать нечего.
         return PlayerEarlyEndQuote.Nothing(CurrencyCodes.Default);
+    }
+
+    /// <summary>Что сказать игроку о возврате: этот ответ и записывается для повтора запроса.</summary>
+    public static PlayerSelfEndSessionResponse ResponseFor(PlayerEarlyEndQuote? quote)
+    {
+        quote ??= PlayerEarlyEndQuote.Nothing(CurrencyCodes.Default);
+        return new PlayerSelfEndSessionResponse(
+            quote.BilledMinutes,
+            new MoneyDto(quote.CurrencyCode, quote.Money.RefundMinorUnits),
+            quote.PackageSecondsReturned / 60);
     }
 
     /// <summary>

@@ -18,6 +18,7 @@ import '../shell/actions.dart';
 import '../shell/skeleton.dart';
 import '../theme/space.dart';
 import '../shell/group_header.dart';
+import '../shell/language_picker.dart';
 import '../shell/api_error_text.dart';
 
 /// Профиль: кто вошёл, чем садиться за ПК, на каком языке говорить, в каком оформлении
@@ -211,7 +212,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// Язык принадлежит человеку, а не клубу: выбрав его в одном заведении, игрок не должен
   /// выбирать заново в соседнем.
   Future<void> _chooseLanguage(String code) async {
-    final l = L.of(context);
     widget.onLocaleChanged(Locale(code));
 
     final person = widget.person;
@@ -222,11 +222,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     setState(() => _saving = true);
     try {
-      await widget.api.updateMe(displayName: person.displayName, preferredLocale: code);
+      await widget.api.updateMe(preferredLocale: code);
       await widget.onPersonChanged?.call();
-      if (mounted) showToast(context, l.customerProfileSaved);
+      // Строки берутся заново: ответ обязан прозвучать уже на выбранном языке.
+      if (mounted) showToast(context, L.of(context).customerProfileSaved);
     } on PlayerApiException catch (error) {
-      if (mounted) showToast(context, _saveProblem(l, error));
+      if (mounted) showToast(context, _saveProblem(L.of(context), error));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -394,7 +395,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final person = widget.person;
 
     // Имя и номер — человека, а не клубной карточки: в соседнем заведении они те же самые.
-    final displayName = person?.displayName ?? profile?.displayName ?? '';
+    // У заведённого клубом игрока имя аккаунта бывает пустым — тогда то, под которым его знает клуб.
+    final ownName = person?.displayName ?? '';
+    final displayName = ownName.isNotEmpty ? ownName : profile?.displayName ?? '';
     final phoneNumber = person?.phoneNumber ?? profile?.phoneNumber;
     final phoneVerified = person?.phoneVerified ?? profile?.phoneVerified ?? false;
     final pinSet = person?.pinSet ?? false;
@@ -507,15 +510,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           // Таджикский здесь наравне с остальными: приложение работает в Таджикистане, и
           // веб-версия, предлагавшая только русский и английский, просто теряла эту часть
           // аудитории.
-          SegmentedButton<String>(
-            segments: [
-              ButtonSegment(value: SupportedLocales.russian, label: Text(l.customerProfileLangRu)),
-              ButtonSegment(value: SupportedLocales.tajik, label: Text(l.commonLangTg)),
-              ButtonSegment(value: SupportedLocales.english, label: Text(l.customerProfileLangEn)),
-            ],
-            selected: {current},
-            onSelectionChanged: _saving ? null : (selection) => _chooseLanguage(selection.first),
-          ),
+          LanguagePicker(selected: current, onSelected: _saving ? null : _chooseLanguage),
         ],
       ),
       const SizedBox(height: Space.s3),

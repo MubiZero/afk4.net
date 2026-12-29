@@ -24,4 +24,6 @@ public sealed record PlayerBookingRulesDto(
     int HoldSeatAfterStartMinutes,
     // Часы работы, по местному времени клуба: вне их бронь из приложения не принимается. Пусто — клуб их
     // не заполнял.
-    IReadOnlyList<BranchWorkingHoursDayDto>? WorkingHours = null);
+    IReadOnlyList<BranchWorkingHoursDayDto>? WorkingHours = null,
+    // Смещение пояса филиала от UTC сейчас. Время брони называют и читают по часам клуба, а не телефона.
+    int? UtcOffsetMinutes = null);

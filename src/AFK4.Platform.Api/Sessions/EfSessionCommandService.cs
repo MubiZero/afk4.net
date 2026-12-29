@@ -1,6 +1,7 @@
 using System.Data;
 using System.Text.Json;
 using AFK4.Platform.Api.Audit;
+using System.Text.Json.Nodes;
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Devices;
@@ -9,6 +10,7 @@ using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Install;
+using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
@@ -1011,7 +1013,8 @@ public sealed class EfSessionCommandService(
                 request.IdempotencyKey,
                 request,
                 response,
-                now);
+                now,
+                PlayerEarlyEnd.ResponseFor(earlyEnd));
             var ended = SessionCommandServiceResult.Ended(response, earlyEnd) with { UnpaidMinorUnits = unpaid > 0 ? unpaid : null };
             // Списанная сумма пишется той же транзакцией: упади журнал после неё, деньги пропали бы без следа.
             if (unpaid > 0 && unpaidAudit is not null)
@@ -1239,8 +1242,14 @@ public sealed class EfSessionCommandService(
 
         return response is null
             ? SessionCommandServiceResult.Invalid("Stored idempotent response could not be read.")
-            : SessionCommandServiceResult.Ok(response);
+            : SessionCommandServiceResult.Ok(response) with
+            {
+                RecordedEarlyEnd = JsonNode.Parse(existing.ResponseJson)?[RecordedEarlyEndProperty]
+                    ?.Deserialize<PlayerSelfEndSessionResponse>(JsonSerializerOptions.Web)
+            };
     }
+
+    private const string RecordedEarlyEndProperty = "earlyEnd";
 
     private async Task<DeviceSeatAssignmentEntity?> LoadActiveAssignmentAsync(
         Guid organizationId,
@@ -1346,8 +1355,15 @@ public sealed class EfSessionCommandService(
         string idempotencyKey,
         TRequest request,
         SessionCommandResponse response,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        PlayerSelfEndSessionResponse? earlyEnd = null)
     {
+        var stored = JsonSerializer.SerializeToNode(response, JsonSerializerOptions.Web)!.AsObject();
+        if (earlyEnd is not null)
+        {
+            stored[RecordedEarlyEndProperty] = JsonSerializer.SerializeToNode(earlyEnd, JsonSerializerOptions.Web);
+        }
+
         dbContext.SessionCommandIdempotency.Add(new SessionCommandIdempotencyEntity
         {
             SessionCommandIdempotencyId = Guid.NewGuid(),
@@ -1356,7 +1372,7 @@ public sealed class EfSessionCommandService(
             IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
             Operation = operation,
             RequestHash = IdempotencyRules.HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
+            ResponseJson = stored.ToJsonString(JsonSerializerOptions.Web),
             CreatedAtUtc = now,
             ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });

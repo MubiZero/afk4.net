@@ -585,7 +585,7 @@
   "common.player.tariff": "Rate",
   "customer.reservations.tariffHint": "Pick a rate and we'll show the price before you confirm",
   "customer.reservations.tariffNone": "The club hasn't published its rates; the desk will price it",
-  "customer.reservations.timeError": "Set a start and end time",
+  "customer.reservations.timeError": "Choose a start time",
   "customer.reservations.title": "Bookings",
   "customer.review.done": "Thanks, your review is in",
   "customer.review.duplicate": "You have already reviewed this visit",
@@ -5588,5 +5588,7 @@
   "playerShell.demo.desktop": "The Windows desktop is here. While the PC is in maintenance, a technician uses it.",
   "setup.wizard.error.discover": "You are signed in, but the club data did not load. Try again.",
   "setup.wizard.error.forbidden": "This account may not set up PCs. Sign in as the club owner, a branch manager or a technician.",
-  "setup.wizard.error.rateLimited": "Too many requests in a row. Wait a minute and try again."
+  "setup.wizard.error.rateLimited": "Too many requests in a row. Wait a minute and try again.",
+  "customer.profile.langTg": "Тоҷикӣ",
+  "customer.reservations.chooseTariff": "Choose a tariff: the club takes prepayment for this booking"
 }

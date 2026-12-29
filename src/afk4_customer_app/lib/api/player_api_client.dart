@@ -133,20 +133,16 @@ class PlayerApiClient {
 
   /// Имя и язык человека — те два поля, которые спрашиваются при регистрации. Они
   /// принадлежат человеку, а не клубу, поэтому живут отдельно от клубного профиля.
-  Future<MePersonDto> updateMe({required String displayName, String? preferredLocale}) async =>
-      _parse(
-        await sendJson(
-          'PATCH',
-          '/api/me',
-          _wire(
-            UpdateMyProfileRequest(
-              displayName: displayName,
-              preferredLocale: preferredLocale,
-            ).toJson(),
-          ),
-        ),
-        MePersonDto.fromJson,
-      );
+  Future<MePersonDto> updateMe({String? displayName, String? preferredLocale}) async => _parse(
+    await sendJson(
+      'PATCH',
+      '/api/me',
+      _wire(
+        UpdateMyProfileRequest(displayName: displayName, preferredLocale: preferredLocale).toJson(),
+      ),
+    ),
+    MePersonDto.fromJson,
+  );
 
   /// День рождения в профиле — по желанию; `null` стирает его. Дата строкой `yyyy-MM-dd`.
   ///

@@ -289,8 +289,9 @@ internal static class MeEndpoints
                 return Results.Unauthorized();
             }
 
-            var displayName = request.DisplayName?.Trim() ?? string.Empty;
-            if (displayName.Length is 0 or > MaxDisplayNameLength)
+            // Имени нет в запросе — оно не меняется: язык выбирают и те, кто в сети ещё не назвался.
+            var displayName = request.DisplayName?.Trim();
+            if (displayName is not null && displayName.Length is 0 or > MaxDisplayNameLength)
             {
                 return Results.BadRequest(new { error = PlayerProfileErrorCodeNames.InvalidDisplayName });
             }
@@ -313,18 +314,19 @@ internal static class MeEndpoints
                 return Results.Unauthorized();
             }
 
-            person.DisplayName = displayName;
+            person.DisplayName = displayName ?? person.DisplayName;
             person.PreferredLocale = preferredLocale;
             person.UpdatedAtUtc = timeProvider.GetUtcNow();
 
             // Карточка, заведённая до того, как человек назвался, осталась безымянной: стойка видела бы
             // «Игрок». Имя, которое клуб записал сам, не трогаем.
             var namelessCards = await dbContext.PlayerAccounts
-                .Where(account => account.PlatformPersonId == context.PlatformPersonId && account.DisplayName == "")
+                .Where(account => displayName != null
+                    && account.PlatformPersonId == context.PlatformPersonId && account.DisplayName == "")
                 .ToListAsync(cancellationToken);
             foreach (var card in namelessCards)
             {
-                card.DisplayName = displayName;
+                card.DisplayName = displayName!;
             }
 
             await dbContext.SaveChangesAsync(cancellationToken);

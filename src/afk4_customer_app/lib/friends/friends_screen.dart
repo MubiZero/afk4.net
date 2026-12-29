@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
+import '../phone/phone_field.dart';
 import '../shell/app_card.dart';
 import '../shell/nested_screen.dart';
 import '../shell/group_header.dart';
@@ -102,9 +103,13 @@ class _FriendsScreenState extends State<FriendsScreen> {
   }
 
   Future<void> _invite() async {
-    final phone = _phone.text.trim();
-    if (phone.isEmpty) return;
+    if (_phone.text.trim().isEmpty) return;
     final l = L.of(context);
+    final phone = phoneNumberFrom(_phone.text);
+    if (phone == null) {
+      showToast(context, l.customerPhoneErrInvalidPhone);
+      return;
+    }
     await _run(() => widget.api.sendFriendRequest(phone), toast: l.customerFriendsSent);
     if (mounted && _error == null) _phone.clear();
   }
@@ -202,15 +207,11 @@ class _FriendsScreenState extends State<FriendsScreen> {
 
         const SizedBox(height: Space.s6),
         GroupHeader(l.customerFriendsAddTitle),
-        TextField(
+        PhoneField(
           controller: _phone,
+          label: l.customerFriendsPhoneLabel,
+          helperText: l.customerFriendsAddHint,
           enabled: !_busy,
-          keyboardType: TextInputType.phone,
-          autofillHints: const [AutofillHints.telephoneNumber],
-          decoration: InputDecoration(
-            labelText: l.customerFriendsPhoneLabel,
-            helperText: l.customerFriendsAddHint,
-          ),
           onSubmitted: (_) => _invite(),
         ),
         const SizedBox(height: Space.s3),

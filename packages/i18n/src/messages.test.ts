@@ -76,7 +76,9 @@ const TG_IDENTICAL_TO_RU_ALLOWED = new Set<string>([
     'common.target',
     'roles.technician',
     'op.network.billing.col.number',
-    'account.phone.placeholder', 'common.phone', 'customer.profile.langEn', 'customer.receipt.openLink', 'platform.analytics.month.3', 'platform.analytics.month.5', 'common.system',
+    'account.phone.placeholder', 'common.phone', 'customer.profile.langEn',
+    // Языки в выборе названы сами собой на всех трёх языках.
+    'customer.profile.langRu', 'customer.profile.langTg', 'customer.receipt.openLink', 'platform.analytics.month.3', 'platform.analytics.month.5', 'common.system',
     'op.network.dest.journal', 'op.network.journal.actor.system',
     'op.management.dest.club',
     // Группы меню «Управления»: «Клуб» — то же заимствование, «ПК» — канон терминов, одинаков во всех языках.

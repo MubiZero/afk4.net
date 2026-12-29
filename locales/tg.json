@@ -457,7 +457,7 @@
   "customer.profile.errLocale": "Ин забон ҳанӯз дастгирӣ намешавад",
   "customer.profile.errName": "Номро санҷед: номи холӣ ё хеле дароз нигоҳ дошта намешавад",
   "customer.profile.langEn": "English",
-  "customer.profile.langRu": "Русӣ",
+  "customer.profile.langRu": "Русский",
   "common.langTg": "Тоҷикӣ",
   "common.player.language": "Забон",
   "customer.profile.loadError": "Профилро бор кардан нашуд.",
@@ -585,7 +585,7 @@
   "common.player.tariff": "Тариф",
   "customer.reservations.tariffHint": "Тарифро интихоб кунед, нархро пеш аз тасдиқ нишон медиҳем",
   "customer.reservations.tariffNone": "Клуб тарифҳоро нагузоштааст. Нархро дар мизи қабул ҳисоб мекунанд",
-  "customer.reservations.timeError": "Оғоз ва анҷомро нишон диҳед",
+  "customer.reservations.timeError": "Вақти оғозро интихоб кунед",
   "customer.reservations.title": "Бронҳо",
   "customer.review.done": "Ташаккур, тақриз фиристода шуд",
   "customer.review.duplicate": "Дар бораи ин ташриф шумо аллакай навиштаед",
@@ -5588,5 +5588,7 @@
   "playerShell.demo.desktop": "Ин ҷо мизи кории Windows аст. То вақте ки ПК дар хизматрасонӣ аст, онро техник истифода мебарад.",
   "setup.wizard.error.discover": "Даромад иҷро шуд, аммо маълумоти клуб бор нашуд. Бори дигар кӯшиш кунед.",
   "setup.wizard.error.forbidden": "Ин ҳисоб ҳуқуқи насби ПК-ро надорад. Бо ҳисоби соҳиби клуб, мудири филиал ё техник ворид шавед.",
-  "setup.wizard.error.rateLimited": "Дархостҳо пайиҳам аз ҳад зиёд. Як дақиқа интизор шуда, такрор кунед."
+  "setup.wizard.error.rateLimited": "Дархостҳо пайиҳам аз ҳад зиёд. Як дақиқа интизор шуда, такрор кунед.",
+  "customer.profile.langTg": "Тоҷикӣ",
+  "customer.reservations.chooseTariff": "Тарифро интихоб кунед: клуб ин бронро бо пешпардохт нигоҳ медорад"
 }
