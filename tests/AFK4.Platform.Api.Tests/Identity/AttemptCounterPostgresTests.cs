@@ -55,6 +55,21 @@ public sealed class AttemptCounterPostgresTests
         Assert.Equal(max, (await after.PlatformPhoneOtps.SingleAsync()).AttemptCount);
     });
 
+    /// <summary>Пауза и часовой потолок отправки — тоже счётчик: залпом уходит одна SMS, а не тридцать.</summary>
+    [PlatformAdminPostgresFact]
+    public Task SmsCodeRequests_SendOnlyOneCodePerCooldown() => OnPostgresAsync(async options =>
+    {
+        var results = await VolleyAsync(options, db =>
+            new PhoneKeyedOtpStore(
+                    db, new Sha256PhoneOtpHasher(), new RandomPhoneOtpGenerator(), Clock, Options.Create(new PhoneOtpOptions()))
+                .IssueAsync("992900000006", PlatformPhoneOtpPurpose.Registration, CancellationToken.None));
+
+        Assert.Single(results, result => result.Status == PhoneOtpIssueStatus.Issued);
+        Assert.Equal(Volley - 1, results.Count(result => result.Status == PhoneOtpIssueStatus.CooldownActive));
+        await using var after = new PlatformDbContext(options);
+        Assert.Equal(1, await after.PlatformPhoneOtps.CountAsync());
+    });
+
     [PlatformAdminPostgresFact]
     public Task StaffPassword_LocksAfterExactlyTheAllowedMisses() => OnPostgresAsync(async options =>
     {

@@ -44,16 +44,30 @@ public sealed class OtpCodes(
     PhoneOtpOptions options)
 {
     /// <param name="owner">Чьи коды считать: владелец и назначение; чужие коды в паузу и потолок не входят.</param>
+    /// <param name="ownerKey">Тот же владелец строкой: по нему параллельные отправки встают в очередь.</param>
     /// <param name="lifetime">Срок жизни этого кода; у письма он длиннее, чем у SMS.</param>
     /// <param name="create">Новая запись с владельцем; хеш, сроки и счётчик проставит сам сервис.</param>
     public async Task<OtpIssue<TOtp>> IssueAsync<TOtp>(
         DbSet<TOtp> otps,
         Expression<Func<TOtp, bool>> owner,
+        string ownerKey,
         TimeSpan lifetime,
         Func<TOtp> create,
         CancellationToken cancellationToken)
         where TOtp : class, IOtpRecord
     {
+        // «Посмотреть прошлые отправки и добавить свою» под залпом видели все разом, и пауза с
+        // часовым потолком пропускали по SMS на каждый запрос. Замок на владельца до конца транзакции.
+        await using var transaction = db.Database.IsRelational() && db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+        if (db.Database.IsRelational())
+        {
+            var lockKey = $"otp:{typeof(TOtp).Name}:{ownerKey}";
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", cancellationToken);
+        }
+
         var now = timeProvider.GetUtcNow();
 
         var recent = await otps
@@ -87,6 +101,10 @@ public sealed class OtpCodes(
         record.AttemptCount = 0;
         otps.Add(record);
         await db.SaveChangesAsync(cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
 
         return new OtpIssue<TOtp>(PhoneOtpIssueStatus.Issued, code, record, 0);
     }
