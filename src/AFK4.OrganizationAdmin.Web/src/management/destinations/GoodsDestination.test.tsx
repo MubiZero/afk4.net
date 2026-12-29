@@ -313,8 +313,7 @@ describe('GoodsDestination', () => {
   });
 
   it('«5 шт» в остатке — отказ до создания товара, а не товар с нулём', async () => {
-    const onFeedback = mock((_feedback: unknown) => {});
-    wrap(<GoodsDestination backend={backend} session={session([permissionNames.managePosCatalog, permissionNames.manageInventoryStock])} currencyCode="TJS" catalog={[cola]} onFeedback={onFeedback} />);
+    wrap(<GoodsDestination backend={backend} session={session([permissionNames.managePosCatalog, permissionNames.manageInventoryStock])} currencyCode="TJS" catalog={[cola]} />);
     fireEvent.click(screen.getByRole('button', { name: '+ Товар' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Существующая категория' }));
     chooseOption(screen.getByRole('combobox', { name: 'Категория' }), 'Категория cat1');
@@ -324,7 +323,8 @@ describe('GoodsDestination', () => {
     fireEvent.change(screen.getByLabelText('Сколько сейчас на складе'), { target: { value: '5 шт' } });
     fireEvent.click(screen.getByRole('button', { name: 'Создать товар' }));
 
-    await waitFor(() => expect(onFeedback).toHaveBeenLastCalledWith(expect.objectContaining({ state: 'failed', detail: expect.stringContaining('целое число') })));
+    expect((await screen.findByRole('alert')).textContent).toContain('целое число');
+    expect(screen.getByLabelText(/Сколько сейчас на складе/)).toHaveAttribute('aria-invalid', 'true');
     expect(createProduct).not.toHaveBeenCalled();
   });
 

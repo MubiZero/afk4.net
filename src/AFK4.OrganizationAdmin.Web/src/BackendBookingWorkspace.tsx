@@ -263,7 +263,7 @@ export function BackendBookingWorkspace({
       }
       const clients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
       const result = await operation(clients);
-      setFeedback({ label, state: 'confirmed', detail: successDetail?.(result), done });
+      setFeedback({ label, state: 'confirmed', detail: successDetail?.(result), result: done });
       setReloadVersion((v) => v + 1);
       afterSuccess?.();
     } catch (error) {
