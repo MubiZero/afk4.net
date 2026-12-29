@@ -9,6 +9,7 @@ import { permissionNames } from './operatorPermissions';
 import { priceForMinutes } from '@afk4/money';
 import { previewDeviceCommandResultEventName } from './operatorRealtime';
 import {
+  BillingErrorCodeNames,
   BillingModeNames,
   ClubPlanErrorCodeNames,
   DeviceCommandErrorCodeNames,
@@ -74,14 +75,14 @@ const OPENING_CASH = 100000;
 const SHIFT_OPEN_MINUTES_AGO = 240;
 
 type CashOperation = { operationId: string; operationType: string; cashImpact: ReturnType<typeof money>; reason: string; createdAtUtc: string; createdByDisplayName: string };
-type ShiftMoney = { time: number; goods: number; noShow: number; cash: number; nonCash: number; walletTopUps: number; operations: CashOperation[] };
+type ShiftMoney = { time: number; goods: number; goodsCash: number; noShow: number; cash: number; nonCash: number; walletTopUps: number; operations: CashOperation[] };
 type Tender = { paymentMethod: string; amount: { minorUnits: number } };
 
 let previewShiftMoney: ShiftMoney | null = null;
 function shiftMoney(): ShiftMoney {
   previewShiftMoney ??= {
     // Товары — сумма оплаченных чеков из posSales(), остальное наиграно временем.
-    time: 82000, goods: 41000, noShow: 4000, cash: 90000, nonCash: 33000, walletTopUps: 15000,
+    time: 82000, goods: 41000, goodsCash: 41000, noShow: 4000, cash: 90000, nonCash: 33000, walletTopUps: 15000,
     operations: [
       // Смену открыл один человек, инкассацию сделал другой — иначе колонка «Оператор» в превью
       // выглядит рабочей и на одинаковых именах, даже если она снова начнёт врать.
@@ -150,7 +151,8 @@ function revenueDays() {
     const gameplay = Math.round(total * 0.66);
     return { date: localDay(daysAgo), gameplay, pos: total - gameplay, total };
   });
-  return [...past, { date: localDay(0), gameplay: state.time, pos: state.goods, total: earnedTotal() }];
+  // Неявка — в игре, а не в баре: иначе источники не складываются в итог.
+  return [...past, { date: localDay(0), gameplay: state.time + state.noShow, pos: state.goods, total: earnedTotal() }];
 }
 
 /** Период из запроса; без него — последняя неделя. */
@@ -209,7 +211,7 @@ function reportShiftsCash(search: URLSearchParams) {
   const openShift = {
     shiftId: 'sh1', organizationId: ORG, branchId: BRANCH, openedByStaffUserId: REPORT_STAFF, closedByStaffUserId: null,
     state: 'open', startingCash: money(OPENING_CASH), cashMovementsTotal: money(operationsTotal() - OPENING_CASH),
-    posCashPaymentsTotal: money(state.goods), posRefundsTotal: money(0), billingCashImpactTotal: money(state.cash - state.goods),
+    posCashPaymentsTotal: money(state.goodsCash), posRefundsTotal: money(0), billingCashImpactTotal: money(state.cash - state.goodsCash),
     expectedCash: money(expectedCash()), countedCash: null, difference: null,
     openedAtUtc: minutesAgoUtc(SHIFT_OPEN_MINUTES_AGO), closedAtUtc: null
   };
@@ -396,7 +398,7 @@ function dashboardSummary() {
     organizationId: ORG, branchId: BRANCH,
     fromUtc: '2026-05-21T00:00:00Z', toUtc: '2026-05-21T23:59:59Z', generatedAtUtc: '2026-05-21T12:00:00Z',
     shift: { shiftId: 'sh1', state: 'open', openedAtUtc: minutesAgoUtc(SHIFT_OPEN_MINUTES_AGO), openedByStaffUserId: REPORT_STAFF, expectedCash: money(expectedCash()) },
-    revenue: { posNetSales: money(shiftMoney().goods), gameplayRevenue: money(shiftMoney().time), totalRevenue: money(earnedTotal()), tournamentRevenue: money(0), posCheckCount: sales().filter((sale) => sale.state === 'paid').length, newPlayerCount: 4 },
+    revenue: { posNetSales: money(shiftMoney().goods), gameplayRevenue: money(shiftMoney().time + shiftMoney().noShow), totalRevenue: money(earnedTotal()), tournamentRevenue: money(0), posCheckCount: sales().filter((sale) => sale.state === 'paid').length, newPlayerCount: 4 },
     utilization: { totalSeats: 6, activeSessions: 3, endingSessions: 1, onlineDevices: 4, offlineDevices: 2, sessionStarts: 12, utilizationPercent: 50 },
     alertPressure: { pendingCommands: 1, failedCommands: 1, offlineDevices: 2, endingSessions: 1, totalAlerts: 5 },
     reservations: { activeReservations: 2, availableSlots: 3, source: 'floor-map-availability' },
@@ -449,12 +451,12 @@ function cashOperationReport() {
 type SaleLine = { productId: string; productName: string; quantity: number; unitPrice: ReturnType<typeof money>; lineTotal: ReturnType<typeof money> };
 type PreviewSale = ReturnType<typeof saleRecord>;
 
-function saleRecord(posSaleId: string, state: string, lines: SaleLine[], payments: Tender[], minutesBack: number) {
+function saleRecord(posSaleId: string, state: string, lines: SaleLine[], payments: Tender[], minutesBack: number, playerAccountId: string | null = null) {
   const createdAtUtc = minutesAgoUtc(minutesBack);
   const totalMinor = lines.reduce((sum, line) => sum + line.lineTotal.minorUnits, 0);
   const number = Number(posSaleId.slice(3));
   return {
-    posSaleId, state, total: money(totalMinor), lineCount: lines.length,
+    posSaleId, state, playerAccountId, total: money(totalMinor), lineCount: lines.length,
     itemQuantity: lines.reduce((sum, line) => sum + line.quantity, 0), createdAtUtc, lines, payments,
     latestReceipt: { receiptId: `rc-${posSaleId.slice(3)}`, receiptNumber: String(1042 + number), receiptType: state === 'refunded' ? 'refund' : 'sale', total: money(totalMinor), createdAtUtc }
   };
@@ -494,7 +496,8 @@ function sales(): PreviewSale[] {
 }
 let nextPosSaleSeq = 7;
 // Чек набран, но ещё не оплачен.
-const previewSaleDrafts = new Map<string, Array<{ productId: string; quantity: number }>>();
+type SaleDraft = { lines: Array<{ productId: string; quantity: number }>; playerAccountId: string | null };
+const previewSaleDrafts = new Map<string, SaleDraft>();
 const soldQuantities = new Map<string, number>();
 
 function saleLines(draft: Array<{ productId: string; quantity: number }>): SaleLine[] {
@@ -505,14 +508,51 @@ function saleLines(draft: Array<{ productId: string; quantity: number }>): SaleL
   });
 }
 
-/** Оплаченный чек: выручка, ящик, остаток и список чеков меняются вместе. */
-function recordSale(posSaleId: string, lines: SaleLine[], payments: Tender[]): PreviewSale {
-  const record = saleRecord(posSaleId, 'paid', lines, payments, 0);
+/** Части оплаты чека: наличные отчёт смены считает отдельно, баланс гостя списывается и возвращается. */
+function applySalePayments(sale: PreviewSale, sign: 1 | -1): void {
+  takePayments(sale.payments, sign);
+  for (const part of sale.payments) {
+    if (part.paymentMethod === PaymentMethodNames.Cash) shiftMoney().goodsCash += sign * part.amount.minorUnits;
+    else if (part.paymentMethod === PaymentMethodNames.Wallet && sale.playerAccountId) {
+      postLedger(sale.playerAccountId, sign > 0 ? 'wallet_payment' : 'refund', 'wallet', -sign * part.amount.minorUnits,
+        sign > 0 ? 'Оплата в баре' : 'Возврат по чеку', 'Касса');
+    }
+  }
+}
+
+/** Оплаченный чек: выручка, ящик, баланс гостя, остаток и список чеков меняются вместе. */
+function recordSale(posSaleId: string, lines: SaleLine[], payments: Tender[], playerAccountId: string | null = null): PreviewSale {
+  const record = saleRecord(posSaleId, 'paid', lines, payments, 0, playerAccountId);
   sales().unshift(record);
   shiftMoney().goods += record.total.minorUnits;
-  takePayments(payments);
+  applySalePayments(record, 1);
   for (const line of lines) soldQuantities.set(line.productId, (soldQuantities.get(line.productId) ?? 0) + line.quantity);
   return record;
+}
+
+/**
+ * Время или пакет за счёт клиента, как на сервере: с баланса (не хватает: отказ) или в долг. Выручка
+ * растёт сразу, ящик не двигается.
+ */
+function chargeClient(playerAccountId: string, amountMinor: number, entryType: string, onDebt: boolean, description: string): Response | null {
+  const player = players().find((item) => item.playerAccountId === playerAccountId);
+  if (player === undefined) return null;
+  if (!onDebt && player.walletBalanceMinorUnits < amountMinor) {
+    return jsonError(409, BillingErrorCodeNames.InsufficientFunds, 'Insufficient wallet balance.');
+  }
+  postLedger(playerAccountId, entryType, onDebt ? 'debt' : 'wallet', onDebt ? amountMinor : -amountMinor, description, 'Касса');
+  shiftMoney().time += amountMinor;
+  return null;
+}
+
+/** Старт или продление с баланса и в долг; прочие способы оплаты сюда не относятся. */
+function chargeSession(request: Record<string, unknown>, minutes: number, extension = false): Response | null {
+  const mode = request.billingMode;
+  if (mode !== BillingModeNames.PrepaidWallet && mode !== BillingModeNames.PostpaidDebt) return null;
+  const price = previewTariffPrice(request.tariffVersionId, minutes, extension);
+  if (price === null || typeof request.playerAccountId !== 'string') return null;
+  const onDebt = mode === BillingModeNames.PostpaidDebt;
+  return chargeClient(request.playerAccountId, price, onDebt ? 'postpaid_debt' : 'gameplay_charge', onDebt, 'Списание за игру');
 }
 
 // Отчёт по продажам POS строится из тех же продаж, что и GET деталей.
@@ -522,7 +562,7 @@ function salesReport() {
   return {
     grossSalesTotal: total('paid'),
     refundsTotal: total('refunded'),
-    rows: rows.map(({ lines: _lines, payments: _payments, latestReceipt: _latestReceipt, ...row }) => row)
+    rows: rows.map(({ lines: _lines, playerAccountId: _playerAccountId, payments: _payments, latestReceipt: _latestReceipt, ...row }) => row)
   };
 }
 
@@ -799,8 +839,18 @@ function checkoutResult(init?: RequestInit) {
   const payments = Array.isArray(req.payments) ? req.payments as Tender[] : [];
   if (payments.length > 0) {
     shiftMoney().time += 5000;
-    recordSale(`ps-${String(nextPosSaleSeq++).padStart(2, '0')}`, saleLines([{ productId: 'prod-headset', quantity: 1 }]), []);
-    takePayments(payments);
+    const lines = saleLines([{ productId: 'prod-headset', quantity: 1 }]);
+    let goodsDue = lines.reduce((sum, line) => sum + line.lineTotal.minorUnits, 0);
+    const goodsParts: Tender[] = [];
+    const timeParts: Tender[] = [];
+    for (const part of payments) {
+      const toGoods = Math.min(goodsDue, part.amount.minorUnits);
+      goodsDue -= toGoods;
+      if (toGoods > 0) goodsParts.push({ ...part, amount: { ...part.amount, minorUnits: toGoods } });
+      if (part.amount.minorUnits > toGoods) timeParts.push({ ...part, amount: { ...part.amount, minorUnits: part.amount.minorUnits - toGoods } });
+    }
+    recordSale(`ps-${String(nextPosSaleSeq++).padStart(2, '0')}`, lines, goodsParts);
+    takePayments(timeParts);
   }
   return {
     idempotencyKey: (req.idempotencyKey as string) ?? 'session-checkout-preview',
@@ -1042,7 +1092,7 @@ function route(pathname: string, method: string, search = ''): unknown | undefin
     const found = sales().find((sale) => sale.posSaleId === saleMatch[1]);
     if (found) return found;
     const draft = previewSaleDrafts.get(saleMatch[1]);
-    return draft ? { ...saleRecord(saleMatch[1], 'created', saleLines(draft), [], 0), latestReceipt: null } : {};
+    return draft ? { ...saleRecord(saleMatch[1], 'created', saleLines(draft.lines), [], 0), latestReceipt: null } : {};
   }
   const receiptMatch = pathname.match(/\/receipts\/([^/]+)$/);
   if (receiptMatch && method === 'GET') {
@@ -1629,8 +1679,10 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
       return jsonError(409, SessionErrorCodeNames.SeatUnavailable, 'Reserved seat is not ready.', currentVersion);
     }
 
-    const sessionId = `preview-reservation-session-${previewSessionSequence++}`;
     const isOpenTab = request.durationMode === 'open';
+    const refused = chargeSession({ ...request, playerAccountId: reservation.playerAccountId }, isOpenTab ? 0 : Number(request.durationMinutes ?? 60));
+    if (refused !== null) return refused;
+    const sessionId = `preview-reservation-session-${previewSessionSequence++}`;
     seat.state = seatStates.Active;
     seat.activeSessionId = sessionId;
     seat.sessionStartedAtUtc = new Date().toISOString();
@@ -1684,6 +1736,8 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
       shiftMoney().time += price;
       takeCash(price);
     }
+    const refused = chargeSession(request, Number(request.durationMode === 'open' ? 0 : request.durationMinutes ?? 0));
+    if (refused !== null) return refused;
     const sessionId = `preview-session-${previewSessionSequence++}`;
     if (tariffVersionId !== null && (billingMode === BillingModeNames.PrepaidCash || (billingMode === '' && tariffName !== undefined))) {
       previewSessionTariffs.set(sessionId, { tariffVersionId, billingMode });
@@ -1746,6 +1800,8 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
         shiftMoney().time += request.expectedChargeMinorUnits;
         takeCash(request.expectedChargeMinorUnits);
       }
+      const refused = chargeSession(request, Number(request.additionalMinutes ?? 0), true);
+      if (refused !== null) return refused;
       if (seat.remainingSeconds !== null) {
         seat.remainingSeconds += Number(request.additionalMinutes ?? 0) * 60;
       }
@@ -1828,6 +1884,9 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
     return json(ledgerPage(playerIdIn(url.pathname), url.searchParams));
   }
   if (url.pathname.endsWith('/packages/purchases') && method === 'POST') {
+    const offer = packageOptions().find((item) => item.packageDefinitionId === readJsonBody(init).packageDefinitionId);
+    const refused = offer ? chargeClient(playerIdIn(url.pathname), offer.priceMinorUnits, 'package_purchase', false, `Покупка пакета «${offer.name}»`) : null;
+    if (refused !== null) return refused;
     return json(playerPackages()[0]);
   }
   // Раньше общего списка ПК: «/plan/devices» тоже кончается на «/devices».
@@ -2005,9 +2064,9 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
     return json(mutableEskhataConfig);
   }
   if (url.pathname.endsWith('/pos/sales') && method === 'POST') {
-    const request = readJsonBody(init) as { lines?: Array<{ productId: string; quantity: number }> };
+    const request = readJsonBody(init) as { lines?: SaleDraft['lines']; playerAccountId?: string | null };
     const posSaleId = `ps-${String(nextPosSaleSeq++).padStart(2, '0')}`;
-    previewSaleDrafts.set(posSaleId, request.lines ?? []);
+    previewSaleDrafts.set(posSaleId, { lines: request.lines ?? [], playerAccountId: request.playerAccountId ?? null });
     return json({ posSaleId, state: 'created' });
   }
   const saleAction = url.pathname.match(/\/pos\/sales\/([^/]+)\/(settlements|refunds|void)$/);
@@ -2017,14 +2076,20 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
     if (action === 'settlements') {
       const draft = previewSaleDrafts.get(posSaleId);
       if (existing || !draft) return json(existing ?? { posSaleId, state: 'paid' });
+      const payments = (readJsonBody(init).payments as Tender[] | undefined) ?? [];
+      const fromWallet = payments.filter((part) => part.paymentMethod === PaymentMethodNames.Wallet).reduce((sum, part) => sum + part.amount.minorUnits, 0);
+      const payer = players().find((item) => item.playerAccountId === draft.playerAccountId);
+      if (fromWallet > (payer?.walletBalanceMinorUnits ?? 0)) {
+        return jsonError(409, BillingErrorCodeNames.InsufficientFunds, 'Insufficient wallet balance.');
+      }
       previewSaleDrafts.delete(posSaleId);
-      return json(recordSale(posSaleId, saleLines(draft), (readJsonBody(init).payments as Tender[] | undefined) ?? []));
+      return json(recordSale(posSaleId, saleLines(draft.lines), payments, draft.playerAccountId));
     }
     if (existing?.state === 'paid') {
       existing.state = action === 'refunds' ? 'refunded' : 'voided';
       existing.latestReceipt.receiptType = 'refund';
       shiftMoney().goods -= existing.total.minorUnits;
-      takePayments(existing.payments, -1);
+      applySalePayments(existing, -1);
       for (const line of existing.lines) soldQuantities.set(line.productId, (soldQuantities.get(line.productId) ?? 0) - line.quantity);
     }
     return json(existing ?? {});

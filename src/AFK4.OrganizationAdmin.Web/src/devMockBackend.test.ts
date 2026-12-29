@@ -572,4 +572,75 @@ describe('devMockFetch demo money', () => {
       expect(row.expectedCash).toEqual(past.cash.expected);
     }
   });
+
+  const settle = async (lines: unknown[], payments: Array<[string, number]>, playerAccountId: string | null = null) => {
+    const sale = await (await post('/branches/b/pos/sales', { lines, playerAccountId })).json();
+    await post(`/pos/sales/${sale.posSaleId}/settlements`, {
+      payments: payments.map(([paymentMethod, minorUnits]) => ({ paymentMethod, amount: { currencyCode: 'TJS', minorUnits } }))
+    });
+    return sale.posSaleId as string;
+  };
+  const balance = async (playerAccountId: string) => {
+    const wallet = await read(`/players/${playerAccountId}/wallet-summary`);
+    return { wallet: wallet.walletBalance.minorUnits as number, debt: wallet.debtBalance.minorUnits as number };
+  };
+  const cola = [{ productId: 'prod-cola', quantity: 1 }];
+
+  it('takes a sale paid from the balance off that client, and gives it back on refund', async () => {
+    const before = await balance('pl-2');
+    const saleId = await settle(cola, [['wallet', 1200]], 'pl-2');
+    expect((await balance('pl-2')).wallet).toBe(before.wallet - 1200);
+    await post(`/pos/sales/${saleId}/refunds`, { reason: 'ошибка' });
+    expect((await balance('pl-2')).wallet).toBe(before.wallet);
+  });
+
+  it('charges a client seated from the balance or on debt, and counts it as revenue', async () => {
+    const before = { ...(await screens()), wallet: await balance('pl-5'), debt: await balance('pl-4') };
+    const free = (await read('/branches/b/floor-map')).seats.filter((seat: { state: string }) => seat.state === 'Free');
+    const short = await post('/branches/b/sessions/start', { seatId: free[0].seatId, durationMode: 'fixed', durationMinutes: 600, billingMode: 'prepaid_wallet', tariffVersionId: 'tv-hourly', playerAccountId: 'pl-4' });
+    expect(short.status).toBe(409);
+    expect((await short.json()).code).toBe('insufficient_funds');
+    const fromBalance = await post('/branches/b/sessions/start', { seatId: free[0].seatId, durationMode: 'fixed', durationMinutes: 60, billingMode: 'prepaid_wallet', tariffVersionId: 'tv-hourly', playerAccountId: 'pl-5' });
+    expect(fromBalance.status).toBe(200);
+    const onDebt = await post('/branches/b/sessions/start', { seatId: free[1].seatId, durationMode: 'fixed', durationMinutes: 60, billingMode: 'postpaid_debt', tariffVersionId: 'tv-hourly', playerAccountId: 'pl-4' });
+    expect(onDebt.status).toBe(200);
+    const after = await screens();
+    expect((await balance('pl-5')).wallet).toBe(before.wallet.wallet - 4800);
+    expect((await balance('pl-4')).debt).toBe(before.debt.debt + 4800);
+    expect(after.revenue.earned.time.minorUnits - before.revenue.earned.time.minorUnits).toBe(9600);
+    expect(after.revenue.cash.expected).toEqual(before.revenue.cash.expected);
+  });
+
+  it('takes a package bought from the balance off the client', async () => {
+    const before = await balance('pl-5');
+    const bought = await post('/players/pl-5/packages/purchases', { packageDefinitionId: '8b0e5d7a-1111-4c3e-9d2a-000000000002' });
+    expect(bought.status).toBe(200);
+    expect((await balance('pl-5')).wallet).toBe(before.wallet - 12000);
+  });
+
+  it('splits revenue into sources that add up to the total', async () => {
+    const report = await read(`/branches/b/reports/workspace/revenue?fromDate=${day(0)}&toDate=${day(0)}`);
+    expect(report.gameplayRevenue.minorUnits + report.posNetSales.minorUnits).toBe(report.netRevenue.minorUnits);
+  });
+
+  it('keeps a card sale out of the cash column of the shift report', async () => {
+    const row = async () => (await screens()).cash.shifts.find((item: { shiftId: string }) => item.shiftId === 'sh1');
+    const before = await row();
+    await settle(cola, [['card_manual', 1200]]);
+    const after = await row();
+    expect(after.posCashPaymentsTotal).toEqual(before.posCashPaymentsTotal);
+    expect(after.expectedCash).toEqual(before.expectedCash);
+  });
+
+  it('records how a settled session was paid, so its refund returns the money', async () => {
+    const before = await screens();
+    await post('/sessions/from-history/checkout', { payments: [{ paymentMethod: 'cash', amount: { currencyCode: 'TJS', minorUnits: 5500 } }] });
+    const receipt = (await read('/branches/b/reports/sales')).rows[0];
+    const detail = await read(`/pos/sales/${receipt.posSaleId}`);
+    expect(detail.payments).toEqual([{ paymentMethod: 'cash', amount: { currencyCode: 'TJS', minorUnits: 500 } }]);
+    await post(`/pos/sales/${receipt.posSaleId}/refunds`, { reason: 'ошибка' });
+    const after = await screens();
+    expect(after.revenue.cash.expected.minorUnits - before.revenue.cash.expected.minorUnits).toBe(5000);
+    expectSameMoney(after);
+  });
 });
