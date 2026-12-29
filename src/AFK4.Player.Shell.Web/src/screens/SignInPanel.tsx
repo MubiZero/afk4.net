@@ -9,7 +9,7 @@ import {
   type PlayerShellStateDto
 } from '@afk4/contracts';
 import { useI18n, type MessageKey } from '@afk4/i18n';
-import { groupCode, fullPhoneDigits, isCompleteLocalPhone } from '@afk4/formatting';
+import { groupCode, isForeignPhone, phoneNumberFrom } from '@afk4/formatting';
 import { requestHost } from '../host/shellHost';
 import { AssistButton } from '../ui/AssistButton';
 import { QrCode } from '../ui/QrCode';
@@ -54,7 +54,8 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const ready = isCompleteLocalPhone(phone) && isWellFormedPin(pin) && !submitting;
+  const phoneNumber = phoneNumberFrom(phone);
+  const ready = phoneNumber !== null && isWellFormedPin(pin) && !submitting;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -62,7 +63,7 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
     setSubmitting(true);
     setError(null);
     try {
-      await requestHost(ShellBridgeRequestTypeNames.AuthSignIn, { phone: `+${fullPhoneDigits(phone)}`, pin });
+      await requestHost(ShellBridgeRequestTypeNames.AuthSignIn, { phone: phoneNumber, pin });
       // Вход подтверждён — экран сменит событие auth.changed от хоста.
     } catch (reason) {
       setError(signInErrorKey(reason));
@@ -88,6 +89,9 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
           value={phone}
           onChange={setPhone}
           autoComplete="off"
+          allowForeign
+          // Без «+» чей это код, не угадать: кнопка молчала бы без причины.
+          hint={isForeignPhone(phone) && !phone.startsWith('+') ? t('common.phoneForeignNeedsPlus') : null}
         />
         <Field label={t('common.pin.field')} htmlFor={pinId}>
           <input

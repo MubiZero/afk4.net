@@ -66,6 +66,26 @@ describe('окно входа на свободном ПК', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('номер другой страны уходит как набран, а не чужим таджикским', async () => {
+    const host = await approach();
+
+    fillIn('+79161234567', '123456');
+    expect(screen.getByLabelText('Номер телефона')).toHaveValue('+79161234567');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Войти' })));
+
+    const sent = host.requests.find((request) => request.type === ShellBridgeRequestTypeNames.AuthSignIn);
+    expect(sent?.payload).toEqual({ phone: '+79161234567', pin: '123456' });
+  });
+
+  it('длинный номер без «+» объясняет, чего не хватает', async () => {
+    await approach();
+
+    fillIn('89161234567', '123456');
+
+    expect(screen.getByRole('button', { name: 'Войти' })).toBeDisabled();
+    expect(screen.getByLabelText('Номер телефона')).toHaveAccessibleDescription('Для номера другой страны наберите «+» и код страны.');
+  });
+
   it('«Войти» ждёт полного номера и шести цифр ПИН-кода', async () => {
     await approach();
     const submit = screen.getByRole('button', { name: 'Войти' });
