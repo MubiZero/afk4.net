@@ -191,7 +191,7 @@ export function mapReservationsToItems(
       durationMinutes,
       customerName: reservation.customerName || guestName,
       phoneNumber,
-      note: reservation.note || phoneNumber,
+      note: reservation.note ?? '',
       playerAccountId: reservation.playerAccountId ?? '',
       platformPersonId: reservation.platformPersonId ?? '',
       seatId: reservation.seatId ?? '',
@@ -231,22 +231,26 @@ export function computeAxis(_items: BookingItem[], dayStartMs: number, _nowMs: n
   return { startMs, endMs, spanMs: endMs - startMs, ticks: buildTicks(startMs, endMs - 1) };
 }
 
-function toBlock(item: BookingItem, axis: TimelineAxis): BookingBlock {
-  const rawLeft = ((item.startMs - axis.startMs) / axis.spanMs) * 100;
-  const rawWidth = ((item.endMs - item.startMs) / axis.spanMs) * 100;
-  const leftPct = Math.min(100, Math.max(0, rawLeft));
-  const widthPct = Math.min(100 - leftPct, Math.max(1, rawWidth));
-  return { item, leftPct, widthPct };
+// Отрезок на оси суток: обрезается с обоих краёв, а не только сдвигается к 00:00 — иначе вчерашняя
+// бронь 23:00–00:30 занимала бы дорожку до 01:30. Целиком вне суток — не рисуется (null).
+function clipToAxis(startMs: number, endMs: number, axis: TimelineAxis, minPct: number) {
+  const from = Math.max(startMs, axis.startMs);
+  const to = Math.min(endMs, axis.endMs);
+  if (to <= from) return null;
+  const leftPct = ((from - axis.startMs) / axis.spanMs) * 100;
+  return { leftPct, widthPct: Math.min(100 - leftPct, Math.max(minPct, ((to - from) / axis.spanMs) * 100)) };
+}
+
+function toBlock(item: BookingItem, axis: TimelineAxis): BookingBlock | null {
+  const clip = clipToAxis(item.startMs, item.endMs, axis, 1);
+  return clip && { item, ...clip };
 }
 
 // Открытая сессия тянется до правого края оси (конца нет); ограниченная — до дедлайна.
-function toSessionBlock(item: SessionItem, axis: TimelineAxis): SessionBlock {
+function toSessionBlock(item: SessionItem, axis: TimelineAxis): SessionBlock | null {
   const endMs = item.open ? axis.endMs : (item.endMs ?? axis.endMs);
-  const rawLeft = ((item.startMs - axis.startMs) / axis.spanMs) * 100;
-  const rawWidth = ((endMs - item.startMs) / axis.spanMs) * 100;
-  const leftPct = Math.min(100, Math.max(0, rawLeft));
-  const widthPct = Math.min(100 - leftPct, Math.max(0.6, rawWidth));
-  return { item, leftPct, widthPct, open: item.open };
+  const clip = clipToAxis(item.startMs, endMs, axis, 0.6);
+  return clip && { item, ...clip, open: item.open };
 }
 
 // Структурная форма DTO сессии с бэкенда (см. SessionTimelineItemDto) — модель не зависит от клиента.
@@ -305,7 +309,8 @@ export function buildSeatRows(
       continue;
     }
     const list = bySeat.get(item.seatId) ?? [];
-    list.push(toBlock(item, axis));
+    const block = toBlock(item, axis);
+    if (block) list.push(block);
     bySeat.set(item.seatId, list);
   }
 
@@ -313,7 +318,8 @@ export function buildSeatRows(
   for (const session of sessions) {
     if (!seatIds.has(session.seatId)) continue;
     const list = sessionsBySeat.get(session.seatId) ?? [];
-    list.push(toSessionBlock(session, axis));
+    const block = toSessionBlock(session, axis);
+    if (block) list.push(block);
     sessionsBySeat.set(session.seatId, list);
   }
 

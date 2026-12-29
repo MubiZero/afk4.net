@@ -197,7 +197,8 @@
 /* Весь гант: ось + тело. Фикс-переменная для отступа-метки — используется
    в сдвиге now-line и в grid-template-columns строки. */
 .booking-grid {
-  --booking-gutter: 120px;
+  /* Стрелки, дата целиком и «сегодня»: в 120px дата резалась («31 де…»). */
+  --booking-gutter: 136px;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
@@ -729,11 +730,15 @@
   min-width: 2px;
   padding: 0 6px;
   border-radius: 4px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  /* От цвета текста, а не от фиксированного серого: на светлой теме полосы с альфой 0.04–0.22
+     сливались с белой дорожкой, и занятость не читалась. */
+  border: 1px solid color-mix(in srgb, var(--text-tertiary) 45%, transparent);
   background: repeating-linear-gradient(135deg,
-    rgba(148, 163, 184, 0.12) 0, rgba(148, 163, 184, 0.12) 5px,
-    rgba(148, 163, 184, 0.04) 5px, rgba(148, 163, 184, 0.04) 11px);
-  color: var(--text-tertiary);
+    color-mix(in srgb, var(--text-tertiary) 22%, transparent) 0,
+    color-mix(in srgb, var(--text-tertiary) 22%, transparent) 5px,
+    color-mix(in srgb, var(--text-tertiary) 10%, transparent) 5px,
+    color-mix(in srgb, var(--text-tertiary) 10%, transparent) 11px);
+  color: var(--text-secondary);
   font-size: var(--text-xs);
   font-weight: 600;
   overflow: hidden;
@@ -761,6 +766,14 @@
 @container (max-width: 40px) {
   .booking-track-name > .booking-track-full { display: none; }
   .booking-track-name > .booking-track-initials { display: block; }
+  /* Значок и инициалы вместе не помещаются и резались; тон блока остаётся, состояние — в подписи. */
+  .booking-block-icon:not(:only-child) { display: none; }
+}
+
+/* Уже инициалов — остаётся значок состояния: обрезанная буква не говорит ничего. */
+@container (max-width: 20px) {
+  .booking-track-name { display: none; }
+  .booking-block-icon:not(:only-child) { display: inline-flex; }
 }
 
 /* Открытая сессия — конца нет: правый край растворяется, рядом с именем стрелка «дальше». */
@@ -1492,6 +1505,13 @@
 
 /* Значок состояния внутри блока: не сжимается, чтобы у узкой брони первым обрезалось имя,
    а не признак состояния. */
+/* Значок и имя — в одну строку: столбиком они не помещались в высоту дорожки. */
+.booking-block {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .booking-block-icon {
   display: inline-flex;
   flex: none;

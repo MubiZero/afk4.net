@@ -21,6 +21,7 @@ import { packageHoursLabel } from '../players/playersModel';
 import { projectOperatorError } from '../apiErrors';
 import { PlatformApiError } from '../platformApi';
 import { SkeletonLine } from '../LoadingSkeleton';
+import { preferredDeskTariff, rememberDeskTariff } from './deskTariff';
 
 const START_DURATIONS = [30, 60, 120, 180] as const;
 
@@ -57,6 +58,8 @@ export function createSessionStartSelection(mode: SessionBillingModeId = 'guest'
 
 export interface SessionStartFormProps {
   seatName: string;
+  /** Зал места: стойка помнит тариф, выбранный в нём в прошлый раз. */
+  zoneId?: string | null;
   currencyCode: string;
   disabled: boolean;
   value: SessionStartSelection;
@@ -81,6 +84,7 @@ export interface SessionStartFormProps {
 
 export function SessionStartForm({
   seatName,
+  zoneId,
   currencyCode,
   disabled,
   value,
@@ -110,6 +114,10 @@ export function SessionStartForm({
   const requestRef = useRef(0);
   const valueRef = useRef(value);
   valueRef.current = value;
+  const zoneRef = useRef(zoneId);
+  zoneRef.current = zoneId;
+  // Тариф, выбранный в этом окне руками, смена места в окне уже не перетирает.
+  const tariffPickedRef = useRef(false);
 
   const publishClient = (next: SessionStartClient | null) => {
     setLocalClient(next);
@@ -132,7 +140,8 @@ export function SessionStartForm({
       setTariffs(offered);
       setTariffsLoaded(true);
       const latest = valueRef.current;
-      const current = offered.find((item) => item.tariffVersionId === latest.tariffVersionId) ?? offered[0];
+      const current = offered.find((item) => item.tariffVersionId === latest.tariffVersionId)
+        ?? preferredDeskTariff(zoneRef.current, offered);
       if (current && (latest.isComp || latest.billingMode !== 'package')) {
         onChange({
           ...latest,
@@ -144,6 +153,20 @@ export function SessionStartForm({
     return () => { disposed = true; };
     // Loaders identify the authenticated branch; parents memoize them.
   }, [loadTariffs]);
+
+  // В окне из карточки клиента место выбирают уже после загрузки тарифов: другой зал — его тариф.
+  useEffect(() => {
+    const latest = valueRef.current;
+    if (tariffPickedRef.current || (latest.billingMode === 'package' && !latest.isComp)) return;
+    const preferred = preferredDeskTariff(zoneId, tariffs);
+    if (preferred && preferred.tariffVersionId !== latest.tariffVersionId) {
+      onChange({
+        ...latest,
+        tariffVersionId: preferred.tariffVersionId || null,
+        tariffRuleVersionId: preferred.tariffRuleVersionId || defaultTariffRuleVersionId
+      });
+    }
+  }, [zoneId]);
 
   useEffect(() => {
     const request = ++requestRef.current;
@@ -175,7 +198,8 @@ export function SessionStartForm({
   // Бронь без аккаунта клиента (fixedClient === null) запускается только гостем: кошелька и пакетов
   // у неё нет. Серая вкладка «Клиент клуба» об этом молчала.
   const memberBlocked = useBlockedReason(fixedClient === null ? t('op.map.panel.startMemberBlockedNoAccount') : null);
-  const selectedTariff = tariffs.find((item) => item.tariffVersionId === value.tariffVersionId) ?? tariffs[0] ?? null;
+  const selectedTariff = tariffs.find((item) => item.tariffVersionId === value.tariffVersionId)
+    ?? preferredDeskTariff(zoneId, tariffs) ?? null;
   const pricePerHour = selectedTariff ? selectedTariff.pricePerHourMinorUnits : 0;
   const durationMinutes = value.durationMode === 'open' ? null : (value.durationMinutes ?? 60);
   const chosenPackage = mode === 'package' ? packages.find((item) => item.playerPackageId === value.playerPackageId) ?? null : null;
@@ -220,7 +244,8 @@ export function SessionStartForm({
   useEffect(() => { onChargeChangeRef.current?.(cashDue); }, [cashDue]);
 
   const chooseMode = (nextMode: SessionBillingModeId) => {
-    const nextTariff = tariffs[0] ?? null;
+    // Смена «кто платит» не меняет тариф: выбранный остаётся.
+    const nextTariff = selectedTariff;
     const open = nextMode === 'guest' || nextMode === 'postpaid_debt';
     onChange({
       ...value,
@@ -299,6 +324,8 @@ export function SessionStartForm({
         options={tariffs.map((item) => ({ value: item.tariffVersionId, label: tariffOptionLabel(item, currencyCode, t) }))}
         onChange={(tariffVersionId) => {
           const item = tariffs.find((candidate) => candidate.tariffVersionId === tariffVersionId);
+          tariffPickedRef.current = true;
+          if (item) rememberDeskTariff(zoneId, item.tariffId);
           onChange({ ...value, tariffVersionId, tariffRuleVersionId: item ? (item.tariffRuleVersionId || defaultTariffRuleVersionId) : defaultTariffRuleVersionId });
         }} />
       {tariffsLoaded && tariffs.length === 0 && <p className="ui-blocked-reason" role="status">
@@ -357,7 +384,7 @@ export function SessionStartForm({
           onChange({ ...value, isComp: false, compReason: null });
           return;
         }
-        const tariff = selectedTariff ?? tariffs[0] ?? null;
+        const tariff = selectedTariff;
         onChange({
           ...value,
           isComp: true,

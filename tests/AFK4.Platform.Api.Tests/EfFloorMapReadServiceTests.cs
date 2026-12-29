@@ -3,6 +3,7 @@ using AFK4.Platform.Api.Diagnostics;
 using AFK4.Platform.Api.FloorMap;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Install;
+using AFK4.Shared.Contracts.Reservations;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
 
@@ -578,6 +579,8 @@ public sealed class EfFloorMapReadServiceTests
         var tariffId = Guid.Parse("11111111-1111-4111-8111-111111111111");
         var tariffVersionId = Guid.Parse("cccccccc-cccc-4ccc-8ccc-cccccccccccc");
         var playerAccountId = Guid.Parse("22222222-2222-4222-8222-222222222222");
+        var bookedSeatId = Guid.Parse("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
+        var bookedSessionId = Guid.Parse("ffffffff-ffff-4fff-8fff-ffffffffffff");
         var startedAt = DateTimeOffset.Parse("2026-05-11T23:20:00Z");
         var now = DateTimeOffset.Parse("2026-05-12T00:00:00Z");
 
@@ -692,7 +695,54 @@ public sealed class EfFloorMapReadServiceTests
                     StartedAtUtc = startedAt,
                     EndsAtUtc = null,
                     UpdatedAtUtc = startedAt
+                },
+                new SessionEntity
+                {
+                    SessionId = bookedSessionId,
+                    OrganizationId = TestIds.OrganizationId,
+                    BranchId = TestIds.BranchId,
+                    SeatId = bookedSeatId,
+                    DeviceId = Guid.NewGuid(),
+                    CreatedByStaffUserId = Guid.NewGuid(),
+                    PlayerKind = "guest",
+                    PlayerAccountId = null,
+                    TariffRuleVersionId = "guest",
+                    State = SessionStateNames.Active,
+                    RequestedAtUtc = startedAt,
+                    StartedAtUtc = startedAt,
+                    EndsAtUtc = null,
+                    UpdatedAtUtc = startedAt
                 });
+            // Гость, посаженный по брони без счёта: имя есть только на брони.
+            db.Seats.Add(new SeatEntity
+            {
+                SeatId = bookedSeatId,
+                OrganizationId = TestIds.OrganizationId,
+                BranchId = TestIds.BranchId,
+                ZoneId = zoneId,
+                Name = "PC-003",
+                SortOrder = 30,
+                CreatedAtUtc = now
+            });
+            db.Reservations.Add(new ReservationEntity
+            {
+                ReservationId = Guid.NewGuid(),
+                OrganizationId = TestIds.OrganizationId,
+                BranchId = TestIds.BranchId,
+                SeatId = bookedSeatId,
+                CustomerName = "Фарход",
+                StartsAtUtc = startedAt,
+                EndsAtUtc = now.AddHours(1),
+                State = ReservationStateNames.Seated,
+                Source = "operator",
+                Note = string.Empty,
+                CancelReason = string.Empty,
+                StartedSessionId = bookedSessionId,
+                CreatedByStaffUserId = Guid.NewGuid(),
+                UpdatedByStaffUserId = Guid.NewGuid(),
+                CreatedAtUtc = now,
+                UpdatedAtUtc = now
+            });
             await db.SaveChangesAsync();
         }
 
@@ -702,6 +752,7 @@ public sealed class EfFloorMapReadServiceTests
         var result = await service.GetFloorMapAsync(TestIds.BranchId, CancellationToken.None);
 
         Assert.NotNull(result);
+        Assert.Equal("Фарход", result.FloorMap.Seats.Single(seat => seat.SeatId == bookedSeatId).PlayerDisplayName);
         var billed = result.FloorMap.Seats.Single(seat => seat.SeatId == billedSeatId);
         Assert.Equal("Иван Петров", billed.PlayerDisplayName);
         Assert.Equal("VIP час", billed.TariffName);

@@ -211,6 +211,9 @@ export function CommandPalette({
     .filter((group) => group.options.length > 0);
 
   const options = [...visibleNav, ...groups.flatMap((group) => group.options)];
+  // Ни один экран не подошёл, а набрано то, что ищется в базе, — пустая группа экранов стояла бы
+  // выше найденного клиента и читалась бы как «ничего нет».
+  const showNavGroup = filtered.length > 0 || !searching;
   // Смещение, с которого начинается каждая группа в плоском списке: строки нумеруются сквозь
   // все разделы, иначе стрелки и подсветка разъезжаются.
   const groupOffsets = groups.reduce<number[]>((offsets, _group, index) => {
@@ -304,19 +307,21 @@ export function CommandPalette({
           aria-activedescendant={options.length ? optionId(activeIndex) : undefined}
         />
         <div className="command-palette-groups">
-          <div className="command-palette-group">
-            <p className="command-palette-heading">{t('op.command.palette.navHeading')}</p>
-            {filtered.length === 0 ? (
-              <p className="command-palette-empty">{t('op.command.palette.empty')}</p>
-            ) : (
-              <ul id={navListboxId} className="command-palette-list" role="listbox">
-                {visibleNav.map((option, index) => renderOption(option, index))}
-              </ul>
-            )}
-            {hiddenCount > 0 && (
-              <p className="command-palette-more">{t('op.command.palette.more', { count: hiddenCount })}</p>
-            )}
-          </div>
+          {showNavGroup && (
+            <div className="command-palette-group">
+              <p className="command-palette-heading">{t('op.command.palette.navHeading')}</p>
+              {filtered.length === 0 ? (
+                <p className="command-palette-empty">{t('op.command.palette.empty')}</p>
+              ) : (
+                <ul id={navListboxId} className="command-palette-list" role="listbox">
+                  {visibleNav.map((option, index) => renderOption(option, index))}
+                </ul>
+              )}
+              {hiddenCount > 0 && (
+                <p className="command-palette-more">{t('op.command.palette.more', { count: hiddenCount })}</p>
+              )}
+            </div>
+          )}
 
           {searching && (
             <>

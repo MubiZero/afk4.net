@@ -243,6 +243,33 @@ it('buildSeatRows: сессия ложится на строку своего м
   expect(rowA2.sessions).toHaveLength(0);
 });
 
+// Бронь 23:00–00:30 вчерашнего вечера занимает сегодня полчаса, а не полтора; кончившееся вчера
+// сегодня не рисуется вовсе.
+it('buildSeatRows: начатое вчера обрезается по оси, кончившееся вчера не рисуется', () => {
+  const seats = [seat('a1', 'Зал A', 'PC-01')];
+  const items = mapReservationsToItems([
+    aReservation({ reservationId: 'r1', state: 'confirmed', source: 'operator',
+      startsAtUtc: new Date(day - HOUR).toISOString(), durationMinutes: 90, seatId: 'a1' })
+  ], 'Гость');
+  const sessions = mapSessionDtosToItems([
+    sessionDto('a1', { state: 'ended', startedAtUtc: new Date(day - 3 * HOUR).toISOString(), endedAtUtc: new Date(day - HOUR).toISOString() }),
+    sessionDto('a1', { sessionId: 'night', startedAtUtc: new Date(day - 3 * HOUR).toISOString(), endsAtUtc: new Date(day + 9 * HOUR).toISOString() })
+  ]);
+  const { groups } = buildSeatRows(seats, items, computeAxis(items, day, day), sessions);
+  const row = groups[0].rows[0];
+  expect(row.blocks[0].leftPct).toBe(0);
+  expect(row.blocks[0].widthPct).toBeCloseTo((0.5 / 24) * 100, 5);
+  expect(row.sessions.map((s) => s.item.sessionId)).toEqual(['night']);
+  expect(row.sessions[0].widthPct).toBeCloseTo((9 / 24) * 100, 5);
+});
+
+it('mapReservationsToItems: без комментария в комментарий не подставляется телефон', () => {
+  const [item] = mapReservationsToItems([
+    aReservation({ startsAtUtc: new Date(day).toISOString(), note: '', phoneNumber: '+992900000001' })
+  ], 'Гость');
+  expect(item.note).toBe('');
+});
+
 it('unseatedOnlineRequests: только online+pending без места', () => {
   const items = mapReservationsToItems([
     aReservation({ reservationId: 'r1', state: 'pending', source: 'online', startsAtUtc: new Date(day).toISOString(), durationMinutes: 30 }),

@@ -1067,6 +1067,24 @@
   color: var(--warning-text);
 }
 
+/* «ПК не открылся» на плитке идущего сеанса — на месте подписи над цифрой. */
+.seat-command-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--warning-text);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seat-command-mark svg {
+  flex: none;
+}
+
 .seat-amount svg {
   flex: none;
 }
@@ -1357,4 +1375,82 @@
 .seat-health-mark {
   flex-shrink: 0;
   color: var(--warning-text);
+}
+
+/* Низкий экран (1366x768 на клубной стойке): плитки с плюсом и подписями в 104px показывали 16 мест
+   из 26, и зал с истёкшим сеансом уезжал под сгиб. Плитка ниже, повторяющиеся подписи убраны, залы
+   разделены тонкой строкой. Высокие экраны это не трогает. */
+@media (max-height: 800px) {
+  .seat-zones {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .zone-group {
+    gap: var(--space-1);
+  }
+
+  .zone-group + .zone-group {
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+  }
+
+  .zone-group-pick.ui-chip {
+    min-height: 0;
+    height: 24px;
+  }
+
+  .zone-group .seat-grid {
+    grid-template-columns: repeat(auto-fill, minmax(max(132px, min(260px, (100% - (var(--seat-cols, 1) - 1) * var(--space-1)) / var(--seat-cols, 1))), 1fr));
+    grid-auto-rows: minmax(72px, auto);
+    gap: var(--space-1);
+  }
+
+  .zone-group .seat-tile {
+    min-height: 0;
+    gap: 2px;
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .zone-group .seat-client {
+    margin-top: 0;
+  }
+
+  .zone-group .seat-body {
+    gap: 2px;
+  }
+
+  .zone-group .seat-clock-wrap {
+    gap: 1px;
+  }
+
+  /* «осталось» и «Открытый счёт» над цифрой: цифра говорит это сама (минуты против денег со
+     стрелкой). Метки паузы и несработавшей команды остаются. */
+  .zone-group .seat-clock-label,
+  .zone-group .seat-open-tab,
+  .zone-group .seat-invite-label {
+    display: none;
+  }
+
+  .zone-group .seat-clock {
+    font-size: var(--text-base);
+  }
+
+  .zone-group .seat-timebar {
+    height: 3px;
+  }
+
+  .zone-group .seat-free {
+    width: 22px;
+    height: 22px;
+  }
+
+  .zone-group .seat-body--status {
+    flex-direction: row;
+    gap: var(--space-1);
+  }
+
+  .zone-group .seat-status-line {
+    font-size: var(--text-caption);
+    white-space: normal;
+  }
 }

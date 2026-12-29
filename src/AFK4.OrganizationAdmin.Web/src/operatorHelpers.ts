@@ -100,6 +100,7 @@ export const guestBillingSelection: SessionBillingSelection = {
 // them immediately, so this poll is only a slow safety net that corrects drift / covers a realtime
 // outage, not the primary refresh path.
 export const shellOperationalRefreshMs = 120_000;
+export const mapRefreshMs = 60_000;
 
 /**
  * Режим оплаты, как его называет сервер. «Гость» — выбор Панели, а не режим сервера: на
@@ -143,7 +144,10 @@ export function mapFilterOptions(t: TFunc): Array<{ id: MapFilterId; label: stri
     { id: 'ready', label: t('op.helper.zone.filter.ready') },
     { id: 'active', label: t('op.helper.zone.filter.active') },
     { id: 'endingSoon', label: t('op.helper.zone.filter.endingSoon') },
-    { id: 'offline', label: t('op.helper.zone.filter.offline') }
+    { id: 'offline', label: t('op.helper.zone.filter.offline') },
+    // ПК на связи, а блокировку или разблокировку не выполнил: гость заплатил и сидит перед
+    // запертым экраном. Чип рисуется, только пока такие есть.
+    { id: 'commandFailed', label: t('op.helper.zone.filter.commandFailed') }
   ];
 }
 
@@ -168,6 +172,10 @@ export function matchesMapFilter(seat: SeatSummary, filterId: MapFilterId): bool
   const hasSession = Boolean(seat.activeSessionId) || seat.hasActiveSession === true || seat.tone === 'active';
   if (filterId === 'active') {
     return hasSession;
+  }
+
+  if (filterId === 'commandFailed') {
+    return Boolean(seat.lastFailedCommandType) && seat.tone !== 'service';
   }
 
   // Кому подойти прямо сейчас: осталось меньше десяти минут или время уже вышло — за вышедшим

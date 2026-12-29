@@ -19,6 +19,13 @@ import { fetchPlayersData, playersSnapshotCache } from './players/playersSnapsho
 import { Button, Money, SectionHeader, Dialog, useLoadable } from '@afk4/ui/react';
 import { UserRoundPlus } from 'lucide-react';
 import { useFeedbackToasts } from './useFeedbackToasts';
+import { useOnReconnect } from './useOnReconnect';
+import { realtimeRetryDelayMs } from './operatorRealtime';
+import { useClubSuspended } from './billing/clubStatus';
+import { ViewOnlyNotice } from './management/ViewOnlyNotice';
+import { WifiOff } from 'lucide-react';
+import { formatClock } from '@afk4/formatting';
+import { activeLocaleTag } from '@afk4/i18n';
 import { ClientsTable } from './players/ClientsTable';
 import { ClientDrawer } from './players/ClientDrawer';
 import { useReputation } from './players/useReputation';
@@ -46,12 +53,14 @@ const NO_PACKAGES: PlayerPackageDto[] = [];
 // клиента, и кассу, а вернуть крупное можно только через согласование.
 const LARGE_TOP_UP_MINOR_UNITS = 100_000;
 
-export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
+export function BackendPlayersWorkspace({ currencyCode, backend, openClient, isOffline = false }: {
   currencyCode: string;
   backend: OperatorBackendContext | null;
   // Кого открыть сразу: выбор из командной палитры. Строка поиска приезжает вместе с ним —
   // раздел грузит список по ней, и без неё выбранного в списке могло бы не оказаться.
   openClient?: { playerAccountId: string; search: string } | null;
+  /** Касса без связи: балансы на экране — прошлые, деньги по ним не принимают. */
+  isOffline?: boolean;
 }) {
   const { t } = useI18n();
   // Снимок из кэша (если раздел уже открывали в этой сессии на этом филиале) → мгновенный возврат.
@@ -101,6 +110,14 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
   const [ledgerCursor, setLedgerCursor] = useState<string | null>(null);
   const [ledgerFilter, setLedgerFilter] = useState<string | null>(null);
   const [ledgerLoading, setLedgerLoading] = useState(false);
+  // Неудачная загрузка журнала — это ошибка, а не «операций не было».
+  const [ledgerError, setLedgerError] = useState<string | null>(null);
+  const [loadedAtMs, setLoadedAtMs] = useState<number | null>(cachedSnapshot?.loadedAtMs ?? null);
+  const clubSuspended = useClubSuspended();
+  // Сколько раз подряд список не пришёл: от этого зависит пауза перед следующей попыткой.
+  const [loadFailures, setLoadFailures] = useState(0);
+  const loadFailuresRef = useRef(loadFailures);
+  loadFailuresRef.current = loadFailures;
   const [correctionOpen, setCorrectionOpen] = useState(false);
   const [correctionAccount, setCorrectionAccount] = useState<CorrectionAccount>('wallet');
   const [correctionDirection, setCorrectionDirection] = useState<CorrectionDirection>('credit');
@@ -154,7 +171,8 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
       if (!cachedSnapshot) {
         // Холодный вход (данных ещё нет) → показываем скелетон. Тёплый возврат/поиск при уже
         // показанных данных ревалидируем молча, не сбрасывая экран в загрузку.
-        setLoadStatus('loading');
+        // Повтор после неудачи идёт молча: иначе полоса и запрет действий мигали бы на каждой попытке.
+        setLoadStatus((current) => current === 'failed' ? current : 'loading');
       }
       try {
         const { clients: nextClients, hasMore: nextHasMore } = await fetchPlayersData(backend, t, clientSearch, { segment: segmentParam });
@@ -163,6 +181,8 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
         }
 
         setClients(nextClients);
+        const loadedAt = Date.now();
+        setLoadedAtMs(loadedAt);
         setHasMore(nextHasMore);
         setPageOffset(nextClients.length);
         setSelectedClientId((current) => {
@@ -172,15 +192,20 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
           // Снимок — только целого списка: снимок чьего-то поиска вернул бы при входе в раздел
           // чужую выдачу под пустой строкой поиска.
           if (cacheKey !== null && clientSearch === '' && segmentParam === undefined) {
-            playersSnapshotCache.set(cacheKey, { clients: nextClients, hasMore: nextHasMore, selectedId: resolved });
+            playersSnapshotCache.set(cacheKey, { clients: nextClients, hasMore: nextHasMore, selectedId: resolved, loadedAtMs: loadedAt });
           }
           return resolved;
         });
         setLoadStatus('backend');
+        setLoadFailures(0);
       } catch (error) {
         if (!disposed) {
           setLoadStatus('failed');
-          setFeedback({ label: t('op.players.error.loadFailed'), state: 'failed', detail: projectOperatorError(error, t).detail });
+          // О повторной неудаче уже сказано полосой: всплывающее окно на каждую попытку не нужно.
+          if (loadFailuresRef.current === 0) {
+            setFeedback({ label: t('op.players.error.loadFailed'), state: 'failed', detail: projectOperatorError(error, t).detail });
+          }
+          setLoadFailures((count) => count + 1);
         }
       }
     };
@@ -318,6 +343,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
     let disposed = false;
     const loadLedger = async () => {
       setLedgerLoading(true);
+      setLedgerError(null);
       try {
         const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
         const page = await apiClients.players.getLedger(playerAccountId, {
@@ -332,7 +358,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
         if (!disposed) {
           setLedgerEntries([]);
           setLedgerCursor(null);
-          setFeedback({ label: t('op.players.tabs.history'), state: 'failed', detail: projectOperatorError(error, t).detail });
+          setLedgerError(projectOperatorError(error, t).detail);
         }
       } finally {
         if (!disposed) {
@@ -396,6 +422,9 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
         return;
       }
 
+      // Ничего не ответило — прежний контекст честнее, чем «никто не играет».
+      if (sessionsResult === null && reservationsResult === null) return;
+
       const sessions = sessionsResult?.sessions ?? [];
       const reservations = reservationsResult?.reservations ?? [];
       setLiveContextByClient(buildClientContextMap(sessions, reservations, backendClients));
@@ -410,7 +439,8 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
     backend?.config.platformBaseUrl,
     backend?.session.accessToken,
     clientIdsKey,
-    ledgerReloadNonce
+    ledgerReloadNonce,
+    reloadTick
   ]);
 
   const handleSelectClient = (id: string | null) => {
@@ -437,6 +467,25 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
     ? { balanceMinorUnits: summary.walletTotalMinorUnits, debtMinorUnits: summary.debtTotalMinorUnits }
     : backend === null ? buildClientOverview(clients) : null;
   const visibleClients = clients.filter((client) => matchesSegment(client, activeSegment));
+
+  // Всё, что на экране, перечитывается заново: по кнопке «Повторить» и само, когда связь вернулась.
+  const reloadAll = () => {
+    setReloadTick((tick) => tick + 1);
+    setWalletReloadNonce((nonce) => nonce + 1);
+    setLedgerReloadNonce((nonce) => nonce + 1);
+  };
+  const stale = backend !== null && (isOffline || loadStatus === 'failed');
+  useOnReconnect(stale, reloadAll);
+  // Список не пришёл, а карта связи не теряла (одиночный обрыв): «вернулась» сказать некому,
+  // поэтому раздел пробует снова сам, с нарастающей паузой.
+  useEffect(() => {
+    if (loadFailures === 0) return undefined;
+    const timer = window.setTimeout(() => setReloadTick((tick) => tick + 1), realtimeRetryDelayMs(loadFailures - 1));
+    return () => window.clearTimeout(timer);
+  }, [loadFailures]);
+  // Одна причина на все действия раздела: приостановленному клубу сервер откажет, а без связи
+  // деньги приняли бы по старым цифрам.
+  const writeBlockedReason = clubSuspended ? t('op.shell.club.blocked') : stale ? t('op.players.offlineBlocked') : null;
 
   const balance = walletSummary?.walletBalance.minorUnits ?? selectedClient?.balanceMinorUnits ?? 0;
   const debt = walletSummary?.debtBalance.minorUnits ?? selectedClient?.debtMinorUnits ?? 0;
@@ -498,7 +547,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
     && Boolean(selectedClient.playerAccountId)
     && !isSelectedInactive
     && hasPermission(backend.session, permissionNames.manualCorrection);
-  const canRefundLedger = backend !== null
+  const canRefundLedger = writeBlockedReason === null && backend !== null
     && selectedClient !== null
     && selectedClient.source === 'backend'
     && Boolean(selectedClient.playerAccountId)
@@ -894,8 +943,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
         startsAtUtc: startsAt.toISOString(),
         durationMinutes: draft.durationMinutes,
         source: 'operator',
-        // note sent to the API; surfaces in the audit log shown to operators
-        note: t('op.players.note.createdFromCard')
+        note: ''
       });
       setBookingDraft(null);
       setFeedback({ label, state: 'confirmed', result: t('op.players.done.booked') });
@@ -972,11 +1020,22 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
           { label: t('op.players.overview.debts'), value: overview === null ? '—' : <Money minorUnits={overview.debtMinorUnits} currencyCode={currencyCode} />, tone: overview !== null && overview.debtMinorUnits > 0 ? 'warning' : undefined }
         ]}
         action={canCreatePlayer ? (
-          <Button variant="primary" onClick={() => setNewClientOpen(true)}>
+          <Button variant="primary" disabled={writeBlockedReason !== null} title={writeBlockedReason ?? undefined} onClick={() => setNewClientOpen(true)}>
             <UserRoundPlus size={14} aria-hidden="true" />{t('op.players.newClient.openBtn')}
           </Button>
         ) : undefined}
       />
+
+      <ViewOnlyNotice reason={clubSuspended ? writeBlockedReason : null} />
+      {stale && (
+        <div className="floor-snapshot-banner offline" role="status" aria-live="polite">
+          <WifiOff size={14} aria-hidden="true" />
+          <span>{loadedAtMs === null
+            ? t('op.players.stale.noData')
+            : t('op.players.stale', { time: formatClock(new Date(loadedAtMs), activeLocaleTag()) })}</span>
+          <Button size="sm" onClick={reloadAll}>{t('common.retry')}</Button>
+        </div>
+      )}
 
       <div className="clients-grid">
         <ClientsTable
@@ -995,7 +1054,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
           hasMore={hasMore}
           loadingMore={loadingMore}
           onLoadMore={() => void loadMoreClients()}
-          canImport={canImportPlayers}
+          canImport={canImportPlayers && writeBlockedReason === null}
           onImport={() => setImportOpen(true)}
           onSearchChange={setClientSearch}
           onSelectSegment={setActiveSegment}
@@ -1016,7 +1075,9 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
             packagesErrorDetail={packagesErrorDetail}
             topUpAmount={walletTopUpAmount}
             canTopUp={canTopUpWallet}
-            topUpBlockedReason={shiftOpen === false ? t('op.players.actions.topUpNeedsShift') : null}
+            topUpBlockedReason={writeBlockedReason ?? (shiftOpen === false ? t('op.players.actions.topUpNeedsShift') : null)}
+            blockedReason={writeBlockedReason}
+            historyError={ledgerError}
             onChangeTopUpAmount={setWalletTopUpAmount}
             onTopUp={topUp}
             onOpenDcTopUp={() => setDcTopUpOpen(true)}
@@ -1050,6 +1111,8 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
             hasMore={ledgerCursor !== null}
             onLoadMore={() => void loadMoreLedger()}
             loading={ledgerLoading}
+            errorDetail={ledgerError}
+            onRetry={() => setLedgerReloadNonce((nonce) => nonce + 1)}
             canRefund={canRefundLedger}
             onRefund={(entry) => setRefundTarget(entry)}
           />

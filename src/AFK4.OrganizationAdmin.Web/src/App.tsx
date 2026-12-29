@@ -79,7 +79,7 @@ import {
 import {
   operatorDisplayNameLabel,
   shellShiftBadge,
-  shellOperationalRefreshMs,
+  mapRefreshMs,
   shouldShowBillingBanner,
   resolveActiveBranchId,
   createAuthenticatedOperatorClients
@@ -352,7 +352,9 @@ function AppInner() {
   }, [workspace, locale]);
   usePolling(() => {
     if (workspace === 'map' && operationalAuthStatus === 'signed-in' && !floorMap.isOffline) reloadFloorMap();
-  }, shellOperationalRefreshMs);
+    // Раз в минуту: о том, что ПК не ответил на команду, событий в канале нет — это видно только
+    // из перечитанной карты (сервер ждёт ответа минуту).
+  }, mapRefreshMs);
   // Прогрев кэша клиентов при входе → первый заход в «Клиенты» мгновенный (как заранее загруженный зал).
   usePlayersPreload(operationalAuthStatus, authSession, config, t, activeBranchId);
   // Задолженность перед платформой — привязана к РЕАЛЬНОМУ логину сотрудника клуба
