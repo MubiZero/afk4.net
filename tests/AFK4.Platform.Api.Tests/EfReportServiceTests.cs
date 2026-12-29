@@ -562,6 +562,27 @@ public sealed class EfReportServiceTests
     }
 
     [Fact]
+    public async Task GetOperatorActionReportAsync_LeavesOutScreenViewsButKeepsRefusals()
+    {
+        await using var db = CreateDbContext();
+        var service = new EfReportService(db);
+        SeedAuditRecord(db, ActorStaffUserId, "dashboard.summary.view", "Succeeded", ReportDay.AddHours(9));
+        SeedAuditRecord(db, ActorStaffUserId, "layout.view", "Succeeded", ReportDay.AddHours(10));
+        SeedAuditRecord(db, ActorStaffUserId, "audit.view", "Denied", ReportDay.AddHours(11));
+        SeedAuditRecord(db, ActorStaffUserId, "billing.refund", "Succeeded", ReportDay.AddHours(12));
+        await db.SaveChangesAsync();
+
+        var result = await service.GetOperatorActionReportAsync(
+            TestIds.OrganizationId,
+            TestIds.BranchId,
+            new ReportSearchQuery(ReportDay, ReportDay.AddDays(1), 10),
+            CancellationToken.None);
+
+        Assert.Equal(2, result.TotalActionCount);
+        Assert.Equal(["billing.refund", "audit.view"], result.Rows.Select(row => row.Action));
+    }
+
+    [Fact]
     public async Task GetOperatorActionReportAsync_FilterByActor_ReturnsOnlyThatActorsRows()
     {
         var otherActorId = Guid.Parse("66666666-6666-4666-8666-666666666666");

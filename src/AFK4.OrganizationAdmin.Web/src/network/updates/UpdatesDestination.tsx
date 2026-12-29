@@ -16,6 +16,7 @@ import { Button } from '@afk4/ui/react';
 import {
   canRestartNow,
   findAdminRollout,
+  isUpdateFailure,
   isWindowValid,
   latestDeviceStatus,
   safeUpdateMessage,
@@ -200,8 +201,13 @@ export function UpdatesDestination({
                     </dd>
                   </div>
                 </dl>
-                {detail !== null && (
-                  <p className="network-updates-detail" role={deviceStatus?.status === 'failed' ? 'alert' : undefined}>{detail}</p>
+                {isUpdateFailure(deviceStatus) && (
+                  <>
+                    <p className="network-updates-detail" role="alert">{t('op.network.updates.failedHint')}</p>
+                    {detail !== null && (
+                      <details className="network-updates-hint"><summary>{t('op.network.updates.supportDetails')}</summary>{detail}</details>
+                    )}
+                  </>
                 )}
                 {canRestartNow(deviceStatus) && (
                   isHostBridgeAvailable() ? (
@@ -242,7 +248,7 @@ export function UpdatesDestination({
                     {pcSummary.failed > 0 && (
                       <div>
                         <dt>{t('op.network.updates.pcs.failed')}</dt>
-                        <dd><span className="ui-chip ui-chip--status ui-chip--danger">{pcSummary.failed}</span></dd>
+                        <dd><span className="ui-chip ui-chip--status is-danger">{pcSummary.failed}</span></dd>
                       </div>
                     )}
                   </dl>

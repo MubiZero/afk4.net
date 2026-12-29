@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { launchComplete, launchSteps, type LaunchFacts } from './launchChecklist';
+import { launchSteps, launchView, type LaunchFacts } from './launchChecklist';
 
 const fresh: LaunchFacts = { seats: 0, connectedPcs: 0, tariffs: 0, products: 0, otherStaff: 0, telegramLinked: false, tariffsOnIdlePc: 0 };
 
@@ -9,18 +9,32 @@ describe('launch checklist', () => {
     expect(steps.map((step) => step.id)).toEqual(['seats', 'pcs', 'tariffs', 'staff', 'goods', 'idlePc', 'telegram']);
     expect(steps.every((step) => step.done === false)).toBe(true);
     expect(steps.filter((step) => !step.optional).map((step) => step.id)).toEqual(['seats', 'pcs', 'tariffs', 'staff']);
-    expect(launchComplete(steps)).toBe(false);
+    expect(launchView(steps)).toBe('full');
   });
 
   it('ticks a step by the data, and leaves it unknown when the data did not load', () => {
     const steps = launchSteps({ ...fresh, seats: 12, tariffs: null, telegramLinked: null });
     expect(steps.find((step) => step.id === 'seats')?.done).toBe(true);
     expect(steps.find((step) => step.id === 'tariffs')?.done).toBeNull();
-    expect(steps.find((step) => step.id === 'telegram')?.done).toBeNull();
+    // Бот не настроен — шага нет вовсе: «подключить» было бы нечего.
+    expect(steps.find((step) => step.id === 'telegram')).toBeUndefined();
   });
 
-  it('hides itself once everything is done', () => {
-    expect(launchComplete(launchSteps({ seats: 10, connectedPcs: 10, tariffs: 2, products: 5, otherStaff: 1, telegramLinked: true, tariffsOnIdlePc: 1 }))).toBe(true);
+  const launched: LaunchFacts = { seats: 10, connectedPcs: 10, tariffs: 2, products: 5, otherStaff: 1, telegramLinked: true, tariffsOnIdlePc: 1 };
+
+  it('hides itself once everything is done, also when there is no bot to connect', () => {
+    expect(launchView(launchSteps(launched))).toBe('hidden');
+    expect(launchView(launchSteps({ ...launched, telegramLinked: null }))).toBe('hidden');
+  });
+
+  it('shrinks to one line when only optional steps are left', () => {
+    expect(launchView(launchSteps({ ...launched, telegramLinked: false }))).toBe('rest');
+  });
+
+  it('says nothing when the required facts could not be checked: a running club is not a new one', () => {
+    const offline: LaunchFacts = { seats: null, connectedPcs: null, tariffs: null, products: null, otherStaff: null, telegramLinked: null, tariffsOnIdlePc: null };
+    expect(launchView(launchSteps(offline))).toBe('hidden');
+    expect(launchView(launchSteps({ ...launched, otherStaff: null }))).toBe('hidden');
   });
 
   it('sends each step to the screen where it is done', () => {

@@ -67,8 +67,8 @@ describe('JournalDestination', () => {
     render(<I18nProvider initialLocale="ru"><JournalDestination backend={backend as never} /></I18nProvider>);
     await waitFor(() => expect(searchOrganizationAudit).toHaveBeenCalled());
 
-    fireEvent.change(screen.getByLabelText('Действие'), { target: { value: 'sessions.start' } });
-    fireEvent.change(screen.getByLabelText('Тип объекта'), { target: { value: 'Session' } });
+    chooseOption(screen.getByRole('combobox', { name: 'Действие' }), 'Сессия запущена');
+    chooseOption(screen.getByRole('combobox', { name: 'Тип объекта' }), 'Сессия');
     chooseOption(screen.getByRole('combobox', { name: 'Итог' }), 'Отказано');
     fireEvent.click(screen.getByRole('button', { name: 'Применить' }));
 
@@ -85,7 +85,7 @@ describe('JournalDestination', () => {
     render(<I18nProvider initialLocale="ru"><JournalDestination backend={backend as never} /></I18nProvider>);
     await waitFor(() => expect(searchOrganizationAudit).toHaveBeenCalled());
 
-    fireEvent.change(screen.getByLabelText('Действие'), { target: { value: 'sessions.start' } });
+    chooseOption(screen.getByRole('combobox', { name: 'Действие' }), 'Сессия запущена');
     fireEvent.click(screen.getByRole('button', { name: 'Применить' }));
     await waitFor(() => {
       const last = searchOrganizationAudit.mock.calls.at(-1) as unknown as [string, Record<string, unknown>];

@@ -67,10 +67,10 @@ const TG_IDENTICAL_TO_RU_ALLOWED = new Set<string>([
     'platform.ads.complaints.column.club', 'platform.ads.complaints.column.ad',
     // «Филиал», «Клуб», «Кассир», «Объект» — заимствования, которыми таджикский каталог и
     // пользуется: «филиал» в нём встречается чаще «шӯъба», и канон свёл его к одному слову.
-    'branches.unnamed', 'platform.audit.target.Branch',
+    'branches.unnamed', 'audit.target.Branch',
     // Клиент платформы — «клуб» и по-таджикски (решение владельца 2026-09-29): то же заимствование,
     // что у «Клуб» в отчёте рекламы; «ПК» пишется одинаково на всех трёх языках.
-    'platform.audit.organization', 'platform.audit.target.Organization', 'platform.billing.column.organization',
+    'platform.audit.organization', 'audit.target.Organization', 'platform.billing.column.organization',
     'platform.newOrganization.section.organization', 'platform.search.kind.organization', 'platform.organization.health.devices',
     'op.pc.bulk.seats', 'op.hardware.os', 'op.games.age', 'op.games.kind.steam', 'op.games.kind.epic', 'op.games.kind.riot', 'op.games.kind.battlenet', 'common.genre', 'op.status.club', 'platform.search.kind.club',
     'common.target',
@@ -83,9 +83,11 @@ const TG_IDENTICAL_TO_RU_ALLOWED = new Set<string>([
     'op.management.group.club', 'op.management.group.pcs',
     // Журнал сети: «Клуб», «Филиал», «Смена», «Кэшбек», «Сервер», «ПК» — те же заимствования и канон,
     // Eskhata и DushanbeCity — названия.
-    'op.network.journal.source.pc', 'op.network.journal.source.server',
-    'op.network.journal.target.device', 'op.network.journal.target.dushanbeCity', 'op.network.journal.target.eskhata',
-    'op.network.journal.target.loyalty', 'op.network.journal.target.organization', 'op.network.journal.target.shift',
+    // Журнал действий: «Клуб», «Филиал», «Смена», «Сессия», «Тариф», «Чек», «Креатив», «Сервер», «ПК» — те же
+    // заимствования и канон, Eskhata и DushanbeCity — названия.
+    'audit.target.AdCreative', 'audit.target.AuditRecord', 'audit.target.DcPayLinkConfig', 'audit.target.Device',
+    'audit.target.EskhataMerchantConfig', 'audit.target.OrganizationLoyaltySettings', 'audit.target.PosSale',
+    'audit.target.Session', 'audit.target.Shift', 'audit.target.Tariff', 'audit.source.PlatformApi', 'audit.platform',
     'op.eskhata.title', 'op.eskhata.baseUrl', 'op.eskhata.companyId', 'op.eskhata.merchantId',
     'op.eskhata.hashKey', 'op.dc.title',
     'op.cash.title', 'op.club.field.telegram', 'op.club.field.instagram', 'op.club.ph.city',

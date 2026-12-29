@@ -24,13 +24,12 @@ const COMPOSED_PREFIXES: { prefix: string; builtAt: string }[] = [
   { prefix: 'roles.', builtAt: 'OrganizationAdmin.Web/staffModel.ts' },
   // Глагол действия над заказом: `op.shopOrders.toast.${verb}`.
   { prefix: 'op.shopOrders.toast.', builtAt: 'OrganizationAdmin.Web/PosOrdersTicker.tsx' },
-  // Объект, источник и исход записи журнала платформы приходят строками с сервера:
-  // `platform.audit.target.${targetType}`, `platform.audit.source.${sourceApp}`,
-  // `journal.outcome.${outcome}`.
-  { prefix: 'platform.audit.target.', builtAt: 'PlatformControl.Web/platform/audit/auditModel.ts' },
-  { prefix: 'platform.audit.source.', builtAt: 'PlatformControl.Web/platform/audit/auditModel.ts' },
-  // Действие журнала платформы — тоже строка с сервера: `platform.audit.action.${action}`.
-  { prefix: 'platform.audit.action.', builtAt: 'PlatformControl.Web/platform/audit/auditModel.ts' },
+  // Действие, объект и источник записи журнала приходят строками с сервера: `audit.action.${code}`.
+  // Полноту против сервера держит auditActionLabels.test.ts.
+  { prefix: 'audit.action.', builtAt: 'packages/i18n/src/auditActionLabels.ts' },
+  { prefix: 'audit.target.', builtAt: 'packages/i18n/src/auditActionLabels.ts' },
+  { prefix: 'audit.source.', builtAt: 'packages/i18n/src/auditActionLabels.ts' },
+  // Исход записи — `journal.outcome.${outcome}`.
   { prefix: 'journal.outcome.', builtAt: 'PlatformControl.Web/platform/audit/auditModel.ts' },
   // Тексты уведомлений сервер собирает из ключа шаблона: `notify.${templateKey}.subject`. Мёртвые
   // среди них ловит EmbeddedTemplateProviderTests: каждый ключ обязан принадлежать шаблону из реестра.

@@ -573,9 +573,12 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
         CancellationToken cancellationToken)
     {
         var limit = NormalizeLimit(query);
+        // «Действия сотрудников» — это то, что меняет деньги и настройки, и отказы. Просмотры
+        // экранов остаются в журнале, но здесь они топили всё остальное.
         var auditQuery = dbContext.AuditRecords
             .AsNoTracking()
-            .Where(record => record.OrganizationId == organizationId && record.BranchId == branchId);
+            .Where(record => record.OrganizationId == organizationId && record.BranchId == branchId)
+            .WithoutSuccessfulViews();
 
         if (query.FromUtc is not null)
         {

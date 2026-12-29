@@ -45,12 +45,20 @@ export function launchSteps(facts: LaunchFacts): LaunchStep[] {
       intent: { workspace: 'management', destination: 'goods' }, actionKey: 'op.nav.goto.goods' },
     { id: 'idlePc', labelKey: 'op.launch.idlePc', hintKey: 'op.launch.idlePc.hint', done: known(facts.tariffsOnIdlePc), optional: true,
       intent: { workspace: 'management', destination: 'tariffs' }, actionKey: 'op.nav.goto.tariffs' },
-    { id: 'telegram', labelKey: 'op.launch.telegram', hintKey: 'op.launch.telegram.hint', done: facts.telegramLinked, optional: true,
-      intent: { workspace: 'dashboard', destination: 'schedules' }, actionKey: 'op.launch.telegram.action' }
+    // Бот не настроен или статус не пришёл — подключать нечего, шага нет вовсе.
+    ...(facts.telegramLinked === null ? [] : [{ id: 'telegram', labelKey: 'op.launch.telegram', hintKey: 'op.launch.telegram.hint', done: facts.telegramLinked, optional: true,
+      intent: { workspace: 'dashboard', destination: 'schedules' }, actionKey: 'op.launch.telegram.action' } satisfies LaunchStep])
   ];
 }
 
-/** Список прячется, когда сделаны все обязательные шаги и все необязательные: клуб запущен. */
-export function launchComplete(steps: readonly LaunchStep[]): boolean {
-  return steps.every((step) => step.done === true);
+/**
+ * Что показать на «Сегодня». Пока клуб не запущен — весь список. Запущен — только строка о
+ * несделанном необязательном. Обязательное не удалось проверить (нет связи) — ничего: иначе
+ * работающий клуб видел бы «сделано 0 из 4», будто настройки пропали.
+ */
+export function launchView(steps: readonly LaunchStep[]): 'full' | 'rest' | 'hidden' {
+  const required = steps.filter((step) => !step.optional);
+  if (required.some((step) => step.done === null)) return 'hidden';
+  if (required.some((step) => !step.done)) return 'full';
+  return steps.some((step) => step.done === false) ? 'rest' : 'hidden';
 }
