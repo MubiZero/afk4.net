@@ -339,3 +339,8 @@ describe('sessionClashesWithWindow', () => {
     expect(sessionClashesWithWindow(s, nowMs + 3_600_000, nowMs + 7_200_000, nowMs)).toBe(false);
   });
 });
+
+it('buildSeatRows: пока карта зала не загружена, бронь с местом не попадает в «Без места»', () => {
+  const items = [{ reservationId: 'r', seatId: 'a1', startMs: 0, endMs: 1, state: 'confirmed', tone: 'confirmed', source: 'operator' }] as never;
+  expect(buildSeatRows([], items, { startMs: 0, endMs: 10, ticks: [] } as never).unplaced).toHaveLength(0);
+});

@@ -27,6 +27,7 @@ mock.module('./operatorHelpers', () => ({
   })
 }));
 const { ReviewWorkspace } = await import('./ReviewWorkspace');
+const { ClubSuspendedContext } = await import('./billing/clubStatus');
 
 afterAll(() => {
   mock.module('./operatorHelpers', () => (globalThis as typeof globalThis & {
@@ -124,4 +125,12 @@ describe('ReviewWorkspace', () => {
     expect(listPending).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/Не удалось загрузить имена сотрудников/)).toBeNull();
   });
+});
+
+it('приостановленный клуб: заявку нельзя ни одобрить, ни отклонить', async () => {
+  render(<I18nProvider initialLocale="ru"><ToastProvider><ClubSuspendedContext.Provider value><ReviewWorkspace currencyCode="TJS" backend={backend} /></ClubSuspendedContext.Provider></ToastProvider></I18nProvider>);
+  fireEvent.click(await screen.findByText('Ошибочный чек'));
+  expect(screen.getByRole('button', { name: 'Одобрить' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Отклонить' })).toBeDisabled();
+  expect(screen.getByText('Клуб приостановлен: новое недоступно.')).toBeInTheDocument();
 });

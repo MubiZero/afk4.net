@@ -108,3 +108,22 @@ describe('CashShiftHeader', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Закрыть смену' })).toBeInTheDocument());
   });
 });
+
+// Плохая связь: фоновое перечитывание по заказу с ПК не стирает деньги и кнопки смены.
+it('неудачное фоновое перечитывание оставляет деньги и команды смены', async () => {
+  let fail = false;
+  let calls = 0;
+  const client = { current: async () => { calls++; if (fail) throw new Error('offline'); return openShift(); } };
+  const view = (orderNonce: number) => (
+    <I18nProvider initialLocale="ru"><ToastProvider>
+      <CashShiftHeader backend={backend} currencyCode="TJS" client={client} orderNonce={orderNonce} />
+    </ToastProvider></I18nProvider>
+  );
+  const { rerender } = render(view(0));
+  await screen.findByText('В кассе');
+  fail = true;
+  rerender(view(1));
+  await waitFor(() => expect(calls).toBe(2));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(screen.getByText('115 с.')).toBeInTheDocument();
+});

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { useLoadable } from '@afk4/ui/react';
 import type { OwedShiftTipsDto, ShiftTipsDto } from '@afk4/contracts';
+import { useClubSuspended } from '../billing/clubStatus';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import { formatMoney } from '../operatorHelpers';
 import { projectOperatorError } from '../apiErrors';
@@ -38,6 +39,8 @@ export function OwedTipsSection({
   const { t, formatDate } = useI18n();
   const [pending, setPending] = useState<OwedShiftTipsDto | null>(null);
   const [busy, setBusy] = useState(false);
+  // Приостановленному клубу сервер не проведёт ни выдачу, ни отмену.
+  const clubSuspended = useClubSuspended();
   const [error, setError] = useState<string | null>(null);
 
   // Отказ списка долгов — не повод трогать остальную кассу, но и молчать нельзя: пропавший блок
@@ -107,7 +110,7 @@ export function OwedTipsSection({
             <em />
             <span>
               {canPayOut ? (
-                <Button variant="primary" size="sm" disabled={busy} onClick={() => setPending(row)}>
+                <Button variant="primary" size="sm" disabled={busy || clubSuspended} onClick={() => setPending(row)}>
                   {t('op.cash.tips.payOut')}
                 </Button>
               ) : null}
@@ -116,6 +119,7 @@ export function OwedTipsSection({
           </li>
         ))}
       </ul>
+      {clubSuspended && <p className="ui-blocked-reason">{t('op.shell.club.blocked')}</p>}
       {error && <p className="ui-inline-error" role="alert">{error}</p>}
 
       {pending && (

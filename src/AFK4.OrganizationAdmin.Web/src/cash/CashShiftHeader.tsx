@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { SectionHeader, useLoadable, usePolling, type HeaderCounts } from '@afk4/ui/react';
 import { createAuthenticatedOperatorClients, shellOperationalRefreshMs } from '../operatorHelpers';
@@ -21,6 +21,7 @@ export function CashShiftHeader({
   currencyCode,
   session = null,
   shiftNonce = 0,
+  orderNonce = 0,
   onShiftChanged = () => {},
   client: injectedClient,
   actions,
@@ -30,6 +31,8 @@ export function CashShiftHeader({
   currencyCode: string;
   session?: OperatorAuthSession | null;
   shiftNonce?: number;
+  /** Растёт от заказов с ПК: деньги смены надо перечитать, хотя кассир ничего не нажимал. */
+  orderNonce?: number;
   onShiftChanged?: () => void;
   client?: ShiftRevenueReader;
   actions?: CashShiftActionsClient;
@@ -51,9 +54,17 @@ export function CashShiftHeader({
   const loaded = useLoadable(
     (signal) => (injectedClient ?? createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).shiftRevenue).current(backend!.branchId),
     [client, backend?.branchId],
-    { quietDeps: [shiftNonce, tick], enabled: client !== null && backend !== null }
+    { quietDeps: [shiftNonce, orderNonce, tick], enabled: client !== null && backend !== null }
   );
-  const revenue: ShiftRevenueDto | null | undefined = loaded.status === 'ready' ? loaded.data : undefined;
+  // Фоновое перечитывание на плохой связи не должно стирать деньги и кнопки смены (вместе с
+  // открытым окном закрытия): держим последнее прочитанное. После своего действия — не держим:
+  // старая сумма выдала бы его за несделанное.
+  const last = useRef<{ branchId: string | undefined; shiftNonce: number; data: ShiftRevenueDto | null } | null>(null);
+  if (loaded.status === 'ready') last.current = { branchId: backend?.branchId, shiftNonce, data: loaded.data };
+  const revenue: ShiftRevenueDto | null | undefined =
+    loaded.status === 'ready' ? loaded.data : last.current !== null && last.current.branchId === backend?.branchId && last.current.shiftNonce === shiftNonce
+      ? last.current.data
+      : undefined;
 
   const known = revenue !== undefined;
   const header = buildCashHeader(revenue ?? null);

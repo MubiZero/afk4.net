@@ -56,3 +56,10 @@ describe('buildBranchRollup', () => {
     expect(vm.totals.activeSessions).toBe(2); // only branch A counted
   });
 });
+
+it('завершающиеся сессии входят в «Сессии» филиала', () => {
+  const summary = { utilization: { activeSessions: 2, endingSessions: 1, onlineDevices: 0, offlineDevices: 0 },
+    revenue: { totalRevenue: { minorUnits: 0, currencyCode: 'TJS' } }, alertPressure: { totalAlerts: 0 } };
+  const vm = buildBranchRollup([{ branchId: 'a', name: 'A', city: 'X', summary: summary as never }]);
+  expect(vm.totals.activeSessions).toBe(3);
+});

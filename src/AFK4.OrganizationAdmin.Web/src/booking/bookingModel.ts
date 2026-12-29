@@ -299,7 +299,9 @@ export function buildSeatRows(
     if (!seatIds.has(item.seatId)) {
       // Строка «Без места»: закрытые там не нужны, а неотвеченную заявку из приложения уже держит полоса заявок.
       const inRequestsLane = item.seatId === '' && item.source === 'online' && item.state === 'pending';
-      if (item.tone !== 'cancelled' && !inRequestsLane) unplaced.push(item);
+      // Карта зала ещё не приехала: бронь с местом нельзя называть бронью без места.
+      const mapMissing = item.seatId !== '' && seats.length === 0;
+      if (item.tone !== 'cancelled' && !inRequestsLane && !mapMissing) unplaced.push(item);
       continue;
     }
     const list = bySeat.get(item.seatId) ?? [];

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useClubSuspended } from './billing/clubStatus';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { formatDuration } from '@afk4/formatting';
 import { ownerRoleName } from './operatorPermissions';
@@ -78,6 +79,8 @@ export function ReviewWorkspace({ currencyCode, backend, onMoneyChanged }: {
   const [feedback, setFeedback] = useState<Feedback>(emptyFeedback);
   useFeedbackToasts(feedback);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // Приостановленному клубу сервер не проведёт ни одобрение, ни отклонение.
+  const clubSuspended = useClubSuspended();
 
   const [requests, setRequests] = useState<MoneyActionRequestDto[]>([]);
   const [staffNames, setStaffNames] = useState<Record<string, string>>({});
@@ -272,8 +275,8 @@ export function ReviewWorkspace({ currencyCode, backend, onMoneyChanged }: {
             <h2>{selectedRequest.reason}</h2>
             <strong><Money minorUnits={selectedRequest.amountMinorUnits} currencyCode={selectedRequest.currencyCode || currencyCode} /></strong>
             <dl>{selectedRequest.playerDisplayName ? <div><dt>{t('op.review.playerLabel')}</dt><dd>{selectedRequest.playerDisplayName}</dd></div> : null}<div><dt>{t('op.review.changeLabel')}</dt><dd><ReviewChange request={selectedRequest} currencyCode={currencyCode} t={t} /></dd></div><div><dt>{t('op.review.requestedByLabel')}</dt><dd>{resolveStaffName(selectedRequest.requestedByStaffUserId)}</dd></div><div><dt>{t('op.review.createdLabel')}</dt><dd>{formatDateTime(selectedRequest.createdAtUtc)}</dd></div><div><dt>{t('op.review.expiresLabel')}</dt><dd>{formatDateTime(selectedRequest.expiresAtUtc)} {reviewExpiryBadge(selectedRequest.expiresAtUtc, Date.now(), t)?.label ?? ''}</dd></div></dl>
-            {ownRequest && <div className="ctx-note">{t('op.review.selfHint')}</div>}
-            {rejectingId === selectedRequest.moneyActionRequestId ? <div className="review-reject-form"><label>{t('op.review.rejectReasonLabel')}<input value={decisionReason} onChange={(event) => setDecisionReason(event.currentTarget.value)} placeholder={t('op.review.rejectReasonPlaceholder')} /></label><div className="review-request-actions"><Button variant="primary" disabled={deciding} onClick={() => void confirmReject(selectedRequest)}>{t('op.review.confirmRejectBtn')}</Button><Button variant="ghost" onClick={() => { setRejectingId(''); setDecisionReason(''); }}>{t('common.cancel')}</Button></div></div> : <div className="review-request-actions"><Button variant="primary" disabled={deciding || ownRequest} onClick={() => void approveRequest(selectedRequest)}>{t('op.review.approveBtn')}</Button><Button disabled={deciding} onClick={() => { setRejectingId(selectedRequest.moneyActionRequestId); setDecisionReason(''); }}>{t('common.reject')}</Button></div>}
+            {clubSuspended ? <div className="ctx-note">{t('op.shell.club.blocked')}</div> : ownRequest && <div className="ctx-note">{t('op.review.selfHint')}</div>}
+            {rejectingId === selectedRequest.moneyActionRequestId ? <div className="review-reject-form"><label>{t('op.review.rejectReasonLabel')}<input value={decisionReason} onChange={(event) => setDecisionReason(event.currentTarget.value)} placeholder={t('op.review.rejectReasonPlaceholder')} /></label><div className="review-request-actions"><Button variant="primary" disabled={deciding} onClick={() => void confirmReject(selectedRequest)}>{t('op.review.confirmRejectBtn')}</Button><Button variant="ghost" onClick={() => { setRejectingId(''); setDecisionReason(''); }}>{t('common.cancel')}</Button></div></div> : <div className="review-request-actions"><Button variant="primary" disabled={deciding || ownRequest || clubSuspended} onClick={() => void approveRequest(selectedRequest)}>{t('op.review.approveBtn')}</Button><Button disabled={deciding || clubSuspended} onClick={() => { setRejectingId(selectedRequest.moneyActionRequestId); setDecisionReason(''); }}>{t('common.reject')}</Button></div>}
           </div> : <p className="cash-inspector-empty">{t('op.review.selectHint')}</p>}
         />
       )}
