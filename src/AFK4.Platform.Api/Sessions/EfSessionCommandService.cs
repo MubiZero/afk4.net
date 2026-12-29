@@ -56,8 +56,8 @@ public sealed class EfSessionCommandService(
         // активное место: проигравший получает DbUpdateException. Второй — Serializable-транзакция
         // отменяет проигравшего раньше вставки (40001, read/write dependency); это транзиентно,
         // поэтому попытку повторяем — как это давно делает старт по брони
-        // (EfReservationSessionCoordinator). Исчерпали попытки — отвечаем тем же «место занято»:
-        // раз соперник продолжает выигрывать гонку, место за ним.
+        // (EfReservationSessionCoordinator). «Место занято» отвечаем, только если оно и правда занято:
+        // Serializable отменяет и старты на разных ПК, и кассир читал бы отказ про свободное место.
         for (var attempt = 1; attempt <= SerializableTransaction.MaxAttempts; attempt++)
         {
             SessionStartStage? stage = null;
@@ -93,7 +93,7 @@ public sealed class EfSessionCommandService(
             catch (Exception exception) when (RelationalFailureClassifier.IsSerializationFailure(exception))
             {
                 dbContext.ChangeTracker.Clear();
-                return await ReplayOrSeatOccupiedAsync(branchId, request, cancellationToken);
+                return await ReplayOrRefuseAsync(branchId, request, cancellationToken);
             }
             catch (DbUpdateException)
             {
@@ -102,7 +102,7 @@ public sealed class EfSessionCommandService(
                 // Победителем мог оказаться тот же запрос с тем же ключом (повтор, пришедший одновременно с
                 // первым): тогда его ответ уже записан, и честный ответ — он, а не «место занято».
                 dbContext.ChangeTracker.Clear();
-                return await ReplayOrSeatOccupiedAsync(branchId, request, cancellationToken);
+                return await ReplayOrRefuseAsync(branchId, request, cancellationToken);
             }
 
             if (stage is not null && result.Succeeded)
@@ -125,18 +125,23 @@ public sealed class EfSessionCommandService(
         throw new InvalidOperationException("Guest session start retry loop terminated unexpectedly.");
     }
 
-    private async Task<SessionCommandServiceResult> ReplayOrSeatOccupiedAsync(
+    private async Task<SessionCommandServiceResult> ReplayOrRefuseAsync(
         Guid branchId,
         StartGuestSessionRequest request,
-        CancellationToken cancellationToken) =>
-        await GetExistingIdempotencyAsync(
-            request.OrganizationId, branchId, "start", request.IdempotencyKey, request, cancellationToken)
-        ?? SeatOccupied();
-
-    private static SessionCommandServiceResult SeatOccupied()
+        CancellationToken cancellationToken)
     {
-        return SessionCommandServiceResult.RequestConflict(
-            "Seat already has an active session.", SessionErrorCodeNames.SeatOccupied);
+        if (await GetExistingIdempotencyAsync(
+                request.OrganizationId, branchId, "start", request.IdempotencyKey, request, cancellationToken) is { } recorded)
+        {
+            return recorded;
+        }
+
+        return await dbContext.Sessions.AsNoTracking().AnyAsync(
+            session => session.SeatId == request.SeatId && SessionStateNames.Occupying.Contains(session.State), cancellationToken)
+            ? SessionCommandServiceResult.RequestConflict(
+                "Seat already has an active session.", SessionErrorCodeNames.SeatOccupied)
+            : SessionCommandServiceResult.RequestConflict(
+                "The session was changed concurrently; try again.", CommonErrorCodeNames.ConcurrentChange);
     }
 
     // A mutating command may carry the version the caller last saw. If it no longer matches the
