@@ -9875,7 +9875,7 @@ export interface ShiftRevenueDto {
   cash: CashReconciliationDto;
   openedAtUtc: IsoDateTime;
   closedAtUtc: IsoDateTime | null;
-  /** Сколько за смену отпустили без оплаты («Завершить без оплаты»). В выручку и кассу не входит. */
+  /** Сколько за смену (и после закрытия предыдущей) отпустили без оплаты. В выручку и кассу не входит. */
   unpaid?: MoneyDto | null;
 }
 

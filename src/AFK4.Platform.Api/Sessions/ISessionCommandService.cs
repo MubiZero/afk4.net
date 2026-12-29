@@ -1,3 +1,4 @@
+using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Billing;
 using AFK4.Shared.Contracts.Platform.Organizations;
 using AFK4.Shared.Contracts.Sessions;
@@ -21,7 +22,8 @@ public sealed record SessionCommandServiceResult(
     // закрыло. Повтор и завершение уже заканчивающейся сессии не возвращают ничего.
     PlayerEarlyEndQuote? EarlyEnd = null,
     // Сколько гость не заплатил — только у завершения без расчёта, которое сессию и закрыло.
-    long? UnpaidMinorUnits = null)
+    long? UnpaidMinorUnits = null,
+    bool AuditedOnCommit = false)
 {
     public static SessionCommandServiceResult Ok(SessionCommandResponse response) => new(true, false, false, null, response);
 
@@ -104,7 +106,8 @@ public interface ISessionCommandService
         Guid actorStaffUserId,
         EndSessionRequest request,
         CancellationToken cancellationToken,
-        bool requireUnpaidReason = false);
+        bool requireUnpaidReason = false,
+        AuditOnCommit<SessionCommandServiceResult>? unpaidAudit = null);
 }
 
 /// <summary>Что вернули гостю после отключения света.</summary>

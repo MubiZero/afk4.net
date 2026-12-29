@@ -21340,7 +21340,7 @@ class ShiftRevenueDto {
   final DateTime openedAtUtc;
   final DateTime? closedAtUtc;
 
-  /// Сколько за смену отпустили без оплаты («Завершить без оплаты»). В выручку и кассу не входит.
+  /// Сколько за смену (и после закрытия предыдущей) отпустили без оплаты. В выручку и кассу не входит.
   final MoneyDto? unpaid;
 
   factory ShiftRevenueDto.fromJson(Map<String, dynamic> json) => ShiftRevenueDto(

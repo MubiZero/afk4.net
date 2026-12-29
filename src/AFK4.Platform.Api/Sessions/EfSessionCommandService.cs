@@ -1,5 +1,6 @@
 using System.Data;
 using System.Text.Json;
+using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Devices;
@@ -24,7 +25,8 @@ public sealed class EfSessionCommandService(
     ISessionLifecycleNotifier lifecycleNotifier,
     ISessionStartWorkflow sessionStartWorkflow,
     AFK4.Platform.Api.Platform.Entitlements.EfPlanLimitGuard? planLimitGuard = null,
-    IOptions<SessionLeaseOptions>? leaseOptions = null) : ISessionCommandService
+    IOptions<SessionLeaseOptions>? leaseOptions = null,
+    IAuditRecordStager? auditRecordStager = null) : ISessionCommandService
 {
     public async Task<SessionCommandServiceResult> StartGuestSessionAsync(
         Guid branchId,
@@ -871,10 +873,11 @@ public sealed class EfSessionCommandService(
         Guid actorStaffUserId,
         EndSessionRequest request,
         CancellationToken cancellationToken,
-        bool requireUnpaidReason = false) =>
+        bool requireUnpaidReason = false,
+        AuditOnCommit<SessionCommandServiceResult>? unpaidAudit = null) =>
         ReplayIfRacedAsync(
             sessionId, "end", request.IdempotencyKey, request,
-            () => EndSessionOnceAsync(sessionId, actorStaffUserId, request, requireUnpaidReason, cancellationToken),
+            () => EndSessionOnceAsync(sessionId, actorStaffUserId, request, requireUnpaidReason, unpaidAudit, cancellationToken),
             cancellationToken);
 
     private async Task<SessionCommandServiceResult> EndSessionOnceAsync(
@@ -882,6 +885,7 @@ public sealed class EfSessionCommandService(
         Guid actorStaffUserId,
         EndSessionRequest request,
         bool requireUnpaidReason,
+        AuditOnCommit<SessionCommandServiceResult>? unpaidAudit,
         CancellationToken cancellationToken)
     {
         var session = await dbContext.Sessions.SingleOrDefaultAsync(
@@ -1008,9 +1012,17 @@ public sealed class EfSessionCommandService(
                 request,
                 response,
                 now);
+            var ended = SessionCommandServiceResult.Ended(response, earlyEnd) with { UnpaidMinorUnits = unpaid > 0 ? unpaid : null };
+            // Списанная сумма пишется той же транзакцией: упади журнал после неё, деньги пропали бы без следа.
+            if (unpaid > 0 && unpaidAudit is not null)
+            {
+                auditRecordStager.StageOnCommit(unpaidAudit, ended);
+                ended = ended with { AuditedOnCommit = true };
+            }
+
             await dbContext.SaveChangesAsync(cancellationToken);
 
-            return SessionCommandServiceResult.Ended(response, earlyEnd) with { UnpaidMinorUnits = unpaid > 0 ? unpaid : null };
+            return ended;
         }, isolationLevel: null, cancellationToken);
 
         if (result.Succeeded && deviceIdToNotify is not null && commandToNotify is not null)
