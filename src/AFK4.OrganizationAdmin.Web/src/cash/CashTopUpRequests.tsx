@@ -34,12 +34,15 @@ export const TOP_UP_POLL_MS = 12_000;
 export function useTopUpQueue(client: TopUpQueueClient | null, branchId: string, enabled: boolean, pollMs = TOP_UP_POLL_MS) {
   const { t } = useI18n();
   const shown = useRef<{ branchId: string; rows: OperatorTopUpIntentDto[] } | null>(null);
-  const inFlight = useRef(false);
+  const inFlight = useRef(0);
+  const failed = useRef<{ branchId: string; error: ReturnType<typeof projectOperatorError> } | null>(null);
   const loaded = useLoadable(
-    async () => {
-      inFlight.current = true;
+    async (signal) => {
+      inFlight.current += 1;
       try {
         const fresh = await client!.listPending(branchId);
+        // Опоздавший ответ заменённого запроса не должен вернуть уже принятую заявку.
+        if (signal.aborted) return fresh;
         // Уже показанные стоят на своих местах, новые встают в конец: кнопка не уезжает из-под пальца.
         const before = shown.current?.branchId === branchId ? shown.current.rows : [];
         const byId = new Map(fresh.map((row) => [row.paymentIntentId, row]));
@@ -49,20 +52,24 @@ export function useTopUpQueue(client: TopUpQueueClient | null, branchId: string,
         shown.current = { branchId, rows };
         return rows;
       } finally {
-        inFlight.current = false;
+        inFlight.current -= 1;
       }
     },
     [client, branchId],
     { enabled: enabled && client !== null, projectError: (error) => projectOperatorError(error, t) }
   );
   // На плохой связи ответ идёт дольше паузы: новый опрос не обрывает тот, что ещё в пути.
-  usePolling(() => { if (!inFlight.current) loaded.retry(); }, pollMs, enabled && client !== null);
+  usePolling(() => { if (inFlight.current === 0) loaded.retry(); }, pollMs, enabled && client !== null);
   // Неудавшийся фоновый опрос не стирает уже прочитанную очередь.
   const last = shown.current?.branchId === branchId ? shown.current.rows : null;
+  // Повтор по таймеру после отказа не прячет его причину под заглушку каждые 12 секунд.
+  if (loaded.status === 'error') failed.current = { branchId, error: loaded.error };
+  else if (loaded.status === 'ready') failed.current = null;
   return {
     rows: loaded.status === 'ready' ? loaded.data : last,
-    failure: loaded.status === 'error' && last === null ? loaded.error : null,
-    retry: loaded.retry,
+    failure: last === null && failed.current?.branchId === branchId ? failed.current.error : null,
+    // Нажатие человека, наоборот, показывает, что идёт новая попытка.
+    retry: () => { failed.current = null; loaded.retry(); },
     drop: (intentId: string) => {
       if (shown.current !== null) shown.current.rows = shown.current.rows.filter((row) => row.paymentIntentId !== intentId);
     }

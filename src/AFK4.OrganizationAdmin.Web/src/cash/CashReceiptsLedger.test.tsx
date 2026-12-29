@@ -145,6 +145,9 @@ describe('CashReceiptsLedger', () => {
 
   // Подставленная «по запросу клиента» делала ошибку кассира неотличимой от настоящего возврата.
   it('причина возврата пуста и обязательна, быстрая причина уходит как есть', async () => {
+    const scrolled = mock(() => {});
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = scrolled;
     renderReceipts();
     fireEvent.click(await screen.findByText('Оплачен'));
     fireEvent.click(await screen.findByRole('button', { name: /Возврат по чеку/ }));
@@ -153,11 +156,14 @@ describe('CashReceiptsLedger', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Подтвердить возврат' }));
     expect(document.querySelector('.ui-field-error')).not.toBeNull();
     expect(refundSale).not.toHaveBeenCalled();
+    // Ошибка удлиняет блок: кнопки должны остаться на экране.
+    await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(2));
     fireEvent.click(screen.getByRole('button', { name: 'Ошиблись товаром' }));
     expect(reason.value).toBe('Ошиблись товаром');
     fireEvent.click(screen.getByRole('button', { name: 'Подтвердить возврат' }));
     await waitFor(() => expect(refundSale).toHaveBeenCalled());
     expect((refundSale.mock.calls[0] as unknown[])[1]).toMatchObject({ reason: 'Ошиблись товаром' });
+    HTMLElement.prototype.scrollIntoView = original;
   });
 
   // Сервер называет карту card_manual: чек подписывал её «Касса», будто это наличные.
