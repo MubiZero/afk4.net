@@ -851,17 +851,21 @@ export function cashOperationTypeLabel(type: string, t: TFunc): string {
   }
 }
 
-export function paymentSourceLabel(source: string, t: TFunc): string {
-  switch (source.toLowerCase()) {
-    case 'shift':
-      return t('op.helper.billing.paySource.shift');
+/** Способ оплаты словами (PaymentMethodNames): один на чеки и отчёты. */
+export function paymentMethodLabel(method: string, t: TFunc): string {
+  switch (method.toLowerCase()) {
     case 'cash':
-      return t('op.helper.billing.paySource.cash');
-    case 'pos':
-    case 'sale':
-      return t('op.helper.billing.paySource.sale');
+      return t('op.checkout.method.cash');
+    case 'card':
+    case 'card_manual':
+      return t('op.checkout.method.card');
+    case 'wallet':
+    case 'deposit':
+      return t('op.checkout.method.wallet');
+    case 'mixed':
+      return t('op.reports.revenue.mixedPayment');
     default:
-      return t('op.helper.billing.paySource.fallback');
+      return method;
   }
 }
 

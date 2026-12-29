@@ -137,9 +137,47 @@ describe('CashReceiptsLedger', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Возврат по чеку/ }));
     getSalesReport.mockImplementationOnce(() => new Promise(() => {}));
     const reportLoadsBeforeRefund = getSalesReport.mock.calls.length;
-    fireEvent.click(await screen.findByRole('button', { name: 'Подтвердить возврат' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Брак' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Подтвердить возврат' }));
     await waitFor(() => expect(getSalesReport.mock.calls.length).toBeGreaterThan(reportLoadsBeforeRefund));
     expect(screen.getByText('Оплачен')).toBeInTheDocument();
+  });
+
+  // Подставленная «по запросу клиента» делала ошибку кассира неотличимой от настоящего возврата.
+  it('причина возврата пуста и обязательна, быстрая причина уходит как есть', async () => {
+    const scrolled = mock(() => {});
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = scrolled;
+    renderReceipts();
+    fireEvent.click(await screen.findByText('Оплачен'));
+    fireEvent.click(await screen.findByRole('button', { name: /Возврат по чеку/ }));
+    const reason = screen.getByLabelText('Причина возврата') as HTMLInputElement;
+    expect(reason.value).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Подтвердить возврат' }));
+    expect(document.querySelector('.ui-field-error')).not.toBeNull();
+    expect(refundSale).not.toHaveBeenCalled();
+    // Ошибка удлиняет блок: кнопки должны остаться на экране.
+    await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole('button', { name: 'Ошиблись товаром' }));
+    expect(reason.value).toBe('Ошиблись товаром');
+    fireEvent.click(screen.getByRole('button', { name: 'Подтвердить возврат' }));
+    await waitFor(() => expect(refundSale).toHaveBeenCalled());
+    expect((refundSale.mock.calls[0] as unknown[])[1]).toMatchObject({ reason: 'Ошиблись товаром' });
+    HTMLElement.prototype.scrollIntoView = original;
+  });
+
+  // Сервер называет карту card_manual: чек подписывал её «Касса», будто это наличные.
+  it('карта в оплате чека названа картой, а не кассой', async () => {
+    getSale.mockImplementationOnce(async () => ({
+      posSaleId: 's1', state: PosSaleStateNames.Paid, total: m(1800),
+      shiftId: 'shift-open', createdByStaffUserId: 'cashier-1', createdAtUtc: new Date().toISOString(),
+      lines: [], payments: [{ paymentMethod: 'cash', amount: m(500) }, { paymentMethod: 'card_manual', amount: m(1300) }],
+      latestReceipt: { receiptId: 'r1', receiptNumber: '1048', total: m(1800) }
+    }));
+    renderReceipts();
+    fireEvent.click(await screen.findByText('Оплачен'));
+    await waitFor(() => expect(document.querySelectorAll('.cash-receipt-payment')).toHaveLength(2));
+    expect([...document.querySelectorAll('.cash-receipt-payment > span')].map((node) => node.textContent)).toEqual(['Наличные', 'Карта']);
   });
 
   it('возврат выбранного чека шлёт refundSale', async () => {
@@ -147,7 +185,8 @@ describe('CashReceiptsLedger', () => {
     fireEvent.click(await screen.findByText('Оплачен')); // выбрать чек → загрузить деталь
     fireEvent.click(await screen.findByRole('button', { name: /Возврат по чеку/ }));
     const reportLoadsBeforeRefund = getSalesReport.mock.calls.length;
-    fireEvent.click(await screen.findByRole('button', { name: 'Подтвердить возврат' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Брак' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Подтвердить возврат' }));
     await waitFor(() => expect(refundSale).toHaveBeenCalled());
     expect((refundSale.mock.calls[0] as unknown[])?.[0]).toBe('s1');
     await waitFor(() => expect(getSalesReport.mock.calls.length).toBeGreaterThan(reportLoadsBeforeRefund));
@@ -159,7 +198,8 @@ describe('CashReceiptsLedger', () => {
     renderReceipts();
     fireEvent.click(await screen.findByText('Оплачен'));
     fireEvent.click(await screen.findByRole('button', { name: /Возврат по чеку/ }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Подтвердить возврат' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Брак' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Подтвердить возврат' }));
   };
 
   it('после возврата шапка кассы перечитывает деньги смены', async () => {
@@ -167,7 +207,8 @@ describe('CashReceiptsLedger', () => {
     renderReceipts({}, null, onMoneyChanged);
     fireEvent.click(await screen.findByText('Оплачен'));
     fireEvent.click(await screen.findByRole('button', { name: /Возврат по чеку/ }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Подтвердить возврат' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Брак' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Подтвердить возврат' }));
     await waitFor(() => expect(onMoneyChanged).toHaveBeenCalled());
   });
 
@@ -202,7 +243,8 @@ describe('CashReceiptsLedger', () => {
     renderReceipts(cashier);
     await openPaidReceipt();
     fireEvent.click(await screen.findByRole('button', { name: /Возврат по чеку/ }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Подтвердить возврат' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Брак' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Подтвердить возврат' }));
     await waitFor(() => expect(refundSale).toHaveBeenCalled());
   });
 

@@ -1,6 +1,7 @@
 import { formatMoneyInput } from '@afk4/money';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
+import { useFormErrors } from '../useFormErrors';
 import { Undo2 } from 'lucide-react';
 import type { LedgerEntryDto } from '../operatorApiClients';
 import { formatMinorUnits, parseMoneyInputMinorUnits } from '../operatorHelpers';
@@ -28,6 +29,7 @@ export function RefundModal({
 }) {
   const { t } = useI18n();
   const view = projectLedgerEntry(entry, t);
+  const form = useFormErrors<'reason'>();
   const originalMinorUnits = view.refundableMinorUnits;
   // Пакет возвращают только целиком: сумму тут не правят (сервер откажет на любую другую).
   const isPackage = entry.entryType === 'package_purchase';
@@ -46,8 +48,10 @@ export function RefundModal({
     >
       <form
         className="clients-refund-form"
+        {...form.formProps}
         onSubmit={(event) => {
           event.preventDefault();
+          if (!form.check({ reason: !reason.trim() && t('op.pos.error.enterRefundReason') })) return;
           if (amountValid) onConfirm(refundMinorUnits);
         }}
       >
@@ -63,11 +67,13 @@ export function RefundModal({
 
         <label htmlFor="refund-reason">{t('op.players.refund.reasonLabel')}</label>
         <input
+          {...form.fieldProps('reason')}
           id="refund-reason"
           value={reason}
           disabled={busy}
           onChange={(event) => onChangeReason(event.currentTarget.value)}
         />
+        {form.note('reason')}
 
         <Button type="submit" variant="danger" disabled={busy || !amountValid}>
           <Undo2 size={15} aria-hidden="true" />

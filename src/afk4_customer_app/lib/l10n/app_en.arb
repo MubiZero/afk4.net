@@ -1367,6 +1367,8 @@
   "customerWalletStatePending": "Pending",
   "customerWalletTopUp": "Top up balance",
   "ledgerAccountBonusTime": "Bonus time",
+  "ledgerAccountCash": "Cash",
+  "ledgerAccountDebt": "Debt",
   "ledgerAccountPackageTime": "Package time",
   "ledgerAccountWallet": "Balance",
   "ledgerBalanceAfter": "Balance {amount}",

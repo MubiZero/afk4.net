@@ -1367,6 +1367,8 @@
   "customerWalletStatePending": "Ожидает",
   "customerWalletTopUp": "Пополнить баланс",
   "ledgerAccountBonusTime": "Бонусное время",
+  "ledgerAccountCash": "Наличные",
+  "ledgerAccountDebt": "Долг",
   "ledgerAccountPackageTime": "Пакетное время",
   "ledgerAccountWallet": "Баланс",
   "ledgerBalanceAfter": "Остаток {amount}",

@@ -753,6 +753,21 @@
 
 .booking-session-label > b { font-weight: inherit; }
 
+/* Хвост после планового конца: место всё ещё занято, и это видно словом, а не пустой дорожкой. */
+.booking-session-overdue {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+  padding-right: var(--space-2);
+  background: var(--warning-soft-bg);
+  color: var(--warning-text);
+}
+
 /* Имя на дорожке — полное, пока помещается, иначе инициалы: бронь на полчаса обрезала имя до
    «Т…». Размер берётся у самого блока (контейнерный запрос), а не у окна: узкими бывают и
    короткие брони на широком экране. */
@@ -958,8 +973,13 @@
   letter-spacing: 0.02em;
 }
 
-/* Результаты — блоком в потоке (как POS), чтобы не обрезаться в скролле drawer. */
+/* Подсказки поверх формы: поля и кнопка под ними не переезжают. */
 .booking-client-results {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
   margin: 2px 0 0;
   padding: 4px;
   list-style: none;
@@ -982,6 +1002,11 @@
    спутав их, оператор заводит дубль клиента. */
 .booking-client-msg.is-failed {
   color: var(--danger-text);
+}
+
+/* Сообщение без вариантов не перехватывает нажатие: клик в поле под ним попадает в поле. */
+.booking-client-results:has(.booking-client-msg) {
+  pointer-events: none;
 }
 
 .booking-client-option {

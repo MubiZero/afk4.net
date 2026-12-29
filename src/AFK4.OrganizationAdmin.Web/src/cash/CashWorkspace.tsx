@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { Tabs } from '@afk4/ui/react';
 import type { OperatorAuthSession } from '../authClient';
@@ -9,7 +9,7 @@ import { CashSalesWorkspace } from './CashSalesWorkspace';
 import { CashShiftWorkspace } from './CashShiftWorkspace';
 import { CashOperationsLedger } from './CashOperationsLedger';
 import { CashReceiptsLedger } from './CashReceiptsLedger';
-import { CashTopUpRequests } from './CashTopUpRequests';
+import { CashTopUpRequests, useTopUpQueue } from './CashTopUpRequests';
 import { ReviewWorkspace } from '../ReviewWorkspace';
 import { useFeedbackToasts } from '../useFeedbackToasts';
 import { OfflineCashScreen } from '../offline/OfflineCashScreen';
@@ -73,6 +73,12 @@ export function CashWorkspace({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openOrder]);
+  const topUpClient = useMemo(
+    () => (backend ? createAuthenticatedOperatorClients(backend.config, backend.session).dcTopUps : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [backend?.config, backend?.session]
+  );
+  const topUps = useTopUpQueue(topUpClient, backend?.branchId ?? '', visible.has('topups') && !offlineDesk?.isOffline);
   // Шесть вкладок подряд администратор не держал в голове. Наверху три дела: продать, вести
   // смену, найти чек. Остальное — второй строкой внутри своего дела: пополнение рядом с продажей,
   // движение наличных рядом со сменой, согласования рядом с чеками (решение владельца 20.12).
@@ -91,7 +97,7 @@ export function CashWorkspace({
   const activeGroup = groups.find((group) => group.leaves.includes(activeTab)) ?? groups[0];
   const tabs = groups.map((group) => ({ value: group.leaves[0], label: t(group.labelKey) }));
   const subTabs = activeGroup && activeGroup.leaves.length > 1
-    ? activeGroup.leaves.map((leaf) => ({ value: leaf, label: leafLabel[leaf] }))
+    ? activeGroup.leaves.map((leaf) => ({ value: leaf, label: leafLabel[leaf], count: leaf === 'topups' && topUps.rows?.length ? topUps.rows.length : undefined }))
     : [];
   // Любая денежная операция кассы: шапка и вкладка перечитывают смену.
   const bumpShift = () => setShiftNonce((n) => n + 1);
@@ -139,10 +145,10 @@ export function CashWorkspace({
         {activeTab === 'shift' && backend !== null && (
           <CashShiftWorkspace backend={backend} branchId={backend.branchId} currencyCode={currencyCode} session={session} shiftNonce={shiftNonce} onShiftChanged={changeShift} />
         )}
-        {activeTab === 'topups' && backend !== null && (
+        {activeTab === 'topups' && topUpClient !== null && (
           <CashTopUpRequests
-            backend={backend}
-            branchId={backend.branchId}
+            queue={topUps}
+            client={topUpClient}
             currencyCode={currencyCode}
             onFeedback={setFeedback}
             onMoneyChanged={bumpShift}

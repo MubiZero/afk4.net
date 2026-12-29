@@ -249,7 +249,7 @@ export function BackendBookingWorkspace({
     () => mapSessionDtosToItems(sessionResult?.sessions ?? []),
     [sessionResult]
   );
-  const { groups, unplaced } = useMemo(() => buildSeatRows(floorMap.seats, items, axis, sessionItems), [floorMap.seats, items, axis, sessionItems]);
+  const { groups, unplaced } = useMemo(() => buildSeatRows(floorMap.seats, items, axis, sessionItems, nowMs), [floorMap.seats, items, axis, sessionItems, nowMs]);
   const requests = unseatedOnlineRequests(items);
   const requestCount = onlineRequestCount(items);
 

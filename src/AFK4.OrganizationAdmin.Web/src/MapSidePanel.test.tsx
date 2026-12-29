@@ -458,6 +458,20 @@ describe('MapSidePanel: одна главная кнопка по положен
     expect(secondary).toEqual(['15 мин', '30 мин', 'Перенести…']);
   });
 
+  // Сервер переносит только идущую сессию: кнопка вела к отказу «перенести можно только идущую».
+  it('на паузе перенос погашен с причиной, в ожидании расчёта его нет', () => {
+    const target = free({ id: 'seat-2', name: 'PC-08' });
+    const paused = seat({ sessionState: 'Paused', remainingSeconds: 1800 });
+    const view = renderWith(paused, { seats: [paused, target] });
+    expect(screen.getByRole('button', { name: 'Перенести…' })).toBeDisabled();
+    expect(screen.getByText('Снимите паузу, чтобы перенести')).toBeInTheDocument();
+    view.unmount();
+
+    const unpaid = seat({ sessionState: 'Paused', sessionPauseReason: 'checkout', remainingSeconds: 1800 });
+    renderWith(unpaid, { seats: [unpaid, target] });
+    expect(screen.queryByRole('button', { name: 'Перенести…' })).toBeNull();
+  });
+
   // Приёмка 30.09.2026: быстрое «+15 мин» у платной сессии клиента отвечало 400 «нужен тариф»,
   // потому что уходило с заглушками из формы старта. Продление не называет условий оплаты —
   // тариф, способ и клиента берёт сервер из сессии.
