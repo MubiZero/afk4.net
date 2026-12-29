@@ -671,10 +671,16 @@ export function MapSidePanel({
     secondary = [extendable ? extend(15) : null, extendable ? extend(30) : null, transferButton];
   } else if (state === 'paused') {
     shownOnPanel.add('session-resume');
-    primary = can.pause
-      ? <Button variant="primary" block disabled={!canBegin || isBusy} onClick={() => void runSeatAction(t('op.map.actionResume'), { type: 'resume', seat })}>{t('op.map.panel.resume')}</Button>
+    const resume = (asPrimary: boolean) => can.pause
+      ? <Button key="resume" variant={asPrimary ? 'primary' : 'secondary'} block={asPrimary} disabled={!canBegin || isBusy} onClick={() => void runSeatAction(t('op.map.actionResume'), { type: 'resume', seat })}>{t('op.map.panel.resume')}</Button>
       : null;
-    secondary = [can.end ? <Button key="end" disabled={!actionsEnabled || isBusy} onClick={openEnd}>{t('op.map.panel.finishLabel')}</Button> : null, transferButton];
+    // Ждущей расчёта главное — взять деньги, а не играть дальше.
+    const unpaid = seat.sessionPauseReason === 'checkout';
+    const finish = (asPrimary: boolean) => can.end
+      ? <Button key="end" variant={asPrimary ? 'primary' : 'secondary'} block={asPrimary} disabled={!actionsEnabled || isBusy} onClick={openEnd}>{t(unpaid ? 'op.map.panel.takePayment' : 'op.map.panel.finishLabel')}</Button>
+      : null;
+    primary = unpaid ? finish(true) : resume(true);
+    secondary = [unpaid ? resume(false) : finish(false), transferButton];
   } else if (state === 'offline' && can.dispatch && hasDevice) {
     shownOnPanel.add('pc-wake');
     primary = <Button variant="primary" block disabled={!actionsEnabled || isBusy} onClick={() => void runPc(t('op.pc.wake'), 'wake')}>{t('op.pc.wake')}</Button>;
@@ -750,7 +756,8 @@ export function MapSidePanel({
     ? Math.max(0, Math.round((Date.now() - new Date(seat.assistanceRequestedAtUtc).getTime()) / 1000))
     : null;
   const statusLabel = state === 'paused'
-    ? t(seat.sessionPauseReason === 'power' ? 'op.map.panel.powerPausedStatus' : 'op.map.panel.pausedStatus')
+    ? t(seat.sessionPauseReason === 'power' ? 'op.map.panel.powerPausedStatus'
+      : seat.sessionPauseReason === 'checkout' ? 'op.map.panel.awaitingStatus' : 'op.map.panel.pausedStatus')
     : seat.stateLabel;
 
   return (
@@ -786,6 +793,7 @@ export function MapSidePanel({
       )}
 
       {state === 'paused' && seat.sessionPauseReason === 'power' && <p className="ui-blocked-reason">{t('op.map.panel.powerPausedHint')}</p>}
+      {state === 'paused' && seat.sessionPauseReason === 'checkout' && <p className="ui-blocked-reason">{t('op.map.panel.awaitingHint')}</p>}
 
       {seat.healthIssue && <p className="ui-blocked-reason seat-health-line" role="status">{t(healthIssueKey(seat.healthIssue))}</p>}
 

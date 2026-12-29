@@ -21,7 +21,7 @@ public sealed class EfReservationSessionCoordinator(
     IAuditRecordStager auditRecordStager,
     TimeProvider timeProvider) : IReservationSessionCoordinator
 {
-    private const int MaxAttempts = 3;
+    private const int MaxAttempts = SerializableTransaction.MaxAttempts;
 
     public async Task<ReservationSessionStartResult> StartAsync(
         Guid reservationId,
@@ -64,6 +64,7 @@ public sealed class EfReservationSessionCoordinator(
             catch (Exception exception) when (IsRetryable(exception) && attempt < MaxAttempts)
             {
                 dbContext.ChangeTracker.Clear();
+                await RelationalFailureClassifier.BackoffBeforeRetryAsync(attempt, cancellationToken);
             }
             catch (DbUpdateConcurrencyException)
             {

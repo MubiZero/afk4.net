@@ -2474,6 +2474,11 @@ export const SessionPauseReasonNames = {
    * закрывает правило долгой паузы — гость мог уйти переждать.
    */
   Power: 'power',
+  /**
+   * Игрок закончил сам или вышла долгая пауза, а за сессию не заплачено: время остановлено, ПК заперт,
+   * сессия ждёт расчёта на кассе. Сама не закрывается.
+   */
+  Checkout: 'checkout',
 } as const;
 export type SessionPauseReasonName = (typeof SessionPauseReasonNames)[keyof typeof SessionPauseReasonNames];
 

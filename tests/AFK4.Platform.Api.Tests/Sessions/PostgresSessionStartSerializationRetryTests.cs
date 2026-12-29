@@ -67,7 +67,7 @@ public sealed class PostgresSessionStartSerializationRetryTests
         Assert.False(result.Succeeded);
         Assert.True(result.Conflict);
         Assert.Equal("seat_occupied", result.Code);
-        Assert.Equal(3, harness.Workflow.StageCalls);
+        Assert.Equal(10, harness.Workflow.StageCalls);
 
         await using var verification = database.CreateDbContext();
         Assert.Empty(await verification.Sessions.AsNoTracking().ToListAsync());

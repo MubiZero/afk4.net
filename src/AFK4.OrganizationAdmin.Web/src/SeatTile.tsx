@@ -66,7 +66,7 @@ export function SeatTile({
   const pausedMark = paused ? (
     <span className="seat-paused-mark">
       <PauseCircle size={12} aria-hidden="true" />
-      {t('op.map.seatPaused')}
+      {t(seat.sessionPauseReason === 'checkout' ? 'op.map.seatAwaiting' : 'op.map.seatPaused')}
     </span>
   ) : null;
   // У сессии пауза стоит на месте подписи над цифрой: в шапке она наезжала на имя ПК.
