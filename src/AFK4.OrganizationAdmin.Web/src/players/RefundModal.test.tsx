@@ -65,6 +65,13 @@ describe('RefundModal', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  it('без причины возврат не уходит и поле говорит, чего не хватает', () => {
+    const { onConfirm } = renderModal({ reason: '  ' });
+    fireEvent.click(screen.getByRole('button', { name: /Вернуть операцию/ }));
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Введите причину возврата.');
+  });
+
   it('disables confirm while busy', () => {
     renderModal({ busy: true });
     expect(screen.getByRole('button', { name: /Вернуть операцию/ })).toBeDisabled();

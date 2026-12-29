@@ -42,7 +42,7 @@ describe('operator QA visual guards', () => {
   it('keeps the shift grid and the tips ledger readable at desktop scale', () => {
     expect(cashCss).not.toContain('.cash-shift-reconcile-band');
     expect(cashCss).toMatch(/\.cash-shift-main-grid\s*\{[^}]*flex:\s*1/s);
-    expect(cashCss).toMatch(/\.cash-shift-movements li\s*\{[^}]*font-size:\s*15px/s);
+    expect(cashCss).toMatch(/\.cash-shift-movements li\s*\{[^}]*font-size:\s*var\(--text-base\)/s);
   });
 
   it('lets the stacked shift layout grow naturally instead of overlapping at narrow widths', () => {

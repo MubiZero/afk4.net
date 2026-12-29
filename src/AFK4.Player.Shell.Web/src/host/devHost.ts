@@ -1,6 +1,7 @@
 import {
   BankPaymentStatusNames,
   BillingErrorCodeNames,
+  DeviceLiveSessionHoldNames,
   DevicePlayerSignInErrorCodeNames,
   DeviceSessionOwnerKindNames,
   GameLaunchKindNames,
@@ -36,10 +37,11 @@ import {
   type ShellSystemStateDto
 } from '@afk4/contracts';
 import type { HostBridgeMessageEvent } from '@afk4/host-bridge';
+import { readStoredLocale } from '@afk4/i18n';
 
 /**
  * Учебный хост: без WPF и агента экран оболочки листается в браузере сценариями —
- * `?scenario=idle|approach|session|ending|grace|offline|maintenance|error|connecting`.
+ * `?scenario=idle|approach|session|ending|grace|paused|powerPaused|held|offline|maintenance|error|connecting`.
  *
  * Только для dev-сборки и публичного демо (main.tsx подключает его под `import.meta.env.DEV` или
  * `VITE_AFK4_DEMO=1`, Vite вырезает ветку из боевой сборки; это проверяет
@@ -53,12 +55,15 @@ export type DevScenario =
   | 'session'
   | 'ending'
   | 'grace'
+  | 'paused'
+  | 'powerPaused'
+  | 'held'
   | 'offline'
   | 'maintenance'
   | 'error'
   | 'connecting';
 
-export const DEV_SCENARIOS: readonly DevScenario[] = ['idle', 'approach', 'session', 'ending', 'grace', 'offline', 'maintenance', 'error', 'connecting'];
+export const DEV_SCENARIOS: readonly DevScenario[] = ['idle', 'approach', 'session', 'ending', 'grace', 'paused', 'powerPaused', 'held', 'offline', 'maintenance', 'error', 'connecting'];
 
 // Картинка-заглушка для учебного стенда: настоящие лежат в кэше ПК, которого у браузера нет.
 const DEV_PHOTO = `data:image/svg+xml,${encodeURIComponent(
@@ -68,9 +73,16 @@ const DEV_PHOTO = `data:image/svg+xml,${encodeURIComponent(
   + '<circle cx="1320" cy="620" r="180" fill="#2cc592" opacity=".22"/></svg>'
 )}`;
 
-const DEV_SHOWCASE = (minutes: (count: number) => string): PlayerShellStateDto['showcase'] => [
-  { cardId: 'news:dev', kind: ShowcaseCardKindNames.News, title: 'Ночь CS2 в пятницу', body: 'С 22:00 до утра — турнир на пять команд, призы от клуба и пицца в перерывах.', imageUrl: DEV_PHOTO },
-  { cardId: 'tariff:dev', kind: ShowcaseCardKindNames.Tariff, title: 'Ночной', price: { currencyCode: 'TJS', minorUnits: 600 }, timeWindow: '22:00–06:00' },
+// То, что вписал бы сам клуб: у таджикского клуба новости и залы по-таджикски. Язык — тот, что
+// выбрал посетитель демо; с этих экранов сняты кадры сайта.
+const DEV_CLUB = {
+  ru: { newsTitle: 'Ночь CS2 в пятницу', newsBody: 'С 22:00 до утра: турнир на пять команд, призы от клуба и пицца в перерывах.', tariff: 'Ночной', zone: 'Общий зал' },
+  tg: { newsTitle: 'Шаби CS2 рӯзи ҷумъа', newsBody: 'Аз соати 22:00 то субҳ: мусобиқаи панҷ даста, ҷоизаҳо аз клуб ва питса дар танаффусҳо.', tariff: 'Шабона', zone: 'Толори умумӣ' }
+};
+
+const DEV_SHOWCASE = (minutes: (count: number) => string, club: typeof DEV_CLUB.ru): PlayerShellStateDto['showcase'] => [
+  { cardId: 'news:dev', kind: ShowcaseCardKindNames.News, title: club.newsTitle, body: club.newsBody, imageUrl: DEV_PHOTO },
+  { cardId: 'tariff:dev', kind: ShowcaseCardKindNames.Tariff, title: club.tariff, price: { currencyCode: 'TJS', minorUnits: 600 }, timeWindow: '22:00–06:00' },
   // Реклама платформы — каждой третьей, как у клуба на бесплатном тарифе.
   // Реклама по закону: таджикский первым, русский ниже, пометки продавца, сертификации и срока.
   {
@@ -134,7 +146,9 @@ const DEV_GAMES: LauncherAppDto[] = [
 /** Сколько минут до конца у сценариев с идущей сессией, если сессию не начинали и не продлевали. */
 const DEFAULT_SESSION_MINUTES: Partial<Record<DevScenario, number>> = { session: 95, ending: 0.8, grace: 12 };
 
-export function devScenarioState(scenario: DevScenario, nowMs = Date.now(), remainingMinutes?: number): PlayerShellStateDto | null {
+export function devScenarioState(scenario: DevScenario, nowMs = Date.now(), remainingMinutes?: number, startedAtMs = nowMs - 40 * 60_000): PlayerShellStateDto | null {
+  const locale = readStoredLocale() === 'tg' ? 'tg' : 'ru';
+  const club = DEV_CLUB[locale];
   if (scenario === 'connecting') return null;
 
   const observed = new Date(nowMs).toISOString();
@@ -152,7 +166,7 @@ export function devScenarioState(scenario: DevScenario, nowMs = Date.now(), rema
     warningThresholdSeconds: 300,
     message: '',
     launcherApps: DEV_GAMES,
-    locale: 'ru',
+    locale,
     warningKind: 'none',
     branding: { clubName: 'Орбита', logoUrl: null, accentColor: '#2cc592' },
     seatingCode: '418207',
@@ -161,11 +175,11 @@ export function devScenarioState(scenario: DevScenario, nowMs = Date.now(), rema
     lastContactUtc: observed,
     apiBaseUrl: 'https://api.example.test/',
     seatLabel: 'ПК 07',
-    zoneName: 'Общий зал',
+    zoneName: club.zone,
     sessionOwnerKind: DeviceSessionOwnerKindNames.None,
     sessionOwnerPlayerAccountId: null,
     features: [PlatformFeatureNames.PlayerShop, PlatformFeatureNames.Loyalty, PlatformFeatureNames.OnlineTopUp],
-    showcase: DEV_SHOWCASE(minutes),
+    showcase: DEV_SHOWCASE(minutes, club),
     // Учебный клуб разрешает все «Мои настройки», кроме звука: видно, что группа может исчезнуть.
     playerSettings: [PlayerSettingNames.Mouse, PlayerSettingNames.Keyboard],
     keepLauncherSignIns: [LauncherSignInNames.Steam]
@@ -179,7 +193,7 @@ export function devScenarioState(scenario: DevScenario, nowMs = Date.now(), rema
     // сессии в срок аренды — и баг отсчёта от аренды в браузере был не виден.
     leaseExpiresAtUtc: minutes(Math.min(SessionLeaseLimits.DefaultGraceMinutes, untilMinutes)),
     remainingSeconds: Math.round(untilMinutes * 60),
-    sessionStartedAtUtc: minutes(-40),
+    sessionStartedAtUtc: new Date(startedAtMs).toISOString(),
     sessionEndsAtUtc: minutes(untilMinutes),
     seatingCode: null,
     seatingCodeExpiresAtUtc: null,
@@ -205,6 +219,17 @@ export function devScenarioState(scenario: DevScenario, nowMs = Date.now(), rema
         isGraceMode: true,
         warningKind: 'connectivity',
         lastContactUtc: minutes(-3)
+      };
+    // Пауза и блокировка: ПК заперт, а сессия на нём остаётся.
+    case 'paused':
+    case 'powerPaused':
+    case 'held':
+      return {
+        ...base,
+        holdKind: scenario === 'paused' ? DeviceLiveSessionHoldNames.Paused
+          : scenario === 'powerPaused' ? DeviceLiveSessionHoldNames.PowerPaused : DeviceLiveSessionHoldNames.Operator,
+        seatingCode: null,
+        seatingCodeExpiresAtUtc: null
       };
     case 'offline':
       return { ...base, state: PlayerShellStateNames.Offline, isOnline: false, seatingCode: null, seatingCodeExpiresAtUtc: null, lastContactUtc: minutes(-4) };
@@ -261,13 +286,18 @@ export function installDevHost(): DevHostControl {
   // Идущая сессия в памяти: конец сдвигают продление и старт, запущенные игры — запуск и закрытие.
   const inSession = () => scenario in DEFAULT_SESSION_MINUTES;
   let sessionEndsAtMs = Date.now() + (DEFAULT_SESSION_MINUTES[scenario] ?? 0) * 60_000;
+  // Начало и оплата идущей сессии: из них считаются «Сыграно», возврат и чек. Сценарий «уже играет»
+  // открывается с сорока сыгранными минутами, начатая здесь же сессия — с нуля.
+  let startedAtMs = Date.now() - SCENARIO_PLAYED_MINUTES * 60_000;
+  let packageMinutes = 0;
+  let ended: DevEnded | null = null;
   let launched: LaunchedAppDto[] = devScenarioState('session')?.launchedApps ?? [];
   let expiry: number | undefined;
 
   const publish = () => {
     window.clearTimeout(expiry);
     const now = Date.now();
-    const state = devScenarioState(scenario, now, inSession() ? Math.max(0, (sessionEndsAtMs - now) / 60_000) : undefined);
+    const state = devScenarioState(scenario, now, inSession() ? Math.max(0, (sessionEndsAtMs - now) / 60_000) : undefined, startedAtMs);
     emit({ type: ShellBridgeEventTypeNames.StateChanged, payload: state?.launchedApps ? { ...state, launchedApps: launched } : state });
     // Время вышло — сервер запер бы ПК: игрок увидит итог, а не нулевой отсчёт.
     if (inSession()) {
@@ -275,13 +305,33 @@ export function installDevHost(): DevHostControl {
     }
     for (const watcher of watchers) watcher();
   };
+  // Что выйдет, если встать сейчас: начатая минута считается, остаток оплаченного возвращается.
+  const settle = (): DevEnded => {
+    const endedAtMs = Date.now();
+    const billedMinutes = Math.max(1, Math.ceil((Math.min(endedAtMs, sessionEndsAtMs) - startedAtMs) / 60_000));
+    const total = Math.round((sessionEndsAtMs - startedAtMs) / 60_000);
+    // Сначала тратятся минуты пакета, деньгами — только то, что сверх них (продление).
+    const charge = devPrice(Math.max(0, billedMinutes - packageMinutes));
+    return {
+      startedAtMs,
+      endedAtMs,
+      billedMinutes,
+      charge,
+      refund: devPrice(Math.max(0, total - packageMinutes)) - charge,
+      packageMinutesReturned: Math.max(0, packageMinutes - billedMinutes)
+    };
+  };
   const moveTo = (next: DevScenario) => {
+    // Сессия кончилась (сама или по кнопке) — чек запоминает, как она прошла.
+    if (inSession() && !(next in DEFAULT_SESSION_MINUTES)) ended = settle();
     scenario = next;
     publish();
   };
 
-  const beginSession = (minutes: number) => {
-    sessionEndsAtMs = Date.now() + minutes * 60_000;
+  const beginSession = (minutes: number, paidByPackage: boolean) => {
+    startedAtMs = Date.now();
+    packageMinutes = paidByPackage ? minutes : 0;
+    sessionEndsAtMs = startedAtMs + minutes * 60_000;
     launched = [];
     moveTo('session');
   };
@@ -300,7 +350,7 @@ export function installDevHost(): DevHostControl {
         const reply = (body: unknown) => emit({ type: 'host:response', requestId: request.requestId, ok: true, payload: body });
         switch (request.type) {
           case ShellBridgeRequestTypeNames.ShellReady:
-            reply({ state: devScenarioState(scenario, Date.now(), inSession() ? Math.max(0, (sessionEndsAtMs - Date.now()) / 60_000) : undefined), auth, system } satisfies ShellSnapshotDto);
+            reply({ state: devScenarioState(scenario, Date.now(), inSession() ? Math.max(0, (sessionEndsAtMs - Date.now()) / 60_000) : undefined, startedAtMs), auth, system } satisfies ShellSnapshotDto);
             break;
           case ShellBridgeRequestTypeNames.AuthSignIn: {
             // Учебный вход: ПИН-код 123456 пускает, остальные — нет, как ответил бы сервер.
@@ -376,7 +426,7 @@ export function installDevHost(): DevHostControl {
     }
   };
 
-  installDevApi({ beginSession, extendSession, endSession: () => moveTo('idle'), sessionEndsAtMs: () => sessionEndsAtMs });
+  installDevApi({ beginSession, extendSession, endSession: () => moveTo('idle'), sessionEndsAtMs: () => sessionEndsAtMs, settle, ended: () => ended ?? settle() });
 
   // «Подошли к ПК» — через полсекунды после загрузки, как если бы тронули мышь.
   if (scenario === 'approach') {
@@ -400,6 +450,8 @@ export function installDevHost(): DevHostControl {
     setScenario(next) {
       // Сценарий — всегда «с чистого места»: сессия идёт с полным временем, а вход игрока — только у сессии.
       sessionEndsAtMs = Date.now() + (DEFAULT_SESSION_MINUTES[next] ?? 0) * 60_000;
+      startedAtMs = Date.now() - SCENARIO_PLAYED_MINUTES * 60_000;
+      packageMinutes = 0;
       launched = devScenarioState('session')?.launchedApps ?? [];
       const wantsSignIn = next in DEFAULT_SESSION_MINUTES;
       if (auth.signedIn !== wantsSignIn) setAuth(wantsSignIn ? ALISHER : SIGNED_OUT);
@@ -411,11 +463,25 @@ export function installDevHost(): DevHostControl {
 }
 
 interface DevSessionControl {
-  beginSession(minutes: number): void;
+  beginSession(minutes: number, paidByPackage: boolean): void;
   extendSession(minutes: number): void;
   endSession(): void;
   sessionEndsAtMs(): number;
+  settle(): DevEnded;
+  ended(): DevEnded;
 }
+
+interface DevEnded {
+  startedAtMs: number;
+  endedAtMs: number;
+  billedMinutes: number;
+  charge: number;
+  refund: number;
+  packageMinutesReturned: number;
+}
+
+const SCENARIO_PLAYED_MINUTES = 40;
+const devPrice = (minutes: number) => Math.round((minutes / 60) * 1_000);
 
 /**
  * Учебный сервер клуба: цены, старт, продление, бар, пополнение и чаевые отвечают здесь же, в памяти
@@ -468,16 +534,19 @@ function installDevApi(session: DevSessionControl): void {
         if (amount > devBalance) return failure(409, BillingErrorCodeNames.InsufficientBalance);
         devBalance -= amount;
       }
-      setTimeout(() => session.beginSession(durationMinutes), 600);
+      setTimeout(() => session.beginSession(durationMinutes, Boolean(playerPackageId)), 600);
       return json({});
     }
     if (url.pathname.startsWith('/api/me/visits/') && url.pathname.endsWith('/receipt')) {
-      const ended = Date.now();
+      const visit = session.ended();
+      const posTotal = devOrders
+        .filter((order) => order.status !== ShopOrderStatusNames.Cancelled && Date.parse(order.placedAtUtc) >= visit.startedAtMs)
+        .reduce((sum, order) => sum + order.total.minorUnits, 0);
       return json({
-        receiptNumber: 'S-000142', createdAtUtc: new Date(ended).toISOString(),
+        receiptNumber: 'S-000142', createdAtUtc: new Date(visit.endedAtMs).toISOString(),
         sessionId: url.pathname.split('/')[4], seatName: 'ПК 07',
-        startedAtUtc: new Date(ended - 95 * 60_000).toISOString(), endedAtUtc: new Date(ended).toISOString(),
-        timeChargeMinorUnits: 1_600, posLines: [], posTotalMinorUnits: 2_400, grandTotalMinorUnits: 4_000, currencyCode: 'TJS'
+        startedAtUtc: new Date(visit.startedAtMs).toISOString(), endedAtUtc: new Date(visit.endedAtMs).toISOString(),
+        timeChargeMinorUnits: visit.charge, posLines: [], posTotalMinorUnits: posTotal, grandTotalMinorUnits: visit.charge + posTotal, currencyCode: 'TJS'
       });
     }
     if (url.pathname.startsWith('/api/me/visits/') && url.pathname.endsWith('/tip')) {
@@ -563,12 +632,15 @@ function installDevApi(session: DevSessionControl): void {
       return json({});
     }
     if (url.pathname.endsWith('/end-quote')) {
-      return json({ billedMinutes: 35, refund: TJS(1_000), packageMinutesReturned: 0 });
+      const quote = session.settle();
+      return json({ billedMinutes: quote.billedMinutes, refund: TJS(quote.refund), packageMinutesReturned: quote.packageMinutesReturned });
     }
     if (url.pathname.endsWith('/end') && post) {
-      devBalance += 1_000;
+      const quote = session.settle();
+      devBalance += quote.refund;
+      devPackageMinutes += quote.packageMinutesReturned;
       setTimeout(() => session.endSession(), 400);
-      return json({ billedMinutes: 35, refunded: TJS(1_000), packageMinutesReturned: 0 });
+      return json({ billedMinutes: quote.billedMinutes, refunded: TJS(quote.refund), packageMinutesReturned: quote.packageMinutesReturned });
     }
     // Только своя страница: чужой адрес — отказ, а не запрос в сеть.
     return url.origin === window.location.origin ? realFetch(input, init) : failure(404, 'dev_host_has_no_route');
@@ -630,7 +702,7 @@ export function devStartOffers(nowMs: number, balance = 4_500, packageMinutes = 
       }
     ],
     packages: packageMinutes <= 0 ? [] : [
-      { playerPackageId: '00000000-0000-4000-8000-000000000201', name: 'Пакет «5 часов»', remainingMinutes: packageMinutes, expiresAtUtc: null }
+      { playerPackageId: '00000000-0000-4000-8000-000000000201', name: 'Пакет «5 часов»', remainingMinutes: packageMinutes, expiresAtUtc: null, usableMinutes: packageMinutes }
     ]
   };
 }

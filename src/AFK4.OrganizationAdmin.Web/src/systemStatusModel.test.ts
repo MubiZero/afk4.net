@@ -5,13 +5,13 @@ import { buildSystemStatusModel } from './systemStatusModel';
 const t = createTranslator('ru');
 
 describe('systemStatusModel', () => {
-  it('projects real roles and independent realtime/server states', () => {
+  it('projects real roles and one connection state', () => {
     const model = buildSystemStatusModel({
       operatorName: 'Иванов И.И.',
       roleNames: ['operator', 'shift_supervisor'],
       clubName: 'Арена',
       realtimeState: 'connected',
-      dataSource: 'backend',
+      serverUnreachable: false,
       appVersion: '2.45.1'
     }, t);
 
@@ -21,7 +21,6 @@ describe('systemStatusModel', () => {
       'Арена'
     ]);
     expect(model.connection.tone).toBe('ok');
-    expect(model.server.tone).toBe('ok');
     expect(model.version?.value).toBe('2.45.1');
   });
 
@@ -31,15 +30,13 @@ describe('systemStatusModel', () => {
       roleNames: ['future_role'],
       clubName: '',
       realtimeState: 'disconnected',
-      dataSource: 'fixture',
+      serverUnreachable: false,
       appVersion: ''
     }, t);
 
     expect(model.left.map((field) => field.value)).toEqual(['—', 'future_role', '—']);
     expect(model.connection.value).toBe('Офлайн');
     expect(model.connection.tone).toBe('bad');
-    expect(model.server.value).toBe('Недоступен');
-    expect(model.server.tone).toBe('bad');
     // Приёмка 30.09.2026: в браузере версии нет, и «Вер.: —» в строке состояния ничего не говорил.
     expect(model.version).toBeNull();
   });
@@ -50,12 +47,21 @@ describe('systemStatusModel', () => {
       roleNames: [],
       clubName: 'Club',
       realtimeState: 'reconnecting',
-      dataSource: 'backend',
+      serverUnreachable: false,
       appVersion: '1.0.0'
     }, t);
 
     expect(model.left[1]?.value).toBe('—');
     expect(model.connection.value).toBe('Переподключение');
     expect(model.connection.tone).toBe('warn');
+  });
+
+  // API погашен, а канал событий ещё «подключён»: в строке не должно быть ни «Онлайн», ни «Сервер: OK».
+  it('says offline as soon as the server stops answering', () => {
+    const model = buildSystemStatusModel({
+      operatorName: 'Operator', roleNames: [], clubName: 'Club', realtimeState: 'connected', serverUnreachable: true, appVersion: ''
+    }, t);
+
+    expect(model.connection).toEqual({ value: 'Офлайн', tone: 'bad' });
   });
 });

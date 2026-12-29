@@ -13,6 +13,7 @@ const actual = (globalThis as Record<string, unknown>).__afk4RealOperatorHelpers
 mock.module('../operatorHelpers', () => ({ ...actual, createAuthenticatedOperatorClients: () => ({ pos: { getCatalog }, inventory: { createStockMovement } }) }));
 
 const { InventoryWorkspace } = await import('./InventoryWorkspace');
+const { clearStockDrafts } = await import('./stockDrafts');
 
 const backend = { config: { platformBaseUrl: 'http://x' }, session: { accessToken: 't', organizationId: 'o' }, branchId: 'b' } as never;
 const manageSession = { permissions: ['organization.inventory.view', 'organization.inventory.stock.manage'], organizationId: 'o' } as never;
@@ -35,7 +36,7 @@ function scan(code: string) {
 
 const factInput = (name: string) => screen.getByLabelText(new RegExp(`Факт по полке: ${name}`)) as HTMLInputElement;
 
-afterEach(() => { createStockMovement.mockClear(); getCatalog.mockClear(); cleanup(); });
+afterEach(() => { createStockMovement.mockClear(); getCatalog.mockClear(); cleanup(); clearStockDrafts(); });
 afterAll(() => { mock.restore(); mock.module('../operatorHelpers', () => actual); });
 
 describe('InventoryWorkspace', () => {
@@ -136,5 +137,91 @@ describe('InventoryWorkspace', () => {
     fireEvent.change(screen.getByPlaceholderText('Поиск товара'), { target: { value: 'нет такого' } });
     fireEvent.click(await screen.findByRole('button', { name: 'Сбросить фильтр' }));
     expect(screen.getAllByText('Cola 0.5').length).toBeGreaterThan(0);
+  });
+});
+
+describe('InventoryWorkspace: черновик пересчёта', () => {
+  it('переживает уход с экрана и возврат; если остаток за это время изменился, строку просят пересчитать', async () => {
+    const first = view();
+    await screen.findByText('Cola 0.5');
+    fireEvent.change(factInput('Cola 0.5'), { target: { value: '10' } });   // учёт 12, -2
+    first.unmount();
+
+    // Остаток тот же: посчитанное на месте.
+    const second = view();
+    await screen.findByText('Cola 0.5');
+    expect(factInput('Cola 0.5').value).toBe('10');
+    expect(screen.getByText('\u22122')).toBeInTheDocument();
+    second.unmount();
+
+    // Пока считали, продали две банки: неизвестно, до продажи считали или после, факт сбрасывается.
+    getCatalog.mockImplementationOnce(async () => ([
+      { productId: 'p1', name: 'Cola 0.5', sku: 'COLA-05', trackStock: true, stockOnHand: 10, avgCostMinorUnits: 400, barcodes: ['111'], price: { currencyCode: 'TJS', minorUnits: 1000 } }
+    ]));
+    view();
+    await screen.findByText('Cola 0.5');
+    await waitFor(() => expect(factInput('Cola 0.5').value).toBe(''));
+    expect(screen.getByText(/COLA-05 · /)).toBeInTheDocument();
+  });
+});
+
+describe('InventoryWorkspace: пересчёт заново', () => {
+  it('после возврата берёт свежий учётный остаток, а не тот, что был при прошлом счёте', async () => {
+    const first = view();
+    await screen.findByText('Cola 0.5');
+    fireEvent.change(factInput('Cola 0.5'), { target: { value: '10' } });   // учёт 12
+    first.unmount();
+
+    getCatalog.mockImplementationOnce(async () => ([
+      { productId: 'p1', name: 'Cola 0.5', sku: 'COLA-05', trackStock: true, stockOnHand: 10, avgCostMinorUnits: 400, barcodes: ['111'], price: { currencyCode: 'TJS', minorUnits: 1000 } }
+    ]));
+    view();
+    await screen.findByText('Cola 0.5');
+    await waitFor(() => expect(factInput('Cola 0.5').value).toBe(''));
+    fireEvent.change(factInput('Cola 0.5'), { target: { value: '9' } });    // пересчитали: на полке 9 при учёте 10
+    fireEvent.click(screen.getByRole('button', { name: 'Провести инвентаризацию' }));
+    await waitFor(() => expect(createStockMovement).toHaveBeenCalledTimes(1));
+    expect(createStockMovement.mock.calls[0]![1]).toMatchObject({ quantityDelta: -1 });
+  });
+});
+
+describe('InventoryWorkspace: отказ загрузки', () => {
+  it('предлагает повторить', async () => {
+    getCatalog.mockImplementationOnce(async () => { throw new TypeError('Failed to fetch'); });
+    view();
+    fireEvent.click(await screen.findByRole('button', { name: 'Повторить' }));
+    expect(await screen.findByText('Cola 0.5')).toBeInTheDocument();
+  });
+});
+
+describe('InventoryWorkspace: уход во время проведения', () => {
+  it('вернувшийся до конца проведения видит свежий каталог', async () => {
+    let finish: (value: { stockMovementId: string }) => void = () => {};
+    createStockMovement.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const first = view();
+    await screen.findByText('Cola 0.5');
+    fireEvent.change(factInput('Cola 0.5'), { target: { value: '10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Провести инвентаризацию' }));
+    await waitFor(() => expect(createStockMovement).toHaveBeenCalled());
+    first.unmount();
+
+    view();
+    await screen.findByText('Cola 0.5');
+    const before = getCatalog.mock.calls.length;
+    await act(async () => { finish({ stockMovementId: 'm1' }); });
+    await waitFor(() => expect(getCatalog.mock.calls.length).toBeGreaterThan(before));
+  });
+
+  it('отказ без связи не перечитывает каталог: причина остаётся на экране', async () => {
+    createStockMovement.mockImplementationOnce(async () => { throw new TypeError('Failed to fetch'); });
+    view();
+    await screen.findByText('Cola 0.5');
+    fireEvent.change(factInput('Cola 0.5'), { target: { value: '10' } });
+    const before = getCatalog.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Провести инвентаризацию' }));
+    await screen.findByRole('alert');
+    await act(async () => {});
+    expect(getCatalog.mock.calls.length).toBe(before);
+    expect(factInput('Cola 0.5').value).toBe('10');
   });
 });

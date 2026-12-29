@@ -1,6 +1,7 @@
 import { formatMoneyInput } from '@afk4/money';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
+import { useFormErrors } from '../useFormErrors';
 import { Undo2 } from 'lucide-react';
 import type { LedgerEntryDto } from '../operatorApiClients';
 import { formatMinorUnits, parseMoneyInputMinorUnits } from '../operatorHelpers';
@@ -28,7 +29,10 @@ export function RefundModal({
 }) {
   const { t } = useI18n();
   const view = projectLedgerEntry(entry, t);
-  const originalMinorUnits = Math.abs(view.amountMinorUnits);
+  const form = useFormErrors<'reason'>();
+  const originalMinorUnits = view.refundableMinorUnits;
+  // Пакет возвращают только целиком: сумму тут не правят (сервер откажет на любую другую).
+  const isPackage = entry.entryType === 'package_purchase';
   const amount = formatMinorUnits(originalMinorUnits, view.currencyCode || currencyCode);
   const [refundAmount, setRefundAmount] = useState(() => formatMoneyInput(originalMinorUnits));
   useEffect(() => setRefundAmount(formatMoneyInput(originalMinorUnits)), [originalMinorUnits]);
@@ -38,14 +42,16 @@ export function RefundModal({
   return (
     <Dialog
       title={t('op.players.refund.title')}
-      subtitle={t('op.players.refund.subtitle')}
+      subtitle={isPackage ? undefined : t('op.players.refund.subtitle')}
       onClose={onClose}
       tone="warning"
     >
       <form
         className="clients-refund-form"
+        {...form.formProps}
         onSubmit={(event) => {
           event.preventDefault();
+          if (!form.check({ reason: !reason.trim() && t('op.pos.error.enterRefundReason') })) return;
           if (amountValid) onConfirm(refundMinorUnits);
         }}
       >
@@ -56,15 +62,18 @@ export function RefundModal({
         </p>
 
         <label htmlFor="refund-amount">{t('op.players.refund.amountLabel')}</label>
-        <input id="refund-amount" inputMode="decimal" value={refundAmount} disabled={busy} onChange={(event) => setRefundAmount(event.currentTarget.value)} />
+        <input id="refund-amount" inputMode="decimal" value={refundAmount} disabled={busy} readOnly={isPackage} onChange={(event) => setRefundAmount(event.currentTarget.value)} />
+        {isPackage && <p className="clients-confirm-impact">{t('op.players.refund.packageNote')}</p>}
 
         <label htmlFor="refund-reason">{t('op.players.refund.reasonLabel')}</label>
         <input
+          {...form.fieldProps('reason')}
           id="refund-reason"
           value={reason}
           disabled={busy}
           onChange={(event) => onChangeReason(event.currentTarget.value)}
         />
+        {form.note('reason')}
 
         <Button type="submit" variant="danger" disabled={busy || !amountValid}>
           <Undo2 size={15} aria-hidden="true" />

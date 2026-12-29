@@ -10,6 +10,9 @@ on:
       - "deploy/coolify/**"
       - "src/AFK4.Platform.Api/**"
       - "src/AFK4.Shared.Contracts/**"
+      # Тексты SMS, писем и Telegram вшиты в образ API.
+      - "src/AFK4.Localization/**"
+      - "locales/**"
       - "Directory.Build.props"
       - "Directory.Packages.props"
       - "NuGet.config"
@@ -119,4 +122,5 @@ jobs:
           ./scripts/coolify-deploy.ps1 `
             -AppUuid $env:COOLIFY_STAGING_APP_UUID `
             -HealthUrl "$platformBaseUrl/api/health" `
+            -AllowSupersede `
             -ForceRebuild:($env:COOLIFY_FORCE_REBUILD -eq 'true')

@@ -1,3 +1,4 @@
+import { NameLimits } from '@afk4/contracts';
 import { useI18n } from '@afk4/i18n';
 import { Save } from 'lucide-react';
 import { Button, Dialog } from '@afk4/ui/react';
@@ -43,7 +44,7 @@ export function EditProfileModal({
         <label htmlFor="edit-client-name">{t('common.name')}</label>
         <input
           id="edit-client-name"
-          value={name}
+          value={name} maxLength={NameLimits.NameMax}
           autoFocus
           disabled={busy}
           onChange={(event) => onChangeName(event.currentTarget.value)}

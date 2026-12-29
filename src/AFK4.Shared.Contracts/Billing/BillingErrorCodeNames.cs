@@ -10,6 +10,18 @@ public static class BillingErrorCodeNames
     /// <summary>Уже вернули часть или всё — запрошенный возврат больше того, что осталось.</summary>
     public const string RefundExceedsRemaining = "refund_exceeds_remaining";
 
+    /// <summary>Пакетом уже играли: деньги за него не возвращаются.</summary>
+    public const string PackageAlreadyUsed = "package_already_used";
+
+    /// <summary>Пакет возвращают только всей суммой сразу.</summary>
+    public const string PackageRefundWholeOnly = "package_refund_whole_only";
+
+    /// <summary>Сумма выше лимита сотрудника на операцию или на смену: одобрение тут не поможет.</summary>
+    public const string MoneyCapExceeded = "money_cap_exceeded";
+
+    /// <summary>Свою заявку одобрить нельзя: это делает другой сотрудник или владелец клуба.</summary>
+    public const string SelfApprovalForbidden = "self_approval_forbidden";
+
     /// <summary>Причина поправки вручную короче восьми символов — её потом никто не прочитает.</summary>
     public const string CorrectionReasonTooShort = "correction_reason_too_short";
 

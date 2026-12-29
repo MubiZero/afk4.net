@@ -3,7 +3,7 @@ import { formatDuration } from '@afk4/formatting';
 import { useI18n } from '@afk4/i18n';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import { ArrowRightLeft, Banknote, ChevronRight, Clock3, MoreHorizontal, ReceiptText } from 'lucide-react';
-import { createAuthenticatedOperatorClients, downloadTextFile, formatShortDate, formatTime } from '../operatorHelpers';
+import { createAuthenticatedOperatorClients, downloadTextFile, lastMonthExportQuery, formatShortDate, formatTime } from '../operatorHelpers';
 import { projectOperatorError, } from '../apiErrors';
 import { EmptyState, Money, PartialLoadFailure } from '../operatorPrimitives';
 import type { OperatorBackendContext } from '../operatorTypes';
@@ -14,7 +14,7 @@ import { ShiftTipsSection } from './ShiftTipsSection';
 import { OwedTipsSection } from './OwedTipsSection';
 import { DeferredSkeleton, SkeletonControl, SkeletonLine } from '../LoadingSkeleton';
 import { side, type Side } from '../partialLoad';
-import { Alert, useLoadable } from '@afk4/ui/react';
+import { Alert, Spinner, useLoadable } from '@afk4/ui/react';
 
 interface ShiftCockpitClient {
   current(branchId: string): Promise<ShiftRevenueDto | null>;
@@ -62,7 +62,7 @@ export function CashShiftWorkspace({
   onShiftChanged?: () => void;
   revenueClient?: ShiftCockpitClient;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const built = useMemo(
     () => (backend && !injectedRevenue ? createAuthenticatedOperatorClients(backend.config, backend.session) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -79,7 +79,14 @@ export function CashShiftWorkspace({
     [backend?.config, backend?.session, built]
   );
 
+  // Прошлые смены и выгрузки — отчёты клуба; без права на них смена остаётся рабочей без этой половины.
+  const canReports = hasPermission(session, permissionNames.viewReports);
+  const readHistory = () => canReports
+    ? revenueClient!.history(branchId, 20)
+    : Promise.resolve({ shifts: NO_SHIFTS, limit: 0 });
+
   const [exportError, setExportError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState<'shifts' | 'cash' | 'sales' | null>(null);
   const [selectedShiftId, setSelectedShiftId] = useState('');
 
   // Два запроса — две панели. Без текущей смены экран не знает, открыта ли она: её отказ
@@ -90,11 +97,11 @@ export function CashShiftWorkspace({
     async () => {
       const [current, history] = await Promise.all([
         revenueClient!.current(branchId),
-        side(revenueClient!.history(branchId, 20))
+        side(readHistory())
       ]);
       return { current, history };
     },
-    [revenueClient, branchId],
+    [revenueClient, branchId, canReports],
     { enabled: revenueClient !== null, quietDeps: [shiftNonce], projectError: (reason) => projectOperatorError(reason, t).detail }
   );
   const loading = loaded.status === 'loading';
@@ -106,24 +113,28 @@ export function CashShiftWorkspace({
 
   const retryHistory = async () => {
     if (loaded.status !== 'ready' || revenueClient === null) return;
-    loaded.apply({ current: loaded.data.current, history: await side(revenueClient.history(branchId, 20)) });
+    loaded.apply({ current: loaded.data.current, history: await side(readHistory()) });
   };
 
   const exportCsv = async (kind: 'shifts' | 'cash' | 'sales') => {
     if (backend === null) return;
+    setExporting(kind);
     try {
       const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
-      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const period = lastMonthExportQuery(locale);
+      const stamp = `${period.fromDate}-${period.toDate}`;
       if (kind === 'shifts') {
-        downloadTextFile(`afk4-shift-summary-${stamp}.csv`, await clients.shifts.exportShiftReportCsv(branchId, { limit: 50 }), 'text/csv;charset=utf-8');
+        downloadTextFile(`afk4-shift-summary-${stamp}.csv`, await clients.shifts.exportShiftReportCsv(branchId, period), 'text/csv;charset=utf-8');
       } else if (kind === 'cash') {
-        downloadTextFile(`afk4-cash-movements-${stamp}.csv`, await clients.shifts.exportCashOperationReportCsv(branchId, { limit: 50 }), 'text/csv;charset=utf-8');
+        downloadTextFile(`afk4-cash-movements-${stamp}.csv`, await clients.shifts.exportCashOperationReportCsv(branchId, period), 'text/csv;charset=utf-8');
       } else {
-        downloadTextFile(`afk4-check-list-${stamp}.csv`, await clients.shifts.exportSalesReportCsv(branchId, { limit: 50 }), 'text/csv;charset=utf-8');
+        downloadTextFile(`afk4-check-list-${stamp}.csv`, await clients.shifts.exportSalesReportCsv(branchId, period), 'text/csv;charset=utf-8');
       }
       setExportError(null);
     } catch (error) {
       setExportError(projectOperatorError(error, t).detail);
+    } finally {
+      setExporting(null);
     }
   };
 
@@ -132,17 +143,16 @@ export function CashShiftWorkspace({
 
   const selectedShift = history.find((shift) => shift.shiftId === selectedShiftId)
     ?? (current === null ? history[0] : null);
-  const operatorName = backend?.session.displayName?.trim() || t('op.cash.shift.operatorFallback');
   const earnedTotal = current?.earned.total.minorUnits ?? 0;
   const percent = (value: number) => earnedTotal > 0 ? Math.round(value / earnedTotal * 100) : 0;
 
-  const exportMenu = (
+  const exportMenu = canReports && (
     <details className="cash-shift-export-menu">
       <summary aria-label={t('op.cash.shift.exportTitle')}><MoreHorizontal size={18} aria-hidden="true" /><span>{t('op.cash.shift.exportTitle')}</span></summary>
       <div className="cash-shift-export-popover">
-        <button type="button" onClick={() => void exportCsv('shifts')}><ReceiptText size={15} aria-hidden="true" />{t('op.cash.shift.exportShiftSummary')}</button>
-        <button type="button" onClick={() => void exportCsv('cash')}><Banknote size={15} aria-hidden="true" />{t('op.cash.shift.exportCashMovements')}</button>
-        <button type="button" onClick={() => void exportCsv('sales')}><ArrowRightLeft size={15} aria-hidden="true" />{t('op.cash.shift.exportReceipts')}</button>
+        <button type="button" disabled={exporting !== null} aria-busy={exporting === 'shifts' || undefined} onClick={() => void exportCsv('shifts')}>{exporting === 'shifts' ? <Spinner size={15} /> : <ReceiptText size={15} aria-hidden="true" />}{t('op.cash.shift.exportShiftSummary')}</button>
+        <button type="button" disabled={exporting !== null} aria-busy={exporting === 'cash' || undefined} onClick={() => void exportCsv('cash')}>{exporting === 'cash' ? <Spinner size={15} /> : <Banknote size={15} aria-hidden="true" />}{t('op.cash.shift.exportCashMovements')}</button>
+        <button type="button" disabled={exporting !== null} aria-busy={exporting === 'sales' || undefined} onClick={() => void exportCsv('sales')}>{exporting === 'sales' ? <Spinner size={15} /> : <ArrowRightLeft size={15} aria-hidden="true" />}{t('op.cash.shift.exportReceipts')}</button>
         {exportError && <p className="cash-export-error" role="alert">{exportError}</p>}
       </div>
     </details>
@@ -158,13 +168,13 @@ export function CashShiftWorkspace({
               <span>{t('op.cash.shift.openStatus')}</span>
               <strong>{formatElapsed(current.openedAtUtc, t)}</strong>
             </div>
-            <div className="cash-shift-status-block"><span>{t('op.cash.shift.cashier')}</span><strong>{operatorName}</strong></div>
+            <div className="cash-shift-status-block"><span>{t('op.cash.shift.cashier')}</span><strong>{current.openedByName || t('op.cash.shift.operatorFallback')}</strong></div>
             <div className="cash-shift-status-block"><span>{t('op.cash.shift.opened')}</span><strong>{formatOpenedAt(current.openedAtUtc, t('op.cash.shift.today'))}</strong></div>
             <div className="cash-shift-status-block"><span>{t('op.cash.shift.starting')}</span><strong><Money minorUnits={current.cash.starting.minorUnits} currencyCode={currencyCode} /></strong></div>
             {/* Команды смены — в шапке раздела: она не пропадает на этой вкладке, и второй ряд тех
                 же кнопок здесь был бы повтором. Сверка ящика — в окне закрытия смены: до пересчёта
                 «Фактически» и «Расхождение» всегда пусты, а «Ожидается» уже стоит в шапке. */}
-            <div className="cash-shift-status-actions">{exportMenu}</div>
+            {canReports && <div className="cash-shift-status-actions">{exportMenu}</div>}
           </section>
 
           <div className="cash-shift-main-grid">
@@ -194,7 +204,7 @@ export function CashShiftWorkspace({
               <OwedTipsSection client={tipsClient} session={session} branchId={branchId} currencyCode={currencyCode} shiftNonce={shiftNonce} onShiftChanged={onShiftChanged} />
             </div>
 
-            <section className="cash-shift-history-panel">
+            {canReports && <section className="cash-shift-history-panel">
               <header><h2>{t('op.cash.shift.pastShifts')}</h2>{historyError === null && <span>{history.length}</span>}</header>
               {historyError !== null ? <PartialLoadFailure text={t('op.cash.shift.historyFailed', { reason: historyError.detail })} failure={historyError} onRetry={retryHistory} /> : history.length === 0 ? <EmptyState inline className="cash-shift-empty-note" title={t('op.cash.shift.historyEmpty')} next={{ kind: 'calm', hint: t('op.cash.shift.historyEmptyHint') }} /> : <CashRegisterRows rows={history.slice(0, 8)} selectedId={selectedShift?.shiftId ?? ''} getId={(shift) => shift.shiftId} onSelect={setSelectedShiftId} ariaLabel={t('op.cash.shift.pastShifts')} renderRow={(shift) => <div className="cash-shift-history-row">
                 <span>{formatShortDate(shift.openedAtUtc)}</span>
@@ -211,7 +221,7 @@ export function CashShiftWorkspace({
                   <div><dt>{t('common.difference')}</dt><dd>{selectedShift.cash.difference ? <Money minorUnits={selectedShift.cash.difference.minorUnits} currencyCode={currencyCode} /> : '—'}</dd></div>
                 </dl>
               </div> : null}
-            </section>
+            </section>}
           </div>
         </>
       ) : (
@@ -222,10 +232,10 @@ export function CashShiftWorkspace({
           <span>{t('op.cash.shift.empty')}</span><h2>{t('op.cash.shift.noOpenNow')}</h2><p>{
             !hasPermission(session, permissionNames.openShift)
               ? t('op.cash.shift.noOpenAskManager')
-              : history.length || historyError !== null ? t('op.cash.shift.noOpenHint') : t('op.cash.shift.historyEmpty')
+              : !canReports || history.length || historyError !== null ? t('op.cash.shift.noOpenHint') : t('op.cash.shift.historyEmpty')
           }</p>
           {historyError !== null && <PartialLoadFailure text={t('op.cash.shift.historyFailed', { reason: historyError.detail })} failure={historyError} onRetry={retryHistory} />}
-          <div className="cash-shift-no-open-actions">{exportMenu}</div>
+          {canReports && <div className="cash-shift-no-open-actions">{exportMenu}</div>}
           {selectedShift ? <div className="cash-shift-last-closed"><span>{t('op.cash.shift.lastClosed')}</span><strong>{formatShortDate(selectedShift.openedAtUtc)}</strong><b><Money minorUnits={selectedShift.earned.total.minorUnits} currencyCode={currencyCode} /></b></div> : null}
         </section>
       )}

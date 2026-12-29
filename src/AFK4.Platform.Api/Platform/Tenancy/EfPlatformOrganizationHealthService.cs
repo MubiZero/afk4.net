@@ -11,7 +11,6 @@ public sealed class EfPlatformOrganizationHealthService(
 {
     private const int RecentErrorWindowDays = 7;
     private const int RecentErrorLimit = 10;
-    private const int MessagePreviewLength = 240;
 
     public async Task<OrganizationHealthDto?> GetAsync(Guid organizationId, CancellationToken cancellationToken)
     {
@@ -39,19 +38,17 @@ public sealed class EfPlatformOrganizationHealthService(
         var latestMigration = await TryGetLatestMigrationAsync(cancellationToken);
 
         var since = timeProvider.GetUtcNow().AddDays(-RecentErrorWindowDays);
-        var recentErrorCount = await dbContext.AuditRecords
-            .CountAsync(
-                record =>
-                    record.OrganizationId == organizationId &&
-                    record.Outcome == AuditOutcome.Denied &&
-                    record.CreatedAtUtc >= since,
-                cancellationToken);
-        var recentErrorEntities = await dbContext.AuditRecords
+        // Отказы сотрудникам самой платформы — не беда клуба: поддержка, открывшая карточку без права
+        // на подписку, читала в ней свои же отказы.
+        var denials = dbContext.AuditRecords
             .AsNoTracking()
             .Where(record =>
                 record.OrganizationId == organizationId &&
+                record.ActorPlatformAdminUserId == null &&
                 record.Outcome == AuditOutcome.Denied &&
-                record.CreatedAtUtc >= since)
+                record.CreatedAtUtc >= since);
+        var recentErrorCount = await denials.CountAsync(cancellationToken);
+        var recentErrorEntities = await denials
             .OrderByDescending(record => record.CreatedAtUtc)
             .Take(RecentErrorLimit)
             .ToListAsync(cancellationToken);
@@ -60,8 +57,7 @@ public sealed class EfPlatformOrganizationHealthService(
                 CreatedAtUtc: record.CreatedAtUtc,
                 Source: record.SourceApp,
                 Action: record.Action,
-                Outcome: record.Outcome,
-                Message: TruncatePreview(record.DetailsJson)))
+                Outcome: record.Outcome))
             .ToList();
 
         return new OrganizationHealthDto(
@@ -90,17 +86,5 @@ public sealed class EfPlatformOrganizationHealthService(
             // EF in-memory and other non-relational providers don't support migration history.
             return null;
         }
-    }
-
-    private static string? TruncatePreview(string? details)
-    {
-        if (string.IsNullOrEmpty(details))
-        {
-            return null;
-        }
-
-        return details.Length <= MessagePreviewLength
-            ? details
-            : string.Concat(details.AsSpan(0, MessagePreviewLength), "...");
     }
 }

@@ -216,4 +216,28 @@ void main() {
     expect(toppedUp, isTrue);
     expect(find.byType(ExtendSessionSheet), findsNothing);
   });
+
+  testWidgets('когда продлевает администратор, про списание с баланса не говорится', (
+    tester,
+  ) async {
+    final http = _serve(
+      offers: _offers(unavailableReason: 'not_prepaid', options: []),
+    );
+    await tester.pumpWidget(harness(PlayerApiClient(baseUrl: 'https://api', httpClient: http)));
+    await openSheet(tester);
+
+    expect(find.text('Эту сессию продлевает администратор.'), findsOneWidget);
+    expect(find.textContaining('спишется с баланса'), findsNothing);
+  });
+
+  testWidgets('смена не открыта — сказано, к кому идти, а не «попробуйте ещё раз»', (tester) async {
+    final http = _serve(status: 400, body: '{"error":"open_shift_required"}');
+    await tester.pumpWidget(harness(PlayerApiClient(baseUrl: 'https://api', httpClient: http)));
+    await openSheet(tester);
+
+    await tester.tap(find.text('Продлить на 1 ч'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Смена не открыта. Подойдите к администратору.'), findsOneWidget);
+  });
 }

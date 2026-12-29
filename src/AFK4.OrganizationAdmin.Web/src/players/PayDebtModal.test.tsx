@@ -6,6 +6,7 @@ import { PayDebtModal } from './PayDebtModal';
 afterEach(cleanup);
 
 const base = {
+  debtMinorUnits: 5000,
   amount: '',
   reason: '',
   onChangeAmount: () => {},
@@ -29,7 +30,7 @@ describe('PayDebtModal', () => {
 
   it('fires onSubmit when the form is submitted', () => {
     const onSubmit = mock(() => {});
-    renderModal({ onSubmit });
+    renderModal({ onSubmit, amount: '10' });
     fireEvent.click(screen.getByRole('button', { name: 'Оплатить долг' }));
     expect(onSubmit).toHaveBeenCalled();
   });

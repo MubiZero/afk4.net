@@ -1,13 +1,18 @@
 using System.Data;
 using System.Text.Json;
+using AFK4.Platform.Api.Audit;
+using System.Text.Json.Nodes;
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Devices;
 using AFK4.Platform.Api.Platform.Idempotency;
+using AFK4.Platform.Api.Reservations;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Install;
+using AFK4.Shared.Contracts.Players;
+using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -23,12 +28,9 @@ public sealed class EfSessionCommandService(
     ISessionLifecycleNotifier lifecycleNotifier,
     ISessionStartWorkflow sessionStartWorkflow,
     AFK4.Platform.Api.Platform.Entitlements.EfPlanLimitGuard? planLimitGuard = null,
-    IOptions<SessionLeaseOptions>? leaseOptions = null) : ISessionCommandService
+    IOptions<SessionLeaseOptions>? leaseOptions = null,
+    IAuditRecordStager? auditRecordStager = null) : ISessionCommandService
 {
-    // Столько же попыток, сколько у старта по брони: гонка за место разрешается за один-два
-    // повтора, а больше значило бы держать кассира в ожидании вместо честного «место занято».
-    private const int MaxStartAttempts = 3;
-
     public async Task<SessionCommandServiceResult> StartGuestSessionAsync(
         Guid branchId,
         Guid actorStaffUserId,
@@ -55,9 +57,9 @@ public sealed class EfSessionCommandService(
         // активное место: проигравший получает DbUpdateException. Второй — Serializable-транзакция
         // отменяет проигравшего раньше вставки (40001, read/write dependency); это транзиентно,
         // поэтому попытку повторяем — как это давно делает старт по брони
-        // (EfReservationSessionCoordinator). Исчерпали попытки — отвечаем тем же «место занято»:
-        // раз соперник продолжает выигрывать гонку, место за ним.
-        for (var attempt = 1; attempt <= MaxStartAttempts; attempt++)
+        // (EfReservationSessionCoordinator). «Место занято» отвечаем, только если оно и правда занято:
+        // Serializable отменяет и старты на разных ПК, и кассир читал бы отказ про свободное место.
+        for (var attempt = 1; attempt <= SerializableTransaction.MaxAttempts; attempt++)
         {
             SessionStartStage? stage = null;
             SessionCommandServiceResult result;
@@ -74,10 +76,11 @@ public sealed class EfSessionCommandService(
                         cancellationToken);
                     await dbContext.SaveChangesAsync(cancellationToken);
                     return stage.Result;
-                }, IsolationLevel.Serializable, cancellationToken);
+                    // Отказ мог прийти после снятия удержания своей брони: деньги остаются придержаны.
+                }, IsolationLevel.Serializable, cancellationToken, rollbackOnFailure: true);
             }
             catch (Exception exception)
-                when (RelationalFailureClassifier.IsSerializationFailure(exception) && attempt < MaxStartAttempts)
+                when (RelationalFailureClassifier.IsSerializationFailure(exception) && attempt < SerializableTransaction.MaxAttempts)
             {
                 dbContext.ChangeTracker.Clear();
                 await RelationalFailureClassifier.BackoffBeforeRetryAsync(attempt, cancellationToken);
@@ -92,7 +95,7 @@ public sealed class EfSessionCommandService(
             catch (Exception exception) when (RelationalFailureClassifier.IsSerializationFailure(exception))
             {
                 dbContext.ChangeTracker.Clear();
-                return await ReplayOrSeatOccupiedAsync(branchId, request, cancellationToken);
+                return await ReplayOrRefuseAsync(branchId, request, cancellationToken);
             }
             catch (DbUpdateException)
             {
@@ -101,7 +104,7 @@ public sealed class EfSessionCommandService(
                 // Победителем мог оказаться тот же запрос с тем же ключом (повтор, пришедший одновременно с
                 // первым): тогда его ответ уже записан, и честный ответ — он, а не «место занято».
                 dbContext.ChangeTracker.Clear();
-                return await ReplayOrSeatOccupiedAsync(branchId, request, cancellationToken);
+                return await ReplayOrRefuseAsync(branchId, request, cancellationToken);
             }
 
             if (stage is not null && result.Succeeded)
@@ -124,18 +127,23 @@ public sealed class EfSessionCommandService(
         throw new InvalidOperationException("Guest session start retry loop terminated unexpectedly.");
     }
 
-    private async Task<SessionCommandServiceResult> ReplayOrSeatOccupiedAsync(
+    private async Task<SessionCommandServiceResult> ReplayOrRefuseAsync(
         Guid branchId,
         StartGuestSessionRequest request,
-        CancellationToken cancellationToken) =>
-        await GetExistingIdempotencyAsync(
-            request.OrganizationId, branchId, "start", request.IdempotencyKey, request, cancellationToken)
-        ?? SeatOccupied();
-
-    private static SessionCommandServiceResult SeatOccupied()
+        CancellationToken cancellationToken)
     {
-        return SessionCommandServiceResult.RequestConflict(
-            "Seat already has an active session.", SessionErrorCodeNames.SeatOccupied);
+        if (await GetExistingIdempotencyAsync(
+                request.OrganizationId, branchId, "start", request.IdempotencyKey, request, cancellationToken) is { } recorded)
+        {
+            return recorded;
+        }
+
+        return await dbContext.Sessions.AsNoTracking().AnyAsync(
+            session => session.SeatId == request.SeatId && SessionStateNames.Occupying.Contains(session.State), cancellationToken)
+            ? SessionCommandServiceResult.RequestConflict(
+                "Seat already has an active session.", SessionErrorCodeNames.SeatOccupied)
+            : SessionCommandServiceResult.RequestConflict(
+                "The session was changed concurrently; try again.", CommonErrorCodeNames.ConcurrentChange);
     }
 
     // A mutating command may carry the version the caller last saw. If it no longer matches the
@@ -168,7 +176,17 @@ public sealed class EfSessionCommandService(
             cancellationToken);
     }
 
-    public async Task<SessionCommandServiceResult> ExtendSessionAsync(
+    public Task<SessionCommandServiceResult> ExtendSessionAsync(
+        Guid sessionId,
+        Guid actorStaffUserId,
+        ExtendSessionRequest request,
+        CancellationToken cancellationToken) =>
+        ReplayIfRacedAsync(
+            sessionId, "extend", request.IdempotencyKey, request,
+            () => ExtendSessionOnceAsync(sessionId, actorStaffUserId, request, cancellationToken),
+            cancellationToken);
+
+    private async Task<SessionCommandServiceResult> ExtendSessionOnceAsync(
         Guid sessionId,
         Guid actorStaffUserId,
         ExtendSessionRequest request,
@@ -213,6 +231,15 @@ public sealed class EfSessionCommandService(
             return extendStale;
         }
 
+        // Открытый счёт конца не имеет: «продлить» поставило бы ему конец «сейчас + 30 минут» и
+        // переписало бы тариф, а всё уже набежавшее пропало бы без следа.
+        if (session.EndsAtUtc is null)
+        {
+            return SessionCommandServiceResult.Invalid(
+                "An open tab cannot be extended.",
+                SessionErrorCodeNames.NotExtendable);
+        }
+
         // Продление не меняет, чья сессия: игрока к гостевой сессии им не привязать, а чужого — не
         // подменить. Раньше гостевая сессия с игроком в запросе молча становилась его сессией.
         if (request.PlayerAccountId is not null && request.PlayerAccountId != session.PlayerAccountId)
@@ -240,6 +267,17 @@ public sealed class EfSessionCommandService(
         DeviceCommandDto? commandToNotify = null;
         var result = await ExecuteVersionedMutationAsync(sessionId, async () =>
         {
+            // Игрок продлевает сам — только до чужой брони на это место; стойке это не запрет.
+            if (actorStaffUserId == Guid.Empty &&
+                await SeatClaims.NextForeignAsync(
+                    dbContext, session.OrganizationId, session.BranchId, session.SeatId, session.PlayerAccountId,
+                    timeProvider.GetUtcNow(), cancellationToken) is { } claim &&
+                session.EndsAtUtc!.Value.AddMinutes(request.AdditionalMinutes) > claim.StartsAtUtc)
+            {
+                return SessionCommandServiceResult.RequestConflict(
+                    "The seat is reserved for another guest.", SessionErrorCodeNames.SeatReserved);
+            }
+
             var billingValidation = await sessionBillingService.ValidateExtendAsync(
                 session.OrganizationId,
                 session.BranchId,
@@ -271,7 +309,7 @@ public sealed class EfSessionCommandService(
             session.TariffRuleVersionId = string.IsNullOrWhiteSpace(billingValidation.TariffRuleVersionId)
                 ? request.TariffRuleVersionId
                 : billingValidation.TariffRuleVersionId;
-            session.EndsAtUtc = (session.EndsAtUtc ?? now).AddMinutes(request.AdditionalMinutes);
+            session.EndsAtUtc = session.EndsAtUtc!.Value.AddMinutes(request.AdditionalMinutes);
             var wasAutoLocked = session.AutoLockedAtUtc is not null;
             SessionDeadline.MovedLater(session, now);
             session.UpdatedAtUtc = now;
@@ -298,17 +336,25 @@ public sealed class EfSessionCommandService(
             // Запертый автозащитой (время вышло, лимит) ПК сердцебиение само не откроет: lock держится
             // до unlock. Продление — это и есть «играй дальше», поэтому открывает ПК, а не только
             // обновляет аренду.
-            var command = await deviceCommandDispatchService.EnqueueAsync(
-                session.DeviceId,
-                new CreateDeviceCommandRequest(
-                    Type: wasAutoLocked
-                        ? DeviceCommandTypeNames.Unlock
-                        : DeviceCommandTypeNames.RefreshSessionLease,
-                    Payload: LeasePayload(session.SessionId, lease, "session-extend")),
-                cancellationToken);
-            deviceIdToNotify = session.DeviceId;
-            commandToNotify = command;
-            var response = CreateResponse(request.IdempotencyKey, session, lease, [command], now);
+            // На паузе и под блокировкой администратора минуты добавляются, а ПК остаётся закрытым:
+            // новую аренду ему выдаст «Продолжить» или «Разблокировать».
+            IReadOnlyList<DeviceCommandDto> commands = [];
+            if (session.State != SessionStateNames.Paused
+                && !await SessionLockHold.IsHeldByStaffAsync(dbContext, session.DeviceId, session.SessionId, cancellationToken))
+            {
+                commandToNotify = await deviceCommandDispatchService.EnqueueAsync(
+                    session.DeviceId,
+                    new CreateDeviceCommandRequest(
+                        Type: wasAutoLocked
+                            ? DeviceCommandTypeNames.Unlock
+                            : DeviceCommandTypeNames.RefreshSessionLease,
+                        Payload: LeasePayload(session.SessionId, lease, "session-extend")),
+                    cancellationToken);
+                deviceIdToNotify = session.DeviceId;
+                commands = [commandToNotify];
+            }
+
+            var response = CreateResponse(request.IdempotencyKey, session, lease, commands, now);
 
             AddIdempotencyRecord(
                 session.OrganizationId,
@@ -356,7 +402,17 @@ public sealed class EfSessionCommandService(
             : (null, null);
     }
 
-    public async Task<SessionCommandServiceResult> TransferSessionAsync(
+    public Task<SessionCommandServiceResult> TransferSessionAsync(
+        Guid sessionId,
+        Guid actorStaffUserId,
+        TransferSessionRequest request,
+        CancellationToken cancellationToken) =>
+        ReplayIfRacedAsync(
+            sessionId, "transfer", request.IdempotencyKey, request,
+            () => TransferSessionOnceAsync(sessionId, actorStaffUserId, request, cancellationToken),
+            cancellationToken);
+
+    private async Task<SessionCommandServiceResult> TransferSessionOnceAsync(
         Guid sessionId,
         Guid actorStaffUserId,
         TransferSessionRequest request,
@@ -506,7 +562,17 @@ public sealed class EfSessionCommandService(
         return result;
     }
 
-    public async Task<SessionCommandServiceResult> PauseSessionAsync(
+    public Task<SessionCommandServiceResult> PauseSessionAsync(
+        Guid sessionId,
+        Guid actorStaffUserId,
+        PauseSessionRequest request,
+        CancellationToken cancellationToken) =>
+        ReplayIfRacedAsync(
+            sessionId, "pause", request.IdempotencyKey, request,
+            () => PauseSessionOnceAsync(sessionId, actorStaffUserId, request, cancellationToken),
+            cancellationToken);
+
+    private async Task<SessionCommandServiceResult> PauseSessionOnceAsync(
         Guid sessionId,
         Guid actorStaffUserId,
         PauseSessionRequest request,
@@ -564,7 +630,8 @@ public sealed class EfSessionCommandService(
                     Payload: new Dictionary<string, string>
                     {
                         ["sessionId"] = session.SessionId.ToString("D"),
-                        ["reason"] = "session-pause"
+                        ["reason"] = "session-pause",
+                        [DeviceCommandPayloadNames.KeepSession] = "true"
                     }),
                 cancellationToken);
             deviceIdToNotify = session.DeviceId;
@@ -597,7 +664,17 @@ public sealed class EfSessionCommandService(
         return result;
     }
 
-    public async Task<SessionCommandServiceResult> ResumeSessionAsync(
+    public Task<SessionCommandServiceResult> ResumeSessionAsync(
+        Guid sessionId,
+        Guid actorStaffUserId,
+        ResumeSessionRequest request,
+        CancellationToken cancellationToken) =>
+        ReplayIfRacedAsync(
+            sessionId, "resume", request.IdempotencyKey, request,
+            () => ResumeSessionOnceAsync(sessionId, actorStaffUserId, request, cancellationToken),
+            cancellationToken);
+
+    private async Task<SessionCommandServiceResult> ResumeSessionOnceAsync(
         Guid sessionId,
         Guid actorStaffUserId,
         ResumeSessionRequest request,
@@ -701,13 +778,54 @@ public sealed class EfSessionCommandService(
         return result;
     }
 
-    public async Task<PowerRestore?> RestoreAfterPowerLossAsync(
-        Guid deviceId,
-        DateTimeOffset fromUtc,
-        DateTimeOffset toUtc,
-        CancellationToken cancellationToken)
+    public async Task<PowerRestore?> RestoreAfterPowerLossAsync(Guid powerLossId, CancellationToken cancellationToken)
     {
-        var lost = toUtc - fromUtc;
+        for (var attempt = 1; ; attempt++)
+        {
+            // Каждая попытка читает базу заново: прежде прочитанное мог изменить соперник.
+            dbContext.ChangeTracker.Clear();
+            try
+            {
+                return await RestoreOnceAsync(powerLossId, cancellationToken);
+            }
+            catch (Exception exception) when (attempt < SerializableTransaction.MaxAttempts
+                && (exception is DbUpdateConcurrencyException
+                    || RelationalFailureClassifier.IsSerializationFailure(exception)
+                    || RelationalFailureClassifier.IsUniqueViolation(exception)))
+            {
+                await RelationalFailureClassifier.BackoffBeforeRetryAsync(attempt, cancellationToken);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Пометка «обработано» и сдвиг конца сессии — одной транзакцией: не прошёл сдвиг — не осталось и пометки.
+    /// Уровень по умолчанию, а не Serializable: ПК клуба включаются разом, и серийные транзакции отменяли друг
+    /// друга. Двойной возврат не пускают маркер <c>Compensated</c> и версия сессии.
+    /// </summary>
+    private async Task<PowerRestore?> RestoreOnceAsync(Guid powerLossId, CancellationToken cancellationToken)
+    {
+        await using var transaction = dbContext.Database.IsRelational()
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+        if (transaction is not null)
+        {
+            // Все сердцебиения берутся за одни и те же записи: второй ждёт здесь и видит запись уже помеченной,
+            // а не сталкивается с первым на сохранении.
+            var lockKey = $"power-loss:{powerLossId:N}";
+            await dbContext.Database.ExecuteSqlAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", cancellationToken);
+        }
+
+        var loss = await dbContext.DevicePowerLosses.SingleOrDefaultAsync(
+            candidate => candidate.DevicePowerLossId == powerLossId && !candidate.Compensated, cancellationToken);
+        if (loss is null)
+        {
+            return null;
+        }
+
+        var (deviceId, fromUtc, lost) = (loss.DeviceId, loss.FromUtc, loss.ToUtc - loss.FromUtc);
+        loss.Compensated = true;
         // Только фиксированное время, которое к отключению ещё не вышло: за открытый счёт гость платит за
         // прошедшее, а сессия, чьё время кончилось до отключения, ничего не потеряла.
         var session = await dbContext.Sessions.SingleOrDefaultAsync(
@@ -718,49 +836,50 @@ public sealed class EfSessionCommandService(
             cancellationToken);
         if (session is null || lost <= TimeSpan.Zero)
         {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            if (transaction is not null) await transaction.CommitAsync(cancellationToken);
             return null;
         }
 
         var paused = lost > PowerRestore.LongOutage;
         var returnedMinutes = (int)Math.Ceiling(lost.TotalMinutes);
+        var now = timeProvider.GetUtcNow();
         DeviceCommandDto? commandToNotify = null;
-        var result = await ExecuteVersionedMutationAsync(session.SessionId, async () =>
+        loss.SessionId = session.SessionId;
+        loss.ReturnedMinutes = returnedMinutes;
+        session.EndsAtUtc = session.EndsAtUtc!.Value + lost;
+        SessionDeadline.MovedLater(session, now);
+        session.UpdatedAtUtc = now;
+        session.Version += 1;
+
+        if (paused)
         {
-            var now = timeProvider.GetUtcNow();
-            session.EndsAtUtc = session.EndsAtUtc!.Value + lost;
-            SessionDeadline.MovedLater(session, now);
-            session.UpdatedAtUtc = now;
-            session.Version += 1;
-            var key = $"power:{deviceId:N}:{fromUtc.ToUnixTimeSeconds()}";
-
-            if (paused)
-            {
-                // ПК только что включился и заперт; на паузе он таким и останется, пока администратор не продолжит.
-                session.State = SessionStateNames.Paused;
-                session.PausedAtUtc = now;
-                session.PauseReason = SessionPauseReasonNames.Power;
-                AddEvent(session, "session-power-paused", SystemActorIds.AutoProtection, deviceId, now);
-                await dbContext.SaveChangesAsync(cancellationToken);
-                return SessionCommandServiceResult.Ok(CreateResponse(key, session, null, [], now));
-            }
-
+            // ПК только что включился и заперт; на паузе он таким и останется, пока администратор не продолжит.
+            session.State = SessionStateNames.Paused;
+            session.PausedAtUtc = now;
+            session.PauseReason = SessionPauseReasonNames.Power;
+            AddEvent(session, "session-power-paused", SystemActorIds.AutoProtection, deviceId, now);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        else
+        {
             var lease = await IssueNextLeaseAsync(session, now, cancellationToken);
             AddEvent(session, "session-power-restored", SystemActorIds.AutoProtection, deviceId, now);
             await dbContext.SaveChangesAsync(cancellationToken);
             // Unlock, а не обновление аренды: пока ПК был обесточен, автозащита могла уже запереть его по времени.
-            commandToNotify = await deviceCommandDispatchService.EnqueueAsync(
-                deviceId,
-                new CreateDeviceCommandRequest(DeviceCommandTypeNames.Unlock, LeasePayload(session.SessionId, lease, "power-restored")),
-                cancellationToken);
-            await dbContext.SaveChangesAsync(cancellationToken);
-            return SessionCommandServiceResult.Ok(CreateResponse(key, session, lease, [commandToNotify], now));
-        }, IsolationLevel.Serializable, cancellationToken);
+            // Свет не снимает блокировку администратора.
+            if (!await SessionLockHold.IsHeldByStaffAsync(dbContext, deviceId, session.SessionId, cancellationToken))
+            {
+                commandToNotify = await deviceCommandDispatchService.EnqueueAsync(
+                    deviceId,
+                    new CreateDeviceCommandRequest(DeviceCommandTypeNames.Unlock, LeasePayload(session.SessionId, lease, "power-restored")),
+                    cancellationToken);
+            }
 
-        if (!result.Succeeded)
-        {
-            return null;
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
 
+        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
         if (commandToNotify is not null)
         {
             await deviceCommandDispatchService.NotifyAsync(deviceId, commandToNotify, cancellationToken);
@@ -769,10 +888,24 @@ public sealed class EfSessionCommandService(
         return new PowerRestore(session.SessionId, returnedMinutes, paused);
     }
 
-    public async Task<SessionCommandServiceResult> EndSessionAsync(
+    public Task<SessionCommandServiceResult> EndSessionAsync(
         Guid sessionId,
         Guid actorStaffUserId,
         EndSessionRequest request,
+        CancellationToken cancellationToken,
+        bool requireUnpaidReason = false,
+        AuditOnCommit<SessionCommandServiceResult>? unpaidAudit = null) =>
+        ReplayIfRacedAsync(
+            sessionId, "end", request.IdempotencyKey, request,
+            () => EndSessionOnceAsync(sessionId, actorStaffUserId, request, requireUnpaidReason, unpaidAudit, cancellationToken),
+            cancellationToken);
+
+    private async Task<SessionCommandServiceResult> EndSessionOnceAsync(
+        Guid sessionId,
+        Guid actorStaffUserId,
+        EndSessionRequest request,
+        bool requireUnpaidReason,
+        AuditOnCommit<SessionCommandServiceResult>? unpaidAudit,
         CancellationToken cancellationToken)
     {
         var session = await dbContext.Sessions.SingleOrDefaultAsync(
@@ -825,11 +958,31 @@ public sealed class EfSessionCommandService(
             return endStale;
         }
 
+        // Сам игрок или автоматика: принять деньги некому. Неоплаченная сессия не закрывается, а ждёт кассу.
+        if (actorStaffUserId == SystemActorIds.PlayerSelfService || actorStaffUserId == SystemActorIds.AutoProtection)
+        {
+            if (session.PauseReason == SessionPauseReasonNames.Checkout
+                || await SessionUnpaid.ComputeAsync(dbContext, sessionBillingService, session.SessionId, timeProvider.GetUtcNow(), cancellationToken) > 0)
+            {
+                return await HoldForCheckoutAsync(session, actorStaffUserId, request, cancellationToken);
+            }
+        }
+
         Guid? deviceIdToNotify = null;
         DeviceCommandDto? commandToNotify = null;
         var result = await ExecuteVersionedMutationAsync(sessionId, async () =>
         {
             var now = timeProvider.GetUtcNow();
+
+            // Завершение без расчёта отпускает гостя с долгом: сотрудник обязан назвать причину, а
+            // сумма уходит в журнал и отчёт смены.
+            var unpaid = requireUnpaidReason ? await SessionUnpaid.ComputeAsync(dbContext, sessionBillingService, session.SessionId, now, cancellationToken) : 0;
+            if (unpaid > 0 && string.IsNullOrWhiteSpace(request.UnpaidReason))
+            {
+                return SessionCommandServiceResult.Invalid(
+                    "A reason is required to end an unpaid session.",
+                    SessionErrorCodeNames.UnpaidReasonRequired);
+            }
 
             // Ранний выход возвращает неиграное — кто бы ни нажал «Закончить»: игрок, стойка или
             // автозащита на слишком долгой паузе. Раньше возвращал только выход самого игрока, и
@@ -878,10 +1031,19 @@ public sealed class EfSessionCommandService(
                 request.IdempotencyKey,
                 request,
                 response,
-                now);
+                now,
+                PlayerEarlyEnd.ResponseFor(earlyEnd));
+            var ended = SessionCommandServiceResult.Ended(response, earlyEnd) with { UnpaidMinorUnits = unpaid > 0 ? unpaid : null };
+            // Списанная сумма пишется той же транзакцией: упади журнал после неё, деньги пропали бы без следа.
+            if (unpaid > 0 && unpaidAudit is not null)
+            {
+                auditRecordStager.StageOnCommit(unpaidAudit, ended);
+                ended = ended with { AuditedOnCommit = true };
+            }
+
             await dbContext.SaveChangesAsync(cancellationToken);
 
-            return SessionCommandServiceResult.Ended(response, earlyEnd);
+            return ended;
         }, isolationLevel: null, cancellationToken);
 
         if (result.Succeeded && deviceIdToNotify is not null && commandToNotify is not null)
@@ -897,6 +1059,136 @@ public sealed class EfSessionCommandService(
         return result;
     }
 
+    /// <summary>
+    /// Пауза «ждёт расчёта»: время и сумма стоят, ПК заперт, место держится до кассира. Долг гостю без
+    /// аккаунта записать не на кого, поэтому одно правило для всех.
+    /// </summary>
+    private async Task<SessionCommandServiceResult> HoldForCheckoutAsync(
+        SessionEntity session,
+        Guid actorStaffUserId,
+        EndSessionRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (session.PauseReason == SessionPauseReasonNames.Checkout)
+        {
+            var now = timeProvider.GetUtcNow();
+            return SessionCommandServiceResult.Ok(CreateResponse(request.IdempotencyKey, session, CurrentLease: null, [], now));
+        }
+
+        DeviceCommandDto? commandToNotify = null;
+        var result = await ExecuteVersionedMutationAsync(session.SessionId, async () =>
+        {
+            var now = timeProvider.GetUtcNow();
+            var wasPlaying = session.State == SessionStateNames.Active;
+            session.State = SessionStateNames.Paused;
+            session.PausedAtUtc ??= now;
+            session.PauseReason = SessionPauseReasonNames.Checkout;
+            session.UpdatedAtUtc = now;
+            session.Version += 1;
+            AddEvent(session, "session-awaiting-checkout", actorStaffUserId, session.DeviceId, now);
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+            // ПК на паузе уже заперт. Игравший уходит сам: замок без KeepSession убирает за ним программы.
+            IReadOnlyList<DeviceCommandDto> commands = [];
+            if (wasPlaying)
+            {
+                commandToNotify = await deviceCommandDispatchService.EnqueueAsync(
+                    session.DeviceId,
+                    new CreateDeviceCommandRequest(
+                        Type: DeviceCommandTypeNames.Lock,
+                        Payload: new Dictionary<string, string>
+                        {
+                            ["sessionId"] = session.SessionId.ToString("D"),
+                            ["reason"] = "session-awaiting-checkout"
+                        }),
+                    cancellationToken);
+                commands = [commandToNotify];
+            }
+
+            var response = CreateResponse(request.IdempotencyKey, session, CurrentLease: null, commands, now);
+            AddIdempotencyRecord(
+                session.OrganizationId, session.BranchId, "end", request.IdempotencyKey, request, response, now);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return SessionCommandServiceResult.Ok(response);
+        }, IsolationLevel.Serializable, cancellationToken);
+
+        if (result.Succeeded && commandToNotify is not null)
+        {
+            await deviceCommandDispatchService.NotifyAsync(session.DeviceId, commandToNotify, cancellationToken);
+        }
+
+        if (result.Succeeded && result.Response is not null)
+        {
+            await NotifyLifecycleAsync(result.Response.Session, SessionLifecycleKinds.Paused, cancellationToken);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Двойное нажатие и повтор после обрыва приходят, пока первый запрос ещё пишется: оба не видят ответа по
+    /// ключу, и проигравший получает отмену транзакции, занятый ключ или уже изменённую сессию. Его честный
+    /// ответ — записанный победителем, а не «ошибка сервера» и не «сессию уже изменили».
+    /// </summary>
+    private async Task<SessionCommandServiceResult> ReplayIfRacedAsync<TRequest>(
+        Guid sessionId,
+        string operation,
+        string idempotencyKey,
+        TRequest request,
+        Func<Task<SessionCommandServiceResult>> attempt,
+        CancellationToken cancellationToken)
+    {
+        for (var attemptNumber = 1; ; attemptNumber++)
+        {
+            SessionCommandServiceResult result;
+            try
+            {
+                result = await attempt();
+            }
+            catch (Exception exception) when (
+                exception is DbUpdateException || RelationalFailureClassifier.IsSerializationFailure(exception))
+            {
+                dbContext.ChangeTracker.Clear();
+                if (await RecordedAsync() is { } recorded)
+                {
+                    return recorded;
+                }
+
+                // Ответа по ключу нет — проиграли не своему повтору, а соседней команде: выполняем заново,
+                // с только что прочитанной сессией. Отменённая транзакция ничего не списала.
+                if (!RelationalFailureClassifier.IsSerializationFailure(exception)
+                    && !RelationalFailureClassifier.IsUniqueViolation(exception))
+                {
+                    throw;
+                }
+
+                if (attemptNumber >= SerializableTransaction.MaxAttempts)
+                {
+                    return SessionCommandServiceResult.RequestConflict(
+                        "The session was changed concurrently; try again.", CommonErrorCodeNames.ConcurrentChange);
+                }
+
+                await RelationalFailureClassifier.BackoffBeforeRetryAsync(attemptNumber, cancellationToken);
+                continue;
+            }
+
+            return result.Succeeded ? result : await RecordedAsync() ?? result;
+        }
+
+        async Task<SessionCommandServiceResult?> RecordedAsync()
+        {
+            var session = await dbContext.Sessions.AsNoTracking()
+                .Where(candidate => candidate.SessionId == sessionId)
+                .Select(candidate => new { candidate.OrganizationId, candidate.BranchId })
+                .SingleOrDefaultAsync(cancellationToken);
+            return session is null || string.IsNullOrWhiteSpace(idempotencyKey)
+                ? null
+                : await GetExistingIdempotencyAsync(
+                    session.OrganizationId, session.BranchId, operation, idempotencyKey, request, cancellationToken);
+        }
+    }
+
+    /// <summary>Что гость ещё не заплатил: время по тарифу и неоплаченные заказы бара на сессии.</summary>
     private async Task<IReadOnlyList<DeviceCommandDto>> GetPendingEndCommandsAsync(
         SessionEntity session,
         CancellationToken cancellationToken)
@@ -957,8 +1249,14 @@ public sealed class EfSessionCommandService(
 
         return response is null
             ? SessionCommandServiceResult.Invalid("Stored idempotent response could not be read.")
-            : SessionCommandServiceResult.Ok(response);
+            : SessionCommandServiceResult.Ok(response) with
+            {
+                RecordedEarlyEnd = JsonNode.Parse(existing.ResponseJson)?[RecordedEarlyEndProperty]
+                    ?.Deserialize<PlayerSelfEndSessionResponse>(JsonSerializerOptions.Web)
+            };
     }
+
+    private const string RecordedEarlyEndProperty = "earlyEnd";
 
     private async Task<DeviceSeatAssignmentEntity?> LoadActiveAssignmentAsync(
         Guid organizationId,
@@ -1064,8 +1362,15 @@ public sealed class EfSessionCommandService(
         string idempotencyKey,
         TRequest request,
         SessionCommandResponse response,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        PlayerSelfEndSessionResponse? earlyEnd = null)
     {
+        var stored = JsonSerializer.SerializeToNode(response, JsonSerializerOptions.Web)!.AsObject();
+        if (earlyEnd is not null)
+        {
+            stored[RecordedEarlyEndProperty] = JsonSerializer.SerializeToNode(earlyEnd, JsonSerializerOptions.Web);
+        }
+
         dbContext.SessionCommandIdempotency.Add(new SessionCommandIdempotencyEntity
         {
             SessionCommandIdempotencyId = Guid.NewGuid(),
@@ -1074,7 +1379,7 @@ public sealed class EfSessionCommandService(
             IdempotencyKeyHash = IdempotencyRules.HashKey(idempotencyKey),
             Operation = operation,
             RequestHash = IdempotencyRules.HashRequest(request),
-            ResponseJson = JsonSerializer.Serialize(response, JsonSerializerOptions.Web),
+            ResponseJson = stored.ToJsonString(JsonSerializerOptions.Web),
             CreatedAtUtc = now,
             ExpiresAtUtc = now.Add(IdempotencyRules.Retention)
         });
@@ -1169,7 +1474,8 @@ public sealed class EfSessionCommandService(
     private async Task<SessionCommandServiceResult> ExecuteInTransactionAsync(
         Func<Task<SessionCommandServiceResult>> action,
         IsolationLevel? isolationLevel,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool rollbackOnFailure = false)
     {
         if (!dbContext.Database.IsRelational())
         {
@@ -1180,7 +1486,15 @@ public sealed class EfSessionCommandService(
             ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
             : await dbContext.Database.BeginTransactionAsync(isolationLevel.Value, cancellationToken);
         var result = await action();
-        await transaction.CommitAsync(cancellationToken);
+        if (rollbackOnFailure && !result.Succeeded)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            dbContext.ChangeTracker.Clear();
+        }
+        else
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
 
         return result;
     }

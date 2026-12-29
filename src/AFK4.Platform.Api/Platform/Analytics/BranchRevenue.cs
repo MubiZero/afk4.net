@@ -1,5 +1,6 @@
 using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Billing;
+using Microsoft.EntityFrameworkCore;
 
 namespace AFK4.Platform.Api.Platform.Analytics;
 
@@ -106,6 +107,39 @@ public static class BranchRevenue
                         .Where(reversed => reversed.LedgerEntryId == entry.ReversesLedgerEntryId)
                         .Select(reversed => reversed.EntryType)
                         .FirstOrDefault()));
+
+    /// <summary>
+    /// То же, но сложенное в базе: одна строка на сотрудника, тип записи, тип отменённой и знак суммы.
+    /// Внутри такой группы вклад в выручку складывается так же, как по записям, поэтому правило одно
+    /// (<see cref="LedgerImpact"/>). Для итогов за период: время записи в строках не заполнено.
+    /// </summary>
+    public static async Task<List<RevenueLedgerEntry>> RevenueTotalsAsync(
+        this IQueryable<LedgerEntryEntity> scope,
+        IQueryable<LedgerEntryEntity> ledger,
+        CancellationToken cancellationToken)
+    {
+        var groups = await (
+                from entry in scope.Where(entry => LedgerEntryTypes.Contains(entry.EntryType))
+                join original in ledger on entry.ReversesLedgerEntryId equals (Guid?)original.LedgerEntryId into originals
+                from original in originals.DefaultIfEmpty()
+                group entry by new
+                {
+                    entry.BranchId,
+                    entry.CreatedByStaffUserId,
+                    entry.EntryType,
+                    Reversed = original == null ? null : original.EntryType,
+                    Positive = entry.AmountMinorUnits > 0,
+                    entry.CurrencyCode
+                }
+                into grouped
+                select new { grouped.Key, Amount = grouped.Sum(entry => entry.AmountMinorUnits) })
+            .ToListAsync(cancellationToken);
+        return groups
+            .Select(row => new RevenueLedgerEntry(
+                row.Key.BranchId, null, row.Key.CreatedByStaffUserId, default, row.Key.EntryType, row.Amount,
+                row.Key.CurrencyCode, row.Key.Reversed))
+            .ToList();
+    }
 
     /// <summary>Движения денег по одному чеку: оплата в свой момент, возврат в свой.</summary>
     public static IEnumerable<(DateTimeOffset AtUtc, long AmountMinorUnits)> GoodsMovements(

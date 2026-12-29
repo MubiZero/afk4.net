@@ -50,7 +50,7 @@ afterEach(() => {
   cleanup();
 });
 
-afterAll(() => mock.module('../../../operatorHelpers', () => actual));
+afterAll(() => { mock.module('../../../operatorHelpers', () => actual); });
 
 describe('PendingStaffInvites', () => {
   it('shows nothing when everyone added has signed in', async () => {

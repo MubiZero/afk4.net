@@ -1,5 +1,5 @@
 import { useCallback, useState, type JSX } from 'react';
-import { takeDestination, useDestinationIntent } from '../navigationIntent';
+import { peekDestination, useDestinationIntent } from '../navigationIntent';
 import { TelegramReportsCard } from '../TelegramReportsCard';
 import { useI18n } from '@afk4/i18n';
 import { SectionHeader, Tabs } from '@afk4/ui/react';
@@ -22,7 +22,7 @@ export function ReportsWorkspace({ backend, currencyCode, onNavigate }: {
 }): JSX.Element {
   const { t } = useI18n();
   const destinations = allowedReportsDestinations(backend?.session ?? null);
-  const [active, setActive] = useState<ReportsDestinationId>(() => (takeDestination('dashboard') as ReportsDestinationId | null) ?? 'today');
+  const [active, setActive] = useState<ReportsDestinationId>(() => (peekDestination('dashboard') as ReportsDestinationId | null) ?? 'today');
   const openRequested = useCallback((destination: string) => setActive(destination as ReportsDestinationId), []);
   useDestinationIntent('dashboard', openRequested);
 

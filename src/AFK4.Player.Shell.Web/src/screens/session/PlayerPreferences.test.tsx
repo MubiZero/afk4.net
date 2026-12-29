@@ -134,7 +134,8 @@ describe('«Мои настройки» в сессии', () => {
     fireEvent.click(star);
 
     const favorites = await screen.findByRole('list', { name: 'Избранное' });
-    expect(within(favorites).getByRole('button', { name: 'Играть: Counter-Strike 2' })).toBeInTheDocument();
+    // Учебная сессия держит CS2 открытой: плитка зовёт вернуться в игру, а не запустить вторую копию.
+    expect(within(favorites).getByRole('button', { name: /^(Играть|Вернуться): Counter-Strike 2$/ })).toBeInTheDocument();
     await waitFor(() => expect(puts().at(-1)?.body).toMatchObject({ favoriteGames: ['00000000-0000-4000-8000-00000000c001'] }));
   });
 

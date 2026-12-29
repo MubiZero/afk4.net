@@ -1,35 +1,29 @@
 {
   "packages/ui/auth.css": {
-    "font-size": 12,
     "radius": 3,
     "spacing": 6
   },
   "packages/ui/chrome.css": {
-    "font-size": 1,
     "radius": 1,
     "spacing": 3
   },
   "packages/ui/kit.css": {
-    "font-size": 1,
     "spacing": 4,
     "mono": 1
   },
   "packages/ui/mgmt.css": {
-    "font-size": 1,
     "mono": 1
   },
   "packages/ui/overlays.css": {
-    "font-size": 7,
-    "radius": 6,
-    "spacing": 14
+    "font-size": 1,
+    "radius": 5,
+    "spacing": 11
   },
   "packages/ui/rail.css": {
-    "font-size": 6,
     "radius": 3,
-    "spacing": 8
+    "spacing": 7
   },
   "packages/ui/workspace.css": {
-    "font-size": 2,
     "radius": 3,
     "spacing": 4
   },
@@ -37,25 +31,19 @@
     "radius": 1,
     "spacing": 1
   },
-  "src/AFK4.OrganizationAdmin.Web/src/styles/04-rail.css": {
-    "font-size": 1
-  },
   "src/AFK4.OrganizationAdmin.Web/src/styles/05-workspace-frame.css": {
     "radius": 1
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/06-map-grid.css": {
-    "font-size": 49,
     "radius": 24,
     "spacing": 60,
     "hex": 1
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/07-map-sidepanel.css": {
-    "font-size": 1,
     "radius": 1,
     "spacing": 4
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/08-map-modals.css": {
-    "font-size": 7,
     "radius": 4,
     "spacing": 6
   },
@@ -63,113 +51,80 @@
     "radius": 1
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/10-booking.css": {
-    "font-size": 24,
     "radius": 25,
     "spacing": 46
   },
-  "src/AFK4.OrganizationAdmin.Web/src/styles/11-pos.css": {
-    "font-size": 5
-  },
   "src/AFK4.OrganizationAdmin.Web/src/styles/12-players.css": {
-    "font-size": 20,
     "radius": 4,
     "spacing": 20,
     "hex": 1
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/15-settings.css": {
-    "font-size": 14,
-    "radius": 13,
-    "spacing": 25
+    "radius": 12,
+    "spacing": 22
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/16-workspace-primitives.css": {
-    "font-size": 7,
-    "radius": 7,
-    "spacing": 10
+    "radius": 6,
+    "spacing": 9
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/17-status-bar.css": {
-    "font-size": 2,
     "spacing": 2
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/18-review.css": {
-    "font-size": 7,
     "radius": 1
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/19-account-panel.css": {
-    "font-size": 9,
     "radius": 4,
     "spacing": 10
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/20-overlays.css": {
-    "font-size": 1,
     "spacing": 2
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/21-cash.css": {
-    "font-size": 39,
-    "radius": 3,
+    "radius": 2,
     "spacing": 4
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/22-stock.css": {
-    "font-size": 29,
     "spacing": 22,
     "mono": 5
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/23-management-crud.css": {
-    "font-size": 6,
     "radius": 3,
     "spacing": 3
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/24-payments-setup.css": {
-    "font-size": 17,
-    "spacing": 17,
+    "spacing": 14,
     "mono": 1
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/25-network.css": {
-    "font-size": 37,
     "radius": 3,
-    "spacing": 5,
+    "spacing": 4,
     "mono": 2
   },
   "src/AFK4.OrganizationAdmin.Web/src/styles/26-reports.css": {
-    "font-size": 6,
-    "radius": 8,
-    "spacing": 11
-  },
-  "src/AFK4.OrganizationAdmin.Web/src/styles/27-support-mode.css": {
-    "font-size": 2
-  },
-  "src/AFK4.OrganizationAdmin.Web/src/styles/28-billing-banner.css": {
-    "font-size": 2
-  },
-  "src/AFK4.OrganizationAdmin.Web/src/styles/29-platform-messages.css": {
-    "font-size": 3
+    "spacing": 3
   },
   "src/AFK4.PlatformControl.Web/src/styles/02-shell.css": {
-    "font-size": 1,
     "radius": 3,
     "spacing": 4
   },
   "src/AFK4.PlatformControl.Web/src/styles/10-clubs.css": {
-    "font-size": 5,
     "spacing": 3
   },
   "src/AFK4.PlatformControl.Web/src/styles/11-organization.css": {
-    "font-size": 3,
     "spacing": 2
   },
   "src/AFK4.PlatformControl.Web/src/styles/12-money.css": {
-    "font-size": 6,
     "spacing": 3
   },
   "src/AFK4.PlatformControl.Web/src/styles/13-forms.css": {
-    "font-size": 7,
-    "spacing": 5,
+    "spacing": 4,
     "mono": 2
   },
   "src/AFK4.PlatformControl.Web/src/styles/14-games.css": {
     "spacing": 1
   },
   "src/AFK4.PlatformControl.Web/src/styles/15-ads.css": {
-    "font-size": 2,
     "spacing": 5
   },
   "src/AFK4.Player.Shell.Web/src/styles/shell.css": {

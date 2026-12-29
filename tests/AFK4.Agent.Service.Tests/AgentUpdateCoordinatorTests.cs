@@ -189,6 +189,16 @@ public sealed class AgentUpdateCoordinatorTests
     }
 
     [Fact]
+    public void GuestSeatUpdateGuard_DoesNotInstallOverAPausedSession()
+    {
+        using var directory = TemporaryDirectory.Create();
+        var store = new AgentRuntimeStateStore(directory.Path, TimeProvider.System);
+        store.Save(AgentRuntimeState.Locked(DateTimeOffset.UtcNow) with { SessionHeld = true, ActiveSessionId = Guid.NewGuid() });
+
+        Assert.False(new GuestSeatUpdateGuard(store).Evaluate(AFK4.Shared.Contracts.Updates.UpdateComponentNames.PlayerShell).CanInstall);
+    }
+
+    [Fact]
     public void GuestSeatUpdateGuard_DoesNotHoldBackTheClubApplicationUpdate()
     {
         var guard = new GuestSeatUpdateGuard(new SeatRuntimeStateStore(isLocked: false));

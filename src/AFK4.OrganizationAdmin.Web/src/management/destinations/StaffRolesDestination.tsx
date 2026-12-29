@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useFormErrors } from '../../useFormErrors';
 import { useI18n } from '@afk4/i18n';
 import { PIN_LENGTH, isWellFormedPin, keepPinDigits } from '@afk4/contracts';
 import { groupCode, PHONE_PREFIX } from '@afk4/formatting';
@@ -11,6 +12,7 @@ import { projectOperatorError } from '../../apiErrors';
 import { hasPermission, ownerRoleName, permissionNames, staffRoleOptions } from '../../operatorPermissions';
 import {
   createAuthenticatedOperatorClients,
+  emptyFeedback,
   isGuid,
   operatorDisplayNameLabel,
   requireBackend,
@@ -68,9 +70,11 @@ export function StaffRolesDestination({
 
   const [selectedStaffUserId, setSelectedStaffUserId] = useState<string | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const inviteForm = useFormErrors<'phone' | 'name' | 'roles'>();
+  const profileForm = useFormErrors<'login' | 'name'>(selectedStaffUserId);
   const [networkOpen, setNetworkOpen] = useState(false);
   const [criticalAction, setCriticalAction] = useState<CriticalAction | null>(null);
-  const [inviteDisplayName, setInviteDisplayName] = useState(() => t('op.settings.prefill.inviteDisplayName'));
+  const [inviteDisplayName, setInviteDisplayName] = useState('');
   const [invitePhone, setInvitePhone] = useState('');
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRoleNames, setInviteRoleNames] = useState<string[]>(['operator']);
@@ -139,7 +143,8 @@ export function StaffRolesDestination({
   };
 
   const openInvite = () => {
-    setInviteDisplayName(t('op.settings.prefill.inviteDisplayName'));
+    inviteForm.reset();
+    setInviteDisplayName('');
     setInvitePhone('');
     setInviteEmail('');
     setInviteRoleNames(['operator']);
@@ -148,6 +153,8 @@ export function StaffRolesDestination({
   };
 
   const submitInvite = async () => {
+    // Код уже выдан: повторная отправка погасила бы его и послала второе SMS. Новый код — «Новый код».
+    if (inviteCode !== null) return;
     const label = t('op.settings.action.inviteStaff');
     setBusy(true);
     onFeedback?.({ label, state: 'pending' });
@@ -166,8 +173,13 @@ export function StaffRolesDestination({
       const email = inviteEmail.trim();
       // Телефон обязателен, почта — нет: сотрудник входит номером, а почты у администратора зала
       // может не быть вовсе.
-      if (!userName || !displayName || inviteRoleNames.length === 0) {
-        throw new Error(t('op.settings.staff.error.fillInvite'));
+      if (!inviteForm.check({
+        phone: !userName && t('op.form.phoneRequired'),
+        name: !displayName && t('op.form.staffNameRequired'),
+        roles: inviteRoleNames.length === 0 && t('op.form.required')
+      })) {
+        onFeedback?.(emptyFeedback);
+        return;
       }
 
       const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
@@ -183,7 +195,7 @@ export function StaffRolesDestination({
       // поэтому список не обновляем, только показываем код первого входа.
       setInviteCode(invite.code);
       setInvitesVersion((version) => version + 1);
-      onFeedback?.({ label, state: 'confirmed' });
+      onFeedback?.({ label, state: 'confirmed', result: t('op.result.inviteIssued') });
     } catch (error) {
       onFeedback?.({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -205,7 +217,14 @@ export function StaffRolesDestination({
       const staffUserId = selectedStaffUser.staffUserId;
       const userName = profileUserName.trim();
       const displayName = profileDisplayName.trim();
-      if (!isGuid(staffUserId) || !userName || !displayName) {
+      if (!profileForm.check({
+        login: !userName && t('op.form.required'),
+        name: !displayName && t('op.form.required')
+      })) {
+        onFeedback?.(emptyFeedback);
+        return;
+      }
+      if (!isGuid(staffUserId)) {
         throw new Error(t('op.settings.staff.error.fillProfile'));
       }
 
@@ -216,7 +235,7 @@ export function StaffRolesDestination({
         displayName
       });
       mergeStaffUser(staffUser);
-      onFeedback?.({ label, state: 'confirmed' });
+      onFeedback?.({ label, state: 'confirmed', result: t('op.result.saved') });
     } catch (error) {
       onFeedback?.({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -246,7 +265,7 @@ export function StaffRolesDestination({
         roleNames
       });
       mergeStaffUser(staffUser);
-      onFeedback?.({ label, state: 'confirmed' });
+      onFeedback?.({ label, state: 'confirmed', result: t('op.result.saved') });
     } catch (error) {
       onFeedback?.({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -273,7 +292,7 @@ export function StaffRolesDestination({
         isActive: true
       });
       mergeStaffUser(staffUser);
-      onFeedback?.({ label, state: 'confirmed' });
+      onFeedback?.({ label, state: 'confirmed', result: t('op.result.staffEnabled') });
     } catch (error) {
       onFeedback?.({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -326,7 +345,7 @@ export function StaffRolesDestination({
         await apiClients.settings.removeStaffFromBranch(nextBackend.branchId, action.staffUserId);
         onStaffUsersChange?.(staffRows.filter((item) => item.staffUserId !== action.staffUserId));
         setSelectedStaffUserId(null);
-        onFeedback?.({ label, state: 'confirmed' });
+        onFeedback?.({ label, state: 'confirmed', result: t('op.result.staffRemoved') });
       } catch (error) {
         onFeedback?.({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
       }
@@ -345,7 +364,7 @@ export function StaffRolesDestination({
           isActive: false
         });
         mergeStaffUser(staffUser);
-        onFeedback?.({ label, state: 'confirmed' });
+        onFeedback?.({ label, state: 'confirmed', result: t('op.result.staffDisabled') });
       } catch (error) {
         onFeedback?.({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
       }
@@ -365,7 +384,7 @@ export function StaffRolesDestination({
         });
         mergeStaffUser(staffUser);
         setNewPassword('');
-        onFeedback?.({ label, state: 'confirmed' });
+        onFeedback?.({ label, state: 'confirmed', result: t('op.result.pinReset') });
       } catch (error) {
         onFeedback?.({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
       }
@@ -462,13 +481,13 @@ export function StaffRolesDestination({
           >
             <div className="mgmt-drawer-section">
               <div className="mgmt-section-title"><span>{t('common.profile')}</span></div>
-              <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitProfile(); }}>
+              <form className="mgmt-form" {...profileForm.formProps} onSubmit={(event) => { event.preventDefault(); void submitProfile(); }}>
                 <div className="mgmt-form-grid">
                   <label>{t('op.settings.staff.profileLogin')}
-                    <input value={profileUserName} disabled={!canManageBranchStaff || busy} onChange={(event) => setProfileUserName(event.currentTarget.value)} />
+                    <input {...profileForm.fieldProps('login')} value={profileUserName} disabled={!canManageBranchStaff || busy} onChange={(event) => setProfileUserName(event.currentTarget.value)} />{profileForm.note('login')}
                   </label>
                   <label>{t('op.settings.staff.profileName')}
-                    <input value={profileDisplayName} disabled={!canManageBranchStaff || busy} onChange={(event) => setProfileDisplayName(event.currentTarget.value)} />
+                    <input {...profileForm.fieldProps('name')} value={profileDisplayName} disabled={!canManageBranchStaff || busy} onChange={(event) => setProfileDisplayName(event.currentTarget.value)} />{profileForm.note('name')}
                   </label>
                 </div>
                 <div className="mgmt-form-actions">
@@ -580,30 +599,32 @@ export function StaffRolesDestination({
 
       {inviteOpen && (
         <Dialog title={t('op.management.staff.inviteModal.title')} onClose={() => setInviteOpen(false)} closeDisabled={busy}>
-          <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitInvite(); }}>
+          <form className="mgmt-form" {...inviteForm.formProps} onSubmit={(event) => { event.preventDefault(); void submitInvite(); }}>
             <div className="mgmt-form-grid">
               <label>{t('op.settings.staff.phone')}
-                <input type="tel" inputMode="tel" placeholder={`${PHONE_PREFIX} 93 738 00 70`} value={invitePhone} disabled={busy} onChange={(event) => setInvitePhone(event.currentTarget.value)} autoFocus />
+                <input {...inviteForm.fieldProps('phone')} type="tel" inputMode="tel" placeholder={`${PHONE_PREFIX} 93 738 00 70`} value={invitePhone} disabled={busy || inviteCode !== null} onChange={(event) => setInvitePhone(event.currentTarget.value)} autoFocus />{inviteForm.note('phone')}
               </label>
               <label>{t('op.settings.staff.displayName')}
-                <input value={inviteDisplayName} disabled={busy} onChange={(event) => setInviteDisplayName(event.currentTarget.value)} />
+                <input {...inviteForm.fieldProps('name')} value={inviteDisplayName} placeholder={t('op.settings.placeholder.staffName')} disabled={busy || inviteCode !== null} onChange={(event) => setInviteDisplayName(event.currentTarget.value)} />{inviteForm.note('name')}
               </label>
               <label>{t('op.settings.staff.emailOptional')}
-                <input type="email" value={inviteEmail} disabled={busy} onChange={(event) => setInviteEmail(event.currentTarget.value)} />
+                <input type="email" value={inviteEmail} disabled={busy || inviteCode !== null} onChange={(event) => setInviteEmail(event.currentTarget.value)} />
               </label>
               <fieldset className="mgmt-role-set">
                 <legend>{t('op.management.staff.inviteModal.rolesLabel')}</legend>
                 {staffRoleOptions.map((role) => (
                   <label key={role} className="mgmt-check">
                     <input
+                      {...inviteForm.fieldProps('roles')}
                       type="checkbox"
                       checked={inviteRoleNames.includes(role)}
-                      disabled={busy}
+                      disabled={busy || inviteCode !== null}
                       onChange={() => setInviteRoleNames((current) => toggleRole(current, role))}
                     />
                     {staffRoleLabel(role, t)}
                   </label>
                 ))}
+                {inviteForm.note('roles')}
               </fieldset>
             </div>
 
@@ -619,8 +640,15 @@ export function StaffRolesDestination({
             )}
 
             <div className="mgmt-form-actions">
-              <Button onClick={() => setInviteOpen(false)} disabled={busy}>{t('common.cancel')}</Button>
-              <Button type="submit" variant="primary" disabled={busy || inviteRoleNames.length === 0}>{t('op.settings.action.inviteStaff')}</Button>
+              {inviteCode === null ? (
+                <>
+                  <Button onClick={() => setInviteOpen(false)} disabled={busy}>{t('common.cancel')}</Button>
+                  <Button type="submit" variant="primary" disabled={busy || inviteRoleNames.length === 0}>{t('op.settings.action.inviteStaff')}</Button>
+                </>
+              ) : (
+                // Свой ключ: иначе React переделал бы кнопку отправки в эту, и тот же клик ушёл бы в форму.
+                <Button key="done" variant="primary" onClick={() => setInviteOpen(false)}>{t('common.done')}</Button>
+              )}
             </div>
           </form>
         </Dialog>
@@ -633,7 +661,7 @@ export function StaffRolesDestination({
           onAdded={(staffUser) => {
             onStaffUsersChange?.([...staffRows.filter((item) => item.staffUserId !== staffUser.staffUserId), staffUser]);
             setNetworkOpen(false);
-            onFeedback?.({ label: t('op.management.staff.network.submit'), state: 'confirmed' });
+            onFeedback?.({ label: t('op.management.staff.network.submit'), state: 'confirmed', result: t('op.result.staffAdded') });
           }}
         />
       )}

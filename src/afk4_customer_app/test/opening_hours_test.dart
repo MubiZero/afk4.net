@@ -115,4 +115,10 @@ void main() {
 
     expect(openingStatusAt(schedule, _wednesdayAt(14)).kind, OpeningStatusKind.unknown);
   });
+
+  test('время брони по умолчанию не попадает в закрытые часы', () {
+    expect(firstOpenHour(_daytime(), _wednesdayAt(23)), DateTime(2026, 8, 13, 10));
+    expect(firstOpenHour(_daytime(), _wednesdayAt(14)), _wednesdayAt(14));
+    expect(firstOpenHour(const [], _wednesdayAt(3)), _wednesdayAt(3));
+  });
 }

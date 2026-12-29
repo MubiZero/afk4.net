@@ -22,7 +22,8 @@ const CASH_TAB_PERMISSIONS: Record<CashTab, readonly string[]> = {
   shift: [permissionNames.viewShift, permissionNames.openShift, permissionNames.closeShift, permissionNames.manageShiftCash, permissionNames.viewReports],
   // Очередь заявок читает и закрывает тот же, кто вправе пополнять кошелёк.
   topups: [permissionNames.topUpWallet],
-  ops: [permissionNames.viewReports, permissionNames.viewShift, permissionNames.manageShiftCash],
+  // Лента кассовых операций — отчёт филиала: без права на отчёты она отвечала только отказом.
+  ops: [permissionNames.viewReports],
   receipts: [permissionNames.viewReceipt, permissionNames.refundPosSale],
   review: [permissionNames.approveMoneyAction]
 };

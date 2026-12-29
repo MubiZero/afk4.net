@@ -243,6 +243,33 @@ it('buildSeatRows: сессия ложится на строку своего м
   expect(rowA2.sessions).toHaveLength(0);
 });
 
+// Бронь 23:00–00:30 вчерашнего вечера занимает сегодня полчаса, а не полтора; кончившееся вчера
+// сегодня не рисуется вовсе.
+it('buildSeatRows: начатое вчера обрезается по оси, кончившееся вчера не рисуется', () => {
+  const seats = [seat('a1', 'Зал A', 'PC-01')];
+  const items = mapReservationsToItems([
+    aReservation({ reservationId: 'r1', state: 'confirmed', source: 'operator',
+      startsAtUtc: new Date(day - HOUR).toISOString(), durationMinutes: 90, seatId: 'a1' })
+  ], 'Гость');
+  const sessions = mapSessionDtosToItems([
+    sessionDto('a1', { state: 'ended', startedAtUtc: new Date(day - 3 * HOUR).toISOString(), endedAtUtc: new Date(day - HOUR).toISOString() }),
+    sessionDto('a1', { sessionId: 'night', startedAtUtc: new Date(day - 3 * HOUR).toISOString(), endsAtUtc: new Date(day + 9 * HOUR).toISOString() })
+  ]);
+  const { groups } = buildSeatRows(seats, items, computeAxis(items, day, day), sessions, day);
+  const row = groups[0].rows[0];
+  expect(row.blocks[0].leftPct).toBe(0);
+  expect(row.blocks[0].widthPct).toBeCloseTo((0.5 / 24) * 100, 5);
+  expect(row.sessions.map((s) => s.item.sessionId)).toEqual(['night']);
+  expect(row.sessions[0].widthPct).toBeCloseTo((9 / 24) * 100, 5);
+});
+
+it('mapReservationsToItems: без комментария в комментарий не подставляется телефон', () => {
+  const [item] = mapReservationsToItems([
+    aReservation({ startsAtUtc: new Date(day).toISOString(), note: '', phoneNumber: '+992900000001' })
+  ], 'Гость');
+  expect(item.note).toBe('');
+});
+
 it('unseatedOnlineRequests: только online+pending без места', () => {
   const items = mapReservationsToItems([
     aReservation({ reservationId: 'r1', state: 'pending', source: 'online', startsAtUtc: new Date(day).toISOString(), durationMinutes: 30 }),
@@ -321,7 +348,7 @@ describe('moveTargetSeats', () => {
 describe('sessionClashesWithWindow', () => {
   const nowMs = Date.parse('2026-07-14T14:00:00Z');
   const session = (startMs: number, endMs: number | null): SessionItem => ({
-    sessionId: 's', seatId: 'a', startMs, endMs, open: endMs === null, playerName: '', tariffName: null
+    sessionId: 's', seatId: 'a', startMs, endMs, open: endMs === null, ended: false, running: true, playerName: '', tariffName: null
   });
 
   it('бессрочная сессия не держит место завтра', () => {
@@ -337,5 +364,41 @@ describe('sessionClashesWithWindow', () => {
     const s = session(nowMs - 3_600_000, nowMs + 3_600_000);
     expect(sessionClashesWithWindow(s, nowMs + 1_800_000, nowMs + 5_400_000, nowMs)).toBe(true);
     expect(sessionClashesWithWindow(s, nowMs + 3_600_000, nowMs + 7_200_000, nowMs)).toBe(false);
+  });
+});
+
+it('buildSeatRows: пока карта зала не загружена, бронь с местом не попадает в «Без места»', () => {
+  const items = [{ reservationId: 'r', seatId: 'a1', startMs: 0, endMs: 1, state: 'confirmed', tone: 'confirmed', source: 'operator' }] as never;
+  expect(buildSeatRows([], items, { startMs: 0, endMs: 10, ticks: [] } as never).unplaced).toHaveLength(0);
+});
+
+// Незакрытая сессия с прошедшим концом: на карте «Время вышло», а дорожка брони была пустой.
+describe('незакрытая сессия после планового конца', () => {
+  const seats = [{ id: 'a1', zone: 'A', name: 'PC-01' }] as never;
+  const axis = computeAxis([], day, day);
+  const overdue = (over: Partial<SessionDtoLike> = {}) => mapSessionDtosToItems([
+    sessionDto('a1', { startedAtUtc: new Date(day - 4 * HOUR).toISOString(), endsAtUtc: new Date(day - HOUR).toISOString(), ...over })
+  ]);
+  const nowMs = day + 12 * HOUR;
+  const block = (over: Partial<SessionDtoLike> = {}) => buildSeatRows(seats, [], axis, overdue(over), nowMs).groups[0].rows[0].sessions[0];
+
+  it('вчерашний конец виден от 00:00 до сейчас и весь помечен просроченным', () => {
+    expect(block()).toMatchObject({ leftPct: 0, widthPct: 50, overdueFromPct: 0 });
+  });
+
+  it('конец сегодня: хвост начинается с него', () => {
+    expect(block({ endsAtUtc: new Date(day + 6 * HOUR).toISOString() }).overdueFromPct).toBe(50);
+  });
+
+  it('на паузе место занято, но «время вышло» не пишем', () => {
+    expect(block({ state: 'paused' })).toMatchObject({ widthPct: 50, overdueFromPct: null });
+  });
+
+  it('закрытая сессия кончается там, где кончилась', () => {
+    expect(block({ state: 'ended', endedAtUtc: new Date(day - HOUR).toISOString() })).toBeUndefined();
+  });
+
+  it('бронь на сейчас на таком месте пересекается', () => {
+    expect(sessionClashesWithWindow(overdue()[0], nowMs - 60_000, nowMs + HOUR, nowMs)).toBe(true);
   });
 });

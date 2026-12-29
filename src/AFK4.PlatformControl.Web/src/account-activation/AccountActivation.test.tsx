@@ -109,3 +109,28 @@ it('reports an unusable code without claiming which way it is unusable', async (
 
   await screen.findByText('Код приглашения не подошёл: он мог истечь, быть отозванным или уже использованным.');
 });
+
+// Первый экран владельца: язык берётся из браузера, переключается на месте и уезжает в Панель.
+it('speaks the browser language, switches it and hands it over to the Panel', async () => {
+  localStorage.removeItem('afk4.locale');
+  const languages = Object.getOwnPropertyDescriptor(Navigator.prototype, 'languages');
+  Object.defineProperty(navigator, 'languages', { configurable: true, value: ['tg-TJ', 'ru'] });
+  try {
+    renderScreen('organization-owner', mock(async () => {}) as never);
+    expect(screen.getByRole('button', { name: 'Иваз кардани забон' }).textContent).toBe('TJ');
+
+    fireEvent.change(document.getElementById('accept-username')!, { target: { value: 'owner' } });
+    fireEvent.change(document.getElementById('accept-password')!, { target: { value: '246813' } });
+    fireEvent.change(document.getElementById('accept-confirm-password')!, { target: { value: '246813' } });
+    fireEvent.submit(document.querySelector('form')!);
+
+    await waitFor(() => expect(document.querySelector('.auth-next a')).not.toBeNull());
+    const [panel, download] = [...document.querySelectorAll('.auth-next a')].map(a => a.getAttribute('href'));
+    expect(panel).toBe('https://panel.afk4.net/?lang=tg');
+    expect(download).toBe('https://afk4.net/tg/download.html');
+  } finally {
+    delete (navigator as { languages?: unknown }).languages;
+    if (languages) Object.defineProperty(Navigator.prototype, 'languages', languages);
+    localStorage.removeItem('afk4.locale');
+  }
+});

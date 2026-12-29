@@ -120,7 +120,7 @@ export function useLoyaltySettings(backend: OperatorBackendContext | null, enabl
       applySettings(settings);
       setDirty(false);
       setSaved(true);
-      setFeedback({ label: t('op.loyalty.feedbackLabel'), state: 'confirmed' });
+      setFeedback({ label: t('op.loyalty.feedbackLabel'), state: 'confirmed', result: t('op.result.saved') });
     } catch (error) {
       setFeedback({ label: t('op.loyalty.feedbackLabel'), state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {

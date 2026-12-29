@@ -19,7 +19,13 @@ public sealed class AutoProtectionHostedService(
 
     protected override Task<int> TickAsync(IServiceProvider scopedServices, CancellationToken cancellationToken)
     {
-        var runner = scopedServices.GetRequiredService<AutoProtectionRunner>();
-        return runner.RunOnceAsync(cancellationToken);
+        return RunAsync(scopedServices, cancellationToken);
+    }
+
+    private static async Task<int> RunAsync(IServiceProvider scopedServices, CancellationToken cancellationToken)
+    {
+        // Время после отключения света — раньше защиты: она не должна запереть ПК по старому концу.
+        var returned = await scopedServices.GetRequiredService<AFK4.Platform.Api.Devices.PowerOutage>().SweepAsync(cancellationToken);
+        return returned + await scopedServices.GetRequiredService<AutoProtectionRunner>().RunOnceAsync(cancellationToken);
     }
 }

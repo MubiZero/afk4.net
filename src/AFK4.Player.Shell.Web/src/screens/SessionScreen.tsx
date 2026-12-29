@@ -20,6 +20,7 @@ import { clubTime } from '../model/offers';
 import { sessionRole } from '../model/session';
 import { withConfirmedEnd } from '../model/sessionTime';
 import { SeatBadge } from '../ui/SeatBadge';
+import { LanguageSwitch } from '../ui/SystemBar';
 import { SystemControls } from '../ui/SystemControls';
 import { BarTab } from './session/BarTab';
 import { EndEarlySheet } from './session/EndEarlySheet';
@@ -44,7 +45,7 @@ interface SessionScreenProps {
   onSignIn?: () => void;
   /** Встал раньше — итог показывает следующий экран. */
   onEnded?: (result: PlayerSelfEndSessionResponse) => void;
-  /** Язык пришёл из «Моих настроек»: язык филиала больше не перебивает выбор игрока. */
+  /** Язык выбрали в шапке или он пришёл из «Моих настроек»: язык филиала его больше не перебивает. */
   onLocaleChosen?: () => void;
 }
 
@@ -165,7 +166,10 @@ export function SessionScreen({
             </p>
           ) : null}
         </div>
-        <SystemControls system={system} />
+        <div className="session-screen__system">
+          <LanguageSwitch onLocaleChosen={onLocaleChosen} />
+          <SystemControls system={system} />
+        </div>
       </header>
 
       <div className="session-screen__body">
@@ -234,6 +238,7 @@ export function SessionScreen({
               recent={prefs ? prefs.recentGames : []}
               onToggleFavorite={preferences.toggleFavorite}
               onLaunched={preferences.pushRecent}
+              running={state.launchedApps ?? []}
             />
           </section>
         )}
@@ -248,6 +253,7 @@ export function SessionScreen({
         activeOrder={tab === 'bar' ? null : activeOrder}
         onOpenBar={() => setTab('bar')}
         offline={offline || !baseUrl}
+        ending={variant === 'ending'}
         onExtend={() => setSheet('extend')}
         onEndEarly={() => setSheet('end')}
         onSignIn={onSignIn}

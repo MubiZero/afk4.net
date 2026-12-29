@@ -79,7 +79,8 @@ public sealed class EfSessionCheckoutService(
             return idempotency;
         }
 
-        if (!SessionStateNames.Occupying.Contains(session.State))
+        // Только идущая или на паузе: у заканчивающейся деньги уже посчитаны, ждём лишь ПК.
+        if (!SessionStateNames.Live.Contains(session.State))
         {
             return SessionCheckoutResult.Invalid("Only an active session can be checked out.", SessionErrorCodeNames.NotCheckoutable);
         }
@@ -99,7 +100,7 @@ public sealed class EfSessionCheckoutService(
         {
             var trackedSession = await dbContext.Sessions
                 .SingleAsync(candidate => candidate.SessionId == sessionId, cancellationToken);
-            if (!SessionStateNames.Occupying.Contains(trackedSession.State))
+            if (!SessionStateNames.Live.Contains(trackedSession.State))
             {
                 return SessionCheckoutResult.Invalid("Only an active session can be checked out.", SessionErrorCodeNames.NotCheckoutable);
             }

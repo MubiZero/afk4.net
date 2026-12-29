@@ -1,4 +1,4 @@
-import type { JSX, ReactNode } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 import { useI18n } from '@afk4/i18n';
 import type { ReportDateRange } from './reportRange';
 import { DeferredSkeleton, SkeletonTiles } from '../LoadingSkeleton';
@@ -34,28 +34,42 @@ export function ReportScreen({ state, skeleton, failure, onRetry, controls, narr
 
 // Панель периода от ответа не зависит и стоит в ReportScreen.controls — на месте и при
 // загрузке, и при отказе. `refreshing` — идёт запрос за новый период поверх показанных данных.
-export function ReportRangeControls({ range, onChange, onRefresh, onExport, exporting = false, refreshing = false }: {
+export function ReportRangeControls({ range, onChange, onRefresh, onExport, refreshing = false }: {
   range: ReportDateRange;
   onChange: (range: ReportDateRange) => void;
   onRefresh: () => void;
-  onExport?: () => void;
-  exporting?: boolean;
+  /** Выгрузка: пока обещание идёт, кнопка занята, отказ показан рядом с причиной. */
+  onExport?: () => Promise<void>;
   refreshing?: boolean;
 }): JSX.Element {
   const { t } = useI18n();
   // Тот же порог, что у заглушки: быстрый ответ не мигает признаком обновления.
   const showRefreshing = useDeferredFlag(refreshing);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const runExport = async () => {
+    setExporting(true);
+    setExportError(null);
+    try {
+      await onExport?.();
+    } catch (error) {
+      setExportError(projectOperatorError(error, t).detail);
+    } finally {
+      setExporting(false);
+    }
+  };
   return (
     <div className="reports-range" aria-label={t('op.reports.range')}>
       <DateRange value={range} onChange={onChange} fromLabel={t('op.common.from')} toLabel={t('op.common.to')} />
       <Button variant="primary" onClick={onRefresh}>{t('op.common.apply')}</Button>
-      {onExport ? <Button disabled={exporting} onClick={onExport}>{t('common.exportCsv')}</Button> : null}
+      {onExport ? <Button busy={exporting} onClick={() => void runExport()}>{t('common.exportCsv')}</Button> : null}
       {showRefreshing ? (
         <span className="reports-refreshing" role="status">
           <Spinner size={14} />
           {t('op.reports.refreshing')}
         </span>
       ) : null}
+      {exportError && <p className="ui-inline-error" role="alert">{exportError}</p>}
     </div>
   );
 }

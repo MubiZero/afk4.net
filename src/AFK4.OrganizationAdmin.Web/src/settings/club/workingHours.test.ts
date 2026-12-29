@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { defaultWorkingHours, normalizeWorkingHours } from './workingHours';
+import { allDayWorkingHours, defaultWorkingHours, isAllDay, normalizeWorkingHours } from './workingHours';
+import { buildUpdateBranchProfileRequest, mapProfileToForm } from './branchProfileRequest';
 
 describe('workingHours model', () => {
   it('default has 7 days Mon..Sun, all open', () => {
@@ -18,5 +19,19 @@ describe('workingHours model', () => {
     expect(days).toHaveLength(7);
     expect(days.find((d) => d.dayOfWeek === 3)?.isClosed).toBe(true);
     expect(days.find((d) => d.dayOfWeek === 1)?.isClosed).toBe(false);
+  });
+});
+
+// Клуб часы не указывал — сохранение любого другого поля не должно записать за него 10:00–22:00.
+describe('часы не указаны', () => {
+  it('остаются пустыми от профиля до запроса на сохранение', () => {
+    const form = mapProfileToForm({ name: 'Клуб', city: 'Душанбе', workingHours: [] } as never);
+    expect(form.workingHours).toEqual([]);
+    expect(buildUpdateBranchProfileRequest('org', form).workingHours).toEqual([]);
+  });
+
+  it('«Круглосуточно» — семь дней 00:00–23:59', () => {
+    expect(isAllDay(allDayWorkingHours())).toBe(true);
+    expect(isAllDay(defaultWorkingHours())).toBe(false);
   });
 });

@@ -107,7 +107,7 @@ describe('HallScreen', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Завести места' }));
 
-    await waitFor(() => expect(screen.getByText(/Локальный агент не ответил вовремя/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Программа не дождалась ответа/)).toBeTruthy());
   });
 
   // Места заводятся в зале. Если зала нет, кнопка не нажимается — и раньше причину человек не

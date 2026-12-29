@@ -1,3 +1,4 @@
+import { useUnsavedFlag } from '../../unsavedChanges';
 import { useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import type { ClubPlanDevicesDto } from '@afk4/contracts';
@@ -30,6 +31,9 @@ export function FreePlanDevices({
   const loaded = useLoadable((signal) => client.getDevices(signal), [client]);
   const error = saveError ?? (loaded.status === 'error' ? t('op.network.plan.outside.loadFailed') : null);
   const devices = loaded.status === 'ready' ? loaded.data : null;
+  // Отмеченное, но не сохранённое: уход со страницы спросит.
+  useUnsavedFlag(chosen !== null && devices !== null && (chosen.size !== devices.devices.filter((device) => device.works).length
+    || devices.devices.some((device) => device.works !== chosen.has(device.deviceId))));
 
   if (devices === null || devices.limit === null || devices.limit === undefined) {
     return error ? <p className="ui-inline-error" role="alert">{error}</p> : null;

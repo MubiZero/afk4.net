@@ -11,7 +11,7 @@ namespace AFK4.Platform.Api.Notifications;
 public static class NotificationTemplateTokens
 {
     private static readonly string[] InvoiceTokens =
-        ["displayName", "organizationName", "invoiceNumber", "amount", "currency", "dueDate", "paidDate", "daysOverdue"];
+        ["displayName", "organizationName", "invoiceNumber", "amount", "dueDate", "paidDate", "daysOverdue"];
 
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> ByTemplateKey =
         new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
@@ -38,10 +38,10 @@ public static class NotificationTemplateTokens
             [NotificationTemplateKeys.LowStock] =
                 ["displayName", "organizationName", "branchName", "productName", "sku", "stockOnHand", "threshold"],
             [NotificationTemplateKeys.OwnerDailySummary] =
-                ["displayName", "organizationName", "date", "revenue", "salesCount", "currency", "shiftsClosed",
+                ["displayName", "organizationName", "date", "revenue", "salesCount", "shiftsClosed",
                  "discrepancyCount", "discrepancyTotal", "refundTotal", "compCount", "compValueTotal",
                  "manualCorrectionTotal", "writeOffTotal"],
-            [NotificationTemplateKeys.OrganizationOwnerInvite] = ["displayName", "code"],
+            [NotificationTemplateKeys.OrganizationOwnerInvite] = ["displayName", "code", "link"],
             [NotificationTemplateKeys.PlatformAnnouncement] = ["displayName", "organizationName", "title", "body"],
             [NotificationTemplateKeys.PlayerBalanceToppedUp] = ["amount", "balance"],
             [NotificationTemplateKeys.PlayerOrderReady] = ["items", "seat"],
@@ -58,7 +58,7 @@ public static class NotificationTemplateTokens
                 ["displayName", "organizationName", "reportType", "periodStart", "periodEnd"],
             [NotificationTemplateKeys.ShiftDiscrepancy] =
                 ["displayName", "organizationName", "branchName", "difference", "countedCash", "expectedCash",
-                 "currency", "closedDate"],
+                 "closedDate"],
             [NotificationTemplateKeys.StaffInvite] = ["displayName", "code"],
             [NotificationTemplateKeys.StaffInviteSms] = ["displayName", "code"],
             [NotificationTemplateKeys.StaffPasswordReset] = ["displayName", "code", "expiresInMinutes"],

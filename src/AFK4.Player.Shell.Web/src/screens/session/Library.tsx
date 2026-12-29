@@ -1,8 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { InGameAccessNames, ShellBridgeRequestTypeNames, type LauncherAppDto } from '@afk4/contracts';
-import { useI18n } from '@afk4/i18n';
+import { InGameAccessNames, ShellBridgeRequestTypeNames, type LaunchedAppDto, type LauncherAppDto } from '@afk4/contracts';
+import { useI18n, type MessageKey } from '@afk4/i18n';
 import { AppWindow, Keyboard, Play, Search, Star, X } from 'lucide-react';
 import { requestHost } from '../../host/shellHost';
+import { appActionErrorKey } from '../../model/launchedApps';
 import { genresOf, inGameAccessHintKey, matchesGenre, matchesSearch, shelf } from '../../model/library';
 import { gameKeyOf } from '../../model/preferences';
 
@@ -16,13 +17,15 @@ interface LibraryProps {
   onToggleFavorite?: (key: string) => void;
   /** Игра запустилась: оболочка допишет её в «Недавние». */
   onLaunched?: (key: string) => void;
+  /** Что игрок уже запустил: нажатие на такую плитку возвращает в игру, а не открывает вторую копию. */
+  running?: readonly LaunchedAppDto[];
 }
 
 /**
  * Библиотека сессии (§2 дизайна пути игрока): поиск по названию, жанры клуба, полки «Избранное» и
  * «Недавние» поверх общей сетки. Полки — только без поиска и фильтра: ищущему они мешают.
  */
-export function Library({ apps, titled, favorites, recent, onToggleFavorite, onLaunched }: LibraryProps) {
+export function Library({ apps, titled, favorites, recent, onToggleFavorite, onLaunched, running = [] }: LibraryProps) {
   const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState<string | null>(null);
@@ -58,6 +61,7 @@ export function Library({ apps, titled, favorites, recent, onToggleFavorite, onL
             app={app}
             favorite={favoriteSet ? favoriteSet.has(gameKeyOf(app)) : null}
             onToggleFavorite={onToggleFavorite}
+            running={running.find((launched) => launched.appId === app.appId)}
             onLaunched={onLaunched}
           />
         </li>
@@ -164,14 +168,15 @@ interface LibraryItemProps {
   favorite: boolean | null;
   onToggleFavorite?: (key: string) => void;
   onLaunched?: (key: string) => void;
+  running?: LaunchedAppDto;
 }
 
 /** Плитка и звезда рядом, а не внутри: кнопка в кнопке не нажимается и не читается диктором. */
-function LibraryItem({ app, favorite, onToggleFavorite, onLaunched }: LibraryItemProps) {
+function LibraryItem({ app, favorite, onToggleFavorite, onLaunched, running }: LibraryItemProps) {
   const { t } = useI18n();
   return (
     <div className="library-item">
-      <LibraryTile app={app} onLaunched={onLaunched} />
+      <LibraryTile app={app} onLaunched={onLaunched} running={running} />
       {favorite !== null && onToggleFavorite ? (
         <button
           type="button"
@@ -196,7 +201,15 @@ type LaunchState = 'idle' | 'launching' | 'failed';
  */
 const LAUNCH_SETTLE_MS = 8000;
 
-function LibraryTile({ app, onLaunched }: { app: LauncherAppDto; onLaunched?: (key: string) => void }) {
+function LibraryTile({
+  app,
+  onLaunched,
+  running
+}: {
+  app: LauncherAppDto;
+  onLaunched?: (key: string) => void;
+  running?: LaunchedAppDto;
+}) {
   const { t } = useI18n();
   const [launch, setLaunch] = useState<LaunchState>('idle');
   const settle = useRef<number | null>(null);
@@ -205,8 +218,29 @@ function LibraryTile({ app, onLaunched }: { app: LauncherAppDto; onLaunched?: (k
     if (settle.current !== null) window.clearTimeout(settle.current);
   }, []);
 
+  const [focusError, setFocusError] = useState<MessageKey | null>(null);
+  // Окно могло открыться позже: вернувшись из игры, человек не должен читать, что его не видно.
+  useEffect(() => {
+    if (!focusError) return undefined;
+    const timer = window.setTimeout(() => setFocusError(null), LAUNCH_SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [focusError]);
+
+  // Открытая игра второй раз не запускается (две копии вешают слабый ПК): нажатие возвращает в неё,
+  // тем же вызовом, что «Вернуться» в «Моих приложениях».
+  const comeBack = async (launched: LaunchedAppDto) => {
+    setFocusError(null);
+    try {
+      await requestHost(ShellBridgeRequestTypeNames.AppFocus, { launchId: launched.launchId });
+    } catch (reason) {
+      setFocusError(appActionErrorKey(reason));
+    }
+  };
+
   const start = async () => {
+    if (running) return comeBack(running);
     if (launch === 'launching') return;
+    setFocusError(null);
     setLaunch('launching');
     try {
       await requestHost(ShellBridgeRequestTypeNames.AppLaunch, { appId: app.appId });
@@ -249,20 +283,25 @@ function LibraryTile({ app, onLaunched }: { app: LauncherAppDto; onLaunched?: (k
   const accessKey = inGameAccessHintKey(app.inGameAccess);
   // Нажимается вся плитка, как в любом лаунчере: раньше попасть надо было в кнопку «Играть»
   // внизу. Сама кнопка видна на наведении и фокусе — остальное время плитку читают по обложке.
-  const launchLabel = launch === 'launching' ? t('playerShell.session.launching') : t('playerShell.session.launch');
+  const launching = !running && launch === 'launching';
+  const launchLabel = running
+    ? t('playerShell.apps.return')
+    : launching ? t('playerShell.session.launching') : t('playerShell.session.launch');
   return (
     <>
       <button
         type="button"
         className="library-tile library-tile--playable"
-        data-launching={launch === 'launching' || undefined}
+        data-launching={launching || undefined}
+        data-running={running ? true : undefined}
         aria-label={`${launchLabel}: ${app.displayName}`}
         aria-describedby={accessKey ? hintId : undefined}
         onClick={start}
-        disabled={launch === 'launching'}
+        disabled={launching}
       >
         <span className="library-tile__art">
           {cover}
+          {running ? <span className="library-tile__running">{t('playerShell.apps.running')}</span> : null}
           <span className="library-tile__play ui-btn ui-btn--primary" aria-hidden="true">
             <Play aria-hidden="true" />
             {launchLabel}
@@ -278,7 +317,8 @@ function LibraryTile({ app, onLaunched }: { app: LauncherAppDto; onLaunched?: (k
           </span>
         ) : null}
       </button>
-      {launch === 'failed' ? <p className="banner banner--danger library-tile__error" role="alert">{t('playerShell.session.launchFailed')}</p> : null}
+      {running && focusError ? <p className="banner banner--danger library-tile__error" role="alert">{t(focusError)}</p> : null}
+      {!running && launch === 'failed' ? <p className="banner banner--danger library-tile__error" role="alert">{t('playerShell.session.launchFailed')}</p> : null}
     </>
   );
 }

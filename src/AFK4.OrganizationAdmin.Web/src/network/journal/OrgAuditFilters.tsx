@@ -2,8 +2,8 @@ import { useState } from 'react';
 import type { JSX } from 'react';
 import { Download } from 'lucide-react';
 import { Button, DateRange, Select } from '@afk4/ui/react';
-import { utcDayEnd, utcDayStart } from '@afk4/formatting';
-import { useI18n } from '@afk4/i18n';
+import { localDayEnd, localDayStart } from '@afk4/formatting';
+import { auditActionOptions, auditTargetOptions, useI18n } from '@afk4/i18n';
 import { presetRange, isoToDateInput, type RangePreset, type UtcRange } from './dateRange';
 
 export interface AuditDraft {
@@ -17,6 +17,9 @@ const PRESETS: { preset: RangePreset; labelKey: 'common.today' | 'op.network.jou
   { preset: '7d', labelKey: 'op.network.journal.range.7d' },
   { preset: '30d', labelKey: 'op.network.journal.range.30d' }
 ];
+
+// Того, что делает только платформа у себя, в журнале клуба не бывает.
+const isClubAction = (code: string) => !/^(platform|identity\.platform_admin)\./.test(code);
 
 export function OrgAuditFilters({ range, onRangeChange, onApply, onReset, onExport, exportDisabled }: {
   range: UtcRange;
@@ -40,27 +43,20 @@ export function OrgAuditFilters({ range, onRangeChange, onApply, onReset, onExpo
 
   return (
     <div className="network-journal-filters mgmt-form">
-      <div className="network-journal-presets">
-        {PRESETS.map((p) => (
-          <Button key={p.preset} onClick={() => onRangeChange(presetRange(p.preset, new Date()))}>
-            {t(p.labelKey)}
-          </Button>
-        ))}
-      </div>
       <div className="mgmt-form-grid">
         <DateRange
           value={{ from: isoToDateInput(range.fromUtc), to: isoToDateInput(range.toUtc) }}
-          onChange={(next) => onRangeChange({ fromUtc: utcDayStart(next.from), toUtc: utcDayEnd(next.to) })}
+          onChange={(next) => onRangeChange({ fromUtc: localDayStart(next.from), toUtc: localDayEnd(next.to) })}
           fromLabel={t('op.network.journal.range.from')}
           toLabel={t('op.network.journal.range.to')}
         />
         <label>
           {t('common.action')}
-          <input value={action} onChange={(e) => setAction(e.currentTarget.value)} />
+          <Select value={action} onChange={setAction} options={[{ value: '', label: t('audit.filter.allActions') }, ...auditActionOptions(t, isClubAction)]} />
         </label>
         <label>
           {t('common.targetType')}
-          <input value={targetType} onChange={(e) => setTargetType(e.currentTarget.value)} />
+          <Select value={targetType} onChange={setTargetType} options={[{ value: '', label: t('audit.filter.allTargets') }, ...auditTargetOptions(t)]} />
         </label>
         <label>
           {t('op.network.journal.filter.outcome')}
@@ -76,6 +72,13 @@ export function OrgAuditFilters({ range, onRangeChange, onApply, onReset, onExpo
         </label>
       </div>
       <div className="mgmt-form-actions">
+        <div className="network-journal-presets">
+          {PRESETS.map((p) => (
+            <Button key={p.preset} onClick={() => onRangeChange(presetRange(p.preset, new Date()))}>
+              {t(p.labelKey)}
+            </Button>
+          ))}
+        </div>
         <Button variant="primary" onClick={() => onApply({ action, outcome, targetType })}>
           {t('op.network.journal.filter.apply')}
         </Button>

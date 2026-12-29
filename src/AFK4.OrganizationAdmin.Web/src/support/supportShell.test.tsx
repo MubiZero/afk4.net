@@ -48,9 +48,9 @@ async function supportShellFetch(input: RequestInfo | URL): Promise<Response> {
   if (pathname.endsWith('/shifts/current') || pathname.endsWith('/dashboard/summary')) {
     return jsonResponse(null);
   }
-  const profileMatch = pathname.match(/\/branches\/([^/]+)\/profile$/);
-  if (profileMatch) {
-    return jsonResponse({ name: branchNamesById[profileMatch[1]] ?? '' });
+  const nameMatch = pathname.match(/\/branches\/([^/]+)\/name$/);
+  if (nameMatch) {
+    return jsonResponse({ branchId: nameMatch[1], name: branchNamesById[nameMatch[1]] ?? '' });
   }
   return jsonResponse([]);
 }

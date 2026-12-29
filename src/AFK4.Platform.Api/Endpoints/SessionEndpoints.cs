@@ -180,13 +180,13 @@ internal static class SessionEndpoints
 
         MapSessionAction<ExtendSessionRequest>(
             app, "extend", OrganizationPermissionNames.ExtendSession, AuditActionNames.ExtendSession,
-            (service, sessionId, staffUserId, request, ct) => service.ExtendSessionAsync(sessionId, staffUserId, request, ct),
+            (service, sessionId, staffUserId, request, _, ct) => service.ExtendSessionAsync(sessionId, staffUserId, request, ct),
             (_, denialReason) => new { DenialReason = denialReason },
             (request, _) => new { request.AdditionalMinutes, request.TariffRuleVersionId });
 
         MapSessionAction<TransferSessionRequest>(
             app, "transfer", OrganizationPermissionNames.TransferSession, AuditActionNames.TransferSession,
-            (service, sessionId, staffUserId, request, ct) => service.TransferSessionAsync(sessionId, staffUserId, request, ct),
+            (service, sessionId, staffUserId, request, _, ct) => service.TransferSessionAsync(sessionId, staffUserId, request, ct),
             (request, denialReason) => new { request.TargetSeatId, DenialReason = denialReason },
             (request, _) => new { request.TargetSeatId });
 
@@ -194,27 +194,31 @@ internal static class SessionEndpoints
         // (обе правят время сессии), версия сессии проверяется, отказ пишется в журнал.
         MapSessionAction<PauseSessionRequest>(
             app, "pause", OrganizationPermissionNames.PauseSession, AuditActionNames.PauseSession,
-            (service, sessionId, staffUserId, request, ct) => service.PauseSessionAsync(sessionId, staffUserId, request, ct),
+            (service, sessionId, staffUserId, request, _, ct) => service.PauseSessionAsync(sessionId, staffUserId, request, ct),
             (request, denialReason) => new { request.Reason, DenialReason = denialReason },
             (request, _) => new { request.Reason });
 
         MapSessionAction<ResumeSessionRequest>(
             app, "resume", OrganizationPermissionNames.PauseSession, AuditActionNames.ResumeSession,
-            (service, sessionId, staffUserId, request, ct) => service.ResumeSessionAsync(sessionId, staffUserId, request, ct),
+            (service, sessionId, staffUserId, request, _, ct) => service.ResumeSessionAsync(sessionId, staffUserId, request, ct),
             (request, denialReason) => new { request.Reason, DenialReason = denialReason },
             (request, _) => new { request.Reason });
 
         MapSessionAction<EndSessionRequest>(
             app, "end", OrganizationPermissionNames.EndSession, AuditActionNames.EndSession,
-            (service, sessionId, staffUserId, request, ct) => service.EndSessionAsync(sessionId, staffUserId, request, ct),
+            (service, sessionId, staffUserId, request, onCommit, ct) => service.EndSessionAsync(
+                sessionId, staffUserId, request, ct, requireUnpaidReason: true, unpaidAudit: onCommit),
             (request, denialReason) => new { request.Reason, DenialReason = denialReason },
             (request, result) => new
             {
                 request.Reason,
+                UnpaidReason = result.UnpaidMinorUnits is null ? null : request.UnpaidReason!.Trim(),
+                result.UnpaidMinorUnits,
                 // Ранний выход у стойки возвращает игроку неиграное — в журнале видно, сколько.
                 RefundedMinorUnits = result.EarlyEnd?.Money.RefundMinorUnits,
                 PackageMinutesReturned = result.EarlyEnd?.PackageSecondsReturned / 60
-            });
+            },
+            succeededAmount: result => result.UnpaidMinorUnits);
 
         app.MapPost("sessions/{sessionId:guid}/checkout", async (
             Guid sessionId,
@@ -300,7 +304,7 @@ internal static class SessionEndpoints
             }
 
             return Results.Ok(result.Response);
-        });
+        }).WorksWhenClubSuspended();
 
         app.MapGet("sessions/{sessionId:guid}/checkout/quote", async (
             Guid sessionId,
@@ -407,11 +411,12 @@ internal static class SessionEndpoints
         string verb,
         string permission,
         string auditAction,
-        Func<ISessionCommandService, Guid, Guid, TRequest, CancellationToken, Task<SessionCommandServiceResult>> action,
+        Func<ISessionCommandService, Guid, Guid, TRequest, AuditOnCommit<SessionCommandServiceResult>, CancellationToken, Task<SessionCommandServiceResult>> action,
         Func<TRequest, string?, object> deniedDetails,
-        Func<TRequest, SessionCommandServiceResult, object> succeededDetails)
+        Func<TRequest, SessionCommandServiceResult, object> succeededDetails,
+        Func<SessionCommandServiceResult, long?>? succeededAmount = null)
     {
-        app.MapPost($"sessions/{{sessionId:guid}}/{verb}", async (
+        var route = app.MapPost($"sessions/{{sessionId:guid}}/{verb}", async (
             Guid sessionId,
             TRequest request,
             PlatformDbContext dbContext,
@@ -458,6 +463,9 @@ internal static class SessionEndpoints
                 sessionId,
                 authorization.StaffContext!.StaffUserId,
                 request,
+                committed => [SessionAudit(
+                    authorization, session.BranchId, auditAction, sessionId, AuditOutcome.Succeeded,
+                    succeededDetails(request, committed), succeededAmount?.Invoke(committed))],
                 cancellationToken);
 
             if (ToSessionCommandFailure(result) is { } failure)
@@ -465,18 +473,29 @@ internal static class SessionEndpoints
                 return failure;
             }
 
-            await WriteSessionAuditAsync(
-                auditRecordWriter,
-                authorization,
-                session.BranchId,
-                auditAction,
-                sessionId,
-                AuditOutcome.Succeeded,
-                succeededDetails(request, result),
-                cancellationToken);
+            if (!result.AuditedOnCommit)
+            {
+                await WriteSessionAuditAsync(
+                    auditRecordWriter,
+                    authorization,
+                    session.BranchId,
+                    auditAction,
+                    sessionId,
+                    AuditOutcome.Succeeded,
+                    succeededDetails(request, result),
+                    cancellationToken,
+                    succeededAmount?.Invoke(result));
+            }
 
             return Results.Ok(result.Response);
         });
+
+        // Приостановленному клубу идущий сеанс можно только закончить: продлить, поставить на паузу
+        // или пересадить значило бы продолжать торговать.
+        if (verb == "end")
+        {
+            route.WorksWhenClubSuspended();
+        }
     }
 
     private static IResult? ToSessionCommandFailure(SessionCommandServiceResult result)
@@ -502,8 +521,21 @@ internal static class SessionEndpoints
         Guid sessionId,
         string outcome,
         object details,
-        CancellationToken cancellationToken) =>
-        auditRecordWriter.WriteAsync(new AuditRecordWriteRequest(
+        CancellationToken cancellationToken,
+        long? amountMinorUnits = null) =>
+        auditRecordWriter.WriteAsync(
+            SessionAudit(authorization, branchId, action, sessionId, outcome, details, amountMinorUnits),
+            cancellationToken);
+
+    private static AuditRecordWriteRequest SessionAudit(
+        StaffAuthorizationResult authorization,
+        Guid branchId,
+        string action,
+        Guid sessionId,
+        string outcome,
+        object details,
+        long? amountMinorUnits) =>
+        new(
             authorization.StaffContext!.OrganizationId,
             branchId,
             authorization.StaffContext.StaffUserId,
@@ -512,6 +544,8 @@ internal static class SessionEndpoints
             sessionId.ToString("D"),
             outcome,
             "PlatformApi",
-            JsonSerializer.Serialize(details)),
-            cancellationToken);
+            JsonSerializer.Serialize(details))
+        {
+            AmountMinorUnits = amountMinorUnits
+        };
 }

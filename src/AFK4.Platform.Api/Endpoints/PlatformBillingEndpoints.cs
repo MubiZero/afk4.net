@@ -1,3 +1,4 @@
+using AFK4.Shared.Contracts.Platform.Organizations;
 using System.Text.Json;
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
@@ -353,6 +354,24 @@ internal static class PlatformBillingEndpoints
             return result.Succeeded ? Results.Ok(result.Value) : BillingResults.From(result);
         });
 
+        // Приостановлен ли клуб и почему. Любому сотруднику, без права на счета: кассир обязан узнать
+        // об этом до того, как возьмёт у гостя деньги, а чтения сервер продолжает отдавать как обычно.
+        organizations.MapGet("club-status", async (
+            Guid organizationId,
+            IStaffContextAccessor staffContextAccessor,
+            EfOrganizationStatusGuard organizationStatusGuard,
+            CancellationToken cancellationToken) =>
+        {
+            var staff = staffContextAccessor.Current;
+            if (staff is null) return Results.Unauthorized();
+            if (organizationId != staff.OrganizationId) return Results.StatusCode(StatusCodes.Status403Forbidden);
+
+            var snapshot = await organizationStatusGuard.GetAsync(organizationId, cancellationToken);
+            return snapshot is null
+                ? Results.NotFound()
+                : Results.Ok(new OrganizationClubStatusDto(snapshot.Status, snapshot.Reason));
+        });
+
         organizations.MapGet("billing/status", async (
             Guid organizationId,
             StaffAuthorizationService authorizationService,
@@ -428,6 +447,19 @@ internal static class PlatformBillingEndpoints
             }
 
             var result = await invoiceService.ListAllAsync(status, cancellationToken);
+            return result.Succeeded ? Results.Ok(result.Value) : BillingResults.From(result);
+        });
+
+        app.MapGet("/api/platform/organizations/{organizationId:guid}/invoices/preview", async (
+            Guid organizationId,
+            PlatformAdminAuthorizationService authorizationService,
+            EfInvoiceService invoiceService,
+            CancellationToken cancellationToken) =>
+        {
+            var authorization = authorizationService.RequirePermission(PlatformAdminPermissionNames.ManageInvoices);
+            if (authorization.TryDeny(out var denial)) return denial;
+
+            var result = await invoiceService.PreviewAsync(organizationId, cancellationToken);
             return result.Succeeded ? Results.Ok(result.Value) : BillingResults.From(result);
         });
 

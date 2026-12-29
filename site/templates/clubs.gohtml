@@ -1,0 +1,49 @@
+{{define "main"}}{{with .C.Club}}    <section class="page-hero">
+      <div class="hero-glow page-glow" aria-hidden="true"></div>
+      <div class="hero-lines" aria-hidden="true"></div>
+      <div class="wrap page-hero-inner club-hero" data-club data-api="{{$.L.PublicApi}}" data-lang="{{$.Lang}}" data-text="{{$.ClubJSON}}">
+        <div class="club-logo" data-club-logo hidden></div>
+        <div class="club-head">
+          <p class="club-city" data-club-city hidden></p>
+          <h1 class="page-title" data-club-name>{{.Title}}</h1>
+          <p class="lead" data-club-state role="status" aria-live="polite">{{.Loading}}</p>
+          <noscript><p class="lead">{{.NoScript}}</p></noscript>
+          <p class="club-rating" data-club-rating hidden></p>
+          <div class="club-actions">
+            <button class="btn" type="button" data-club-retry hidden>{{.Retry}}</button>
+            <a class="link" href="{{href $.Lang "index"}}" data-club-home hidden>{{.Home}}</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block block-tight" data-club-places-block hidden>
+      <div class="wrap">
+        <h2 class="block-title">{{.Halls}}</h2>
+        <div class="club-places" data-club-places></div>
+      </div>
+    </section>
+
+    <section class="block block-tight" data-club-reviews-block hidden>
+      <div class="wrap">
+        <h2 class="block-title">{{.Reviews}}</h2>
+        <p class="note" data-club-reviews-state></p>
+        <ul class="club-reviews" data-club-reviews></ul>
+      </div>
+    </section>
+
+    <section class="block block-tight">
+      <div class="wrap">
+        <div class="panel">
+          <svg class="gicon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+          <div>
+            <h2 class="panel-title">{{$.C.Play.AppTitle}}</h2>
+            <p>{{$.C.Play.AppBody}}</p>
+            {{if $.L.Links.App}}<a class="btn btn-lamp" href="{{$.L.Links.App}}">{{.AppButton}}</a>{{else}}<p class="note">{{$.C.Play.AppSoon}}</p>{{end}}
+            <p class="note"><a class="link" href="{{href $.Lang "play"}}">{{$.C.Scan.More}}</a></p>
+          </div>
+        </div>
+        <p class="note"><a class="link" href="{{href $.Lang "index"}}">{{.Back}}</a></p>
+      </div>
+    </section>
+    <script src="/club.js" defer></script>{{end}}{{end}}

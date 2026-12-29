@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PosSaleStateNames } from '@afk4/contracts';
-import { useI18n } from '@afk4/i18n';
+import { useClubSuspended } from '../billing/clubStatus';
+import { useI18n, type MessageKey } from '@afk4/i18n';
+import { useFormErrors } from '../useFormErrors';
+import { QuickReasonField } from './QuickReasonField';
 import { useLoadable } from '@afk4/ui/react';
 import { ArrowRightLeft, Ban, ReceiptText, Undo2 } from 'lucide-react';
 import {
@@ -11,7 +14,7 @@ import {
   escapeHtml,
   formatMoney,
   formatTime,
-  paymentSourceLabel,
+  paymentMethodLabel,
   posReceiptTypeLabel,
   posSaleLineSummary,
   posSaleStateLabel,
@@ -21,6 +24,8 @@ import {
 import { PermissionRefusal, projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
 import { canSelfVoidSale } from './selfVoid';
 import { retryKeys } from '../unsettledKeys';
+import { isOutcomeUnknown } from '@afk4/http';
+import { PlatformApiError } from '../platformApi';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import { CriticalActionConfirmation, EmptyState, LoadFailureState, Money } from '../operatorPrimitives';
 import type { Feedback, OperatorBackendContext } from '../operatorTypes';
@@ -40,6 +45,8 @@ type ReceiptDetailState = {
   error: OperatorErrorProjection | null;
 };
 
+const REFUND_REASONS: readonly MessageKey[] = ['op.pos.refundReason.wrongItem', 'op.pos.refundReason.changedMind', 'op.pos.refundReason.defect'];
+
 // Сегмент «Чеки» в «Журнале кассы»: продажи смены + деталь чека + возврат (переехало из POS
 // «Последние чеки»/«Быстрые операции»). Возврат — money-path, та же логика, что была в кассе.
 export function CashReceiptsLedger({
@@ -47,7 +54,8 @@ export function CashReceiptsLedger({
   branchId,
   currencyCode,
   session,
-  openReceipt
+  openReceipt,
+  onMoneyChanged
 }: {
   backend: OperatorBackendContext | null;
   branchId: string;
@@ -56,6 +64,7 @@ export function CashReceiptsLedger({
   // Чек, выбранный в командной палитре. Лента показывает последние 50 продаж смены, а с чеком
   // приходят и через неделю — такой чек открывается по идентификатору, мимо ленты.
   openReceipt?: { receiptId: string } | null;
+  onMoneyChanged?: () => void;
 }) {
   const { t } = useI18n();
   const clients = useMemo(
@@ -70,14 +79,21 @@ export function CashReceiptsLedger({
   const [detailState, setDetailState] = useState<ReceiptDetailState>({ status: 'idle', saleId: '', receiptId: '', error: null });
   const detailRequest = useRef(0);
   const [criticalAction, setCriticalAction] = useState<'refund' | 'void' | null>(null);
-  const [refundReason, setRefundReason] = useState(() => t('op.pos.defaultRefundReason'));
+  const [refundReason, setRefundReason] = useState('');
   const [voidReason, setVoidReason] = useState('');
+  const refundForm = useFormErrors<'reason'>();
   const [feedback, setFeedback] = useState<Feedback>(emptyFeedback);
   useFeedbackToasts(feedback);
   const [nonce, setNonce] = useState(0);
 
   const loaded = useLoadable(
-    (signal) => createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).shifts.getSalesReport(branchId, { limit: 50 }),
+    async (signal) => {
+      const shifts = createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).shifts;
+      // Без отчётов клуба — чеки идущей смены: свой только что пробитый найти и отменить можно.
+      return hasPermission(session, permissionNames.viewReports)
+        ? await shifts.getSalesReport(branchId, { limit: 50 })
+        : await shifts.getCurrentShiftSales(branchId, 50);
+    },
     [clients, branchId],
     { quietDeps: [nonce], enabled: clients !== null, projectError: (error) => projectOperatorError(error, t).detail }
   );
@@ -103,20 +119,10 @@ export function CashReceiptsLedger({
   const saleState = (saleDetail?.state ?? selected?.state ?? '').toLowerCase();
   const selectedTotal = saleDetail?.total ?? selected?.total ?? null;
   const canView = backend !== null && hasPermission(session, permissionNames.viewReceipt);
-  const canRefund = backend !== null
-    && selectedId.length > 0
-    && saleState === 'paid'
-    && hasPermission(session, permissionNames.refundPosSale);
-  // Отмена вынимает деньги из смены. Широкое право отменяет что угодно; кассир — только свой
-  // только что пробитый чек, и ровно это правило зеркалит selfVoid.ts (решает всё равно сервер).
-  // Сервер (EfPosService.VoidSaleAsync) отменяет только черновик и чек, ждущий оплаты. Оплаченный
-  // чек отменить нельзя: по нему возврат (canRefund выше).
-  const saleIsVoidable = selectedId.length > 0
-    && (saleState === PosSaleStateNames.Draft || saleState === PosSaleStateNames.PendingPayment);
-  const canVoidAny = backend !== null && saleIsVoidable && hasPermission(session, permissionNames.voidPosSale);
-  const canSelfVoid = backend !== null
-    && saleIsVoidable
-    && !canVoidAny
+  // Возврат и отмену приостановленному клубу сервер не проведёт.
+  const clubSuspended = useClubSuspended();
+  // Своё и свежее: то же правило, что на сервере (PosSelfVoidPolicy). Решает всё равно он.
+  const ownAndFresh = backend !== null
     && session !== null
     && saleDetail !== null
     && hasPermission(session, permissionNames.voidOwnRecentPosSale)
@@ -128,13 +134,19 @@ export function CashReceiptsLedger({
       openShiftId,
       nowMs: Date.now()
     });
-  const canVoid = canVoidAny || canSelfVoid;
-
-  const paymentMethodLabel = (method: string) => {
-    if (method.toLowerCase() === 'card') return t('op.checkout.method.card');
-    if (['wallet', 'deposit'].includes(method.toLowerCase())) return t('op.checkout.method.wallet');
-    return paymentSourceLabel(method, t);
-  };
+  // Бар, оплаченный вместе с сессией, своих платежей не имеет — вернуть по чеку нечего.
+  const paidWithSession = saleState === PosSaleStateNames.Paid && saleDetail !== null && (saleDetail.payments ?? []).length === 0;
+  // Касса проводит чек сразу оплаченным, поэтому кассир исправляет свою опечатку возвратом.
+  const canRefund = backend !== null
+    && selectedId.length > 0
+    && saleState === PosSaleStateNames.Paid
+    && !paidWithSession
+    && (hasPermission(session, permissionNames.refundPosSale) || ownAndFresh);
+  // Отмена — для черновика и чека, ждущего оплаты (EfPosService.VoidSaleAsync); оплаченный возвращают.
+  const saleIsVoidable = selectedId.length > 0
+    && (saleState === PosSaleStateNames.Draft || saleState === PosSaleStateNames.PendingPayment);
+  const canVoid = saleIsVoidable
+    && ((backend !== null && hasPermission(session, permissionNames.voidPosSale)) || ownAndFresh);
 
   const loadSaleDetail = async (saleId: string) => {
     const request = ++detailRequest.current;
@@ -157,7 +169,8 @@ export function CashReceiptsLedger({
       setSaleDetail(sale);
       setReceiptDetail(receipt);
       setDetailState({ status: 'ready', saleId, receiptId: receiptId, error: null });
-      setFeedback({ label: t('op.pos.feedback.receiptDetails'), state: 'confirmed' });
+      // Открытый чек сам виден на экране: тост о загрузке не нужен.
+      setFeedback({ label: '', state: 'idle' });
     } catch (error) {
       if (request !== detailRequest.current) return;
       const failure = projectOperatorError(error, t);
@@ -187,7 +200,8 @@ export function CashReceiptsLedger({
       setSaleDetail(sale);
       setReceiptDetail(receipt);
       setDetailState({ status: 'ready', saleId: receipt.posSaleId ?? '', receiptId, error: null });
-      setFeedback({ label: t('op.pos.feedback.receiptDetails'), state: 'confirmed' });
+      // Открытый чек сам виден на экране: тост о загрузке не нужен.
+      setFeedback({ label: '', state: 'idle' });
     } catch (error) {
       if (request !== detailRequest.current) return;
       const failure = projectOperatorError(error, t);
@@ -201,6 +215,21 @@ export function CashReceiptsLedger({
     void loadReceiptDetail(openReceipt.receiptId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openReceipt?.receiptId, clients]);
+
+  // Исход неизвестен — деньги могли уже вернуться. Ленту и смену перечитываем, открытый чек
+  // закрываем: старое «Оплачен» на экране звало бы отдать их из ящика второй раз.
+  const reportMoneyFailure = (label: string, error: unknown) => {
+    if ((error instanceof PlatformApiError || error instanceof TypeError) && isOutcomeUnknown(error)) {
+      setSaleDetail(null);
+      setReceiptDetail(null);
+      setDetailState({ status: 'idle', saleId: '', receiptId: '', error: null });
+      setNonce((value) => value + 1);
+      onMoneyChanged?.();
+      setFeedback({ label, state: 'failed', detail: t('op.pos.error.outcomeUnknown') });
+      return;
+    }
+    setFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
+  };
 
   // Отмена. Отдельно от возврата: возврат оставляет продажу в истории и заводит обратную
   // запись, отмена убирает саму продажу — исход другой, и подтверждение у него своё.
@@ -217,14 +246,15 @@ export function CashReceiptsLedger({
       if (!reason) throw new Error(t('op.pos.error.enterVoidReason'));
       const pos = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session).pos;
       const request = { organizationId: nextBackend.session.organizationId, reason };
-      await retryKeys.send('pos-void', [selectedId, request], (idempotencyKey) =>
-        pos.voidSale(selectedId, { ...request, idempotencyKey }));
-      setFeedback({ label: t('op.pos.feedback.void'), state: 'confirmed' });
+      await retryKeys.settle('pos-void', [selectedId, request], request, (idempotencyKey, first) =>
+        pos.voidSale(selectedId, { ...first, idempotencyKey }));
+      setFeedback({ label: t('op.pos.feedback.void'), state: 'confirmed', result: t('op.cash.done.voided') });
       setVoidReason('');
       setNonce((value) => value + 1);
+      onMoneyChanged?.();
       void loadSaleDetail(selectedId);
     } catch (error) {
-      setFeedback({ label: t('op.pos.feedback.void'), state: 'failed', detail: projectOperatorError(error, t).detail });
+      reportMoneyFailure(t('op.pos.feedback.void'), error);
     }
   };
 
@@ -233,7 +263,7 @@ export function CashReceiptsLedger({
     setFeedback({ label: t('op.pos.feedback.refund'), state: 'pending' });
     try {
       const nextBackend = requireBackend(backend, t);
-      if (!hasPermission(nextBackend.session, permissionNames.refundPosSale)) {
+      if (!canRefund) {
         throw new Error(t('op.pos.error.noPermissionRefund'));
       }
       if (!selectedId) throw new Error(t('op.pos.error.selectReceiptForRefund'));
@@ -241,14 +271,15 @@ export function CashReceiptsLedger({
       if (!reason) throw new Error(t('op.pos.error.enterRefundReason'));
       const pos = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session).pos;
       const request = { organizationId: nextBackend.session.organizationId, reason };
-      await retryKeys.send('pos-refund', [selectedId, request], (idempotencyKey) =>
-        pos.refundSale(selectedId, { ...request, idempotencyKey }));
-      setFeedback({ label: t('op.pos.feedback.refund'), state: 'confirmed' });
+      await retryKeys.settle('pos-refund', [selectedId, request], request, (idempotencyKey, first) =>
+        pos.refundSale(selectedId, { ...first, idempotencyKey }));
+      setFeedback({ label: t('op.pos.feedback.refund'), state: 'confirmed', result: t('op.cash.done.refunded') });
       setSaleDetail(null);
       setDetailState({ status: 'idle', saleId: '', receiptId: '', error: null });
       setNonce((value) => value + 1);
+      onMoneyChanged?.();
     } catch (error) {
-      setFeedback({ label: t('op.pos.feedback.refund'), state: 'failed', detail: projectOperatorError(error, t).detail });
+      reportMoneyFailure(t('op.pos.feedback.refund'), error);
     }
   };
 
@@ -265,7 +296,7 @@ export function CashReceiptsLedger({
       printWindow.document.close();
       printWindow.focus();
       printWindow.print();
-      setFeedback({ label: t('op.pos.feedback.print'), state: 'confirmed' });
+      setFeedback({ label: t('op.pos.feedback.print'), state: 'confirmed', result: t('op.cash.done.printed') });
     } catch (error) {
       setFeedback({ label: t('op.pos.feedback.print'), state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -278,7 +309,7 @@ export function CashReceiptsLedger({
       const receiptText = buildPosReceiptText(saleDetail, selectedReceiptRecord, t);
       const receiptNumber = selectedReceiptRecord?.receiptNumber || 'receipt';
       downloadTextFile(`${safeReceiptFileName(receiptNumber)}.txt`, receiptText);
-      setFeedback({ label: t('op.pos.feedback.export'), state: 'confirmed' });
+      setFeedback({ label: t('op.pos.feedback.export'), state: 'confirmed', result: t('op.cash.done.exported') });
     } catch (error) {
       setFeedback({ label: t('op.pos.feedback.export'), state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -325,12 +356,13 @@ export function CashReceiptsLedger({
             <section><h3>{t('op.cash.receipts.lines')}</h3>{(saleDetail.lines ?? []).map((line) => <div className="cash-receipt-line" key={`${line.productId}-${line.quantity}`}><span>{line.productName || t('op.pos.receipts.productFallback')}<small>{line.quantity} × <Money minorUnits={line.unitPrice.minorUnits} currencyCode={currencyCode} /></small></span><strong><Money minorUnits={line.lineTotal.minorUnits} currencyCode={currencyCode} /></strong></div>)}</section>
             {/* Секция читала поле `payments`, которого в PosSaleDto не было, и потому всегда оставалась
                 пустой. Поле добавлено в контракт: строки оплат в базе лежали всё это время. */}
-            <section><h3>{t('op.cash.receipts.payments')}</h3>{(saleDetail.payments ?? []).map((payment, index) => <div className="cash-receipt-payment" key={`${payment.paymentMethod}-${index}`}><span>{paymentMethodLabel(payment.paymentMethod)}</span><strong><Money minorUnits={payment.amount.minorUnits} currencyCode={currencyCode} /></strong></div>)}</section>
+            <section><h3>{t('op.cash.receipts.payments')}</h3>{(saleDetail.payments ?? []).map((payment, index) => <div className="cash-receipt-payment" key={`${payment.paymentMethod}-${index}`}><span>{paymentMethodLabel(payment.paymentMethod, t)}</span><strong><Money minorUnits={payment.amount.minorUnits} currencyCode={currencyCode} /></strong></div>)}{paidWithSession && <p className="cash-receipt-note">{t('op.pos.receipts.paidWithSession')}</p>}</section>
             </>}
             {receiptDetail !== null ? <div className="pos-receipt-detail"><span>{t('op.pos.receipts.platformReceipt')}</span><strong>№ {receiptDetail.receiptNumber || t('op.pos.receipts.receiptFallback')}</strong><p>{posReceiptTypeLabel(receiptDetail.receiptType || 'sale', t)}</p></div> : null}
+            {saleDetail !== null && saleState === PosSaleStateNames.Paid && !paidWithSession && !canRefund && <p className="cash-receipt-note">{t('op.pos.receipts.refundByLead')}</p>}
             <div className="pos-receipt-actions">
-              {canRefund ? <button type="button" disabled={feedback.state === 'pending'} onClick={() => { setFeedback(emptyFeedback); setCriticalAction('refund'); }}><Undo2 size={13} aria-hidden="true" />{t('op.pos.quick.refundLabel')}</button> : null}
-              {canVoid ? <button type="button" disabled={feedback.state === 'pending'} onClick={() => { setFeedback(emptyFeedback); setCriticalAction('void'); }}><Ban size={13} aria-hidden="true" />{t('op.pos.quick.voidLabel')}</button> : null}
+              {canRefund ? <button type="button" disabled={clubSuspended || feedback.state === 'pending'} title={clubSuspended ? t('op.shell.club.blocked') : undefined} onClick={() => { setFeedback(emptyFeedback); setRefundReason(''); refundForm.reset(); setCriticalAction('refund'); }}><Undo2 size={13} aria-hidden="true" />{t('op.pos.quick.refundLabel')}</button> : null}
+              {canVoid ? <button type="button" disabled={clubSuspended || feedback.state === 'pending'} title={clubSuspended ? t('op.shell.club.blocked') : undefined} onClick={() => { setFeedback(emptyFeedback); setCriticalAction('void'); }}><Ban size={13} aria-hidden="true" />{t('op.pos.quick.voidLabel')}</button> : null}
               {saleDetail !== null && <button type="button" disabled={feedback.state === 'pending'} onClick={printReceipt}><ReceiptText size={13} aria-hidden="true" />{t('op.pos.receipts.printBtn')}</button>}
               {saleDetail !== null && <button type="button" disabled={feedback.state === 'pending'} onClick={exportReceipt}><ArrowRightLeft size={13} aria-hidden="true" />{t('op.pos.receipts.exportBtn')}</button>}
             </div>
@@ -362,12 +394,24 @@ export function CashReceiptsLedger({
           confirmLabel={t('op.pos.quick.refundConfirmBtn')}
           disabled={feedback.state === 'pending'}
           onCancel={() => setCriticalAction(null)}
-          onConfirm={() => void refundSelected()}
+          onConfirm={() => {
+            if (!refundForm.check({ reason: !refundReason.trim() && t('op.pos.error.enterRefundReason') })) return;
+            void refundSelected();
+          }}
         >
-          <label className="critical-confirmation-field">
-            <span>{t('op.pos.quick.refundReasonLabel')}</span>
-            <input value={refundReason} disabled={feedback.state === 'pending'} onChange={(event) => setRefundReason(event.currentTarget.value)} />
-          </label>
+          {/* Причина идёт в журнал денег: подставленная заранее прятала ошибку кассира за «возвратом по запросу». */}
+          <form {...refundForm.formProps} onSubmit={(event) => event.preventDefault()}>
+            <QuickReasonField
+              id="pos-refund-reason"
+              label={t('op.pos.quick.refundReasonLabel')}
+              quick={REFUND_REASONS}
+              value={refundReason}
+              disabled={feedback.state === 'pending'}
+              onChange={(next) => { refundForm.reset(); setRefundReason(next); }}
+              inputProps={refundForm.fieldProps('reason')}
+              note={refundForm.note('reason')}
+            />
+          </form>
         </CriticalActionConfirmation>
       )}
     </section>

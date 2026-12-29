@@ -21,6 +21,23 @@ public static class PlayerOffers
     /// </summary>
     public static readonly IReadOnlyList<int> ExtendDurations = [30, 60, 120, 180];
 
+    /// <summary>
+    /// Почему игрок не может продлить эту сессию сам; null — может. Один ответ на главную и на лист
+    /// продления: раньше главная звала «Продлить», а лист отвечал «продлевает администратор».
+    /// </summary>
+    public static string? ExtendUnavailableReason(string billingMode, string tariffRuleVersionId)
+    {
+        if (tariffRuleVersionId.StartsWith("package:", StringComparison.Ordinal))
+        {
+            return PlayerOfferUnavailableReasonNames.PackageSession;
+        }
+
+        return string.Equals(billingMode, BillingModeNames.PrepaidWallet, StringComparison.Ordinal)
+               && Guid.TryParse(tariffRuleVersionId, out _)
+            ? null
+            : PlayerOfferUnavailableReasonNames.NotPrepaid;
+    }
+
     public static PlayerTariffOfferDto ForTariff(
         TariffOptionDto tariff,
         long balanceMinorUnits,

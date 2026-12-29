@@ -38,10 +38,11 @@ const getSale = mock(async () => ({
 }));
 const getReceipt = mock(async () => ({ receiptId: 'r1', receiptNumber: '1048', receiptType: 'sale', total: m(1200) }));
 
+const getCurrentShiftSales = mock(async () => getSalesReport());
 const actualHelpers = await import('../operatorHelpers');
 mock.module('../operatorHelpers', () => ({
   ...actualHelpers,
-  createAuthenticatedOperatorClients: () => ({ shifts: { getSalesReport, getCurrentShift }, pos: { getSale, getReceipt, refundSale, voidSale } })
+  createAuthenticatedOperatorClients: () => ({ shifts: { getSalesReport, getCurrentShift, getCurrentShiftSales }, pos: { getSale, getReceipt, refundSale, voidSale } })
 }));
 
 const { CashReceiptsLedger } = await import('./CashReceiptsLedger');
@@ -54,18 +55,19 @@ afterAll(() => {
 
 const session = {
   staffUserId: 'cashier-1',
-  permissions: ['organization.receipts.view', 'organization.pos.sales.refund'],
+  permissions: ['organization.receipts.view', 'organization.pos.sales.refund', 'organization.reports.view'],
   organizationId: 'o'
 };
 const backend = { config: { platformBaseUrl: 'http://test' }, session: { accessToken: 't', ...session }, branchId: 'b1' };
 
-function renderReceipts(overrides: Partial<typeof session> = {}, openReceipt: { receiptId: string } | null = null) {
+function renderReceipts(overrides: Partial<typeof session> = {}, openReceipt: { receiptId: string } | null = null, onMoneyChanged?: () => void) {
   const merged = { ...session, ...overrides };
   const mergedBackend = { ...backend, session: { accessToken: 't', ...merged } };
   render(
     <I18nProvider initialLocale="ru">
       <ToastProvider>
         <CashReceiptsLedger
+          onMoneyChanged={onMoneyChanged}
           backend={mergedBackend as never}
           branchId="b1"
           currencyCode="TJS"
@@ -78,6 +80,11 @@ function renderReceipts(overrides: Partial<typeof session> = {}, openReceipt: { 
 }
 
 describe('CashReceiptsLedger', () => {
+  it('без права на отчёты берёт чеки идущей смены', async () => {
+    renderReceipts({ permissions: ['organization.receipts.view'] });
+    await waitFor(() => expect(getCurrentShiftSales).toHaveBeenCalledWith('b1', 50));
+  });
+
   afterEach(() => {
     cleanup();
     getSalesReport.mockClear();
@@ -86,6 +93,7 @@ describe('CashReceiptsLedger', () => {
     refundSale.mockClear();
     voidSale.mockClear();
     getCurrentShift.mockClear();
+    getCurrentShiftSales.mockClear();
     serverSaleState = PosSaleStateNames.Paid;
     mock.restore();
   });
@@ -129,9 +137,47 @@ describe('CashReceiptsLedger', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Возврат по чеку/ }));
     getSalesReport.mockImplementationOnce(() => new Promise(() => {}));
     const reportLoadsBeforeRefund = getSalesReport.mock.calls.length;
-    fireEvent.click(await screen.findByRole('button', { name: 'Подтвердить возврат' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Брак' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Подтвердить возврат' }));
     await waitFor(() => expect(getSalesReport.mock.calls.length).toBeGreaterThan(reportLoadsBeforeRefund));
     expect(screen.getByText('Оплачен')).toBeInTheDocument();
+  });
+
+  // Подставленная «по запросу клиента» делала ошибку кассира неотличимой от настоящего возврата.
+  it('причина возврата пуста и обязательна, быстрая причина уходит как есть', async () => {
+    const scrolled = mock(() => {});
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = scrolled;
+    renderReceipts();
+    fireEvent.click(await screen.findByText('Оплачен'));
+    fireEvent.click(await screen.findByRole('button', { name: /Возврат по чеку/ }));
+    const reason = screen.getByLabelText('Причина возврата') as HTMLInputElement;
+    expect(reason.value).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Подтвердить возврат' }));
+    expect(document.querySelector('.ui-field-error')).not.toBeNull();
+    expect(refundSale).not.toHaveBeenCalled();
+    // Ошибка удлиняет блок: кнопки должны остаться на экране.
+    await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole('button', { name: 'Ошиблись товаром' }));
+    expect(reason.value).toBe('Ошиблись товаром');
+    fireEvent.click(screen.getByRole('button', { name: 'Подтвердить возврат' }));
+    await waitFor(() => expect(refundSale).toHaveBeenCalled());
+    expect((refundSale.mock.calls[0] as unknown[])[1]).toMatchObject({ reason: 'Ошиблись товаром' });
+    HTMLElement.prototype.scrollIntoView = original;
+  });
+
+  // Сервер называет карту card_manual: чек подписывал её «Касса», будто это наличные.
+  it('карта в оплате чека названа картой, а не кассой', async () => {
+    getSale.mockImplementationOnce(async () => ({
+      posSaleId: 's1', state: PosSaleStateNames.Paid, total: m(1800),
+      shiftId: 'shift-open', createdByStaffUserId: 'cashier-1', createdAtUtc: new Date().toISOString(),
+      lines: [], payments: [{ paymentMethod: 'cash', amount: m(500) }, { paymentMethod: 'card_manual', amount: m(1300) }],
+      latestReceipt: { receiptId: 'r1', receiptNumber: '1048', total: m(1800) }
+    }));
+    renderReceipts();
+    fireEvent.click(await screen.findByText('Оплачен'));
+    await waitFor(() => expect(document.querySelectorAll('.cash-receipt-payment')).toHaveLength(2));
+    expect([...document.querySelectorAll('.cash-receipt-payment > span')].map((node) => node.textContent)).toEqual(['Наличные', 'Карта']);
   });
 
   it('возврат выбранного чека шлёт refundSale', async () => {
@@ -139,16 +185,85 @@ describe('CashReceiptsLedger', () => {
     fireEvent.click(await screen.findByText('Оплачен')); // выбрать чек → загрузить деталь
     fireEvent.click(await screen.findByRole('button', { name: /Возврат по чеку/ }));
     const reportLoadsBeforeRefund = getSalesReport.mock.calls.length;
-    fireEvent.click(await screen.findByRole('button', { name: 'Подтвердить возврат' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Брак' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Подтвердить возврат' }));
     await waitFor(() => expect(refundSale).toHaveBeenCalled());
     expect((refundSale.mock.calls[0] as unknown[])?.[0]).toBe('s1');
     await waitFor(() => expect(getSalesReport.mock.calls.length).toBeGreaterThan(reportLoadsBeforeRefund));
     expect(await screen.findByText('Возврат')).toBeInTheDocument();
   });
 
+  // Ответ на возврат пропал: чек оставался «Оплачен», и деньги из ящика отдавали второй раз.
+  const confirmRefund = async () => {
+    renderReceipts();
+    fireEvent.click(await screen.findByText('Оплачен'));
+    fireEvent.click(await screen.findByRole('button', { name: /Возврат по чеку/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Брак' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Подтвердить возврат' }));
+  };
+
+  it('после возврата шапка кассы перечитывает деньги смены', async () => {
+    const onMoneyChanged = mock(() => {});
+    renderReceipts({}, null, onMoneyChanged);
+    fireEvent.click(await screen.findByText('Оплачен'));
+    fireEvent.click(await screen.findByRole('button', { name: /Возврат по чеку/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Брак' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Подтвердить возврат' }));
+    await waitFor(() => expect(onMoneyChanged).toHaveBeenCalled());
+  });
+
+  it('потерянный ответ на возврат повторяется тем же ключом и показывает «возвращён»', async () => {
+    refundSale.mockImplementationOnce(async () => { throw new TypeError('Failed to fetch'); });
+    await confirmRefund();
+    expect(await screen.findByText('Возврат')).toBeInTheDocument();
+    const keys = (refundSale.mock.calls as unknown as [string, { idempotencyKey: string }][]).map((call) => call[1].idempotencyKey);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBe(keys[1]!);
+  });
+
+  it('связи нет совсем: говорит, что исход неизвестен, и перечитывает чеки', async () => {
+    const lost = async () => { throw new TypeError('Failed to fetch'); };
+    refundSale.mockImplementationOnce(lost).mockImplementationOnce(lost);
+    await confirmRefund();
+    expect(await screen.findByText(/неизвестно, прошло ли/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Возврат по чеку/ })).toBeNull();
+  });
+
   // Отмены не было в интерфейсе ни для кого: серверный маршрут существовал, клиентский метод
   // был объявлен и не вызывался. Кассир при этом не мог исправить собственную опечатку вовсе —
   // ошибка не исправлялась, а обходилась, и расходилась история продаж.
+  const cashier = { permissions: ['organization.receipts.view', 'organization.pos.sales.void_own_recent'] };
+  const openPaidReceipt = async () => {
+    fireEvent.click(await screen.findByRole('row', { name: /Оплачен/ }));
+    await screen.findByText('Cola 0.5');
+  };
+
+  // Касса проводит чек сразу оплаченным: свою свежую опечатку кассир возвращает сам.
+  it('кассир возвращает свой только что пробитый оплаченный чек', async () => {
+    renderReceipts(cashier);
+    await openPaidReceipt();
+    fireEvent.click(await screen.findByRole('button', { name: /Возврат по чеку/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Брак' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Подтвердить возврат' }));
+    await waitFor(() => expect(refundSale).toHaveBeenCalled());
+  });
+
+  it('после пяти минут кнопки нет, а на чеке написано, кто вернёт', async () => {
+    getSale.mockImplementationOnce(async () => ({ ...(await getSale()), createdAtUtc: new Date(Date.now() - 6 * 60_000).toISOString() }));
+    renderReceipts(cashier);
+    await openPaidReceipt();
+    expect(screen.getByText(/Вернуть этот чек может старший смены/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Возврат по чеку/ })).toBeNull();
+  });
+
+  it('у чека, оплаченного вместе с сессией, возврата нет и сказано почему', async () => {
+    getSale.mockImplementationOnce(async () => ({ ...(await getSale()), payments: [] }));
+    renderReceipts();
+    await openPaidReceipt();
+    expect(screen.getByText(/Оплачен вместе с сессией/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Возврат по чеку/ })).toBeNull();
+  });
+
   it('кассир отменяет свой чек, пока он ждёт оплаты', async () => {
     serverSaleState = PosSaleStateNames.PendingPayment;
     renderReceipts({ permissions: ['organization.receipts.view', 'organization.pos.sales.void_own_recent'] });

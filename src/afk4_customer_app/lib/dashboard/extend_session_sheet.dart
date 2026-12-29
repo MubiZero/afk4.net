@@ -7,6 +7,7 @@ import '../api/player_api_client.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
+import '../reservations/club_time.dart';
 import '../shell/actions.dart';
 import '../shell/app_sheet.dart';
 import '../shell/load_failure.dart';
@@ -83,6 +84,10 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
     return affordable.isEmpty ? null : affordable.first;
   }
 
+  /// Начало чужой брони — по часам клуба.
+  String _clubTime(PlayerExtendOffersDto offers, String locale) =>
+      formatTimeOfDay(clubWall(offers.reservedFromUtc!, offers.utcOffsetMinutes), locale);
+
   Future<void> _submit(PlayerDurationOfferDto choice) async {
     final l = L.of(context);
     setState(() {
@@ -117,6 +122,7 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
             PlayerOfferErrorCodeNames.invalidTariff: l.customerTariffGone,
             TariffErrorCodeNames.outsideItsHours: l.customerTariffOutsideHours,
             PlayerOfferErrorCodeNames.invalidDuration: l.customerSessionErrDuration,
+            SessionErrorCodeNames.seatReserved: l.customerSessionExtendErrReserved,
           },
           statuses: {404: l.customerSessionExtendErrGone},
           fallback: l.customerSessionExtendErrGeneric,
@@ -146,6 +152,9 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
     final unavailable = switch (offers?.unavailableReason) {
       PlayerOfferUnavailableReasonNames.packageSession => l.customerSessionExtendUnavailablePackage,
       PlayerOfferUnavailableReasonNames.notPrepaid => l.commonPlayerExtendByAdmin,
+      PlayerOfferUnavailableReasonNames.seatReserved => l.customerSessionExtendReservedFrom(
+        _clubTime(offers!, locale),
+      ),
       _ => null,
     };
 
@@ -209,13 +218,24 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
             )
           else
             Text(l.customerSessionExtendNothingAffordable, style: theme.textTheme.bodyMedium),
+          // Почему вариантов меньше обычного.
+          if (offers.reservedFromUtc != null) ...[
+            const SizedBox(height: Space.s2),
+            Text(
+              l.customerSessionExtendReservedFrom(_clubTime(offers, locale)),
+              style: theme.textTheme.bodyMedium,
+            ),
+          ],
         ],
-        const SizedBox(height: Space.s3),
-        // Откуда возьмутся деньги — сказано до нажатия, а не после списания.
-        Text(
-          l.customerSessionExtendHint,
-          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-        ),
+        // Откуда возьмутся деньги — сказано до нажатия, а не после списания. Когда продлевает
+        // администратор, про списание молчим: рядом с отказом это противоречие.
+        if (unavailable == null) ...[
+          const SizedBox(height: Space.s3),
+          Text(
+            l.customerSessionExtendHint,
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ],
       ],
       // Ошибка живёт рядом с кнопкой, а не всплывашкой поверх: игрок должен видеть причину и
       // сразу выбрать другой вариант, а не ловить исчезающую подсказку.

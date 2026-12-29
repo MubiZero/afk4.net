@@ -30,6 +30,7 @@ function reportBody(url: string, fresh: boolean): unknown {
   if (url.includes('/workspace/revenue')) {
     return { period, grossRevenue: money(amount), refunds: money(0), netRevenue: money(amount), gameplayRevenue: money(0), gameplaySeconds: 0, posNetSales: money(0), tournamentRevenue: money(0), comparison: { previousNetRevenue: money(0), differenceMinorUnits: 0, changePercent: null }, sources: [], paymentMethods: [], operators: [] };
   }
+  if (url.includes('/reports/cash-operations')) return { limit: 200, rows: [], cashInTotal: money(0), cashOutTotal: money(0), netCashTotal: money(0), totalRows: 0 };
   if (url.includes('/floor-map')) return { branchId: 'branch-1', branchName: 'Главный', zones: [], seats: [] };
   if (url.includes('/reports/gameplay-time')) {
     return { limit: 200, totalDurationSeconds: 0, totalPackageSeconds: 0, totalBonusSeconds: 0, gameplayRevenueTotal: money(amount), rows: [] };
@@ -41,7 +42,9 @@ interface Pending { url: string; resolve: (response: Response) => void }
 let pending: Pending[] = [];
 let reportRequests = 0;
 
-const isReportRequest = (url: string) => !url.includes('/floor-map');
+// Только запросы отчётов этого филиала: чужой таймер из соседнего файла набора сюда не считается.
+// Операции выбранной смены — вспомогательный запрос, не сам отчёт.
+const isReportRequest = (url: string) => url.includes('/branches/branch-1/reports/') && !url.includes('/reports/cash-operations');
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
 beforeEach(() => {
@@ -81,6 +84,13 @@ const reports: { name: string; ui: () => ReactNode; oldText: string; newText: st
   { name: 'operator actions', ui: () => <OperatorActionsReport backend={backend} />, oldText: '7', newText: '42' }
 ];
 
+// waitFor под поддельными часами bun не проверяет повторно (его интервал тоже подделан): если запрос
+// уходил на тик позже первой проверки и экран больше не менялся, тест висел до своего таймаута.
+// Поэтому ждём микрозадачами, без часов.
+async function flushUntil(done: () => boolean) {
+  for (let turn = 0; turn < 100 && !done(); turn += 1) await act(async () => { await Promise.resolve(); });
+}
+
 describe('changing the report period refreshes quietly over the data on screen', () => {
   for (const report of reports) {
     it(`${report.name}: keeps the date fields and the old figures until the new ones arrive`, async () => {
@@ -95,7 +105,8 @@ describe('changing the report period refreshes quietly over the data on screen',
       jest.useFakeTimers();
       try {
         fireEvent.change(fromField, { target: { value: '2026-07-01' } });
-        await waitFor(() => expect(pending).toHaveLength(1));
+        await flushUntil(() => pending.length > 0);
+        expect(pending).toHaveLength(1);
 
         // Тот же самый элемент поля — не заглушка на его месте и не новое поле после перемонтирования.
         expect(dateInputs(container)).toHaveLength(2);

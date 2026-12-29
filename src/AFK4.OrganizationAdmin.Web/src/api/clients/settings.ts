@@ -9,6 +9,7 @@ import type {
   BranchProtectionProfileDto,
   UpdateBranchProtectionProfileRequest,
   StaffInviteSummaryDto,
+  BranchNameDto,
   BranchProfileDto,
   BranchSettingsDto,
   CreatePackageDefinitionRequest,
@@ -98,6 +99,10 @@ export type { BranchWorkingHoursDayDto as BranchWorkingHoursDay } from '@afk4/co
 
 export function createSettingsClient(api: PlatformApiClient) {
   return {
+    // Название для шапки: доступно любому сотруднику филиала, профиль — только с правом настроек.
+    getBranchName(branchId: Guid): Promise<BranchNameDto> {
+      return api.get<BranchNameDto>(`branches/${branchId}/name`);
+    },
     getBranchProfile(branchId: Guid): Promise<BranchProfileDto> {
       return api.get<BranchProfileDto>(`branches/${branchId}/profile`);
     },

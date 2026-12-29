@@ -1,3 +1,4 @@
+using AFK4.Shared.Contracts.Common;
 using System.Text.Json;
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Branding;
@@ -22,6 +23,30 @@ internal static class BranchProfileLayoutEndpoints
 
     public static void MapBranchProfileLayoutEndpoints(this IEndpointRouteBuilder app)
     {
+        // Панели нужно название в шапке у любой роли. Раньше она брала его из профиля филиала, который
+        // требует права на настройки: каждый вход администратора ложился в журнал отказом.
+        app.MapGet("branches/{branchId:guid}/name", async (
+            Guid branchId,
+            StaffAuthorizationService authorizationService,
+            PlatformDbContext dbContext,
+            CancellationToken cancellationToken) =>
+        {
+            var authorization = await authorizationService.RequireBranchMemberAsync(branchId, cancellationToken);
+            if (authorization.TryDeny(out var denial))
+            {
+                return denial;
+            }
+
+            var organizationId = authorization.StaffContext!.OrganizationId;
+            var name = await dbContext.Branches
+                .AsNoTracking()
+                .Where(branch => branch.OrganizationId == organizationId && branch.BranchId == branchId)
+                .Select(branch => branch.Name)
+                .SingleOrDefaultAsync(cancellationToken);
+            return name is null ? Results.NotFound() : Results.Ok(new BranchNameDto(branchId, name));
+        })
+            .AllowPlatformSupportAccess(OrganizationPermissionNames.ViewFloorMap);
+
         app.MapGet("branches/{branchId:guid}/profile", async (
             Guid branchId,
             StaffAuthorizationService authorizationService,
@@ -250,7 +275,10 @@ internal static class BranchProfileLayoutEndpoints
             branch.Longitude = request.Longitude;
             branch.PreferredTimeZone = request.TimeZone.Trim();
             branch.PreferredLocale = request.Locale.Trim();
-            branch.WorkingHoursJson = AFK4.Platform.Api.Branches.BranchWorkingHours.Serialize(request.WorkingHours);
+            // Пустой список — «часы не указаны»: приложение их не показывает и брони по ним не отклоняет.
+            branch.WorkingHoursJson = request.WorkingHours.Count == 0
+                ? null
+                : AFK4.Platform.Api.Branches.BranchWorkingHours.Serialize(request.WorkingHours);
             await dbContext.SaveChangesAsync(cancellationToken);
 
             var response = ToBranchProfileDto(branch);
@@ -386,28 +414,43 @@ internal static class BranchProfileLayoutEndpoints
                 return Results.BadRequest(new { Error = "Zone name is required." });
             }
 
+            // Проверка имени и вставка одной транзакцией: два одинаковых «Создать» разом заводили два зала.
             var normalizedName = request.Name.Trim().ToUpperInvariant();
-            var zone = await dbContext.Zones.SingleOrDefaultAsync(
-                candidate =>
-                    candidate.OrganizationId == request.OrganizationId &&
-                    candidate.BranchId == branchId &&
-                    candidate.Name.ToUpper() == normalizedName,
-                cancellationToken);
+            var zone = await SerializableTransaction.RunAsync<ZoneEntity>(
+                dbContext,
+                async () =>
+                {
+                    var existing = await dbContext.Zones.SingleOrDefaultAsync(
+                        candidate =>
+                            candidate.OrganizationId == request.OrganizationId &&
+                            candidate.BranchId == branchId &&
+                            candidate.Name.ToUpper() == normalizedName,
+                        cancellationToken);
+                    if (existing is not null)
+                    {
+                        return existing;
+                    }
 
+                    var created = new ZoneEntity
+                    {
+                        ZoneId = Guid.NewGuid(),
+                        OrganizationId = request.OrganizationId,
+                        BranchId = branchId,
+                        Name = request.Name.Trim(),
+                        SortOrder = request.SortOrder,
+                        HardwareSummary = Trimmed(request.HardwareSummary),
+                        CreatedAtUtc = timeProvider.GetUtcNow()
+                    };
+                    dbContext.Zones.Add(created);
+                    await dbContext.SaveChangesAsync(cancellationToken);
+                    return created;
+                },
+                recoverStoredResultAsync: null,
+                whenExhausted: () => null!,
+                cancellationToken);
             if (zone is null)
             {
-                zone = new ZoneEntity
-                {
-                    ZoneId = Guid.NewGuid(),
-                    OrganizationId = request.OrganizationId,
-                    BranchId = branchId,
-                    Name = request.Name.Trim(),
-                    SortOrder = request.SortOrder,
-                    HardwareSummary = Trimmed(request.HardwareSummary),
-                    CreatedAtUtc = timeProvider.GetUtcNow()
-                };
-                dbContext.Zones.Add(zone);
-                await dbContext.SaveChangesAsync(cancellationToken);
+                return LayoutBusy();
             }
 
             var response = ToZoneDto(zone, []);
@@ -485,23 +528,43 @@ internal static class BranchProfileLayoutEndpoints
 
             var trimmedName = request.Name.Trim();
             var normalizedName = trimmedName.ToUpperInvariant();
-            var duplicateName = await dbContext.Zones.AnyAsync(
-                candidate =>
-                    candidate.OrganizationId == request.OrganizationId &&
-                    candidate.BranchId == branchId &&
-                    candidate.ZoneId != zoneId &&
-                    candidate.Name.ToUpper() == normalizedName,
+            var renamed = await SerializableTransaction.RunAsync<IResult>(
+                dbContext,
+                async () =>
+                {
+                    // Повтор после гонки читает всё заново: запись из прошлой попытки уже не отслеживается.
+                    var current = await dbContext.Zones.SingleOrDefaultAsync(candidate => candidate.ZoneId == zoneId, cancellationToken);
+                    if (current is null)
+                    {
+                        return Results.NotFound();
+                    }
+
+                    var duplicateName = await dbContext.Zones.AnyAsync(
+                        candidate =>
+                            candidate.OrganizationId == request.OrganizationId &&
+                            candidate.BranchId == branchId &&
+                            candidate.ZoneId != zoneId &&
+                            candidate.Name.ToUpper() == normalizedName,
+                        cancellationToken);
+                    if (duplicateName)
+                    {
+                        return Results.Conflict(new { Error = "Zone name already exists.", Code = LayoutErrorCodeNames.ZoneNameTaken });
+                    }
+
+                    current.Name = trimmedName;
+                    current.SortOrder = request.SortOrder;
+                    current.HardwareSummary = Trimmed(request.HardwareSummary);
+                    await dbContext.SaveChangesAsync(cancellationToken);
+                    zone = current;
+                    return Results.Empty;
+                },
+                recoverStoredResultAsync: null,
+                whenExhausted: LayoutBusy,
                 cancellationToken);
-
-            if (duplicateName)
+            if (renamed != Results.Empty)
             {
-                return Results.Conflict(new { Error = "Zone name already exists.", Code = LayoutErrorCodeNames.ZoneNameTaken });
+                return renamed;
             }
-
-            zone.Name = trimmedName;
-            zone.SortOrder = request.SortOrder;
-            zone.HardwareSummary = Trimmed(request.HardwareSummary);
-            await dbContext.SaveChangesAsync(cancellationToken);
 
             var seats = await dbContext.Seats
                 .AsNoTracking()
@@ -675,28 +738,42 @@ internal static class BranchProfileLayoutEndpoints
             }
 
             var normalizedName = request.Name.Trim().ToUpperInvariant();
-            var seat = await dbContext.Seats.SingleOrDefaultAsync(
-                candidate =>
-                    candidate.OrganizationId == request.OrganizationId &&
-                    candidate.BranchId == branchId &&
-                    candidate.ZoneId == request.ZoneId &&
-                    candidate.Name.ToUpper() == normalizedName,
-                cancellationToken);
+            var seat = await SerializableTransaction.RunAsync<SeatEntity>(
+                dbContext,
+                async () =>
+                {
+                    var existing = await dbContext.Seats.SingleOrDefaultAsync(
+                        candidate =>
+                            candidate.OrganizationId == request.OrganizationId &&
+                            candidate.BranchId == branchId &&
+                            candidate.ZoneId == request.ZoneId &&
+                            candidate.Name.ToUpper() == normalizedName,
+                        cancellationToken);
+                    if (existing is not null)
+                    {
+                        return existing;
+                    }
 
+                    var created = new SeatEntity
+                    {
+                        SeatId = Guid.NewGuid(),
+                        OrganizationId = request.OrganizationId,
+                        BranchId = branchId,
+                        ZoneId = request.ZoneId,
+                        Name = request.Name.Trim(),
+                        SortOrder = request.SortOrder,
+                        CreatedAtUtc = timeProvider.GetUtcNow()
+                    };
+                    dbContext.Seats.Add(created);
+                    await dbContext.SaveChangesAsync(cancellationToken);
+                    return created;
+                },
+                recoverStoredResultAsync: null,
+                whenExhausted: () => null!,
+                cancellationToken);
             if (seat is null)
             {
-                seat = new SeatEntity
-                {
-                    SeatId = Guid.NewGuid(),
-                    OrganizationId = request.OrganizationId,
-                    BranchId = branchId,
-                    ZoneId = request.ZoneId,
-                    Name = request.Name.Trim(),
-                    SortOrder = request.SortOrder,
-                    CreatedAtUtc = timeProvider.GetUtcNow()
-                };
-                dbContext.Seats.Add(seat);
-                await dbContext.SaveChangesAsync(cancellationToken);
+                return LayoutBusy();
             }
 
             var response = ToSeatDto(seat);
@@ -790,24 +867,44 @@ internal static class BranchProfileLayoutEndpoints
 
             var trimmedName = request.Name.Trim();
             var normalizedName = trimmedName.ToUpperInvariant();
-            var duplicateName = await dbContext.Seats.AnyAsync(
-                candidate =>
-                    candidate.OrganizationId == request.OrganizationId &&
-                    candidate.BranchId == branchId &&
-                    candidate.ZoneId == request.ZoneId &&
-                    candidate.SeatId != seatId &&
-                    candidate.Name.ToUpper() == normalizedName,
+            var renamed = await SerializableTransaction.RunAsync<IResult>(
+                dbContext,
+                async () =>
+                {
+                    // Повтор после гонки читает всё заново: запись из прошлой попытки уже не отслеживается.
+                    var current = await dbContext.Seats.SingleOrDefaultAsync(candidate => candidate.SeatId == seatId, cancellationToken);
+                    if (current is null)
+                    {
+                        return Results.NotFound();
+                    }
+
+                    var duplicateName = await dbContext.Seats.AnyAsync(
+                        candidate =>
+                            candidate.OrganizationId == request.OrganizationId &&
+                            candidate.BranchId == branchId &&
+                            candidate.ZoneId == request.ZoneId &&
+                            candidate.SeatId != seatId &&
+                            candidate.Name.ToUpper() == normalizedName,
+                        cancellationToken);
+                    if (duplicateName)
+                    {
+                        return Results.Conflict(new { Error = "Seat name already exists in the target zone.", Code = LayoutErrorCodeNames.SeatNameTaken });
+                    }
+
+                    current.ZoneId = request.ZoneId;
+                    current.Name = trimmedName;
+                    current.SortOrder = request.SortOrder;
+                    await dbContext.SaveChangesAsync(cancellationToken);
+                    seat = current;
+                    return Results.Empty;
+                },
+                recoverStoredResultAsync: null,
+                whenExhausted: LayoutBusy,
                 cancellationToken);
-
-            if (duplicateName)
+            if (renamed != Results.Empty)
             {
-                return Results.Conflict(new { Error = "Seat name already exists in the target zone.", Code = LayoutErrorCodeNames.SeatNameTaken });
+                return renamed;
             }
-
-            seat.ZoneId = request.ZoneId;
-            seat.Name = trimmedName;
-            seat.SortOrder = request.SortOrder;
-            await dbContext.SaveChangesAsync(cancellationToken);
 
             var response = ToSeatDto(seat);
             await WriteAuditAsync(
@@ -924,4 +1021,8 @@ internal static class BranchProfileLayoutEndpoints
             .AllowPlatformSupportAccess(OrganizationPermissionNames.ManageLayout);
 
     }
+
+    // Серийные повторы кончились: ничего не записано, клиент повторит сам.
+    private static IResult LayoutBusy() =>
+        Results.Conflict(new { Error = CommonErrorCodeNames.ConcurrentChange, Code = CommonErrorCodeNames.ConcurrentChange });
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { useI18n } from '@afk4/i18n';
-import { isStaleSessionVersion, projectOperatorError } from './apiErrors';
+import { ApiError, isOutcomeUnknown } from '@afk4/http';
+import { isStaleSessionVersion, projectOperatorError, isServerUnreachable } from './apiErrors';
 import { refreshOperatorSession, isUnauthorizedStaffAuthError, type OperatorAuthSession } from './authClient';
 import {
   createFixtureFloorMapState,
@@ -82,6 +83,8 @@ export interface FloorMap {
   setSelectedSeatId: Dispatch<SetStateAction<string>>;
   setFloorMap: Dispatch<SetStateAction<OperatorFloorMapState>>;
   offlineActionAudit: string[];
+  /** Перечитать карту молча: раскладку и привязки ПК меняют без событий в канал. */
+  reloadFloorMap: () => void;
   handleSeatAction: (request: SeatActionRequest) => Promise<SeatActionResult>;
   handleResolveAssistance: (seat: SeatSummary) => Promise<PcControlActionResult>;
   handlePcControlAction: (seat: SeatSummary, action: PcControlActionId, options?: PcControlActionOptions) => Promise<PcControlActionResult>;
@@ -141,23 +144,31 @@ export function useFloorMap({
 
     // Повтор поверх офлайн-снимка того же филиала идёт молча: скелетон на месте зала при каждой
     // попытке мигал бы у кассира весь обрыв.
-    setFloorMap((current) => current.isOffline && current.branchId === branchId
+    // Так же молча перечитывается и живая карта того же филиала (возврат на «Карту», опрос).
+    setFloorMap((current) => (current.isOffline || current.loadStatus === 'ready') && current.branchId === branchId
       ? current
       : {
           ...current,
           branchId,
           loadStatus: 'loading',
+          serverUnreachable: false,
           error: null
         });
 
     void (async () => {
       try {
+        const requestedAtMs = Date.now();
         const nextState = await loadBackendFloorMapState(config, authSession, branchId, t);
         if (disposed) {
           return;
         }
 
-        setFloorMap(nextState);
+        // Пока ответ шёл (плохой интернет), карту уже обновило действие администратора или канал:
+        // старый ответ вернул бы только что занятое место в свободные.
+        setFloorMap((current) => current.loadStatus === 'ready' && !current.isOffline && current.branchId === branchId
+          && (current.cachedAtMs ?? 0) > requestedAtMs
+          ? current
+          : nextState);
         setSelectedSeatId((current) => keepSelectedSeat(current, nextState));
       } catch (error) {
         if (isUnauthorizedPlatformError(error)) {
@@ -194,6 +205,7 @@ export function useFloorMap({
                 ...current,
                 branchId,
                 loadStatus: 'failed',
+                serverUnreachable: isServerUnreachable(refreshError),
                 error: projectOperatorError(refreshError, t).detail
               }));
               return;
@@ -231,6 +243,7 @@ export function useFloorMap({
           ...current,
           branchId,
           loadStatus: 'failed',
+          serverUnreachable: isServerUnreachable(error),
           error: projectOperatorError(error, t).detail
         }));
       }
@@ -298,6 +311,19 @@ export function useFloorMap({
     // Ключ нажатия держится, пока исход неизвестен (retryKeys): повтор после обрыва получит
     // исходный ответ сервера, а не «место занято» или «устарело» за уже сделанное.
     let response: SessionActionResponse;
+    // Действие над идущей сессией: намерение — без версии и цены (они меняются между нажатиями),
+    // тело первой попытки повторяется дословно.
+    const onSession = async <B, R>(
+      operation: string,
+      sessionId: string,
+      intent: unknown,
+      body: B,
+      send: (idempotencyKey: string, first: B) => Promise<R>
+    ): Promise<R> => {
+      const result = await retryKeys.settle(operation, [sessionId, intent], body, send);
+      retryKeys.forgetAbout(sessionId);
+      return result;
+    };
     if (request.type === 'start') {
       if (!hasPermission(session, permissionNames.startSession)) {
         throw new Error(t('op.shell.err.noPermStart'));
@@ -324,8 +350,8 @@ export function useFloorMap({
         // Сумма, которую оператор назвал гостю: сменился тариф — сервер откажет, а не возьмёт другую.
         expectedChargeMinorUnits: request.expectedChargeMinorUnits ?? null
       };
-      response = await retryKeys.send('session-start', [branchId, start], (idempotencyKey) =>
-        clients.sessions.startGuestSession(branchId, { ...start, idempotencyKey }));
+      response = await retryKeys.settle('session-start', [branchId, start], start, (idempotencyKey, first) =>
+        clients.sessions.startGuestSession(branchId, { ...first, idempotencyKey }));
     } else if (request.type === 'extend') {
       if (!hasPermission(session, permissionNames.extendSession)) {
         throw new Error(t('op.shell.err.noPermExtend'));
@@ -347,8 +373,9 @@ export function useFloorMap({
         playerPackageId: billing.playerPackageId ?? null,
         expectedChargeMinorUnits: request.expectedChargeMinorUnits ?? null
       };
-      response = await retryKeys.send('session-extend', [sessionId, extend], (idempotencyKey) =>
-        clients.sessions.extendSession(sessionId, { ...extend, idempotencyKey }));
+      const asked = { minutes: request.minutes, billingMode: extend.billingMode };
+      response = await onSession('session-extend', sessionId, asked, extend, (idempotencyKey, first) =>
+        clients.sessions.extendSession(sessionId, { ...first, idempotencyKey }));
     } else if (request.type === 'transfer') {
       if (!hasPermission(session, permissionNames.transferSession)) {
         throw new Error(t('op.shell.err.noPermTransfer'));
@@ -360,8 +387,8 @@ export function useFloorMap({
 
       const sessionId = request.seat.activeSessionId;
       const transfer = { targetSeatId: request.targetSeatId, expectedVersion: request.seat.sessionVersion ?? null };
-      response = await retryKeys.send('session-transfer', [sessionId, transfer], (idempotencyKey) =>
-        clients.sessions.transferSession(sessionId, { ...transfer, idempotencyKey }));
+      response = await onSession('session-transfer', sessionId, request.targetSeatId, transfer, (idempotencyKey, first) =>
+        clients.sessions.transferSession(sessionId, { ...first, idempotencyKey }));
     } else if (request.type === 'pause' || request.type === 'resume') {
       if (!hasPermission(session, permissionNames.pauseSession)) {
         throw new Error(t('op.shell.err.noPermPause'));
@@ -374,9 +401,9 @@ export function useFloorMap({
       const sessionId = request.seat.activeSessionId;
       const change = { reason: 'operator', expectedVersion: request.seat.sessionVersion ?? null };
       const pause = request.type === 'pause';
-      response = await retryKeys.send(`session-${request.type}`, [sessionId, change], (idempotencyKey) => pause
-        ? clients.sessions.pauseSession(sessionId, { ...change, idempotencyKey })
-        : clients.sessions.resumeSession(sessionId, { ...change, idempotencyKey }));
+      response = await onSession(`session-${request.type}`, sessionId, null, change, (idempotencyKey, first) => pause
+        ? clients.sessions.pauseSession(sessionId, { ...first, idempotencyKey })
+        : clients.sessions.resumeSession(sessionId, { ...first, idempotencyKey }));
     } else if (request.type === 'checkout') {
       if (!hasPermission(session, permissionNames.endSession)) {
         throw new Error(t('op.shell.err.noPermCheckout'));
@@ -392,8 +419,8 @@ export function useFloorMap({
         payments: request.payments,
         expectedVersion: request.seat.sessionVersion ?? null
       };
-      response = await retryKeys.send('session-checkout', [sessionId, checkout], (idempotencyKey) =>
-        clients.sessions.checkoutSession(sessionId, { ...checkout, idempotencyKey }));
+      response = await onSession('session-checkout', sessionId, request.payments, checkout, (idempotencyKey, first) =>
+        clients.sessions.checkoutSession(sessionId, { ...first, idempotencyKey }));
     } else {
       if (!hasPermission(session, permissionNames.endSession)) {
         throw new Error(t('op.shell.err.noPermEnd'));
@@ -404,9 +431,10 @@ export function useFloorMap({
       }
 
       const sessionId = request.seat.activeSessionId;
-      const end = { reason: 'operator', expectedVersion: request.seat.sessionVersion ?? null };
-      response = await retryKeys.send('session-end', [sessionId, end], (idempotencyKey) =>
-        clients.sessions.endSession(sessionId, { ...end, idempotencyKey }));
+      const unpaidReason = request.unpaidReason ?? null;
+      const end = { reason: 'operator', expectedVersion: request.seat.sessionVersion ?? null, unpaidReason };
+      response = await onSession('session-end', sessionId, unpaidReason, end, (idempotencyKey, first) =>
+        clients.sessions.endSession(sessionId, { ...first, idempotencyKey }));
     }
 
     const detail = await describeSeatActionResult(clients, session, request.seat, response, t);
@@ -617,10 +645,17 @@ export function useFloorMap({
     try {
       return await runSeatAction(request);
     } catch (error) {
-      if (isStaleSessionVersion(error) && authSession !== null && activeBranchId) {
-        setFloorMap(await loadBackendFloorMapState(config, authSession, activeBranchId, t));
+      // И после обрыва с неизвестным исходом: место на карте — единственное, что скажет правду.
+      const unknown = (error instanceof ApiError || error instanceof TypeError) && isOutcomeUnknown(error);
+      if ((unknown || isStaleSessionVersion(error)) && authSession !== null && activeBranchId) {
+        try {
+          setFloorMap(await loadBackendFloorMapState(config, authSession, activeBranchId, t));
+        } catch {
+          // Связи всё ещё нет: отказ ниже важнее, а карта перечитается сама.
+          if (!unknown) throw error;
+        }
       }
-      throw error;
+      throw unknown ? new Error(t('op.map.panel.outcomeUnknown')) : error;
     }
   };
 
@@ -633,6 +668,7 @@ export function useFloorMap({
     setSelectedSeatId,
     setFloorMap,
     offlineActionAudit,
+    reloadFloorMap: () => setReloadAttempt((attempt) => attempt + 1),
     handleSeatAction,
     handleResolveAssistance,
     handlePcControlAction

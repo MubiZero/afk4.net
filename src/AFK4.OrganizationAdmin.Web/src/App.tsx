@@ -29,6 +29,10 @@ import { SupportModeBanner } from './support/SupportModeBanner';
 import { BillingStatusBanner } from './billing/BillingStatusBanner';
 import { DemoBanner } from './demo/DemoBanner';
 import { useBillingStatus } from './billing/useBillingStatus';
+import { ClubSuspendedContext, useClubStatus } from './billing/clubStatus';
+import { ClubStatusBanner } from './billing/ClubStatusBanner';
+import { SupportEndedScreen } from './support/SupportEndedScreen';
+import { SUPPORT_REVOKED_EVENT } from './platformApi';
 import { PostAuthShiftGate } from './PostAuthShiftGate';
 import { NoActiveBranchScreen } from './NoActiveBranchScreen';
 import { ShellHeader } from './ShellHeader';
@@ -47,16 +51,19 @@ import { useOperatorRealtime } from './useOperatorRealtime';
 import { usePlayersPreload } from './usePlayersPreload';
 import { useOperatorConnection } from './useOperatorConnection';
 import { usePostAuthShiftGate } from './usePostAuthShiftGate';
-import { setNavigationGuard, subscribeNavigation } from './navigationIntent';
+import { dropNavigationRequest, setNavigationGuard, subscribeNavigation } from './navigationIntent';
+import { hasUnsavedChanges } from './unsavedChanges';
+import { clearStockDrafts } from './stock/stockDrafts';
+import { UnsavedChangesDialog } from './UnsavedChangesDialog';
 import { allowedManagementDestinations } from './management/managementNav';
 import { allowedNetworkDestinations } from './network/networkNav';
 import { allowedReportsDestinations } from './reports/reportsNav';
 import { useFloorMap } from './useFloorMap';
-import { floorActionsEnabled } from './floorMapState';
+import { floorActionsEnabled, seatStatusLabel } from './floorMapState';
 import { OfflineDeskProvider, useOfflineDesk, withOfflineSessions } from './offline/useOfflineDesk';
 import { OfflineSeatActions } from './offline/OfflineSeatActions';
 import { useHotkeys } from './useHotkeys';
-import { ToastProvider } from '@afk4/ui/react';
+import { ToastProvider, usePolling } from '@afk4/ui/react';
 import type {
   AuthStatus,
   WorkspaceId,
@@ -72,6 +79,7 @@ import {
 import {
   operatorDisplayNameLabel,
   shellShiftBadge,
+  mapRefreshMs,
   shouldShowBillingBanner,
   resolveActiveBranchId,
   createAuthenticatedOperatorClients
@@ -89,7 +97,7 @@ export function App() {
 }
 
 function AppInner() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const baseConfig = getOperatorConfig();
   const {
     config,
@@ -183,8 +191,27 @@ function AppInner() {
       setActiveSupportSession(null);
     });
   }, [activeSupportSession, config.platformBaseUrl]);
+  // Отозванный доступ поддержки: раньше вкладка жила дальше, с отсчётом времени и картой из кэша.
+  const [supportEnded, setSupportEnded] = useState(false);
+  useEffect(() => {
+    if (activeSupportSession === null) return undefined;
+    const end = () => setSupportEnded(true);
+    window.addEventListener(SUPPORT_REVOKED_EVENT, end);
+    return () => window.removeEventListener(SUPPORT_REVOKED_EVENT, end);
+  }, [activeSupportSession]);
+  const closeSupportMode = () => {
+    clearSupportSession();
+    setActiveSupportSession(null);
+    setSupportEnded(false);
+  };
   const [accountPanelOpen, setAccountPanelOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  // Уход с несохранённой формы ждёт ответа: что сделать, если человек согласен бросить правки.
+  const [pendingLeave, setPendingLeave] = useState<{ go: () => void } | null>(null);
+  const leave = useCallback((go: () => void) => {
+    if (hasUnsavedChanges()) setPendingLeave({ go });
+    else go();
+  }, []);
   // Человек, выбранный в палитре: раздел клиентов открывается сразу на его карточке, а не на
   // первом попавшемся. Строка поиска едет вместе с ним — иначе его не оказалось бы в списке.
   const [openClient, setOpenClient] = useState<{ playerAccountId: string; search: string } | null>(null);
@@ -199,13 +226,16 @@ function AppInner() {
   const [startSeatToken, setStartSeatToken] = useState(0);
   // ⌘K / Ctrl+K открывают палитру даже из поля ввода (allowInInputs). Биндинги мемоизированы —
   // useHotkeys пересоздаёт слушатель только при смене массива.
-  const paletteHotkeys = useMemo(
-    () => [
-      { key: 'k', ctrl: true, allowInInputs: true, onTrigger: () => setPaletteOpen(true) },
-      { key: 'k', meta: true, allowInInputs: true, onTrigger: () => setPaletteOpen(true) }
-    ],
-    []
-  );
+  // Поверх открытого окна поиск не встаёт: переход по нему снёс бы набранное в окне.
+  const paletteHotkeys = useMemo(() => {
+    const openPalette = () => {
+      if (document.querySelector('[aria-modal="true"]') === null) setPaletteOpen(true);
+    };
+    return [
+      { key: 'k', ctrl: true, allowInInputs: true, onTrigger: openPalette },
+      { key: 'k', meta: true, allowInInputs: true, onTrigger: openPalette }
+    ];
+  }, []);
   useHotkeys(paletteHotkeys);
   // Bumped by the realtime hook to make the shell KPIs reconcile event-driven instead of polled.
   const [shellReconcileSignal, setShellReconcileSignal] = useState(0);
@@ -223,22 +253,27 @@ function AppInner() {
   );
   // Имена филиалов для свитчера — подгружаются по branchIds сессии, независимо от того, сколько
   // их (сам свитчер решает, показываться ли, по количеству). Фолбэк на branchId внутри хука —
-  // сбой одного профиля не валит весь список.
+  // сбой одного запроса не валит весь список.
   const getBranchProfileName = useCallback(async (branchId: string, signal: AbortSignal) => {
     if (authSession === null) {
       throw new Error('not signed in');
     }
-    const profile = await createAuthenticatedOperatorClients(config, authSession, signal).settings.getBranchProfile(branchId);
-    return { name: typeof profile.name === 'string' ? profile.name : '' };
+    const branch = await createAuthenticatedOperatorClients(config, authSession, signal).settings.getBranchName(branchId);
+    return { name: typeof branch.name === 'string' ? branch.name : '' };
   }, [config, authSession]);
   const branchDirectory = useBranchDirectory(getBranchProfileName, authSession?.branchIds ?? []);
+  const clubStatus = useClubStatus(authStatus, authSession, config);
+  const clubSuspended = clubStatus !== null;
   const shiftGate = usePostAuthShiftGate({
     authStatus,
     backend: backendContext,
     t
   });
+  // Открыть смену приостановленному клубу нельзя: ворота смены заперли бы его перед кнопкой,
+  // которая откажет, а идущие сеансы так и остались бы нерассчитанными.
   const workspaceAllowed = shiftGate.status === 'ready'
-    || shiftGate.status === 'not-required';
+    || shiftGate.status === 'not-required'
+    || clubSuspended;
   const operationalAuthStatus = workspaceAllowed ? authStatus : 'checking';
   const {
     floorMap,
@@ -248,6 +283,7 @@ function AppInner() {
     setSelectedSeatId,
     setFloorMap,
     offlineActionAudit,
+    reloadFloorMap,
     handleSeatAction,
     handleResolveAssistance,
     handlePcControlAction
@@ -277,7 +313,7 @@ function AppInner() {
   });
   const offlineGuestLabel = t('op.offline.guest');
   const mapForDisplay = floorMap.isOffline
-    ? { ...displayedFloorMap, seats: withOfflineSessions(displayedFloorMap.seats, offlineDesk.sessionsBySeat, offlineGuestLabel) }
+    ? { ...displayedFloorMap, seats: withOfflineSessions(displayedFloorMap.seats, offlineDesk.sessionsBySeat, offlineGuestLabel, seatStatusLabel('active', t)) }
     : displayedFloorMap;
   const seatForPanel = selectedSeat === null ? null : mapForDisplay.seats.find((seat) => seat.id === selectedSeat.id) ?? selectedSeat;
   const { realtimeState, realtimeError } = useOperatorRealtime({
@@ -291,7 +327,7 @@ function AppInner() {
     setSelectedSeatId,
     onShellReconcile: () => setShellReconcileSignal((signal) => signal + 1)
   });
-  const { shellCurrentShift, shellDashboardSummary, shellLoadStatus, shellLoadError } = useShellData(
+  const { shellCurrentShift, shellDashboardSummary, shellLoadStatus, shellLoadError, shellShiftClosed } = useShellData(
     operationalAuthStatus,
     authSession,
     config,
@@ -299,6 +335,26 @@ function AppInner() {
     shellReconcileSignal,
     activeBranchId
   );
+  // Залы, места и привязки меняют в Управлении (и на соседнем ПК), а смену открывают в Кассе —
+  // событий об этом в канале нет. Возврат на «Карту» перечитывает и зал, и смену.
+  const refreshShellData = useCallback(() => setShellReconcileSignal((signal) => signal + 1), []);
+  const previousViewRef = useRef({ workspace, locale });
+  useEffect(() => {
+    const previous = previousViewRef.current;
+    previousViewRef.current = { workspace, locale };
+    const enteredMap = workspace === 'map' && previous.workspace !== 'map';
+    // Подписи мест («Свободно», «Нет ПК») складываются при загрузке карты: сменили язык — перечитать.
+    if (!enteredMap && previous.locale === locale) return;
+    reloadFloorMap();
+    refreshShellData();
+    // reloadFloorMap — новая функция на каждый рендер; повод здесь только раздел и язык.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspace, locale]);
+  usePolling(() => {
+    if (workspace === 'map' && operationalAuthStatus === 'signed-in' && !floorMap.isOffline) reloadFloorMap();
+    // Раз в минуту: о том, что ПК не ответил на команду, событий в канале нет — это видно только
+    // из перечитанной карты (сервер ждёт ответа минуту).
+  }, mapRefreshMs);
   // Прогрев кэша клиентов при входе → первый заход в «Клиенты» мгновенный (как заранее загруженный зал).
   usePlayersPreload(operationalAuthStatus, authSession, config, t, activeBranchId);
   // Задолженность перед платформой — привязана к РЕАЛЬНОМУ логину сотрудника клуба
@@ -355,11 +411,15 @@ function AppInner() {
   // Переход из пустого экрана, «Сегодня» или списка запуска: раздел переключаем здесь, подраздел
   // забирает сам экран (navigationIntent). Нет права на раздел: остаёмся, как при клике в рейле.
   useEffect(() => subscribeNavigation((intent) => {
-    if (isWorkspaceOpen(intent.workspace)) {
+    if (!isWorkspaceOpen(intent.workspace)) return;
+    const go = () => {
       setWorkspaceFeedback(null);
       setWorkspace(intent.workspace);
-    }
-  }), [isWorkspaceOpen]);
+    };
+    // Переход внутри того же раздела спрашивает сам раздел.
+    if (intent.workspace === workspace) go();
+    else leave(go);
+  }), [isWorkspaceOpen, workspace, leave]);
 
   const handleWorkspaceNavigation = async (
     workspaceId: WorkspaceId,
@@ -404,8 +464,13 @@ function AppInner() {
     }
     const allowedItem = section.items.find((item) => isWorkspaceOpen(item.id));
     const target = allowedItem ?? section.items[0];
-    void handleWorkspaceNavigation(target.id, t(target.labelKey), allowedItem != null);
+    leave(() => void handleWorkspaceNavigation(target.id, t(target.labelKey), allowedItem != null));
   };
+
+  const signOut = () => leave(() => {
+    clearStockDrafts();
+    handleSignOut();
+  });
 
   const handleOpenSeat = (seatId: string) => {
     setSelectedSeatId(seatId);
@@ -418,6 +483,10 @@ function AppInner() {
     setWorkspace('map');
     setStartSeatToken((value) => value + 1);
   };
+
+  if (supportEnded) {
+    return <SupportEndedScreen onClose={closeSupportMode} />;
+  }
 
   if (blockedResolution !== null) {
     return (
@@ -494,6 +563,8 @@ function AppInner() {
   // Панель места — Inspector кита: его ширина и отступ 10px справа от края окна.
   const contextCol = hasContextContent ? 'calc(var(--inspector-w) + 10px)' : '0px';
   const actionsEnabled = floorActionsEnabled(floorMap);
+  // Без связи смену знает касса у стойки, а не этот ответ.
+  const shiftClosed = shellShiftClosed && !floorMap.isOffline;
   // Сессия поддержки приходит с именем, которое сервер записал по-русски («Поддержка
   // платформы»): в английском и таджикском окне оно оставалось русской строкой в трёх местах
   // сразу — в рельсе, в панели аккаунта и в строке состояния.
@@ -515,6 +586,8 @@ function AppInner() {
         <DemoBanner />
       ) : activeSupportSession !== null ? (
         <SupportModeBanner session={activeSupportSession} onExit={handleExitSupportMode} />
+      ) : clubStatus !== null ? (
+        <ClubStatusBanner status={clubStatus} />
       ) : billingStatus !== null && showBillingBanner ? (
         <BillingStatusBanner status={billingStatus} />
       ) : (
@@ -523,12 +596,13 @@ function AppInner() {
         // уступленный слот ничего не прячет насовсем.
         <PlatformMessageBanner state={platformMessages} onOpenHistory={() => setMessagesHistoryOpen(true)} />
       )}
+      <ClubSuspendedContext.Provider value={clubSuspended}>
       <div
         className="operator-shell"
         style={{
           '--shell-tabstrip': showWorkspaceTabs ? '41px' : '0px',
           '--shell-context-col': contextCol,
-          '--shell-banner-h': baseConfig.demo === true || activeSupportSession !== null || showBillingBanner || platformMessages.unread.length > 0
+          '--shell-banner-h': baseConfig.demo === true || activeSupportSession !== null || clubSuspended || showBillingBanner || platformMessages.unread.length > 0
             ? '40px'
             : '0px'
         } as CSSProperties}
@@ -544,7 +618,7 @@ function AppInner() {
                 name: branchDirectory[branchId]?.name ?? ''
               }))}
               activeBranchId={activeBranchId}
-              onSelect={selectBranch}
+              onSelect={(branchId) => leave(() => selectBranch(branchId))}
             />
           ) : undefined}
         />
@@ -569,36 +643,44 @@ function AppInner() {
             visibleWorkspaceIds={supportVisibleWorkspaceIds}
             backend={backendContext}
             onNavigate={(id) => {
-              setWorkspace(id);
               setPaletteOpen(false);
+              if (id !== workspace) leave(() => setWorkspace(id));
             }}
             onOpenPerson={(person) => {
-              setOpenClient(person);
-              setWorkspace('players');
               setPaletteOpen(false);
+              leave(() => {
+                setOpenClient(person);
+                setWorkspace('players');
+              });
             }}
             onOpenSeat={(seatId) => {
-              handleOpenSeat(seatId);
               setPaletteOpen(false);
+              leave(() => handleOpenSeat(seatId));
             }}
             onOpenReservation={(target) => {
-              setOpenReservation(target);
-              setWorkspace('booking');
               setPaletteOpen(false);
+              leave(() => {
+                setOpenReservation(target);
+                setWorkspace('booking');
+              });
             }}
             onOpenReceipt={(target) => {
-              // Касса открывается на одном из двух — последнем выбранном, а не на том, что
-              // выбирали раньше.
-              setOpenOrder(null);
-              setOpenReceipt(target);
-              setWorkspace('cash');
               setPaletteOpen(false);
+              leave(() => {
+                // Касса открывается на одном из двух — последнем выбранном, а не на том, что
+                // выбирали раньше.
+                setOpenOrder(null);
+                setOpenReceipt(target);
+                setWorkspace('cash');
+              });
             }}
             onOpenOrder={(target) => {
-              setOpenReceipt(null);
-              setOpenOrder(target);
-              setWorkspace('cash');
               setPaletteOpen(false);
+              leave(() => {
+                setOpenReceipt(null);
+                setOpenOrder(target);
+                setWorkspace('cash');
+              });
             }}
             onClose={() => setPaletteOpen(false)}
           />
@@ -612,7 +694,7 @@ function AppInner() {
           shift={shellShift}
           onNavigateSection={handleSectionNavigation}
           onOpenAccount={activeSupportSession === null ? () => setAccountPanelOpen(true) : undefined}
-          onSignOut={handleSignOut}
+          onSignOut={signOut}
         />
 
         <div className="workspace-content">
@@ -628,7 +710,7 @@ function AppInner() {
                     aria-selected={workspace === item.id}
                     className={workspace === item.id ? 'active' : undefined}
                     title={tabLabel}
-                    onClick={() => setWorkspace(item.id)}
+                    onClick={() => { if (item.id !== workspace) leave(() => setWorkspace(item.id)); }}
                   >
                     {tabLabel}
                   </button>
@@ -640,12 +722,15 @@ function AppInner() {
           {/* Касса без связи берёт режим отсюда же: провайдер только вокруг карты оставлял кассу онлайн-экраном. */}
           <OfflineDeskProvider value={offlineDesk}>
             <WorkspaceRouter
+              onShiftStateChanged={() => setShellReconcileSignal((signal) => signal + 1)}
+              onStartDialogOpen={refreshShellData}
               workspace={workspace}
               session={authSession}
               backend={backendContext}
               currencyCode={config.currencyCode}
               displayedFloorMap={mapForDisplay}
               actionsEnabled={actionsEnabled}
+              shiftClosed={shiftClosed}
               selectedSeatId={selectedSeat?.id ?? ''}
               mapFilter={mapFilter}
               offlineActionAudit={offlineActionAudit}
@@ -669,20 +754,29 @@ function AppInner() {
           <ContextPanel>
             <OfflineDeskProvider value={offlineDesk}>
               <OfflineSeatActions seat={seatForPanel} />
+              <MapSidePanel
+                seat={seatForPanel}
+                seats={mapForDisplay.seats}
+                currencyCode={config.currencyCode}
+                backend={backendContext}
+                actionsEnabled={actionsEnabled}
+                canUsePcControl={canUsePcControl}
+                startRequestToken={startSeatToken}
+                shiftClosed={shiftClosed}
+                onStartDialogOpen={refreshShellData}
+                onSeatAction={handleSeatAction}
+                onPcControlAction={handlePcControlAction}
+                onResolveAssistance={handleResolveAssistance}
+              />
             </OfflineDeskProvider>
-            <MapSidePanel
-              seat={seatForPanel}
-              seats={mapForDisplay.seats}
-              currencyCode={config.currencyCode}
-              backend={backendContext}
-              actionsEnabled={actionsEnabled}
-              canUsePcControl={canUsePcControl}
-              startRequestToken={startSeatToken}
-              onSeatAction={handleSeatAction}
-              onPcControlAction={handlePcControlAction}
-              onResolveAssistance={handleResolveAssistance}
-            />
           </ContextPanel>
+        )}
+
+        {pendingLeave !== null && (
+          <UnsavedChangesDialog
+            onLeave={() => { setPendingLeave(null); pendingLeave.go(); }}
+            onStay={() => { setPendingLeave(null); dropNavigationRequest(); }}
+          />
         )}
 
         <ShellStatusBar
@@ -692,10 +786,12 @@ function AppInner() {
           realtimeState={realtimeState}
           realtimeError={realtimeError}
           dataSource={floorMap.source}
+          serverUnreachable={floorMap.isOffline || (floorMap.loadStatus === 'failed' && floorMap.serverUnreachable === true)}
           appVersion={config.appVersion ?? ''}
           workspaceFeedback={workspaceFeedback}
         />
       </div>
+      </ClubSuspendedContext.Provider>
     </>
   );
 }

@@ -139,7 +139,7 @@ export function CampaignsTab({ client, organizationsClient, onOpenCampaign, onOp
                     <TableCell>{campaign.name}</TableCell>
                     <TableCell>{campaign.advertiserName === '' ? '—' : campaign.advertiserName}</TableCell>
                     <TableCell>{describeCategory(campaign.category, t)}</TableCell>
-                    <TableCell className="pc-ad-dates">{formatDate(campaign.startsAtUtc)} — {formatDate(campaign.endsAtUtc)}</TableCell>
+                    <TableCell className="pc-ad-dates">{t('common.range', { from: formatDate(campaign.startsAtUtc), to: formatDate(campaign.endsAtUtc) })}</TableCell>
                     <TableCell><Badge variant={phase.variant}>{phase.label}</Badge></TableCell>
                     <TableCell><CreativesSummary campaign={campaign} /></TableCell>
                     <TableCell>

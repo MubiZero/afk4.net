@@ -1,3 +1,4 @@
+using AFK4.Agent.Service.Cleanup;
 using AFK4.Agent.Service.Protection;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Shell;
@@ -15,7 +16,8 @@ public sealed class MaintenanceMode(
     IMaintenanceDesktop desktop,
     TimeProvider timeProvider,
     ILogger<MaintenanceMode> logger,
-    IProtectionEnforcer? protection = null)
+    IProtectionEnforcer? protection = null,
+    ISessionCleanup? sessionCleanup = null)
 {
     public async Task<SessionEnforcementResult> EnterAsync(CancellationToken cancellationToken)
     {
@@ -30,6 +32,13 @@ public sealed class MaintenanceMode(
         if (current.SessionRuns)
         {
             return SessionEnforcementResult.Rejected("A session is running on this PC.", DeviceCommandOutcomeNames.SessionInProgress);
+        }
+
+        // Сервер пускает в обслуживание только свободный ПК: сессия, запертая здесь на паузе, уже
+        // кончилась, и технику чужие входы не достаются.
+        if (current.SessionHeld && sessionCleanup is not null)
+        {
+            await sessionCleanup.RunAsync(current.SessionStartedAtUtc, cancellationToken);
         }
 
         // Технику нужен диспетчер задач и всё остальное, что политики прячут от игрока.

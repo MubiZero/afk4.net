@@ -61,7 +61,7 @@ afterEach(() => {
   cleanup();
 });
 
-afterAll(() => mock.module('../../../operatorHelpers', () => actual));
+afterAll(() => { mock.module('../../../operatorHelpers', () => actual); });
 
 describe('GamesDestination', () => {
   it('an empty library says what the PCs show meanwhile', async () => {

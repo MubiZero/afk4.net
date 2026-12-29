@@ -7,6 +7,9 @@ namespace AFK4.Shared.Contracts.Inventory;
 /// </summary>
 public static class InventoryErrorCodeNames
 {
+    /// <summary>Остаток изменился, пока товар пересчитывали.</summary>
+    public const string StockChanged = "stock_changed";
+
     /// <summary>Категория с таким именем в филиале уже есть.</summary>
     public const string CategoryNameTaken = "product_category_name_taken";
 

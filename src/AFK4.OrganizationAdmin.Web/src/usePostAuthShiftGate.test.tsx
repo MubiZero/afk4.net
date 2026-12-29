@@ -2,6 +2,7 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import type { FloorMapDto } from '@afk4/contracts';
 import { saveFloorMapCache } from './floorMapCache';
+import { PlatformApiClient } from './platformApi';
 import type { OperatorBackendContext } from './operatorTypes';
 import {
   usePostAuthShiftGate,
@@ -133,6 +134,21 @@ describe('usePostAuthShiftGate', () => {
     }));
     await waitFor(() => expect(result.current.status).toBe('ready'));
   });
+
+  // Подставной TypeError был зелёным, а настоящий клиент на обрыв бросает ApiError со статусом 0.
+  it('lets the desk in when the real API client cannot reach the server', async () => {
+    saveFloorMapCache('branch-a', {} as FloorMapDto, Date.now());
+    const api = new PlatformApiClient({
+      baseUrl: 'https://platform.test/',
+      getAccessToken: () => 'token',
+      fetchImpl: async () => { throw new TypeError('Failed to fetch'); }
+    });
+    const client = createClient({ getCurrentShift: mock(() => api.get<unknown>('branches/branch-a/shifts/current')) });
+    const { result } = renderHook(() => usePostAuthShiftGate({
+      authStatus: 'signed-in', backend: createBackend(['organization.shifts.open']), t, client
+    }));
+    await waitFor(() => expect(result.current.status).toBe('ready'), { timeout: 10_000 });
+  }, 15_000);
 
   it('ignores a stale response after the active branch changes', async () => {
     const branchA = deferred<unknown | null>();

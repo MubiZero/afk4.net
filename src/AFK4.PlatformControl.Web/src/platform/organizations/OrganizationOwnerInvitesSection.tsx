@@ -45,7 +45,8 @@ export function OrganizationOwnerInvitesSection({ client, organizationId, branch
   // Выданный код надо передать владельцу целиком и без опечаток. Раньше он появлялся строкой в
   // таблице, и единственным способом было выделить его мышью из ячейки; ошибся — код не показать
   // второй раз, надо отзывать и выдавать новый.
-  const [handoff, setHandoff] = useState<string | null>(null);
+  // Клуб, только что заведённый мастером, приходит сюда со своим кодом: передать его надо так же.
+  const [handoff, setHandoff] = useState<string | null>(initialInvite?.code ?? null);
   const [revokeId, setRevokeId] = useState<string | null>(null);
   const [revoking, setRevoking] = useState(false);
   const [resendingId, setResendingId] = useState<string | null>(null);

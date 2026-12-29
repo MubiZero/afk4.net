@@ -48,7 +48,7 @@ public sealed class PostgresSessionStartSerializationRetryTests
     }
 
     [PostgresSessionFact]
-    public async Task PersistentSerializationFailure_AnswersSeatOccupiedInsteadOfThrowing()
+    public async Task PersistentSerializationFailure_OnAFreeSeat_AsksToRetryInsteadOfThrowing()
     {
         await using var database = await SessionStartPostgresFixture.CreateAsync(
             Environment.GetEnvironmentVariable(PostgresSessionFactAttribute.EnvironmentVariable)!);
@@ -63,11 +63,11 @@ public sealed class PostgresSessionStartSerializationRetryTests
             SessionOriginNames.Operator,
             CancellationToken.None);
 
-        // Соперник выигрывает раз за разом — это «место занято», а не пятисотка на кассе.
+        // Место свободно, мешают старты на других ПК: «повторите», а не «место занято» и не пятисотка на кассе.
         Assert.False(result.Succeeded);
         Assert.True(result.Conflict);
-        Assert.Equal("seat_occupied", result.Code);
-        Assert.Equal(3, harness.Workflow.StageCalls);
+        Assert.Equal("concurrent_change", result.Code);
+        Assert.Equal(10, harness.Workflow.StageCalls);
 
         await using var verification = database.CreateDbContext();
         Assert.Empty(await verification.Sessions.AsNoTracking().ToListAsync());

@@ -20,7 +20,7 @@ function openShift(): ShiftRevenueDto {
     openedByStaffUserId: 'u1', closedByStaffUserId: null, state: 'open',
     earned: { time: m(1000), goods: m(500), noShow: m(0), tournaments: m(0), total: m(1500) },
     inflow: { cash: m(0), nonCash: m(0), walletTopUps: m(0), directTotal: m(0) },
-    cash: { starting: m(10000), expected: m(11500), counted: null, difference: null },
+    cash: { starting: m(10000), expected: m(11500), counted: null, difference: null, cashSales: m(0), topUps: m(0), debtPayments: m(0), cashIn: m(0), cashOut: m(0) },
     openedAtUtc: '2026-06-24T08:00:00Z', closedAtUtc: null
   };
 }
@@ -107,4 +107,23 @@ describe('CashShiftHeader', () => {
     );
     await waitFor(() => expect(screen.getByRole('button', { name: 'Закрыть смену' })).toBeInTheDocument());
   });
+});
+
+// Плохая связь: фоновое перечитывание по заказу с ПК не стирает деньги и кнопки смены.
+it('неудачное фоновое перечитывание оставляет деньги и команды смены', async () => {
+  let fail = false;
+  let calls = 0;
+  const client = { current: async () => { calls++; if (fail) throw new Error('offline'); return openShift(); } };
+  const view = (orderNonce: number) => (
+    <I18nProvider initialLocale="ru"><ToastProvider>
+      <CashShiftHeader backend={backend} currencyCode="TJS" client={client} orderNonce={orderNonce} />
+    </ToastProvider></I18nProvider>
+  );
+  const { rerender } = render(view(0));
+  await screen.findByText('В кассе');
+  fail = true;
+  rerender(view(1));
+  await waitFor(() => expect(calls).toBe(2));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(screen.getByText('115 с.')).toBeInTheDocument();
 });

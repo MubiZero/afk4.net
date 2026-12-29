@@ -4,17 +4,19 @@
 .reports-panel { flex: 1; min-height: 0; overflow-y: auto; }
 .reports-screen { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .reports-screen--narrow { max-width: 720px; }
-.reports-range { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+.reports-range { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; margin-bottom: var(--space-1); }
 /* Запрос за новый период поверх показанных данных: панель говорит, что идёт обновление, а прошлые
    цифры остаются на месте приглушёнными — они уже не за те даты, что в полях. Тело — колонка с тем
    же зазором, что у .management-content, чтобы обёртка не меняла расстояний между блоками. */
 .reports-refreshing { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--text-tertiary); font-size: var(--text-caption); }
 .reports-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; transition: opacity var(--duration-fast) ease; }
 .reports-body[data-refreshing] { opacity: 0.55; }
-.reports-summary { display: grid; gap: 20px; }
+.reports-summary, .reports-revenue { display: grid; gap: var(--space-3); }
+/* Все блоки отчёта — одна и та же карточка: на светлой теме без подложки они сливались с фоном. */
+.reports-figures, .reports-trend, .reports-active-shift, .reports-master-detail, .reports-source-split, .reports-comparison, .reports-breakdowns > section { border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: var(--surface-elevated); }
 /* Что требует проверки — компактный список под главными цифрами: заголовок строкой основного
    размера, тон — точкой, а не крупным цветным текстом громче выручки. */
-.reports-day-state { padding: 12px 16px; border: 1px solid var(--border-soft); border-radius: 10px; background: var(--surface-elevated); }
+.reports-day-state { padding: 12px 16px; border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: var(--surface-elevated); }
 .reports-day-state h2 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text-primary); font-size: var(--text-sm); font-weight: 600; line-height: 1.3; }
 .reports-day-state h2::before { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--success); content: ""; }
 .reports-day-state.warning h2::before { background: var(--warning); }
@@ -23,51 +25,67 @@
 .reports-attention-list button:hover { color: var(--accent-text); }
 .reports-attention-list button:focus-visible { outline: 2px solid var(--focus-outline); outline-offset: 2px; }
 .reports-attention-list strong { font-variant-numeric: tabular-nums; }
-.reports-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-block: 1px solid var(--border-soft); }
-.reports-figures div { display: grid; gap: 6px; padding: 18px 20px; border-right: 1px solid var(--border-soft); }
+/* Колонок столько, сколько цифр: при трёх жёстких четвёртая срывалась на вторую строку. */
+.reports-figures { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; }
+.reports-figures div { display: grid; align-content: end; gap: var(--space-1); padding: var(--space-4); border-right: 1px solid var(--border-soft); }
 .reports-figures div:last-child { border-right: 0; }
 .reports-figures dt { color: var(--text-tertiary); font-size: var(--text-caption); }
-.reports-figures dd { margin: 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.reports-active-shift { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; border: 1px solid var(--border-soft); border-radius: 10px; }
+.reports-figures dd { margin: 0; font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Первая цифра — главная (выручка, часы, число действий). */
+.reports-figures div:first-child dd { font-size: var(--text-xl); }
+.reports-active-shift { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) var(--space-4); }
 .reports-active-shift div { display: grid; gap: 3px; }
-.reports-active-shift span, .reports-active-shift small { color: var(--text-tertiary); }
-.reports-trend { display: grid; gap: 12px; padding: 16px 20px; border: 1px solid var(--border-soft); border-radius: 10px; }
+.reports-active-shift span, .reports-active-shift small { color: var(--text-tertiary); font-size: var(--text-caption); }
+.reports-trend { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-4); }
 .reports-trend > div:first-child { display: flex; justify-content: space-between; gap: 12px; }
 .reports-trend > div:first-child span { color: var(--text-tertiary); font-size: var(--text-caption); }
 .reports-trend-points { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.reports-trend-points div { display: grid; gap: 4px; min-width: 0; padding: 10px; border-radius: 8px; background: var(--surface-hover); }
-.reports-trend-points span { overflow: hidden; color: var(--text-tertiary); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.reports-trend-points strong { font-size: 13px; font-variant-numeric: tabular-nums; }
-.reports-master-detail { display: grid; grid-template-columns: minmax(280px, .8fr) minmax(420px, 1.2fr); min-height: 420px; border: 1px solid var(--border-soft); border-radius: 12px; overflow: hidden; }
+.reports-trend-points div { display: grid; gap: var(--space-1); min-width: 0; padding: var(--space-2); border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--surface-muted); }
+.reports-trend-points span { overflow: hidden; color: var(--text-tertiary); font-size: var(--text-caption); text-overflow: ellipsis; white-space: nowrap; }
+.reports-trend-points strong { font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.reports-master-detail { display: grid; grid-template-columns: minmax(280px, .8fr) minmax(420px, 1.2fr); min-height: 420px; overflow: hidden; }
 .reports-shift-list { border-right: 1px solid var(--border-soft); overflow: auto; }
 .reports-shift-list > button { display: flex; justify-content: space-between; width: 100%; min-height: 48px; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--border-soft); color: inherit; background: transparent; text-align: left; cursor: pointer; }
 .reports-shift-list > button:hover, .reports-shift-list > button.active { background: var(--surface-hover); }
 .reports-shift-list > button:focus-visible { outline: 2px solid var(--focus-outline); outline-offset: -2px; }
-.reports-shift-inspector { padding: 20px; }
-.reports-shift-inspector h2 { margin-top: 0; }
+.reports-shift-who { display: grid; gap: 2px; min-width: 0; }
+.reports-shift-who b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.reports-shift-who small { color: var(--text-tertiary); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.reports-shift-list > button > strong { align-self: center; white-space: nowrap; }
+.reports-shift-inspector { padding: var(--space-4); }
+.reports-shift-inspector h2 { margin: 0 0 var(--space-2); }
+.reports-shift-inspector h3 { margin: var(--space-5) 0 var(--space-1); color: var(--text-secondary); }
+.reports-shift-inspector li strong { font-weight: 500; }
+.reports-shift-inspector li span { font-size: var(--text-caption); }
 .reports-shift-inspector dl { margin: 0; }
-.reports-shift-inspector dl div, .reports-shift-inspector li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border-soft); }
+.reports-shift-inspector dl div, .reports-shift-inspector li { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-2) 0; border-bottom: 1px solid var(--border-soft); }
 .reports-shift-inspector dt, .reports-shift-inspector li span { color: var(--text-tertiary); }
-.reports-shift-inspector dd { margin: 0; font-variant-numeric: tabular-nums; }
+.reports-shift-inspector dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .reports-shift-inspector ul { margin: 0; padding: 0; list-style: none; }
-.reports-source-split { display: grid; grid-template-columns: 1fr 1fr; margin-top: 20px; border: 1px solid var(--border-soft); border-radius: 12px; }
-.reports-source-split section { display: grid; gap: 8px; padding: 20px; }
+.reports-shift-inspector li div { display: grid; gap: 2px; min-width: 0; }
+.reports-shift-inspector li .reports-cash-amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.reports-cash-totals { color: var(--text-tertiary); }
+.reports-source-split { display: grid; grid-template-columns: 1fr 1fr; }
+.reports-source-split section { display: grid; gap: var(--space-1); padding: var(--space-4); }
 .reports-source-split section + section { border-left: 1px solid var(--border-soft); }
 .reports-source-split span { color: var(--text-tertiary); }
-.reports-source-split strong { font-size: 24px; font-variant-numeric: tabular-nums; }
-.reports-comparison { display: flex; align-items: baseline; gap: 12px; margin-top: 20px; padding: 14px 18px; border: 1px solid var(--border-soft); border-radius: 10px; }
+.reports-source-split strong { font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
+.reports-comparison { display: flex; align-items: baseline; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
 .reports-comparison span, .reports-comparison small { color: var(--text-tertiary); }
-.reports-comparison strong { margin-left: auto; font-size: 20px; font-variant-numeric: tabular-nums; }
-.reports-breakdowns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
-.reports-breakdowns > section { padding: 18px; border: 1px solid var(--border-soft); border-radius: 10px; }
-.reports-breakdowns h2 { margin: 0 0 10px; font-size: 14px; }
+.reports-comparison strong { margin-left: auto; font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
+.reports-breakdowns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.reports-breakdowns > section { padding: var(--space-4); }
+.reports-breakdowns h2 { margin: 0 0 var(--space-2); font-size: var(--text-base); }
 .reports-breakdowns dl { margin: 0; }
 .reports-breakdowns dl div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--border-soft); }
 .reports-breakdowns dt { color: var(--text-tertiary); }
 .reports-breakdowns dd { margin: 0; font-variant-numeric: tabular-nums; }
+/* Форма в отчёте (рассылки, Telegram): кнопка по надписи, а не плашкой во всю ширину. */
+.reports-owner .mgmt-form > .ui-btn, .reports-screen .mgmt-form > .ui-btn { justify-self: start; }
 @media (max-width: 900px) {
   .reports-master-detail { grid-template-columns: 1fr; }
   .reports-shift-list { max-height: 260px; border-right: 0; border-bottom: 1px solid var(--border-soft); }
+  .reports-figures { grid-auto-flow: row; }
   .reports-figures, .reports-source-split { grid-template-columns: 1fr; }
   .reports-figures div, .reports-source-split section + section { border-right: 0; border-left: 0; border-top: 1px solid var(--border-soft); }
   .reports-trend-points { grid-template-columns: repeat(2, minmax(0, 1fr)); }

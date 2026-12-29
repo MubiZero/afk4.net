@@ -1,5 +1,5 @@
 import { describe, expect, it, mock } from 'bun:test';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { chooseOption } from '@afk4/ui/react/testing';
 import { ShellI18nProvider } from '../i18n/ShellI18nProvider';
 import type { DevHostControl, DevScenario } from '../host/devHost';
@@ -33,7 +33,7 @@ describe('DemoBand', () => {
     fireEvent.click(select);
     const labels = screen.getAllByRole('option').map((option) => option.textContent);
     expect(labels).toContain('Нет связи, сессия идёт');
-    expect(labels.length).toBe(9);
+    expect(labels.length).toBe(12);
     fireEvent.click(select);
 
     chooseOption(select, 'Обслуживание');
@@ -57,6 +57,16 @@ describe('DemoBand', () => {
 });
 
 describe('DemoFrame', () => {
+  // Полоса обслуживания в программе висит над рабочим столом: в демо под ней должен быть стол.
+  it('draws a desktop under the maintenance band and nowhere else', () => {
+    const control = fakeControl('session');
+    render(<ShellI18nProvider><DemoFrame control={control}><p>экран</p></DemoFrame></ShellI18nProvider>);
+    expect(screen.queryByText(/рабочий стол Windows/)).toBeNull();
+
+    act(() => control.setScenario('maintenance'));
+    expect(screen.getByText(/рабочий стол Windows/)).toBeDefined();
+  });
+
   // Любая клавиша на свободном ПК — «подошли». Tab и клавиши самой полосы — нет: иначе окно входа
   // перехватывало бы фокус, пока клавиатурный посетитель идёт к переключателю сценариев.
   it('treats typing as walking up to the PC, but not Tab and not the band', () => {

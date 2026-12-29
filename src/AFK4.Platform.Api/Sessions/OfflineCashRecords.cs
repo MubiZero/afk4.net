@@ -32,7 +32,7 @@ public sealed class OfflineCashRecords(
     /// Пометка смены, закрытой без связи с расхождением сверх допуска: подписать её было некому. Владелец
     /// получает обычную тревогу о расхождении, а отчёт смены показывает, что подписи нет.
     /// </summary>
-    public const string UnsignedOfflineCloseReason = "offline: closed without connection, no manager sign-off";
+    public const string UnsignedOfflineCloseReason = ShiftSignOffReasonNames.OfflineUnsigned;
 
     public async Task<string?> SaleAsync(
         Guid organizationId, Guid branchId, Guid staffUserId, OfflineJournalRecordDto record, IReadOnlySet<string> granted, CancellationToken cancellationToken)
@@ -187,7 +187,7 @@ public sealed class OfflineCashRecords(
             shift,
             await db.CashMovements.Where(movement => movement.ShiftId == shift.ShiftId).ToListAsync(cancellationToken),
             await db.Payments.Where(payment => payment.ShiftId == shift.ShiftId).ToListAsync(cancellationToken),
-            await db.LedgerEntries.Where(entry => entry.ShiftId == shift.ShiftId).ToListAsync(cancellationToken))
+            await db.LedgerEntries.Where(entry => entry.ShiftId == shift.ShiftId).CashEntries(db.LedgerEntries).ToListAsync(cancellationToken))
             .Expected;
         var difference = record.CashMinorUnits - expected;
         var tolerance = MoneyControlPolicy.ResolveDiscrepancyTolerance(

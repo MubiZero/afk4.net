@@ -7,7 +7,7 @@ Coolify ships with Traefik as the cluster ingress. The recipes below cover:
 2. **Ingress-level rate-limiting** on public Platform API endpoints that accept
    connection, invite, or install credentials with no prior auth handshake:
    - `POST /api/operator-connections/resolve`
-   - `POST /api/platform/owner-invites/accept`
+   - `POST /api/account-activation/organization-owner`
    - `POST /api/organizations/{organizationId}/install/auth/discover` (matched via `PathPrefix` or path regex)
    - `POST /api/organizations/{organizationId}/install/auth/enroll`
    - `POST /api/install/code/enroll`
@@ -58,6 +58,9 @@ force impractical, but ingress-level rate-limiting is still the right defense
 against a misbehaving Organization Admin loop or a noisy scraper, and it caps the
 audit-log write rate on the `tenancy.operator_connection.resolve` action.
 
+The first two paths (`resolve` and `organization-owner`) have no limit inside the
+API itself: without these labels they are not limited at all.
+
 Add the labels below to the **Platform API** Coolify application. They define
 one shared Traefik middleware and attach it to dedicated
 router whose `rule` is restricted to the target path. The default Platform API
@@ -81,8 +84,8 @@ router (which serves everything else) keeps its existing labels untouched.
 - traefik.http.routers.afk4-api-resolve.service=afk4-platform-api
 - traefik.http.routers.afk4-api-resolve.priority=200
 
-# Router 2: /api/platform/owner-invites/accept
-- traefik.http.routers.afk4-api-invite-accept.rule=Host(`<api-host>`) && Path(`/api/platform/owner-invites/accept`) && Method(`POST`)
+# Router 2: /api/account-activation/organization-owner
+- traefik.http.routers.afk4-api-invite-accept.rule=Host(`<api-host>`) && Path(`/api/account-activation/organization-owner`) && Method(`POST`)
 - traefik.http.routers.afk4-api-invite-accept.entrypoints=https
 - traefik.http.routers.afk4-api-invite-accept.tls=true
 - traefik.http.routers.afk4-api-invite-accept.tls.certresolver=letsencrypt
@@ -175,7 +178,7 @@ environment):
    -w '%{http_code}\n' -X POST https://api.staging.afk4.net/api/operator-connections/resolve
    -H 'content-type: application/json' -d '{}'; done`. The first ~10 requests
    return 400 (validation), then the rest return 429 until the period rolls.
-5. The same pattern applied to `/api/platform/owner-invites/accept` should
+5. The same pattern applied to `/api/account-activation/organization-owner` should
    surface 429 after exhausting the burst.
 6. Repeat the same burst check for `/api/install/code/enroll` and
    `/api/organizations/<organization-id>/install/auth/discover|enroll`; they

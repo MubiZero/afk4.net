@@ -64,7 +64,7 @@ afterEach(() => {
   cleanup();
 });
 
-afterAll(() => mock.module('../../../operatorHelpers', () => actual));
+afterAll(() => { mock.module('../../../operatorHelpers', () => actual); });
 
 describe('ProtectionDestination', () => {
   it('говорит, что защиту не настраивали, и не делает вид, будто что-то запрещено', async () => {

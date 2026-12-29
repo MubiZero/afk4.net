@@ -44,10 +44,11 @@ class PlayerApiException implements Exception {
   /// Неизвестно, дошло ли действие до дела: связь оборвалась, ответ пришёл битым или сервер
   /// сказал «не сейчас» (408, 425, 429, 5xx) — он мог принять запрос и не успеть ответить.
   /// Денежное действие после такого исхода обязано повторяться с тем же ключом идемпотентности;
-  /// новый ключ разрешён только после успеха или решённого отказа (остальные 4xx).
+  /// новый ключ разрешён только после успеха или решённого отказа (остальные 4xx). Кроме
+  /// `concurrent_change`: два действия встретились, и первое, с тем же ключом, могло пройти.
   bool get isOutcomeUnknown {
     final status = statusCode;
-    if (status == null) return true;
+    if (status == null || message == CommonErrorCodeNames.concurrentChange) return true;
     return status == 408 || status == 425 || status == 429 || status >= 500;
   }
 
@@ -132,20 +133,16 @@ class PlayerApiClient {
 
   /// Имя и язык человека — те два поля, которые спрашиваются при регистрации. Они
   /// принадлежат человеку, а не клубу, поэтому живут отдельно от клубного профиля.
-  Future<MePersonDto> updateMe({required String displayName, String? preferredLocale}) async =>
-      _parse(
-        await sendJson(
-          'PATCH',
-          '/api/me',
-          _wire(
-            UpdateMyProfileRequest(
-              displayName: displayName,
-              preferredLocale: preferredLocale,
-            ).toJson(),
-          ),
-        ),
-        MePersonDto.fromJson,
-      );
+  Future<MePersonDto> updateMe({String? displayName, String? preferredLocale}) async => _parse(
+    await sendJson(
+      'PATCH',
+      '/api/me',
+      _wire(
+        UpdateMyProfileRequest(displayName: displayName, preferredLocale: preferredLocale).toJson(),
+      ),
+    ),
+    MePersonDto.fromJson,
+  );
 
   /// День рождения в профиле — по желанию; `null` стирает его. Дата строкой `yyyy-MM-dd`.
   ///
@@ -513,12 +510,14 @@ class PlayerApiClient {
     required String tariffRuleVersionId,
     required int durationMinutes,
     required String idempotencyKey,
+    String? playerPackageId,
   }) async {
     final request = PlayerSelfStartRequest(
       seatingCode: seatingCode,
       tariffRuleVersionId: tariffRuleVersionId,
       durationMinutes: durationMinutes,
       idempotencyKey: idempotencyKey,
+      playerPackageId: playerPackageId,
     );
     final body = await sendJson('POST', '/api/me/sessions/start', _wire(request.toJson()));
     final session = body['session'] as Map<String, dynamic>?;

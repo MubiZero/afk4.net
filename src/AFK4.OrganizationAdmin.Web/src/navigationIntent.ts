@@ -23,12 +23,26 @@ export function requestNavigation(intent: NavigationIntent): void {
   for (const listener of [...listeners]) listener(intent);
 }
 
-/** Забрать подраздел, если просьба была к этому экрану. Забранная просьба не срабатывает дважды. */
-export function takeDestination(workspace: WorkspaceId): string | null {
-  if (pending === null || pending.workspace !== workspace || pending.destination === undefined) return null;
-  const { destination } = pending;
-  pending = null;
+/**
+ * Подраздел, если просьба была к этому экрану. Только читает: годится для начального состояния.
+ * React может выбросить первый рендер ленивого раздела и начать заново, и просьба, стёртая
+ * внутри инициализатора, пропадала.
+ */
+export function peekDestination(workspace: WorkspaceId): string | null {
+  if (pending === null || pending.workspace !== workspace) return null;
+  return pending.destination ?? null;
+}
+
+/** Забрать подраздел. Забранная просьба не срабатывает дважды. */
+function takeDestination(workspace: WorkspaceId): string | null {
+  const destination = peekDestination(workspace);
+  if (destination !== null) pending = null;
   return destination;
+}
+
+/** Переход отменён («Остаться»): просьба не должна сработать при следующем заходе. */
+export function dropNavigationRequest(): void {
+  pending = null;
 }
 
 export function subscribeNavigation(listener: Listener): () => void {
@@ -36,13 +50,19 @@ export function subscribeNavigation(listener: Listener): () => void {
   return () => { listeners.delete(listener); };
 }
 
-/** Экран, который уже открыт, тоже должен переключить подраздел по новой просьбе. */
+/**
+ * Экран забирает просьбу, когда уже встал на место, и переключает подраздел по каждой новой,
+ * пока открыт.
+ */
 export function useDestinationIntent(workspace: WorkspaceId, onDestination: (destination: string) => void): void {
-  useEffect(() => subscribeNavigation((intent) => {
-    if (intent.workspace !== workspace) return;
-    const destination = takeDestination(workspace);
-    if (destination !== null) onDestination(destination);
-  }), [workspace, onDestination]);
+  useEffect(() => {
+    const take = () => {
+      const destination = takeDestination(workspace);
+      if (destination !== null) onDestination(destination);
+    };
+    take();
+    return subscribeNavigation((intent) => { if (intent.workspace === workspace) take(); });
+  }, [workspace, onDestination]);
 }
 
 /** Только для тестов: сбросить незабранную просьбу между случаями. */

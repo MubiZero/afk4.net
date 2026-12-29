@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'bun:test';
 import {
   parseCounted, lineCounted, lineDiff, lineDiffSumMinorUnits,
-  mapCatalogToCountLines, setCounted, markFresh, resetCounts, markPosted,
+  mapCatalogToCountLines, setCounted, markFresh, resetCounts, markPosted, refreshCounts,
   inventoryTotals, inventoryAdjustments, type CountLine,
 } from './inventoryModel';
 
@@ -16,6 +16,27 @@ const product = (over: Record<string, unknown> = {}) => ({
 }) as never;
 
 describe('inventoryModel', () => {
+  it('свежий каталог не стирает пересчёт строки, чей остаток не менялся', () => {
+    const counted = setCounted(mapCatalogToCountLines([product()]), 'p1', '10');
+    const [after] = refreshCounts(counted, [product()]);
+    expect(after.countedText).toBe('10');
+    expect(after.movedCount).toBeUndefined();
+  });
+
+  it('остаток изменился, пока считали: факт сбрасывается, а не превращается в ложный излишек', () => {
+    // Насчитали 12 из 12, потом продали две: проведи это как есть, появился бы излишек +2.
+    const counted = setCounted(mapCatalogToCountLines([product()]), 'p1', '12');
+    const moved = refreshCounts(counted, [product({ stockOnHand: 10 })]);
+    expect(moved[0]!.countedText).toBe('');
+    expect(moved[0]!.movedCount).toBe('12');
+    expect(inventoryAdjustments(moved)).toHaveLength(0);
+    // Пометка переживает следующее перечитывание и уходит, когда строку пересчитали.
+    const again = refreshCounts(moved, [product({ stockOnHand: 10 })]);
+    expect(again[0]!.movedCount).toBe('12');
+    const [recounted] = setCounted(again, 'p1', '10');
+    expect(recounted!.movedCount).toBeUndefined();
+  });
+
   it('parseCounted: целое >=0; пусто/невалид/отрицат → null', () => {
     expect(parseCounted('0')).toBe(0);
     expect(parseCounted('28')).toBe(28);
@@ -113,8 +134,8 @@ describe('inventoryModel', () => {
       line({ productId: 'd', systemQty: 2, countedText: '' }),     // null → пропуск
     ];
     expect(inventoryAdjustments(lines)).toEqual([
-      { productId: 'b', quantityDelta: -2, unitCostMinorUnits: 200 },
-      { productId: 'c', quantityDelta: 1, unitCostMinorUnits: 700 },
+      { productId: 'b', quantityDelta: -2, expectedStockOnHand: 30, unitCostMinorUnits: 200 },
+      { productId: 'c', quantityDelta: 1, expectedStockOnHand: 6, unitCostMinorUnits: 700 },
     ]);
   });
 

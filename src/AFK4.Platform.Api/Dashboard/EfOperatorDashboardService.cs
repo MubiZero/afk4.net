@@ -54,11 +54,14 @@ public sealed class EfOperatorDashboardService(
                 && device.Role != DeviceRoleNames.Console)
             .ToListAsync(cancellationToken);
         var deviceIds = devices.Select(device => device.DeviceId).ToHashSet();
-        var sessions = await dbContext.Sessions
+        // Только идущие: история сессий дашборду не нужна, а за год её сотни тысяч.
+        var branchSessions = dbContext.Sessions
             .AsNoTracking()
-            .Where(session => session.OrganizationId == organizationId && session.BranchId == branchId)
+            .Where(session => session.OrganizationId == organizationId && session.BranchId == branchId);
+        var sessions = await branchSessions
+            .Where(session => SessionStateNames.Occupying.Contains(session.State))
             .ToListAsync(cancellationToken);
-        var payments = await dbContext.Payments
+        var recentPayments = await dbContext.Payments
             .AsNoTracking()
             .Where(payment =>
                 payment.OrganizationId == organizationId &&
@@ -67,6 +70,7 @@ public sealed class EfOperatorDashboardService(
                 payment.CreatedAtUtc <= toUtc)
             .OrderByDescending(payment => payment.CreatedAtUtc)
             .ThenByDescending(payment => payment.PaymentId)
+            .Take(limit)
             .ToListAsync(cancellationToken);
         var ledgerEntries = await dbContext.LedgerEntries
             .AsNoTracking()
@@ -75,13 +79,18 @@ public sealed class EfOperatorDashboardService(
                 entry.BranchId == branchId &&
                 entry.CreatedAtUtc >= fromUtc &&
                 entry.CreatedAtUtc <= toUtc)
-            .RevenueEntries(dbContext.LedgerEntries)
-            .ToListAsync(cancellationToken);
+            .RevenueTotalsAsync(dbContext.LedgerEntries, cancellationToken);
+        // Очередь «требует внимания» — про сегодняшнее: неудача месячной давности уже никого не ждёт,
+        // а команды копятся с первого дня клуба.
+        var commandsSince = (fromUtc < generatedAtUtc ? fromUtc : generatedAtUtc).AddHours(-24);
+        string[] attentionStatuses = [DeviceCommandStatusNames.Pending, DeviceCommandStatusNames.Failed, DeviceCommandStatusNames.Rejected];
         IReadOnlyList<DeviceCommandEntity> commands = deviceIds.Count == 0
             ? []
             : await dbContext.DeviceCommands
                 .AsNoTracking()
-                .Where(command => deviceIds.Contains(command.DeviceId))
+                .Where(command => deviceIds.Contains(command.DeviceId) &&
+                    command.UpdatedAtUtc >= commandsSince &&
+                    attentionStatuses.Contains(command.Status))
                 .OrderByDescending(command => command.UpdatedAtUtc)
                 .ThenByDescending(command => command.CreatedAtUtc)
                 .ToListAsync(cancellationToken);
@@ -106,12 +115,13 @@ public sealed class EfOperatorDashboardService(
                     reservation.State == ReservationStateNames.Confirmed))
             .ToListAsync(cancellationToken);
 
-        var activeSessionCount = sessions.Count(session => IsState(session.State, SessionStateNames.Active));
+        // Гость на паузе тоже играет: он занимает ПК, и на карте его сессия посчитана.
+        var activeSessionCount = sessions.Count(session => !IsState(session.State, SessionStateNames.Ending));
         var endingSessionCount = sessions.Count(session => IsState(session.State, SessionStateNames.Ending));
-        var sessionStarts = sessions.Count(session =>
-            session.StartedAtUtc is not null &&
+        var sessionStarts = await branchSessions.CountAsync(session =>
             session.StartedAtUtc >= fromUtc &&
-            session.StartedAtUtc <= toUtc);
+            session.StartedAtUtc <= toUtc,
+            cancellationToken);
         var totalSeats = seats.Count;
         // «На связи» — это свежее сердцебиение, а не залипший флаг в базе: иначе сводка считала
         // живыми машины, которые выключили неделю назад.
@@ -121,7 +131,7 @@ public sealed class EfOperatorDashboardService(
         var pendingCommands = commands.Count(command => IsStatus(command.Status, DeviceCommandStatusNames.Pending));
         var failedCommands = commands.Count(command => IsStatus(command.Status, DeviceCommandStatusNames.Failed) || IsStatus(command.Status, DeviceCommandStatusNames.Rejected));
         var totalAlerts = pendingCommands + failedCommands + offlineDevices + endingSessionCount;
-        var currencyCode = ResolveCurrencyCode(currentShift, payments, ledgerEntries);
+        var currencyCode = ResolveCurrencyCode(currentShift, recentPayments, ledgerEntries);
         // Ожидаемая наличность открытой смены не хранится в колонке (её пишет только закрытие) —
         // считаем тем же правилом, что и закрытие, а не отдаём 0.
         var expectedCashMinorUnits = currentShift is null
@@ -130,7 +140,7 @@ public sealed class EfOperatorDashboardService(
                 currentShift,
                 await dbContext.CashMovements.AsNoTracking().Where(movement => movement.ShiftId == currentShift.ShiftId).ToListAsync(cancellationToken),
                 await dbContext.Payments.AsNoTracking().Where(payment => payment.ShiftId == currentShift.ShiftId).ToListAsync(cancellationToken),
-                await dbContext.LedgerEntries.AsNoTracking().Where(entry => entry.ShiftId == currentShift.ShiftId).ToListAsync(cancellationToken))
+                await dbContext.LedgerEntries.AsNoTracking().Where(entry => entry.ShiftId == currentShift.ShiftId).CashEntries(dbContext.LedgerEntries).ToListAsync(cancellationToken))
                 .Expected;
         var goodsSales = await dbContext.PosSales
             .AsNoTracking()
@@ -208,7 +218,7 @@ public sealed class EfOperatorDashboardService(
                 AvailableSlots: Math.Max(0, totalSeats - activeSessionCount - endingSessionCount - activeReservations.Where(reservation => reservation.SeatId is not null).Select(reservation => reservation.SeatId).Distinct().Count()),
                 Source: "reservation-contract"),
             BuildFocusQueue(commands, devices, assignments, seats, sessions, limit, onlineWindow),
-            payments.Take(limit).Select(payment => new OperatorDashboardRecentPaymentDto(
+            recentPayments.Select(payment => new OperatorDashboardRecentPaymentDto(
                 payment.PaymentId,
                 payment.PosSaleId,
                 payment.ShiftId,

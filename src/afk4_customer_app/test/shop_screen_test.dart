@@ -142,7 +142,7 @@ void main() {
     ]);
     // Как и продление, заказ платный: повтор потерянного ответа не должен списать дважды.
     expect(http.bodies.single['idempotencyKey'], isA<String>());
-    expect(find.text('Заказ принят, готовим'), findsOneWidget);
+    expect(find.text('Заказ отправлен, ждём администратора'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -276,7 +276,7 @@ void main() {
 
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
-    expect(find.text('Заказ принят, готовим'), findsOneWidget);
+    expect(find.text('Заказ отправлен, ждём администратора'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
@@ -358,7 +358,7 @@ void main() {
     await tester.pumpWidget(harness(clientWith(http)));
     await tester.pumpAndSettle();
 
-    expect(find.text('Заказ принят, готовим'), findsOneWidget);
+    expect(find.text('Заказ отправлен, ждём администратора'), findsOneWidget);
     expect(find.text('Прошлые заказы'), findsNothing);
   });
 

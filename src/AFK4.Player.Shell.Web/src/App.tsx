@@ -121,16 +121,24 @@ export function App() {
     if (!localeChosen.current && branchLocale && isLocale(branchLocale)) setLocale(branchLocale);
   }, [branchLocale, setLocale]);
 
-  // Выбор языка — этого игрока: вышел — следующий видит язык клуба, а не чужой выбор.
+  // Выбор языка — этого игрока: вышел, а у посаженного без входа кончилась сессия — следующий видит
+  // язык клуба, а не чужой выбор. Хосту это тоже говорим: полоса поверх игры берёт язык у него.
   const signedIn = host.auth.signedIn;
-  const wasSignedIn = useRef(signedIn);
+  const sessionId = state ? state.sessionId : undefined;
+  const last = useRef({ signedIn, sessionId });
   useEffect(() => {
-    if (wasSignedIn.current && !signedIn) {
-      localeChosen.current = false;
-      if (branchLocale && isLocale(branchLocale)) setLocale(branchLocale);
+    const was = last.current;
+    // Пока состояния нет, о сессии ничего не известно: помним прежнюю.
+    last.current = { signedIn, sessionId: sessionId === undefined ? was.sessionId : sessionId };
+    const signedOut = was.signedIn && !signedIn;
+    const guestLeft = !signedIn && Boolean(was.sessionId) && sessionId !== undefined && sessionId !== was.sessionId;
+    if (!(signedOut || guestLeft) || !localeChosen.current) return;
+    localeChosen.current = false;
+    if (branchLocale && isLocale(branchLocale)) {
+      setLocale(branchLocale);
+      requestHost(ShellBridgeRequestTypeNames.UiSetLocale, { locale: branchLocale }).catch(() => {});
     }
-    wasSignedIn.current = signedIn;
-  }, [signedIn, branchLocale, setLocale]);
+  }, [signedIn, sessionId, branchLocale, setLocale]);
 
   // Цвет клуба — поверх палитры, если его можно читать; иначе остаётся фирменный зелёный.
   const accent = clubAccent(state?.branding?.accentColor);
@@ -182,16 +190,19 @@ export function App() {
             body={t('playerShell.offline.body')}
           />
         );
-      case 'paused':
+      case 'paused': {
+        // Сам закончил, а не оплачено: снимать паузу никто не будет, человеку надо на кассу.
+        const unpaid = ended?.selfEnd?.awaitingCheckout === true;
         return (
           <StatusScreen
             tone="warning"
             top={seat}
             icon={<Pause />}
-            title={t('playerShell.paused.title')}
-            body={t('playerShell.paused.body')}
+            title={t(unpaid ? 'playerShell.unpaid.title' : 'playerShell.paused.title')}
+            body={t(unpaid ? 'playerShell.unpaid.body' : 'playerShell.paused.body')}
           />
         );
+      }
       case 'powerPaused':
         return (
           <StatusScreen

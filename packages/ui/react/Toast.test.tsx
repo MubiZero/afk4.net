@@ -14,6 +14,12 @@ beforeEach(() => { jest.useFakeTimers(); });
 afterEach(() => { jest.useRealTimers(); });
 
 describe('Toast', () => {
+  it('keeps one card for the same message', () => {
+    renderToasts();
+    act(() => { api.error('Нет связи'); api.error('Нет связи'); api.error('Нет связи'); });
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+  });
+
   it('hides success after its time but keeps an error until closed', () => {
     renderToasts();
     act(() => { api.success('Сохранено'); api.error('Не вышло'); });

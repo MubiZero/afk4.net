@@ -34,6 +34,7 @@ public static class PlatformIncidentKindNames
     public const string JobFailing = "job_failing";
     public const string NotificationQueueStuck = "notification_queue_stuck";
     public const string BillingOutboxStuck = "billing_outbox_stuck";
+    public const string ServerErrors = "server_errors";
 
     // Провал и застревание — разные болезни с разным лечением: застряло — очередь не разбирается,
     // провалено — канал отказал. Одним видом инцидента их описать нельзя, подпись врала бы про

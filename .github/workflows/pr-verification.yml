@@ -551,7 +551,7 @@ jobs:
         run: |
           set -e
           cd src/afk4_customer_app
-          flutter build web --release
+          flutter build web --release --no-web-resources-cdn
 
   build-site:
     name: Build Public Site

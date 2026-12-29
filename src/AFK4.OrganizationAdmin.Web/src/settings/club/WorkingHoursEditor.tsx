@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useI18n } from '@afk4/i18n';
+import { Select } from '@afk4/ui/react';
 import type { BranchWorkingHoursDay } from '../../api/clients/settings';
-import { WEEKDAY_KEY } from './workingHours';
+import { WEEKDAY_KEY, allDayWorkingHours, defaultWorkingHours, isAllDay } from './workingHours';
 
 interface WorkingHoursEditorProps {
   value: BranchWorkingHoursDay[];
@@ -13,13 +15,37 @@ interface WorkingHoursEditorProps {
 export function WorkingHoursEditor({ value, onChange, disabled }: WorkingHoursEditorProps) {
   const { t } = useI18n();
 
+  // Человек, выбравший «По дням», не должен потерять таблицу, доведя все дни до 00:00–23:59.
+  const [byDay, setByDay] = useState(false);
+  const mode = value.length === 0 ? 'unspecified' : !byDay && isAllDay(value) ? 'allDay' : 'byDay';
+
+  const chooseMode = (next: string) => {
+    setByDay(next === 'byDay');
+    if (next === 'unspecified') onChange([]);
+    else if (next === 'allDay') onChange(allDayWorkingHours());
+    else if (value.length === 0 || isAllDay(value)) onChange(defaultWorkingHours());
+  };
+
   const patchDay = (dayOfWeek: number, patch: Partial<BranchWorkingHoursDay>) => {
     onChange(value.map((day) => (day.dayOfWeek === dayOfWeek ? { ...day, ...patch } : day)));
   };
 
   return (
     <div className="club-hours">
-      <div className="club-hours-grid">
+      <label>{t('op.club.hours.mode')}
+        <Select
+          value={mode}
+          disabled={disabled}
+          onChange={chooseMode}
+          options={[
+            { value: 'unspecified', label: t('op.club.hours.unspecified') },
+            { value: 'allDay', label: t('op.club.hours.allDay') },
+            { value: 'byDay', label: t('op.club.hours.byDay') }
+          ]}
+        />
+      </label>
+      {mode === 'unspecified' && <span className="club-field-hint">{t('op.club.hours.unspecifiedHint')}</span>}
+      {mode === 'byDay' && <div className="club-hours-grid">
         {value.map((day) => {
           const open = !day.isClosed;
           return (
@@ -60,7 +86,7 @@ export function WorkingHoursEditor({ value, onChange, disabled }: WorkingHoursEd
             </div>
           );
         })}
-      </div>
+      </div>}
     </div>
   );
 }

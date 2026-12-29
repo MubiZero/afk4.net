@@ -123,6 +123,15 @@ describe('CommandPalette · поиск по клубу', () => {
     expect(screen.getByText('Чеки')).toBeDefined();
   });
 
+  // «Переход к экрану: ничего не найдено» над найденным клиентом читалось как «ничего нет».
+  it('пустую группу экранов над найденным не рисует', async () => {
+    renderPalette(managerPerms);
+    type('Фаррух');
+
+    await screen.findByText('Фаррух Азизов');
+    expect(screen.queryByText('Переход к экрану')).toBeNull();
+  });
+
   // Номер сам по себе ничего не говорит: из двух похожих чеков свой узнают по сумме и дате.
   it('чек подписан суммой и датой, бронь — телефоном и временем', async () => {
     renderPalette(managerPerms);

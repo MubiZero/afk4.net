@@ -58,7 +58,7 @@ public sealed class PlayerShellStateBuilder(
         var isGraceMode = string.Equals(state, PlayerShellStateNames.Grace, StringComparison.Ordinal);
         var inMaintenance = string.Equals(state, PlayerShellStateNames.Maintenance, StringComparison.Ordinal);
         var threshold = agentOptions.ShellWarningThresholdSeconds;
-        var sessionId = lease?.SessionId ?? runtimeState.ActiveSessionId;
+        var sessionId = lease?.SessionId ?? (runtimeState.SessionHeld ? null : runtimeState.ActiveSessionId);
         var sessionOwner = heartbeatSnapshot.SessionOwnerFor(sessionId);
 
         // Предупреждение живёт ровно столько, сколько сессия, к которой оно пришло.

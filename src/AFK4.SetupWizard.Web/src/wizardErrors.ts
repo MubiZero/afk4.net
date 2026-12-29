@@ -26,6 +26,13 @@ type TFn = (key: MessageKey, values?: Record<string, string | number>) => string
 const CODE_KEYS = {
   // Коды моста: что именно не доехало до сервера.
   host_timeout: 'setup.wizard.error.timedOut',
+  // Связь с сервером: один набор на все запросы мастера.
+  wizard_no_connection: 'error.status.network',
+  wizard_server_timeout: 'error.status.timeout',
+  wizard_server_error: 'error.status.server',
+  wizard_rate_limited: 'setup.wizard.error.rateLimited',
+  wizard_discover_failed: 'setup.wizard.error.discover',
+  wizard_forbidden: 'setup.wizard.error.forbidden',
   wizard_create_seat_failed: 'setup.wizard.device.error.createSeat',
   wizard_enroll_failed: 'setup.wizard.device.error.enroll',
   // Регистрация прошла, а настройка на эту машину не легла — почти всегда права. Под общим
@@ -44,6 +51,13 @@ const CODE_KEYS = {
   [StaffInviteErrorCodeNames.UserNameTaken]: 'setup.wizard.error.staffUserNameTaken',
   [PlanLimitNames.ReachedCode]: 'setup.wizard.error.planLimitReached'
 } as const satisfies Record<string, MessageKey>;
+
+const CONNECTION_CODES = new Set(['host_timeout', 'wizard_no_connection', 'wizard_server_timeout', 'wizard_server_error', 'wizard_rate_limited']);
+
+/** Дело в связи, а не в том, что набрал человек. */
+export function isConnectionError(error: unknown): boolean {
+  return error instanceof HostBridgeRequestError && CONNECTION_CODES.has(error.code);
+}
 
 /**
  * Что сказать человеку о неудаче.

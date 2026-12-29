@@ -1,7 +1,7 @@
-import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { SkeletonControl, SkeletonLine } from '../LoadingSkeleton';
 import { useI18n } from '@afk4/i18n';
-import { CloseButton } from '@afk4/ui/react';
+import { CloseButton, useEscapeToClose } from '@afk4/ui/react';
 
 // Цифры полосы — без цвета: «Изъято» и «Возвраты» — обычные деньги смены, а не ошибка, и красным
 // они кричали там, где ничего не случилось.
@@ -40,14 +40,8 @@ export function CashTerminalSplit({
   onCloseInspector: () => void;
 }) {
   const { t } = useI18n();
-  useEffect(() => {
-    if (!inspectorOpen) return undefined;
-    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') onCloseInspector();
-    };
-    document.addEventListener('keydown', closeOnEscape);
-    return () => document.removeEventListener('keydown', closeOnEscape);
-  }, [inspectorOpen, onCloseInspector]);
+  // Через общую стопку: пока над панелью открыто окно, Escape закрывает его, а не панель под ним.
+  useEscapeToClose(onCloseInspector, inspectorOpen);
 
   return (
     <div className={`cash-terminal-split${inspectorOpen ? ' inspector-open' : ''}`}>

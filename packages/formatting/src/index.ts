@@ -110,6 +110,30 @@ export function fullPhoneDigits(value: string): string {
   return `${PHONE_COUNTRY_CODE}${localPhoneDigits(value)}`;
 }
 
+/**
+ * Номер другой страны: набран с «+» не нашим кодом или это голые одиннадцать и больше цифр. Он идёт
+ * как есть, без префикса и обрезки. То же правило, что в приложении игрока (phone_field.dart).
+ */
+export function isForeignPhone(value: string): boolean {
+  const digits = value.replace(/\D/g, '');
+  if (digits.startsWith(PHONE_COUNTRY_CODE)) return false;
+  return value.trimStart().startsWith('+') || digits.length > 10;
+}
+
+/** Что показать в поле, принимающем номера других стран: наш по маске, чужой цифрами подряд. */
+export function formatPhoneInput(value: string): string {
+  if (!isForeignPhone(value)) return formatLocal(value);
+  const digits = value.replace(/\D/g, '').slice(0, 15);
+  return value.trimStart().startsWith('+') ? `+${digits}` : digits;
+}
+
+/** Номер для сервера из такого поля. null — набран не целиком или без «+» непонятно, чей он. */
+export function phoneNumberFrom(value: string): string | null {
+  if (!isForeignPhone(value)) return isCompleteLocalPhone(value) ? e164Phone(value) : null;
+  const digits = value.replace(/\D/g, '');
+  return value.trimStart().startsWith('+') && digits.length >= 11 && digits.length <= 15 ? `+${digits}` : null;
+}
+
 /** Номер в формате E.164 для отправки на сервер: «+992930000010». */
 export function e164Phone(value: string): string {
   return `+${fullPhoneDigits(value)}`;
@@ -215,6 +239,19 @@ export function toDateInputValue(date: Date): string {
 /** День по UTC: «2026-06-01». */
 export function utcDay(date: Date): string {
   return date.toISOString().slice(0, 10);
+}
+
+/**
+ * Начало местного дня «2026-06-01» мгновением: сутки клуба начинаются в его полночь, а не в UTC —
+ * по UTC ночь с 00:00 до 05:00 по Душанбе уезжала во вчера.
+ */
+export function localDayStart(day: string): string {
+  return new Date(`${day}T00:00:00.000`).toISOString();
+}
+
+/** Конец местного дня «2026-06-01»: последняя миллисекунда. */
+export function localDayEnd(day: string): string {
+  return new Date(`${day}T23:59:59.999`).toISOString();
 }
 
 /** Начало календарного дня «2026-06-01» по UTC, как его принимает сервер. */

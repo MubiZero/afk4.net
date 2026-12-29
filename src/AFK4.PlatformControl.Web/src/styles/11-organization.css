@@ -54,7 +54,7 @@
 .pc-passport-debt-invoice,
 .pc-passport-debt-note {
   color: var(--text-tertiary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 500;
 }
 
@@ -90,14 +90,14 @@
 
 .pc-fact dt {
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 
 .pc-fact dd {
   margin: 0;
   color: var(--text-primary);
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--text-md);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 

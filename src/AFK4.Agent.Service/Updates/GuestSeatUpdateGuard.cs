@@ -26,7 +26,7 @@ public sealed class GuestSeatUpdateGuard(IAgentRuntimeStateStore runtimeStateSto
         }
 
         var state = runtimeStateStore.Current;
-        if (state.IsLocked)
+        if (state.IsLocked && !state.SessionHeld)
         {
             return new GuestSeatUpdateVerdict(true, "Seat is free.");
         }

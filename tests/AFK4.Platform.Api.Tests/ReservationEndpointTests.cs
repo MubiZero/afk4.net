@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using AFK4.Shared.Contracts.Notifications;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using AFK4.Platform.Api.Audit;
@@ -310,6 +311,62 @@ public sealed class ReservationEndpointTests
         Assert.Contains(audits, audit => audit.Action == AuditActionNames.UpdateReservation && audit.Outcome == AuditOutcome.Succeeded);
         Assert.Contains(audits, audit => audit.Action == AuditActionNames.SeatReservation && audit.Outcome == AuditOutcome.Succeeded);
         Assert.Contains(audits, audit => audit.Action == AuditActionNames.CancelReservation && audit.Outcome == AuditOutcome.Succeeded);
+    }
+
+    // Стойка передвинула подтверждённую бронь из приложения: игрок узнаёт новое время, а не приходит к старому.
+    [Fact]
+    public async Task MovingAConfirmedBooking_TellsThePlayerTheNewTime()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.Operator);
+        await SeedLayoutAsync(factory);
+        var playerId = Guid.NewGuid();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            db.PlayerAccounts.Add(new PlayerAccountEntity
+            {
+                PlayerAccountId = playerId, OrganizationId = TestIds.OrganizationId, HomeBranchId = TestIds.BranchId,
+                DisplayName = "Aziz", PhoneNumber = "+992900000001", PreferredLocale = "ru", IsActive = true, CreatedAtUtc = BookingDay
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var create = await client.PostAsJsonAsync(
+            $"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId}/reservations",
+            new CreateReservationRequest(
+                TestIds.OrganizationId, playerId, SeatOneId, CustomerName: "Aziz", PhoneNumber: null,
+                StartsAtUtc: BookingDay.AddHours(16), DurationMinutes: 60, Source: ReservationSourceNames.Online, Note: ""));
+        var booking = (await create.Content.ReadFromJsonAsync<ReservationDto>())!;
+        var url = $"/api/organizations/{TestIds.OrganizationId:D}/reservations/{booking.ReservationId}";
+        booking = (await (await client.PostAsJsonAsync($"{url}/confirm", new ConfirmReservationRequest(TestIds.OrganizationId, booking.Version)))
+            .Content.ReadFromJsonAsync<ReservationDto>())!;
+
+        async Task<int> SentAsync()
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            return await db.NotificationOutbox.CountAsync(row => row.TemplateKey == NotificationTemplateKeys.PlayerReservationConfirmed);
+        }
+
+        async Task PatchAsync(int hour, string note)
+        {
+            var response = await client.PatchAsJsonAsync(url, new UpdateReservationRequest(
+                TestIds.OrganizationId, null, null, null, null, BookingDay.AddHours(hour), null, null, note, booking.Version));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            booking = (await response.Content.ReadFromJsonAsync<ReservationDto>())!;
+        }
+
+        var confirmed = await SentAsync();
+        Assert.True(confirmed > 0);
+        await PatchAsync(16, "только заметка");
+        Assert.Equal(confirmed, await SentAsync());
+        await PatchAsync(18, "перенесли");
+        Assert.Equal(2 * confirmed, await SentAsync());
+        // Вернули на прежний час — это тоже новость.
+        await PatchAsync(16, "вернули");
+        Assert.Equal(3 * confirmed, await SentAsync());
     }
 
     [Theory]

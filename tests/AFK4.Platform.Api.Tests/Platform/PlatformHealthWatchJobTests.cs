@@ -32,6 +32,7 @@ public sealed class PlatformHealthWatchJobTests
         time,
         factory.Services.GetRequiredService<IOptions<PlatformHealthOptions>>(),
         factory.Services.GetRequiredService<PlatformJobIntervalCatalog>(),
+        factory.Services.GetRequiredService<AFK4.Platform.Api.Diagnostics.ServerErrorCounter>(),
         NullLogger<PlatformHealthWatchJob>.Instance);
 
     private static Task SeedFailedNotificationAsync(IServiceProvider services) =>

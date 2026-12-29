@@ -12,6 +12,9 @@ const ENROLL_TIMEOUT_MS = 1_500_000;
 const SEAT_CREATE_BUDGET_MS = 5_000;
 const SEAT_CREATE_MIN_TIMEOUT_MS = 30_000;
 
+/** Окно выбора файла открыто, пока человек ищет картинку: общие 30 секунд звали бы это обрывом связи. */
+const LOGO_UPLOAD_TIMEOUT_MS = 600_000;
+
 /**
  * Сколько ждать хост при создании зала. Зал в 60 мест — 60 последовательных запросов; общих 30 секунд моста на
  * медленном канале не хватало, экран показывал сбой, а хост продолжал создавать места, и повтор упирался в
@@ -155,7 +158,7 @@ export function brandingPresets(): Promise<{ presets: WizardBrandingPreset[] }> 
 
 /** Свой логотип: окно выбора файла открывает нативный хост, сюда возвращается адрес загруженного. */
 export function uploadLogo(branchId: string): Promise<{ logoUrl?: string | null }> {
-  return postHostRequest<{ logoUrl?: string | null }>('wizard:uploadLogo', { branchId });
+  return postHostRequest<{ logoUrl?: string | null }>('wizard:uploadLogo', { branchId }, LOGO_UPLOAD_TIMEOUT_MS);
 }
 
 export function saveBranding(logoUrl: string | null, accentColor: string | null): Promise<{ saved: boolean }> {

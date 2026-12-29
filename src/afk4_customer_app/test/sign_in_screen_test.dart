@@ -118,7 +118,7 @@ void main() {
     expect(find.text('Как вас зовут'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).first, 'Фаррух');
-    await tester.tap(find.text('Таджикский'));
+    await tester.tap(find.text('Тоҷикӣ'));
     await tester.tap(find.widgetWithText(FilledButton, 'Продолжить'));
     await tester.pumpAndSettle();
 
@@ -274,9 +274,9 @@ void main() {
       ),
     );
 
-    expect(find.text('Таджикский'), findsOneWidget);
+    expect(find.text('Тоҷикӣ'), findsOneWidget);
 
-    await tester.tap(find.text('Таджикский'));
+    await tester.tap(find.text('Тоҷикӣ'));
     await tester.pumpAndSettle();
 
     expect(chosen?.languageCode, 'tg');

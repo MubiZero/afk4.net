@@ -1,12 +1,15 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'package:afk4_customer_app/api/player_api_client.dart';
 import 'package:afk4_customer_app/auth/player_session.dart';
 import 'package:afk4_customer_app/l10n/localization_setup.dart';
 import 'package:afk4_customer_app/play/pc_sign_in_screen.dart';
+import 'package:afk4_customer_app/theme/app_theme.dart';
 
 import 'support/fake_http.dart';
 
@@ -90,13 +93,87 @@ void main() {
     expect(http.bodies.single['seatingCode'], '482913');
   });
 
-  testWidgets('неверный код — говорит, что сделать, и даёт попробовать ещё раз', (tester) async {
+  testWidgets('отвергнутый код не остаётся в поле: «Повторить» просит новый', (tester) async {
     final http = FakeHttpClient((_) => (jsonEncode({'error': 'seating_code_invalid'}), 400));
-    await tester.pumpWidget(_harness(_api(http), const PcSignInLink('482913')));
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: PcSignInScreen(api: _api(http), enableCamera: false),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField), '482913');
+    await tester.tap(find.text('Дальше'));
+    await tester.pumpAndSettle();
+    expect(find.text('Код сменился. Введите новый с экрана ПК.'), findsOneWidget);
+
+    await tester.tap(find.text('Повторить'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    expect(http.requests, hasLength(1));
+  });
+
+  // Камера всё ещё смотрит на отвергнутый QR: без памяти о нём шаг тарифа открывался бы по кругу,
+  // пока не кончатся попытки.
+  testWidgets('отвергнутый код с камеры не открывает тариф снова', (tester) async {
+    final http = FakeHttpClient(
+      (request) => request.url.path.contains('start-offers')
+          ? (jsonEncode({'error': 'seating_code_invalid'}), 400)
+          : ('[]', 200),
+    );
+    // Под квадратом камеры поле кода должно оставаться построенным.
+    tester.view.physicalSize = const Size(400, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: PcSignInScreen(api: _api(http), branchId: 'b1'),
+      ),
+    );
+    void scan() => tester.widget<MobileScanner>(find.byType(MobileScanner)).onDetect!(
+      const BarcodeCapture(barcodes: [Barcode(rawValue: 'https://afk4.net/s/482913')]),
+    );
+
+    scan();
+    await tester.pumpAndSettle();
+    expect(find.text('Код сменился. Введите новый с экрана ПК.'), findsOneWidget);
+    final asked = http.requests.length;
+
+    scan();
+    await tester.pumpAndSettle();
+    expect(http.requests, hasLength(asked));
+  });
+
+  testWidgets('неполный код не советует сканировать и читается целиком', (tester) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        theme: AppTheme.light(),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: PcSignInScreen(api: _api(FakeHttpClient((_) => ('{}', 500))), enableCamera: false),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField), '48');
+    await tester.tap(find.text('Дальше'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Код не подошёл'), findsOneWidget);
-    expect(find.text('Повторить'), findsOneWidget);
+    final message = find.textContaining('Проверьте 6 цифр');
+    expect(message, findsOneWidget);
+    expect(find.textContaining('Отсканируйте'), findsNothing);
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.descendant(of: message, matching: find.byType(RichText)),
+    );
+    expect(paragraph.didExceedMaxLines, isFalse);
   });
 
   testWidgets('ПК сверх тарифа клуба — говорит словами, а не общей ошибкой', (tester) async {

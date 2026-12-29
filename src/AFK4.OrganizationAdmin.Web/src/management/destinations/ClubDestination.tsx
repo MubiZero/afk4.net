@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react';
+import { useFormErrors } from '../../useFormErrors';
 import { useLoadable } from '@afk4/ui/react';
 import { useAdoptLoaded } from '../../useAdoptLoaded';
 import { useI18n } from '@afk4/i18n';
 import { ManagementScreen, type SaveState } from '../ManagementScreen';
 import { ClubProfileFields, ClubProfileSkeleton, type ClubBrandForm, type ClubProfileForm } from '../../settings/club/ClubProfileFields';
 import { ClubPlayerPreview } from '../../settings/club/ClubPlayerPreview';
-import { normalizeWorkingHours } from '../../settings/club/workingHours';
 import { mapProfileToForm, buildUpdateBranchProfileRequest } from '../../settings/club/branchProfileRequest';
 import { projectOperatorError, } from '../../apiErrors';
 import {
   createAuthenticatedOperatorClients,
-  emptyFeedback,
-  triggerFeedback
+  emptyFeedback
 } from '../../operatorHelpers';
 import { useFeedbackToasts } from '../../useFeedbackToasts';
 import type { BranchProfileDto } from '../../api/clients/settings';
@@ -21,7 +20,7 @@ import type { DestinationProps } from './types';
 const emptyForm: ClubProfileForm = {
   name: 'AFK4', city: 'Dushanbe', description: '', address: '', phone: '', telegram: '', website: '', instagram: '',
   logoUrl: null, logoMediaId: null, coverImageUrl: null, coverMediaId: null, photos: [], latitude: '', longitude: '',
-  timeZone: 'Asia/Dushanbe', locale: 'ru', workingHours: normalizeWorkingHours(null)
+  timeZone: 'Asia/Dushanbe', locale: 'ru', workingHours: []
 };
 
 const emptyBrand: ClubBrandForm = { logoUrl: null, accentColor: null };
@@ -43,6 +42,7 @@ export function ClubDestination({ backend, currencyCode, onDirtyChange }: Destin
   // форма над умолчаниями («AFK4», «Dushanbe», пустые адрес и фото) проходила проверку
   // обязательных полей: поправил телефон при сбое сети — и затёр клубу название, адрес и часы.
   useFeedbackToasts(feedback);
+  const errors = useFormErrors<'name' | 'city'>();
 
   // Профиль филиала и оформление сети приходят разными запросами, но на экране это одна
   // страница клуба: показывать её без бренда значило бы открыть форму пустой и затереть
@@ -86,8 +86,11 @@ export function ClubDestination({ backend, currencyCode, onDirtyChange }: Destin
 
   const save = async () => {
     if (backend === null) return;
-    if (!form.name.trim() || !form.city.trim()) {
-      triggerFeedback(setFeedback, t('op.settings.profile.feedbackLabel'), 'failed', t('op.settings.profile.errorRequiredFields'));
+    if (!errors.check({
+      name: !form.name.trim() && t('op.form.required'),
+      city: !form.city.trim() && t('op.form.required')
+    })) {
+      setFeedback(emptyFeedback);
       return;
     }
     setSaving(true);
@@ -110,7 +113,7 @@ export function ClubDestination({ backend, currencyCode, onDirtyChange }: Destin
       setBrandBaseline(nextBrand);
       setDirty(false);
       setSaved(true);
-      setFeedback({ label: t('op.settings.profile.feedbackLabel'), state: 'confirmed' });
+      setFeedback({ label: t('op.settings.profile.feedbackLabel'), state: 'confirmed', result: t('op.result.saved') });
     } catch (error) {
       setFeedback({ label: t('op.settings.profile.feedbackLabel'), state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -141,6 +144,7 @@ export function ClubDestination({ backend, currencyCode, onDirtyChange }: Destin
       <div className="club-profile-layout">
         {backend !== null && (
           <ClubProfileFields
+            errors={errors}
             form={form}
             brand={brand}
             currencyCode={currencyCode}

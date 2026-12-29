@@ -5,10 +5,13 @@ import 'package:flutter/material.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
+import '../format/phone.dart';
+import '../phone/phone_field.dart';
 import '../phone/resend_countdown.dart';
 import '../shell/actions.dart';
 import '../theme/brand_mark.dart';
 import '../shell/group_header.dart';
+import '../shell/language_picker.dart';
 import '../theme/space.dart';
 import '../shell/api_error_text.dart';
 
@@ -61,7 +64,11 @@ class _SignInScreenState extends State<SignInScreen> {
   final _name = TextEditingController();
 
   _Step _step = _Step.phone;
-  String _locale = SupportedLocales.russian;
+
+  /// Язык, названный на этом экране или в сессии. Пока не назван — тот, на котором приложение уже
+  /// говорит: после перезапуска на шаге имени это сохранённый выбор, а не язык телефона.
+  String? _picked;
+  String get _locale => _picked ?? Localizations.localeOf(context).languageCode;
   bool _busy = false;
   String? _error;
   String? _notice;
@@ -74,14 +81,10 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   void initState() {
     super.initState();
-    _locale = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
-    if (!const [
-      SupportedLocales.russian,
-      SupportedLocales.tajik,
-      SupportedLocales.english,
-    ].contains(_locale)) {
-      _locale = SupportedLocales.russian;
-    }
+    // Код уже введён (вход прерван перезапуском или имя не спрашивали раньше) — остаётся назваться.
+    final session = widget.api.session;
+    if (session != null && !session.profileCompleted) _step = _Step.profile;
+    _picked = session?.preferredLocale;
   }
 
   @override
@@ -106,6 +109,8 @@ class _SignInScreenState extends State<SignInScreen> {
       setState(() {
         _error = _message(L.of(context), error);
         _busy = false;
+        // Сессия умерла на шаге имени: спрашивать имя не у кого, вход начинается заново.
+        if (_step == _Step.profile && widget.api.session == null) _step = _Step.phone;
       });
       return;
     }
@@ -136,19 +141,23 @@ class _SignInScreenState extends State<SignInScreen> {
         );
 
   Future<void> _requestCode() => _run(() async {
-    final phone = _phone.text.trim();
+    final phone = phoneNumberFrom(_phone.text);
+    if (phone == null) {
+      if (mounted) setState(() => _error = phoneProblem(L.of(context), _phone.text));
+      return;
+    }
     final started = await widget.api.startSignIn(phone);
     if (!mounted) return;
     setState(() {
       _step = _Step.code;
-      _notice = L.of(context).customerSigninCodeSentAny(phone);
+      _notice = L.of(context).customerSigninCodeSentAny(displayPhone(phone));
     });
     _resend.start(started.resendAfterSeconds);
   });
 
   Future<void> _submitCode() => _run(() async {
     final session = await widget.api.confirmSignIn(
-      phoneNumber: _phone.text.trim(),
+      phoneNumber: phoneNumberFrom(_phone.text)!,
       code: _code.text.trim(),
     );
     if (!mounted) return;
@@ -161,7 +170,7 @@ class _SignInScreenState extends State<SignInScreen> {
     setState(() {
       _step = _Step.profile;
       _notice = null;
-      _locale = session.preferredLocale ?? _locale;
+      _picked = session.preferredLocale ?? _picked;
     });
   });
 
@@ -254,18 +263,13 @@ class _SignInScreenState extends State<SignInScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         GroupHeader(l.customerSigninLangTitle),
-        SegmentedButton<String>(
-          segments: [
-            ButtonSegment(value: SupportedLocales.russian, label: Text(l.customerProfileLangRu)),
-            ButtonSegment(value: SupportedLocales.tajik, label: Text(l.commonLangTg)),
-            ButtonSegment(value: SupportedLocales.english, label: Text(l.customerProfileLangEn)),
-          ],
-          selected: {_locale},
-          onSelectionChanged: _busy
+        LanguagePicker(
+          selected: _locale,
+          onSelected: _busy
               ? null
-              : (selection) {
-                  setState(() => _locale = selection.first);
-                  widget.onLocaleChanged?.call(Locale(_locale));
+              : (code) {
+                  setState(() => _picked = code);
+                  widget.onLocaleChanged?.call(Locale(code));
                 },
         ),
       ],
@@ -274,12 +278,10 @@ class _SignInScreenState extends State<SignInScreen> {
 
   List<Widget> _fields(L l, ThemeData theme) => switch (_step) {
     _Step.phone => [
-      TextField(
+      PhoneField(
         controller: _phone,
+        label: l.commonPhone,
         enabled: !_busy,
-        keyboardType: TextInputType.phone,
-        autofillHints: const [AutofillHints.telephoneNumber],
-        decoration: InputDecoration(labelText: l.commonPhone),
         onSubmitted: (_) => _requestCode(),
       ),
       const SizedBox(height: Space.s3),
@@ -294,11 +296,7 @@ class _SignInScreenState extends State<SignInScreen> {
       _languagePicker(l),
     ],
     _Step.code => [
-      TextField(
-        controller: _phone,
-        enabled: false,
-        decoration: InputDecoration(labelText: l.commonPhone),
-      ),
+      PhoneField(controller: _phone, label: l.commonPhone, enabled: false),
       const SizedBox(height: Space.s3),
       TextField(
         controller: _code,
@@ -312,6 +310,8 @@ class _SignInScreenState extends State<SignInScreen> {
     ],
     _Step.profile => [
       TextField(
+        // Свой ключ: без него поле имени достаётся от поля телефона, и в вебе курсор в него не встаёт.
+        key: const ValueKey('signin-name'),
         controller: _name,
         enabled: !_busy,
         autofocus: true,

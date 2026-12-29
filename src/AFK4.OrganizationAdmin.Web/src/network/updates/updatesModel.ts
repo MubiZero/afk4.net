@@ -88,7 +88,20 @@ export function safeUpdateMessage(message: string | undefined | null): string | 
   return /(https?:\/\/|sha-?256|signature|artifact|\.msi)/i.test(message) ? null : message;
 }
 
+// Обновление не встало. Служба пишет причину по-английски и для инженера: клубу показывается своя
+// фраза, а её текст — только в подробностях для поддержки.
+export function isUpdateFailure(status: DeviceUpdateStatusSnapshotDto | null): boolean {
+  return status !== null && FAILED.has(status.status);
+}
+
 const STATUS_LABELS: Record<string, MessageKey> = {
+  'not-started': 'op.network.updates.status.notStarted',
+  downloading: 'op.network.updates.status.downloading',
+  superseded: 'op.network.updates.status.superseded',
+  'health-checking': 'op.network.updates.status.healthChecking',
+  'rollback-required': 'op.network.updates.status.rollbackRequired',
+  'rollback-started': 'op.network.updates.status.rollbackStarted',
+  'rolled-back': 'op.network.updates.status.rolledBack',
   offered: 'op.network.updates.status.offered',
   downloaded: 'op.network.updates.status.downloaded',
   deferred: 'op.network.updates.status.deferred',
@@ -105,9 +118,9 @@ export function updateStatusLabelKey(status: string): MessageKey | null {
 }
 
 export function updateStatusTone(status: string): string {
-  if (status === 'failed') return 'ui-chip--danger';
-  if (status === 'installed') return 'ui-chip--ok';
-  return 'ui-chip--attention';
+  if (FAILED.has(status)) return 'is-danger';
+  if (INSTALLED.has(status)) return 'is-live';
+  return 'is-warning';
 }
 
 // Окно обслуживания хранится как время с секундами («02:00:00»), а <input type="time"> работает с

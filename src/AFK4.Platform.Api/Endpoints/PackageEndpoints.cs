@@ -264,6 +264,7 @@ internal static class PackageEndpoints
             PlatformDbContext dbContext,
             IStaffContextAccessor staffContextAccessor,
             StaffAuthorizationService authorizationService,
+            TimeProvider timeProvider,
             CancellationToken cancellationToken) =>
         {
             var player = await LoadPlayerScopedEndpointAsync(
@@ -293,6 +294,10 @@ internal static class PackageEndpoints
                 .OrderByDescending(package => package.PurchasedAtUtc)
                 .ToListAsync(cancellationToken);
 
+            // Возврат гасит часы встречными записями (ExtinguishPackageAsync): по ним и отличаем от истёкшего.
+            var refunded = await LedgerBalanceProjector.GetRefundedPackageIdsAsync(
+                dbContext, packages.Select(package => package.PlayerPackageId).ToList(), cancellationToken);
+
             var response = new List<PlayerPackageDto>();
             foreach (var package in packages)
             {
@@ -300,10 +305,16 @@ internal static class PackageEndpoints
                     dbContext,
                     package.PlayerPackageId,
                     cancellationToken);
-                response.Add(package.ToDto(remaining));
+                response.Add(package.ToDto(remaining, hours: null) with { Refunded = refunded.Contains(package.PlayerPackageId) });
             }
 
-            return Results.Ok(response);
+            return Results.Ok(await PackageHours.DescribeAsync(
+                dbContext,
+                authorization.StaffContext!.OrganizationId,
+                player.BranchId,
+                response,
+                timeProvider.GetUtcNow(),
+                cancellationToken));
         });
 
     }

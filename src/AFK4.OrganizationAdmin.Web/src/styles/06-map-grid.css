@@ -8,13 +8,13 @@
 
 .screen-head span {
   color: var(--text-tertiary);
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .screen-head h1 {
   margin: 1px 0 0;
   color: var(--text-primary);
-  font-size: 16px;
+  font-size: var(--text-md);
   line-height: 1.15;
 }
 
@@ -33,8 +33,8 @@
   padding: 0 9px;
   background: var(--surface-elevated);
   color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -98,14 +98,14 @@
 
 .seat-menu-head strong {
   color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 .seat-menu-head span {
   color: var(--text-tertiary);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: 600;
 }
 
 .seat-menu-section {
@@ -121,14 +121,13 @@
 .seat-menu-section-title {
   padding: 3px 8px 2px;
   color: var(--text-tertiary);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-size: var(--text-caption);
+  font-weight: 600;
 }
 
 .seat-menu-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 9px;
   width: 100%;
@@ -138,8 +137,8 @@
   border-radius: 6px;
   background: transparent;
   color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
@@ -149,12 +148,9 @@
   color: var(--text-secondary);
 }
 
+/* Название пункта не сжимается никогда: длинная подсказка уходит строкой ниже. */
 .seat-menu-item-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1 0 auto;
 }
 
 .seat-menu-item:hover,
@@ -193,7 +189,7 @@
   background: var(--warning-soft-bg);
   border: 1px solid var(--warning-soft-border);
   color: var(--warning-text);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
 }
 
@@ -203,23 +199,39 @@
   align-items: center;
   gap: 4px;
   color: var(--text-tertiary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
 .seat-menu-item-hint {
   margin-left: auto;
   color: var(--text-tertiary);
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-style: normal;
-  font-weight: 700;
+  font-weight: 600;
+}
+
+/* Причина закрытого пункта — своей строкой под названием, в одну колонку с ним. */
+.seat-menu-item-hint.is-reason {
+  flex-basis: 100%;
+  margin-left: 0;
+  padding-left: 24px;
+}
+
+.shift-closed-notice {
+  flex: none;
+  justify-content: space-between;
+}
+
+.shift-closed-notice button {
+  flex: none;
 }
 
 .seat-menu-foot {
   padding: 6px 8px 4px;
   border-top: 1px solid var(--border-soft);
   color: var(--text-tertiary);
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .seat-menu-empty {
@@ -263,7 +275,7 @@
   padding: 5px 10px;
   background: var(--surface-elevated);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
   animation: soft-enter 140ms ease-out;
 }
@@ -300,7 +312,7 @@
   padding: 4px 9px;
   background: var(--surface-elevated);
   color: var(--accent-on-soft);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
   line-height: 1.15;
   animation: soft-enter 140ms ease-out;
@@ -338,7 +350,7 @@
   border-radius: 7px;
   padding: 5px 10px;
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
   animation: soft-enter 140ms ease-out;
 }
@@ -391,7 +403,7 @@
 .checkout-subtitle {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: var(--text-base);
   line-height: 1.45;
 }
 
@@ -401,8 +413,8 @@
 
 .checkout-balanced {
   color: var(--success-text);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 /* Чек: позиции + крупный итог «К оплате» — как лента кассового чека. */
@@ -427,13 +439,13 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  font-size: 14px;
+  font-size: var(--text-base);
   color: var(--text-secondary);
 }
 
 .checkout-receipt-line b {
   color: var(--text-strong);
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -449,16 +461,14 @@
 
 .checkout-receipt-total span {
   color: var(--text-tertiary);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 .checkout-receipt-total strong {
   color: var(--text-primary);
-  font-size: 32px;
-  font-weight: 800;
+  font-size: var(--text-2xl);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
@@ -475,12 +485,12 @@
   border-radius: 8px;
   background: var(--success-soft-bg);
   color: var(--success-text);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--text-base);
+  font-weight: 600;
 }
 
 .checkout-change strong {
-  font-size: 20px;
+  font-size: var(--text-lg);
   font-variant-numeric: tabular-nums;
 }
 
@@ -491,8 +501,8 @@
   border-radius: 8px;
   background: var(--surface-sunken);
   color: var(--text-secondary);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--text-base);
+  font-weight: 600;
   text-align: center;
 }
 
@@ -519,8 +529,8 @@
   border-radius: 6px;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 500;
   cursor: pointer;
   transition: background var(--duration-fast) ease, color var(--duration-fast) ease;
 }
@@ -558,9 +568,7 @@
 .checkout-received span {
   color: var(--text-tertiary);
   font-size: var(--text-caption);
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 
 .checkout-received input {
@@ -571,8 +579,8 @@
   padding: 0 14px;
   background: var(--surface-sunken);
   color: var(--text-primary);
-  font-size: 22px;
-  font-weight: 700;
+  font-size: var(--text-lg);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -589,8 +597,8 @@
   border-radius: 8px;
   background: var(--surface-card);
   color: var(--text-strong);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--text-base);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease;
@@ -615,7 +623,7 @@
   border-radius: 8px;
   background: var(--surface-sunken);
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
@@ -640,7 +648,7 @@
   padding: 0 11px;
   background: var(--surface-sunken);
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 
 .checkout-payment-row input {
@@ -684,8 +692,8 @@
   padding: 0 12px;
   background: var(--surface-card);
   color: var(--text-strong);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
 
 .checkout-payment-controls button:hover:not(:disabled),
@@ -717,9 +725,6 @@
      per-theme (свет на тёмной / тёмный на светлой); background-image, а не shorthand, чтобы
      light-override менял только цвет подложки. */
   background-color: var(--surface-canvas);
-  background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1.3px);
-  background-size: 26px 26px;
-  background-position: -1px -1px;
   /* Доска — утопленная «сцена», на которой плавают плитки: лёгкая внутренняя тень даёт глубину
      независимо от темы. */
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.06);
@@ -730,7 +735,6 @@
    нём читались. На тёмной теме canvas уже контрастен с плитками, поэтому правка только для light. */
 [data-theme="light"] .map-board {
   background-color: var(--border-soft);
-  background-image: radial-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1.3px);
 }
 
 .seat-grid {
@@ -780,10 +784,8 @@
 
 .zone-group-head span {
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .zone-group-head strong {
@@ -796,7 +798,7 @@
   border-radius: 999px;
   background: var(--surface-sunken);
   color: var(--text-tertiary);
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 
 /* Внутри группы сеткой владеет .seat-zones — свой скролл/паддинг не нужен. */
@@ -805,6 +807,9 @@
      148px и не шире 260px. У auto-fill с голым минимумом на 1920 оставались пустые колонки справа,
      и зал из шести ПК занимал левую половину доски. Одна формула на все залы — плитки одной ширины. */
   grid-template-columns: repeat(auto-fill, minmax(max(148px, min(260px, (100% - (var(--seat-cols, 1) - 1) * 8px) / var(--seat-cols, 1))), 1fr));
+  /* Имя игрока, подпись над цифрой, цифра и полоса: в 92px имя срезалось. Ряд растёт, если метки
+     шапки ушли на вторую строку. */
+  grid-auto-rows: minmax(104px, auto);
   height: auto;
   padding: 0;
   overflow: visible;
@@ -821,11 +826,11 @@
 
 .map-empty-state strong {
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 
 .map-empty-state span {
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -902,7 +907,7 @@
 .seat-head strong {
   overflow: hidden;
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--text-base);
   line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -911,7 +916,7 @@
 .seat-head div span {
   overflow: hidden;
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: var(--text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -924,7 +929,7 @@
 .seat-tile footer span {
   overflow: hidden;
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: var(--text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -937,7 +942,7 @@
 .seat-tile footer strong {
   overflow: hidden;
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--text-base);
   line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -962,6 +967,11 @@
   color: var(--text-tertiary);
 }
 
+/* Метки шапки (вызов, связь, перегрев) не наезжают на имя ПК: не влезли — уходят строкой ниже. */
+.seat-head {
+  flex-wrap: wrap;
+}
+
 /* Шапка плитки: статус-точка + имя ПК. Точка дублирует статус канта на уровне текста
    (помогает и при дальтонизме, и делает цвет читаемым крупнее тонкого канта). */
 .seat-id {
@@ -969,7 +979,7 @@
   flex: 1;
   align-items: center;
   gap: 7px;
-  min-width: 0;
+  min-width: max-content;
 }
 
 .seat-dot {
@@ -988,7 +998,7 @@
   margin-top: calc(-1 * var(--space-1));
   overflow: hidden;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1045,7 +1055,7 @@
 
 .seat-invite-label {
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -1057,43 +1067,59 @@
   color: var(--warning-text);
 }
 
+/* «ПК не открылся» на плитке идущего сеанса — на месте подписи над цифрой. */
+.seat-command-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--warning-text);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seat-command-mark svg {
+  flex: none;
+}
+
 .seat-amount svg {
   flex: none;
 }
 
-/* Предоплата: время-герой. Мелкая подпись «осталось» + крупное само время в одну строку. */
+/* Предоплата: время-герой. Подпись «осталось» — строкой над ним, как «Открытый счёт» над суммой:
+   в одной строке на плитке 155 px (1366x768) от остатка оставалось «2 ч 24 …». */
 .seat-clock-wrap {
   display: flex;
-  align-items: baseline;
-  gap: 5px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
   min-width: 0;
 }
 
 .seat-clock-label {
-  flex: none;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
 .seat-clock {
-  overflow: hidden;
   color: var(--text-primary);
-  font-size: 16px;
-  font-weight: 800;
+  font-size: var(--text-md);
+  font-weight: 600;
   /* Цифры одной ширины: таймер тикает каждую минуту, и без этого строка дрожала. */
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   line-height: 1;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Открытый счёт: подпись над набегающей суммой, как «осталось» у предоплаты. */
 .seat-open-tab {
   color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-caption);
+  font-weight: 500;
 }
 
 .seat-timebar {
@@ -1129,7 +1155,7 @@
 
 .seat-clock--expired {
   color: var(--warning-text);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 /* Свободное место зовёт действием — крупный мягкий «＋» в фирменном зелёном. */
@@ -1142,7 +1168,7 @@
   border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-size: 22px;
+  font-size: var(--text-lg);
   font-weight: 400;
   line-height: 1;
 }
@@ -1151,14 +1177,14 @@
 .seat-billing {
   flex: none;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 
 /* Человеческая строка состояния для проблемных мест (Нет связи / Нужно действие / Закрыт). */
 .seat-status-line {
   overflow: hidden;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1172,7 +1198,7 @@
   height: 24px;
   padding: 0 10px;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
   white-space: nowrap;
   transition: filter var(--duration-fast) ease;
@@ -1215,7 +1241,7 @@
 }
 
 .start-dialog-body .booking-client-field input {
-  font-size: 15px;
+  font-size: var(--text-base);
 }
 
 .pc-message-field {
@@ -1277,7 +1303,7 @@
 
 .seat-selection-count {
   color: var(--text-strong);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -1299,7 +1325,7 @@
 .pc-dialog-impact {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .pc-dialog-list {
@@ -1317,7 +1343,7 @@
 .pc-dialog-list ul {
   margin: 0;
   color: var(--text-strong);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .pc-dialog-list ul {
@@ -1349,4 +1375,82 @@
 .seat-health-mark {
   flex-shrink: 0;
   color: var(--warning-text);
+}
+
+/* Низкий экран (1366x768 на клубной стойке): плитки с плюсом и подписями в 104px показывали 16 мест
+   из 26, и зал с истёкшим сеансом уезжал под сгиб. Плитка ниже, повторяющиеся подписи убраны, залы
+   разделены тонкой строкой. Высокие экраны это не трогает. */
+@media (max-height: 800px) {
+  .seat-zones {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .zone-group {
+    gap: var(--space-1);
+  }
+
+  .zone-group + .zone-group {
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+  }
+
+  .zone-group-pick.ui-chip {
+    min-height: 0;
+    height: 24px;
+  }
+
+  .zone-group .seat-grid {
+    grid-template-columns: repeat(auto-fill, minmax(max(132px, min(260px, (100% - (var(--seat-cols, 1) - 1) * var(--space-1)) / var(--seat-cols, 1))), 1fr));
+    grid-auto-rows: minmax(72px, auto);
+    gap: var(--space-1);
+  }
+
+  .zone-group .seat-tile {
+    min-height: 0;
+    gap: 2px;
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .zone-group .seat-client {
+    margin-top: 0;
+  }
+
+  .zone-group .seat-body {
+    gap: 2px;
+  }
+
+  .zone-group .seat-clock-wrap {
+    gap: 1px;
+  }
+
+  /* «осталось» и «Открытый счёт» над цифрой: цифра говорит это сама (минуты против денег со
+     стрелкой). Метки паузы и несработавшей команды остаются. */
+  .zone-group .seat-clock-label,
+  .zone-group .seat-open-tab,
+  .zone-group .seat-invite-label {
+    display: none;
+  }
+
+  .zone-group .seat-clock {
+    font-size: var(--text-base);
+  }
+
+  .zone-group .seat-timebar {
+    height: 3px;
+  }
+
+  .zone-group .seat-free {
+    width: 22px;
+    height: 22px;
+  }
+
+  .zone-group .seat-body--status {
+    flex-direction: row;
+    gap: var(--space-1);
+  }
+
+  .zone-group .seat-status-line {
+    font-size: var(--text-caption);
+    white-space: normal;
+  }
 }

@@ -12,6 +12,9 @@ public static class ReportMoney
     public static CultureInfo Culture(string locale) =>
         CultureInfo.GetCultureInfo(locale.StartsWith("en", StringComparison.OrdinalIgnoreCase) ? "en-US" : "ru-RU");
 
+    /// <summary>Дата так, как её пишут письма и Telegram: «27.12.2026».</summary>
+    public static string Date(DateOnly date) => date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
+
     public static string Format(long minorUnits, string currencyCode, string locale, bool signed = false)
     {
         var major = MoneyFormatting.ToMajor(minorUnits);

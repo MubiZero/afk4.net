@@ -275,6 +275,26 @@ public sealed class PackageHoursTests
 
     // ---- Помощники ----
 
+    // Стойка должна видеть часы пакета и то, действует ли он сейчас, до нажатия «Посадить».
+    [Theory]
+    [InlineData(23, true)]
+    [InlineData(14, false)]
+    public async Task TheClientsPackagesSayTheirHoursAndWhetherTheyApplyNow(int hour, bool appliesNow)
+    {
+        await using var db = CreateDbContext();
+        await SeedAsync(db, TenPm, EightAm);
+        var package = await db.PlayerPackages.AsNoTracking().SingleAsync();
+
+        var described = await PackageHours.DescribeAsync(
+            db, package.OrganizationId, package.BranchId,
+            [package.ToDto(new PackageRemainingSeconds(3600, 0), hours: null)], Local(21, hour), CancellationToken.None);
+
+        var dto = Assert.Single(described);
+        Assert.Equal(TenPm, dto.AppliesFromMinuteOfDay);
+        Assert.Equal(EightAm, dto.AppliesToMinuteOfDay);
+        Assert.Equal(appliesNow, dto.AppliesNow);
+    }
+
     private static PlatformDbContext CreateDbContext() =>
         new(new DbContextOptionsBuilder<PlatformDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))

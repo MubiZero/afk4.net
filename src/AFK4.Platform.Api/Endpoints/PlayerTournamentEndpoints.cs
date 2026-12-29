@@ -82,6 +82,6 @@ internal static class PlayerTournamentEndpoints
             if (result.NotFound) return Results.NotFound();
             if (!result.Succeeded) return Results.Conflict(new { error = result.Error });
             return Results.Ok(result.Value);
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
     }
 }

@@ -2,6 +2,7 @@ using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Platform.Billing;
+using AFK4.Shared.Contracts.Platform.Organizations;
 using AFK4.Shared.Contracts.Platform.Pulse;
 using AFK4.Shared.Contracts.Platform.Updates;
 using AFK4.Shared.Contracts.Updates;
@@ -192,7 +193,8 @@ public sealed class EfPlatformPulseService(
 
                 // A brand-new club with no devices enrolled yet is not "silent" — it simply
                 // hasn't started operating, so it must not be flagged red on day one.
-                if (devicesTotal > 0 && devicesOnline == 0)
+                // ПК отключённого клуба молчат оттого, что сервер их не принимает: это уже сказано меткой клуба.
+                if (devicesTotal > 0 && devicesOnline == 0 && organization.Status == OrganizationStatusNames.Active)
                 {
                     var minutesSinceHeartbeat = lastHeartbeatAtUtc is null
                         ? (int?)null
@@ -221,6 +223,17 @@ public sealed class EfPlatformPulseService(
             }
 
             var organizationAlerts = new List<PulseAlertDto>();
+            var statusAlert = organization.Status switch
+            {
+                OrganizationStatusNames.Suspended => PulseAlertKindNames.ClubSuspended,
+                OrganizationStatusNames.DeletionPending => PulseAlertKindNames.ClubLeaving,
+                _ => null
+            };
+            if (statusAlert is not null)
+            {
+                organizationAlerts.Add(new PulseAlertDto(statusAlert, PulseAlertLevelNames.Attention, DetailValue: null));
+            }
+
             overdueByOrganization.TryGetValue(organization.OrganizationId, out var overdue);
             var outstandingMinorUnits = overdue.OutstandingMinorUnits;
             var currencyCode = overdue.CurrencyCode ?? CurrencyCodes.Default;

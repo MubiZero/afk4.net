@@ -9,7 +9,7 @@ import {
   type PlayerShellStateDto
 } from '@afk4/contracts';
 import { useI18n, type MessageKey } from '@afk4/i18n';
-import { groupCode, fullPhoneDigits, isCompleteLocalPhone } from '@afk4/formatting';
+import { groupCode, isForeignPhone, phoneNumberFrom } from '@afk4/formatting';
 import { requestHost } from '../host/shellHost';
 import { AssistButton } from '../ui/AssistButton';
 import { QrCode } from '../ui/QrCode';
@@ -54,7 +54,8 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const ready = isCompleteLocalPhone(phone) && isWellFormedPin(pin) && !submitting;
+  const phoneNumber = phoneNumberFrom(phone);
+  const ready = phoneNumber !== null && isWellFormedPin(pin) && !submitting;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -62,7 +63,7 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
     setSubmitting(true);
     setError(null);
     try {
-      await requestHost(ShellBridgeRequestTypeNames.AuthSignIn, { phone: `+${fullPhoneDigits(phone)}`, pin });
+      await requestHost(ShellBridgeRequestTypeNames.AuthSignIn, { phone: phoneNumber, pin });
       // Вход подтверждён — экран сменит событие auth.changed от хоста.
     } catch (reason) {
       setError(signInErrorKey(reason));
@@ -88,6 +89,9 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
           value={phone}
           onChange={setPhone}
           autoComplete="off"
+          allowForeign
+          // Без «+» чей это код, не угадать: кнопка молчала бы без причины.
+          hint={isForeignPhone(phone) && !phone.startsWith('+') ? t('common.phoneForeignNeedsPlus') : null}
         />
         <Field label={t('common.pin.field')} htmlFor={pinId}>
           <input
@@ -101,6 +105,8 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
             onChange={(event) => setPin(keepPinDigits(event.target.value))}
           />
         </Field>
+        {/* Гость без ПИН-кода узнаёт, где его взять, до отказа; после отказа то же говорит сам отказ. */}
+        {error === 'playerShell.signIn.error.refused' ? null : <p className="sign-in__hint">{t('playerShell.signIn.noPin')}</p>}
         {error ? <p className="banner banner--danger" role="alert">{t(error)}</p> : null}
         <Button type="submit" variant="primary" block disabled={!ready}>
           {submitting ? t('playerShell.signIn.submitting') : t('common.signIn')}
@@ -118,12 +124,15 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
       <div className="sign-in__column sign-in__column--phone">
         <h2 className="sign-in__title">{t('playerShell.signIn.qrTitle')}</h2>
         {code ? (
-          <div className="sign-in__qr">
-            {/* Клуб — в самом QR: у игрока в приложении может быть открыт другой клуб сети, а код
-                посадки сервер ищет внутри клуба. */}
-            <QrCode value={pcSignInUrl(code, state.organizationId)} label={t('playerShell.signIn.qrTitle')} />
-            <p>{t('playerShell.signIn.qrHint', { code: groupCode(code) })}</p>
-          </div>
+          <>
+            <div className="sign-in__qr">
+              {/* Клуб — в самом QR: у игрока в приложении может быть открыт другой клуб сети, а код
+                  посадки сервер ищет внутри клуба. */}
+              <QrCode value={pcSignInUrl(code, state.organizationId)} label={t('playerShell.signIn.qrTitle')} />
+              <p>{t('playerShell.signIn.qrHint')}</p>
+            </div>
+            <p className="sign-in__code mono">{groupCode(code)}</p>
+          </>
         ) : null}
         {/* Камера телефона без приложения ведёт по QR на страницу сайта, где взять приложение. */}
         {code ? <Hint summary={t('playerShell.signIn.firstTime')} body={t('playerShell.signIn.firstTimeBody')} /> : null}

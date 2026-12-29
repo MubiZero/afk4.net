@@ -2,14 +2,15 @@ import { useCallback, type JSX, type ReactNode } from 'react';
 import { formatDateParts } from '@afk4/formatting';
 import { CheckCircle2, Circle, HelpCircle } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
+import { useClubSuspended } from '../billing/clubStatus';
 import { Button, Money, useLoadable } from '@afk4/ui/react';
-import type { OperatorDashboardSummaryDto, OrganizationAdminSummaryReportDto, StaffTelegramStatusDto, StaffUserDto, TariffOptionDto } from '@afk4/contracts';
+import type { DeviceInventoryItemDto, OperatorDashboardSummaryDto, OrganizationAdminSummaryReportDto, StaffTelegramStatusDto, StaffUserDto, TariffOptionDto } from '@afk4/contracts';
 import { createAuthenticatedOperatorClients, dashboardRangeQuery } from '../operatorHelpers';
 import type { OperatorBackendContext } from '../operatorTypes';
 import { canNavigate, requestNavigation, type NavigationIntent } from '../navigationIntent';
 import { createReportClients } from './reportClient';
 import { todayReportRange, toReportQuery } from './reportRange';
-import { launchComplete, launchSteps, type LaunchFacts, type LaunchStep } from './launchChecklist';
+import { launchSteps, launchView, type LaunchFacts, type LaunchStep } from './launchChecklist';
 import { SkeletonLine } from '../LoadingSkeleton';
 
 /**
@@ -30,20 +31,25 @@ async function settle<T>(promise: Promise<T>): Promise<T | null> {
 export async function loadToday(backend: OperatorBackendContext, signal: AbortSignal): Promise<TodayData> {
   const clients = createAuthenticatedOperatorClients(backend.config, backend.session, signal);
   const query = toReportQuery(todayReportRange());
-  const [summary, dashboard, tariffs, catalog, staff, telegram, zones] = await Promise.all([
+  const [summary, dashboard, tariffs, catalog, staff, telegram, zones, devices] = await Promise.all([
     settle(createReportClients(backend, signal).getWorkspaceSummary(backend.branchId, query)),
     settle(clients.dashboard.getSummary(backend.branchId, dashboardRangeQuery(todayReportRange().from, todayReportRange().to))),
     settle<TariffOptionDto[]>(clients.settings.getTariffOptions(backend.branchId)),
     settle(clients.pos.getCatalog(backend.branchId)),
     settle<StaffUserDto[]>(clients.settings.getStaffUsers(backend.branchId)),
     settle<StaffTelegramStatusDto>(clients.account.getMyTelegram()),
-    settle(clients.settings.getLayoutZones(backend.branchId))
+    settle(clients.settings.getLayoutZones(backend.branchId)),
+    settle<DeviceInventoryItemDto[]>(clients.devices.listDevices(backend.branchId))
   ]);
   if (signal.aborted) throw new DOMException('aborted', 'AbortError');
   const seatsFromZones = zones === null ? null : zones.reduce((sum, zone) => sum + zone.seats.length, 0);
+  // Считаем по местам: ПК без места гостя не примет. Рабочий ПК администратора места не ждёт.
+  // Отклонённый ПК места тоже не ждёт (убранные сервер не присылает).
+  const playable = devices?.filter((device) => device.role !== 'manager_workstation' && device.enrollmentState !== 'rejected') ?? null;
   const facts: LaunchFacts = {
     seats: dashboard?.utilization.totalSeats ?? seatsFromZones,
-    connectedPcs: dashboard === null ? null : dashboard.utilization.onlineDevices + dashboard.utilization.offlineDevices,
+    connectedPcs: playable === null ? null : playable.filter((device) => device.seatId !== null).length,
+    waitingPcs: playable === null ? null : playable.filter((device) => device.seatId === null).length,
     tariffs: tariffs?.length ?? null,
     products: catalog?.length ?? null,
     otherStaff: staff === null ? null : staff.filter((user) => user.isActive && user.staffUserId.toLowerCase() !== backend.session.staffUserId.toLowerCase()).length,
@@ -71,12 +77,13 @@ export function TodayReport({ backend }: { backend: OperatorBackendContext | nul
 
   const { summary, dashboard, facts } = state.data;
   const steps = launchSteps(facts);
+  const launch = launchView(steps);
   const go = (intent: NavigationIntent) => () => requestNavigation(intent);
 
   return (
     <div className="today">
       <p className="today-date">{formatDateParts(new Date(), locale, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-      {!launchComplete(steps) && <LaunchChecklist steps={steps} />}
+      {launch === 'full' && <LaunchChecklist steps={steps} />}
       <div className="today-tiles">
         {summary && (
           <Tile label={t('op.today.revenue')} onClick={go({ workspace: 'dashboard', destination: 'summary' })}>
@@ -85,7 +92,7 @@ export function TodayReport({ backend }: { backend: OperatorBackendContext | nul
         )}
         {dashboard && (
           <Tile label={t('op.today.playing')} onClick={go({ workspace: 'map' })}>
-            {t('op.today.playingValue', { active: dashboard.utilization.activeSessions, total: dashboard.utilization.totalSeats })}
+            {t('op.today.playingValue', { active: dashboard.utilization.activeSessions + dashboard.utilization.endingSessions, total: dashboard.utilization.totalSeats })}
           </Tile>
         )}
         {dashboard && (
@@ -110,6 +117,7 @@ export function TodayReport({ backend }: { backend: OperatorBackendContext | nul
         )}
       </div>
       {summary === null && dashboard === null && <p className="today-empty">{t('op.today.noData')}</p>}
+      {launch === 'rest' && <LaunchRest steps={steps.filter((step) => step.done === false)} />}
     </div>
   );
 }
@@ -123,8 +131,21 @@ function Tile({ label, tone, onClick, children }: { label: string; tone?: 'ok' |
   );
 }
 
+function LaunchRest({ steps }: { steps: readonly LaunchStep[] }) {
+  const { t } = useI18n();
+  return (
+    <div className="today-launch-rest">
+      <span>{t('op.launch.rest')}</span>
+      {steps.map((step) => canNavigate(step.intent)
+        ? <Button key={step.id} size="sm" variant="ghost" onClick={() => requestNavigation(step.intent)}>{t(step.labelKey)}</Button>
+        : <span key={step.id}>{t(step.labelKey)}</span>)}
+    </div>
+  );
+}
+
 function LaunchChecklist({ steps }: { steps: readonly LaunchStep[] }) {
   const { t } = useI18n();
+  const clubSuspended = useClubSuspended();
   const required = steps.filter((step) => !step.optional);
   const doneRequired = required.filter((step) => step.done === true).length;
   return (
@@ -133,7 +154,7 @@ function LaunchChecklist({ steps }: { steps: readonly LaunchStep[] }) {
         <h2 id="today-launch-title">{t('op.launch.title')}</h2>
         <p>{doneRequired < required.length
           ? t('op.launch.progress', { done: doneRequired, total: required.length })
-          : t('op.launch.readyForGuests')}</p>
+          : t(clubSuspended ? 'op.shell.club.blocked' : 'op.launch.readyForGuests')}</p>
       </header>
       <ol>
         {steps.map((step) => (
@@ -145,9 +166,9 @@ function LaunchChecklist({ steps }: { steps: readonly LaunchStep[] }) {
                 : <Circle size={18} aria-label={t('op.launch.todo')} />}
             <div>
               <strong>{t(step.labelKey)}{step.optional ? <small> · {t('op.launch.optional')}</small> : null}</strong>
-              {step.done !== true && <span>{t(step.hintKey)}</span>}
+              {step.note ? <span>{t(step.note.key, { count: step.note.count })}</span> : step.done !== true && <span>{t(step.hintKey)}</span>}
             </div>
-            {step.done !== true && canNavigate(step.intent) && (
+            {(step.done !== true || step.note) && canNavigate(step.intent) && (
               <Button size="sm" variant={step.optional ? 'ghost' : 'secondary'} onClick={() => requestNavigation(step.intent)}>{t(step.actionKey)}</Button>
             )}
           </li>

@@ -26,13 +26,7 @@ function createController(
 const backend = { config: { platformBaseUrl: 'x' }, session: { accessToken: 't', organizationId: ORG_ID }, branchId: 'b1' } as never;
 
 function closedShift(countedMinorUnits: number | null) {
-  return {
-    shifts: [{
-      shiftId: 's-prev', state: 'closed',
-      cash: { starting: money(0), expected: money(countedMinorUnits ?? 0), counted: countedMinorUnits === null ? null : money(countedMinorUnits), difference: null }
-    }],
-    limit: 1
-  } as never;
+  return { shiftId: 's-prev', state: 'closed', countedCash: countedMinorUnits === null ? null : money(countedMinorUnits) } as never;
 }
 
 function money(minorUnits: number) {
@@ -42,14 +36,14 @@ function money(minorUnits: number) {
 function renderGate(
   controller: PostAuthShiftGateController,
   onSignOut = mock(() => {}),
-  shiftHistory?: { history: (branchId: string, limit?: number) => Promise<never> }
+  lastClosedShift?: { getLastClosedShift: (branchId: string) => Promise<never> }
 ) {
   render(
     <I18nProvider>
       <PostAuthShiftGate
         controller={controller}
-        backend={shiftHistory ? backend : null}
-        shiftHistory={shiftHistory}
+        backend={lastClosedShift ? backend : null}
+        lastClosedShift={lastClosedShift}
         organizationId={ORG_ID}
         currencyCode="TJS"
         onSignOut={onSignOut}
@@ -87,17 +81,17 @@ describe('PostAuthShiftGate', () => {
   // суммой; комментарий «Утренняя смена» подставлялся в любое время суток.
   it('подставляет в «Старт наличных» остаток прошлой смены', async () => {
     const history = mock(async () => closedShift(324500));
-    renderGate(createController(), undefined, { history });
+    renderGate(createController(), undefined, { getLastClosedShift: history });
 
     await waitFor(() => expect(screen.getByLabelText('Старт наличных')).toHaveValue('3245'));
-    expect(history).toHaveBeenCalledWith('b1', 1);
+    expect(history).toHaveBeenCalledWith('b1');
     expect(screen.getByLabelText('Комментарий')).toHaveValue('');
   });
 
   it('не затирает сумму, которую оператор уже ввёл, когда остаток приехал позже', async () => {
     let resolve: (value: never) => void = () => {};
     const history = mock(() => new Promise<never>((r) => { resolve = r; }));
-    renderGate(createController(), undefined, { history });
+    renderGate(createController(), undefined, { getLastClosedShift: history });
 
     fireEvent.change(screen.getByLabelText('Старт наличных'), { target: { value: '500' } });
     resolve(closedShift(324500));
@@ -107,9 +101,9 @@ describe('PostAuthShiftGate', () => {
     expect(screen.getByLabelText('Старт наличных')).toHaveValue('500');
   });
 
-  it('без остатка (нет прав на отчёты, смены не было) оставляет ноль и не падает', async () => {
+  it('без остатка (сервер не ответил, смены не было) оставляет ноль и не падает', async () => {
     const history = mock(async () => { throw new Error('403'); });
-    renderGate(createController(), undefined, { history });
+    renderGate(createController(), undefined, { getLastClosedShift: history });
 
     await waitFor(() => expect(history).toHaveBeenCalled());
     expect(screen.getByLabelText('Старт наличных')).toHaveValue('0');

@@ -16,7 +16,22 @@ public sealed record EarnedBreakdownDto(MoneyDto Time, MoneyDto Goods, MoneyDto 
 
 public sealed record InflowBreakdownDto(MoneyDto Cash, MoneyDto NonCash, MoneyDto WalletTopUps, MoneyDto DirectTotal);
 
-public sealed record CashReconciliationDto(MoneyDto Starting, MoneyDto Expected, MoneyDto? Counted, MoneyDto? Difference);
+/// <summary>
+/// Сверка ящика. Ожидаемое складывается из старта, наличных за бар (за вычетом возвратов), пополнений,
+/// погашенных долгов и внесений минус изъятия: по этим строкам его и проверяют по отчёту.
+/// </summary>
+public sealed record CashReconciliationDto(
+    MoneyDto Starting,
+    MoneyDto Expected,
+    MoneyDto? Counted,
+    MoneyDto? Difference,
+    MoneyDto CashSales,
+    MoneyDto TopUps,
+    MoneyDto DebtPayments,
+    MoneyDto CashIn,
+    MoneyDto CashOut,
+    // Часть CashSales, взятая за игру; остаток — бар. Ожидаемое от разбивки не зависит.
+    MoneyDto? GameSales = null);
 
 public sealed record ShiftRevenueDto(
     Guid ShiftId,
@@ -29,6 +44,14 @@ public sealed record ShiftRevenueDto(
     InflowBreakdownDto Inflow,
     CashReconciliationDto Cash,
     DateTimeOffset OpenedAtUtc,
-    DateTimeOffset? ClosedAtUtc);
+    DateTimeOffset? ClosedAtUtc,
+    // Сколько за смену (и после закрытия предыдущей) отпустили без оплаты. В выручку и кассу не входит.
+    MoneyDto? Unpaid = null,
+    string? OpenedByName = null,
+    string? ClosedByName = null,
+    // Подпись расхождения: кто и почему. Подписант, равный закрывшему, — «подписал сам».
+    Guid? SignOffStaffUserId = null,
+    string? SignOffName = null,
+    string? SignOffReason = null);
 
 public sealed record ShiftRevenueListDto(IReadOnlyList<ShiftRevenueDto> Shifts, int Limit);

@@ -27,6 +27,7 @@ export function WorkspaceRouter({
   currencyCode,
   displayedFloorMap,
   actionsEnabled,
+  shiftClosed,
   selectedSeatId,
   mapFilter,
   offlineActionAudit,
@@ -41,7 +42,9 @@ export function WorkspaceRouter({
   openClient,
   openReservation,
   openReceipt,
-  openOrder
+  openOrder,
+  onShiftStateChanged,
+  onStartDialogOpen
 }: {
   workspace: WorkspaceId;
   session: OperatorAuthSession | null;
@@ -49,6 +52,7 @@ export function WorkspaceRouter({
   currencyCode: string;
   displayedFloorMap: OperatorFloorMapState;
   actionsEnabled: boolean;
+  shiftClosed?: boolean;
   selectedSeatId: string;
   mapFilter: MapFilterId;
   offlineActionAudit: string[];
@@ -65,6 +69,8 @@ export function WorkspaceRouter({
   openReservation?: { reservationId: string; startsAtUtc: string | null } | null;
   openReceipt?: { receiptId: string } | null;
   openOrder?: { orderId: string } | null;
+  onShiftStateChanged?: () => void;
+  onStartDialogOpen?: () => void;
 }) {
   const { t } = useI18n();
   return (
@@ -75,6 +81,7 @@ export function WorkspaceRouter({
             floorMap={displayedFloorMap}
             session={session}
             actionsEnabled={actionsEnabled}
+            shiftClosed={shiftClosed}
             selectedSeatId={selectedSeatId}
             activeFilter={mapFilter}
             offlineActionAudit={offlineActionAudit}
@@ -101,6 +108,9 @@ export function WorkspaceRouter({
             currencyCode={currencyCode}
             onOpenSeat={onOpenSeat}
             openReservation={openReservation}
+            shiftClosed={shiftClosed}
+            onStartDialogOpen={onStartDialogOpen}
+            isOffline={displayedFloorMap.isOffline}
           />
         )}
         {workspace === 'cash' && (
@@ -110,11 +120,12 @@ export function WorkspaceRouter({
             session={session}
             openReceipt={openReceipt}
             openOrder={openOrder}
+            onShiftStateChanged={onShiftStateChanged}
           />
         )}
         {workspace === 'stock' && <StockWorkspace currencyCode={currencyCode} backend={backend} session={session} />}
         {workspace === 'players' && (
-          <BackendPlayersWorkspace currencyCode={currencyCode} backend={backend} openClient={openClient} />
+          <BackendPlayersWorkspace currencyCode={currencyCode} backend={backend} openClient={openClient} isOffline={displayedFloorMap.isOffline} />
         )}
         {workspace === 'management' && (
           <ManagementWorkspace backend={backend} session={session} currencyCode={currencyCode} />

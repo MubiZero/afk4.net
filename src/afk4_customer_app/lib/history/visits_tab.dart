@@ -88,7 +88,10 @@ class _VisitCard extends StatelessWidget {
               children: [
                 Text(visit.seatName, style: theme.textTheme.titleMedium),
                 Text(
-                  formatMoney(visit.grandTotalMinorUnits, visit.currencyCode, locale: locale),
+                  // Время по пакету оплачено раньше: «0 с.» читалось бы как «бесплатно».
+                  visit.byPackage == true && visit.grandTotalMinorUnits == 0
+                      ? l.customerHistoryByPackage
+                      : formatMoney(visit.grandTotalMinorUnits, visit.currencyCode, locale: locale),
                   style: theme.textTheme.titleMedium,
                 ),
               ],

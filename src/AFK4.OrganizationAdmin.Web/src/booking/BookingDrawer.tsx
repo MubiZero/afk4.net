@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, Clock, Copy, TriangleAlert, Wallet, X } from 'lucide-react';
-import { e164Phone, formatDuration, formatLocal, formatLocalWithPrefix, localPhoneDigits, PHONE_PREFIX } from '@afk4/formatting';
+import { e164Phone, formatDuration, formatLocal, formatLocalWithPrefix, localPhoneDigits, PHONE_PREFIX, toDateTimeLocalValue } from '@afk4/formatting';
 import { useI18n } from '@afk4/i18n';
 import type { SeatSummary } from '../operatorData';
 import { formatMinorUnits, formatTime, zoneLabel, type PlayerClientItem } from '../operatorHelpers';
@@ -60,6 +60,8 @@ export interface BookingDrawerProps {
   /** Отметить приход без запуска сессии. */
   onSeat: () => void;
   onMove: (targetSeatId: string) => void;
+  /** Другое время (`datetime-local`) и длительность той же брони. */
+  onReschedule: (startsAt: string, durationMinutes: number) => void;
   onCancel: () => void;
   onReject: (reasonCode: string, note: string | null) => void;
   onMarkNoShow: () => void;
@@ -106,7 +108,39 @@ function CopyablePhone({ phone }: { phone: string }) {
   );
 }
 
+// Длительность брони: число минут и быстрые кнопки. Одни и те же при создании и при изменении времени.
+function DurationFields({ value, disabled, onChange }: { value: number; disabled: boolean; onChange: (minutes: number) => void }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <div className="booking-field">
+        <span className="booking-field-head">
+          {t('op.booking.create.duration')}
+          <em className="booking-duration-human">{formatDuration(value, t, 'round')}</em>
+        </span>
+        <div className="booking-duration-field">
+          <input type="number" min={15} step={15} aria-label={t('op.booking.create.duration')} value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value) || 60)} />
+          <span className="booking-duration-suffix" aria-hidden="true">{t('op.booking.durationUnit')}</span>
+        </div>
+      </div>
+      <div className="booking-duration-quick" role="group" aria-label={t('op.booking.create.duration')}>
+        {[30, 60, 90, 120].map((minutes) => (
+          <button
+            key={minutes}
+            type="button"
+            className={value === minutes ? 'active' : undefined}
+            disabled={disabled}
+            onClick={() => onChange(minutes)}
+          >{formatDuration(minutes, t)}</button>
+        ))}
+      </div>
+    </>
+  );
+}
+
 export function BookingDrawer(props: BookingDrawerProps) {
+  // Правка времени открытой брони: черновик живёт, пока открыт блок; у другой брони свой.
+  const [reschedule, setReschedule] = useState<{ reservationId: string; version: number; startsAt: string; durationMinutes: number } | null>(null);
   // Панель отказа живёт в карточке, а не в модалке: причина выбирается там же, где видно, кому и
   // на какое время отказывают.
   const [rejecting, setRejecting] = useState(false);
@@ -241,27 +275,7 @@ export function BookingDrawer(props: BookingDrawerProps) {
             onChange={(next) => props.onChangeDraft({ startsAt: next })}
           />
         </div>
-        <div className="booking-field">
-          <span className="booking-field-head">
-            {t('op.booking.create.duration')}
-            <em className="booking-duration-human">{formatDuration(draft.durationMinutes, t, 'round')}</em>
-          </span>
-          <div className="booking-duration-field">
-            <input type="number" min={15} step={15} value={draft.durationMinutes} disabled={busy} onChange={(e) => props.onChangeDraft({ durationMinutes: Number(e.target.value) || 60 })} />
-            <span className="booking-duration-suffix" aria-hidden="true">{t('op.booking.durationUnit')}</span>
-          </div>
-        </div>
-        <div className="booking-duration-quick" role="group" aria-label={t('op.booking.create.duration')}>
-          {[30, 60, 90, 120].map((minutes) => (
-            <button
-              key={minutes}
-              type="button"
-              className={draft.durationMinutes === minutes ? 'active' : undefined}
-              disabled={busy}
-              onClick={() => props.onChangeDraft({ durationMinutes: minutes })}
-            >{formatDuration(minutes, t)}</button>
-          ))}
-        </div>
+        <DurationFields value={draft.durationMinutes} disabled={busy} onChange={(durationMinutes) => props.onChangeDraft({ durationMinutes })} />
         {conflict && (
           <div className="booking-conflict" role="alert">
             <TriangleAlert size={14} aria-hidden="true" />
@@ -380,7 +394,7 @@ export function BookingDrawer(props: BookingDrawerProps) {
             <Button variant="danger" disabled={busy} onClick={() => { setConfirmingNoShow(false); props.onMarkNoShow(); }}>
               {t('op.booking.noShow.confirmAction')}
             </Button>
-            <Button disabled={busy} onClick={() => setConfirmingNoShow(false)}>{t('op.booking.reject.back')}</Button>
+            <Button disabled={busy} onClick={() => setConfirmingNoShow(false)}>{t('common.back')}</Button>
           </div>
         </div>
       )}
@@ -398,9 +412,9 @@ export function BookingDrawer(props: BookingDrawerProps) {
 
       {canManage && (
         <div className="booking-field">
-          <span>{t('op.booking.move.seat')}</span>
+          <span>{t(noSeat ? 'op.booking.move.assign' : 'op.booking.move.seat')}</span>
           <Select
-            aria-label={t('op.booking.move.seat')}
+            aria-label={t(noSeat ? 'op.booking.move.assign' : 'op.booking.move.seat')}
             value=""
             placeholder={movePlaceholder}
             disabled={busy || moveTargets.status !== 'ready' || moveTargets.seats.length === 0}
@@ -411,6 +425,48 @@ export function BookingDrawer(props: BookingDrawerProps) {
             onChange={(seatId) => { if (seatId) props.onMove(seatId); }}
           />
         </div>
+      )}
+
+      {canManage && (selected.state === 'pending' || selected.state === 'confirmed') && (
+        // Сохранённая бронь получает новую версию, и блок правки закрывается сам.
+        reschedule?.reservationId !== selected.reservationId || reschedule.version !== selected.version ? (
+          // Обёртка держит высоту: в тесной карточке голую кнопку колонка сжимает в полоску.
+          <div>
+            <Button
+              block
+              disabled={busy}
+              onClick={() => setReschedule({
+                reservationId: selected.reservationId,
+                version: selected.version,
+                startsAt: toDateTimeLocalValue(new Date(selected.startMs)),
+                durationMinutes: selected.durationMinutes
+              })}
+            >{t('op.booking.reschedule.open')}</Button>
+          </div>
+        ) : (
+          <div className="booking-reject" role="group" aria-label={t('op.booking.reschedule.open')}>
+            <p className="booking-reject-title">{t('op.booking.reschedule.open')}</p>
+            <div className="booking-field">
+              <span>{t('op.booking.create.start')}</span>
+              <DateTimePicker
+                value={reschedule.startsAt}
+                disabled={busy}
+                ariaLabel={t('op.booking.create.start')}
+                onChange={(startsAt) => setReschedule({ ...reschedule, startsAt })}
+              />
+            </div>
+            <DurationFields value={reschedule.durationMinutes} disabled={busy} onChange={(durationMinutes) => setReschedule({ ...reschedule, durationMinutes })} />
+            <div className="booking-reject-actions">
+              <Button
+                variant="primary"
+                disabled={busy || reschedule.durationMinutes < 15
+                  || (reschedule.startsAt === toDateTimeLocalValue(new Date(selected.startMs)) && reschedule.durationMinutes === selected.durationMinutes)}
+                onClick={() => props.onReschedule(reschedule.startsAt, reschedule.durationMinutes)}
+              >{t('op.booking.reschedule.save')}</Button>
+              <Button disabled={busy} onClick={() => setReschedule(null)}>{t('common.back')}</Button>
+            </div>
+          </div>
+        )
       )}
 
       <Inspector.Facts items={facts} />

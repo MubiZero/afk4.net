@@ -1,4 +1,5 @@
-﻿using AFK4.Platform.Api.Data;
+﻿using AFK4.Platform.Api.Identity;
+using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Shifts;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Payments;
@@ -338,6 +339,14 @@ public sealed class EfShiftServiceTests
         await using var db = CreateDbContext();
         var service = CreateService(db);
         var shift = await OpenShiftAsync(service);
+        // Есть кому подписать, значит себе кассир не подписывает.
+        db.StaffUsers.Add(new StaffUserEntity { StaffUserId = TestIds.TechnicianStaffUserId, OrganizationId = TestIds.OrganizationId, IsActive = true });
+        db.StaffRoleAssignments.Add(new StaffRoleAssignmentEntity
+        {
+            StaffRoleAssignmentId = Guid.NewGuid(), StaffUserId = TestIds.TechnicianStaffUserId,
+            OrganizationId = TestIds.OrganizationId, BranchId = TestIds.BranchId, RoleName = OrganizationRoleNames.BranchManager
+        });
+        await db.SaveChangesAsync();
 
         var result = await service.CloseShiftAsync(
             shift.ShiftId,

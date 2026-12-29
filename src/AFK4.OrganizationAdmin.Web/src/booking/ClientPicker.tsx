@@ -22,7 +22,8 @@ function optionId(baseId: string, client: PlayerClientItem, index: number) {
 /**
  * Поиск клиента клуба с привязкой аккаунта (playerAccountId) и режимом «гость».
  * Свободный ввод = гость; выбор из найденных = привязанный клиент (подтягивает телефон и аккаунт).
- * Результаты рендерятся блоком в потоке (как в POS-корзине), чтобы не обрезаться в скролле drawer.
+ * Подсказки лежат поверх формы и не двигают поля: в потоке они сдвигали «Создать бронь», и первый клик
+ * по кнопке, закрывая список, уводил её из-под пальца.
  */
 export function ClientPicker({
   value,
@@ -123,6 +124,8 @@ export function ClientPicker({
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'Escape') {
+      // Пока список виден, Escape закрывает только его: окно с набранной формой остаётся.
+      if (showResults) event.stopPropagation();
       setOpen(false);
       return;
     }
@@ -148,7 +151,12 @@ export function ClientPicker({
     : undefined;
 
   return (
-    <div className="booking-client-picker" ref={rootRef}>
+    <div
+      className="booking-client-picker"
+      ref={rootRef}
+      // Подсказки лежат поверх полей ниже: ушёл из поля клавиатурой, и они не должны их закрывать.
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
+    >
       <div className={`booking-client-field${linked ? ' is-linked' : ''}`}>
         {linked ? <UserCheck size={14} className="booking-client-lead" aria-hidden="true" /> : <Search size={14} className="booking-client-lead" aria-hidden="true" />}
         <input
@@ -174,7 +182,7 @@ export function ClientPicker({
       </div>
       {linked && <span className="booking-client-badge">{t('op.booking.client.linked')}</span>}
       {showResults && (
-        <ul id={listboxId} className="booking-client-results" role="listbox" aria-label={t('clients.search.label')}>
+        <ul id={listboxId} className="booking-client-results" role="listbox" aria-label={t('clients.search.label')} onMouseDown={(event) => event.preventDefault()}>
           {results.length > 0 ? (
             results.map((client, index) => (
               <li

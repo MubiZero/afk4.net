@@ -114,8 +114,8 @@ describe('GameplayTimeReport', () => {
 
     await screen.findByText('PC-01');
     const reportUrl = requestedUrls.find((url) => url.includes('/reports/gameplay-time'))!;
-    expect(reportUrl).toContain('fromUtc=');
-    expect(decodeURIComponent(reportUrl)).toContain('T23:59:59.999Z');
+    // Датами: границы суток берёт сервер по поясу филиала, а не Панель по UTC.
+    expect(reportUrl).toMatch(/fromDate=\d{4}-\d{2}-\d{2}&toDate=\d{4}-\d{2}-\d{2}/);
   });
 
   it('выгружает тот же период в CSV', async () => {
@@ -167,5 +167,25 @@ describe('OperatorActionsReport', () => {
 
     expect(await screen.findByText('Сервер вернул ошибку. Повторите позже.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Повторить' })).toBeInTheDocument();
+  });
+});
+
+// Выгрузка на плохом интернете: кнопка занята, пока идёт скачивание, а отказ виден с причиной.
+describe('выгрузка отчёта', () => {
+  it('занята во время скачивания и говорит, почему не вышло', async () => {
+    let fail = () => {};
+    const fallback = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (!url.includes('/export.csv')) return fallback(input, init);
+      return new Promise<Response>((_, reject) => { fail = () => reject(new TypeError('Failed to fetch')); });
+    }) as typeof fetch;
+    render(<I18nProvider initialLocale="ru"><OperatorActionsReport backend={backend} /></I18nProvider>);
+    const button = await screen.findByRole('button', { name: 'Экспорт CSV' });
+    fireEvent.click(button);
+    await waitFor(() => expect(button.getAttribute('aria-busy')).toBe('true'));
+    fail();
+    expect((await screen.findByRole('alert')).textContent).toBeTruthy();
+    expect(button.getAttribute('aria-busy')).toBeNull();
   });
 });

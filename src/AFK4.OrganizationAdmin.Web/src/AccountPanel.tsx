@@ -1,8 +1,9 @@
+import { useRef } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { PhoneVerificationCard, type PhoneVerificationBackend } from './PhoneVerificationCard';
 import { requestNavigation } from './navigationIntent';
 import { initialsOf } from './RailAccount';
-import { Button, CloseButton } from '@afk4/ui/react';
+import { Button, CloseButton, useDialogFocus, useEscapeLayer } from '@afk4/ui/react';
 import { primaryRoleName, staffRoleLabel } from './operatorHelpers';
 
 interface Props {
@@ -18,16 +19,21 @@ interface Props {
 export function AccountPanel({ backend, displayName, canReceiveReports, roleNames, onClose }: Props) {
   const { t } = useI18n();
   const role = primaryRoleName(roleNames);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, true);
+  useEscapeLayer(true, onClose);
   return (
     <div className="account-panel-overlay" onClick={onClose}>
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="account-panel"
         role="dialog"
         aria-modal="true"
         aria-labelledby="account-panel-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <CloseButton className="account-panel-close" label={t('common.close')} onClick={onClose} />
+        <CloseButton data-dialog-close="" className="account-panel-close" label={t('common.close')} onClick={onClose} />
         <header className="account-panel-identity">
           <span className="account-panel-avatar" aria-hidden="true">{initialsOf(displayName)}</span>
           <div className="account-panel-identity-text">

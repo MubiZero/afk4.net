@@ -46,7 +46,7 @@
   display: grid;
   gap: 4px;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -62,7 +62,6 @@
   outline: 0;
   background: var(--surface-sunken);
   color: var(--text-primary);
-  color-scheme: dark;
   font-size: var(--text-caption);
   transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
 }
@@ -109,7 +108,7 @@
 .clients-packages-section > article > b {
   overflow: hidden;
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -117,7 +116,7 @@
 
 .clients-packages-section > article > em {
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-style: normal;
   font-weight: 600;
 }
@@ -129,7 +128,7 @@
   gap: 2px 12px;
   margin: 0;
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
 }
 
@@ -190,8 +189,8 @@
   width: 100%;
   margin-bottom: 4px;
   color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-caption);
+  font-weight: 500;
 }
 
 .clients-segment button {
@@ -202,7 +201,7 @@
   background: var(--surface-sunken);
   color: var(--text-secondary);
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease, color var(--duration-fast) ease, transform var(--duration-fast) ease;
 }
@@ -227,7 +226,7 @@
   border-color: var(--accent);
   background: var(--surface-accent-soft);
   color: var(--accent-bright);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .clients-correction-form,
@@ -256,13 +255,13 @@
 
 .clients-refund-summary strong {
   color: var(--text-primary);
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--text-base);
+  font-weight: 600;
 }
 
 .clients-refund-summary em {
   color: var(--text-tertiary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-style: normal;
   font-variant-numeric: tabular-nums;
 }
@@ -278,7 +277,7 @@
 .clients-confirm-impact {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
@@ -287,8 +286,8 @@
 .clients-confirm-amount {
   margin: 0;
   color: var(--text-primary);
-  font-size: 20px;
-  font-weight: 700;
+  font-size: var(--text-lg);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 }
@@ -337,7 +336,7 @@
   background: var(--surface-accent-soft);
   color: var(--accent-bright);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .cc-id {
@@ -352,7 +351,7 @@
   gap: 6px;
   min-width: 0;
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
@@ -364,7 +363,7 @@
 
 .cc-phone {
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 
 /* Имя из аккаунта AFK4 рядом с клубным: тише телефона, чтобы заголовком оставалось имя клуба. */
@@ -383,10 +382,8 @@
   padding: 1px 6px;
   background: var(--surface-muted);
   color: var(--text-secondary);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--text-caption);
+  font-weight: 600;
 }
 
 /* НОВЫЙ — повод обратить внимание, поэтому тёплый акцентный тег, а не тот же нейтральный
@@ -400,7 +397,7 @@
 .cc-num {
   justify-self: end;
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -427,7 +424,7 @@
   padding: 0 10px;
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -443,7 +440,7 @@
 
 .cc-now.none {
   padding: 0;
-  color: var(--text-quaternary);
+  color: var(--text-tertiary);
   font-weight: 400;
 }
 
@@ -483,14 +480,14 @@
   gap: 6px;
   margin: 0;
   color: var(--danger-text);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
 .reputation-note {
   margin: 0;
   color: var(--text-tertiary);
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   line-height: 1.45;
 }
 
@@ -512,7 +509,7 @@
   border: none;
   background: none;
   color: var(--accent-bright);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
   cursor: pointer;
 }
@@ -562,8 +559,8 @@
 }
 
 .dc-topup-amount-line {
-  font-size: 20px;
-  font-weight: 700;
+  font-size: var(--text-lg);
+  font-weight: 600;
 }
 
 .dc-topup-hint {
@@ -580,7 +577,20 @@
 }
 
 /* Перенос гостей: итог проверки и переноса — списком, причины отказа по строкам — ниже. */
-.guest-import-read { margin: 0; color: var(--text-secondary); font-size: 13px; }
+.guest-import-read { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
 .guest-import-summary { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border-soft); border-radius: var(--radius-md, 8px); }
-.guest-import-summary ul { margin: 0; padding-left: 1.1em; display: grid; gap: 2px; font-size: 13px; }
+.guest-import-summary ul { margin: 0; padding-left: 1.1em; display: grid; gap: 2px; font-size: var(--text-sm); }
 .guest-import-issues { color: var(--text-secondary); max-height: 12rem; overflow: auto; }
+
+/* Полоса «нет связи» в «Клиентах»: та же, что на карте, с «Повторить» у правого края. */
+.clients-screen > .floor-snapshot-banner .ui-btn {
+  margin-left: auto;
+}
+
+.clients-history-error {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  color: var(--danger-text);
+  font-size: var(--text-caption);
+}

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'bun:test';
-import { isCompleteLocalPhone, isEmail, isIncompleteLocalPhone, displayPhone, formatMinuteOfDay, e164Phone, formatLocalWithPrefix, PHONE_PREFIX, type DurationRounding, formatClock, formatCountdown, formatDateParts, formatDuration, formatLocal, formatNumber, fromDateTimeLocalValue, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale, toDateInputValue, toDateTimeLocalValue, utcDay, utcDayEnd, utcDayStart } from './index';
+import { formatPhoneInput, isForeignPhone, phoneNumberFrom, isCompleteLocalPhone, isEmail, isIncompleteLocalPhone, displayPhone, formatMinuteOfDay, e164Phone, formatLocalWithPrefix, PHONE_PREFIX, type DurationRounding, formatClock, formatCountdown, formatDateParts, formatDuration, formatLocal, formatNumber, fromDateTimeLocalValue, fullPhoneDigits, groupCode, isTajikLocale, localPhoneDigits, numberLocale, toDateInputValue, toDateTimeLocalValue, utcDay, utcDayEnd, utcDayStart } from './index';
 
 it('formats numbers with locale grouping and options', () => {
   // ru-RU groups thousands with a non-breaking space (U+00A0); normalise any
@@ -236,5 +236,26 @@ describe('границы дня', () => {
     const sale = Date.parse('2026-06-01T23:59:59.400Z');
     expect(sale).toBeGreaterThan(Date.parse('2026-06-01T23:59:59.000Z'));
     expect(sale).toBeLessThanOrEqual(Date.parse(utcDayEnd('2026-06-01')));
+  });
+});
+
+describe('номер другой страны', () => {
+  it('«+7…» не режется в чужой таджикский', () => {
+    expect(isForeignPhone('+79161234567')).toBe(true);
+    expect(formatPhoneInput('+7 (916) 123-45-67')).toBe('+79161234567');
+    expect(phoneNumberFrom('+79161234567')).toBe('+79161234567');
+  });
+
+  it('наш номер остаётся нашим, в том числе с кодом', () => {
+    expect(isForeignPhone('+992 93 738 00 70')).toBe(false);
+    expect(formatPhoneInput('+992937380070')).toBe('93 738 00 70');
+    expect(phoneNumberFrom('93 738 00 70')).toBe('+992937380070');
+  });
+
+  it('неполный и неоднозначный не отправляется', () => {
+    expect(phoneNumberFrom('93 738')).toBeNull();
+    expect(phoneNumberFrom('+7916')).toBeNull();
+    expect(phoneNumberFrom('89161234567')).toBeNull();
+    expect(formatPhoneInput('89161234567')).toBe('89161234567');
   });
 });

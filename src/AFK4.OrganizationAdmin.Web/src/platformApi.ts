@@ -1,4 +1,5 @@
 import { ApiError, REQUEST_TIMEOUT_MS, request, type FetchLike, type RequestOptions } from '@afk4/http';
+import { OrganizationSuspendedErrorNames } from '@afk4/contracts';
 import { organizationAdminHeaders } from './organizationAdminCompatibility';
 import { readSupportSession, SUPPORT_GRANT_HEADER_NAME, type SupportSession } from './support/supportSession';
 
@@ -18,6 +19,23 @@ export interface PlatformApiOptions {
    * сети уходил по таймеру уже после ухода с экрана.
    */
   signal?: AbortSignal;
+}
+
+/** Сервер отказал: клуб приостановлен. Оболочка перечитывает состояние клуба и ставит полосу. */
+export const CLUB_SUSPENDED_EVENT = 'afk4:club-suspended';
+/** Сервер не принял сессию поддержки: доступ отозван или истёк. */
+export const SUPPORT_REVOKED_EVENT = 'afk4:support-revoked';
+
+function announceRefusal(error: unknown, supportSession: SupportSession | null): never {
+  if (error instanceof ApiError && typeof window !== 'undefined') {
+    if (error.status === 403 && error.code === OrganizationSuspendedErrorNames.Error) {
+      window.dispatchEvent(new Event(CLUB_SUSPENDED_EVENT));
+    }
+    if (error.status === 401 && supportSession !== null) {
+      window.dispatchEvent(new Event(SUPPORT_REVOKED_EVENT));
+    }
+  }
+  throw error;
 }
 
 export type QueryParams = Record<string, string | number | boolean | Date | null | undefined>;
@@ -69,7 +87,12 @@ export class PlatformApiClient {
   }
 
   getText(path: string, query?: QueryParams): Promise<string> {
-    return this.send<string>('GET', path, undefined, query, { read: (response) => response.text() });
+    // Выгрузка за год — десятки мегабайт: ждём дольше обычного и не начинаем заново, если не дождались.
+    return this.send<string>('GET', path, undefined, query, {
+      read: (response) => response.text(),
+      timeoutMs: Math.max(this.timeoutMs ?? REQUEST_TIMEOUT_MS, UPLOAD_TIMEOUT_MS),
+      retries: 0
+    });
   }
 
   post<TResponse, TRequest = unknown>(path: string, body?: TRequest): Promise<TResponse> {
@@ -120,7 +143,7 @@ export class PlatformApiClient {
     path: string,
     body?: unknown,
     query?: QueryParams,
-    extra: Pick<RequestOptions<TResponse>, 'nullStatuses' | 'read' | 'timeoutMs'> = {}
+    extra: Pick<RequestOptions<TResponse>, 'nullStatuses' | 'read' | 'timeoutMs' | 'retries'> = {}
   ): Promise<TResponse> {
     const supportSession = readSupportSession();
     // Токен спрашивается один раз на запрос: повтор после 401 меняет только Authorization.
@@ -139,7 +162,7 @@ export class PlatformApiClient {
         return headers;
       },
       renew: () => this.renewedHeaders(supportSession)
-    });
+    }).then(undefined, (error: unknown) => announceRefusal(error, supportSession));
   }
 
   // Не async: когда токен уже в руках, запрос уходит без лишнего тика (см. updateActivity.test).

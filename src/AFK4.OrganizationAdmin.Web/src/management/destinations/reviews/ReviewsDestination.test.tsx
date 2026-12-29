@@ -34,7 +34,7 @@ function renderScreen(permissions = ['organization.reviews.view']) {
 }
 
 afterEach(() => { list.mockClear(); reply.mockClear(); hideComment.mockClear(); showComment.mockClear(); cleanup(); });
-afterAll(() => mock.module('../../../operatorHelpers', () => actual));
+afterAll(() => { mock.module('../../../operatorHelpers', () => actual); });
 
 describe('ReviewsDestination', () => {
   it('shows the average, the split by stars and the seat of each review', async () => {

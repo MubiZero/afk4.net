@@ -26,11 +26,14 @@ internal static class HealthEndpoints
 
     public static void MapHealthEndpoints(this WebApplication app)
     {
+        // Коммит сборки: выкладка ждёт именно его, иначе «ok» отвечает и старый контейнер.
+        var commit = app.Configuration["SOURCE_COMMIT"] is { Length: > 0 } value ? value : null;
+
         // Жив ли процесс. Базу намеренно не трогает: по этой проверке Coolify перезапускает
         // контейнер, а перезапуск API лежащую базу не поднимет — только добавит простоя.
         app.MapGet("/api/health", (TimeProvider timeProvider) =>
         {
-            return Results.Ok(new HealthResponse("ok", timeProvider.GetUtcNow()));
+            return Results.Ok(new HealthResponse("ok", timeProvider.GetUtcNow(), commit));
         });
 
         // Готов ли API работать: отвечает ли база. Её смотрит внешний монитор аптайма — раньше

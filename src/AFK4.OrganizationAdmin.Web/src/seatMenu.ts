@@ -4,6 +4,8 @@ import type { SeatSummary } from './operatorData';
 import { pcCommandsFor, pcLockCommandsFor, type PcCommandId } from './pc/pcCommandOptions';
 import { PC_COMMAND_LABELS, type PcCommandOrLock } from './pc/pcCommandCopy';
 import { bulkCommands, shortBlockReason } from './pc/pcBulk';
+import { isEndingSeat } from './floorMapState';
+import { seatTileLead } from './seatTilePresentation';
 
 // Что делает пункт меню. Завершение, оплата, пересадка и старт с тарифом сюда не попадают: им
 // нужны расчёт и подтверждение, которые живут в карточке справа (правый клик уже выбирает место
@@ -62,6 +64,7 @@ function seatHasSession(seat: SeatSummary): boolean {
 export function buildSeatMenu(seat: SeatSummary, caps: SeatMenuCaps): SeatMenuSection[] {
   const hasSession = seatHasSession(seat);
   const isFree = seat.tone === 'ready' && !seat.activeSessionId && !hasSession;
+  const ending = isEndingSeat(seat);
   // У консоли нет агента — запереть, отпереть или перезагрузить её некому.
   const hasDevice = Boolean(seat.deviceId) && !seat.isConsole;
 
@@ -86,7 +89,7 @@ export function buildSeatMenu(seat: SeatSummary, caps: SeatMenuCaps): SeatMenuSe
       run: { kind: 'start-guest' },
       disabled: !caps.actionsEnabled
     });
-  } else if (hasSession && caps.canExtend && seat.sessionBillingMode !== 'prepaid_cash') {
+  } else if (hasSession && !ending && caps.canExtend && seat.sessionBillingMode !== 'prepaid_cash' && seatTileLead(seat).kind !== 'postpaid') {
     // У гостя, заплатившего наличными, продление — новая оплата: сумма называется в карточке места,
     // а в меню её молча не взять.
     session.push({
@@ -106,7 +109,7 @@ export function buildSeatMenu(seat: SeatSummary, caps: SeatMenuCaps): SeatMenuSe
   }
 
   // Пауза и снятие — одна кнопка в двух состояниях: ставить паузу на паузе нечего.
-  if (hasSession && caps.canPause) {
+  if (hasSession && !ending && caps.canPause) {
     const paused = seat.sessionState === 'Paused';
     session.push({
       id: paused ? 'session-resume' : 'session-pause',

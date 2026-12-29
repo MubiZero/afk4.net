@@ -1,3 +1,4 @@
+using AFK4.Shared.Contracts.Platform.Organizations;
 using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Platform.Billing;
 
@@ -10,6 +11,10 @@ namespace AFK4.Platform.Api.Platform.Billing;
 /// </summary>
 public static class SubscriptionPricing
 {
+    /// <summary>Пробную и отменённую подписку не выставляют: ни счётом за период, ни доплатой.</summary>
+    public static bool IsBilled(string status) =>
+        status is not (SubscriptionStatusNames.Trial or SubscriptionStatusNames.Cancelled);
+
     /// <summary>Скидка действует, пока не вышел её срок; без срока действует бессрочно.</summary>
     public static bool DiscountApplies(OrganizationSubscriptionEntity subscription, DateTimeOffset now) =>
         subscription.DiscountUntilUtc is null || subscription.DiscountUntilUtc > now;

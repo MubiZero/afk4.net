@@ -164,8 +164,20 @@ function OfferList({ offers, choice, disabled, onChoose, money, duration }: Offe
     return <p className="offers__empty">{t('playerShell.chooseTime.empty')}</p>;
   }
 
+  // Чужая бронь так близко, что не помещается ни один вариант: пустые группы тарифов ничего не объясняют.
+  if (offers.reservedFromUtc
+    && offers.tariffs.every((tariff) => tariff.options.length === 0)
+    && offers.packages.every((offer) => offer.usableMinutes <= 0)) {
+    return <p className="offers__empty">{t('playerShell.chooseTime.error.reserved')}</p>;
+  }
+
   return (
     <>
+      {offers.reservedFromUtc ? (
+        <p className="offers__empty">
+          {t('playerShell.chooseTime.reservedFrom', { time: clubTime(offers.reservedFromUtc, offers.timeZone, locale) })}
+        </p>
+      ) : null}
       {offers.tariffs.map((tariff) => (
         <div key={tariff.tariffVersionId} className="offer-group">
           <div className="offer-group__head">
@@ -223,8 +235,11 @@ function OfferList({ offers, choice, disabled, onChoose, money, duration }: Offe
                   {t('common.player.packageLeft', { duration: duration(offer.remainingMinutes) })}
                 </span>
               </p>
+              {offer.usableMinutes <= 0 ? (
+                <p className="offer-group__later">{t('common.player.packageNotNow')}</p>
+              ) : null}
               <div className="offer-group__options" role="group" aria-label={offer.name}>
-                {packageMinuteOptions(offer.remainingMinutes).map((minutes) => {
+                {packageMinuteOptions(offer.usableMinutes).map((minutes) => {
                   const chosen = choice?.kind === 'package'
                     && choice.offer.playerPackageId === offer.playerPackageId
                     && choice.minutes === minutes;

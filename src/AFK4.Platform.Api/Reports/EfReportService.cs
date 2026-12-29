@@ -1,3 +1,4 @@
+using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Platform.Api.Shifts;
@@ -5,12 +6,17 @@ using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Payments;
 using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Reports;
+using AFK4.Shared.Contracts.Sessions;
 using AFK4.Shared.Contracts.Shifts;
 using Microsoft.EntityFrameworkCore;
 
 namespace AFK4.Platform.Api.Reports;
 
-public sealed class EfReportService(PlatformDbContext dbContext) : IReportService
+/// <summary>
+/// Отчёты филиала. Суммы и количества считает база (GROUP BY), построчно грузится только то, что
+/// уходит в ответ: год большого клуба — сотни тысяч строк, и сборка в памяти не укладывалась в минуту.
+/// </summary>
+public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? timeProvider = null) : IReportService
 {
     private const int DefaultLimit = 50;
     private const int MaxLimit = 200;
@@ -21,15 +27,17 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
         ReportSearchQuery query,
         CancellationToken cancellationToken)
     {
-        var limit = NormalizeLimit(query.Limit);
+        var limit = NormalizeLimit(query);
         var shiftsQuery = dbContext.Shifts
             .AsNoTracking()
             .Where(shift => shift.OrganizationId == organizationId && shift.BranchId == branchId);
 
+        // Смена относится к периоду, если пересекает его: ночная смена открыта вчера, а недостача
+        // в ней появилась сегодня утром.
         if (query.FromUtc is not null)
         {
             var fromUtc = query.FromUtc.Value;
-            shiftsQuery = shiftsQuery.Where(shift => shift.OpenedAtUtc >= fromUtc);
+            shiftsQuery = shiftsQuery.Where(shift => shift.ClosedAtUtc == null || shift.ClosedAtUtc >= fromUtc);
         }
 
         if (query.ToUtc is not null)
@@ -42,36 +50,84 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
             .OrderByDescending(shift => shift.OpenedAtUtc)
             .Take(limit)
             .ToListAsync(cancellationToken);
-        var shiftIds = shifts.Select(shift => shift.ShiftId).ToHashSet();
+        var shiftIds = shifts.Select(shift => shift.ShiftId).ToList();
 
-        var cashMovements = await dbContext.CashMovements
-            .AsNoTracking()
-            .Where(movement =>
-                movement.OrganizationId == organizationId &&
-                movement.BranchId == branchId &&
-                shiftIds.Contains(movement.ShiftId))
-            .ToListAsync(cancellationToken);
-        var payments = await dbContext.Payments
-            .AsNoTracking()
-            .Where(payment =>
-                payment.OrganizationId == organizationId &&
-                payment.BranchId == branchId &&
-                shiftIds.Contains(payment.ShiftId))
-            .ToListAsync(cancellationToken);
-        var ledgerEntries = await dbContext.LedgerEntries
-            .AsNoTracking()
-            .Where(entry =>
-                entry.OrganizationId == organizationId &&
-                entry.BranchId == branchId &&
-                entry.ShiftId.HasValue &&
-                shiftIds.Contains(entry.ShiftId.Value))
-            .Where(ShiftExpectedCash.CashLedgerEntry)
-            .ToListAsync(cancellationToken);
+        // Суммы по сменам из базы в виде строк-итогов: правило «что лежит в ящике» остаётся одно
+        // (ShiftExpectedCash), а читать по нему двести тысяч платежей незачем.
+        var cashMovements = (await dbContext.CashMovements
+                .AsNoTracking()
+                .Where(movement =>
+                    movement.OrganizationId == organizationId &&
+                    movement.BranchId == branchId &&
+                    shiftIds.Contains(movement.ShiftId))
+                .GroupBy(movement => new { movement.ShiftId, movement.MovementType, movement.CurrencyCode })
+                .Select(group => new { group.Key, Amount = group.Sum(movement => movement.AmountMinorUnits) })
+                .ToListAsync(cancellationToken))
+            .Select(row => new CashMovementEntity
+            {
+                ShiftId = row.Key.ShiftId, MovementType = row.Key.MovementType,
+                CurrencyCode = row.Key.CurrencyCode, AmountMinorUnits = row.Amount
+            })
+            .ToLookup(movement => movement.ShiftId);
+        var payments = (await dbContext.Payments
+                .AsNoTracking()
+                .Where(payment =>
+                    payment.OrganizationId == organizationId &&
+                    payment.BranchId == branchId &&
+                    payment.PaymentMethod == PaymentMethodNames.Cash &&
+                    shiftIds.Contains(payment.ShiftId))
+                .GroupBy(payment => new
+                {
+                    payment.ShiftId, payment.PaymentKind, payment.CurrencyCode,
+                    HasSale = payment.PosSaleId != null,
+                    SessionId = payment.PosSaleId == null ? payment.SessionId : null,
+                    Checkout = payment.PosSaleId == null && payment.Note == CashMovementReasonNames.SessionCheckout
+                })
+                .Select(group => new { group.Key, Amount = group.Sum(payment => payment.AmountMinorUnits) })
+                .ToListAsync(cancellationToken))
+            .Select(row => new PaymentEntity
+            {
+                ShiftId = row.Key.ShiftId, PaymentKind = row.Key.PaymentKind, PaymentMethod = PaymentMethodNames.Cash,
+                PosSaleId = row.Key.HasSale ? Guid.Empty : null, SessionId = row.Key.SessionId,
+                Note = row.Key.Checkout ? CashMovementReasonNames.SessionCheckout : string.Empty,
+                CurrencyCode = row.Key.CurrencyCode, AmountMinorUnits = row.Amount
+            })
+            .ToLookup(payment => payment.ShiftId);
+        var ledgerEntries = (await dbContext.LedgerEntries
+                .AsNoTracking()
+                .Where(entry =>
+                    entry.OrganizationId == organizationId &&
+                    entry.BranchId == branchId &&
+                    entry.ShiftId.HasValue &&
+                    shiftIds.Contains(entry.ShiftId.Value))
+                .CashEntries(dbContext.LedgerEntries)
+                .GroupBy(entry => new { entry.ShiftId, entry.EntryType, entry.AccountType, HasSession = entry.SessionId != null, entry.CurrencyCode })
+                .Select(group => new { group.Key, Amount = group.Sum(entry => entry.AmountMinorUnits) })
+                .ToListAsync(cancellationToken))
+            .Select(row => new LedgerEntryEntity
+            {
+                ShiftId = row.Key.ShiftId, EntryType = row.Key.EntryType, AccountType = row.Key.AccountType,
+                SessionId = row.Key.HasSession ? Guid.Empty : null,
+                CurrencyCode = row.Key.CurrencyCode, AmountMinorUnits = row.Amount
+            })
+            .ToLookup(entry => entry.ShiftId!.Value);
+
+        // Товары, оплаченные расчётом сессии: своей оплаты у такого чека нет, деньги лежат в оплате расчёта.
+        var settledGoods = (await dbContext.PosSales
+                .AsNoTracking()
+                .Where(sale => sale.OrganizationId == organizationId && sale.BranchId == branchId
+                    && shiftIds.Contains(sale.ShiftId) && sale.SessionId != null && sale.PaidAtUtc != null
+                    && !dbContext.Payments.Any(payment => payment.PosSaleId == sale.PosSaleId && payment.PaymentKind == PaymentKindNames.Payment))
+                .GroupBy(sale => new { sale.ShiftId, sale.SessionId })
+                .Select(group => new { group.Key, Amount = group.Sum(sale => sale.TotalMinorUnits) })
+                .ToListAsync(cancellationToken))
+            .ToLookup(row => row.Key.ShiftId, row => new KeyValuePair<Guid, long>(row.Key.SessionId!.Value, row.Amount));
+        var staffNames = await StaffNamesAsync(organizationId, shifts, cancellationToken);
 
         var rows = shifts.Select(shift =>
         {
             var currencyCode = shift.CurrencyCode;
-            var cash = ShiftExpectedCash.Compute(shift, cashMovements, payments, ledgerEntries);
+            var cash = ShiftExpectedCash.Compute(shift, cashMovements[shift.ShiftId], payments[shift.ShiftId], ledgerEntries[shift.ShiftId]);
             var isClosed = shift.State == ShiftStateNames.Closed;
 
             return new ShiftReportRowDto(
@@ -90,11 +146,34 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 isClosed ? Money(currencyCode, shift.CountedCashMinorUnits) : null,
                 isClosed ? Money(currencyCode, shift.CountedCashMinorUnits - cash.Expected) : null,
                 shift.OpenedAtUtc,
-                shift.ClosedAtUtc);
+                shift.ClosedAtUtc,
+                Money(currencyCode, ShiftExpectedCash.GameCash(payments[shift.ShiftId], new Dictionary<Guid, long>(settledGoods[shift.ShiftId]))),
+                staffNames.GetValueOrDefault(shift.OpenedByStaffUserId),
+                Name(staffNames, shift.ClosedByStaffUserId),
+                shift.ManagerSignOffStaffUserId,
+                Name(staffNames, shift.ManagerSignOffStaffUserId),
+                shift.SignOffReason);
         }).ToList();
 
         return new ShiftReportResultDto(rows, limit);
     }
+
+    private async Task<Dictionary<Guid, string>> StaffNamesAsync(
+        Guid organizationId, IReadOnlyCollection<ShiftEntity> shifts, CancellationToken cancellationToken)
+    {
+        var ids = shifts
+            .SelectMany(shift => new[] { shift.OpenedByStaffUserId, shift.ClosedByStaffUserId, shift.ManagerSignOffStaffUserId })
+            .OfType<Guid>()
+            .Distinct()
+            .ToList();
+        return await dbContext.StaffUsers
+            .AsNoTracking()
+            .Where(user => user.OrganizationId == organizationId && ids.Contains(user.StaffUserId))
+            .ToDictionaryAsync(user => user.StaffUserId, user => user.DisplayName, cancellationToken);
+    }
+
+    private static string? Name(IReadOnlyDictionary<Guid, string> names, Guid? staffUserId) =>
+        staffUserId is { } id ? names.GetValueOrDefault(id) : null;
 
     public async Task<SalesReportResultDto> GetSalesReportAsync(
         Guid organizationId,
@@ -102,100 +181,88 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
         ReportSearchQuery query,
         CancellationToken cancellationToken)
     {
-        var limit = NormalizeLimit(query.Limit);
-        var salesQuery = dbContext.PosSales
+        var limit = NormalizeLimit(query);
+        var salesQuery = SalesCreatedIn(organizationId, branchId, query);
+        var currencyCode = await ResolveSalesCurrencyAsync(organizationId, branchId, query, cancellationToken);
+        var branchPayments = dbContext.Payments
             .AsNoTracking()
-            .Where(sale => sale.OrganizationId == organizationId && sale.BranchId == branchId);
+            .Where(payment => payment.OrganizationId == organizationId && payment.BranchId == branchId && payment.PosSaleId != null);
 
-        if (query.FromUtc is not null)
+        // Чужая валюта в строке или платеже чека — отказ, а не тихая сумма разных денег.
+        var foreignLines = await (
+                from line in dbContext.PosSaleLines.AsNoTracking()
+                join sale in salesQuery on line.PosSaleId equals sale.PosSaleId
+                where line.CurrencyCode != sale.CurrencyCode
+                select new { sale.PosSaleId, Sale = sale.CurrencyCode, Other = line.CurrencyCode })
+            .ToListAsync(cancellationToken);
+        foreach (var row in foreignLines.Where(row => !IsCurrency(row.Other, row.Sale)))
         {
-            var fromUtc = query.FromUtc.Value;
-            salesQuery = salesQuery.Where(sale => sale.CreatedAtUtc >= fromUtc);
+            throw new InvalidOperationException($"Sales report line currency does not match sale {row.PosSaleId:D} currency.");
         }
 
-        if (query.ToUtc is not null)
+        var foreignPayments = await (
+                from payment in branchPayments
+                join sale in salesQuery on payment.PosSaleId equals (Guid?)sale.PosSaleId
+                where payment.CurrencyCode != sale.CurrencyCode
+                select new { sale.PosSaleId, Sale = sale.CurrencyCode, Other = payment.CurrencyCode })
+            .ToListAsync(cancellationToken);
+        foreach (var row in foreignPayments.Where(row => !IsCurrency(row.Other, row.Sale)))
         {
-            var toUtc = query.ToUtc.Value;
-            salesQuery = salesQuery.Where(sale => sale.CreatedAtUtc <= toUtc);
+            throw new InvalidOperationException($"Sales report payment currency does not match sale {row.PosSaleId:D} currency.");
         }
 
-        var reportCurrencies = (await salesQuery
-                .Select(sale => sale.CurrencyCode)
-                .Distinct()
-                .ToListAsync(cancellationToken))
-            .Select(CurrencyCodes.Normalize)
-            .Distinct(StringComparer.Ordinal)
-            .OrderBy(currency => currency, StringComparer.Ordinal)
-            .ToList();
-        if (reportCurrencies.Any(string.IsNullOrWhiteSpace))
-        {
-            throw new InvalidOperationException("Sales report contains a sale with an empty currency code.");
-        }
+        var paid = await (
+                from payment in branchPayments
+                join sale in salesQuery on payment.PosSaleId equals (Guid?)sale.PosSaleId
+                group payment by payment.PaymentKind into kinds
+                select new { Kind = kinds.Key, Amount = kinds.Sum(payment => payment.AmountMinorUnits) })
+            .ToListAsync(cancellationToken);
+        // Бар, оплаченный вместе с сессией, платежа на чек не имеет: деньги пришли одним платежом с
+        // игрой. Без этой суммы он не попадал в «Продажи на сумму», а в выгрузке стоял «Оплачено 0,00».
+        var paidWithSession = salesQuery.Where(sale => sale.SessionId != null && sale.PaidAtUtc != null &&
+            !branchPayments.Any(payment => payment.PosSaleId == sale.PosSaleId && payment.PaymentKind == PaymentKindNames.Payment));
+        var paidWithSessionTotal = await paidWithSession.SumAsync(sale => (long?)sale.TotalMinorUnits, cancellationToken) ?? 0;
+        var costs = await (
+                from line in dbContext.PosSaleLines.AsNoTracking()
+                join sale in salesQuery on line.PosSaleId equals sale.PosSaleId
+                where sale.State == PosSaleStateNames.Paid || sale.State == PosSaleStateNames.Refunded
+                group line by sale.State into states
+                select new { State = states.Key, Amount = states.Sum(line => (long)line.Quantity * line.UnitCostMinorUnits) })
+            .ToListAsync(cancellationToken);
 
-        if (reportCurrencies.Count > 1)
-        {
-            throw new InvalidOperationException(
-                $"Sales report range contains multiple currencies: {string.Join(", ", reportCurrencies)}.");
-        }
-
-        var allSales = await salesQuery
+        var pageSales = await salesQuery
             .OrderByDescending(sale => sale.CreatedAtUtc)
+            .Take(limit)
             .ToListAsync(cancellationToken);
-        var saleIds = allSales.Select(sale => sale.PosSaleId).ToHashSet();
-        var lines = await dbContext.PosSaleLines
-            .AsNoTracking()
-            .Where(line => saleIds.Contains(line.PosSaleId))
-            .ToListAsync(cancellationToken);
-        var payments = await dbContext.Payments
-            .AsNoTracking()
-            .Where(payment =>
-                payment.OrganizationId == organizationId &&
-                payment.BranchId == branchId &&
-                payment.PosSaleId != null &&
-                saleIds.Contains(payment.PosSaleId.Value))
-            .ToListAsync(cancellationToken);
+        var saleIds = pageSales.Select(sale => sale.PosSaleId).ToList();
+        var lines = (await dbContext.PosSaleLines
+                .AsNoTracking()
+                .Where(line => saleIds.Contains(line.PosSaleId))
+                .GroupBy(line => line.PosSaleId)
+                .Select(group => new
+                {
+                    SaleId = group.Key,
+                    Count = group.Count(),
+                    Quantity = group.Sum(line => line.Quantity),
+                    Cost = group.Sum(line => (long)line.Quantity * line.UnitCostMinorUnits)
+                })
+                .ToListAsync(cancellationToken))
+            .ToDictionary(row => row.SaleId);
+        var payments = (await branchPayments
+                .Where(payment => saleIds.Contains(payment.PosSaleId!.Value))
+                .GroupBy(payment => new { payment.PosSaleId, payment.PaymentKind })
+                .Select(group => new { group.Key, Amount = group.Sum(payment => payment.AmountMinorUnits) })
+                .ToListAsync(cancellationToken))
+            .ToDictionary(row => (row.Key.PosSaleId!.Value, row.Key.PaymentKind), row => row.Amount);
 
-        foreach (var sale in allSales)
+        var rows = pageSales.Select(sale =>
         {
-            if (lines.Any(line =>
-                    line.PosSaleId == sale.PosSaleId &&
-                    !IsCurrency(line.CurrencyCode, sale.CurrencyCode)))
-            {
-                throw new InvalidOperationException(
-                    $"Sales report line currency does not match sale {sale.PosSaleId:D} currency.");
-            }
-
-            if (payments.Any(payment =>
-                    payment.PosSaleId == sale.PosSaleId &&
-                    !IsCurrency(payment.CurrencyCode, sale.CurrencyCode)))
-            {
-                throw new InvalidOperationException(
-                    $"Sales report payment currency does not match sale {sale.PosSaleId:D} currency.");
-            }
-        }
-
-        var allRows = allSales.Select(sale =>
-        {
-            var currencyCode = sale.CurrencyCode;
-            var salePayments = payments
-                .Where(payment => payment.PosSaleId == sale.PosSaleId && IsCurrency(payment.CurrencyCode, currencyCode))
-                .ToList();
-            var paidAmount = salePayments
-                .Where(payment => payment.PaymentKind == PaymentKindNames.Payment)
-                .Sum(payment => payment.AmountMinorUnits);
-            var refundAmount = salePayments
-                .Where(payment => payment.PaymentKind == PaymentKindNames.Refund)
-                .Sum(payment => payment.AmountMinorUnits);
-            var saleLines = lines.Where(line => line.PosSaleId == sale.PosSaleId).ToList();
-            var grossCostMinorUnits = sale.State is PosSaleStateNames.Paid or PosSaleStateNames.Refunded
-                ? saleLines.Aggregate(
-                    0L,
-                    (total, line) => checked(total + checked((long)line.Quantity * line.UnitCostMinorUnits)))
-                : 0;
-            var refundedCostMinorUnits = sale.State == PosSaleStateNames.Refunded
-                ? checked(-grossCostMinorUnits)
-                : 0;
-            var netCostMinorUnits = checked(grossCostMinorUnits + refundedCostMinorUnits);
+            var line = lines.GetValueOrDefault(sale.PosSaleId);
+            var grossCost = sale.State is PosSaleStateNames.Paid or PosSaleStateNames.Refunded ? line?.Cost ?? 0 : 0;
+            var refundedCost = sale.State == PosSaleStateNames.Refunded ? checked(-grossCost) : 0;
+            var paidAmount = payments.TryGetValue((sale.PosSaleId, PaymentKindNames.Payment), out var direct)
+                ? direct
+                : sale.SessionId != null && sale.PaidAtUtc != null ? sale.TotalMinorUnits : 0;
 
             return new SalesReportRowDto(
                 sale.PosSaleId,
@@ -204,37 +271,134 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 sale.ShiftId,
                 sale.CreatedByStaffUserId,
                 sale.State,
-                Money(currencyCode, sale.TotalMinorUnits),
-                Money(currencyCode, paidAmount),
-                Money(currencyCode, refundAmount),
-                saleLines.Count,
-                saleLines.Sum(line => line.Quantity),
+                Money(sale.CurrencyCode, sale.TotalMinorUnits),
+                Money(sale.CurrencyCode, paidAmount),
+                Money(sale.CurrencyCode, payments.GetValueOrDefault((sale.PosSaleId, PaymentKindNames.Refund))),
+                line?.Count ?? 0,
+                line?.Quantity ?? 0,
                 sale.CreatedAtUtc,
                 sale.PaidAtUtc,
                 sale.RefundedAtUtc,
                 sale.VoidedAtUtc,
-                Money(currencyCode, grossCostMinorUnits),
-                Money(currencyCode, refundedCostMinorUnits),
-                Money(currencyCode, netCostMinorUnits));
+                Money(sale.CurrencyCode, grossCost),
+                Money(sale.CurrencyCode, refundedCost),
+                Money(sale.CurrencyCode, checked(grossCost + refundedCost)));
         }).ToList();
 
-        var resultCurrencyCode = allRows.FirstOrDefault()?.Total.CurrencyCode ?? CurrencyCodes.Default;
-        var grossSalesTotal = CheckedSum(allRows.Select(row => row.PaidAmount.MinorUnits));
-        var refundsTotal = CheckedSum(allRows.Select(row => row.RefundAmount.MinorUnits));
-        var grossCostOfGoodsTotal = CheckedSum(allRows.Select(row => row.GrossCostOfGoods.MinorUnits));
-        var refundedCostOfGoodsTotal = CheckedSum(allRows.Select(row => row.RefundedCostOfGoods.MinorUnits));
-        var netCostOfGoodsTotal = CheckedSum(allRows.Select(row => row.NetCostOfGoods.MinorUnits));
-        var rows = allRows.Take(limit).ToList();
+        var grossSales = paid.Where(row => row.Kind == PaymentKindNames.Payment).Sum(row => row.Amount) + paidWithSessionTotal;
+        var refunds = paid.Where(row => row.Kind == PaymentKindNames.Refund).Sum(row => row.Amount);
+        var grossCostTotal = CheckedSum(costs.Select(row => row.Amount));
+        var refundedCostTotal = checked(-costs.Where(row => row.State == PosSaleStateNames.Refunded).Sum(row => row.Amount));
 
         return new SalesReportResultDto(
             rows,
             limit,
-            Money(resultCurrencyCode, grossSalesTotal),
-            Money(resultCurrencyCode, refundsTotal),
-            Money(resultCurrencyCode, checked(grossSalesTotal + refundsTotal)),
-            Money(resultCurrencyCode, grossCostOfGoodsTotal),
-            Money(resultCurrencyCode, refundedCostOfGoodsTotal),
-            Money(resultCurrencyCode, netCostOfGoodsTotal));
+            Money(currencyCode, grossSales),
+            Money(currencyCode, refunds),
+            Money(currencyCode, checked(grossSales + refunds)),
+            Money(currencyCode, grossCostTotal),
+            Money(currencyCode, refundedCostTotal),
+            Money(currencyCode, checked(grossCostTotal + refundedCostTotal)));
+    }
+
+    /// <summary>Валюта чеков, созданных в периоде. Две разных валюты в одном отчёте — отказ.</summary>
+    public async Task<string> ResolveSalesCurrencyAsync(
+        Guid organizationId, Guid branchId, ReportSearchQuery query, CancellationToken cancellationToken)
+    {
+        var currencies = (await SalesCreatedIn(organizationId, branchId, query)
+                .Select(sale => sale.CurrencyCode)
+                .Distinct()
+                .ToListAsync(cancellationToken))
+            .Select(CurrencyCodes.Normalize)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(currency => currency, StringComparer.Ordinal)
+            .ToList();
+        if (currencies.Any(string.IsNullOrWhiteSpace))
+        {
+            throw new InvalidOperationException("Sales report contains a sale with an empty currency code.");
+        }
+
+        if (currencies.Count > 1)
+        {
+            throw new InvalidOperationException(
+                $"Sales report range contains multiple currencies: {string.Join(", ", currencies)}.");
+        }
+
+        return currencies.FirstOrDefault() ?? CurrencyCodes.Default;
+    }
+
+    private IQueryable<PosSaleEntity> SalesCreatedIn(Guid organizationId, Guid branchId, ReportSearchQuery query)
+    {
+        var sales = dbContext.PosSales
+            .AsNoTracking()
+            .Where(sale => sale.OrganizationId == organizationId && sale.BranchId == branchId);
+        if (query.FromUtc is { } fromUtc)
+        {
+            sales = sales.Where(sale => sale.CreatedAtUtc >= fromUtc);
+        }
+
+        if (query.ToUtc is { } toUtc)
+        {
+            sales = sales.Where(sale => sale.CreatedAtUtc <= toUtc);
+        }
+
+        if (query.ShiftId is { } shiftId)
+        {
+            sales = sales.Where(sale => sale.ShiftId == shiftId);
+        }
+
+        return sales;
+    }
+
+    private IQueryable<SessionEntity> SessionsStartedIn(Guid organizationId, Guid branchId, ReportSearchQuery query)
+    {
+        var sessions = dbContext.Sessions
+            .AsNoTracking()
+            .Where(session =>
+                session.OrganizationId == organizationId &&
+                session.BranchId == branchId &&
+                session.StartedAtUtc.HasValue);
+        if (query.FromUtc is { } fromUtc)
+        {
+            sessions = sessions.Where(session => session.StartedAtUtc >= fromUtc);
+        }
+
+        if (query.ToUtc is { } toUtc)
+        {
+            sessions = sessions.Where(session => session.StartedAtUtc <= toUtc);
+        }
+
+        return sessions;
+    }
+
+    /// <summary>Сколько секунд сыграно в сессиях, начатых в периоде, и сколько таких сессий.</summary>
+    public async Task<(long Seconds, int Sessions)> GetPlayedSecondsAsync(
+        Guid organizationId, Guid branchId, ReportSearchQuery query, CancellationToken cancellationToken)
+    {
+        var played = await PlayedBySessionAsync(organizationId, branchId, query, cancellationToken);
+        return (played.Values.Sum(seconds => (long)seconds), played.Count);
+    }
+
+    private async Task<Dictionary<Guid, int>> PlayedBySessionAsync(
+        Guid organizationId, Guid branchId, ReportSearchQuery query, CancellationToken cancellationToken)
+    {
+        var now = Now();
+        var times = await SessionsStartedIn(organizationId, branchId, query)
+            .Select(session => new { session.SessionId, session.State, session.UpdatedAtUtc, session.StartedAtUtc, session.EndedAtUtc, session.EndsAtUtc, session.PausedAtUtc, session.TotalPausedSeconds })
+            .ToListAsync(cancellationToken);
+        return times.ToDictionary(
+            row => row.SessionId,
+            row => PlayedSeconds(row.StartedAtUtc, ClosedAt(row.State, row.EndedAtUtc, row.UpdatedAtUtc), row.EndsAtUtc, row.PausedAtUtc, row.TotalPausedSeconds, now));
+    }
+
+    /// <summary>
+    /// Часы из пакета и бонуса внутри сыгранного. Пакет списывается вперёд на весь заказ: на пятой минуте
+    /// часового пакета отчёт показывал «всего 0,1, из них из пакетов 1».
+    /// </summary>
+    private static (int Package, int Bonus) PrepaidPartOf(int played, long package, long bonus)
+    {
+        var fromPackage = (int)Math.Min(package, played);
+        return (fromPackage, (int)Math.Min(bonus, played - fromPackage));
     }
 
     public async Task<GameplayTimeReportResultDto> GetGameplayTimeReportAsync(
@@ -243,61 +407,75 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
         ReportSearchQuery query,
         CancellationToken cancellationToken)
     {
-        var limit = NormalizeLimit(query.Limit);
-        var sessionsQuery = dbContext.Sessions
+        var limit = NormalizeLimit(query);
+        var now = Now();
+        var sessionsQuery = SessionsStartedIn(organizationId, branchId, query);
+        var branchLedger = dbContext.LedgerEntries
             .AsNoTracking()
-            .Where(session =>
-                session.OrganizationId == organizationId &&
-                session.BranchId == branchId &&
-                session.StartedAtUtc.HasValue);
+            .Where(entry => entry.OrganizationId == organizationId && entry.BranchId == branchId);
 
-        if (query.FromUtc is not null)
+        var consumed = await (
+                from entry in branchLedger
+                join session in sessionsQuery on entry.SessionId equals (Guid?)session.SessionId
+                where entry.EntryType == LedgerEntryTypeNames.PackageConsumption ||
+                      entry.EntryType == LedgerEntryTypeNames.BonusConsumption
+                group entry by new { session.SessionId, entry.EntryType } into types
+                select new { types.Key, Seconds = types.Sum(entry => (long)Math.Abs(entry.QuantitySeconds)) })
+            .ToListAsync(cancellationToken);
+        var consumedSeconds = consumed.ToDictionary(row => (row.Key.SessionId, row.Key.EntryType), row => row.Seconds);
+        var played = await PlayedBySessionAsync(organizationId, branchId, query, cancellationToken);
+        var prepaid = played.ToDictionary(
+            row => row.Key,
+            row => PrepaidPartOf(
+                row.Value,
+                consumedSeconds.GetValueOrDefault((row.Key, LedgerEntryTypeNames.PackageConsumption)),
+                consumedSeconds.GetValueOrDefault((row.Key, LedgerEntryTypeNames.BonusConsumption))));
+
+        // «Выручка за игру» — та же цифра, что в «Выручке»: по дню, когда прошли деньги, вместе с
+        // проданными пакетами и за вычетом возвратов. Раньше здесь считались списания начатых в периоде
+        // сессий, и две вкладки показывали под одной подписью разные суммы.
+        var periodLedger = branchLedger;
+        if (query.FromUtc is { } fromUtc)
         {
-            var fromUtc = query.FromUtc.Value;
-            sessionsQuery = sessionsQuery.Where(session => session.StartedAtUtc >= fromUtc);
+            periodLedger = periodLedger.Where(entry => entry.CreatedAtUtc >= fromUtc);
         }
 
-        if (query.ToUtc is not null)
+        if (query.ToUtc is { } toUtc)
         {
-            var toUtc = query.ToUtc.Value;
-            sessionsQuery = sessionsQuery.Where(session => session.StartedAtUtc <= toUtc);
+            periodLedger = periodLedger.Where(entry => entry.CreatedAtUtc <= toUtc);
         }
 
-        var allSessions = await sessionsQuery
+        var revenueRows = (await periodLedger.RevenueTotalsAsync(dbContext.LedgerEntries, cancellationToken))
+            .Where(row => !row.IsTournament)
+            .ToList();
+
+        var sessions = await sessionsQuery
             .OrderByDescending(session => session.StartedAtUtc)
+            .Take(limit)
             .ToListAsync(cancellationToken);
-        var sessionIds = allSessions.Select(session => session.SessionId).ToHashSet();
-        var ledgerEntries = await dbContext.LedgerEntries
+        var sessionIds = sessions.Select(session => session.SessionId).ToList();
+        var sessionEntries = await branchLedger
+            .Where(entry => entry.SessionId.HasValue && sessionIds.Contains(entry.SessionId.Value))
+            .ToListAsync(cancellationToken);
+        var entryTypes = sessionEntries.ToDictionary(entry => entry.LedgerEntryId, entry => entry.EntryType);
+        var bySession = sessionEntries.ToLookup(entry => entry.SessionId!.Value);
+        var playerIds = sessions.Where(session => session.PlayerAccountId != null).Select(session => session.PlayerAccountId!.Value).Distinct().ToList();
+        var playerNames = await dbContext.PlayerAccounts
             .AsNoTracking()
-            .Where(entry =>
-                entry.OrganizationId == organizationId &&
-                entry.BranchId == branchId &&
-                entry.SessionId.HasValue &&
-                sessionIds.Contains(entry.SessionId.Value) &&
-                (entry.EntryType == LedgerEntryTypeNames.GameplayCharge ||
-                 entry.EntryType == LedgerEntryTypeNames.PostpaidDebt ||
-                 entry.EntryType == LedgerEntryTypeNames.PackageConsumption ||
-                 entry.EntryType == LedgerEntryTypeNames.BonusConsumption))
-            .ToListAsync(cancellationToken);
+            .Where(player => player.OrganizationId == organizationId && playerIds.Contains(player.PlayerAccountId))
+            .ToDictionaryAsync(player => player.PlayerAccountId, player => player.DisplayName, cancellationToken);
 
-        var allRows = allSessions.Select(session =>
+        var rows = sessions.Select(session =>
         {
-            var entries = ledgerEntries
-                .Where(entry => entry.SessionId == session.SessionId)
-                .ToList();
+            var entries = bySession[session.SessionId].ToList();
             var currencyCode = entries.FirstOrDefault()?.CurrencyCode ?? CurrencyCodes.Default;
-            var gameplayRevenue = entries.Sum(entry => entry.EntryType switch
-            {
-                LedgerEntryTypeNames.GameplayCharge => Math.Abs(entry.AmountMinorUnits),
-                LedgerEntryTypeNames.PostpaidDebt => entry.AmountMinorUnits,
-                _ => 0
-            });
-            var packageSeconds = entries
-                .Where(entry => entry.EntryType == LedgerEntryTypeNames.PackageConsumption)
-                .Sum(entry => Math.Abs(entry.QuantitySeconds));
-            var bonusSeconds = entries
-                .Where(entry => entry.EntryType == LedgerEntryTypeNames.BonusConsumption)
-                .Sum(entry => Math.Abs(entry.QuantitySeconds));
+            var revenue = entries.Sum(entry => BranchRevenue.LedgerImpact(
+                entry.EntryType,
+                entry.AmountMinorUnits,
+                entry.ReversesLedgerEntryId is { } reversed ? entryTypes.GetValueOrDefault(reversed) : null));
+
+            var endedAtUtc = ClosedAt(session.State, session.EndedAtUtc, session.UpdatedAtUtc);
+            var part = prepaid.GetValueOrDefault(session.SessionId);
 
             return new GameplayTimeReportRowDto(
                 session.SessionId,
@@ -309,25 +487,26 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 session.PlayerKind,
                 session.PlayerAccountId,
                 session.State,
-                CalculateDurationSeconds(session.StartedAtUtc, session.EndedAtUtc, session.EndsAtUtc),
-                packageSeconds,
-                bonusSeconds,
-                Money(currencyCode, gameplayRevenue),
+                PlayedSeconds(session.StartedAtUtc, endedAtUtc, session.EndsAtUtc, session.PausedAtUtc, session.TotalPausedSeconds, now),
+                part.Package,
+                part.Bonus,
+                Money(currencyCode, revenue),
                 session.StartedAtUtc,
-                session.EndedAtUtc,
-                session.EndsAtUtc);
+                endedAtUtc,
+                session.EndsAtUtc,
+                session.PlayerAccountId is { } playerId ? playerNames.GetValueOrDefault(playerId) : null);
         }).ToList();
-
-        var resultCurrencyCode = allRows.FirstOrDefault()?.GameplayRevenue.CurrencyCode ?? CurrencyCodes.Default;
-        var rows = allRows.Take(limit).ToList();
 
         return new GameplayTimeReportResultDto(
             rows,
             limit,
-            allRows.Sum(row => row.DurationSeconds),
-            allRows.Sum(row => row.PackageSeconds),
-            allRows.Sum(row => row.BonusSeconds),
-            Money(resultCurrencyCode, allRows.Sum(row => row.GameplayRevenue.MinorUnits)));
+            played.Values.Sum(seconds => (long)seconds),
+            prepaid.Values.Sum(part => (long)part.Package),
+            prepaid.Values.Sum(part => (long)part.Bonus),
+            Money(
+                revenueRows.FirstOrDefault()?.CurrencyCode ?? CurrencyCodes.Default,
+                revenueRows.Sum(row => row.Impact)),
+            played.Count);
     }
 
     public async Task<CashOperationReportResultDto> GetCashOperationReportAsync(
@@ -336,17 +515,17 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
         ReportSearchQuery query,
         CancellationToken cancellationToken)
     {
-        var limit = NormalizeLimit(query.Limit);
-        var cashMovementsQuery = dbContext.CashMovements
+        var limit = NormalizeLimit(query);
+        var movements = dbContext.CashMovements
             .AsNoTracking()
             .Where(movement => movement.OrganizationId == organizationId && movement.BranchId == branchId);
-        var paymentsQuery = dbContext.Payments
+        var payments = dbContext.Payments
             .AsNoTracking()
             .Where(payment =>
                 payment.OrganizationId == organizationId &&
                 payment.BranchId == branchId &&
                 payment.PaymentMethod == PaymentMethodNames.Cash);
-        var ledgerEntriesQuery = dbContext.LedgerEntries
+        var ledger = dbContext.LedgerEntries
             .AsNoTracking()
             .Where(entry =>
                 entry.OrganizationId == organizationId &&
@@ -354,28 +533,58 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 entry.ShiftId.HasValue)
             // Возврат за игру уходит на баланс игрока, касса не двигается; в кассовых операциях остаётся
             // возврат пополнения — оно и было деньгами в ящике. Правило одно с закрытием смены.
-            .Where(ShiftExpectedCash.CashLedgerEntry);
+            .CashEntries(dbContext.LedgerEntries);
 
-        if (query.FromUtc is not null)
+        if (query.FromUtc is { } fromUtc)
         {
-            var fromUtc = query.FromUtc.Value;
-            cashMovementsQuery = cashMovementsQuery.Where(movement => movement.CreatedAtUtc >= fromUtc);
-            paymentsQuery = paymentsQuery.Where(payment => payment.CreatedAtUtc >= fromUtc);
-            ledgerEntriesQuery = ledgerEntriesQuery.Where(entry => entry.CreatedAtUtc >= fromUtc);
+            movements = movements.Where(movement => movement.CreatedAtUtc >= fromUtc);
+            payments = payments.Where(payment => payment.CreatedAtUtc >= fromUtc);
+            ledger = ledger.Where(entry => entry.CreatedAtUtc >= fromUtc);
         }
 
-        if (query.ToUtc is not null)
+        if (query.ToUtc is { } toUtc)
         {
-            var toUtc = query.ToUtc.Value;
-            cashMovementsQuery = cashMovementsQuery.Where(movement => movement.CreatedAtUtc <= toUtc);
-            paymentsQuery = paymentsQuery.Where(payment => payment.CreatedAtUtc <= toUtc);
-            ledgerEntriesQuery = ledgerEntriesQuery.Where(entry => entry.CreatedAtUtc <= toUtc);
+            movements = movements.Where(movement => movement.CreatedAtUtc <= toUtc);
+            payments = payments.Where(payment => payment.CreatedAtUtc <= toUtc);
+            ledger = ledger.Where(entry => entry.CreatedAtUtc <= toUtc);
         }
 
-        var cashMovements = await cashMovementsQuery.ToListAsync(cancellationToken);
-        var payments = await paymentsQuery.ToListAsync(cancellationToken);
-        var ledgerEntries = await ledgerEntriesQuery.ToListAsync(cancellationToken);
-        var allRows = cashMovements
+        if (query.ShiftId is { } shiftId)
+        {
+            movements = movements.Where(movement => movement.ShiftId == shiftId);
+            payments = payments.Where(payment => payment.ShiftId == shiftId);
+            ledger = ledger.Where(entry => entry.ShiftId == shiftId);
+        }
+
+        // Приход и расход — по знаку вклада в ящик, по всему периоду, а не по странице строк.
+        var movementTotals = await movements
+            .GroupBy(movement => movement.MovementType == CashMovementTypeNames.CashIn)
+            .Select(group => new { In = group.Key, Amount = group.Sum(movement => movement.AmountMinorUnits) })
+            .ToListAsync(cancellationToken);
+        var paymentTotals = await payments
+            .GroupBy(payment => payment.AmountMinorUnits > 0)
+            .Select(group => new { Positive = group.Key, Amount = group.Sum(payment => payment.AmountMinorUnits) })
+            .ToListAsync(cancellationToken);
+        var ledgerTotals = await ledger
+            .GroupBy(entry => new { Debt = entry.EntryType == LedgerEntryTypeNames.DebtPayment ||
+                (entry.EntryType == LedgerEntryTypeNames.Refund && entry.AccountType == LedgerAccountTypeNames.Debt), Positive = entry.AmountMinorUnits > 0 })
+            .Select(group => new { group.Key, Amount = group.Sum(entry => entry.AmountMinorUnits) })
+            .ToListAsync(cancellationToken);
+        var impacts = movementTotals.Select(row => row.In ? row.Amount : -row.Amount)
+            .Concat(paymentTotals.Select(row => row.Amount))
+            .Concat(ledgerTotals.Select(row => row.Key.Debt ? -row.Amount : row.Amount))
+            .ToList();
+        var cashInTotal = impacts.Where(amount => amount > 0).Sum();
+        var cashOutTotal = impacts.Where(amount => amount < 0).Sum();
+        var totalRows = await movements.CountAsync(cancellationToken)
+            + await payments.CountAsync(cancellationToken)
+            + await ledger.CountAsync(cancellationToken);
+
+        // Первые limit строк из трёх источников вместе лежат среди первых limit каждого.
+        var movementRows = await movements.OrderByDescending(movement => movement.CreatedAtUtc).Take(limit).ToListAsync(cancellationToken);
+        var paymentRows = await payments.OrderByDescending(payment => payment.CreatedAtUtc).Take(limit).ToListAsync(cancellationToken);
+        var ledgerRows = await ledger.OrderByDescending(entry => entry.CreatedAtUtc).Take(limit).ToListAsync(cancellationToken);
+        var pageRows = movementRows
             .Select(movement => new CashOperationReportRowDto(
                 movement.CashMovementId,
                 movement.OrganizationId,
@@ -389,7 +598,7 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                     : -movement.AmountMinorUnits),
                 movement.Reason,
                 movement.CreatedAtUtc))
-            .Concat(payments.Select(payment => new CashOperationReportRowDto(
+            .Concat(paymentRows.Select(payment => new CashOperationReportRowDto(
                 payment.PaymentId,
                 payment.OrganizationId,
                 payment.BranchId,
@@ -400,7 +609,7 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 Money(payment.CurrencyCode, payment.AmountMinorUnits),
                 payment.Note,
                 payment.CreatedAtUtc)))
-            .Concat(ledgerEntries.Select(entry => new CashOperationReportRowDto(
+            .Concat(ledgerRows.Select(entry => new CashOperationReportRowDto(
                 entry.LedgerEntryId,
                 entry.OrganizationId,
                 entry.BranchId,
@@ -408,25 +617,15 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 entry.CreatedByStaffUserId,
                 "ledger_entry",
                 entry.EntryType,
-                Money(entry.CurrencyCode, entry.EntryType == LedgerEntryTypeNames.DebtPayment
-                    ? -entry.AmountMinorUnits
-                    : entry.AmountMinorUnits),
+                Money(entry.CurrencyCode, ShiftExpectedCash.CashImpact(entry)),
                 entry.Reason,
                 entry.CreatedAtUtc)))
             .OrderByDescending(row => row.CreatedAtUtc)
             .ThenByDescending(row => row.OperationId)
+            .Take(limit)
             .ToList();
-        var resultCurrencyCode = allRows.FirstOrDefault()?.CashImpact.CurrencyCode ?? CurrencyCodes.Default;
-        var cashInTotal = allRows
-            .Where(row => row.CashImpact.MinorUnits > 0)
-            .Sum(row => row.CashImpact.MinorUnits);
-        var cashOutTotal = allRows
-            .Where(row => row.CashImpact.MinorUnits < 0)
-            .Sum(row => row.CashImpact.MinorUnits);
+        var resultCurrencyCode = pageRows.FirstOrDefault()?.CashImpact.CurrencyCode ?? CurrencyCodes.Default;
 
-        // Имена нужны только для возвращаемой страницы — итоги считаются по всем строкам, а
-        // читает оператор ровно эти.
-        var pageRows = allRows.Take(limit).ToList();
         var actorIds = pageRows
             .Select(row => row.CreatedByStaffUserId)
             .Distinct()
@@ -446,7 +645,8 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
             limit,
             Money(resultCurrencyCode, cashInTotal),
             Money(resultCurrencyCode, cashOutTotal),
-            Money(resultCurrencyCode, cashInTotal + cashOutTotal));
+            Money(resultCurrencyCode, cashInTotal + cashOutTotal),
+            totalRows);
     }
 
     public async Task<OperatorActionReportResultDto> GetOperatorActionReportAsync(
@@ -455,10 +655,13 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
         ReportSearchQuery query,
         CancellationToken cancellationToken)
     {
-        var limit = NormalizeLimit(query.Limit);
+        var limit = NormalizeLimit(query);
+        // «Действия сотрудников» — это то, что меняет деньги и настройки, и отказы. Просмотры
+        // экранов остаются в журнале, но здесь они топили всё остальное.
         var auditQuery = dbContext.AuditRecords
             .AsNoTracking()
-            .Where(record => record.OrganizationId == organizationId && record.BranchId == branchId);
+            .Where(record => record.OrganizationId == organizationId && record.BranchId == branchId)
+            .WithoutSuccessfulViews();
 
         if (query.FromUtc is not null)
         {
@@ -494,38 +697,41 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 record.AmountMinorUnits != null && record.AmountMinorUnits <= maxAmount);
         }
 
-        var auditRecords = await auditQuery.ToListAsync(cancellationToken);
-        var actorIds = auditRecords
-            .Where(record => record.ActorStaffUserId.HasValue)
-            .Select(record => record.ActorStaffUserId!.Value)
+        var groups = await auditQuery
+            .GroupBy(record => new { record.ActorStaffUserId, record.Action, record.Outcome })
+            .Select(group => new
+            {
+                group.Key,
+                Count = group.Count(),
+                First = group.Min(record => record.CreatedAtUtc),
+                Last = group.Max(record => record.CreatedAtUtc)
+            })
+            .ToListAsync(cancellationToken);
+        var actorIds = groups
+            .Where(group => group.Key.ActorStaffUserId.HasValue)
+            .Select(group => group.Key.ActorStaffUserId!.Value)
             .Distinct()
             .ToList();
         var actorNames = await dbContext.StaffUsers
             .AsNoTracking()
             .Where(user => user.OrganizationId == organizationId && actorIds.Contains(user.StaffUserId))
             .ToDictionaryAsync(user => user.StaffUserId, user => user.DisplayName, cancellationToken);
-        var rows = auditRecords
-            .GroupBy(record => new
-            {
-                record.ActorStaffUserId,
-                record.Action,
-                record.Outcome
-            })
+        var rows = groups
             .Select(group => new OperatorActionReportRowDto(
                 group.Key.ActorStaffUserId,
                 SystemActorIds.ResolveDisplayName(group.Key.ActorStaffUserId, actorNames),
                 group.Key.Action,
                 group.Key.Outcome,
-                group.Count(),
-                group.Min(record => record.CreatedAtUtc),
-                group.Max(record => record.CreatedAtUtc)))
+                group.Count,
+                group.First,
+                group.Last))
             .OrderByDescending(row => row.LastAtUtc)
             .ThenBy(row => row.ActorDisplayName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(row => row.Action, StringComparer.Ordinal)
             .Take(limit)
             .ToList();
 
-        return new OperatorActionReportResultDto(rows, limit, auditRecords.Count);
+        return new OperatorActionReportResultDto(rows, limit, groups.Sum(group => group.Count), groups.Count);
     }
 
     public async Task<ShiftRevenueDto?> GetShiftRevenueAsync(
@@ -563,7 +769,7 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
     public async Task<ShiftRevenueListDto> GetShiftRevenueAsync(
         Guid organizationId, Guid branchId, ReportSearchQuery query, CancellationToken cancellationToken)
     {
-        var limit = NormalizeLimit(query.Limit);
+        var limit = NormalizeLimit(query);
         var shiftsQuery = dbContext.Shifts
             .AsNoTracking()
             .Where(s => s.OrganizationId == organizationId && s.BranchId == branchId);
@@ -618,31 +824,81 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
             .Where(e => e.OrganizationId == organizationId && e.BranchId == branchId && e.ShiftId != null && shiftIds.Contains(e.ShiftId.Value))
             .RevenueEntries(dbContext.LedgerEntries)
             .ToListAsync(cancellationToken);
-        return new ShiftRevenueSources(ledger, payments, sales, cashMovements, revenue);
+        var cashLedger = await dbContext.LedgerEntries
+            .AsNoTracking()
+            .Where(e => e.OrganizationId == organizationId && e.BranchId == branchId && e.ShiftId != null && shiftIds.Contains(e.ShiftId.Value))
+            .CashEntries(dbContext.LedgerEntries)
+            .ToListAsync(cancellationToken);
+        var openedFrom = await dbContext.Shifts
+            .Where(s => shiftIds.Contains(s.ShiftId))
+            .MinAsync(s => (DateTimeOffset?)s.OpenedAtUtc, cancellationToken);
+        // Отпустить без оплаты можно и между сменами: такое списание достаётся следующей смене, поэтому окно
+        // смены начинается с закрытия предыдущей.
+        var closings = openedFrom is null
+            ? []
+            : await dbContext.Shifts
+                .AsNoTracking()
+                .Where(s => s.OrganizationId == organizationId && s.BranchId == branchId && s.ClosedAtUtc != null)
+                .Select(s => s.ClosedAtUtc!.Value)
+                .ToListAsync(cancellationToken);
+        var earliestClosing = openedFrom is { } first
+            ? closings.Where(closedAt => closedAt <= first).Select(closedAt => (DateTimeOffset?)closedAt).Max()
+            : null;
+        var writeOffsFrom = earliestClosing ?? DateTimeOffset.MinValue;
+        var writeOffs = openedFrom is null
+            ? []
+            : await dbContext.AuditRecords
+                .AsNoTracking()
+                .Where(a => a.OrganizationId == organizationId && a.BranchId == branchId &&
+                    a.Action == AuditActionNames.EndSession && a.Outcome == AuditOutcome.Succeeded &&
+                    a.AmountMinorUnits != null && a.CreatedAtUtc >= writeOffsFrom)
+                .ToListAsync(cancellationToken);
+        return new ShiftRevenueSources(
+            ledger.ToLookup(e => e.ShiftId!.Value),
+            payments.ToLookup(p => p.ShiftId),
+            sales.ToLookup(s => s.ShiftId),
+            cashMovements.ToLookup(m => m.ShiftId),
+            revenue.ToLookup(e => e.ShiftId!.Value),
+            cashLedger.ToLookup(e => e.ShiftId!.Value),
+            writeOffs,
+            closings,
+            await StaffNamesAsync(
+                organizationId,
+                await dbContext.Shifts.AsNoTracking().Where(s => shiftIds.Contains(s.ShiftId)).ToListAsync(cancellationToken),
+                cancellationToken));
     }
 
     private sealed record ShiftRevenueSources(
-        IReadOnlyList<LedgerEntryEntity> Ledger,
-        IReadOnlyList<PaymentEntity> Payments,
-        IReadOnlyList<PosSaleEntity> Sales,
-        IReadOnlyList<CashMovementEntity> CashMovements,
-        IReadOnlyList<RevenueLedgerEntry> Revenue);
+        ILookup<Guid, LedgerEntryEntity> Ledger,
+        ILookup<Guid, PaymentEntity> Payments,
+        ILookup<Guid, PosSaleEntity> Sales,
+        ILookup<Guid, CashMovementEntity> CashMovements,
+        ILookup<Guid, RevenueLedgerEntry> Revenue,
+        ILookup<Guid, LedgerEntryEntity> CashLedger,
+        IReadOnlyList<AuditRecordEntity> WriteOffs,
+        IReadOnlyList<DateTimeOffset> Closings,
+        IReadOnlyDictionary<Guid, string> StaffNames);
 
     private static ShiftRevenueDto BuildShiftRevenue(ShiftEntity shift, ShiftRevenueSources data)
     {
         var currency = shift.CurrencyCode;
         bool Cur(string code) => IsCurrency(code, currency);
 
+        var previousClosing = data.Closings
+            .Where(closedAt => closedAt <= shift.OpenedAtUtc && closedAt != shift.ClosedAtUtc)
+            .DefaultIfEmpty(DateTimeOffset.MinValue)
+            .Max();
+
         // Refund payments are stored with a NEGATIVE AmountMinorUnits (see EfPosService.RefundSaleAsync),
         // so summing payment+refund amounts as-is yields the correct net; do not negate refunds.
-        var ledger = data.Ledger.Where(e => e.ShiftId == shift.ShiftId).ToList();
-        var payments = data.Payments.Where(p => p.ShiftId == shift.ShiftId).ToList();
-        var sales = data.Sales.Where(s => s.ShiftId == shift.ShiftId).ToList();
-        var cashMovements = data.CashMovements.Where(m => m.ShiftId == shift.ShiftId).ToList();
+        var ledger = data.Ledger[shift.ShiftId].ToList();
+        var payments = data.Payments[shift.ShiftId].ToList();
+        var sales = data.Sales[shift.ShiftId].ToList();
+        var cashMovements = data.CashMovements[shift.ShiftId].ToList();
 
         // Одно правило с «Сводкой» (BranchRevenue), только по смене, а не по дню. Неявка — заработок клуба,
         // но не проданное время: отдельной строкой, иначе отчёт покажет часы, которых не было.
-        var revenue = data.Revenue.Where(e => e.ShiftId == shift.ShiftId && Cur(e.CurrencyCode)).ToList();
+        var revenue = data.Revenue[shift.ShiftId].Where(e => Cur(e.CurrencyCode)).ToList();
         var earnedTime = revenue.Where(e => !e.IsNoShow && !e.IsTournament).Sum(e => e.Impact);
         var earnedNoShow = revenue.Where(e => e.IsNoShow).Sum(e => e.Impact);
         var earnedTournaments = revenue.Where(e => e.IsTournament).Sum(e => e.Impact);
@@ -664,7 +920,14 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
             .Where(e => e.EntryType == LedgerEntryTypeNames.TopUp && Cur(e.CurrencyCode))
             .Sum(e => e.AmountMinorUnits);
 
-        var expectedCash = ShiftExpectedCash.Compute(shift, cashMovements, payments, ledger).Expected;
+        var drawer = ShiftExpectedCash.Compute(shift, cashMovements, payments, data.CashLedger[shift.ShiftId]);
+        var settledGoods = sales
+            .Where(s => s.SessionId != null && s.PaidAtUtc != null
+                && !payments.Any(p => p.PosSaleId == s.PosSaleId && p.PaymentKind == PaymentKindNames.Payment))
+            .GroupBy(s => s.SessionId!.Value)
+            .ToDictionary(group => group.Key, group => group.Sum(s => s.TotalMinorUnits));
+        var gameCash = ShiftExpectedCash.GameCash(payments.Where(p => Cur(p.CurrencyCode)), settledGoods);
+        var expectedCash = drawer.Expected;
         var isClosed = shift.State == ShiftStateNames.Closed;
 
         return new ShiftRevenueDto(
@@ -685,15 +948,28 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 Money(currency, shift.StartingCashMinorUnits),
                 Money(currency, expectedCash),
                 isClosed ? Money(currency, shift.CountedCashMinorUnits) : null,
-                isClosed ? Money(currency, shift.CountedCashMinorUnits - expectedCash) : null),
+                isClosed ? Money(currency, shift.CountedCashMinorUnits - expectedCash) : null,
+                Money(currency, drawer.PosCashPayments + drawer.PosCashRefunds),
+                Money(currency, drawer.BillingCash - drawer.DebtCash),
+                Money(currency, drawer.DebtCash),
+                Money(currency, drawer.CashIn),
+                Money(currency, drawer.CashOut),
+                Money(currency, gameCash)),
             shift.OpenedAtUtc,
-            shift.ClosedAtUtc);
+            shift.ClosedAtUtc,
+            Money(currency, data.WriteOffs
+                .Where(a => a.CreatedAtUtc > previousClosing && (shift.ClosedAtUtc is null || a.CreatedAtUtc <= shift.ClosedAtUtc))
+                .Sum(a => a.AmountMinorUnits ?? 0)),
+            data.StaffNames.GetValueOrDefault(shift.OpenedByStaffUserId),
+            Name(data.StaffNames, shift.ClosedByStaffUserId),
+            shift.ManagerSignOffStaffUserId,
+            Name(data.StaffNames, shift.ManagerSignOffStaffUserId),
+            shift.SignOffReason);
     }
 
-    private static int NormalizeLimit(int? limit)
-    {
-        return limit is null or <= 0 ? DefaultLimit : Math.Min(limit.Value, MaxLimit);
-    }
+    // Выгрузка и список смен периода — весь период целиком; страницей режется только экран.
+    private static int NormalizeLimit(ReportSearchQuery query) =>
+        query.All ? int.MaxValue : query.Limit is null or <= 0 ? DefaultLimit : Math.Min(query.Limit.Value, MaxLimit);
 
     private static bool IsCurrency(string actual, string expected)
     {
@@ -708,23 +984,36 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
         return values.Aggregate(0L, (total, value) => checked(total + value));
     }
 
-    private static int CalculateDurationSeconds(
+    private DateTimeOffset Now() => (timeProvider ?? TimeProvider.System).GetUtcNow();
+
+    // «Завершается» — уже закрыта и посчитана, ждём только, пока ПК подтвердит блокировку. ПК без связи
+    // не подтвердит часами, поэтому игра кончилась в момент закрытия, а не «идёт» дальше.
+    private static DateTimeOffset? ClosedAt(string state, DateTimeOffset? endedAtUtc, DateTimeOffset updatedAtUtc) =>
+        endedAtUtc ?? (state == SessionStateNames.Ending ? updatedAtUtc : null);
+
+    // Сыгранное, а не заказанное: идущая сессия — по «сейчас» (на паузе — по началу паузы), законченная —
+    // по концу. Будущие часы до EndsAtUtc ещё никто не играл.
+    private static int PlayedSeconds(
         DateTimeOffset? startedAtUtc,
         DateTimeOffset? endedAtUtc,
-        DateTimeOffset? endsAtUtc)
+        DateTimeOffset? endsAtUtc,
+        DateTimeOffset? pausedAtUtc,
+        int totalPausedSeconds,
+        DateTimeOffset now)
     {
-        if (startedAtUtc is null)
+        if (startedAtUtc is not { } started)
         {
             return 0;
         }
 
-        var effectiveEnd = endedAtUtc ?? endsAtUtc;
-        if (effectiveEnd is null || effectiveEnd <= startedAtUtc)
+        var end = endedAtUtc ?? (endsAtUtc is { } planned && planned < now ? planned : now);
+        if (pausedAtUtc is { } pausedAt && pausedAt < end)
         {
-            return 0;
+            end = pausedAt;
         }
 
-        return (int)Math.Min(int.MaxValue, Math.Floor((effectiveEnd.Value - startedAtUtc.Value).TotalSeconds));
+        var seconds = Math.Floor((end - started).TotalSeconds) - Math.Max(0, totalPausedSeconds);
+        return (int)Math.Clamp(seconds, 0, int.MaxValue);
     }
 
     private static MoneyDto Money(string currencyCode, long minorUnits)

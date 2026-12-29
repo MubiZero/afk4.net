@@ -54,7 +54,7 @@ export function PendingStaffInvites({ backend, refreshKey, onFeedback }: {
         roleNames: [...invite.roleNames]
       });
       setFreshCodes((codes) => ({ ...codes, [created.staffInviteId]: created.code }));
-      onFeedback?.({ label, state: 'confirmed' });
+      onFeedback?.({ label, state: 'confirmed', result: t('op.result.inviteReissued') });
       setReload((value) => value + 1);
     } catch (error) {
       onFeedback?.({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
@@ -69,7 +69,7 @@ export function PendingStaffInvites({ backend, refreshKey, onFeedback }: {
     onFeedback?.({ label, state: 'pending' });
     try {
       await clients().revokeStaffInvite(backend.branchId, invite.staffInviteId);
-      onFeedback?.({ label, state: 'confirmed' });
+      onFeedback?.({ label, state: 'confirmed', result: t('op.result.inviteRevoked') });
       setReload((value) => value + 1);
     } catch (error) {
       onFeedback?.({ label, state: 'failed', detail: projectOperatorError(error, t).detail });

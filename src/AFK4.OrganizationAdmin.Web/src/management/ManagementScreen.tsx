@@ -105,29 +105,31 @@ export function ManagementScreen({
             ) : (
               <>
                 {children}
-
-                {save && (
-                  <div className="management-save-bar">
-                    <span>{save.state === 'saved' ? t('op.management.save.saved') : save.state === 'clean' ? t('op.management.save.clean') : ''}</span>
-                    {save.onDiscard && (
-                      <Button disabled={save.state !== 'dirty' || save.disabled} onClick={save.onDiscard}>
-                        {t('op.management.save.discard')}
-                      </Button>
-                    )}
-                    <Button
-                      variant="primary"
-                      disabled={save.state === 'clean' || save.state === 'saving' || save.disabled}
-                      onClick={save.onSave}
-                    >
-                      {t('common.save')}
-                    </Button>
-                  </div>
-                )}
               </>
             )}
           </div>
         </div>
       </ScreenActionSlot.Provider>
+      {/* Подвал вне прокручиваемого тела: липкая плашка поверх него резала форму пополам. */}
+      {save && state === 'ready' && (
+        <div className="management-save-foot">
+          <div className={`management-save-bar management-content--${contentWidth}`}>
+            <span>{save.state === 'saved' ? t('op.management.save.saved') : save.state === 'clean' ? t('op.management.save.clean') : ''}</span>
+            {save.onDiscard && (
+              <Button disabled={save.state !== 'dirty' || save.disabled} onClick={save.onDiscard}>
+                {t('op.management.save.discard')}
+              </Button>
+            )}
+            <Button
+              variant="primary"
+              disabled={save.state === 'clean' || save.state === 'saving' || save.disabled}
+              onClick={save.onSave}
+            >
+              {t('common.save')}
+            </Button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

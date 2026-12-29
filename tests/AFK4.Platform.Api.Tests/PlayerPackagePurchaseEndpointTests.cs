@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Branding;
 using AFK4.Shared.Contracts.Packages;
 using AFK4.Shared.Contracts.Players;
 using Microsoft.EntityFrameworkCore;
@@ -107,6 +108,56 @@ public class PlayerPackagePurchaseEndpointTests
         Assert.Equal(-40_000, debit.AmountMinorUnits);
         Assert.Null(debit.ShiftId);
         Assert.Equal(SystemActorIds.PlayerSelfService, debit.CreatedByStaffUserId);
+    }
+
+    // Ночной пакет днём не тратится, поэтому часы называются везде, где пакет показывают.
+    [Fact]
+    public async Task PackageHours_AreReportedOnTheShowcaseAndOnTheBoughtPackage()
+    {
+        await using var factory = new PlatformApiFactory();
+        var seeded = await SeedAsync(factory, "1234");
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var definition = await db.PackageDefinitions.SingleAsync(row => row.PackageDefinitionId == seeded.PackageDefinitionId);
+            definition.AppliesFromMinuteOfDay = 0;
+            definition.AppliesToMinuteOfDay = 8 * 60;
+            (await db.Organizations.SingleAsync(row => row.OrganizationId == seeded.OrgId)).Status = "active";
+            await db.SaveChangesAsync();
+        }
+
+        using var client = factory.CreateClient();
+        var clubs = await client.GetFromJsonAsync<List<OrganizationDirectoryEntryDto>>("/api/public/organizations");
+        var offered = clubs!.Single(club => club.OrganizationId == seeded.OrgId).Places!.Single().Packages!.Single();
+        Assert.Equal((0, 480), (offered.AppliesFromMinuteOfDay, offered.AppliesToMinuteOfDay));
+
+        await AuthenticateAsync(client, seeded.OrgId, seeded.Phone, "1234");
+        var bought = await (await client.PostAsJsonAsync(
+                PurchaseUrl(seeded), new PurchasePackageFromAppRequest("app-purchase-hours")))
+            .Content.ReadFromJsonAsync<PlayerPackageDto>();
+        Assert.Equal((0, 480), (bought!.AppliesFromMinuteOfDay, bought.AppliesToMinuteOfDay));
+
+        var mine = await client.GetFromJsonAsync<List<PlayerPackageDto>>("/api/me/packages");
+        Assert.Equal((0, 480), (mine![0].AppliesFromMinuteOfDay, mine[0].AppliesToMinuteOfDay));
+        Assert.False(mine[0].Refunded);
+
+        // Клуб вернул пакет: часы погашены встречной записью. Игроку это «возвращён», а не «потрачено».
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var grant = await db.LedgerEntries.AsNoTracking()
+                .FirstAsync(entry => entry.PlayerPackageId == bought.PlayerPackageId && entry.QuantitySeconds > 0);
+            var quantity = grant.QuantitySeconds;
+            grant.LedgerEntryId = Guid.NewGuid();
+            grant.EntryType = LedgerEntryTypeNames.Refund;
+            grant.AmountMinorUnits = 0;
+            grant.QuantitySeconds = -quantity;
+            db.LedgerEntries.Add(grant);
+            await db.SaveChangesAsync();
+        }
+
+        var after = await client.GetFromJsonAsync<List<PlayerPackageDto>>("/api/me/packages");
+        Assert.True(after![0].Refunded);
     }
 
     // Повтор с тем же ключом — обычное дело на телефоне: связь оборвалась, игрок нажал ещё раз.

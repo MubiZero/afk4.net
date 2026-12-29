@@ -124,7 +124,7 @@ export function TariffScreen({
       </form>
 
       {failure === null ? null : <Alert>{failure}</Alert>}
-      {created === null ? null : <p className="ui-field-hint">{t('setup.wizard.tariff.created', { name: created })}</p>}
+      {created === null ? null : <p className="wizard-step-note">{t('setup.wizard.tariff.created', { name: created })}</p>}
 
     </WizardStepLayout>
   );

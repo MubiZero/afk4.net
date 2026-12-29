@@ -263,6 +263,26 @@ void main() {
     expect(find.text('Отменить заявку'), findsNothing);
   });
 
+  // Деньги приняли на стойке, пока карточка была открыта: отмена получает 409.
+  testWidgets('отмена уже зачисленной заявки говорит, что деньги пришли', (tester) async {
+    var paid = false;
+    final http = FakeHttpClient((request) {
+      if (request.method == 'DELETE') {
+        paid = true;
+        return ('{"error":"Only a pending top-up request can be cancelled."}', 409);
+      }
+      return (paid ? _intentListJson(state: 'fulfilled') : _intentListJson(), 200);
+    });
+    await tester.pumpWidget(harness(clientWith(http)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Отменить заявку'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Заявка уже зачислена: деньги на балансе.'), findsOneWidget);
+    expect(find.textContaining('ждёт зачисления'), findsNothing);
+  });
+
   // Отменённая на стойке заявка ещё сутки висела у игрока как ожидающая: ждущей считалась любая,
   // кроме исполненной.
   testWidgets('отменённая заявка не показывается как ожидающая', (tester) async {

@@ -1,3 +1,4 @@
+import { formatDateParts } from '@afk4/formatting';
 import { formatMinorUnits } from '@afk4/i18n';
 import { PLAN_LABEL } from '@/platform/organizations/organizationsModel';
 import { useState } from 'react';
@@ -15,7 +16,7 @@ import {
 } from './billingModel';
 
 export function SubscriptionsTab({ client }: { client: SubscriptionsApi }) {
-  const { t, formatDate } = useI18n();
+  const { t, locale } = useI18n();
   const state = useSubscriptions(client);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
@@ -79,7 +80,7 @@ export function SubscriptionsTab({ client }: { client: SubscriptionsApi }) {
                 </TableCell>
                 <TableCell className="ui-num">{formatMinorUnits(subscription.amountMinorUnits, subscription.currencyCode)}</TableCell>
                 <TableCell>{INTERVAL_LABEL[subscription.billingInterval] !== undefined ? t(INTERVAL_LABEL[subscription.billingInterval]) : subscription.billingInterval}</TableCell>
-                <TableCell>{formatDate(subscription.currentPeriodEndUtc)}</TableCell>
+                <TableCell>{formatDateParts(subscription.currentPeriodEndUtc, locale, { dateStyle: 'medium' })}</TableCell>
               </TableRow>
             ))}
           </TableBody>

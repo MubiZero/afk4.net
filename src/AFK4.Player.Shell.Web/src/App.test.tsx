@@ -70,6 +70,30 @@ describe('оболочка выбирает экран по состоянию �
     expect(screen.queryByText(/Подвиньте мышь/)).not.toBeInTheDocument();
   });
 
+  it('сам закончил без оплаты — зовёт на кассу, а не «администратор снимет паузу»', async () => {
+    const session = devScenarioState('session')!;
+    const host = installFakeHost({ state: session, auth: { signedIn: true, playerAccountId: session.sessionOwnerPlayerAccountId } });
+    const realFetch = globalThis.fetch;
+    const money = { currencyCode: 'TJS', minorUnits: 0 };
+    globalThis.fetch = (async (input: RequestInfo | URL) => new Response(JSON.stringify(
+      String(input).endsWith('/end-quote') ? { billedMinutes: 35, refund: money, packageMinutesReturned: 0 }
+        : String(input).endsWith('/end') ? { billedMinutes: 0, refunded: money, packageMinutesReturned: 0, awaitingCheckout: true }
+          : {}), { status: 200 })) as unknown as typeof fetch;
+    try {
+      renderShell();
+      fireEvent.click(await screen.findByRole('button', { name: 'Встать раньше' }));
+      await screen.findByText(/Оплачено за/);
+      await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Встать и освободить ПК' })));
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Встать и освободить ПК' })).toBeNull());
+      await act(async () => host.send(ShellBridgeEventTypeNames.StateChanged,
+        { ...devScenarioState('idle')!, holdKind: DeviceLiveSessionHoldNames.Paused }));
+      expect(await screen.findByText('Оплатите у администратора')).toBeInTheDocument();
+      expect(screen.queryByText(/Вернитесь к администратору/)).not.toBeInTheDocument();
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
   it('заперт администратором посреди сессии — так и пишет, без витрины', async () => {
     installFakeHost({ state: { ...devScenarioState('idle')!, holdKind: DeviceLiveSessionHoldNames.Operator } });
     renderShell();
@@ -122,10 +146,13 @@ describe('оболочка выбирает экран по состоянию �
   });
 });
 
+/** Сессия, где ещё ничего не запускали: у открытой игры плитка возвращает в неё, а не запускает. */
+const nothingRuns = () => ({ ...devScenarioState('session')!, launchedApps: [] });
+
 describe('действия идут через хост', () => {
   // Нажимается вся плитка; её имя для диктора — «Играть: Counter-Strike 2».
   it('«Играть» просит хост запустить игру', async () => {
-    const host = installFakeHost({ state: devScenarioState('session') });
+    const host = installFakeHost({ state: nothingRuns() });
     renderShell();
     const play = await screen.findAllByRole('button', { name: /^Играть: / });
 
@@ -135,7 +162,7 @@ describe('действия идут через хост', () => {
   });
 
   it('запущенная игра не просит нажать второй раз, пока её окно открывается', async () => {
-    const host = installFakeHost({ state: devScenarioState('session') });
+    const host = installFakeHost({ state: nothingRuns() });
     renderShell();
     const play = await screen.findAllByRole('button', { name: /^Играть: / });
 
@@ -156,7 +183,7 @@ describe('действия идут через хост', () => {
 
   it('игра не запустилась — экран говорит об этом, а не молчит', async () => {
     installFakeHost({
-      state: devScenarioState('session'),
+      state: nothingRuns(),
       reply: (type) =>
         type === ShellBridgeRequestTypeNames.AppLaunch
           ? { ok: false, error: { code: 'launch_failed', message: 'failed' } }
@@ -221,6 +248,22 @@ describe('действия идут через хост', () => {
 
     expect(await screen.findByText('Озод')).toBeInTheDocument();
     await waitFor(() => expect(host.requests).toContainEqual({ type: ShellBridgeRequestTypeNames.UiSetLocale, payload: { locale: 'tg' } }));
+  });
+
+  // Посаженный со стойки не входит, поэтому «вышел» с ним не случается: выбор кончается с его сессией.
+  it('гость без входа выбрал язык в сессии: следующий видит язык клуба, и хост тоже', async () => {
+    const host = installFakeHost({ state: devScenarioState('session') });
+    renderShell();
+    await screen.findByRole('button', { name: 'Позвать администратора' });
+    const tajik = screen.getByRole('button', { name: 'Тоҷ' });
+    await act(async () => tajik.click());
+
+    await act(async () => {
+      host.send(ShellBridgeEventTypeNames.StateChanged, { ...devScenarioState('idle'), locale: 'ru' });
+    });
+
+    expect(await screen.findByText('Свободен')).toBeInTheDocument();
+    await waitFor(() => expect(host.requests).toContainEqual({ type: ShellBridgeRequestTypeNames.UiSetLocale, payload: { locale: 'ru' } }));
   });
 });
 

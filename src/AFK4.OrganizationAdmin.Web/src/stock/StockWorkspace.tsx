@@ -110,7 +110,7 @@ export function StockWorkspace({
         {visible
           .filter((id) => mounted.includes(id))
           .map((id) => (
-            <div key={id} className="stock-tabpanel" hidden={activeTab !== id}>
+            <div key={`${backend?.branchId ?? ''}:${id}`} className="stock-tabpanel" hidden={activeTab !== id}>
               {renderTab(id)}
             </div>
           ))}

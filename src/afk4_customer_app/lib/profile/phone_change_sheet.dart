@@ -5,6 +5,8 @@ import '../api/contracts.dart';
 import '../api/pin_policy.dart';
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
+import '../format/phone.dart';
+import '../phone/phone_field.dart';
 import '../phone/resend_countdown.dart';
 import '../shell/actions.dart';
 import '../shell/api_error_text.dart';
@@ -48,12 +50,17 @@ class _PhoneChangeSheetState extends State<PhoneChangeSheet> {
 
   Future<void> _send() async {
     final l = L.of(context);
+    final phone = phoneNumberFrom(_phone.text);
+    if (phone == null) {
+      setState(() => _problem = phoneProblem(l, _phone.text));
+      return;
+    }
     setState(() {
       _pending = true;
       _problem = null;
     });
     try {
-      final started = await widget.api.startPhoneChange(_phone.text.trim());
+      final started = await widget.api.startPhoneChange(phone);
       if (!mounted) return;
       setState(() {
         _step = _Step.confirm;
@@ -83,7 +90,7 @@ class _PhoneChangeSheetState extends State<PhoneChangeSheet> {
     });
     try {
       await widget.api.confirmPhoneChange(
-        phone: _phone.text.trim(),
+        phone: phoneNumberFrom(_phone.text)!,
         code: _code.text.trim(),
         pin: _pin.text.trim(),
       );
@@ -141,17 +148,18 @@ class _PhoneChangeSheetState extends State<PhoneChangeSheet> {
         ),
         const SizedBox(height: Space.s4),
         if (phoneStep)
-          TextField(
+          PhoneField(
             controller: _phone,
+            label: l.customerPhoneChangeNewNumber,
             enabled: !_pending,
             autofocus: true,
-            keyboardType: TextInputType.phone,
-            autofillHints: const [AutofillHints.telephoneNumber],
-            decoration: InputDecoration(labelText: l.customerPhoneChangeNewNumber),
             onSubmitted: (_) => _pending ? null : _send(),
           )
         else ...[
-          Text(l.customerPhoneSent(_phone.text.trim()), style: theme.textTheme.bodyMedium),
+          Text(
+            l.customerPhoneSent(displayPhone(phoneNumberFrom(_phone.text) ?? _phone.text)),
+            style: theme.textTheme.bodyMedium,
+          ),
           const SizedBox(height: Space.s3),
           TextField(
             controller: _code,

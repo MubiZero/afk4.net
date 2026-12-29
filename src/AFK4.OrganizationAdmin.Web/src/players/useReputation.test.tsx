@@ -42,7 +42,7 @@ afterEach(() => {
   cleanup();
 });
 
-afterAll(() => mock.module('../operatorHelpers', () => actual));
+afterAll(() => { mock.module('../operatorHelpers', () => actual); });
 
 describe('useReputation', () => {
   it('не спрашивает сеть, пока карточку просто открыли: аудит не должен полниться пролистанными', async () => {

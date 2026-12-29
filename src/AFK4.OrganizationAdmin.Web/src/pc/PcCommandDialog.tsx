@@ -46,7 +46,7 @@ export function PcCommandDialog({
           <span className="pc-dialog-list-title">{t('op.pc.bulk.skipped')}</span>
           <ul>
             {plan.skipped.map(({ seat, reason }) => (
-              <li key={seat.id}><strong>{seat.name}</strong> — {t(reason)}</li>
+              <li key={seat.id}><strong>{seat.name}</strong>: {t(reason)}</li>
             ))}
           </ul>
         </section>

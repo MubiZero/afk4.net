@@ -88,7 +88,7 @@ export function PendingDevicesSection({
         preferredLocale: settings.preferredLocale
       }));
       await load();
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.saved') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -111,7 +111,7 @@ export function PendingDevicesSection({
       });
       await load();
       await onApproved(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.deviceApproved') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -139,7 +139,7 @@ export function PendingDevicesSection({
       });
       setRejectReason('');
       await load();
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.deviceRejected') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {

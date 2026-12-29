@@ -79,13 +79,70 @@ public sealed class OrganizationAdminReportPostgresTests
             revenue.PaymentMethods.Select(row => (row.Key, row.Revenue.MinorUnits)));
         var cashier = Assert.Single(revenue.Operators);
         Assert.Equal(("Cashier Dilnoza", 6_500L), (cashier.Label, cashier.Revenue.MinorUnits));
-        var revenueCsv = OrganizationAdminReportCsvExporter.Export(revenue);
-        Assert.Contains("\"comparison\",\"previous_net\",\"TJS\",4000,2026-07-28,2026-07-28", revenueCsv);
-        Assert.Contains("\"operator\",\"Cashier Dilnoza\",\"TJS\",6500,2026-07-29,2026-07-29", revenueCsv);
+        var text = await ReportCsvContext.LoadAsync(db, OrgId, BranchId, "ru", CancellationToken.None);
+        var revenueCsv = ReportCsvExporter.Export(revenue, text);
+        Assert.Contains("К предыдущему периоду,Чистая выручка,40.00,TJS,2026-07-28,2026-07-28", revenueCsv);
+        Assert.Contains("Сотрудники,Cashier Dilnoza,65.00,TJS,2026-07-29,2026-07-29", revenueCsv);
 
-        // Смена открыта ровно в местную полночь: начало периода включительно.
+        // Смена открыта ровно в местную полночь: начало периода включительно. Экран берёт операции по
+        // смене, но Панель прошлой сборки читает их из этого же ответа: последние 200 остаются.
         Assert.Equal(ShiftId, Assert.Single(shiftCash.Shifts).ShiftId);
-        Assert.Contains($"\"shift\",\"{ShiftId:D}\"", OrganizationAdminReportCsvExporter.Export(shiftCash));
+        Assert.NotEmpty(shiftCash.CashOperations);
+        var full = await service.GetShiftCashAsync(OrgId, BranchId, ReportDate, ReportDate, CancellationToken.None, full: true);
+        Assert.Equal(shiftCash.CashInTotal, full.CashInTotal);
+        Assert.Equal(full.CashInTotal.MinorUnits, full.CashOperations.Where(row => row.CashImpact.MinorUnits > 0).Sum(row => row.CashImpact.MinorUnits));
+        Assert.Contains("Смена,2026-07-29 00:00,", ReportCsvExporter.Export(full, text));
+
+        // Подробные отчёты: агрегаты переводятся в SQL и сходятся со строками.
+        var reports = new EfReportService(db);
+        var day = new ReportSearchQuery(LocalMidnight, NextLocalMidnight.AddTicks(-10), 1);
+        var sales = await reports.GetSalesReportAsync(OrgId, BranchId, day, CancellationToken.None);
+        Assert.Equal(5_000, sales.NetSalesTotal.MinorUnits);
+        Assert.Single(sales.Rows);
+        var gameplay = await reports.GetGameplayTimeReportAsync(OrgId, BranchId, day, CancellationToken.None);
+        Assert.Equal(3_600, gameplay.TotalDurationSeconds);
+        Assert.Equal(1_500, gameplay.GameplayRevenueTotal.MinorUnits);
+        var cash = await reports.GetCashOperationReportAsync(OrgId, BranchId, day with { ShiftId = ShiftId, All = true }, CancellationToken.None);
+        Assert.Equal(cash.TotalRows, cash.Rows.Count);
+        Assert.Equal(cash.NetCashTotal.MinorUnits, cash.Rows.Sum(row => row.CashImpact.MinorUnits));
+        db.AuditRecords.Add(new AuditRecordEntity
+        {
+            AuditRecordId = Guid.NewGuid(), OrganizationId = OrgId, BranchId = BranchId, ActorStaffUserId = CashierId,
+            Action = "pos.sale.refund", TargetType = "PosSale", Outcome = "Succeeded", SourceApp = "test",
+            DetailsJson = "{}", CreatedAtUtc = LocalMidnight
+        });
+        await db.SaveChangesAsync();
+        var actions = await reports.GetOperatorActionReportAsync(OrgId, BranchId, day, CancellationToken.None);
+        Assert.Equal((1, 1), (actions.TotalActionCount, actions.TotalRows));
+        Assert.Contains("Cashier Dilnoza,Возврат по чеку,Выполнено,1,", ReportCsvExporter.ExportOperatorActionReport(actions, text));
+    }
+
+    // Ночная смена открыта вчера, а недостача появилась при закрытии сегодня утром: видно сегодня.
+    [PlatformAdminPostgresFact]
+    public async Task NightShiftDiscrepancy_AgainstPostgres_IsReportedOnTheDayItWasClosed()
+    {
+        await using var schema = await ReportSchema.CreateAsync();
+        await using (var seed = schema.CreateDbContext())
+        {
+            SeedClub(seed);
+            var shift = seed.Shifts.Local.Single();
+            shift.OpenedAtUtc = LocalMidnight.AddHours(-4);
+            shift.ClosedAtUtc = LocalMidnight.AddHours(8);
+            shift.State = ShiftStateNames.Closed;
+            shift.CountedCashMinorUnits = -1_500;
+            await seed.SaveChangesAsync();
+        }
+
+        await using var db = schema.CreateDbContext();
+        var service = new OrganizationAdminReportService(db, new EfReportService(db));
+
+        var today = await service.GetSummaryAsync(OrgId, BranchId, ReportDate, ReportDate, CancellationToken.None);
+        var yesterday = await service.GetSummaryAsync(OrgId, BranchId, ReportDate.AddDays(-1), ReportDate.AddDays(-1), CancellationToken.None);
+        var shiftCash = await service.GetShiftCashAsync(OrgId, BranchId, ReportDate, ReportDate, CancellationToken.None);
+
+        Assert.Equal(1, today.AttentionTotalCount);
+        Assert.Equal(0, yesterday.AttentionTotalCount);
+        Assert.Equal(-1_500, Assert.Single(shiftCash.Shifts).Difference!.MinorUnits);
     }
 
     /// <summary>
@@ -126,6 +183,29 @@ public sealed class OrganizationAdminReportPostgresTests
         Assert.Equal(2_100, summary.Figures.GameplayRevenue.MinorUnits);
         Assert.Equal(summary.Figures.GameplayRevenue.MinorUnits, shiftRevenue!.Earned.Time.MinorUnits);
         Assert.Empty(cashOperations.Rows);
+    }
+
+    [PlatformAdminPostgresFact]
+    public async Task ShiftCash_AgainstPostgres_CutsTheScreenListAndTheCsvKeepsEveryOperation()
+    {
+        await using var schema = await ReportSchema.CreateAsync();
+        await using (var seed = schema.CreateDbContext())
+        {
+            Seed(seed);
+            for (var index = 0; index < 201; index++)
+                PaidSale(seed, 100, PaymentMethodNames.Cash, LocalMidnight.AddMinutes(index + 1));
+            await seed.SaveChangesAsync();
+        }
+
+        await using var db = schema.CreateDbContext();
+        var service = new OrganizationAdminReportService(db, new EfReportService(db));
+
+        var screen = await service.GetShiftCashAsync(OrgId, BranchId, ReportDate, ReportDate, CancellationToken.None);
+        var export = await service.GetShiftCashAsync(OrgId, BranchId, ReportDate, ReportDate, CancellationToken.None, full: true);
+
+        Assert.Equal(200, screen.CashOperations.Count);
+        Assert.True(export.CashOperations.Count > 200);
+        Assert.Equal(screen.CashInTotal, export.CashInTotal);
     }
 
     private static void Seed(PlatformDbContext db)
