@@ -1097,15 +1097,19 @@ internal static class PlayerSelfServiceEndpoints
             var claim = await SeatClaims.NextForeignAsync(
                 dbContext, session.OrganizationId, session.BranchId, session.SeatId, session.PlayerAccountId,
                 now, cancellationToken);
-            var options = PlayerOffers.ForExtension(pricing, balance.MinorUnits, currentEnd)
+            var all = PlayerOffers.ForExtension(pricing, balance.MinorUnits, currentEnd);
+            var options = all
                 .Where(option => claim is null || currentEnd.AddMinutes(option.Minutes) <= claim.StartsAtUtc)
                 .ToList();
+            // О брони говорят, только когда она что-то срезала: «с 18:00 занят» о брони через неделю
+            // читалось бы как «сегодня».
+            var reservedFrom = options.Count < all.Count ? claim!.StartsAtUtc : (DateTimeOffset?)null;
             return Results.Ok(new PlayerExtendOffersDto(
                 sessionId,
                 balance,
                 options,
-                claim is not null && options.Count == 0 ? PlayerOfferUnavailableReasonNames.SeatReserved : null,
-                claim?.StartsAtUtc,
+                reservedFrom is not null && options.Count == 0 ? PlayerOfferUnavailableReasonNames.SeatReserved : null,
+                reservedFrom,
                 (int)BranchLocalTime.ResolveZone(timeZoneId).GetUtcOffset(now).TotalMinutes));
         }).RequireRateLimiting("player-me");
 
@@ -1468,6 +1472,13 @@ internal static class PlayerSelfServiceEndpoints
         var freeMinutes = claim is null
             ? int.MaxValue
             : Math.Max(0, (int)(claim.StartsAtUtc - now).TotalMinutes);
+        // О брони говорят, только когда она что-то срезала (как и в продлении).
+        var cut = false;
+        int Fitting(int minutes)
+        {
+            cut |= minutes > freeMinutes;
+            return Math.Min(freeMinutes, minutes);
+        }
 
         var packages = new List<PlayerPackageOfferDto>();
         if (player is not null)
@@ -1502,22 +1513,29 @@ internal static class PlayerSelfServiceEndpoints
                     row.package.Name,
                     row.Minutes,
                     row.package.ExpiresAtUtc,
-                    Math.Min(freeMinutes, PackageHours.UsableMinutes(
+                    Fitting(PackageHours.UsableMinutes(
                         row.package.Hours?.AppliesFromMinuteOfDay, row.package.Hours?.AppliesToMinuteOfDay,
                         now, zone, row.Minutes))))
                 .ToList();
         }
+
+        var tariffOffers = tariffs.Select(tariff => PlayerOffers.ForTariff(tariff, balance, now, zone))
+            .Select(offer =>
+            {
+                var options = offer.Options.Where(option => option.Minutes <= freeMinutes).ToList();
+                cut |= options.Count < offer.Options.Count;
+                return offer with { Options = options };
+            })
+            .ToList();
 
         return Results.Ok(new PlayerStartOffersDto(
             seat.Label,
             seat.ZoneName,
             timeZoneId,
             new MoneyDto(currency, balance),
-            tariffs.Select(tariff => PlayerOffers.ForTariff(tariff, balance, now, zone))
-                .Select(offer => offer with { Options = offer.Options.Where(option => option.Minutes <= freeMinutes).ToList() })
-                .ToList(),
+            tariffOffers,
             packages,
-            claim?.StartsAtUtc,
+            cut ? claim!.StartsAtUtc : null,
             own?.StartsAtUtc,
             (int)zone.GetUtcOffset(now).TotalMinutes));
     }

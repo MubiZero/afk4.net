@@ -568,6 +568,30 @@ public class PlayerSelfSessionEndpointTests
         Assert.Equal(HttpStatusCode.OK, fits.StatusCode);
     }
 
+    /// <summary>
+    /// Бронь, до которой не дотягивается ни один вариант, ничего не ограничивает: «ПК забронирован с 18:00»
+    /// о брони через трое суток читалось бы как «сегодня».
+    /// </summary>
+    [Fact]
+    public async Task Offers_DoNotMentionABookingThatLimitsNothing()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 1_000_000);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+        await AddTariffCardAsync(factory, ctx, "Standard");
+        await BookSeatAsync(factory, ctx, ctx.SeatId, Guid.NewGuid(), startsInMinutes: 3 * 24 * 60);
+
+        var start = await client.GetFromJsonAsync<PlayerStartOffersDto>(
+            $"/api/me/this-pc/start-offers?seatingCode={await SeatingCodeAsync(factory, ctx)}");
+        var sessionId = await StartHourSessionAsync(factory, client, ctx);
+        var extend = await client.GetFromJsonAsync<PlayerExtendOffersDto>($"/api/me/sessions/{sessionId}/extend-offers");
+
+        Assert.Null(start!.ReservedFromUtc);
+        Assert.Null(extend!.ReservedFromUtc);
+        Assert.NotEmpty(extend.Options);
+    }
+
     [Fact]
     public async Task SelfStart_TenMinutesBeforeAnotherGuestsBooking_IsRefused_AndChargesNothing()
     {
