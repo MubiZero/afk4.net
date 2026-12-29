@@ -222,6 +222,7 @@ export function SessionScreen({
         activeOrder={tab === 'bar' ? null : activeOrder}
         onOpenBar={() => setTab('bar')}
         offline={offline || !baseUrl}
+        ending={variant === 'ending'}
         onExtend={() => setSheet('extend')}
         onEndEarly={() => setSheet('end')}
         onSignIn={onSignIn}

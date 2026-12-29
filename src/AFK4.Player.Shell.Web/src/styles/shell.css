@@ -557,8 +557,8 @@ button {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 1.6rem;
-  padding: var(--shell-gutter);
+  gap: 1.1rem;
+  padding: var(--shell-gutter) var(--shell-gutter) 1.2rem;
 }
 
 .choose-time__top {
@@ -569,6 +569,14 @@ button {
 
 .choose-time__top > :first-child {
   margin-right: auto;
+}
+
+.choose-time__top .seat-badge {
+  padding: 0.5rem 1.1rem;
+}
+
+.choose-time__top .seat-badge__label {
+  font-size: 2rem;
 }
 
 .choose-time__balance {
@@ -590,7 +598,7 @@ button {
 
 .choose-time__title {
   margin: 0;
-  font-size: 2.6rem;
+  font-size: 2.2rem;
   text-wrap: balance;
 }
 
@@ -600,12 +608,12 @@ button {
   overflow-y: auto;
   display: grid;
   align-content: start;
-  gap: 2rem;
+  gap: 1.2rem;
 }
 
 .offer-group {
   display: grid;
-  gap: 0.9rem;
+  gap: 0.6rem;
 }
 
 .offer-group__head {
@@ -640,8 +648,8 @@ button {
   display: grid;
   gap: 0.25rem;
   justify-items: start;
-  min-height: 6.4rem;
-  padding: 0.9rem 1.1rem;
+  min-height: 5.6rem;
+  padding: 0.7rem 1.1rem;
   border: 2px solid var(--border-soft);
   border-radius: var(--shell-radius);
   background: var(--surface-card);
@@ -720,13 +728,9 @@ button {
 
 .choose-time__action {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 1.2rem;
-}
-
-.choose-time__error {
-  margin-right: auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.8rem;
 }
 
 .choose-time__start {
@@ -890,8 +894,12 @@ button {
   margin: 0;
 }
 
+.time-money__time--ending .time-money__countdown {
+  color: var(--danger-text);
+}
+
 .time-money__countdown {
-  font-size: 3.6rem;
+  font-size: 4rem;
   font-weight: 700;
   line-height: 1.05;
 }
@@ -935,7 +943,7 @@ button {
 
 .my-apps__row {
   display: grid;
-  grid-template-columns: 3rem 1fr auto auto;
+  grid-template-columns: 3rem minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 0.8rem;
 }
@@ -956,10 +964,9 @@ button {
 }
 
 .my-apps__name {
-  overflow: hidden;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .my-apps__hint {
@@ -1607,11 +1614,16 @@ button {
   display: flex;
   flex-direction: column;
   gap: 1.2rem;
+  max-width: 44rem;
 }
 
 .top-up__note {
   margin: 0;
   color: var(--text-secondary);
+}
+
+.top-up .offer-group__options {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .top-up__preset {

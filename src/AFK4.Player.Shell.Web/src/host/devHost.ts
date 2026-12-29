@@ -1,6 +1,7 @@
 import {
   BankPaymentStatusNames,
   BillingErrorCodeNames,
+  DeviceLiveSessionHoldNames,
   DevicePlayerSignInErrorCodeNames,
   DeviceSessionOwnerKindNames,
   PaymentIntentStateNames,
@@ -29,7 +30,7 @@ import type { HostBridgeMessageEvent } from '@afk4/host-bridge';
 
 /**
  * Учебный хост: без WPF и агента экран оболочки листается в браузере сценариями —
- * `?scenario=idle|approach|session|ending|grace|offline|maintenance|error|connecting`.
+ * `?scenario=idle|approach|session|ending|grace|paused|powerPaused|held|offline|maintenance|error|connecting`.
  *
  * Только для dev-сборки и публичного демо (main.tsx подключает его под `import.meta.env.DEV` или
  * `VITE_AFK4_DEMO=1`, Vite вырезает ветку из боевой сборки; это проверяет
@@ -43,12 +44,15 @@ export type DevScenario =
   | 'session'
   | 'ending'
   | 'grace'
+  | 'paused'
+  | 'powerPaused'
+  | 'held'
   | 'offline'
   | 'maintenance'
   | 'error'
   | 'connecting';
 
-export const DEV_SCENARIOS: readonly DevScenario[] = ['idle', 'approach', 'session', 'ending', 'grace', 'offline', 'maintenance', 'error', 'connecting'];
+export const DEV_SCENARIOS: readonly DevScenario[] = ['idle', 'approach', 'session', 'ending', 'grace', 'paused', 'powerPaused', 'held', 'offline', 'maintenance', 'error', 'connecting'];
 
 // Картинка-заглушка для учебного стенда: настоящие лежат в кэше ПК, которого у браузера нет.
 const DEV_PHOTO = `data:image/svg+xml,${encodeURIComponent(
@@ -151,6 +155,17 @@ export function devScenarioState(scenario: DevScenario, nowMs = Date.now(), rema
         isGraceMode: true,
         warningKind: 'connectivity',
         lastContactUtc: minutes(-3)
+      };
+    // Пауза и блокировка: ПК заперт, а сессия на нём остаётся.
+    case 'paused':
+    case 'powerPaused':
+    case 'held':
+      return {
+        ...base,
+        holdKind: scenario === 'paused' ? DeviceLiveSessionHoldNames.Paused
+          : scenario === 'powerPaused' ? DeviceLiveSessionHoldNames.PowerPaused : DeviceLiveSessionHoldNames.Operator,
+        seatingCode: null,
+        seatingCodeExpiresAtUtc: null
       };
     case 'offline':
       return { ...base, state: PlayerShellStateNames.Offline, isOnline: false, seatingCode: null, seatingCodeExpiresAtUtc: null, lastContactUtc: minutes(-4) };
