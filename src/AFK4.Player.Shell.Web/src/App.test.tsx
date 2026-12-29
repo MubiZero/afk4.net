@@ -146,10 +146,13 @@ describe('оболочка выбирает экран по состоянию �
   });
 });
 
+/** Сессия, где ещё ничего не запускали: у открытой игры плитка возвращает в неё, а не запускает. */
+const nothingRuns = () => ({ ...devScenarioState('session')!, launchedApps: [] });
+
 describe('действия идут через хост', () => {
   // Нажимается вся плитка; её имя для диктора — «Играть: Counter-Strike 2».
   it('«Играть» просит хост запустить игру', async () => {
-    const host = installFakeHost({ state: devScenarioState('session') });
+    const host = installFakeHost({ state: nothingRuns() });
     renderShell();
     const play = await screen.findAllByRole('button', { name: /^Играть: / });
 
@@ -159,7 +162,7 @@ describe('действия идут через хост', () => {
   });
 
   it('запущенная игра не просит нажать второй раз, пока её окно открывается', async () => {
-    const host = installFakeHost({ state: devScenarioState('session') });
+    const host = installFakeHost({ state: nothingRuns() });
     renderShell();
     const play = await screen.findAllByRole('button', { name: /^Играть: / });
 
@@ -180,7 +183,7 @@ describe('действия идут через хост', () => {
 
   it('игра не запустилась — экран говорит об этом, а не молчит', async () => {
     installFakeHost({
-      state: devScenarioState('session'),
+      state: nothingRuns(),
       reply: (type) =>
         type === ShellBridgeRequestTypeNames.AppLaunch
           ? { ok: false, error: { code: 'launch_failed', message: 'failed' } }

@@ -72,7 +72,7 @@ describe('«Мои приложения»', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Вернуться: Counter-Strike 2' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Окно игры ещё не открылось');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Окна игры не видно');
     expect(closed).toBe(0);
   });
 

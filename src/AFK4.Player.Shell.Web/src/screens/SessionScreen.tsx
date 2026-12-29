@@ -5,6 +5,7 @@ import {
   PlayerShellWarningKinds,
   ShellBridgeEventTypeNames,
   ShellBridgeRequestTypeNames,
+  type LaunchedAppDto,
   type LauncherAppDto,
   type PlayerSelfEndSessionResponse,
   type PlayerShellStateDto,
@@ -16,6 +17,7 @@ import { AlertTriangle, CheckCircle2, Play, WifiOff } from 'lucide-react';
 import { apiBaseUrl } from '../api/playerApi';
 import { requestHost } from '../host/shellHost';
 import { isOrderActive } from '../model/bar';
+import { appActionErrorKey } from '../model/launchedApps';
 import { clubTime } from '../model/offers';
 import { sessionRole } from '../model/session';
 import { withConfirmedEnd } from '../model/sessionTime';
@@ -202,7 +204,7 @@ export function SessionScreen({
               <ul className="library__grid">
                 {state.launcherApps.map((app) => (
                   <li key={app.appId}>
-                    <LibraryTile app={app} />
+                    <LibraryTile app={app} running={state.launchedApps?.find((launched) => launched.appId === app.appId)} />
                   </li>
                 ))}
               </ul>
@@ -220,6 +222,7 @@ export function SessionScreen({
         activeOrder={tab === 'bar' ? null : activeOrder}
         onOpenBar={() => setTab('bar')}
         offline={offline || !baseUrl}
+        ending={variant === 'ending'}
         onExtend={() => setSheet('extend')}
         onEndEarly={() => setSheet('end')}
         onSignIn={onSignIn}
@@ -269,7 +272,7 @@ type LaunchState = 'idle' | 'launching' | 'failed';
  */
 const LAUNCH_SETTLE_MS = 8000;
 
-function LibraryTile({ app }: { app: LauncherAppDto }) {
+function LibraryTile({ app, running }: { app: LauncherAppDto; running?: LaunchedAppDto }) {
   const { t } = useI18n();
   const [launch, setLaunch] = useState<LaunchState>('idle');
   const settle = useRef<number | null>(null);
@@ -277,8 +280,29 @@ function LibraryTile({ app }: { app: LauncherAppDto }) {
     if (settle.current !== null) window.clearTimeout(settle.current);
   }, []);
 
+  const [focusError, setFocusError] = useState<MessageKey | null>(null);
+  // Окно могло открыться позже: вернувшись из игры, человек не должен читать, что его не видно.
+  useEffect(() => {
+    if (!focusError) return undefined;
+    const timer = window.setTimeout(() => setFocusError(null), LAUNCH_SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [focusError]);
+
+  // Открытая игра второй раз не запускается (две копии вешают слабый ПК): нажатие возвращает в неё,
+  // тем же вызовом, что «Вернуться» в «Моих приложениях».
+  const comeBack = async (launched: LaunchedAppDto) => {
+    setFocusError(null);
+    try {
+      await requestHost(ShellBridgeRequestTypeNames.AppFocus, { launchId: launched.launchId });
+    } catch (reason) {
+      setFocusError(appActionErrorKey(reason));
+    }
+  };
+
   const start = async () => {
+    if (running) return comeBack(running);
     if (launch === 'launching') return;
+    setFocusError(null);
     setLaunch('launching');
     try {
       await requestHost(ShellBridgeRequestTypeNames.AppLaunch, { appId: app.appId });
@@ -319,19 +343,24 @@ function LibraryTile({ app }: { app: LauncherAppDto }) {
 
   // Нажимается вся плитка, как в любом лаунчере: раньше попасть надо было в кнопку «Играть»
   // внизу. Сама кнопка видна на наведении и фокусе — остальное время плитку читают по обложке.
-  const launchLabel = launch === 'launching' ? t('playerShell.session.launching') : t('playerShell.session.launch');
+  const launching = !running && launch === 'launching';
+  const launchLabel = running
+    ? t('playerShell.apps.return')
+    : launching ? t('playerShell.session.launching') : t('playerShell.session.launch');
   return (
     <>
       <button
         type="button"
         className="library-tile library-tile--playable"
-        data-launching={launch === 'launching' || undefined}
+        data-launching={launching || undefined}
+        data-running={running ? true : undefined}
         aria-label={`${launchLabel}: ${app.displayName}`}
         onClick={start}
-        disabled={launch === 'launching'}
+        disabled={launching}
       >
         <span className="library-tile__art">
           {cover}
+          {running ? <span className="library-tile__running">{t('playerShell.apps.running')}</span> : null}
           <span className="library-tile__play ui-btn ui-btn--primary" aria-hidden="true">
             <Play aria-hidden="true" />
             {launchLabel}
@@ -340,7 +369,8 @@ function LibraryTile({ app }: { app: LauncherAppDto }) {
         {title}
         {category ? <span className="library-tile__category">{category}</span> : null}
       </button>
-      {launch === 'failed' ? <p className="banner banner--danger library-tile__error" role="alert">{t('playerShell.session.launchFailed')}</p> : null}
+      {running && focusError ? <p className="banner banner--danger library-tile__error" role="alert">{t(focusError)}</p> : null}
+      {!running && launch === 'failed' ? <p className="banner banner--danger library-tile__error" role="alert">{t('playerShell.session.launchFailed')}</p> : null}
     </>
   );
 }

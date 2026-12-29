@@ -4431,7 +4431,7 @@ export const ru = {
   "playerShell.apps.closing": "Закрываем…",
   "playerShell.apps.empty": "Пока ничего не запущено. Запустите игру из списка, и она появится здесь.",
   "playerShell.apps.error.gone": "Это приложение уже закрыто.",
-  "playerShell.apps.error.window": "Окно игры ещё не открылось. Подождите немного.",
+  "playerShell.apps.error.window": "Окна игры не видно. Подождите немного или закройте её в «Моих приложениях» и запустите снова.",
   "playerShell.apps.hint": "Здесь только то, что вы запустили из списка игр в этой сессии. Закрытие работает как выключение кнопкой: несохранённый прогресс пропадёт.",
   "playerShell.apps.hotkey": "Открыть в любой момент: Ctrl+Alt+F10.",
   "playerShell.apps.open": "Мои приложения",
@@ -4578,10 +4578,10 @@ export const ru = {
   "playerShell.signIn.error.generic": "Не получилось войти. Попробуйте ещё раз.",
   "playerShell.signIn.error.notYours": "На этом ПК сейчас играет другой человек",
   "playerShell.signIn.error.offline": "Нет связи с клубом. Попробуйте через минуту или позовите администратора.",
-  "playerShell.signIn.error.refused": "Номер или ПИН-код не подошли",
+  "playerShell.signIn.error.refused": "Номер или ПИН-код не подошли. Нет ПИН-кода или забыли его? Задайте в приложении или подойдите к стойке.",
   "playerShell.signIn.error.tooMany": "Слишком много неудачных попыток с этого ПК. Попробуйте через 15 минут или позовите администратора.",
   "playerShell.signIn.error.unavailable": "ПК не отвечает. Позовите администратора.",
-  "playerShell.signIn.qrHint": "Наведите камеру в приложении AFK4.NET, и ПК войдёт сам, без номера и ПИН-кода. Или введите код {code} в «Сесть за ПК».",
+  "playerShell.signIn.qrHint": "Наведите камеру в приложении AFK4.NET, и ПК войдёт сам, без номера и ПИН-кода. Или введите этот код в «Сесть за ПК»:",
   "playerShell.signIn.qrTitle": "Или с телефона",
   "playerShell.signIn.rules": "Правила клуба",
   "playerShell.signIn.submitting": "Входим…",
@@ -5591,5 +5591,10 @@ export const ru = {
   "setup.wizard.error.forbidden": "У этой учётной записи нет права ставить ПК. Войдите под владельцем клуба, управляющим или техником.",
   "setup.wizard.error.rateLimited": "Слишком много запросов подряд. Подождите минуту и повторите.",
   "customer.profile.langTg": "Тоҷикӣ",
-  "customer.reservations.chooseTariff": "Выберите тариф: клуб держит эту бронь под предоплату"
+  "customer.reservations.chooseTariff": "Выберите тариф: клуб держит эту бронь под предоплату",
+  "playerShell.apps.running": "Открыта",
+  "playerShell.demo.scenario.paused": "Сессия на паузе",
+  "playerShell.demo.scenario.powerPaused": "Отключали свет",
+  "playerShell.demo.scenario.held": "Закрыт администратором",
+  "playerShell.signIn.noPin": "Нет ПИН-кода? Задайте его в приложении или подойдите к стойке."
 } as const;

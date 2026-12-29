@@ -4435,7 +4435,7 @@ export const tg = {
   "playerShell.apps.closing": "Пӯшида истодааст…",
   "playerShell.apps.empty": "Ҳоло чизе оғоз нашудааст. Бозиро аз рӯйхат оғоз кунед. Он дар ин ҷо пайдо мешавад.",
   "playerShell.apps.error.gone": "Ин барнома аллакай пӯшида шудааст.",
-  "playerShell.apps.error.window": "Тирезаи бозӣ ҳанӯз кушода нашудааст. Каме интизор шавед.",
+  "playerShell.apps.error.window": "Тирезаи бозӣ намоён нест. Каме интизор шавед ё онро дар «Барномаҳои ман» пӯшед ва аз нав оғоз кунед.",
   "playerShell.apps.hint": "Дар ин ҷо танҳо он чизест, ки шумо дар ин сессия аз рӯйхати бозиҳо оғоз кардед. Пӯшидан мисли хомӯш кардан бо тугма аст: пешрафти захиранашуда аз байн меравад.",
   "playerShell.apps.hotkey": "Дар ҳар лаҳза кушодан мумкин: Ctrl+Alt+F10.",
   "playerShell.apps.open": "Барномаҳои ман",
@@ -4582,10 +4582,10 @@ export const tg = {
   "playerShell.signIn.error.generic": "Ворид шудан нашуд. Боз кӯшиш кунед.",
   "playerShell.signIn.error.notYours": "Дар ин ПК ҳоло шахси дигар бозӣ мекунад",
   "playerShell.signIn.error.offline": "Бо клуб алоқа нест. Пас аз як дақиқа боз кӯшиш кунед ё маъмурро даъват кунед.",
-  "playerShell.signIn.error.refused": "Рақам ё PIN мувофиқ наомад",
+  "playerShell.signIn.error.refused": "Рақам ё PIN мувофиқ наомад. PIN надоред ё фаромӯш кардед? Онро дар барнома гузоред ё ба назди мизи қабул равед.",
   "playerShell.signIn.error.tooMany": "Аз ин ПК кӯшишҳои нобарор хеле зиёданд. Пас аз 15 дақиқа боз кӯшиш кунед ё маъмурро даъват кунед.",
   "playerShell.signIn.error.unavailable": "ПК ҷавоб намедиҳад. Маъмурро даъват кунед.",
-  "playerShell.signIn.qrHint": "Камераро дар барномаи AFK4.NET равона кунед. ПК худаш ворид мешавад, бе рақам ва PIN. Ё рамзи {code}-ро дар «Ба ПК нишастан» ворид кунед.",
+  "playerShell.signIn.qrHint": "Камераро дар барномаи AFK4.NET равона кунед. ПК худаш ворид мешавад, бе рақам ва PIN. Ё ин рамзро дар «Ба ПК нишастан» ворид кунед:",
   "playerShell.signIn.qrTitle": "Ё бо телефон",
   "playerShell.signIn.rules": "Қоидаҳои клуб",
   "playerShell.signIn.submitting": "Ворид мешавем…",
@@ -5591,5 +5591,10 @@ export const tg = {
   "setup.wizard.error.forbidden": "Ин ҳисоб ҳуқуқи насби ПК-ро надорад. Бо ҳисоби соҳиби клуб, мудири филиал ё техник ворид шавед.",
   "setup.wizard.error.rateLimited": "Дархостҳо пайиҳам аз ҳад зиёд. Як дақиқа интизор шуда, такрор кунед.",
   "customer.profile.langTg": "Тоҷикӣ",
-  "customer.reservations.chooseTariff": "Тарифро интихоб кунед: клуб ин бронро бо пешпардохт нигоҳ медорад"
+  "customer.reservations.chooseTariff": "Тарифро интихоб кунед: клуб ин бронро бо пешпардохт нигоҳ медорад",
+  "playerShell.apps.running": "Кушода",
+  "playerShell.demo.scenario.paused": "Сессия дар таваққуф",
+  "playerShell.demo.scenario.powerPaused": "Барқ набуд",
+  "playerShell.demo.scenario.held": "Маъмур бастааст",
+  "playerShell.signIn.noPin": "PIN надоред? Онро дар барнома гузоред ё ба назди мизи қабул равед."
 } as const;

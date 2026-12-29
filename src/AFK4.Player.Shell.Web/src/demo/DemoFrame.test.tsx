@@ -33,7 +33,7 @@ describe('DemoBand', () => {
     fireEvent.click(select);
     const labels = screen.getAllByRole('option').map((option) => option.textContent);
     expect(labels).toContain('Нет связи, сессия идёт');
-    expect(labels.length).toBe(9);
+    expect(labels.length).toBe(12);
     fireEvent.click(select);
 
     chooseOption(select, 'Обслуживание');

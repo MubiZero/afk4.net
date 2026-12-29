@@ -4435,7 +4435,7 @@ export const en = {
   "playerShell.apps.closing": "Closing…",
   "playerShell.apps.empty": "Nothing is running yet. Start a game from the list and it will appear here.",
   "playerShell.apps.error.gone": "This app has already closed.",
-  "playerShell.apps.error.window": "The game window has not opened yet. Wait a moment.",
+  "playerShell.apps.error.window": "Can't see the game window. Wait a moment, or close it in “My apps” and start it again.",
   "playerShell.apps.hint": "Only what you started from the game list during this session. Closing works like a power button: unsaved progress is lost.",
   "playerShell.apps.hotkey": "Open any time: Ctrl+Alt+F10.",
   "playerShell.apps.open": "My apps",
@@ -4582,10 +4582,10 @@ export const en = {
   "playerShell.signIn.error.generic": "Couldn't sign in. Try again.",
   "playerShell.signIn.error.notYours": "Someone else is playing on this PC",
   "playerShell.signIn.error.offline": "No connection to the club. Try again in a minute or call the admin.",
-  "playerShell.signIn.error.refused": "The number or PIN didn't match",
+  "playerShell.signIn.error.refused": "The number or PIN did not match. No PIN, or forgot it? Set it in the app or ask at the counter.",
   "playerShell.signIn.error.tooMany": "Too many failed attempts on this PC. Try again in 15 minutes or call the admin.",
   "playerShell.signIn.error.unavailable": "The PC isn't responding. Call the admin.",
-  "playerShell.signIn.qrHint": "Point the camera in the AFK4.NET app. The PC signs you in by itself, no number or PIN needed. Or enter the code {code} under “Take a PC”.",
+  "playerShell.signIn.qrHint": "Point the camera in the AFK4.NET app and this PC signs you in, no number or PIN. Or enter this code in “Sit at a PC”:",
   "playerShell.signIn.qrTitle": "Or with your phone",
   "playerShell.signIn.rules": "Club rules",
   "playerShell.signIn.submitting": "Signing in…",
@@ -5591,5 +5591,10 @@ export const en = {
   "setup.wizard.error.forbidden": "This account may not set up PCs. Sign in as the club owner, a branch manager or a technician.",
   "setup.wizard.error.rateLimited": "Too many requests in a row. Wait a minute and try again.",
   "customer.profile.langTg": "Тоҷикӣ",
-  "customer.reservations.chooseTariff": "Choose a tariff: the club takes prepayment for this booking"
+  "customer.reservations.chooseTariff": "Choose a tariff: the club takes prepayment for this booking",
+  "playerShell.apps.running": "Running",
+  "playerShell.demo.scenario.paused": "Session paused",
+  "playerShell.demo.scenario.powerPaused": "Power was out",
+  "playerShell.demo.scenario.held": "Closed by staff",
+  "playerShell.signIn.noPin": "No PIN? Set one in the app or ask at the counter."
 } as const;
