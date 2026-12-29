@@ -274,4 +274,32 @@ public sealed class ReservationMoveTests
         Assert.False(changed.Succeeded);
         Assert.Equal(500, await WalletAsync(options));
     }
+
+    // После смены времени у брони две записи заморозки с одной причиной: снята должна быть живая,
+    // иначе деньги остаются замороженными навсегда.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task CancellingAfterATimeChange_ReturnsAllTheMoney(int changes)
+    {
+        var options = NewOptions();
+        await SeedAsync(options, walletMinor: 10_000);
+        var booked = await BookAsync(options);
+        var current = booked;
+        for (var change = 1; change <= changes; change++)
+        {
+            var changed = await ExtendByStaffAsync(options, current, 60 + 30 * change);
+            Assert.True(changed.Succeeded);
+            current = changed.Response!;
+        }
+
+        await using (var db = new PlatformDbContext(options))
+        {
+            var service = new EfReservationService(db, TimeProvider.System);
+            var cancelled = await service.CancelOnlineAsync(booked.ReservationId, PlayerId, CancellationToken.None);
+            Assert.True(cancelled.Succeeded);
+        }
+
+        Assert.Equal(10_000, await WalletAsync(options));
+    }
 }

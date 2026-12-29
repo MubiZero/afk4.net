@@ -69,7 +69,7 @@ internal static class ReservationHold
             now);
 
     /// <summary>
-    /// Снимает холд по брони, если он ещё держится. Идемпотентно: повторный вызов ничего не
+    /// Снимает холд по брони, если он ещё держится, и возвращает запись снятия. Идемпотентно: повторный вызов ничего не
     /// добавляет — иначе фоновая задача и посадка вернули бы деньги дважды.
     /// </summary>
     public static async Task<LedgerEntryEntity?> ReleaseAsync(
@@ -80,40 +80,38 @@ internal static class ReservationHold
         CancellationToken cancellationToken)
     {
         var reason = Reason(reservationId);
-        var hold = await dbContext.LedgerEntries
-            .Where(entry => entry.EntryType == EntryType && entry.Reason == reason)
+        // Перенос и смена времени снимают старую заморозку и ставят новую с той же причиной, поэтому
+        // искать надо не первую запись по брони, а ещё не снятую. Снимаются все такие: у брони,
+        // перенесённой дважды до этой правки, старые заморозки так и висят.
+        var held = await dbContext.LedgerEntries
+            .Where(entry => entry.EntryType == EntryType && entry.Reason == reason &&
+                !dbContext.LedgerEntries.Any(reversal => reversal.ReversesLedgerEntryId == entry.LedgerEntryId))
             .OrderBy(entry => entry.CreatedAtUtc)
-            .FirstOrDefaultAsync(cancellationToken);
-        if (hold is null)
+            .ToListAsync(cancellationToken);
+
+        LedgerEntryEntity? release = null;
+        foreach (var hold in held)
         {
-            return null;
+            release = BillingEntryFactory.Create(
+                hold.OrganizationId,
+                hold.BranchId,
+                hold.PlayerAccountId,
+                sessionId: null,
+                playerPackageId: null,
+                LedgerEntryTypeNames.Reversal,
+                LedgerAccountTypeNames.Wallet,
+                -hold.AmountMinorUnits,
+                quantitySeconds: 0,
+                hold.CurrencyCode,
+                description: LedgerEntryTypeNames.Reversal,
+                ReleaseReason(reservationId, cause),
+                reversesLedgerEntryId: hold.LedgerEntryId,
+                actorStaffUserId: Guid.Empty,
+                now);
+            dbContext.LedgerEntries.Add(release);
         }
 
-        var alreadyReleased = await dbContext.LedgerEntries
-            .AnyAsync(entry => entry.ReversesLedgerEntryId == hold.LedgerEntryId, cancellationToken);
-        if (alreadyReleased)
-        {
-            return null;
-        }
-
-        var release = BillingEntryFactory.Create(
-            hold.OrganizationId,
-            hold.BranchId,
-            hold.PlayerAccountId,
-            sessionId: null,
-            playerPackageId: null,
-            LedgerEntryTypeNames.Reversal,
-            LedgerAccountTypeNames.Wallet,
-            -hold.AmountMinorUnits,
-            quantitySeconds: 0,
-            hold.CurrencyCode,
-            description: LedgerEntryTypeNames.Reversal,
-            ReleaseReason(reservationId, cause),
-            reversesLedgerEntryId: hold.LedgerEntryId,
-            actorStaffUserId: Guid.Empty,
-            now);
-
-        dbContext.LedgerEntries.Add(release);
+        // Последнее снятие — по нынешней цене брони: от неё считается удержание за неявку.
         return release;
     }
 
