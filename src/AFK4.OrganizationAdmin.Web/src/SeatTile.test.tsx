@@ -78,7 +78,8 @@ describe('SeatTile', () => {
     const onSelect = mock(() => {});
     const { container, getByRole } = render(
       <I18nProvider>
-        <SeatTile seat={seat({ tone: 'ready' })} onSelect={onSelect} />
+        {/* У запертого свободного ПК подпись состояния с сервера «Готов»: на соседней плитке «Свободно». */}
+        <SeatTile seat={seat({ tone: 'ready', remaining: 'Готов' })} onSelect={onSelect} />
       </I18nProvider>
     );
     expect(container.querySelector('.seat-invite')).toBeNull();

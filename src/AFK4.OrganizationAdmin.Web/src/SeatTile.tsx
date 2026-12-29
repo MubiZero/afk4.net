@@ -167,7 +167,7 @@ export function SeatTile({
         // Проблемное / ожидающее место: иконка типа проблемы + человеческая строка состояния.
         <div className="seat-body seat-body--status">
           {ProblemIcon && <ProblemIcon size={18} aria-hidden={true} />}
-          <strong className="seat-status-line">{lead.kind === 'plain' ? lead.remaining : seat.remaining}</strong>
+          <strong className="seat-status-line">{lead.kind === 'plain' ? lead.remaining : seat.stateLabel}</strong>
         </div>
       )}
     </article>
