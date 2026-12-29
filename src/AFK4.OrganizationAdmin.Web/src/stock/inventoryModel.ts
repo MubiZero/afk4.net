@@ -11,6 +11,7 @@ export interface CountLine {
   avgCostMinorUnits: number;  // средняя себестоимость — для суммы расхождения
   countedText: string;
   fresh: boolean;
+  movedCount?: string;        // остаток изменился, пока строку считали: что было введено и сброшено
 }
 
 const NON_NEGATIVE_INT = /^\d+$/;
@@ -65,7 +66,21 @@ function withFresh(lines: CountLine[], productId: string, patch: (line: CountLin
 
 // Записать факт для товара (помечает строку fresh, снимает fresh с прочих).
 export function setCounted(lines: CountLine[], productId: string, countedText: string): CountLine[] {
-  return withFresh(lines, productId, (line) => ({ ...line, countedText }));
+  return withFresh(lines, productId, (line) => ({ ...line, countedText, movedCount: undefined }));
+}
+
+// Свежий каталог поверх черновика: введённые факты остаются. Факт строки, чей остаток за это время
+// изменился, сбрасывается: неизвестно, до продажи считали или после, и любое расхождение было бы выдумкой.
+export function refreshCounts(lines: CountLine[], catalog: PosProductDto[]): CountLine[] {
+  const previous = new Map(lines.map((line) => [line.productId, line]));
+  return mapCatalogToCountLines(catalog).map((line) => {
+    const old = previous.get(line.productId);
+    if (old === undefined) return line;
+    if (old.countedText === '') return { ...line, movedCount: old.movedCount };
+    return old.systemQty === line.systemQty
+      ? { ...line, countedText: old.countedText, fresh: old.fresh }
+      : { ...line, movedCount: old.countedText };
+  });
 }
 
 // Подсветить только что отсканированную строку без изменения факта.
@@ -75,7 +90,7 @@ export function markFresh(lines: CountLine[], productId: string): CountLine[] {
 
 // Сбросить весь пересчёт.
 export function resetCounts(lines: CountLine[]): CountLine[] {
-  return lines.map((line) => ({ ...line, countedText: '', fresh: false }));
+  return lines.map((line) => ({ ...line, countedText: '', fresh: false, movedCount: undefined }));
 }
 
 // После успешного проведения строки: учётный := факт (расхождение → 0), чтобы ретрай при
@@ -123,6 +138,7 @@ export function inventoryTotals(lines: CountLine[]): InventoryTotals {
 export interface InventoryAdjustment {
   productId: string;
   quantityDelta: number;        // знаковая, != 0
+  expectedStockOnHand: number;  // учётный остаток, от которого посчитана
   unitCostMinorUnits: number;   // из средней себестоимости (>= 0)
 }
 
@@ -132,7 +148,7 @@ export function inventoryAdjustments(lines: CountLine[]): InventoryAdjustment[] 
   for (const line of lines) {
     const diff = lineDiff(line);
     if (diff === null || diff === 0) continue;
-    out.push({ productId: line.productId, quantityDelta: diff, unitCostMinorUnits: Math.max(line.avgCostMinorUnits, 0) });
+    out.push({ productId: line.productId, quantityDelta: diff, expectedStockOnHand: line.systemQty, unitCostMinorUnits: Math.max(line.avgCostMinorUnits, 0) });
   }
   return out;
 }

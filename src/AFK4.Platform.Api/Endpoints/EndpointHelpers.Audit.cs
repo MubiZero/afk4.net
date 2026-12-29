@@ -2,6 +2,7 @@ using System.Text.Json;
 using AFK4.Platform.Api.AntiFraud;
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
+using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -87,7 +88,9 @@ internal static partial class EndpointHelpers
 
         return requiresApproval
             ? Results.Conflict(new { Error = blockedReason, RequiresApproval = true })
-            : Results.Json(new { Error = blockedReason }, statusCode: StatusCodes.Status422UnprocessableEntity);
+            : Results.Json(
+                new { Error = blockedReason, Code = BillingErrorCodeNames.MoneyCapExceeded, MoneyCap = new { Available = assessment.AvailableMinorUnits } },
+                statusCode: StatusCodes.Status422UnprocessableEntity);
     }
 
     public static async Task WriteAuditAsync(

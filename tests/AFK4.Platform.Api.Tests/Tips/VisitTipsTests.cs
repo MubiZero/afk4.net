@@ -166,6 +166,22 @@ public sealed class VisitTipsTests
         Assert.Equal(1, await db.AuditRecords.CountAsync(record => record.Action == AuditActionNames.PayOutTips));
     }
 
+    // Чаевые списаны с баланса игрока, а наличных в ящике нет: выдать нечего, пока деньги не внесут.
+    [Fact]
+    public async Task TipsAreNotPaidOutOfAnEmptyDrawer()
+    {
+        await using var fixture = DevicePlayerFixture.Create();
+        await fixture.SeedAsync();
+        var club = await ClubAsync(fixture, enabled: true, walletMinorUnits: 5000, drawerMinorUnits: 0);
+        using var phone = await fixture.PhoneClientAsync();
+        await phone.PostAsJsonAsync(TipRoutes.Visit(club.SessionId), new PlayerTipRequest(Tjs(1000), "tip-1"));
+
+        var paid = await fixture.Client.PostAsJsonAsync($"{ShiftTipsRoute(fixture, club.ShiftId)}/payout", new { });
+
+        Assert.Equal(HttpStatusCode.Conflict, paid.StatusCode);
+        Assert.Equal(ShiftErrorCodeNames.CashOutExceedsDrawer, (await paid.Content.ReadFromJsonAsync<Dictionary<string, string>>())!["error"]);
+    }
+
     // Смену закрыли, а чаевые не выдали — это долг перед администратором. Он виден, а выдают его из
     // кассы открытой сейчас смены; отметка — на смене, где чаевые заработали.
     [Fact]
@@ -206,7 +222,7 @@ public sealed class VisitTipsTests
 
     private sealed record Club(Guid SessionId, Guid ShiftId);
 
-    private static async Task<Club> ClubAsync(DevicePlayerFixture fixture, bool enabled, long walletMinorUnits)
+    private static async Task<Club> ClubAsync(DevicePlayerFixture fixture, bool enabled, long walletMinorUnits, long drawerMinorUnits = 5000)
     {
         if (enabled)
         {
@@ -224,7 +240,7 @@ public sealed class VisitTipsTests
         {
             ShiftId = shiftId, OrganizationId = fixture.Device.OrganizationId, BranchId = fixture.Device.BranchId,
             OpenedByStaffUserId = staff.StaffUserId, State = ShiftStateNames.Open, CurrencyCode = "TJS",
-            OpenedAtUtc = DevicePlayerFixture.Start
+            OpenedAtUtc = DevicePlayerFixture.Start, StartingCashMinorUnits = drawerMinorUnits
         });
         db.LedgerEntries.Add(new LedgerEntryEntity
         {
@@ -247,7 +263,7 @@ public sealed class VisitTipsTests
         {
             ShiftId = shiftId, OrganizationId = fixture.Device.OrganizationId, BranchId = fixture.Device.BranchId,
             OpenedByStaffUserId = staff.StaffUserId, State = ShiftStateNames.Open, CurrencyCode = "TJS",
-            OpenedAtUtc = DevicePlayerFixture.Start.AddHours(12)
+            OpenedAtUtc = DevicePlayerFixture.Start.AddHours(12), StartingCashMinorUnits = 5000
         });
         await db.SaveChangesAsync();
         return shiftId;

@@ -145,6 +145,9 @@ public sealed class OrganizationAdminReportServiceTests
         Assert.Equal(13_000, revenue.NetRevenue.MinorUnits);
         Assert.Equal(13_000, summary.Figures.NetRevenue.MinorUnits);
         Assert.Equal(13_000, revenue.Operators.Sum(row => row.Revenue.MinorUnits));
+        // Разбивка бара по способам сходится с баром: этот оплачен вместе со временем.
+        var method = Assert.Single(revenue.PaymentMethods);
+        Assert.Equal(("session_checkout", 3_000L), (method.Key, method.Revenue.MinorUnits));
     }
 
     // Колонку ExpectedCashMinorUnits пишет только закрытие смены; у открытой смены она всегда 0.

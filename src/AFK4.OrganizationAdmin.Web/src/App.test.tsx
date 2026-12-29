@@ -3535,7 +3535,7 @@ function createMoneyActionRequests() {
         branchId: 'acfc0212-967f-4d84-94be-9003387b09c2',
         shiftId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
         actionType: 'refund',
-        requestedByStaffUserId: '3db1367b-88c6-4b1c-99c3-bcbb5f4d5134',
+        requestedByStaffUserId: '9a1b2c3d-0000-4000-8000-000000000001',
         amountMinorUnits: 12000,
         currencyCode: 'TJS',
         reason: 'Клиент отменил заказ',

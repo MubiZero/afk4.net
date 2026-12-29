@@ -151,6 +151,14 @@ abstract final class BankPaymentStatusNames {
 abstract final class BillingErrorCodeNames {
   /// Уже вернули часть или всё — запрошенный возврат больше того, что осталось.
   static const String refundExceedsRemaining = 'refund_exceeds_remaining';
+  /// Пакетом уже играли: деньги за него не возвращаются.
+  static const String packageAlreadyUsed = 'package_already_used';
+  /// Пакет возвращают только всей суммой сразу.
+  static const String packageRefundWholeOnly = 'package_refund_whole_only';
+  /// Сумма выше лимита сотрудника на операцию или на смену: одобрение тут не поможет.
+  static const String moneyCapExceeded = 'money_cap_exceeded';
+  /// Свою заявку одобрить нельзя: это делает другой сотрудник или владелец клуба.
+  static const String selfApprovalForbidden = 'self_approval_forbidden';
   /// Причина поправки вручную короче восьми символов — её потом никто не прочитает.
   static const String correctionReasonTooShort = 'correction_reason_too_short';
   /// Долг уже меньше суммы платежа — кто-то погасил его первым.
@@ -715,6 +723,8 @@ abstract final class InstallRoutes {
 ///
 /// Словарь: Inventory/InventoryErrorCodeNames.cs
 abstract final class InventoryErrorCodeNames {
+  /// Остаток изменился, пока товар пересчитывали.
+  static const String stockChanged = 'stock_changed';
   /// Категория с таким именем в филиале уже есть.
   static const String categoryNameTaken = 'product_category_name_taken';
   /// Товар с таким артикулом в филиале уже есть.
@@ -2239,6 +2249,8 @@ abstract final class ShiftErrorCodeNames {
   static const String signOffNotAuthorized = 'shift_sign_off_not_authorized';
   /// Внесение и изъятие наличных возможны только при открытой смене.
   static const String cashMovementNeedsOpenShift = 'cash_movement_needs_open_shift';
+  /// Изъять просят больше, чем лежит в ящике смены.
+  static const String cashOutExceedsDrawer = 'cash_out_exceeds_drawer';
   /// Операция с наличными без открытой смены.
   static const String openShiftRequired = 'open_shift_required';
 }
@@ -7012,6 +7024,7 @@ class CreateStockMovementRequest {
     required this.unitCost,
     required this.reason,
     required this.idempotencyKey,
+    this.expectedStockOnHand,
   });
 
   final String organizationId;
@@ -7022,6 +7035,9 @@ class CreateStockMovementRequest {
   final String reason;
   final String idempotencyKey;
 
+  /// Инвентаризация: учётный остаток, от которого посчитано расхождение. Не совпал с текущим — отказ.
+  final int? expectedStockOnHand;
+
   factory CreateStockMovementRequest.fromJson(Map<String, dynamic> json) => CreateStockMovementRequest(
         organizationId: json['organizationId'] as String,
         productId: json['productId'] as String,
@@ -7030,6 +7046,7 @@ class CreateStockMovementRequest {
         unitCost: MoneyDto.fromJson(json['unitCost'] as Map<String, dynamic>),
         reason: json['reason'] as String,
         idempotencyKey: json['idempotencyKey'] as String,
+        expectedStockOnHand: json['expectedStockOnHand'] == null ? null : (json['expectedStockOnHand'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -7040,6 +7057,7 @@ class CreateStockMovementRequest {
         'unitCost': unitCost.toJson(),
         'reason': reason,
         'idempotencyKey': idempotencyKey,
+        'expectedStockOnHand': expectedStockOnHand,
       };
 }
 
@@ -10897,6 +10915,7 @@ class LedgerEntryDto {
     this.reversesLedgerEntryId,
     required this.createdByStaffUserId,
     required this.createdAtUtc,
+    this.refundableMinorUnits,
   });
 
   final String ledgerEntryId;
@@ -10915,6 +10934,9 @@ class LedgerEntryDto {
   final String createdByStaffUserId;
   final DateTime createdAtUtc;
 
+  /// Сколько по записи ещё можно вернуть; только в журнале клиента у стойки (null — не считали).
+  final int? refundableMinorUnits;
+
   factory LedgerEntryDto.fromJson(Map<String, dynamic> json) => LedgerEntryDto(
         ledgerEntryId: json['ledgerEntryId'] as String,
         organizationId: json['organizationId'] as String,
@@ -10931,6 +10953,7 @@ class LedgerEntryDto {
         reversesLedgerEntryId: json['reversesLedgerEntryId'] == null ? null : json['reversesLedgerEntryId'] as String,
         createdByStaffUserId: json['createdByStaffUserId'] as String,
         createdAtUtc: DateTime.parse(json['createdAtUtc'] as String),
+        refundableMinorUnits: json['refundableMinorUnits'] == null ? null : (json['refundableMinorUnits'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -10949,6 +10972,7 @@ class LedgerEntryDto {
         'reversesLedgerEntryId': reversesLedgerEntryId,
         'createdByStaffUserId': createdByStaffUserId,
         'createdAtUtc': createdAtUtc.toIso8601String(),
+        'refundableMinorUnits': refundableMinorUnits,
       };
 }
 
@@ -11279,6 +11303,10 @@ class MoneyActionRequestDto {
     required this.state,
     required this.createdAtUtc,
     required this.expiresAtUtc,
+    this.playerDisplayName,
+    this.accountType,
+    this.signedAmountMinorUnits,
+    this.quantitySeconds,
   });
 
   final String moneyActionRequestId;
@@ -11294,6 +11322,12 @@ class MoneyActionRequestDto {
   final DateTime createdAtUtc;
   final DateTime expiresAtUtc;
 
+  /// Чьи деньги, какой счёт и в какую сторону: без этого одобряющий подписывал сумму вслепую.
+  final String? playerDisplayName;
+  final String? accountType;
+  final int? signedAmountMinorUnits;
+  final int? quantitySeconds;
+
   factory MoneyActionRequestDto.fromJson(Map<String, dynamic> json) => MoneyActionRequestDto(
         moneyActionRequestId: json['moneyActionRequestId'] as String,
         organizationId: json['organizationId'] as String,
@@ -11307,6 +11341,10 @@ class MoneyActionRequestDto {
         state: json['state'] as String,
         createdAtUtc: DateTime.parse(json['createdAtUtc'] as String),
         expiresAtUtc: DateTime.parse(json['expiresAtUtc'] as String),
+        playerDisplayName: json['playerDisplayName'] == null ? null : json['playerDisplayName'] as String,
+        accountType: json['accountType'] == null ? null : json['accountType'] as String,
+        signedAmountMinorUnits: json['signedAmountMinorUnits'] == null ? null : (json['signedAmountMinorUnits'] as num).toInt(),
+        quantitySeconds: json['quantitySeconds'] == null ? null : (json['quantitySeconds'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -11322,6 +11360,10 @@ class MoneyActionRequestDto {
         'state': state,
         'createdAtUtc': createdAtUtc.toIso8601String(),
         'expiresAtUtc': expiresAtUtc.toIso8601String(),
+        'playerDisplayName': playerDisplayName,
+        'accountType': accountType,
+        'signedAmountMinorUnits': signedAmountMinorUnits,
+        'quantitySeconds': quantitySeconds,
       };
 }
 

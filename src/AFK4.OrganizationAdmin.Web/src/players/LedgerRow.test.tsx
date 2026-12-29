@@ -17,7 +17,8 @@ const view: LedgerEntryView = {
   amountMinorUnits: 50000,
   currencyCode: 'TJS',
   isCredit: true,
-  isReversal: false
+  isReversal: false,
+  refundableMinorUnits: 50000
 };
 
 const renderRow = (over: Partial<Parameters<typeof LedgerRow>[0]> = {}) =>
@@ -49,6 +50,11 @@ describe('LedgerRow', () => {
     renderRow({ canRefund: true, onRefund });
     fireEvent.click(screen.getByRole('button', { name: /Вернуть/ }));
     expect(onRefund).toHaveBeenCalled();
+  });
+
+  it('возвращённое целиком кнопку «Вернуть» не получает', () => {
+    renderRow({ view: { ...view, refundableMinorUnits: 0 }, canRefund: true, onRefund: () => {} });
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('never shows refund for a reversal entry', () => {

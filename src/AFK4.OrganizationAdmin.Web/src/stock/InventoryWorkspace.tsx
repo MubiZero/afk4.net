@@ -11,6 +11,8 @@ import { ScanSearchBar } from './ScanSearchBar';
 import { signedCount } from './stockModel';
 import { createAuthenticatedOperatorClients, requireBackend } from '../operatorHelpers';
 import { projectOperatorError } from '../apiErrors';
+import { PlatformApiError } from '../platformApi';
+import { InventoryErrorCodeNames } from '@afk4/contracts';
 import { retryKeys } from '../unsettledKeys';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import { matchByBarcode } from '../barcodeScanner';
@@ -19,8 +21,8 @@ import type { PosProductDto } from '../operatorApiClients';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { OperatorAuthSession } from '../authClient';
 import {
-  mapCatalogToCountLines, setCounted, markFresh, resetCounts, markPosted,
-  lineCounted, lineDiff, lineDiffSumMinorUnits, inventoryTotals, inventoryAdjustments,
+  setCounted, markFresh, resetCounts, markPosted,
+  lineCounted, lineDiff, lineDiffSumMinorUnits, inventoryTotals, inventoryAdjustments, refreshCounts,
   type CountLine,
 } from './inventoryModel';
 
@@ -61,8 +63,8 @@ export function InventoryWorkspace({
   const inputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
 
   const enabled = canManage && clients !== null && backend !== null;
-  // Пересчёт — черновик поверх каталога: каждый свежий каталог (после проведения, после списания
-  // на других вкладках) начинает его заново.
+  // Пересчёт — черновик поверх каталога: свежий каталог (после списания на других вкладках, продажи в
+  // баре) обновляет учётные остатки, а введённое не стирает.
   const loaded = useLoadable<TrackedProduct[], string>(
     async () => (await clients!.pos.getCatalog(backend!.branchId)).map((p) => ({ ...p, barcodes: p.barcodes ?? [] })),
     [clients, backend?.branchId],
@@ -72,8 +74,9 @@ export function InventoryWorkspace({
   const loadError = loaded.status === 'error' ? loaded.error : null;
   const catalog = loaded.status === 'ready' ? loaded.data : NO_PRODUCTS;
   useAdoptLoaded(loaded.status === 'ready' ? loaded.data : null, (projected) => {
-    setLines(mapCatalogToCountLines(projected));
-    setPost({ kind: 'idle' });
+    setLines((current) => refreshCounts(current, projected));
+    // Отказ проведения остаётся на виду: каталог перечитан именно из-за него.
+    setPost((current) => (current.kind === 'error' ? current : { kind: 'idle' }));
   });
 
   const trackedCatalog = useMemo(() => catalog.filter((p) => p.trackStock), [catalog]);
@@ -132,7 +135,8 @@ export function InventoryWorkspace({
           movementType: 'adjustment',
           quantityDelta: adj.quantityDelta,
           unitCost: { currencyCode, minorUnits: adj.unitCostMinorUnits },
-          reason
+          reason,
+          expectedStockOnHand: adj.expectedStockOnHand
         };
         // Строка, ответ на которую потерялся, при повторе уйдёт с тем же ключом и не проведётся дважды.
         await retryKeys.send('stock-movement-create', [nextBackend.branchId, movement], (idempotencyKey) =>
@@ -142,13 +146,20 @@ export function InventoryWorkspace({
         posted += 1;
       }
       setPost({ kind: 'done', count: posted });
+      setLines((cur) => resetCounts(cur));
       toast.info(t('op.stock.inventory.posted', { count: posted })); // переживёт сброс post-состояния при рефетче
       setReloadNonce((n) => n + 1); // свежие учётные остатки + сброс пересчёта
       onStockChanged?.(); // обновить метрики в шапке раздела
     } catch (error) {
-      setPost(posted > 0
-        ? { kind: 'error', detail: t('op.stock.partial', { posted, total: adjustments.length }) }
-        : { kind: 'error', detail: projectOperatorError(error, t).detail });
+      const stockChanged = error instanceof PlatformApiError && error.code === InventoryErrorCodeNames.StockChanged;
+      const partial = posted > 0 ? t('op.stock.partial', { posted, total: adjustments.length }) : null;
+      const reason = stockChanged || partial === null ? projectOperatorError(error, t).detail : null;
+      setPost({ kind: 'error', detail: [partial, reason].filter(Boolean).join(' ') });
+      // Остаток изменился (продажа в баре): берём свежий, такие строки просим пересчитать.
+      if (stockChanged) {
+        setReloadNonce((n) => n + 1);
+        onStockChanged?.();
+      }
     }
   };
 
@@ -209,7 +220,7 @@ export function InventoryWorkspace({
                       <Boxes size={15} aria-hidden="true" />
                       <div className="inv-name">
                         <strong>{line.name}</strong>
-                        <em>{line.sku}</em>
+                        <em>{line.sku}{line.movedCount !== undefined ? ` · ${t('op.stock.inventory.moved', { was: line.movedCount })}` : ''}</em>
                       </div>
                       <div className="inv-sys">{line.systemQty}</div>
                       <div className={`inv-fact${pending ? ' empty' : ''}`}>

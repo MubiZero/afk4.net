@@ -124,8 +124,8 @@ public sealed class MoneyActionEndpointTests
         using var client = factory.CreateClient();
         await SeedBaseAsync(factory);
         var entryId = await SeedRefundableTopUpAsync(factory, 10000);
-        // Owner holds both the refund permission and ApproveMoneyAction, but still cannot self-approve.
-        await AuthorizeAsAsync(factory, client, Owner, "owner@afk4.test", OrganizationRoleNames.OrganizationOwner);
+        // A manager holds both the refund permission and ApproveMoneyAction, but still cannot self-approve.
+        await AuthorizeAsAsync(factory, client, Manager, "manager@afk4.test", OrganizationRoleNames.BranchManager);
 
         var submit = await client.PostAsJsonAsync(
             $"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId:D}/money-actions",
@@ -138,12 +138,39 @@ public sealed class MoneyActionEndpointTests
             new MoneyActionDecisionRequest(null));
 
         Assert.Equal(HttpStatusCode.Forbidden, approve.StatusCode);
+        Assert.Contains("self_approval_forbidden", await approve.Content.ReadAsStringAsync());
 
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         Assert.Empty(await db.LedgerEntries.Where(e => e.EntryType == LedgerEntryTypeNames.Refund).ToListAsync());
         var request = await db.MoneyActionRequests.SingleAsync();
         Assert.Equal(MoneyActionRequestStateNames.Pending, request.State);
+    }
+
+    [Fact]
+    public async Task Approve_BySelf_ClubOwner_WritesTheLedger_AndTheListNamesThePlayer()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await SeedBaseAsync(factory);
+        var entryId = await SeedRefundableTopUpAsync(factory, 10000);
+        await AuthorizeAsAsync(factory, client, Owner, "owner@afk4.test", OrganizationRoleNames.OrganizationOwner);
+        var url = $"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId:D}/money-actions";
+
+        var submit = await client.PostAsJsonAsync(url, SubmitRefund(entryId, 6000, "money-1"));
+        var requestId = (await submit.Content.ReadFromJsonAsync<MoneyActionSubmitResponse>())!.MoneyActionRequestId!.Value;
+
+        var pending = Assert.Single((await client.GetFromJsonAsync<MoneyActionRequestListResponse>(url))!.Requests);
+        Assert.NotNull(pending.PlayerDisplayName);
+        Assert.Equal(LedgerAccountTypeNames.Wallet, pending.AccountType);
+        Assert.Equal(-6000, pending.SignedAmountMinorUnits);
+
+        var approve = await client.PostAsJsonAsync($"{url}/{requestId:D}/approve", new MoneyActionDecisionRequest(null));
+
+        Assert.Equal(HttpStatusCode.OK, approve.StatusCode);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Single(await db.LedgerEntries.Where(e => e.EntryType == LedgerEntryTypeNames.Refund).ToListAsync());
     }
 
     [Fact]

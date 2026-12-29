@@ -230,6 +230,22 @@ public sealed class EfShiftService(
                     "Cash movement currency must match the shift currency.", ShiftErrorCodeNames.CurrencyMismatch);
             }
 
+            // Из ящика нельзя достать больше, чем в нём лежит: лишний ноль иначе уводил кассу в минус.
+            if (request.MovementType == CashMovementTypeNames.CashOut)
+            {
+                var drawer = ShiftExpectedCash.Compute(
+                    shift,
+                    await dbContext.CashMovements.Where(candidate => candidate.ShiftId == shift.ShiftId).ToListAsync(cancellationToken),
+                    await dbContext.Payments.Where(payment => payment.ShiftId == shift.ShiftId).ToListAsync(cancellationToken),
+                    await dbContext.LedgerEntries.Where(entry => entry.ShiftId == shift.ShiftId).CashEntries(dbContext.LedgerEntries).ToListAsync(cancellationToken))
+                    .Expected;
+                if (request.Amount.MinorUnits > drawer)
+                {
+                    return BillingCommandServiceResult<CashMovementDto>.Invalid(
+                        "Cash out exceeds the cash in the drawer.", ShiftErrorCodeNames.CashOutExceedsDrawer);
+                }
+            }
+
             var now = timeProvider.GetUtcNow();
             var movement = new CashMovementEntity
             {
@@ -267,7 +283,10 @@ public sealed class EfShiftService(
             CashMovementOperation,
             request.IdempotencyKey,
             requestHashInput,
-            cancellationToken), cancellationToken);
+            cancellationToken),
+            // Два изъятия разом иначе оба видят полный ящик.
+            IsolationLevel.Serializable,
+            cancellationToken);
     }
 
     public async Task<BillingCommandServiceResult<ShiftDto>> CloseShiftAsync(
@@ -333,7 +352,7 @@ public sealed class EfShiftService(
                 shift,
                 await dbContext.CashMovements.Where(movement => movement.ShiftId == shift.ShiftId).ToListAsync(cancellationToken),
                 await dbContext.Payments.Where(payment => payment.ShiftId == shift.ShiftId).ToListAsync(cancellationToken),
-                await dbContext.LedgerEntries.Where(entry => entry.ShiftId == shift.ShiftId).ToListAsync(cancellationToken))
+                await dbContext.LedgerEntries.Where(entry => entry.ShiftId == shift.ShiftId).CashEntries(dbContext.LedgerEntries).ToListAsync(cancellationToken))
                 .Expected;
             var difference = request.CountedCash.MinorUnits - expectedCash;
             var now = timeProvider.GetUtcNow();

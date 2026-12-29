@@ -190,6 +190,14 @@ export type BankPaymentStatusName = (typeof BankPaymentStatusNames)[keyof typeof
 export const BillingErrorCodeNames = {
   /** Уже вернули часть или всё — запрошенный возврат больше того, что осталось. */
   RefundExceedsRemaining: 'refund_exceeds_remaining',
+  /** Пакетом уже играли: деньги за него не возвращаются. */
+  PackageAlreadyUsed: 'package_already_used',
+  /** Пакет возвращают только всей суммой сразу. */
+  PackageRefundWholeOnly: 'package_refund_whole_only',
+  /** Сумма выше лимита сотрудника на операцию или на смену: одобрение тут не поможет. */
+  MoneyCapExceeded: 'money_cap_exceeded',
+  /** Свою заявку одобрить нельзя: это делает другой сотрудник или владелец клуба. */
+  SelfApprovalForbidden: 'self_approval_forbidden',
   /** Причина поправки вручную короче восьми символов — её потом никто не прочитает. */
   CorrectionReasonTooShort: 'correction_reason_too_short',
   /** Долг уже меньше суммы платежа — кто-то погасил его первым. */
@@ -872,6 +880,8 @@ export type InstallRoute = (typeof InstallRoutes)[keyof typeof InstallRoutes];
  * Словарь: Inventory/InventoryErrorCodeNames.cs
  */
 export const InventoryErrorCodeNames = {
+  /** Остаток изменился, пока товар пересчитывали. */
+  StockChanged: 'stock_changed',
   /** Категория с таким именем в филиале уже есть. */
   CategoryNameTaken: 'product_category_name_taken',
   /** Товар с таким артикулом в филиале уже есть. */
@@ -2698,6 +2708,8 @@ export const ShiftErrorCodeNames = {
   SignOffNotAuthorized: 'shift_sign_off_not_authorized',
   /** Внесение и изъятие наличных возможны только при открытой смене. */
   CashMovementNeedsOpenShift: 'cash_movement_needs_open_shift',
+  /** Изъять просят больше, чем лежит в ящике смены. */
+  CashOutExceedsDrawer: 'cash_out_exceeds_drawer',
   /** Операция с наличными без открытой смены. */
   OpenShiftRequired: 'open_shift_required',
 } as const;
@@ -4827,6 +4839,8 @@ export interface CreateStockMovementRequest {
   unitCost: MoneyDto;
   reason: string;
   idempotencyKey: string;
+  /** Инвентаризация: учётный остаток, от которого посчитано расхождение. Не совпал с текущим — отказ. */
+  expectedStockOnHand?: number | null;
 }
 
 /**
@@ -6154,6 +6168,8 @@ export interface LedgerEntryDto {
   reversesLedgerEntryId: Guid | null;
   createdByStaffUserId: Guid;
   createdAtUtc: IsoDateTime;
+  /** Сколько по записи ещё можно вернуть; только в журнале клиента у стойки (null — не считали). */
+  refundableMinorUnits?: number | null;
 }
 
 /** Контракт: Updates/LocalUpdateCoordinationMessage.cs */
@@ -6288,6 +6304,11 @@ export interface MoneyActionRequestDto {
   state: string;
   createdAtUtc: IsoDateTime;
   expiresAtUtc: IsoDateTime;
+  /** Чьи деньги, какой счёт и в какую сторону: без этого одобряющий подписывал сумму вслепую. */
+  playerDisplayName?: string | null;
+  accountType?: string;
+  signedAmountMinorUnits?: number;
+  quantitySeconds?: number;
 }
 
 /**

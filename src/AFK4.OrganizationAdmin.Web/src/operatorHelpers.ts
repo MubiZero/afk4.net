@@ -765,6 +765,9 @@ export function posSaleLineSummary(row: SalesReportRowDto, t: TFunc): string {
   return t('op.helper.pos.lineSummary', { lines: lineCount, qty: itemQuantity });
 }
 
+// Пометки, которые пишет программа: фразы сервера и имена вида `cashback:top_up` или `shop_order_cancel`.
+const machineNote = /^(package (purchase|included time (grant|consumption)|bonus time (grant|consumption))|prepaid wallet gameplay charge|postpaid (open-tab )?gameplay debt( \(checkout\))?|session checkout time settlement|wallet applied to session checkout|operator POS checkout|session:[0-9a-f-]+:.*|[a-z]+(_[a-z]+)+(:\S*)?|[a-z_]+:[a-z0-9_:-]+)$/;
+
 /**
  * Причина движения кассы словами. Причины, которые пишет сам сервер, приходят кодом
  * (`CashMovementReasonNames`): «tip_payout:Шерзод» — это «Чаевые: Шерзод» на языке экрана.
@@ -772,6 +775,8 @@ export function posSaleLineSummary(row: SalesReportRowDto, t: TFunc): string {
  */
 export function cashReasonLabel(reason: string | null | undefined, t: TFunc): string {
   const value = reason ?? '';
+  // Сервер и касса пишут в причину служебные пометки по-английски (и с номерами чеков). Человеку
+  // показываем их своими словами, а те, что повторяют тип операции, не показываем вовсе.
   const tipPayout = `${CashMovementReasonNames.TipPayout}:`;
   if (value.startsWith(tipPayout)) return t('op.cash.reason.tipPayout', { name: value.slice(tipPayout.length) });
   switch (value) {
@@ -780,8 +785,14 @@ export function cashReasonLabel(reason: string | null | undefined, t: TFunc): st
     case CashMovementReasonNames.SessionCheckout:
       return t('op.cash.reason.sessionCheckout');
     default:
-      return value;
+      break;
   }
+  if (/^(POS sale refund |shop-order-cancel:)/.test(value)) return t('op.note.posRefund');
+  // shop-order-…: заказ из оболочки или приложения, в хвосте — отпечаток ключа или номер заказа.
+  if (/^(POS sale |shop-order-place:)/.test(value)) return t('op.note.posSale');
+  if (value.startsWith('Session checkout ')) return t('op.cash.reason.sessionCheckout');
+  if (machineNote.test(value)) return '';
+  return value;
 }
 
 export function cashOperationTypeLabel(type: string, t: TFunc): string {

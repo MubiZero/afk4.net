@@ -5,7 +5,7 @@ import { useI18n } from '@afk4/i18n';
 import { projectOperatorError, requiresManagerApproval } from './apiErrors';
 import type { LedgerEntryDto, PlayerPackageDto, PlayersSummaryDto, WalletSummaryDto, } from './operatorApiClients';
 import type { Feedback, LoadStatus, OperatorBackendContext } from './operatorTypes';
-import { hasPermission, permissionNames } from './operatorPermissions';
+import { hasPermission, permissionNames, ownerRoleName } from './operatorPermissions';
 import {
   createAuthenticatedOperatorClients,
   emptyFeedback,
@@ -712,7 +712,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
         }
 
         const reason = refundReason.trim();
-        const originalMinorUnits = Math.abs(refundTarget.amount.minorUnits);
+        const originalMinorUnits = refundTarget.refundableMinorUnits ?? Math.abs(refundTarget.amount.minorUnits);
         const refundMinorUnits = options?.refundMinorUnits;
         if (!reason || refundMinorUnits === undefined || refundMinorUnits <= 0 || refundMinorUnits > originalMinorUnits) {
           throw new Error(t('op.players.error.refundInvalid'));
@@ -1152,6 +1152,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
       {approvalDraft !== null && (
         <ApprovalRequestModal
           amountLabel={approvalDraft.amountLabel}
+          selfApproval={backend?.session.roleNames?.includes(ownerRoleName) === true}
           onClose={() => setApprovalDraft(null)}
           onConfirm={() => void submitApprovalDraft()}
           busy={approvalBusy}

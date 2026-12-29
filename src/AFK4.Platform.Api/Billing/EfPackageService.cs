@@ -90,7 +90,7 @@ public sealed class EfPackageService(
             .ToListAsync(cancellationToken);
 
         if (existingNames.Any(existingName =>
-            string.Equals(NormalizePackageName(existingName), normalizedName, StringComparison.Ordinal)))
+            string.Equals(NormalizePackageName(existingName), normalizedName, StringComparison.OrdinalIgnoreCase)))
         {
             return BillingCommandServiceResult<PackageDefinitionDto>.Invalid("Package name already exists.", PackageErrorCodeNames.NameTaken);
         }
@@ -165,15 +165,16 @@ public sealed class EfPackageService(
         }
 
         var normalizedName = NormalizePackageName(request.Name);
-        var nameExists = await dbContext.PackageDefinitions
+        var otherNames = await dbContext.PackageDefinitions
             .AsNoTracking()
-            .AnyAsync(
-                candidate =>
-                    candidate.OrganizationId == request.OrganizationId &&
-                    candidate.BranchId == branchId &&
-                    candidate.PackageDefinitionId != packageDefinitionId &&
-                    candidate.Name == normalizedName,
-                cancellationToken);
+            .Where(candidate =>
+                candidate.OrganizationId == request.OrganizationId &&
+                candidate.BranchId == branchId &&
+                candidate.PackageDefinitionId != packageDefinitionId)
+            .Select(candidate => candidate.Name)
+            .ToListAsync(cancellationToken);
+        var nameExists = otherNames.Any(otherName =>
+            string.Equals(NormalizePackageName(otherName), normalizedName, StringComparison.OrdinalIgnoreCase));
 
         if (nameExists)
         {
@@ -727,7 +728,7 @@ public sealed class EfPackageService(
             .ToListAsync(cancellationToken);
 
         return existingNames.Any(existingName =>
-            string.Equals(NormalizePackageName(existingName), normalizedName, StringComparison.Ordinal))
+            string.Equals(NormalizePackageName(existingName), normalizedName, StringComparison.OrdinalIgnoreCase))
             ? BillingCommandServiceResult<PackageDefinitionDto>.Invalid("Package name already exists.", PackageErrorCodeNames.NameTaken)
             : null;
     }
@@ -877,7 +878,8 @@ public sealed class EfPackageService(
 
     private static string NormalizePackageName(string name)
     {
-        return name.Trim().ToUpperInvariant();
+        // Как назвал клуб: регистр сохраняется, а на дубли имена сравниваются без его учёта.
+        return name.Trim();
     }
 
     private static object PlayerScopedRequest<TRequest>(Guid playerAccountId, TRequest request)

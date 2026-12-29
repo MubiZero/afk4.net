@@ -13,21 +13,52 @@ namespace AFK4.Platform.Api.Shifts;
 public static class ShiftExpectedCash
 {
     /// <summary>
-    /// Запись журнала, которая двигает наличные в ящике. Пополнение и ручная правка кошелька кладут деньги,
-    /// возврат пополнения (без сессии) их отдаёт, погашение долга кладёт, но записано со знаком списания
-    /// с игрока. Погашение на расчёте сессии — закрытие счёта: деньги за него лежат в оплатах расчёта, и
-    /// считать их ещё и здесь значило бы ждать в ящике вдвое больше (приёмка 30.09.2026). Возврат за игру
-    /// уходит на баланс игрока, касса не двигается. Правка долга наличных не двигает вовсе.
+    /// Записи журнала, которые двигают наличные в ящике. Пополнение и ручная правка кошелька кладут деньги,
+    /// погашение долга кладёт, но записано со знаком списания с игрока. Погашение на расчёте сессии —
+    /// закрытие счёта: деньги за него лежат в оплатах расчёта, и считать их ещё и здесь значило бы ждать в
+    /// ящике вдвое больше (приёмка 30.09.2026).
+    ///
+    /// Возврат двигает ящик, только если деньгами была отменяемая запись: пополнение, правка кошелька или
+    /// наличное погашение долга. Возврат пакета, брони или игры возвращает деньги на баланс, касса не
+    /// двигается. Отменяемая запись может лежать в другой смене, поэтому ищется по всему
+    /// <paramref name="ledger"/>. Правка долга наличных не двигает вовсе.
     /// </summary>
-    public static readonly System.Linq.Expressions.Expression<Func<LedgerEntryEntity, bool>> CashLedgerEntry =
-        entry => entry.EntryType == LedgerEntryTypeNames.TopUp ||
-                 (entry.EntryType == LedgerEntryTypeNames.DebtPayment && entry.SessionId == null) ||
-                 (entry.EntryType == LedgerEntryTypeNames.ManualCorrection &&
-                  entry.AccountType == LedgerAccountTypeNames.Wallet) ||
-                 (entry.EntryType == LedgerEntryTypeNames.Refund && entry.SessionId == null &&
-                  entry.AccountType == LedgerAccountTypeNames.Wallet);
+    public static IQueryable<LedgerEntryEntity> CashEntries(
+        this IQueryable<LedgerEntryEntity> scope,
+        IQueryable<LedgerEntryEntity> ledger) =>
+        scope.Where(entry =>
+            entry.EntryType == LedgerEntryTypeNames.TopUp ||
+            (entry.EntryType == LedgerEntryTypeNames.DebtPayment && entry.SessionId == null) ||
+            (entry.EntryType == LedgerEntryTypeNames.ManualCorrection &&
+             entry.AccountType == LedgerAccountTypeNames.Wallet) ||
+            (entry.EntryType == LedgerEntryTypeNames.Refund && entry.SessionId == null &&
+             ledger.Any(original =>
+                 original.LedgerEntryId == entry.ReversesLedgerEntryId &&
+                 (original.EntryType == LedgerEntryTypeNames.TopUp ||
+                  (original.EntryType == LedgerEntryTypeNames.ManualCorrection &&
+                   original.AccountType == LedgerAccountTypeNames.Wallet) ||
+                  // Без смены долг погашали с баланса, а не наличными.
+                  (original.EntryType == LedgerEntryTypeNames.DebtPayment &&
+                   original.SessionId == null && original.ShiftId != null)))));
 
-    private static readonly Func<LedgerEntryEntity, bool> IsCashLedgerEntry = CashLedgerEntry.Compile();
+    /// <summary>
+    /// Что запись из <see cref="CashEntries"/> делает с ящиком. Долг считается с обратным знаком: и
+    /// погашение (списание долга), и его возврат (долг вернулся, деньги отданы).
+    /// </summary>
+    public static long CashImpact(LedgerEntryEntity entry) =>
+        entry.EntryType == LedgerEntryTypeNames.DebtPayment ||
+        (entry.EntryType == LedgerEntryTypeNames.Refund && entry.AccountType == LedgerAccountTypeNames.Debt)
+            ? -entry.AmountMinorUnits
+            : entry.AmountMinorUnits;
+
+    private static bool CanMoveCash(LedgerEntryEntity entry) => entry.EntryType switch
+    {
+        LedgerEntryTypeNames.TopUp => true,
+        LedgerEntryTypeNames.DebtPayment => entry.SessionId == null,
+        LedgerEntryTypeNames.ManualCorrection => entry.AccountType == LedgerAccountTypeNames.Wallet,
+        LedgerEntryTypeNames.Refund => entry.SessionId == null,
+        _ => false
+    };
 
     public static ShiftCashBreakdown Compute(
         ShiftEntity shift,
@@ -53,16 +84,11 @@ public static class ShiftExpectedCash
             .Where(payment => payment.PaymentKind == PaymentKindNames.Refund)
             .Sum(payment => payment.AmountMinorUnits);
         var posCashPayments = posCash.Sum(payment => payment.AmountMinorUnits) - posCashRefunds;
-        // Какие записи журнала двигают ящик — одно правило на закрытие и на отчёт кассовых операций
-        // (см. CashLedgerEntry). Погашение долга записано со знаком списания с игрока, поэтому для ящика
-        // оно меняет знак.
+        // Возврат чего был деньгами, по одной смене не узнать: это отбирает CashEntries, и вызывающий грузит
+        // журнал только через него. Здесь — то, что видно по самой записи.
         var billingCashTotal = ledgerEntries
-            .Where(entry => entry.ShiftId is { } shiftId &&
-                            InShift(shiftId, entry.CurrencyCode) &&
-                            IsCashLedgerEntry(entry))
-            .Sum(entry => entry.EntryType == LedgerEntryTypeNames.DebtPayment
-                ? -entry.AmountMinorUnits
-                : entry.AmountMinorUnits);
+            .Where(entry => entry.ShiftId is { } shiftId && InShift(shiftId, entry.CurrencyCode) && CanMoveCash(entry))
+            .Sum(CashImpact);
 
         return new ShiftCashBreakdown(
             cashMovementTotal,

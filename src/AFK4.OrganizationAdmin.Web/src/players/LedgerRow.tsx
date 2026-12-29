@@ -22,7 +22,7 @@ export function LedgerRow({
   const accountKey = `ledger.account.${view.accountType}` as Parameters<typeof t>[0];
   const minutes = view.quantitySeconds === 0 ? null : Math.abs(view.quantitySeconds) / 60;
   const detail = [t(accountKey), minutes === null ? '' : formatDuration(minutes, t, 'round'), view.description, view.reason].filter(Boolean).join(' · ');
-  const showRefund = !compact && canRefund && !view.isReversal && Boolean(onRefund);
+  const showRefund = !compact && canRefund && !view.isReversal && view.refundableMinorUnits > 0 && Boolean(onRefund);
   return (
     <div className={`ui-ledger-row${compact ? ' ui-ledger-row--compact' : ''}`}>
       <span className="ui-ledger-time">{view.timeLabel}</span>

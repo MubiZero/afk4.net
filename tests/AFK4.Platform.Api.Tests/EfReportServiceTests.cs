@@ -768,13 +768,28 @@ public sealed class EfReportServiceTests
         });
     }
 
+    // Пополнение из прошлой смены, которое возвращают: без него возврат не считается наличными.
+    private static Guid SeedRefundedTopUp(PlatformDbContext db)
+    {
+        var id = Guid.NewGuid();
+        db.LedgerEntries.Add(new LedgerEntryEntity
+        {
+            LedgerEntryId = id, OrganizationId = TestIds.OrganizationId, BranchId = TestIds.BranchId,
+            EntryType = LedgerEntryTypeNames.TopUp, AccountType = LedgerAccountTypeNames.Wallet, CurrencyCode = "TJS",
+            AmountMinorUnits = 100_000, Description = "top_up", Reason = "report seed", CreatedByStaffUserId = ActorStaffUserId,
+            CreatedAtUtc = ReportDay.AddDays(-2)
+        });
+        return id;
+    }
+
     private static void SeedShiftLedgerEntry(
         PlatformDbContext db,
         Guid shiftId,
         string entryType,
         long amountMinorUnits,
         int quantitySeconds = 0,
-        DateTimeOffset? createdAtUtc = null)
+        DateTimeOffset? createdAtUtc = null,
+        Guid? reverses = null)
     {
         db.LedgerEntries.Add(new LedgerEntryEntity
         {
@@ -792,7 +807,7 @@ public sealed class EfReportServiceTests
             CurrencyCode = "TJS",
             Description = entryType,
             Reason = "report seed",
-            ReversesLedgerEntryId = null,
+            ReversesLedgerEntryId = reverses ?? (entryType == LedgerEntryTypeNames.Refund ? SeedRefundedTopUp(db) : null),
             CreatedByStaffUserId = ActorStaffUserId,
             CreatedAtUtc = createdAtUtc ?? ReportDay.AddHours(11)
         });

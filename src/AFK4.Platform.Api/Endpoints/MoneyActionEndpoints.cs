@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AFK4.Platform.Api.AntiFraud;
 using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Billing;
@@ -6,6 +7,7 @@ using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Shifts;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Identity;
+using Microsoft.EntityFrameworkCore;
 using static AFK4.Platform.Api.Endpoints.EndpointHelpers;
 
 namespace AFK4.Platform.Api.Endpoints;
@@ -135,7 +137,9 @@ internal static class MoneyActionEndpoints
 
                     return result.Conflict
                         ? Results.Conflict(new { result.Error })
-                        : Results.Json(new { result.Error }, statusCode: StatusCodes.Status422UnprocessableEntity);
+                        : Results.Json(
+                            new { result.Error, result.Code, MoneyCap = result.CapAvailableMinorUnits is { } available ? new { Available = available } : null },
+                            statusCode: StatusCodes.Status422UnprocessableEntity);
             }
         });
 
@@ -189,7 +193,7 @@ internal static class MoneyActionEndpoints
                     AuditOutcome.Denied,
                     new { result.Error },
                     cancellationToken);
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return Results.Json(new { result.Error, result.Code }, statusCode: StatusCodes.Status403Forbidden);
             }
 
             if (result.NotFound)
@@ -204,7 +208,7 @@ internal static class MoneyActionEndpoints
 
             if (!result.Succeeded)
             {
-                return Results.Json(new { result.Error }, statusCode: StatusCodes.Status422UnprocessableEntity);
+                return Results.Json(new { result.Error, result.Code }, statusCode: StatusCodes.Status422UnprocessableEntity);
             }
 
             await WriteAuditAsync(
@@ -216,7 +220,8 @@ internal static class MoneyActionEndpoints
                 "MoneyAction",
                 moneyActionRequestId.ToString("D"),
                 AuditOutcome.Succeeded,
-                new { result.ResultingLedgerEntryId },
+                // SelfApproved: владелец подписал свою же операцию, в журнале это должно быть видно.
+                new { result.ResultingLedgerEntryId, result.SelfApproved },
                 cancellationToken);
 
             return Results.Ok(new MoneyActionSubmitResponse("approved", result.ResultingLedgerEntryId, moneyActionRequestId));
@@ -276,6 +281,7 @@ internal static class MoneyActionEndpoints
 
         app.MapGet("branches/{branchId:guid}/money-actions", async (
             Guid branchId,
+            PlatformDbContext dbContext,
             StaffAuthorizationService authorizationService,
             MoneyActionApprovalService approvalService,
             CancellationToken cancellationToken) =>
@@ -292,20 +298,51 @@ internal static class MoneyActionEndpoints
             var pending = await approvalService.ListPendingAsync(
                 staffContext.OrganizationId, branchId, cancellationToken);
 
+            var commands = pending.ToDictionary(
+                request => request.MoneyActionRequestId,
+                request => JsonSerializer.Deserialize<MoneyActionCommand>(request.PayloadJson)!);
+            // Возврат описываем по самой записи журнала, а не по присланному в заявке: исполнится он по ней.
+            var entryIds = commands.Values.Where(command => command.LedgerEntryId != null).Select(command => command.LedgerEntryId!.Value).ToList();
+            var entries = await dbContext.LedgerEntries
+                .AsNoTracking()
+                .Where(entry => entry.OrganizationId == staffContext.OrganizationId && entryIds.Contains(entry.LedgerEntryId))
+                .ToDictionaryAsync(entry => entry.LedgerEntryId, cancellationToken);
+            var playerIds = commands.Values.Select(command => command.PlayerAccountId)
+                .Concat(entries.Values.Where(entry => entry.PlayerAccountId != null).Select(entry => entry.PlayerAccountId!.Value))
+                .Distinct()
+                .ToList();
+            var playerNames = await dbContext.PlayerAccounts
+                .AsNoTracking()
+                .Where(player => player.OrganizationId == staffContext.OrganizationId && playerIds.Contains(player.PlayerAccountId))
+                .ToDictionaryAsync(player => player.PlayerAccountId, player => player.DisplayName, cancellationToken);
+
             var dtos = pending
-                .Select(request => new MoneyActionRequestDto(
-                    request.MoneyActionRequestId,
-                    request.OrganizationId,
-                    request.BranchId,
-                    request.ShiftId,
-                    request.ActionType,
-                    request.RequestedByStaffUserId,
-                    request.AmountMinorUnits,
-                    request.CurrencyCode,
-                    request.Reason,
-                    request.State,
-                    request.CreatedAtUtc,
-                    request.ExpiresAtUtc))
+                .Select(request =>
+                {
+                    var command = commands[request.MoneyActionRequestId];
+                    var original = command.LedgerEntryId is { } entryId ? entries.GetValueOrDefault(entryId) : null;
+                    var playerId = original?.PlayerAccountId ?? command.PlayerAccountId;
+                    var signed = original is null
+                        ? command.SignedAmountMinorUnits
+                        : -Math.Sign(original.AmountMinorUnits) * Math.Abs(command.SignedAmountMinorUnits);
+                    return new MoneyActionRequestDto(
+                        request.MoneyActionRequestId,
+                        request.OrganizationId,
+                        request.BranchId,
+                        request.ShiftId,
+                        request.ActionType,
+                        request.RequestedByStaffUserId,
+                        request.AmountMinorUnits,
+                        request.CurrencyCode,
+                        request.Reason,
+                        request.State,
+                        request.CreatedAtUtc,
+                        request.ExpiresAtUtc,
+                        playerNames.GetValueOrDefault(playerId),
+                        original?.AccountType ?? command.AccountType,
+                        signed,
+                        command.QuantitySeconds);
+                })
                 .ToList();
 
             return Results.Ok(new MoneyActionRequestListResponse(dtos));

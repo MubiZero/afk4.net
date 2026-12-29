@@ -152,6 +152,6 @@ public sealed class EfMoneyActionExecutor(
 
         return result.Conflict
             ? MoneyActionExecutionResult.RequestConflict(error)
-            : MoneyActionExecutionResult.Invalid(error);
+            : MoneyActionExecutionResult.Invalid(error, result.Code);
     }
 }

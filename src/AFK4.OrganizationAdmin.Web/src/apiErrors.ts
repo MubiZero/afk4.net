@@ -24,7 +24,7 @@ import {
   TariffErrorCodeNames,
   TipErrorCodeNames
 } from '@afk4/contracts';
-import { SHARED_ERROR_CODE_KEYS, retryCanHelp as statusRetryCanHelp, statusErrorKey } from '@afk4/i18n';
+import { formatMinorUnits, SHARED_ERROR_CODE_KEYS, retryCanHelp as statusRetryCanHelp, statusErrorKey } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
 import { PlatformApiError } from './platformApi';
 
@@ -131,6 +131,12 @@ const codeMessageKeys = {
   [BillingErrorCodeNames.RefundExceedsRemaining]: 'op.error.code.refundExceedsRemaining',
   [BillingErrorCodeNames.CorrectionReasonTooShort]: 'op.error.code.correctionReasonTooShort',
   [BillingErrorCodeNames.DebtPaymentExceedsBalance]: 'op.error.code.debtPaymentExceedsBalance',
+  [BillingErrorCodeNames.PackageAlreadyUsed]: 'op.error.code.packageAlreadyUsed',
+  [BillingErrorCodeNames.PackageRefundWholeOnly]: 'op.error.code.packageRefundWholeOnly',
+  [BillingErrorCodeNames.MoneyCapExceeded]: 'op.error.code.moneyCapExceeded',
+  [BillingErrorCodeNames.SelfApprovalForbidden]: 'op.error.code.selfApprovalForbidden',
+  [InventoryErrorCodeNames.StockChanged]: 'op.error.code.stockChanged',
+  [ShiftErrorCodeNames.CashOutExceedsDrawer]: 'op.error.code.cashOutExceedsDrawer',
   // Номер подшитой карточки принадлежит аккаунту AFK4: клуб его не меняет.
   [PlayerCardErrorCodeNames.PhoneOwnedByPerson]: 'op.error.code.phoneOwnedByPerson',
   [PackageErrorCodeNames.NameTaken]: 'op.error.code.packageNameTaken',
@@ -255,6 +261,10 @@ export function knownErrorMessage(error: unknown, t: TFn): string | null {
   const code = readKnownErrorCode(error);
   if (code === null) return null;
   const planLimit = code === PlanLimitNames.ReachedCode || code === PlanLimitNames.DeviceOutsidePlanCode ? readPlanLimit(error) : null;
+  if (code === BillingErrorCodeNames.MoneyCapExceeded) {
+    const available = (error.details?.moneyCap as { available?: unknown } | undefined)?.available;
+    return t(codeMessageKeys[code], { available: formatMinorUnits(typeof available === 'number' ? available : 0, 'TJS') });
+  }
   return t(codeMessageKeys[code], planLimit ?? undefined);
 }
 

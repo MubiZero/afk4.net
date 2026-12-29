@@ -69,4 +69,5 @@
 .review-approval-inspector dt { color: var(--text-tertiary); }
 .review-approval-inspector dd { margin: 0; color: var(--text-primary); text-align: right; }
 .review-approval-inspector .review-reject-form { padding-top: var(--space-2); border-top: 1px solid var(--border-soft); }
+.review-approval-inspector .ctx-note { color: var(--text-secondary); }
 .review-history-panel { min-height: 220px; }

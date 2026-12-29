@@ -1,5 +1,7 @@
 using System.Text.Json;
 using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Identity;
+using AFK4.Shared.Contracts.Billing;
 using AFK4.Platform.Api.Platform.Idempotency;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,7 +11,7 @@ namespace AFK4.Platform.Api.AntiFraud;
 /// Implements the §5.2 approval workflow. Gates a submitted action through the
 /// <see cref="IMoneyActionPolicyResolver"/>, holds over-threshold actions as <c>pending</c>
 /// <see cref="MoneyActionRequestEntity"/> rows, and on approval replays the verbatim payload through
-/// the <see cref="IMoneyActionExecutor"/> (the verified ledger path). No self-approval; double-approve
+/// the <see cref="IMoneyActionExecutor"/> (the verified ledger path). No self-approval (except the club owner); double-approve
 /// is idempotent; pending requests expire after <see cref="PendingTtl"/>.
 /// </summary>
 public sealed class MoneyActionApprovalService(
@@ -37,7 +39,8 @@ public sealed class MoneyActionApprovalService(
         {
             case MoneyActionDecision.Reject:
                 return MoneyActionRequestResult.Refused(
-                    "This action would exceed your money-action cap for this shift. Ask a manager to approve it.");
+                    "This action would exceed your money-action cap for this shift. Ask a manager to approve it.",
+                    assessment.AvailableMinorUnits);
 
             case MoneyActionDecision.ExecuteNow:
                 var execution = await executor.ExecuteAsync(
@@ -155,10 +158,17 @@ public sealed class MoneyActionApprovalService(
             return MoneyActionDecisionResult.RequestConflict("Request has expired; the operator must resubmit.");
         }
 
-        // No self-approval — even with the permission (§7, D2).
-        if (approverStaffUserId == request.RequestedByStaffUserId)
+        // No self-approval — even with the permission (§7, D2). Исключение — владелец клуба: деньги его,
+        // а второго человека в маленьком клубе нет, и без этого крупная операция не проводилась вовсе.
+        if (approverStaffUserId == request.RequestedByStaffUserId
+            && !await dbContext.StaffRoleAssignments.AnyAsync(
+                role => role.StaffUserId == approverStaffUserId
+                    && role.OrganizationId == organizationId
+                    && role.RoleName == OrganizationRoleNames.OrganizationOwner,
+                cancellationToken))
         {
-            return MoneyActionDecisionResult.Denied("You cannot approve your own money action.");
+            return MoneyActionDecisionResult.Denied(
+                "You cannot approve your own money action.", BillingErrorCodeNames.SelfApprovalForbidden);
         }
 
         // Сначала заявку забирает один: условный UPDATE по прочитанному состоянию. Решение, принятое
@@ -172,7 +182,8 @@ public sealed class MoneyActionApprovalService(
             return await DescribeLostRaceAsync(request.MoneyActionRequestId, cancellationToken);
         }
 
-        return await ExecuteApprovedAsync(request, claimed: true, cancellationToken);
+        var decision = await ExecuteApprovedAsync(request, claimed: true, cancellationToken);
+        return decision with { SelfApproved = approverStaffUserId == request.RequestedByStaffUserId };
     }
 
     private async Task<MoneyActionDecisionResult> ExecuteApprovedAsync(
@@ -198,7 +209,7 @@ public sealed class MoneyActionApprovalService(
                 await TrySaveDecisionAsync(cancellationToken);
             }
 
-            return new MoneyActionDecisionResult(false, null, execution.Error, execution.NotFound, execution.Conflict, false);
+            return new MoneyActionDecisionResult(false, null, execution.Error, execution.NotFound, execution.Conflict, false, execution.Code);
         }
 
         request.ResultingLedgerEntryId = execution.ResultingLedgerEntryId;
