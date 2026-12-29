@@ -216,6 +216,7 @@ const codeMessageKeys = {
   [ShopOrderErrorCodeNames.InvalidTransition]: 'op.error.code.shopOrderInvalidTransition',
   // Место заняли, пока стойка смотрела на карту: «данные изменились» не говорило, что делать.
   [SessionErrorCodeNames.SeatOccupied]: 'op.error.code.seatOccupied',
+  [SessionErrorCodeNames.SeatReserved]: 'op.error.code.reservationSeatBooked',
   // Клуб приостановлен посреди работы: без кода это читалось как «нет прав», и человек шёл к
   // управляющему, а не проверял подписку.
   [OrganizationSuspendedErrorNames.Error]: 'op.error.code.organizationSuspended'

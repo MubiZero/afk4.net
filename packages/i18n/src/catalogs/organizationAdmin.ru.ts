@@ -2016,6 +2016,7 @@ export const organizationAdminRu: Readonly<Record<string, string>> = {
   "op.map.panel.kioskAbsentHint": "Не игровое место: киоск снят. Посадить гостя и принять бронь нельзя, пока ПК не вернут в зал: запустите на нём мастер установки заново с ролью «Игровой ПК».",
   "op.map.panel.linkPc": "Привязать ПК",
   "op.map.panel.more": "Ещё действия",
+  "op.map.panel.nextBooking": "Бронь на {time}, {name}: если гость не встанет вовремя, его придётся пересадить.",
   "op.map.panel.noActiveSession": "На выбранном ПК нет активной сессии.",
   "op.map.panel.noFreePc": "Нет свободных ПК",
   "op.map.panel.noPackages": "Нет активных пакетов",

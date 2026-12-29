@@ -85,7 +85,8 @@ public static class PlayerHistoryProjector
                 posTotal,
                 grandTotal,
                 currency,
-                hasReceipt));
+                hasReceipt,
+                session.BillingMode == BillingModeNames.Package));
         }
 
         string? nextCursor = hasMore && items.Count > 0

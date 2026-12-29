@@ -26,6 +26,7 @@ class WalletCard extends StatefulWidget {
     required this.debtBalance,
     required this.phoneVerified,
     required this.features,
+    this.clubSuspended = false,
     this.onToppedUp,
   });
 
@@ -42,6 +43,7 @@ class WalletCard extends StatefulWidget {
   /// карточка прячет кнопку для удобства, а право на запись всё равно проверяет сервер.
   /// Спрятать её из-за сетевого сбоя значит соврать игроку, что возможности нет.
   final List<String>? features;
+  final bool clubSuspended;
 
   /// Заявка на пополнение ушла. Ею открывается счёт в клубе, где его ещё не было, — и об
   /// этом надо сказать наверх, иначе приложение продолжит считать клуб чужим.
@@ -61,7 +63,8 @@ class _WalletCardState extends State<WalletCard> {
   }
 
   bool get _topUpEnabled =>
-      widget.features == null || widget.features!.contains(PlatformFeatureNames.onlineTopUp);
+      !widget.clubSuspended &&
+      (widget.features == null || widget.features!.contains(PlatformFeatureNames.onlineTopUp));
 
   /// Заявка, которой игрок ещё ждёт. Именно она отвечает на вопрос «я же пополнял».
   ///

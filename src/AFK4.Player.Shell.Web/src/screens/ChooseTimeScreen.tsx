@@ -164,8 +164,20 @@ function OfferList({ offers, choice, disabled, onChoose, money, duration }: Offe
     return <p className="offers__empty">{t('playerShell.chooseTime.empty')}</p>;
   }
 
+  // Чужая бронь так близко, что не помещается ни один вариант: пустые группы тарифов ничего не объясняют.
+  if (offers.reservedFromUtc
+    && offers.tariffs.every((tariff) => tariff.options.length === 0)
+    && offers.packages.every((offer) => offer.usableMinutes <= 0)) {
+    return <p className="offers__empty">{t('playerShell.chooseTime.error.reserved')}</p>;
+  }
+
   return (
     <>
+      {offers.reservedFromUtc ? (
+        <p className="offers__empty">
+          {t('playerShell.chooseTime.reservedFrom', { time: clubTime(offers.reservedFromUtc, offers.timeZone, locale) })}
+        </p>
+      ) : null}
       {offers.tariffs.map((tariff) => (
         <div key={tariff.tariffVersionId} className="offer-group">
           <div className="offer-group__head">

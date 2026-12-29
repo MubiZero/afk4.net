@@ -107,7 +107,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
     final l = L.of(context);
     final phone = phoneNumberFrom(_phone.text);
     if (phone == null) {
-      showToast(context, l.customerPhoneErrInvalidPhone);
+      showToast(context, phoneProblem(l, _phone.text));
       return;
     }
     await _run(() => widget.api.sendFriendRequest(phone), toast: l.customerFriendsSent);

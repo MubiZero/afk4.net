@@ -8,7 +8,7 @@ namespace AFK4.Platform.Api.Notifications;
 
 /// <summary>
 /// Напоминания, у которых нет события: время само подходит. Про заканчивающуюся сессию и про
-/// бронь через час никто не «нажимает кнопку» — эти два повода приходится искать по часам.
+/// скорую бронь никто не «нажимает кнопку» — эти два повода приходится искать по часам.
 ///
 /// Повторов бояться не нужно: ключ идемпотентности в очереди прибит к сессии и к брони, так что
 /// сколько бы раз задание ни тикнуло внутри окна, игрок получит одно уведомление.
@@ -104,7 +104,8 @@ public sealed class PlayerReminderRunner(
                 reservation.State == ReservationStateNames.Confirmed &&
                 reservation.PlayerAccountId != null &&
                 reservation.StartsAtUtc <= until &&
-                reservation.StartsAtUtc > now - Window)
+                // Начавшуюся бронь «скоро» не называют: ждать в ней уже поздно.
+                reservation.StartsAtUtc > now)
             .Select(reservation => new
             {
                 reservation.ReservationId,
@@ -112,8 +113,14 @@ public sealed class PlayerReminderRunner(
                 reservation.BranchId,
                 reservation.PlayerAccountId,
                 reservation.StartsAtUtc,
+                reservation.CreatedAtUtc,
             })
             .ToListAsync(cancellationToken);
+
+        // Забронировал меньше чем за час — он только что сам это сделал, напоминать не о чем.
+        upcoming = upcoming
+            .Where(reservation => reservation.StartsAtUtc - reservation.CreatedAtUtc >= ReservationWarning)
+            .ToList();
 
         var sent = 0;
         foreach (var reservation in upcoming)

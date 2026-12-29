@@ -60,7 +60,12 @@ export function EndEarlySheet({ baseUrl, sessionId, onClose, onEnded }: EndEarly
     // Здесь выбирать не из чего — только «да» или «нет»: окно по центру, а не лист во всю высоту
     // экрана с двумя строками наверху и кнопками у самого низа.
     <Sheet title={t('playerShell.endEarly.title')} onClose={onClose} closeDisabled={sending} compact>
-      {atCounter ? (
+      {quote?.awaitingCheckout ? (
+        // Не заплачено — место не освободится, и возврата тут не обещают.
+        <ul className="sheet__facts">
+          <li className="sheet__fact--strong">{t('common.player.settleAtCounter')}</li>
+        </ul>
+      ) : atCounter ? (
         <ul className="sheet__facts">
           <li className="sheet__fact--strong">{t('common.player.settleAtCounter')}</li>
         </ul>

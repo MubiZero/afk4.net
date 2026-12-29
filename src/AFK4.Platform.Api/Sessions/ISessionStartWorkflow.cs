@@ -1,3 +1,4 @@
+using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Sessions;
 
@@ -6,7 +7,9 @@ namespace AFK4.Platform.Api.Sessions;
 public sealed record SessionStartStage(
     SessionCommandServiceResult Result,
     Guid? DeviceId,
-    DeviceCommandDto? Command);
+    DeviceCommandDto? Command,
+    // Своя бронь игрока, по которой он сел мимо раздела броней: о ней надо сообщить экранам.
+    ReservationEntity? Reservation = null);
 
 public interface ISessionStartWorkflow
 {

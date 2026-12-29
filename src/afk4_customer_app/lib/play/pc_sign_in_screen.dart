@@ -69,7 +69,6 @@ class PcSignInScreen extends StatefulWidget {
     this.initialLink,
     this.enableCamera = true,
     this.branchId,
-    this.pinSet,
     this.canTopUp = false,
   });
 
@@ -78,9 +77,6 @@ class PcSignInScreen extends StatefulWidget {
   /// Зал игрока — из профиля. Без него на телефоне не из чего выбрать тариф, и ПК впускает игрока
   /// сразу. Он же отсекает чужой клуб: QR другого клуба ведёт только ко входу.
   final String? branchId;
-
-  /// Задан ли ПИН — для предупреждения на шаге тарифа.
-  final bool? pinSet;
 
   /// Можно ли пополнить баланс из приложения — для шага тарифа.
   final bool canTopUp;
@@ -277,7 +273,6 @@ class _PcSignInScreenState extends State<PcSignInScreen> {
           api: widget.api,
           branchId: branchId,
           seatingCode: link.code,
-          pinSet: widget.pinSet,
           canTopUp: widget.canTopUp,
         ),
       ),

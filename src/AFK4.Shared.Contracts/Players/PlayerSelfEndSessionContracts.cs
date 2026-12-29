@@ -31,4 +31,6 @@ public sealed record PlayerEndQuoteDto(
     // Сколько минут будет списано: сыгранное за вычетом пауз, с правилами тарифа.
     int BilledMinutes,
     MoneyDto Refund,
-    int PackageMinutesReturned);
+    int PackageMinutesReturned,
+    // За сессию или бар не заплачено: «Закончить» не освободит место, а отправит на кассу.
+    bool AwaitingCheckout = false);

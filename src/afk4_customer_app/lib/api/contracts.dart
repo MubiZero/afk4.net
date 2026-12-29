@@ -1617,6 +1617,8 @@ abstract final class PlayerOfferUnavailableReasonNames {
   static const String packageSession = 'package_session';
   /// Сессия не предоплаченная — у стойки или открытым счётом; продлевает администратор.
   static const String notPrepaid = 'not_prepaid';
+  /// ПК забронирован другим гостем раньше, чем кончилось бы даже самое короткое продление.
+  static const String seatReserved = 'seat_reserved';
 }
 
 /// Отказы правки профиля игрока.
@@ -1976,6 +1978,8 @@ abstract final class SessionDurationModes {
 ///
 /// Словарь: Sessions/SessionErrorCodeNames.cs
 abstract final class SessionErrorCodeNames {
+  /// Место обещано другому гостю по брони: сам игрок садится и продлевает только до её начала.
+  static const String seatReserved = 'seat_reserved';
   /// Продлить можно только идущую или на паузе сессию — эту уже закрыли или отменили.
   static const String notExtendable = 'session_not_extendable';
   /// Перенести можно только идущую сессию.
@@ -15672,6 +15676,7 @@ class PlayerDashboardDto {
     required this.heldBalance,
     required this.debtBalance,
     this.activeSession,
+    this.clubSuspended,
   });
 
   final MoneyDto walletBalance;
@@ -15679,11 +15684,15 @@ class PlayerDashboardDto {
   final MoneyDto debtBalance;
   final ActiveSessionDto? activeSession;
 
+  /// Клуб приостановлен: смотреть и закончить сессию можно, начать новое нельзя.
+  final bool? clubSuspended;
+
   factory PlayerDashboardDto.fromJson(Map<String, dynamic> json) => PlayerDashboardDto(
         walletBalance: MoneyDto.fromJson(json['walletBalance'] as Map<String, dynamic>),
         heldBalance: MoneyDto.fromJson(json['heldBalance'] as Map<String, dynamic>),
         debtBalance: MoneyDto.fromJson(json['debtBalance'] as Map<String, dynamic>),
         activeSession: json['activeSession'] == null ? null : ActiveSessionDto.fromJson(json['activeSession'] as Map<String, dynamic>),
+        clubSuspended: json['clubSuspended'] == null ? null : json['clubSuspended'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
@@ -15691,6 +15700,7 @@ class PlayerDashboardDto {
         'heldBalance': heldBalance.toJson(),
         'debtBalance': debtBalance.toJson(),
         'activeSession': activeSession?.toJson(),
+        'clubSuspended': clubSuspended,
       };
 }
 
@@ -15768,6 +15778,7 @@ class PlayerEndQuoteDto {
     required this.billedMinutes,
     required this.refund,
     required this.packageMinutesReturned,
+    this.awaitingCheckout,
   });
 
 
@@ -15776,16 +15787,21 @@ class PlayerEndQuoteDto {
   final MoneyDto refund;
   final int packageMinutesReturned;
 
+  /// За сессию или бар не заплачено: «Закончить» не освободит место, а отправит на кассу.
+  final bool? awaitingCheckout;
+
   factory PlayerEndQuoteDto.fromJson(Map<String, dynamic> json) => PlayerEndQuoteDto(
         billedMinutes: (json['billedMinutes'] as num).toInt(),
         refund: MoneyDto.fromJson(json['refund'] as Map<String, dynamic>),
         packageMinutesReturned: (json['packageMinutesReturned'] as num).toInt(),
+        awaitingCheckout: json['awaitingCheckout'] == null ? null : json['awaitingCheckout'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
         'billedMinutes': billedMinutes,
         'refund': refund.toJson(),
         'packageMinutesReturned': packageMinutesReturned,
+        'awaitingCheckout': awaitingCheckout,
       };
 }
 
@@ -15798,6 +15814,8 @@ class PlayerExtendOffersDto {
     required this.balance,
     required this.options,
     this.unavailableReason,
+    this.reservedFromUtc,
+    this.utcOffsetMinutes,
   });
 
   final String sessionId;
@@ -15807,11 +15825,17 @@ class PlayerExtendOffersDto {
   /// Одно из PlayerOfferUnavailableReasonNames; пусто, если продлить можно.
   final String? unavailableReason;
 
+  /// С какого времени этот ПК забронирован другим гостем: продления дальше нет.
+  final DateTime? reservedFromUtc;
+  final int? utcOffsetMinutes;
+
   factory PlayerExtendOffersDto.fromJson(Map<String, dynamic> json) => PlayerExtendOffersDto(
         sessionId: json['sessionId'] as String,
         balance: MoneyDto.fromJson(json['balance'] as Map<String, dynamic>),
         options: (json['options'] as List<dynamic>).map((item) => PlayerDurationOfferDto.fromJson(item as Map<String, dynamic>)).toList(),
         unavailableReason: json['unavailableReason'] == null ? null : json['unavailableReason'] as String,
+        reservedFromUtc: json['reservedFromUtc'] == null ? null : DateTime.parse(json['reservedFromUtc'] as String),
+        utcOffsetMinutes: json['utcOffsetMinutes'] == null ? null : (json['utcOffsetMinutes'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -15819,6 +15843,8 @@ class PlayerExtendOffersDto {
         'balance': balance.toJson(),
         'options': options.map((item) => item.toJson()).toList(),
         'unavailableReason': unavailableReason,
+        'reservedFromUtc': reservedFromUtc?.toIso8601String(),
+        'utcOffsetMinutes': utcOffsetMinutes,
       };
 }
 
@@ -17249,6 +17275,9 @@ class PlayerStartOffersDto {
     required this.balance,
     required this.tariffs,
     required this.packages,
+    this.reservedFromUtc,
+    this.ownReservationStartsAtUtc,
+    this.utcOffsetMinutes,
   });
 
   final String? seatLabel;
@@ -17260,6 +17289,15 @@ class PlayerStartOffersDto {
   final List<PlayerTariffOfferDto> tariffs;
   final List<PlayerPackageOfferDto> packages;
 
+  /// С какого времени этот ПК забронирован другим гостем: времени длиннее в вариантах нет.
+  final DateTime? reservedFromUtc;
+
+  /// Начало своей брони, по которой игрок сейчас садится: придержанное под неё уже входит в Balance.
+  final DateTime? ownReservationStartsAtUtc;
+
+  /// Смещение клуба от UTC: по нему приложение называет время броней часами зала.
+  final int? utcOffsetMinutes;
+
   factory PlayerStartOffersDto.fromJson(Map<String, dynamic> json) => PlayerStartOffersDto(
         seatLabel: json['seatLabel'] == null ? null : json['seatLabel'] as String,
         zoneName: json['zoneName'] == null ? null : json['zoneName'] as String,
@@ -17267,6 +17305,9 @@ class PlayerStartOffersDto {
         balance: MoneyDto.fromJson(json['balance'] as Map<String, dynamic>),
         tariffs: (json['tariffs'] as List<dynamic>).map((item) => PlayerTariffOfferDto.fromJson(item as Map<String, dynamic>)).toList(),
         packages: (json['packages'] as List<dynamic>).map((item) => PlayerPackageOfferDto.fromJson(item as Map<String, dynamic>)).toList(),
+        reservedFromUtc: json['reservedFromUtc'] == null ? null : DateTime.parse(json['reservedFromUtc'] as String),
+        ownReservationStartsAtUtc: json['ownReservationStartsAtUtc'] == null ? null : DateTime.parse(json['ownReservationStartsAtUtc'] as String),
+        utcOffsetMinutes: json['utcOffsetMinutes'] == null ? null : (json['utcOffsetMinutes'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -17276,6 +17317,9 @@ class PlayerStartOffersDto {
         'balance': balance.toJson(),
         'tariffs': tariffs.map((item) => item.toJson()).toList(),
         'packages': packages.map((item) => item.toJson()).toList(),
+        'reservedFromUtc': reservedFromUtc?.toIso8601String(),
+        'ownReservationStartsAtUtc': ownReservationStartsAtUtc?.toIso8601String(),
+        'utcOffsetMinutes': utcOffsetMinutes,
       };
 }
 
@@ -17659,6 +17703,7 @@ class PlayerVisitDto {
     required this.grandTotalMinorUnits,
     required this.currencyCode,
     required this.hasReceipt,
+    this.byPackage,
   });
 
   final String sessionId;
@@ -17674,6 +17719,9 @@ class PlayerVisitDto {
   final String currencyCode;
   final bool hasReceipt;
 
+  /// Сидели по пакету: время оплачено заранее, и ноль в сумме значит не «бесплатно».
+  final bool? byPackage;
+
   factory PlayerVisitDto.fromJson(Map<String, dynamic> json) => PlayerVisitDto(
         sessionId: json['sessionId'] as String,
         seatId: json['seatId'] as String,
@@ -17685,6 +17733,7 @@ class PlayerVisitDto {
         grandTotalMinorUnits: (json['grandTotalMinorUnits'] as num).toInt(),
         currencyCode: json['currencyCode'] as String,
         hasReceipt: json['hasReceipt'] as bool,
+        byPackage: json['byPackage'] == null ? null : json['byPackage'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
@@ -17698,6 +17747,7 @@ class PlayerVisitDto {
         'grandTotalMinorUnits': grandTotalMinorUnits,
         'currencyCode': currencyCode,
         'hasReceipt': hasReceipt,
+        'byPackage': byPackage,
       };
 }
 
@@ -19938,6 +19988,8 @@ class SeatStatusDto {
     this.deviceNetworkAddress,
     this.sessionPauseReason,
     this.healthIssue,
+    this.nextReservationAtUtc,
+    this.nextReservationName,
   });
 
   final String seatId;
@@ -20021,6 +20073,11 @@ class SeatStatusDto {
   /// Худшая проблема здоровья ПК (DeviceHealthIssueNames): перегрев, отказывающий диск, мало места. Пусто — порядок.
   final String? healthIssue;
 
+  /// Ближайшая подтверждённая бронь этого места (в пределах полусуток), ещё не ставшая сессией: по ней
+  /// стойка видит, кого придётся пересадить, если посадить или продлить сейчас. Кассиру это не запрет.
+  final DateTime? nextReservationAtUtc;
+  final String? nextReservationName;
+
   factory SeatStatusDto.fromJson(Map<String, dynamic> json) => SeatStatusDto(
         seatId: json['seatId'] as String,
         seatName: json['seatName'] as String,
@@ -20054,6 +20111,8 @@ class SeatStatusDto {
         deviceNetworkAddress: json['deviceNetworkAddress'] == null ? null : json['deviceNetworkAddress'] as String,
         sessionPauseReason: json['sessionPauseReason'] == null ? null : json['sessionPauseReason'] as String,
         healthIssue: json['healthIssue'] == null ? null : json['healthIssue'] as String,
+        nextReservationAtUtc: json['nextReservationAtUtc'] == null ? null : DateTime.parse(json['nextReservationAtUtc'] as String),
+        nextReservationName: json['nextReservationName'] == null ? null : json['nextReservationName'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -20089,6 +20148,8 @@ class SeatStatusDto {
         'deviceNetworkAddress': deviceNetworkAddress,
         'sessionPauseReason': sessionPauseReason,
         'healthIssue': healthIssue,
+        'nextReservationAtUtc': nextReservationAtUtc?.toIso8601String(),
+        'nextReservationName': nextReservationName,
       };
 }
 

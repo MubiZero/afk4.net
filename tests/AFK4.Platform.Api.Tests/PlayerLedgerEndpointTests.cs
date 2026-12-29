@@ -184,11 +184,11 @@ public sealed class PlayerLedgerEndpointTests
     }
 
     /// <summary>
-    /// Пакетное и бонусное время остаток кошелька не двигает: у такой строки остатка нет, а соседние
-    /// строки кошелька сходятся через неё.
+    /// Выписка денег: движения минут пакета и бонуса в ней не стоят строками «−0», а остатки кошелька
+    /// сходятся без них.
     /// </summary>
     [Fact]
-    public async Task Ledger_TimeRowsCarryNoWalletBalance()
+    public async Task Ledger_ShowsMoneyOnly_NoTimeRows()
     {
         await using var factory = new PlatformApiFactory();
         var p = await PlayerLedgerTestData.SeedPlayerAsync(factory);
@@ -196,6 +196,9 @@ public sealed class PlayerLedgerEndpointTests
         await PlayerLedgerTestData.AddAsync(
             factory, p, LedgerEntryTypeNames.BonusGrant, 0, Now.AddHours(-2),
             accountType: LedgerAccountTypeNames.BonusTime);
+        await PlayerLedgerTestData.AddAsync(
+            factory, p, LedgerEntryTypeNames.PackageConsumption, 0, Now.AddHours(-2),
+            accountType: LedgerAccountTypeNames.PackageTime);
         await PlayerLedgerTestData.AddAsync(factory, p, LedgerEntryTypeNames.GameplayCharge, -1_000, Now.AddHours(-1));
 
         using var client = factory.CreateClient();
@@ -204,9 +207,8 @@ public sealed class PlayerLedgerEndpointTests
         var page = await (await client.GetAsync("/api/me/wallet/ledger"))
             .Content.ReadFromJsonAsync<CursorPage<PlayerLedgerEntryDto>>();
 
-        Assert.Equal(4_000, page!.Items[0].WalletBalanceAfter!.MinorUnits);
-        Assert.Null(page.Items[1].WalletBalanceAfter);
-        Assert.Equal(5_000, page.Items[2].WalletBalanceAfter!.MinorUnits);
+        Assert.Equal([-1_000, 5_000], page!.Items.Select(item => item.Amount.MinorUnits));
+        Assert.Equal([4_000, 5_000], page.Items.Select(item => item.WalletBalanceAfter!.MinorUnits));
     }
 
     /// <summary>Незнакомый повод наружу не уходит: причина записи — служебная строка.</summary>

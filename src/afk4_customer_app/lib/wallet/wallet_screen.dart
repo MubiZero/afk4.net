@@ -31,6 +31,7 @@ class WalletScreen extends StatefulWidget {
     required this.api,
     required this.phoneVerified,
     required this.features,
+    this.clubSuspended = false,
     this.accountOpen = true,
     this.branch = const BranchChoice(),
     this.currencyCode = defaultCurrencyCode,
@@ -48,6 +49,9 @@ class WalletScreen extends StatefulWidget {
   final PlayerApiClient api;
   final bool phoneVerified;
   final List<String>? features;
+
+  /// Приостановленный клуб денег не принимает.
+  final bool clubSuspended;
 
   /// Есть ли у игрока счёт в этом клубе. Пока нет — показывать нечего, и спрашивать сервер
   /// не о чем: деньги появятся вместе со счётом.
@@ -118,7 +122,8 @@ class _WalletScreenState extends State<WalletScreen> {
   /// Список возможностей не загрузился (`null`) — считаем пополнение включённым: право на
   /// запись всё равно проверяет сервер, а спрятанная из-за сбоя кнопка выглядит как поломка.
   bool get _topUpEnabled =>
-      widget.features == null || widget.features!.contains(PlatformFeatureNames.onlineTopUp);
+      !widget.clubSuspended &&
+      (widget.features == null || widget.features!.contains(PlatformFeatureNames.onlineTopUp));
 
   /// Первое пополнение в клубе: счёта ещё нет, поэтому ни остатка, ни прошлых заявок здесь
   /// не бывает — только сумма и зал, в котором клуб заведёт кошелёк.
@@ -211,6 +216,7 @@ class _WalletScreenState extends State<WalletScreen> {
                         debtBalance: data.debtBalance,
                         phoneVerified: widget.phoneVerified,
                         features: widget.features,
+                        clubSuspended: widget.clubSuspended,
                         // Деньги пришли — цифра над списком обязана это показать. Прежде
                         // перечитывался только список клубов, а сам остаток оставался прежним.
                         onToppedUp: () async {

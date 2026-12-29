@@ -66,7 +66,20 @@ public sealed class PlayerSignInClaimService(
             ExpiresAtUtc = now.Add(Lifetime)
         };
         dbContext.PlayerSignInClaims.Add(claim);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Тот же запрос пришёл дважды разом (повтор после обрыва, пока первый ещё идёт): заявку
+            // уже завёл близнец, и ответ у них один. Без этого начатая сессия отвечала бы ошибкой.
+            dbContext.ChangeTracker.Clear();
+            if (await FindRepeatAsync(platformPersonId, organizationId, idempotencyKey, cancellationToken) is not { } twin)
+                throw;
+            return twin;
+        }
+
         return claim;
     }
 

@@ -677,4 +677,45 @@ void main() {
     expect(find.textContaining('уже сыграно'), findsNothing);
     await unmount(tester);
   });
+
+  // Приостановленный клуб новых сессий не получает: звать «сесть без администратора» и на бронь —
+  // обещать отказ. Остаток и история остаются.
+  testWidgets('в приостановленном клубе посадка и бронь не предлагаются', (tester) async {
+    final dashboard = jsonEncode({
+      ...jsonDecode(_dashboardJson()) as Map<String, dynamic>,
+      'clubSuspended': true,
+    });
+    await tester.pumpWidget(
+      harness(clientWith(_serve((dashboard, 200))), onOpenReservations: () {}),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Доступно'), findsOneWidget);
+    expect(find.text('Сесть за ПК'), findsNothing);
+    expect(find.text('Забронировать'), findsNothing);
+    await unmount(tester);
+  });
+
+  testWidgets('неоплаченная сессия не обещает свободное место', (tester) async {
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/dashboard' => (_dashboardJson(session: _openSession()), 200),
+        '/api/me/sessions/s1/end-quote' => (
+          '{"billedMinutes":0,"refund":{"currencyCode":"TJS","minorUnits":0},'
+              '"packageMinutesReturned":0,"awaitingCheckout":true}',
+          200,
+        ),
+        _ => ('[]', 200),
+      },
+    );
+    await tester.pumpWidget(harness(clientWith(http)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Закончить и встать'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('место освободится после оплаты'), findsOneWidget);
+    expect(find.textContaining('Место освободится сразу'), findsNothing);
+    await unmount(tester);
+  });
 }

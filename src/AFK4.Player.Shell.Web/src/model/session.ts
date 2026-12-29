@@ -39,6 +39,8 @@ export function extendUnavailableKey(reason: string | null | undefined): Message
       return 'playerShell.extend.unavailable.package';
     case PlayerOfferUnavailableReasonNames.NotPrepaid:
       return 'common.player.extendByAdmin';
+    case PlayerOfferUnavailableReasonNames.SeatReserved:
+      return 'playerShell.extend.unavailable.reserved';
     default:
       return null;
   }
@@ -54,6 +56,8 @@ export function sessionActionErrorKey(reason: unknown): MessageKey {
       return 'common.player.noShift';
     case TariffErrorCodeNames.OutsideItsHours:
       return 'playerShell.chooseTime.error.tariffClosed';
+    case SessionErrorCodeNames.SeatReserved:
+      return 'playerShell.extend.unavailable.reserved';
     case SessionErrorCodeNames.StaleVersion:
       return 'playerShell.session.error.changed';
     default:

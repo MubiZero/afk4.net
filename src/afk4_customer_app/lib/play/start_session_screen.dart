@@ -10,9 +10,9 @@ import '../api/player_api_client.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money.dart';
+import '../reservations/club_time.dart';
 import '../reservations/tariff_picker.dart';
 import '../shell/load_failure.dart';
-import '../profile/pin_sheet.dart';
 import '../shell/app_sheet.dart';
 import '../shell/actions.dart';
 import '../shell/empty_state.dart';
@@ -64,7 +64,6 @@ class StartSessionScreen extends StatefulWidget {
     required this.api,
     required this.branchId,
     required this.seatingCode,
-    this.pinSet,
     this.canTopUp = false,
   });
 
@@ -76,10 +75,6 @@ class StartSessionScreen extends StatefulWidget {
   /// Код с монитора, прочитанный на первом шаге. Раньше здесь лежал выбранный из списка ПК — и
   /// занять машину можно было не приходя в клуб.
   final String seatingCode;
-
-  /// Задан ли ПИН-код для посадки за ПК. null — неизвестно (профиль не прочитан): тогда молчим,
-  /// потому что пугать человека предупреждением о том, чего мы не знаем, хуже молчания.
-  final bool? pinSet;
 
   /// Филиал игрока — из его профиля. Без него спрашивать нечего: и места, и тарифы у клуба свои.
   final String branchId;
@@ -114,8 +109,6 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
 
   bool _starting = false;
 
-  /// ПИН задали прямо здесь: предупреждение уходит, не дожидаясь перечитывания профиля.
-  bool _pinJustSet = false;
   String? _error;
 
   /// Ключ попытки: повтор после обрыва обязан прийти с тем же, иначе сессия начнётся дважды
@@ -265,6 +258,7 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
             // ПК показывает код, но к платформе не привязан: сам игрок этого не исправит, а
             // «попробуйте ещё раз» отправило бы его набирать те же цифры до бесконечности.
             PlayerOfferErrorCodeNames.deviceNotAssigned: l.customerPlayErrDeviceGone,
+            SessionErrorCodeNames.seatReserved: l.customerPlayErrReserved,
             // ПК сверх бесплатного тарифа клуба: место свободно, но сессию на нём не начать.
             PlanLimitNames.deviceOutsidePlanCode: l.customerPlayErrOutsidePlan,
             // Клуб сам закрыл этот ПК: «место заняли» звало бы выбрать другое в спешке, а тут
@@ -299,23 +293,25 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
     return Scaffold(
       appBar: nestedAppBar(context, title: l.customerPlayTitle),
       body: _body(l),
-      bottomNavigationBar: (_seats?.any((seat) => seat.isAvailable) ?? false) && _hasChoice
+      bottomNavigationBar:
+          (_seats?.any((seat) => seat.isAvailable) ?? false) && _hasChoice && !_bookedSoon
           ? _footer(l)
           : null,
     );
   }
 
+  /// Чужая бронь так близко, что не помещается ни один вариант времени.
+  bool get _bookedSoon =>
+      _here?.reservedFromUtc != null &&
+      _tariffs.every((tariff) => tariff.options.isEmpty) &&
+      !_packages.any((package) => package.usableMinutes > 0);
+
+  /// Время — по часам клуба: сервер прислал пояс, а телефон может жить в другом.
+  String _clubTime(DateTime instant) =>
+      formatTimeOfDay(clubWall(instant, _here?.utcOffsetMinutes), context.languageCode);
+
   bool get _hasChoice =>
       _tariffs.isNotEmpty || _packages.any((package) => package.usableMinutes > 0);
-
-  Future<void> _setPin() async {
-    final saved = await showAppSheet<bool>(
-      context,
-      (_) => PinSheet(api: widget.api, pinSet: false),
-    );
-    if (saved != true || !mounted) return;
-    setState(() => _pinJustSet = true);
-  }
 
   Widget _body(L l) {
     final theme = Theme.of(context);
@@ -345,6 +341,13 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
     // Без тарифа сессию не начать, и выбирать на этом экране больше нечего. Раньше блок
     // тарифов просто исчезал, а кнопка оставалась серой — игрок видел неработающий экран
     // и не понимал, он что-то сделал не так или клуб.
+    if (_bookedSoon) {
+      return EmptyState(
+        icon: Icons.event_busy_outlined,
+        title: l.customerPlayReservedNow(_clubTime(_here!.reservedFromUtc!)),
+      );
+    }
+
     if (!_hasChoice) {
       return EmptyState(
         icon: Icons.payments_outlined,
@@ -371,24 +374,11 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: Space.s4),
-          ],
-          // Про ПИН человек узнавал, только дойдя до ПК: экран лаунчера просит номер и код,
-          // которого нет, — и обещание «начните игру без оператора» кончалось дорогой к стойке.
-          if (widget.pinSet == false && !_pinJustSet) ...[
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(Space.s4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l.customerPlayPinNeeded, style: theme.textTheme.bodyMedium),
-                    const SizedBox(height: Space.s3),
-                    SecondaryButton(action: AppAction(l.customerPinSet, _setPin)),
-                  ],
-                ),
-              ),
-            ),
+            // Свои деньги под бронь уже в балансе выше, а чужая бронь объясняет, почему часов меньше.
+            if (here.ownReservationStartsAtUtc case final own?)
+              Text(l.customerPlayOwnBooking(_clubTime(own)), style: theme.textTheme.bodyMedium),
+            if (here.reservedFromUtc case final from?)
+              Text(l.customerPlayReservedFrom(_clubTime(from)), style: theme.textTheme.bodyMedium),
             const SizedBox(height: Space.s4),
           ],
           // Места — справкой: «есть ли вообще куда сесть». Выбирать из списка нечего — машину
@@ -470,7 +460,8 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
               ],
             ),
           ],
-          if (_offered case final offered?) ...[
+          // Бронь могла срезать все варианты тарифа (свой пакет ещё помещается): пустой заголовок не нужен.
+          if (_offered case final offered? when offered.options.isNotEmpty) ...[
             const SizedBox(height: Space.s4),
             GroupHeader(l.customerPlayDuration),
             Wrap(
@@ -521,6 +512,8 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
             ? null
             : _tariffId == null
             ? l.customerPlayPickTariff
+            : (_offered?.options.isEmpty ?? false) && _here?.reservedFromUtc != null
+            ? l.customerPlayReservedFrom(_clubTime(_here!.reservedFromUtc!))
             : l.customerPlayErrFunds,
         primary: AppAction(switch ((_starting, package, chosen)) {
           (true, _, _) => l.customerPlayStarting,

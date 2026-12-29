@@ -199,7 +199,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('ПИН-код не задан, за ПК вас пока сажает администратор'), findsOneWidget);
+    expect(find.text('ПИН-код не задан. Он нужен, чтобы войти на ПК по номеру, без телефона'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, 'Задать ПИН-код'), findsOneWidget);
   });
 

@@ -293,6 +293,8 @@ function mapFloorMapSeat(dto: SeatStatusDto, t: TFn, loadedAtMs: number): SeatSu
     sessionBillingMode: dto.sessionBillingMode ?? null,
     sessionPauseReason: dto.sessionPauseReason ?? null,
     healthIssue: dto.healthIssue ?? null,
+    nextReservationAtUtc: dto.nextReservationAtUtc ?? null,
+    nextReservationName: dto.nextReservationName ?? null,
     deviceNetworkAddress: dto.deviceNetworkAddress ?? null,
     isConsole,
     isOutsidePlan,

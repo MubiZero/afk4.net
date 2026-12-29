@@ -4,6 +4,7 @@ using AFK4.Platform.Api.Devices;
 using AFK4.Platform.Api.Diagnostics;
 using AFK4.Platform.Api.Platform.Entitlements;
 using AFK4.Platform.Api.Sessions;
+using AFK4.Shared.Contracts.Reservations;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.FloorMap;
 using AFK4.Shared.Contracts.Install;
@@ -78,6 +79,7 @@ public sealed class EfFloorMapReadService(
         var assignmentsBySeat = activeAssignments
             .GroupBy(assignment => assignment.SeatId)
             .ToDictionary(group => group.Key, group => group.OrderByDescending(assignment => assignment.AttachedAtUtc).First());
+        var nextReservationsBySeat = await LoadNextReservationsAsync(branchId, now, cancellationToken);
         var sessionsBySeat = sessions
             .GroupBy(session => session.SeatId)
             .ToDictionary(group => group.Key, group => group.OrderByDescending(session => session.UpdatedAtUtc).First());
@@ -119,6 +121,9 @@ public sealed class EfFloorMapReadService(
         var allowance = await PlanDevices.ForOrganizationAsync(dbContext, branch.OrganizationId, cancellationToken);
         var seatStatuses = seats
             .Select(seat => CreateSeatStatus(seat, zonesById, assignmentsBySeat, devices, sessionsBySeat, tariffVersionsById, tariffsById, playerAccountsById, allowance, lastFailedCommands, now))
+            .Select(status => nextReservationsBySeat.TryGetValue(status.SeatId, out var next)
+                ? status with { NextReservationAtUtc = next.StartsAtUtc, NextReservationName = next.CustomerName }
+                : status)
             .OrderBy(seat => zonesById.TryGetValue(seat.ZoneId, out var zone) ? zone.SortOrder : int.MaxValue)
             .ThenBy(seat => seat.SortOrder)
             .ThenBy(seat => seat.SeatName, StringComparer.OrdinalIgnoreCase)
@@ -140,6 +145,29 @@ public sealed class EfFloorMapReadService(
         };
 
         return new FloorMapReadResult(dto, FloorMapEtag.Compute(zones, seats));
+    }
+
+    // Бронь дальше полусуток стойке сейчас не помеха: ни один вариант времени до неё не дотягивается.
+    private static readonly TimeSpan ReservationWarningHorizon = TimeSpan.FromHours(12);
+
+    private async Task<Dictionary<Guid, ReservationEntity>> LoadNextReservationsAsync(
+        Guid branchId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var until = now + ReservationWarningHorizon;
+        var upcoming = await dbContext.Reservations
+            .AsNoTracking()
+            .Where(reservation => reservation.BranchId == branchId &&
+                reservation.SeatId != null &&
+                (reservation.State == ReservationStateNames.Confirmed ||
+                 reservation.State == ReservationStateNames.Seated) &&
+                reservation.StartedSessionId == null &&
+                reservation.EndsAtUtc > now &&
+                reservation.StartsAtUtc < until)
+            .ToListAsync(cancellationToken);
+
+        return upcoming
+            .GroupBy(reservation => reservation.SeatId!.Value)
+            .ToDictionary(group => group.Key, group => group.OrderBy(reservation => reservation.StartsAtUtc).First());
     }
 
     private SeatStatusDto CreateSeatStatus(

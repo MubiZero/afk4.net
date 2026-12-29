@@ -14,7 +14,13 @@ public sealed record PlayerStartOffersDto(
     string TimeZone,
     MoneyDto Balance,
     IReadOnlyList<PlayerTariffOfferDto> Tariffs,
-    IReadOnlyList<PlayerPackageOfferDto> Packages);
+    IReadOnlyList<PlayerPackageOfferDto> Packages,
+    // С какого времени этот ПК забронирован другим гостем: времени длиннее в вариантах нет.
+    DateTimeOffset? ReservedFromUtc = null,
+    // Начало своей брони, по которой игрок сейчас садится: придержанное под неё уже входит в Balance.
+    DateTimeOffset? OwnReservationStartsAtUtc = null,
+    // Смещение клуба от UTC: по нему приложение называет время броней часами зала.
+    int UtcOffsetMinutes = 0);
 
 public sealed record PlayerTariffOfferDto(
     Guid TariffVersionId,
@@ -52,7 +58,10 @@ public sealed record PlayerExtendOffersDto(
     MoneyDto Balance,
     IReadOnlyList<PlayerDurationOfferDto> Options,
     // Одно из PlayerOfferUnavailableReasonNames; пусто, если продлить можно.
-    string? UnavailableReason = null);
+    string? UnavailableReason = null,
+    // С какого времени этот ПК забронирован другим гостем: продления дальше нет.
+    DateTimeOffset? ReservedFromUtc = null,
+    int UtcOffsetMinutes = 0);
 
 public static class PlayerOfferUnavailableReasonNames
 {
@@ -61,4 +70,7 @@ public static class PlayerOfferUnavailableReasonNames
 
     /// <summary>Сессия не предоплаченная — у стойки или открытым счётом; продлевает администратор.</summary>
     public const string NotPrepaid = "not_prepaid";
+
+    /// <summary>ПК забронирован другим гостем раньше, чем кончилось бы даже самое короткое продление.</summary>
+    public const string SeatReserved = "seat_reserved";
 }

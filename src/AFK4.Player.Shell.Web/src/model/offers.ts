@@ -85,6 +85,8 @@ export function startErrorKey(reason: unknown): { key: MessageKey; reload: boole
     // Касса клуба не открыта: повтор не поможет, нужен администратор.
     case ShiftErrorCodeNames.OpenShiftRequired:
       return { key: 'common.player.noShift', reload: false };
+    case SessionErrorCodeNames.SeatReserved:
+      return { key: 'playerShell.chooseTime.error.reserved', reload: true };
     case SessionErrorCodeNames.SeatOccupied:
       return { key: 'playerShell.chooseTime.error.taken', reload: false };
     default:
