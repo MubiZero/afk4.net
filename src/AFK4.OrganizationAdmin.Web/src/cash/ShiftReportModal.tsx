@@ -1,8 +1,7 @@
 import { useI18n } from '@afk4/i18n';
 import { Printer } from 'lucide-react';
-import { formatTime } from '../operatorHelpers';
 import { Money } from '../operatorPrimitives';
-import { cashSalesSplit, shiftPeopleRows, type ShiftReportData } from './shiftReport';
+import { cashSalesSplit, shiftMoment, shiftPeopleRows, type ShiftReportData } from './shiftReport';
 import { Button, Dialog } from '@afk4/ui/react';
 
 // Презентационная форма отчёта по смене: X (промежуточный, смена открыта) или Z (итог закрытия).
@@ -30,8 +29,8 @@ export function ShiftReportModal({
     <Dialog title={title} subtitle={subtitle} onClose={onClose}>
       <div className="cash-report">
         <p className="cash-report-time">
-          {t('op.cash.report.opened')}: {formatTime(data.openedAtUtc)}
-          {data.closedAtUtc ? ` · ${t('op.cash.report.closed')}: ${formatTime(data.closedAtUtc)}` : ''}
+          {t('op.cash.report.opened')}: {shiftMoment(data.openedAtUtc)}
+          {data.closedAtUtc ? ` · ${t('op.cash.report.closed')}: ${shiftMoment(data.closedAtUtc)}` : ''}
         </p>
         <div className="cash-report-section">
           {shiftPeopleRows(data, t).map(([label, value]) => (

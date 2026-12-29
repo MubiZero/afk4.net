@@ -1,7 +1,7 @@
 import type { MessageKey } from '@afk4/i18n';
 import { ShiftSignOffReasonNames } from '@afk4/contracts';
 import type { ShiftDto, ShiftRevenueDto } from '../operatorApiClients';
-import { escapeHtml, formatMoney, formatTime } from '../operatorHelpers';
+import { escapeHtml, formatMoney, formatShortDate, formatTime } from '../operatorHelpers';
 
 type Money = { currencyCode: string; minorUnits: number };
 type TFunc = (key: MessageKey) => string;
@@ -66,6 +66,11 @@ export function cashSalesSplit(cash: ShiftRevenueDto['cash']): { bar: Money; gam
   return { bar: { currencyCode, minorUnits: minorUnits - game }, game: { currencyCode, minorUnits: game } };
 }
 
+/** С датой: смена с вечера до утра по одним часам читалась как закрытая раньше, чем открытая. */
+export function shiftMoment(utc: string): string {
+  return `${formatShortDate(utc)} ${formatTime(utc)}`;
+}
+
 // Моноширинный текст отчёта для печати (паттерн buildPosReceiptText).
 export function buildShiftReportText(data: ShiftReportData, variant: 'x' | 'z', currencyCode: string, t: TFunc): string {
   const title = variant === 'x' ? t('op.cash.report.xTitle') : t('op.cash.report.zTitle');
@@ -73,9 +78,9 @@ export function buildShiftReportText(data: ShiftReportData, variant: 'x' | 'z', 
   const lines: string[] = [
     t('op.cash.report.printHeader'),
     title,
-    `${t('op.cash.report.opened')}: ${formatTime(data.openedAtUtc)}`,
+    `${t('op.cash.report.opened')}: ${shiftMoment(data.openedAtUtc)}`,
   ];
-  if (data.closedAtUtc) lines.push(`${t('op.cash.report.closed')}: ${formatTime(data.closedAtUtc)}`);
+  if (data.closedAtUtc) lines.push(`${t('op.cash.report.closed')}: ${shiftMoment(data.closedAtUtc)}`);
   lines.push(...shiftPeopleRows(data, t).map(([label, value]) => `${label}: ${value}`));
   lines.push(
     '',

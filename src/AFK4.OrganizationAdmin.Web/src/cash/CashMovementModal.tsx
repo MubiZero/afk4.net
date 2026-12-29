@@ -76,7 +76,7 @@ export function CashMovementModal({
         <Field label={t('common.reason')} htmlFor="cash-movement-reason">
           <div className="cash-reason-chips" role="group" aria-label={t('op.cash.movement.quick')}>
             {reasons.map((label) => (
-              <FilterChip key={label} label={label} pressed={reason === label} disabled={busy} onClick={() => onChangeReason(label)} />
+              <FilterChip key={label} label={label} pressed={reason === label} disabled={busy} onClick={() => { form.reset(); onChangeReason(label); }} />
             ))}
             {/* «Другое» само по себе ничего не говорит: оно очищает поле и зовёт написать. */}
             <FilterChip

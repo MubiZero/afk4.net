@@ -96,7 +96,7 @@
 
 /* Команды смены в шапке раздела + формы модалок смены. */
 .cash-head-commands { display: flex; align-items: center; flex: none; gap: var(--space-2); }
-.cash-head-note { max-width: 46ch; margin: 0; color: var(--text-secondary); font-size: var(--text-sm); text-align: right; }
+.cash-head-note { max-width: 62ch; margin: 0; color: var(--text-secondary); font-size: var(--text-sm); text-align: right; }
 
 .cash-shift-form,
 .cash-close-signoff { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -133,6 +133,8 @@
 .cash-shift-history-panel,
 .cash-shift-no-open { border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: var(--surface-elevated); }
 .cash-shift-status-card { flex: none; }
+/* Без права на отчёты прошлых смен нет: выручка занимает всю ширину, а не две трети. */
+.cash-shift-main-grid > .cash-shift-main-column:only-child { grid-column: 1 / -1; }
 
 .cash-shift-status-card { display: grid; grid-template-columns: minmax(190px, .8fr) repeat(3, minmax(170px, 1fr)) auto; align-items: stretch; min-height: 92px; }
 .cash-shift-status-block { display: flex; min-width: 0; flex-direction: column; justify-content: center; gap: 5px; padding: var(--space-3) var(--space-4); border-left: 1px solid var(--border-soft); }

@@ -20,7 +20,7 @@ public static class ReportCsvExporter
             "op.cash.report.opened", "op.cash.report.closed", "op.reports.csv.openedBy", "op.reports.csv.closedBy", "common.status",
             "op.cash.shift.starting", "op.reports.csv.cashMovements", "op.cash.report.cashSales", "op.cash.report.gameCash", "op.reports.revenue.refunds",
             "op.reports.csv.balanceCash", "op.reports.col.expectedCash", "op.reports.col.countedCash", "common.difference",
-            "op.cash.report.signedBy", "op.cash.report.signReason", "common.currency");
+            "op.cash.report.signedBy", "op.cash.close.signOffReasonLabel", "common.currency");
 
         foreach (var row in report.Rows)
         {
@@ -144,7 +144,7 @@ public static class ReportCsvExporter
         var builder = Header(text,
             "op.reports.csv.section", "op.stock.journal.csv.dateTime", "op.cash.report.closed", "common.staff", "common.action",
             "common.reason", "op.stock.journal.csv.sum", "op.reports.col.expectedCash", "op.reports.col.countedCash",
-            "common.difference", "op.reports.csv.closedBy", "op.cash.report.signedBy", "op.cash.report.signReason", "common.currency");
+            "common.difference", "op.reports.csv.closedBy", "op.cash.report.signedBy", "op.cash.close.signOffReasonLabel", "common.currency");
 
         foreach (var shift in report.Shifts)
         {

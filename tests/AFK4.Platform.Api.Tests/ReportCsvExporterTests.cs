@@ -137,6 +137,7 @@ public sealed class ReportCsvExporterTests
 
         Assert.StartsWith("Открыта,Закрыта,Открыл,Закрыл,Статус,", csv);
         Assert.Contains("Бар наличными,Игра наличными,", csv);
+        Assert.DoesNotContain("op.", csv);
         Assert.Contains("2026-05-14 14:00,,Фаррух,,Открыта,500.00,15.00,9.00,15.00,-5.00,100.00,634.00,,,", csv);
         Assert.Contains(",недостача,TJS\r\n", csv);
     }
