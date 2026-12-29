@@ -26,7 +26,8 @@ internal static partial class EndpointHelpers
             r.EstimatedCostMinorUnits,
             r.CurrencyCode,
             r.ReservationGroupId,
-            r.RespondByUtc);
+            r.RespondByUtc,
+            BranchId: r.BranchId);
 
     public static ReceiptDto ToDto(ReceiptEntity receipt, Guid? shopOrderId = null)
     {

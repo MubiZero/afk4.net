@@ -34,4 +34,6 @@ public sealed record PlayerReservationDto(
     // Почему клуб отказал. Код — чтобы приложение сказало это на языке игрока; слова — то, что
     // администратор добавил от себя. Без них отказ снова стал бы молчаливым исчезновением брони.
     string? RejectReasonCode = null,
-    string? RejectReasonNote = null);
+    string? RejectReasonNote = null,
+    // Зал брони: часы работы у залов разные, и перенос сверяется с часами именно этого.
+    Guid? BranchId = null);

@@ -35,6 +35,7 @@ class PhoneField extends StatelessWidget {
     required this.label,
     this.helperText,
     this.enabled = true,
+    this.autofocus = false,
     this.onSubmitted,
   });
 
@@ -42,6 +43,7 @@ class PhoneField extends StatelessWidget {
   final String label;
   final String? helperText;
   final bool enabled;
+  final bool autofocus;
   final ValueChanged<String>? onSubmitted;
 
   @override
@@ -49,6 +51,7 @@ class PhoneField extends StatelessWidget {
     return TextField(
       controller: controller,
       enabled: enabled,
+      autofocus: autofocus,
       keyboardType: TextInputType.phone,
       autofillHints: const [AutofillHints.telephoneNumber],
       inputFormatters: [_PhoneMask()],

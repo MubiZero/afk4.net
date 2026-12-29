@@ -271,6 +271,21 @@ void main() {
     expect(find.text('Часы клуба в этот день: 10:00–22:00'), findsOneWidget);
   });
 
+  // Залы сети работают по разным часам: перенос сверяется с залом брони, а не с домашним.
+  testWidgets('перенос брони в другом зале берёт часы этого зала', (tester) async {
+    final club = _club(
+      offset: 300,
+      list: jsonEncode([
+        {..._reservation(), 'branchId': 'b2'},
+      ]),
+    );
+    await tester.pumpWidget(harness(club));
+    await tester.pumpAndSettle();
+
+    final asked = club.requests.map((r) => r.url.path).where((p) => p.endsWith('/booking-rules'));
+    expect(asked, ['/api/me/branches/b2/booking-rules']);
+  });
+
   testWidgets('выбранное время уходит на сервер в UTC', (tester) async {
     final http = _serve('[]', onWrite: (jsonEncode(_reservation()), 200));
     await tester.pumpWidget(harness(http));

@@ -814,7 +814,8 @@ internal static class PlayerSelfServiceEndpoints
                 r.ReservationGroupId,
                 r.RespondByUtc,
                 r.RejectReasonCode,
-                r.RejectReasonNote))
+                r.RejectReasonNote,
+                r.BranchId))
                 .ToList();
 
             return Results.Ok(dtos);

@@ -92,9 +92,12 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   Object? _failure;
   List<PlayerReservationDto> _reservations = const [];
 
-  /// Пояс и часы работы клуба: времена броней пишутся и переносятся по его часам. null — не
+  /// Пояс и часы работы по залам: времена броней пишутся и переносятся по часам того зала, где
+  /// бронь. Зала нет в ответе (старый сервер) — берётся домашний, ключ ''. Нет записи — не
   /// спросились, тогда по часам телефона.
-  PlayerBookingRulesDto? _rules;
+  final Map<String, PlayerBookingRulesDto> _rules = {};
+
+  PlayerBookingRulesDto? _rulesFor(PlayerReservationDto r) => _rules[r.branchId ?? ''];
 
   /// Как часто перерисовывается обратный отсчёт у заявки, ждущей ответа. Минута — шаг, в
   /// котором он и показан; чаще незачем, реже — цифра застынет на глазах.
@@ -149,12 +152,12 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     }
   }
 
-  Future<void> _loadRules() async {
+  Future<void> _loadRules(String key) async {
     try {
-      final branchId = (await widget.api.getProfile()).homeBranchId;
+      final branchId = key.isNotEmpty ? key : (await widget.api.getProfile()).homeBranchId;
       if (branchId == null) return;
       final rules = await widget.api.getBookingRules(branchId);
-      if (mounted) setState(() => _rules = rules);
+      if (mounted) setState(() => _rules[key] = rules);
     } catch (_) {
       // Без правил список и перенос работают по часам телефона.
     }
@@ -170,7 +173,9 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         _state = _Load.ready;
       });
       _syncCountdown();
-      if (_rules == null && reservations.isNotEmpty) unawaited(_loadRules());
+      for (final key in {for (final r in reservations) r.branchId ?? ''}) {
+        if (!_rules.containsKey(key)) unawaited(_loadRules(key));
+      }
     } on PlayerApiException catch (error) {
       // Счёта в клубе ещё нет — значит и броней нет. Это пустой раздел, а не сбой.
       if (error.isNoAccountInClub) {
@@ -224,7 +229,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       // Какую именно бронь отменяем: при двух бронях безымянный вопрос ничего не значит.
       body:
           '${entry.isCompany ? l.customerReservationsCompanySeats(entry.seatCount) : reservation.seatName ?? l.customerReservationsNoSeat}\n'
-          '${_clubRange(l, reservation, locale, widget.clock(), _rules?.utcOffsetMinutes)}',
+          '${_clubRange(l, reservation, locale, widget.clock(), _rulesFor(reservation)?.utcOffsetMinutes)}',
       cancelLabel: l.customerReservationsCancelKeep,
       confirmLabel: l.customerReservationsCancelAction,
       irreversible: true,
@@ -270,14 +275,15 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   Future<void> _move(ReservationEntry entry) async {
     final l = L.of(context);
     final reservation = entry.first;
-    final offset = _rules?.utcOffsetMinutes;
+    final rules = _rulesFor(reservation);
+    final offset = rules?.utcOffsetMinutes;
     final chosen = await showAppSheet<DateTime>(
       context,
       (_) => _MoveSheet(
         initial: clubWall(reservation.startsAtUtc, offset),
         minutes: reservation.endsAtUtc.difference(reservation.startsAtUtc).inMinutes,
         now: clubWall(widget.clock(), offset),
-        workingHours: _rules?.workingHours ?? const [],
+        workingHours: rules?.workingHours ?? const [],
       ),
     );
     if (chosen == null || !mounted || _busyId != null) return;
@@ -394,7 +400,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                       child: _ReservationCard(
                         entry: entry,
                         now: widget.clock(),
-                        utcOffsetMinutes: _rules?.utcOffsetMinutes,
+                        utcOffsetMinutes: _rulesFor(entry.first)?.utcOffsetMinutes,
                         busy: _busyId == entry.first.reservationId,
                         onCancel: () => _cancel(entry),
                         onMove: entry.isCompany ? null : () => _move(entry),

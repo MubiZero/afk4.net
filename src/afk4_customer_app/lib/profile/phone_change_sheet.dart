@@ -152,6 +152,7 @@ class _PhoneChangeSheetState extends State<PhoneChangeSheet> {
             controller: _phone,
             label: l.customerPhoneChangeNewNumber,
             enabled: !_pending,
+            autofocus: true,
             onSubmitted: (_) => _pending ? null : _send(),
           )
         else ...[

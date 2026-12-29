@@ -8100,6 +8100,8 @@ export interface PlayerReservationDto {
    */
   rejectReasonCode?: string | null;
   rejectReasonNote?: string | null;
+  /** Зал брони: часы работы у залов разные, и перенос сверяется с часами именно этого. */
+  branchId?: Guid | null;
 }
 
 /**

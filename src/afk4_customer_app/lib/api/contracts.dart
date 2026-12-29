@@ -16446,6 +16446,7 @@ class PlayerReservationDto {
     this.respondByUtc,
     this.rejectReasonCode,
     this.rejectReasonNote,
+    this.branchId,
   });
 
   final String reservationId;
@@ -16481,6 +16482,9 @@ class PlayerReservationDto {
   final String? rejectReasonCode;
   final String? rejectReasonNote;
 
+  /// Зал брони: часы работы у залов разные, и перенос сверяется с часами именно этого.
+  final String? branchId;
+
   factory PlayerReservationDto.fromJson(Map<String, dynamic> json) => PlayerReservationDto(
         reservationId: json['reservationId'] as String,
         seatId: json['seatId'] == null ? null : json['seatId'] as String,
@@ -16497,6 +16501,7 @@ class PlayerReservationDto {
         respondByUtc: json['respondByUtc'] == null ? null : DateTime.parse(json['respondByUtc'] as String),
         rejectReasonCode: json['rejectReasonCode'] == null ? null : json['rejectReasonCode'] as String,
         rejectReasonNote: json['rejectReasonNote'] == null ? null : json['rejectReasonNote'] as String,
+        branchId: json['branchId'] == null ? null : json['branchId'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -16515,6 +16520,7 @@ class PlayerReservationDto {
         'respondByUtc': respondByUtc?.toIso8601String(),
         'rejectReasonCode': rejectReasonCode,
         'rejectReasonNote': rejectReasonNote,
+        'branchId': branchId,
       };
 }
 
