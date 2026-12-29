@@ -27,9 +27,11 @@ interface DragState {
 }
 
 export function BookingTimeline({
-  groups, axis, nowMs, loading, showSkeleton, selectedReservationId, previewBlock, dateLabel, dateValue, isToday, onPrevDay, onNextDay, onToday, onPickDate, onSelectBlock, onCellCreate, onSeatsCreate, onSeatToggle
+  groups, unseated = [], axis, nowMs, loading, showSkeleton, selectedReservationId, previewBlock, dateLabel, dateValue, isToday, onPrevDay, onNextDay, onToday, onPickDate, onSelectBlock, onCellCreate, onSeatsCreate, onSeatToggle
 }: {
   groups: ZoneRowGroup[];
+  /** Брони, у которых нет места на карте зала: на дорожках их показать негде. */
+  unseated?: BookingItem[];
   axis: TimelineAxis;
   nowMs: number;
   loading: boolean;
@@ -271,20 +273,7 @@ export function BookingTimeline({
   const axisHeader = (
     <div className="booking-grid-axis">
       <div className="booking-axis-gutter">
-        <div className="booking-gutter-datenav">
-          <button type="button" aria-label={t('op.booking.dateNav.prev')} onClick={onPrevDay}>‹</button>
-          {/* Клик по дате открывает нативный выбор дня; прозрачный input лежит поверх подписи. */}
-          <label className="booking-gutter-date">
-            <strong>{dateLabel}</strong>
-            <input type="date" value={dateValue} aria-label={t('op.booking.dateNav.pick')} onChange={(e) => onPickDate(e.currentTarget.value)} />
-          </label>
-          <button type="button" aria-label={t('op.booking.dateNav.next')} onClick={onNextDay}>›</button>
-          {!isToday && (
-            <button type="button" className="booking-gutter-today" aria-label={t('op.booking.dateNav.backToToday')} title={t('op.booking.dateNav.backToToday')} onClick={onToday}>
-              <RotateCcw size={13} aria-hidden="true" />
-            </button>
-          )}
-        </div>
+        <BookingDateNav dateLabel={dateLabel} dateValue={dateValue} isToday={isToday} onPrevDay={onPrevDay} onNextDay={onNextDay} onToday={onToday} onPickDate={onPickDate} />
       </div>
       <div className="booking-axis-track" ref={axisTrackRef}>
         {axis.ticks.slice(1).map((tick) => {
@@ -335,6 +324,27 @@ export function BookingTimeline({
       <div className="booking-grid-body">
         {nowPct !== null && (
           <div className="booking-now-line" style={{ left: `calc(var(--booking-gutter) + (100% - var(--booking-gutter)) * ${nowPct / 100})` }} aria-label={t('common.now')} />
+        )}
+        {unseated.length > 0 && (
+          <section className="booking-zone booking-unseated" aria-label={t('op.booking.unseated.title')}>
+            <header className="booking-zone-head"><span>{t('op.booking.unseated.title')}</span><strong>{unseated.length}</strong></header>
+            <ul>
+              {unseated.map((item) => (
+                <li key={item.reservationId}>
+                  <button
+                    type="button"
+                    className={`booking-unseated-item${item.reservationId === selectedReservationId ? ' active' : ''}`}
+                    onClick={() => onSelectBlock(item)}
+                    aria-label={blockLabel(item)}
+                  >
+                    {toneIcon(item.tone)}
+                    <span className="ui-num">{formatTime(new Date(item.startMs).toISOString())}–{formatTime(new Date(item.endMs).toISOString())}</span>
+                    <span>{item.customerName}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
         {groups.map((group) => (
           <section className="booking-zone" key={group.zone}>
@@ -423,6 +433,35 @@ export function BookingTimeline({
       {axisHeader}
       {body}
       {legend}
+    </div>
+  );
+}
+
+// Переход по дням. Нужен и там, где ленты нет: брони выбранного дня могли не загрузиться.
+export function BookingDateNav({ dateLabel, dateValue, isToday, onPrevDay, onNextDay, onToday, onPickDate }: {
+  dateLabel: string;
+  dateValue: string;
+  isToday: boolean;
+  onPrevDay: () => void;
+  onNextDay: () => void;
+  onToday: () => void;
+  onPickDate: (value: string) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="booking-gutter-datenav">
+      <button type="button" aria-label={t('op.booking.dateNav.prev')} onClick={onPrevDay}>‹</button>
+      {/* Клик по дате открывает нативный выбор дня; прозрачный input лежит поверх подписи. */}
+      <label className="booking-gutter-date">
+        <strong>{dateLabel}</strong>
+        <input type="date" value={dateValue} aria-label={t('op.booking.dateNav.pick')} onChange={(e) => onPickDate(e.currentTarget.value)} />
+      </label>
+      <button type="button" aria-label={t('op.booking.dateNav.next')} onClick={onNextDay}>›</button>
+      {!isToday && (
+        <button type="button" className="booking-gutter-today" aria-label={t('op.booking.dateNav.backToToday')} title={t('op.booking.dateNav.backToToday')} onClick={onToday}>
+          <RotateCcw size={13} aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

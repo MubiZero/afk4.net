@@ -1333,7 +1333,7 @@ describe('App', () => {
       fireEvent.click(within(payDialog).getByRole('button', { name: /Принять/ }));
     });
 
-    expect(await screen.findByText('Оплата: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Оплата принята')).toBeInTheDocument();
     const saleCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/branches/acfc0212-967f-4d84-94be-9003387b09c2/pos/sales') &&
       init?.method === 'POST');
@@ -1378,7 +1378,7 @@ describe('App', () => {
       fireEvent.click(within(payDialog).getByRole('button', { name: /Принять/ }));
     });
 
-    expect(await screen.findByText('Оплата: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Оплата принята')).toBeInTheDocument();
     const saleCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/branches/acfc0212-967f-4d84-94be-9003387b09c2/pos/sales') &&
       init?.method === 'POST');
@@ -1587,7 +1587,7 @@ describe('App', () => {
       String(input).includes('/shifts/revenue/current')).length;
     fireEvent.click(within(closeDialog).getByRole('button', { name: 'Закрыть смену' }));
 
-    expect(await screen.findByText('Закрыть смену: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Смена закрыта')).toBeInTheDocument();
     const closeCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/shifts/66666666-6666-6666-6666-666666666666/close') &&
       init?.method === 'POST');
@@ -1626,7 +1626,7 @@ describe('App', () => {
       String(input).includes('/shifts/revenue/current')).length;
     fireEvent.click(within(movementDialog).getByRole('button', { name: 'Внести' }));
 
-    expect(await screen.findByText('Внесение наличных: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Деньги внесены в кассу')).toBeInTheDocument();
     const movementCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/shifts/66666666-6666-6666-6666-666666666666/cash-movements') &&
       init?.method === 'POST');

@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { hasAnyPermission, permissionNames } from '../operatorPermissions';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { OperatorAuthSession } from '../authClient';
@@ -12,13 +13,16 @@ export function CashSalesWorkspace({
   currencyCode,
   session,
   openOrder,
-  onMoneyChanged
+  onMoneyChanged,
+  ordersSlot = null
 }: {
   backend: OperatorBackendContext | null;
   currencyCode: string;
   session: OperatorAuthSession | null;
   openOrder?: { orderId: string } | null;
   onMoneyChanged?: () => void;
+  /** Где показать ленту заказов, не сдвигая продажу. Нет — лента стоит над ней. */
+  ordersSlot?: HTMLElement | null;
 }) {
   const canPos = hasAnyPermission(session, [
     permissionNames.createPosSale,
@@ -34,9 +38,13 @@ export function CashSalesWorkspace({
   // Отмена возвращает деньги и спрашивает право сильнее.
   const canCancelOrders = hasAnyPermission(session, [permissionNames.manageShopOrders]);
 
+  const ticker = canOrders
+    ? <PosOrdersTicker backend={backend} canCancel={canCancelOrders} openOrder={openOrder} onMoneyChanged={onMoneyChanged} />
+    : null;
+
   return (
     <main className="workspace-screen cash-sales-screen">
-      {canOrders && <PosOrdersTicker backend={backend} canCancel={canCancelOrders} openOrder={openOrder} onMoneyChanged={onMoneyChanged} />}
+      {ticker && (ordersSlot ? createPortal(ticker, ordersSlot) : ticker)}
       {canPos && <BackendPosWorkspace currencyCode={currencyCode} backend={backend} embedded onMoneyChanged={onMoneyChanged} />}
     </main>
   );

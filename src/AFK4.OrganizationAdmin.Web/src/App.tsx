@@ -721,6 +721,7 @@ function AppInner() {
           <OfflineDeskProvider value={offlineDesk}>
             <WorkspaceRouter
               onShiftStateChanged={() => setShellReconcileSignal((signal) => signal + 1)}
+              onStartDialogOpen={refreshShellData}
               workspace={workspace}
               session={authSession}
               backend={backendContext}

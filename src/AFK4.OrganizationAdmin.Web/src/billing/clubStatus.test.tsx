@@ -77,3 +77,20 @@ describe('приостановленный клуб', () => {
     window.removeEventListener(SUPPORT_REVOKED_EVENT, heard);
   });
 });
+
+// «15 мин», «30 мин» и «Перенести» гасли без слова о причине.
+it('приостановленный клуб: у занятого места погашенное объяснено, «Завершить» работает', () => {
+  const playing = { ...freeSeat, tone: 'active' as const, activeSessionId: 's1', hasActiveSession: true, sessionState: 'Active', remainingSeconds: 3600 };
+  render(
+    <I18nProvider>
+      <ClubSuspendedContext.Provider value>
+        <MapSidePanel seat={playing} seats={[playing]} currencyCode="TJS"
+          backend={{ ...operator, session: { ...operator.session, permissions: ['organization.sessions.extend', 'organization.sessions.end', 'organization.sessions.transfer'] } }}
+          actionsEnabled canUsePcControl onSeatAction={async () => ({})} onPcControlAction={async () => ({ detail: '' })} />
+      </ClubSuspendedContext.Provider>
+    </I18nProvider>
+  );
+  expect(screen.getByRole('button', { name: /Завершить/ })).toBeEnabled();
+  expect(screen.getByRole('button', { name: /15 мин/ })).toBeDisabled();
+  expect(screen.getByText('Клуб приостановлен: новое недоступно.')).toBeInTheDocument();
+});

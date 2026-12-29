@@ -1,7 +1,7 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { SectionHeader, useLoadable, type HeaderCounts } from '@afk4/ui/react';
-import { createAuthenticatedOperatorClients } from '../operatorHelpers';
+import { SectionHeader, useLoadable, usePolling, type HeaderCounts } from '@afk4/ui/react';
+import { createAuthenticatedOperatorClients, shellOperationalRefreshMs } from '../operatorHelpers';
 import { Money } from '../operatorPrimitives';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { OperatorAuthSession } from '../authClient';
@@ -44,11 +44,14 @@ export function CashShiftHeader({
     [backend?.config, backend?.session, injectedClient]
   );
   const client = injectedClient ?? memoizedClient;
+  // Деньги смены меняются и без кассира: гость заказывает с ПК, соседняя стойка продаёт.
+  const [tick, setTick] = useState(0);
+  usePolling(() => setTick((value) => value + 1), shellOperationalRefreshMs);
   // undefined — ещё не спросили или не ответили: до ответа шапка не утверждает ни «открыта», ни «не открыта».
   const loaded = useLoadable(
     (signal) => (injectedClient ?? createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).shiftRevenue).current(backend!.branchId),
     [client, backend?.branchId],
-    { quietDeps: [shiftNonce], enabled: client !== null && backend !== null }
+    { quietDeps: [shiftNonce, tick], enabled: client !== null && backend !== null }
   );
   const revenue: ShiftRevenueDto | null | undefined = loaded.status === 'ready' ? loaded.data : undefined;
 

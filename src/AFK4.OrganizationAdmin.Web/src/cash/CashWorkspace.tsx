@@ -52,6 +52,9 @@ export function CashWorkspace({
   // Касса возвращается на онлайн-экран раньше, чем журнал без связи дошлётся, и прочла бы старую смену.
   const shiftNonce = localShiftNonce + (offlineDesk?.syncedCount ?? 0);
   const [feedback, setFeedback] = useState<Feedback>({ label: '', state: 'idle' });
+  // Место ленты заказов — в строке вторых вкладок: она есть всегда, и пришедший заказ не сдвигает
+  // продажу под пальцем кассира.
+  const [ordersSlot, setOrdersSlot] = useState<HTMLDivElement | null>(null);
   useFeedbackToasts(feedback);
 
   const visible = new Set(visibleCashTabs(session));
@@ -112,11 +115,14 @@ export function CashWorkspace({
         tabs={tabs.length > 1 ? <Tabs items={tabs} value={activeGroup?.leaves[0] ?? activeTab} onChange={setActiveTab} label={t('op.shell.navGroup.cashier')} /> : undefined}
       />
       {subTabs.length > 0 && (
-        <Tabs className="cash-subtabs" items={subTabs} value={activeTab} onChange={setActiveTab} label={activeGroup ? t(activeGroup.labelKey) : ''} />
+        <div className="cash-subrow">
+          <Tabs className="cash-subtabs" items={subTabs} value={activeTab} onChange={setActiveTab} label={activeGroup ? t(activeGroup.labelKey) : ''} />
+          <div className="cash-subrow-slot" ref={setOrdersSlot} />
+        </div>
       )}
       <div className="cash-tab-content">
         {activeTab === 'sales' && (
-          <CashSalesWorkspace backend={backend} currencyCode={currencyCode} session={session} openOrder={openOrder} onMoneyChanged={bumpShift} />
+          <CashSalesWorkspace backend={backend} currencyCode={currencyCode} session={session} openOrder={openOrder} onMoneyChanged={bumpShift} ordersSlot={subTabs.length > 0 ? ordersSlot : null} />
         )}
         {/* Проводит тот, кто сажает гостей: то же право сервер проверяет у списка. */}
         {activeTab === 'shift' && backend !== null && hasAnyPermission(session, [permissionNames.startSession]) && (

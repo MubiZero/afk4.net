@@ -156,7 +156,7 @@ export function ReviewWorkspace({ currencyCode, backend, onMoneyChanged }: {
       const nextBackend = requireBackend(backend, t);
       const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
       await apiClients.moneyActions.approve(nextBackend.branchId, request.moneyActionRequestId, { decisionReason: null });
-      setFeedback({ label: t('op.review.feedbackApprove'), state: 'confirmed' });
+      setFeedback({ label: t('op.review.feedbackApprove'), state: 'confirmed', result: t('op.cash.done.approved') });
       onMoneyChanged?.();
       await loadQueue();
     } catch (error) {
@@ -178,7 +178,7 @@ export function ReviewWorkspace({ currencyCode, backend, onMoneyChanged }: {
       await apiClients.moneyActions.reject(nextBackend.branchId, request.moneyActionRequestId, { decisionReason: reason });
       setRejectingId('');
       setDecisionReason('');
-      setFeedback({ label: t('op.review.feedbackReject'), state: 'confirmed' });
+      setFeedback({ label: t('op.review.feedbackReject'), state: 'confirmed', result: t('op.cash.done.rejected') });
       await loadQueue();
     } catch (error) {
       setFeedback({ label: t('op.review.feedbackReject'), state: 'failed', detail: projectOperatorError(error, t).detail });
@@ -216,7 +216,7 @@ export function ReviewWorkspace({ currencyCode, backend, onMoneyChanged }: {
         limit: 50
       });
       setAuditResult(result);
-      setFeedback({ label: t('op.review.feedbackAudit'), state: 'confirmed' });
+      setFeedback({ label: '', state: 'idle' });
     } catch (error) {
       setFeedback({ label: t('op.review.feedbackAudit'), state: 'failed', detail: projectOperatorError(error, t).detail });
     }

@@ -58,9 +58,8 @@ public sealed class EfOperatorDashboardService(
         var branchSessions = dbContext.Sessions
             .AsNoTracking()
             .Where(session => session.OrganizationId == organizationId && session.BranchId == branchId);
-        string[] occupying = [SessionStateNames.Active, SessionStateNames.Ending];
         var sessions = await branchSessions
-            .Where(session => occupying.Contains(session.State))
+            .Where(session => SessionStateNames.Occupying.Contains(session.State))
             .ToListAsync(cancellationToken);
         var recentPayments = await dbContext.Payments
             .AsNoTracking()
@@ -116,7 +115,8 @@ public sealed class EfOperatorDashboardService(
                     reservation.State == ReservationStateNames.Confirmed))
             .ToListAsync(cancellationToken);
 
-        var activeSessionCount = sessions.Count(session => IsState(session.State, SessionStateNames.Active));
+        // Гость на паузе тоже играет: он занимает ПК, и на карте его сессия посчитана.
+        var activeSessionCount = sessions.Count(session => !IsState(session.State, SessionStateNames.Ending));
         var endingSessionCount = sessions.Count(session => IsState(session.State, SessionStateNames.Ending));
         var sessionStarts = await branchSessions.CountAsync(session =>
             session.StartedAtUtc >= fromUtc &&

@@ -167,7 +167,8 @@ export function CashReceiptsLedger({
       setSaleDetail(sale);
       setReceiptDetail(receipt);
       setDetailState({ status: 'ready', saleId, receiptId: receiptId, error: null });
-      setFeedback({ label: t('op.pos.feedback.receiptDetails'), state: 'confirmed' });
+      // Открытый чек сам виден на экране: тост о загрузке не нужен.
+      setFeedback({ label: '', state: 'idle' });
     } catch (error) {
       if (request !== detailRequest.current) return;
       const failure = projectOperatorError(error, t);
@@ -197,7 +198,8 @@ export function CashReceiptsLedger({
       setSaleDetail(sale);
       setReceiptDetail(receipt);
       setDetailState({ status: 'ready', saleId: receipt.posSaleId ?? '', receiptId, error: null });
-      setFeedback({ label: t('op.pos.feedback.receiptDetails'), state: 'confirmed' });
+      // Открытый чек сам виден на экране: тост о загрузке не нужен.
+      setFeedback({ label: '', state: 'idle' });
     } catch (error) {
       if (request !== detailRequest.current) return;
       const failure = projectOperatorError(error, t);
@@ -244,7 +246,7 @@ export function CashReceiptsLedger({
       const request = { organizationId: nextBackend.session.organizationId, reason };
       await retryKeys.settle('pos-void', [selectedId, request], request, (idempotencyKey, first) =>
         pos.voidSale(selectedId, { ...first, idempotencyKey }));
-      setFeedback({ label: t('op.pos.feedback.void'), state: 'confirmed' });
+      setFeedback({ label: t('op.pos.feedback.void'), state: 'confirmed', result: t('op.cash.done.voided') });
       setVoidReason('');
       setNonce((value) => value + 1);
       onMoneyChanged?.();
@@ -269,7 +271,7 @@ export function CashReceiptsLedger({
       const request = { organizationId: nextBackend.session.organizationId, reason };
       await retryKeys.settle('pos-refund', [selectedId, request], request, (idempotencyKey, first) =>
         pos.refundSale(selectedId, { ...first, idempotencyKey }));
-      setFeedback({ label: t('op.pos.feedback.refund'), state: 'confirmed' });
+      setFeedback({ label: t('op.pos.feedback.refund'), state: 'confirmed', result: t('op.cash.done.refunded') });
       setSaleDetail(null);
       setDetailState({ status: 'idle', saleId: '', receiptId: '', error: null });
       setNonce((value) => value + 1);
@@ -292,7 +294,7 @@ export function CashReceiptsLedger({
       printWindow.document.close();
       printWindow.focus();
       printWindow.print();
-      setFeedback({ label: t('op.pos.feedback.print'), state: 'confirmed' });
+      setFeedback({ label: t('op.pos.feedback.print'), state: 'confirmed', result: t('op.cash.done.printed') });
     } catch (error) {
       setFeedback({ label: t('op.pos.feedback.print'), state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -305,7 +307,7 @@ export function CashReceiptsLedger({
       const receiptText = buildPosReceiptText(saleDetail, selectedReceiptRecord, t);
       const receiptNumber = selectedReceiptRecord?.receiptNumber || 'receipt';
       downloadTextFile(`${safeReceiptFileName(receiptNumber)}.txt`, receiptText);
-      setFeedback({ label: t('op.pos.feedback.export'), state: 'confirmed' });
+      setFeedback({ label: t('op.pos.feedback.export'), state: 'confirmed', result: t('op.cash.done.exported') });
     } catch (error) {
       setFeedback({ label: t('op.pos.feedback.export'), state: 'failed', detail: projectOperatorError(error, t).detail });
     }

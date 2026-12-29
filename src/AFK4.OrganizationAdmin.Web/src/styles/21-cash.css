@@ -507,3 +507,16 @@
 
 /* Окно оплаты — форма ради Enter; раскладку окна она не меняет. */
 .checkout-form { display: contents; }
+
+/* Вторые вкладки и лента заказов в одной строке постоянной высоты: пришедший заказ не сдвигает
+   продажу вниз под пальцем. */
+.cash-subrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 44px;
+  padding-inline-end: var(--space-4);
+}
+.cash-subrow .cash-subtabs { flex: none; }
+.cash-subrow-slot { flex: 1; min-width: 0; }
+.cash-subrow-slot .pos-orders-ticker { margin-bottom: 0; }

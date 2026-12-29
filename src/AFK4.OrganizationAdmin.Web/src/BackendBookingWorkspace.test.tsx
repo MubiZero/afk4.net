@@ -8,6 +8,7 @@ import type { OperatorBackendContext } from './operatorTypes';
 import { BackendBookingWorkspace, buildReservationStartRequest } from './BackendBookingWorkspace';
 import { createSessionStartSelection } from './session/SessionStartForm';
 import { ToastProvider } from '@afk4/ui/react';
+import { ClubSuspendedContext } from './billing/clubStatus';
 
 const originalFetch = globalThis.fetch;
 
@@ -697,5 +698,61 @@ describe('BackendBookingWorkspace · сутки по часам клуба', () 
     } finally {
       globalThis.fetch = realFetch;
     }
+  });
+});
+
+describe('BackendBookingWorkspace: отказ виден до нажатия', () => {
+  function serve(reservations: unknown[]) {
+    globalThis.fetch = (async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith('/reservations') && init?.method === 'GET') return json({ reservations, limit: 200 });
+      if (url.pathname.endsWith('/sessions/timeline')) return json({ sessions: [], limit: 40 });
+      if (url.pathname.endsWith('/reservations/free-seats')) return json({ freeSeatIds: ['b'] });
+      if (url.pathname.endsWith('/tariffs/options')) return json(guestTariffs);
+      throw new Error(`Unexpected request: ${init?.method ?? 'GET'} ${url.pathname}`);
+    }) as typeof fetch;
+  }
+
+  const show = (extra: { shiftClosed?: boolean; suspended?: boolean } = {}) => render(
+    <I18nProvider><ToastProvider><ClubSuspendedContext.Provider value={extra.suspended === true}>
+      <BackendBookingWorkspace floorMap={floorMap} backend={startBackend()} currencyCode="TJS" onOpenSeat={() => {}} shiftClosed={extra.shiftClosed} />
+    </ClubSuspendedContext.Provider></ToastProvider></I18nProvider>
+  );
+
+  const todayNoon = () => { const at = new Date(); at.setHours(12, 0, 0, 0); return at.toISOString(); };
+
+  it('без смены окно посадки по брони говорит это сразу и не даёт нажать', async () => {
+    serve([confirmedReservation({ startsAtUtc: todayNoon() })]);
+    show({ shiftClosed: true });
+    fireEvent.click(await screen.findByRole('button', { name: /Reserved guest/ }));
+    fireEvent.click(within(bookingCard()).getByRole('button', { name: 'Посадить за ПК' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Посадить за ПК' }));
+    expect(dialog.getByText(/Смена не открыта/)).toBeInTheDocument();
+    await waitFor(() => expect(dialog.getByRole('button', { name: 'Посадить за ПК' })).toBeDisabled());
+  });
+
+  it('бронь без места видна строкой «Без места», и из неё место назначается', async () => {
+    serve([confirmedReservation({ startsAtUtc: todayNoon(), seatId: null, seatName: null, zoneName: null, customerName: 'Без ПК' })]);
+    show();
+    const lane = await screen.findByRole('region', { name: 'Без места' });
+    fireEvent.click(within(lane).getByRole('button', { name: /Без ПК/ }));
+    expect(within(bookingCard()).getByLabelText('Назначить место')).toBeInTheDocument();
+  });
+
+  it('приостановленному клубу не предлагают заводить и принимать брони', async () => {
+    serve([confirmedReservation({ startsAtUtc: todayNoon() })]);
+    show({ suspended: true });
+    fireEvent.click(await screen.findByRole('button', { name: /Reserved guest/ }));
+    expect(screen.getByText('Клуб приостановлен: новое недоступно.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Добавить бронь' })).toBeNull();
+    expect(within(bookingCard()).queryByRole('button', { name: 'Посадить за ПК' })).toBeNull();
+  });
+
+  it('если брони дня не загрузились, переход по дням остаётся', async () => {
+    globalThis.fetch = (async () => json({ error: 'boom' }, 500)) as unknown as typeof fetch;
+    show();
+    await screen.findByText('Брони не загрузились', {}, { timeout: 8000 });
+    expect(screen.getByRole('button', { name: 'Следующий день' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Выбрать дату')).toBeInTheDocument();
   });
 });

@@ -412,9 +412,9 @@ export function BookingDrawer(props: BookingDrawerProps) {
 
       {canManage && (
         <div className="booking-field">
-          <span>{t('op.booking.move.seat')}</span>
+          <span>{t(noSeat ? 'op.booking.move.assign' : 'op.booking.move.seat')}</span>
           <Select
-            aria-label={t('op.booking.move.seat')}
+            aria-label={t(noSeat ? 'op.booking.move.assign' : 'op.booking.move.seat')}
             value=""
             placeholder={movePlaceholder}
             disabled={busy || moveTargets.status !== 'ready' || moveTargets.seats.length === 0}

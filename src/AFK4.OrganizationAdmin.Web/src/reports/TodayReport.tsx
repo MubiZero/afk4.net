@@ -92,7 +92,7 @@ export function TodayReport({ backend }: { backend: OperatorBackendContext | nul
         )}
         {dashboard && (
           <Tile label={t('op.today.playing')} onClick={go({ workspace: 'map' })}>
-            {t('op.today.playingValue', { active: dashboard.utilization.activeSessions, total: dashboard.utilization.totalSeats })}
+            {t('op.today.playingValue', { active: dashboard.utilization.activeSessions + dashboard.utilization.endingSessions, total: dashboard.utilization.totalSeats })}
           </Tile>
         )}
         {dashboard && (

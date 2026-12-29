@@ -99,6 +99,31 @@ public sealed class DashboardEndpointTests
         Assert.Contains("\"TotalAlerts\":4", audit.DetailsJson);
     }
 
+    /// <summary>Гость на паузе сидит за своим ПК: «Сейчас играют» обязано сойтись с «Сессиями» на карте.</summary>
+    [Fact]
+    public async Task GetDashboardSummary_CountsPausedSessionsAsPlaying()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.BranchManager);
+        await SeedDashboardDataAsync(factory);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var dbContext = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var session = await dbContext.Sessions.SingleAsync(item => item.SessionId == ActiveSessionId);
+            session.State = SessionStateNames.Paused;
+            await dbContext.SaveChangesAsync();
+        }
+
+        var result = await client.GetFromJsonAsync<OperatorDashboardSummaryDto>(
+            $"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId}/dashboard/summary");
+
+        Assert.NotNull(result);
+        Assert.Equal(1, result.Utilization.ActiveSessions);
+        Assert.Equal(1, result.Utilization.EndingSessions);
+        Assert.Equal(0, result.Reservations.AvailableSlots);
+    }
+
     private static async Task SeedDashboardDataAsync(PlatformApiFactory factory)
     {
         await using var scope = factory.Services.CreateAsyncScope();

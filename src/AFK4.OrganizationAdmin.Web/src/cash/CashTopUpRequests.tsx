@@ -77,7 +77,7 @@ export function CashTopUpRequests({
       onFeedback?.({
         label: t('op.cash.topups.feedbackLabel'),
         state: 'confirmed',
-        detail: `${t('op.cash.topups.confirmed')} · ${nameOf(intent)}`
+        result: `${t('op.cash.topups.confirmed')} · ${nameOf(intent)}`
       });
       loaded.retry();
     } catch (error) {
