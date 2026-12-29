@@ -37,7 +37,7 @@ export { ApiError as PlatformApiError, TransportErrorCodes };
 // generic transport error.
 export class PlatformStaleClientError extends Error {
   public constructor() {
-    super('Platform API response shape did not match this panel build — client/server version mismatch.');
+    super('Platform API response shape did not match this panel build: client/server version mismatch.');
     this.name = 'PlatformStaleClientError';
   }
 }

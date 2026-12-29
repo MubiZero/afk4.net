@@ -228,7 +228,7 @@ export function NewsWorkspace({
     const from = item.publishAtUtc ? formatDate(item.publishAtUtc) : '';
     const to = item.expiresAtUtc ? formatDate(item.expiresAtUtc) : '';
     if (!from && !to) return '—';
-    return `${from || '…'} — ${to || '…'}`;
+    return t('common.range', { from: from || '…', to: to || '…' });
   };
 
   return (

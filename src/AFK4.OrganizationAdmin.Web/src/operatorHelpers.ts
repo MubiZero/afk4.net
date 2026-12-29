@@ -163,18 +163,18 @@ export function matchesMapFilter(seat: SeatSummary, filterId: MapFilterId): bool
     return seat.tone === 'ready' && !seat.activeSessionId;
   }
 
+  // Сессии считаются по самой сессии, а не по связи с ПК: гость сидит и платит и тогда, когда ПК
+  // молчит. Такое место попадает и в «Нет связи» — пересечение честнее, чем «Сессии 0» при пяти гостях.
+  const hasSession = Boolean(seat.activeSessionId) || seat.hasActiveSession === true || seat.tone === 'active';
   if (filterId === 'active') {
-    // Только здоровые сессии (ПК на связи). Сессия на отвалившемся ПК — тон offline, её место
-    // в бакете «нет связи», не здесь (иначе двойной учёт).
-    return seat.tone === 'active';
+    return hasSession;
   }
 
-  // Кому подойти прямо сейчас: у сессии осталось меньше десяти минут. Плитка это знала и
-  // рисовала полосой, а собрать такие места в один список было нельзя — оператор в час пик
-  // обходил зал глазами. Порог тот же, что у «низкого» остатка на плитке.
+  // Кому подойти прямо сейчас: осталось меньше десяти минут или время уже вышло — за вышедшим
+  // идут в первую очередь. Порог тот же, что у «низкого» остатка на плитке.
   if (filterId === 'endingSoon') {
     const remaining = seat.remainingSeconds ?? null;
-    return seat.tone === 'active' && remaining !== null && remaining > 0 && remaining <= SEAT_TIME_LOW_SECONDS;
+    return hasSession && remaining !== null && remaining <= SEAT_TIME_LOW_SECONDS;
   }
 
   // Обслуживание — намеренное отключение, это НЕ «нет связи», в бакет не считаем (только «Все»).
@@ -582,10 +582,19 @@ export function findSeatForDeviceStatus(nextSeats: SeatSummary[], status: Device
     seat.name.toLowerCase() === statusMachineName) ?? null;
 }
 
+function equalsSeatId(seatId: string, other: string | null | undefined): boolean {
+  return seatId.toLowerCase() === (other ?? '').toLowerCase();
+}
+
 export function shouldReloadFloorMapAfterDeviceStatus(seat: SeatSummary, status: DeviceStatusChangedDto): boolean {
   // Киоск сняли или вернули: по онлайну и блокировке этого не вывести — карту надо перечитать.
   if ((status.isKioskAbsent === true) !== (seat.isKioskAbsent === true)) {
     return true;
+  }
+
+  // ПК привязали к пустому месту: его состояние целиком знает только снимок карты.
+  if (seat.isPcMissing) {
+    return equalsSeatId(seat.id, status.seatId);
   }
 
   return status.isLocked && (Boolean(seat.activeSessionId) || seat.hasActiveSession === true || isPendingSeatCommand(seat));

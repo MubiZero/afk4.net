@@ -10,6 +10,9 @@ import type { PcCommandOrLock } from './pcCommandCopy';
 export function shortBlockReason(reason: MessageKey): MessageKey {
   if (reason === 'op.pc.blocked.session') return 'op.pc.bulk.skip.session';
   if (reason === 'op.pc.blocked.offline') return 'op.pc.bulk.skip.offline';
+  if (reason === 'op.pc.blocked.noPlayer') return 'op.pc.bulk.skip.noPlayer';
+  if (reason === 'op.pc.blocked.noKiosk') return 'op.pc.bulk.skip.noKiosk';
+  if (reason === 'op.pc.blocked.pending') return 'op.pc.bulk.skip.pending';
   return reason;
 }
 

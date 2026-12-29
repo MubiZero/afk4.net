@@ -483,6 +483,28 @@ describe('floor-map state', () => {
   });
 });
 
+describe('место без ПК и пустые сердцебиения', () => {
+  const load = (overrides: Partial<FloorMapDto['seats'][number]>) => mapFloorMapDtoToState({
+    branchId, branchName: 'Demo Branch', zones: [], seats: [createSeat(overrides)]
+  }, t, 0);
+
+  // Сервер зовёт место без ПК «Maintenance», но обслуживание никто не включал.
+  it('calls a seat without a PC by its name, not maintenance', () => {
+    const seat = load({ state: 'Maintenance', deviceId: null, deviceName: null }).seats[0];
+    expect(seat.isPcMissing).toBe(true);
+    expect(seat.stateLabel).toBe('Нет ПК');
+    expect(seat.remaining).toBe('Нет ПК');
+  });
+
+  it('returns the same array when a heartbeat brings no news', () => {
+    const seats = load({}).seats;
+    const status = { organizationId, branchId, deviceId, machineName: 'PC-01', isOnline: true, isLocked: true, observedAtUtc: '2026-05-21T10:00:00Z' };
+    const first = applyDeviceStatusToSeats(seats, status as never, t);
+    expect(applyDeviceStatusToSeats(first, status as never, t)).toBe(first);
+    expect(applyDeviceStatusToSeats(first, { ...status, isOnline: false } as never, t)).not.toBe(first);
+  });
+});
+
 function createSeat(overrides: Partial<FloorMapDto['seats'][number]> = {}): FloorMapDto['seats'][number] {
   return {
     seatId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',

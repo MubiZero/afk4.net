@@ -130,6 +130,17 @@
   "commonPrice": "Price",
   "commonProfile": "Profile",
   "commonPublish": "Publish",
+  "commonRange": "{from} to {to}",
+  "@commonRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "commonReason": "Reason",
   "commonReject": "Reject",
   "commonRename": "Rename",

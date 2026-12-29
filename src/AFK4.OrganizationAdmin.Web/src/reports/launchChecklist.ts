@@ -8,7 +8,10 @@ import type { NavigationIntent } from '../navigationIntent';
  */
 export interface LaunchFacts {
   seats: number | null;
+  /** ПК, привязанные к месту: непривязанный гостя не примет. */
   connectedPcs: number | null;
+  /** ПК подключены, а места им не назначены. */
+  waitingPcs: number | null;
   tariffs: number | null;
   products: number | null;
   /** Сотрудники кроме самого владельца. */
@@ -27,6 +30,8 @@ export interface LaunchStep {
   optional: boolean;
   intent: NavigationIntent;
   actionKey: MessageKey;
+  /** Чего шаг ждёт прямо сейчас — строкой вместо общей подсказки. */
+  note?: { key: MessageKey; count: number };
 }
 
 const known = (value: number | null) => (value === null ? null : value > 0);
@@ -36,7 +41,9 @@ export function launchSteps(facts: LaunchFacts): LaunchStep[] {
     { id: 'seats', labelKey: 'op.launch.seats', hintKey: 'op.launch.seats.hint', done: known(facts.seats), optional: false,
       intent: { workspace: 'management', destination: 'halls' }, actionKey: 'op.nav.goto.halls' },
     { id: 'pcs', labelKey: 'op.launch.pcs', hintKey: 'op.launch.pcs.hint', done: known(facts.connectedPcs), optional: false,
-      intent: { workspace: 'network', destination: 'install' }, actionKey: 'op.launch.pcs.action' },
+      ...(facts.waitingPcs
+        ? { intent: { workspace: 'management', destination: 'halls' }, actionKey: 'op.launch.pcs.link', note: { key: 'op.launch.pcs.waiting', count: facts.waitingPcs } }
+        : { intent: { workspace: 'network', destination: 'install' }, actionKey: 'op.launch.pcs.action' }) },
     { id: 'tariffs', labelKey: 'op.launch.tariffs', hintKey: 'op.launch.tariffs.hint', done: known(facts.tariffs), optional: false,
       intent: { workspace: 'management', destination: 'tariffs' }, actionKey: 'op.nav.goto.tariffs' },
     { id: 'staff', labelKey: 'op.launch.staff', hintKey: 'op.launch.staff.hint', done: known(facts.otherStaff), optional: false,

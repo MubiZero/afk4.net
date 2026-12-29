@@ -1,4 +1,4 @@
-import { useEffect, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { useI18n } from '@afk4/i18n';
 import { projectOperatorError } from './apiErrors';
 import { operatorAccessToken, type OperatorAuthSession } from './authClient';
@@ -54,7 +54,7 @@ export function useOperatorRealtime({
   authSession,
   config,
   activeBranchId,
-  t,
+  t: currentT,
   floorMapRef,
   setFloorMap,
   setSelectedSeatId,
@@ -62,6 +62,10 @@ export function useOperatorRealtime({
 }: UseOperatorRealtimeOptions): OperatorRealtime {
   const [realtimeState, setRealtimeState] = useState<OperatorRealtimeConnectionState>('disconnected');
   const [realtimeError, setRealtimeError] = useState<string | null>(null);
+  // Подписка переживает смену языка, а подписи мест складывает она: перевод берётся на момент
+  // вызова, иначе каждое перечитывание карты возвращало прежний язык.
+  const translateRef = useRef(currentT);
+  translateRef.current = currentT;
 
   useEffect(() => {
     if (authStatus !== 'signed-in' || authSession === null) {
@@ -75,6 +79,7 @@ export function useOperatorRealtime({
       return undefined;
     }
 
+    const t: Translate = (key, values) => translateRef.current(key, values);
     let disposed = false;
     let reloadTimeoutId: number | null = null;
     let reloadInFlight = false;
@@ -188,15 +193,9 @@ export function useOperatorRealtime({
         const matchingSeat = findSeatForDeviceStatus(floorMapRef.current.seats, status);
         const shouldReload = matchingSeat !== null && shouldReloadFloorMapAfterDeviceStatus(matchingSeat, status);
         setFloorMap((current) => {
-          const nextState = {
-            ...current,
-            seats: applyDeviceStatusToSeats(current.seats, status, t),
-            // A live device event means the on-screen data is fresh as of now. Advance the staleness
-            // clock so the "offline — stale data" banner doesn't trip 30s after the last HTTP reload
-            // on a floor map that realtime is actively keeping current. cachedAtMs previously only
-            // moved on a full reload, so a live map went "offline" between reloads.
-            cachedAtMs: Date.now()
-          };
+          const seats = applyDeviceStatusToSeats(current.seats, status, t);
+          // Тот же объект — React не перерисовывает ничего.
+          const nextState = seats === current.seats ? current : { ...current, seats };
           floorMapRef.current = nextState;
           return nextState;
         });

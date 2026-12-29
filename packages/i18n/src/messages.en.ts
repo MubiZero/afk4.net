@@ -5554,5 +5554,17 @@ export const en = {
   "op.settings.placeholder.staffName": "For example: Farrukh",
   "op.settings.placeholder.tariffName": "For example: Daytime",
   "op.settings.placeholder.tariffPrice": "For example: 10",
-  "op.settings.placeholder.zoneName": "For example: Main hall"
+  "op.settings.placeholder.zoneName": "For example: Main hall",
+  "common.range": "{from} to {to}",
+  "op.floor.noPc": "No PC",
+  "op.launch.pcs.link": "Link to seats",
+  "op.launch.pcs.waiting": "PCs waiting for a seat: {count}",
+  "op.map.panel.linkPc": "Link a PC",
+  "op.map.panel.noPcHint": "No PC is linked to this seat. Link one to seat a guest here.",
+  "op.map.shiftClosed.open": "Open a shift",
+  "op.map.shiftClosed.start": "No open shift. Without it you can only start a guest open tab or free time.",
+  "op.map.shiftClosed.text": "No open shift: you cannot take money.",
+  "op.pc.bulk.skip.noKiosk": "kiosk removed",
+  "op.pc.bulk.skip.noPlayer": "nobody at the PC",
+  "op.pc.bulk.skip.pending": "waiting for the PC"
 } as const;

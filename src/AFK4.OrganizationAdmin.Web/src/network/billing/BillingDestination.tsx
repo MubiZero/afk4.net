@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { JSX, ReactNode } from 'react';
-import { useI18n } from '@afk4/i18n';
+import { activeLocaleTag, useI18n } from '@afk4/i18n';
+import { formatDateParts } from '@afk4/formatting';
 import { ManagementScreen } from '../../management/ManagementScreen';
 import { EmptyState, Money } from '../../operatorPrimitives';
 import { createAuthenticatedOperatorClients } from '../../operatorHelpers';
@@ -120,7 +121,7 @@ export function BillingDestination({
                 />
                 <Field
                   label={t('op.network.billing.period')}
-                  value={`${formatDate(subscription.data.currentPeriodStartUtc)} — ${formatDate(subscription.data.currentPeriodEndUtc)}`}
+                  value={t('common.range', { from: formatDateParts(subscription.data.currentPeriodStartUtc, activeLocaleTag(), { dateStyle: 'medium' }), to: formatDateParts(subscription.data.currentPeriodEndUtc, activeLocaleTag(), { dateStyle: 'medium' }) })}
                 />
                 <Field
                   label={t('op.network.billing.nextInvoice')}

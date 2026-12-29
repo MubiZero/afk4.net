@@ -144,11 +144,26 @@ export function applyDeviceStatusToSeats(
       return seat;
     }
 
+    const next = applyDeviceStatusToSeat(seat, status, t);
+    // Сердцебиение без новостей не меняет место: иначе каждое из них перерисовывало всю Панель.
+    if (isSameDeviceState(seat, next)) {
+      return seat;
+    }
+
     applied = true;
-    return applyDeviceStatusToSeat(seat, status, t);
+    return next;
   });
 
   return applied ? nextSeats : currentSeats;
+}
+
+const DEVICE_STATE_FIELDS = [
+  'tone', 'stateLabel', 'remaining', 'command', 'rawState', 'deviceId', 'deviceName',
+  'isDeviceOnline', 'isDeviceLocked', 'remainingSeconds', 'remainingDeadlineMs'
+] as const satisfies readonly (keyof SeatSummary)[];
+
+function isSameDeviceState(left: SeatSummary, right: SeatSummary): boolean {
+  return DEVICE_STATE_FIELDS.every((field) => left[field] === right[field]);
 }
 
 /**
@@ -203,8 +218,13 @@ function mapFloorMapSeat(dto: SeatStatusDto, t: TFn, loadedAtMs: number): SeatSu
   const isKioskAbsent = dto.isKioskAbsent === true;
   const idleKioskAbsent = isKioskAbsent && !hasActiveSession;
   const idleOutsidePlan = isOutsidePlan && !hasActiveSession;
-  const idleClosed = idleOutsidePlan || idleKioskAbsent;
-  const closedLabel = idleKioskAbsent ? t('op.floor.kioskAbsent') : t('op.floor.outsidePlan');
+  // Место заведено, а ПК к нему не привязан: сервер зовёт это «Maintenance», но обслуживание никто
+  // не включал, и чинится это привязкой, а не возвратом в зал.
+  const isPcMissing = !hasDevice && !isConsole && !hasActiveSession && normalizedState === 'maintenance';
+  const idleClosed = idleOutsidePlan || idleKioskAbsent || isPcMissing;
+  const closedLabel = idleKioskAbsent ? t('op.floor.kioskAbsent')
+    : idleOutsidePlan ? t('op.floor.outsidePlan')
+      : t('op.floor.noPc');
   const lastFailedCommandType = dto.lastFailedCommandType ?? null;
   const tone = idleClosed ? 'service' : withFailedCommand(resolveTone(normalizedState, hasDevice, isDeviceOnline, hasActiveSession), lastFailedCommandType);
   // Заканчивающуюся сессию уже посчитали: ни остатка, ни «набежало» у неё нет, только ожидание ПК.
@@ -277,6 +297,7 @@ function mapFloorMapSeat(dto: SeatStatusDto, t: TFn, loadedAtMs: number): SeatSu
     isConsole,
     isOutsidePlan,
     isKioskAbsent,
+    isPcMissing,
     lastFailedCommandType
   };
 }
@@ -379,6 +400,11 @@ export function refreshSeatRemaining(seat: SeatSummary, t: TFn, nowMs: number): 
 }
 
 function matchesDeviceStatus(seat: SeatSummary, status: DeviceStatusChangedDto): boolean {
+  // Место без ПК не оживает от совпадения имён: привязку покажет только перечитанная карта.
+  if (seat.isPcMissing) {
+    return false;
+  }
+
   return equalsIgnoreCase(seat.id, status.seatId ?? '')
     || equalsIgnoreCase(seat.deviceId ?? '', status.deviceId)
     || equalsIgnoreCase(seat.name, status.machineName);

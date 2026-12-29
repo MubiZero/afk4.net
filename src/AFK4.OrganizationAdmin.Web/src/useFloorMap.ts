@@ -83,6 +83,8 @@ export interface FloorMap {
   setSelectedSeatId: Dispatch<SetStateAction<string>>;
   setFloorMap: Dispatch<SetStateAction<OperatorFloorMapState>>;
   offlineActionAudit: string[];
+  /** Перечитать карту молча: раскладку и привязки ПК меняют без событий в канал. */
+  reloadFloorMap: () => void;
   handleSeatAction: (request: SeatActionRequest) => Promise<SeatActionResult>;
   handleResolveAssistance: (seat: SeatSummary) => Promise<PcControlActionResult>;
   handlePcControlAction: (seat: SeatSummary, action: PcControlActionId, options?: PcControlActionOptions) => Promise<PcControlActionResult>;
@@ -142,7 +144,8 @@ export function useFloorMap({
 
     // Повтор поверх офлайн-снимка того же филиала идёт молча: скелетон на месте зала при каждой
     // попытке мигал бы у кассира весь обрыв.
-    setFloorMap((current) => current.isOffline && current.branchId === branchId
+    // Так же молча перечитывается и живая карта того же филиала (возврат на «Карту», опрос).
+    setFloorMap((current) => (current.isOffline || current.loadStatus === 'ready') && current.branchId === branchId
       ? current
       : {
           ...current,
@@ -154,12 +157,18 @@ export function useFloorMap({
 
     void (async () => {
       try {
+        const requestedAtMs = Date.now();
         const nextState = await loadBackendFloorMapState(config, authSession, branchId, t);
         if (disposed) {
           return;
         }
 
-        setFloorMap(nextState);
+        // Пока ответ шёл (плохой интернет), карту уже обновило действие администратора или канал:
+        // старый ответ вернул бы только что занятое место в свободные.
+        setFloorMap((current) => current.loadStatus === 'ready' && !current.isOffline && current.branchId === branchId
+          && (current.cachedAtMs ?? 0) > requestedAtMs
+          ? current
+          : nextState);
         setSelectedSeatId((current) => keepSelectedSeat(current, nextState));
       } catch (error) {
         if (isUnauthorizedPlatformError(error)) {
@@ -659,6 +668,7 @@ export function useFloorMap({
     setSelectedSeatId,
     setFloorMap,
     offlineActionAudit,
+    reloadFloorMap: () => setReloadAttempt((attempt) => attempt + 1),
     handleSeatAction,
     handleResolveAssistance,
     handlePcControlAction

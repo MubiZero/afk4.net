@@ -5553,5 +5553,17 @@
   "op.settings.placeholder.staffName": "Масалан: Фаррух",
   "op.settings.placeholder.tariffName": "Масалан: Рӯзона",
   "op.settings.placeholder.tariffPrice": "Масалан: 10",
-  "op.settings.placeholder.zoneName": "Масалан: Толори умумӣ"
+  "op.settings.placeholder.zoneName": "Масалан: Толори умумӣ",
+  "common.range": "аз {from} то {to}",
+  "op.floor.noPc": "ПК нест",
+  "op.launch.pcs.link": "Ба ҷойҳо пайваст кардан",
+  "op.launch.pcs.waiting": "ПК-ҳо интизори ҷой: {count}",
+  "op.map.panel.linkPc": "Пайваст кардани ПК",
+  "op.map.panel.noPcHint": "Ба ин ҷой ПК пайваст нашудааст. Онро пайваст кунед, то меҳмонро шинонда шавад.",
+  "op.map.shiftClosed.open": "Кушодани смена",
+  "op.map.shiftClosed.start": "Смена кушода нашудааст. Бе он танҳо ҳисоби кушоди меҳмон ё вақти ройгонро оғоз кардан мумкин аст.",
+  "op.map.shiftClosed.text": "Смена кушода нашудааст: пул қабул кардан мумкин нест.",
+  "op.pc.bulk.skip.noKiosk": "киоск хомӯш аст",
+  "op.pc.bulk.skip.noPlayer": "дар ПК касе нест",
+  "op.pc.bulk.skip.pending": "ҷавоби ПК интизор аст"
 }

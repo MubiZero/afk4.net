@@ -57,3 +57,17 @@ describe('SeatContextMenu', () => {
     expect(queryAllByText('скоро')).toHaveLength(0);
   });
 });
+
+describe('SeatContextMenu на свободном ПК', () => {
+  it('keeps the names of closed items, says why in a few words and drops the checkout footer', () => {
+    const free = seat({ tone: 'ready', activeSessionId: null, hasActiveSession: false, isDeviceOnline: true });
+    const { getByRole, queryByText } = render(
+      <I18nProvider>
+        <SeatContextMenu seat={free} sections={buildSeatMenu(free, caps)} x={20} y={20} onSelect={() => {}} onClose={() => {}} />
+      </I18nProvider>
+    );
+    const message = getByRole('menuitem', { name: /Сообщение игроку|Сообщение/ });
+    expect(message.querySelector('.seat-menu-item-hint.is-reason')?.textContent).toBe('на ПК никого нет');
+    expect(queryByText('Завершить и оплатить можно в карточке справа')).toBeNull();
+  });
+});

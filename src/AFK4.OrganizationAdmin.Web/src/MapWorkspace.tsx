@@ -6,7 +6,9 @@ import { useI18n } from '@afk4/i18n';
 import { FilterChip, SectionHeader, Alert } from '@afk4/ui/react';
 import { projectOperatorError } from './apiErrors';
 import { useDeferredFlag } from '@afk4/ui/react';
-import { offlineBannerText, type OperatorFloorMapState } from './floorMapState';
+import { offlineBannerText, refreshSeatRemaining, type OperatorFloorMapState } from './floorMapState';
+import { SEAT_TIME_LOW_SECONDS } from './seatTilePresentation';
+import { ShiftClosedNotice } from './ShiftClosedNotice';
 import { useOfflineDeskContext } from './offline/useOfflineDesk';
 import type { OperatorAuthSession } from './authClient';
 import type { Feedback, MapFilterId, PcControlActionId, PcControlActionOptions, PcControlActionResult, SeatActionRequest, SeatActionResult } from './operatorTypes';
@@ -32,10 +34,38 @@ import { SeatTile } from './SeatTile';
 import { useFeedbackToasts } from './useFeedbackToasts';
 import { useClubSuspended } from './billing/clubStatus';
 
+/**
+ * Остаток на плитках тикает сам, а счётчики и фильтр пересчитываются только тогда, когда чья-то
+ * сессия переходит порог: «осталось десять минут» или «время вышло». Ждать новых данных нельзя —
+ * сердцебиения без новостей карту не перерисовывают, а секундный тик перерисовывал бы весь зал.
+ */
+function useSeatsAtThresholds(loaded: SeatSummary[]): SeatSummary[] {
+  const { t } = useI18n();
+  const [tick, setTick] = useState(0);
+  const seats = useMemo(
+    () => loaded.map((seat) => refreshSeatRemaining(seat, t, Date.now())),
+    // tick — повод пересчитать на «сейчас».
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [loaded, t, tick]
+  );
+  useEffect(() => {
+    const now = Date.now();
+    const ahead = seats
+      .filter((seat) => seat.hasActiveSession && seat.sessionState !== 'Paused' && seat.remainingDeadlineMs != null)
+      .flatMap((seat) => [seat.remainingDeadlineMs! - SEAT_TIME_LOW_SECONDS * 1000, seat.remainingDeadlineMs!])
+      .filter((at) => at > now);
+    if (ahead.length === 0) return undefined;
+    const timer = window.setTimeout(() => setTick((value) => value + 1), Math.min(...ahead) - now + 50);
+    return () => window.clearTimeout(timer);
+  }, [seats]);
+  return seats;
+}
+
 export function MapWorkspace({
   floorMap,
   session,
   actionsEnabled,
+  shiftClosed = false,
   selectedSeatId,
   activeFilter,
   offlineActionAudit,
@@ -49,6 +79,7 @@ export function MapWorkspace({
   floorMap: OperatorFloorMapState;
   session: OperatorAuthSession | null;
   actionsEnabled: boolean;
+  shiftClosed?: boolean;
   selectedSeatId: string;
   activeFilter: MapFilterId;
   offlineActionAudit: string[];
@@ -83,9 +114,10 @@ export function MapWorkspace({
     () => ({ canDispatch: seatMenuCaps.canLockUnlock, canMaintain: seatMenuCaps.canMaintain }),
     [seatMenuCaps]
   );
+  const seats = useSeatsAtThresholds(floorMap.seats);
   const visibleSeats = useMemo(
-    () => floorMap.seats.filter((seat) => matchesMapFilter(seat, activeFilter)),
-    [activeFilter, floorMap.seats]
+    () => seats.filter((seat) => matchesMapFilter(seat, activeFilter)),
+    [activeFilter, seats]
   );
   // Группируем места по залам в порядке появления (сорт уже задан floorMapState).
   const zoneGroups = useMemo(() => {
@@ -188,7 +220,7 @@ export function MapWorkspace({
           const result = await onPcControlAction(seat, plan.command, plan.command === 'message' ? { text } : undefined);
           lastDetail = result.detail;
         } catch (error) {
-          failed.push(`${seat.name} — ${projectOperatorError(error, t).detail}`);
+          failed.push(`${seat.name}: ${projectOperatorError(error, t).detail}`);
         }
       }
     };
@@ -310,7 +342,7 @@ export function MapWorkspace({
               <FilterChip
                 key={option.id}
                 label={option.label}
-                count={countByMapFilter(floorMap.seats, option.id)}
+                count={countByMapFilter(seats, option.id)}
                 pressed={activeFilter === option.id}
                 onClick={() => onFilterChange(option.id)}
               />
@@ -321,6 +353,7 @@ export function MapWorkspace({
       {floorMap.loadStatus === 'failed' && (
         <Alert spaced>{floorMap.error ?? t('op.map.loadError')}</Alert>
       )}
+      {shiftClosed && <ShiftClosedNotice session={session} messageKey="op.map.shiftClosed.text" spaced />}
       {/* Только настоящий обрыв связи: данные заморожены, «только просмотр». Устаревший снимок
           при живой связи не показываем — это тех-шум для админа. */}
       {offlineBanner !== null && (
@@ -387,7 +420,7 @@ export function MapWorkspace({
                       picked={picked.includes(seat.id)}
                       onPick={pcAccess.canDispatch || pcAccess.canMaintain ? (mode) => pickSeat(seat, mode) : undefined}
                       onSelect={() => onSelectSeat(seat.id)}
-                      onStartSession={onStartSeat ? () => onStartSeat(seat.id) : undefined}
+                      onStartSession={onStartSeat && seatMenuCaps.canStart ? () => onStartSeat(seat.id) : undefined}
                       onContextMenu={(event) => openSeatMenu(seat, event)}
                     />
                   ))}

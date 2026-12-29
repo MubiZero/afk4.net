@@ -20,6 +20,8 @@ export interface ShellData {
   shellDashboardSummary: OperatorDashboardSummaryDto | null;
   shellLoadStatus: LoadStatus;
   shellLoadError: string | null;
+  /** Сервер ответил, что открытой смены нет. Не спросили или не ответил — false. */
+  shellShiftClosed: boolean;
 }
 
 // Operator shell KPI strip: current shift + today's dashboard summary. Refreshed event-driven from
@@ -40,12 +42,14 @@ export function useShellData(
   const [shellDashboardSummary, setShellDashboardSummary] = useState<OperatorDashboardSummaryDto | null>(null);
   const [shellLoadStatus, setShellLoadStatus] = useState<LoadStatus>('loading');
   const [shellLoadError, setShellLoadError] = useState<string | null>(null);
+  const [shellShiftClosed, setShellShiftClosed] = useState(false);
   // Страховочный опрос живёт отдельно от эффекта, а запрос — в нём: эффект кладёт сюда свой.
   const poll = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (authStatus !== 'signed-in' || authSession === null) {
       setShellCurrentShift(null);
+      setShellShiftClosed(false);
       setShellDashboardSummary(null);
       setShellLoadStatus('loading');
       setShellLoadError(null);
@@ -55,6 +59,7 @@ export function useShellData(
     const branchId = activeBranchId;
     if (!branchId) {
       setShellCurrentShift(null);
+      setShellShiftClosed(false);
       setShellDashboardSummary(null);
       setShellLoadStatus('failed');
       setShellLoadError(t('op.dashboard.noBranch'));
@@ -65,6 +70,7 @@ export function useShellData(
     const canLoadSummary = hasPermission(authSession, permissionNames.viewReports);
     if (!canLoadShift && !canLoadSummary) {
       setShellCurrentShift(null);
+      setShellShiftClosed(false);
       setShellDashboardSummary(null);
       setShellLoadStatus('failed');
       setShellLoadError(null);
@@ -79,6 +85,7 @@ export function useShellData(
       setShellLoadError(null);
 
       let nextShift: ShiftDto | null = null;
+      let shiftClosed = false;
       let nextSummary: OperatorDashboardSummaryDto | null = null;
       const errors: string[] = [];
       const today = toDateInputValue(new Date());
@@ -88,6 +95,7 @@ export function useShellData(
           ? clients.shifts.getCurrentShift(branchId)
             .then((shift) => {
               nextShift = shift;
+              shiftClosed = shift === null;
             })
             .catch((error) => {
               errors.push(projectOperatorError(error, t).detail);
@@ -109,6 +117,7 @@ export function useShellData(
       }
 
       setShellCurrentShift(nextShift);
+      setShellShiftClosed(shiftClosed);
       setShellDashboardSummary(nextSummary);
       setShellLoadStatus(errors.length > 0 && nextShift === null && nextSummary === null ? 'failed' : 'backend');
       setShellLoadError(errors[0] ?? null);
@@ -126,5 +135,5 @@ export function useShellData(
 
   usePolling(() => poll.current?.(), shellOperationalRefreshMs);
 
-  return { shellCurrentShift, shellDashboardSummary, shellLoadStatus, shellLoadError };
+  return { shellCurrentShift, shellDashboardSummary, shellLoadStatus, shellLoadError, shellShiftClosed };
 }

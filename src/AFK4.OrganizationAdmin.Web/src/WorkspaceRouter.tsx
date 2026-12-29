@@ -27,6 +27,7 @@ export function WorkspaceRouter({
   currencyCode,
   displayedFloorMap,
   actionsEnabled,
+  shiftClosed,
   selectedSeatId,
   mapFilter,
   offlineActionAudit,
@@ -50,6 +51,7 @@ export function WorkspaceRouter({
   currencyCode: string;
   displayedFloorMap: OperatorFloorMapState;
   actionsEnabled: boolean;
+  shiftClosed?: boolean;
   selectedSeatId: string;
   mapFilter: MapFilterId;
   offlineActionAudit: string[];
@@ -77,6 +79,7 @@ export function WorkspaceRouter({
             floorMap={displayedFloorMap}
             session={session}
             actionsEnabled={actionsEnabled}
+            shiftClosed={shiftClosed}
             selectedSeatId={selectedSeatId}
             activeFilter={mapFilter}
             offlineActionAudit={offlineActionAudit}

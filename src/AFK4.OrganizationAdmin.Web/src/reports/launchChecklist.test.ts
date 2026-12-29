@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { launchSteps, launchView, type LaunchFacts } from './launchChecklist';
 
-const fresh: LaunchFacts = { seats: 0, connectedPcs: 0, tariffs: 0, products: 0, otherStaff: 0, telegramLinked: false, tariffsOnIdlePc: 0 };
+const fresh: LaunchFacts = { seats: 0, connectedPcs: 0, waitingPcs: 0, tariffs: 0, products: 0, otherStaff: 0, telegramLinked: false, tariffsOnIdlePc: 0 };
 
 describe('launch checklist', () => {
   it('starts a new club with every step open, required ones first', () => {
@@ -20,7 +20,7 @@ describe('launch checklist', () => {
     expect(steps.find((step) => step.id === 'telegram')).toBeUndefined();
   });
 
-  const launched: LaunchFacts = { seats: 10, connectedPcs: 10, tariffs: 2, products: 5, otherStaff: 1, telegramLinked: true, tariffsOnIdlePc: 1 };
+  const launched: LaunchFacts = { seats: 10, connectedPcs: 10, waitingPcs: 0, tariffs: 2, products: 5, otherStaff: 1, telegramLinked: true, tariffsOnIdlePc: 1 };
 
   it('hides itself once everything is done, also when there is no bot to connect', () => {
     expect(launchView(launchSteps(launched))).toBe('hidden');
@@ -32,7 +32,7 @@ describe('launch checklist', () => {
   });
 
   it('says nothing when the required facts could not be checked: a running club is not a new one', () => {
-    const offline: LaunchFacts = { seats: null, connectedPcs: null, tariffs: null, products: null, otherStaff: null, telegramLinked: null, tariffsOnIdlePc: null };
+    const offline: LaunchFacts = { seats: null, connectedPcs: null, waitingPcs: null, tariffs: null, products: null, otherStaff: null, telegramLinked: null, tariffsOnIdlePc: null };
     expect(launchView(launchSteps(offline))).toBe('hidden');
     expect(launchView(launchSteps({ ...launched, otherStaff: null }))).toBe('hidden');
   });

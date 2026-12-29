@@ -137,10 +137,10 @@ function AdCard({ ad, onReport }: { ad: ClubAdDto; onReport?: (ad: ClubAdDto) =>
         <strong className="network-ad-title" lang="tg">{ad.title}</strong>
         {ad.body ? <p className="network-ad-text" lang="tg">{ad.body}</p> : null}
         {ad.titleRu || ad.bodyRu ? (
-          <p className="network-ad-ru" lang="ru">{[ad.titleRu, ad.bodyRu].filter(Boolean).join(' — ')}</p>
+          <p className="network-ad-ru" lang="ru">{[ad.titleRu, ad.bodyRu].filter(Boolean).join(': ')}</p>
         ) : null}
         <dl className="network-ad-facts">
-          <div><dt>{t('op.ads.fact.period')}</dt><dd>{`${day(ad.startsAtUtc)} — ${day(ad.endsAtUtc)}`}</dd></div>
+          <div><dt>{t('op.ads.fact.period')}</dt><dd>{t('common.range', { from: day(ad.startsAtUtc), to: day(ad.endsAtUtc) })}</dd></div>
           {categoryKey ? <div><dt>{t('op.ads.fact.category')}</dt><dd>{t(categoryKey)}</dd></div> : null}
           <div>
             <dt>{t('op.ads.fact.shown')}</dt>
