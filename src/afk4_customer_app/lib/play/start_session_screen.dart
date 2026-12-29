@@ -293,7 +293,8 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
     return Scaffold(
       appBar: nestedAppBar(context, title: l.customerPlayTitle),
       body: _body(l),
-      bottomNavigationBar: (_seats?.any((seat) => seat.isAvailable) ?? false) && _hasChoice
+      bottomNavigationBar:
+          (_seats?.any((seat) => seat.isAvailable) ?? false) && _hasChoice && !_bookedSoon
           ? _footer(l)
           : null,
     );
