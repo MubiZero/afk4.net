@@ -16,8 +16,18 @@ const REASON_KEYS: Record<string, MessageKey> = {
   'no-host': 'op.offline.reason.noHost',
   'no-cache': 'op.offline.reason.noCache',
   'no-shift': 'op.offline.reason.noShift',
+  'shift-closed': 'op.offline.reason.shiftClosed',
   'no-address': 'op.offline.reason.noAddress'
 };
+
+/**
+ * Место, которое касса без связи вообще берётся вести. Вне плана и на обслуживании закрыты для гостей и при
+ * связи: офлайн-посадка их не обходит. Консоль и ПК без киоска открыть нечем.
+ */
+export function isOfflineDeskSeat(seat: SeatSummary): boolean {
+  return Boolean(seat.deviceId) && seat.isConsole !== true && seat.isKioskAbsent !== true
+    && seat.isOutsidePlan !== true && !seat.maintenanceSinceUtc;
+}
 
 /**
  * Касса без связи в карточке места: посадить гостя за наличные, продлить, закончить. Деньги берутся у
@@ -32,9 +42,7 @@ export function OfflineSeatActions({ seat }: { seat: SeatSummary }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Место вне плана и место на обслуживании закрыты для гостей и при связи: офлайн-посадка их не обходит.
-  if (!desk || !desk.isOffline || !seat.deviceId || seat.isConsole === true || seat.isKioskAbsent === true
-    || seat.isOutsidePlan === true || Boolean(seat.maintenanceSinceUtc)) return null;
+  if (!desk || !desk.isOffline || !isOfflineDeskSeat(seat)) return null;
 
   const session = desk.sessionsBySeat.get(seat.id) ?? null;
   const reason = desk.unavailableReason ?? (seat.deviceNetworkAddress ? null : 'no-address');
@@ -54,6 +62,21 @@ export function OfflineSeatActions({ seat }: { seat: SeatSummary }) {
     <p className="offline-seat-title"><WifiOff aria-hidden="true" size={14} /> {t('op.offline.title')}</p>
   );
 
+  // Гостя посадили при связи: касса без связи его не ведёт, и карточка говорит, что делать.
+  if (session === null && isHeldByOnlineSession(seat)) {
+    const hint = seat.sessionState === 'Paused'
+      ? 'op.offline.online.paused'
+      : seat.remainingDeadlineMs === null || seat.remainingDeadlineMs === undefined ? 'op.offline.online.open' : 'op.offline.online.fixed';
+    // «Посадить заново» не выйдет там, где касса без связи сама не работает: причину называем тут же.
+    return (
+      <section className="offline-seat">
+        {header}
+        <p className="offline-seat-hint">{t(hint)}</p>
+        {hint === 'op.offline.online.fixed' && reason !== null && <p className="offline-seat-hint">{t(REASON_KEYS[reason])}</p>}
+      </section>
+    );
+  }
+
   if (reason !== null && session === null) {
     return <section className="offline-seat">{header}<p className="offline-seat-hint">{t(REASON_KEYS[reason])}</p></section>;
   }
@@ -67,19 +90,17 @@ export function OfflineSeatActions({ seat }: { seat: SeatSummary }) {
         </p>
         <div className="offline-seat-actions">
           {EXTENSIONS.map((extra) => (
-            <Button key={extra} size="sm" disabled={busy} onClick={() => void run(() => desk.extend(session, extra))}>
+            <Button key={extra} size="sm" disabled={busy || desk.shiftId === null} onClick={() => void run(() => desk.extend(session, extra))}>
               +{formatDuration(extra, t)} · <Money minorUnits={desk.extensionPriceFor(session, extra)} currencyCode={session.currencyCode} />
             </Button>
           ))}
           <Button size="sm" variant="danger" disabled={busy} onClick={() => void run(() => desk.end(session))}>{t('op.offline.end')}</Button>
         </div>
+        {desk.shiftId === null && <p className="offline-seat-hint">{t('op.offline.extendNeedsShift')}</p>}
         {error !== null && <p className="offline-seat-error" role="alert">{error}</p>}
       </section>
     );
   }
-
-  // Онлайн-сессия с вышедшим временем место не держит: сервер её закроет, когда вернётся связь.
-  if (isHeldByOnlineSession(seat)) return null;
 
   const tariff = desk.tariffsNow.find((option) => option.tariffRuleVersionId === tariffId) ?? desk.tariffsNow[0] ?? null;
   if (tariff === null) {

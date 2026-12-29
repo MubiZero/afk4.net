@@ -97,7 +97,8 @@ public sealed class DefaultDeviceCommandHandler(
         }
         else if (string.Equals(command.Type, DeviceCommandTypeNames.Lock, StringComparison.OrdinalIgnoreCase))
         {
-            var enforcement = await enforcementCoordinator.LockAsync(ReadSessionId(command), cancellationToken);
+            var keepSession = command.Payload.GetValueOrDefault(DeviceCommandPayloadNames.KeepSession) == "true";
+            var enforcement = await enforcementCoordinator.LockAsync(ReadSessionId(command), keepSession, cancellationToken);
             status = enforcement.Status;
             message = enforcement.Message;
             outcome = enforcement.Outcome;

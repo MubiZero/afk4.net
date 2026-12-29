@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
+import { Dialog } from '@afk4/ui/react';
 import { CashMetricStrip, CashRegisterRows, CashTerminalSplit } from './CashTerminalFrame';
 
 afterEach(cleanup);
@@ -54,5 +55,15 @@ describe('CashTerminalSplit', () => {
     render(<I18nProvider initialLocale="ru"><CashTerminalSplit inspectorLabel="Детали" register={<div>Register</div>} inspector={<div>Detail</div>} inspectorOpen onCloseInspector={onClose} /></I18nProvider>);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the inspector alone while a dialog above it takes Escape', () => {
+    const onClose = mock(() => {});
+    const onDialogClose = mock(() => {});
+    const view = (dialog: boolean) => <I18nProvider initialLocale="ru"><CashTerminalSplit inspectorLabel="Детали" register={<div>Register</div>} inspector={dialog ? <Dialog title="Возврат" onClose={onDialogClose} /> : <div />} inspectorOpen onCloseInspector={onClose} /></I18nProvider>;
+    const { rerender } = render(view(false));
+    rerender(view(true));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

@@ -6,7 +6,7 @@ import type { OperatorActionReportResultDto } from '../api/clients/shifts';
 import type { OperatorBackendContext } from '../operatorTypes';
 import { ReportBody, ReportFiguresSkeleton, ReportRangeControls, ReportScreen } from './ReportRangeControls';
 import { SkeletonTable } from '../LoadingSkeleton';
-import { todayReportRange, toReportInstantQuery, type ReportDateRange } from './reportRange';
+import { todayReportRange, toReportQuery, type ReportDateRange } from './reportRange';
 import { createDetailReportClients } from './reportClient';
 import { useReportData } from './useReportData';
 
@@ -20,17 +20,17 @@ import { useReportData } from './useReportData';
 const ACTIONS_GRID = 'minmax(160px, 1fr) minmax(200px, 1.4fr) 140px 120px 160px';
 
 export function OperatorActionsReport({ backend }: { backend: OperatorBackendContext | null }): JSX.Element {
-  const { t, formatDate, formatNumber } = useI18n();
+  const { t, formatDate, formatNumber, locale } = useI18n();
   const [range, setRange] = useState<ReportDateRange>(() => todayReportRange());
   const { state, data, refreshing, error, reload } = useReportData(
-    backend ? (signal) => createDetailReportClients(backend, signal).shifts.getOperatorActionReport(backend.branchId, toReportInstantQuery(range)) : null,
+    backend ? (signal) => createDetailReportClients(backend, signal).shifts.getOperatorActionReport(backend.branchId, { ...toReportQuery(range), limit: 200 }) : null,
     [backend, range]
   );
 
   async function exportCsv() {
     if (!backend) return;
     const clients = createDetailReportClients(backend);
-    const csv = await clients.shifts.exportOperatorActionReportCsv(backend.branchId, toReportInstantQuery(range));
+    const csv = await clients.shifts.exportOperatorActionReportCsv(backend.branchId, { ...toReportQuery(range), locale });
     downloadTextFile(`operator-actions-${range.from}-${range.to}.csv`, csv);
   }
 
@@ -45,7 +45,7 @@ export function OperatorActionsReport({ backend }: { backend: OperatorBackendCon
       }
       failure={error}
       onRetry={reload}
-      controls={<ReportRangeControls range={range} onChange={setRange} onRefresh={reload} onExport={() => void exportCsv()} refreshing={refreshing} />}
+      controls={<ReportRangeControls range={range} onChange={setRange} onRefresh={reload} onExport={exportCsv} refreshing={refreshing} />}
     >
       {data ? (
         <ReportBody refreshing={refreshing}>
@@ -65,8 +65,8 @@ export function OperatorActionsReport({ backend }: { backend: OperatorBackendCon
             gridTemplate={ACTIONS_GRID}
             empty={{ title: t('op.reports.empty'), next: { kind: 'elsewhere', hint: t('op.reports.emptyHint') } }}
           />
-          {data.rows.length >= data.limit
-            ? <p className="mgmt-drawer-hint">{t('op.reports.truncated', { count: data.limit })}</p>
+          {(data.totalRows ?? 0) > data.rows.length
+            ? <p className="mgmt-drawer-hint">{t('op.reports.shown', { shown: data.rows.length, total: data.totalRows ?? 0 })}</p>
             : null}
         </ReportBody>
       ) : null}

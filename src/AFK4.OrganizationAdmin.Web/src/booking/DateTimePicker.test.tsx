@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
-import { cleanup, fireEvent, render, } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
 import { DateTimePicker } from './DateTimePicker';
 
@@ -43,5 +43,11 @@ describe('DateTimePicker', () => {
     fireEvent.click(minutes);
     fireEvent.click(getByRole('option', { name: '45' }));
     expect(onChange).toHaveBeenLastCalledWith('2026-06-18T13:45');
+  });
+
+  // Бронь из приложения бывает на 23:35: подмена на «30» показывала бы не то время, что у брони.
+  it('показывает минуты как есть, даже вне шага', () => {
+    render(<I18nProvider initialLocale="ru"><DateTimePicker value="2026-06-18T13:35" ariaLabel="Старт" onChange={() => {}} /></I18nProvider>);
+    expect(screen.getByRole('combobox', { name: 'Минуты' })).toHaveTextContent('35');
   });
 });

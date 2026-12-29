@@ -2,11 +2,11 @@
 // (projectPlayerClient/playerPackageLabel/PlayerClientItem) остаются в operatorHelpers,
 // т.к. их используют POS/Брони/Карта — здесь только ре-экспорт, чтобы у фичи был
 // единый импорт. Players-эксклюзивные чистые функции живут здесь.
-import { formatMinorUnits, formatTime, type PlayerClientItem, type TFunc } from '../operatorHelpers';
+import { formatMinorUnits, formatTime, type PlayerClientItem, type TFunc, cashReasonLabel } from '../operatorHelpers';
 import type { LedgerEntryDto, PlayerPackageDto, ReservationDto, SessionTimelineItemDto } from '../operatorApiClients';
 import type { LedgerEntryTypeName } from '@afk4/contracts';
 import type { MessageKey } from '@afk4/i18n';
-import { formatDateParts, formatDuration } from '@afk4/formatting';
+import { formatDateParts, formatDuration, formatMinuteOfDay } from '@afk4/formatting';
 
 export { projectPlayerClient, playerPackageLabel, type PlayerClientItem } from '../operatorHelpers';
 
@@ -80,11 +80,14 @@ export interface LedgerEntryView {
   currencyCode: string;
   isCredit: boolean;   // знак суммы: >=0 = кредит (зелёный), <0 = дебет (красный)
   isReversal: boolean; // запись реверсирует другую (reversesLedgerEntryId != null)
+  refundableMinorUnits: number; // сколько ещё можно вернуть; 0 — кнопки «Вернуть» нет
 }
 
 function humanReason(entry: LedgerEntryDto, t: TFunc): string {
   const birthday = entry.entryType === 'birthday_bonus' ? /^birthday (\d{4})$/.exec(entry.reason ?? '') : null;
-  return birthday ? t('op.players.ledger.birthdayYear', { year: birthday[1] }) : entry.reason ?? '';
+  if (birthday) return t('op.players.ledger.birthdayYear', { year: birthday[1] });
+  // Причина, повторяющая тип записи («tip»), ничего не добавляет к названию строки.
+  return entry.reason === entry.entryType ? '' : cashReasonLabel(entry.reason, t);
 }
 
 export function projectLedgerEntry(entry: LedgerEntryDto, t: TFunc): LedgerEntryView {
@@ -95,14 +98,15 @@ export function projectLedgerEntry(entry: LedgerEntryDto, t: TFunc): LedgerEntry
     typeLabel: ledgerTypeLabel(entry.entryType, t),
     // У подарка на день рождения сервер пишет машинные описание и причину («birthday_bonus ·
     // birthday 2026»): тип записи уже назван словами, а год — переводим.
-    description: entry.description === entry.entryType ? '' : entry.description ?? '',
+    description: entry.description === entry.entryType ? '' : cashReasonLabel(entry.description, t),
     reason: humanReason(entry, t),
     accountType: entry.accountType,
     quantitySeconds: entry.quantitySeconds ?? 0,
     amountMinorUnits: minorUnits,
     currencyCode: entry.amount?.currencyCode ?? '',
     isCredit: minorUnits >= 0,
-    isReversal: entry.reversesLedgerEntryId != null
+    isReversal: entry.reversesLedgerEntryId != null,
+    refundableMinorUnits: entry.refundableMinorUnits ?? Math.abs(minorUnits)
   };
 }
 
@@ -114,6 +118,16 @@ export interface PlayerPackageView {
   totalRemainingMinutes: number;
   expiryLabel: string | null; // локализованная дата срока; null = бессрочно
   isExpired: boolean;
+  isRefunded: boolean; // возвращён: срок такого пакета — день возврата
+  hoursLabel: string | null; // «22:00–08:00»; null = круглые сутки
+  outsideNow: boolean; // часы есть, и сейчас не они
+}
+
+/** Часы действия пакета по времени клуба, «22:00–08:00»; null — действует круглые сутки. */
+export function packageHoursLabel(pkg: { appliesFromMinuteOfDay?: number | null; appliesToMinuteOfDay?: number | null }): string | null {
+  const from = pkg.appliesFromMinuteOfDay;
+  const to = pkg.appliesToMinuteOfDay;
+  return from == null || to == null || from === to ? null : `${formatMinuteOfDay(from)}–${formatMinuteOfDay(to)}`;
 }
 
 export function projectPlayerPackage(pkg: PlayerPackageDto, t: TFunc, locale: string): PlayerPackageView {
@@ -128,7 +142,10 @@ export function projectPlayerPackage(pkg: PlayerPackageDto, t: TFunc, locale: st
     remainingBonusMinutes: bonusMinutes,
     totalRemainingMinutes: includedMinutes + bonusMinutes,
     expiryLabel: validExpiry ? formatDateParts(expiresAt!, locale, { day: '2-digit', month: 'short', year: 'numeric' }) : null,
-    isExpired: validExpiry ? expiresAt!.getTime() < Date.now() : false
+    isExpired: validExpiry ? expiresAt!.getTime() < Date.now() : false,
+    isRefunded: pkg.refunded === true,
+    hoursLabel: packageHoursLabel(pkg),
+    outsideNow: pkg.appliesNow === false
   };
 }
 

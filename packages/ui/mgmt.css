@@ -75,7 +75,7 @@
   background: var(--surface-sunken);
   color: var(--text-secondary);
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -120,7 +120,7 @@
   margin-right: 4px;
   color: var(--text-primary);
   font-size: var(--text-base);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .mgmt-grid {
@@ -194,7 +194,7 @@
   overflow: hidden;
   color: var(--text-primary);
   font-size: var(--text-base);
-  font-weight: 700;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -231,11 +231,17 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* Разделы одной формы разведены чертой: заголовок был того же размера и цвета, что подписи полей,
+   и форма читалась одной простынёй. */
+.mgmt-form > .mgmt-section-title:not(:first-child) {
+  margin-top: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-soft);
 }
 
 /* ── Форма в Dialog / drawer: лейбл сверху инпута, адаптивная сетка ───────────────── */
@@ -378,7 +384,7 @@
 /* Чекбокс-поле: галка и подпись в строку. Обычные поля идут «лейбл сверху инпута», но
    у булева переключателя подпись сверху пустого бокса читается как сломанный инпут (что и
    было видно в дровере товара). Здесь — компактная строка «☑ Подпись». */
-.mgmt-form input[type="checkbox"] {
+.mgmt-form input[type="checkbox"]:not([role="switch"]) {
   appearance: none;
   -webkit-appearance: none;
   flex: none;
@@ -393,16 +399,16 @@
   transition: background var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
 }
 
-.mgmt-form input[type="checkbox"]:hover:not(:disabled) {
+.mgmt-form input[type="checkbox"]:not([role="switch"]):hover:not(:disabled) {
   border-color: var(--accent);
 }
 
-.mgmt-form input[type="checkbox"]:checked {
+.mgmt-form input[type="checkbox"]:not([role="switch"]):checked {
   background: var(--accent);
   border-color: var(--accent);
 }
 
-.mgmt-form input[type="checkbox"]:checked::after {
+.mgmt-form input[type="checkbox"]:not([role="switch"]):checked::after {
   content: "";
   position: absolute;
   left: 5px;
@@ -414,12 +420,12 @@
   transform: rotate(45deg);
 }
 
-.mgmt-form input[type="checkbox"]:focus-visible {
+.mgmt-form input[type="checkbox"]:not([role="switch"]):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
 
-.mgmt-form input[type="checkbox"]:disabled {
+.mgmt-form input[type="checkbox"]:not([role="switch"]):disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -436,6 +442,10 @@
 
 .mgmt-role-set label.mgmt-check {
   align-items: flex-start;
+}
+
+.mgmt-form input[type="radio"] {
+  accent-color: var(--accent);
 }
 
 .mgmt-role-text {
@@ -530,8 +540,8 @@
 }
 /* Код первого входа сотрудника: его диктуют вслух и переписывают с экрана, поэтому крупно. */
 .mgmt-first-sign-in-code input {
-  font-size: 22px;
-  font-weight: 700;
+  font-size: var(--text-lg);
+  font-weight: 600;
   letter-spacing: 0.12em;
   font-variant-numeric: tabular-nums;
 }
@@ -583,7 +593,7 @@
 .staff-pending-code {
   color: var(--text-primary);
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .staff-pending-actions {

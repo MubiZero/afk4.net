@@ -171,6 +171,8 @@ public class PlayerGroupReservationEndpointTests
         Assert.Equal("insufficient_funds", body!.Error);
 
         var mine = await client.GetFromJsonAsync<List<PlayerReservationDto>>("/api/me/reservations");
+        // Часы переноса приложение берёт у зала брони, поэтому зал называется в списке.
+        Assert.All(mine!, row => Assert.NotNull(row.BranchId));
         Assert.Empty(mine!);
         // Ни одна монета не тронута: отказали до заморозки.
         Assert.Equal(4_000, await AvailableWalletAsync(factory, seeded.PlayerId));

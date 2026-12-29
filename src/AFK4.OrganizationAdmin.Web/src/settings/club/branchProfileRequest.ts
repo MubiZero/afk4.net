@@ -47,7 +47,8 @@ export function mapProfileToForm(profile: BranchProfileDto): ClubProfileForm {
     longitude: profile.longitude === null || profile.longitude === undefined ? '' : String(profile.longitude),
     timeZone: profile.timeZone || 'Asia/Dushanbe',
     locale: profile.locale || 'ru',
-    workingHours: normalizeWorkingHours(profile.workingHours)
+    // Пусто — клуб часы не указывал. Подставленные здесь часы сохранились бы как его выбор.
+    workingHours: profile.workingHours?.length ? normalizeWorkingHours(profile.workingHours) : []
   };
 }
 

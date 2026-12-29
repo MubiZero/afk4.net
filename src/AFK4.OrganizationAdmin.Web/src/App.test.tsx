@@ -172,6 +172,24 @@ describe('App', () => {
     expect(within(footer as HTMLElement).queryByText(/Касса:/)).toBeNull();
   });
 
+  // Отказ в праве на карту (бухгалтер) это не обрыв связи: в строке состояния «Офлайн» тут было бы неправдой.
+  it('отказ в карте зала не выдаёт себя за потерю связи, а молчащий сервер выдаёт', async () => {
+    installSessionBridge();
+    let answer = 403;
+    fetchMock.mockImplementation((input, init) => new URL(String(input)).pathname.endsWith('/floor-map')
+      ? Promise.resolve(new Response('{}', { status: answer }))
+      : mockPlatformFetch(input, init));
+
+    for (const [status, offline] of [[403, false], [503, true]] as const) {
+      answer = status;
+      const { container, unmount } = render(<App />);
+      await screen.findByRole('alert');
+      const footer = container.querySelector('.signals-strip') as HTMLElement;
+      expect(within(footer).queryByText('Офлайн') !== null).toBe(offline);
+      unmount();
+    }
+  });
+
   it('exposes native window drag, maximize, and resize commands', async () => {
     const bridge = installSessionBridge();
     const { container } = render(<App />);
@@ -894,19 +912,62 @@ describe('App', () => {
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
     await waitFor(() => expect(realtimeMock.clients).toHaveLength(1));
-    expect(screen.queryByText(/только просмотр/)).toBeNull();
+    expect(screen.queryByText(/Нет связи с сервером\. /)).toBeNull();
 
     networkDown = true;
     await act(async () => {
       realtimeMock.clients.at(-1)?.onConnectionStateChanged?.('reconnecting');
     });
 
-    await waitFor(() => expect(screen.getByText(/Офлайн: данные от .*только просмотр/)).toBeInTheDocument(), { timeout: 4000 });
+    await waitFor(() => expect(screen.getByText(/Нет связи с сервером\. .*/)).toBeInTheDocument(), { timeout: 4000 });
 
     // Приёмка 10.12.2026: касса без связи оставалась онлайн-экраном («Каталог пуст», «Откройте смену»),
     // потому что режим стойки доходил только до боковой панели карты.
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Рабочие места' })).getByTitle('Касса'));
     expect(await screen.findByRole('main', { name: 'Касса без связи' }, { timeout: 4000 })).toBeInTheDocument();
+  });
+
+  // Карта перечитывается при возврате на неё. На плохом интернете этот ответ приходит позже более
+  // нового (после посадки или события канала) и не должен затирать его.
+  it('does not let a late floor-map reload overwrite a newer snapshot', async () => {
+    installSessionBridge();
+    let renamed = '';
+    let hold = false;
+    let release: (() => void) | null = null;
+    fetchMock.mockImplementation(async (input, init) => {
+      const response = await mockPlatformFetch(input, init);
+      if (!new URL(String(input)).pathname.endsWith('/floor-map')) return response;
+      const body = await response.json();
+      if (renamed) body.seats[0].seatName = renamed;
+      const answer = () => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      if (!hold) return answer();
+      hold = false;
+      return new Promise<Response>((resolve) => { release = () => resolve(answer()); });
+    });
+
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
+    await waitFor(() => expect(realtimeMock.clients).toHaveLength(1));
+    const rail = () => within(screen.getByRole('navigation', { name: 'Рабочие места' }));
+
+    renamed = 'OLD-SNAPSHOT';
+    hold = true;
+    fireEvent.click(rail().getByTitle('Касса'));
+    fireEvent.click(rail().getByTitle('Карта'));
+    await waitFor(() => expect(release).not.toBeNull());
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    renamed = 'NEW-SNAPSHOT';
+    // Отключённые подписки событие пропускают; живая перечитывает карту.
+    await act(async () => { for (const client of realtimeMock.clients) client.onConnectionStateChanged?.('reconnecting'); });
+    expect((await screen.findAllByText('NEW-SNAPSHOT', {}, { timeout: 4000 })).length).toBeGreaterThan(0);
+
+    await act(async () => {
+      release!();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(screen.queryByText('OLD-SNAPSHOT')).toBeNull();
+    expect(screen.getAllByText('NEW-SNAPSHOT').length).toBeGreaterThan(0);
   });
 
   it('ignores a session-lifecycle event from another branch', async () => {
@@ -1137,7 +1198,7 @@ describe('App', () => {
 
     gotoWorkspace('Продажи');
     // Вкладка «Продажи»: POS встроен (section.pos-embed, без собственной screen-head) + лента
-    // входящих заказов сверху (section.pos-orders-ticker). Сегментов-переключателей больше нет.
+    // входящих заказов (section.pos-orders-ticker), скрытая, пока заказов нет. Сегментов-переключателей больше нет.
     expect(await screen.findByText('Каталог')).toBeInTheDocument();
     expect(document.querySelector('section.pos-orders-ticker')).not.toBeNull();
     expect(screen.queryByRole('tab', { name: 'Заказы' })).toBeNull();
@@ -1272,7 +1333,7 @@ describe('App', () => {
       fireEvent.click(within(payDialog).getByRole('button', { name: /Принять/ }));
     });
 
-    expect(await screen.findByText('Оплата: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Оплата принята')).toBeInTheDocument();
     const saleCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/branches/acfc0212-967f-4d84-94be-9003387b09c2/pos/sales') &&
       init?.method === 'POST');
@@ -1317,7 +1378,7 @@ describe('App', () => {
       fireEvent.click(within(payDialog).getByRole('button', { name: /Принять/ }));
     });
 
-    expect(await screen.findByText('Оплата: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Оплата принята')).toBeInTheDocument();
     const saleCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/branches/acfc0212-967f-4d84-94be-9003387b09c2/pos/sales') &&
       init?.method === 'POST');
@@ -1481,7 +1542,7 @@ describe('App', () => {
     gotoWorkspace('Смена');
 
     // Ждём загрузки кокпита и раскрываем компактное меню экспорта.
-    const exportTrigger = await screen.findByText('Экспорт');
+    const exportTrigger = await screen.findByText('Экспорт за 30 дней');
     fireEvent.click(exportTrigger.closest('summary')!);
     const exportSection = document.querySelector('.cash-shift-export-popover') as HTMLElement;
     expect(exportSection).toBeInTheDocument();
@@ -1526,7 +1587,7 @@ describe('App', () => {
       String(input).includes('/shifts/revenue/current')).length;
     fireEvent.click(within(closeDialog).getByRole('button', { name: 'Закрыть смену' }));
 
-    expect(await screen.findByText('Закрыть смену: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Смена закрыта')).toBeInTheDocument();
     const closeCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/shifts/66666666-6666-6666-6666-666666666666/close') &&
       init?.method === 'POST');
@@ -1565,7 +1626,7 @@ describe('App', () => {
       String(input).includes('/shifts/revenue/current')).length;
     fireEvent.click(within(movementDialog).getByRole('button', { name: 'Внести' }));
 
-    expect(await screen.findByText('Внесение наличных: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Деньги внесены в кассу')).toBeInTheDocument();
     const movementCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/shifts/66666666-6666-6666-6666-666666666666/cash-movements') &&
       init?.method === 'POST');
@@ -1601,7 +1662,7 @@ describe('App', () => {
     const createDrawer = await screen.findByRole('complementary', { name: 'Новая бронь' });
     expect(createDrawer).toBeInTheDocument();
     fireEvent.click(within(createDrawer).getByRole('button', { name: 'Создать бронь' }));
-    expect(await screen.findByText('Создать бронь: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Бронь создана')).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/branches/acfc0212-967f-4d84-94be-9003387b09c2/reservations') &&
       init?.method === 'POST')).toBe(true);
@@ -1630,7 +1691,7 @@ describe('App', () => {
         String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/reservations/99999999-9999-9999-9999-999999999999/cancel') &&
         init?.method === 'POST')).toBe(true);
     });
-    expect(await screen.findByText('Отменить бронь: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Бронь отменена')).toBeInTheDocument();
   });
 
   // Без права вести брони кнопок изменения нет вовсе — не серые, а не нарисованные: строка
@@ -1682,7 +1743,7 @@ describe('App', () => {
     await screen.findByText('Бронь для клиента');
     fireEvent.click(screen.getByRole('button', { name: 'Создать бронь' }));
 
-    expect(await screen.findByText('Создать бронь: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Бронь создана')).toBeInTheDocument();
     const reservationCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/branches/acfc0212-967f-4d84-94be-9003387b09c2/reservations') &&
       init?.method === 'POST');
@@ -1725,7 +1786,7 @@ describe('App', () => {
     await waitFor(() => expect(topUpWalletButton).toBeEnabled());
     fireEvent.click(topUpWalletButton);
 
-    expect(await screen.findByText('Пополнить баланс: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Баланс пополнен')).toBeInTheDocument();
     const topUpCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/players/12121212-1212-1212-1212-121212121212/wallet/top-ups') &&
       init?.method === 'POST');
@@ -1736,6 +1797,30 @@ describe('App', () => {
       amount: { currencyCode: 'TJS', minorUnits: 12345 }
     });
     expect(body.idempotencyKey).toMatch(/^wallet-top-up-/);
+  });
+
+  // Подставленная «корректировка по сверке» уходила в журнал за каждую ошибку кассира.
+  it('причина поправки вручную не подставлена заранее', async () => {
+    installSessionBridge({ ...createSession(), permissions: [...allOperatorPermissions, 'organization.billing.manual_correction'] });
+
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
+    fireEvent.click(screen.getByTitle('Клиенты'));
+    expect(await screen.findByTitle(/Сервер на связи/)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: /Olim K\./ }));
+    const openCorrection = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Действия с клиентом' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: /Поправка вручную/ }));
+    };
+    await openCorrection();
+    const reason = () => within(screen.getByRole('dialog')).getByLabelText('Причина') as HTMLInputElement;
+    expect(reason().value).toBe('');
+    fireEvent.change(reason(), { target: { value: 'сверка за вчера' } });
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await openCorrection();
+    expect(reason().value).toBe('');
   });
 
   it('pays debt for a selected client from the Clients money form', async () => {
@@ -1757,7 +1842,7 @@ describe('App', () => {
     fireEvent.change(within(payDebtDialog).getByLabelText('Причина долга'), { target: { value: 'cash debt payment' } });
     fireEvent.click(within(payDebtDialog).getByRole('button', { name: 'Оплатить долг' }));
 
-    expect(await screen.findByText('Оплатить долг: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Долг оплачен')).toBeInTheDocument();
     // модалка закрывается сама на успехе
     expect(screen.queryByRole('dialog', { name: 'Оплатить долг' })).toBeNull();
     const debtCall = fetchMock.mock.calls.find(([input, init]) =>
@@ -1787,7 +1872,7 @@ describe('App', () => {
     await waitFor(() => expect(topUpWalletButton).toBeEnabled());
     fireEvent.click(topUpWalletButton);
 
-    expect(await screen.findByText('Пополнить баланс: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Баланс пополнен')).toBeInTheDocument();
     const topUpCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/players/12121212-1212-1212-1212-121212121212/wallet/top-ups') &&
       init?.method === 'POST');
@@ -1817,7 +1902,7 @@ describe('App', () => {
     await waitFor(() => expect(payDebtButton).toBeEnabled());
     fireEvent.click(payDebtButton);
 
-    expect(await screen.findByText('Оплатить долг: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Долг оплачен')).toBeInTheDocument();
     const debtCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/players/34343434-3434-3434-3434-343434343434/debts/payments') &&
       init?.method === 'POST');
@@ -1840,7 +1925,7 @@ describe('App', () => {
     fireEvent.change(within(dialog).getByLabelText('Телефон нового клиента'), { target: { value: '+992 90 777 88 99' } });
     fireEvent.click(within(dialog).getByRole('button', { name: /Создать/ }));
 
-    expect(await screen.findByText('Новая карта: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Клиент добавлен')).toBeInTheDocument();
     const createPlayerCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/branches/acfc0212-967f-4d84-94be-9003387b09c2/players') &&
       init?.method === 'POST');
@@ -1903,6 +1988,26 @@ describe('App', () => {
   // exercised the old settings/logs/loyalty rail buttons, which collapsed into a single
   // 'Управление' entry in Task 1.5 (see docs/superpowers/specs/2026-07-16-operator-management-
   // redesign-design.md). Un-skip once the Управление scaffold routes to real content.
+  // Переход по боковому меню и из палитры выбрасывал несохранённую форму молча.
+  it('не выбрасывает несохранённую форму Управления при переходе по боковому меню', async () => {
+    installSessionBridge();
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
+    const rail = () => within(screen.getByRole('navigation', { name: 'Рабочие места' }));
+    fireEvent.click(rail().getByTitle('Управление'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Филиал' }));
+    await waitFor(() => expect(screen.getByLabelText('Название клуба')).toHaveValue('AFK4 Dushanbe'));
+    fireEvent.change(screen.getByLabelText('Название клуба'), { target: { value: 'AFK4 Pilot' } });
+
+    fireEvent.click(rail().getByTitle('Карта'));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Несохранённые изменения' })).getByRole('button', { name: 'Остаться' }));
+    expect(screen.getByLabelText('Название клуба')).toHaveValue('AFK4 Pilot');
+
+    fireEvent.click(rail().getByTitle('Карта'));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Несохранённые изменения' })).getByRole('button', { name: 'Уйти без сохранения' }));
+    expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
+  });
+
   it('saves the Club branch profile through the backend', async () => {
     installSessionBridge();
 
@@ -1920,7 +2025,7 @@ describe('App', () => {
     fireEvent.change(screen.getByLabelText('Город'), { target: { value: 'Khujand' } });
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 
-    expect(await screen.findByText('Профиль клуба: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Сохранено')).toBeInTheDocument();
     const profileCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/branches/acfc0212-967f-4d84-94be-9003387b09c2/profile') &&
       init?.method === 'PATCH');
@@ -2325,6 +2430,18 @@ async function mockPlatformFetch(input: RequestInfo | URL, init?: RequestInit): 
 
   if (pathname.endsWith('/shifts/revenue/current')) {
     return jsonResponse(createCurrentShiftRevenue());
+  }
+
+  if (/\/shifts\/[^/]+\/revenue$/.test(pathname)) {
+    return jsonResponse(createCurrentShiftRevenue());
+  }
+
+  if (pathname.endsWith('/close-context')) {
+    return jsonResponse({ toleranceMinorUnits: 1000, signers: [] });
+  }
+
+  if (pathname.endsWith('/shifts/current/sales')) {
+    return jsonResponse(createSalesReport());
   }
 
   if (pathname.endsWith('/shifts/revenue')) {
@@ -3106,8 +3223,9 @@ function createReservation(overrides: Record<string, unknown> = {}) {
     zoneName: 'Main',
     customerName: 'Aziz P.',
     phoneNumber: '+992900000001',
-    startsAtUtc: '2026-05-21T16:00:00Z',
-    endsAtUtc: '2026-05-21T17:00:00Z',
+    // Бронь на сегодня: лента показывает только то, что пересекает выбранные сутки.
+    startsAtUtc: new Date(new Date().setHours(16, 0, 0, 0)).toISOString(),
+    endsAtUtc: new Date(new Date().setHours(17, 0, 0, 0)).toISOString(),
     durationMinutes: 60,
     state: 'pending',
     source: 'online',
@@ -3201,7 +3319,7 @@ function createCurrentShiftRevenue() {
       starting: { currencyCode: 'TJS', minorUnits: 100000 },
       expected: { currencyCode: 'TJS', minorUnits: 190000 },
       counted: null,
-      difference: null
+      difference: null, cashSales: { currencyCode: 'TJS', minorUnits: 0 }, topUps: { currencyCode: 'TJS', minorUnits: 0 }, debtPayments: { currencyCode: 'TJS', minorUnits: 0 }, cashIn: { currencyCode: 'TJS', minorUnits: 0 }, cashOut: { currencyCode: 'TJS', minorUnits: 0 }
     },
     openedAtUtc: '2026-05-21T08:00:00Z',
     closedAtUtc: null
@@ -3535,7 +3653,7 @@ function createMoneyActionRequests() {
         branchId: 'acfc0212-967f-4d84-94be-9003387b09c2',
         shiftId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
         actionType: 'refund',
-        requestedByStaffUserId: '3db1367b-88c6-4b1c-99c3-bcbb5f4d5134',
+        requestedByStaffUserId: '9a1b2c3d-0000-4000-8000-000000000001',
         amountMinorUnits: 12000,
         currencyCode: 'TJS',
         reason: 'Клиент отменил заказ',

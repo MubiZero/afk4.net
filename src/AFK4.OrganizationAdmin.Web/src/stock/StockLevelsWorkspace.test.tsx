@@ -153,3 +153,12 @@ describe('StockLevelsWorkspace', () => {
     expect(screen.queryByText(/Не удалось загрузить категории товаров/)).toBeNull();
   });
 });
+
+describe('StockLevelsWorkspace: отказ загрузки', () => {
+  it('предлагает повторить', async () => {
+    getCatalog.mockImplementationOnce(async () => { throw new TypeError('Failed to fetch'); });
+    view();
+    fireEvent.click(await screen.findByRole('button', { name: 'Повторить' }));
+    expect(await screen.findByText('Cola 0.5')).toBeInTheDocument();
+  });
+});

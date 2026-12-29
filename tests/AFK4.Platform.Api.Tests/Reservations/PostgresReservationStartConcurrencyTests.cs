@@ -233,7 +233,8 @@ public sealed class PostgresReservationStartConcurrencyTests
         else
         {
             Assert.True(reservationResult.Conflict, Refusal("старт по брони", reservationResult));
-            Assert.Equal("seat_unavailable", reservationResult.Code);
+            // Обычный старт того же гостя — это посадка по его же брони: проигравший узнаёт, что она уже начата.
+            Assert.Equal("reservation_already_started", reservationResult.Code);
         }
 
         await using var verification = database.CreateDbContext();
@@ -255,9 +256,9 @@ public sealed class PostgresReservationStartConcurrencyTests
         }
         else
         {
-            Assert.Equal(ReservationStateNames.Confirmed, reservation.State);
-            Assert.Equal(1, reservation.Version);
-            Assert.Null(reservation.StartedSessionId);
+            Assert.Equal(ReservationStateNames.Seated, reservation.State);
+            Assert.Equal(2, reservation.Version);
+            Assert.Equal(session.SessionId, reservation.StartedSessionId);
         }
 
         Assert.Equal(1, reservationDispatcher.Notifications.Count + normalDispatcher.Notifications.Count);

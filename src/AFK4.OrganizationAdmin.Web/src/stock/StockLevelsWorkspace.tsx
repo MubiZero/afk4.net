@@ -3,10 +3,10 @@ import { nextStepIn } from '../navigationIntent';
 import { useI18n } from '@afk4/i18n';
 import { AlertTriangle, Boxes, PackageMinus, Plus } from 'lucide-react';
 import { useDeferredFlag, Alert, Button, useLoadable } from '@afk4/ui/react';
-import { EmptyState, Money, PartialLoadFailure } from '../operatorPrimitives';
+import { EmptyState, Money, PartialLoadFailure, LoadFailureState } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { createAuthenticatedOperatorClients } from '../operatorHelpers';
-import { projectOperatorError } from '../apiErrors';
+import { projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
 import { side, type Side } from '../partialLoad';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import type { OperatorBackendContext } from '../operatorTypes';
@@ -65,7 +65,7 @@ export function StockLevelsWorkspace({
   // `categoryId`, и подпись категории на карточке не появлялась вовсе. Но остатки справочнику
   // не принадлежат: его отказ не прячет их, а называется рядом — раньше он молча становился
   // пустым справочником, и подписи пропадали без объяснения.
-  const loaded = useLoadable<StockLevelsData, string>(
+  const loaded = useLoadable<StockLevelsData, OperatorErrorProjection>(
     async () => {
       const [catalog, categories] = await Promise.all([
         clients!.pos.getCatalog(backend!.branchId),
@@ -74,7 +74,7 @@ export function StockLevelsWorkspace({
       return { catalog, categories };
     },
     [clients, backend?.branchId],
-    { enabled, quietDeps: [reloadNonce, refreshNonce], projectError: (error) => projectOperatorError(error, t).detail }
+    { enabled, quietDeps: [reloadNonce, refreshNonce], projectError: (error) => projectOperatorError(error, t) }
   );
   const loading = enabled && loaded.status === 'loading';
   const loadError = loaded.status === 'error' ? loaded.error : null;
@@ -112,7 +112,7 @@ export function StockLevelsWorkspace({
     return (
       <div className="stock-layout">
         <section className="cash-stock-levels">
-          <Alert spaced>{loadError}</Alert>
+          <LoadFailureState title={t('op.management.state.errorTitle')} failure={loadError} onRetry={loaded.retry} />
         </section>
       </div>
     );

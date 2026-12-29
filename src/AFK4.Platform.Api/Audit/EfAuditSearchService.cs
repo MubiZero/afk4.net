@@ -56,10 +56,11 @@ public sealed class EfAuditSearchService(PlatformDbContext dbContext)
         var outcome = Normalize(query.Outcome);
         var targetType = Normalize(query.TargetType);
 
-        if (action is not null)
-        {
-            records = records.Where(record => record.Action == action);
-        }
+        // Без выбранного действия просмотры экранов не показываются: иначе журнал состоит из них.
+        // Найти их можно, назвав действие.
+        records = action is null
+            ? records.WithoutSuccessfulViews()
+            : records.Where(record => record.Action == action);
 
         if (outcome is not null)
         {
@@ -158,4 +159,11 @@ public sealed class EfAuditSearchService(PlatformDbContext dbContext)
     {
         return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
+}
+
+internal static class AuditRecordQueries
+{
+    /// <summary>Отказ в просмотре остаётся: это попытка зайти туда, куда не пускают.</summary>
+    public static IQueryable<AuditRecordEntity> WithoutSuccessfulViews(this IQueryable<AuditRecordEntity> records) =>
+        records.Where(record => !(record.Outcome == AuditOutcome.Succeeded && record.Action.EndsWith(".view")));
 }

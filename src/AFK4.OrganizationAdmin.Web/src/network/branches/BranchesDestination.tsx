@@ -11,6 +11,7 @@ import { projectOperatorError } from '../../apiErrors';
 import { Num } from '@afk4/ui/react';
 import { toDateInputValue } from '@afk4/formatting';
 import { createAuthenticatedOperatorClients, dashboardRangeQuery } from '../../operatorHelpers';
+import { hasPermission, permissionNames } from '../../operatorPermissions';
 import { mapProfileToForm, buildUpdateBranchProfileRequest } from '../../settings/club/branchProfileRequest';
 import type { ClubProfileForm } from '../../settings/club/ClubProfileFields';
 import type { OperatorBackendContext } from '../../operatorTypes';
@@ -44,7 +45,10 @@ export function BranchesDestination({ backend }: { backend: OperatorBackendConte
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [backend?.config.platformBaseUrl, backend?.session.accessToken]);
 
-  const state = useBranchRollup(client, t('op.network.branches.unnamed'));
+  // Выручка, сессии и ПК приходят дневной сводкой. Кому она закрыта (режим поддержки), тому не
+  // запрашиваем и не рисуем: «0 с.» и «0 из 0» читались как настоящие цифры клуба.
+  const withSummary = hasPermission(backend?.session ?? null, permissionNames.viewReports);
+  const state = useBranchRollup(client, t('op.network.branches.unnamed'), withSummary);
   const [renameTarget, setRenameTarget] = useState<RenameTarget | null>(null);
 
   const screenState = backend === null ? 'loading' : state.status === 'loading' ? 'loading' : state.status === 'error' ? 'error' : 'ready';
@@ -70,7 +74,7 @@ export function BranchesDestination({ backend }: { backend: OperatorBackendConte
         <>
           {/* Одна главная цифра — выручка сети за сегодня, а остальное — списком по филиалам. Было
               пять плиток итогов, и каждая повторялась ещё раз в карточке каждого филиала. */}
-          <section className="management-panel network-branches-figure">
+          {withSummary && <section className="management-panel network-branches-figure">
             <span className="ui-section-label">{t('op.network.branches.figure.label')}</span>
             <Money className="network-branches-figure-value" minorUnits={state.data.totals.revenue.minorUnits} currencyCode={state.data.totals.revenue.currencyCode} />
             <span className="network-branches-figure-hint">
@@ -80,7 +84,7 @@ export function BranchesDestination({ backend }: { backend: OperatorBackendConte
                 total: state.data.totals.devicesOnline.total
               })}
             </span>
-          </section>
+          </section>}
 
           <MgmtTable<BranchRollupRow>
             columns={[
@@ -94,36 +98,34 @@ export function BranchesDestination({ backend }: { backend: OperatorBackendConte
                   </span>
                 )
               },
+              ...(withSummary ? [
               {
                 key: 'devices',
                 header: t('op.network.branches.kpi.devices'),
-                align: 'end',
-                render: (row) => row.kpis === null ? '—' : <Num>{t('op.network.branches.devicesOf', { online: formatNumber(row.kpis.devicesOnline.online), total: formatNumber(row.kpis.devicesOnline.total) })}</Num>
+                render: (row: BranchRollupRow) => row.kpis === null ? '—' : <Num>{t('op.network.branches.devicesOf', { online: formatNumber(row.kpis.devicesOnline.online), total: formatNumber(row.kpis.devicesOnline.total) })}</Num>
               },
               {
                 key: 'sessions',
                 header: t('op.network.branches.kpi.sessions'),
-                align: 'end',
-                render: (row) => row.kpis === null ? '—' : <Num>{formatNumber(row.kpis.activeSessions)}</Num>
+                render: (row: BranchRollupRow) => row.kpis === null ? '—' : <Num>{formatNumber(row.kpis.activeSessions)}</Num>
               },
               {
                 key: 'revenue',
                 header: t('op.network.branches.kpi.revenue'),
-                align: 'end',
-                render: (row) => row.kpis === null
+                render: (row: BranchRollupRow) => row.kpis === null
                   ? <span className="network-branch-error">{t('op.network.branches.card.error')}</span>
                   : <Money minorUnits={row.kpis.revenue.minorUnits} currencyCode={row.kpis.revenue.currencyCode} />
               },
               {
                 key: 'attention',
                 header: t('op.network.branches.kpi.attention'),
-                align: 'end',
-                render: (row) => row.kpis === null ? '—' : <Num>{formatNumber(row.kpis.attention)}</Num>
+                render: (row: BranchRollupRow) => row.kpis === null ? '—' : <Num>{formatNumber(row.kpis.attention)}</Num>
               }
+              ].map((column) => ({ ...column, align: 'end' as const })) : [])
             ]}
             rows={state.data.rows}
             rowKey={(row) => row.branchId}
-            gridTemplate={BRANCHES_GRID}
+            gridTemplate={withSummary ? BRANCHES_GRID : 'minmax(0, 1fr)'}
             rowActions={(row) => [{
               id: 'rename',
               label: t('op.network.branches.rename'),

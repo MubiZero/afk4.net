@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, mock } from 'bun:test';
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, jest, mock } from 'bun:test';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { I18nProvider, createTranslator } from '@afk4/i18n';
 import { MapWorkspace } from './MapWorkspace';
 import { createFixtureFloorMapState } from './floorMapState';
@@ -134,5 +134,46 @@ describe('MapWorkspace', () => {
     expect(onPcControlAction.mock.calls.map((call) => (call as unknown[])[0] as SeatSummary).map((seat) => seat.id).sort()).toEqual(['s1', 's2']);
     // Выбор для команды не запускает сессию на свободном месте и не меняет карточку.
     expect(onSelectSeat).not.toHaveBeenCalledWith('s2');
+  });
+});
+
+function guestSeat(overrides: Partial<SeatSummary>): SeatSummary {
+  return {
+    id: 'seat-1', zone: 'Зал A', name: 'PC-01', tone: 'active', stateLabel: 'Занято', player: 'Гость',
+    remaining: '', device: 'Device', command: 'Idle', app: 'Shell', hasActiveSession: true, sessionState: 'Active',
+    activeSessionId: 'session-1', ...overrides
+  };
+}
+
+describe('MapWorkspace: счётчики и смена', () => {
+  // Сердцебиения без новостей карту не перерисовывают, а «Заканчивается» всё равно обязано вырасти.
+  it('counts a session as ending once its time crosses the line, without new data', () => {
+    jest.useFakeTimers();
+    let clock = Date.parse('2026-10-26T18:00:00Z');
+    const start = clock;
+    const dateNow = jest.spyOn(Date, 'now').mockImplementation(() => clock);
+    try {
+      const floorMap = { ...createFixtureFloorMapState(), seats: [guestSeat({ remainingSeconds: 660, remainingDeadlineMs: start + 660_000 })] };
+      const { getByRole } = renderWorkspace({ floorMap });
+      const chip = () => [...getByRole('group', { name: t('op.map.filterLabel') }).querySelectorAll('button')]
+        .find((button) => button.textContent?.startsWith(t('op.helper.zone.filter.endingSoon')))!;
+      expect(chip().textContent).toContain('0');
+      act(() => {
+        clock = start + 61_000;
+        jest.advanceTimersByTime(61_000);
+      });
+      expect(chip().textContent).toContain('1');
+    } finally {
+      dateNow.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
+  it('says up front that there is no open shift', () => {
+    const open = renderWorkspace({ shiftClosed: false });
+    expect(open.queryByText(t('op.map.shiftClosed.text'))).toBeNull();
+    cleanup();
+    const closed = renderWorkspace({ shiftClosed: true });
+    expect(closed.getByText(t('op.map.shiftClosed.text'))).not.toBeNull();
   });
 });

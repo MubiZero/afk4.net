@@ -37,6 +37,19 @@ public sealed record OfflineJournalRecordResultDto(string Id, string Status, str
 
 public sealed record OfflineJournalUploadResponse(IReadOnlyList<OfflineJournalRecordResultDto> Results);
 
+/// <summary>
+/// Деньги, взятые без связи, которые сервер не принял: что и когда (<see cref="Description"/> — место или
+/// товары) и почему. Их проводят в открытую смену из «Кассы».
+/// </summary>
+public sealed record OfflineRejectedRecordDto(
+    string Id,
+    string Kind,
+    DateTimeOffset OccurredAtUtc,
+    long AmountMinorUnits,
+    string CurrencyCode,
+    string Code,
+    string? Description);
+
 public static class OfflineJournalKindNames
 {
     public const string SessionStarted = "session_started";
@@ -57,7 +70,13 @@ public static class OfflineJournalStatusNames
     /// взятые без связи, не теряются, их видит владелец.
     /// </summary>
     public const string Rejected = "rejected";
+
+    /// <summary>Отклонённую запись убрал человек (провёл её сам или денег не было), с причиной в аудите.</summary>
+    public const string Dismissed = "dismissed";
 }
+
+/// <summary>Почему отклонённую запись убирают из списка: без причины деньги исчезали бы молча.</summary>
+public sealed record DismissOfflineRecordRequest(string Reason);
 
 public static class OfflineJournalRejectionNames
 {

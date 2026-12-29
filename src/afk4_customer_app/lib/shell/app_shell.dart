@@ -17,6 +17,7 @@ import '../profile/profile_screen.dart';
 import '../reservations/reservations_screen.dart';
 import '../wallet/wallet_screen.dart';
 import '../money/money.dart';
+import 'club_suspended_note.dart';
 import 'network_ban_note.dart';
 import 'push_note.dart';
 
@@ -97,6 +98,9 @@ class _AppShellState extends State<AppShell> {
   /// клуб был виден только на Главной, и в Бронях или Кошельке нельзя было понять, чьи это брони
   /// и деньги, — а у игрока их может быть в нескольких клубах.
   String? _placeName;
+
+  /// Клуб приостановлен: об этом говорит одна плашка над всеми разделами, а новое в них гаснет.
+  bool _clubSuspended = false;
 
   /// Зал, который игрок назвал для первого действия в этом клубе. Помнит оболочка, а не лист:
   /// зал нужен и брони, и пополнению, а спрашивать одно и то же дважды — цена ни за что.
@@ -270,7 +274,9 @@ class _AppShellState extends State<AppShell> {
           openShopRequest: _openShopRequest,
           openNotificationsRequest: _openNotificationsRequest,
           onOpenPushDestination: _openPushDestination,
-          pinSet: widget.me?.person.pinSet,
+          onClubSuspended: (suspended) {
+            if (suspended != _clubSuspended) setState(() => _clubSuspended = suspended);
+          },
           onPlaceNamed: (name) {
             if (name != _placeName) setState(() => _placeName = name);
           },
@@ -286,6 +292,7 @@ class _AppShellState extends State<AppShell> {
         AppSection.reservations,
         ReservationsScreen(
           bookingEnabled: booking,
+          clubSuspended: _clubSuspended,
           api: widget.api,
           phoneVerified: _phoneVerified,
           accountOpen: _accountOpen,
@@ -308,6 +315,7 @@ class _AppShellState extends State<AppShell> {
           api: widget.api,
           phoneVerified: _phoneVerified,
           features: _features,
+          clubSuspended: _clubSuspended,
           accountOpen: _accountOpen,
           branch: _branch,
           currencyCode: widget.organization.currencyCode ?? defaultCurrencyCode,
@@ -363,6 +371,7 @@ class _AppShellState extends State<AppShell> {
           // а не на том экране, где человек первым получит отказ.
           if (person != null && person.networkBanned)
             NetworkBanNote(reason: person.networkBanReason),
+          if (_clubSuspended) const ClubSuspendedNote(),
           if (_note case final note?)
             PushNote(
               text: (note.body ?? note.title)!,

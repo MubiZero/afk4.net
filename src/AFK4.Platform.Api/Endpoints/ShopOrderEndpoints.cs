@@ -144,7 +144,7 @@ internal static class ShopOrderEndpoints
             }
 
             return Results.Conflict(new { error = result.ErrorCode });
-        });
+        }).WorksWhenClubSuspended();
     }
 
     private static void MapCancel(IEndpointRouteBuilder app)
@@ -193,6 +193,6 @@ internal static class ShopOrderEndpoints
             }
 
             return Results.Conflict(new { error = result.ErrorCode });
-        });
+        }).WorksWhenClubSuspended();
     }
 }

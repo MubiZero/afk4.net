@@ -8,5 +8,6 @@ public interface ISessionEnforcementCoordinator
 
     Task<SessionEnforcementResult> RefreshLeaseAsync(SessionLeaseDto lease, CancellationToken cancellationToken);
 
-    Task<SessionEnforcementResult> LockAsync(Guid? sessionId, CancellationToken cancellationToken);
+    /// <param name="keepSession">Только закрыть экран: сессия жива, программы гостя остаются.</param>
+    Task<SessionEnforcementResult> LockAsync(Guid? sessionId, bool keepSession, CancellationToken cancellationToken);
 }

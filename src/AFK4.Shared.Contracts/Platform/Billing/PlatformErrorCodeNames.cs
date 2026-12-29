@@ -18,6 +18,10 @@ public static class PlatformErrorCodeNames
     // --- Счета -----------------------------------------------------------------------------
 
     /// <summary>Счёт за текущий период уже выставлен.</summary>
+    /// <summary>Пробную и отменённую подписку счётом не выставляют.</summary>
+    public const string InvoiceSubscriptionNotBillable = "invoice_subscription_not_billable";
+    /// <summary>ПК не больше включённых в тариф: платить не за что.</summary>
+    public const string InvoiceNothingToBill = "invoice_nothing_to_bill";
     public const string InvoicePeriodAlreadyBilled = "invoice_period_already_billed";
 
     /// <summary>Счёт уже оплачен.</summary>

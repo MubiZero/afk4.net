@@ -1,3 +1,4 @@
+import { NameLimits } from '@afk4/contracts';
 import { useEffect, useMemo, useState } from 'react';
 import { nextStepIn } from '../../../navigationIntent';
 import { useI18n } from '@afk4/i18n';
@@ -108,7 +109,7 @@ export function DevicesTab({
   const [assignSeatId, setAssignSeatId] = useState('');
   const [rotatedCredential, setRotatedCredential] = useState<RotateDeviceCredentialResponse | null>(null);
   const [credentialIdToRevoke, setCredentialIdToRevoke] = useState('');
-  const [criticalAction, setCriticalAction] = useState<{ kind: 'revoke' | 'remove'; deviceId: string } | null>(null);
+  const [criticalAction, setCriticalAction] = useState<{ kind: 'revoke' | 'remove' | 'replace'; deviceId: string } | null>(null);
   const [displayName, setDisplayName] = useState('');
   const [removeReason, setRemoveReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -119,6 +120,10 @@ export function DevicesTab({
     .map((device) => device.seatId)
     .filter((seatId): seatId is string => Boolean(seatId)));
   const freeSeats = layoutSeatOptions.filter((seat) => !takenSeatIds.has(seat.seatId));
+  // Кто уже стоит на месте, кроме открытого ПК: его назначение снимет.
+  const occupantOf = (seatId: string) => deviceInventory.find((device) => device.seatId === seatId
+    && device.deviceId !== selectedDeviceId
+    && device.enrollmentState !== 'removed' && device.enrollmentState !== 'rejected') ?? null;
 
   const createConsole = async (seatId: string, name: string) => {
     const label = t('op.settings.devices.console.create');
@@ -134,7 +139,7 @@ export function DevicesTab({
       });
       setConsoleOpen(false);
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.deviceConsole') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -152,7 +157,6 @@ export function DevicesTab({
   const loadDeviceCard = async (deviceId: string) => {
     const label = t('op.settings.action.openDeviceCard');
     setDetailLoading(true);
-    onFeedback({ label, state: 'pending' });
     try {
       const nextBackend = requireBackend(backend, t);
       if (!hasPermission(nextBackend.session, permissionNames.viewDeviceDetail)) {
@@ -165,7 +169,6 @@ export function DevicesTab({
       const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
       const detail = await apiClients.devices.getDeviceDetail(deviceId);
       setDeviceDetail(detail);
-      onFeedback({ label, state: 'confirmed' });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -197,7 +200,7 @@ export function DevicesTab({
   useEffect(() => {
     if (!selectedDeviceId) return;
     const currentSeatId = selectedDevice?.seatId ?? '';
-    setAssignSeatId(isGuid(currentSeatId) ? currentSeatId : (layoutSeatOptions[0]?.seatId ?? ''));
+    setAssignSeatId(isGuid(currentSeatId) ? currentSeatId : (freeSeats[0]?.seatId ?? ''));
     setDeviceDetail(null);
     setCommands(null);
     setRotatedCredential(null);
@@ -238,7 +241,7 @@ export function DevicesTab({
         setDeviceDetail(await apiClients.devices.getDeviceDetail(deviceId));
       }
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.deviceAssigned', { device: selectedDevice?.machineName ?? '', seat: layoutSeatOptions.find((seat) => seat.seatId === seatId)?.label ?? '' }) });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -268,7 +271,7 @@ export function DevicesTab({
       if (hasPermission(nextBackend.session, permissionNames.viewDeviceDetail)) {
         onDeviceInventoryChange(await apiClients.devices.listDevices(nextBackend.branchId).catch(() => deviceInventory));
       }
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.keyRotated') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -328,7 +331,7 @@ export function DevicesTab({
       if (hasPermission(nextBackend.session, permissionNames.viewDeviceDetail)) {
         onDeviceInventoryChange(await apiClients.devices.listDevices(nextBackend.branchId).catch(() => deviceInventory));
       }
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.keyRevoked') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -348,7 +351,7 @@ export function DevicesTab({
         organizationId: nextBackend.session.organizationId, displayName: nextName
       });
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.saved') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally { setBusy(false); }
@@ -370,7 +373,7 @@ export function DevicesTab({
       });
       setSelectedDeviceId(null);
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.deviceRemoved') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -535,7 +538,7 @@ export function DevicesTab({
               <div className="mgmt-section-title"><span>{t('op.settings.devices.lifecycle')}</span></div>
               <div className="mgmt-form">
                 {canAssignDeviceSeat && <label>{t('op.settings.devices.displayName')}
-                  <input value={displayName} disabled={busy} onChange={(event) => setDisplayName(event.currentTarget.value)} />
+                  <input value={displayName} maxLength={NameLimits.SeatNameMax} disabled={busy} onChange={(event) => setDisplayName(event.currentTarget.value)} />
                 </label>}
                 {canAssignDeviceSeat && <Button disabled={busy || !displayName.trim()} onClick={() => void renameDevice()}>{t('common.rename')}</Button>}
                 {canRevokeDeviceCredential && <label>{t('op.settings.devices.removeReason')}
@@ -553,13 +556,29 @@ export function DevicesTab({
                     <Select
                       value={assignSeatId}
                       disabled={busy || layoutSeatOptions.length === 0}
-                      placeholder={t('op.settings.devices.noSeats')}
+                      placeholder={t(layoutSeatOptions.length === 0 ? 'op.settings.devices.noSeats' : 'op.settings.devices.pickSeat')}
                       onChange={setAssignSeatId}
-                      options={layoutSeatOptions.map((seat) => ({ value: seat.seatId, label: seat.label }))}
+                      options={layoutSeatOptions.map((seat) => {
+                        const occupant = occupantOf(seat.seatId);
+                        return {
+                          value: seat.seatId,
+                          label: occupant === null
+                            ? seat.label
+                            : t('op.settings.devices.seatTaken', { seat: seat.label, device: occupant.machineName || t('op.settings.devices.deviceFallback') })
+                        };
+                      })}
                     />
                   </label>
                   <div className="mgmt-form-actions">
-                    <Button variant="primary" disabled={busy || layoutSeatOptions.length === 0} aria-describedby={assignBlocked.describedBy} onClick={() => void assignSeat()}>
+                    <Button
+                      variant="primary"
+                      disabled={busy || !assignSeatId}
+                      aria-describedby={assignBlocked.describedBy}
+                      onClick={() => {
+                        if (occupantOf(assignSeatId) === null) void assignSeat();
+                        else setCriticalAction({ kind: 'replace', deviceId: selectedDeviceId ?? '' });
+                      }}
+                    >
                       {t('op.settings.action.assignDevice')}
                     </Button>
                   </div>
@@ -616,6 +635,17 @@ export function DevicesTab({
           confirmLabel={t('op.settings.devices.confirmRevokeKey.confirm')}
           onCancel={() => setCriticalAction(null)}
           onConfirm={() => void confirmRevoke()}
+        />
+      )}
+      {criticalAction?.kind === 'replace' && (
+        <CriticalActionConfirmation
+          title={t('op.settings.devices.replaceTitle')}
+          detail={layoutSeatOptions.find((seat) => seat.seatId === assignSeatId)?.label ?? ''}
+          impact={t('op.settings.devices.replaceImpact', { device: occupantOf(assignSeatId)?.machineName || t('op.settings.devices.deviceFallback') })}
+          confirmLabel={t('op.settings.devices.replaceConfirm')}
+          tone="warning"
+          onCancel={() => setCriticalAction(null)}
+          onConfirm={() => { setCriticalAction(null); void assignSeat(); }}
         />
       )}
       {criticalAction?.kind === 'remove' && (

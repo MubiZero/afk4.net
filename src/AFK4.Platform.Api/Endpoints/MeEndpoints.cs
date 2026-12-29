@@ -179,7 +179,7 @@ internal static class MeEndpoints
             person.UpdatedAtUtc = person.NotificationsReadAtUtc.Value;
             await dbContext.SaveChangesAsync(cancellationToken);
             return Results.NoContent();
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         // Удаление собственной учётной записи. Требование App Store к любому приложению с
         // регистрацией — и до сих пор его не было ни на одном слое.
@@ -274,7 +274,7 @@ internal static class MeEndpoints
 
             await dbContext.SaveChangesAsync(cancellationToken);
             return Results.NoContent();
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         app.MapPatch("/api/me", async (
             UpdateMyProfileRequest request,
@@ -289,8 +289,9 @@ internal static class MeEndpoints
                 return Results.Unauthorized();
             }
 
-            var displayName = request.DisplayName?.Trim() ?? string.Empty;
-            if (displayName.Length is 0 or > MaxDisplayNameLength)
+            // Имени нет в запросе — оно не меняется: язык выбирают и те, кто в сети ещё не назвался.
+            var displayName = request.DisplayName?.Trim();
+            if (displayName is not null && displayName.Length is 0 or > MaxDisplayNameLength)
             {
                 return Results.BadRequest(new { error = PlayerProfileErrorCodeNames.InvalidDisplayName });
             }
@@ -313,13 +314,25 @@ internal static class MeEndpoints
                 return Results.Unauthorized();
             }
 
-            person.DisplayName = displayName;
+            person.DisplayName = displayName ?? person.DisplayName;
             person.PreferredLocale = preferredLocale;
             person.UpdatedAtUtc = timeProvider.GetUtcNow();
+
+            // Карточка, заведённая до того, как человек назвался, осталась безымянной: стойка видела бы
+            // «Игрок». Имя, которое клуб записал сам, не трогаем.
+            var namelessCards = await dbContext.PlayerAccounts
+                .Where(account => displayName != null
+                    && account.PlatformPersonId == context.PlatformPersonId && account.DisplayName == "")
+                .ToListAsync(cancellationToken);
+            foreach (var card in namelessCards)
+            {
+                card.DisplayName = displayName!;
+            }
+
             await dbContext.SaveChangesAsync(cancellationToken);
 
             return Results.Ok(PersonDto(person));
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         // День рождения — по желанию: для подарка клуба и игр с возрастом. Отдельным маршрутом, а не
         // в PATCH /api/me: там имя и язык заменяются целиком, и старое приложение стирало бы дату.
@@ -362,7 +375,7 @@ internal static class MeEndpoints
             }
 
             return Results.Ok(PersonDto(person));
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         // PIN задаётся и меняется только здесь. Первый — без доказательств, заданный — нынешним PIN или
         // кодом из SMS на номер аккаунта (SetMyPinRequest объясняет почему).
@@ -389,7 +402,7 @@ internal static class MeEndpoints
                 SetPinStatus.CodeRefused => CodeProblem(result.Code!),
                 _ => Results.Unauthorized(),
             };
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         // Забывший PIN получает код на номер аккаунта и с ним задаёт новый в PUT /api/me/pin.
         app.MapPost("/api/me/pin/reset-code", async (
@@ -415,7 +428,7 @@ internal static class MeEndpoints
                 PersonCodeSmsStatus.RateLimited => Problem(StatusCodes.Status429TooManyRequests, PhoneVerificationErrorCodeNames.RateLimited),
                 _ => Problem(StatusCodes.Status502BadGateway, PhoneVerificationErrorCodeNames.SmsUnavailable),
             };
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         // Смена номера аккаунта самим человеком: код на новый номер, затем код и PIN. Клуб не нужен:
         // номер принадлежит личности, а карточки клубов получают его вместе с ней.
@@ -434,7 +447,7 @@ internal static class MeEndpoints
             return result.Status == PhoneChangeStatus.CodeSent
                 ? Results.Ok(new PlayerPhoneVerificationStartedResponse(result.ExpiresInSeconds, result.RetryAfterSeconds))
                 : PhoneChangeProblem(result);
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         app.MapPost("/api/me/phone-change/confirm", async (
             ConfirmPhoneChangeRequest request,
@@ -452,7 +465,7 @@ internal static class MeEndpoints
             return result is { Status: PhoneChangeStatus.Changed, Person: { } person }
                 ? Results.Ok(PersonDto(person))
                 : PhoneChangeProblem(result);
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
     }
 
     /// <summary>Столько же, сколько отведено под имя в <c>platform_persons</c>.</summary>

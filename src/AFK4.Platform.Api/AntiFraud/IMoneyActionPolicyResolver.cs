@@ -10,7 +10,13 @@ public sealed record MoneyActionAssessment(
     MoneyActionDecision Decision,
     MoneyActionPolicy Policy,
     long AmountMinorUnits,
-    long SpentTodayMinorUnits);
+    long SpentTodayMinorUnits)
+{
+    /// <summary>Сколько ещё пропустят лимиты: его называет отказ «выше лимита».</summary>
+    public long AvailableMinorUnits => Math.Max(0, Math.Min(
+        Policy.PerTransactionCapMinorUnits ?? long.MaxValue,
+        Policy.DailyCapMinorUnits is { } daily ? daily - SpentTodayMinorUnits : long.MaxValue));
+}
 
 /// <summary>
 /// Resolves the live <see cref="MoneyActionAssessment"/> for a high-risk request: combines per-branch

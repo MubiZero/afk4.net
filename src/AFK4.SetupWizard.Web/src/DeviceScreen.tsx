@@ -203,7 +203,7 @@ export function DeviceScreen({
         {/* Свободных мест нет — место заведётся само, и сказать об этом надо до нажатия:
             иначе в зале молча появляется ещё одна строка, о которой человек узнаёт из панели. */}
         {requiresSeat && selectableSeats.length === 0 && defaultZone !== null && (
-          <p className="ui-field-hint">
+          <p className="wizard-step-note">
             {t('setup.wizard.device.seat.willCreate', { name: trimmedDisplayName || defaultDisplayName })}
           </p>
         )}

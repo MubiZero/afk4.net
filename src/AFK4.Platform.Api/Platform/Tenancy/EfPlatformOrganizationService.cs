@@ -24,7 +24,8 @@ public sealed class EfPlatformOrganizationService(
     RandomOrganizationOwnerInviteCodeGenerator inviteCodeGenerator,
     INotificationService notifications,
     IOptions<PlatformOrganizationOptions> organizationOptions,
-    EfPlanLimitGuard planLimitGuard)
+    EfPlanLimitGuard planLimitGuard,
+    IConfiguration configuration)
 {
     private const int MaxUserNameLength = NameLimits.UserNameMax;
     private const int MaxDisplayNameLength = NameLimits.NameMax;
@@ -204,7 +205,8 @@ public sealed class EfPlatformOrganizationService(
             platformAdminUserId,
             request.OwnerUserName,
             request.OwnerDisplayName,
-            ownerEmail: null,
+            // Поле мастера называется «Логин владельца (email)»: если там почта, письмо уходит на неё.
+            ownerEmail: request.OwnerUserName?.Contains('@') == true ? request.OwnerUserName : null,
             lifetime,
             now);
 
@@ -240,6 +242,7 @@ public sealed class EfPlatformOrganizationService(
             UpdatedAtUtc = now
         });
         await dbContext.SaveChangesAsync(cancellationToken);
+        await SendOrganizationOwnerInviteEmailAsync(invite, $"owner-invite:{invite.OrganizationOwnerInviteId:N}", cancellationToken);
 
         var detail = await BuildOrganizationDetailAsync(organization.OrganizationId, cancellationToken);
         var inviteDto = ToInviteDto(invite);
@@ -270,7 +273,7 @@ public sealed class EfPlatformOrganizationService(
         var recentErrorSince = now.AddDays(-7);
         var inviteCutoff = now.AddDays(3);
         var recentErrorsById = await dbContext.AuditRecords.AsNoTracking()
-            .Where(record => orgIds.Contains(record.OrganizationId) && record.Outcome == AuditOutcome.Denied && record.CreatedAtUtc >= recentErrorSince)
+            .Where(record => orgIds.Contains(record.OrganizationId) && record.ActorPlatformAdminUserId == null && record.Outcome == AuditOutcome.Denied && record.CreatedAtUtc >= recentErrorSince)
             .GroupBy(record => record.OrganizationId)
             .Select(group => new { OrganizationId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(item => item.OrganizationId, item => item.Count, cancellationToken);
@@ -543,9 +546,10 @@ public sealed class EfPlatformOrganizationService(
             OrganizationId = invite.OrganizationId,
             UserName = requestedUserName,
             NormalizedUserName = normalizedUserName,
-            DisplayName = string.IsNullOrWhiteSpace(request.DisplayName)
-                ? DeriveDisplayNameFromLogin(requestedUserName)
-                : request.DisplayName.Trim(),
+            // Имя уже набрали, когда заводили приглашение: страница активации его не спрашивает.
+            DisplayName = !string.IsNullOrWhiteSpace(request.DisplayName)
+                ? request.DisplayName.Trim()
+                : invite.OwnerDisplayName ?? DeriveDisplayNameFromLogin(requestedUserName),
             // Carries the invite's email forward so later flows (owner-transfer self-check, owner
             // notifications) have a real address to compare against instead of guessing from UserName.
             Email = string.IsNullOrWhiteSpace(invite.OwnerEmail) ? null : invite.OwnerEmail,
@@ -1061,14 +1065,23 @@ public sealed class EfPlatformOrganizationService(
             Recipient: new NotificationRecipient(Locale: string.Empty, EmailAddress: invite.OwnerEmail),
             Tokens: new Dictionary<string, string>
             {
-                ["displayName"] = string.IsNullOrWhiteSpace(invite.OwnerDisplayName) ? "owner" : invite.OwnerDisplayName!,
+                ["displayName"] = invite.OwnerDisplayName ?? invite.OwnerUserName ?? invite.OwnerEmail,
                 ["code"] = invite.Code,
+                ["link"] = OwnerActivationLink(invite.Code),
             },
             IdempotencyKey: idempotencyKey,
             OrganizationId: invite.OrganizationId,
             BranchId: invite.BranchId);
 
         await notifications.SendAsync(request, cancellationToken);
+    }
+
+    // Страница активации живёт на адресе Пульта, а его сервер уже знает: это разрешённый источник CORS.
+    private string OwnerActivationLink(string code)
+    {
+        var origin = configuration.GetSection("Cors:PlatformWebOrigins").Get<string[]>()?.FirstOrDefault()?.Trim().TrimEnd('/')
+            ?? string.Empty;
+        return $"{origin}/account-activation?code={Uri.EscapeDataString(code)}";
     }
 
     private async Task<OrganizationDetailDto?> BuildOrganizationDetailAsync(Guid organizationId, CancellationToken cancellationToken)

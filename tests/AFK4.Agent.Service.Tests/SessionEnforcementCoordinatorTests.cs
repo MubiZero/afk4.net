@@ -73,7 +73,7 @@ public sealed class SessionEnforcementCoordinatorTests
         leaseStore.Save(lease);
         runtimeStore.MarkActive(lease, Now);
 
-        var result = await coordinator.LockAsync(lease.SessionId, CancellationToken.None);
+        var result = await coordinator.LockAsync(lease.SessionId, keepSession: false, CancellationToken.None);
 
         Assert.Equal("Accepted", result.Status);
         Assert.Null(leaseStore.Current);
@@ -95,13 +95,13 @@ public sealed class SessionEnforcementCoordinatorTests
         leaseStore.Save(lease);
         runtimeStore.MarkActive(lease, Now);
 
-        var stale = await coordinator.LockAsync(Guid.NewGuid(), CancellationToken.None);
+        var stale = await coordinator.LockAsync(Guid.NewGuid(), keepSession: false, CancellationToken.None);
         Assert.Equal(DeviceCommandOutcomeNames.SessionNotRunning, stale.Outcome);
         Assert.Equal(0, lockController.LockCount);
         Assert.NotNull(leaseStore.Current);
 
         // Без номера сессии — запереть как есть (оператор запирает ПК, а не сессию).
-        await coordinator.LockAsync(null, CancellationToken.None);
+        await coordinator.LockAsync(null, keepSession: false, CancellationToken.None);
         Assert.Equal(1, lockController.LockCount);
     }
 
@@ -120,7 +120,7 @@ public sealed class SessionEnforcementCoordinatorTests
         runtimeStore.MarkActive(lease, Now.AddMinutes(-40));
         runtimeStore.MarkActive(lease, Now.AddMinutes(-10));
 
-        var result = await coordinator.LockAsync(lease.SessionId, CancellationToken.None);
+        var result = await coordinator.LockAsync(lease.SessionId, keepSession: false, CancellationToken.None);
 
         // Продление аренды — не новая сессия: закрывается всё, что стартовало с первого открытия.
         Assert.Equal([Now.AddMinutes(-40)], cleanup.Runs);
@@ -138,9 +138,133 @@ public sealed class SessionEnforcementCoordinatorTests
         var cleanup = new RecordingCleanup();
         var coordinator = CreateCoordinator(key, leaseStore, runtimeStore, new RecordingWorkstationLockController(), cleanup);
 
-        await coordinator.LockAsync(null, CancellationToken.None);
+        await coordinator.LockAsync(null, keepSession: false, CancellationToken.None);
 
         Assert.Empty(cleanup.Runs);
+    }
+
+    // Пауза и «Блокировать» только закрывают экран: игры и входы гостя доживают до конца сессии,
+    // а конец (и из паузы тоже) убирает за ним с первого открытия ПК, даже после перезапуска службы.
+    [Fact]
+    public async Task LockAsync_KeepingTheSession_CleansUpOnlyWhenTheSessionReallyEnds()
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var directory = TemporaryDirectory.Create();
+        var lease = CreateSignedLease(key, sequence: 1);
+        var leaseStore = new FileSessionLeaseStore(directory.Path, new FixedTimeProvider(Now));
+        var runtimeStore = new AgentRuntimeStateStore(directory.Path, new FixedTimeProvider(Now));
+        var cleanup = new RecordingCleanup();
+        var lockController = new RecordingWorkstationLockController();
+        var coordinator = CreateCoordinator(key, leaseStore, runtimeStore, lockController, cleanup);
+        leaseStore.Save(lease);
+        runtimeStore.MarkActive(lease, Now.AddMinutes(-40));
+
+        await coordinator.LockAsync(lease.SessionId, keepSession: true, CancellationToken.None);
+        // «Блокировать» поверх паузы, без номера сессии, память не стирает.
+        await coordinator.LockAsync(null, keepSession: true, CancellationToken.None);
+
+        Assert.Empty(cleanup.Runs);
+        Assert.Null(leaseStore.Current);
+        Assert.True(runtimeStore.Current.IsLocked);
+        Assert.Equal(PlayerShellStateNames.Locked, runtimeStore.Current.State);
+        Assert.Equal(2, lockController.LockCount);
+
+        var restarted = new AgentRuntimeStateStore(directory.Path, new FixedTimeProvider(Now));
+        var afterRestart = CreateCoordinator(key, leaseStore, restarted, lockController, cleanup);
+        await afterRestart.LockAsync(lease.SessionId, keepSession: false, CancellationToken.None);
+
+        Assert.Equal([Now.AddMinutes(-40)], cleanup.Runs);
+        Assert.False(restarted.Current.SessionHeld);
+        Assert.Null(restarted.Current.ActiveSessionId);
+    }
+
+    [Fact]
+    public async Task UnlockAsync_AfterAHold_ReturnsTheSameSession_WithoutCleanup()
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var directory = TemporaryDirectory.Create();
+        var lease = CreateSignedLease(key, sequence: 1);
+        var leaseStore = new FileSessionLeaseStore(directory.Path, new FixedTimeProvider(Now));
+        var runtimeStore = new AgentRuntimeStateStore(directory.Path, new FixedTimeProvider(Now));
+        var cleanup = new RecordingCleanup();
+        var coordinator = CreateCoordinator(key, leaseStore, runtimeStore, new RecordingWorkstationLockController(), cleanup);
+        leaseStore.Save(lease);
+        runtimeStore.MarkActive(lease, Now.AddMinutes(-40));
+        await coordinator.LockAsync(lease.SessionId, keepSession: true, CancellationToken.None);
+
+        // Обновление аренды (продление со старого сервера) паузу не снимает.
+        await coordinator.RefreshLeaseAsync(CreateSignedLease(key, sequence: 2), CancellationToken.None);
+        Assert.True(runtimeStore.Current.SessionHeld);
+        Assert.Null(leaseStore.Current);
+
+        await coordinator.UnlockAsync(CreateSignedLease(key, sequence: 3), CancellationToken.None);
+
+        Assert.Empty(cleanup.Runs);
+        Assert.Equal(PlayerShellStateNames.Active, runtimeStore.Current.State);
+        Assert.False(runtimeStore.Current.SessionHeld);
+        Assert.Equal(Now.AddMinutes(-40), runtimeStore.Current.SessionStartedAtUtc);
+    }
+
+    // Конец запертой сессии не дошёл, а за ПК сажают следующего: сначала убрать за прежним.
+    [Fact]
+    public async Task UnlockAsync_ForAnotherSessionOverAHeldOne_CleansUpFirst()
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var directory = TemporaryDirectory.Create();
+        var leaseStore = new FileSessionLeaseStore(directory.Path, new FixedTimeProvider(Now));
+        var runtimeStore = new AgentRuntimeStateStore(directory.Path, new FixedTimeProvider(Now));
+        var cleanup = new RecordingCleanup();
+        var coordinator = CreateCoordinator(key, leaseStore, runtimeStore, new RecordingWorkstationLockController(), cleanup);
+        runtimeStore.Save(AgentRuntimeState.Locked(Now) with
+        {
+            SessionHeld = true,
+            ActiveSessionId = Guid.NewGuid(),
+            SessionStartedAtUtc = Now.AddHours(-2)
+        });
+
+        await coordinator.UnlockAsync(CreateSignedLease(key, sequence: 1), CancellationToken.None);
+
+        Assert.Equal([Now.AddHours(-2)], cleanup.Runs);
+        Assert.Equal(SessionId, runtimeStore.Current.ActiveSessionId);
+    }
+
+    // Диск полон или файл занят: ПК всё равно запирается, а старое «играют» на диске не остаётся.
+    [Fact]
+    public async Task LockAsync_WhenTheStateCannotBeSaved_StillLocks()
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var directory = TemporaryDirectory.Create();
+        var lease = CreateSignedLease(key, sequence: 1);
+        var leaseStore = new FileSessionLeaseStore(directory.Path, new FixedTimeProvider(Now));
+        var runtimeStore = new AgentRuntimeStateStore(directory.Path, new FixedTimeProvider(Now));
+        var lockController = new RecordingWorkstationLockController();
+        var coordinator = CreateCoordinator(key, leaseStore, runtimeStore, lockController);
+        leaseStore.Save(lease);
+        runtimeStore.MarkActive(lease, Now);
+        var statePath = Path.Combine(directory.Path, AgentRuntimeStateStore.StateFileName);
+        File.Delete(statePath);
+        Directory.CreateDirectory(statePath);
+
+        await coordinator.LockAsync(lease.SessionId, keepSession: false, CancellationToken.None);
+
+        Assert.Equal(1, lockController.LockCount);
+        Assert.Equal(PlayerShellStateNames.Locked, runtimeStore.Current.State);
+    }
+
+    // Файл прежней версии агента признака не знает: читается как обычный, ничего не держит.
+    [Fact]
+    public void StateFileOfAnOlderAgent_LoadsWithoutAHold()
+    {
+        using var directory = TemporaryDirectory.Create();
+        Directory.CreateDirectory(directory.Path);
+        File.WriteAllText(
+            Path.Combine(directory.Path, AgentRuntimeStateStore.StateFileName),
+            """{"state":"active","isLocked":false,"activeSessionId":"aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa","leaseExpiresAtUtc":"2026-05-14T11:00:00+00:00","updatedAtUtc":"2026-05-14T10:00:00+00:00"}""");
+
+        var state = new AgentRuntimeStateStore(directory.Path, new FixedTimeProvider(Now)).Current;
+
+        Assert.Equal(PlayerShellStateNames.Active, state.State);
+        Assert.False(state.SessionHeld);
     }
 
     private sealed class RecordingCleanup : AFK4.Agent.Service.Cleanup.ISessionCleanup
@@ -186,7 +310,7 @@ public sealed class SessionEnforcementCoordinatorTests
         var runtimeStore = new AgentRuntimeStateStore(directory.Path, new FixedTimeProvider(Now));
         var coordinator = CreateCoordinator(key, leaseStore, runtimeStore, new PowerlessWorkstationLockController());
 
-        var result = await coordinator.LockAsync(SessionId, CancellationToken.None);
+        var result = await coordinator.LockAsync(SessionId, keepSession: false, CancellationToken.None);
 
         Assert.Equal("Accepted", result.Status);
         Assert.Equal(DeviceCommandOutcomeNames.MachinePoliciesUnavailable, result.Outcome);
@@ -207,7 +331,7 @@ public sealed class SessionEnforcementCoordinatorTests
         var lockController = new RecordingWorkstationLockController();
         var coordinator = CreateCoordinator(key, leaseStore, runtimeStore, lockController);
 
-        var result = await coordinator.LockAsync(sessionId: null, CancellationToken.None);
+        var result = await coordinator.LockAsync(sessionId: null, keepSession: false, CancellationToken.None);
 
         Assert.Equal(DeviceCommandOutcomeNames.MaintenanceStarted, result.Outcome);
         Assert.Equal(PlayerShellStateNames.Maintenance, runtimeStore.Current.State);
@@ -224,7 +348,7 @@ public sealed class SessionEnforcementCoordinatorTests
         var runtimeStore = new AgentRuntimeStateStore(directory.Path, new FixedTimeProvider(Now));
         var coordinator = CreateCoordinator(key, leaseStore, runtimeStore, new RecordingWorkstationLockController());
 
-        var result = await coordinator.LockAsync(SessionId, CancellationToken.None);
+        var result = await coordinator.LockAsync(SessionId, keepSession: false, CancellationToken.None);
 
         Assert.Equal(DeviceCommandOutcomeNames.WorkstationLocked, result.Outcome);
     }

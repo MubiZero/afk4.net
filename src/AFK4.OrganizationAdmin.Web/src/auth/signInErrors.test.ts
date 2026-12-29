@@ -22,8 +22,14 @@ describe('projectPinSignInError', () => {
     expect(projectPinSignInError(new ApiError(403, 'Auth request failed.'), 'phone', t)).toBe('op.auth.error.otherClub');
   });
 
-  it('keeps the generic words for a failure it cannot name', () => {
-    expect(projectPinSignInError(new TypeError('Failed to fetch'), 'phone', t)).toBe('auth.error.generic');
+  it('blames the connection, not the PIN, when the server did not answer or broke', () => {
+    expect(projectPinSignInError(new TypeError('Failed to fetch'), 'phone', t)).toBe('op.auth.error.offline');
+    expect(projectPinSignInError(new ApiError(503, 'Auth request failed.'), 'login', t)).toBe('op.auth.error.offline');
+    expect(projectFirstSignInError(new TypeError('Failed to fetch'), t)).toBe('op.auth.error.offline');
+  });
+
+  it('keeps the generic words for a refusal it cannot name', () => {
+    expect(projectPinSignInError(new ApiError(400, 'Auth request failed.'), 'phone', t)).toBe('auth.error.generic');
   });
 });
 

@@ -285,14 +285,17 @@ class _RootState extends State<_Root> {
     if (link == null) return;
     _pendingPcSignIn = link;
     // Гость с QR в руке пришёл сесть за ПК: витрина ему сейчас ни к чему, нужен вход.
-    if (_session == null && _browsing && mounted) setState(() => _browsing = false);
+    if (!_signedIn && _browsing && mounted) setState(() => _browsing = false);
     _openPendingPcSignIn();
   }
+
+  /// Вошёл и назвался. Без имени вход не окончен: экран входа держит шаг «как вас зовут».
+  bool get _signedIn => _session?.profileCompleted ?? false;
 
   /// Открыть вход на ПК, если ссылка ждёт и игрок уже вошёл в приложение.
   void _openPendingPcSignIn() {
     final link = _pendingPcSignIn;
-    if (link == null || _restoring || _session == null || !mounted) return;
+    if (link == null || _restoring || !_signedIn || !mounted) return;
     _pendingPcSignIn = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -311,6 +314,10 @@ class _RootState extends State<_Root> {
     }
     final organization = await widget.organizationStore.read();
     final session = await widget.sessionStore.read();
+    // Вход не окончен (приложение закрыли на шаге имени) — клуб, ради которого входили, помним.
+    if (!(session?.profileCompleted ?? false)) {
+      _guestChoice = await widget.organizationStore.readGuest();
+    }
     // Клуб называется на каждом запросе: аккаунт один на всю сеть, и без этого сервер не
     // знает, чей кошелёк показывать.
     widget.api.organizationId = organization?.organizationId;
@@ -321,6 +328,8 @@ class _RootState extends State<_Root> {
     widget.api.onSessionChanged = _onSessionRotated;
     if (session != null) {
       widget.api.updateSession(session);
+    }
+    if (session != null && session.profileCompleted) {
       // Токен FCM меняется сам по себе: без сверки при запуске пуши однажды просто
       // перестают доходить, и никто об этом не узнаёт.
       unawaited(_push?.syncAfterSignIn() ?? Future<void>.value());
@@ -329,11 +338,11 @@ class _RootState extends State<_Root> {
     setState(() {
       _organization = organization;
       _session = session;
-      _openingClub = session != null && organization == null;
+      _openingClub = session != null && session.profileCompleted && organization == null;
       _restoring = false;
     });
     _openPendingPcSignIn();
-    if (session == null) return;
+    if (session == null || !session.profileCompleted) return;
     // Клуб уже выбран — открываем его сразу, список клубов подтянется следом.
     await (organization == null ? _chooseClubAfterSignIn() : _loadMe());
   }
@@ -412,11 +421,9 @@ class _RootState extends State<_Root> {
   Future<void> _onSignedIn() async {
     final session = widget.api.session;
     final chosen = _guestChoice;
-    if (session != null) {
-      await widget.sessionStore.write(session);
-      await _push?.syncAfterSignIn();
-    }
     if (!mounted) return;
+    // Ожидание включается до записи и пушей: сессия уже есть, и пока они идут, на экране успел
+    // бы мелькнуть выбор клуба, которого гостю, пришедшему ради клуба, не задают.
     setState(() {
       _session = session;
       _pickingClub = false;
@@ -424,6 +431,12 @@ class _RootState extends State<_Root> {
       _browsing = false;
       _guestChoice = null;
     });
+    await widget.organizationStore.clearGuest();
+    if (session != null) {
+      await widget.sessionStore.write(session);
+      await _push?.syncAfterSignIn();
+      if (!mounted) return;
+    }
     _openPendingPcSignIn();
     if (session == null) return;
     if (chosen == null) {
@@ -440,16 +453,22 @@ class _RootState extends State<_Root> {
   void _openCatalog() => setState(() => _browsing = true);
 
   /// Гость ушёл с витрины ко входу сам, не выбрав клуба.
-  void _leaveCatalog() => setState(() {
-    _browsing = false;
-    _guestChoice = null;
-  });
+  void _leaveCatalog() {
+    unawaited(widget.organizationStore.clearGuest());
+    setState(() {
+      _browsing = false;
+      _guestChoice = null;
+    });
+  }
 
   /// Гость выбрал клуб на витрине: выбор начинается со входа.
-  void _signInFor(Organization club) => setState(() {
-    _browsing = false;
-    _guestChoice = club;
-  });
+  void _signInFor(Organization club) {
+    unawaited(widget.organizationStore.writeGuest(club));
+    setState(() {
+      _browsing = false;
+      _guestChoice = club;
+    });
+  }
 
   /// Выход стирает и сессию, и сохранённые данные: устройство бывает общим, и следующий
   /// вошедший не должен видеть чужой кошелёк. Правило перенесено из веб-версии.
@@ -484,9 +503,11 @@ class _RootState extends State<_Root> {
     // Цвет клуба сообщается наружу из одного места — из построения экрана: сюда сходятся и
     // восстановление при запуске, и выбор, и смена клуба, и не надо помнить про каждый путь.
     // Вход клубу не принадлежит: пока игрока не узнали, приложение фирменного цвета.
-    widget.onOrganizationChanged(session == null ? null : _organization);
+    widget.onOrganizationChanged(_signedIn ? _organization : null);
 
-    if (session == null) {
+    // Сессия появляется раньше, чем кончается вход: новому человеку после кода ещё называть имя.
+    // Снять экран входа по одной сессии значило бы выкинуть этот шаг (и после перезапуска тоже).
+    if (session == null || !_signedIn) {
       // Системное «назад» возвращает гостя туда, откуда он пришёл: с витрины ко входу, а со
       // входа ради клуба обратно на витрину. Иначе оно закрывало бы приложение.
       if (_browsing) {

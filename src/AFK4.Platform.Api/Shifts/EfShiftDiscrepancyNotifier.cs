@@ -2,7 +2,7 @@ using System.Globalization;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Notifications;
 using AFK4.Platform.Api.Notifications.Telegram;
-using AFK4.Platform.Api.Platform.Billing;
+using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Shared.Contracts.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -60,10 +60,15 @@ public sealed class EfShiftDiscrepancyNotifier(
             return;
         }
 
-        var branchName = await dbContext.Branches
-            .Where(branch => branch.BranchId == shift.BranchId)
-            .Select(branch => branch.Name)
-            .FirstOrDefaultAsync(cancellationToken) ?? string.Empty;
+        var branch = await dbContext.Branches
+            .Where(candidate => candidate.BranchId == shift.BranchId)
+            .Select(candidate => new { candidate.Name, candidate.PreferredTimeZone })
+            .FirstOrDefaultAsync(cancellationToken);
+        // Письмо уходит на языке по умолчанию: им же пишутся суммы. Время — по часам клуба: смена,
+        // закрытая в 02:00, по UTC попала бы во вчерашний день.
+        var locale = options.DefaultLocale;
+        var closedLocal = BranchLocalTime.At(
+            shift.ClosedAtUtc ?? shift.OpenedAtUtc, BranchLocalTime.ResolveZone(branch?.PreferredTimeZone));
 
         var request = new NotificationRequest(
             TemplateKey: NotificationTemplateKeys.ShiftDiscrepancy,
@@ -76,12 +81,11 @@ public sealed class EfShiftDiscrepancyNotifier(
             {
                 ["displayName"] = recipient.DisplayName,
                 ["organizationName"] = recipient.OrganizationName,
-                ["branchName"] = branchName,
-                ["difference"] = Money(shift.DifferenceMinorUnits),
-                ["countedCash"] = Money(shift.CountedCashMinorUnits),
-                ["expectedCash"] = Money(shift.ExpectedCashMinorUnits),
-                ["currency"] = shift.CurrencyCode,
-                ["closedDate"] = (shift.ClosedAtUtc ?? shift.OpenedAtUtc).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                ["branchName"] = branch?.Name ?? string.Empty,
+                ["difference"] = ReportMoney.Format(shift.DifferenceMinorUnits, shift.CurrencyCode, locale, signed: true),
+                ["countedCash"] = ReportMoney.Format(shift.CountedCashMinorUnits, shift.CurrencyCode, locale),
+                ["expectedCash"] = ReportMoney.Format(shift.ExpectedCashMinorUnits, shift.CurrencyCode, locale),
+                ["closedDate"] = closedLocal.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture),
             },
             IdempotencyKey: $"shift-discrepancy:{shift.ShiftId:N}",
             OrganizationId: shift.OrganizationId,
@@ -89,6 +93,4 @@ public sealed class EfShiftDiscrepancyNotifier(
 
         await notifications.SendAsync(request, cancellationToken);
     }
-
-    private static string Money(long minorUnits) => MoneyFormatting.ToPlainAmount(minorUnits);
 }

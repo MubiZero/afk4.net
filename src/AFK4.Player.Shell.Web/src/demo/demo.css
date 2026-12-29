@@ -35,6 +35,31 @@ html:root {
   height: 100%;
 }
 
+/* Обслуживание: полоса настоящей высоты, под ней — заглушка рабочего стола, иначе вся вкладка
+   заливалась цветом полосы и выглядела поломкой. */
+.demo-stage:has(> .demo-desktop) {
+  display: flex;
+  flex-direction: column;
+}
+
+.demo-stage > .shell[data-screen='maintenance'] {
+  flex: none;
+  height: 56px;
+  min-height: 0;
+}
+
+.demo-desktop {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
 .demo-band {
   display: flex;
   flex-wrap: wrap;
@@ -97,4 +122,18 @@ html:root {
 .demo-band__action:focus-visible {
   outline: 3px solid var(--focus-outline);
   outline-offset: 2px;
+}
+
+/* Уже полосы программы: название ПК переносится в две строки, «Вернуть в зал» не уезжает за край.
+   На телефоне подробности не помещаются совсем: обрезанное «ПК 0…» ничего не говорит. */
+.demo-stage .maintenance-band__title {
+  flex: 0 1 auto;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+@media (max-width: 560px) {
+  .demo-stage .maintenance-band__detail {
+    display: none;
+  }
 }

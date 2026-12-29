@@ -75,7 +75,7 @@ export function EskhataGatewayForm({ backend }: Props) {
       setHashKeySet(config.hashKeySet);
       setStatus(config.status);
       setHashKey('');
-      setFeedback({ label: t('op.eskhata.feedbackLabel'), state: 'confirmed' });
+      setFeedback({ label: t('op.eskhata.feedbackLabel'), state: 'confirmed', result: t('op.result.saved') });
     } catch (error) {
       setFeedback({ label: t('op.eskhata.feedbackLabel'), state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -117,6 +117,7 @@ export function EskhataGatewayForm({ backend }: Props) {
               <label>{t('op.eskhata.companyId')}
                 <input
                   value={companyId}
+                  maxLength={256}
                   disabled={saving}
                   onChange={(event) => setCompanyId(event.currentTarget.value)}
                 />

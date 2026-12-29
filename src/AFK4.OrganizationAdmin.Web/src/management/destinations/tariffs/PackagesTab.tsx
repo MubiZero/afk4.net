@@ -1,4 +1,6 @@
+import { NameLimits } from '@afk4/contracts';
 import { formatMoneyInput } from '@afk4/money';
+import { useFormErrors } from '../../../useFormErrors';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Button, Inspector, Dialog } from '@afk4/ui/react';
@@ -13,6 +15,7 @@ import { retryKeys } from '../../../unsettledKeys';
 import { hasPermission, permissionNames } from '../../../operatorPermissions';
 import {
   createAuthenticatedOperatorClients,
+  emptyFeedback,
   isGuid,
   parseMoneyInputMinorUnits,
   requireBackend
@@ -71,14 +74,23 @@ export function PackagesTab({
   const { t } = useI18n();
   const [selectedPackageDefinitionId, setSelectedPackageDefinitionId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const createForm = useFormErrors<'name' | 'price' | 'minutes' | 'bonus' | 'expires' | 'schedule'>();
+  const editForm = useFormErrors<'name' | 'price' | 'minutes' | 'bonus' | 'expires' | 'schedule'>(selectedPackageDefinitionId);
   const [retireAction, setRetireAction] = useState<RetirePackageAction | null>(null);
   const [name, setName] = useState('');
-  const [price, setPrice] = useState('250.00');
-  const [minutes, setMinutes] = useState('300');
-  const [bonusMinutes, setBonusMinutes] = useState('30');
+  const [price, setPrice] = useState('');
+  const [minutes, setMinutes] = useState('');
+  const [bonusMinutes, setBonusMinutes] = useState('0');
   const [expiresDays, setExpiresDays] = useState('30');
   // Часы действия: пустые — круглые сутки. Дни недели у пакета не задаются.
   const [hours, setHours] = useState<TariffScheduleForm>(ALL_HOURS);
+  // У окна создания свои поля: общие с панелью записали бы набранное в окне в открытую запись.
+  const [draftName, setDraftName] = useState('');
+  const [draftPrice, setDraftPrice] = useState('');
+  const [draftMinutes, setDraftMinutes] = useState('');
+  const [draftBonusMinutes, setDraftBonusMinutes] = useState('0');
+  const [draftExpiresDays, setDraftExpiresDays] = useState('30');
+  const [draftHours, setDraftHours] = useState<TariffScheduleForm>(ALL_HOURS);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -102,12 +114,13 @@ export function PackagesTab({
   }, [selectedPackageDefinitionId]);
 
   const openCreate = () => {
-    setName(t('op.settings.prefill.packageName'));
-    setPrice('250.00');
-    setMinutes('300');
-    setBonusMinutes('30');
-    setExpiresDays('30');
-    setHours(ALL_HOURS);
+    setDraftName('');
+    setDraftPrice('');
+    setDraftMinutes('');
+    setDraftBonusMinutes('0');
+    setDraftExpiresDays('30');
+    setDraftHours(ALL_HOURS);
+    createForm.reset();
     setCreateOpen(true);
   };
 
@@ -121,19 +134,22 @@ export function PackagesTab({
         throw new Error(t('op.settings.packages.error.noPerm'));
       }
 
-      const trimmedName = name.trim();
-      const priceMinorUnits = parseMoneyInputMinorUnits(price);
-      const includedMinutes = Number(minutes);
-      const bonusMinutesValue = Number(bonusMinutes);
-      const expiresDaysValue = Number(expiresDays);
-      if (!trimmedName || priceMinorUnits === null || !Number.isInteger(includedMinutes) || includedMinutes <= 0
-        || !Number.isInteger(bonusMinutesValue) || bonusMinutesValue < 0
-        || !Number.isInteger(expiresDaysValue) || expiresDaysValue <= 0) {
-        throw new Error(t('op.settings.packages.error.fillCreate'));
-      }
-      const hoursPayload = toHoursPayload(hours);
-      if (!hoursPayload) {
-        throw new Error(t('op.settings.tariffs.error.schedule'));
+      const trimmedName = draftName.trim();
+      const priceMinorUnits = parseMoneyInputMinorUnits(draftPrice);
+      const includedMinutes = Number(draftMinutes);
+      const bonusMinutesValue = Number(draftBonusMinutes);
+      const expiresDaysValue = Number(draftExpiresDays);
+      const hoursPayload = toHoursPayload(draftHours);
+      if (!createForm.check({
+        name: !trimmedName && t('op.form.nameRequired'),
+        price: priceMinorUnits === null && t('op.form.priceRequired'),
+        minutes: (!Number.isInteger(includedMinutes) || includedMinutes <= 0) && t('op.form.minutesRequired'),
+        bonus: (!Number.isInteger(bonusMinutesValue) || bonusMinutesValue < 0) && t('op.form.wholeNumber'),
+        expires: (!Number.isInteger(expiresDaysValue) || expiresDaysValue <= 0) && t('op.form.positiveInt'),
+        schedule: !hoursPayload && t('op.settings.tariffs.error.schedule')
+      }) || priceMinorUnits === null || !hoursPayload) {
+        onFeedback(emptyFeedback);
+        return;
       }
 
       const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
@@ -150,7 +166,7 @@ export function PackagesTab({
         apiClients.settings.createPackageDefinition(nextBackend.branchId, { ...definition, idempotencyKey }));
       setCreateOpen(false);
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.packageCreated', { name: trimmedName }) });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -175,14 +191,20 @@ export function PackagesTab({
       const includedMinutes = Number(minutes);
       const bonusMinutesValue = Number(bonusMinutes);
       const expiresDaysValue = Number(expiresDays);
-      if (!isGuid(packageDefinitionId) || !trimmedName || priceMinorUnits === null || !Number.isInteger(includedMinutes) || includedMinutes <= 0
-        || !Number.isInteger(bonusMinutesValue) || bonusMinutesValue < 0
-        || !Number.isInteger(expiresDaysValue) || expiresDaysValue <= 0) {
-        throw new Error(t('op.settings.packages.error.fillUpdate'));
-      }
       const hoursPayload = toHoursPayload(hours);
-      if (!hoursPayload) {
-        throw new Error(t('op.settings.tariffs.error.schedule'));
+      if (!editForm.check({
+        name: !trimmedName && t('op.form.nameRequired'),
+        price: priceMinorUnits === null && t('op.form.priceRequired'),
+        minutes: (!Number.isInteger(includedMinutes) || includedMinutes <= 0) && t('op.form.minutesRequired'),
+        bonus: (!Number.isInteger(bonusMinutesValue) || bonusMinutesValue < 0) && t('op.form.wholeNumber'),
+        expires: (!Number.isInteger(expiresDaysValue) || expiresDaysValue <= 0) && t('op.form.positiveInt'),
+        schedule: !hoursPayload && t('op.settings.tariffs.error.schedule')
+      }) || priceMinorUnits === null || !hoursPayload) {
+        onFeedback(emptyFeedback);
+        return;
+      }
+      if (!isGuid(packageDefinitionId)) {
+        throw new Error(t('op.settings.packages.error.fillUpdate'));
       }
 
       const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
@@ -197,7 +219,7 @@ export function PackagesTab({
         hours: hoursPayload
       });
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.packageSaved') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -230,7 +252,7 @@ export function PackagesTab({
       });
       setSelectedPackageDefinitionId((current) => (current === packageDefinitionId ? null : current));
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.packageRetired') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -338,24 +360,25 @@ export function PackagesTab({
               ) : undefined
             }
           >
-            <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitEdit(); }}>
+            <form className="mgmt-form" {...editForm.formProps} onSubmit={(event) => { event.preventDefault(); void submitEdit(); }}>
               <div className="mgmt-form-grid">
                 <label>{t('op.settings.packages.name')}
-                  <input value={name} disabled={!canManagePackages || busy} onChange={(event) => setName(event.currentTarget.value)} />
+                  <input {...editForm.fieldProps('name')} value={name} maxLength={NameLimits.NameMax} disabled={!canManagePackages || busy} onChange={(event) => setName(event.currentTarget.value)} />{editForm.note('name')}
                 </label>
                 <label>{t('common.price')}
-                  <input inputMode="decimal" value={price} disabled={!canManagePackages || busy} onChange={(event) => setPrice(event.currentTarget.value)} />
+                  <input {...editForm.fieldProps('price')} inputMode="decimal" value={price} disabled={!canManagePackages || busy} onChange={(event) => setPrice(event.currentTarget.value)} />{editForm.note('price')}
                 </label>
                 <label>{t('op.settings.packages.minutes')}
-                  <input inputMode="numeric" value={minutes} disabled={!canManagePackages || busy} onChange={(event) => setMinutes(event.currentTarget.value)} />
+                  <input {...editForm.fieldProps('minutes')} inputMode="numeric" value={minutes} disabled={!canManagePackages || busy} onChange={(event) => setMinutes(event.currentTarget.value)} />{editForm.note('minutes')}
                 </label>
                 <label>{t('op.settings.packages.bonusMinutes')}
-                  <input inputMode="numeric" value={bonusMinutes} disabled={!canManagePackages || busy} onChange={(event) => setBonusMinutes(event.currentTarget.value)} />
+                  <input {...editForm.fieldProps('bonus')} inputMode="numeric" value={bonusMinutes} disabled={!canManagePackages || busy} onChange={(event) => setBonusMinutes(event.currentTarget.value)} />{editForm.note('bonus')}
                 </label>
                 <label>{t('op.settings.packages.expiresDays')}
-                  <input inputMode="numeric" value={expiresDays} disabled={!canManagePackages || busy} onChange={(event) => setExpiresDays(event.currentTarget.value)} />
+                  <input {...editForm.fieldProps('expires')} inputMode="numeric" value={expiresDays} disabled={!canManagePackages || busy} onChange={(event) => setExpiresDays(event.currentTarget.value)} />{editForm.note('expires')}
                 </label>
                 <TariffScheduleFields kind="package" value={hours} disabled={!canManagePackages || busy} onChange={setHours} />
+              {editForm.note('schedule')}
               </div>
             </form>
           </Inspector>
@@ -364,24 +387,25 @@ export function PackagesTab({
 
       {createOpen && (
         <Dialog title={t('op.management.tariffs.packageModal.createTitle')} onClose={() => setCreateOpen(false)} closeDisabled={busy}>
-          <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitCreate(); }}>
+          <form className="mgmt-form" {...createForm.formProps} onSubmit={(event) => { event.preventDefault(); void submitCreate(); }}>
             <div className="mgmt-form-grid">
               <label>{t('op.settings.packages.name')}
-                <input value={name} onChange={(event) => setName(event.currentTarget.value)} autoFocus />
+                <input {...createForm.fieldProps('name')} value={draftName} placeholder={t('op.settings.placeholder.packageName')} maxLength={NameLimits.NameMax} onChange={(event) => setDraftName(event.currentTarget.value)} autoFocus />{createForm.note('name')}
               </label>
               <label>{t('common.price')}
-                <input inputMode="decimal" value={price} onChange={(event) => setPrice(event.currentTarget.value)} />
+                <input {...createForm.fieldProps('price')} inputMode="decimal" value={draftPrice} placeholder={t('op.settings.placeholder.packagePrice')} onChange={(event) => setDraftPrice(event.currentTarget.value)} />{createForm.note('price')}
               </label>
               <label>{t('op.settings.packages.minutes')}
-                <input inputMode="numeric" value={minutes} onChange={(event) => setMinutes(event.currentTarget.value)} />
+                <input {...createForm.fieldProps('minutes')} inputMode="numeric" value={draftMinutes} placeholder={t('op.settings.placeholder.packageMinutes')} onChange={(event) => setDraftMinutes(event.currentTarget.value)} />{createForm.note('minutes')}
               </label>
               <label>{t('op.settings.packages.bonusMinutes')}
-                <input inputMode="numeric" value={bonusMinutes} onChange={(event) => setBonusMinutes(event.currentTarget.value)} />
+                <input {...createForm.fieldProps('bonus')} inputMode="numeric" value={draftBonusMinutes} onChange={(event) => setDraftBonusMinutes(event.currentTarget.value)} />{createForm.note('bonus')}
               </label>
               <label>{t('op.settings.packages.expiresDays')}
-                <input inputMode="numeric" value={expiresDays} onChange={(event) => setExpiresDays(event.currentTarget.value)} />
+                <input {...createForm.fieldProps('expires')} inputMode="numeric" value={draftExpiresDays} onChange={(event) => setDraftExpiresDays(event.currentTarget.value)} />{createForm.note('expires')}
               </label>
-              <TariffScheduleFields kind="package" value={hours} disabled={busy} onChange={setHours} />
+              <TariffScheduleFields kind="package" value={draftHours} disabled={busy} onChange={setDraftHours} />
+              {createForm.note('schedule')}
             </div>
             <div className="mgmt-form-actions">
               <Button onClick={() => setCreateOpen(false)} disabled={busy}>{t('common.cancel')}</Button>

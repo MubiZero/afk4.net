@@ -9,10 +9,12 @@ import { permissionNames } from './operatorPermissions';
 import { priceForMinutes } from '@afk4/money';
 import { previewDeviceCommandResultEventName } from './operatorRealtime';
 import {
+  BillingErrorCodeNames,
   BillingModeNames,
   ClubPlanErrorCodeNames,
   DeviceCommandErrorCodeNames,
   DeviceCommandTypeNames,
+  PaymentMethodNames,
   ProtectionProfileErrorCodeNames,
   ReservationErrorCodeNames,
   ReservationStateNames,
@@ -65,64 +67,175 @@ export function createMockSession({ withoutBranch = false }: { withoutBranch?: b
   };
 }
 
-// Отчёты учебного клуба за неделю: без них раздел «Отчёты» падал на пустом ответе.
+// Деньги учебного клуба — один набор на все экраны: Касса, «Сегодня», отчёты и чеки считаются из него,
+// а продажа, посадка, пополнение и движение по ящику его пополняют. Раньше у каждого экрана были свои
+// числа: проданная кола не попадала в кассу, и посетитель демо решал, что программа считает неверно.
 const REPORT_STAFF = '3db1367b-88c6-4b1c-99c3-bcbb5f4d5134';
-function reportPeriod() {
-  const to = new Date();
-  const from = new Date(to.getTime() - 6 * 24 * 3600 * 1000);
-  const day = (value: Date) => value.toISOString().slice(0, 10);
-  return { fromDate: day(from), toDate: day(to), timeZone: 'Asia/Dushanbe', fromUtc: `${day(from)}T00:00:00Z`, toUtc: to.toISOString() };
+const OPENING_CASH = 100000;
+const SHIFT_OPEN_MINUTES_AGO = 240;
+
+type CashOperation = { operationId: string; operationType: string; cashImpact: ReturnType<typeof money>; reason: string; createdAtUtc: string; createdByDisplayName: string };
+type ShiftMoney = { time: number; goods: number; goodsCash: number; noShow: number; cash: number; nonCash: number; walletTopUps: number; operations: CashOperation[] };
+type Tender = { paymentMethod: string; amount: { minorUnits: number } };
+
+let previewShiftMoney: ShiftMoney | null = null;
+function shiftMoney(): ShiftMoney {
+  previewShiftMoney ??= {
+    // Товары — сумма оплаченных чеков из posSales(), остальное наиграно временем.
+    time: 82000, goods: 41000, goodsCash: 41000, noShow: 4000, cash: 90000, nonCash: 33000, walletTopUps: 15000,
+    operations: [
+      // Смену открыл один человек, инкассацию сделал другой — иначе колонка «Оператор» в превью
+      // выглядит рабочей и на одинаковых именах, даже если она снова начнёт врать.
+      cashOperation('co-04', 'cash_out', -80000, 'Инкассация в сейф', 30, 'Мадина К.'),
+      cashOperation('co-03', 'cash_in', 50000, 'Доложен разменный фонд', 120, 'Зарина Н.'),
+      cashOperation('co-02', 'refund', -12000, 'Возврат за отменённый заказ', 180, 'Мадина К.'),
+      cashOperation('co-01', 'opening', OPENING_CASH, 'Открытие смены · разменный фонд', SHIFT_OPEN_MINUTES_AGO, 'Зарина Н.')
+    ]
+  };
+  return previewShiftMoney;
 }
-const REPORT_DAILY = [182000, 214500, 198000, 256000, 301500, 344000, 287500];
-function reportSummary() {
-  const period = reportPeriod();
-  const start = new Date(`${period.fromDate}T00:00:00Z`).getTime();
-  const total = REPORT_DAILY.reduce((sum, value) => sum + value, 0);
+
+function cashOperation(operationId: string, operationType: string, impactMinor: number, reason: string, minutesBack: number, createdByDisplayName: string): CashOperation {
+  return { operationId, operationType, cashImpact: money(impactMinor), reason, createdAtUtc: minutesAgoUtc(minutesBack), createdByDisplayName };
+}
+
+/** Деньги, которые взяли у стойки: наличные ложатся в ящик, перевод — мимо него, баланс гостя уже учтён при пополнении. */
+function takePayments(payments: Tender[], sign = 1): void {
+  const state = shiftMoney();
+  for (const part of payments) {
+    if (part.paymentMethod === PaymentMethodNames.Cash) state.cash += sign * part.amount.minorUnits;
+    else if (part.paymentMethod === PaymentMethodNames.CardManual) state.nonCash += sign * part.amount.minorUnits;
+  }
+}
+
+const takeCash = (minorUnits: number) => takePayments([{ paymentMethod: PaymentMethodNames.Cash, amount: { minorUnits } }]);
+const earnedTotal = () => { const state = shiftMoney(); return state.time + state.goods + state.noShow; };
+const operationsTotal = () => shiftMoney().operations.reduce((sum, row) => sum + row.cashImpact.minorUnits, 0);
+/** Сколько должно лежать в ящике. */
+const expectedCash = () => operationsTotal() + shiftMoney().cash;
+
+/** Местная дата «N дней назад» — та же, что подставляет в запрос отчётов сама Панель. */
+function localDay(daysAgo: number): string {
+  const date = new Date(Date.now() - daysAgo * 24 * 3600 * 1000);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+// Три прошлые смены с разными расхождениями (недостача / в ноль / излишек): их показывают и история
+// Кассы, и отчёты. Ещё три дня до них — только выручка для графика за неделю.
+const PAST_SHIFTS = [
+  { shiftId: 'sh-prev-1', daysAgo: 1, total: 234000, difference: -5000 },
+  { shiftId: 'sh-prev-2', daysAgo: 2, total: 198000, difference: 0 },
+  { shiftId: 'sh-prev-3', daysAgo: 3, total: 275000, difference: 12000 }
+];
+const EARLIER_DAYS = [{ daysAgo: 4, total: 256000 }, { daysAgo: 5, total: 214500 }, { daysAgo: 6, total: 182000 }];
+
+function pastShift(past: (typeof PAST_SHIFTS)[number]) {
+  const day = localDay(past.daysAgo);
+  const time = Math.round(past.total * 0.66);
+  const cashSales = Math.round(past.total * 0.7);
+  const expected = OPENING_CASH + cashSales;
   return {
-    period,
-    attentionTotalCount: 1,
-    attentionItems: [{ kind: 'shift_discrepancy', title: 'Расхождение в кассе', detail: 'Смена 24 сент.', targetId: 'sh-prev', amount: money(-1500) }],
-    figures: { netRevenue: money(total), gameplayRevenue: money(Math.round(total * 0.78)), posNetSales: money(Math.round(total * 0.22)), gameplaySeconds: 412 * 3600, tournamentRevenue: money(0) },
-    trend: REPORT_DAILY.map((value, index) => ({ date: new Date(start + index * 24 * 3600 * 1000).toISOString().slice(0, 10), netRevenue: money(value) })),
-    activeShift: { shiftId: 'sh1', openedByStaffUserId: REPORT_STAFF, openedAtUtc: minutesAgoUtc(7 * 60), expectedCash: money(84500), isProvisional: true }
+    shiftId: past.shiftId, organizationId: ORG, branchId: BRANCH,
+    openedByStaffUserId: REPORT_STAFF, closedByStaffUserId: REPORT_STAFF, state: 'closed',
+    earned: { time: money(time), goods: money(past.total - time), noShow: money(0), tournaments: money(0), total: money(past.total) },
+    inflow: { cash: money(cashSales), nonCash: money(Math.round(past.total * 0.2)), walletTopUps: money(Math.round(past.total * 0.1)), directTotal: money(past.total) },
+    cash: { starting: money(OPENING_CASH), expected: money(expected), counted: money(expected + past.difference), difference: money(past.difference), cashSales: money(cashSales), topUps: money(0), debtPayments: money(0), cashIn: money(0), cashOut: money(0) },
+    openedAtUtc: `${day}T08:00:00Z`, closedAtUtc: `${day}T22:00:00Z`
   };
 }
-function reportRevenue() {
-  const total = REPORT_DAILY.reduce((sum, value) => sum + value, 0);
+
+/** Выручка по дням, от старых к сегодняшнему. */
+function revenueDays() {
+  const state = shiftMoney();
+  const past = [...EARLIER_DAYS, ...PAST_SHIFTS].sort((a, b) => b.daysAgo - a.daysAgo).map(({ daysAgo, total }) => {
+    const gameplay = Math.round(total * 0.66);
+    return { date: localDay(daysAgo), gameplay, pos: total - gameplay, total };
+  });
+  // Неявка — в игре, а не в баре: иначе источники не складываются в итог.
+  return [...past, { date: localDay(0), gameplay: state.time + state.noShow, pos: state.goods, total: earnedTotal() }];
+}
+
+/** Период из запроса; без него — последняя неделя. */
+function reportRange(search: URLSearchParams) {
+  const fromDate = search.get('fromDate') ?? localDay(6);
+  const toDate = search.get('toDate') ?? localDay(0);
+  const days = revenueDays().filter((day) => day.date >= fromDate && day.date <= toDate);
   return {
-    period: reportPeriod(),
-    grossRevenue: money(total + 6000), refunds: money(6000), netRevenue: money(total),
-    gameplayRevenue: money(Math.round(total * 0.78)), gameplaySeconds: 412 * 3600, posNetSales: money(Math.round(total * 0.22)), tournamentRevenue: money(0),
-    comparison: { previousNetRevenue: money(1612000), differenceMinorUnits: total - 1612000, changePercent: Math.round(((total - 1612000) / 1612000) * 1000) / 10 },
-    sources: [{ source: 'gameplay', revenue: money(Math.round(total * 0.78)) }, { source: 'pos', revenue: money(Math.round(total * 0.22)) }],
+    days,
+    total: days.reduce((sum, day) => sum + day.total, 0),
+    gameplay: days.reduce((sum, day) => sum + day.gameplay, 0),
+    pos: days.reduce((sum, day) => sum + day.pos, 0),
+    period: { fromDate, toDate, timeZone: 'Asia/Dushanbe', fromUtc: `${fromDate}T00:00:00Z`, toUtc: `${toDate}T23:59:59Z` }
+  };
+}
+
+function reportSummary(search: URLSearchParams) {
+  const range = reportRange(search);
+  const lastShift = pastShift(PAST_SHIFTS[0]);
+  const lastShiftDay = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' }).format(new Date(lastShift.openedAtUtc));
+  return {
+    period: range.period,
+    attentionTotalCount: 1,
+    attentionItems: [{ kind: 'shift_discrepancy', title: 'Расхождение в кассе', detail: `Смена ${lastShiftDay}`, targetId: lastShift.shiftId, amount: lastShift.cash.difference }],
+    figures: { netRevenue: money(range.total), gameplayRevenue: money(range.gameplay), posNetSales: money(range.pos), gameplaySeconds: 412 * 3600, tournamentRevenue: money(0) },
+    trend: range.days.map((day) => ({ date: day.date, netRevenue: money(day.total) })),
+    activeShift: { shiftId: 'sh1', openedByStaffUserId: REPORT_STAFF, openedAtUtc: minutesAgoUtc(SHIFT_OPEN_MINUTES_AGO), expectedCash: money(expectedCash()), isProvisional: true }
+  };
+}
+function reportRevenue(search: URLSearchParams) {
+  const range = reportRange(search);
+  const total = range.total;
+  const refunds = 6000;
+  const previous = Math.round(total * 0.93);
+  return {
+    period: range.period,
+    grossRevenue: money(total + refunds), refunds: money(refunds), netRevenue: money(total),
+    gameplayRevenue: money(range.gameplay), gameplaySeconds: 412 * 3600, posNetSales: money(range.pos), tournamentRevenue: money(0),
+    comparison: { previousNetRevenue: money(previous), differenceMinorUnits: total - previous, changePercent: previous === 0 ? 0 : Math.round(((total - previous) / previous) * 1000) / 10 },
+    sources: [{ source: 'gameplay', revenue: money(range.gameplay) }, { source: 'pos', revenue: money(range.pos) }],
     paymentMethods: [
       { key: 'cash', label: 'Наличные', revenue: money(Math.round(total * 0.46)) },
       { key: 'wallet', label: 'Баланс гостя', revenue: money(Math.round(total * 0.39)) },
-      { key: 'card', label: 'Карта', revenue: money(Math.round(total * 0.15)) }
+      { key: 'card', label: 'Карта', revenue: money(total - Math.round(total * 0.46) - Math.round(total * 0.39)) }
     ],
     operators: [
       { key: REPORT_STAFF, label: 'Шерзод', revenue: money(Math.round(total * 0.57)) },
-      { key: 'staff-2', label: 'Фаридун', revenue: money(Math.round(total * 0.43)) }
+      { key: 'staff-2', label: 'Фаридун', revenue: money(total - Math.round(total * 0.57)) }
     ]
   };
 }
-function reportShiftsCash() {
-  const shift = (id: string, hoursAgo: number, open: boolean, difference: number | null) => ({
-    shiftId: id, organizationId: ORG, branchId: BRANCH, openedByStaffUserId: REPORT_STAFF, closedByStaffUserId: open ? null : REPORT_STAFF,
-    state: open ? 'open' : 'closed', startingCash: money(20000), cashMovementsTotal: money(-3500), posCashPaymentsTotal: money(41000),
-    posRefundsTotal: money(0), billingCashImpactTotal: money(27000), expectedCash: money(84500),
-    countedCash: difference === null ? null : money(84500 + difference), difference: difference === null ? null : money(difference),
-    openedAtUtc: minutesAgoUtc(hoursAgo * 60), closedAtUtc: open ? null : minutesAgoUtc((hoursAgo - 12) * 60)
-  });
-  return {
-    period: reportPeriod(),
-    shifts: [shift('sh1', 7, true, null), shift('sh-prev', 31, false, -1500), shift('sh-prev-2', 55, false, 0)],
-    cashOperations: [
-      { operationId: 'op-1', organizationId: ORG, branchId: BRANCH, shiftId: 'sh1', createdByStaffUserId: REPORT_STAFF, sourceType: 'cash_movement', operationType: 'cash_out', cashImpact: money(-3500), reason: 'Чаевые: Шерзод', createdAtUtc: minutesAgoUtc(60), createdByDisplayName: 'Шерзод' },
-      { operationId: 'op-2', organizationId: ORG, branchId: BRANCH, shiftId: 'sh-prev', createdByStaffUserId: REPORT_STAFF, sourceType: 'cash_movement', operationType: 'cash_in', cashImpact: money(10000), reason: 'Размен', createdAtUtc: minutesAgoUtc(30 * 60), createdByDisplayName: 'Шерзод' }
-    ],
-    cashInTotal: money(10000), cashOutTotal: money(3500), netCashTotal: money(6500)
+function reportShiftsCash(search: URLSearchParams) {
+  const range = reportRange(search);
+  const state = shiftMoney();
+  const inRange = (utc: string) => utc.slice(0, 10) >= range.period.fromDate && utc.slice(0, 10) <= range.period.toDate;
+  const openShift = {
+    shiftId: 'sh1', organizationId: ORG, branchId: BRANCH, openedByStaffUserId: REPORT_STAFF, closedByStaffUserId: null,
+    state: 'open', startingCash: money(OPENING_CASH), cashMovementsTotal: money(operationsTotal() - OPENING_CASH),
+    posCashPaymentsTotal: money(state.goodsCash), posRefundsTotal: money(0), billingCashImpactTotal: money(state.cash - state.goodsCash),
+    expectedCash: money(expectedCash()), countedCash: null, difference: null,
+    openedAtUtc: minutesAgoUtc(SHIFT_OPEN_MINUTES_AGO), closedAtUtc: null
   };
+  const pastRows = PAST_SHIFTS.map(pastShift).filter((shift) => inRange(shift.openedAtUtc)).map((shift) => ({
+    shiftId: shift.shiftId, organizationId: ORG, branchId: BRANCH, openedByStaffUserId: REPORT_STAFF, closedByStaffUserId: REPORT_STAFF,
+    state: 'closed', startingCash: shift.cash.starting, cashMovementsTotal: money(0), posCashPaymentsTotal: shift.earned.goods,
+    posRefundsTotal: money(0), billingCashImpactTotal: money(shift.inflow.cash.minorUnits - shift.earned.goods.minorUnits),
+    expectedCash: shift.cash.expected, countedCash: shift.cash.counted, difference: shift.cash.difference,
+    openedAtUtc: shift.openedAtUtc, closedAtUtc: shift.closedAtUtc
+  }));
+  const open = range.period.toDate >= localDay(0);
+  const operations = open ? state.operations.filter((row) => row.operationType !== 'opening') : [];
+  const movements = cashTotals(operations);
+  return {
+    period: range.period,
+    shifts: open ? [openShift, ...pastRows] : pastRows,
+    cashOperations: operations.map((row) => ({ ...row, organizationId: ORG, branchId: BRANCH, shiftId: 'sh1', createdByStaffUserId: REPORT_STAFF, sourceType: 'cash_movement' })),
+    cashInTotal: money(movements.cashIn), cashOutTotal: money(movements.cashOut), netCashTotal: money(movements.cashIn - movements.cashOut)
+  };
+}
+
+function cashTotals(rows: CashOperation[]) {
+  const sum = (sign: number) => rows.reduce((total, row) => total + Math.max(0, sign * row.cashImpact.minorUnits), 0);
+  return { cashIn: sum(1), cashOut: sum(-1) };
 }
 
 function reportGameplayTime() {
@@ -284,8 +397,8 @@ function dashboardSummary() {
   return {
     organizationId: ORG, branchId: BRANCH,
     fromUtc: '2026-05-21T00:00:00Z', toUtc: '2026-05-21T23:59:59Z', generatedAtUtc: '2026-05-21T12:00:00Z',
-    shift: { shiftId: 'sh1', state: 'open', openedAtUtc: '2026-05-21T08:00:00Z', openedByStaffUserId: '3db1367b-88c6-4b1c-99c3-bcbb5f4d5134', expectedCash: money(112000) },
-    revenue: { posNetSales: money(120000), gameplayRevenue: money(480000), totalRevenue: money(600000), tournamentRevenue: money(0), posCheckCount: 18, newPlayerCount: 4 },
+    shift: { shiftId: 'sh1', state: 'open', openedAtUtc: minutesAgoUtc(SHIFT_OPEN_MINUTES_AGO), openedByStaffUserId: REPORT_STAFF, expectedCash: money(expectedCash()) },
+    revenue: { posNetSales: money(shiftMoney().goods), gameplayRevenue: money(shiftMoney().time + shiftMoney().noShow), totalRevenue: money(earnedTotal()), tournamentRevenue: money(0), posCheckCount: sales().filter((sale) => sale.state === 'paid').length, newPlayerCount: 4 },
     utilization: { totalSeats: 6, activeSessions: 3, endingSessions: 1, onlineDevices: 4, offlineDevices: 2, sessionStarts: 12, utilizationPercent: 50 },
     alertPressure: { pendingCommands: 1, failedCommands: 1, offlineDevices: 2, endingSessions: 1, totalAlerts: 5 },
     reservations: { activeReservations: 2, availableSlots: 3, source: 'floor-map-availability' },
@@ -303,75 +416,64 @@ function currentShift() {
   return {
     shiftId: 'sh1', organizationId: ORG, branchId: BRANCH,
     openedByStaffUserId: '3db1367b-88c6-4b1c-99c3-bcbb5f4d5134', closedByStaffUserId: null, state: 'open',
-    startingCash: money(100000), countedCash: null, expectedCash: money(112000), difference: money(0),
-    openingNote: 'Дневная смена', closingNote: '', openedAtUtc: minutesAgoUtc(135), closedAtUtc: null
+    startingCash: money(OPENING_CASH), countedCash: null, expectedCash: money(expectedCash()), difference: money(0),
+    openingNote: 'Дневная смена', closingNote: '', openedAtUtc: minutesAgoUtc(SHIFT_OPEN_MINUTES_AGO), closedAtUtc: null
+  };
+}
+
+/** Из чего сложилось ожидаемое в ящике: строки обязаны сходиться с ним, как на сервере. */
+function drawerParts() {
+  const moved = (type: string) => Math.abs(shiftMoney().operations.filter((row) => row.operationType === type).reduce((sum, row) => sum + row.cashImpact.minorUnits, 0));
+  const [cashIn, cashOut] = [moved('cash_in'), moved('cash_out')];
+  return {
+    cashSales: money(expectedCash() - OPENING_CASH - cashIn + cashOut), topUps: money(0), debtPayments: money(0),
+    cashIn: money(cashIn), cashOut: money(cashOut)
   };
 }
 
 function currentShiftRevenue() {
-  const m = (minorUnits: number) => money(minorUnits);
+  const state = shiftMoney();
   return {
     shiftId: 'sh1', organizationId: ORG, branchId: BRANCH,
-    openedByStaffUserId: '3db1367b-88c6-4b1c-99c3-bcbb5f4d5134', closedByStaffUserId: null, state: 'open',
-    earned: { time: m(82000), goods: m(41000), noShow: m(4000), tournaments: m(0), total: m(127000) },
-    inflow: { cash: m(90000), nonCash: m(33000), walletTopUps: m(15000), directTotal: m(123000) },
-    // expected (касса в ящике) = netCashTotal движений (58000) + наличные продажи (90000) = 148000.
-    cash: { starting: m(100000), expected: m(148000), counted: null, difference: null },
-    openedAtUtc: minutesAgoUtc(135), closedAtUtc: null
+    openedByStaffUserId: REPORT_STAFF, closedByStaffUserId: null, state: 'open',
+    earned: { time: money(state.time), goods: money(state.goods), noShow: money(state.noShow), tournaments: money(0), total: money(earnedTotal()) },
+    inflow: { cash: money(state.cash), nonCash: money(state.nonCash), walletTopUps: money(state.walletTopUps), directTotal: money(state.cash + state.nonCash) },
+    cash: { starting: money(OPENING_CASH), expected: money(expectedCash()), counted: null, difference: null, ...drawerParts() },
+    openedAtUtc: minutesAgoUtc(SHIFT_OPEN_MINUTES_AGO), closedAtUtc: null
   };
 }
 
-// История закрытых смен для вкладки «Смена». Три прошлых дня с разными расхождениями
-// (недостача / в ноль / излишек), чтобы превью показало все тона строки истории.
+// История закрытых смен для вкладки «Смена».
 function shiftHistory() {
-  const closed = (shiftId: string, day: string, earnedTotal: number, differenceMinor: number) => {
-    const cashSales = Math.round(earnedTotal * 0.7);
-    const expected = 100000 + cashSales;
-    return {
-      shiftId, organizationId: ORG, branchId: BRANCH,
-      openedByStaffUserId: '3db1367b-88c6-4b1c-99c3-bcbb5f4d5134', closedByStaffUserId: '3db1367b-88c6-4b1c-99c3-bcbb5f4d5134',
-      state: 'closed',
-      earned: { time: money(Math.round(earnedTotal * 0.66)), goods: money(earnedTotal - Math.round(earnedTotal * 0.66)), noShow: money(0), tournaments: money(0), total: money(earnedTotal) },
-      inflow: { cash: money(cashSales), nonCash: money(Math.round(earnedTotal * 0.2)), walletTopUps: money(Math.round(earnedTotal * 0.1)), directTotal: money(earnedTotal) },
-      cash: { starting: money(100000), expected: money(expected), counted: money(expected + differenceMinor), difference: money(differenceMinor) },
-      openedAtUtc: `${day}T08:00:00Z`, closedAtUtc: `${day}T22:00:00Z`
-    };
-  };
-  return {
-    shifts: [
-      closed('sh-prev-1', '2026-05-20', 234000, -5000),
-      closed('sh-prev-2', '2026-05-19', 198000, 0),
-      closed('sh-prev-3', '2026-05-18', 275000, 12000)
-    ],
-    limit: 20
-  };
+  return { shifts: PAST_SHIFTS.map(pastShift), limit: 20 };
 }
 
 // Приходно-расходные операции кассового ящика (НЕ продажи): открытие · внесение · изъятие · возврат.
 // Лента в «Смене» (последние 6) и «Журнале кассы» (полный список + поиск + сводка).
 function cashOperationReport() {
-  const row = (operationId: string, operationType: string, impactMinor: number, reason: string, minutesBack: number, createdByDisplayName: string) =>
-    ({ operationId, operationType, cashImpact: money(impactMinor), reason, createdAtUtc: minutesAgoUtc(minutesBack), createdByDisplayName });
-  return {
-    cashInTotal: money(150000),  // открытие 1000 + внесение 500
-    cashOutTotal: money(92000),  // изъятие 800 + возврат 120
-    netCashTotal: money(58000),  // 1500 − 920
-    // Смену открыл один человек, инкассацию сделал другой — иначе колонка «Оператор» в превью
-    // выглядит рабочей и на одинаковых именах, даже если она снова начнёт врать.
-    rows: [
-      row('co-04', 'cash_out', -80000, 'Инкассация в сейф', 30, 'Мадина К.'),
-      row('co-03', 'cash_in', 50000, 'Доложен разменный фонд', 120, 'Зарина Н.'),
-      row('co-02', 'refund', -12000, 'Возврат за отменённый заказ', 180, 'Мадина К.'),
-      row('co-01', 'opening', 100000, 'Открытие смены · разменный фонд', 240, 'Зарина Н.')
-    ]
-  };
+  const rows = shiftMoney().operations;
+  const totals = cashTotals(rows);
+  return { cashInTotal: money(totals.cashIn), cashOutTotal: money(totals.cashOut), netCashTotal: money(totals.cashIn - totals.cashOut), rows };
 }
 
 // Продажи и детали чеков используют один набор: превью не показывает ложную нулевую деталь
 // после выбора строки из отчёта.
+type SaleLine = { productId: string; productName: string; quantity: number; unitPrice: ReturnType<typeof money>; lineTotal: ReturnType<typeof money> };
+type PreviewSale = ReturnType<typeof saleRecord>;
+
+function saleRecord(posSaleId: string, state: string, lines: SaleLine[], payments: Tender[], minutesBack: number, playerAccountId: string | null = null) {
+  const createdAtUtc = minutesAgoUtc(minutesBack);
+  const totalMinor = lines.reduce((sum, line) => sum + line.lineTotal.minorUnits, 0);
+  const number = Number(posSaleId.slice(3));
+  return {
+    posSaleId, state, playerAccountId, total: money(totalMinor), lineCount: lines.length,
+    itemQuantity: lines.reduce((sum, line) => sum + line.quantity, 0), createdAtUtc, lines, payments,
+    latestReceipt: { receiptId: `rc-${posSaleId.slice(3)}`, receiptNumber: String(1042 + number), receiptType: state === 'refunded' ? 'refund' : 'sale', total: money(totalMinor), createdAtUtc }
+  };
+}
+
 function posSales() {
   const sale = (posSaleId: string, state: string, totalMinor: number, lineCount: number, itemQuantity: number, minutesBack: number) => {
-    const createdAtUtc = minutesAgoUtc(minutesBack);
     const lines = Array.from({ length: lineCount }, (_, index) => {
       const quantity = index === 0 ? Math.max(1, itemQuantity - lineCount + 1) : 1;
       const lineTotalMinor = index === lineCount - 1
@@ -385,12 +487,7 @@ function posSales() {
         lineTotal: money(lineTotalMinor)
       };
     });
-    const receiptId = `rc-${posSaleId.slice(3)}`;
-    return {
-      posSaleId, state, total: money(totalMinor), lineCount, itemQuantity, createdAtUtc, lines,
-      payments: [{ method: 'cash', amount: money(totalMinor) }],
-      latestReceipt: { receiptId, receiptNumber: String(1042 + Number(posSaleId.slice(3))), receiptType: state === 'refunded' ? 'refund' : 'sale', total: money(totalMinor), createdAtUtc }
-    };
+    return saleRecord(posSaleId, state, lines, [{ paymentMethod: PaymentMethodNames.Cash, amount: money(totalMinor) }], minutesBack);
   };
   return [
     sale('ps-06', 'paid', 1200, 1, 1, 10),
@@ -402,13 +499,80 @@ function posSales() {
   ];
 }
 
+let previewSales: PreviewSale[] | null = null;
+function sales(): PreviewSale[] {
+  previewSales ??= posSales();
+  return previewSales;
+}
+let nextPosSaleSeq = 7;
+// Чек набран, но ещё не оплачен.
+type SaleDraft = { lines: Array<{ productId: string; quantity: number }>; playerAccountId: string | null };
+const previewSaleDrafts = new Map<string, SaleDraft>();
+const soldQuantities = new Map<string, number>();
+
+function saleLines(draft: Array<{ productId: string; quantity: number }>): SaleLine[] {
+  const catalog = posCatalog();
+  return draft.flatMap(({ productId, quantity }) => {
+    const product = catalog.find((item) => item.productId === productId);
+    return product ? [{ productId, productName: product.name, quantity, unitPrice: product.price, lineTotal: money(product.price.minorUnits * quantity) }] : [];
+  });
+}
+
+/** Части оплаты чека: наличные отчёт смены считает отдельно, баланс гостя списывается и возвращается. */
+function applySalePayments(sale: PreviewSale, sign: 1 | -1): void {
+  takePayments(sale.payments, sign);
+  for (const part of sale.payments) {
+    if (part.paymentMethod === PaymentMethodNames.Cash) shiftMoney().goodsCash += sign * part.amount.minorUnits;
+    else if (part.paymentMethod === PaymentMethodNames.Wallet && sale.playerAccountId) {
+      postLedger(sale.playerAccountId, sign > 0 ? 'wallet_payment' : 'refund', 'wallet', -sign * part.amount.minorUnits,
+        sign > 0 ? 'Оплата в баре' : 'Возврат по чеку', 'Касса');
+    }
+  }
+}
+
+/** Оплаченный чек: выручка, ящик, баланс гостя, остаток и список чеков меняются вместе. */
+function recordSale(posSaleId: string, lines: SaleLine[], payments: Tender[], playerAccountId: string | null = null): PreviewSale {
+  const record = saleRecord(posSaleId, 'paid', lines, payments, 0, playerAccountId);
+  sales().unshift(record);
+  shiftMoney().goods += record.total.minorUnits;
+  applySalePayments(record, 1);
+  for (const line of lines) soldQuantities.set(line.productId, (soldQuantities.get(line.productId) ?? 0) + line.quantity);
+  return record;
+}
+
+/**
+ * Время или пакет за счёт клиента, как на сервере: с баланса (не хватает: отказ) или в долг. Выручка
+ * растёт сразу, ящик не двигается.
+ */
+function chargeClient(playerAccountId: string, amountMinor: number, entryType: string, onDebt: boolean, description: string): Response | null {
+  const player = players().find((item) => item.playerAccountId === playerAccountId);
+  if (player === undefined) return null;
+  if (!onDebt && player.walletBalanceMinorUnits < amountMinor) {
+    return jsonError(409, BillingErrorCodeNames.InsufficientFunds, 'Insufficient wallet balance.');
+  }
+  postLedger(playerAccountId, entryType, onDebt ? 'debt' : 'wallet', onDebt ? amountMinor : -amountMinor, description, 'Касса');
+  shiftMoney().time += amountMinor;
+  return null;
+}
+
+/** Старт или продление с баланса и в долг; прочие способы оплаты сюда не относятся. */
+function chargeSession(request: Record<string, unknown>, minutes: number, extension = false): Response | null {
+  const mode = request.billingMode;
+  if (mode !== BillingModeNames.PrepaidWallet && mode !== BillingModeNames.PostpaidDebt) return null;
+  const price = previewTariffPrice(request.tariffVersionId, minutes, extension);
+  if (price === null || typeof request.playerAccountId !== 'string') return null;
+  const onDebt = mode === BillingModeNames.PostpaidDebt;
+  return chargeClient(request.playerAccountId, price, onDebt ? 'postpaid_debt' : 'gameplay_charge', onDebt, 'Списание за игру');
+}
+
 // Отчёт по продажам POS строится из тех же продаж, что и GET деталей.
 function salesReport() {
-  const sales = posSales();
+  const rows = sales();
+  const total = (state: string) => money(rows.filter((sale) => sale.state === state).reduce((sum, sale) => sum + sale.total.minorUnits, 0));
   return {
-    grossSalesTotal: money(41000),
-    refundsTotal: money(3000),
-    rows: sales.map(({ lines: _lines, payments: _payments, latestReceipt: _latestReceipt, ...row }) => row)
+    grossSalesTotal: total('paid'),
+    refundsTotal: total('refunded'),
+    rows: rows.map(({ lines: _lines, playerAccountId: _playerAccountId, payments: _payments, latestReceipt: _latestReceipt, ...row }) => row)
   };
 }
 
@@ -467,7 +631,7 @@ function posCategories() {
 // чтобы превью показывало чипы категорий, метрику «Склад N низко» и реальные продажи.
 function posCatalog() {
   const p = (productId: string, categoryId: string, name: string, sku: string, priceMinor: number, stockOnHand: number, trackStock = true) =>
-    ({ productId, organizationId: ORG, branchId: BRANCH, categoryId, name, sku, price: money(priceMinor), trackStock, allowNegativeStock: false, isActive: true, stockOnHand, createdAtUtc: '2026-05-21T08:00:00Z' });
+    ({ productId, organizationId: ORG, branchId: BRANCH, categoryId, name, sku, price: money(priceMinor), trackStock, allowNegativeStock: false, isActive: true, stockOnHand: trackStock ? stockOnHand - (soldQuantities.get(productId) ?? 0) : stockOnHand, createdAtUtc: '2026-05-21T08:00:00Z' });
   return [
     p('prod-cola', 'cat-drinks', 'Cola 0.5', 'COLA-05', 1200, 12),
     p('prod-water', 'cat-drinks', 'Вода 0.5', 'WATER-05', 600, 30),
@@ -654,8 +818,8 @@ function checkoutQuote() {
   return {
     sessionId: 's-preview',
     timeCharge: money(5000),
-    posTotal: money(450),
-    grandTotal: money(5450),
+    posTotal: money(500),
+    grandTotal: money(5500),
     billableSeconds: 3720,
     playerAccountId: null,
     walletBalance: money(3000),
@@ -679,17 +843,32 @@ function previewTariffPrice(tariffVersionId: unknown, minutes: number, extension
 // Тариф, по которому идёт гостевая сессия учебного клуба, и как она оплачена.
 const previewSessionTariffs = new Map<string, { tariffVersionId: string; billingMode: string }>();
 
-// Эхо успешной оплаты — чтобы подтверждение кассы в превью отрабатывало без ошибки.
+// Расчёт сессии: время и заказ с места (аренда наушников) уходят в выручку, оплата — в ящик.
 function checkoutResult(init?: RequestInit) {
-  let req: Record<string, unknown> = {};
-  try { req = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>; } catch { req = {}; }
+  const req = readJsonBody(init);
+  const payments = Array.isArray(req.payments) ? req.payments as Tender[] : [];
+  if (payments.length > 0) {
+    shiftMoney().time += 5000;
+    const lines = saleLines([{ productId: 'prod-headset', quantity: 1 }]);
+    let goodsDue = lines.reduce((sum, line) => sum + line.lineTotal.minorUnits, 0);
+    const goodsParts: Tender[] = [];
+    const timeParts: Tender[] = [];
+    for (const part of payments) {
+      const toGoods = Math.min(goodsDue, part.amount.minorUnits);
+      goodsDue -= toGoods;
+      if (toGoods > 0) goodsParts.push({ ...part, amount: { ...part.amount, minorUnits: toGoods } });
+      if (part.amount.minorUnits > toGoods) timeParts.push({ ...part, amount: { ...part.amount, minorUnits: part.amount.minorUnits - toGoods } });
+    }
+    recordSale(`ps-${String(nextPosSaleSeq++).padStart(2, '0')}`, lines, goodsParts);
+    takePayments(timeParts);
+  }
   return {
     idempotencyKey: (req.idempotencyKey as string) ?? 'session-checkout-preview',
     sessionId: 's-preview',
     timeCharge: money(5000),
-    posTotal: money(450),
-    grandTotal: money(5450),
-    payments: Array.isArray(req.payments) ? req.payments : [],
+    posTotal: money(500),
+    grandTotal: money(5500),
+    payments,
     receipt: {},
     session: { sessionId: 's-preview', state: seatStates.Ending },
     deviceCommands: []
@@ -883,11 +1062,11 @@ function route(pathname: string, method: string, search = ''): unknown | undefin
   if (pathname.endsWith('/birthday-gift-settings') && method === 'GET') return mockBirthdayGiftSettings;
   if (pathname.endsWith('/tip-settings') && method === 'GET') return { enabled: mockTipsEnabled };
   if (pathname.endsWith('/plan') && method === 'GET') return mockPlan;
-  if (pathname.endsWith('/reports/workspace/summary') && method === 'GET') return reportSummary();
+  if (pathname.endsWith('/reports/workspace/summary') && method === 'GET') return reportSummary(new URLSearchParams(search));
   if (pathname.endsWith('/reports/gameplay-time') && method === 'GET') return reportGameplayTime();
   if (pathname.endsWith('/reports/operator-actions') && method === 'GET') return reportOperatorActions();
-  if (pathname.endsWith('/reports/workspace/revenue') && method === 'GET') return reportRevenue();
-  if (pathname.endsWith('/reports/workspace/shifts-cash') && method === 'GET') return reportShiftsCash();
+  if (pathname.endsWith('/reports/workspace/revenue') && method === 'GET') return reportRevenue(new URLSearchParams(search));
+  if (pathname.endsWith('/reports/workspace/shifts-cash') && method === 'GET') return reportShiftsCash(new URLSearchParams(search));
   if (pathname.endsWith('/platform-ads') && method === 'GET') return mockClubAds();
   if (pathname.endsWith('/subscription') && method === 'GET') return mockSubscription();
   if (pathname.endsWith('/invoices') && method === 'GET') return [];
@@ -915,14 +1094,25 @@ function route(pathname: string, method: string, search = ''): unknown | undefin
   if (pathname.endsWith('/dashboard/summary')) return dashboardSummary();
   if (pathname.endsWith('/shifts/revenue/current')) return currentShiftRevenue();
   if (pathname.endsWith('/shifts/revenue')) return shiftHistory();
+  if (/\/shifts\/[^/]+\/revenue$/.test(pathname)) {
+    const past = PAST_SHIFTS.find((shift) => pathname.includes(`/shifts/${shift.shiftId}/`));
+    return past ? pastShift(past) : currentShiftRevenue();
+  }
+  if (pathname.endsWith('/close-context')) return { toleranceMinorUnits: 1000, signers: [] };
+  if (pathname.endsWith('/shifts/last-closed')) return { countedCash: money(OPENING_CASH) };
   if (pathname.endsWith('/shifts/current')) return currentShift();
   if (pathname.endsWith('/reports/cash-operations') && method === 'GET') return cashOperationReport();
-  if (pathname.endsWith('/reports/sales') && method === 'GET') return salesReport();
+  if ((pathname.endsWith('/reports/sales') || pathname.endsWith('/shifts/current/sales')) && method === 'GET') return salesReport();
   const saleMatch = pathname.match(/\/pos\/sales\/([^/]+)$/);
-  if (saleMatch && method === 'GET') return posSales().find((sale) => sale.posSaleId === saleMatch[1]) ?? {};
+  if (saleMatch && method === 'GET') {
+    const found = sales().find((sale) => sale.posSaleId === saleMatch[1]);
+    if (found) return found;
+    const draft = previewSaleDrafts.get(saleMatch[1]);
+    return draft ? { ...saleRecord(saleMatch[1], 'created', saleLines(draft.lines), [], 0), latestReceipt: null } : {};
+  }
   const receiptMatch = pathname.match(/\/receipts\/([^/]+)$/);
   if (receiptMatch && method === 'GET') {
-    return posSales().map((sale) => sale.latestReceipt).find((receipt) => receipt.receiptId === receiptMatch[1]) ?? {};
+    return sales().map((sale) => sale.latestReceipt).find((receipt) => receipt.receiptId === receiptMatch[1]) ?? {};
   }
   if (pathname.endsWith('/shop/orders') && method === 'GET') return shopOrders();
   const shopOrderMatch = pathname.match(/\/shop\/orders\/([^/]+)$/);
@@ -1009,65 +1199,86 @@ function playersSummary(query: string | null) {
   };
 }
 
-// Длинный детерминированный журнал операций клиента для превью пагинации/фильтра. Фикс-даты
-// (без Date.now) — keyset стабилен между рендерами. 48 записей разных типов.
-const LEDGER_BASE_DAY = '2026-05-13';
+// Длинный детерминированный журнал операций первого клиента для превью пагинации/фильтра: 48 записей
+// разных типов за вчерашний день. У остальных история своя и короткая.
+function ledgerEntry(playerAccountId: string, ledgerEntryId: string, entryType: string, accountType: string, amountMinor: number, description: string, reason: string, createdAtUtc: string, reversesLedgerEntryId: string | null = null): Record<string, unknown> {
+  return {
+    ledgerEntryId, organizationId: ORG, branchId: BRANCH, playerAccountId, sessionId: null, playerPackageId: null,
+    entryType, accountType, amount: money(amountMinor), quantitySeconds: 0, description, reason,
+    reversesLedgerEntryId, createdByStaffUserId: REPORT_STAFF, createdAtUtc
+  };
+}
+
 function ledgerLog(): Array<Record<string, unknown>> {
-  const staff = '3db1367b-88c6-4b1c-99c3-bcbb5f4d5134';
+  const day = localDay(1);
   // Курируемый цикл типов, чтобы фильтр-чипы давали непустые наборы.
   const cycle: Array<{ type: string; account: string; amount: number; description: string; reason: string }> = [
     { type: 'top_up', account: 'wallet', amount: 50000, description: 'Пополнение кошелька', reason: 'Касса' },
     { type: 'gameplay_charge', account: 'wallet', amount: -12000, description: 'Списание за игру', reason: 'Сессия PC-03' },
     { type: 'package_purchase', account: 'wallet', amount: -25000, description: 'Покупка пакета «Ночной 5ч»', reason: 'Пакет' },
-    { type: 'debt_payment', account: 'debt', amount: 3500, description: 'Погашение долга', reason: 'Касса' },
+    { type: 'debt_payment', account: 'debt', amount: -3500, description: 'Погашение долга', reason: 'Касса' },
     { type: 'refund', account: 'wallet', amount: -5000, description: 'Возврат операции', reason: 'Ошибочное списание' },
     { type: 'manual_correction', account: 'wallet', amount: 2000, description: 'Ручная корректировка', reason: 'Сверка кассы' }
   ];
-  const log: Array<Record<string, unknown>> = [];
-  for (let i = 0; i < 48; i++) {
+  return Array.from({ length: 48 }, (_, i) => {
     const spec = cycle[i % cycle.length];
     // Время убывает с ростом i: самые свежие записи — с меньшим i (час 23 → вниз).
-    const minutesBack = i * 17;
-    const totalMinutes = 23 * 60 - minutesBack;
+    const totalMinutes = 23 * 60 - i * 17;
     const hh = String(Math.max(0, Math.floor(totalMinutes / 60))).padStart(2, '0');
     const mm = String(((totalMinutes % 60) + 60) % 60).padStart(2, '0');
-    const isRefund = spec.type === 'refund';
-    log.push({
-      ledgerEntryId: `le-${String(i + 1).padStart(3, '0')}`,
-      organizationId: ORG, branchId: BRANCH, playerAccountId: 'pl-1', sessionId: null, playerPackageId: null,
-      entryType: spec.type, accountType: spec.account, amount: money(spec.amount),
-      quantitySeconds: 0, description: spec.description, reason: spec.reason,
-      reversesLedgerEntryId: isRefund ? 'le-001' : null,
-      createdByStaffUserId: staff,
-      createdAtUtc: `${LEDGER_BASE_DAY}T${hh}:${mm}:00Z`
-    });
-  }
-  return log; // уже newest-first (i=0 — самая свежая)
+    return ledgerEntry('pl-1', `le-${String(i + 1).padStart(3, '0')}`, spec.type, spec.account, spec.amount, spec.description, spec.reason,
+      `${day}T${hh}:${mm}:00Z`, spec.type === 'refund' ? 'le-001' : null);
+  }); // уже newest-first (i=0 — самая свежая)
 }
 
-// Мутируемое хранилище журнала для превью: write-действия (корректировка/возврат) добавляют сюда
-// записи, чтобы История/баланс в превью обновлялись. Лениво инициализируется из ledgerLog().
+/** История клиента, из которой складывается его баланс и долг из списка. */
+function ledgerOf(player: MockPlayer): Array<Record<string, unknown>> {
+  if (player.playerAccountId === 'pl-1') return ledgerLog();
+  const id = player.playerAccountId;
+  const entries: Array<Record<string, unknown>> = [];
+  if (player.debtBalanceMinorUnits > 0) {
+    entries.push(ledgerEntry(id, `le-${id}-debt`, 'gameplay_charge', 'debt', player.debtBalanceMinorUnits, 'Игра в долг', 'Сессия PC-07', daysAgoUtc(3)));
+  }
+  if (player.walletBalanceMinorUnits > 0) {
+    entries.push(
+      ledgerEntry(id, `le-${id}-play`, 'gameplay_charge', 'wallet', -4800, 'Списание за игру', 'Сессия PC-02', daysAgoUtc(1)),
+      ledgerEntry(id, `le-${id}-top`, 'top_up', 'wallet', player.walletBalanceMinorUnits + 4800, 'Пополнение кошелька', 'Касса', daysAgoUtc(2))
+    );
+  }
+  return entries;
+}
+
+// Мутируемое хранилище журнала для превью: write-действия добавляют сюда записи. Лениво собирается
+// из историй всех клиентов.
 let mutableLedger: Array<Record<string, unknown>> | null = null;
 function ledger(): Array<Record<string, unknown>> {
-  if (mutableLedger === null) mutableLedger = ledgerLog();
+  mutableLedger ??= players().flatMap(ledgerOf);
   return mutableLedger;
 }
 let nextLedgerSeq = 1000;
-let nextPosSaleSeq = 1;
-function prependLedger(entry: Record<string, unknown>): void {
+
+/** Запись в журнале и тот же сдвиг в строке клиента: список, карточка и история не расходятся. */
+function postLedger(playerAccountId: string, entryType: string, accountType: string, amountMinor: number, description: string, reason: string, reverses: string | null = null): Record<string, unknown> {
+  const entry = ledgerEntry(playerAccountId, `le-n${nextLedgerSeq++}`, entryType, accountType, amountMinor, description, reason, minutesAgoUtc(0), reverses);
   ledger().unshift(entry);
+  const player = players().find((item) => item.playerAccountId === playerAccountId);
+  if (player) {
+    if (accountType === 'debt') player.debtBalanceMinorUnits = Math.max(0, player.debtBalanceMinorUnits + amountMinor);
+    else player.walletBalanceMinorUnits += amountMinor;
+  }
+  return entry;
 }
 
 // Keyset-страница для /ledger: фильтр по entryType/accountType, курсор по индексу записи в журнале.
 // Курсор = base64(`${index}`) — простой и детерминированный (на бэке курсор иной, но клиенту он
 // непрозрачен, важна лишь корректность «следующей страницы»).
-function ledgerPage(searchParams: URLSearchParams): { items: Array<Record<string, unknown>>; nextCursor: string | null } {
+function ledgerPage(playerAccountId: string, searchParams: URLSearchParams): { items: Array<Record<string, unknown>>; nextCursor: string | null } {
   const entryType = searchParams.get('entryType');
   const accountType = searchParams.get('accountType');
   const before = searchParams.get('before');
   const limit = Math.min(Math.max(Number.parseInt(searchParams.get('limit') ?? '50', 10) || 50, 1), 100);
 
-  let all = ledger();
+  let all = ledger().filter((e) => e.playerAccountId === playerAccountId);
   if (entryType) all = all.filter((e) => e.entryType === entryType);
   if (accountType) all = all.filter((e) => e.accountType === accountType);
 
@@ -1085,20 +1296,19 @@ function ledgerPage(searchParams: URLSearchParams): { items: Array<Record<string
   return { items, nextCursor };
 }
 
-// Сумма wallet-проводок в исходном журнале — вычитаем, чтобы стартовый баланс превью был 45000.
-const ledgerLogWalletBaseline = ledgerLog()
-  .filter((e) => e.accountType === 'wallet')
-  .reduce((acc, e) => acc + ((e.amount as { minorUnits: number }).minorUnits ?? 0), 0);
-
-function walletSummary() {
-  const log = ledger();
-  const sumByAccount = (account: string) =>
-    log.filter((e) => e.accountType === account)
-      .reduce((acc, e) => acc + ((e.amount as { minorUnits: number }).minorUnits ?? 0), 0);
-  const wallet = 45000 + sumByAccount('wallet') - ledgerLogWalletBaseline;
-  const debt = Math.max(0, sumByAccount('debt'));
-  return { playerAccountId: 'pl-1', walletBalance: money(wallet), heldBalance: money(6000), debtBalance: money(debt), recentEntries: log.slice(0, 5) };
+function walletSummary(playerAccountId: string) {
+  const player = players().find((item) => item.playerAccountId === playerAccountId);
+  return {
+    playerAccountId,
+    walletBalance: money(player?.walletBalanceMinorUnits ?? 0),
+    heldBalance: money(playerAccountId === 'pl-1' ? 6000 : 0),
+    debtBalance: money(player?.debtBalanceMinorUnits ?? 0),
+    recentEntries: ledger().filter((e) => e.playerAccountId === playerAccountId).slice(0, 5)
+  };
 }
+
+/** Клиент из адреса вида …/players/{id}/что-то. */
+const playerIdIn = (pathname: string) => pathname.match(/\/players\/([^/]+)\//)?.[1] ?? '';
 
 function playerPackages() {
   return [
@@ -1485,8 +1695,10 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
       return jsonError(409, SessionErrorCodeNames.SeatUnavailable, 'Reserved seat is not ready.', currentVersion);
     }
 
-    const sessionId = `preview-reservation-session-${previewSessionSequence++}`;
     const isOpenTab = request.durationMode === 'open';
+    const refused = chargeSession({ ...request, playerAccountId: reservation.playerAccountId }, isOpenTab ? 0 : Number(request.durationMinutes ?? 60));
+    if (refused !== null) return refused;
+    const sessionId = `preview-reservation-session-${previewSessionSequence++}`;
     seat.state = seatStates.Active;
     seat.activeSessionId = sessionId;
     seat.sessionStartedAtUtc = new Date().toISOString();
@@ -1537,7 +1749,11 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
       if (typeof request.expectedChargeMinorUnits === 'number' && request.expectedChargeMinorUnits !== price) {
         return jsonError(409, SessionErrorCodeNames.PriceChanged, 'The price changed since it was quoted; quote it again.');
       }
+      shiftMoney().time += price;
+      takeCash(price);
     }
+    const refused = chargeSession(request, Number(request.durationMode === 'open' ? 0 : request.durationMinutes ?? 0));
+    if (refused !== null) return refused;
     const sessionId = `preview-session-${previewSessionSequence++}`;
     if (tariffVersionId !== null && (billingMode === BillingModeNames.PrepaidCash || (billingMode === '' && tariffName !== undefined))) {
       previewSessionTariffs.set(sessionId, { tariffVersionId, billingMode });
@@ -1597,7 +1813,11 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
         if (price !== request.expectedChargeMinorUnits) {
           return jsonError(409, SessionErrorCodeNames.PriceChanged, 'The price changed since it was quoted; quote it again.');
         }
+        shiftMoney().time += request.expectedChargeMinorUnits;
+        takeCash(request.expectedChargeMinorUnits);
       }
+      const refused = chargeSession(request, Number(request.additionalMinutes ?? 0), true);
+      if (refused !== null) return refused;
       if (seat.remainingSeconds !== null) {
         seat.remainingSeconds += Number(request.additionalMinutes ?? 0) * 60;
       }
@@ -1671,15 +1891,18 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
     });
   }
   if (url.pathname.endsWith('/wallet-summary') && method === 'GET') {
-    return json(walletSummary());
+    return json(walletSummary(playerIdIn(url.pathname)));
   }
   if (url.pathname.includes('/players/') && url.pathname.endsWith('/packages') && method === 'GET') {
     return json(playerPackages());
   }
   if (url.pathname.includes('/players/') && url.pathname.endsWith('/ledger') && method === 'GET') {
-    return json(ledgerPage(url.searchParams));
+    return json(ledgerPage(playerIdIn(url.pathname), url.searchParams));
   }
   if (url.pathname.endsWith('/packages/purchases') && method === 'POST') {
+    const offer = packageOptions().find((item) => item.packageDefinitionId === readJsonBody(init).packageDefinitionId);
+    const refused = offer ? chargeClient(playerIdIn(url.pathname), offer.priceMinorUnits, 'package_purchase', false, `Покупка пакета «${offer.name}»`) : null;
+    if (refused !== null) return refused;
     return json(playerPackages()[0]);
   }
   // Раньше общего списка ПК: «/plan/devices» тоже кончается на «/devices».
@@ -1701,28 +1924,31 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
     if (emptied) Object.assign(emptied, { deviceId: null, deviceName: null, state: seatStates.Offline, isDeviceOnline: false, isDeviceLocked: true, isKioskAbsent: false });
     return json(removed);
   }
-  // Пополнение ложится в журнал, как на сервере, и строка клиента в списке получает тот же баланс,
-  // что сводка кошелька: иначе в демо «пополнил» ничего не меняло.
-  if (url.pathname.endsWith('/wallet/top-ups') && method === 'POST') {
-    let req: Record<string, unknown> = {};
-    try { req = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>; } catch { req = {}; }
-    const amount = req.amount as { currencyCode: string; minorUnits: number } | undefined;
-    if (amount && amount.minorUnits > 0) {
-      prependLedger({
-        ledgerEntryId: `le-t${nextLedgerSeq++}`, organizationId: ORG, branchId: BRANCH, playerAccountId: 'pl-1',
-        sessionId: null, playerPackageId: null, entryType: 'top_up', accountType: 'wallet', amount,
-        quantitySeconds: 0, description: 'Пополнение кошелька', reason: (req.reason as string) ?? '',
-        reversesLedgerEntryId: null, createdByStaffUserId: '3db1367b-88c6-4b1c-99c3-bcbb5f4d5134',
-        createdAtUtc: minutesAgoUtc(0)
-      });
+  // Пополнение и погашение долга — наличные у стойки: журнал, строка клиента и ящик меняются вместе.
+  const counterPayment = url.pathname.match(/\/(wallet\/top-ups|debts\/payments)$/);
+  if (counterPayment && method === 'POST') {
+    const playerAccountId = playerIdIn(url.pathname);
+    const request = readJsonBody(init) as { amount?: { minorUnits: number }; reason?: string };
+    const amount = request.amount?.minorUnits ?? 0;
+    if (amount > 0) {
+      const debt = counterPayment[1] === 'debts/payments';
+      if (debt) postLedger(playerAccountId, 'debt_payment', 'debt', -amount, 'Погашение долга', request.reason ?? '');
+      else {
+        postLedger(playerAccountId, 'top_up', 'wallet', amount, 'Пополнение кошелька', request.reason ?? '');
+        shiftMoney().walletTopUps += amount;
+      }
+      takeCash(amount);
     }
-    const summary = walletSummary();
-    const row = players().find((p) => p.playerAccountId === summary.playerAccountId);
-    if (row) row.walletBalanceMinorUnits = summary.walletBalance.minorUnits;
-    return json(summary);
+    return json(walletSummary(playerAccountId));
   }
-  if (url.pathname.endsWith('/debts/payments') && method === 'POST') {
-    return json(walletSummary());
+  const cashMovement = url.pathname.match(/\/shifts\/([^/]+)\/cash-movements$/);
+  if (cashMovement && method === 'POST') {
+    const request = readJsonBody(init) as { movementType?: string; amount?: { minorUnits: number }; reason?: string };
+    const type = request.movementType ?? 'cash_in';
+    const amount = Math.abs(request.amount?.minorUnits ?? 0);
+    const row = cashOperation(`co-n${nextLedgerSeq++}`, type, type === 'cash_out' ? -amount : amount, request.reason ?? '', 0, 'Администратор смены');
+    shiftMoney().operations.unshift(row);
+    return json({ cashMovementId: row.operationId, organizationId: ORG, branchId: BRANCH, shiftId: cashMovement[1], createdByStaffUserId: REPORT_STAFF, movementType: type, amount: money(amount), reason: row.reason, createdAtUtc: row.createdAtUtc });
   }
   // Брони с фильтром по клиенту (профиль «Клиенты» спрашивает ближайшую бронь конкретного игрока).
   // Без фильтра (экран «Брони») возвращаем весь набор. Имитирует серверный playerAccountId-фильтр.
@@ -1767,34 +1993,19 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
     return json(matched);
   }
   if (url.pathname.endsWith('/ledger/manual-corrections') && method === 'POST') {
-    let req: Record<string, unknown> = {};
-    try { req = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>; } catch { req = {}; }
-    const amount = req.amount as { currencyCode: string; minorUnits: number } | undefined;
-    prependLedger({
-      ledgerEntryId: `le-c${nextLedgerSeq++}`, organizationId: ORG, branchId: BRANCH, playerAccountId: 'pl-1',
-      sessionId: null, playerPackageId: null, entryType: 'manual_correction',
-      accountType: (req.accountType as string) ?? 'wallet', amount: amount ?? money(0),
-      quantitySeconds: 0, description: 'Ручная корректировка', reason: (req.reason as string) ?? '',
-      reversesLedgerEntryId: null, createdByStaffUserId: '3db1367b-88c6-4b1c-99c3-bcbb5f4d5134',
-      createdAtUtc: minutesAgoUtc(0)
-    });
-    return json(walletSummary());
+    const playerAccountId = playerIdIn(url.pathname);
+    const request = readJsonBody(init) as { accountType?: string; amount?: { minorUnits: number }; reason?: string };
+    const accountType = request.accountType ?? 'wallet';
+    const amount = request.amount?.minorUnits ?? 0;
+    postLedger(playerAccountId, 'manual_correction', accountType, amount, 'Ручная корректировка', request.reason ?? '');
+    // Поправка баланса — это приём наличных: деньги ждут в кассе.
+    if (accountType === 'wallet') takeCash(amount);
+    return json(walletSummary(playerAccountId));
   }
   if (url.pathname.endsWith('/refunds') && url.pathname.includes('/ledger/') && method === 'POST') {
-    let req: Record<string, unknown> = {};
-    try { req = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>; } catch { req = {}; }
-    const amount = req.amount as { currencyCode: string; minorUnits: number } | undefined;
-    const reversedId = (req.ledgerEntryId as string) ?? null;
-    const entry = {
-      ledgerEntryId: `le-r${nextLedgerSeq++}`, organizationId: ORG, branchId: BRANCH, playerAccountId: 'pl-1',
-      sessionId: null, playerPackageId: null, entryType: 'refund', accountType: 'wallet',
-      amount: money(-Math.abs(amount?.minorUnits ?? 0)), quantitySeconds: 0,
-      description: 'Возврат операции', reason: (req.reason as string) ?? '',
-      reversesLedgerEntryId: reversedId, createdByStaffUserId: '3db1367b-88c6-4b1c-99c3-bcbb5f4d5134',
-      createdAtUtc: minutesAgoUtc(0)
-    };
-    prependLedger(entry);
-    return json(entry);
+    const request = readJsonBody(init) as { ledgerEntryId?: string; amount?: { minorUnits: number }; reason?: string };
+    return json(postLedger(playerIdIn(url.pathname), 'refund', 'wallet', -Math.abs(request.amount?.minorUnits ?? 0),
+      'Возврат операции', request.reason ?? '', request.ledgerEntryId ?? null));
   }
   if (url.pathname.endsWith('/plan/per-pc') && method === 'POST') {
     mockPlan = { ...mockPlan, planCode: 'per_pc', kind: 'per_pc', trialAvailable: false, canSwitchToPerPc: false, devicesOutsidePlan: 0 };
@@ -1807,6 +2018,9 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
   if (url.pathname.endsWith('/billing/status') && method === 'GET') {
     // Учебный клуб долгов платформе не имеет — баннера нет, как у честного клуба.
     return json({ inArrears: false, outstandingMinorUnits: 0, currencyCode: 'TJS', oldestOverdueInvoiceNumber: null, daysOverdue: 0, graceUntilUtc: null });
+  }
+  if (url.pathname.endsWith('/club-status') && method === 'GET') {
+    return json({ status: 'active', reason: null });
   }
   if (url.pathname.endsWith('/plan/trial') && method === 'POST') {
     mockPlan = { ...mockPlan, planCode: 'per_pc', kind: 'trial', trialAvailable: false, canSwitchToPerPc: false, trialEndsAtUtc: minutesAgoUtc(-60 * 24 * 30) };
@@ -1869,10 +2083,35 @@ export async function devMockFetch(input: RequestInfo | URL, init?: RequestInit)
     return json(mutableEskhataConfig);
   }
   if (url.pathname.endsWith('/pos/sales') && method === 'POST') {
-    return json({ posSaleId: `ps-${nextPosSaleSeq++}`, state: 'created' });
+    const request = readJsonBody(init) as { lines?: SaleDraft['lines']; playerAccountId?: string | null };
+    const posSaleId = `ps-${String(nextPosSaleSeq++).padStart(2, '0')}`;
+    previewSaleDrafts.set(posSaleId, { lines: request.lines ?? [], playerAccountId: request.playerAccountId ?? null });
+    return json({ posSaleId, state: 'created' });
   }
-  if (url.pathname.includes('/pos/sales/') && url.pathname.endsWith('/settlements') && method === 'POST') {
-    return json({ posSaleId: url.pathname.split('/').slice(-2)[0], state: 'paid' });
+  const saleAction = url.pathname.match(/\/pos\/sales\/([^/]+)\/(settlements|refunds|void)$/);
+  if (saleAction && method === 'POST') {
+    const [, posSaleId, action] = saleAction;
+    const existing = sales().find((sale) => sale.posSaleId === posSaleId);
+    if (action === 'settlements') {
+      const draft = previewSaleDrafts.get(posSaleId);
+      if (existing || !draft) return json(existing ?? { posSaleId, state: 'paid' });
+      const payments = (readJsonBody(init).payments as Tender[] | undefined) ?? [];
+      const fromWallet = payments.filter((part) => part.paymentMethod === PaymentMethodNames.Wallet).reduce((sum, part) => sum + part.amount.minorUnits, 0);
+      const payer = players().find((item) => item.playerAccountId === draft.playerAccountId);
+      if (fromWallet > (payer?.walletBalanceMinorUnits ?? 0)) {
+        return jsonError(409, BillingErrorCodeNames.InsufficientFunds, 'Insufficient wallet balance.');
+      }
+      previewSaleDrafts.delete(posSaleId);
+      return json(recordSale(posSaleId, saleLines(draft.lines), payments, draft.playerAccountId));
+    }
+    if (existing?.state === 'paid') {
+      existing.state = action === 'refunds' ? 'refunded' : 'voided';
+      existing.latestReceipt.receiptType = 'refund';
+      shiftMoney().goods -= existing.total.minorUnits;
+      applySalePayments(existing, -1);
+      for (const line of existing.lines) soldQuantities.set(line.productId, (soldQuantities.get(line.productId) ?? 0) - line.quantity);
+    }
+    return json(existing ?? {});
   }
   if (url.pathname.endsWith('/active-state') && method === 'POST') {
     let req: Record<string, unknown> = {};

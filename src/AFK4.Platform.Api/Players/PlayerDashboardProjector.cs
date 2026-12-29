@@ -1,6 +1,7 @@
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Platform.Organizations;
 using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
@@ -40,7 +41,15 @@ public static class PlayerDashboardProjector
             activeSession = await BuildActiveSessionAsync(dbContext, session, now, cancellationToken);
         }
 
-        return new PlayerDashboardDto(walletBalance, heldBalance, debtBalance, activeSession);
+        var clubStatus = await (
+            from account in dbContext.PlayerAccounts
+            join organization in dbContext.Organizations on account.OrganizationId equals organization.OrganizationId
+            where account.PlayerAccountId == playerAccountId
+            select organization.Status).FirstOrDefaultAsync(cancellationToken);
+
+        return new PlayerDashboardDto(
+            walletBalance, heldBalance, debtBalance, activeSession,
+            clubStatus is not null && clubStatus != OrganizationStatusNames.Active);
     }
 
     private static async Task<ActiveSessionDto> BuildActiveSessionAsync(
@@ -96,7 +105,8 @@ public static class PlayerDashboardProjector
             return new ActiveSessionDto(
                 session.SessionId, session.SeatId, seatName, startedAtUtc,
                 "fixed", remaining, null, currencyCode,
-                tariffName, pricePerHour, place?.ZoneName);
+                tariffName, pricePerHour, place?.ZoneName,
+                PlayerOffers.ExtendUnavailableReason(session.BillingMode, session.TariffRuleVersionId));
         }
 
         // Open tab: count-up accrued cost via the shared tariff primitive.

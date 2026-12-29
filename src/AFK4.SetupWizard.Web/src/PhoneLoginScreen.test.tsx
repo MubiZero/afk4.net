@@ -1,6 +1,7 @@
 import { describe, it, expect, mock, beforeEach } from 'bun:test';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
+import { HostBridgeRequestError } from './hostBridge';
 
 interface LoginResult {
   displayName: string | null;
@@ -183,5 +184,31 @@ describe('PhoneLoginScreen', () => {
   it('opens in credentials mode when prefilled with an email (from a reset round-trip)', () => {
     renderScreen({ initialIdentity: 'owner@club.tj' });
     expect((screen.getByLabelText(/логин или email/i) as HTMLInputElement).value).toBe('owner@club.tj');
+  });
+});
+
+// Обрыв связи не должен читаться как неверный ПИН-код: человек перебирает пароли и запирает вход.
+describe('PhoneLoginScreen · отказ входа', () => {
+  async function submitAndReadAlert(code: string) {
+    signInByPhone.mockImplementationOnce(async () => {
+      throw new HostBridgeRequestError('x', code, null);
+    });
+    renderScreen();
+    fireEvent.change(screen.getByLabelText(/номер телефона/i), { target: { value: '+992 93 738-00-70' } });
+    fireEvent.change(screen.getByLabelText('ПИН-код'), { target: { value: '246813' } });
+    fireEvent.click(screen.getByRole('button', { name: /войти$/i }));
+    return (await screen.findByRole('alert')).textContent;
+  }
+
+  it.each([
+    ['wizard_no_connection', /нет связи с сервером/i],
+    ['wizard_server_timeout', /не ответил вовремя/i],
+    ['wizard_server_error', /сервер вернул ошибку/i],
+    ['wizard_rate_limited', /подождите минуту/i],
+    ['too_many_password_attempts', /15 минут/i],
+    ['wizard_forbidden', /нет права ставить ПК/i],
+    ['wizard_phone_sign_in_failed', /проверьте данные и пин-код/i],
+  ])('%s', async (code, expected) => {
+    expect(await submitAndReadAlert(code)).toMatch(expected);
   });
 });

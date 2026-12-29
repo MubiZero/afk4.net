@@ -1,3 +1,4 @@
+import { NameLimits } from '@afk4/contracts';
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Eye, EyeOff, Pencil, Tags } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
@@ -56,7 +57,7 @@ export function CategoriesPanel({ backend, categories, canManage, onChanged, onF
     try {
       await action();
       await onChanged();
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.saved') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -142,7 +143,7 @@ export function CategoriesPanel({ backend, categories, canManage, onChanged, onF
               <input
                 type="text"
                 aria-label={t('op.management.goods.category.newName')}
-                value={draftName}
+                value={draftName} maxLength={NameLimits.NameMax}
                 disabled={busy}
                 autoFocus
                 onChange={(event) => setDraftName(event.currentTarget.value)}

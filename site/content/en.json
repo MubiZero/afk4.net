@@ -195,7 +195,7 @@
       },
       "guest": {
         "title": "Guest screen",
-        "text": "A free PC shows the club screen instead of the Windows desktop: seat number, club news, language, sound and network. A mouse move or a key press opens sign-in by phone number or QR.",
+        "text": "A free PC shows the club screen instead of the Windows desktop: seat number, club news, language, sound and network. A mouse move or a key press opens sign-in by phone number and PIN.",
         "imageAlt": "A free PC screen: seat number, a club news item and a system bar with language, sound and network"
       },
       "app": {
@@ -253,8 +253,7 @@
         "title": "What we are building next",
         "text": "In development, no dates promised.",
         "items": [
-          "Order snacks and drinks from a phone",
-          "One guest account across all clubs of a network"
+          "Order snacks and drinks from a phone"
         ]
       }
     },
@@ -313,7 +312,7 @@
           "status": "have",
           "items": [
             "The club screen instead of Windows: no desktop, no taskbar",
-            "Sign in by phone and PIN or by QR",
+            "Sign in by phone and PIN",
             "Pick time, extend, top up",
             "Games, bar, “call the admin”",
             "Visit summary: rating and tips",
@@ -349,7 +348,7 @@
           "status": "have",
           "items": [
             "One installer for every PC in the club, the wizard asks what kind of PC it is",
-            "The owner signs in with a phone number and an SMS code",
+            "The owner signs in with a phone number and a PIN",
             "A Panel demo without sign-up",
             "Tajik, Russian and English"
           ]
@@ -423,7 +422,9 @@
       "send": "Send",
       "sending": "Sending…",
       "sent": "Message sent. We will answer you personally.",
-      "error": "Could not send. Write to us on Telegram or call, the contacts are next to this form.",
+      "error": "Could not send. Write to us on Telegram or call:",
+      "limit": "Too many requests in a row. Try again in 10 minutes or reach us now:",
+      "invalid": "Enter a phone number or Telegram so we can reply.",
       "channels": "Or right away",
       "telegram": "Telegram",
       "call": "Call",
@@ -440,7 +441,7 @@
       "paletteHint": "Arrows select, Enter opens, Esc closes",
       "paletteEmpty": "Nothing found",
       "next": "Next",
-      "language": "Language"
+      "language": "Language", "menu": "Menu"
     }
   },
   "play": {
@@ -449,7 +450,7 @@
     "points": [
       {
         "title": "Sit down without queuing at the desk",
-        "body": "Walk up to a free PC and sign in with your phone number and PIN. Or scan the QR on the screen in the AFK4.NET app.",
+        "body": "Walk up to a free PC and sign in with your phone number and PIN. QR sign-in will arrive with the AFK4.NET app.",
         "when": ""
       },
       {
@@ -473,12 +474,17 @@
     "appSoon": "The Android app is getting ready for release. Until then, sign in on the PC with your number and PIN.",
     "forClubs": "Own a gaming club? The club software is on the home page."
   },
+  "notFound": {
+    "title": "Page not found",
+    "lead": "The address is wrong or the page has moved.",
+    "home": "Go to the home page"
+  },
   "scan": {
     "title": "This QR signs you in to a PC",
-    "lead": "It lets you sit down without the desk.",
+    "lead": "QR sign-in is still on the way, but you can sit down at the PC right now.",
     "steps": [
-      "Have the AFK4.NET app: open it and scan the code again.",
-      "No app: sign in on this PC with your phone number and PIN.",
+      "Sign in on this PC with your phone number and PIN.",
+      "Scanning the QR will work in the AFK4.NET app once it is released.",
       "First time in the club: go to the desk and they will seat you."
     ],
     "more": "More for players"
@@ -523,6 +529,7 @@
     "packages": "Hour packages",
     "perHour": "{price} per hour",
     "bonus": "+{bonus} free",
+    "packageHours": "{from} to {to} only",
     "expiresIn": {
       "one": "{count} day to use it",
       "other": "{count} days to use it"

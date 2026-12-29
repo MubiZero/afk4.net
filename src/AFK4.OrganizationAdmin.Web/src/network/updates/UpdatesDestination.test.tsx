@@ -6,7 +6,7 @@ import { UpdatesDestination } from './UpdatesDestination';
 import type { UpdateStatusClient } from './useUpdateStatus';
 import type { OrganizationAdminUpdatePreferenceDto, UpdateRolloutStatusDto } from '../../api/clients/updates';
 import { ToastProvider } from '@afk4/ui/react';
-
+import { hasUnsavedChanges } from '../../unsavedChanges';
 const rollout: UpdateRolloutStatusDto = {
   updateRolloutId: 'rollout-1',
   organizationId: 'org-1',
@@ -187,5 +187,17 @@ describe('UpdatesDestination', () => {
     expect(pcs).toHaveTextContent('9.9.9');
     expect(pcs).toHaveTextContent('Обновлено ПК1');
     expect(pcs).toHaveTextContent('Ждут свободного места1');
+  });
+});
+
+describe('уход с несохранённым окном обновлений', () => {
+  it('поднимает признак, пока время изменено и не сохранено', async () => {
+    renderUpdates(makeClient());
+    const from = await screen.findByLabelText('С');
+    expect(hasUnsavedChanges()).toBe(false);
+    fireEvent.change(from, { target: { value: '01:00' } });
+    await waitFor(() => expect(hasUnsavedChanges()).toBe(true));
+    cleanup();
+    expect(hasUnsavedChanges()).toBe(false);
   });
 });

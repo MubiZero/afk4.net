@@ -15,4 +15,6 @@ public sealed record LedgerEntryDto(
     string Reason,
     Guid? ReversesLedgerEntryId,
     Guid CreatedByStaffUserId,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    // Сколько по записи ещё можно вернуть; только в журнале клиента у стойки (null — не считали).
+    long? RefundableMinorUnits = null);

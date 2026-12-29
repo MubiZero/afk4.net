@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Audit;
+using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Reports;
 using AFK4.Shared.Contracts.Identity;
@@ -34,16 +35,20 @@ internal static class OrganizationAdminReportEndpoints
         app.MapGet("branches/{branchId:guid}/reports/workspace/shifts-cash/export.csv", async (
             Guid branchId, DateOnly fromDate, DateOnly toDate,
             StaffAuthorizationService authorizationService, IAuditRecordWriter auditRecordWriter,
-            OrganizationAdminReportService service, CancellationToken cancellationToken) =>
+            OrganizationAdminReportService service, PlatformDbContext dbContext, string? locale, CancellationToken cancellationToken) =>
             await ExecuteCsvAsync(branchId, "shifts-cash-csv", fromDate, toDate, authorizationService, auditRecordWriter,
-                async (organizationId, token) => OrganizationAdminReportCsvExporter.Export(await service.GetShiftCashAsync(organizationId, branchId, fromDate, toDate, token)), cancellationToken));
+                async (organizationId, token) => ReportCsvExporter.Export(
+                    await service.GetShiftCashAsync(organizationId, branchId, fromDate, toDate, token, full: true),
+                    await ReportCsvContext.LoadAsync(dbContext, organizationId, branchId, locale, token)), cancellationToken));
 
         app.MapGet("branches/{branchId:guid}/reports/workspace/revenue/export.csv", async (
             Guid branchId, DateOnly fromDate, DateOnly toDate,
             StaffAuthorizationService authorizationService, IAuditRecordWriter auditRecordWriter,
-            OrganizationAdminReportService service, CancellationToken cancellationToken) =>
+            OrganizationAdminReportService service, PlatformDbContext dbContext, string? locale, CancellationToken cancellationToken) =>
             await ExecuteCsvAsync(branchId, "revenue-csv", fromDate, toDate, authorizationService, auditRecordWriter,
-                async (organizationId, token) => OrganizationAdminReportCsvExporter.Export(await service.GetRevenueAsync(organizationId, branchId, fromDate, toDate, token)), cancellationToken));
+                async (organizationId, token) => ReportCsvExporter.Export(
+                    await service.GetRevenueAsync(organizationId, branchId, fromDate, toDate, token),
+                    await ReportCsvContext.LoadAsync(dbContext, organizationId, branchId, locale, token)), cancellationToken));
     }
 
     private static async Task<IResult> ExecuteAsync<T>(

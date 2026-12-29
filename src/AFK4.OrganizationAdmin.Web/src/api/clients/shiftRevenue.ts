@@ -8,6 +8,9 @@ export function createShiftRevenueClient(api: PlatformApiClient) {
     current(branchId: Guid): Promise<ShiftRevenueDto | null> {
       return api.getOptional<ShiftRevenueDto>(`branches/${branchId}/shifts/revenue/current`);
     },
+    forShift(shiftId: Guid): Promise<ShiftRevenueDto> {
+      return api.get<ShiftRevenueDto>(`shifts/${shiftId}/revenue`);
+    },
     history(branchId: Guid, limit = 20): Promise<ShiftRevenueListDto> {
       return api.get<ShiftRevenueListDto>(`branches/${branchId}/shifts/revenue`, { limit });
     }

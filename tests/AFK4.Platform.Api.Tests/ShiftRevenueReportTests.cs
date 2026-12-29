@@ -195,9 +195,9 @@ public sealed class ShiftRevenueReportTests
         await using var db = CreateDbContext();
         var shiftId = Guid.Parse("66666666-6666-4666-8666-666666666666");
         SeedOpenShift(db, shiftId, startingCash: 0);
-        SeedLedger(db, shiftId, LedgerEntryTypeNames.TopUp, 2000);
+        var topUp = SeedLedger(db, shiftId, LedgerEntryTypeNames.TopUp, 2000);
         SeedLedger(db, shiftId, LedgerEntryTypeNames.Refund, 5900, Guid.NewGuid());
-        SeedLedger(db, shiftId, LedgerEntryTypeNames.Refund, -700);
+        SeedLedger(db, shiftId, LedgerEntryTypeNames.Refund, -700, reverses: topUp);
         await db.SaveChangesAsync();
         var service = new EfReportService(db);
 

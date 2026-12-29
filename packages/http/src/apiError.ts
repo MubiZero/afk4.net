@@ -31,6 +31,8 @@ export class ApiError extends Error {
   public readonly code: string | null;
   public readonly error: string | null;
   public readonly remainingAttempts: number | null;
+  /** Номер запроса в журнале сервера: есть в ответе на необработанный сбой. */
+  public readonly traceId: string | null;
   /** Сырой текст ответа. */
   public readonly body: string;
   /** Тело как объект; null, если его не было или оно не JSON-объект. */
@@ -49,6 +51,7 @@ export class ApiError extends Error {
     this.remainingAttempts = init.remainingAttempts !== undefined
       ? init.remainingAttempts
       : (typeof details?.remainingAttempts === 'number' ? details.remainingAttempts : null);
+    this.traceId = readString(details?.traceId);
   }
 
   /** Ответ с неуспешным статусом. Тело читается здесь же: второй раз его не прочесть. */
@@ -72,7 +75,8 @@ export class ApiError extends Error {
  * Неизвестно: обрыв сети или молчание сервера дольше предела (статус 0), 5xx (прокси мог ответить
  * уже после записи), 408 и 425 (сервер не дождался или отложил), 429 (очередь) и всё, что не
  * ApiError. Остальные 4xx: сервер прочитал и отказал; по ключу он хранит только успешные ответы,
- * так что повторять с тем же ключом незачем.
+ * так что повторять с тем же ключом незачем. Кроме `concurrent_change`: два действия встретились,
+ * и первое, с тем же ключом, могло пройти.
  *
  * От этого зависит, держать ли ключ повтора: смена ключа после неизвестного исхода делает повтор
  * второй операцией, то есть вторым списанием.
@@ -80,6 +84,7 @@ export class ApiError extends Error {
 export function isOutcomeUnknown(error: unknown): boolean {
   if (!(error instanceof ApiError)) return true;
   const { status } = error;
+  if (error.code === 'concurrent_change') return true;
   return status === 0 || status >= 500 || status === 408 || status === 425 || status === 429;
 }
 

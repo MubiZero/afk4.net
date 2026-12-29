@@ -3,30 +3,28 @@ import { useEffect } from 'react';
 import { useLoadable } from '@afk4/ui/react';
 import { createAuthenticatedOperatorClients } from '../operatorHelpers';
 import type { OperatorBackendContext } from '../operatorTypes';
-import type { ShiftRevenueListDto } from '../operatorApiClients';
+import type { ShiftDto } from '../operatorApiClients';
 
-export interface ClosedShiftHistoryReader {
-  history(branchId: string, limit?: number): Promise<ShiftRevenueListDto>;
+export interface LastClosedShiftReader {
+  getLastClosedShift(branchId: string): Promise<ShiftDto | null>;
 }
 
 /**
  * Сколько насчитали в кассе при закрытии прошлой смены: эта сумма и есть остаток, с которым
- * открывается следующая. Подсказка, не обязательное: нет права на отчёты, нет прошлой смены
- * или сервер не ответил — вернёт null, и поле остаётся как было.
+ * открывается следующая. Подсказка, не обязательное: нет прошлой смены или сервер не ответил — вернёт null, и поле остаётся как было.
  */
 function useLastClosingCash(
   backend: OperatorBackendContext | null,
   enabled: boolean,
-  injected?: ClosedShiftHistoryReader
+  injected?: LastClosedShiftReader
 ): number | null {
   // Клиент строим внутри запроса: на невалидном конфиге (фейк-backend в тестах) PlatformApiClient
   // бросает при создании. Отказ не показываем: подсказка необязательна, кассир введёт сумму сам.
   const loaded = useLoadable(
     async (signal) => {
-      const reader = injected ?? createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).shiftRevenue;
-      const { shifts } = await reader.history(backend!.branchId, 1);
-      const last = shifts[0];
-      return last?.state === 'closed' && last.cash.counted ? last.cash.counted.minorUnits : null;
+      const reader = injected ?? createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).shifts;
+      const last = await reader.getLastClosedShift(backend!.branchId);
+      return last?.countedCash?.minorUnits ?? null;
     },
     [backend?.branchId, backend?.session.accessToken, injected],
     { enabled: enabled && backend !== null }
@@ -42,7 +40,7 @@ export function usePrefillStartingCash(
   backend: OperatorBackendContext | null,
   enabled: boolean,
   setStartingCash: (update: (current: string) => string) => void,
-  injected?: ClosedShiftHistoryReader
+  injected?: LastClosedShiftReader
 ): void {
   const lastClosingCash = useLastClosingCash(backend, enabled, injected);
   useEffect(() => {

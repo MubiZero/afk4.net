@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
+import { useDialogFocus, useEscapeLayer } from '@afk4/ui/react';
 import type { MessageKey } from '@afk4/i18n';
 import { navSections } from './operatorData';
 import { canOpenWorkspace, hasPermission, permissionNames } from './operatorPermissions';
@@ -88,7 +89,6 @@ export function CommandPalette({
   const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
 
   // Плоский список разрешённых экранов с уже локализованными подписями — фильтруем по подстроке.
   const allowed = useMemo<PaletteOption[]>(() => {
@@ -211,6 +211,9 @@ export function CommandPalette({
     .filter((group) => group.options.length > 0);
 
   const options = [...visibleNav, ...groups.flatMap((group) => group.options)];
+  // Ни один экран не подошёл, а набрано то, что ищется в базе, — пустая группа экранов стояла бы
+  // выше найденного клиента и читалась бы как «ничего нет».
+  const showNavGroup = filtered.length > 0 || !searching;
   // Смещение, с которого начинается каждая группа в плоском списке: строки нумеруются сквозь
   // все разделы, иначе стрелки и подсветка разъезжаются.
   const groupOffsets = groups.reduce<number[]>((offsets, _group, index) => {
@@ -219,9 +222,11 @@ export function CommandPalette({
     return offsets;
   }, []);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+  // Палитра — такое же окно, как остальные: фокус внутри, Escape закрывает только её, после
+  // закрытия фокус возвращается туда, откуда её позвали. Первым в ней стоит поле поиска.
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, true);
+  useEscapeLayer(true, onClose);
 
   useEffect(() => {
     // Держим активную строку в пределах видимого среза.
@@ -241,11 +246,6 @@ export function CommandPalette({
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      onClose();
-      return;
-    }
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       setActiveIndex((index) => Math.min(index + 1, Math.max(0, options.length - 1)));
@@ -285,6 +285,7 @@ export function CommandPalette({
   return (
     <div className="command-palette-overlay" onClick={onClose}>
       <div
+        ref={dialogRef}
         className="command-palette"
         role="dialog"
         aria-modal="true"
@@ -292,7 +293,6 @@ export function CommandPalette({
         onKeyDown={handleKeyDown}
       >
         <input
-          ref={inputRef}
           className="command-palette-input"
           type="text"
           role="combobox"
@@ -307,19 +307,21 @@ export function CommandPalette({
           aria-activedescendant={options.length ? optionId(activeIndex) : undefined}
         />
         <div className="command-palette-groups">
-          <div className="command-palette-group">
-            <p className="command-palette-heading">{t('op.command.palette.navHeading')}</p>
-            {filtered.length === 0 ? (
-              <p className="command-palette-empty">{t('op.command.palette.empty')}</p>
-            ) : (
-              <ul id={navListboxId} className="command-palette-list" role="listbox">
-                {visibleNav.map((option, index) => renderOption(option, index))}
-              </ul>
-            )}
-            {hiddenCount > 0 && (
-              <p className="command-palette-more">{t('op.command.palette.more', { count: hiddenCount })}</p>
-            )}
-          </div>
+          {showNavGroup && (
+            <div className="command-palette-group">
+              <p className="command-palette-heading">{t('op.command.palette.navHeading')}</p>
+              {filtered.length === 0 ? (
+                <p className="command-palette-empty">{t('op.command.palette.empty')}</p>
+              ) : (
+                <ul id={navListboxId} className="command-palette-list" role="listbox">
+                  {visibleNav.map((option, index) => renderOption(option, index))}
+                </ul>
+              )}
+              {hiddenCount > 0 && (
+                <p className="command-palette-more">{t('op.command.palette.more', { count: hiddenCount })}</p>
+              )}
+            </div>
+          )}
 
           {searching && (
             <>

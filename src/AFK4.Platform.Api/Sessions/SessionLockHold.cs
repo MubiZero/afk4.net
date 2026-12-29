@@ -18,6 +18,11 @@ namespace AFK4.Platform.Api.Sessions;
 /// </summary>
 public static class SessionLockHold
 {
+    /// <summary>Причины lock автозащиты: такую блокировку снимает продление, блокировку людей — нет.</summary>
+    public const string TimeUpReason = "auto-time-up";
+
+    public const string CreditLimitReason = "credit-limit";
+
     // Провалившийся lock ничего не запер. Последние команды смотрим окном, а не всю историю ПК:
     // упавших locks подряд больше окна не бывает, а журнал растёт вечно.
     private const int RecentCommandsWindow = 10;
@@ -33,6 +38,23 @@ public static class SessionLockHold
         PlatformDbContext dbContext,
         Guid deviceId,
         Guid sessionId,
+        CancellationToken cancellationToken) =>
+        (await LiveLocksAsync(dbContext, deviceId, sessionId, cancellationToken)).Count > 0;
+
+    /// <summary>Держат ли ПК люди (блокировка, пауза), а не только автозащита.</summary>
+    public static async Task<bool> IsHeldByStaffAsync(
+        PlatformDbContext dbContext,
+        Guid deviceId,
+        Guid sessionId,
+        CancellationToken cancellationToken) =>
+        (await LiveLocksAsync(dbContext, deviceId, sessionId, cancellationToken))
+            .Any(payloadJson => TryReadString(payloadJson, "reason") is not (TimeUpReason or CreditLimitReason));
+
+    // Тела живых lock этой сессии, пришедших после последнего unlock, от новых к старым.
+    private static async Task<IReadOnlyList<string>> LiveLocksAsync(
+        PlatformDbContext dbContext,
+        Guid deviceId,
+        Guid sessionId,
         CancellationToken cancellationToken)
     {
         var recent = await dbContext.DeviceCommands
@@ -45,36 +67,27 @@ public static class SessionLockHold
             .Select(command => new { command.Type, command.Status, command.PayloadJson })
             .ToListAsync(cancellationToken);
 
-        foreach (var command in recent)
-        {
-            if (command.Type == DeviceCommandTypeNames.Unlock)
-            {
-                return false;
-            }
-
-            if (!LiveLockStatuses.Contains(command.Status))
-            {
-                continue;
-            }
-
+        return recent
+            .TakeWhile(command => command.Type != DeviceCommandTypeNames.Unlock)
+            .Where(command => LiveLockStatuses.Contains(command.Status))
             // У команды оператора sessionId нет — ПК один, сессия на нём одна. Если он есть, то lock
             // чужой сессии (её завершили или перенесли) эту не держит.
-            return TryReadSessionId(command.PayloadJson) is not { } lockedSessionId || lockedSessionId == sessionId;
-        }
-
-        return false;
+            .TakeWhile(command => TryReadSessionId(command.PayloadJson) is not { } locked || locked == sessionId)
+            .Select(command => command.PayloadJson)
+            .ToList();
     }
 
-    private static Guid? TryReadSessionId(string payloadJson)
+    private static Guid? TryReadSessionId(string payloadJson) =>
+        Guid.TryParse(TryReadString(payloadJson, "sessionId"), out var sessionId) ? sessionId : null;
+
+    private static string? TryReadString(string payloadJson, string name)
     {
         try
         {
             using var document = JsonDocument.Parse(payloadJson);
-            return document.RootElement.TryGetProperty("sessionId", out var sessionIdElement) &&
-                sessionIdElement.ValueKind == JsonValueKind.String &&
-                Guid.TryParse(sessionIdElement.GetString(), out var sessionId)
-                    ? sessionId
-                    : null;
+            return document.RootElement.TryGetProperty(name, out var element) && element.ValueKind == JsonValueKind.String
+                ? element.GetString()
+                : null;
         }
         catch (JsonException)
         {

@@ -149,9 +149,9 @@ public sealed class NetworkBanTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    private sealed record SeededPlayer(Guid OrgId, Guid BranchId, Guid PlayerAccountId, string Phone);
+    internal sealed record SeededPlayer(Guid OrgId, Guid BranchId, Guid PlayerAccountId, string Phone);
 
-    private static async Task<SeededPlayer> SeedPlayerAsync(PlatformApiFactory factory)
+    internal static async Task<SeededPlayer> SeedPlayerAsync(PlatformApiFactory factory)
     {
         var org = Guid.NewGuid();
         var branch = Guid.NewGuid();
@@ -186,7 +186,7 @@ public sealed class NetworkBanTests
         return new SeededPlayer(org, branch, playerAccountId, phone);
     }
 
-    private static async Task<Guid> SeedSeatAsync(PlatformApiFactory factory, Guid orgId, Guid branchId)
+    internal static async Task<Guid> SeedSeatAsync(PlatformApiFactory factory, Guid orgId, Guid branchId)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
@@ -215,7 +215,7 @@ public sealed class NetworkBanTests
         return seatId;
     }
 
-    private static async Task AuthenticateAsync(HttpClient client, SeededPlayer player)
+    internal static async Task AuthenticateAsync(HttpClient client, SeededPlayer player)
     {
         var signIn = await client.PostAsJsonAsync(
             "/api/public/player/sign-in",

@@ -36,7 +36,7 @@ function organization(overrides: Partial<OrganizationDetail> = {}): Organization
 
 function client(): ClientPassportClients {
   return {
-    organizations: { updateProfile: mock(), updateStatus: mock(), updateUpdateChannel: mock(), transferOwner: mock() },
+    organizations: { getOrganization: mock(async () => undefined as never), updateProfile: mock(), updateStatus: mock(), updateUpdateChannel: mock(), transferOwner: mock() },
     plans: { listPlans: mock().mockResolvedValue([]) },
     subscriptions: {
       getSubscription: mock().mockResolvedValue({
@@ -53,7 +53,8 @@ function client(): ClientPassportClients {
         { organizationOwnerInviteId: 'i1', organizationId: 'o1', branchId: 'b1', codeSuffix: '1234', status: 'accepted', ownerUserName: 'owner@orion.tj', ownerDisplayName: 'Alice Owner', expiresAtUtc: '2026-02-01T00:00:00Z', acceptedAtUtc: '2026-01-05T00:00:00Z', revokedAtUtc: null, revokedReason: null, createdAtUtc: '2026-01-01T00:00:00Z' }
       ])
     },
-    debt: { listDebt: mock().mockResolvedValue([]) }
+    debt: { listDebt: mock().mockResolvedValue([]) },
+    pulse: { getPulse: mock().mockResolvedValue({ generatedAtUtc: '2026-01-01T00:00:00Z', organizations: [] }) }
   };
 }
 
@@ -165,6 +166,9 @@ it('does not claim the club has no debt when the staffer lacks billing.view (the
   expect(block.textContent).toContain('Неизвестно');
   expect(block.textContent).not.toContain('Долгов нет');
   expect(c.debt.listDebt).not.toHaveBeenCalled();
+  // Подписку сервер отдаёт по тому же праву: запрос без него ломал карточку роли «Поддержка».
+  expect(c.subscriptions.getSubscription).not.toHaveBeenCalled();
+  expect(screen.queryByText('Повторить')).toBeNull();
 });
 
 it('does not claim the club has no debt when the debt request fails over a flaky network', async () => {

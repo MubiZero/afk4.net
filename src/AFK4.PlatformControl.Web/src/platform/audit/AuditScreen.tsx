@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonTable } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
+import { auditActionOptions } from '@afk4/i18n';
 import { useLoadable } from '../useLoadable';
 import { auditOutcomeLabel, auditOutcomeVariant, auditSourceLabel, auditTargetLabel } from '@/platform/audit/auditModel';
 // Идентификатор объекта на экран не выводится: по нему никто не узнаёт клуб — объект назван
@@ -24,6 +25,9 @@ const NO_FILTERS: AuditFilters = { organizationId: '', action: '', outcome: '', 
 function hasFilters(filters: AuditFilters): boolean {
   return [filters.organizationId, filters.action, filters.outcome, filters.from, filters.to].some(value => value !== '');
 }
+
+// Действия самой платформы клуба не имеют: сервер пишет вместо него пустой идентификатор.
+const NO_ORGANIZATION = '00000000-0000-0000-0000-000000000000';
 
 const OUTCOME_OPTIONS = ['Succeeded', 'Denied', 'Failed'] as const;
 
@@ -49,8 +53,16 @@ export function AuditScreen({ client, organizationsClient, filters, onFiltersCha
 
   useEffect(() => setDraft(filters), [filters]);
 
-  // Фильтры применяются сразу (решение владельца 29.09): выбор клуба, исхода и дат — в момент
-  // выбора, текст действия — по Enter или когда поле отпустили, чтобы не искать на каждую букву.
+  // Действие из адресной строки, которого в списке нет (старая ссылка), всё равно показывается:
+  // иначе журнал отфильтрован, а поле пустое.
+  const known = auditActionOptions(t);
+  const actionOptions = [
+    { value: '', label: t('audit.filter.allActions') },
+    ...known,
+    ...(draft.action && !known.some(option => option.value === draft.action) ? [{ value: draft.action, label: draft.action }] : [])
+  ];
+
+  // Фильтры применяются сразу (решение владельца 29.09): в момент выбора.
   const change = (patch: Partial<AuditFilters>) => {
     const next = { ...draft, ...patch };
     setDraft(next);
@@ -75,7 +87,13 @@ export function AuditScreen({ client, organizationsClient, filters, onFiltersCha
           <Input value={draft.organizationId} onChange={e => setDraft({ ...draft, organizationId: e.target.value.trim() })} onBlur={() => change({})} onKeyDown={e => { if (e.key === 'Enter') change({}); }} />
         )}
       </Field>
-      <Field label={t('common.action')}><Input value={draft.action} onChange={e => setDraft({ ...draft, action: e.target.value })} onBlur={() => { if (draft.action !== filters.action) change({}); }} onKeyDown={e => { if (e.key === 'Enter') change({}); }} /></Field>
+      <Field label={t('common.action')}>
+        <Select
+          value={draft.action}
+          onChange={action => change({ action })}
+          options={actionOptions}
+        />
+      </Field>
       {/* Исходов ровно три, и писались они руками по-английски: опечатка давала пустой журнал
           без единого намёка, что дело в фильтре. */}
       <Field label={t('platform.audit.outcome')}>
@@ -100,7 +118,7 @@ export function AuditScreen({ client, organizationsClient, filters, onFiltersCha
       : <Table><TableHeader><TableRow>
           <TableHead>{t('common.time')}</TableHead><TableHead>{t('platform.audit.organization')}</TableHead><TableHead>{t('common.action')}</TableHead><TableHead>{t('common.target')}</TableHead><TableHead>{t('platform.audit.outcome')}</TableHead><TableHead>{t('common.source')}</TableHead>
         </TableRow></TableHeader><TableBody>{(state.data.records ?? []).map(record => <TableRow key={record.auditRecordId}>
-          <TableCell className="ui-num">{formatDate(record.createdAtUtc)}</TableCell><TableCell>{record.organizationName ?? <code>{record.organizationId}</code>}</TableCell><TableCell><AuditAction action={record.action} /></TableCell><TableCell>{auditTargetLabel(record.targetType, t)}</TableCell><TableCell><Badge variant={auditOutcomeVariant(record.outcome)}>{auditOutcomeLabel(record.outcome, t)}</Badge></TableCell><TableCell>{auditSourceLabel(record.sourceApp, t)}</TableCell>
+          <TableCell className="ui-num">{formatDate(record.createdAtUtc)}</TableCell><TableCell>{record.organizationName ?? (record.organizationId === NO_ORGANIZATION ? t('audit.platform') : <code>{record.organizationId}</code>)}</TableCell><TableCell><AuditAction action={record.action} /></TableCell><TableCell>{auditTargetLabel(record.targetType, t)}</TableCell><TableCell><Badge variant={auditOutcomeVariant(record.outcome)}>{auditOutcomeLabel(record.outcome, t)}</Badge></TableCell><TableCell>{auditSourceLabel(record.sourceApp, t)}</TableCell>
         </TableRow>)}</TableBody></Table>}
   </Page>;
 }

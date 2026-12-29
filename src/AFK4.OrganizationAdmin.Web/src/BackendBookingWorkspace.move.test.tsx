@@ -152,7 +152,8 @@ describe('BackendBookingWorkspace · куда перенести бронь', ()
 
     fireEvent.click(screen.getByRole('option', { name: 'Зал A · PC-02' }));
     await waitFor(() => expect(moves).toHaveLength(1), { timeout: 15_000 });
-    expect(moves[0]).toMatchObject({ seatId: 'b', expectedVersion: 3 });
+    // Комментарий брони перенос не трогает: null для сервера — «оставь как было».
+    expect(moves[0]).toMatchObject({ seatId: 'b', expectedVersion: 3, note: null });
   });
 
   it('бронь, которая уже идёт, переносит только туда, где можно сесть сейчас', async () => {

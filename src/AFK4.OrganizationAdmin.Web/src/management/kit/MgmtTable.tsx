@@ -126,6 +126,8 @@ export function MgmtTable<T>({
                 onKeyDown={
                   clickable
                     ? (event) => {
+                        // Нажатие на кнопке внутри строки («…») принадлежит кнопке, а не строке.
+                        if (event.target !== event.currentTarget) return;
                         if (event.key === 'Enter' || event.key === ' ') {
                           event.preventDefault();
                           onSelectRow!(row);

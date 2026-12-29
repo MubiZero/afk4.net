@@ -190,6 +190,14 @@ export type BankPaymentStatusName = (typeof BankPaymentStatusNames)[keyof typeof
 export const BillingErrorCodeNames = {
   /** Уже вернули часть или всё — запрошенный возврат больше того, что осталось. */
   RefundExceedsRemaining: 'refund_exceeds_remaining',
+  /** Пакетом уже играли: деньги за него не возвращаются. */
+  PackageAlreadyUsed: 'package_already_used',
+  /** Пакет возвращают только всей суммой сразу. */
+  PackageRefundWholeOnly: 'package_refund_whole_only',
+  /** Сумма выше лимита сотрудника на операцию или на смену: одобрение тут не поможет. */
+  MoneyCapExceeded: 'money_cap_exceeded',
+  /** Свою заявку одобрить нельзя: это делает другой сотрудник или владелец клуба. */
+  SelfApprovalForbidden: 'self_approval_forbidden',
   /** Причина поправки вручную короче восьми символов — её потом никто не прочитает. */
   CorrectionReasonTooShort: 'correction_reason_too_short',
   /** Долг уже меньше суммы платежа — кто-то погасил его первым. */
@@ -365,6 +373,14 @@ export const CommonErrorCodeNames = {
   VersionConflict: 'version_conflict',
   /** Ссылка ведёт в другую организацию. */
   OrganizationMismatch: 'organization_mismatch',
+  /** Два действия встретились: это не принято, а первое могло пройти. Повтор с тем же ключом безопасен. */
+  ConcurrentChange: 'concurrent_change',
+  /** Строка длиннее, чем вмещает поле. */
+  TooLong: 'too_long',
+  /** Запрос нельзя разобрать: не тот тип, пустое обязательное поле, непригодный символ или дата. */
+  InvalidRequest: 'invalid_request',
+  /** Сбой сервера: в ответе есть traceId, по нему его находят в журнале. */
+  ServerError: 'server_error',
 } as const;
 export type CommonErrorCodeName = (typeof CommonErrorCodeNames)[keyof typeof CommonErrorCodeNames];
 
@@ -484,6 +500,21 @@ export const DeviceCommandOutcomeNames = {
   ProtectionUnavailable: 'protection-unavailable',
 } as const;
 export type DeviceCommandOutcomeName = (typeof DeviceCommandOutcomeNames)[keyof typeof DeviceCommandOutcomeNames];
+
+/**
+ * Ключи тела команды ПК, о которых договариваются сервер и агент.
+ *
+ * Словарь: Devices/DeviceCommandTypeNames.cs
+ */
+export const DeviceCommandPayloadNames = {
+  /**
+   * DeviceCommandTypeNames.Lock с этим ключом и значением "true" только закрывает
+   * экран: сессия жива (пауза, блокировка администратором, лимит долга), программы и входы гостя
+   * остаются на месте. Агент, не знающий ключа, запирает по-старому.
+   */
+  KeepSession: 'keepSession',
+} as const;
+export type DeviceCommandPayloadName = (typeof DeviceCommandPayloadNames)[keyof typeof DeviceCommandPayloadNames];
 
 /**
  * Где команда: ждёт, отдана агенту, устарела или агент уже ответил.
@@ -864,6 +895,8 @@ export type InstallRoute = (typeof InstallRoutes)[keyof typeof InstallRoutes];
  * Словарь: Inventory/InventoryErrorCodeNames.cs
  */
 export const InventoryErrorCodeNames = {
+  /** Остаток изменился, пока товар пересчитывали. */
+  StockChanged: 'stock_changed',
   /** Категория с таким именем в филиале уже есть. */
   CategoryNameTaken: 'product_category_name_taken',
   /** Товар с таким артикулом в филиале уже есть. */
@@ -1155,6 +1188,8 @@ export const OfflineJournalStatusNames = {
    * взятые без связи, не теряются, их видит владелец.
    */
   Rejected: 'rejected',
+  /** Отклонённую запись убрал человек (провёл её сам или денег не было), с причиной в аудите. */
+  Dismissed: 'dismissed',
 } as const;
 export type OfflineJournalStatusName = (typeof OfflineJournalStatusNames)[keyof typeof OfflineJournalStatusNames];
 
@@ -1672,7 +1707,13 @@ export type PlatformAdminTwoFactorErrorCodeName = (typeof PlatformAdminTwoFactor
  * Словарь: Platform/Billing/PlatformErrorCodeNames.cs
  */
 export const PlatformErrorCodeNames = {
-  /** Счёт за текущий период уже выставлен. */
+  /**
+   * Счёт за текущий период уже выставлен.
+   * Пробную и отменённую подписку счётом не выставляют.
+   */
+  InvoiceSubscriptionNotBillable: 'invoice_subscription_not_billable',
+  /** ПК не больше включённых в тариф: платить не за что. */
+  InvoiceNothingToBill: 'invoice_nothing_to_bill',
   InvoicePeriodAlreadyBilled: 'invoice_period_already_billed',
   /** Счёт уже оплачен. */
   InvoiceAlreadyPaid: 'invoice_already_paid',
@@ -1853,6 +1894,8 @@ export const PlayerBookingErrorCodeNames = {
   InvalidSeatCount: 'invalid_seat_count',
   /** Свободных ПК на это время не осталось. */
   NoSeatsAvailable: 'no_seats_available',
+  /** Клуб в это время закрыт. */
+  OutsideWorkingHours: 'outside_working_hours',
 } as const;
 export type PlayerBookingErrorCodeName = (typeof PlayerBookingErrorCodeNames)[keyof typeof PlayerBookingErrorCodeNames];
 
@@ -1915,6 +1958,8 @@ export const PlayerOfferUnavailableReasonNames = {
   PackageSession: 'package_session',
   /** Сессия не предоплаченная — у стойки или открытым счётом; продлевает администратор. */
   NotPrepaid: 'not_prepaid',
+  /** ПК забронирован другим гостем раньше, чем кончилось бы даже самое короткое продление. */
+  SeatReserved: 'seat_reserved',
 } as const;
 export type PlayerOfferUnavailableReasonName = (typeof PlayerOfferUnavailableReasonNames)[keyof typeof PlayerOfferUnavailableReasonNames];
 
@@ -2007,6 +2052,8 @@ export type PlayerSignInClaimStatusName = (typeof PlayerSignInClaimStatusNames)[
 export const PosErrorCodeNames = {
   /** Аннулировать можно только черновик или ожидающий оплаты чек — этот уже оплачен или аннулирован. */
   NotVoidable: 'pos_sale_not_voidable',
+  /** Кассир возвращает не свой или не свежий чек: это делает старший смены. */
+  SelfRefundWindowClosed: 'pos_sale_self_refund_window_closed',
   /** Вернуть деньги можно только за оплаченный чек — этот уже возвращён или ещё не оплачен. */
   NotRefundable: 'pos_sale_not_refundable',
   /** Категорию товара скрыли, пока чек уже собирали, — продать его нельзя. */
@@ -2084,6 +2131,10 @@ export const PulseAlertKindNames = {
   ShiftNotClosed: 'shift_not_closed',
   PaymentOverdue: 'payment_overdue',
   RolloutFailed: 'rollout_failed',
+  /** Клуб приостановлен платформой. */
+  ClubSuspended: 'club_suspended',
+  /** Клуб уходит: помечен на удаление. */
+  ClubLeaving: 'club_leaving',
 } as const;
 export type PulseAlertKindName = (typeof PulseAlertKindNames)[keyof typeof PulseAlertKindNames];
 
@@ -2337,6 +2388,8 @@ export type SessionDurationMode = (typeof SessionDurationModes)[keyof typeof Ses
  * Словарь: Sessions/SessionErrorCodeNames.cs
  */
 export const SessionErrorCodeNames = {
+  /** Место обещано другому гостю по брони: сам игрок садится и продлевает только до её начала. */
+  SeatReserved: 'seat_reserved',
   /** Продлить можно только идущую или на паузе сессию — эту уже закрыли или отменили. */
   NotExtendable: 'session_not_extendable',
   /** Перенести можно только идущую сессию. */
@@ -2347,6 +2400,8 @@ export const SessionErrorCodeNames = {
   NotResumable: 'session_not_resumable',
   /** Закончить можно только идущую или на паузе сессию. */
   NotEndable: 'session_not_endable',
+  /** Завершить без оплаты сессию с долгом можно только с причиной. */
+  UnpaidReasonRequired: 'unpaid_reason_required',
   /** Рассчитать и закрыть счёт можно только по идущей сессии — эту уже закрыли. */
   NotCheckoutable: 'session_not_checkoutable',
   /** Сумма разбивки по способам оплаты не сходится со счётом — счёт успел измениться. */
@@ -2427,6 +2482,11 @@ export const SessionPauseReasonNames = {
    * закрывает правило долгой паузы — гость мог уйти переждать.
    */
   Power: 'power',
+  /**
+   * Игрок закончил сам или вышла долгая пауза, а за сессию не заплачено: время остановлено, ПК заперт,
+   * сессия ждёт расчёта на кассе. Сама не закрывается.
+   */
+  Checkout: 'checkout',
 } as const;
 export type SessionPauseReasonName = (typeof SessionPauseReasonNames)[keyof typeof SessionPauseReasonNames];
 
@@ -2688,12 +2748,31 @@ export const ShiftErrorCodeNames = {
   SignOffMustDiffer: 'shift_sign_off_must_differ',
   /** У выбранного сотрудника нет права подписывать расхождение. */
   SignOffNotAuthorized: 'shift_sign_off_not_authorized',
+  /** Подписант не ввёл свой ПИН. Старая Панель поля для него не имеет: её надо обновить. */
+  SignOffPinRequired: 'shift_sign_off_pin_required',
+  /** ПИН подписанта не подошёл. */
+  SignOffPinInvalid: 'shift_sign_off_pin_invalid',
+  /** Свою подпись без причины не принимаем. */
+  SignOffReasonRequired: 'shift_sign_off_reason_required',
   /** Внесение и изъятие наличных возможны только при открытой смене. */
   CashMovementNeedsOpenShift: 'cash_movement_needs_open_shift',
+  /** Изъять просят больше, чем лежит в ящике смены. */
+  CashOutExceedsDrawer: 'cash_out_exceeds_drawer',
   /** Операция с наличными без открытой смены. */
   OpenShiftRequired: 'open_shift_required',
 } as const;
 export type ShiftErrorCodeName = (typeof ShiftErrorCodeNames)[keyof typeof ShiftErrorCodeNames];
+
+/**
+ * Причины подписи, которые пишет не человек: экраны и выгрузки переводят их сами.
+ *
+ * Словарь: Shifts/ShiftSignOffReasonNames.cs
+ */
+export const ShiftSignOffReasonNames = {
+  /** Смену сдали без связи сверх допуска: подписать было некому. */
+  OfflineUnsigned: 'offline: closed without connection, no manager sign-off',
+} as const;
+export type ShiftSignOffReasonName = (typeof ShiftSignOffReasonNames)[keyof typeof ShiftSignOffReasonNames];
 
 /** Словарь: Shifts/ShiftStateNames.cs */
 export const ShiftStateNames = {
@@ -3210,6 +3289,12 @@ export const NameLimits = {
   NameMax: 160,
   /** Логин сотрудника. */
   UserNameMax: 256,
+  /** Название зала. */
+  ZoneNameMax: 120,
+  /** Название ПК или места. */
+  SeatNameMax: 80,
+  /** Заголовок турнира и новости. */
+  TitleMax: 200,
 } as const;
 
 /**
@@ -3408,6 +3493,11 @@ export interface ActiveSessionDto {
   tariffName?: string | null;
   pricePerHourMinorUnits?: number | null;
   zoneName?: string | null;
+  /**
+   * Почему игрок не может продлить сам (PlayerOfferUnavailableReasonNames); null — может.
+   * Без этого приложение предлагало «Продлить», а внутри отвечало «продлевает администратор».
+   */
+  extendUnavailableReason?: PlayerOfferUnavailableReasonName | null;
 }
 
 /**
@@ -3801,6 +3891,16 @@ export interface BranchGameDto {
   launchOnSessionStart?: boolean;
 }
 
+/**
+ * Название филиала для шапки Панели: доступно любому сотруднику филиала.
+ *
+ * Контракт: Branches/BranchNameDto.cs
+ */
+export interface BranchNameDto {
+  branchId: Guid;
+  name: string;
+}
+
 /** Контракт: Sessions/OfflineLeaseContracts.cs */
 export interface BranchOfflineLeaseKeyDto {
   keyId: string;
@@ -4014,6 +4114,7 @@ export interface CashOperationReportResultDto {
   cashInTotal: MoneyDto;
   cashOutTotal: MoneyDto;
   netCashTotal: MoneyDto;
+  totalRows?: number;
 }
 
 /** Контракт: Reports/CashOperationReportRowDto.cs */
@@ -4035,12 +4136,24 @@ export interface CashOperationReportRowDto {
   createdByDisplayName?: string;
 }
 
-/** Контракт: Shifts/ShiftRevenueDto.cs */
+/**
+ * Сверка ящика. Ожидаемое складывается из старта, наличных за бар (за вычетом возвратов), пополнений,
+ * погашенных долгов и внесений минус изъятия: по этим строкам его и проверяют по отчёту.
+ *
+ * Контракт: Shifts/ShiftRevenueDto.cs
+ */
 export interface CashReconciliationDto {
   starting: MoneyDto;
   expected: MoneyDto;
   counted: MoneyDto | null;
   difference: MoneyDto | null;
+  cashSales: MoneyDto;
+  topUps: MoneyDto;
+  debtPayments: MoneyDto;
+  cashIn: MoneyDto;
+  cashOut: MoneyDto;
+  /** Часть CashSales, взятая за игру; остаток — бар. Ожидаемое от разбивки не зависит. */
+  gameSales?: MoneyDto | null;
 }
 
 /**
@@ -4122,10 +4235,13 @@ export interface CloseShiftRequest {
   idempotencyKey: string;
   /**
    * Anti-fraud §5.7: required only when the cash discrepancy exceeds the branch tolerance; must be a
-   * manager other than the operator who opened or closed the shift.
+   * manager other than the operator who opened or closed the shift. Владелец (и тот, кроме кого
+   * подписать некому) подписывает сам, с причиной.
    */
   managerSignOffStaffUserId?: Guid | null;
   signOffReason?: string | null;
+  /** ПИН подписанта: имени из списка мало. Проверяется тем же путём и с тем же пределом попыток, что вход. */
+  signOffPin?: string | null;
 }
 
 /** Контракт: Ads/ClubAdsContracts.cs */
@@ -4184,6 +4300,12 @@ export interface ClubPackageDto {
   includedSeconds: number;
   bonusSeconds?: number;
   expiresAfterDays?: number;
+  /**
+   * Часы действия по времени клуба, минуты от полуночи. Оба пусты — круглые сутки, начало
+   * больше конца — переход через полночь.
+   */
+  appliesFromMinuteOfDay?: number | null;
+  appliesToMinuteOfDay?: number | null;
 }
 
 /**
@@ -4813,6 +4935,8 @@ export interface CreateStockMovementRequest {
   unitCost: MoneyDto;
   reason: string;
   idempotencyKey: string;
+  /** Инвентаризация: учётный остаток, от которого посчитано расхождение. Не совпал с текущим — отказ. */
+  expectedStockOnHand?: number | null;
 }
 
 /**
@@ -5579,6 +5703,15 @@ export interface DiskHealthDto {
 }
 
 /**
+ * Почему отклонённую запись убирают из списка: без причины деньги исчезали бы молча.
+ *
+ * Контракт: Sessions/OfflineJournalContracts.cs
+ */
+export interface DismissOfflineRecordRequest {
+  reason: string;
+}
+
+/**
  * Чем смена заработала: проданным временем, товаром, удержанной за неявку предоплатой и турнирами.
  * NoShow стоит отдельно от Time намеренно: удержание — это
  * не проданное время, и сложить их значит показать кассе наигранные часы, которых не было.
@@ -5610,6 +5743,8 @@ export interface EndSessionRequest {
   reason: string;
   idempotencyKey: string;
   expectedVersion?: number | null;
+  /** Почему сотрудник отпускает гостя без оплаты: обязательна, когда по сессии есть долг. */
+  unpaidReason?: string | null;
 }
 
 /**
@@ -5738,10 +5873,13 @@ export interface FriendsDto {
 export interface GameplayTimeReportResultDto {
   rows: GameplayTimeReportRowDto[];
   limit: number;
+  /** long: год большого клуба — больше двух миллиардов секунд. */
   totalDurationSeconds: number;
   totalPackageSeconds: number;
   totalBonusSeconds: number;
   gameplayRevenueTotal: MoneyDto;
+  /** Сколько строк за период всего: экран пишет «показано N из M». */
+  totalRows?: number;
 }
 
 /** Контракт: Reports/GameplayTimeReportRowDto.cs */
@@ -5762,6 +5900,7 @@ export interface GameplayTimeReportRowDto {
   startedAtUtc: IsoDateTime | null;
   endedAtUtc: IsoDateTime | null;
   endsAtUtc: IsoDateTime | null;
+  playerName?: string | null;
 }
 
 /**
@@ -6140,6 +6279,8 @@ export interface LedgerEntryDto {
   reversesLedgerEntryId: Guid | null;
   createdByStaffUserId: Guid;
   createdAtUtc: IsoDateTime;
+  /** Сколько по записи ещё можно вернуть; только в журнале клиента у стойки (null — не считали). */
+  refundableMinorUnits?: number | null;
 }
 
 /** Контракт: Updates/LocalUpdateCoordinationMessage.cs */
@@ -6274,6 +6415,11 @@ export interface MoneyActionRequestDto {
   state: string;
   createdAtUtc: IsoDateTime;
   expiresAtUtc: IsoDateTime;
+  /** Чьи деньги, какой счёт и в какую сторону: без этого одобряющий подписывал сумму вслепую. */
+  playerDisplayName?: string | null;
+  accountType?: string;
+  signedAmountMinorUnits?: number;
+  quantitySeconds?: number;
 }
 
 /**
@@ -6507,6 +6653,22 @@ export interface OfflineLeaseKeyDto {
 }
 
 /**
+ * Деньги, взятые без связи, которые сервер не принял: что и когда (Description — место или
+ * товары) и почему. Их проводят в открытую смену из «Кассы».
+ *
+ * Контракт: Sessions/OfflineJournalContracts.cs
+ */
+export interface OfflineRejectedRecordDto {
+  id: string;
+  kind: string;
+  occurredAtUtc: IsoDateTime;
+  amountMinorUnits: number;
+  currencyCode: string;
+  code: string;
+  description: string | null;
+}
+
+/**
  * Товар, проданный без связи: цена — та, по которой взяли деньги (из кэша Панели).
  *
  * Контракт: Sessions/OfflineJournalContracts.cs
@@ -6545,6 +6707,7 @@ export interface OperatorActionReportResultDto {
   rows: OperatorActionReportRowDto[];
   limit: number;
   totalActionCount: number;
+  totalRows?: number;
 }
 
 /** Контракт: Reports/OperatorActionReportRowDto.cs */
@@ -6657,6 +6820,8 @@ export interface OperatorTopUpIntentDto {
   method: TopUpMethodName;
   createdAtUtc: IsoDateTime;
   seatName: string | null;
+  /** Имени у нового игрока может не быть, а гостей с одной суммой различает только номер. */
+  phoneNumber?: string | null;
 }
 
 /** Контракт: Reports/OrganizationAdminReportContracts.cs */
@@ -6802,6 +6967,16 @@ export interface OrganizationBrandingDto {
   accentColor: string | null;
 }
 
+/**
+ * Состояние клуба на платформе для его Панели: `OrganizationStatusNames` и причина.
+ *
+ * Контракт: Platform/Organizations/OrganizationClubStatusDto.cs
+ */
+export interface OrganizationClubStatusDto {
+  status: string;
+  reason: string | null;
+}
+
 /** Контракт: Platform/Organizations/OrganizationDetailDto.cs */
 export interface OrganizationDetailDto {
   organizationId: Guid;
@@ -6886,7 +7061,6 @@ export interface OrganizationHealthErrorDto {
   source: string;
   action: string;
   outcome: string;
-  message: string | null;
 }
 
 /** Контракт: Platform/Organizations/OrganizationLimitsDto.cs */
@@ -7599,6 +7773,13 @@ export interface PlayerBookingRulesDto {
   activeReservations: number;
   maxActiveReservations: number | null;
   holdSeatAfterStartMinutes: number;
+  /**
+   * Часы работы, по местному времени клуба: вне их бронь из приложения не принимается. Пусто — клуб их
+   * не заполнял.
+   */
+  workingHours?: BranchWorkingHoursDayDto[] | null;
+  /** Смещение пояса филиала от UTC сейчас. Время брони называют и читают по часам клуба, а не телефона. */
+  utcOffsetMinutes?: number | null;
 }
 
 /**
@@ -7624,6 +7805,8 @@ export interface PlayerDashboardDto {
   heldBalance: MoneyDto;
   debtBalance: MoneyDto;
   activeSession: ActiveSessionDto | null;
+  /** Клуб приостановлен: смотреть и закончить сессию можно, начать новое нельзя. */
+  clubSuspended?: boolean;
 }
 
 /**
@@ -7660,6 +7843,8 @@ export interface PlayerEndQuoteDto {
   billedMinutes: number;
   refund: MoneyDto;
   packageMinutesReturned: number;
+  /** За сессию или бар не заплачено: «Закончить» не освободит место, а отправит на кассу. */
+  awaitingCheckout?: boolean;
 }
 
 /**
@@ -7673,6 +7858,9 @@ export interface PlayerExtendOffersDto {
   options: PlayerDurationOfferDto[];
   /** Одно из PlayerOfferUnavailableReasonNames; пусто, если продлить можно. */
   unavailableReason?: PlayerOfferUnavailableReasonName | null;
+  /** С какого времени этот ПК забронирован другим гостем: продления дальше нет. */
+  reservedFromUtc?: IsoDateTime | null;
+  utcOffsetMinutes?: number;
 }
 
 /**
@@ -7796,6 +7984,13 @@ export interface PlayerPackageDto {
   remainingBonusSeconds: number;
   purchasedAtUtc: IsoDateTime;
   expiresAtUtc: IsoDateTime | null;
+  /** Часы действия из прайса клуба (см. PackageHours), по ним же сервер и отказывает. Оба пусты — круглые сутки. */
+  appliesFromMinuteOfDay?: number | null;
+  appliesToMinuteOfDay?: number | null;
+  /** Действует ли пакет в эту минуту. Пусто: не спрашивали. */
+  appliesNow?: boolean | null;
+  /** Пакет вернули: деньги отданы, часы погашены. Срок такого пакета — момент возврата. */
+  refunded?: boolean;
 }
 
 /** Контракт: Players/PlayerOfferContracts.cs */
@@ -7804,6 +7999,11 @@ export interface PlayerPackageOfferDto {
   name: string;
   remainingMinutes: number;
   expiresAtUtc: IsoDateTime | null;
+  /**
+   * Сколько минут пакетом можно оплатить прямо сейчас: меньше остатка, когда скоро конец его
+   * часов, и ноль вне их. Клиент часы пакета не знает и не считает.
+   */
+  usableMinutes: number;
 }
 
 /** Контракт: Players/PlayerPhoneVerificationContracts.cs */
@@ -7963,6 +8163,13 @@ export interface PlayerReservationDto {
    */
   rejectReasonCode?: string | null;
   rejectReasonNote?: string | null;
+  /** Зал брони: часы работы у залов разные, и перенос сверяется с часами именно этого. */
+  branchId?: Guid | null;
+  /**
+   * Гость отыграл по этой брони: её сессия кончилась, а у отмеченного без сессии вышло время.
+   * Состояние остаётся `seated`: старые приложения не знают другого слова.
+   */
+  played?: boolean;
 }
 
 /**
@@ -8059,6 +8266,8 @@ export interface PlayerSelfEndSessionResponse {
   refunded: MoneyDto;
   /** Сколько минут вернулось в пакет — у сессии, начатой по пакету. */
   packageMinutesReturned?: number;
+  /** За сессию или бар не заплачено: она не закрылась, а ждёт расчёта на кассе. */
+  awaitingCheckout?: boolean;
 }
 
 /** Контракт: Players/PlayerSelfExtendRequest.cs */
@@ -8267,6 +8476,12 @@ export interface PlayerStartOffersDto {
   balance: MoneyDto;
   tariffs: PlayerTariffOfferDto[];
   packages: PlayerPackageOfferDto[];
+  /** С какого времени этот ПК забронирован другим гостем: времени длиннее в вариантах нет. */
+  reservedFromUtc?: IsoDateTime | null;
+  /** Начало своей брони, по которой игрок сейчас садится: придержанное под неё уже входит в Balance. */
+  ownReservationStartsAtUtc?: IsoDateTime | null;
+  /** Смещение клуба от UTC: по нему приложение называет время броней часами зала. */
+  utcOffsetMinutes?: number;
 }
 
 /** Контракт: Players/PlayerOfferContracts.cs */
@@ -8423,6 +8638,8 @@ export interface PlayerVisitDto {
   grandTotalMinorUnits: number;
   currencyCode: string;
   hasReceipt: boolean;
+  /** Сидели по пакету: время оплачено заранее, и ноль в сумме значит не «бесплатно». */
+  byPackage?: boolean;
 }
 
 /**
@@ -9271,6 +9488,12 @@ export interface SeatStatusDto {
   sessionPauseReason?: SessionPauseReasonName | null;
   /** Худшая проблема здоровья ПК (DeviceHealthIssueNames): перегрев, отказывающий диск, мало места. Пусто — порядок. */
   healthIssue?: DeviceHealthIssueName | null;
+  /**
+   * Ближайшая подтверждённая бронь этого места (в пределах полусуток), ещё не ставшая сессией: по ней
+   * стойка видит, кого придётся пересадить, если посадить или продлить сейчас. Кассиру это не запрет.
+   */
+  nextReservationAtUtc?: IsoDateTime | null;
+  nextReservationName?: string | null;
 }
 
 /**
@@ -9670,6 +9893,18 @@ export interface ShellSystemStateDto {
   layout: ShellKeyboardLayoutName | null;
 }
 
+/**
+ * <param name="SelfSigner">Закрывающий, если ему разрешено подписать расхождение самому: он владелец или
+ * кроме него подписать некому.</param>
+ *
+ * Контракт: Shifts/ShiftCloseContextDto.cs
+ */
+export interface ShiftCloseContextDto {
+  toleranceMinorUnits: number;
+  signers: ShiftSignerDto[];
+  selfSigner?: ShiftSignerDto | null;
+}
+
 /** Контракт: Shifts/ShiftDto.cs */
 export interface ShiftDto {
   shiftId: Guid;
@@ -9714,6 +9949,13 @@ export interface ShiftReportRowDto {
   difference: MoneyDto | null;
   openedAtUtc: IsoDateTime;
   closedAtUtc: IsoDateTime | null;
+  /** Наличные за игру: входят в PosCashPaymentsTotal, остаток — бар. */
+  gameCashTotal?: MoneyDto | null;
+  openedByName?: string | null;
+  closedByName?: string | null;
+  signOffStaffUserId?: Guid | null;
+  signOffName?: string | null;
+  signOffReason?: string | null;
 }
 
 /** Контракт: Shifts/ShiftRevenueDto.cs */
@@ -9729,12 +9971,30 @@ export interface ShiftRevenueDto {
   cash: CashReconciliationDto;
   openedAtUtc: IsoDateTime;
   closedAtUtc: IsoDateTime | null;
+  /** Сколько за смену (и после закрытия предыдущей) отпустили без оплаты. В выручку и кассу не входит. */
+  unpaid?: MoneyDto | null;
+  openedByName?: string | null;
+  closedByName?: string | null;
+  /** Подпись расхождения: кто и почему. Подписант, равный закрывшему, — «подписал сам». */
+  signOffStaffUserId?: Guid | null;
+  signOffName?: string | null;
+  signOffReason?: string | null;
 }
 
 /** Контракт: Shifts/ShiftRevenueDto.cs */
 export interface ShiftRevenueListDto {
   shifts: ShiftRevenueDto[];
   limit: number;
+}
+
+/**
+ * Кто вправе подписать расхождение кассы: не тот, кто смену открыл, и не тот, кто закрывает.
+ *
+ * Контракт: Shifts/ShiftCloseContextDto.cs
+ */
+export interface ShiftSignerDto {
+  staffUserId: Guid;
+  displayName: string;
 }
 
 /** Контракт: Shifts/ShiftSummaryDto.cs */
@@ -10639,7 +10899,7 @@ export interface UpdateManifestFileEntry {
  * Контракт: Identity/RegistrationContracts.cs
  */
 export interface UpdateMyProfileRequest {
-  displayName: string;
+  displayName: string | null;
   preferredLocale: string | null;
 }
 

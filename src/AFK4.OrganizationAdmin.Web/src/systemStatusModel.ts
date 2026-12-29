@@ -15,7 +15,8 @@ export interface SystemStatusInput {
   roleNames: string[];
   clubName: string;
   realtimeState: OperatorRealtimeConnectionState;
-  dataSource: string;
+  /** Сервер не отвечает: карта на снимке или не загрузилась. Канал событий узнаёт об этом позже. */
+  serverUnreachable: boolean;
   appVersion: string;
 }
 
@@ -27,7 +28,6 @@ export interface SystemStatusValue {
 export interface SystemStatusViewModel {
   left: SystemStatusField[];
   connection: SystemStatusValue;
-  server: SystemStatusValue;
   /** null — версии нет (браузер без оболочки): поле не показываем, а не рисуем «Вер.: —». */
   version: SystemStatusValue | null;
 }
@@ -40,7 +40,9 @@ export function staffRoleLabel(roleName: string, t: TFunc): string {
 
 export function buildSystemStatusModel(input: SystemStatusInput, t: TFunc): SystemStatusViewModel {
   const displayValue = (candidate: string | null | undefined) => candidate?.trim() || '—';
-  const connection: SystemStatusValue = input.realtimeState === 'connected'
+  const connection: SystemStatusValue = input.serverUnreachable
+    ? { value: t('op.status.offline'), tone: 'bad' }
+    : input.realtimeState === 'connected'
     ? { value: t('op.status.online'), tone: 'ok' }
     : input.realtimeState === 'connecting' || input.realtimeState === 'reconnecting'
       ? { value: t('op.status.reconnecting'), tone: 'warn' }
@@ -59,9 +61,6 @@ export function buildSystemStatusModel(input: SystemStatusInput, t: TFunc): Syst
       { key: 'club', label: t('op.status.club'), value: displayValue(input.clubName) }
     ],
     connection,
-    server: input.dataSource === 'backend'
-      ? { value: t('op.status.serverOk'), tone: 'ok' }
-      : { value: t('op.status.serverUnavailable'), tone: 'bad' },
     version: input.appVersion?.trim() ? { value: input.appVersion.trim(), tone: 'neutral' } : null
   };
 }

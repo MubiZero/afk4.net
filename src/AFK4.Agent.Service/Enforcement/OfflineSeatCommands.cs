@@ -40,7 +40,9 @@ public sealed class OfflineSeatCommands(
 
             var current = leaseStore.Current;
             var sameSession = current?.SessionId == lease.SessionId && runtimeStateStore.Current.SessionRuns;
-            if (lease.State == OfflineLeaseSigning.EndedState && !sameSession)
+            // Сессия на паузе тоже на этом ПК: «конец» от стойки убирает за гостем.
+            var heldHere = runtimeStateStore.Current.Holds(lease.SessionId);
+            if (lease.State == OfflineLeaseSigning.EndedState && !sameSession && !heldHere)
             {
                 // Эта сессия на ПК не идёт: кончилась по времени или «конец» уже принят (ответ мог не дойти
                 // до Панели, и она повторяет). Запирать нечего, а отказ заставил бы кассира гадать, что с ПК.
@@ -50,7 +52,7 @@ public sealed class OfflineSeatCommands(
             }
 
             var result = lease.State == OfflineLeaseSigning.EndedState
-                ? await coordinator.LockAsync(lease.SessionId, cancellationToken)
+                ? await coordinator.LockAsync(lease.SessionId, keepSession: false, cancellationToken)
                 : sameSession
                     ? await coordinator.RefreshLeaseAsync(lease, cancellationToken)
                     : await coordinator.UnlockAsync(lease, cancellationToken);

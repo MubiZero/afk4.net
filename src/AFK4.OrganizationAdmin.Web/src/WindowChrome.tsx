@@ -1,11 +1,12 @@
 import { Maximize2, Minus, X } from 'lucide-react';
 import { type MouseEvent } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { postHostWindowCommand, postHostWindowResize, type HostWindowResizeEdge } from '@afk4/host-bridge';
+import { isHostBridgeAvailable, postHostWindowCommand, postHostWindowResize, type HostWindowResizeEdge } from '@afk4/host-bridge';
 import { getOperatorConfig } from './operatorConfig';
 
-// Демо открыто во вкладке браузера: окна приложения нет — свернуть, закрыть и растянуть нечего.
-const hasAppWindow = () => getOperatorConfig().demo !== true;
+// Во вкладке браузера окна приложения нет: свернуть, закрыть и растянуть нечего. В демо мост
+// учебный (devHostBridge), окна за ним тоже нет.
+const hasAppWindow = () => getOperatorConfig().demo !== true && isHostBridgeAvailable();
 
 export function handleWindowDragStart(event: MouseEvent<HTMLElement>) {
   if (event.button !== 0) {

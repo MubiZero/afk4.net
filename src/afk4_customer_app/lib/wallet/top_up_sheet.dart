@@ -252,7 +252,7 @@ class _TopUpSheetState extends State<TopUpSheet> with WidgetsBindingObserver {
       // Обрыв связи и занятый сервер — это «пока не знаем»: следующий опрос через несколько
       // секунд. А отказ с кодом (заявки нет, она чужая, срок вышел) повторами не лечится, и
       // держать человека перед спиннером до самого предела ожидания незачем.
-      if (error.statusCode == null || error.statusCode! >= 500) return;
+      if (error.isOutcomeUnknown) return;
       if (!mounted) return;
       _stopWaiting();
       setState(() => _pending = false);

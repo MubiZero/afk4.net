@@ -11,4 +11,6 @@ public sealed record PlayerDashboardDto(
     MoneyDto WalletBalance,
     MoneyDto HeldBalance,
     MoneyDto DebtBalance,
-    ActiveSessionDto? ActiveSession);
+    ActiveSessionDto? ActiveSession,
+    // Клуб приостановлен: смотреть и закончить сессию можно, начать новое нельзя.
+    bool ClubSuspended = false);

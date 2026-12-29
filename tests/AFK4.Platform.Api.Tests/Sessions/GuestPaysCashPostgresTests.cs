@@ -9,6 +9,7 @@ using AFK4.Platform.Api.Shifts;
 using AFK4.Platform.Api.Outbox;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Payments;
+using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Sessions;
 using AFK4.Shared.Contracts.Shifts;
 using Microsoft.EntityFrameworkCore;
@@ -295,6 +296,67 @@ public sealed class GuestPaysCashPostgresTests
         Assert.Single(await world.ReloadAsync(db => db.Payments.ToListAsync()));
     }
 
+    // Расчёт берёт игру и товары одной суммой: в отчёте смены это две строки, и экран с CSV сходятся.
+    [PostgresSessionFact]
+    public async Task CheckoutWithBarGoods_SplitsTheCashBetweenBarAndGame()
+    {
+        await using var world = await World.CreateAsync();
+        var start = await world.Commands.StartGuestSessionAsync(
+            world.Fixture.BranchId,
+            world.Fixture.StaffUserId,
+            new StartGuestSessionRequest(
+                world.Fixture.OrganizationId, world.Fixture.SeatId, world.TariffVersionId.ToString("D"), "guest-bar-start",
+                SessionDurationModes.Open, null, PlayerAccountId: null, BillingMode: "", TariffVersionId: world.TariffVersionId),
+            SessionOriginNames.Operator,
+            CancellationToken.None);
+        Assert.True(start.Succeeded, start.Error);
+        var sessionId = start.Response!.Session.SessionId;
+        await world.AddBarGoodsAsync(sessionId, 1_200);
+        world.Clock.Now += TimeSpan.FromMinutes(25);
+
+        var checkout = await world.CheckoutCashAsync(sessionId, 1_500 + 1_200, "guest-bar-checkout");
+
+        Assert.True(checkout.Succeeded, checkout.Error);
+        await using var db = world.Fixture.CreateDbContext();
+        var reports = new EfReportService(db);
+        var z = await reports.GetCurrentShiftRevenueAsync(world.Fixture.OrganizationId, world.Fixture.BranchId, CancellationToken.None);
+        Assert.Equal(2_700, z!.Cash.CashSales.MinorUnits);
+        Assert.Equal(1_500, z.Cash.GameSales!.MinorUnits);
+        Assert.Equal(StartingCash + 2_700, z.Cash.Expected.MinorUnits);
+        var row = Assert.Single((await reports.GetShiftReportAsync(
+            world.Fixture.OrganizationId, world.Fixture.BranchId, new ReportSearchQuery(null, null, null), CancellationToken.None)).Rows);
+        Assert.Equal(1_500, row.GameCashTotal!.MinorUnits);
+        Assert.Equal(2_700, row.PosCashPaymentsTotal.MinorUnits);
+    }
+
+    // Игра оплачена наличными вперёд, товары при расчёте картой: эти наличные — не бар.
+    [PostgresSessionFact]
+    public async Task BarGoodsPaidByCard_DoNotTurnUpFrontGameCashIntoBarCash()
+    {
+        await using var world = await World.CreateAsync();
+        var start = await world.StartFixedGuestAsync(minutes: 60, key: "guest-bar-card-start");
+        Assert.True(start.Succeeded, start.Error);
+        var sessionId = start.Response!.Session.SessionId;
+        await world.AddBarGoodsAsync(sessionId, 1_200);
+
+        var checkout = await world.Checkout.CheckoutAsync(
+            sessionId,
+            world.Fixture.StaffUserId,
+            new SessionCheckoutRequest(
+                world.Fixture.OrganizationId, [new PaymentPartDto(PaymentMethodNames.CardManual, new MoneyDto("TJS", 1_200))], "guest-bar-card"),
+            CancellationToken.None);
+
+        Assert.True(checkout.Succeeded, checkout.Error);
+        await using var db = world.Fixture.CreateDbContext();
+        var reports = new EfReportService(db);
+        var z = await reports.GetCurrentShiftRevenueAsync(world.Fixture.OrganizationId, world.Fixture.BranchId, CancellationToken.None);
+        Assert.Equal(HourPrice, z!.Cash.CashSales.MinorUnits);
+        Assert.Equal(HourPrice, z.Cash.GameSales!.MinorUnits);
+        var row = Assert.Single((await reports.GetShiftReportAsync(
+            world.Fixture.OrganizationId, world.Fixture.BranchId, new ReportSearchQuery(null, null, null), CancellationToken.None)).Rows);
+        Assert.Equal(HourPrice, row.GameCashTotal!.MinorUnits);
+    }
+
     [PostgresSessionFact]
     public async Task OpenTabGuest_StartRefusesATariffThatDoesNotExist_SoCheckoutCanNeverBeStuck()
     {
@@ -472,6 +534,24 @@ public sealed class GuestPaysCashPostgresTests
                     Fixture.OrganizationId, [new PaymentPartDto(PaymentMethodNames.Cash, new MoneyDto("TJS", amount))], key),
                 CancellationToken.None);
 
+        public async Task AddBarGoodsAsync(Guid sessionId, long total)
+        {
+            await using var db = Fixture.CreateDbContext();
+            var saleId = Guid.NewGuid();
+            db.PosSales.Add(new PosSaleEntity
+            {
+                PosSaleId = saleId, OrganizationId = Fixture.OrganizationId, BranchId = Fixture.BranchId, ShiftId = ShiftId,
+                CreatedByStaffUserId = Fixture.StaffUserId, SessionId = sessionId, State = PosSaleStateNames.PendingPayment,
+                CurrencyCode = "TJS", TotalMinorUnits = total, CreatedAtUtc = Clock.Now
+            });
+            db.PosSaleLines.Add(new PosSaleLineEntity
+            {
+                PosSaleLineId = Guid.NewGuid(), PosSaleId = saleId, ProductId = Guid.NewGuid(), ProductName = "Кофе",
+                Quantity = 1, CurrencyCode = "TJS", UnitPriceMinorUnits = total, LineTotalMinorUnits = total
+            });
+            await db.SaveChangesAsync();
+        }
+
         public async Task CloseShiftAsync()
         {
             await using var db = Fixture.CreateDbContext();
@@ -501,6 +581,12 @@ public sealed class GuestPaysCashPostgresTests
             Assert.Equal(earnedForGame, z.Earned.Total.MinorUnits);
             Assert.Equal(cashTaken, z.Inflow.Cash.MinorUnits);
             Assert.Equal(StartingCash + cashTaken, z.Cash.Expected.MinorUnits);
+            // Всё взятое — за игру: бар в отчёте смены не растёт (раньше сюда падали все наличные).
+            Assert.Equal(cashTaken, z.Cash.GameSales!.MinorUnits);
+            var row = Assert.Single((await reports.GetShiftReportAsync(
+                Fixture.OrganizationId, Fixture.BranchId, new ReportSearchQuery(null, null, null), CancellationToken.None)).Rows);
+            Assert.Equal(cashTaken, row.GameCashTotal!.MinorUnits);
+            Assert.Equal(cashTaken, row.PosCashPaymentsTotal.MinorUnits);
 
             var local = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(
                 Clock.Now, TimeZoneInfo.FindSystemTimeZoneById("Asia/Dushanbe")).DateTime);

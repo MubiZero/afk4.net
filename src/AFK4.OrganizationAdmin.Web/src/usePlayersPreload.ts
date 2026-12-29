@@ -34,7 +34,7 @@ export function usePlayersPreload(
     void fetchPlayersData({ config, session: authSession, branchId }, t, '')
       .then(({ clients, hasMore }) => {
         if (!disposed) {
-          playersSnapshotCache.set(branchId, { clients, hasMore, selectedId: clients[0]?.playerAccountId ?? null });
+          playersSnapshotCache.set(branchId, { clients, hasMore, selectedId: clients[0]?.playerAccountId ?? null, loadedAtMs: Date.now() });
         }
       })
       .catch(() => { /* прогрев best-effort — реальную ошибку покажет воркспейс при открытии раздела */ });

@@ -45,7 +45,13 @@ beforeEach(() => {
   }) as typeof fetch;
 });
 
-afterEach(() => { cleanup(); globalThis.fetch = originalFetch; });
+// Правка расписания кончается перечитыванием списка. Не дождавшись его, тест отдавал этот запрос
+// в fetch следующего файла набора (App.noActiveBranch ловил лишний report-schedules).
+afterEach(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  cleanup();
+  globalThis.fetch = originalFetch;
+});
 
 const wrap = () => render(<I18nProvider initialLocale="ru"><ReportSchedules backend={backend} /></I18nProvider>);
 

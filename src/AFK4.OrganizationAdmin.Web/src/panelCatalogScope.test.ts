@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { CLUB_AUDIT_ACTION_LABELS } from '@afk4/i18n';
+import { AUDIT_ACTION_CODES, AUDIT_SOURCE_APPS, AUDIT_TARGET_TYPES } from '@afk4/i18n';
 import { organizationAdminCatalog } from '@afk4/i18n/catalogs/organization-admin';
 import {
   PANEL_FOREIGN_PREFIXES,
@@ -41,7 +41,12 @@ describe('Panel catalog scope', () => {
   });
 
   it('the shared audit-action labels the Panel shows all live in the Panel catalog', () => {
-    const missing = Object.values(CLUB_AUDIT_ACTION_LABELS).filter((key) => !isPanelKey(key));
+    const keys = [
+      ...AUDIT_ACTION_CODES.map((code) => `audit.action.${code}`),
+      ...AUDIT_TARGET_TYPES.map((type) => `audit.target.${type}`),
+      ...AUDIT_SOURCE_APPS.map((app) => `audit.source.${app}`)
+    ];
+    const missing = keys.filter((key) => !isPanelKey(key) || !(key in organizationAdminCatalog.ru));
     expect(missing).toEqual([]);
   });
 

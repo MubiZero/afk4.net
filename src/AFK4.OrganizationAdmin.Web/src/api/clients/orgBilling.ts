@@ -8,7 +8,7 @@ import type {
   ClubPlanDto,
   SetClubPlanDevicesRequest,
   InvoiceDto,
-  OrganizationBillingStatusDto,
+  OrganizationBillingStatusDto, OrganizationClubStatusDto,
   OrganizationSubscriptionDto,
 } from '@afk4/contracts';
 export type {
@@ -30,6 +30,9 @@ export function createOrgBillingClient(api: PlatformApiClient) {
     },
     getBillingStatus(_organizationId: Guid): Promise<OrganizationBillingStatusDto> {
       return api.get<OrganizationBillingStatusDto>('billing/status');
+    },
+    getClubStatus(): Promise<OrganizationClubStatusDto> {
+      return api.get<OrganizationClubStatusDto>('club-status');
     },
     getPlan(): Promise<ClubPlanDto> {
       return api.get<ClubPlanDto>('plan');

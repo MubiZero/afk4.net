@@ -38,6 +38,23 @@ public sealed class StaffAuthorizationService(
         return StaffAuthorizationResult.Allowed(staffContext);
     }
 
+    /// <summary>Пускает любого сотрудника, назначенного в филиал: название филиала видно всем, кто в нём работает.</summary>
+    public async Task<StaffAuthorizationResult> RequireBranchMemberAsync(Guid branchId, CancellationToken cancellationToken)
+    {
+        var staffContext = staffContextAccessor.Current;
+
+        if (staffContext is null)
+        {
+            return StaffAuthorizationResult.Unauthenticated();
+        }
+
+        var branch = await branchResolver.FindAsync(branchId, cancellationToken);
+
+        return branch is not null && branch.OrganizationId == staffContext.OrganizationId && staffContext.BranchIds.Contains(branchId)
+            ? StaffAuthorizationResult.Allowed(staffContext)
+            : StaffAuthorizationResult.Denied(staffContext, "Staff user is not assigned to this branch.");
+    }
+
     /// <summary>
     /// Пускает, если есть хоть одно право из списка. Нужно там, где один экран собирает несколько
     /// разделов сразу: поиск по филиалу кассиру возвращает чеки, оператору — места, и требовать от

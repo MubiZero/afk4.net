@@ -56,7 +56,7 @@ afterEach(() => {
   cleanup();
 });
 
-afterAll(() => mock.module('../../../operatorHelpers', () => actual));
+afterAll(() => { mock.module('../../../operatorHelpers', () => actual); });
 
 describe('BookingIntakeDestination', () => {
   // Пока правила грузятся, стоят те же три зоны и в них столько же карточек правил, сколько

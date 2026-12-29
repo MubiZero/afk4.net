@@ -36,7 +36,7 @@ public sealed class EfPackageServiceTests
         Assert.Equal(first.Response.PackageDefinitionId, package.PackageDefinitionId);
         Assert.Equal(TestIds.OrganizationId, package.OrganizationId);
         Assert.Equal(TestIds.BranchId, package.BranchId);
-        Assert.Equal("NIGHT 5H", package.Name);
+        Assert.Equal("Night 5h", package.Name);
         Assert.Equal("TJS", package.CurrencyCode);
         Assert.Equal(4000, package.PriceMinorUnits);
         Assert.Equal(18000, package.IncludedSeconds);
@@ -139,7 +139,7 @@ public sealed class EfPackageServiceTests
 
         Assert.True(result.Succeeded);
         Assert.NotNull(result.Response);
-        Assert.Equal("NIGHT 6H", result.Response.Name);
+        Assert.Equal("Night 6h", result.Response.Name);
         Assert.Equal(new MoneyDto("TJS", 4500), result.Response.Price);
         Assert.Equal(21600, result.Response.IncludedSeconds);
         Assert.Equal(2400, result.Response.BonusSeconds);

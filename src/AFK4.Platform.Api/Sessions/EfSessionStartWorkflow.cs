@@ -1,13 +1,16 @@
 using System.Text.Json;
 using AFK4.Platform.Api.AntiFraud;
+using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Devices;
 using AFK4.Platform.Api.Platform.Entitlements;
 using AFK4.Platform.Api.Platform.Idempotency;
+using AFK4.Platform.Api.Reservations;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Install;
+using AFK4.Shared.Contracts.Reservations;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -22,7 +25,9 @@ public sealed class EfSessionStartWorkflow(
     ISessionBillingService sessionBillingService,
     ISessionLifecycleNotifier lifecycleNotifier,
     EfPlanLimitGuard planLimitGuard,
-    IOptions<SessionLeaseOptions>? leaseOptions = null) : ISessionStartWorkflow
+    IOptions<SessionLeaseOptions>? leaseOptions = null,
+    IAuditRecordStager? auditRecordStager = null,
+    IReservationChangeNotifier? reservationNotifier = null) : ISessionStartWorkflow
 {
     private const int CompReasonMinLength = 8;
 
@@ -149,7 +154,7 @@ public sealed class EfSessionStartWorkflow(
         {
             // Занятое место — это состояние, а не кривой запрос, и отвечать на него надо тем же,
             // чем отвечают два других пути к той же правде: уникальный индекс на активном месте
-            // и отмена Serializable-транзакции (см. EfSessionCommandService.SeatOccupied). Иначе
+            // и отмена Serializable-транзакции (см. EfSessionCommandService.ReplayOrRefuseAsync). Иначе
             // один и тот же занятый ПК получает то 409 с кодом, то 400 без него — в зависимости
             // от того, успел ли соперник закоммитить раньше нашей проверки.
             return Conflict("Seat or device already has an active session.", SessionErrorCodeNames.SeatOccupied);
@@ -164,6 +169,39 @@ public sealed class EfSessionStartWorkflow(
                 SessionCommandServiceResult.PlanLimitReached(planLimit),
                 DeviceId: null,
                 Command: null);
+        }
+
+        // Чужую бронь самообслуживание не занимает: игрока некому пересадить, а пришедший по брони
+        // нашёл бы своё место занятым. Стойке это не запрет, а предупреждение на карте.
+        if (origin == SessionOriginNames.SelfService &&
+            await SeatClaims.NextForeignAsync(
+                dbContext, request.OrganizationId, branchId, request.SeatId, request.PlayerAccountId,
+                timeProvider.GetUtcNow(), cancellationToken) is { } claim &&
+            timeProvider.GetUtcNow().AddMinutes(validationMinutes) > claim.StartsAtUtc)
+        {
+            return Conflict("The seat is reserved for another guest.", SessionErrorCodeNames.SeatReserved);
+        }
+
+        // Игрок пришёл по своей брони и садится сам или у стойки мимо раздела броней: это та же
+        // посадка по брони, иначе придержанные деньги ему недоступны, а бронь потом уходит в неявку.
+        ReservationEntity? ownReservation = null;
+        // Старт из раздела броней (origin reservation) свою бронь уже знает и ведёт её сам.
+        if (!request.IsComp && request.PlayerAccountId is { } playerAccountId &&
+            origin is SessionOriginNames.SelfService or SessionOriginNames.Operator)
+        {
+            ownReservation = await SeatClaims.OwnAsync(
+                dbContext, request.OrganizationId, branchId, playerAccountId, request.SeatId,
+                validationMinutes, timeProvider.GetUtcNow(), cancellationToken);
+        }
+
+        // Придержанное под бронь возвращается в кошелёк до проверки денег: им и платят за игру.
+        // Отказ ниже откатывает транзакцию вместе с этим снятием.
+        if (ownReservation is not null)
+        {
+            await ReservationHold.ReleaseAsync(
+                dbContext, ownReservation.ReservationId, ReservationHoldCauses.Seated,
+                timeProvider.GetUtcNow(), cancellationToken);
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
 
         var billingValidation = await sessionBillingService.ValidateStartAsync(
@@ -237,7 +275,8 @@ public sealed class EfSessionStartWorkflow(
             PlayerAccountId = request.PlayerAccountId,
             TariffRuleVersionId = effectiveTariffRuleVersionId,
             BillingMode = billingMode,
-            Origin = origin,
+            // «Пришёл по брони» в отчётах — то же событие, кто бы ни нажал «Начать».
+            Origin = ownReservation is null ? origin : SessionOriginNames.Reservation,
             State = SessionStateNames.Active,
             RequestedAtUtc = now,
             StartedAtUtc = now,
@@ -280,8 +319,13 @@ public sealed class EfSessionStartWorkflow(
             cancellationToken);
         var response = CreateResponse(request.IdempotencyKey, session, lease, [command], now);
         AddIdempotencyRecord(request, branchId, response, now);
+        if (ownReservation is not null)
+        {
+            SeatOwnReservation(ownReservation, session, actorStaffUserId, now);
+        }
 
-        return new SessionStartStage(SessionCommandServiceResult.Ok(response), assignment.DeviceId, command);
+        return new SessionStartStage(
+            SessionCommandServiceResult.Ok(response), assignment.DeviceId, command, ownReservation);
     }
 
     public async Task NotifyCommittedAsync(SessionStartStage stage, CancellationToken cancellationToken)
@@ -294,6 +338,22 @@ public sealed class EfSessionStartWorkflow(
         if (stage.DeviceId is not null && stage.Command is not null)
         {
             await deviceCommandDispatchService.NotifyAsync(stage.DeviceId.Value, stage.Command, cancellationToken);
+        }
+
+        if (stage.Reservation is { } reservation && reservationNotifier is not null)
+        {
+            await reservationNotifier.NotifyAsync(
+                new ReservationChangedDto(
+                    reservation.OrganizationId,
+                    reservation.BranchId,
+                    reservation.ReservationId,
+                    reservation.SeatId,
+                    ReservationChangeKinds.Seated,
+                    reservation.State,
+                    reservation.Version,
+                    reservation.StartsAtUtc,
+                    timeProvider.GetUtcNow()),
+                cancellationToken);
         }
 
         var session = stage.Result.Response.Session;
@@ -310,6 +370,37 @@ public sealed class EfSessionStartWorkflow(
                 EndsAtUtc: session.EndsAtUtc,
                 ObservedAtUtc: timeProvider.GetUtcNow()),
             cancellationToken);
+    }
+
+    // Бронь едет на тот ПК, за который человек на самом деле сел.
+    private void SeatOwnReservation(
+        ReservationEntity reservation, SessionEntity session, Guid actorStaffUserId, DateTimeOffset now)
+    {
+        var bookedSeatId = reservation.SeatId;
+        reservation.SeatId = session.SeatId;
+        reservation.State = ReservationStateNames.Seated;
+        reservation.SeatedAtUtc ??= now;
+        reservation.StartedSessionId = session.SessionId;
+        reservation.UpdatedByStaffUserId = actorStaffUserId;
+        reservation.UpdatedAtUtc = now;
+        reservation.Version += 1;
+        auditRecordStager?.Stage(new AuditRecordWriteRequest(
+            reservation.OrganizationId,
+            reservation.BranchId,
+            actorStaffUserId,
+            AuditActionNames.StartReservationSession,
+            "Reservation",
+            reservation.ReservationId.ToString("D"),
+            AuditOutcome.Succeeded,
+            "PlatformApi",
+            JsonSerializer.Serialize(new
+            {
+                reservation.ReservationId,
+                session.SessionId,
+                BookedSeatId = bookedSeatId,
+                reservation.SeatId,
+                reservation.PlayerAccountId
+            })));
     }
 
     private static SessionStartStage Invalid(string error, string? code = null) =>

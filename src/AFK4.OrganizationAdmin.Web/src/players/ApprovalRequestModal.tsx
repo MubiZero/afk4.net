@@ -15,12 +15,15 @@ import { Button, Dialog } from '@afk4/ui/react';
  */
 export function ApprovalRequestModal({
   amountLabel,
+  selfApproval,
   onClose,
   onConfirm,
   busy,
 }: {
   /// Сумма в том виде, в каком её уже видит оператор на экране.
   amountLabel: string;
+  /// Владелец клуба одобряет свою заявку сам, остальным нужен второй человек.
+  selfApproval: boolean;
   onClose: () => void;
   onConfirm: () => void;
   busy: boolean;
@@ -37,6 +40,7 @@ export function ApprovalRequestModal({
       <div className="clients-confirm">
         <p className="clients-confirm-amount">{amountLabel}</p>
         <p className="clients-confirm-impact">{t('op.players.approval.impact')}</p>
+        <p className="clients-confirm-impact">{t(selfApproval ? 'op.players.approval.selfOwner' : 'op.players.approval.needsOther')}</p>
         <Button variant="primary" disabled={busy} onClick={onConfirm}>
           <SendHorizonal size={15} aria-hidden="true" />
           {t('op.players.approval.confirm')}

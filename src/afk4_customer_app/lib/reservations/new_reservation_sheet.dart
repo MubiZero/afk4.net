@@ -8,7 +8,9 @@ import '../api/player_api_client.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../organization/branch_choice.dart';
+import '../organization/opening_hours.dart';
 import '../api/idempotency.dart';
+import 'club_time.dart';
 import 'date_time_field.dart';
 import 'reservations_screen.dart';
 import 'tariff_picker.dart';
@@ -52,14 +54,24 @@ class NewReservationSheet extends StatefulWidget {
 }
 
 class _NewReservationSheetState extends State<NewReservationSheet> {
-  DateTime? _startsAt;
+  /// Начало по часам клуба. Стоит сразу — ближайший час, когда клуб открыт: пустое поле только
+  /// готовило отказ. Пока игрок не выбрал своё, предложение уточняется правилами клуба.
+  late DateTime _startsAt = _suggestedStart();
+  bool _startChosen = false;
+
+  int? get _offset => _rules?.utcOffsetMinutes;
+  DateTime get _clubNow => clubWall(widget.clock(), _offset);
+  DateTime get _startsAtInstant => fromClubWall(_startsAt, _offset);
+  DateTime get _endsAtInstant => _startsAtInstant.add(Duration(minutes: _minutes));
+
+  DateTime _suggestedStart() =>
+      firstOpenHour(_rules?.workingHours ?? const [], nextWholeHour(_clubNow), minutes: _minutes);
 
   /// Сколько играем. Конец брони считается отсюда: «сегодня с 19 до 22» человек держит в голове
   /// как «в 19 на три часа», и второй полный выбор даты со временем — это ещё два системных
   /// диалога ради числа, которое он уже знает.
   int _minutes = bookingDurationsMinutes.first;
 
-  DateTime? get _endsAt => _startsAt?.add(Duration(minutes: _minutes));
   bool _pending = false;
 
   /// Что не так со временем. Ошибка живёт под полями, а не в снекбаре внизу экрана:
@@ -77,9 +89,12 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
   /// Из чего состоит попытка: время, число мест и тариф. Изменил что-то — это уже другая бронь,
   /// и ключ ей нужен свой.
   String get _attemptSubject =>
-      '${_startsAt?.toUtc().toIso8601String()}:${_endsAt?.toUtc().toIso8601String()}:$_seats:$_tariffId';
+      '${_startsAtInstant.toUtc().toIso8601String()}:$_minutes:$_seats:$_tariffId';
 
   List<TariffOptionDto> _tariffs = const [];
+
+  /// Прайс спросили и получили ответ. Без счёта пустой список до ответа — не «клуб не выложил».
+  bool _tariffsLoaded = false;
 
   /// Правила приёма заявок у филиала — то, чем лист объясняет «так решил клуб». null —
   /// не спросились; тогда лист молчит, а не выдумывает за клуб.
@@ -107,35 +122,53 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
   void initState() {
     super.initState();
     _branchId = widget.branch.branchId;
-    _loadTariffs();
-    // Правила приёма — по названному залу, ещё до счёта: предоплата и ручной приём нужнее
+    // Прайс и правила приёма — по названному залу, ещё до счёта: тарифы, цена и предоплата нужнее
     // всего тому, кто бронирует здесь впервые.
-    final branchId = _branchId;
-    if (!widget.accountOpen && branchId != null) unawaited(_loadRules(branchId));
+    if (widget.accountOpen) {
+      unawaited(_loadHomeBranch());
+    } else if (_branchId case final branchId?) {
+      unawaited(_loadBranch(branchId));
+    }
   }
 
-  /// Игрок назвал зал. Правила у каждого свои, поэтому спрашиваются заново, а наверх ответ
+  /// Игрок назвал зал. Правила и прайс у каждого свои, поэтому спрашиваются заново, а наверх ответ
   /// уходит затем, чтобы пополнение не спросило то же самое второй раз.
   void _chooseBranch(String branchId) {
     setState(() {
       _branchId = branchId;
       _rules = null;
+      _tariffs = const [];
+      _tariffsLoaded = false;
+      _tariffId = null;
+      _quote = null;
+      _quoteRequest++;
     });
     widget.branch.onChosen?.call(branchId);
-    unawaited(_loadRules(branchId));
+    unawaited(_loadBranch(branchId));
   }
 
-  Future<void> _loadTariffs() async {
-    if (!widget.accountOpen) return;
+  Future<void> _loadHomeBranch() async {
     try {
-      final profile = await widget.api.getProfile();
-      final branchId = profile.homeBranchId;
-      if (branchId == null) return;
-      unawaited(_loadRules(branchId));
+      final branchId = (await widget.api.getProfile()).homeBranchId;
+      if (branchId != null && mounted) await _loadBranch(branchId);
+    } on PlayerApiException {
+      // Прайса нет — бронь всё равно можно поставить, её посчитают на стойке.
+    }
+  }
+
+  /// Ответ про зал, который уже сменили, не нужен.
+  bool _stale(String branchId) => !mounted || (!widget.accountOpen && branchId != _branchId);
+
+  Future<void> _loadBranch(String branchId) =>
+      Future.wait([_loadRules(branchId), _loadTariffs(branchId)]);
+
+  Future<void> _loadTariffs(String branchId) async {
+    try {
       final tariffs = await widget.api.getTariffs(branchId);
-      if (!mounted) return;
+      if (_stale(branchId)) return;
       setState(() {
         _tariffs = tariffs;
+        _tariffsLoaded = true;
         // Единственный тариф выбирать не за что — он и так выбран. Клубу с одним прайсом
         // это экономит касание, а игроку показывает цену сразу.
         if (tariffs.length == 1) _tariffId = tariffs.single.tariffVersionId;
@@ -151,7 +184,12 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
   Future<void> _loadRules(String branchId) async {
     try {
       final rules = await widget.api.getBookingRules(branchId);
-      if (mounted) setState(() => _rules = rules);
+      if (_stale(branchId)) return;
+      setState(() {
+        _rules = rules;
+        if (!_startChosen) _startsAt = _suggestedStart();
+      });
+      _refreshQuote();
     } on PlayerApiException {
       // Молчим: правила — объяснение, а не условие брони.
     }
@@ -161,9 +199,9 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
   /// зависит и от того, и от другого.
   Future<void> _refreshQuote() async {
     final tariffId = _tariffId;
-    final start = _startsAt;
-    final end = _endsAt;
-    if (tariffId == null || start == null || end == null || !end.isAfter(start)) {
+    final start = _startsAtInstant;
+    final end = _endsAtInstant;
+    if (tariffId == null) {
       setState(() {
         _quote = null;
         _priceProblem = null;
@@ -206,7 +244,12 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
 
   Future<void> _create() async {
     final l = L.of(context);
-    final problem = reservationTimeProblem(l, _startsAt, _endsAt, now: widget.clock());
+    final problem =
+        reservationTimeProblem(l, _startsAtInstant, _endsAtInstant, now: widget.clock()) ??
+        // Клуб держит первую бронь под предоплату, а без тарифа замораживать нечего.
+        (_rules?.prepaymentRequired == true && _tariffs.isNotEmpty && _tariffId == null
+            ? l.customerReservationsChooseTariff
+            : null);
     if (problem != null) {
       setState(() => _problem = problem);
       return;
@@ -223,16 +266,16 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
       if (_seats > 1) {
         await widget.api.createReservationGroup(
           seatCount: _seats,
-          startsAtUtc: _startsAt!,
-          endsAtUtc: _endsAt!,
+          startsAtUtc: _startsAtInstant,
+          endsAtUtc: _endsAtInstant,
           idempotencyKey: _attempt.forSubject(_attemptSubject),
           tariffVersionId: _tariffId,
           branchId: branchId,
         );
       } else {
         await widget.api.createReservation(
-          startsAtUtc: _startsAt!,
-          endsAtUtc: _endsAt!,
+          startsAtUtc: _startsAtInstant,
+          endsAtUtc: _endsAtInstant,
           idempotencyKey: _attempt.forSubject(_attemptSubject),
           tariffVersionId: _tariffId,
           branchId: branchId,
@@ -335,15 +378,19 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
         DateTimeField(
           label: l.customerReservationsStart,
           value: _startsAt,
-          firstAllowed: widget.clock(),
+          firstAllowed: _clubNow,
+          suggest: (next) =>
+              firstOpenHour(_rules?.workingHours ?? const [], next, minutes: _minutes),
           onChanged: (value) {
             setState(() {
               _startsAt = value;
+              _startChosen = true;
               _problem = null;
             });
             _refreshQuote();
           },
         ),
+        ClubHoursNote(schedule: _rules?.workingHours ?? const [], day: _startsAt),
         const SizedBox(height: Space.s4),
         GroupHeader(l.customerPlayDuration),
         Wrap(
@@ -358,6 +405,7 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
                   setState(() {
                     _minutes = minutes;
                     _problem = null;
+                    if (!_startChosen) _startsAt = _suggestedStart();
                   });
                   _refreshQuote();
                 },
@@ -382,17 +430,19 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
         const SizedBox(height: Space.s4),
         // Тариф идёт после времени и мест: цена зависит от обоих, и до их выбора показывать
         // её нечем.
-        TariffPicker(
-          tariffs: _tariffs,
-          selectedId: _tariffId,
-          quote: _quote,
-          quoting: _quoting,
-          problem: _priceProblem,
-          onSelected: (id) {
-            setState(() => _tariffId = id);
-            _refreshQuote();
-          },
-        ),
+        // Без счёта прайс идёт по названному залу: пока зал не назван или ответа нет, молчим.
+        if (widget.accountOpen || _tariffsLoaded)
+          TariffPicker(
+            tariffs: _tariffs,
+            selectedId: _tariffId,
+            quote: _quote,
+            quoting: _quoting,
+            problem: _priceProblem,
+            onSelected: (id) {
+              setState(() => _tariffId = id);
+              _refreshQuote();
+            },
+          ),
         const SizedBox(height: Space.s3),
         Text(
           _seats > 1 ? l.customerReservationsGroupSeatNote : l.customerReservationsSeatNote,
@@ -408,6 +458,32 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
           // отказом после нажатия.
           _pending || _choice.unanswered ? null : _create,
         ),
+      ),
+    );
+  }
+}
+
+/// Часы работы клуба в день [day]: вне их бронь не примут. Клуб часы не заполнял — молчим.
+class ClubHoursNote extends StatelessWidget {
+  const ClubHoursNote({super.key, required this.schedule, required this.day});
+
+  final List<BranchWorkingHoursDayDto> schedule;
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    if (schedule.isEmpty) return const SizedBox.shrink();
+
+    final l = L.of(context);
+    final theme = Theme.of(context);
+    final hours = hoursOn(schedule, day);
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s2),
+      child: Text(
+        hours == null
+            ? l.customerReservationsClubClosedDay
+            : l.customerReservationsClubHours(hours),
+        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
       ),
     );
   }

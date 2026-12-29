@@ -97,10 +97,13 @@ class _PackagesScreenState extends State<PackagesScreen> {
       title: offer.name,
       // Сумма и время в вопросе, а не только в карточке: подтверждают то, что видят в
       // подтверждении.
-      body: l.customerPackagesConfirm(
-        formatMoney(offer.priceMinorUnits, offer.currencyCode, locale: locale),
-        formatPackageDuration(l, offer.totalSeconds),
-      ),
+      body: [
+        l.customerPackagesConfirm(
+          formatMoney(offer.priceMinorUnits, offer.currencyCode, locale: locale),
+          formatPackageDuration(l, offer.totalSeconds),
+        ),
+        ?packageHoursLabel(l, offer.appliesFromMinuteOfDay, offer.appliesToMinuteOfDay),
+      ].join('\n'),
       cancelLabel: l.commonCancel,
       confirmLabel: l.customerPackagesBuy,
     );
@@ -273,6 +276,9 @@ class _OfferCard extends StatelessWidget {
               l.customerPackagesBonus(formatPackageDuration(l, offer.bonusSeconds)),
               style: theme.textTheme.bodyMedium?.copyWith(color: AppPalette.of(context).income),
             ),
+          if (packageHoursLabel(l, offer.appliesFromMinuteOfDay, offer.appliesToMinuteOfDay)
+              case final hours?)
+            Text(hours, style: theme.textTheme.bodyMedium),
           if (offer.expiresAfterDays > 0)
             Text(
               l.customerPackagesExpiresIn(offer.expiresAfterDays),
@@ -318,6 +324,8 @@ class _MinePackageCard extends StatelessWidget {
           Text(
             usable
                 ? l.commonPlayerPackageLeft(formatPackageDuration(l, package.remainingSeconds))
+                : package.refunded == true
+                ? l.customerPackagesRefunded
                 : package.isSpent
                 ? l.customerPackagesUsedUp
                 : l.customerPackagesExpired,
@@ -325,6 +333,9 @@ class _MinePackageCard extends StatelessWidget {
               color: usable ? success : theme.colorScheme.onSurfaceVariant,
             ),
           ),
+          if (packageHoursLabel(l, package.appliesFromMinuteOfDay, package.appliesToMinuteOfDay)
+              case final hours? when usable)
+            Text(hours, style: theme.textTheme.bodySmall),
           if (package.expiresAtUtc != null && usable)
             Text(
               l.customerPackagesValidUntil(

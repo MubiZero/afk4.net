@@ -4,13 +4,16 @@ import { useI18n } from '@afk4/i18n';
 import { Boxes, Check, RotateCcw, Search } from 'lucide-react';
 import { useDeferredFlag, Alert, Button, useLoadable, useToast } from '@afk4/ui/react';
 import { useAdoptLoaded } from '../useAdoptLoaded';
-import { EmptyState, Money } from '../operatorPrimitives';
+import { useAfterPosting, useStockDraft } from './stockDrafts';
+import { EmptyState, LoadFailureState, Money } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { StockHero } from './StockHero';
 import { ScanSearchBar } from './ScanSearchBar';
 import { signedCount } from './stockModel';
 import { createAuthenticatedOperatorClients, requireBackend } from '../operatorHelpers';
-import { projectOperatorError } from '../apiErrors';
+import { projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
+import { PlatformApiError } from '../platformApi';
+import { InventoryErrorCodeNames } from '@afk4/contracts';
 import { retryKeys } from '../unsettledKeys';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import { matchByBarcode } from '../barcodeScanner';
@@ -19,15 +22,16 @@ import type { PosProductDto } from '../operatorApiClients';
 import type { OperatorBackendContext } from '../operatorTypes';
 import type { OperatorAuthSession } from '../authClient';
 import {
-  mapCatalogToCountLines, setCounted, markFresh, resetCounts, markPosted,
-  lineCounted, lineDiff, lineDiffSumMinorUnits, inventoryTotals, inventoryAdjustments,
+  setCounted, markFresh, resetCounts, markPosted,
+  lineCounted, lineDiff, lineDiffSumMinorUnits, inventoryTotals, inventoryAdjustments, refreshCounts,
   type CountLine,
 } from './inventoryModel';
 
 type TrackedProduct = PosProductDto & { barcodes: string[] };
 const NO_PRODUCTS: TrackedProduct[] = [];
+const NO_LINES: CountLine[] = [];
 
-type PostState = { kind: 'idle' } | { kind: 'posting' } | { kind: 'done'; count: number } | { kind: 'error'; detail: string };
+type PostState = { kind: 'idle' } | { kind: 'posting' } | { kind: 'done'; count: number } | { kind: 'error'; detail: string; stale: boolean };
 
 export function InventoryWorkspace({
   backend,
@@ -54,29 +58,36 @@ export function InventoryWorkspace({
     [backend?.config, backend?.session, canManage]
   );
 
-  const [lines, setLines] = useState<CountLine[]>([]);
+  const draftKey = `inventory:${session?.staffUserId ?? ''}:${backend?.branchId ?? ''}`;
+  const [lines, setLines] = useStockDraft<CountLine[]>(`${draftKey}:lines`, NO_LINES);
   const [search, setSearch] = useState('');
-  const [post, setPost] = useState<PostState>({ kind: 'idle' });
+  const [post, setPost] = useStockDraft<PostState>(`${draftKey}:post`, { kind: 'idle' });
   const [reloadNonce, setReloadNonce] = useState(0);
   const inputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
 
   const enabled = canManage && clients !== null && backend !== null;
-  // Пересчёт — черновик поверх каталога: каждый свежий каталог (после проведения, после списания
-  // на других вкладках) начинает его заново.
-  const loaded = useLoadable<TrackedProduct[], string>(
+  // Пересчёт — черновик поверх каталога: свежий каталог (после списания на других вкладках, продажи в
+  // баре) обновляет учётные остатки, а введённое не стирает.
+  const loaded = useLoadable<TrackedProduct[], OperatorErrorProjection>(
     async () => (await clients!.pos.getCatalog(backend!.branchId)).map((p) => ({ ...p, barcodes: p.barcodes ?? [] })),
     [clients, backend?.branchId],
-    { enabled, quietDeps: [reloadNonce, refreshNonce], projectError: (error) => projectOperatorError(error, t).detail }
+    { enabled, quietDeps: [reloadNonce, refreshNonce], projectError: (error) => projectOperatorError(error, t) }
   );
   const loading = enabled && loaded.status === 'loading';
   const loadError = loaded.status === 'error' ? loaded.error : null;
   const catalog = loaded.status === 'ready' ? loaded.data : NO_PRODUCTS;
   useAdoptLoaded(loaded.status === 'ready' ? loaded.data : null, (projected) => {
-    setLines(mapCatalogToCountLines(projected));
-    setPost({ kind: 'idle' });
+    setLines((current) => refreshCounts(current, projected));
+    // Отказ проведения остаётся на виду: каталог перечитан именно из-за него.
+    setPost((current) => (current.kind === 'error' || current.kind === 'posting' ? current : { kind: 'idle' }));
   });
 
   const trackedCatalog = useMemo(() => catalog.filter((p) => p.trackStock), [catalog]);
+
+  useAfterPosting(post.kind === 'posting', post.kind === 'done' || (post.kind === 'error' && post.stale), useCallback(() => {
+    setReloadNonce((n) => n + 1); // свежие учётные остатки
+    onStockChanged?.(); // и метрики в шапке раздела
+  }, [onStockChanged]));
 
   const onScan = useCallback((code: string) => {
     const found = matchByBarcode(trackedCatalog, code);
@@ -101,7 +112,7 @@ export function InventoryWorkspace({
       : <div className="stock-layout" />;
   }
   if (loadError) {
-    return <div className="stock-layout"><section className="stock-inventory"><Alert spaced>{loadError}</Alert></section></div>;
+    return <div className="stock-layout"><section className="stock-inventory"><LoadFailureState title={t('op.management.state.errorTitle')} failure={loadError} onRetry={loaded.retry} /></section></div>;
   }
 
   const totals = inventoryTotals(lines);
@@ -132,7 +143,8 @@ export function InventoryWorkspace({
           movementType: 'adjustment',
           quantityDelta: adj.quantityDelta,
           unitCost: { currencyCode, minorUnits: adj.unitCostMinorUnits },
-          reason
+          reason,
+          expectedStockOnHand: adj.expectedStockOnHand
         };
         // Строка, ответ на которую потерялся, при повторе уйдёт с тем же ключом и не проведётся дважды.
         await retryKeys.send('stock-movement-create', [nextBackend.branchId, movement], (idempotencyKey) =>
@@ -142,13 +154,13 @@ export function InventoryWorkspace({
         posted += 1;
       }
       setPost({ kind: 'done', count: posted });
+      setLines(resetCounts); // пересчёт проведён, черновик пуст
       toast.info(t('op.stock.inventory.posted', { count: posted })); // переживёт сброс post-состояния при рефетче
-      setReloadNonce((n) => n + 1); // свежие учётные остатки + сброс пересчёта
-      onStockChanged?.(); // обновить метрики в шапке раздела
     } catch (error) {
-      setPost(posted > 0
-        ? { kind: 'error', detail: t('op.stock.partial', { posted, total: adjustments.length }) }
-        : { kind: 'error', detail: projectOperatorError(error, t).detail });
+      const stockChanged = error instanceof PlatformApiError && error.code === InventoryErrorCodeNames.StockChanged;
+      const partial = posted > 0 ? t('op.stock.partial', { posted, total: adjustments.length }) : null;
+      const reason = stockChanged || partial === null ? projectOperatorError(error, t).detail : null;
+      setPost({ kind: 'error', detail: [partial, reason].filter(Boolean).join(' '), stale: stockChanged || posted > 0 });
     }
   };
 
@@ -209,7 +221,7 @@ export function InventoryWorkspace({
                       <Boxes size={15} aria-hidden="true" />
                       <div className="inv-name">
                         <strong>{line.name}</strong>
-                        <em>{line.sku}</em>
+                        <em>{line.sku}{line.movedCount !== undefined ? ` · ${t('op.stock.inventory.moved', { was: line.movedCount })}` : ''}</em>
                       </div>
                       <div className="inv-sys">{line.systemQty}</div>
                       <div className={`inv-fact${pending ? ' empty' : ''}`}>

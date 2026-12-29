@@ -11,7 +11,7 @@ import {
   type WizardClubChoice,
   type WizardDiscoverResponse,
 } from './wizardApi';
-import { isHostBridgeUnavailableError } from './hostBridge';
+import { wizardErrorMessage } from './wizardErrors';
 import type { SignInPrefill } from './ForgotPasswordScreen';
 import { formatLocal, fullPhoneDigits, isCompleteLocalPhone, isEmail, isIncompleteLocalPhone } from '@afk4/formatting';
 import { WizardStepLayout } from './WizardStepLayout';
@@ -302,10 +302,8 @@ export function PhoneLoginScreen({ onDiscovered, onForgotPassword, initialIdenti
   );
 }
 
+// Сервер на неверный номер или ПИН-код отвечает 401 без подробностей (не выдаёт, кто есть в базе) —
+// это общая фраза. Связь и блокировка входа называются своими причинами.
 function describeError(error: unknown, t: (key: MessageKey) => string): string {
-  if (isHostBridgeUnavailableError(error)) {
-    return t('setup.wizard.phoneLogin.error.bridgeMissing');
-  }
-  // Backend returns 401 with no detail (no user enumeration) → one combined, honest message.
-  return t('setup.wizard.phoneLogin.error.signInFailed');
+  return wizardErrorMessage(error, t, 'setup.wizard.phoneLogin.error.signInFailed');
 }

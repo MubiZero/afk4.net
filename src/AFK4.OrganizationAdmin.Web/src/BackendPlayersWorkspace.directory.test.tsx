@@ -198,6 +198,18 @@ describe('BackendPlayersWorkspace · пополнение баланса', () =>
     await waitFor(() => expect(field.value).toBe(''));
   });
 
+  // Набранная сумма принадлежит тому, для кого её набирали: Enter на чужой карточке зачислил бы её.
+  it('не переносит набранную сумму на другого клиента', async () => {
+    renderWorkspace();
+    await screen.findByText('Клиент 01', { selector: '.ui-inspector-title' });
+    fireEvent.change(screen.getByLabelText('Сумма пополнения'), { target: { value: '500' } });
+
+    fireEvent.click(screen.getByText('Клиент 02', { selector: '.nm' }));
+    await screen.findByText('Клиент 02', { selector: '.ui-inspector-title' });
+
+    expect((screen.getByLabelText('Сумма пополнения') as HTMLInputElement).value).toBe('');
+  });
+
   it('при закрытой смене говорит об этом рядом с кнопкой заранее, а не после нажатия', async () => {
     shift = null;
     renderWorkspace();

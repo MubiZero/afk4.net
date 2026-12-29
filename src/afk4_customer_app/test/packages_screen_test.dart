@@ -84,6 +84,38 @@ void main() {
     expect(find.textContaining('+30 мин в подарок'), findsOneWidget);
   });
 
+  // Ночные часы днём не тратятся: сказать об этом надо до того, как взяты деньги.
+  testWidgets('часы действия видны в предложении, подтверждении и у купленного', (tester) async {
+    final offers = (jsonDecode(_offersJson()) as List).cast<Map<String, dynamic>>();
+    offers.first['appliesFromMinuteOfDay'] = 0;
+    offers.first['appliesToMinuteOfDay'] = 480;
+    final mine = _mine()
+      ..['appliesFromMinuteOfDay'] = 0
+      ..['appliesToMinuteOfDay'] = 480;
+    await tester.pumpWidget(
+      harness(clientWith(_serve(offers: jsonEncode(offers), mine: jsonEncode([mine])))),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Действует с 00:00 до 08:00'), findsNWidgets(2));
+
+    await tester.tap(find.text('Купить').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('08:00'), findsNWidgets(3));
+  });
+
+  testWidgets('возвращённый пакет подписан «Возвращён», а не «Время потрачено»', (tester) async {
+    final mine = _mine()
+      ..['refunded'] = true
+      ..['remainingIncludedSeconds'] = 0
+      ..['remainingBonusSeconds'] = 0;
+    await tester.pumpWidget(harness(clientWith(_serve(mine: jsonEncode([mine])))));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Возвращён'), findsOneWidget);
+    expect(find.text('Время потрачено'), findsNothing);
+  });
+
   // Бонуса нет — строки о нём быть не должно: «+0 в подарок» выглядит как насмешка.
   testWidgets('пакет без бонуса о нём молчит', (tester) async {
     await tester.pumpWidget(harness(clientWith(_serve(offers: _offersJson()))));

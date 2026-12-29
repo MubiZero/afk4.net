@@ -126,7 +126,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 /* Divides the app controls (language/theme) from the OS window controls (min/max/close). Line spec
    (1px hairline) is shared with the brand divider above; here we only add flex behaviour + a small
@@ -135,3 +135,6 @@
   flex: none;
   margin-left: 8px;
 }
+
+/* Во вкладке браузера кнопок окна нет, и черта перед ними ни от чего не отделяет. */
+.titlebar-separator:last-child { display: none; }

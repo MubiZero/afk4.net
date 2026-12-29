@@ -49,8 +49,34 @@ public sealed class DefaultDeviceCommandHandlerTests
         Assert.InRange(result.ObservedAtUtc, before, after);
     }
 
+    [Theory]
+    [InlineData("true", true)]
+    [InlineData(null, false)]
+    public async Task HandleAsync_PassesTheKeepSessionMarkOfALockOn(string? mark, bool expected)
+    {
+        var coordinator = new AcceptingSessionEnforcementCoordinator();
+        var handler = new DefaultDeviceCommandHandler(
+            Options.Create(new AgentOptions()),
+            coordinator,
+            new ShellWarningStore(),
+            NullLogger<DefaultDeviceCommandHandler>.Instance);
+        var payload = new Dictionary<string, string>();
+        if (mark is not null)
+        {
+            payload[DeviceCommandPayloadNames.KeepSession] = mark;
+        }
+
+        await handler.HandleAsync(
+            new DeviceCommandDto(Guid.NewGuid(), DeviceCommandTypeNames.Lock, DateTimeOffset.UtcNow, payload),
+            CancellationToken.None);
+
+        Assert.Equal(expected, coordinator.KeptSession);
+    }
+
     private sealed class AcceptingSessionEnforcementCoordinator : ISessionEnforcementCoordinator
     {
+        public bool? KeptSession { get; private set; }
+
         public Task<SessionEnforcementResult> UnlockAsync(
             SessionLeaseDto lease,
             CancellationToken cancellationToken)
@@ -71,8 +97,10 @@ public sealed class DefaultDeviceCommandHandlerTests
 
         public Task<SessionEnforcementResult> LockAsync(
             Guid? sessionId,
+            bool keepSession,
             CancellationToken cancellationToken)
         {
+            KeptSession = keepSession;
             return Task.FromResult(SessionEnforcementResult.Accepted(
                 "Workstation locked (task manager disabled).",
                 DeviceCommandOutcomeNames.WorkstationLocked));
@@ -154,7 +182,7 @@ public sealed class DefaultDeviceCommandHandlerTests
         public Task<SessionEnforcementResult> RefreshLeaseAsync(SessionLeaseDto lease, CancellationToken cancellationToken) =>
             throw new IOException("state file is read-only");
 
-        public Task<SessionEnforcementResult> LockAsync(Guid? sessionId, CancellationToken cancellationToken) =>
+        public Task<SessionEnforcementResult> LockAsync(Guid? sessionId, bool keepSession, CancellationToken cancellationToken) =>
             throw new IOException("state file is read-only");
     }
 

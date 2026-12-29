@@ -622,6 +622,11 @@ internal static class PlayerManagementEndpoints
                 return Results.NotFound();
             }
 
+            if (await billingCommandService.PrecheckRefundAsync(player.BranchId, request, originalEntry, cancellationToken) is { } refundRefusal)
+            {
+                return ToHttpResult(refundRefusal);
+            }
+
             // §5.2: gate the direct refund through the same guard as /money-actions. Over-threshold/over-cap
             // refunds cannot be pushed straight to the ledger here — they must go through the approval front door.
             var refundGate = await GuardLegacyMoneyActionAsync(

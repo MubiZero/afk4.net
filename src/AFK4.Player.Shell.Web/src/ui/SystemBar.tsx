@@ -25,9 +25,9 @@ interface SystemBarProps {
   onLocaleChosen?: () => void;
 }
 
-export function SystemBar({ online, system = null, onLocaleChosen }: SystemBarProps) {
+/** Выбор языка: внизу экрана без сессии и в шапке экрана сессии. */
+export function LanguageSwitch({ onLocaleChosen }: { onLocaleChosen?: () => void }) {
   const { t, locale, setLocale } = useI18n();
-  const now = useClock('minute');
 
   const choose = (next: Locale) => {
     onLocaleChosen?.();
@@ -37,20 +37,29 @@ export function SystemBar({ online, system = null, onLocaleChosen }: SystemBarPr
   };
 
   return (
+    <div className="system-bar__languages" role="group" aria-label={t('common.player.language')}>
+      {LANGUAGES.map((language) => (
+        <button
+          key={language.locale}
+          type="button"
+          className="system-bar__language"
+          aria-pressed={language.locale === locale}
+          onClick={() => choose(language.locale)}
+        >
+          {language.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function SystemBar({ online, system = null, onLocaleChosen }: SystemBarProps) {
+  const { t, locale } = useI18n();
+  const now = useClock('minute');
+
+  return (
     <footer className="system-bar">
-      <div className="system-bar__languages" role="group" aria-label={t('common.player.language')}>
-        {LANGUAGES.map((language) => (
-          <button
-            key={language.locale}
-            type="button"
-            className="system-bar__language"
-            aria-pressed={language.locale === locale}
-            onClick={() => choose(language.locale)}
-          >
-            {language.label}
-          </button>
-        ))}
-      </div>
+      <LanguageSwitch onLocaleChosen={onLocaleChosen} />
       <span className="system-bar__grow" />
       <SystemControls system={system} />
       {online === null ? null : (

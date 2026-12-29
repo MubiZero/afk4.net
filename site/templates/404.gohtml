@@ -1,0 +1,9 @@
+{{define "main"}}{{with .C.NotFound}}    <section class="page-hero">
+      <div class="hero-glow page-glow" aria-hidden="true"></div>
+      <div class="hero-lines" aria-hidden="true"></div>
+      <div class="wrap page-hero-inner">
+        <h1 class="page-title">{{.Title}}</h1>
+        <p class="lead">{{.Lead}}</p>
+        <a class="btn btn-lamp" href="{{href $.Lang "index"}}">{{.Home}}</a>
+      </div>
+    </section>{{end}}{{end}}

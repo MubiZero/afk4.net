@@ -18,6 +18,7 @@ import '../shell/actions.dart';
 import '../shell/skeleton.dart';
 import '../theme/space.dart';
 import '../shell/group_header.dart';
+import '../shell/language_picker.dart';
 import '../shell/api_error_text.dart';
 
 /// Профиль: кто вошёл, чем садиться за ПК, на каком языке говорить, в каком оформлении
@@ -211,7 +212,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// Язык принадлежит человеку, а не клубу: выбрав его в одном заведении, игрок не должен
   /// выбирать заново в соседнем.
   Future<void> _chooseLanguage(String code) async {
-    final l = L.of(context);
     widget.onLocaleChanged(Locale(code));
 
     final person = widget.person;
@@ -222,18 +222,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     setState(() => _saving = true);
     try {
-      await widget.api.updateMe(displayName: person.displayName, preferredLocale: code);
+      await widget.api.updateMe(preferredLocale: code);
       await widget.onPersonChanged?.call();
-      if (mounted) showToast(context, l.customerProfileSaved);
+      if (mounted) showToast(context, lookupL(Locale(code)).customerProfileSaved);
     } on PlayerApiException catch (error) {
-      if (mounted) showToast(context, _saveProblem(l, error));
+      if (mounted) showToast(context, _saveProblem(lookupL(Locale(code)), error));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
   Future<void> _save({String? preferredLocale, bool? marketingOptIn}) async {
-    final l = L.of(context);
+    // Меняли язык — отвечаем уже на новом: перерисовки с ним к этой минуте может ещё не быть.
+    final l = preferredLocale == null ? L.of(context) : lookupL(Locale(preferredLocale));
     setState(() => _saving = true);
     try {
       final updated = await widget.api.updateProfile(
@@ -260,6 +261,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     },
     fallback: l.customerProfileSaveError,
   );
+
+  Future<void> _changeName(MePersonDto person) async {
+    final l = L.of(context);
+    final saved = await showAppSheet<bool>(
+      context,
+      (_) => _NameSheet(api: widget.api, person: person),
+    );
+    if (saved != true || !mounted) return;
+
+    showToast(context, l.customerProfileSaved);
+    await widget.onPersonChanged?.call();
+    if (mounted) await _load();
+  }
 
   /// Смена номера аккаунта: код на новый номер и PIN. Номер принадлежит человеку, поэтому карточки
   /// во всех клубах переезжают вместе с ним. PIN подтверждает смену, и без него просим задать его
@@ -381,7 +395,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final person = widget.person;
 
     // Имя и номер — человека, а не клубной карточки: в соседнем заведении они те же самые.
-    final displayName = person?.displayName ?? profile?.displayName ?? '';
+    // У заведённого клубом игрока имя аккаунта бывает пустым — тогда то, под которым его знает клуб.
+    final ownName = person?.displayName ?? '';
+    final displayName = ownName.isNotEmpty ? ownName : profile?.displayName ?? '';
     final phoneNumber = person?.phoneNumber ?? profile?.phoneNumber;
     final phoneVerified = person?.phoneVerified ?? profile?.phoneVerified ?? false;
     final pinSet = person?.pinSet ?? false;
@@ -403,9 +419,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
               color: phoneVerified ? theme.colorScheme.onSurfaceVariant : theme.colorScheme.error,
             ),
           ),
-          // С личностью номер меняется для всего аккаунта, и клуб для этого не нужен.
+          // С личностью имя и номер меняются для всего аккаунта, и клуб для этого не нужен.
           if (person != null) ...[
             const SizedBox(height: Space.s3),
+            SecondaryButton(
+              action: AppAction(
+                l.customerProfileEditName,
+                _saving ? null : () => _changeName(person),
+              ),
+            ),
+            const SizedBox(height: Space.s2),
             SecondaryButton(
               action: AppAction(
                 l.customerProfileChangePhone,
@@ -487,15 +510,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           // Таджикский здесь наравне с остальными: приложение работает в Таджикистане, и
           // веб-версия, предлагавшая только русский и английский, просто теряла эту часть
           // аудитории.
-          SegmentedButton<String>(
-            segments: [
-              ButtonSegment(value: SupportedLocales.russian, label: Text(l.customerProfileLangRu)),
-              ButtonSegment(value: SupportedLocales.tajik, label: Text(l.commonLangTg)),
-              ButtonSegment(value: SupportedLocales.english, label: Text(l.customerProfileLangEn)),
-            ],
-            selected: {current},
-            onSelectionChanged: _saving ? null : (selection) => _chooseLanguage(selection.first),
-          ),
+          LanguagePicker(selected: current, onSelected: _saving ? null : _chooseLanguage),
         ],
       ),
       const SizedBox(height: Space.s3),
@@ -506,6 +521,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             GroupHeader(l.customerProfileTheme),
             SegmentedButton<ThemeMode>(
+              // Как у языка: с галочкой на телефоне 360 px названия рвались посреди слова.
+              showSelectedIcon: false,
               segments: [
                 ButtonSegment(value: ThemeMode.system, label: Text(l.customerProfileThemeSystem)),
                 ButtonSegment(value: ThemeMode.dark, label: Text(l.customerProfileThemeDark)),
@@ -598,4 +615,71 @@ class _Group extends StatelessWidget {
     padding: const EdgeInsets.all(Space.s4),
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
   );
+}
+
+/// Имя человека: его видит администратор клуба. Одно на все клубы сети.
+class _NameSheet extends StatefulWidget {
+  const _NameSheet({required this.api, required this.person});
+
+  final PlayerApiClient api;
+  final MePersonDto person;
+
+  @override
+  State<_NameSheet> createState() => _NameSheetState();
+}
+
+class _NameSheetState extends State<_NameSheet> {
+  late final _name = TextEditingController(text: widget.person.displayName);
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final l = L.of(context);
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      setState(() => _error = l.customerSigninNameError);
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.api.updateMe(displayName: name, preferredLocale: widget.person.preferredLocale);
+      if (mounted) Navigator.of(context).pop(true);
+    } on PlayerApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = _ProfileScreenState._saveProblem(l, error);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+
+    return AppSheet(
+      title: l.customerProfileEditName,
+      content: [
+        TextField(
+          controller: _name,
+          enabled: !_saving,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          autofillHints: const [AutofillHints.name],
+          decoration: InputDecoration(labelText: l.commonName),
+          onSubmitted: (_) => _save(),
+        ),
+      ],
+      actions: ActionStack(error: _error, primary: AppAction(l.commonSave, _saving ? null : _save)),
+    );
+  }
 }

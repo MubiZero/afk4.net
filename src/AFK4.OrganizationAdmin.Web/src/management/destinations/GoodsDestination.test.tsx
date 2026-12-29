@@ -5,6 +5,7 @@ import { chooseOption } from '@afk4/ui/react/testing';
 import { permissionNames } from '../../operatorPermissions';
 import type { PosProductDto } from '../../operatorApiClients';
 import { ToastProvider } from '@afk4/ui/react';
+import { useState } from 'react';
 
 const createProductCategory = mock(async () => ({ categoryId: 'cat-new' }));
 const createProduct = mock(async () => ({
@@ -311,6 +312,22 @@ describe('GoodsDestination', () => {
     expect(createProductCategory).not.toHaveBeenCalled();
   });
 
+  it('«5 шт» в остатке — отказ до создания товара, а не товар с нулём', async () => {
+    wrap(<GoodsDestination backend={backend} session={session([permissionNames.managePosCatalog, permissionNames.manageInventoryStock])} currencyCode="TJS" catalog={[cola]} />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Товар' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Существующая категория' }));
+    chooseOption(screen.getByRole('combobox', { name: 'Категория' }), 'Категория cat1');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Товар' }), { target: { value: 'Water' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Артикул' }), { target: { value: 'WATER-01' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Цена' }), { target: { value: '3.00' } });
+    fireEvent.change(screen.getByLabelText('Сколько сейчас на складе'), { target: { value: '5 шт' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Создать товар' }));
+
+    expect((await screen.findByRole('alert')).textContent).toContain('целое число');
+    expect(screen.getByLabelText(/Сколько сейчас на складе/)).toHaveAttribute('aria-invalid', 'true');
+    expect(createProduct).not.toHaveBeenCalled();
+  });
+
   it('allows changing a product category in the edit drawer', async () => {
     const snacks = { ...cola, productId: '22222222-2222-2222-2222-222222222222', categoryId: 'cat2', name: 'Chips' } as never;
     wrap(<GoodsDestination backend={backend} session={session([permissionNames.managePosCatalog])} currencyCode="TJS" catalog={[cola, snacks]} />);
@@ -520,5 +537,49 @@ describe('GoodsDestination view-only', () => {
   it('says nothing to someone who may change the catalog', () => {
     wrap(<GoodsDestination backend={backend} session={session([permissionNames.managePosCatalog])} currencyCode="TJS" catalog={[cola]} />);
     expect(screen.queryByText(/Только просмотр/)).toBeNull();
+  });
+});
+
+// Первый товар с новой категорией: вместо названия стояло «Категория c0e858f3».
+describe('GoodsDestination: новая категория', () => {
+  it('после создания товара показывает введённое название, а не код', async () => {
+    listProductCategories.mockImplementation(async () => (createProductCategory.mock.calls.length > 0
+      ? [{ categoryId: 'cat-new', name: 'Напитки', sortOrder: 10, isActive: true }]
+      : []));
+    const Host = () => {
+      const [catalog, setCatalog] = useState<PosProductDto[]>([]);
+      return <GoodsDestination backend={backend} session={session([permissionNames.managePosCatalog])} currencyCode="TJS" catalog={catalog} onCatalogChange={setCatalog} />;
+    };
+    wrap(<Host />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Товар' }));
+    const dialog = screen.getByRole('dialog', { name: 'Новый товар' });
+    fireEvent.change(within(dialog).getByLabelText('Категория'), { target: { value: 'Напитки' } });
+    fireEvent.change(within(dialog).getByLabelText('Товар'), { target: { value: 'Chips' } });
+    fireEvent.change(within(dialog).getByLabelText('Артикул'), { target: { value: 'CHIPS-01' } });
+    fireEvent.change(within(dialog).getByLabelText('Цена'), { target: { value: '5' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Создать товар' }));
+    await waitFor(() => expect(createProduct).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByText(/Категория cat-new/)).toBeNull());
+    expect(screen.queryByText('Категорий пока нет')).toBeNull();
+    expect(screen.getAllByText('Напитки').length).toBeGreaterThan(0);
+    listProductCategories.mockImplementation(async () => []);
+  });
+
+  it('цена не подставлена: пустое поле с примером', () => {
+    wrap(<GoodsDestination backend={backend} session={session([permissionNames.managePosCatalog])} currencyCode="TJS" catalog={[]} />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Товар' }));
+    expect(within(screen.getByRole('dialog')).getByLabelText('Цена')).toHaveValue('');
+  });
+
+  it('cancelled «+ Товар» leaves the selected product form untouched', async () => {
+    wrap(<GoodsDestination backend={backend} session={session([permissionNames.managePosCatalog])} currencyCode="TJS" catalog={[cola]} />);
+    fireEvent.click(screen.getByText('Cola 0.5'));
+    fireEvent.click(screen.getByRole('button', { name: '+ Товар' }));
+    const dialog = screen.getByRole('dialog');
+    for (const field of within(dialog).getAllByRole('textbox')) fireEvent.change(field, { target: { value: '7' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+    await waitFor(() => expect(updateProduct).toHaveBeenCalled());
+    expect(updateProduct.mock.calls[0]).toMatchObject(['b1', productId, { name: 'Cola 0.5', sku: 'COLA-05', price: { minorUnits: 1000 }, categoryId: 'cat1' }]);
   });
 });

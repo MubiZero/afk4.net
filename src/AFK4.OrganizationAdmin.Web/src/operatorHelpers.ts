@@ -1,6 +1,6 @@
 import { CashMovementReasonNames } from '@afk4/contracts';
 import { parseMoneyInput, priceForMinutes } from '@afk4/money';
-import { formatClock, formatDateParts, formatDuration, utcDayEnd, utcDayStart } from '@afk4/formatting';
+import { formatClock, formatDateParts, formatDuration, toDateInputValue } from '@afk4/formatting';
 import { activeLocaleTag } from '@afk4/i18n';
 import { formatMinorUnits } from '@afk4/i18n';
 import { getOperatorConfig } from './operatorConfig';
@@ -23,7 +23,7 @@ import type {
   SessionBillingModeId,
   SessionBillingSelection
 } from './operatorTypes';
-import { CLUB_AUDIT_ACTION_LABELS, dictionaryLabel, type MessageKey } from '@afk4/i18n';
+import { auditActionName, type MessageKey } from '@afk4/i18n';
 import type { DeviceCommandTypeName, MoneyDto } from '@afk4/contracts';
 
 export type TFunc = (key: MessageKey, values?: Record<string, string | number>) => string;
@@ -69,6 +69,10 @@ export function feedbackText(feedback: Feedback, t: TFunc) {
   }
 
   if (feedback.state === 'confirmed') {
+    if (feedback.result) {
+      return feedback.result;
+    }
+
     if (feedback.detail) {
       return `${feedback.label}: ${feedback.detail}`;
     }
@@ -96,6 +100,7 @@ export const guestBillingSelection: SessionBillingSelection = {
 // them immediately, so this poll is only a slow safety net that corrects drift / covers a realtime
 // outage, not the primary refresh path.
 export const shellOperationalRefreshMs = 120_000;
+export const mapRefreshMs = 60_000;
 
 /**
  * Режим оплаты, как его называет сервер. «Гость» — выбор Панели, а не режим сервера: на
@@ -139,7 +144,10 @@ export function mapFilterOptions(t: TFunc): Array<{ id: MapFilterId; label: stri
     { id: 'ready', label: t('op.helper.zone.filter.ready') },
     { id: 'active', label: t('op.helper.zone.filter.active') },
     { id: 'endingSoon', label: t('op.helper.zone.filter.endingSoon') },
-    { id: 'offline', label: t('op.helper.zone.filter.offline') }
+    { id: 'offline', label: t('op.helper.zone.filter.offline') },
+    // ПК на связи, а блокировку или разблокировку не выполнил: гость заплатил и сидит перед
+    // запертым экраном. Чип рисуется, только пока такие есть.
+    { id: 'commandFailed', label: t('op.helper.zone.filter.commandFailed') }
   ];
 }
 
@@ -159,18 +167,22 @@ export function matchesMapFilter(seat: SeatSummary, filterId: MapFilterId): bool
     return seat.tone === 'ready' && !seat.activeSessionId;
   }
 
+  // Сессии считаются по самой сессии, а не по связи с ПК: гость сидит и платит и тогда, когда ПК
+  // молчит. Такое место попадает и в «Нет связи» — пересечение честнее, чем «Сессии 0» при пяти гостях.
+  const hasSession = Boolean(seat.activeSessionId) || seat.hasActiveSession === true || seat.tone === 'active';
   if (filterId === 'active') {
-    // Только здоровые сессии (ПК на связи). Сессия на отвалившемся ПК — тон offline, её место
-    // в бакете «нет связи», не здесь (иначе двойной учёт).
-    return seat.tone === 'active';
+    return hasSession;
   }
 
-  // Кому подойти прямо сейчас: у сессии осталось меньше десяти минут. Плитка это знала и
-  // рисовала полосой, а собрать такие места в один список было нельзя — оператор в час пик
-  // обходил зал глазами. Порог тот же, что у «низкого» остатка на плитке.
+  if (filterId === 'commandFailed') {
+    return Boolean(seat.lastFailedCommandType) && seat.tone !== 'service';
+  }
+
+  // Кому подойти прямо сейчас: осталось меньше десяти минут или время уже вышло — за вышедшим
+  // идут в первую очередь. Порог тот же, что у «низкого» остатка на плитке.
   if (filterId === 'endingSoon') {
     const remaining = seat.remainingSeconds ?? null;
-    return seat.tone === 'active' && remaining !== null && remaining > 0 && remaining <= SEAT_TIME_LOW_SECONDS;
+    return hasSession && remaining !== null && remaining <= SEAT_TIME_LOW_SECONDS;
   }
 
   // Обслуживание — намеренное отключение, это НЕ «нет связи», в бакет не считаем (только «Все»).
@@ -217,6 +229,12 @@ export function operatorDisplayNameLabel(displayName: string | null | undefined,
   if (/^local branch manager$/i.test(normalized)) {
     return t('op.helper.staff.branchMgr');
   }
+
+  // Действия без сотрудника сервер подписывает служебными именами.
+  if (normalized === 'System') return t('common.system');
+  if (normalized === 'Player Shop') return t('op.reports.actor.playerShop');
+  if (normalized === 'Player Self-Service') return t('op.reports.actor.playerApp');
+  if (normalized === 'Auto-protection') return t('op.reports.actor.autoProtection');
 
   return normalized;
 }
@@ -572,13 +590,26 @@ export function findSeatForDeviceStatus(nextSeats: SeatSummary[], status: Device
     seat.name.toLowerCase() === statusMachineName) ?? null;
 }
 
+function equalsSeatId(seatId: string, other: string | null | undefined): boolean {
+  return seatId.toLowerCase() === (other ?? '').toLowerCase();
+}
+
 export function shouldReloadFloorMapAfterDeviceStatus(seat: SeatSummary, status: DeviceStatusChangedDto): boolean {
   // Киоск сняли или вернули: по онлайну и блокировке этого не вывести — карту надо перечитать.
   if ((status.isKioskAbsent === true) !== (seat.isKioskAbsent === true)) {
     return true;
   }
 
-  return status.isLocked && (Boolean(seat.activeSessionId) || seat.hasActiveSession === true || isPendingSeatCommand(seat));
+  // ПК привязали к пустому месту: его состояние целиком знает только снимок карты.
+  if (seat.isPcMissing) {
+    return equalsSeatId(seat.id, status.seatId);
+  }
+
+  if (!status.isLocked) return false;
+  if (isPendingSeatCommand(seat)) return true;
+  // За запертым ПК идёт сессия (в том числе на паузе): перечитываем один раз, когда он заперся,
+  // а не на каждом сердцебиении.
+  return seat.isDeviceLocked !== true && (Boolean(seat.activeSessionId) || seat.hasActiveSession === true);
 }
 
 /** `signal` загрузчика экрана (`useLoadable`): закрыли экран, и его запросы с повторами отменяются. */
@@ -652,10 +683,18 @@ export function resolveReasonInput(rawReason: string, fallback: string): string 
 
 export function dashboardRangeQuery(from: string, to: string) {
   return {
-    fromUtc: utcDayStart(from),
-    toUtc: utcDayEnd(to),
+    // Датами: границы суток считает сервер по часовому поясу филиала.
+    fromDate: from,
+    toDate: to,
     limit: 8
   };
+}
+
+/** Выгрузки из «Кассы»: последние 30 дней целиком, а не последние полсотни строк. */
+export function lastMonthExportQuery(locale: string) {
+  const to = new Date();
+  const from = new Date(to.getFullYear(), to.getMonth(), to.getDate() - 29);
+  return { fromDate: toDateInputValue(from), toDate: toDateInputValue(to), locale };
 }
 
 export function formatTime(value: unknown): string {
@@ -765,6 +804,9 @@ export function posSaleLineSummary(row: SalesReportRowDto, t: TFunc): string {
   return t('op.helper.pos.lineSummary', { lines: lineCount, qty: itemQuantity });
 }
 
+// Пометки, которые пишет программа: фразы сервера и имена вида `cashback:top_up` или `shop_order_cancel`.
+const machineNote = /^(package (purchase|included time (grant|consumption)|bonus time (grant|consumption))|prepaid wallet gameplay charge|postpaid (open-tab )?gameplay debt( \(checkout\))?|session checkout time settlement|wallet applied to session checkout|operator POS checkout|session:[0-9a-f-]+:.*|[a-z]+(_[a-z]+)+(:\S*)?|[a-z_]+:[a-z0-9_:-]+)$/;
+
 /**
  * Причина движения кассы словами. Причины, которые пишет сам сервер, приходят кодом
  * (`CashMovementReasonNames`): «tip_payout:Шерзод» — это «Чаевые: Шерзод» на языке экрана.
@@ -772,6 +814,8 @@ export function posSaleLineSummary(row: SalesReportRowDto, t: TFunc): string {
  */
 export function cashReasonLabel(reason: string | null | undefined, t: TFunc): string {
   const value = reason ?? '';
+  // Сервер и касса пишут в причину служебные пометки по-английски (и с номерами чеков). Человеку
+  // показываем их своими словами, а те, что повторяют тип операции, не показываем вовсе.
   const tipPayout = `${CashMovementReasonNames.TipPayout}:`;
   if (value.startsWith(tipPayout)) return t('op.cash.reason.tipPayout', { name: value.slice(tipPayout.length) });
   switch (value) {
@@ -780,8 +824,14 @@ export function cashReasonLabel(reason: string | null | undefined, t: TFunc): st
     case CashMovementReasonNames.SessionCheckout:
       return t('op.cash.reason.sessionCheckout');
     default:
-      return value;
+      break;
   }
+  if (/^(POS sale refund |shop-order-cancel:)/.test(value)) return t('op.note.posRefund');
+  // shop-order-…: заказ из оболочки или приложения, в хвосте — отпечаток ключа или номер заказа.
+  if (/^(POS sale |shop-order-place:)/.test(value)) return t('op.note.posSale');
+  if (value.startsWith('Session checkout ')) return t('op.cash.reason.sessionCheckout');
+  if (machineNote.test(value)) return '';
+  return value;
 }
 
 export function cashOperationTypeLabel(type: string, t: TFunc): string {
@@ -801,17 +851,21 @@ export function cashOperationTypeLabel(type: string, t: TFunc): string {
   }
 }
 
-export function paymentSourceLabel(source: string, t: TFunc): string {
-  switch (source.toLowerCase()) {
-    case 'shift':
-      return t('op.helper.billing.paySource.shift');
+/** Способ оплаты словами (PaymentMethodNames): один на чеки и отчёты. */
+export function paymentMethodLabel(method: string, t: TFunc): string {
+  switch (method.toLowerCase()) {
     case 'cash':
-      return t('op.helper.billing.paySource.cash');
-    case 'pos':
-    case 'sale':
-      return t('op.helper.billing.paySource.sale');
+      return t('op.checkout.method.cash');
+    case 'card':
+    case 'card_manual':
+      return t('op.checkout.method.card');
+    case 'wallet':
+    case 'deposit':
+      return t('op.checkout.method.wallet');
+    case 'mixed':
+      return t('op.reports.revenue.mixedPayment');
     default:
-      return t('op.helper.billing.paySource.fallback');
+      return method;
   }
 }
 
@@ -1091,28 +1145,10 @@ export function isGuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.trim());
 }
 
-/**
- * Подпись действия, если код известен словарю, иначе null. Журнал сети показывает незнакомый код
- * мелко как есть, а не придумывает ему группу: «Операция кассы» на месте неизвестного кода
- * выглядела бы ответом, которого нет.
- */
-export function knownAuditActionLabel(action: string, t: TFunc): string | null {
-  return dictionaryLabel(CLUB_AUDIT_ACTION_LABELS, action, t);
-}
-
+// Действие словами. Коды сервера названы все (auditActionLabels.test.ts); незнакомый код из
+// старой записи показывается как есть: «Операция сервера» выглядела ответом, которого нет.
 export function auditActionLabel(action: string, t: TFunc): string {
-  const known = knownAuditActionLabel(action, t);
-  if (known !== null) return known;
-  // Незнакомый код — хотя бы его группа: отчёт действий читают по смыслу, а не по коду.
-  const normalized = action.toLowerCase();
-  if (normalized.includes('pos')) return t('op.helper.audit.opPos');
-  if (normalized.includes('session')) return t('op.helper.audit.opSession');
-  if (normalized.includes('reservation')) return t('op.helper.audit.opReservation');
-  if (normalized.includes('device')) return t('op.helper.audit.opDevice');
-  if (normalized.includes('shift')) return t('op.helper.audit.opShift');
-  if (normalized.includes('identity') || normalized.includes('staff')) return t('op.helper.audit.opStaff');
-  if (normalized.includes('update')) return t('op.helper.audit.opUpdate');
-  return action ? t('op.helper.audit.opPlatform') : t('op.helper.audit.record');
+  return auditActionName(action, t) ?? (action || t('op.helper.audit.record'));
 }
 
 export function auditActorLabel(record: AuditRecordDto, backend: OperatorBackendContext | null, t: TFunc): string {

@@ -89,3 +89,12 @@ describe('JournalWorkspace', () => {
     expect(screen.queryByText(/Не удалось загрузить названия товаров/)).toBeNull();
   });
 });
+
+describe('JournalWorkspace: отказ загрузки', () => {
+  it('предлагает повторить', async () => {
+    getStockMovements.mockImplementationOnce(async () => { throw new TypeError('Failed to fetch'); });
+    view();
+    fireEvent.click(await screen.findByRole('button', { name: 'Повторить' }));
+    expect((await screen.findAllByText('Cola 0.5')).length).toBeGreaterThan(0);
+  });
+});

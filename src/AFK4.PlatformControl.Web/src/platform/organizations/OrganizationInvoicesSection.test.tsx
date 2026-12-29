@@ -23,6 +23,7 @@ function invoice(overrides: Record<string, unknown> = {}) {
 function fakeClient(overrides: Record<string, unknown> = {}) {
   return {
     listOrganizationInvoices: mock().mockResolvedValue([]),
+    previewInvoice: mock().mockResolvedValue(invoice({ periodStartUtc: '2026-09-01T00:00:00Z', periodEndUtc: '2026-10-01T00:00:00Z' })),
     generateInvoice: mock().mockResolvedValue({}),
     createInvoice: mock().mockResolvedValue({}),
     markInvoicePaid: mock().mockResolvedValue(invoice({ status: 'paid' })),
@@ -133,5 +134,17 @@ describe('OrganizationInvoicesSection', () => {
     await screen.findByText(/#7/);
     expect(screen.queryByRole('button', { name: 'Отметить оплаченным' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Ещё действия/ })).toBeNull();
+  });
+
+  // Счёт уходит клубу письмом: одним нажатием без суммы и периода его выставлять нельзя.
+  it('выставляет счёт по подписке только после подтверждения суммы', async () => {
+    const generateInvoice = mock().mockResolvedValue({});
+    render(<I18nProvider><ToastProvider><OrganizationInvoicesSection client={fakeClient({ generateInvoice })} organizationId="o" /></ToastProvider></I18nProvider>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Счёт по подписке' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toMatch(/2.?900/u);
+    expect(generateInvoice).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Выставить' }));
+    await waitFor(() => expect(generateInvoice).toHaveBeenCalled());
   });
 });

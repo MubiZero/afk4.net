@@ -26,7 +26,8 @@ internal static partial class EndpointHelpers
             r.EstimatedCostMinorUnits,
             r.CurrencyCode,
             r.ReservationGroupId,
-            r.RespondByUtc);
+            r.RespondByUtc,
+            BranchId: r.BranchId);
 
     public static ReceiptDto ToDto(ReceiptEntity receipt, Guid? shopOrderId = null)
     {
@@ -119,7 +120,7 @@ internal static partial class EndpointHelpers
             branch.Longitude,
             branch.PreferredTimeZone,
             branch.PreferredLocale,
-            AFK4.Platform.Api.Branches.BranchWorkingHours.Deserialize(branch.WorkingHoursJson),
+            AFK4.Platform.Api.Branches.BranchWorkingHours.Filled(branch.WorkingHoursJson),
             branch.CreatedAtUtc);
     }
 

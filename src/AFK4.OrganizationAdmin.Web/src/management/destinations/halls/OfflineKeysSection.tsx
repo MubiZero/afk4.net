@@ -58,7 +58,7 @@ export function OfflineKeysSection({
     try {
       await clients.offlineDesk.revokeKey(branchId, key.keyId);
       await load();
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.keyRevoked') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {

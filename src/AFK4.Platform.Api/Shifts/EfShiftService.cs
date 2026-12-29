@@ -230,6 +230,22 @@ public sealed class EfShiftService(
                     "Cash movement currency must match the shift currency.", ShiftErrorCodeNames.CurrencyMismatch);
             }
 
+            // Из ящика нельзя достать больше, чем в нём лежит: лишний ноль иначе уводил кассу в минус.
+            if (request.MovementType == CashMovementTypeNames.CashOut)
+            {
+                var drawer = ShiftExpectedCash.Compute(
+                    shift,
+                    await dbContext.CashMovements.Where(candidate => candidate.ShiftId == shift.ShiftId).ToListAsync(cancellationToken),
+                    await dbContext.Payments.Where(payment => payment.ShiftId == shift.ShiftId).ToListAsync(cancellationToken),
+                    await dbContext.LedgerEntries.Where(entry => entry.ShiftId == shift.ShiftId).CashEntries(dbContext.LedgerEntries).ToListAsync(cancellationToken))
+                    .Expected;
+                if (request.Amount.MinorUnits > drawer)
+                {
+                    return BillingCommandServiceResult<CashMovementDto>.Invalid(
+                        "Cash out exceeds the cash in the drawer.", ShiftErrorCodeNames.CashOutExceedsDrawer);
+                }
+            }
+
             var now = timeProvider.GetUtcNow();
             var movement = new CashMovementEntity
             {
@@ -267,7 +283,10 @@ public sealed class EfShiftService(
             CashMovementOperation,
             request.IdempotencyKey,
             requestHashInput,
-            cancellationToken), cancellationToken);
+            cancellationToken),
+            // Два изъятия разом иначе оба видят полный ящик.
+            IsolationLevel.Serializable,
+            cancellationToken);
     }
 
     public async Task<BillingCommandServiceResult<ShiftDto>> CloseShiftAsync(
@@ -277,7 +296,8 @@ public sealed class EfShiftService(
         CancellationToken cancellationToken,
         AuditOnCommit<ShiftDto>? auditOnCommit = null)
     {
-        var requestHashInput = ShiftScopedRequest(shiftId, request);
+        // ПИН в отпечаток запроса не входит: хеш короткого кода из базы подбирается мгновенно.
+        var requestHashInput = ShiftScopedRequest(shiftId, request with { SignOffPin = null });
         var shiftBranch = await GetShiftBranchAsync(request.OrganizationId, shiftId, cancellationToken);
         var branchId = shiftBranch ?? Guid.Empty;
         var idempotency = await GetExistingIdempotencyAsync<ShiftDto, object>(
@@ -302,6 +322,9 @@ public sealed class EfShiftService(
         {
             return BillingCommandServiceResult<ShiftDto>.Invalid("Counted cash amount cannot be negative.");
         }
+
+        // До транзакции: промах по ПИНу обязан остаться в счётчике, а не откатиться вместе с отказом.
+        var signerPin = await CheckSignerPinAsync(shiftId, actorStaffUserId, request, cancellationToken);
 
         return await ExecuteInTransactionAsync(async () =>
         {
@@ -333,7 +356,7 @@ public sealed class EfShiftService(
                 shift,
                 await dbContext.CashMovements.Where(movement => movement.ShiftId == shift.ShiftId).ToListAsync(cancellationToken),
                 await dbContext.Payments.Where(payment => payment.ShiftId == shift.ShiftId).ToListAsync(cancellationToken),
-                await dbContext.LedgerEntries.Where(entry => entry.ShiftId == shift.ShiftId).ToListAsync(cancellationToken))
+                await dbContext.LedgerEntries.Where(entry => entry.ShiftId == shift.ShiftId).CashEntries(dbContext.LedgerEntries).ToListAsync(cancellationToken))
                 .Expected;
             var difference = request.CountedCash.MinorUnits - expectedCash;
             var now = timeProvider.GetUtcNow();
@@ -357,18 +380,29 @@ public sealed class EfShiftService(
                         ShiftErrorCodeNames.SignOffRequired);
                 }
 
-                if (signOffUserId == actorStaffUserId || signOffUserId == shift.OpenedByStaffUserId)
+                if (await SignerRefusalAsync(shift, actorStaffUserId, signOffUserId, cancellationToken) is { } refusal)
                 {
-                    return BillingCommandServiceResult<ShiftDto>.Invalid(
-                        "Shift sign-off must be a manager other than the operator who opened or closed the shift.",
-                        ShiftErrorCodeNames.SignOffMustDiffer);
+                    return BillingCommandServiceResult<ShiftDto>.Invalid(refusal.Error, refusal.Code);
                 }
 
-                if (!await SignOffUserCanSignOffAsync(shift.OrganizationId, signOffUserId, cancellationToken))
+                if (signOffUserId == actorStaffUserId && string.IsNullOrWhiteSpace(request.SignOffReason))
                 {
                     return BillingCommandServiceResult<ShiftDto>.Invalid(
-                        "The sign-off user is not authorised to sign off a shift discrepancy.",
-                        ShiftErrorCodeNames.SignOffNotAuthorized);
+                        "A reason is required when the closer signs the discrepancy off.",
+                        ShiftErrorCodeNames.SignOffReasonRequired);
+                }
+
+                if (signerPin is not StaffPinCheck.Matched)
+                {
+                    return signerPin switch
+                    {
+                        StaffPinCheck.Wrong => BillingCommandServiceResult<ShiftDto>.Invalid(
+                            "The signer's PIN does not match.", ShiftErrorCodeNames.SignOffPinInvalid),
+                        StaffPinCheck.Locked => BillingCommandServiceResult<ShiftDto>.Invalid(
+                            "Too many PIN attempts for this signer.", StaffAuthErrorCodeNames.TooManyPasswordAttempts),
+                        _ => BillingCommandServiceResult<ShiftDto>.Invalid(
+                            "Update the Panel: the signer must enter their PIN.", ShiftErrorCodeNames.SignOffPinRequired)
+                    };
                 }
 
                 shift.ManagerSignOffStaffUserId = signOffUserId;
@@ -416,25 +450,154 @@ public sealed class EfShiftService(
             cancellationToken);
     }
 
+    public async Task<ShiftCloseContextDto> GetCloseContextAsync(
+        ShiftEntity shift, Guid closingStaffUserId, CancellationToken cancellationToken)
+    {
+        var tolerance = MoneyControlPolicy.ResolveDiscrepancyTolerance(
+            await dbContext.Branches
+                .Where(branch => branch.BranchId == shift.BranchId)
+                .Select(branch => branch.ShiftDiscrepancyToleranceMinorUnits)
+                .FirstOrDefaultAsync(cancellationToken),
+            MoneyControlPolicy.DefaultDiscrepancyToleranceMinorUnits);
+
+        var assignments = await dbContext.StaffRoleAssignments
+            .AsNoTracking()
+            .Where(role => role.OrganizationId == shift.OrganizationId
+                && role.StaffUserId != shift.OpenedByStaffUserId
+                && role.StaffUserId != closingStaffUserId)
+            .Select(role => new { role.StaffUserId, role.RoleName })
+            .ToListAsync(cancellationToken);
+        var signerIds = assignments
+            .GroupBy(role => role.StaffUserId)
+            .Where(group => CanSignOff(group.Select(role => role.RoleName)))
+            .Select(group => group.Key)
+            .ToList();
+        var signers = await dbContext.StaffUsers
+            .AsNoTracking()
+            .Where(user => user.OrganizationId == shift.OrganizationId && user.IsActive && signerIds.Contains(user.StaffUserId))
+            .OrderBy(user => user.DisplayName)
+            .Select(user => new ShiftSignerDto(user.StaffUserId, user.DisplayName))
+            .ToListAsync(cancellationToken);
+
+        var self = await CanSelfSignAsync(shift.OrganizationId, closingStaffUserId, cancellationToken)
+            ? await dbContext.StaffUsers
+                .AsNoTracking()
+                .Where(user => user.OrganizationId == shift.OrganizationId && user.StaffUserId == closingStaffUserId && user.IsActive)
+                .Select(user => new ShiftSignerDto(user.StaffUserId, user.DisplayName))
+                .SingleOrDefaultAsync(cancellationToken)
+            : null;
+
+        return new ShiftCloseContextDto(tolerance, signers, self);
+    }
+
+    public async Task<ShiftDto?> GetLastClosedShiftAsync(
+        Guid organizationId, Guid branchId, CancellationToken cancellationToken)
+    {
+        var shift = await dbContext.Shifts
+            .AsNoTracking()
+            .Where(candidate => candidate.OrganizationId == organizationId
+                && candidate.BranchId == branchId
+                && candidate.State == ShiftStateNames.Closed)
+            .OrderByDescending(candidate => candidate.ClosedAtUtc)
+            .FirstOrDefaultAsync(cancellationToken);
+        return shift is null ? null : ToDto(shift);
+    }
+
+    private static bool CanSignOff(IEnumerable<string> roleNames)
+    {
+        var permissions = OrganizationPermissionCatalog.GetPermissions(roleNames.ToList());
+        return permissions.Contains(OrganizationPermissionNames.CloseShift)
+            || permissions.Contains(OrganizationPermissionNames.ManageShiftCash);
+    }
+
+    /// <summary>
+    /// Сам себе закрывающий подписывает только тогда, когда старше него нет (он владелец) или звать
+    /// некого: кроме него ни одного действующего сотрудника с этим правом. Иначе клуб с одним
+    /// владельцем не закрыл бы смену с недостачей никогда.
+    /// </summary>
+    private async Task<bool> CanSelfSignAsync(Guid organizationId, Guid closingStaffUserId, CancellationToken cancellationToken)
+    {
+        var assignments = await dbContext.StaffRoleAssignments
+            .AsNoTracking()
+            .Where(role => role.OrganizationId == organizationId
+                && dbContext.StaffUsers.Any(user => user.StaffUserId == role.StaffUserId && user.IsActive))
+            .Select(role => new { role.StaffUserId, role.RoleName })
+            .ToListAsync(cancellationToken);
+        return assignments.Any(role => role.StaffUserId == closingStaffUserId && role.RoleName == OrganizationRoleNames.OrganizationOwner)
+            || !assignments
+                .Where(role => role.StaffUserId != closingStaffUserId)
+                .GroupBy(role => role.StaffUserId)
+                .Any(group => CanSignOff(group.Select(role => role.RoleName)));
+    }
+
+    /// <summary>Почему этому человеку подписывать нельзя; null — можно (ПИН проверяется отдельно).</summary>
+    private async Task<(string Error, string Code)?> SignerRefusalAsync(
+        ShiftEntity shift, Guid closingStaffUserId, Guid signOffUserId, CancellationToken cancellationToken)
+    {
+        var self = signOffUserId == closingStaffUserId;
+        if (self
+            ? !await CanSelfSignAsync(shift.OrganizationId, closingStaffUserId, cancellationToken)
+            : signOffUserId == shift.OpenedByStaffUserId)
+        {
+            return ("Shift sign-off must be a manager other than the operator who opened or closed the shift.",
+                ShiftErrorCodeNames.SignOffMustDiffer);
+        }
+
+        return self || await SignOffUserCanSignOffAsync(shift.OrganizationId, signOffUserId, cancellationToken)
+            ? null
+            : ("The sign-off user is not authorised to sign off a shift discrepancy.", ShiftErrorCodeNames.SignOffNotAuthorized);
+    }
+
+    /// <summary>
+    /// Сверка ПИНа подписанта. Null — сверять нечего: подписи нет, ПИН не прислан или этому человеку
+    /// подписывать нельзя (чужой счётчик попыток ради отказа не трогаем).
+    /// </summary>
+    private async Task<StaffPinCheck?> CheckSignerPinAsync(
+        Guid shiftId, Guid closingStaffUserId, CloseShiftRequest request, CancellationToken cancellationToken)
+    {
+        if (request.ManagerSignOffStaffUserId is not { } signerId || string.IsNullOrEmpty(request.SignOffPin))
+        {
+            return null;
+        }
+
+        var shift = await dbContext.Shifts.AsNoTracking().SingleOrDefaultAsync(
+            candidate => candidate.OrganizationId == request.OrganizationId && candidate.ShiftId == shiftId,
+            cancellationToken);
+        if (shift is null || shift.State != ShiftStateNames.Open
+            || await SignerRefusalAsync(shift, closingStaffUserId, signerId, cancellationToken) is not null)
+        {
+            return null;
+        }
+
+        var signer = await dbContext.StaffUsers.SingleOrDefaultAsync(
+            user => user.OrganizationId == request.OrganizationId && user.StaffUserId == signerId && user.IsActive,
+            cancellationToken);
+        return signer is null
+            ? null
+            : await PasswordHashingStaffCredentialService.CheckPinAsync(
+                dbContext, signer, request.SignOffPin, timeProvider.GetUtcNow(), cancellationToken);
+    }
+
     private async Task<bool> SignOffUserCanSignOffAsync(
         Guid organizationId,
         Guid signOffUserId,
         CancellationToken cancellationToken)
     {
+        // Уволенный не подписывает: его нет в списке подписантов, и по идентификатору он тоже не проходит.
+        if (!await dbContext.StaffUsers.AnyAsync(
+                user => user.OrganizationId == organizationId && user.StaffUserId == signOffUserId && user.IsActive,
+                cancellationToken))
+        {
+            return false;
+        }
+
         var roles = await dbContext.StaffRoleAssignments
             .AsNoTracking()
             .Where(role => role.StaffUserId == signOffUserId && role.OrganizationId == organizationId)
             .Select(role => role.RoleName)
             .ToListAsync(cancellationToken);
 
-        if (roles.Count == 0)
-        {
-            return false;
-        }
-
-        var permissions = OrganizationPermissionCatalog.GetPermissions(roles);
-        return permissions.Contains(OrganizationPermissionNames.CloseShift)
-            || permissions.Contains(OrganizationPermissionNames.ManageShiftCash);
+        return roles.Count > 0 && CanSignOff(roles);
     }
 
     private async Task<Guid?> GetShiftBranchAsync(Guid organizationId, Guid shiftId, CancellationToken cancellationToken)

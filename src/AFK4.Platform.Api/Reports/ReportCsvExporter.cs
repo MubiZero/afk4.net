@@ -1,230 +1,263 @@
 using System.Globalization;
 using System.Text;
+using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Reports;
+using AFK4.Shared.Contracts.Shifts;
 
 namespace AFK4.Platform.Api.Reports;
 
+/// <summary>
+/// CSV отчётов для владельца: заголовки на его языке, суммы в сомони, время филиала, имена вместо
+/// идентификаторов — так же, как выгрузка «Склад → Журнал» в Панели.
+/// </summary>
 public static class ReportCsvExporter
 {
     private const string NewLine = "\r\n";
 
-    public static string ExportShiftReport(ShiftReportResultDto report)
+    public static string ExportShiftReport(ShiftReportResultDto report, ReportCsvContext text)
     {
-        var builder = new StringBuilder();
-        AppendLine(
-            builder,
-            "shift_id",
-            "organization_id",
-            "branch_id",
-            "opened_by_staff_user_id",
-            "closed_by_staff_user_id",
-            "state",
-            "starting_cash_currency",
-            "starting_cash_minor_units",
-            "cash_movements_minor_units",
-            "pos_cash_payments_minor_units",
-            "pos_refunds_minor_units",
-            "billing_cash_impact_minor_units",
-            "expected_cash_minor_units",
-            "counted_cash_minor_units",
-            "difference_minor_units",
-            "opened_at_utc",
-            "closed_at_utc");
+        var builder = Header(text,
+            "op.cash.report.opened", "op.cash.report.closed", "op.reports.csv.openedBy", "op.reports.csv.closedBy", "common.status",
+            "op.cash.shift.starting", "op.reports.csv.cashMovements", "op.cash.report.cashSales", "op.cash.report.gameCash", "op.reports.revenue.refunds",
+            "op.reports.csv.balanceCash", "op.reports.col.expectedCash", "op.reports.col.countedCash", "common.difference",
+            "op.cash.report.signedBy", "op.cash.close.signOffReasonLabel", "common.currency");
 
         foreach (var row in report.Rows)
         {
-            AppendLine(
-                builder,
-                row.ShiftId,
-                row.OrganizationId,
-                row.BranchId,
-                row.OpenedByStaffUserId,
-                row.ClosedByStaffUserId,
-                row.State,
-                row.StartingCash.CurrencyCode,
-                row.StartingCash.MinorUnits,
-                row.CashMovementsTotal.MinorUnits,
-                row.PosCashPaymentsTotal.MinorUnits,
-                row.PosRefundsTotal.MinorUnits,
-                row.BillingCashImpactTotal.MinorUnits,
-                row.ExpectedCash.MinorUnits,
-                row.CountedCash?.MinorUnits,
-                row.Difference?.MinorUnits,
-                row.OpenedAtUtc,
-                row.ClosedAtUtc);
+            AppendLine(builder,
+                text.Time(row.OpenedAtUtc),
+                text.Time(row.ClosedAtUtc),
+                text.Staff(row.OpenedByStaffUserId),
+                text.Staff(row.ClosedByStaffUserId),
+                ShiftState(row.State, text),
+                text.Money(row.StartingCash.MinorUnits),
+                text.Money(row.CashMovementsTotal.MinorUnits),
+                text.Money(row.PosCashPaymentsTotal.MinorUnits - (row.GameCashTotal?.MinorUnits ?? 0)),
+                text.Money(row.GameCashTotal?.MinorUnits ?? 0),
+                text.Money(row.PosRefundsTotal.MinorUnits),
+                text.Money(row.BillingCashImpactTotal.MinorUnits),
+                text.Money(row.ExpectedCash.MinorUnits),
+                text.Money(row.CountedCash?.MinorUnits),
+                text.Money(row.Difference?.MinorUnits),
+                Signer(row, text),
+                text.SignOffReason(row.SignOffReason),
+                row.ExpectedCash.CurrencyCode);
         }
 
         return builder.ToString();
     }
 
-    public static string ExportSalesReport(SalesReportResultDto report)
+    public static string ExportSalesReport(SalesReportResultDto report, ReportCsvContext text)
     {
-        var builder = new StringBuilder();
-        AppendLine(
-            builder,
-            "pos_sale_id",
-            "organization_id",
-            "branch_id",
-            "shift_id",
-            "created_by_staff_user_id",
-            "state",
-            "currency",
-            "total_minor_units",
-            "paid_minor_units",
-            "refund_minor_units",
-            "line_count",
-            "item_quantity",
-            "created_at_utc",
-            "paid_at_utc",
-            "refunded_at_utc",
-            "voided_at_utc",
-            "gross_cogs_minor_units",
-            "refunded_cogs_minor_units",
-            "net_cogs_minor_units");
+        var builder = Header(text,
+            "op.reports.csv.createdAt", "op.reports.csv.paidAt", "op.reports.csv.refundedAt", "common.staff", "common.status",
+            "op.stock.journal.csv.sum", "op.reports.csv.paid", "op.reports.csv.refunded", "op.reports.csv.lines",
+            "op.stock.journal.csv.qty", "op.reports.csv.cost", "common.currency");
 
         foreach (var row in report.Rows)
         {
-            AppendLine(
-                builder,
-                row.PosSaleId,
-                row.OrganizationId,
-                row.BranchId,
-                row.ShiftId,
-                row.CreatedByStaffUserId,
-                row.State,
-                row.Total.CurrencyCode,
-                row.Total.MinorUnits,
-                row.PaidAmount.MinorUnits,
-                row.RefundAmount.MinorUnits,
+            AppendLine(builder,
+                text.Time(row.CreatedAtUtc),
+                text.Time(row.PaidAtUtc),
+                text.Time(row.RefundedAtUtc),
+                text.Staff(row.CreatedByStaffUserId),
+                text.T($"op.reports.csv.saleState.{row.State}"),
+                text.Money(row.Total.MinorUnits),
+                text.Money(row.PaidAmount.MinorUnits),
+                text.Money(row.RefundAmount.MinorUnits),
                 row.LineCount,
                 row.ItemQuantity,
-                row.CreatedAtUtc,
-                row.PaidAtUtc,
-                row.RefundedAtUtc,
-                row.VoidedAtUtc,
-                row.GrossCostOfGoods.MinorUnits,
-                row.RefundedCostOfGoods.MinorUnits,
-                row.NetCostOfGoods.MinorUnits);
+                text.Money(row.NetCostOfGoods.MinorUnits),
+                row.Total.CurrencyCode);
         }
 
         return builder.ToString();
     }
 
-    public static string ExportGameplayTimeReport(GameplayTimeReportResultDto report)
+    public static string ExportGameplayTimeReport(GameplayTimeReportResultDto report, ReportCsvContext text)
     {
-        var builder = new StringBuilder();
-        AppendLine(
-            builder,
-            "session_id",
-            "organization_id",
-            "branch_id",
-            "seat_id",
-            "device_id",
-            "created_by_staff_user_id",
-            "player_kind",
-            "player_account_id",
-            "state",
-            "duration_seconds",
-            "package_seconds",
-            "bonus_seconds",
-            "revenue_currency",
-            "revenue_minor_units",
-            "started_at_utc",
-            "ended_at_utc",
-            "ends_at_utc");
+        var builder = Header(text,
+            "common.seat", "op.reports.gameplay.col.player", "op.reports.gameplay.col.started", "op.reports.csv.endedAt",
+            "op.reports.gameplay.col.duration", "op.reports.gameplay.fromPackages", "op.reports.gameplay.bonus",
+            "op.reports.gameplay.col.revenue", "common.staff", "common.currency");
 
         foreach (var row in report.Rows)
         {
-            AppendLine(
-                builder,
-                row.SessionId,
-                row.OrganizationId,
-                row.BranchId,
-                row.SeatId,
-                row.DeviceId,
-                row.CreatedByStaffUserId,
-                row.PlayerKind,
-                row.PlayerAccountId,
-                row.State,
-                row.DurationSeconds,
-                row.PackageSeconds,
-                row.BonusSeconds,
-                row.GameplayRevenue.CurrencyCode,
-                row.GameplayRevenue.MinorUnits,
-                row.StartedAtUtc,
-                row.EndedAtUtc,
-                row.EndsAtUtc);
+            AppendLine(builder,
+                text.Seat(row.SeatId),
+                row.PlayerName ?? text.T("op.reports.gameplay.player.guest"),
+                text.Time(row.StartedAtUtc),
+                row.EndedAtUtc is null ? text.T("op.reports.gameplay.ongoing") : text.Time(row.EndedAtUtc),
+                text.Hours(row.DurationSeconds),
+                text.Hours(row.PackageSeconds),
+                text.Hours(row.BonusSeconds),
+                text.Money(row.GameplayRevenue.MinorUnits),
+                text.Staff(row.CreatedByStaffUserId),
+                row.GameplayRevenue.CurrencyCode);
+        }
+
+        // Итог отчёта шире строк сессий: пакеты и удержания за неявку к сессии не привязаны. Без этой
+        // строки сумма колонки не сходилась с «Выручкой за игру» на экране.
+        var outsideSessions = report.GameplayRevenueTotal.MinorUnits - report.Rows.Sum(row => row.GameplayRevenue.MinorUnits);
+        if (outsideSessions != 0 && report.Rows.Count == report.TotalRows)
+        {
+            AppendLine(builder,
+                text.T("op.reports.gameplay.outsideSessions"), "", "", "", "", "", "",
+                text.Money(outsideSessions), "", report.GameplayRevenueTotal.CurrencyCode);
         }
 
         return builder.ToString();
     }
 
-    public static string ExportCashOperationReport(CashOperationReportResultDto report)
+    public static string ExportCashOperationReport(CashOperationReportResultDto report, ReportCsvContext text)
     {
-        var builder = new StringBuilder();
-        AppendLine(
-            builder,
-            "operation_id",
-            "organization_id",
-            "branch_id",
-            "shift_id",
-            "created_by_staff_user_id",
-            "created_by_display_name",
-            "source_type",
-            "operation_type",
-            "currency",
-            "cash_impact_minor_units",
-            "reason",
-            "created_at_utc");
+        var builder = Header(text,
+            "op.stock.journal.csv.dateTime", "common.staff", "common.action", "common.reason", "op.stock.journal.csv.sum", "common.currency");
 
         foreach (var row in report.Rows)
         {
-            AppendLine(
-                builder,
-                row.OperationId,
-                row.OrganizationId,
-                row.BranchId,
-                row.ShiftId,
-                row.CreatedByStaffUserId,
-                row.CreatedByDisplayName,
-                row.SourceType,
-                row.OperationType,
-                row.CashImpact.CurrencyCode,
-                row.CashImpact.MinorUnits,
-                row.Reason,
-                row.CreatedAtUtc);
+            AppendLine(builder,
+                text.Time(row.CreatedAtUtc),
+                text.Staff(row.CreatedByStaffUserId),
+                text.CashOperation(row.SourceType, row.OperationType),
+                text.CashReason(row.Reason),
+                text.Money(row.CashImpact.MinorUnits),
+                row.CashImpact.CurrencyCode);
         }
 
         return builder.ToString();
     }
 
-    public static string ExportOperatorActionReport(OperatorActionReportResultDto report)
+    public static string ExportOperatorActionReport(OperatorActionReportResultDto report, ReportCsvContext text)
     {
-        var builder = new StringBuilder();
-        AppendLine(
-            builder,
-            "actor_staff_user_id",
-            "actor_display_name",
-            "action",
-            "outcome",
-            "count",
-            "first_at_utc",
-            "last_at_utc");
+        var builder = Header(text,
+            "op.reports.actions.col.staff", "common.action", "op.reports.actions.col.outcome", "op.reports.actions.col.count",
+            "op.reports.csv.firstAt", "op.reports.actions.col.last");
 
         foreach (var row in report.Rows)
         {
-            AppendLine(
-                builder,
-                row.ActorStaffUserId,
-                row.ActorDisplayName,
-                row.Action,
-                row.Outcome,
+            AppendLine(builder,
+                row.ActorStaffUserId is null ? text.T("common.system") : text.Staff(row.ActorStaffUserId),
+                text.AuditAction(row.Action),
+                text.T($"op.reports.actions.outcome.{row.Outcome.ToLowerInvariant()}"),
                 row.Count,
-                row.FirstAtUtc,
-                row.LastAtUtc);
+                text.Time(row.FirstAtUtc),
+                text.Time(row.LastAtUtc));
         }
 
         return builder.ToString();
+    }
+
+    /// <summary>«Смены и касса» рабочего места: смены периода и все их кассовые операции.</summary>
+    public static string Export(OrganizationAdminShiftCashReportDto report, ReportCsvContext text)
+    {
+        var builder = Header(text,
+            "op.reports.csv.section", "op.stock.journal.csv.dateTime", "op.cash.report.closed", "common.staff", "common.action",
+            "common.reason", "op.stock.journal.csv.sum", "op.reports.col.expectedCash", "op.reports.col.countedCash",
+            "common.difference", "op.reports.csv.closedBy", "op.cash.report.signedBy", "op.cash.close.signOffReasonLabel", "common.currency");
+
+        foreach (var shift in report.Shifts)
+        {
+            AppendLine(builder,
+                text.T("op.reports.csv.shift"),
+                text.Time(shift.OpenedAtUtc),
+                text.Time(shift.ClosedAtUtc),
+                text.Staff(shift.OpenedByStaffUserId),
+                ShiftState(shift.State, text),
+                string.Empty,
+                string.Empty,
+                text.Money(shift.ExpectedCash.MinorUnits),
+                text.Money(shift.CountedCash?.MinorUnits),
+                text.Money(shift.Difference?.MinorUnits),
+                text.Staff(shift.ClosedByStaffUserId),
+                Signer(shift, text),
+                text.SignOffReason(shift.SignOffReason),
+                shift.ExpectedCash.CurrencyCode);
+        }
+
+        foreach (var operation in report.CashOperations)
+        {
+            AppendLine(builder,
+                text.T("op.reports.csv.cashOperation"),
+                text.Time(operation.CreatedAtUtc),
+                string.Empty,
+                text.Staff(operation.CreatedByStaffUserId),
+                text.CashOperation(operation.SourceType, operation.OperationType),
+                text.CashReason(operation.Reason),
+                text.Money(operation.CashImpact.MinorUnits),
+                string.Empty,
+                string.Empty,
+                string.Empty,
+                string.Empty,
+                string.Empty,
+                string.Empty,
+                operation.CashImpact.CurrencyCode);
+        }
+
+        return builder.ToString();
+    }
+
+    /// <summary>«Выручка» рабочего места: всё, что видно на экране.</summary>
+    public static string Export(OrganizationAdminRevenueReportDto report, ReportCsvContext text)
+    {
+        var builder = Header(text,
+            "op.reports.csv.section", "op.reports.csv.item", "op.stock.journal.csv.sum", "common.currency",
+            "op.reports.csv.from", "op.reports.csv.to");
+        var (from, to) = (report.Period.FromDate, report.Period.ToDate);
+        var (previousFrom, previousTo) = OrganizationAdminReportPeriod.PreviousOf(from, to);
+
+        void Line(string section, string item, MoneyDto money, DateOnly start, DateOnly end) => AppendLine(builder,
+            section, item, text.Money(money.MinorUnits), money.CurrencyCode, Day(start), Day(end));
+
+        var total = text.T("common.total");
+        Line(total, text.T("op.reports.csv.gross"), report.GrossRevenue, from, to);
+        Line(total, text.T("op.reports.revenue.refunds"), report.Refunds, from, to);
+        Line(total, text.T("op.reports.revenue.total"), report.NetRevenue, from, to);
+        foreach (var source in report.Sources)
+        {
+            var name = source.Source switch
+            {
+                "gameplay" => text.T("op.reports.gameplay.revenue"),
+                "tournaments" => text.T("op.reports.revenue.tournaments"),
+                _ => text.T("op.reports.revenue.pos")
+            };
+            Line(text.T("op.reports.csv.source"), name, source.Revenue, from, to);
+        }
+
+        var comparison = text.T("op.reports.revenue.comparison");
+        Line(comparison, text.T("op.reports.revenue.total"), report.Comparison.PreviousNetRevenue, previousFrom, previousTo);
+        Line(comparison, text.T("common.difference"), report.NetRevenue with { MinorUnits = report.Comparison.DifferenceMinorUnits }, from, to);
+        foreach (var method in report.PaymentMethods)
+        {
+            Line(text.T("op.reports.revenue.paymentMethods"), text.PaymentMethod(method.Key), method.Revenue, from, to);
+        }
+
+        foreach (var staff in report.Operators)
+        {
+            var name = Guid.TryParse(staff.Key, out var id) && text.Staff(id) is { Length: > 0 } known ? known : staff.Label;
+            Line(text.T("op.reports.revenue.operators"), name, staff.Revenue, from, to);
+        }
+
+        return builder.ToString();
+    }
+
+    private static string Signer(ShiftReportRowDto row, ReportCsvContext text) =>
+        row.SignOffStaffUserId is not { } signer
+            ? string.Empty
+            : signer == row.ClosedByStaffUserId
+                ? $"{text.Staff(signer)} ({text.T("op.cash.report.signedSelf")})"
+                : text.Staff(signer);
+
+    private static string ShiftState(string state, ReportCsvContext text) =>
+        text.T(state == ShiftStateNames.Open ? "op.reports.shifts.open" : "op.cash.report.closed");
+
+    private static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static StringBuilder Header(ReportCsvContext text, params string[] keys)
+    {
+        var builder = new StringBuilder();
+        AppendLine(builder, keys.Select(key => (object?)text.T(key)).ToArray());
+        return builder;
     }
 
     private static void AppendLine(StringBuilder builder, params object?[] values)
@@ -236,26 +269,20 @@ public static class ReportCsvExporter
                 builder.Append(',');
             }
 
-            builder.Append(Escape(FormatValue(values[index])));
+            builder.Append(Escape(Convert.ToString(values[index], CultureInfo.InvariantCulture) ?? string.Empty));
         }
 
         builder.Append(NewLine);
     }
 
-    private static string FormatValue(object? value)
-    {
-        return value switch
-        {
-            null => string.Empty,
-            DateTimeOffset dateTime => dateTime.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
-            Guid guid => guid.ToString("D"),
-            IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
-            _ => value.ToString() ?? string.Empty
-        };
-    }
-
     private static string Escape(string value)
     {
+        // Имя или комментарий, начатые с =, @ или похожие на формулу, Excel выполнил бы.
+        if (value.Length > 1 && value[0] is '=' or '@' or '+' or '-' && !decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out _))
+        {
+            value = "'" + value;
+        }
+
         if (!value.Contains(',') &&
             !value.Contains('"') &&
             !value.Contains('\r') &&

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useDismiss } from '@afk4/ui/react';
 import { createPortal } from 'react-dom';
 import { LogOut, UserRound } from 'lucide-react';
@@ -32,7 +32,32 @@ export function RailAccount({ displayName, shift, onOpenAccount, onSignOut }: {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  useDismiss(open, () => setOpen(false), [triggerRef, menuRef]);
+  const close = () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
+  useDismiss(open, close, [triggerRef, menuRef]);
+
+  // Меню живёт в портале в конце страницы: без переноса фокуса с клавиатуры до «Выйти» не дойти.
+  useLayoutEffect(() => {
+    if (open) menuRef.current?.querySelector<HTMLButtonElement>('[role=menuitem]')?.focus();
+  }, [open]);
+
+  const onMenuKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      close();
+      return;
+    }
+    const items = [...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role=menuitem]') ?? [])];
+    const index = items.indexOf(document.activeElement as HTMLButtonElement);
+    const last = items.length - 1;
+    const target = { ArrowDown: index === last ? 0 : index + 1, ArrowUp: index <= 0 ? last : index - 1, Home: 0, End: last }[event.key];
+    if (target !== undefined) {
+      event.preventDefault();
+      items[target]?.focus();
+    }
+  };
 
   function toggle() {
     if (open) {
@@ -78,6 +103,7 @@ export function RailAccount({ displayName, shift, onOpenAccount, onSignOut }: {
           className="rail-account-menu"
           style={{ left: coords.left, bottom: coords.bottom }}
           role="menu"
+          onKeyDown={onMenuKeyDown}
           aria-label={t('op.shell.myAccount')}
         >
           <div className="rail-account-head">
@@ -90,7 +116,8 @@ export function RailAccount({ displayName, shift, onOpenAccount, onSignOut }: {
               role="menuitem"
               className="rail-account-item"
               onClick={() => {
-                setOpen(false);
+                // Сначала фокус на аватар: окно аккаунта вернёт его туда же при закрытии.
+                close();
                 onOpenAccount();
               }}
             >

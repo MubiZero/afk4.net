@@ -174,7 +174,7 @@ public sealed class PlayerSignInClaimEndpointTests
         // Отказ по чужой сессии код не сжигает и неудачей не считается: код был верный.
         await using var scope = fixture.Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-        Assert.False(await db.SeatingCodeAttemptCounters.AnyAsync());
+        Assert.False(await db.SeatingCodeAttemptCounters.AnyAsync(counter => counter.FailedCount > 0));
     }
 
     private static async Task<PlayerSignInClaimDto> CreateClaimAsync(HttpClient phone, string code, string? key = null)

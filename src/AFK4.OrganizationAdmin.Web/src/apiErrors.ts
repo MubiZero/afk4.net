@@ -24,7 +24,7 @@ import {
   TariffErrorCodeNames,
   TipErrorCodeNames
 } from '@afk4/contracts';
-import { SHARED_ERROR_CODE_KEYS, retryCanHelp as statusRetryCanHelp, statusErrorKey } from '@afk4/i18n';
+import { formatMinorUnits, SHARED_ERROR_CODE_KEYS, retryCanHelp as statusRetryCanHelp, statusErrorKey } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
 import { PlatformApiError } from './platformApi';
 
@@ -98,6 +98,11 @@ const codeMessageKeys = {
   // Клуб сам закрыл этот ПК на обслуживание: «место недоступно» не сказало бы, что делать дальше.
   [SessionErrorCodeNames.DeviceInMaintenance]: 'op.error.code.deviceInMaintenance',
   [CommonErrorCodeNames.VersionConflict]: 'op.error.code.versionConflict',
+  // Два действия встретились на сервере: это не принято, свежий запрос увидит, чем кончилось первое.
+  [CommonErrorCodeNames.ConcurrentChange]: 'op.error.code.versionConflict',
+  [CommonErrorCodeNames.TooLong]: 'op.error.code.tooLong',
+  [CommonErrorCodeNames.InvalidRequest]: 'error.status.invalid',
+  [CommonErrorCodeNames.ServerError]: 'error.status.server',
   // Сессию изменили с тех пор, как оператор её открыл. Отдельно от version_conflict: там речь про
   // бронь, и оператору полезно знать, что именно устарело.
   [SessionErrorCodeNames.StaleVersion]: 'op.error.code.staleSessionVersion',
@@ -118,6 +123,9 @@ const codeMessageKeys = {
   [ShiftErrorCodeNames.SignOffRequired]: 'op.error.code.shiftSignOffRequired',
   [ShiftErrorCodeNames.SignOffMustDiffer]: 'op.error.code.shiftSignOffMustDiffer',
   [ShiftErrorCodeNames.SignOffNotAuthorized]: 'op.error.code.shiftSignOffNotAuthorized',
+  [ShiftErrorCodeNames.SignOffPinRequired]: 'op.error.code.shiftSignOffPinRequired',
+  [ShiftErrorCodeNames.SignOffPinInvalid]: 'op.error.code.shiftSignOffPinInvalid',
+  [ShiftErrorCodeNames.SignOffReasonRequired]: 'op.error.code.shiftSignOffReasonRequired',
   [ShiftErrorCodeNames.CashMovementNeedsOpenShift]: 'op.error.code.cashMovementNeedsOpenShift',
   [TariffErrorCodeNames.NameTaken]: 'op.error.code.tariffNameTaken',
   [TariffErrorCodeNames.VersionInUse]: 'op.error.code.tariffVersionInUse',
@@ -126,6 +134,12 @@ const codeMessageKeys = {
   [BillingErrorCodeNames.RefundExceedsRemaining]: 'op.error.code.refundExceedsRemaining',
   [BillingErrorCodeNames.CorrectionReasonTooShort]: 'op.error.code.correctionReasonTooShort',
   [BillingErrorCodeNames.DebtPaymentExceedsBalance]: 'op.error.code.debtPaymentExceedsBalance',
+  [BillingErrorCodeNames.PackageAlreadyUsed]: 'op.error.code.packageAlreadyUsed',
+  [BillingErrorCodeNames.PackageRefundWholeOnly]: 'op.error.code.packageRefundWholeOnly',
+  [BillingErrorCodeNames.MoneyCapExceeded]: 'op.error.code.moneyCapExceeded',
+  [BillingErrorCodeNames.SelfApprovalForbidden]: 'op.error.code.selfApprovalForbidden',
+  [InventoryErrorCodeNames.StockChanged]: 'op.error.code.stockChanged',
+  [ShiftErrorCodeNames.CashOutExceedsDrawer]: 'op.error.code.cashOutExceedsDrawer',
   // Номер подшитой карточки принадлежит аккаунту AFK4: клуб его не меняет.
   [PlayerCardErrorCodeNames.PhoneOwnedByPerson]: 'op.error.code.phoneOwnedByPerson',
   [PackageErrorCodeNames.NameTaken]: 'op.error.code.packageNameTaken',
@@ -138,6 +152,7 @@ const codeMessageKeys = {
   [SessionErrorCodeNames.NotResumable]: 'op.error.code.sessionNotResumable',
   [SessionErrorCodeNames.NotEndable]: 'op.error.code.sessionNotEndable',
   [SessionErrorCodeNames.NotCheckoutable]: 'op.error.code.sessionNotCheckoutable',
+  [SessionErrorCodeNames.UnpaidReasonRequired]: 'op.error.code.unpaidReasonRequired',
   // Продление и старт по условиям сессии: отказ называет причину, а не просит «проверить ввод».
   [BillingErrorCodeNames.InsufficientPackageTime]: 'op.error.code.insufficientPackageTime',
   [TariffErrorCodeNames.OutsideItsHours]: 'op.error.code.tariffOutsideItsHours',
@@ -149,6 +164,7 @@ const codeMessageKeys = {
   // Касса: чек могли оплатить или аннулировать в другом окне, категорию скрыли, пока чек
   // собирали. Каталог склада: имя категории, артикул или штрихкод уже заняты.
   [PosErrorCodeNames.NotVoidable]: 'op.error.code.posSaleNotVoidable',
+  [PosErrorCodeNames.SelfRefundWindowClosed]: 'op.error.code.posSaleSelfRefundWindowClosed',
   [PosErrorCodeNames.NotRefundable]: 'op.error.code.posSaleNotRefundable',
   [PosErrorCodeNames.CategoryHidden]: 'op.error.code.productCategoryHidden',
   [PosErrorCodeNames.SaleNotPayable]: 'op.error.code.saleNotPayable',
@@ -204,6 +220,7 @@ const codeMessageKeys = {
   [ShopOrderErrorCodeNames.InvalidTransition]: 'op.error.code.shopOrderInvalidTransition',
   // Место заняли, пока стойка смотрела на карту: «данные изменились» не говорило, что делать.
   [SessionErrorCodeNames.SeatOccupied]: 'op.error.code.seatOccupied',
+  [SessionErrorCodeNames.SeatReserved]: 'op.error.code.reservationSeatBooked',
   // Клуб приостановлен посреди работы: без кода это читалось как «нет прав», и человек шёл к
   // управляющему, а не проверял подписку.
   [OrganizationSuspendedErrorNames.Error]: 'op.error.code.organizationSuspended'
@@ -250,6 +267,10 @@ export function knownErrorMessage(error: unknown, t: TFn): string | null {
   const code = readKnownErrorCode(error);
   if (code === null) return null;
   const planLimit = code === PlanLimitNames.ReachedCode || code === PlanLimitNames.DeviceOutsidePlanCode ? readPlanLimit(error) : null;
+  if (code === BillingErrorCodeNames.MoneyCapExceeded) {
+    const available = (error.details?.moneyCap as { available?: unknown } | undefined)?.available;
+    return t(codeMessageKeys[code], { available: formatMinorUnits(typeof available === 'number' ? available : 0, 'TJS') });
+  }
   return t(codeMessageKeys[code], planLimit ?? undefined);
 }
 
@@ -257,6 +278,8 @@ export function knownErrorMessage(error: unknown, t: TFn): string | null {
 // получит свежий ответ. Остальные известные коды — правила бизнеса, их повтор не меняет.
 const codesRetryResolves: ReadonlySet<keyof typeof codeMessageKeys> = new Set([
   'version_conflict',
+  'concurrent_change',
+  'server_error',
   'stale_version',
   'idempotency_key_required'
 ]);
@@ -288,7 +311,9 @@ function isAccessRefusal(error: unknown): boolean {
 
 /** Сервер не ответил по существу: связи нет или он сам лёг. Ответ 4xx сюда не относится. */
 export function isServerUnreachable(error: unknown): boolean {
-  return error instanceof TypeError || (error instanceof PlatformApiError && error.status >= 500);
+  // Обрыв сети и таймаут настоящий клиент (@afk4/http) отдаёт статусом 0, а не TypeError.
+  return error instanceof TypeError
+    || (error instanceof PlatformApiError && (error.status === 0 || error.status === 408 || error.status >= 500));
 }
 
 export function projectOperatorError(error: unknown, t: TFn): OperatorErrorProjection {
@@ -299,15 +324,15 @@ export function projectOperatorError(error: unknown, t: TFn): OperatorErrorProje
   };
 
   if (error instanceof PlatformApiError) {
-    const known = knownErrorMessage(error, t);
-    if (known !== null) {
-      return { title, detail: known, ...next };
-    }
-
     // Текст самой PlatformApiError — диагностика для журнала: «Platform API returned 400 Bad
     // Request: {"Error":"An open shift already exists for this branch."}». До сих пор он ехал
     // прямо на экран кассы: английская фраза и сырой JSON вместо причины.
-    return { title, detail: t(statusErrorKey(error.status, error.code)), ...next };
+    const reason = knownErrorMessage(error, t) ?? t(statusErrorKey(error.status, error.code));
+    // По коду обращения сбой находят в журнале сервера: без него жалобу «не работает» не с чем связать.
+    const detail = error.status >= 500 && error.traceId !== null
+      ? `${reason} ${t('error.traceId', { code: error.traceId.slice(0, 8) })}`
+      : reason;
+    return { title, detail, ...next };
   }
 
   // Сбой до ответа сервера: fetch бросает TypeError («Failed to fetch», «NetworkError…»).

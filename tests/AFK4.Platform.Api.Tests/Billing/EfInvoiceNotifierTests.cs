@@ -81,9 +81,8 @@ public sealed class EfInvoiceNotifierTests
         Assert.Equal("Club Owner", request.Tokens["displayName"]);
         Assert.Equal("Demo Club", request.Tokens["organizationName"]);
         Assert.Equal("42", request.Tokens["invoiceNumber"]);
-        Assert.Equal("2900.00", request.Tokens["amount"]);
-        Assert.Equal("TJS", request.Tokens["currency"]);
-        Assert.Equal("2026-05-08", request.Tokens["dueDate"]);
+        Assert.Equal(ReportMoney.Format(290_000, "TJS", "ru"), request.Tokens["amount"]);
+        Assert.Equal("08.05.2026", request.Tokens["dueDate"]);
     }
 
     [Fact]
@@ -104,8 +103,8 @@ public sealed class EfInvoiceNotifierTests
         Assert.Equal(NotificationCategory.Transactional, request.Category);
         Assert.Equal("owner@club.test", request.Recipient.EmailAddress);
         Assert.Equal($"invoice-paid:{invoice.InvoiceId:N}", request.IdempotencyKey);
-        Assert.Equal("2900.00", request.Tokens["amount"]);
-        Assert.Equal("2026-05-04", request.Tokens["paidDate"]);
+        Assert.Equal(ReportMoney.Format(290_000, "TJS", "ru"), request.Tokens["amount"]);
+        Assert.Equal("04.05.2026", request.Tokens["paidDate"]);
     }
 
     [Fact]
@@ -125,8 +124,8 @@ public sealed class EfInvoiceNotifierTests
         Assert.Equal(NotificationCategory.Transactional, request.Category);
         Assert.Equal("owner@club.test", request.Recipient.EmailAddress);
         Assert.Equal($"invoice-overdue:{invoice.InvoiceId:N}:1", request.IdempotencyKey);
-        Assert.Equal("2900.00", request.Tokens["amount"]);
-        Assert.Equal("2026-05-08", request.Tokens["dueDate"]);
+        Assert.Equal(ReportMoney.Format(290_000, "TJS", "ru"), request.Tokens["amount"]);
+        Assert.Equal("08.05.2026", request.Tokens["dueDate"]);
         Assert.Equal("2", request.Tokens["daysOverdue"]);
     }
 
@@ -180,8 +179,8 @@ public sealed class EfInvoiceNotifierTests
         Assert.Equal(NotificationCategory.Transactional, request.Category);
         Assert.Equal("owner@club.test", request.Recipient.EmailAddress);
         Assert.Equal($"invoice-due-soon:{invoice.InvoiceId:N}", request.IdempotencyKey);
-        Assert.Equal("2900.00", request.Tokens["amount"]);
-        Assert.Equal("2026-05-08", request.Tokens["dueDate"]);
+        Assert.Equal(ReportMoney.Format(290_000, "TJS", "ru"), request.Tokens["amount"]);
+        Assert.Equal("08.05.2026", request.Tokens["dueDate"]);
     }
 
     [Fact]

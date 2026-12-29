@@ -8,7 +8,7 @@ export interface OperatorConfig {
   appVersion?: string;
   organizationId?: string;
   branchId?: string;
-  setupInstallerUrl?: string; // configured at release; empty => show "obtain from IT" (no broken link)
+  setupInstallerUrl?: string; // configured at release; empty => point to afk4.net/download.html
   // Публичное демо на примерах данных: полоса «Демо» и учебный бэкенд вместо сервера.
   demo?: boolean;
 }

@@ -12,6 +12,8 @@ import { join, relative, sep } from 'node:path';
  *
  * Правило: файл, который подменяет модуль, возвращает настоящий в `afterAll`. `mock.restore()`
  * не в счёт — он снимает шпионов и моки функций, а подмену модуля оставляет как была.
+ * Возврат пишется в фигурных скобках: `afterAll(() => mock.module(…))` отдаёт bun результат
+ * подмены, и та остаётся включённой (`useReputation` так ронял три чужих теста на Linux).
  * Лучше всего модуль не подменять вовсе и передать зависимость компоненту (см. `client` у
  * «Подписки» и «Обновлений»).
  */
@@ -41,7 +43,7 @@ function unrestoredMocks(): string[] {
     const afterAllAt = source.indexOf('afterAll(');
     const specifiers = new Set([...source.matchAll(/mock\.module\(\s*'([^']+)'/g)].map((match) => match[1]));
     return [...specifiers]
-      .filter((specifier) => afterAllAt < 0 || !source.slice(afterAllAt).includes(`mock.module('${specifier}'`))
+      .filter((specifier) => afterAllAt < 0 || /afterAll\(\(\) =>\s*mock\.module/.test(source) || !source.slice(afterAllAt).includes(`mock.module('${specifier}'`))
       .map((specifier) => `${file} ${specifier}`);
   });
 }

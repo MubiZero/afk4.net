@@ -1,6 +1,14 @@
 import { PhoneVerificationErrorCodeNames, StaffAuthErrorCodeNames, StaffSignInStepNames, type StaffSignInStepName } from '@afk4/contracts';
-import { ApiError } from '@afk4/http';
+import { ApiError, isOutcomeUnknown } from '@afk4/http';
 import type { TFunc } from '../operatorHelpers';
+
+/**
+ * Сервер не ответил или сломался: ПИН-код тут ни при чём, и клетки не должны краснеть. 429 — это
+ * ответ, а не обрыв, у него свои слова.
+ */
+export function isSignInUnreachable(cause: unknown): boolean {
+  return isOutcomeUnknown(cause) && !(cause instanceof ApiError && cause.status === 429);
+}
 
 /**
  * Слова для отказов входа. Каждый отказ назван тем, что человеку делать дальше: «ПИН-код не тот» —
@@ -8,6 +16,9 @@ import type { TFunc } from '../operatorHelpers';
  * удалось войти» остаётся только для сбоя, о котором сказать больше нечего.
  */
 export function projectPinSignInError(cause: unknown, via: 'phone' | 'login', t: TFunc): string {
+  if (isSignInUnreachable(cause)) {
+    return t('op.auth.error.offline');
+  }
   if (!(cause instanceof ApiError)) {
     return t('auth.error.generic');
   }
@@ -35,6 +46,9 @@ export function projectNextStepError(step: StaffSignInStepName, t: TFunc): strin
 
 /** Отказы кода первого входа и приёма приглашения. */
 export function projectFirstSignInError(cause: unknown, t: TFunc): string {
+  if (isSignInUnreachable(cause)) {
+    return t('op.auth.error.offline');
+  }
   if (!(cause instanceof ApiError)) {
     return t('op.auth.firstSignIn.generic');
   }

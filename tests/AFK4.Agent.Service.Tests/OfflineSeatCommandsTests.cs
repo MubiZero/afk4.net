@@ -152,6 +152,21 @@ public sealed class OfflineSeatCommandsTests : IDisposable
         Assert.True(neverRan.IsLocked);
     }
 
+    // Сессию поставили на паузу, потом пропал интернет: «конец» от стойки всё равно её заканчивает.
+    [Fact]
+    public async Task AnEnd_ForAHeldSession_EndsIt()
+    {
+        var session = Guid.NewGuid();
+        new AgentRuntimeStateStore(directory, new FixedTime(Now)).Save(
+            AgentRuntimeState.Locked(Now) with { SessionHeld = true, ActiveSessionId = session, SessionStartedAtUtc = Now.AddHours(-1) });
+        var restarted = NewCommands();
+
+        var ended = await restarted.ApplyAsync(Lease(session, 1, Now.AddMinutes(5), OfflineLeaseSigning.EndedState), CancellationToken.None);
+
+        Assert.True(ended.Accepted, ended.Reason);
+        Assert.Null(ended.ActiveSessionId);
+    }
+
     // Но чужую идущую сессию «конец» чужой сессии не трогает.
     [Fact]
     public async Task AnEnd_ForAnotherSession_KeepsTheGuestOnThePc()

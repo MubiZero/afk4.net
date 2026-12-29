@@ -220,7 +220,7 @@ internal static class WalletEndpoints
             var players = await dbContext.PlayerAccounts
                 .AsNoTracking()
                 .Where(p => playerIds.Contains(p.PlayerAccountId))
-                .ToDictionaryAsync(p => p.PlayerAccountId, p => p.DisplayName, cancellationToken);
+                .ToDictionaryAsync(p => p.PlayerAccountId, p => new { p.DisplayName, p.PhoneNumber }, cancellationToken);
 
             var activeSessions = await dbContext.Sessions
                 .AsNoTracking()
@@ -244,7 +244,7 @@ internal static class WalletEndpoints
 
             var items = intents.Select(intent =>
             {
-                var displayName = players.TryGetValue(intent.PlayerAccountId, out var name) ? name : string.Empty;
+                var player = players.GetValueOrDefault(intent.PlayerAccountId);
                 string? seatName = null;
                 if (sessionBySeatLookup.TryGetValue(intent.PlayerAccountId, out var seatId) &&
                     seats.TryGetValue(seatId, out var sn))
@@ -255,13 +255,14 @@ internal static class WalletEndpoints
                 return new OperatorTopUpIntentDto(
                     intent.PaymentIntentId,
                     intent.PlayerAccountId,
-                    displayName,
+                    player?.DisplayName ?? string.Empty,
                     intent.AmountMinorUnits,
                     intent.CurrencyCode,
                     intent.State,
                     intent.Method,
                     intent.CreatedAtUtc,
-                    seatName);
+                    seatName,
+                    player?.PhoneNumber);
             }).ToList();
 
             return Results.Ok(items);

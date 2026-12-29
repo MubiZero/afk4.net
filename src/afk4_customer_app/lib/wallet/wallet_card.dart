@@ -26,6 +26,7 @@ class WalletCard extends StatefulWidget {
     required this.debtBalance,
     required this.phoneVerified,
     required this.features,
+    this.clubSuspended = false,
     this.onToppedUp,
   });
 
@@ -42,6 +43,7 @@ class WalletCard extends StatefulWidget {
   /// карточка прячет кнопку для удобства, а право на запись всё равно проверяет сервер.
   /// Спрятать её из-за сетевого сбоя значит соврать игроку, что возможности нет.
   final List<String>? features;
+  final bool clubSuspended;
 
   /// Заявка на пополнение ушла. Ею открывается счёт в клубе, где его ещё не было, — и об
   /// этом надо сказать наверх, иначе приложение продолжит считать клуб чужим.
@@ -60,8 +62,17 @@ class _WalletCardState extends State<WalletCard> {
     _refreshIntents();
   }
 
+  /// Новый остаток значит, что раздел перечитали (вернулись на вкладку, потянули вниз). Заявки
+  /// читаются вместе с ним: иначе зачисленная оставалась «ждёт зачисления» рядом с этими деньгами.
+  @override
+  void didUpdateWidget(WalletCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.walletBalance, widget.walletBalance)) _refreshIntents();
+  }
+
   bool get _topUpEnabled =>
-      widget.features == null || widget.features!.contains(PlatformFeatureNames.onlineTopUp);
+      !widget.clubSuspended &&
+      (widget.features == null || widget.features!.contains(PlatformFeatureNames.onlineTopUp));
 
   /// Заявка, которой игрок ещё ждёт. Именно она отвечает на вопрос «я же пополнял».
   ///
@@ -137,7 +148,24 @@ class _WalletCardState extends State<WalletCard> {
       showToast(context, l.customerWalletPendingCancelled);
     } on PlayerApiException catch (error) {
       if (!mounted) return;
-      showToast(context, error.describe(l, fallback: l.customerWalletPendingCancelError));
+      // 409: заявку уже закрыли без нас, чаще всего на стойке приняли деньги.
+      var credited = false;
+      if (error.statusCode == 409) {
+        await _refreshIntents();
+        credited = _intents.any(
+          (i) =>
+              i.paymentIntentId == intent.paymentIntentId &&
+              i.state == PaymentIntentStateNames.fulfilled,
+        );
+        if (credited) await widget.onToppedUp?.call();
+        if (!mounted) return;
+      }
+      showToast(
+        context,
+        credited
+            ? l.customerWalletPendingCredited
+            : error.describe(l, fallback: l.customerWalletPendingCancelError),
+      );
     } finally {
       if (mounted) setState(() => _cancellingIntent = false);
     }

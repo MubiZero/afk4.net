@@ -5,14 +5,14 @@ import { NewClientModal } from './NewClientModal';
 
 afterEach(cleanup);
 
-const renderModal = () => {
+const renderModal = (name = '') => {
   const onChangeName = mock(() => {});
   const onChangePhone = mock(() => {});
   const onClose = mock(() => {});
   const onSubmit = mock(() => {});
   render(
     <I18nProvider initialLocale="ru">
-      <NewClientModal name="" phone="" onChangeName={onChangeName} onChangePhone={onChangePhone} onClose={onClose} onSubmit={onSubmit} />
+      <NewClientModal name={name} phone="" onChangeName={onChangeName} onChangePhone={onChangePhone} onClose={onClose} onSubmit={onSubmit} />
     </I18nProvider>
   );
   return { onChangeName, onChangePhone, onClose, onSubmit };
@@ -27,9 +27,17 @@ describe('NewClientModal', () => {
   });
 
   it('fires onSubmit when create button is clicked', () => {
-    const { onSubmit } = renderModal();
+    const { onSubmit } = renderModal('Zarina N.');
     fireEvent.click(screen.getByRole('button', { name: /Создать/ }));
     expect(onSubmit).toHaveBeenCalled();
+  });
+
+  it('без имени не отправляет и пишет об этом у поля', () => {
+    const { onSubmit } = renderModal();
+    fireEvent.click(screen.getByRole('button', { name: /Создать/ }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Заполните имя нового клиента.');
+    expect(screen.getByLabelText('Имя нового клиента')).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('fires onChangeName when typing the name', () => {

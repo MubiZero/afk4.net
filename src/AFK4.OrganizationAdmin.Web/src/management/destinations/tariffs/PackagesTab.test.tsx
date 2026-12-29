@@ -57,7 +57,26 @@ const packageOptions: PackageOptionDto[] = [{
 const onReload = mock(async () => {});
 const onFeedback = mock(() => {});
 
+// Новый пакет открывается пустым: название, цену и минуты вводит человек.
+const fillNewPackage = () => {
+  const dialog = within(screen.getByRole('dialog', { name: 'Новый пакет' }));
+  for (const [label, value] of [['Название пакета', 'Ночной'], ['Цена', '250'], ['Включено, мин', '300']]) {
+    fireEvent.change(dialog.getByRole('textbox', { name: label }), { target: { value } });
+  }
+};
+
 describe('PackagesTab', () => {
+  it('новый пакет пуст и без цены не создаётся', () => {
+    wrap(<PackagesTab packageOptions={[]} currencyCode="TJS" backend={backend as never} canManagePackages onReload={onReload} onFeedback={onFeedback} />);
+    fireEvent.click(screen.getAllByRole('button', { name: '+ Пакет' })[0]);
+    const dialog = screen.getByRole('dialog', { name: 'Новый пакет' });
+    expect(within(dialog).getByRole('textbox', { name: /^Цена/ })).toHaveValue('');
+    expect(within(dialog).getByRole('textbox', { name: /^Включено, мин/ })).toHaveValue('');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Создать пакет' }));
+    expect(createPackageDefinition).not.toHaveBeenCalled();
+    expect(within(dialog).getByText('Введите цену')).toBeTruthy();
+  });
+
   it('renders the package list and the price without an amber/warning class — money is neutral', () => {
     const { container } = wrap(
       <PackagesTab packageOptions={packageOptions} currencyCode="TJS" backend={null} canManagePackages={false} onReload={onReload} onFeedback={onFeedback} />
@@ -91,6 +110,8 @@ describe('PackagesTab', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Пакет' }));
     expect(screen.getByRole('dialog', { name: 'Новый пакет' })).toBeTruthy();
 
+    fillNewPackage();
+
     fireEvent.click(screen.getByRole('button', { name: 'Создать пакет' }));
 
     await waitFor(() => expect(createPackageDefinition).toHaveBeenCalledTimes(1));
@@ -98,7 +119,7 @@ describe('PackagesTab', () => {
       organizationId: 'org',
       price: { currencyCode: 'TJS', minorUnits: 25000 },
       includedSeconds: 300 * 60,
-      bonusSeconds: 30 * 60,
+      bonusSeconds: 0,
       expiresAfterDays: 30
     }));
     await waitFor(() => expect(onReload).toHaveBeenCalled());
@@ -135,6 +156,7 @@ describe('PackagesTab', () => {
     fireEvent.change(within(dialog).getByLabelText('С'), { target: { value: '22:00' } });
     fireEvent.change(within(dialog).getByLabelText('До'), { target: { value: '08:00' } });
     expect(within(dialog).getByText('Пакет тратится только в эти часы. Время вне их оплачивают тарифом.')).toBeTruthy();
+    fillNewPackage();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Создать пакет' }));
 
     await waitFor(() => expect(createPackageDefinition).toHaveBeenCalledTimes(1));
@@ -149,9 +171,10 @@ describe('PackagesTab', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Пакет' }));
     const dialog = screen.getByRole('dialog', { name: 'Новый пакет' });
     fireEvent.change(within(dialog).getByLabelText('С'), { target: { value: '22:00' } });
+    fillNewPackage();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Создать пакет' }));
 
-    await waitFor(() => expect(onFeedback).toHaveBeenCalledWith(expect.objectContaining({ state: 'failed' })));
+    expect(await screen.findByText('Укажите оба конца окна, и пусть они различаются')).toBeInTheDocument();
     expect(createPackageDefinition).not.toHaveBeenCalled();
   });
 
@@ -186,5 +209,19 @@ describe('PackagesTab', () => {
     // Снятие с продажи о часах не знает и не стирает их: поле не передаётся вовсе.
     const retireCalls = updatePackageDefinition.mock.calls as unknown as Array<[string, string, Record<string, unknown>]>;
     expect('hours' in retireCalls[0][2]).toBe(false);
+  });
+
+  it('cancelled «+ Пакет» leaves the selected package form untouched', async () => {
+    wrap(<PackagesTab packageOptions={packageOptions} currencyCode="TJS" backend={backend as never} canManagePackages onReload={onReload} onFeedback={onFeedback} />);
+    fireEvent.click(screen.getByText('Ночной пакет'));
+    fireEvent.click(screen.getByRole('button', { name: '+ Пакет' }));
+    const dialog = screen.getByRole('dialog');
+    const [name, price] = within(dialog).getAllByRole('textbox');
+    fireEvent.change(name!, { target: { value: 'Дневной' } });
+    fireEvent.change(price!, { target: { value: '5' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+    await waitFor(() => expect(updatePackageDefinition).toHaveBeenCalled());
+    expect(updatePackageDefinition.mock.calls[0]).toMatchObject(['b1', packageDefinitionId, { name: 'Ночной пакет', price: { minorUnits: 25000 }, includedSeconds: 18000 }]);
   });
 });

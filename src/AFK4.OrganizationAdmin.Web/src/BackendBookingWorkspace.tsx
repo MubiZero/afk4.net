@@ -1,7 +1,8 @@
 import { CommonErrorCodeNames } from '@afk4/contracts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { projectOperatorError } from './apiErrors';
+import { projectOperatorError, type OperatorErrorProjection } from './apiErrors';
+import { LoadFailureState, PartialLoadFailure } from './operatorPrimitives';
 import { createOperatorApiClients, type ReservationSearchResultDto, type SessionTimelineResult } from './operatorApiClients';
 import type { StartReservationSessionRequest } from './api/clients/reservations';
 import { PlatformApiError } from './platformApi';
@@ -36,6 +37,7 @@ function roundToQuarter(date: Date): Date {
 import { ViewOnlyNotice } from './management/ViewOnlyNotice';
 import { useDeferredFlag, Alert, Dialog } from '@afk4/ui/react';
 import { useFeedbackToasts } from './useFeedbackToasts';
+import { useOnReconnect } from './useOnReconnect';
 import {
   mapReservationsToItems,
   mapSessionDtosToItems,
@@ -49,11 +51,13 @@ import {
 } from './booking/bookingModel';
 import type { BookingDraft, MoveTargets } from './booking/BookingDrawer';
 import { BookingDrawer } from './booking/BookingDrawer';
-import { BookingTimeline } from './booking/BookingTimeline';
+import { BookingDateNav, BookingTimeline } from './booking/BookingTimeline';
+import { useClubSuspended } from './billing/clubStatus';
+import { ShiftClosedNotice, startNeedsOpenShift } from './ShiftClosedNotice';
 import { BookingRequestsLane } from './booking/BookingRequestsLane';
 import { useReputation } from './players/useReputation';
 import type { SeatSummary } from './operatorData';
-import { e164Phone, formatDateParts, localPhoneDigits, toDateInputValue, toDateTimeLocalValue, utcDayEnd, utcDayStart } from '@afk4/formatting';
+import { e164Phone, formatDateParts, localPhoneDigits, toDateInputValue, toDateTimeLocalValue, localDayEnd, localDayStart } from '@afk4/formatting';
 import { Button, Num, SectionHeader, useBlockedReason, useLoadable } from '@afk4/ui/react';
 import { Plus } from 'lucide-react';
 import { createSessionStartSelection, SessionStartForm, type SessionStartSelection } from './session/SessionStartForm';
@@ -88,7 +92,10 @@ export function BackendBookingWorkspace({
   backend,
   currencyCode,
   onOpenSeat,
-  openReservation
+  openReservation,
+  shiftClosed = false,
+  onStartDialogOpen,
+  isOffline = false
 }: {
   floorMap: OperatorFloorMapState;
   backend: OperatorBackendContext | null;
@@ -97,6 +104,11 @@ export function BackendBookingWorkspace({
   // Бронь, выбранная в командной палитре. Вместе с ней едет время начала: экран брони показывает
   // один день, и без даты нужная бронь просто не попала бы в загруженный список.
   openReservation?: { reservationId: string; startsAtUtc: string | null } | null;
+  /** Смены нет: окно старта говорит это до нажатия, как карточка места на карте. */
+  shiftClosed?: boolean;
+  /** Смену могли открыть на соседнем ПК — окно старта спрашивает о ней заново. */
+  onStartDialogOpen?: () => void;
+  isOffline?: boolean;
 }) {
   const { t, locale } = useI18n();
 
@@ -108,7 +120,10 @@ export function BackendBookingWorkspace({
   // свободнее, чем он есть, — и оператор сажает человека на занятое место. Брони при этом
   // загрузились, поэтому это предупреждение над таймлайном, а не отказ всего экрана.
   const [loadStatus, setLoadStatus] = useState<LoadStatus>('loading');
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<OperatorErrorProjection | null>(null);
+  // За какой день и когда сняты брони на экране: при обрыве прошлые данные этого дня остаются с
+  // пометкой времени, а чужой день или пустота не выдаются за «всё свободно».
+  const [loaded, setLoaded] = useState<{ key: string; at: Date } | null>(null);
   const [reloadVersion, setReloadVersion] = useState(0);
 
   const [drawerMode, setDrawerMode] = useState<'detail' | 'create' | null>(null);
@@ -160,16 +175,20 @@ export function BackendBookingWorkspace({
   const readySeats = floorMap.seats.filter((seat) => seat.tone === 'ready' && !seat.activeSessionId);
   const activeSeats = floorMap.seats.filter((seat) => seat.tone === 'active' || seat.activeSessionId);
 
-  const bookingFromUtc = utcDayStart(toDateInputValue(selectedDate));
-  const bookingToUtc = utcDayEnd(toDateInputValue(selectedDate));
+  // Сутки — по часам клуба, как рисует лента. Сутки по UTC в Душанбе начинаются в 05:00, и ночные
+  // брони (00:00–05:00) пропадали со своего дня.
+  const bookingFromUtc = localDayStart(toDateInputValue(selectedDate));
+  const bookingToUtc = localDayEnd(toDateInputValue(selectedDate));
+  const dayKey = `${backend?.branchId ?? ''}:${bookingFromUtc}`;
 
   useEffect(() => {
     let disposed = false;
 
     if (backend === null) {
       setReservationResult(null);
+      setLoaded(null);
       setLoadStatus('failed');
-      setLoadError(t('op.booking.error.noBranch'));
+      setLoadError(projectOperatorError(new Error(t('op.booking.error.noBranch')), t));
       return undefined;
     }
 
@@ -187,19 +206,21 @@ export function BackendBookingWorkspace({
       .then((result) => {
         if (disposed) return;
         setReservationResult(result);
+        setLoaded({ key: dayKey, at: new Date() });
         setLoadStatus('backend');
       })
       .catch((error) => {
         if (disposed) return;
-        setReservationResult(null);
         setLoadStatus('failed');
-        setLoadError(projectOperatorError(error, t).detail);
+        setLoadError(projectOperatorError(error, t));
       });
 
     return () => {
       disposed = true;
     };
   }, [backend?.branchId, backend?.config.platformBaseUrl, backend?.session.accessToken, bookingFromUtc, bookingToUtc, reloadVersion]);
+
+  useOnReconnect(isOffline, () => setReloadVersion((v) => v + 1));
 
   // Сессии за тот же день — отдельный best-effort fetch: их слой не должен валить экран броней,
   // поэтому при ошибке просто скрываем сессии, а заявки/брони продолжают грузиться своим путём.
@@ -213,11 +234,13 @@ export function BackendBookingWorkspace({
   const sessionResult = loadedSessions.status === 'ready' ? loadedSessions.data : null;
   const sessionsFailed = loadedSessions.status === 'error';
 
-  const dayReservations = reservationResult?.reservations ?? [];
+  // Брони другого дня (ответ за новый день не пришёл) не показываются как брони этого.
+  const staleDay = backend !== null && loadStatus === 'failed' && loaded?.key !== dayKey;
+  const dayReservations = staleDay ? [] : reservationResult?.reservations ?? [];
   const dayIsTruncated = dayReservations.length >= DAY_RESERVATION_LIMIT;
   const items = mapReservationsToItems(dayReservations, t('op.booking.guest'));
 
-  const dayStartMs = new Date(`${toDateInputValue(selectedDate)}T00:00:00`).getTime();
+  const dayStartMs = Date.parse(bookingFromUtc);
   const nowMs = Date.now();
   const axis = useMemo(() => computeAxis(items, dayStartMs, nowMs), [items, dayStartMs, nowMs]);
   // Сессии (активные и завершённые) приходят отдельным эндпоинтом и привязываются к строкам мест
@@ -226,14 +249,16 @@ export function BackendBookingWorkspace({
     () => mapSessionDtosToItems(sessionResult?.sessions ?? []),
     [sessionResult]
   );
-  const { groups, unplaced: _unplaced } = useMemo(() => buildSeatRows(floorMap.seats, items, axis, sessionItems), [floorMap.seats, items, axis, sessionItems]);
+  const { groups, unplaced } = useMemo(() => buildSeatRows(floorMap.seats, items, axis, sessionItems, nowMs), [floorMap.seats, items, axis, sessionItems, nowMs]);
   const requests = unseatedOnlineRequests(items);
   const requestCount = onlineRequestCount(items);
 
   const showSkeleton = useDeferredFlag(loadStatus === 'loading');
 
   const reservationBusy = feedback.state === 'pending';
-  const canManageReservations = backend !== null && hasPermission(backend.session, permissionNames.manageReservations);
+  // Приостановленному клубу сервер отказывает в любой правке броней: кнопок нет, причина одна строка.
+  const clubSuspended = useClubSuspended();
+  const canManageReservations = !clubSuspended && backend !== null && hasPermission(backend.session, permissionNames.manageReservations);
 
   const runReservationAction = async <TResult,>(
     label: string,
@@ -242,7 +267,8 @@ export function BackendBookingWorkspace({
     // Что сказать об успехе, когда у ответа есть что сказать. Пустой успех — норма для большинства
     // действий, но неявка возвращает удержанную сумму, и прятать её незачем: оператор всё равно
     // спросит, сколько ушло клубу.
-    successDetail?: (result: TResult) => string | undefined
+    successDetail?: (result: TResult) => string | undefined,
+    done?: string
   ) => {
     setFeedback({ label, state: 'pending' });
     try {
@@ -252,7 +278,7 @@ export function BackendBookingWorkspace({
       }
       const clients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
       const result = await operation(clients);
-      setFeedback({ label, state: 'confirmed', detail: successDetail?.(result) });
+      setFeedback({ label, state: 'confirmed', result: successDetail?.(result) ?? done });
       setReloadVersion((v) => v + 1);
       afterSuccess?.();
     } catch (error) {
@@ -279,7 +305,6 @@ export function BackendBookingWorkspace({
       throw new Error(t('op.booking.error.startPassed'));
     }
 
-    const seat = floorMap.seats.find((s) => s.id === seatId);
     const localDigits = localPhoneDigits(draft.phoneNumber);
     return await clients.reservations.create(nextBackend.branchId, {
       organizationId: nextBackend.session.organizationId,
@@ -290,9 +315,9 @@ export function BackendBookingWorkspace({
       startsAtUtc: startsAt.toISOString(),
       durationMinutes: Math.max(15, draft.durationMinutes),
       source: 'operator',
-      note: t('op.booking.note.created', { seat: seat?.name ?? seatId })
+      note: ''
     });
-  }, () => setDrawerMode(null));
+  }, () => setDrawerMode(null), undefined, t('op.booking.done.created'));
 
   // Массовая бронь: один групповой вызов на набор мест. На 409 (хотя бы один ПК занят) — сервер
   // ничего не пишет и возвращает список конфликтных мест; подсвечиваем их в окне, drawer не закрываем.
@@ -325,10 +350,10 @@ export function BackendBookingWorkspace({
         startsAtUtc: startsAt.toISOString(),
         durationMinutes: Math.max(15, draft.durationMinutes),
         source: 'operator',
-        note: t('op.booking.note.group', { count: draft.seatIds.length })
+        note: ''
       });
       setGroupConflicts(new Set());
-      setFeedback({ label, state: 'confirmed' });
+      setFeedback({ label, state: 'confirmed', result: t('op.booking.done.createdGroup') });
       setReloadVersion((v) => v + 1);
       setDrawerMode(null);
     } catch (error) {
@@ -349,14 +374,43 @@ export function BackendBookingWorkspace({
       organizationId: nextBackend.session.organizationId,
       expectedVersion: item.version
     });
-  });
+  }, undefined, undefined, t('op.booking.done.accepted'));
+
+  // Другое время или длительность той же брони: место, клиент и предоплата остаются за ней.
+  // null в поле — «не трогай это».
+  const rescheduleReservation = (startsAt: string, durationMinutes: number) => {
+    const item = selectedItem;
+    const next = new Date(startsAt);
+    // Поле времени не хранит секунд: та же минута — то же начало, и бронь, что уже идёт, можно
+    // продлить, не получив «время прошло».
+    const startChanged = item !== null && Math.floor(next.getTime() / 60_000) !== Math.floor(item.startMs / 60_000);
+    return runReservationAction(t('op.booking.reschedule.save'), async (clients) => {
+      const nextBackend = requireBackend(backend, t);
+      if (!item) throw new Error(t('op.booking.error.selectReservation'));
+      if (Number.isNaN(next.getTime())) throw new Error(t('op.booking.error.invalidStart'));
+      if (startChanged && next.getTime() < Date.now() - 60000) throw new Error(t('op.booking.error.startPassed'));
+      return await clients.reservations.update(item.reservationId, {
+        organizationId: nextBackend.session.organizationId,
+        expectedVersion: item.version,
+        seatId: null,
+        playerAccountId: null,
+        customerName: null,
+        phoneNumber: null,
+        startsAtUtc: startChanged ? next.toISOString() : null,
+        durationMinutes,
+        source: null,
+        note: null
+      });
+      // Бронь, уехавшая на другой день, иначе пропала бы из открытой карточки.
+    }, () => { if (startChanged) setSelectedDate(next); }, undefined, t('op.booking.done.rescheduled'));
+  };
 
   const moveReservation = (targetSeatId: string) => runReservationAction(t('op.booking.action.move'), async (clients) => {
     const nextBackend = requireBackend(backend, t);
     if (!selectedReservationId) throw new Error(t('op.booking.error.selectReservation'));
     if (!selectedItem) throw new Error(t('op.booking.error.selectReservation'));
-    const seat = floorMap.seats.find((s) => s.id === targetSeatId);
-    // null в поле — «не трогай это», сервер так и читает пропуск. Переезд меняет только место и заметку.
+    // null в поле — «не трогай это», сервер так и читает пропуск. Переезд меняет только место:
+    // комментарий брони — это пожелания гостя, а кто и куда перенёс, пишет журнал на сервере.
     return await clients.reservations.update(selectedReservationId, {
       organizationId: nextBackend.session.organizationId,
       expectedVersion: selectedItem.version,
@@ -367,9 +421,11 @@ export function BackendBookingWorkspace({
       startsAtUtc: null,
       durationMinutes: null,
       source: null,
-      note: t('op.booking.note.moved', { seat: seat?.name ?? targetSeatId })
+      note: null
     });
-  });
+  }, undefined, undefined, selectedItem?.seatId
+    ? t('op.booking.done.moved')
+    : t('op.booking.done.seatAssigned', { seat: floorMap.seats.find((s) => s.id === targetSeatId)?.name ?? '' }));
 
   const cancelReservation = () => runReservationAction(t('op.booking.action.cancel'), async (clients) => {
     const nextBackend = requireBackend(backend, t);
@@ -380,7 +436,7 @@ export function BackendBookingWorkspace({
       reason: t('op.booking.note.cancelReason'),
       expectedVersion: selectedItem.version
     });
-  });
+  }, undefined, undefined, t('op.booking.done.cancelled'));
 
   // Отметка прихода без запуска сессии.
   //
@@ -418,7 +474,7 @@ export function BackendBookingWorkspace({
         note,
         expectedVersion: selectedItem.version
       });
-    });
+    }, undefined, undefined, t('op.booking.done.rejected'));
 
   // Неявка. Не отмена и не отказ: место освобождается, а предоплата уходит по правилам филиала —
   // удержала ли она что-нибудь, знает только сервер, поэтому сумма берётся из его же ответа, а не
@@ -457,7 +513,7 @@ export function BackendBookingWorkspace({
         expectedVersion: member.version
       });
     }
-  }, () => setDrawerMode(null));
+  }, () => setDrawerMode(null), undefined, t('op.booking.done.cancelledGroup'));
 
   const openCreateDrawer = () => {
     setFeedback(emptyFeedback);
@@ -632,6 +688,7 @@ export function BackendBookingWorkspace({
     setStartAttemptUnresolved(false);
     setStartClientWallet(null);
     setStartDialogOpen(true);
+    onStartDialogOpen?.();
 
     // Кошелёк и долг клиента подтягиваем рядом с диалогом: без них форма не может сказать
     // «хватит на N минут», хотя с Карты говорит. Не пришли — просто нет подсказки, как раньше.
@@ -667,7 +724,7 @@ export function BackendBookingWorkspace({
       const response = await retryKeys.send('reservation-session-start', [item.reservationId, request], (idempotencyKey) =>
         reservations.startSession(item.reservationId, { ...request, idempotencyKey }));
       const linkedSeatId = response.reservation.seatId || item.seatId;
-      setFeedback({ label, state: 'confirmed' });
+      setFeedback({ label, state: 'confirmed', result: t('op.booking.done.started') });
       setReloadVersion((value) => value + 1);
       setStartDialogOpen(false);
       setDrawerMode(null);
@@ -742,12 +799,23 @@ export function BackendBookingWorkspace({
   // бронь (для детальной подписи); это покрывает ещё и сессии и блокирует создание.
   const singleSeatConflict = drawerMode === 'create' && draft.seatId !== '' && seatHasClash(draft.seatId);
 
+  const needsShift = shiftClosed && startNeedsOpenShift(startSelection);
+
   const todayValue = toDateInputValue(new Date());
   const dateValue = toDateInputValue(selectedDate);
   const isToday = dateValue === todayValue;
   const dateLabel = isToday
     ? t('common.today')
-    : formatDateParts(new Date(selectedDate), locale, { day: '2-digit', month: 'long' });
+    : formatDateParts(new Date(selectedDate), locale, { day: 'numeric', month: 'short' });
+  const dateNav = {
+    dateLabel,
+    dateValue,
+    isToday,
+    onPrevDay: () => setSelectedDate((d) => addDays(d, -1)),
+    onNextDay: () => setSelectedDate((d) => addDays(d, 1)),
+    onToday: () => setSelectedDate(new Date()),
+    onPickDate: (value: string) => { const picked = new Date(`${value}T00:00:00`); if (!Number.isNaN(picked.getTime())) setSelectedDate(picked); }
+  };
 
   return (
     <main className="workspace-screen booking-screen">
@@ -756,19 +824,24 @@ export function BackendBookingWorkspace({
         counts={[
           { label: t('op.booking.strip.busy'), value: <Num>{activeSeats.length}</Num> },
           { label: t('op.booking.strip.free'), value: <Num>{readySeats.length}</Num> },
-          { label: t('op.booking.strip.requests'), value: <Num>{requestCount}</Num>, tone: requestCount > 0 ? 'warning' : undefined }
+          { label: t('op.booking.strip.requests'), value: staleDay ? '—' : <Num>{requestCount}</Num>, tone: requestCount > 0 ? 'warning' : undefined }
         ]}
-        action={canManageReservations ? (
+        action={canManageReservations && !staleDay ? (
           <Button variant="primary" onClick={openCreateDrawer}><Plus size={14} aria-hidden="true" />{t('op.booking.createBtn')}</Button>
         ) : undefined}
       />
 
       {/* Брони открываются по праву смотреть их, а ведёт их другое право: у бухгалтера серые все
           кнопки ленты и карточки. Одна строка вместо подписи под каждой. */}
-      <ViewOnlyNotice reason={backend !== null && !canManageReservations ? t('op.booking.viewOnly') : null} />
+      <ViewOnlyNotice reason={backend !== null && !canManageReservations ? t(clubSuspended ? 'op.shell.club.blocked' : 'op.booking.viewOnly') : null} />
 
-      {loadStatus === 'failed' && (
-        <Alert spaced>{loadError ?? t('op.booking.load.failed')}</Alert>
+      {backend === null && loadError !== null && <Alert spaced>{loadError.detail}</Alert>}
+      {backend !== null && loadStatus === 'failed' && !staleDay && loaded !== null && loadError !== null && (
+        <PartialLoadFailure
+          text={t('op.booking.stale', { time: formatTime(loaded.at.toISOString()) })}
+          failure={loadError}
+          onRetry={() => setReloadVersion((v) => v + 1)}
+        />
       )}
 
       {/* Упёрлись в предел выдачи: молчать об этом нельзя — день выглядел бы свободнее, чем он есть. */}
@@ -776,7 +849,7 @@ export function BackendBookingWorkspace({
         <Alert spaced role="status">{t('op.booking.truncated', { count: DAY_RESERVATION_LIMIT })}</Alert>
       )}
 
-      {loadStatus !== 'failed' && sessionsFailed && (
+      {!staleDay && sessionsFailed && (
         <Alert spaced>{t('op.booking.sessions.failed')}</Alert>
       )}
 
@@ -788,6 +861,18 @@ export function BackendBookingWorkspace({
         onClarify={(item) => openDetailDrawer(item.reservationId)}
       />
 
+      {/* Ничего за этот день не загружено: пустая лента читалась бы как «всё свободно». Дату можно
+          сменить после повтора, поэтому на месте ленты только причина и «Повторить». */}
+      {staleDay && loadError !== null ? (
+        <>
+          <BookingDateNav {...dateNav} />
+          <LoadFailureState
+            title={t('op.booking.load.failedTitle')}
+            failure={loadError}
+            onRetry={() => setReloadVersion((v) => v + 1)}
+          />
+        </>
+      ) : (
       <section className={`booking-layout${drawerMode ? ' with-drawer' : ''}`}>
         <BookingTimeline
           groups={groups}
@@ -797,13 +882,8 @@ export function BackendBookingWorkspace({
           showSkeleton={showSkeleton}
           selectedReservationId={selectedReservationId}
           previewBlock={previewBlock}
-          dateLabel={dateLabel}
-          dateValue={dateValue}
-          isToday={isToday}
-          onPrevDay={() => setSelectedDate((d) => addDays(d, -1))}
-          onNextDay={() => setSelectedDate((d) => addDays(d, 1))}
-          onToday={() => setSelectedDate(new Date())}
-          onPickDate={(value) => { const picked = new Date(`${value}T00:00:00`); if (!Number.isNaN(picked.getTime())) setSelectedDate(picked); }}
+          unseated={unplaced}
+          {...dateNav}
           onSelectBlock={(item) => openDetailDrawer(item.reservationId)}
           onCellCreate={openCreateDrawerForCell}
           onSeatsCreate={openGroupDrawer}
@@ -837,6 +917,7 @@ export function BackendBookingWorkspace({
             onStart={openReservationStart}
             onSeat={seatReservation}
             onMove={moveReservation}
+            onReschedule={rescheduleReservation}
             onCancel={cancelReservation}
             onReject={rejectReservation}
             onMarkNoShow={markNoShow}
@@ -859,6 +940,7 @@ export function BackendBookingWorkspace({
             )}
             <SessionStartForm
               seatName={selectedItem.seatName}
+              zoneId={floorMap.seats.find((seat) => seat.id === selectedItem.seatId)?.zoneId}
               currencyCode={currencyCode}
               disabled={reservationBusy || startAttemptUnresolved}
               value={startSelection}
@@ -877,6 +959,7 @@ export function BackendBookingWorkspace({
               onValidityChange={(valid) => setStartFormValid(valid)}
               onChargeChange={setStartCharge}
             />
+            {needsShift && <ShiftClosedNotice session={backend?.session ?? null} messageKey="op.map.shiftClosed.start" />}
             {feedback.state === 'failed' && feedback.detail && <p className="checkout-error" role="alert">{feedback.detail}</p>}
             <div className="critical-confirmation-actions">
               <button type="button" disabled={reservationBusy || startAttemptUnresolved} onClick={() => setStartDialogOpen(false)}>{t('common.cancel')}</button>
@@ -889,7 +972,7 @@ export function BackendBookingWorkspace({
                 setStartAttemptUnresolved(false);
                 setFeedback(emptyFeedback);
               }}>{t('op.booking.start.newAttempt')}</button>}
-              <button type="button" className="cta-primary" disabled={reservationBusy || !startFormValid || !isReservationStartable(selectedItem.state)}
+              <button type="button" className="cta-primary" disabled={reservationBusy || needsShift || !startFormValid || !isReservationStartable(selectedItem.state)}
                 aria-describedby={startBlocked.describedBy}
                 onClick={() => void submitReservationStart()}>{t('op.booking.start.submit')}</button>
             </div>
@@ -897,6 +980,7 @@ export function BackendBookingWorkspace({
           </Dialog>
         )}
       </section>
+      )}
     </main>
   );
 }

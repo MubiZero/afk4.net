@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Data;
+using AFK4.Shared.Contracts.Billing;
 
 namespace AFK4.Platform.Api.AntiFraud;
 
@@ -21,7 +22,9 @@ public sealed record MoneyActionRequestResult(
     Guid? MoneyActionRequestId,
     string? Error,
     bool NotFound,
-    bool Conflict)
+    bool Conflict,
+    string? Code = null,
+    long? CapAvailableMinorUnits = null)
 {
     public static MoneyActionRequestResult Executed(Guid? ledgerEntryId) =>
         new(MoneyActionRequestOutcome.Executed, ledgerEntryId, null, null, false, false);
@@ -29,11 +32,12 @@ public sealed record MoneyActionRequestResult(
     public static MoneyActionRequestResult Pending(Guid requestId) =>
         new(MoneyActionRequestOutcome.PendingApproval, null, requestId, null, false, false);
 
-    public static MoneyActionRequestResult Refused(string error) =>
-        new(MoneyActionRequestOutcome.Rejected, null, null, error, false, false);
+    public static MoneyActionRequestResult Refused(string error, long capAvailableMinorUnits) =>
+        new(MoneyActionRequestOutcome.Rejected, null, null, error, false, false,
+            BillingErrorCodeNames.MoneyCapExceeded, capAvailableMinorUnits);
 
     public static MoneyActionRequestResult Failed(MoneyActionExecutionResult execution) =>
-        new(MoneyActionRequestOutcome.Rejected, null, null, execution.Error, execution.NotFound, execution.Conflict);
+        new(MoneyActionRequestOutcome.Rejected, null, null, execution.Error, execution.NotFound, execution.Conflict, execution.Code);
 }
 
 public sealed record MoneyActionDecisionResult(
@@ -42,7 +46,9 @@ public sealed record MoneyActionDecisionResult(
     string? Error,
     bool NotFound,
     bool Conflict,
-    bool Forbidden)
+    bool Forbidden,
+    string? Code = null,
+    bool SelfApproved = false)
 {
     public static MoneyActionDecisionResult Ok(Guid? ledgerEntryId) => new(true, ledgerEntryId, null, false, false, false);
 
@@ -52,5 +58,5 @@ public sealed record MoneyActionDecisionResult(
 
     public static MoneyActionDecisionResult RequestConflict(string error) => new(false, null, error, false, true, false);
 
-    public static MoneyActionDecisionResult Denied(string error) => new(false, null, error, false, false, true);
+    public static MoneyActionDecisionResult Denied(string error, string code) => new(false, null, error, false, false, true, code);
 }

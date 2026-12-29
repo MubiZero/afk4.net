@@ -54,6 +54,26 @@ public sealed class PublicClubDirectoryTests
         Assert.Equal("TJS", entry.CurrencyCode);
     }
 
+    // Пока клуб не заполнил часы, гостю нечего объявлять: дефолт 10:00–22:00 говорил бы «закрыто» ночью.
+    [Fact]
+    public async Task UnfilledHours_AreNotReportedToGuests()
+    {
+        await using var db = NewContext();
+        var organizationId = AddClub(db, "CyberX");
+        db.Branches.Add(new BranchEntity
+        {
+            BranchId = Guid.NewGuid(), OrganizationId = organizationId, Slug = "main", Name = "Центр",
+            City = "Душанбе", CreatedAtUtc = Now
+        });
+        await db.SaveChangesAsync();
+
+        var entry = Assert.Single(await PublicClubDirectory.GetAsync(
+            db, new MemoryCache(new MemoryCacheOptions()), new PublicClubDirectoryOptions { ListCacheDuration = TimeSpan.Zero },
+            null, Now, CancellationToken.None));
+
+        Assert.Empty(Assert.Single(entry.Places!).WorkingHours!);
+    }
+
     [Fact]
     public async Task AHiddenClub_IsMissingFromTheListAndSearch_ButOpensByItsAddress()
     {

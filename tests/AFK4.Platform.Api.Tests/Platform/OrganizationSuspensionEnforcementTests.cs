@@ -1,3 +1,8 @@
+using AFK4.Shared.Contracts.Shifts;
+using AFK4.Shared.Contracts.Reservations;
+using AFK4.Shared.Contracts.Players;
+using AFK4.Shared.Contracts.Billing;
+using AFK4.Platform.Api.Tests.Players;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -158,7 +163,7 @@ public sealed class OrganizationSuspensionEnforcementTests
     }
 
     [Fact]
-    public async Task DeviceHeartbeat_OnSuspendedOrganization_Returns403OrganizationSuspended()
+    public async Task DeviceHeartbeat_OnSuspendedOrganization_KeepsThePcOnlineButOffersNoNewSessions()
     {
         await using var factory = new PlatformApiFactory();
         using var client = factory.CreateClient();
@@ -168,9 +173,14 @@ public sealed class OrganizationSuspensionEnforcementTests
         await SetOrganizationStatusAsync(factory, OrganizationStatusNames.Suspended, "Unpaid invoice");
 
         using var message = BuildHeartbeatRequest(enrollment);
-        var response = await client.SendAsync(message);
+        // Агент ходит со своим ключом, без токена сотрудника.
+        var response = await factory.CreateClient().SendAsync(message);
 
-        await AssertOrganizationSuspendedAsync(response, OrganizationStatusNames.Suspended, "Unpaid invoice");
+        // Связь принята — на карте ПК не «нет связи», а кода посадки и ключей офлайн-аренды нет.
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var beat = await response.Content.ReadFromJsonAsync<DeviceHeartbeatResponse>();
+        Assert.Null(beat!.SeatingCode);
+        Assert.Empty(beat.OfflineLeaseKeys ?? []);
     }
 
     [Fact]
@@ -204,7 +214,7 @@ public sealed class OrganizationSuspensionEnforcementTests
     }
 
     [Fact]
-    public async Task DeviceSessionReconciliation_OnSuspendedOrganization_Returns403OrganizationSuspended()
+    public async Task DeviceSessionReconciliation_OnSuspendedOrganization_IsAccepted()
     {
         await using var factory = new PlatformApiFactory();
         using var client = factory.CreateClient();
@@ -228,9 +238,10 @@ public sealed class OrganizationSuspensionEnforcementTests
             Content = JsonContent.Create(request)
         };
         message.Headers.Add(DeviceCredentialHeaders.CredentialSecret, enrollment.CredentialSecret);
-        var response = await client.SendAsync(message);
+        // Агент ходит со своим ключом, без токена сотрудника.
+        var response = await factory.CreateClient().SendAsync(message);
 
-        await AssertOrganizationSuspendedAsync(response, OrganizationStatusNames.Suspended, "Suspended");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     // Тихая установка по коду не проходит через OrganizationSuspensionMiddleware (нет сотрудника —
@@ -366,6 +377,134 @@ public sealed class OrganizationSuspensionEnforcementTests
         Assert.Equal("OrganizationSuspended", document.RootElement.GetProperty("error").GetString());
         Assert.Equal(expectedStatus, document.RootElement.GetProperty("status").GetString());
         Assert.Equal(expectedReason, document.RootElement.GetProperty("reason").GetString());
+    }
+
+    // Приостановка посреди смены: гости уже сидят и платят наличными, их надо рассчитать, а смену закрыть.
+    [Fact]
+    public async Task RunningSessionAndOpenShift_OnSuspendedOrganization_CanStillBeFinished()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.OrganizationOwner);
+        var api = $"/api/organizations/{TestIds.OrganizationId:D}";
+        var opened = await client.PostAsJsonAsync(
+            $"{api}/branches/{TestIds.BranchId:D}/shifts/open",
+            new OpenShiftRequest(TestIds.OrganizationId, new MoneyDto("TJS", 0), "open", "susp-open"));
+        Assert.Equal(HttpStatusCode.OK, opened.StatusCode);
+        var shift = (await opened.Content.ReadFromJsonAsync<ShiftDto>())!;
+
+        await SetOrganizationStatusAsync(factory, OrganizationStatusNames.Suspended, "Unpaid invoice");
+
+        // Маршрут пропущен стражем: чужой идентификатор доходит до обработчика и честно не находится.
+        foreach (var path in new[] { "checkout", "end" })
+        {
+            var finish = await client.PostAsJsonAsync(
+                $"{api}/sessions/{Guid.NewGuid():D}/{path}",
+                new EndSessionRequest("done", $"susp-{path}"));
+            Assert.NotEqual(HttpStatusCode.Forbidden, finish.StatusCode);
+        }
+
+        foreach (var path in new[] { "pause", "resume", "extend", "transfer" })
+        {
+            var more = await client.PostAsJsonAsync(
+                $"{api}/sessions/{Guid.NewGuid():D}/{path}",
+                new EndSessionRequest("more", $"susp-{path}"));
+            await AssertOrganizationSuspendedAsync(more, OrganizationStatusNames.Suspended, "Unpaid invoice");
+        }
+
+        var closed = await client.PostAsJsonAsync(
+            $"{api}/shifts/{shift.ShiftId:D}/close",
+            new CloseShiftRequest(TestIds.OrganizationId, new MoneyDto("TJS", 0), "close", "susp-close"));
+        Assert.Equal(HttpStatusCode.OK, closed.StatusCode);
+
+        var status = await client.GetFromJsonAsync<OrganizationClubStatusDto>($"{api}/club-status");
+        Assert.Equal(OrganizationStatusNames.Suspended, status!.Status);
+        Assert.Equal("Unpaid invoice", status.Reason);
+    }
+
+    // Смену сдали, а гости ещё сидят: без новой смены наличные за них принять некуда.
+    [Fact]
+    public async Task OpenShift_OnSuspendedOrganization_OnlyToSettleRunningSessions()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.OrganizationOwner);
+        await SetOrganizationStatusAsync(factory, OrganizationStatusNames.Suspended, "Unpaid invoice");
+        var path = $"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId:D}/shifts/open";
+        var request = new OpenShiftRequest(TestIds.OrganizationId, new MoneyDto("TJS", 0), "open", "susp-reopen");
+
+        await AssertOrganizationSuspendedAsync(
+            await client.PostAsJsonAsync(path, request), OrganizationStatusNames.Suspended, "Unpaid invoice");
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            db.Sessions.Add(new SessionEntity
+            {
+                SessionId = Guid.NewGuid(), OrganizationId = TestIds.OrganizationId, BranchId = TestIds.BranchId,
+                SeatId = Guid.NewGuid(), DeviceId = Guid.NewGuid(), State = SessionStateNames.Active,
+                RequestedAtUtc = DateTimeOffset.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(path, request)).StatusCode);
+    }
+
+    // Уже случившееся и уже оплаченное доводят: журнал кассы без связи и заказы из бара.
+    [Fact]
+    public async Task OfflineJournalAndPaidShopOrders_OnSuspendedOrganization_AreNotRefusedForSuspension()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.OrganizationOwner);
+        await SetOrganizationStatusAsync(factory, OrganizationStatusNames.Suspended, "Unpaid invoice");
+        var branch = $"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId:D}";
+
+        var journal = await client.PostAsJsonAsync($"{branch}/offline-journal", new OfflineJournalUploadRequest([]));
+        Assert.Equal(HttpStatusCode.BadRequest, journal.StatusCode);
+        foreach (var verb in new[] { "accept", "deliver", "cancel" })
+        {
+            var order = await client.PostAsJsonAsync($"{branch}/shop/orders/{Guid.NewGuid():D}/{verb}", new { expectedVersion = 1 });
+            Assert.Equal(HttpStatusCode.NotFound, order.StatusCode);
+        }
+    }
+
+    // Игрок приостановленного клуба читает и отменяет, но не бронирует и не пополняет.
+    [Fact]
+    public async Task Player_OfSuspendedOrganization_CannotBookOrTopUpButCanCancel()
+    {
+        await using var factory = new PlatformApiFactory();
+        var player = await NetworkBanTests.SeedPlayerAsync(factory);
+        var seatId = await NetworkBanTests.SeedSeatAsync(factory, player.OrgId, player.BranchId);
+        using var client = factory.CreateClient();
+        await NetworkBanTests.AuthenticateAsync(client, player);
+        var startsAt = DateTimeOffset.UtcNow.AddHours(2);
+        var booked = await client.PostAsJsonAsync(
+            "/api/me/reservations", new CreatePlayerReservationRequest(seatId, startsAt, startsAt.AddHours(1), null));
+        Assert.Equal(HttpStatusCode.OK, booked.StatusCode);
+        var reservation = (await booked.Content.ReadFromJsonAsync<PlayerReservationDto>())!;
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var organization = await db.Organizations.SingleAsync(row => row.OrganizationId == player.OrgId);
+            organization.Status = OrganizationStatusNames.Suspended;
+            organization.StatusReason = "Unpaid invoice";
+            await db.SaveChangesAsync();
+        }
+
+        var topUp = await client.PostAsJsonAsync(
+            "/api/me/wallet/top-up-intent", new PlayerTopUpIntentRequest(5_000, "TJS", "counter"));
+        await AssertOrganizationSuspendedAsync(topUp, OrganizationStatusNames.Suspended, "Unpaid invoice");
+        var again = await client.PostAsJsonAsync(
+            "/api/me/reservations",
+            new CreatePlayerReservationRequest(seatId, startsAt.AddHours(3), startsAt.AddHours(4), null));
+        await AssertOrganizationSuspendedAsync(again, OrganizationStatusNames.Suspended, "Unpaid invoice");
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/me/reservations")).StatusCode);
+        var cancelled = await client.DeleteAsync($"/api/me/reservations/{reservation.ReservationId:D}");
+        Assert.Equal(HttpStatusCode.OK, cancelled.StatusCode);
     }
 
     private static async Task SetOrganizationStatusAsync(

@@ -97,3 +97,36 @@ describe('isOutcomeUnknown', () => {
     }
   });
 });
+
+describe('UnsettledKeys.settle', () => {
+  // Ответ на продление пропал: тот же ключ и то же тело — сервер вернёт уже сделанное.
+  it('replays the first body once, even when the version and price have moved on', async () => {
+    const keys = new UnsettledKeys();
+    const sent: Array<[string, { expectedVersion: number }]> = [];
+    const send = (fail: boolean) => (key: string, body: { expectedVersion: number }) => {
+      sent.push([key, body]);
+      return fail ? lostResponse() : Promise.resolve('ok');
+    };
+    await keys.settle('session-extend', ['s-1', 30], { expectedVersion: 1 }, send(true)).catch(() => {});
+    await keys.settle('session-extend', ['s-1', 30], { expectedVersion: 2 }, send(false));
+
+    expect(sent).toHaveLength(3);
+    expect(new Set(sent.map(([key]) => key)).size).toBe(1);
+    expect(sent.map(([, body]) => body.expectedVersion)).toEqual([1, 1, 1]);
+  });
+
+  it('does not replay a refusal', async () => {
+    const keys = new UnsettledKeys();
+    let calls = 0;
+    await keys.settle('pos-refund', ['sale'], {}, () => { calls += 1; return failure(409)(); }).catch(() => {});
+    expect(calls).toBe(1);
+  });
+
+  // Пауза «не получилась», потом её всё же сняли: следующая пауза — новая, а не старый ответ.
+  it('forgets older unknown attempts about a session once another action on it succeeded', async () => {
+    const keys = new UnsettledKeys();
+    const first = await keyOf(keys, ['s-1', null], lostResponse, 'session-pause');
+    keys.forgetAbout('s-1');
+    expect(await keyOf(keys, ['s-1', null], undefined, 'session-pause')).not.toBe(first);
+  });
+});

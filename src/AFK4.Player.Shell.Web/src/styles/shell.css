@@ -535,6 +535,20 @@ button {
   letter-spacing: 0.6em;
 }
 
+.sign-in__hint {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+/* Код для ручного ввода — читается с расстояния вытянутой руки. */
+.sign-in__code {
+  margin: 0;
+  font-size: 2.4rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-strong);
+}
+
 
 
 /* Вошли: выбор времени (кадр 02) */
@@ -543,8 +557,8 @@ button {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 1.6rem;
-  padding: var(--shell-gutter);
+  gap: 1.1rem;
+  padding: var(--shell-gutter) var(--shell-gutter) 1.2rem;
 }
 
 .choose-time__top {
@@ -555,6 +569,14 @@ button {
 
 .choose-time__top > :first-child {
   margin-right: auto;
+}
+
+.choose-time__top .seat-badge {
+  padding: 0.5rem 1.1rem;
+}
+
+.choose-time__top .seat-badge__label {
+  font-size: 2rem;
 }
 
 .choose-time__balance {
@@ -576,7 +598,7 @@ button {
 
 .choose-time__title {
   margin: 0;
-  font-size: 2.6rem;
+  font-size: 2.2rem;
   text-wrap: balance;
 }
 
@@ -586,12 +608,12 @@ button {
   overflow-y: auto;
   display: grid;
   align-content: start;
-  gap: 2rem;
+  gap: 1.2rem;
 }
 
 .offer-group {
   display: grid;
-  gap: 0.9rem;
+  gap: 0.6rem;
 }
 
 .offer-group__head {
@@ -626,8 +648,8 @@ button {
   display: grid;
   gap: 0.25rem;
   justify-items: start;
-  min-height: 6.4rem;
-  padding: 0.9rem 1.1rem;
+  min-height: 5.6rem;
+  padding: 0.7rem 1.1rem;
   border: 2px solid var(--border-soft);
   border-radius: var(--shell-radius);
   background: var(--surface-card);
@@ -706,13 +728,9 @@ button {
 
 .choose-time__action {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 1.2rem;
-}
-
-.choose-time__error {
-  margin-right: auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.8rem;
 }
 
 .choose-time__start {
@@ -816,29 +834,36 @@ button {
 }
 
 .session-screen__top {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
   gap: 2rem;
 }
 
-/* Полосы — поверх пустой середины шапки: место под них не резервируется, и тело с таймером
-   не съезжает вниз, когда полоса появляется или уходит. */
+/* Полосы — в свободной середине шапки, нулевой высоты: место под них не резервируется, и тело с
+   таймером не съезжает вниз, когда полоса появляется или уходит. Ширина — ровно то, что осталось
+   между номером ПК и кнопками: раньше полоса ложилась поверх того, что стояло справа. */
 .session-screen__notices {
-  position: absolute;
-  top: 0;
-  left: 50%;
   z-index: 5;
   display: grid;
+  grid-column: 2;
+  justify-self: center;
   gap: 0.5rem;
-  width: min(40rem, calc(100% - 44rem));
-  transform: translateX(-50%);
+  width: min(40rem, 100%);
+  height: 0;
   pointer-events: none;
 }
 
 .session-screen__notices:empty {
   display: none;
+}
+
+/* Язык, раскладка, микрофон, звук — одной группой у правого края. */
+.session-screen__system {
+  display: flex;
+  grid-column: 3;
+  align-items: center;
+  gap: 1.2rem;
 }
 
 /* Тело сессии: игры слева, колонка «время и деньги» справа (кадр 03, каркас как у Senet). */
@@ -876,8 +901,12 @@ button {
   margin: 0;
 }
 
+.time-money__time--ending .time-money__countdown {
+  color: var(--danger-text);
+}
+
 .time-money__countdown {
-  font-size: 3.6rem;
+  font-size: 4rem;
   font-weight: 700;
   line-height: 1.05;
 }
@@ -919,11 +948,17 @@ button {
   list-style: none;
 }
 
+/* Название — своей строкой рядом с обложкой, кнопки под ним: в одну строку названию оставалось
+   место на «Counter-Strik…». */
 .my-apps__row {
   display: grid;
-  grid-template-columns: 3rem 1fr auto auto;
+  grid-template-columns: 3rem minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: 0.8rem;
+  gap: 0.6rem 0.8rem;
+}
+
+.my-apps__row .ui-btn:first-of-type {
+  grid-column: 2;
 }
 
 .my-apps__cover {
@@ -942,10 +977,10 @@ button {
 }
 
 .my-apps__name {
-  overflow: hidden;
+  grid-column: 2 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .my-apps__hint {
@@ -1287,6 +1322,22 @@ button {
   font-weight: 700;
 }
 
+/* «Открыта» — в углу обложки: видно без наведения, что вторую копию нажатие не запустит. */
+.library-tile__art > .library-tile__running {
+  place-self: start;
+  margin: 0.5rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--shell-accent);
+  color: var(--text-on-accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.library-tile--playable[data-running] {
+  border-color: var(--shell-accent);
+}
+
 /* Обложка 16:9 во всю ширину плитки; без неё — первая буква на той же площади: ряд не прыгает,
    когда картинки догоняют. */
 .library-tile__cover {
@@ -1577,11 +1628,16 @@ button {
   display: flex;
   flex-direction: column;
   gap: 1.2rem;
+  max-width: 44rem;
 }
 
 .top-up__note {
   margin: 0;
   color: var(--text-secondary);
+}
+
+.top-up .offer-group__options {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .top-up__preset {

@@ -14,6 +14,7 @@ describe('ShellStatusBar', () => {
           realtimeState="connected"
           realtimeError={null}
           dataSource="backend"
+          serverUnreachable={false}
           appVersion="2.45.1"
           workspaceFeedback={null}
         />
@@ -24,7 +25,6 @@ describe('ShellStatusBar', () => {
     expect(screen.getByText('Администратор')).toBeInTheDocument();
     expect(screen.getByText('Арена')).toBeInTheDocument();
     expect(screen.getByText('Онлайн')).toBeInTheDocument();
-    expect(screen.getByText('OK')).toBeInTheDocument();
     expect(screen.getByText('2.45.1')).toBeInTheDocument();
     expect(screen.getByText(/^\d{2}:\d{2}$/)).toBeInTheDocument();
     expect(screen.queryByText(/Касса:/)).not.toBeInTheDocument();
@@ -41,6 +41,7 @@ describe('ShellStatusBar', () => {
           realtimeState="connected"
           realtimeError={null}
           dataSource="backend"
+          serverUnreachable={false}
           appVersion=""
           workspaceFeedback={null}
         />

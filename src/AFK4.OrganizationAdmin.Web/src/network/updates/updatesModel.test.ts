@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   canRestartNow,
   findAdminRollout,
@@ -6,6 +8,8 @@ import {
   summarizePcUpdates,
   latestDeviceStatus,
   safeUpdateMessage,
+  isUpdateFailure,
+  updateStatusLabelKey,
   toTimeInput,
   toTimeRequest,
   updateStatusTone
@@ -95,9 +99,9 @@ describe('updatesModel', () => {
   });
 
   it('провал установки помечает тревожным тоном, успех — спокойным', () => {
-    expect(updateStatusTone('failed')).toBe('ui-chip--danger');
-    expect(updateStatusTone('installed')).toBe('ui-chip--ok');
-    expect(updateStatusTone('downloaded')).toBe('ui-chip--attention');
+    expect(updateStatusTone('failed')).toBe('is-danger');
+    expect(updateStatusTone('installed')).toBe('is-live');
+    expect(updateStatusTone('downloaded')).toBe('is-warning');
   });
 });
 
@@ -133,5 +137,22 @@ describe('findAdminRollout', () => {
     const finished = { component: 'organization-admin', state: 'cancelled', updateRolloutId: 'old' };
     const live = { component: 'organization-admin', state: 'active', updateRolloutId: 'live' };
     expect(findAdminRollout([finished, live] as never)?.updateRolloutId).toBe('live');
+  });
+});
+
+// Служба присылает статус кодом: без подписи клуб увидел бы «rollback-required».
+describe('update statuses', () => {
+  it('names every status of the contract in words', () => {
+    const contract = readFileSync(join(import.meta.dir, '../../../../AFK4.Shared.Contracts/Updates/UpdateStatusNames.cs'), 'utf8');
+    const statuses = [...contract.matchAll(/const string \w+\s*=\s*"([^"]+)"/g)].map((match) => match[1]);
+    expect(statuses.length).toBeGreaterThan(10);
+    expect(statuses.filter((status) => updateStatusLabelKey(status) === null)).toEqual([]);
+  });
+
+  it('treats a rollback as a failed update', () => {
+    for (const status of ['failed', 'rolled-back', 'rollback-required']) {
+      expect(isUpdateFailure({ status } as DeviceUpdateStatusSnapshotDto)).toBe(true);
+    }
+    expect(isUpdateFailure({ status: 'installed' } as DeviceUpdateStatusSnapshotDto)).toBe(false);
   });
 });

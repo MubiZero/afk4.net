@@ -164,7 +164,8 @@ export function OrganizationPage({ client, organizationId, tab, access, initialI
               subscriptions: client.subscriptions,
               organizationOwnerInvites: client.organizationOwnerInvites,
               debt: client.debt,
-              plans: client.plans
+              plans: client.plans,
+              pulse: client.pulse
             }}
             organization={organization}
             access={access}

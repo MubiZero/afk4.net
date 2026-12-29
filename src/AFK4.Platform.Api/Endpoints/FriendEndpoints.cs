@@ -38,7 +38,7 @@ internal static class FriendEndpoints
             return result.Succeeded
                 ? Results.Ok(await friends.ListAsync(person.PlatformPersonId, ct))
                 : Results.Conflict(new { error = result.Error });
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         app.MapPost("/api/me/friends/requests/{friendRequestId:guid}/accept", async (
             Guid friendRequestId,
@@ -53,7 +53,7 @@ internal static class FriendEndpoints
             return result.Succeeded
                 ? Results.Ok(await friends.ListAsync(person.PlatformPersonId, ct))
                 : Results.NotFound(new { error = result.Error });
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         app.MapPost("/api/me/friends/requests/{friendRequestId:guid}/decline", async (
             Guid friendRequestId,
@@ -68,7 +68,7 @@ internal static class FriendEndpoints
             return result.Succeeded
                 ? Results.Ok(await friends.ListAsync(person.PlatformPersonId, ct))
                 : Results.NotFound(new { error = result.Error });
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         app.MapDelete("/api/me/friends/{friendPersonId:guid}", async (
             Guid friendPersonId,
@@ -83,7 +83,7 @@ internal static class FriendEndpoints
             return result.Succeeded
                 ? Results.Ok(await friends.ListAsync(person.PlatformPersonId, ct))
                 : Results.NotFound(new { error = result.Error });
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         // Один переключатель на всех друзей сразу. Выборочная видимость («этому показываю,
         // этому нет») — это уже настройка, которую надо помнить и поддерживать; человеку хватает
@@ -102,6 +102,6 @@ internal static class FriendEndpoints
             return result.Succeeded
                 ? Results.Ok(await friends.ListAsync(person.PlatformPersonId, ct))
                 : Results.NotFound(new { error = result.Error });
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
     }
 }

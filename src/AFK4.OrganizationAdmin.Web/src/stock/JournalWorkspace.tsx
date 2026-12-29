@@ -4,13 +4,13 @@ import type { MessageKey } from '@afk4/i18n';
 import { minorToMajor } from '@afk4/money';
 import { ArrowDownToLine, ClipboardList } from 'lucide-react';
 import { useDeferredFlag, Alert, useLoadable } from '@afk4/ui/react';
-import { EmptyState, Money, PartialLoadFailure } from '../operatorPrimitives';
+import { EmptyState, Money, PartialLoadFailure, LoadFailureState } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { StockHero } from './StockHero';
 import { signedCount } from './stockModel';
 import { Button, downloadTextFile } from '@afk4/ui/react';
-import { createAuthenticatedOperatorClients, stockMovementTypeLabel } from '../operatorHelpers';
-import { projectOperatorError } from '../apiErrors';
+import { cashReasonLabel, createAuthenticatedOperatorClients, stockMovementTypeLabel } from '../operatorHelpers';
+import { projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
 import { side, type Side } from '../partialLoad';
 import { hasAnyPermission, permissionNames } from '../operatorPermissions';
 import type { PosProductDto, StockMovementDto } from '../operatorApiClients';
@@ -20,7 +20,7 @@ import {
   mapMovementsToRows, filterByType, filterByPeriod, groupByDay, clubDayKey, summarize, buildCsv, movementStatusTone,
   type JournalTypeFilter, type JournalPeriod, type MovementType,
 } from './journalModel';
-import { formatDateParts } from '@afk4/formatting';
+import { formatDateParts, toDateInputValue } from '@afk4/formatting';
 
 const TYPE_FILTERS: JournalTypeFilter[] = ['all', 'purchase', 'sale', 'refund', 'adjustment'];
 const PERIODS: JournalPeriod[] = ['today', 'week', 'all'];
@@ -64,7 +64,7 @@ export function JournalWorkspace({
   const enabled = canView && clients !== null && backend !== null;
   // Каталог нужен журналу только ради названий товаров: что, когда, сколько и кто — всё это
   // в ответе самого журнала. Поэтому отказ каталога не стирает движения, а называется рядом.
-  const loaded = useLoadable<JournalData, string>(
+  const loaded = useLoadable<JournalData, OperatorErrorProjection>(
     async () => {
       const [movements, catalog] = await Promise.all([
         clients!.inventory.getStockMovements(backend!.branchId, { limit: MOVEMENT_LIMIT }),
@@ -73,7 +73,7 @@ export function JournalWorkspace({
       return { movements: Array.isArray(movements) ? movements as StockMovementDto[] : [], catalog };
     },
     [clients, backend?.branchId],
-    { enabled, quietDeps: [refreshNonce], projectError: (error) => projectOperatorError(error, t).detail }
+    { enabled, quietDeps: [refreshNonce], projectError: (error) => projectOperatorError(error, t) }
   );
   const loading = enabled && loaded.status === 'loading';
   const loadError = loaded.status === 'error' ? loaded.error : null;
@@ -103,10 +103,10 @@ export function JournalWorkspace({
       : <div className="stock-layout" />;
   }
   if (loadError) {
-    return <div className="stock-layout"><section className="stock-journal"><Alert spaced>{loadError}</Alert></section></div>;
+    return <div className="stock-layout"><section className="stock-journal"><LoadFailureState title={t('op.management.state.errorTitle')} failure={loadError} onRetry={loaded.retry} /></section></div>;
   }
 
-  const allRows = mapMovementsToRows(movements, catalog);
+  const allRows = mapMovementsToRows(movements, catalog).map((row) => ({ ...row, reason: cashReasonLabel(row.reason, t) }));
   const nowMs = Date.now();
   const periodRows = filterByPeriod(allRows, period, nowMs);
   const query = search.trim().toLowerCase();
@@ -136,7 +136,7 @@ export function JournalWorkspace({
       formatMoney: (minor) => minorToMajor(minor).toFixed(2),
       formatDateTime: (iso) => new Date(iso).toISOString().replace('T', ' ').slice(0, 16),
     });
-    downloadTextFile(`stock-journal-${new Date(nowMs).toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8');
+    downloadTextFile(`stock-journal-${toDateInputValue(new Date(nowMs))}.csv`, csv, 'text/csv;charset=utf-8');
   };
 
   const capReached = movements.length >= MOVEMENT_LIMIT;

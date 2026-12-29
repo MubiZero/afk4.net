@@ -34,6 +34,8 @@ export function ClientDrawer({
   topUpAmount,
   canTopUp,
   topUpBlockedReason = null,
+  blockedReason = null,
+  historyError = null,
   onChangeTopUpAmount,
   onTopUp,
   onOpenDcTopUp,
@@ -70,6 +72,9 @@ export function ClientDrawer({
   canTopUp: boolean;
   // Пополнение принимают в открытой смене; пока её нет — причина словами рядом с кнопкой.
   topUpBlockedReason?: string | null;
+  // Клуб приостановлен или нет связи: всё, что пишет на сервер, погашено с этой причиной.
+  blockedReason?: string | null;
+  historyError?: string | null;
   onChangeTopUpAmount: (value: string) => void;
   onTopUp: () => void;
   onOpenDcTopUp: () => void;
@@ -120,9 +125,10 @@ export function ClientDrawer({
   }
 
   // Частые действия — ровным рядом под главной. Посадить того, кто уже сидит, некуда.
-  const payDebt = debtMinorUnits > 0 && canPayDebt ? <Button onClick={onOpenPayDebt}>{t('op.players.actions.payDebtBtn')}</Button> : null;
-  const dcTopUp = canTopUp ? <Button onClick={onOpenDcTopUp}>{t('op.dc.topup.open')}</Button> : null;
-  const seat = canStartSession && session === null ? <Button onClick={onStartSession}>{t('op.players.session.start')}</Button> : null;
+  const blocked = { disabled: blockedReason !== null, title: blockedReason ?? undefined };
+  const payDebt = debtMinorUnits > 0 && canPayDebt ? <Button {...blocked} onClick={onOpenPayDebt}>{t('op.players.actions.payDebtBtn')}</Button> : null;
+  const dcTopUp = canTopUp ? <Button {...blocked} onClick={onOpenDcTopUp}>{t('op.dc.topup.open')}</Button> : null;
+  const seat = canStartSession && session === null ? <Button {...blocked} onClick={onStartSession}>{t('op.players.session.start')}</Button> : null;
   const hasSecondary = payDebt !== null || dcTopUp !== null || seat !== null;
 
   return (
@@ -165,6 +171,7 @@ export function ClientDrawer({
           onSellPackage,
           canCorrect,
           onCorrect,
+          blockedReason,
         }),
       }}
       close={{ onClose }}
@@ -173,7 +180,7 @@ export function ClientDrawer({
       {/* Неактивному деньги не проводят: ни пополнения, ни долга — только «Активировать» в «⋯». */}
       {!isInactive && (canTopUp || hasSecondary) && (
         <Inspector.Actions
-          primary={canTopUp ? <WalletZone topUpAmount={topUpAmount} onChangeTopUpAmount={onChangeTopUpAmount} onTopUp={onTopUp} blockedReason={topUpBlockedReason} /> : undefined}
+          primary={canTopUp ? <WalletZone key={client.playerAccountId} topUpAmount={topUpAmount} onChangeTopUpAmount={onChangeTopUpAmount} onTopUp={onTopUp} blockedReason={topUpBlockedReason} /> : undefined}
           secondary={hasSecondary ? [payDebt, dcTopUp, seat] : []}
         />
       )}
@@ -186,7 +193,7 @@ export function ClientDrawer({
         packages={packages}
         loading={packagesLoading}
         errorDetail={packagesErrorDetail}
-        canSellPackage={canSellPackage}
+        canSellPackage={canSellPackage && blockedReason === null}
         onSellPackage={onSellPackage}
       />
 
@@ -198,6 +205,7 @@ export function ClientDrawer({
         hasMore={false}
         onLoadMore={noop}
         loading={false}
+        errorDetail={historyError}
         canRefund={false}
         onRefund={noop}
         limit={RECENT_ENTRIES_LIMIT}

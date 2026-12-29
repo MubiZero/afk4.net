@@ -119,7 +119,7 @@ export function BookingIntakeDestination({ backend, onDirtyChange }: Destination
       const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
       apply(await clients.settings.updateBookingSettings(backend.branchId, request));
       setSaved(true);
-      setFeedback({ label: t('op.management.dest.booking'), state: 'confirmed' });
+      setFeedback({ label: t('op.management.dest.booking'), state: 'confirmed', result: t('op.result.saved') });
     } catch (error) {
       setFeedback({ label: t('op.management.dest.booking'), state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {

@@ -25,7 +25,20 @@ const JOB_LABEL_KEYS: Record<string, MessageKey> = {
   scheduled_reports: 'platform.health.job.scheduled_reports',
   auto_protection: 'platform.health.job.auto_protection',
   health_watch: 'platform.health.job.health_watch',
-  alert_delivery: 'platform.health.job.alert_delivery'
+  alert_delivery: 'platform.health.job.alert_delivery',
+  subscription_snapshots: 'platform.health.job.subscription_snapshots',
+  branch_snapshots: 'platform.health.job.branch_snapshots',
+  reservation_no_show: 'platform.health.job.reservation_no_show',
+  reservation_request_expiry: 'platform.health.job.reservation_request_expiry',
+  device_maintenance_expiry: 'platform.health.job.device_maintenance_expiry',
+  player_reminders: 'platform.health.job.player_reminders',
+  reputation_snapshot: 'platform.health.job.reputation_snapshot',
+  birthday_gifts: 'platform.health.job.birthday_gifts',
+  orphan_media_sweep: 'platform.health.job.orphan_media_sweep',
+  eskhata_reconciliation: 'platform.health.job.eskhata_reconciliation',
+  telegram_updates: 'platform.health.job.telegram_updates',
+  pc_schedule: 'platform.health.job.pc_schedule',
+  device_offline_alerts: 'platform.health.job.device_offline_alerts'
 };
 
 const INCIDENT_LABEL_KEYS: Record<string, MessageKey> = {
@@ -34,7 +47,8 @@ const INCIDENT_LABEL_KEYS: Record<string, MessageKey> = {
   notification_queue_stuck: 'platform.health.incident.notification_queue_stuck',
   billing_outbox_stuck: 'platform.health.incident.billing_outbox_stuck',
   notification_queue_failing: 'platform.health.incident.notification_queue_failing',
-  billing_outbox_failing: 'platform.health.incident.billing_outbox_failing'
+  billing_outbox_failing: 'platform.health.incident.billing_outbox_failing',
+  server_errors: 'platform.health.incident.server_errors'
 };
 
 const QUEUE_LABEL_KEYS: Record<string, MessageKey> = {
@@ -263,7 +277,7 @@ function JobsCard({ jobs }: { jobs: JobHealth[] }) {
       </CardHeader>
       <CardContent>
         <ul className="pc-queue">
-          {jobs.map(job => {
+          {[...jobs].sort((a, b) => Number(jobStatus(a) === 'ok') - Number(jobStatus(b) === 'ok')).map(job => {
             const status = jobStatus(job);
             const detail = status === 'never'
               ? t('platform.health.neverRan')
@@ -273,7 +287,7 @@ function JobsCard({ jobs }: { jobs: JobHealth[] }) {
                   ? t('platform.health.lastSuccess', { time: formatDate(job.lastSuccessAtUtc) })
                   : t('platform.health.neverRan');
             return (
-              <li key={job.jobName} className="pc-queue-row" data-testid="job-row">
+              <li key={job.jobName} className={status === 'ok' ? 'pc-list-row' : 'pc-queue-row'} data-testid="job-row">
                 <span className="pc-queue-id">
                   <strong>{translate(t, JOB_LABEL_KEYS, job.jobName)}</strong>
                   {/* lastError — сырое техническое сообщение исключения; экран под правом
@@ -282,9 +296,9 @@ function JobsCard({ jobs }: { jobs: JobHealth[] }) {
                     <details className="pc-tech-detail"><summary>{t('platform.health.details')}</summary><span>{job.lastError}</span></details>
                   ) : null}
                 </span>
-                <Badge variant={status === 'failing' ? 'destructive' : status === 'never' ? 'secondary' : 'success'}>
-                  {detail}
-                </Badge>
+                {status === 'ok' ? <span className="pc-quiet ui-num">{detail}</span> : (
+                  <Badge variant={status === 'failing' ? 'destructive' : 'secondary'}>{detail}</Badge>
+                )}
               </li>
             );
           })}

@@ -110,7 +110,7 @@
   align-items: center;
   gap: 5px;
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
 }
 
@@ -157,7 +157,7 @@
   overflow: hidden;
   color: var(--text-primary);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -181,8 +181,8 @@
   align-items: baseline;
   gap: 2px;
   color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 600;
   line-height: 1;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -197,7 +197,8 @@
 /* Весь гант: ось + тело. Фикс-переменная для отступа-метки — используется
    в сдвиге now-line и в grid-template-columns строки. */
 .booking-grid {
-  --booking-gutter: 120px;
+  /* Стрелки, дата целиком и «сегодня»: в 120px дата резалась («31 де…»). */
+  --booking-gutter: 136px;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
@@ -239,7 +240,7 @@
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 15px;
+  font-size: var(--text-base);
   transition: background var(--duration-fast) ease, color var(--duration-fast) ease;
 }
 
@@ -258,8 +259,8 @@
   min-width: 0;
   overflow: hidden;
   color: var(--text-primary);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: 600;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -321,8 +322,8 @@
   top: 50%;
   transform: translate(-50%, -50%);
   color: var(--text-tertiary);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-xs);
+  font-weight: 600;
   letter-spacing: 0.03em;
   white-space: nowrap;
 }
@@ -397,9 +398,7 @@
   overflow: hidden;
   color: var(--text-primary);
   font-size: var(--text-caption);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -408,7 +407,7 @@
 .booking-zone-head strong {
   color: var(--text-tertiary);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .booking-zone-head strong::before {
@@ -450,7 +449,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -475,7 +474,7 @@
 .booking-row-status {
   overflow: hidden;
   color: var(--text-tertiary);
-  font-size: 9px;
+  font-size: var(--text-xs);
   font-weight: 500;
   line-height: 1.1;
   text-overflow: ellipsis;
@@ -524,8 +523,8 @@
   background: var(--surface-elevated);
   box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.35);
   color: var(--accent-bright);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-xs);
+  font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
@@ -559,8 +558,8 @@
   border-radius: 999px;
   background: var(--surface-card);
   color: var(--text-strong);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-caption);
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -573,7 +572,7 @@
 
 .booking-seat-chip small {
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 500;
 }
 
@@ -627,7 +626,7 @@
   border-radius: 4px;
   padding: 0 var(--space-1);
   overflow: hidden;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
   text-align: left;
   text-overflow: ellipsis;
@@ -712,7 +711,7 @@
 .booking-block b {
   display: block;
   overflow: hidden;
-  font-weight: 700;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
   line-height: 1.3;
@@ -731,12 +730,16 @@
   min-width: 2px;
   padding: 0 6px;
   border-radius: 4px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  /* От цвета текста, а не от фиксированного серого: на светлой теме полосы с альфой 0.04–0.22
+     сливались с белой дорожкой, и занятость не читалась. */
+  border: 1px solid color-mix(in srgb, var(--text-tertiary) 45%, transparent);
   background: repeating-linear-gradient(135deg,
-    rgba(148, 163, 184, 0.12) 0, rgba(148, 163, 184, 0.12) 5px,
-    rgba(148, 163, 184, 0.04) 5px, rgba(148, 163, 184, 0.04) 11px);
-  color: var(--text-tertiary);
-  font-size: 10px;
+    color-mix(in srgb, var(--text-tertiary) 22%, transparent) 0,
+    color-mix(in srgb, var(--text-tertiary) 22%, transparent) 5px,
+    color-mix(in srgb, var(--text-tertiary) 10%, transparent) 5px,
+    color-mix(in srgb, var(--text-tertiary) 10%, transparent) 11px);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
   font-weight: 600;
   overflow: hidden;
   white-space: nowrap;
@@ -749,6 +752,21 @@
 }
 
 .booking-session-label > b { font-weight: inherit; }
+
+/* Хвост после планового конца: место всё ещё занято, и это видно словом, а не пустой дорожкой. */
+.booking-session-overdue {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+  padding-right: var(--space-2);
+  background: var(--warning-soft-bg);
+  color: var(--warning-text);
+}
 
 /* Имя на дорожке — полное, пока помещается, иначе инициалы: бронь на полчаса обрезала имя до
    «Т…». Размер берётся у самого блока (контейнерный запрос), а не у окна: узкими бывают и
@@ -763,6 +781,14 @@
 @container (max-width: 40px) {
   .booking-track-name > .booking-track-full { display: none; }
   .booking-track-name > .booking-track-initials { display: block; }
+  /* Значок и инициалы вместе не помещаются и резались; тон блока остаётся, состояние — в подписи. */
+  .booking-block-icon:not(:only-child) { display: none; }
+}
+
+/* Уже инициалов — остаётся значок состояния: обрезанная буква не говорит ничего. */
+@container (max-width: 20px) {
+  .booking-track-name { display: none; }
+  .booking-block-icon:not(:only-child) { display: inline-flex; }
 }
 
 /* Открытая сессия — конца нет: правый край растворяется, рядом с именем стрелка «дальше». */
@@ -777,7 +803,7 @@
 .booking-session-arrow {
   flex: none;
   color: var(--text-secondary);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ── Скелетоны загрузки ───────────────────────────────────────────────────── */
@@ -834,7 +860,6 @@
   padding: 0 9px;
   background: var(--surface-sunken);
   color: var(--text-primary);
-  color-scheme: dark;
   font-size: var(--text-caption);
   font-weight: 500;
   transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
@@ -943,13 +968,18 @@
   border-radius: 999px;
   background: var(--surface-accent-soft);
   color: var(--accent-bright);
-  font-size: 9px;
-  font-weight: 700;
+  font-size: var(--text-xs);
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
-/* Результаты — блоком в потоке (как POS), чтобы не обрезаться в скролле drawer. */
+/* Подсказки поверх формы: поля и кнопка под ними не переезжают. */
 .booking-client-results {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
   margin: 2px 0 0;
   padding: 4px;
   list-style: none;
@@ -964,7 +994,7 @@
 .booking-client-msg {
   padding: 8px;
   color: var(--text-tertiary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   text-align: center;
 }
 
@@ -972,6 +1002,11 @@
    спутав их, оператор заводит дубль клиента. */
 .booking-client-msg.is-failed {
   color: var(--danger-text);
+}
+
+/* Сообщение без вариантов не перехватывает нажатие: клик в поле под ним попадает в поле. */
+.booking-client-results:has(.booking-client-msg) {
+  pointer-events: none;
 }
 
 .booking-client-option {
@@ -996,7 +1031,7 @@
 .booking-client-option span {
   flex: none;
   color: var(--text-tertiary);
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 
 .booking-client-option.is-active {
@@ -1102,7 +1137,7 @@
 
 .booking-duration-human {
   color: var(--accent-bright);
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 600;
   font-style: normal;
 }
@@ -1206,8 +1241,8 @@
 
 .booking-dtp-colon {
   color: var(--text-tertiary);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 /* ── Баланс выбранного клиента (чип под полем «Клиент») ─────────────────────── */
@@ -1220,8 +1255,8 @@
   border-radius: 999px;
   background: var(--surface-accent-soft);
   color: var(--accent-bright);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-xs);
+  font-weight: 600;
 }
 
 .booking-balance svg {
@@ -1263,7 +1298,7 @@
 
 .start-fixed-client span {
   color: var(--text-tertiary);
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 
 .start-comp-toggle {
@@ -1292,7 +1327,7 @@
   border-radius: 6px;
   background: rgba(245, 158, 11, 0.1);
   color: var(--warning-text);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -1329,14 +1364,14 @@
   overflow: hidden;
   color: var(--text-primary);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .booking-summary span {
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 
 /* Быстрый выбор длительности — чипы под полем: один тап вместо набора числа (быстрый кокпит). */
@@ -1354,8 +1389,8 @@
   padding: 0 11px;
   background: var(--surface-card);
   color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-caption);
+  font-weight: 500;
   transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease, color var(--duration-fast) ease, transform var(--duration-fast) ease;
 }
 
@@ -1436,7 +1471,7 @@
 .booking-reject-title {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 
@@ -1458,7 +1493,7 @@
 .booking-reject-hint {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 
 .booking-reject-actions {
@@ -1480,7 +1515,7 @@
   font-size: var(--text-xs);
 }
 
-.booking-legend-title { font-weight: 700; }
+.booking-legend-title { font-weight: 600; }
 
 .booking-legend-item {
   display: inline-flex;
@@ -1495,8 +1530,47 @@
 
 /* Значок состояния внутри блока: не сжимается, чтобы у узкой брони первым обрезалось имя,
    а не признак состояния. */
+/* Значок и имя — в одну строку: столбиком они не помещались в высоту дорожки. */
+.booking-block {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .booking-block-icon {
   display: inline-flex;
   flex: none;
   align-items: center;
+}
+
+/* «Без места»: брони, которым негде стоять на дорожках. Список, а не дорожка: пересекающиеся по
+   времени не ложатся друг на друга. */
+.booking-unseated ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  list-style: none;
+}
+.booking-unseated-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.booking-unseated-item:hover { background: var(--surface-hover); }
+.booking-unseated-item.active { border-color: var(--accent); }
+
+/* Ошибка загрузки дня: стрелки по датам остаются, чтобы уйти на другой день. */
+.booking-screen > .booking-gutter-datenav {
+  flex: none;
+  width: 240px;
+  height: 32px;
 }

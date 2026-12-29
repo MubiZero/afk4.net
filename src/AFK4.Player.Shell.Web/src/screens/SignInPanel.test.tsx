@@ -39,7 +39,14 @@ describe('окно входа на свободном ПК', () => {
     await approach();
 
     expect(screen.getByRole('img', { name: 'Или с телефона' })).toBeInTheDocument();
-    expect(screen.getByText(/введите код 418 207/)).toBeInTheDocument();
+    // Код — отдельной крупной строкой: камера не сработала — его читают и набирают.
+    expect(screen.getByText('418 207')).toHaveClass('sign-in__code');
+  });
+
+  it('гость без ПИН-кода видит, где его взять, ещё до отказа', async () => {
+    await approach();
+
+    expect(screen.getByText('Нет ПИН-кода? Задайте его в приложении или подойдите к стойке.')).toBeInTheDocument();
   });
 
   it('закрывается по Esc', async () => {
@@ -57,6 +64,26 @@ describe('окно входа на свободном ПК', () => {
     await act(async () => host.send(ShellBridgeEventTypeNames.InputIdle, {}));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('номер другой страны уходит как набран, а не чужим таджикским', async () => {
+    const host = await approach();
+
+    fillIn('+79161234567', '123456');
+    expect(screen.getByLabelText('Номер телефона')).toHaveValue('+79161234567');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Войти' })));
+
+    const sent = host.requests.find((request) => request.type === ShellBridgeRequestTypeNames.AuthSignIn);
+    expect(sent?.payload).toEqual({ phone: '+79161234567', pin: '123456' });
+  });
+
+  it('длинный номер без «+» объясняет, чего не хватает', async () => {
+    await approach();
+
+    fillIn('89161234567', '123456');
+
+    expect(screen.getByRole('button', { name: 'Войти' })).toBeDisabled();
+    expect(screen.getByLabelText('Номер телефона')).toHaveAccessibleDescription('Для номера другой страны наберите «+» и код страны.');
   });
 
   it('«Войти» ждёт полного номера и шести цифр ПИН-кода', async () => {
@@ -104,7 +131,7 @@ describe('окно входа на свободном ПК', () => {
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Войти' })));
 
-    expect(await screen.findByText('Номер или ПИН-код не подошли')).toBeInTheDocument();
+    expect(await screen.findByText(/^Номер или ПИН-код не подошли/)).toBeInTheDocument();
     expect(screen.getByLabelText('ПИН-код')).toHaveValue('');
   });
 
