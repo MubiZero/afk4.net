@@ -111,6 +111,12 @@ describe('@afk4/ui shared layer', () => {
     expect(kitCss).not.toMatch(/\.ui-field > input(?=[,:\s{])(?!:where\(|::placeholder|\[aria-invalid)/);
   });
 
+  // «Тумблер, потом текст»: тумблер тоже last-child, и space-between разводил их по краям окна.
+  it('spreads a switch row only when an element label precedes the switch', () => {
+    expect(kitCss).not.toMatch(/:has\(> \.ui-switch:last-child\)/);
+    expect(kitCss).toMatch(/:has\(> \* \+ \.ui-switch:last-child\)\s*\{\s*justify-content: space-between/);
+  });
+
   // Без этого абзацы и заголовки без класса шли браузерными размерами (16, 18.72, 24 px).
   it('sizes unclassed headings and text by the type scale', () => {
     const base = read('base.css');

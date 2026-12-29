@@ -249,8 +249,10 @@ label.ui-field:has(> .ui-switch),
   align-items: center;
   gap: var(--space-2);
 }
-label.ui-field:has(> .ui-switch:last-child),
-.mgmt-form label:has(> .ui-switch:last-child) { justify-content: space-between; }
+/* Разносить по краям только «подпись, тумблер». Когда тумблер первый, а подпись идёт голым текстом,
+   он для CSS тоже last-child, и без «* +» подпись улетала к другому краю окна. */
+label.ui-field:has(> * + .ui-switch:last-child),
+.mgmt-form label:has(> * + .ui-switch:last-child) { justify-content: space-between; }
 /* Выделена только подпись: значение в поле и подсказка под ним идут обычным весом. */
 :is(label.ui-field, .mgmt-form label) :is(input, select, textarea, .ui-dropdown, .ui-field-hint, .ui-field-error, .mgmt-drawer-hint, .media-upload-hint, [class$="-hint"]) {
   font-weight: 400;
