@@ -99,11 +99,12 @@ export function CashShiftCommandBar({
   // Пустое поле, а не предзаполненные 10.00: в спешке легко подтвердить чужую сумму, просто
   // не заметив, что в поле уже что-то стоит.
   const [movementAmount, setMovementAmount] = useState('');
-  const [movementReason, setMovementReason] = useState(t('op.cash.movement.defaultReason'));
+  const [movementReason, setMovementReason] = useState('');
   const [countedCash, setCountedCash] = useState('');
-  const [closingNote, setClosingNote] = useState(t('op.cash.close.defaultNote'));
+  const [closingNote, setClosingNote] = useState('');
   const [signOffStaffUserId, setSignOffStaffUserId] = useState('');
   const [signOffReason, setSignOffReason] = useState('');
+  const [signOffPin, setSignOffPin] = useState('');
   // Допуск и состав смены нужны только в момент закрытия — грузим при открытии модалки, а не
   // при каждом показе панели.
   const [closeContext, setCloseContext] = useState<ShiftCloseContextDto | null>(null);
@@ -172,8 +173,21 @@ export function CashShiftCommandBar({
     onShiftChanged();
   };
 
+  // Подписать некому, кроме себя, — выбирать нечего.
+  const signers = closeContext?.signers ?? [];
+  const selfSigner = closeContext?.selfSigner ?? null;
+  const signer = signOffStaffUserId || (signers.length === 0 ? selfSigner?.staffUserId ?? '' : '');
+
+  const openMovement = (movementType: 'cash_in' | 'cash_out') => {
+    // Причина прошлого движения к этому не относится: внесение и изъятие объясняются разным.
+    setMovementReason('');
+    setActiveModal(movementType);
+  };
+
   const openCloseModal = () => {
     setActiveModal('close');
+    // ПИН прошлой попытки не ждёт следующего открытия окна.
+    setSignOffPin('');
     setSignOffDemanded(false);
     setUnpaidTips(null);
     setCloseExpected(undefined);
@@ -264,7 +278,7 @@ export function CashShiftCommandBar({
       await retryKeys.send('shift-cash-movement', [shiftId, movement], (idempotencyKey) =>
         actions.recordCashMovement(shiftId, { ...movement, idempotencyKey }));
       setMovementAmount('');
-      setMovementReason(t('op.cash.movement.defaultReason'));
+      setMovementReason('');
     });
 
   // counted=0 валиден (реально пустая касса), поэтому parseMoneyInput
@@ -278,8 +292,9 @@ export function CashShiftCommandBar({
         countedCash: { currencyCode, minorUnits: minor },
         closingNote: closingNote.trim(),
         // Пусто — обычное закрытие в пределах допуска; сервер тогда подписи и не спросит.
-        managerSignOffStaffUserId: signOffStaffUserId || null,
-        signOffReason: signOffReason.trim() || null
+        managerSignOffStaffUserId: signer || null,
+        signOffReason: signOffReason.trim() || null,
+        signOffPin: signer ? signOffPin || null : null
       };
       // Ответ потерялся — повтор с тем же ключом вернёт исходное закрытие и его Z-сводку,
       // а не отказ «смена уже закрыта».
@@ -296,6 +311,8 @@ export function CashShiftCommandBar({
       setCountedCash('');
       setSignOffStaffUserId('');
       setSignOffReason('');
+      setSignOffPin('');
+      setClosingNote('');
       const snapshot = total ?? revenue;
       if (snapshot) setReport({ variant: 'z', data: buildShiftReportData(snapshot, closed) });
     });
@@ -312,6 +329,10 @@ export function CashShiftCommandBar({
 
   return (
     <div className="cash-head-commands">
+      {/* Чужая смена: без этой строки кнопки просто пропадали, и новичок не знал, кого звать. */}
+      {isOpen && !canClose && revenue?.openedByName && (
+        <p className="cash-head-note">{t(canCash ? 'op.cash.shift.someoneElsesClose' : 'op.cash.shift.someoneElses', { name: revenue.openedByName })}</p>
+      )}
       {canOpen && (
         // Смены нет — касса ничего не продаёт, и открыть её — единственный следующий шаг.
         <Button variant="primary" size="sm" onClick={() => setActiveModal('open')}>
@@ -320,10 +341,10 @@ export function CashShiftCommandBar({
       )}
       {canCash && (
         <>
-          <Button variant="ghost" size="sm" disabled={clubSuspended} aria-describedby={cashBlocked.describedBy} onClick={() => setActiveModal('cash_in')}>
+          <Button variant="ghost" size="sm" disabled={clubSuspended} aria-describedby={cashBlocked.describedBy} onClick={() => openMovement('cash_in')}>
             <ArrowDownToLine size={14} aria-hidden="true" />{t('op.cash.action.cashIn')}
           </Button>
-          <Button variant="ghost" size="sm" disabled={clubSuspended} aria-describedby={cashBlocked.describedBy} onClick={() => setActiveModal('cash_out')}>
+          <Button variant="ghost" size="sm" disabled={clubSuspended} aria-describedby={cashBlocked.describedBy} onClick={() => openMovement('cash_out')}>
             <ArrowUpFromLine size={14} aria-hidden="true" />{t('op.cash.action.cashOut')}
           </Button>
         </>
@@ -367,9 +388,12 @@ export function CashShiftCommandBar({
         <CloseShiftModal
           toleranceMinorUnits={closeContext?.toleranceMinorUnits ?? null}
           signOffDemanded={signOffDemanded}
-          signOffCandidates={closeContext?.signers ?? []}
-          signOffStaffUserId={signOffStaffUserId}
+          signOffCandidates={signers}
+          selfSigner={selfSigner}
+          signOffStaffUserId={signer}
           signOffReason={signOffReason}
+          signOffPin={signOffPin}
+          onChangeSignOffPin={setSignOffPin}
           onChangeSignOffStaffUserId={setSignOffStaffUserId}
           onChangeSignOffReason={setSignOffReason}
           expectedCash={closeExpected ?? null}

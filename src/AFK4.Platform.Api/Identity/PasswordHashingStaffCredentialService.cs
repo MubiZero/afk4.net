@@ -6,6 +6,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AFK4.Platform.Api.Identity;
 
+public enum StaffPinCheck
+{
+    Matched,
+    Wrong,
+    Locked
+}
+
 public sealed class PasswordHashingStaffCredentialService(
     PlatformDbContext dbContext,
     IStaffTokenService tokenService,
@@ -46,7 +53,7 @@ public sealed class PasswordHashingStaffCredentialService(
         CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
-        if (!await TryCountAttemptAsync(user, now, cancellationToken))
+        if (!await TryCountAttemptAsync(dbContext, user, now, cancellationToken))
         {
             return StaffSignInOutcome.Locked;
         }
@@ -59,13 +66,35 @@ public sealed class PasswordHashingStaffCredentialService(
                 : StaffSignInOutcome.Rejected;
         }
 
-        await ClearAttemptsAsync(user, cancellationToken);
+        await ClearAttemptsAsync(dbContext, user, cancellationToken);
         return StaffSignInOutcome.Success(await tokenService.IssueAsync(user, cancellationToken));
     }
 
+    /// <summary>
+    /// ПИН сотрудника вне входа (подпись расхождения смены): тот же счётчик попыток и тот же замок, что у
+    /// входа, иначе подбор шёл бы через дверь без счётчика. Всё сохраняет сам — звать вне чужой транзакции.
+    /// </summary>
+    public static async Task<StaffPinCheck> CheckPinAsync(
+        PlatformDbContext db, StaffUserEntity user, string pin, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (!await TryCountAttemptAsync(db, user, now, cancellationToken))
+        {
+            return StaffPinCheck.Locked;
+        }
+
+        if (new PasswordHasher<StaffUserEntity>().VerifyHashedPassword(user, user.PasswordHash, pin) == PasswordVerificationResult.Failed)
+        {
+            return StaffPinCheck.Wrong;
+        }
+
+        await ClearAttemptsAsync(db, user, cancellationToken);
+        return StaffPinCheck.Matched;
+    }
+
     /// <summary>Засчитывает попытку до сверки пароля; false — учётная запись заперта.</summary>
-    private Task<bool> TryCountAttemptAsync(StaffUserEntity user, DateTimeOffset now, CancellationToken cancellationToken) =>
-        AttemptCounter.ChangeAsync(dbContext, user, row =>
+    private static Task<bool> TryCountAttemptAsync(
+        PlatformDbContext db, StaffUserEntity user, DateTimeOffset now, CancellationToken cancellationToken) =>
+        AttemptCounter.ChangeAsync(db, user, row =>
         {
             if (AttemptCounter.Lockout(row.FailedPasswordAttempts, row.PasswordLockedUntilUtc, now) is not { } next)
             {
@@ -80,8 +109,8 @@ public sealed class PasswordHashingStaffCredentialService(
     /// Верный пароль снимает счёт: иначе пять промахов за месяц однажды запрут того, кто каждый раз
     /// заходил успешно.
     /// </summary>
-    private Task ClearAttemptsAsync(StaffUserEntity user, CancellationToken cancellationToken) =>
-        AttemptCounter.ChangeAsync(dbContext, user, row =>
+    private static Task ClearAttemptsAsync(PlatformDbContext db, StaffUserEntity user, CancellationToken cancellationToken) =>
+        AttemptCounter.ChangeAsync(db, user, row =>
         {
             row.FailedPasswordAttempts = 0;
             row.PasswordLockedUntilUtc = null;
@@ -127,7 +156,7 @@ public sealed class PasswordHashingStaffCredentialService(
         {
             // Запертую учётную запись даже не проверяем: иначе пятнадцать минут ожидания можно
             // было бы пересидеть, заходя этим же логином из мастера.
-            if (!await TryCountAttemptAsync(candidate, now, cancellationToken))
+            if (!await TryCountAttemptAsync(dbContext, candidate, now, cancellationToken))
             {
                 anyLocked = true;
                 continue;
@@ -137,7 +166,7 @@ public sealed class PasswordHashingStaffCredentialService(
             if (result != PasswordVerificationResult.Failed)
             {
                 matched.Add((candidate.OrganizationId, candidate.StaffUserId));
-                await ClearAttemptsAsync(candidate, cancellationToken);
+                await ClearAttemptsAsync(dbContext, candidate, cancellationToken);
                 continue;
             }
 

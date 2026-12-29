@@ -110,6 +110,10 @@ public sealed class ReportCsvContext(
         _ => T($"ledger.type.{operationType}")
     };
 
+    // Служебная причина смены, сданной без связи, читается словами.
+    public string SignOffReason(string? reason) =>
+        reason == ShiftSignOffReasonNames.OfflineUnsigned ? T("op.cash.report.offlineUnsigned") : reason ?? string.Empty;
+
     // То же правило, что cashReasonLabel в Панели: служебные записи читаются словами.
     public string CashReason(string reason)
     {

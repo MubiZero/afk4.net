@@ -43,6 +43,7 @@ export const AUDIT_ACTION_CODES: readonly string[] = [
   'billing.money_action.executed',
   'session.comp',
   'shifts.signoff',
+  'shifts.signoff.self',
   'tariffs.create',
   'tariffs.versions.create',
   'tariffs.update',

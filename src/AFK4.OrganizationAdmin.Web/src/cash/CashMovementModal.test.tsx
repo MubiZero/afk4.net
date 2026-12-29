@@ -44,6 +44,23 @@ describe('CashMovementModal', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
+  it('без причины не записывает и говорит об этом у поля', () => {
+    const { onSubmit } = renderModal({ reason: '' });
+    fireEvent.click(screen.getByRole('button', { name: 'Внести' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toContain('причину');
+  });
+
+  it('частые причины свои у внесения и изъятия, «Другое» очищает поле', () => {
+    const onChangeReason = mock((_: string) => {});
+    renderModal({ movementType: 'cash_out', reason: 'Инкассация', onChangeReason });
+    fireEvent.click(screen.getByRole('button', { name: 'Закупка' }));
+    expect(onChangeReason).toHaveBeenLastCalledWith('Закупка');
+    fireEvent.click(screen.getByRole('button', { name: 'Другое' }));
+    expect(onChangeReason).toHaveBeenLastCalledWith('');
+    expect(screen.queryByRole('button', { name: 'Возврат взятого' })).toBeNull();
+  });
+
   it('«Отмена» закрывает окно, не записывая движение', () => {
     const { onSubmit, onClose } = renderModal({ movementType: 'cash_out' });
     expect(screen.getByRole('button', { name: 'Изъять' })).toBeInTheDocument();

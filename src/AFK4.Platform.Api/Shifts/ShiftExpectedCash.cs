@@ -61,6 +61,24 @@ public static class ShiftExpectedCash
         _ => false
     };
 
+    /// <summary>
+    /// Сколько из наличных оплат смены пришло за игру; остальное — бар. Оплата без чека товара — это игра
+    /// гостя или расчёт сессии. Расчёт берёт деньги одной суммой вместе с товарами гостя
+    /// (<paramref name="settledGoods"/>: сколько товаров закрыл расчёт каждой сессии), и наличные идут
+    /// сначала на товары. На ожидаемое в ящике разбивка не влияет.
+    /// </summary>
+    public static long GameCash(IEnumerable<PaymentEntity> payments, IReadOnlyDictionary<Guid, long> settledGoods)
+    {
+        var withoutSale = payments
+            .Where(payment => payment.PosSaleId is null && payment.PaymentMethod == PaymentMethodNames.Cash)
+            .ToList();
+        return withoutSale.Sum(payment => payment.AmountMinorUnits)
+            - withoutSale
+                .Where(payment => payment.SessionId is not null)
+                .GroupBy(payment => payment.SessionId!.Value)
+                .Sum(session => Math.Clamp(settledGoods.GetValueOrDefault(session.Key), 0, Math.Max(0, session.Sum(payment => payment.AmountMinorUnits))));
+    }
+
     public static ShiftCashBreakdown Compute(
         ShiftEntity shift,
         IEnumerable<CashMovementEntity> cashMovements,

@@ -2274,12 +2274,26 @@ abstract final class ShiftErrorCodeNames {
   static const String signOffMustDiffer = 'shift_sign_off_must_differ';
   /// У выбранного сотрудника нет права подписывать расхождение.
   static const String signOffNotAuthorized = 'shift_sign_off_not_authorized';
+  /// Подписант не ввёл свой ПИН. Старая Панель поля для него не имеет: её надо обновить.
+  static const String signOffPinRequired = 'shift_sign_off_pin_required';
+  /// ПИН подписанта не подошёл.
+  static const String signOffPinInvalid = 'shift_sign_off_pin_invalid';
+  /// Свою подпись без причины не принимаем.
+  static const String signOffReasonRequired = 'shift_sign_off_reason_required';
   /// Внесение и изъятие наличных возможны только при открытой смене.
   static const String cashMovementNeedsOpenShift = 'cash_movement_needs_open_shift';
   /// Изъять просят больше, чем лежит в ящике смены.
   static const String cashOutExceedsDrawer = 'cash_out_exceeds_drawer';
   /// Операция с наличными без открытой смены.
   static const String openShiftRequired = 'open_shift_required';
+}
+
+/// Причины подписи, которые пишет не человек: экраны и выгрузки переводят их сами.
+///
+/// Словарь: Shifts/ShiftSignOffReasonNames.cs
+abstract final class ShiftSignOffReasonNames {
+  /// Смену сдали без связи сверх допуска: подписать было некому.
+  static const String offlineUnsigned = 'offline: closed without connection, no manager sign-off';
 }
 
 /// Словарь: Shifts/ShiftStateNames.cs
@@ -4846,6 +4860,7 @@ class CashReconciliationDto {
     required this.debtPayments,
     required this.cashIn,
     required this.cashOut,
+    this.gameSales,
   });
 
   final MoneyDto starting;
@@ -4858,6 +4873,9 @@ class CashReconciliationDto {
   final MoneyDto cashIn;
   final MoneyDto cashOut;
 
+  /// Часть CashSales, взятая за игру; остаток — бар. Ожидаемое от разбивки не зависит.
+  final MoneyDto? gameSales;
+
   factory CashReconciliationDto.fromJson(Map<String, dynamic> json) => CashReconciliationDto(
         starting: MoneyDto.fromJson(json['starting'] as Map<String, dynamic>),
         expected: MoneyDto.fromJson(json['expected'] as Map<String, dynamic>),
@@ -4868,6 +4886,7 @@ class CashReconciliationDto {
         debtPayments: MoneyDto.fromJson(json['debtPayments'] as Map<String, dynamic>),
         cashIn: MoneyDto.fromJson(json['cashIn'] as Map<String, dynamic>),
         cashOut: MoneyDto.fromJson(json['cashOut'] as Map<String, dynamic>),
+        gameSales: json['gameSales'] == null ? null : MoneyDto.fromJson(json['gameSales'] as Map<String, dynamic>),
       );
 
   Map<String, dynamic> toJson() => {
@@ -4880,6 +4899,7 @@ class CashReconciliationDto {
         'debtPayments': debtPayments.toJson(),
         'cashIn': cashIn.toJson(),
         'cashOut': cashOut.toJson(),
+        'gameSales': gameSales?.toJson(),
       };
 }
 
@@ -5087,6 +5107,7 @@ class CloseShiftRequest {
     required this.idempotencyKey,
     this.managerSignOffStaffUserId,
     this.signOffReason,
+    this.signOffPin,
   });
 
   final String organizationId;
@@ -5095,9 +5116,13 @@ class CloseShiftRequest {
   final String idempotencyKey;
 
   /// Anti-fraud §5.7: required only when the cash discrepancy exceeds the branch tolerance; must be a
-  /// manager other than the operator who opened or closed the shift.
+  /// manager other than the operator who opened or closed the shift. Владелец (и тот, кроме кого
+  /// подписать некому) подписывает сам, с причиной.
   final String? managerSignOffStaffUserId;
   final String? signOffReason;
+
+  /// ПИН подписанта: имени из списка мало. Проверяется тем же путём и с тем же пределом попыток, что вход.
+  final String? signOffPin;
 
   factory CloseShiftRequest.fromJson(Map<String, dynamic> json) => CloseShiftRequest(
         organizationId: json['organizationId'] as String,
@@ -5106,6 +5131,7 @@ class CloseShiftRequest {
         idempotencyKey: json['idempotencyKey'] as String,
         managerSignOffStaffUserId: json['managerSignOffStaffUserId'] == null ? null : json['managerSignOffStaffUserId'] as String,
         signOffReason: json['signOffReason'] == null ? null : json['signOffReason'] as String,
+        signOffPin: json['signOffPin'] == null ? null : json['signOffPin'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -5115,6 +5141,7 @@ class CloseShiftRequest {
         'idempotencyKey': idempotencyKey,
         'managerSignOffStaffUserId': managerSignOffStaffUserId,
         'signOffReason': signOffReason,
+        'signOffPin': signOffPin,
       };
 }
 
@@ -21160,24 +21187,31 @@ class ShellSystemStateDto {
       };
 }
 
+/// <param name="SelfSigner">Закрывающий, если ему разрешено подписать расхождение самому: он владелец или
+/// кроме него подписать некому.</param>
+///
 /// Контракт: Shifts/ShiftCloseContextDto.cs
 class ShiftCloseContextDto {
   const ShiftCloseContextDto({
     required this.toleranceMinorUnits,
     required this.signers,
+    this.selfSigner,
   });
 
   final int toleranceMinorUnits;
   final List<ShiftSignerDto> signers;
+  final ShiftSignerDto? selfSigner;
 
   factory ShiftCloseContextDto.fromJson(Map<String, dynamic> json) => ShiftCloseContextDto(
         toleranceMinorUnits: (json['toleranceMinorUnits'] as num).toInt(),
         signers: (json['signers'] as List<dynamic>).map((item) => ShiftSignerDto.fromJson(item as Map<String, dynamic>)).toList(),
+        selfSigner: json['selfSigner'] == null ? null : ShiftSignerDto.fromJson(json['selfSigner'] as Map<String, dynamic>),
       );
 
   Map<String, dynamic> toJson() => {
         'toleranceMinorUnits': toleranceMinorUnits,
         'signers': signers.map((item) => item.toJson()).toList(),
+        'selfSigner': selfSigner?.toJson(),
       };
 }
 
@@ -21298,6 +21332,12 @@ class ShiftReportRowDto {
     this.difference,
     required this.openedAtUtc,
     this.closedAtUtc,
+    this.gameCashTotal,
+    this.openedByName,
+    this.closedByName,
+    this.signOffStaffUserId,
+    this.signOffName,
+    this.signOffReason,
   });
 
   final String shiftId;
@@ -21317,6 +21357,14 @@ class ShiftReportRowDto {
   final DateTime openedAtUtc;
   final DateTime? closedAtUtc;
 
+  /// Наличные за игру: входят в PosCashPaymentsTotal, остаток — бар.
+  final MoneyDto? gameCashTotal;
+  final String? openedByName;
+  final String? closedByName;
+  final String? signOffStaffUserId;
+  final String? signOffName;
+  final String? signOffReason;
+
   factory ShiftReportRowDto.fromJson(Map<String, dynamic> json) => ShiftReportRowDto(
         shiftId: json['shiftId'] as String,
         organizationId: json['organizationId'] as String,
@@ -21334,6 +21382,12 @@ class ShiftReportRowDto {
         difference: json['difference'] == null ? null : MoneyDto.fromJson(json['difference'] as Map<String, dynamic>),
         openedAtUtc: DateTime.parse(json['openedAtUtc'] as String),
         closedAtUtc: json['closedAtUtc'] == null ? null : DateTime.parse(json['closedAtUtc'] as String),
+        gameCashTotal: json['gameCashTotal'] == null ? null : MoneyDto.fromJson(json['gameCashTotal'] as Map<String, dynamic>),
+        openedByName: json['openedByName'] == null ? null : json['openedByName'] as String,
+        closedByName: json['closedByName'] == null ? null : json['closedByName'] as String,
+        signOffStaffUserId: json['signOffStaffUserId'] == null ? null : json['signOffStaffUserId'] as String,
+        signOffName: json['signOffName'] == null ? null : json['signOffName'] as String,
+        signOffReason: json['signOffReason'] == null ? null : json['signOffReason'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -21353,6 +21407,12 @@ class ShiftReportRowDto {
         'difference': difference?.toJson(),
         'openedAtUtc': openedAtUtc.toIso8601String(),
         'closedAtUtc': closedAtUtc?.toIso8601String(),
+        'gameCashTotal': gameCashTotal?.toJson(),
+        'openedByName': openedByName,
+        'closedByName': closedByName,
+        'signOffStaffUserId': signOffStaffUserId,
+        'signOffName': signOffName,
+        'signOffReason': signOffReason,
       };
 }
 
@@ -21371,6 +21431,11 @@ class ShiftRevenueDto {
     required this.openedAtUtc,
     this.closedAtUtc,
     this.unpaid,
+    this.openedByName,
+    this.closedByName,
+    this.signOffStaffUserId,
+    this.signOffName,
+    this.signOffReason,
   });
 
   final String shiftId;
@@ -21387,6 +21452,13 @@ class ShiftRevenueDto {
 
   /// Сколько за смену (и после закрытия предыдущей) отпустили без оплаты. В выручку и кассу не входит.
   final MoneyDto? unpaid;
+  final String? openedByName;
+  final String? closedByName;
+
+  /// Подпись расхождения: кто и почему. Подписант, равный закрывшему, — «подписал сам».
+  final String? signOffStaffUserId;
+  final String? signOffName;
+  final String? signOffReason;
 
   factory ShiftRevenueDto.fromJson(Map<String, dynamic> json) => ShiftRevenueDto(
         shiftId: json['shiftId'] as String,
@@ -21401,6 +21473,11 @@ class ShiftRevenueDto {
         openedAtUtc: DateTime.parse(json['openedAtUtc'] as String),
         closedAtUtc: json['closedAtUtc'] == null ? null : DateTime.parse(json['closedAtUtc'] as String),
         unpaid: json['unpaid'] == null ? null : MoneyDto.fromJson(json['unpaid'] as Map<String, dynamic>),
+        openedByName: json['openedByName'] == null ? null : json['openedByName'] as String,
+        closedByName: json['closedByName'] == null ? null : json['closedByName'] as String,
+        signOffStaffUserId: json['signOffStaffUserId'] == null ? null : json['signOffStaffUserId'] as String,
+        signOffName: json['signOffName'] == null ? null : json['signOffName'] as String,
+        signOffReason: json['signOffReason'] == null ? null : json['signOffReason'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -21416,6 +21493,11 @@ class ShiftRevenueDto {
         'openedAtUtc': openedAtUtc.toIso8601String(),
         'closedAtUtc': closedAtUtc?.toIso8601String(),
         'unpaid': unpaid?.toJson(),
+        'openedByName': openedByName,
+        'closedByName': closedByName,
+        'signOffStaffUserId': signOffStaffUserId,
+        'signOffName': signOffName,
+        'signOffReason': signOffReason,
       };
 }
 

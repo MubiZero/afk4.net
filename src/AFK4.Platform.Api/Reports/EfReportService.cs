@@ -76,12 +76,18 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
                     payment.BranchId == branchId &&
                     payment.PaymentMethod == PaymentMethodNames.Cash &&
                     shiftIds.Contains(payment.ShiftId))
-                .GroupBy(payment => new { payment.ShiftId, payment.PaymentKind, payment.CurrencyCode })
+                .GroupBy(payment => new
+                {
+                    payment.ShiftId, payment.PaymentKind, payment.CurrencyCode,
+                    HasSale = payment.PosSaleId != null,
+                    SessionId = payment.PosSaleId == null ? payment.SessionId : null
+                })
                 .Select(group => new { group.Key, Amount = group.Sum(payment => payment.AmountMinorUnits) })
                 .ToListAsync(cancellationToken))
             .Select(row => new PaymentEntity
             {
                 ShiftId = row.Key.ShiftId, PaymentKind = row.Key.PaymentKind, PaymentMethod = PaymentMethodNames.Cash,
+                PosSaleId = row.Key.HasSale ? Guid.Empty : null, SessionId = row.Key.SessionId,
                 CurrencyCode = row.Key.CurrencyCode, AmountMinorUnits = row.Amount
             })
             .ToLookup(payment => payment.ShiftId);
@@ -103,6 +109,18 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
                 CurrencyCode = row.Key.CurrencyCode, AmountMinorUnits = row.Amount
             })
             .ToLookup(entry => entry.ShiftId!.Value);
+
+        // Товары, оплаченные расчётом сессии: своей оплаты у такого чека нет, деньги лежат в оплате расчёта.
+        var settledGoods = (await dbContext.PosSales
+                .AsNoTracking()
+                .Where(sale => sale.OrganizationId == organizationId && sale.BranchId == branchId
+                    && shiftIds.Contains(sale.ShiftId) && sale.SessionId != null && sale.PaidAtUtc != null
+                    && !dbContext.Payments.Any(payment => payment.PosSaleId == sale.PosSaleId && payment.PaymentKind == PaymentKindNames.Payment))
+                .GroupBy(sale => new { sale.ShiftId, sale.SessionId })
+                .Select(group => new { group.Key, Amount = group.Sum(sale => sale.TotalMinorUnits) })
+                .ToListAsync(cancellationToken))
+            .ToLookup(row => row.Key.ShiftId, row => new KeyValuePair<Guid, long>(row.Key.SessionId!.Value, row.Amount));
+        var staffNames = await StaffNamesAsync(organizationId, shifts, cancellationToken);
 
         var rows = shifts.Select(shift =>
         {
@@ -126,11 +144,34 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
                 isClosed ? Money(currencyCode, shift.CountedCashMinorUnits) : null,
                 isClosed ? Money(currencyCode, shift.CountedCashMinorUnits - cash.Expected) : null,
                 shift.OpenedAtUtc,
-                shift.ClosedAtUtc);
+                shift.ClosedAtUtc,
+                Money(currencyCode, ShiftExpectedCash.GameCash(payments[shift.ShiftId], new Dictionary<Guid, long>(settledGoods[shift.ShiftId]))),
+                staffNames.GetValueOrDefault(shift.OpenedByStaffUserId),
+                Name(staffNames, shift.ClosedByStaffUserId),
+                shift.ManagerSignOffStaffUserId,
+                Name(staffNames, shift.ManagerSignOffStaffUserId),
+                shift.SignOffReason);
         }).ToList();
 
         return new ShiftReportResultDto(rows, limit);
     }
+
+    private async Task<Dictionary<Guid, string>> StaffNamesAsync(
+        Guid organizationId, IReadOnlyCollection<ShiftEntity> shifts, CancellationToken cancellationToken)
+    {
+        var ids = shifts
+            .SelectMany(shift => new[] { shift.OpenedByStaffUserId, shift.ClosedByStaffUserId, shift.ManagerSignOffStaffUserId })
+            .OfType<Guid>()
+            .Distinct()
+            .ToList();
+        return await dbContext.StaffUsers
+            .AsNoTracking()
+            .Where(user => user.OrganizationId == organizationId && ids.Contains(user.StaffUserId))
+            .ToDictionaryAsync(user => user.StaffUserId, user => user.DisplayName, cancellationToken);
+    }
+
+    private static string? Name(IReadOnlyDictionary<Guid, string> names, Guid? staffUserId) =>
+        staffUserId is { } id ? names.GetValueOrDefault(id) : null;
 
     public async Task<SalesReportResultDto> GetSalesReportAsync(
         Guid organizationId,
@@ -783,7 +824,11 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
             revenue.ToLookup(e => e.ShiftId!.Value),
             cashLedger.ToLookup(e => e.ShiftId!.Value),
             writeOffs,
-            closings);
+            closings,
+            await StaffNamesAsync(
+                organizationId,
+                await dbContext.Shifts.AsNoTracking().Where(s => shiftIds.Contains(s.ShiftId)).ToListAsync(cancellationToken),
+                cancellationToken));
     }
 
     private sealed record ShiftRevenueSources(
@@ -794,7 +839,8 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
         ILookup<Guid, RevenueLedgerEntry> Revenue,
         ILookup<Guid, LedgerEntryEntity> CashLedger,
         IReadOnlyList<AuditRecordEntity> WriteOffs,
-        IReadOnlyList<DateTimeOffset> Closings);
+        IReadOnlyList<DateTimeOffset> Closings,
+        IReadOnlyDictionary<Guid, string> StaffNames);
 
     private static ShiftRevenueDto BuildShiftRevenue(ShiftEntity shift, ShiftRevenueSources data)
     {
@@ -838,6 +884,12 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
             .Sum(e => e.AmountMinorUnits);
 
         var drawer = ShiftExpectedCash.Compute(shift, cashMovements, payments, data.CashLedger[shift.ShiftId]);
+        var settledGoods = sales
+            .Where(s => s.SessionId != null && s.PaidAtUtc != null
+                && !payments.Any(p => p.PosSaleId == s.PosSaleId && p.PaymentKind == PaymentKindNames.Payment))
+            .GroupBy(s => s.SessionId!.Value)
+            .ToDictionary(group => group.Key, group => group.Sum(s => s.TotalMinorUnits));
+        var gameCash = ShiftExpectedCash.GameCash(payments.Where(p => Cur(p.CurrencyCode)), settledGoods);
         var expectedCash = drawer.Expected;
         var isClosed = shift.State == ShiftStateNames.Closed;
 
@@ -864,12 +916,18 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
                 Money(currency, drawer.BillingCash - drawer.DebtCash),
                 Money(currency, drawer.DebtCash),
                 Money(currency, drawer.CashIn),
-                Money(currency, drawer.CashOut)),
+                Money(currency, drawer.CashOut),
+                Money(currency, gameCash)),
             shift.OpenedAtUtc,
             shift.ClosedAtUtc,
             Money(currency, data.WriteOffs
                 .Where(a => a.CreatedAtUtc > previousClosing && (shift.ClosedAtUtc is null || a.CreatedAtUtc <= shift.ClosedAtUtc))
-                .Sum(a => a.AmountMinorUnits ?? 0)));
+                .Sum(a => a.AmountMinorUnits ?? 0)),
+            data.StaffNames.GetValueOrDefault(shift.OpenedByStaffUserId),
+            Name(data.StaffNames, shift.ClosedByStaffUserId),
+            shift.ManagerSignOffStaffUserId,
+            Name(data.StaffNames, shift.ManagerSignOffStaffUserId),
+            shift.SignOffReason);
     }
 
     // Выгрузка и список смен периода — весь период целиком; страницей режется только экран.

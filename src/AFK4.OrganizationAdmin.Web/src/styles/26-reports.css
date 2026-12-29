@@ -43,12 +43,16 @@
 .reports-shift-list > button { display: flex; justify-content: space-between; width: 100%; min-height: 48px; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--border-soft); color: inherit; background: transparent; text-align: left; cursor: pointer; }
 .reports-shift-list > button:hover, .reports-shift-list > button.active { background: var(--surface-hover); }
 .reports-shift-list > button:focus-visible { outline: 2px solid var(--focus-outline); outline-offset: -2px; }
+.reports-shift-who { display: grid; gap: 2px; min-width: 0; }
+.reports-shift-who b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.reports-shift-who small { color: var(--text-tertiary); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.reports-shift-list > button > strong { align-self: center; white-space: nowrap; }
 .reports-shift-inspector { padding: 20px; }
 .reports-shift-inspector h2 { margin-top: 0; }
 .reports-shift-inspector dl { margin: 0; }
 .reports-shift-inspector dl div, .reports-shift-inspector li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border-soft); }
 .reports-shift-inspector dt, .reports-shift-inspector li span { color: var(--text-tertiary); }
-.reports-shift-inspector dd { margin: 0; font-variant-numeric: tabular-nums; }
+.reports-shift-inspector dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .reports-shift-inspector ul { margin: 0; padding: 0; list-style: none; }
 .reports-shift-inspector li div { display: grid; gap: 2px; min-width: 0; }
 .reports-shift-inspector li .reports-cash-amount { white-space: nowrap; font-variant-numeric: tabular-nums; }

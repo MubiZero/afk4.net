@@ -96,20 +96,11 @@
 
 /* Команды смены в шапке раздела + формы модалок смены. */
 .cash-head-commands { display: flex; align-items: center; flex: none; gap: var(--space-2); }
+.cash-head-note { max-width: 46ch; margin: 0; color: var(--text-secondary); font-size: var(--text-sm); text-align: right; }
 
-.cash-shift-form { display: flex; flex-direction: column; gap: var(--space-2); }
-.cash-shift-form label { font-size: var(--text-caption); color: var(--text-secondary); }
-.cash-shift-form input,
-.cash-shift-form .ui-dropdown-trigger {
-  min-height: var(--control-md);
-  font: inherit;
-  font-size: var(--text-sm);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
-  background: var(--surface-elevated);
-  color: var(--text-primary);
-}
+.cash-shift-form,
+.cash-close-signoff { display: flex; flex-direction: column; gap: var(--space-3); }
+.cash-reason-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .cash-close-reconcile { display: flex; flex-direction: column; gap: var(--space-1); }
 .cash-close-reconcile > div { display: flex; justify-content: space-between; font-size: var(--text-sm); }
 .cash-close-reconcile .attention strong { color: var(--danger); }

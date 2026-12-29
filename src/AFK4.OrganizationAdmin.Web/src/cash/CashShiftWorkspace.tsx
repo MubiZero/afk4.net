@@ -139,7 +139,6 @@ export function CashShiftWorkspace({
 
   const selectedShift = history.find((shift) => shift.shiftId === selectedShiftId)
     ?? (current === null ? history[0] : null);
-  const operatorName = backend?.session.displayName?.trim() || t('op.cash.shift.operatorFallback');
   const earnedTotal = current?.earned.total.minorUnits ?? 0;
   const percent = (value: number) => earnedTotal > 0 ? Math.round(value / earnedTotal * 100) : 0;
 
@@ -165,7 +164,7 @@ export function CashShiftWorkspace({
               <span>{t('op.cash.shift.openStatus')}</span>
               <strong>{formatElapsed(current.openedAtUtc, t)}</strong>
             </div>
-            <div className="cash-shift-status-block"><span>{t('op.cash.shift.cashier')}</span><strong>{operatorName}</strong></div>
+            <div className="cash-shift-status-block"><span>{t('op.cash.shift.cashier')}</span><strong>{current.openedByName || t('op.cash.shift.operatorFallback')}</strong></div>
             <div className="cash-shift-status-block"><span>{t('op.cash.shift.opened')}</span><strong>{formatOpenedAt(current.openedAtUtc, t('op.cash.shift.today'))}</strong></div>
             <div className="cash-shift-status-block"><span>{t('op.cash.shift.starting')}</span><strong><Money minorUnits={current.cash.starting.minorUnits} currencyCode={currencyCode} /></strong></div>
             {/* Команды смены — в шапке раздела: она не пропадает на этой вкладке, и второй ряд тех

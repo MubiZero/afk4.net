@@ -477,7 +477,7 @@ internal static class ShiftEndpoints
                 organizationId,
                 branchId,
                 actorStaffUserId,
-                AuditActionNames.ShiftSignOff,
+                signOffStaffUserId == closed.ClosedByStaffUserId ? AuditActionNames.ShiftSelfSignOff : AuditActionNames.ShiftSignOff,
                 "Shift",
                 shiftId.ToString("D"),
                 AuditOutcome.Succeeded,

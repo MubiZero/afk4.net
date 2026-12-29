@@ -5,6 +5,9 @@ using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Identity.PhoneOtp;
 using AFK4.Platform.Api.Notifications;
 using AFK4.Platform.Api.Platform.Identity;
+using AFK4.Platform.Api.Shifts;
+using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Shifts;
 using AFK4.Platform.Api.Tests.Platform;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Identity;
@@ -240,6 +243,54 @@ public sealed class AttemptCounterPostgresTests
         var counters = await after.SeatingCodeAttemptCounters.ToListAsync();
         Assert.Equal(2, counters.Count);
         Assert.All(counters, counter => Assert.Equal(max, counter.FailedCount));
+    });
+
+    /// <summary>
+    /// Подпись расхождения идёт тем же счётчиком, что вход: отказ закрыть смену не откатывает промах, и
+    /// залпом ПИН старшего не подобрать.
+    /// </summary>
+    [PlatformAdminPostgresFact]
+    public Task ShiftSignerPin_IsCountedEvenThoughTheCloseIsRefused() => OnPostgresAsync(async options =>
+    {
+        var organizationId = Guid.NewGuid();
+        var branchId = Guid.NewGuid();
+        var shiftId = Guid.NewGuid();
+        var cashier = Guid.NewGuid();
+        var manager = new StaffUserEntity
+        {
+            StaffUserId = Guid.NewGuid(), OrganizationId = organizationId, UserName = "boss", NormalizedUserName = "BOSS",
+            DisplayName = "Старший", IsActive = true, CreatedAtUtc = Now,
+        };
+        manager.PasswordHash = new PasswordHasher<StaffUserEntity>().HashPassword(manager, "246810");
+        await SeedAsync(options, db =>
+        {
+            db.StaffUsers.Add(manager);
+            db.StaffRoleAssignments.Add(new StaffRoleAssignmentEntity
+            {
+                StaffRoleAssignmentId = Guid.NewGuid(), StaffUserId = manager.StaffUserId, OrganizationId = organizationId,
+                BranchId = branchId, RoleName = OrganizationRoleNames.BranchManager,
+            });
+            db.Shifts.Add(new ShiftEntity
+            {
+                ShiftId = shiftId, OrganizationId = organizationId, BranchId = branchId, OpenedByStaffUserId = cashier,
+                State = ShiftStateNames.Open, CurrencyCode = "TJS", StartingCashMinorUnits = 50_000,
+                OpeningNote = "", ClosingNote = "", OpenedAtUtc = Now,
+            });
+        });
+
+        var attempt = 0;
+        var results = await VolleyAsync(options, db => new EfShiftService(db, Clock).CloseShiftAsync(
+            shiftId, cashier,
+            new CloseShiftRequest(organizationId, new MoneyDto("TJS", 0), "", $"close-{Interlocked.Increment(ref attempt)}",
+                manager.StaffUserId, "недостача", "000000"),
+            CancellationToken.None));
+
+        const int max = CredentialLockoutLimits.MaxFailedAttempts;
+        Assert.Equal(max, results.Count(result => result.Code == ShiftErrorCodeNames.SignOffPinInvalid));
+        Assert.Equal(Volley - max, results.Count(result => result.Code == StaffAuthErrorCodeNames.TooManyPasswordAttempts));
+        await using var after = new PlatformDbContext(options);
+        Assert.Equal(max, (await after.StaffUsers.SingleAsync()).FailedPasswordAttempts);
+        Assert.Equal(ShiftStateNames.Open, (await after.Shifts.SingleAsync()).State);
     });
 
     private static async Task<T[]> VolleyAsync<T>(

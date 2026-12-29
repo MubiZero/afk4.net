@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { OfflineRejectedRecordDto } from '@afk4/contracts';
 import { useI18n, type MessageKey } from '@afk4/i18n';
-import { Button, Dialog, Money, useLoadable, useToast } from '@afk4/ui/react';
+import { Button, Dialog, Money, useLoadable, useToast, Field } from '@afk4/ui/react';
 import { projectOperatorError } from '../apiErrors';
 import { PlatformApiError } from '../platformApi';
 import { formatDateTime } from '../operatorHelpers';
@@ -126,8 +126,9 @@ export function RejectedOfflineRecords({
       {dismissing !== null && (
         <Dialog title={t('op.offline.rejected.dismissTitle')} subtitle={t('op.offline.rejected.dismissHint')} onClose={() => setDismissing(null)} closeDisabled={busy}>
           <form className="cash-shift-form" onSubmit={(event) => { event.preventDefault(); void dismiss(dismissing); }}>
-            <label htmlFor="offline-dismiss-reason">{t('op.offline.rejected.reasonLabel')}</label>
-            <input id="offline-dismiss-reason" autoFocus maxLength={200} value={reason} disabled={busy} onChange={(event) => setReason(event.currentTarget.value)} />
+            <Field label={t('op.offline.rejected.reasonLabel')} htmlFor="offline-dismiss-reason">
+              <input id="offline-dismiss-reason" autoFocus maxLength={200} value={reason} disabled={busy} onChange={(event) => setReason(event.currentTarget.value)} />
+            </Field>
             <div className="critical-confirmation-actions">
               <Button disabled={busy} onClick={() => setDismissing(null)}>{t('common.cancel')}</Button>
               <Button type="submit" variant="primary" disabled={busy || reason.trim() === ''}>{t('op.offline.rejected.dismiss')}</Button>

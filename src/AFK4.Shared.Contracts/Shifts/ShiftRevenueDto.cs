@@ -29,7 +29,9 @@ public sealed record CashReconciliationDto(
     MoneyDto TopUps,
     MoneyDto DebtPayments,
     MoneyDto CashIn,
-    MoneyDto CashOut);
+    MoneyDto CashOut,
+    // Часть CashSales, взятая за игру; остаток — бар. Ожидаемое от разбивки не зависит.
+    MoneyDto? GameSales = null);
 
 public sealed record ShiftRevenueDto(
     Guid ShiftId,
@@ -44,6 +46,12 @@ public sealed record ShiftRevenueDto(
     DateTimeOffset OpenedAtUtc,
     DateTimeOffset? ClosedAtUtc,
     // Сколько за смену (и после закрытия предыдущей) отпустили без оплаты. В выручку и кассу не входит.
-    MoneyDto? Unpaid = null);
+    MoneyDto? Unpaid = null,
+    string? OpenedByName = null,
+    string? ClosedByName = null,
+    // Подпись расхождения: кто и почему. Подписант, равный закрывшему, — «подписал сам».
+    Guid? SignOffStaffUserId = null,
+    string? SignOffName = null,
+    string? SignOffReason = null);
 
 public sealed record ShiftRevenueListDto(IReadOnlyList<ShiftRevenueDto> Shifts, int Limit);
