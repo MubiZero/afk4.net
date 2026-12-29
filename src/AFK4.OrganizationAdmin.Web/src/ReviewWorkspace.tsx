@@ -48,7 +48,11 @@ function reviewExpiryBadge(expiresAtUtc: string, nowMs: number, t: (key: Message
 }
 
 // Вкладка «Согласования» кассы: очередь заявок, история решений и журнал денежных действий.
-export function ReviewWorkspace({ currencyCode, backend }: { currencyCode: string; backend: OperatorBackendContext | null }) {
+export function ReviewWorkspace({ currencyCode, backend, onMoneyChanged }: {
+  currencyCode: string;
+  backend: OperatorBackendContext | null;
+  onMoneyChanged?: () => void;
+}) {
   const { t } = useI18n();
   const [activeSegment, setActiveSegment] = useState<ReviewSegment>('queue');
   const [feedback, setFeedback] = useState<Feedback>(emptyFeedback);
@@ -133,6 +137,7 @@ export function ReviewWorkspace({ currencyCode, backend }: { currencyCode: strin
       const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
       await apiClients.moneyActions.approve(nextBackend.branchId, request.moneyActionRequestId, { decisionReason: null });
       setFeedback({ label: t('op.review.feedbackApprove'), state: 'confirmed' });
+      onMoneyChanged?.();
       await loadQueue();
     } catch (error) {
       setFeedback({ label: t('op.review.feedbackApprove'), state: 'failed', detail: projectOperatorError(error, t).detail });
