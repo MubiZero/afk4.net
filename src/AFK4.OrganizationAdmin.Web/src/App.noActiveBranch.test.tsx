@@ -64,8 +64,8 @@ function mockFetch(input: RequestInfo | URL): Promise<Response> {
   if (pathname.endsWith('/floor-map')) {
     return Promise.resolve(jsonResponse({ branchId: BRANCH_A, branchName: 'Центр', seats: [] }));
   }
-  if (pathname.endsWith('/profile')) {
-    return Promise.resolve(jsonResponse({ organizationId: ORG_ID, branchId: BRANCH_A, name: 'Центр', city: 'Dushanbe' }));
+  if (pathname.endsWith('/name')) {
+    return Promise.resolve(jsonResponse({ branchId: BRANCH_A, name: 'Центр' }));
   }
   return Promise.resolve(new Response('not found', { status: 404 }));
 }
