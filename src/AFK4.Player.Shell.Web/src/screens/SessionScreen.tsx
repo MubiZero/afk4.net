@@ -22,6 +22,7 @@ import { clubTime } from '../model/offers';
 import { sessionRole } from '../model/session';
 import { withConfirmedEnd } from '../model/sessionTime';
 import { SeatBadge } from '../ui/SeatBadge';
+import { LanguageSwitch } from '../ui/SystemBar';
 import { SystemControls } from '../ui/SystemControls';
 import { BarTab } from './session/BarTab';
 import { EndEarlySheet } from './session/EndEarlySheet';
@@ -43,6 +44,8 @@ interface SessionScreenProps {
   onSignIn?: () => void;
   /** Встал раньше — итог показывает следующий экран. */
   onEnded?: (result: PlayerSelfEndSessionResponse) => void;
+  /** Язык выбрали в шапке — с этой минуты язык филиала его не перебивает. */
+  onLocaleChosen?: () => void;
 }
 
 const signedOut: ShellAuthStateDto = { signedIn: false, displayName: null, playerAccountId: null };
@@ -63,7 +66,8 @@ export function SessionScreen({
   system = null,
   auth = signedOut,
   onSignIn = () => {},
-  onEnded = () => {}
+  onEnded = () => {},
+  onLocaleChosen
 }: SessionScreenProps) {
   const { t, locale } = useI18n();
   const [sheet, setSheet] = useState<'extend' | 'end' | 'apps' | null>(null);
@@ -135,7 +139,10 @@ export function SessionScreen({
             </p>
           ) : null}
         </div>
-        <SystemControls system={system} />
+        <div className="session-screen__system">
+          <LanguageSwitch onLocaleChosen={onLocaleChosen} />
+          <SystemControls system={system} />
+        </div>
       </header>
 
       <div className="session-screen__body">
