@@ -525,6 +525,7 @@ export const organizationAdminTg: Readonly<Record<string, string>> = {
   "common.open": "Кушодан",
   "common.pause": "Таваққуф",
   "common.phone": "Телефон",
+  "common.phoneForeignNeedsPlus": "Барои рақами кишвари дигар «+» ва коди кишварро нависед.",
   "common.phoneNumber": "Рақами телефон",
   "common.pin.change": "PIN-ро иваз кардан",
   "common.pin.field": "PIN",

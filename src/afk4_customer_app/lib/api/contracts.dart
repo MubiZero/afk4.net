@@ -16555,6 +16555,7 @@ class PlayerReservationDto {
     this.rejectReasonCode,
     this.rejectReasonNote,
     this.branchId,
+    this.played,
   });
 
   final String reservationId;
@@ -16593,6 +16594,10 @@ class PlayerReservationDto {
   /// Зал брони: часы работы у залов разные, и перенос сверяется с часами именно этого.
   final String? branchId;
 
+  /// Гость отыграл по этой брони: её сессия кончилась, а у отмеченного без сессии вышло время.
+  /// Состояние остаётся `seated`: старые приложения не знают другого слова.
+  final bool? played;
+
   factory PlayerReservationDto.fromJson(Map<String, dynamic> json) => PlayerReservationDto(
         reservationId: json['reservationId'] as String,
         seatId: json['seatId'] == null ? null : json['seatId'] as String,
@@ -16610,6 +16615,7 @@ class PlayerReservationDto {
         rejectReasonCode: json['rejectReasonCode'] == null ? null : json['rejectReasonCode'] as String,
         rejectReasonNote: json['rejectReasonNote'] == null ? null : json['rejectReasonNote'] as String,
         branchId: json['branchId'] == null ? null : json['branchId'] as String,
+        played: json['played'] == null ? null : json['played'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
@@ -16629,6 +16635,7 @@ class PlayerReservationDto {
         'rejectReasonCode': rejectReasonCode,
         'rejectReasonNote': rejectReasonNote,
         'branchId': branchId,
+        'played': played,
       };
 }
 

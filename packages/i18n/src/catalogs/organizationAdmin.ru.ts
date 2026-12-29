@@ -525,6 +525,7 @@ export const organizationAdminRu: Readonly<Record<string, string>> = {
   "common.open": "Открыть",
   "common.pause": "Пауза",
   "common.phone": "Телефон",
+  "common.phoneForeignNeedsPlus": "Для номера другой страны наберите «+» и код страны.",
   "common.phoneNumber": "Номер телефона",
   "common.pin.change": "Сменить ПИН-код",
   "common.pin.field": "ПИН-код",

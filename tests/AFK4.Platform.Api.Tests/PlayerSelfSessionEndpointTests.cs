@@ -666,6 +666,59 @@ public class PlayerSelfSessionEndpointTests
         Assert.Equal(SessionOriginNames.Reservation, session.Origin);
     }
 
+    /// <summary>Отыграл по брони и ушёл — список броней перестаёт говорить «вы за местом».</summary>
+    [Fact]
+    public async Task Reservations_AfterTheSessionEnded_AreMarkedPlayed()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 100_000);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+        await BookSeatAsync(factory, ctx, ctx.SeatId, ctx.PlayerId, startsInMinutes: 15, heldMinorUnits: 60_000);
+        (await SelfStartAsync(factory, client, ctx, 60)).EnsureSuccessStatusCode();
+
+        var playing = await client.GetFromJsonAsync<List<PlayerReservationDto>>("/api/me/reservations");
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var session = await db.Sessions.SingleAsync(candidate => candidate.PlayerAccountId == ctx.PlayerId);
+            session.State = SessionStateNames.Ended;
+            await db.SaveChangesAsync();
+        }
+
+        var after = await client.GetFromJsonAsync<List<PlayerReservationDto>>("/api/me/reservations");
+
+        Assert.False(Assert.Single(playing!).Played);
+        Assert.True(Assert.Single(after!).Played);
+    }
+
+    /// <summary>Приход отмечен на стойке без запуска сессии: бронь сыграна, когда кончилось её время.</summary>
+    [Fact]
+    public async Task Reservations_SeatedWithoutASession_ArePlayedOnceTheirTimeIsOver()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 100_000);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+        var current = await BookSeatAsync(factory, ctx, ctx.SeatId, ctx.PlayerId, startsInMinutes: -10);
+        var over = await BookSeatAsync(factory, ctx, ctx.SeatId, ctx.PlayerId, startsInMinutes: -600);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            foreach (var reservation in await db.Reservations.ToListAsync())
+            {
+                reservation.State = ReservationStateNames.Seated;
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        var mine = await client.GetFromJsonAsync<List<PlayerReservationDto>>("/api/me/reservations");
+
+        Assert.False(mine!.Single(reservation => reservation.ReservationId == current).Played);
+        Assert.True(mine!.Single(reservation => reservation.ReservationId == over).Played);
+    }
+
     /// <summary>Начал с телефона — ПК впускает его сам: встать и продлить можно, не набирая ПИН-код.</summary>
     [Fact]
     public async Task SelfStart_FromThePhone_AsksThePcToSignThePlayerIn()

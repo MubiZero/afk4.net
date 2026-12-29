@@ -897,4 +897,14 @@ void main() {
     final ends = DateTime.parse(body['endsAtUtc'] as String);
     expect(ends.difference(starts), const Duration(hours: 3));
   });
+
+  // Отыграл и ушёл: сервер помечает бронь сыгранной, и «Вы за местом» ей больше не идёт.
+  testWidgets('сыгранная бронь не говорит, что игрок за местом', (tester) async {
+    final played = {..._reservation(state: 'seated'), 'played': true};
+    await tester.pumpWidget(harness(_serve(jsonEncode([played]))));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Сыграна'), findsOneWidget);
+    expect(find.text('Вы за местом'), findsNothing);
+  });
 }

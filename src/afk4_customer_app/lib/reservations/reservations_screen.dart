@@ -468,6 +468,9 @@ class ReservationEntry {
   /// неявку, за которую человек мог заплатить.
   String get state => live.isNotEmpty ? live.first.state : first.state;
 
+  /// Отыграно: по всем живым местам сервер сказал, что сессия кончилась.
+  bool get isPlayed => live.isNotEmpty && live.every((r) => r.played == true);
+
   bool get isCancellable => live.any((r) => r.isCancellable);
 
   /// Сумма по всем живым местам. null — бронь без тарифа, её считают на стойке.
@@ -541,22 +544,26 @@ class _ReservationCard extends StatelessWidget {
 
   /// Состояние словами. Незнакомое приходит с сервера как есть — лучше сырой код, чем
   /// уверенное враньё про «подтверждена».
-  String _stateLabel(L l) => switch (entry.state) {
-    ReservationStateNames.pending => l.customerReservationsStatePending,
-    ReservationStateNames.confirmed => l.customerReservationsStateConfirmed,
-    ReservationStateNames.seated => l.customerReservationsStateSeated,
-    ReservationStateNames.cancelled => l.customerReservationsStateCancelled,
-    ReservationStateNames.noShow => l.customerReservationsStateNoShow,
-    ReservationStateNames.rejected => l.customerReservationsStateRejected,
-    _ => reservation.state,
-  };
+  String _stateLabel(L l) => entry.isPlayed
+      ? l.customerReservationsStatePlayed
+      : switch (entry.state) {
+          ReservationStateNames.pending => l.customerReservationsStatePending,
+          ReservationStateNames.confirmed => l.customerReservationsStateConfirmed,
+          ReservationStateNames.seated => l.customerReservationsStateSeated,
+          ReservationStateNames.cancelled => l.customerReservationsStateCancelled,
+          ReservationStateNames.noShow => l.customerReservationsStateNoShow,
+          ReservationStateNames.rejected => l.customerReservationsStateRejected,
+          _ => reservation.state,
+        };
 
-  StatusTone get _stateTone => switch (entry.state) {
-    ReservationStateNames.pending => StatusTone.waiting,
-    ReservationStateNames.confirmed || ReservationStateNames.seated => StatusTone.positive,
-    ReservationStateNames.rejected || ReservationStateNames.noShow => StatusTone.negative,
-    _ => StatusTone.neutral,
-  };
+  StatusTone get _stateTone => entry.isPlayed
+      ? StatusTone.neutral
+      : switch (entry.state) {
+          ReservationStateNames.pending => StatusTone.waiting,
+          ReservationStateNames.confirmed || ReservationStateNames.seated => StatusTone.positive,
+          ReservationStateNames.rejected || ReservationStateNames.noShow => StatusTone.negative,
+          _ => StatusTone.neutral,
+        };
 
   /// Почему клуб отказал — словами, а не кодом состояния. Причина приходит кодом из общего
   /// справочника: текст на языке стойки игроку не помог бы, а перевод у кода свой на каждый язык.

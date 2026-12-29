@@ -62,6 +62,14 @@ class _WalletCardState extends State<WalletCard> {
     _refreshIntents();
   }
 
+  /// Новый остаток значит, что раздел перечитали (вернулись на вкладку, потянули вниз). Заявки
+  /// читаются вместе с ним: иначе зачисленная оставалась «ждёт зачисления» рядом с этими деньгами.
+  @override
+  void didUpdateWidget(WalletCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.walletBalance, widget.walletBalance)) _refreshIntents();
+  }
+
   bool get _topUpEnabled =>
       !widget.clubSuspended &&
       (widget.features == null || widget.features!.contains(PlatformFeatureNames.onlineTopUp));
@@ -140,7 +148,24 @@ class _WalletCardState extends State<WalletCard> {
       showToast(context, l.customerWalletPendingCancelled);
     } on PlayerApiException catch (error) {
       if (!mounted) return;
-      showToast(context, error.describe(l, fallback: l.customerWalletPendingCancelError));
+      // 409: заявку уже закрыли без нас, чаще всего на стойке приняли деньги.
+      var credited = false;
+      if (error.statusCode == 409) {
+        await _refreshIntents();
+        credited = _intents.any(
+          (i) =>
+              i.paymentIntentId == intent.paymentIntentId &&
+              i.state == PaymentIntentStateNames.fulfilled,
+        );
+        if (credited) await widget.onToppedUp?.call();
+        if (!mounted) return;
+      }
+      showToast(
+        context,
+        credited
+            ? l.customerWalletPendingCredited
+            : error.describe(l, fallback: l.customerWalletPendingCancelError),
+      );
     } finally {
       if (mounted) setState(() => _cancellingIntent = false);
     }
