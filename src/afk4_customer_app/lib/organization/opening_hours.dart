@@ -110,8 +110,9 @@ DateTime firstOpenHour(List<BranchWorkingHoursDayDto> schedule, DateTime from) {
   for (var hours = 0; hours < 24 * 7; hours++) {
     final candidate = from.add(Duration(hours: hours));
     final kind = openingStatusAt(schedule, candidate).kind;
-    if (kind == OpeningStatusKind.openUntil || kind == OpeningStatusKind.openAllDay)
+    if (kind == OpeningStatusKind.openUntil || kind == OpeningStatusKind.openAllDay) {
       return candidate;
+    }
   }
   return from;
 }
