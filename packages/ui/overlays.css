@@ -206,6 +206,8 @@
 .empty-state p,
 .empty-state span { margin: 0; font-size: var(--text-sm); }
 .empty-state-icon { color: var(--text-tertiary); }
+/* Пустое состояние строкой (панели, где места на одну фразу). */
+.empty-inline-title { display: block; color: var(--text-primary); font-size: var(--text-sm); font-weight: 500; }
 /* Вид кнопки держит .ui-btn--primary из кита; здесь остаётся только место в колонке. */
 .empty-state-action { margin-top: 8px; }
 

@@ -83,7 +83,6 @@ export function BillingDestination({
       skeleton={
         <>
           <section className="management-panel network-billing-sub">
-            <h3><SkeletonLine width="8em" /></h3>
             {subscriptionSkeleton}
           </section>
           <section className="management-panel network-billing-invoices">
@@ -97,8 +96,8 @@ export function BillingDestination({
     >
       {screenState === 'ready' && (
         <>
-          <section className="management-panel network-billing-sub">
-            <h3>{t('op.network.billing.subscription')}</h3>
+          {/* Без своего заголовка: экран уже называется «Подписка». */}
+          <section className="management-panel network-billing-sub" aria-label={t('op.network.billing.subscription')}>
             {planClient ? (
               <ClubPlanPanel
                 client={planClient}

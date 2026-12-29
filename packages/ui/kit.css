@@ -153,8 +153,8 @@
      резолвится от другой базы. */
   font-weight: normal;
 }
-.ui-chip--count > span { color: var(--text-tertiary); font-size: var(--text-xs); }
-.ui-chip--count > strong { color: var(--text-primary); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.ui-chip--count > span { color: var(--text-tertiary); font-size: var(--text-caption); }
+.ui-chip--count > strong { color: var(--text-primary); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 
 .ui-chip--count.is-critical { border-color: var(--border-strong); }
 .ui-chip--count.is-critical::before {
@@ -232,7 +232,7 @@ label.ui-field,
 .mgmt-form label {
   color: var(--text-secondary);
   font-size: var(--field-label-font);
-  font-weight: 600;
+  font-weight: 500;
 }
 /* Подпись-обёртка: текст подписи, под ним контрол, ниже подсказка или ошибка. */
 label.ui-field,
@@ -242,11 +242,22 @@ label.ui-field,
   gap: var(--field-gap);
   min-width: 0;
 }
-/* Жирная только подпись: значение в поле и подсказка под ним идут обычным весом. */
-:is(label.ui-field, .mgmt-form label) :is(input, select, textarea, .ui-dropdown, .ui-field-hint, .ui-field-error, .mgmt-drawer-hint) {
+/* Тумблер и его подпись в одну строку, а не подпись над тумблером. */
+label.ui-field:has(> .ui-switch),
+.mgmt-form label:has(> .ui-switch) {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* Разносить по краям только «подпись, тумблер». Когда тумблер первый, а подпись идёт голым текстом,
+   он для CSS тоже last-child, и без «* +» подпись улетала к другому краю окна. */
+label.ui-field:has(> * + .ui-switch:last-child),
+.mgmt-form label:has(> * + .ui-switch:last-child) { justify-content: space-between; }
+/* Выделена только подпись: значение в поле и подсказка под ним идут обычным весом. */
+:is(label.ui-field, .mgmt-form label) :is(input, select, textarea, .ui-dropdown, .ui-field-hint, .ui-field-error, .mgmt-drawer-hint, .media-upload-hint, [class$="-hint"]) {
   font-weight: 400;
 }
-.ui-field > input,
+.ui-field > input:where(:not([type="checkbox"], [type="radio"])),
 .ui-field .ui-dropdown-trigger,
 .mgmt-form input:not([type="checkbox"], [type="radio"]),
 .mgmt-form .ui-dropdown-trigger,
@@ -270,12 +281,12 @@ label.ui-field,
 .ui-password > input::placeholder { color: var(--text-placeholder); }
 /* Наведение у поля было только на экране входа, а в консоли — нет: курсор над полем ничем не
    отличался от курсора над подписью, и поле читалось как текст, а не как то, что можно править. */
-.ui-field > input:hover:not(:disabled),
+.ui-field > input:where(:not([type="checkbox"], [type="radio"])):hover:not(:disabled),
 .ui-field .ui-dropdown-trigger:hover:not(:disabled),
 .mgmt-form input:not([type="checkbox"], [type="radio"]):hover:not(:disabled),
 .mgmt-form .ui-dropdown-trigger:hover:not(:disabled),
 .ui-password > input:hover:not(:disabled) { border-color: var(--border-accent); }
-.ui-field > input:focus,
+.ui-field > input:where(:not([type="checkbox"], [type="radio"])):focus,
 .ui-field .ui-dropdown-trigger:focus,
 .mgmt-form input:not([type="checkbox"], [type="radio"]):focus,
 .mgmt-form .ui-dropdown-trigger:focus,
@@ -283,7 +294,7 @@ label.ui-field,
   border-color: var(--accent);
   box-shadow: var(--focus-ring);
 }
-.ui-field > input:disabled,
+.ui-field > input:where(:not([type="checkbox"], [type="radio"])):disabled,
 .ui-field .ui-dropdown-trigger:disabled,
 .mgmt-form input:not([type="checkbox"], [type="radio"]):disabled,
 .mgmt-form .ui-dropdown-trigger:disabled,
@@ -303,8 +314,7 @@ label.ui-field,
 .ui-field-hint {
   min-height: var(--field-hint-min-h);
   color: var(--text-tertiary);
-  font-size: var(--text-xs);
-  font-weight: 600;
+  font-size: var(--text-caption);
 }
 
 .ui-field > input[aria-invalid="true"] ~ .ui-field-hint { color: var(--danger-text); }
@@ -579,7 +589,7 @@ label.ui-field,
   .ui-btn,
   .ui-chip,
   .ui-card--interactive,
-  .ui-field > input,
+  .ui-field > input:where(:not([type="checkbox"], [type="radio"])),
   .ui-field .ui-dropdown-trigger,
   .ui-ledger-refund {
     transition-duration: 0.01ms;

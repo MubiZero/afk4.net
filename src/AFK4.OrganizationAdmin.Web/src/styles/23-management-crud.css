@@ -117,14 +117,14 @@
 .club-preview-name { font-weight: 600; font-size: var(--text-md); color: var(--text-primary); }
 .club-preview-desc, .club-preview-address, .club-preview-contact { font-size: var(--text-sm); color: var(--text-secondary); }
 .club-preview-today { font-size: var(--text-sm); font-weight: 500; color: var(--text-primary); }
-.club-preview-hint { font-size: var(--text-caption); color: var(--text-tertiary); margin: 0; }
+.club-preview-hint, .club-field-hint { font-size: var(--text-caption); color: var(--text-tertiary); margin: 0; }
 
 .club-logo-field { display: flex; flex-direction: column; gap: 8px; }
 
 /* Оформление сети: образцы цвета. Кружки, а не список кодов — цвет выбирают глазами, а
    код «#30D158» ничего не говорит ни зрячему, ни диктору (имя цвета лежит в aria-label). */
 .club-brand-colors { display: flex; flex-direction: column; gap: 8px; }
-.club-brand-colors-label { color: var(--text-tertiary); font-size: var(--text-caption); font-weight: 600; }
+.club-brand-colors-label { color: var(--text-secondary); font-size: var(--text-caption); font-weight: 500; }
 .club-brand-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
 .club-brand-swatch { width: 32px; height: 32px; border: 2px solid transparent; border-radius: 50%; cursor: pointer; }
 .club-brand-swatch.is-selected { border-color: var(--text-primary); box-shadow: 0 0 0 2px var(--surface-elevated) inset; }
@@ -257,7 +257,14 @@
 }
 
 .today-tile strong {
+  align-self: end;
   font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+/* Выручка — то, за чем открывают «Сегодня». */
+.today-tile:first-child strong {
+  font-size: var(--text-xl);
 }
 
 .today-tile--warn strong {

@@ -37,6 +37,13 @@ describe('ManagementScreen', () => {
     expect(screen.getByRole('button', { name: 'Сохранить' }).hasAttribute('disabled')).toBe(false);
   });
 
+  // Липкая плашка внутри прокрутки резала форму: из-под неё выглядывала половина строки.
+  it('keeps the save bar outside the scrolling body', () => {
+    const { container } = renderScreen(<ManagementScreen title="t" save={{ state: 'dirty', onSave: () => {} }}><i/></ManagementScreen>);
+    expect(container.querySelector('.management-save-bar')).toBeTruthy();
+    expect(container.querySelector('.management-screen-body .management-save-bar')).toBeNull();
+  });
+
   it('omits the save bar when no save prop is given', () => {
     renderScreen(<ManagementScreen title="t"><i/></ManagementScreen>);
     expect(screen.queryByRole('button', { name: 'Сохранить' })).toBeNull();
