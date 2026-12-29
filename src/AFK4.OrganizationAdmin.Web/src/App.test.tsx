@@ -909,6 +909,48 @@ describe('App', () => {
     expect(await screen.findByRole('main', { name: 'Касса без связи' }, { timeout: 4000 })).toBeInTheDocument();
   });
 
+  // Карта перечитывается при возврате на неё. На плохом интернете этот ответ приходит позже более
+  // нового (после посадки или события канала) и не должен затирать его.
+  it('does not let a late floor-map reload overwrite a newer snapshot', async () => {
+    installSessionBridge();
+    let renamed = '';
+    let hold = false;
+    let release: (() => void) | null = null;
+    fetchMock.mockImplementation(async (input, init) => {
+      const response = await mockPlatformFetch(input, init);
+      if (!new URL(String(input)).pathname.endsWith('/floor-map')) return response;
+      const body = await response.json();
+      if (renamed) body.seats[0].seatName = renamed;
+      const answer = () => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      if (!hold) return answer();
+      hold = false;
+      return new Promise<Response>((resolve) => { release = () => resolve(answer()); });
+    });
+
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
+    await waitFor(() => expect(realtimeMock.clients).toHaveLength(1));
+    const rail = () => within(screen.getByRole('navigation', { name: 'Рабочие места' }));
+
+    renamed = 'OLD-SNAPSHOT';
+    hold = true;
+    fireEvent.click(rail().getByTitle('Касса'));
+    fireEvent.click(rail().getByTitle('Карта'));
+    await waitFor(() => expect(release).not.toBeNull());
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    renamed = 'NEW-SNAPSHOT';
+    await act(async () => { realtimeMock.clients.at(-1)?.onConnectionStateChanged?.('reconnecting'); });
+    expect((await screen.findAllByText('NEW-SNAPSHOT', {}, { timeout: 4000 })).length).toBeGreaterThan(0);
+
+    await act(async () => {
+      release!();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(screen.queryByText('OLD-SNAPSHOT')).toBeNull();
+    expect(screen.getAllByText('NEW-SNAPSHOT').length).toBeGreaterThan(0);
+  });
+
   it('ignores a session-lifecycle event from another branch', async () => {
     installSessionBridge();
     let floorMapRequestCount = 0;

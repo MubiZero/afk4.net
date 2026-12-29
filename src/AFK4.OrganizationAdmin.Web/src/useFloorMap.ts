@@ -155,12 +155,18 @@ export function useFloorMap({
 
     void (async () => {
       try {
+        const requestedAtMs = Date.now();
         const nextState = await loadBackendFloorMapState(config, authSession, branchId, t);
         if (disposed) {
           return;
         }
 
-        setFloorMap(nextState);
+        // Пока ответ шёл (плохой интернет), карту уже обновило действие администратора или канал:
+        // старый ответ вернул бы только что занятое место в свободные.
+        setFloorMap((current) => current.loadStatus === 'ready' && !current.isOffline && current.branchId === branchId
+          && (current.cachedAtMs ?? 0) > requestedAtMs
+          ? current
+          : nextState);
         setSelectedSeatId((current) => keepSelectedSeat(current, nextState));
       } catch (error) {
         if (isUnauthorizedPlatformError(error)) {
