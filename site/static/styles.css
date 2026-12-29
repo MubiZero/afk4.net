@@ -270,9 +270,10 @@ html.lite .btn, html.lite .lang-row, html.lite .scene, html.lite .seat, html.lit
   .cards3, .steps { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Уже 900 px разделы из шапки уходят в меню: тот же список, что по Ctrl K. */
+/* Уже 1100 px разделы в шапке не помещаются в строку (на таджикском уезжали за край): они уходят в меню,
+   тот же список, что по Ctrl K. */
 .menu-btn { display: none; flex: none; width: 40px; height: 40px; place-items: center; padding: 0; border: 1px solid var(--hair); border-radius: var(--radius-md); background: transparent; color: var(--ink); cursor: pointer; }
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .nav-extra { display: none; }
   .menu-btn:not([hidden]) { display: grid; }
 }
@@ -309,7 +310,7 @@ html.lite .btn, html.lite .lang-row, html.lite .scene, html.lite .seat, html.lit
 
 /* На узком телефоне логотип, языки, меню и «Написать нам» в одну строку не помещаются; кнопка есть
    на первом экране и в меню. */
-@media (max-width: 420px) {
+@media (max-width: 440px) {
   .nav .btn-small { display: none; }
 }
 @media (max-width: 360px) {
