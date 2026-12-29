@@ -574,6 +574,79 @@ public sealed class PosEndpointTests
         Assert.Empty(await dbContext.AuditRecords.ToListAsync());
     }
 
+    // Касса проводит чек сразу оплаченным: свою опечатку администратор исправляет полным возвратом,
+    // пока она своя, в открытой смене и не старше пяти минут.
+    [Fact]
+    public async Task Refund_OwnFreshPaidSale_ByOperator_ReturnsMoneyAndStock()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.Operator);
+        var saleId = await SellForCashAsync(factory, client);
+
+        var response = await RefundAsync(client, saleId);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(PosSaleStateNames.Refunded, (await db.PosSales.SingleAsync()).State);
+        Assert.Equal(0, await db.Payments.SumAsync(payment => payment.AmountMinorUnits));
+        Assert.Equal(0, await db.StockMovements.SumAsync(movement => movement.QuantityDelta));
+        Assert.Contains(await db.AuditRecords.ToListAsync(), record => record.Action == AuditActionNames.RefundPosSale && record.Outcome == AuditOutcome.Succeeded);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Refund_ByOperator_OldOrSomeoneElsesSale_IsForbiddenWithItsOwnCode(bool tooOld)
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.Operator);
+        var saleId = await SellForCashAsync(factory, client);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var sale = await db.PosSales.SingleAsync();
+            if (tooOld) sale.CreatedAtUtc = sale.CreatedAtUtc.AddMinutes(-6);
+            else sale.CreatedByStaffUserId = Guid.NewGuid();
+            await db.SaveChangesAsync();
+        }
+
+        var response = await RefundAsync(client, saleId);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Contains(PosErrorCodeNames.SelfRefundWindowClosed, await response.Content.ReadAsStringAsync());
+        await using var verification = factory.Services.CreateAsyncScope();
+        Assert.Equal(PosSaleStateNames.Paid, (await verification.ServiceProvider.GetRequiredService<PlatformDbContext>().PosSales.SingleAsync()).State);
+    }
+
+    private static Task<HttpResponseMessage> RefundAsync(HttpClient client, Guid saleId) =>
+        client.PostAsJsonAsync(
+            $"/api/organizations/{TestIds.OrganizationId:D}/pos/sales/{saleId:D}/refunds",
+            new RefundPosSaleRequest(TestIds.OrganizationId, "wrong product", "self-refund-001"));
+
+    private static async Task<Guid> SellForCashAsync(PlatformApiFactory factory, HttpClient client)
+    {
+        var draftId = await SeedDraftSaleAsync(factory, 1_200);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            (await db.PosSales.SingleAsync()).CreatedAtUtc = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync();
+        }
+
+        var settled = await client.PostAsJsonAsync(
+            $"/api/organizations/{TestIds.OrganizationId:D}/pos/sales/{draftId:D}/settlements",
+            new SettlePosSaleRequest(
+                TestIds.OrganizationId,
+                [new PaymentPartDto(PaymentMethodNames.Cash, new MoneyDto("TJS", 1_200))],
+                "cash",
+                "self-refund-settle"));
+        Assert.Equal(HttpStatusCode.OK, settled.StatusCode);
+        return draftId;
+    }
+
     [Fact]
     public async Task RefundLinkedReceipt_CancelsOrderAndRefundsSaleOnce()
     {

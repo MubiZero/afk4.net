@@ -95,6 +95,7 @@ export function GameplayTimeReport({ backend }: { backend: OperatorBackendContex
               <dd><Money minorUnits={data.gameplayRevenueTotal.minorUnits} currencyCode={data.gameplayRevenueTotal.currencyCode} /></dd>
             </div>
           </dl>
+          <p className="mgmt-drawer-hint">{t('op.reports.gameplay.revenueHint')}</p>
           <MgmtTable<GameplayTimeReportResultDto['rows'][number]>
             columns={[
               { key: 'seat', header: t('common.seat'), render: (row) => seatNames[row.seatId] ?? '—' },

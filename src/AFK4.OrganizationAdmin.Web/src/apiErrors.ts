@@ -161,6 +161,7 @@ const codeMessageKeys = {
   // Касса: чек могли оплатить или аннулировать в другом окне, категорию скрыли, пока чек
   // собирали. Каталог склада: имя категории, артикул или штрихкод уже заняты.
   [PosErrorCodeNames.NotVoidable]: 'op.error.code.posSaleNotVoidable',
+  [PosErrorCodeNames.SelfRefundWindowClosed]: 'op.error.code.posSaleSelfRefundWindowClosed',
   [PosErrorCodeNames.NotRefundable]: 'op.error.code.posSaleNotRefundable',
   [PosErrorCodeNames.CategoryHidden]: 'op.error.code.productCategoryHidden',
   [PosErrorCodeNames.SaleNotPayable]: 'op.error.code.saleNotPayable',

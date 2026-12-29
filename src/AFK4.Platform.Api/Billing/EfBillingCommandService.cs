@@ -478,10 +478,11 @@ public sealed class EfBillingCommandService(
     }
 
     /// <summary>
-    /// Тот же отказ для эндпоинта, до порога одобрения. Повтор уже проведённого возврата (ответ потерялся в
-    /// сети) не отказ: пакет им и погашен, а ответить надо тем же возвратом.
+    /// Тот же отказ для эндпоинта, до порога одобрения: возврат, который всё равно не проведётся
+    /// (уже возвращено, пакет начат), не должен уходить на подпись. Повтор уже проведённого возврата (ответ
+    /// потерялся в сети) не отказ: ответить надо тем же возвратом.
     /// </summary>
-    public async Task<BillingCommandServiceResult<LedgerEntryDto>?> PrecheckPackageRefundAsync(
+    public async Task<BillingCommandServiceResult<LedgerEntryDto>?> PrecheckRefundAsync(
         Guid branchId,
         RefundLedgerEntryRequest request,
         LedgerEntryEntity original,
@@ -489,15 +490,28 @@ public sealed class EfBillingCommandService(
     {
         var replay = await GetExistingIdempotencyAsync<LedgerEntryDto, RefundLedgerEntryRequest>(
             request.OrganizationId, branchId, RefundOperation, request.IdempotencyKey, request, cancellationToken);
-        return replay is not null
-            ? null
-            : await RefusePackageRefundAsync(original, request.Amount.MinorUnits, cancellationToken);
+        if (replay is not null)
+        {
+            return null;
+        }
+
+        if (await RefusePackageRefundAsync(original, request.Amount.MinorUnits, cancellationToken) is { } packageRefusal)
+        {
+            return packageRefusal;
+        }
+
+        var remaining = Math.Abs(original.AmountMinorUnits) - await GetAlreadyRefundedAmountAsync(original.LedgerEntryId, cancellationToken);
+        return request.Amount.MinorUnits > remaining
+            ? BillingCommandServiceResult<LedgerEntryDto>.Invalid(
+                "Refund amount cannot exceed the remaining refundable amount.",
+                BillingErrorCodeNames.RefundExceedsRemaining)
+            : null;
     }
 
     /// <summary>
     /// Пакет возвращается только нетронутый и целиком: деньги без часов клуб терял дважды — клиент получал
     /// сумму обратно и всё равно играл оплаченное время. Эндпоинт спрашивает это до порога одобрения
-    /// (<see cref="PrecheckPackageRefundAsync"/>), чтобы невозможный возврат не уходил на подпись.
+    /// (<see cref="PrecheckRefundAsync"/>), чтобы невозможный возврат не уходил на подпись.
     /// </summary>
     private async Task<BillingCommandServiceResult<LedgerEntryDto>?> RefusePackageRefundAsync(
         LedgerEntryEntity original,

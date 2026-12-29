@@ -24,6 +24,7 @@ internal static class MoneyActionEndpoints
             IAuditRecordWriter auditRecordWriter,
             IOpenShiftResolver openShiftResolver,
             MoneyActionApprovalService approvalService,
+            EfBillingCommandService billingCommandService,
             CancellationToken cancellationToken) =>
         {
             if (!TryParseMoneyActionType(request.ActionType, out var requestedType, out var requiredPermission))
@@ -75,6 +76,30 @@ internal static class MoneyActionEndpoints
             if (!openShift.Succeeded || openShift.Response == Guid.Empty)
             {
                 return Results.Conflict(new { Error = openShift.Error ?? EfShiftService.OpenShiftRequiredCode, Code = EfShiftService.OpenShiftRequiredCode });
+            }
+
+            if (requestedType == MoneyActionType.Refund)
+            {
+                var original = await dbContext.LedgerEntries
+                    .AsNoTracking()
+                    .SingleOrDefaultAsync(
+                        entry => entry.OrganizationId == staffContext.OrganizationId &&
+                            entry.BranchId == branchId && entry.LedgerEntryId == request.LedgerEntryId,
+                        cancellationToken);
+                if (original is not null &&
+                    await billingCommandService.PrecheckRefundAsync(
+                        branchId,
+                        new RefundLedgerEntryRequest(
+                            staffContext.OrganizationId,
+                            original.LedgerEntryId,
+                            new MoneyDto(request.CurrencyCode, Math.Abs(request.SignedAmountMinorUnits)),
+                            request.Reason,
+                            request.IdempotencyKey),
+                        original,
+                        cancellationToken) is { } refundRefusal)
+                {
+                    return ToHttpResult(refundRefusal);
+                }
             }
 
             var roleNames = await GetActorRoleNamesAsync(

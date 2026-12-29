@@ -23,6 +23,30 @@ internal static class BranchProfileLayoutEndpoints
 
     public static void MapBranchProfileLayoutEndpoints(this IEndpointRouteBuilder app)
     {
+        // Панели нужно название в шапке у любой роли. Раньше она брала его из профиля филиала, который
+        // требует права на настройки: каждый вход администратора ложился в журнал отказом.
+        app.MapGet("branches/{branchId:guid}/name", async (
+            Guid branchId,
+            StaffAuthorizationService authorizationService,
+            PlatformDbContext dbContext,
+            CancellationToken cancellationToken) =>
+        {
+            var authorization = await authorizationService.RequireBranchMemberAsync(branchId, cancellationToken);
+            if (authorization.TryDeny(out var denial))
+            {
+                return denial;
+            }
+
+            var organizationId = authorization.StaffContext!.OrganizationId;
+            var name = await dbContext.Branches
+                .AsNoTracking()
+                .Where(branch => branch.OrganizationId == organizationId && branch.BranchId == branchId)
+                .Select(branch => branch.Name)
+                .SingleOrDefaultAsync(cancellationToken);
+            return name is null ? Results.NotFound() : Results.Ok(new BranchNameDto(branchId, name));
+        })
+            .AllowPlatformSupportAccess(OrganizationPermissionNames.ViewFloorMap);
+
         app.MapGet("branches/{branchId:guid}/profile", async (
             Guid branchId,
             StaffAuthorizationService authorizationService,

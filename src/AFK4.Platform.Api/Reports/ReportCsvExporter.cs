@@ -92,6 +92,16 @@ public static class ReportCsvExporter
                 row.GameplayRevenue.CurrencyCode);
         }
 
+        // Итог отчёта шире строк сессий: пакеты и удержания за неявку к сессии не привязаны. Без этой
+        // строки сумма колонки не сходилась с «Выручкой за игру» на экране.
+        var outsideSessions = report.GameplayRevenueTotal.MinorUnits - report.Rows.Sum(row => row.GameplayRevenue.MinorUnits);
+        if (outsideSessions != 0 && report.Rows.Count == report.TotalRows)
+        {
+            AppendLine(builder,
+                text.T("op.reports.gameplay.outsideSessions"), "", "", "", "", "", "",
+                text.Money(outsideSessions), "", report.GameplayRevenueTotal.CurrencyCode);
+        }
+
         return builder.ToString();
     }
 

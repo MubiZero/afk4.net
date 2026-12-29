@@ -253,13 +253,13 @@ function AppInner() {
   );
   // Имена филиалов для свитчера — подгружаются по branchIds сессии, независимо от того, сколько
   // их (сам свитчер решает, показываться ли, по количеству). Фолбэк на branchId внутри хука —
-  // сбой одного профиля не валит весь список.
+  // сбой одного запроса не валит весь список.
   const getBranchProfileName = useCallback(async (branchId: string, signal: AbortSignal) => {
     if (authSession === null) {
       throw new Error('not signed in');
     }
-    const profile = await createAuthenticatedOperatorClients(config, authSession, signal).settings.getBranchProfile(branchId);
-    return { name: typeof profile.name === 'string' ? profile.name : '' };
+    const branch = await createAuthenticatedOperatorClients(config, authSession, signal).settings.getBranchName(branchId);
+    return { name: typeof branch.name === 'string' ? branch.name : '' };
   }, [config, authSession]);
   const branchDirectory = useBranchDirectory(getBranchProfileName, authSession?.branchIds ?? []);
   const clubStatus = useClubStatus(authStatus, authSession, config);

@@ -622,9 +622,9 @@ internal static class PlayerManagementEndpoints
                 return Results.NotFound();
             }
 
-            if (await billingCommandService.PrecheckPackageRefundAsync(player.BranchId, request, originalEntry, cancellationToken) is { } packageRefusal)
+            if (await billingCommandService.PrecheckRefundAsync(player.BranchId, request, originalEntry, cancellationToken) is { } refundRefusal)
             {
-                return ToHttpResult(packageRefusal);
+                return ToHttpResult(refundRefusal);
             }
 
             // §5.2: gate the direct refund through the same guard as /money-actions. Over-threshold/over-cap

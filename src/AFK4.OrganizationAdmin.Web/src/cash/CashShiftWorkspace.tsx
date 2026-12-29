@@ -14,7 +14,7 @@ import { ShiftTipsSection } from './ShiftTipsSection';
 import { OwedTipsSection } from './OwedTipsSection';
 import { DeferredSkeleton, SkeletonControl, SkeletonLine } from '../LoadingSkeleton';
 import { side, type Side } from '../partialLoad';
-import { Alert, useLoadable } from '@afk4/ui/react';
+import { Alert, Spinner, useLoadable } from '@afk4/ui/react';
 
 interface ShiftCockpitClient {
   current(branchId: string): Promise<ShiftRevenueDto | null>;
@@ -86,6 +86,7 @@ export function CashShiftWorkspace({
     : Promise.resolve({ shifts: NO_SHIFTS, limit: 0 });
 
   const [exportError, setExportError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState<'shifts' | 'cash' | 'sales' | null>(null);
   const [selectedShiftId, setSelectedShiftId] = useState('');
 
   // Два запроса — две панели. Без текущей смены экран не знает, открыта ли она: её отказ
@@ -117,6 +118,7 @@ export function CashShiftWorkspace({
 
   const exportCsv = async (kind: 'shifts' | 'cash' | 'sales') => {
     if (backend === null) return;
+    setExporting(kind);
     try {
       const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
       const period = lastMonthExportQuery(locale);
@@ -131,6 +133,8 @@ export function CashShiftWorkspace({
       setExportError(null);
     } catch (error) {
       setExportError(projectOperatorError(error, t).detail);
+    } finally {
+      setExporting(null);
     }
   };
 
@@ -147,9 +151,9 @@ export function CashShiftWorkspace({
     <details className="cash-shift-export-menu">
       <summary aria-label={t('op.cash.shift.exportTitle')}><MoreHorizontal size={18} aria-hidden="true" /><span>{t('op.cash.shift.exportTitle')}</span></summary>
       <div className="cash-shift-export-popover">
-        <button type="button" onClick={() => void exportCsv('shifts')}><ReceiptText size={15} aria-hidden="true" />{t('op.cash.shift.exportShiftSummary')}</button>
-        <button type="button" onClick={() => void exportCsv('cash')}><Banknote size={15} aria-hidden="true" />{t('op.cash.shift.exportCashMovements')}</button>
-        <button type="button" onClick={() => void exportCsv('sales')}><ArrowRightLeft size={15} aria-hidden="true" />{t('op.cash.shift.exportReceipts')}</button>
+        <button type="button" disabled={exporting !== null} aria-busy={exporting === 'shifts' || undefined} onClick={() => void exportCsv('shifts')}>{exporting === 'shifts' ? <Spinner size={15} /> : <ReceiptText size={15} aria-hidden="true" />}{t('op.cash.shift.exportShiftSummary')}</button>
+        <button type="button" disabled={exporting !== null} aria-busy={exporting === 'cash' || undefined} onClick={() => void exportCsv('cash')}>{exporting === 'cash' ? <Spinner size={15} /> : <Banknote size={15} aria-hidden="true" />}{t('op.cash.shift.exportCashMovements')}</button>
+        <button type="button" disabled={exporting !== null} aria-busy={exporting === 'sales' || undefined} onClick={() => void exportCsv('sales')}>{exporting === 'sales' ? <Spinner size={15} /> : <ArrowRightLeft size={15} aria-hidden="true" />}{t('op.cash.shift.exportReceipts')}</button>
         {exportError && <p className="cash-export-error" role="alert">{exportError}</p>}
       </div>
     </details>

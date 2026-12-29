@@ -319,6 +319,38 @@ public sealed class MoneyActionEndpointTests
         await db.SaveChangesAsync();
     }
 
+    // Уже возвращённое (в том числе пакет) не уходит на подпись: заявка висела бы, а одобрить её нельзя.
+    [Fact]
+    public async Task Submit_RefundOfAlreadyRefundedEntry_RefusedImmediately()
+    {
+        await using var factory = new PlatformApiFactory();
+        await SeedBaseAsync(factory);
+        var entryId = await SeedRefundableTopUpAsync(factory, 10000);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            db.LedgerEntries.Add(new LedgerEntryEntity
+            {
+                LedgerEntryId = Guid.NewGuid(), OrganizationId = TestIds.OrganizationId, BranchId = TestIds.BranchId,
+                PlayerAccountId = PlayerAccountId, EntryType = LedgerEntryTypeNames.Refund,
+                AccountType = LedgerAccountTypeNames.Wallet, AmountMinorUnits = -10000, CurrencyCode = "TJS",
+                Description = "refund", Reason = "seed", ReversesLedgerEntryId = entryId,
+                CreatedByStaffUserId = Supervisor, CreatedAtUtc = Now
+            });
+            await db.SaveChangesAsync();
+        }
+
+        using var client = factory.CreateClient();
+        await AuthorizeAsAsync(factory, client, Supervisor, "supervisor@afk4.test", OrganizationRoleNames.ShiftSupervisor);
+        var submit = await client.PostAsJsonAsync(
+            $"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId:D}/money-actions",
+            SubmitRefund(entryId, 6000, "money-refunded"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, submit.StatusCode);
+        await using var verification = factory.Services.CreateAsyncScope();
+        Assert.Empty(await verification.ServiceProvider.GetRequiredService<PlatformDbContext>().MoneyActionRequests.ToListAsync());
+    }
+
     private static MoneyActionSubmitRequest SubmitRefund(Guid ledgerEntryId, long amount, string key) =>
         new(
             OrganizationId: TestIds.OrganizationId,

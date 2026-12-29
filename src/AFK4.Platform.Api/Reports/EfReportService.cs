@@ -174,6 +174,11 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
                 group payment by payment.PaymentKind into kinds
                 select new { Kind = kinds.Key, Amount = kinds.Sum(payment => payment.AmountMinorUnits) })
             .ToListAsync(cancellationToken);
+        // Бар, оплаченный вместе с сессией, платежа на чек не имеет: деньги пришли одним платежом с
+        // игрой. Без этой суммы он не попадал в «Продажи на сумму», а в выгрузке стоял «Оплачено 0,00».
+        var paidWithSession = salesQuery.Where(sale => sale.SessionId != null && sale.PaidAtUtc != null &&
+            !branchPayments.Any(payment => payment.PosSaleId == sale.PosSaleId && payment.PaymentKind == PaymentKindNames.Payment));
+        var paidWithSessionTotal = await paidWithSession.SumAsync(sale => (long?)sale.TotalMinorUnits, cancellationToken) ?? 0;
         var costs = await (
                 from line in dbContext.PosSaleLines.AsNoTracking()
                 join sale in salesQuery on line.PosSaleId equals sale.PosSaleId
@@ -212,6 +217,9 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
             var line = lines.GetValueOrDefault(sale.PosSaleId);
             var grossCost = sale.State is PosSaleStateNames.Paid or PosSaleStateNames.Refunded ? line?.Cost ?? 0 : 0;
             var refundedCost = sale.State == PosSaleStateNames.Refunded ? checked(-grossCost) : 0;
+            var paidAmount = payments.TryGetValue((sale.PosSaleId, PaymentKindNames.Payment), out var direct)
+                ? direct
+                : sale.SessionId != null && sale.PaidAtUtc != null ? sale.TotalMinorUnits : 0;
 
             return new SalesReportRowDto(
                 sale.PosSaleId,
@@ -221,7 +229,7 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
                 sale.CreatedByStaffUserId,
                 sale.State,
                 Money(sale.CurrencyCode, sale.TotalMinorUnits),
-                Money(sale.CurrencyCode, payments.GetValueOrDefault((sale.PosSaleId, PaymentKindNames.Payment))),
+                Money(sale.CurrencyCode, paidAmount),
                 Money(sale.CurrencyCode, payments.GetValueOrDefault((sale.PosSaleId, PaymentKindNames.Refund))),
                 line?.Count ?? 0,
                 line?.Quantity ?? 0,
@@ -234,7 +242,7 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
                 Money(sale.CurrencyCode, checked(grossCost + refundedCost)));
         }).ToList();
 
-        var grossSales = paid.Where(row => row.Kind == PaymentKindNames.Payment).Sum(row => row.Amount);
+        var grossSales = paid.Where(row => row.Kind == PaymentKindNames.Payment).Sum(row => row.Amount) + paidWithSessionTotal;
         var refunds = paid.Where(row => row.Kind == PaymentKindNames.Refund).Sum(row => row.Amount);
         var grossCostTotal = CheckedSum(costs.Select(row => row.Amount));
         var refundedCostTotal = checked(-costs.Where(row => row.State == PosSaleStateNames.Refunded).Sum(row => row.Amount));
@@ -324,13 +332,30 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
     public async Task<(long Seconds, int Sessions)> GetPlayedSecondsAsync(
         Guid organizationId, Guid branchId, ReportSearchQuery query, CancellationToken cancellationToken)
     {
+        var played = await PlayedBySessionAsync(organizationId, branchId, query, cancellationToken);
+        return (played.Values.Sum(seconds => (long)seconds), played.Count);
+    }
+
+    private async Task<Dictionary<Guid, int>> PlayedBySessionAsync(
+        Guid organizationId, Guid branchId, ReportSearchQuery query, CancellationToken cancellationToken)
+    {
         var now = Now();
         var times = await SessionsStartedIn(organizationId, branchId, query)
-            .Select(session => new { session.State, session.UpdatedAtUtc, session.StartedAtUtc, session.EndedAtUtc, session.EndsAtUtc, session.PausedAtUtc, session.TotalPausedSeconds })
+            .Select(session => new { session.SessionId, session.State, session.UpdatedAtUtc, session.StartedAtUtc, session.EndedAtUtc, session.EndsAtUtc, session.PausedAtUtc, session.TotalPausedSeconds })
             .ToListAsync(cancellationToken);
-        return (
-            times.Sum(row => (long)PlayedSeconds(row.StartedAtUtc, ClosedAt(row.State, row.EndedAtUtc, row.UpdatedAtUtc), row.EndsAtUtc, row.PausedAtUtc, row.TotalPausedSeconds, now)),
-            times.Count);
+        return times.ToDictionary(
+            row => row.SessionId,
+            row => PlayedSeconds(row.StartedAtUtc, ClosedAt(row.State, row.EndedAtUtc, row.UpdatedAtUtc), row.EndsAtUtc, row.PausedAtUtc, row.TotalPausedSeconds, now));
+    }
+
+    /// <summary>
+    /// Часы из пакета и бонуса внутри сыгранного. Пакет списывается вперёд на весь заказ: на пятой минуте
+    /// часового пакета отчёт показывал «всего 0,1, из них из пакетов 1».
+    /// </summary>
+    private static (int Package, int Bonus) PrepaidPartOf(int played, long package, long bonus)
+    {
+        var fromPackage = (int)Math.Min(package, played);
+        return (fromPackage, (int)Math.Min(bonus, played - fromPackage));
     }
 
     public async Task<GameplayTimeReportResultDto> GetGameplayTimeReportAsync(
@@ -342,41 +367,55 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
         var limit = NormalizeLimit(query);
         var now = Now();
         var sessionsQuery = SessionsStartedIn(organizationId, branchId, query);
-        var gameplayEntries = dbContext.LedgerEntries
+        var branchLedger = dbContext.LedgerEntries
             .AsNoTracking()
-            .Where(entry =>
-                entry.OrganizationId == organizationId &&
-                entry.BranchId == branchId &&
-                entry.SessionId.HasValue &&
-                (entry.EntryType == LedgerEntryTypeNames.GameplayCharge ||
-                 entry.EntryType == LedgerEntryTypeNames.PostpaidDebt ||
-                 entry.EntryType == LedgerEntryTypeNames.PackageConsumption ||
-                 entry.EntryType == LedgerEntryTypeNames.BonusConsumption));
+            .Where(entry => entry.OrganizationId == organizationId && entry.BranchId == branchId);
 
-        var totals = await (
-                from entry in gameplayEntries
+        var consumed = await (
+                from entry in branchLedger
                 join session in sessionsQuery on entry.SessionId equals (Guid?)session.SessionId
-                group entry by entry.EntryType into types
-                select new
-                {
-                    Type = types.Key,
-                    Amount = types.Sum(entry => entry.AmountMinorUnits),
-                    Absolute = types.Sum(entry => Math.Abs(entry.AmountMinorUnits)),
-                    Seconds = types.Sum(entry => (long)Math.Abs(entry.QuantitySeconds)),
-                    Currency = types.Min(entry => entry.CurrencyCode)
-                })
+                where entry.EntryType == LedgerEntryTypeNames.PackageConsumption ||
+                      entry.EntryType == LedgerEntryTypeNames.BonusConsumption
+                group entry by new { session.SessionId, entry.EntryType } into types
+                select new { types.Key, Seconds = types.Sum(entry => (long)Math.Abs(entry.QuantitySeconds)) })
             .ToListAsync(cancellationToken);
-        var (totalSeconds, sessionCount) = await GetPlayedSecondsAsync(organizationId, branchId, query, cancellationToken);
+        var consumedSeconds = consumed.ToDictionary(row => (row.Key.SessionId, row.Key.EntryType), row => row.Seconds);
+        var played = await PlayedBySessionAsync(organizationId, branchId, query, cancellationToken);
+        var prepaid = played.ToDictionary(
+            row => row.Key,
+            row => PrepaidPartOf(
+                row.Value,
+                consumedSeconds.GetValueOrDefault((row.Key, LedgerEntryTypeNames.PackageConsumption)),
+                consumedSeconds.GetValueOrDefault((row.Key, LedgerEntryTypeNames.BonusConsumption))));
+
+        // «Выручка за игру» — та же цифра, что в «Выручке»: по дню, когда прошли деньги, вместе с
+        // проданными пакетами и за вычетом возвратов. Раньше здесь считались списания начатых в периоде
+        // сессий, и две вкладки показывали под одной подписью разные суммы.
+        var periodLedger = branchLedger;
+        if (query.FromUtc is { } fromUtc)
+        {
+            periodLedger = periodLedger.Where(entry => entry.CreatedAtUtc >= fromUtc);
+        }
+
+        if (query.ToUtc is { } toUtc)
+        {
+            periodLedger = periodLedger.Where(entry => entry.CreatedAtUtc <= toUtc);
+        }
+
+        var revenueRows = (await periodLedger.RevenueTotalsAsync(dbContext.LedgerEntries, cancellationToken))
+            .Where(row => !row.IsTournament)
+            .ToList();
 
         var sessions = await sessionsQuery
             .OrderByDescending(session => session.StartedAtUtc)
             .Take(limit)
             .ToListAsync(cancellationToken);
         var sessionIds = sessions.Select(session => session.SessionId).ToList();
-        var bySession = (await gameplayEntries
-                .Where(entry => sessionIds.Contains(entry.SessionId!.Value))
-                .ToListAsync(cancellationToken))
-            .ToLookup(entry => entry.SessionId!.Value);
+        var sessionEntries = await branchLedger
+            .Where(entry => entry.SessionId.HasValue && sessionIds.Contains(entry.SessionId.Value))
+            .ToListAsync(cancellationToken);
+        var entryTypes = sessionEntries.ToDictionary(entry => entry.LedgerEntryId, entry => entry.EntryType);
+        var bySession = sessionEntries.ToLookup(entry => entry.SessionId!.Value);
         var playerIds = sessions.Where(session => session.PlayerAccountId != null).Select(session => session.PlayerAccountId!.Value).Distinct().ToList();
         var playerNames = await dbContext.PlayerAccounts
             .AsNoTracking()
@@ -387,14 +426,13 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
         {
             var entries = bySession[session.SessionId].ToList();
             var currencyCode = entries.FirstOrDefault()?.CurrencyCode ?? CurrencyCodes.Default;
-            var revenue = entries.Sum(entry => entry.EntryType switch
-            {
-                LedgerEntryTypeNames.GameplayCharge => Math.Abs(entry.AmountMinorUnits),
-                LedgerEntryTypeNames.PostpaidDebt => entry.AmountMinorUnits,
-                _ => 0
-            });
+            var revenue = entries.Sum(entry => BranchRevenue.LedgerImpact(
+                entry.EntryType,
+                entry.AmountMinorUnits,
+                entry.ReversesLedgerEntryId is { } reversed ? entryTypes.GetValueOrDefault(reversed) : null));
 
             var endedAtUtc = ClosedAt(session.State, session.EndedAtUtc, session.UpdatedAtUtc);
+            var part = prepaid.GetValueOrDefault(session.SessionId);
 
             return new GameplayTimeReportRowDto(
                 session.SessionId,
@@ -407,8 +445,8 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
                 session.PlayerAccountId,
                 session.State,
                 PlayedSeconds(session.StartedAtUtc, endedAtUtc, session.EndsAtUtc, session.PausedAtUtc, session.TotalPausedSeconds, now),
-                (int)entries.Where(entry => entry.EntryType == LedgerEntryTypeNames.PackageConsumption).Sum(entry => Math.Abs((long)entry.QuantitySeconds)),
-                (int)entries.Where(entry => entry.EntryType == LedgerEntryTypeNames.BonusConsumption).Sum(entry => Math.Abs((long)entry.QuantitySeconds)),
+                part.Package,
+                part.Bonus,
                 Money(currencyCode, revenue),
                 session.StartedAtUtc,
                 endedAtUtc,
@@ -416,19 +454,16 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
                 session.PlayerAccountId is { } playerId ? playerNames.GetValueOrDefault(playerId) : null);
         }).ToList();
 
-        long TotalSecondsOf(string type) => totals.Where(row => row.Type == type).Sum(row => row.Seconds);
-
         return new GameplayTimeReportResultDto(
             rows,
             limit,
-            totalSeconds,
-            TotalSecondsOf(LedgerEntryTypeNames.PackageConsumption),
-            TotalSecondsOf(LedgerEntryTypeNames.BonusConsumption),
+            played.Values.Sum(seconds => (long)seconds),
+            prepaid.Values.Sum(part => (long)part.Package),
+            prepaid.Values.Sum(part => (long)part.Bonus),
             Money(
-                totals.FirstOrDefault()?.Currency ?? CurrencyCodes.Default,
-                totals.Where(row => row.Type == LedgerEntryTypeNames.GameplayCharge).Sum(row => row.Absolute)
-                    + totals.Where(row => row.Type == LedgerEntryTypeNames.PostpaidDebt).Sum(row => row.Amount)),
-            sessionCount);
+                revenueRows.FirstOrDefault()?.CurrencyCode ?? CurrencyCodes.Default,
+                revenueRows.Sum(row => row.Impact)),
+            played.Count);
     }
 
     public async Task<CashOperationReportResultDto> GetCashOperationReportAsync(
