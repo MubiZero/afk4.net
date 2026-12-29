@@ -2279,7 +2279,7 @@ export const en = {
   "op.network.install.download": "Download installer",
   "op.network.install.get.lead": "Download the installer and run it on the new PC. The setup wizard walks through onboarding.",
   "op.network.install.get.title": "Installer",
-  "op.network.install.noUrl": "The installer link isn't configured. Obtain it from IT or the release.",
+  "op.network.install.noUrl": "On the new PC, open afk4.net/download.html and download the installer.",
   "op.network.install.step.branch": "Choose the branch",
   "op.network.install.step.done": "Done, the wizard finishes setup",
   "op.network.install.step.name": "Set the PC name",
@@ -5566,5 +5566,6 @@ export const en = {
   "op.map.shiftClosed.text": "No open shift: you cannot take money.",
   "op.pc.bulk.skip.noKiosk": "kiosk removed",
   "op.pc.bulk.skip.noPlayer": "nobody at the PC",
-  "op.pc.bulk.skip.pending": "waiting for the PC"
+  "op.pc.bulk.skip.pending": "waiting for the PC",
+  "op.network.install.openDownloadPage": "Open the download page"
 } as const;

@@ -2279,7 +2279,7 @@ export const tg = {
   "op.network.install.download": "Боргирии насбкунанда",
   "op.network.install.get.lead": "Насбкунандаро бор кунед ва дар ПК-и нав оғоз кунед. Устоди насб пайвастро худаш мегузаронад.",
   "op.network.install.get.title": "Насбкунанда",
-  "op.network.install.noUrl": "Пайванди насбкунанда танзим нашудааст. Онро аз IT ё аз релиз гиред.",
+  "op.network.install.noUrl": "Дар ПК-и нав саҳифаи afk4.net/download.html-ро кушоед ва насбкунандаро боргирӣ кунед.",
   "op.network.install.step.branch": "Филиалро интихоб кунед",
   "op.network.install.step.done": "Тайёр: устод насбро анҷом медиҳад",
   "op.network.install.step.name": "Номи ПК-ро таъин кунед",
@@ -5566,5 +5566,6 @@ export const tg = {
   "op.map.shiftClosed.text": "Смена кушода нашудааст: пул қабул кардан мумкин нест.",
   "op.pc.bulk.skip.noKiosk": "киоск хомӯш аст",
   "op.pc.bulk.skip.noPlayer": "дар ПК касе нест",
-  "op.pc.bulk.skip.pending": "ҷавоби ПК интизор аст"
+  "op.pc.bulk.skip.pending": "ҷавоби ПК интизор аст",
+  "op.network.install.openDownloadPage": "Кушодани саҳифаи боргирӣ"
 } as const;

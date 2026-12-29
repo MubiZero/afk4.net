@@ -2274,7 +2274,7 @@
   "op.network.install.download": "Скачать установщик",
   "op.network.install.get.lead": "Скачайте установщик и запустите его на новом ПК. Мастер установки сам проведёт подключение.",
   "op.network.install.get.title": "Установщик",
-  "op.network.install.noUrl": "Ссылка на установщик не настроена. Получите его у IT или из релиза.",
+  "op.network.install.noUrl": "Откройте на новом ПК страницу afk4.net/download.html и скачайте установщик.",
   "op.network.install.step.branch": "Выберите филиал",
   "op.network.install.step.done": "Готово: мастер завершит установку",
   "op.network.install.step.name": "Задайте имя ПК",
@@ -5565,5 +5565,6 @@
   "op.map.shiftClosed.text": "Смена не открыта: деньги принять нельзя.",
   "op.pc.bulk.skip.noKiosk": "киоск снят",
   "op.pc.bulk.skip.noPlayer": "на ПК никого нет",
-  "op.pc.bulk.skip.pending": "ждём ответа ПК"
+  "op.pc.bulk.skip.pending": "ждём ответа ПК",
+  "op.network.install.openDownloadPage": "Открыть страницу загрузки"
 }

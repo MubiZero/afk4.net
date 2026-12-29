@@ -816,6 +816,7 @@ public sealed class ClientReleaseAutomationTests : IDisposable
         Assert.Contains("- \"deploy/coolify/**\"", workflow, StringComparison.Ordinal);
         Assert.Contains("- \"src/AFK4.Platform.Api/**\"", workflow, StringComparison.Ordinal);
         Assert.Contains("- \"src/AFK4.Shared.Contracts/**\"", workflow, StringComparison.Ordinal);
+        Assert.Contains("-AllowSupersede", workflow, StringComparison.Ordinal);
 
         // Ручное подтверждение убрано намеренно: миграции применяет сам сервер при старте, а
         // блокирующий гард однажды оставил staging на старой сборке на две недели: про ручной шаг
@@ -862,8 +863,18 @@ public sealed class ClientReleaseAutomationTests : IDisposable
         Assert.DoesNotContain("push:", workflow, StringComparison.Ordinal);
         Assert.Contains("permissions:\n  contents: write", workflow, StringComparison.Ordinal);
         Assert.Contains("cancel-in-progress: false", workflow, StringComparison.Ordinal);
-        Assert.Contains("git tag --list 'v20[0-9][0-9].*' --sort=-version:refname", workflow, StringComparison.Ordinal);
-        Assert.Contains("git merge-base --is-ancestor $commit origin/main", workflow, StringComparison.Ordinal);
+        // Выбор тега, удержание после отката и отметка о выкладке: scripts/release-state.sh (ReleaseStateScriptTests).
+        var state = NormalizeLineEndings(File.ReadAllText(ScriptPath("scripts/release-state.sh")));
+        Assert.Contains("git tag --list 'v20[0-9][0-9].*' --sort=-version:refname", state, StringComparison.Ordinal);
+        Assert.Contains("git merge-base --is-ancestor \"$commit\" origin/main", state, StringComparison.Ordinal);
+        Assert.Contains("bash scripts/release-state.sh pick", workflow, StringComparison.Ordinal);
+        Assert.Contains("-ExpectedCommit \"${{ steps.release.outputs.commit }}\"", workflow, StringComparison.Ordinal);
+        Assert.DoesNotContain("-AllowSupersede", workflow, StringComparison.Ordinal);
+        Assert.Contains("- name: Report a failed release to Telegram\n        if: failure()", workflow, StringComparison.Ordinal);
+        Assert.True(
+            workflow.IndexOf("- name: Record the release as deployed", StringComparison.Ordinal)
+                > workflow.IndexOf("- name: Promote the Organization Admin installer of this release", StringComparison.Ordinal),
+            "A release is recorded only after every deploy step.");
         Assert.Contains(":refs/heads/production", workflow, StringComparison.Ordinal);
         Assert.Contains("COOLIFY_PRODUCTION_APP_UUID: ${{ vars.COOLIFY_PRODUCTION_APP_UUID }}", workflow, StringComparison.Ordinal);
         Assert.Contains("COOLIFY_PRODUCTION_CONTROL_APP_UUID: ${{ vars.COOLIFY_PRODUCTION_CONTROL_APP_UUID }}", workflow, StringComparison.Ordinal);
@@ -885,7 +896,7 @@ public sealed class ClientReleaseAutomationTests : IDisposable
                 > workflow.IndexOf("- name: Deploy Platform API and verify production health", StringComparison.Ordinal),
             "The installer is promoted only after the release API is up.");
 
-        foreach (var step in new[] { "Report EF migrations in this release", "Move production branch to the release", "Deploy Platform API and verify production health", "Deploy Platform Control", "Deploy Organization Admin web", "Promote the Organization Admin installer of this release" })
+        foreach (var step in new[] { "Report EF migrations in this release", "Move production branch to the release", "Deploy Platform API and verify production health", "Deploy Platform Control", "Deploy Organization Admin web", "Promote the Organization Admin installer of this release", "Record the release as deployed" })
         {
             Assert.Contains($"- name: {step}\n        if: steps.release.outputs.deploy == 'true'", workflow, StringComparison.Ordinal);
         }
