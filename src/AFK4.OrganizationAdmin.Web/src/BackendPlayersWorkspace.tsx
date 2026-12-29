@@ -122,9 +122,9 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient, isO
   const [correctionAccount, setCorrectionAccount] = useState<CorrectionAccount>('wallet');
   const [correctionDirection, setCorrectionDirection] = useState<CorrectionDirection>('credit');
   const [correctionAmount, setCorrectionAmount] = useState('50.00');
-  const [correctionReason, setCorrectionReason] = useState(() => t('op.players.correction.reasonDefault'));
+  const [correctionReason, setCorrectionReason] = useState('');
   const [refundTarget, setRefundTarget] = useState<LedgerEntryDto | null>(null);
-  const [refundReason, setRefundReason] = useState(() => t('op.players.refund.reasonDefault'));
+  const [refundReason, setRefundReason] = useState('');
   const [editOpen, setEditOpen] = useState(false);
   const [editName, setEditName] = useState('');
   const [editPhone, setEditPhone] = useState('');
@@ -1088,7 +1088,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient, isO
             canCreateReservation={canCreateClientReservation}
             canSellPackage={canSellPackage}
             canStartSession={canStartClientSession}
-            onCorrect={() => setCorrectionOpen(true)}
+            onCorrect={() => { setCorrectionReason(''); setCorrectionOpen(true); }}
             onCreateReservation={() => runClientAction('booking', t('op.players.actions.bookingBtn'))}
             onSellPackage={() => setPackageModalOpen(true)}
             onStartSession={() => setSessionModalOpen(true)}
@@ -1114,7 +1114,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient, isO
             errorDetail={ledgerError}
             onRetry={() => setLedgerReloadNonce((nonce) => nonce + 1)}
             canRefund={canRefundLedger}
-            onRefund={(entry) => setRefundTarget(entry)}
+            onRefund={(entry) => { setRefundReason(''); setRefundTarget(entry); }}
           />
         </Dialog>
       )}

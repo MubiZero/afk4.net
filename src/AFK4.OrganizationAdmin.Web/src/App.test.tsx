@@ -1799,6 +1799,30 @@ describe('App', () => {
     expect(body.idempotencyKey).toMatch(/^wallet-top-up-/);
   });
 
+  // Подставленная «корректировка по сверке» уходила в журнал за каждую ошибку кассира.
+  it('причина поправки вручную не подставлена заранее', async () => {
+    installSessionBridge({ ...createSession(), permissions: [...allOperatorPermissions, 'organization.billing.manual_correction'] });
+
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
+    fireEvent.click(screen.getByTitle('Клиенты'));
+    expect(await screen.findByTitle(/Сервер на связи/)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: /Olim K\./ }));
+    const openCorrection = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Действия с клиентом' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: /Поправка вручную/ }));
+    };
+    await openCorrection();
+    const reason = () => within(screen.getByRole('dialog')).getByLabelText('Причина') as HTMLInputElement;
+    expect(reason().value).toBe('');
+    fireEvent.change(reason(), { target: { value: 'сверка за вчера' } });
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await openCorrection();
+    expect(reason().value).toBe('');
+  });
+
   it('pays debt for a selected client from the Clients money form', async () => {
     installSessionBridge();
 
