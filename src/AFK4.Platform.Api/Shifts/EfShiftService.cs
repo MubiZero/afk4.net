@@ -473,6 +473,14 @@ public sealed class EfShiftService(
         Guid signOffUserId,
         CancellationToken cancellationToken)
     {
+        // Уволенный не подписывает: его нет в списке подписантов, и по идентификатору он тоже не проходит.
+        if (!await dbContext.StaffUsers.AnyAsync(
+                user => user.OrganizationId == organizationId && user.StaffUserId == signOffUserId && user.IsActive,
+                cancellationToken))
+        {
+            return false;
+        }
+
         var roles = await dbContext.StaffRoleAssignments
             .AsNoTracking()
             .Where(role => role.StaffUserId == signOffUserId && role.OrganizationId == organizationId)

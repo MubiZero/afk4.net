@@ -311,6 +311,22 @@ describe('GoodsDestination', () => {
     expect(createProductCategory).not.toHaveBeenCalled();
   });
 
+  it('«5 шт» в остатке — отказ до создания товара, а не товар с нулём', async () => {
+    const onFeedback = mock((_feedback: unknown) => {});
+    wrap(<GoodsDestination backend={backend} session={session([permissionNames.managePosCatalog, permissionNames.manageInventoryStock])} currencyCode="TJS" catalog={[cola]} onFeedback={onFeedback} />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Товар' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Существующая категория' }));
+    chooseOption(screen.getByRole('combobox', { name: 'Категория' }), 'Категория cat1');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Товар' }), { target: { value: 'Water' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Артикул' }), { target: { value: 'WATER-01' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Цена' }), { target: { value: '3.00' } });
+    fireEvent.change(screen.getByLabelText('Сколько сейчас на складе'), { target: { value: '5 шт' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Создать товар' }));
+
+    await waitFor(() => expect(onFeedback).toHaveBeenLastCalledWith(expect.objectContaining({ state: 'failed', detail: expect.stringContaining('целое число') })));
+    expect(createProduct).not.toHaveBeenCalled();
+  });
+
   it('allows changing a product category in the edit drawer', async () => {
     const snacks = { ...cola, productId: '22222222-2222-2222-2222-222222222222', categoryId: 'cat2', name: 'Chips' } as never;
     wrap(<GoodsDestination backend={backend} session={session([permissionNames.managePosCatalog])} currencyCode="TJS" catalog={[cola, snacks]} />);

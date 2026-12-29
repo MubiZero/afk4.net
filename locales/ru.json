@@ -1195,6 +1195,7 @@
   "op.checkout.method.cash": "Наличные",
   "op.checkout.method.wallet": "Баланс",
   "op.checkout.noPayment": "Оплата не требуется",
+  "op.checkout.scanIgnored": "Сканер: товар не добавлен. Сначала закончите или отмените оплату.",
   "op.checkout.paymentMethod": "Способ оплаты",
   "op.checkout.played": "Сыграно {duration}",
   "op.checkout.prepaidCash": "Гость заплатил вперёд наличными: {amount}",
@@ -5187,9 +5188,11 @@
   "op.pos.catalog.outOfStock": "Нет в наличии",
   "op.pos.catalog.failedTitle": "Каталог не загрузился",
   "op.pos.scan.outOfStock": "{name}: нет в наличии",
+  "op.pos.cart.allInCart": "{name}: всё, что есть на складе, уже в чеке",
   "op.pos.error.outOfStockNamed": "Не хватает на складе: {names}. Чек приведён к остатку, проверьте его.",
   "op.management.goods.initialStock": "Сколько сейчас на складе",
   "op.management.goods.initialStockReason": "Начальный остаток",
   "op.management.goods.initialStockFailed": "Товар заведён, а остаток не записан. Добавьте приход на складе. {reason}",
+  "op.management.goods.initialStockInvalid": "Остаток на складе: целое число, например 12.",
   "op.shopOrders.empty": "Активных заказов нет"
 }

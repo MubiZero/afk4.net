@@ -15,6 +15,7 @@ import {
 } from './checkoutState';
 import type { PaymentPartDto } from './operatorApiClients';
 import { formatMinorUnits } from './operatorHelpers';
+import { useBarcodeScanner } from './useBarcodeScanner';
 
 const checkoutMethodIcons: Record<CheckoutMethod, ReactNode> = {
   cash: <Banknote size={14} />,
@@ -89,6 +90,10 @@ export function PaymentDialog({
     grandTotalMinorUnits > 0 ? formatMoneyInput(grandTotalMinorUnits) : '');
   // Сплит (вкладка «Смешанно») — отдельный редактируемый набор строк.
   const [splitDrafts, setSplitDrafts] = useState<CheckoutPaymentDraft[]>(() => initialCheckoutDrafts(grandTotalMinorUnits));
+
+  // Пикнули товар поверх окна оплаты: код сканера не должен стать суммой, а его Enter — принять деньги.
+  const [scanIgnored, setScanIgnored] = useState(false);
+  useBarcodeScanner(true, () => setScanIgnored(true));
 
   const hasWallet = walletBalanceMinorUnits !== null && walletBalanceMinorUnits > 0;
   // «Часть наличными, часть картой» — обычная просьба гостя без карты клуба, и сервер её
@@ -196,7 +201,6 @@ export function PaymentDialog({
                 <input
                   type="text"
                   inputMode="decimal"
-                  autoFocus
                   data-autofocus=""
                   // Сумма уже подставлена: набранное с клавиатуры заменяет её, а не дописывается.
                   onFocus={(event) => event.currentTarget.select()}
@@ -272,6 +276,8 @@ export function PaymentDialog({
               : <p className="checkout-balanced">{t('op.checkout.balanced')}</p>}
         </div>
       )}
+
+      {scanIgnored && <p className="checkout-error" role="status">{t('op.checkout.scanIgnored')}</p>}
 
       {!isZeroBill && endWithoutPayment && (
         <button type="button" className="checkout-end-plain" onClick={endWithoutPayment.onEnd} disabled={editingDisabled}>

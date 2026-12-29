@@ -416,20 +416,30 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false, o
     }));
   }, []);
 
+  // Весь остаток уже в чеке — говорим об этом, а не молчим и не пишем «добавлено».
+  const pickProduct = useCallback((product: PosCatalogItem): boolean => {
+    const inCart = cartItems.find((item) => product.productId ? item.productId === product.productId : item.name === product.name)?.quantity ?? 0;
+    if (inCart >= sellableLimit(product)) {
+      toast.info(sellableLimit(product) === 0
+        ? t('op.pos.scan.outOfStock', { name: product.name })
+        : t('op.pos.cart.allInCart', { name: product.name }));
+      return false;
+    }
+    addProduct(product);
+    return true;
+  }, [cartItems, addProduct, toast, t]);
+
   const onScan = useCallback((code: string) => {
     const found = matchByBarcode(catalog, code);
-    if (found && sellableLimit(found) === 0) {
-      toast.info(t('op.pos.scan.outOfStock', { name: found.name }));
-    } else if (found) {
-      addProduct(found);
-      toast.success(t('op.pos.scan.added', { name: found.name }));
+    if (found) {
+      if (pickProduct(found)) toast.success(t('op.pos.scan.added', { name: found.name }));
     } else if (catalog.length === 0) {
       // Каталог ещё едет: «штрих-код не привязан» здесь — неправда, товар может быть.
       toast.info(t('op.pos.scan.catalogLoading'));
     } else {
       toast.info(t('op.pos.scan.unknown'));
     }
-  }, [catalog, addProduct, toast, t]);
+  }, [catalog, pickProduct, toast, t]);
 
   useBarcodeScanner(!payOpen, onScan);
 
@@ -715,7 +725,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false, o
               visibleProducts.map((product) => {
                 const soldOut = sellableLimit(product) === 0;
                 return (
-                  <button key={`${product.productId ?? product.name}-${product.name}`} type="button" className="ui-card ui-card--interactive pos-product-card" title={product.name} disabled={soldOut} onClick={() => addProduct(product)}>
+                  <button key={`${product.productId ?? product.name}-${product.name}`} type="button" className="ui-card ui-card--interactive pos-product-card" title={product.name} disabled={soldOut} onClick={() => pickProduct(product)}>
                     <strong>{product.name}</strong>
                     <span>{product.category}</span>
                     <b><Money minorUnits={product.priceMinorUnits} currencyCode={currencyCode} /></b>

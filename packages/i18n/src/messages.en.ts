@@ -1196,6 +1196,7 @@ export const en = {
   "op.checkout.method.cash": "Cash",
   "op.checkout.method.wallet": "Balance",
   "op.checkout.noPayment": "No payment needed",
+  "op.checkout.scanIgnored": "Scanner: the item was not added. Finish or cancel the payment first.",
   "op.checkout.paymentMethod": "Payment method",
   "op.checkout.played": "Played {duration}",
   "op.checkout.prepaidCash": "The guest paid cash in advance: {amount}",
@@ -5188,9 +5189,11 @@ export const en = {
   "op.pos.catalog.outOfStock": "Out of stock",
   "op.pos.catalog.failedTitle": "The catalog did not load",
   "op.pos.scan.outOfStock": "{name}: out of stock",
+  "op.pos.cart.allInCart": "{name}: all of the stock is already in the receipt",
   "op.pos.error.outOfStockNamed": "Not enough in stock: {names}. The receipt was adjusted, check it.",
   "op.management.goods.initialStock": "How many are in stock now",
   "op.management.goods.initialStockReason": "Opening stock",
   "op.management.goods.initialStockFailed": "The product was created, but the stock was not saved. Add it in Stock. {reason}",
+  "op.management.goods.initialStockInvalid": "Stock on hand must be a whole number, for example 12.",
   "op.shopOrders.empty": "No active orders"
 } as const;

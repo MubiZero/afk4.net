@@ -69,7 +69,19 @@ public sealed class OperatorShiftDayTests
 
         // Расхождение сверх допуска: подписанта есть из кого выбрать, себя и открывшего в списке нет.
         var context = (await client.GetFromJsonAsync<ShiftCloseContextDto>($"{Org}/shifts/{shift.ShiftId:D}/close-context"))!;
-        Assert.Equal("Старший смены", Assert.Single(context.Signers).DisplayName);
+        var signer = Assert.Single(context.Signers);
+        Assert.Equal("Старший смены", signer.DisplayName);
+        // Уволенного не принимают и по идентификатору, мимо списка.
+        Guid firedId;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            firedId = (await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().StaffUsers
+                .SingleAsync(user => user.DisplayName == "Уволенный")).StaffUserId;
+        }
+
+        var fired = await client.PostAsJsonAsync($"{Org}/shifts/{shift.ShiftId:D}/close",
+            new CloseShiftRequest(TestIds.OrganizationId, Tjs(1_000), "недостача", "day-fired", firedId, "подпись уволенного"));
+        Assert.Equal(HttpStatusCode.BadRequest, fired.StatusCode);
 
         await PostAsync<ShiftDto>(client, $"{Org}/shifts/{shift.ShiftId:D}/close",
             new CloseShiftRequest(TestIds.OrganizationId, Tjs(11_900), "сдал", "day-close"));

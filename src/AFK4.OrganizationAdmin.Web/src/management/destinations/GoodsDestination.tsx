@@ -168,6 +168,12 @@ export function GoodsDestination({
         throw new Error(t('op.settings.pos.error.fillCreate'));
       }
 
+      // Проверяем до первого запроса: «5 шт» иначе молча заводил товар с нулём.
+      const quantity = trackStock && canManageInventoryStock ? Number(initialStock.trim() || '0') : 0;
+      if (!Number.isInteger(quantity) || quantity < 0) {
+        throw new Error(t('op.management.goods.initialStockInvalid'));
+      }
+
       const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
       let categoryId = selectedCategoryId;
       if (categoryMode === 'new') {
@@ -200,10 +206,9 @@ export function GoodsDestination({
       const product = await retryKeys.send('pos-product-create', [nextBackend.branchId, newProduct], (idempotencyKey) =>
         apiClients.settings.createProduct(nextBackend.branchId, { ...newProduct, idempotencyKey }));
       // Без начального остатка новый товар стоит «0 шт.» и не продаётся.
-      const quantity = trackStock && canManageInventoryStock ? Number(initialStock.trim() || '0') : 0;
       let stocked = product;
       let stockFailure: string | null = null;
-      if (Number.isInteger(quantity) && quantity > 0) {
+      if (quantity > 0) {
         const movement = {
           organizationId: nextBackend.session.organizationId,
           productId: product.productId,

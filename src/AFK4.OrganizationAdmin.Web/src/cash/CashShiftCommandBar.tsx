@@ -288,6 +288,10 @@ export function CashShiftCommandBar({
       } catch {
         total = null;
       }
+      // Пересчёт и подпись этой смены не должны всплыть в окне следующей.
+      setCountedCash('');
+      setSignOffStaffUserId('');
+      setSignOffReason('');
       const snapshot = total ?? revenue;
       if (snapshot) setReport({ variant: 'z', data: buildShiftReportData(snapshot, closed) });
     });

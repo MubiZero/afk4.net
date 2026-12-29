@@ -44,6 +44,7 @@ let settlementResponseGate: Promise<Response> | null = null;
 let saleReadState = 'draft';
 let removeProductAfterSettlement = false;
 let stockOnHandFixture = 4;
+let barcodesFixture: string[] = [];
 const fetchBackend = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(input);
   requestedUrls.push(url);
@@ -53,7 +54,7 @@ const fetchBackend = mock(async (input: RequestInfo | URL, init?: RequestInit) =
   if (url.endsWith('/api/organizations/organization-1/branches/branch-1/pos/catalog')) {
     return jsonResponse(removeProductAfterSettlement && requestedUrls.some((item) => item.endsWith('/settlements'))
       ? []
-      : [{ ...backendProduct, stockOnHand: stockOnHandFixture }]);
+      : [{ ...backendProduct, stockOnHand: stockOnHandFixture, barcodes: barcodesFixture }]);
   }
   if (url.endsWith('/api/organizations/organization-1/branches/branch-1/shifts/current')) {
     // Часть сценариев начинается без открытой смены: оплата тогда недоступна, и касса обязана
@@ -143,6 +144,7 @@ afterEach(() => {
   saleReadState = 'draft';
   removeProductAfterSettlement = false;
   stockOnHandFixture = 4;
+  barcodesFixture = [];
 });
 
 // backend=null → fixture-режим: каталог/корзина из заглушек, без сетевых запросов.
@@ -205,6 +207,44 @@ describe('BackendPosWorkspace', () => {
     const cart = document.querySelector('.pos-cart-list') as HTMLElement;
     expect(within(cart).getByText('1 шт.')).toBeInTheDocument();
     expect(within(cart).getByRole('button', { name: /Добавить ещё одну/ })).toBeDisabled();
+  });
+
+  it('не пишет «добавлено», когда весь остаток уже в чеке, и стирает первый символ кода из поиска', async () => {
+    stockOnHandFixture = 1;
+    barcodesFixture = ['4600000000017'];
+    renderBackendPos();
+    await waitFor(() => expect(document.querySelector('.pos-catalog-grid button')).not.toBeNull());
+    const search = screen.getByPlaceholderText('Товар, услуга, SKU') as HTMLInputElement;
+    const scan = () => {
+      fireEvent.keyDown(search, { key: '4' });
+      fireEvent.change(search, { target: { value: '4' } });
+      for (const key of '600000000017') fireEvent.keyDown(search, { key });
+      fireEvent.keyDown(search, { key: 'Enter' });
+    };
+
+    scan();
+    expect(search.value).toBe('');
+    await screen.findByText('Добавлено в чек: Cola');
+    scan();
+
+    await screen.findByText('Cola: всё, что есть на складе, уже в чеке');
+    expect(screen.getAllByText('Добавлено в чек: Cola')).toHaveLength(1);
+  });
+
+  it('товар разобрали, пока чек стоял: окно закрывается, товар назван, чек приведён к остатку', async () => {
+    renderBackendPos();
+    await waitFor(() => expect(document.querySelector('.pos-catalog-grid button')).not.toBeNull());
+    addColaToCart();
+    addColaToCart();
+    fireEvent.click(screen.getByRole('button', { name: 'Принять оплату' }));
+    stockOnHandFixture = 1;
+    settlementFailuresRemaining = 1;
+    settlementFailureCode = 'out_of_stock';
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Принять/ }));
+
+    await screen.findByText(/Не хватает на складе: Cola/);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(within(document.querySelector('.pos-cart-list') as HTMLElement).getByText('1 шт.')).toBeInTheDocument();
   });
 
   it('standalone: рендерит шапку «Продажи» и панели каталог + продажа (корзина+оплата)', () => {

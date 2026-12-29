@@ -1196,6 +1196,7 @@ export const tg = {
   "op.checkout.method.cash": "Нақд",
   "op.checkout.method.wallet": "Бақия",
   "op.checkout.noPayment": "Пардохт лозим нест",
+  "op.checkout.scanIgnored": "Сканер: мол илова нашуд. Аввал пардохтро анҷом диҳед ё бекор кунед.",
   "op.checkout.paymentMethod": "Усули пардохт",
   "op.checkout.played": "Вақти бозӣ: {duration}",
   "op.checkout.prepaidCash": "Меҳмон пешакӣ нақд пардохт кард: {amount}",
@@ -5188,9 +5189,11 @@ export const tg = {
   "op.pos.catalog.outOfStock": "Дар анбор нест",
   "op.pos.catalog.failedTitle": "Каталог бор нашуд",
   "op.pos.scan.outOfStock": "{name}: дар анбор нест",
+  "op.pos.cart.allInCart": "{name}: ҳамаи бақияи анбор аллакай дар чек аст",
   "op.pos.error.outOfStockNamed": "Дар анбор намерасад: {names}. Чек ба миқдори боқимонда оварда шуд, онро санҷед.",
   "op.management.goods.initialStock": "Ҳоло дар анбор чанд дона ҳаст",
   "op.management.goods.initialStockReason": "Бақияи аввала",
   "op.management.goods.initialStockFailed": "Мол сохта шуд, аммо бақия сабт нашуд. Даромадро дар анбор илова кунед. {reason}",
+  "op.management.goods.initialStockInvalid": "Бақия дар анбор бояд адади бутун бошад, масалан 12.",
   "op.shopOrders.empty": "Фармоиши фаъол нест"
 } as const;
