@@ -329,6 +329,34 @@ public sealed class GuestPaysCashPostgresTests
         Assert.Equal(2_700, row.PosCashPaymentsTotal.MinorUnits);
     }
 
+    // Игра оплачена наличными вперёд, товары при расчёте картой: эти наличные — не бар.
+    [PostgresSessionFact]
+    public async Task BarGoodsPaidByCard_DoNotTurnUpFrontGameCashIntoBarCash()
+    {
+        await using var world = await World.CreateAsync();
+        var start = await world.StartFixedGuestAsync(minutes: 60, key: "guest-bar-card-start");
+        Assert.True(start.Succeeded, start.Error);
+        var sessionId = start.Response!.Session.SessionId;
+        await world.AddBarGoodsAsync(sessionId, 1_200);
+
+        var checkout = await world.Checkout.CheckoutAsync(
+            sessionId,
+            world.Fixture.StaffUserId,
+            new SessionCheckoutRequest(
+                world.Fixture.OrganizationId, [new PaymentPartDto(PaymentMethodNames.CardManual, new MoneyDto("TJS", 1_200))], "guest-bar-card"),
+            CancellationToken.None);
+
+        Assert.True(checkout.Succeeded, checkout.Error);
+        await using var db = world.Fixture.CreateDbContext();
+        var reports = new EfReportService(db);
+        var z = await reports.GetCurrentShiftRevenueAsync(world.Fixture.OrganizationId, world.Fixture.BranchId, CancellationToken.None);
+        Assert.Equal(HourPrice, z!.Cash.CashSales.MinorUnits);
+        Assert.Equal(HourPrice, z.Cash.GameSales!.MinorUnits);
+        var row = Assert.Single((await reports.GetShiftReportAsync(
+            world.Fixture.OrganizationId, world.Fixture.BranchId, new ReportSearchQuery(null, null, null), CancellationToken.None)).Rows);
+        Assert.Equal(HourPrice, row.GameCashTotal!.MinorUnits);
+    }
+
     [PostgresSessionFact]
     public async Task OpenTabGuest_StartRefusesATariffThatDoesNotExist_SoCheckoutCanNeverBeStuck()
     {

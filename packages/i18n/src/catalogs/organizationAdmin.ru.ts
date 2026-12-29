@@ -890,7 +890,7 @@ export const organizationAdminRu: Readonly<Record<string, string>> = {
   "op.cash.close.noteLabel": "Комментарий",
   "op.cash.close.signOffDemanded": "Сервер требует подпись старшего: расхождение больше допустимого по этому филиалу.",
   "op.cash.close.signOffLabel": "Кто подписывает",
-  "op.cash.close.signOffNobody": "В смене нет никого, кто может подписать. Позовите старшего смены или управляющего.",
+  "op.cash.close.signOffNobody": "Подписать некому: тот, кто открыл смену, её расхождение за другого не подписывает. Пусть он закроет смену сам.",
   "op.cash.close.signOffPin": "ПИН-код подписывающего",
   "op.cash.close.signOffPinSelf": "Ваш ПИН-код",
   "op.cash.close.signOffPlaceholder": "Кто подписывает",

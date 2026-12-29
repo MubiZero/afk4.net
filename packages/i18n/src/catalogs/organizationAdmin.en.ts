@@ -890,7 +890,7 @@ export const organizationAdminEn: Readonly<Record<string, string>> = {
   "op.cash.close.noteLabel": "Note",
   "op.cash.close.signOffDemanded": "The server requires a manager's sign-off: the discrepancy is over this branch's limit.",
   "op.cash.close.signOffLabel": "Who signs off",
-  "op.cash.close.signOffNobody": "Nobody on this shift can sign off. Call a shift supervisor or the branch manager.",
+  "op.cash.close.signOffNobody": "Nobody can sign here: the person who opened the shift can't sign off someone else's close. Ask them to close it.",
   "op.cash.close.signOffPin": "Signer's PIN",
   "op.cash.close.signOffPinSelf": "Your PIN",
   "op.cash.close.signOffPlaceholder": "Who signs off",

@@ -1047,7 +1047,7 @@ export const tg = {
   "op.cash.close.noteLabel": "Шарҳ",
   "op.cash.close.signOffDemanded": "Сервер имзои калонсолро талаб мекунад: фарқият аз ҳадди ин филиал зиёд аст.",
   "op.cash.close.signOffLabel": "Кӣ имзо мекунад",
-  "op.cash.close.signOffNobody": "Дар ин навбат касе барои имзо нест. Менеҷери дорои ҳуқуқи бастанро даъват кунед.",
+  "op.cash.close.signOffNobody": "Касе барои имзо нест: кушояндаи навбат ҳангоми пӯшидани каси дигар имзо намекунад. Бигзор худаш навбатро пӯшад.",
   "op.cash.close.signOffPlaceholder": "Кӣ имзо мекунад",
   "op.cash.close.signOffReasonLabel": "Сабаби фарқият",
   "op.cash.close.signOffRequired": "Фарқият аз ҳадди {tolerance} с. зиёд аст. Корманди дуюм, ки ҳуқуқи бастани навбат дорад, бо PIN-и худ имзо мекунад.",

@@ -133,7 +133,7 @@ export function CloseShiftModal({
                 onChange={onChangeSignOffStaffUserId}
                 options={[{ value: '', label: t('op.cash.close.signOffPlaceholder') }, ...signers]}
               />
-              {signers.length === 0 && <span className="ui-field-hint">{t('op.cash.close.signOffNobody')}</span>}
+              {toleranceMinorUnits !== null && signers.length === 0 && <span className="ui-field-hint">{t('op.cash.close.signOffNobody')}</span>}
             </Field>
             <Field label={t('op.cash.close.signOffReasonLabel')} htmlFor="close-shift-signoff-reason">
               <input

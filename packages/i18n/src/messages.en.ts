@@ -1047,7 +1047,7 @@ export const en = {
   "op.cash.close.noteLabel": "Note",
   "op.cash.close.signOffDemanded": "The server requires a manager's sign-off: the discrepancy is over this branch's limit.",
   "op.cash.close.signOffLabel": "Who signs off",
-  "op.cash.close.signOffNobody": "Nobody on this shift can sign off. Call a shift supervisor or the branch manager.",
+  "op.cash.close.signOffNobody": "Nobody can sign here: the person who opened the shift can't sign off someone else's close. Ask them to close it.",
   "op.cash.close.signOffPlaceholder": "Who signs off",
   "op.cash.close.signOffReasonLabel": "Reason for the discrepancy",
   "op.cash.close.signOffRequired": "The difference is over the {tolerance} TJS limit. A second person who may close shifts signs with their PIN.",

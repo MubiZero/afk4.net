@@ -80,7 +80,8 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
                 {
                     payment.ShiftId, payment.PaymentKind, payment.CurrencyCode,
                     HasSale = payment.PosSaleId != null,
-                    SessionId = payment.PosSaleId == null ? payment.SessionId : null
+                    SessionId = payment.PosSaleId == null ? payment.SessionId : null,
+                    Checkout = payment.PosSaleId == null && payment.Note == CashMovementReasonNames.SessionCheckout
                 })
                 .Select(group => new { group.Key, Amount = group.Sum(payment => payment.AmountMinorUnits) })
                 .ToListAsync(cancellationToken))
@@ -88,6 +89,7 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
             {
                 ShiftId = row.Key.ShiftId, PaymentKind = row.Key.PaymentKind, PaymentMethod = PaymentMethodNames.Cash,
                 PosSaleId = row.Key.HasSale ? Guid.Empty : null, SessionId = row.Key.SessionId,
+                Note = row.Key.Checkout ? CashMovementReasonNames.SessionCheckout : string.Empty,
                 CurrencyCode = row.Key.CurrencyCode, AmountMinorUnits = row.Amount
             })
             .ToLookup(payment => payment.ShiftId);

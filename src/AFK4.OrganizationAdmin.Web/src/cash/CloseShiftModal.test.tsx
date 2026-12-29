@@ -59,6 +59,17 @@ describe('CloseShiftModal', () => {
     expect(screen.getByText('5 с.')).toBeInTheDocument();
   });
 
+  // Подписать некому только тогда, когда единственный старший и есть открывший смену: совет один.
+  it('когда подписать некому, велит закрыть смену тому, кто её открыл', () => {
+    renderModal({ counted: '0', signOffCandidates: [] });
+    expect(screen.getByText(/Пусть он закроет смену сам/)).toBeInTheDocument();
+  });
+
+  it('пока состав подписантов не прочитан, не говорит, что подписать некому', () => {
+    renderModal({ counted: '0', signOffCandidates: [], toleranceMinorUnits: null, signOffDemanded: true });
+    expect(screen.queryByText(/Подписать некому/)).toBeNull();
+  });
+
   it('submit вызывает onSubmit', () => {
     const { onSubmit } = renderModal();
     fireEvent.click(screen.getByRole('button', { name: 'Закрыть смену' }));

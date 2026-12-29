@@ -1047,7 +1047,7 @@ export const ru = {
   "op.cash.close.noteLabel": "Комментарий",
   "op.cash.close.signOffDemanded": "Сервер требует подпись старшего: расхождение больше допустимого по этому филиалу.",
   "op.cash.close.signOffLabel": "Кто подписывает",
-  "op.cash.close.signOffNobody": "В смене нет никого, кто может подписать. Позовите старшего смены или управляющего.",
+  "op.cash.close.signOffNobody": "Подписать некому: тот, кто открыл смену, её расхождение за другого не подписывает. Пусть он закроет смену сам.",
   "op.cash.close.signOffPlaceholder": "Кто подписывает",
   "op.cash.close.signOffReasonLabel": "Причина расхождения",
   "op.cash.close.signOffRequired": "Расхождение больше допуска в {tolerance} с. Второй сотрудник с правом закрывать смены подписывает своим ПИН-кодом.",
