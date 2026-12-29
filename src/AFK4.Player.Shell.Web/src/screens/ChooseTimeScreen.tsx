@@ -166,6 +166,11 @@ function OfferList({ offers, choice, disabled, onChoose, money, duration }: Offe
 
   return (
     <>
+      {offers.reservedFromUtc ? (
+        <p className="offers__empty">
+          {t('playerShell.chooseTime.reservedFrom', { time: clubTime(offers.reservedFromUtc, offers.timeZone, locale) })}
+        </p>
+      ) : null}
       {offers.tariffs.map((tariff) => (
         <div key={tariff.tariffVersionId} className="offer-group">
           <div className="offer-group__head">

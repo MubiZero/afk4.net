@@ -292,6 +292,7 @@ function GuestExtendDialog({
 function StartSessionDialog({
   seatName,
   currencyCode,
+  warning,
   disabled,
   busy,
   canStart,
@@ -305,6 +306,7 @@ function StartSessionDialog({
 }: {
   seatName: string;
   currencyCode: string;
+  warning: string | null;
   disabled: boolean;
   busy: boolean;
   canStart: boolean;
@@ -348,6 +350,7 @@ function StartSessionDialog({
         onChargeChange={setCharge}
         actions={
           <>
+            {warning && <p className="ui-blocked-reason" role="status">{warning}</p>}
             {needsShift && <ShiftClosedNotice session={session} messageKey="op.map.shiftClosed.start" />}
             <div className="critical-confirmation-actions">
               <Button onClick={onCancel} disabled={busy}>{t('common.cancel')}</Button>
@@ -756,6 +759,10 @@ export function MapSidePanel({
   const callingForSeconds = seat.assistanceRequestedAtUtc
     ? Math.max(0, Math.round((Date.now() - new Date(seat.assistanceRequestedAtUtc).getTime()) / 1000))
     : null;
+  const nextBookingClock = formatSessionClock(seat.nextReservationAtUtc);
+  const nextBooking = nextBookingClock
+    ? t('op.map.panel.nextBooking', { time: nextBookingClock, name: seat.nextReservationName ?? '' })
+    : null;
   const statusLabel = state === 'paused'
     ? t(seat.sessionPauseReason === 'power' ? 'op.map.panel.powerPausedStatus'
       : seat.sessionPauseReason === 'checkout' ? 'op.map.panel.awaitingStatus' : 'op.map.panel.pausedStatus')
@@ -797,6 +804,8 @@ export function MapSidePanel({
       {state === 'paused' && seat.sessionPauseReason === 'checkout' && <p className="ui-blocked-reason">{t('op.map.panel.awaitingHint')}</p>}
 
       {seat.healthIssue && <p className="ui-blocked-reason seat-health-line" role="status">{t(healthIssueKey(seat.healthIssue))}</p>}
+      {/* Бронь не запрещает ни посадить, ни продлить: решает администратор, но до нажатия он её видит. */}
+      {nextBooking && <p className="ui-blocked-reason" role="status">{nextBooking}</p>}
 
       {state === 'pending' ? (
         <p className="seat-pending-line" role="status">
@@ -902,6 +911,7 @@ export function MapSidePanel({
         <StartSessionDialog
           seatName={seat.name}
           currencyCode={currencyCode}
+          warning={nextBooking}
           disabled={!canBegin || isBusy}
           busy={isBusy}
           canStart={can.start}

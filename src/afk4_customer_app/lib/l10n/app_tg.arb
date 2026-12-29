@@ -740,7 +740,7 @@
   "customerPinScope": "PIN дар ҳамаи клубҳо кор мекунад. Барои ворид шудан ба барнома лозим нест: ин ҷо шумо бо рамзи SMS медароед.",
   "customerPinSet": "PIN гузоштан",
   "customerPinStateSet": "PIN гузошта шудааст",
-  "customerPinStateUnset": "PIN гузошта нашудааст. Он барои ворид шудан ба компютер бо рақам, бе телефон лозим аст",
+  "customerPinStateUnset": "PIN гузошта нашудааст. Он барои ворид шудан ба ПК бо рақам, бе телефон лозим аст",
   "customerPinTitle": "PIN барои нишастан ба ПК",
   "customerPlayChooseOnPc": "Вақтро дар экрани ПК интихоб кунед",
   "customerPlayConfirm": "Оғоз бо {amount}",
@@ -777,7 +777,7 @@
   "customerPlayErrGeneric": "Сессияро оғоз кардан муяссар нашуд. Бори дигар кӯшиш кунед.",
   "customerPlayErrMaintenance": "Ин ПК дар хизматрасонӣ аст. Дигарашро интихоб кунед ё аз назди маъмур пурсед",
   "customerPlayErrOutsidePlan": "Ин ПК ҳоло сессияи нав қабул намекунад. Дигарашро интихоб кунед ё аз маъмур пурсед.",
-  "customerPlayErrReserved": "Ин компютер банд аст, дигарашро интихоб кунед",
+  "customerPlayErrReserved": "Ин ПК банд аст, дигарашро интихоб кунед",
   "customerPlayErrTaken": "Ин ҷойро ҳозир банд карданд. Дигарашро интихоб кунед",
   "customerPlayErrCode": "Рамз иваз шуд. Рамзи навро аз экрани ПК ворид кунед.",
   "customerPlayLoadError": "Ҷойҳоро бор кардан муяссар нашуд",
@@ -794,7 +794,7 @@
     }
   },
   "customerPlayPickTariff": "Тарифро интихоб кунед",
-  "customerPlayReservedFrom": "Аз соати {time} ин компютер банд аст: танҳо вақти то он мондаро гирифтан мумкин.",
+  "customerPlayReservedFrom": "Аз соати {time} ин ПК банд аст: танҳо вақти то он мондаро гирифтан мумкин.",
   "@customerPlayReservedFrom": {
     "placeholders": {
       "time": {
@@ -802,7 +802,7 @@
       }
     }
   },
-  "customerPlayReservedNow": "Ин компютер барои соати {time} банд аст. Дигарашро интихоб кунед.",
+  "customerPlayReservedNow": "Ин ПК барои соати {time} банд аст. Дигарашро интихоб кунед.",
   "@customerPlayReservedNow": {
     "placeholders": {
       "time": {
@@ -1146,7 +1146,7 @@
   "customerSessionEndAction": "Тамом кардан ва хестан",
   "customerSessionEndBody": "Ҷой фавран озод мешавад. Вақти пардохтшуда, ки бозӣ накардаед, ба тавозун бармегардад.",
   "customerSessionEndBodyCounter": "Ҷой дарҳол холӣ мешавад. Ҳисоби ин сессия назди маъмур аст.",
-  "customerSessionEndBodyUnpaid": "Пули сессия ё бар ҳанӯз пардохт нашудааст. Компютер қулф мешавад, ҷой пас аз пардохт ба маъмур холӣ мешавад.",
+  "customerSessionEndBodyUnpaid": "Пули сессия ё бар ҳанӯз пардохт нашудааст. ПК қулф мешавад, ҷой пас аз пардохт ба маъмур холӣ мешавад.",
   "customerSessionEndConfirm": "Тамом кардан",
   "customerSessionEndFailed": "Сессияро тамом кардан нашуд. Бори дигар кӯшиш кунед ё маъмурро ҷеғ занед.",
   "customerSessionEndNoRefund": "Сессия тамом шуд",
@@ -1198,12 +1198,12 @@
   "customerSessionExtendErrBalance": "Дар тавозун маблағ намерасад. Онро пур кунед.",
   "customerSessionExtendErrGeneric": "Дароз кардан муяссар нашуд. Бори дигар кӯшиш кунед.",
   "customerSessionExtendErrGone": "Сессия аллакай ба анҷом расид",
-  "customerSessionExtendErrReserved": "Компютерро меҳмони дигар банд кардааст, ин қадар дароз кардан мумкин нест",
+  "customerSessionExtendErrReserved": "ПК-ро меҳмони дигар банд кардааст, ин қадар дароз кардан мумкин нест",
   "customerSessionExtendHint": "Вақт аз тавозун аз рӯи тарифи сессияи ҷорӣ гирифта мешавад.",
   "customerSessionExtendLoadFailed": "Нархҳои дароз карданро фаҳмидан нашуд.",
   "customerSessionExtendNothingAffordable": "Барои дароз кардан пул намерасад. Тавозунро пур кунед.",
   "customerSessionExtendPending": "Дароз карда истодаем…",
-  "customerSessionExtendReservedFrom": "Аз соати {time} ин компютер банд аст, аз он дарозтар кардан мумкин нест.",
+  "customerSessionExtendReservedFrom": "Аз соати {time} ин ПК банд аст, аз он дарозтар кардан мумкин нест.",
   "@customerSessionExtendReservedFrom": {
     "placeholders": {
       "time": {
