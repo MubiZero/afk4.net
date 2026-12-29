@@ -110,3 +110,27 @@ describe('CashWorkspace · отклонённое без связи', () => {
     }
   });
 });
+
+describe('CashWorkspace · заявки на пополнение', () => {
+  it('число ждущих стоит на вкладке «Пополнения», пока она не открыта', async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL) => new Response(
+      String(input).includes('top-up-intents') ? JSON.stringify([{ paymentIntentId: 'i1' }, { paymentIntentId: 'i2' }]) : '[]',
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    )) as typeof fetch;
+    try {
+      const session = { permissions: ['organization.pos.sales.create', 'organization.players.view', 'organization.billing.wallet.top_up'], organizationId: 'o', accessToken: 't' };
+      const backend = { config: { platformBaseUrl: 'http://localhost:5074/', currencyCode: 'TJS' }, branchId: 'b1', session };
+      render(
+        <I18nProvider initialLocale="ru">
+          <ToastProvider>
+            <CashWorkspace backend={backend as never} currencyCode="TJS" session={session as never} />
+          </ToastProvider>
+        </I18nProvider>
+      );
+      expect(await screen.findByRole('tab', { name: /Пополнения\s*2/ })).toBeInTheDocument();
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+});

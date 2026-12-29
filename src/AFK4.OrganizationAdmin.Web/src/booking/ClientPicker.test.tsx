@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, mock } from 'bun:test';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
 import { Dialog } from '@afk4/ui/react';
 import type { PlayerClientItem } from '../operatorHelpers';
@@ -47,6 +49,21 @@ describe('ClientPicker', () => {
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.keyDown(input, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // Список в потоке сдвигал «Создать бронь»: закрываясь по нажатию, он уводил кнопку из-под пальца.
+  it('подсказки лежат поверх формы, не забирают фокус и закрываются уходом из поля', async () => {
+    const css = readFileSync(join(import.meta.dir, '../styles/10-booking.css'), 'utf8');
+    expect(css).toMatch(/\.booking-client-results \{\s*position: absolute;/);
+
+    render(<><Harness search={async () => [client({})]} onPick={() => {}} /><button type="button">Дальше</button></>);
+    const input = screen.getByRole('combobox');
+    input.focus();
+    fireEvent.change(input, { target: { value: 'Аз' } });
+    await screen.findByText('Азиз П.');
+    expect(fireEvent.mouseDown(screen.getByRole('listbox'))).toBe(false);
+    act(() => screen.getByRole('button', { name: 'Дальше' }).focus());
+    expect(screen.queryByRole('listbox')).toBeNull();
   });
 
   it('ищет клиента и привязывает аккаунт при выборе', async () => {

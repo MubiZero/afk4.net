@@ -25,7 +25,8 @@
 .reports-attention-list button:hover { color: var(--accent-text); }
 .reports-attention-list button:focus-visible { outline: 2px solid var(--focus-outline); outline-offset: 2px; }
 .reports-attention-list strong { font-variant-numeric: tabular-nums; }
-.reports-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+/* Колонок столько, сколько цифр: при трёх жёстких четвёртая срывалась на вторую строку. */
+.reports-figures { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; }
 .reports-figures div { display: grid; align-content: end; gap: var(--space-1); padding: var(--space-4); border-right: 1px solid var(--border-soft); }
 .reports-figures div:last-child { border-right: 0; }
 .reports-figures dt { color: var(--text-tertiary); font-size: var(--text-caption); }
@@ -84,6 +85,7 @@
 @media (max-width: 900px) {
   .reports-master-detail { grid-template-columns: 1fr; }
   .reports-shift-list { max-height: 260px; border-right: 0; border-bottom: 1px solid var(--border-soft); }
+  .reports-figures { grid-auto-flow: row; }
   .reports-figures, .reports-source-split { grid-template-columns: 1fr; }
   .reports-figures div, .reports-source-split section + section { border-right: 0; border-left: 0; border-top: 1px solid var(--border-soft); }
   .reports-trend-points { grid-template-columns: repeat(2, minmax(0, 1fr)); }

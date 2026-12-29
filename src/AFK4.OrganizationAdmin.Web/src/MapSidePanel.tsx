@@ -686,7 +686,10 @@ export function MapSidePanel({
       ? <Button key="end" variant={asPrimary ? 'primary' : 'secondary'} block={asPrimary} disabled={!actionsEnabled || isBusy} onClick={openEnd}>{t(unpaid ? 'op.map.panel.takePayment' : 'op.map.panel.finishLabel')}</Button>
       : null;
     primary = unpaid ? finish(true) : resume(true);
-    secondary = [unpaid ? resume(false) : finish(false), transferButton];
+    // Сервер переносит только идущую сессию: ждущую расчёта не предлагаем вовсе, на паузе гасим с причиной.
+    secondary = [unpaid ? resume(false) : finish(false), unpaid || !can.transfer ? null : (
+      <Button key="transfer" disabled>{t('op.map.panel.transferOpen')}</Button>
+    )];
   } else if (state === 'offline' && can.dispatch && hasDevice) {
     shownOnPanel.add('pc-wake');
     primary = <Button variant="primary" block disabled={!actionsEnabled || isBusy} onClick={() => void runPc(t('op.pc.wake'), 'wake')}>{t('op.pc.wake')}</Button>;
@@ -709,6 +712,7 @@ export function MapSidePanel({
     : !actionsEnabled ? t('op.map.panel.confirmStatusUnavailable')
     // «15 мин», «Перенести», посадка и «Продолжить» погашены: причина одна, строкой под кнопками.
     : suspended && (primary.key === 'start' || state === 'paused' || secondaryButtons.length > 0) ? t('op.shell.club.blocked')
+    : state === 'paused' && secondaryButtons.some((button) => button.key === 'transfer') ? t('op.map.panel.transferPaused')
     : null);
 
   // «Ещё» — то же, что правый клик по плитке, без уже стоящего на панели. Опасное — в конец,

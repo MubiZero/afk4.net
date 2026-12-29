@@ -182,6 +182,7 @@ export function BookingTimeline({
   // Подпись-тултип сессии: кто играет + признак открытой (без конца).
   const sessionTitle = (s: SessionItem): string => {
     const who = s.playerName || t('op.booking.guest');
+    if (s.running && !s.ended && s.endMs !== null && s.endMs < nowMs) return `${who} · ${t('op.floor.duration.expiredShort')}`;
     return s.open ? t('op.booking.session.titleOpen', { who }) : t('op.booking.session.titleBounded', { who });
   };
 
@@ -377,6 +378,9 @@ export function BookingTimeline({
                     >
                       <TrackName name={session.item.playerName || t('op.booking.guest')} className="booking-session-label" />
                       {session.open && <span className="booking-session-arrow" aria-hidden="true">→</span>}
+                      {session.overdueFromPct !== null && (
+                        <span className="booking-session-overdue" style={{ left: `${session.overdueFromPct}%` }}>{t('op.floor.duration.expiredShort')}</span>
+                      )}
                     </div>
                   ))}
                   {row.blocks.map((block) => (

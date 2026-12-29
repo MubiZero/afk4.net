@@ -51,6 +51,10 @@ export interface SessionItem {
   startMs: number;
   endMs: number | null;
   open: boolean;
+  /** Сессию закрыли: ПК свободен с endMs. Незакрытая держит место и после планового конца. */
+  ended: boolean;
+  /** Время идёт: на паузе и в ожидании расчёта плановый конец просроченным не называют. */
+  running: boolean;
   playerName: string;
   tariffName: string | null;
 }
@@ -60,6 +64,8 @@ export interface SessionBlock {
   leftPct: number;
   widthPct: number;
   open: boolean;
+  /** Где внутри блока начинается хвост после планового конца, в процентах ширины блока. */
+  overdueFromPct: number | null;
 }
 
 export interface SeatRow {
@@ -247,10 +253,21 @@ function toBlock(item: BookingItem, axis: TimelineAxis): BookingBlock | null {
 }
 
 // Открытая сессия тянется до правого края оси (конца нет); ограниченная — до дедлайна.
-function toSessionBlock(item: SessionItem, axis: TimelineAxis): SessionBlock | null {
-  const endMs = item.open ? axis.endMs : (item.endMs ?? axis.endMs);
+function toSessionBlock(item: SessionItem, axis: TimelineAxis, nowMs: number): SessionBlock | null {
+  const endMs = item.open ? axis.endMs : (occupiedUntilMs(item, nowMs) ?? axis.endMs);
   const clip = clipToAxis(item.startMs, endMs, axis, 0.6);
-  return clip && { item, ...clip, open: item.open };
+  if (!clip) return null;
+  const from = Math.max(item.startMs, axis.startMs);
+  const to = Math.min(endMs, axis.endMs);
+  const overdue = item.running && !item.ended && item.endMs !== null && item.endMs < to;
+  const overdueFromPct = overdue ? Math.max(0, ((item.endMs! - from) / (to - from)) * 100) : null;
+  return { item, ...clip, open: item.open, overdueFromPct };
+}
+
+// Незакрытая сессия занимает ПК хотя бы до сейчас: плановый конец прошёл, а гость ещё не рассчитан.
+function occupiedUntilMs(session: SessionItem, nowMs: number): number | null {
+  if (session.endMs === null || session.ended) return session.endMs;
+  return Math.max(session.endMs, nowMs);
 }
 
 // Структурная форма DTO сессии с бэкенда (см. SessionTimelineItemDto) — модель не зависит от клиента.
@@ -281,6 +298,8 @@ export function mapSessionDtosToItems(dtos: SessionDtoLike[]): SessionItem[] {
       startMs,
       endMs: open ? null : endMs,
       open,
+      ended: dto.endedAtUtc !== null,
+      running: dto.state === 'active',
       playerName: dto.playerDisplayName ?? '',
       tariffName: dto.tariffName ?? null
     });
@@ -292,7 +311,8 @@ export function buildSeatRows(
   seats: SeatSummary[],
   items: BookingItem[],
   axis: TimelineAxis,
-  sessions: SessionItem[] = []
+  sessions: SessionItem[] = [],
+  nowMs: number = Date.now()
 ): { groups: ZoneRowGroup[]; unplaced: BookingItem[] } {
   const placeable = items.filter((i) => i.state !== 'cancelled');
   const bySeat = new Map<string, BookingBlock[]>();
@@ -318,7 +338,7 @@ export function buildSeatRows(
   for (const session of sessions) {
     if (!seatIds.has(session.seatId)) continue;
     const list = sessionsBySeat.get(session.seatId) ?? [];
-    const block = toSessionBlock(session, axis);
+    const block = toSessionBlock(session, axis, nowMs);
     if (block) list.push(block);
     sessionsBySeat.set(session.seatId, list);
   }
@@ -369,5 +389,6 @@ export function moveTargetSeats(
 // сегодняшний гость без конца сессии закрывал бы место для брони на завтра.
 export function sessionClashesWithWindow(session: SessionItem, startMs: number, endMs: number, nowMs: number): boolean {
   if (session.startMs >= endMs) return false;
-  return session.endMs !== null ? startMs < session.endMs : nowMs > startMs;
+  const busyUntilMs = occupiedUntilMs(session, nowMs);
+  return busyUntilMs !== null ? startMs < busyUntilMs : nowMs > startMs;
 }

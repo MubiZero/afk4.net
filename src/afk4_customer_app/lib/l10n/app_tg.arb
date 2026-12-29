@@ -1364,6 +1364,8 @@
   "customerWalletStatePending": "Дар интизор",
   "customerWalletTopUp": "Тавозунро пур кардан",
   "ledgerAccountBonusTime": "Вақти бонус",
+  "ledgerAccountCash": "Нақд",
+  "ledgerAccountDebt": "Қарз",
   "ledgerAccountPackageTime": "Вақти пакет",
   "ledgerAccountWallet": "Тавозун",
   "ledgerBalanceAfter": "Бақия {amount}",

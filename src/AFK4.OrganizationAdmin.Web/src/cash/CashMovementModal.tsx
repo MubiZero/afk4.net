@@ -2,10 +2,10 @@ import { formatMinorUnits, useI18n, type MessageKey } from '@afk4/i18n';
 import { parseMoneyInput } from '@afk4/money';
 import { useFormErrors } from '../useFormErrors';
 import { ArrowDownToLine, ArrowUpFromLine } from 'lucide-react';
-import { Button, Dialog, Field, FilterChip } from '@afk4/ui/react';
+import { Button, Dialog, Field } from '@afk4/ui/react';
+import { QuickReasonField } from './QuickReasonField';
 
-// Частые причины: поле пустое, пока человек не выбрал или не написал, иначе инкассация и взятые деньги
-// уходили в журнал как подставленный «размен».
+// Частые причины движения: без них инкассация и взятые деньги уходили в журнал как «размен».
 const QUICK_REASONS: Record<'cash_in' | 'cash_out', readonly MessageKey[]> = {
   cash_in: ['op.cash.movement.reason.change', 'op.cash.movement.reason.returned'],
   cash_out: ['op.cash.movement.reason.collection', 'op.cash.movement.reason.purchase', 'op.cash.movement.reason.change']
@@ -39,7 +39,6 @@ export function CashMovementModal({
   const isIn = movementType === 'cash_in';
   const Icon = isIn ? ArrowDownToLine : ArrowUpFromLine;
   const form = useFormErrors<'amount' | 'reason'>();
-  const reasons = QUICK_REASONS[movementType].map((key) => t(key));
   return (
     <Dialog
       title={isIn ? t('op.cash.movement.titleIn') : t('op.cash.movement.titleOut')}
@@ -73,32 +72,16 @@ export function CashMovementModal({
             <span className="ui-field-hint">{t('op.cash.movement.available', { amount: formatMinorUnits(inDrawer.minorUnits, inDrawer.currencyCode) })}</span>
           )}
         </Field>
-        <Field label={t('common.reason')} htmlFor="cash-movement-reason">
-          <div className="cash-reason-chips" role="group" aria-label={t('op.cash.movement.quick')}>
-            {reasons.map((label) => (
-              <FilterChip key={label} label={label} pressed={reason === label} disabled={busy} onClick={() => { form.reset(); onChangeReason(label); }} />
-            ))}
-            {/* «Другое» само по себе ничего не говорит: оно очищает поле и зовёт написать. */}
-            <FilterChip
-              label={t('op.cash.movement.reason.other')}
-              pressed={reason !== '' && !reasons.includes(reason)}
-              disabled={busy}
-              onClick={() => {
-                if (reasons.includes(reason)) onChangeReason('');
-                document.getElementById('cash-movement-reason')?.focus();
-              }}
-            />
-          </div>
-          <input
-            {...form.fieldProps('reason')}
-            id="cash-movement-reason"
-            value={reason}
-            maxLength={200}
-            disabled={busy}
-            onChange={(event) => onChangeReason(event.currentTarget.value)}
-          />
-          {form.note('reason')}
-        </Field>
+        <QuickReasonField
+          id="cash-movement-reason"
+          label={t('common.reason')}
+          quick={QUICK_REASONS[movementType]}
+          value={reason}
+          disabled={busy}
+          onChange={(next) => { form.reset(); onChangeReason(next); }}
+          inputProps={form.fieldProps('reason')}
+          note={form.note('reason')}
+        />
         <div className="critical-confirmation-actions">
           <Button disabled={busy} onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" variant="primary" disabled={busy}>

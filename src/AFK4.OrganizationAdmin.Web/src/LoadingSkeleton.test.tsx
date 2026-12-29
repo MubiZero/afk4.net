@@ -234,7 +234,7 @@ describe('cash, news, events and client screens wait in the shape of their conte
   });
 
   it('top-up requests: queue rows with time, who, amount and the accept button', async () => {
-    const { container } = renderRu(<CashTopUpRequests backend={null} branchId="branch-1" currencyCode="TJS" client={{ listPending: never, confirm: never }} />);
+    const { container } = renderRu(<CashTopUpRequests queue={{ rows: null, failure: null, retry: () => {}, drop: () => {} }} currencyCode="TJS" client={{ listPending: never, confirm: never }} />);
     await waitFor(() => expect(container.querySelector('.cash-topups[data-skeleton="list"]')).toBeTruthy());
     const rows = container.querySelectorAll('.cash-topups[data-skeleton="list"] > .ui-ledger-row.cash-topup-row');
     expect(rows.length).toBeGreaterThan(0);
