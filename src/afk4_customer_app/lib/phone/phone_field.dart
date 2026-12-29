@@ -59,7 +59,6 @@ class PhoneField extends StatelessWidget {
         prefixText: '$phonePrefix ',
         // Префикс виден и в пустом поле: набирать ли 992, не гадают.
         floatingLabelBehavior: FloatingLabelBehavior.always,
-        hintText: '93 738 00 70',
       ),
       onSubmitted: onSubmitted,
     );
