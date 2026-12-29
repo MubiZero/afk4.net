@@ -2192,7 +2192,7 @@
   "op.map.panel.startPlayerHead": "Бозигар",
   "op.map.panel.startPriceEstimate": "барои {duration}: {amount}",
   "op.map.panel.startSessionTitle": "Сессияи нав",
-  "op.map.panel.nextBooking": "Барои соати {time} банд аст: {name}. Агар меҳмон сари вақт нахезад, ӯро кӯчонидан лозим мешавад.",
+  "op.map.panel.nextBooking": "Брони соати {time}, {name}: агар меҳмон сари вақт нахезад, ӯро кӯчонидан лозим мешавад.",
   "op.map.panel.startWhoHead": "Кӣ бозӣ мекунад",
   "op.map.panel.startedLabel": "Оғоз ёфт",
   "op.map.panel.stopAction": "Қатъ",

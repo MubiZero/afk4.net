@@ -2189,7 +2189,7 @@ export const ru = {
   "op.map.panel.startPlayerHead": "Игрок",
   "op.map.panel.startPriceEstimate": "за {duration}: {amount}",
   "op.map.panel.startSessionTitle": "Новая сессия",
-  "op.map.panel.nextBooking": "Бронь на {time}: {name}. Если гость не встанет вовремя, его придётся пересадить.",
+  "op.map.panel.nextBooking": "Бронь на {time}, {name}: если гость не встанет вовремя, его придётся пересадить.",
   "op.map.panel.startWhoHead": "Кто играет",
   "op.map.panel.startedLabel": "Начата",
   "op.map.panel.stopAction": "Завершение сессии",

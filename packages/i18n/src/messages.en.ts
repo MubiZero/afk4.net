@@ -2193,7 +2193,7 @@ export const en = {
   "op.map.panel.startPlayerHead": "Player",
   "op.map.panel.startPriceEstimate": "{duration}: {amount}",
   "op.map.panel.startSessionTitle": "New session",
-  "op.map.panel.nextBooking": "Booked for {time}: {name}. If this guest stays longer, you will have to move them.",
+  "op.map.panel.nextBooking": "Booking at {time}, {name}: if this guest stays longer, you will have to move them.",
   "op.map.panel.startWhoHead": "Who's playing",
   "op.map.panel.startedLabel": "Started",
   "op.map.panel.stopAction": "Ending the session",
