@@ -101,6 +101,8 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
             onChange={(event) => setPin(keepPinDigits(event.target.value))}
           />
         </Field>
+        {/* Гость без ПИН-кода узнаёт, где его взять, до отказа; после отказа то же говорит сам отказ. */}
+        {error === 'playerShell.signIn.error.refused' ? null : <p className="sign-in__hint">{t('playerShell.signIn.noPin')}</p>}
         {error ? <p className="banner banner--danger" role="alert">{t(error)}</p> : null}
         <Button type="submit" variant="primary" block disabled={!ready}>
           {submitting ? t('playerShell.signIn.submitting') : t('common.signIn')}
@@ -110,12 +112,15 @@ export function SignInPanel({ state, onClose }: SignInPanelProps) {
       <div className="sign-in__column sign-in__column--phone">
         <h2 className="sign-in__title">{t('playerShell.signIn.qrTitle')}</h2>
         {code ? (
-          <div className="sign-in__qr">
-            {/* Клуб — в самом QR: у игрока в приложении может быть открыт другой клуб сети, а код
-                посадки сервер ищет внутри клуба. */}
-            <QrCode value={pcSignInUrl(code, state.organizationId)} label={t('playerShell.signIn.qrTitle')} />
-            <p>{t('playerShell.signIn.qrHint', { code: groupCode(code) })}</p>
-          </div>
+          <>
+            <div className="sign-in__qr">
+              {/* Клуб — в самом QR: у игрока в приложении может быть открыт другой клуб сети, а код
+                  посадки сервер ищет внутри клуба. */}
+              <QrCode value={pcSignInUrl(code, state.organizationId)} label={t('playerShell.signIn.qrTitle')} />
+              <p>{t('playerShell.signIn.qrHint')}</p>
+            </div>
+            <p className="sign-in__code mono">{groupCode(code)}</p>
+          </>
         ) : null}
         <AssistButton />
         {state.clubRules ? <ClubRules text={state.clubRules} /> : null}

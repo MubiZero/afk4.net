@@ -47,6 +47,25 @@ public sealed class PlayerShellRequestHandlerTests
     }
 
     [Fact]
+    public async Task Launch_OfAnAppThatStillRuns_DoesNotStartASecondCopy()
+    {
+        using var executable = TemporaryExecutable.Create();
+        var host = new Games.FakePlayerSessionHost();
+        var launched = new AFK4.Agent.Service.Games.LaunchedApps(host);
+        var launcher = new RecordingProcessLauncher { ProcessId = 4242 };
+        var handler = CreateHandler(executable.Path, launcher, SessionRunning(), launched: launched);
+        host.Running.Add(new AFK4.Agent.Service.Cleanup.SessionProcess(
+            4242, "game.exe", executable.Path, DateTimeOffset.UtcNow, ParentProcessId: null));
+        await handler.HandleAsync(LaunchRequest("counter-strike-2"), CancellationToken.None);
+
+        var again = await handler.HandleAsync(LaunchRequest("counter-strike-2"), CancellationToken.None);
+
+        Assert.True(again.Ok);
+        Assert.Equal(1, launcher.LaunchCount);
+        Assert.Single(launched.Running());
+    }
+
+    [Fact]
     public async Task CloseApp_ClosesTheLaunchedApp()
     {
         using var executable = TemporaryExecutable.Create();

@@ -39,7 +39,14 @@ describe('окно входа на свободном ПК', () => {
     await approach();
 
     expect(screen.getByRole('img', { name: 'Или с телефона' })).toBeInTheDocument();
-    expect(screen.getByText(/введите код 418 207/)).toBeInTheDocument();
+    // Код — отдельной крупной строкой: камера не сработала — его читают и набирают.
+    expect(screen.getByText('418 207')).toHaveClass('sign-in__code');
+  });
+
+  it('гость без ПИН-кода видит, где его взять, ещё до отказа', async () => {
+    await approach();
+
+    expect(screen.getByText('Нет ПИН-кода? Задайте его в приложении или подойдите к стойке.')).toBeInTheDocument();
   });
 
   it('закрывается по Esc', async () => {
@@ -104,7 +111,7 @@ describe('окно входа на свободном ПК', () => {
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Войти' })));
 
-    expect(await screen.findByText('Номер или ПИН-код не подошли')).toBeInTheDocument();
+    expect(await screen.findByText(/^Номер или ПИН-код не подошли/)).toBeInTheDocument();
     expect(screen.getByLabelText('ПИН-код')).toHaveValue('');
   });
 

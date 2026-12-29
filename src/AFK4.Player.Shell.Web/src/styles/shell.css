@@ -535,6 +535,20 @@ button {
   letter-spacing: 0.6em;
 }
 
+.sign-in__hint {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+/* Код для ручного ввода — читается с расстояния вытянутой руки. */
+.sign-in__code {
+  margin: 0;
+  font-size: 2.4rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-strong);
+}
+
 
 
 /* Вошли: выбор времени (кадр 02) */
@@ -1285,6 +1299,22 @@ button {
   gap: 0.5rem;
   font-size: 1.2rem;
   font-weight: 700;
+}
+
+/* «Открыта» — в углу обложки: видно без наведения, что вторую копию нажатие не запустит. */
+.library-tile__art > .library-tile__running {
+  place-self: start;
+  margin: 0.5rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--shell-accent);
+  color: var(--text-on-accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.library-tile--playable[data-running] {
+  border-color: var(--shell-accent);
 }
 
 /* Обложка 16:9 во всю ширину плитки; без неё — первая буква на той же площади: ряд не прыгает,
