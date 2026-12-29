@@ -522,6 +522,7 @@
     "packages": "Бастаҳои соатӣ",
     "perHour": "{price} дар як соат",
     "bonus": "+{bonus} тӯҳфа",
+    "packageHours": "танҳо аз {from} то {to}",
     "expiresIn": {
       "other": "{count} рӯз эътибор дорад"
     },

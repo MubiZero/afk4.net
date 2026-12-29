@@ -816,6 +816,11 @@ public sealed class EfReservationService(
             CommonErrorCodeNames.VersionConflict,
             currentVersion);
 
+    /// <summary>Имя на брони из приложения. Безымянного (имя в приложении ещё не спросили) стойка узнаёт
+    /// по номеру: отказывать ему в брони не за что, а чинить это отказом он не может.</summary>
+    private static string BookingName(PlayerAccountEntity account) =>
+        string.IsNullOrWhiteSpace(account.DisplayName) ? account.PhoneNumber ?? string.Empty : account.DisplayName;
+
     private async Task<string?> ValidateReservationShapeAsync(
         Guid organizationId,
         Guid branchId,
@@ -1141,7 +1146,7 @@ public sealed class EfReservationService(
             branchId,
             playerAccountId,
             request.SeatId,
-            account.DisplayName,
+            BookingName(account),
             request.StartsAtUtc,
             durationMinutes,
             ReservationSourceNames.Online,
@@ -1153,6 +1158,11 @@ public sealed class EfReservationService(
         }
 
         var endsAtUtc = request.StartsAtUtc.AddMinutes(durationMinutes);
+        if (!rules.IsOpenFor(request.StartsAtUtc, endsAtUtc))
+        {
+            return ReservationServiceResult<ReservationDto>.Invalid(PlayerBookingRules.OutsideWorkingHoursCode);
+        }
+
         var conflict = await FindConflictAsync(
             organizationId,
             branchId,
@@ -1235,7 +1245,7 @@ public sealed class EfReservationService(
             BranchId = branchId,
             PlayerAccountId = playerAccountId,
             SeatId = request.SeatId,
-            CustomerName = account.DisplayName,
+            CustomerName = BookingName(account),
             PhoneNumber = account.PhoneNumber,
             StartsAtUtc = request.StartsAtUtc,
             EndsAtUtc = endsAtUtc,
@@ -1415,6 +1425,13 @@ public sealed class EfReservationService(
         if (validation is not null)
         {
             return ReservationServiceResult<ReservationDto>.Invalid(validation);
+        }
+
+        if (startsAtUtc != reservation.StartsAtUtc && !(await PlayerBookingRules.EvaluateAsync(
+                dbContext, reservation.OrganizationId, reservation.BranchId, playerAccountId,
+                timeProvider.GetUtcNow(), cancellationToken)).IsOpenFor(startsAtUtc, nextEndsAtUtc))
+        {
+            return ReservationServiceResult<ReservationDto>.Invalid(PlayerBookingRules.OutsideWorkingHoursCode);
         }
 
         var conflict = await FindConflictAsync(
@@ -1714,7 +1731,7 @@ public sealed class EfReservationService(
             branchId,
             playerAccountId,
             seatId: null,
-            account.DisplayName,
+            BookingName(account),
             request.StartsAtUtc,
             durationMinutes,
             ReservationSourceNames.Online,
@@ -1727,6 +1744,10 @@ public sealed class EfReservationService(
 
         var now = timeProvider.GetUtcNow();
         var endsAtUtc = request.StartsAtUtc.AddMinutes(durationMinutes);
+        if (!rules.IsOpenFor(request.StartsAtUtc, endsAtUtc))
+        {
+            return ReservationServiceResult<IReadOnlyList<ReservationDto>>.Invalid(PlayerBookingRules.OutsideWorkingHoursCode);
+        }
 
         // Компания влезает целиком или не влезает вовсе. Посадить четверых из пятерых и промолчать
         // про пятого — это тот же подвод компании в клубе, что и «денег хватило на троих».
@@ -1788,7 +1809,7 @@ public sealed class EfReservationService(
                 ReservationGroupId = groupId,
                 PlayerAccountId = playerAccountId,
                 SeatId = null,
-                CustomerName = account.DisplayName,
+                CustomerName = BookingName(account),
                 PhoneNumber = account.PhoneNumber,
                 StartsAtUtc = request.StartsAtUtc,
                 EndsAtUtc = endsAtUtc,

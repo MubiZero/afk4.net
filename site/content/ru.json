@@ -525,6 +525,7 @@
     "packages": "Пакеты часов",
     "perHour": "{price} в час",
     "bonus": "+{bonus} в подарок",
+    "packageHours": "только с {from} до {to}",
     "expiresIn": {
       "one": "действует {count} день",
       "few": "действует {count} дня",

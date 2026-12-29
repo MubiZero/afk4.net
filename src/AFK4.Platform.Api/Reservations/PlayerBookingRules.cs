@@ -1,3 +1,4 @@
+using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Platform.Api.Branches;
 using AFK4.Platform.Api.Data;
 using AFK4.Shared.Contracts.Branches;
@@ -25,12 +26,15 @@ internal static class PlayerBookingRules
     /// <summary>У новичка уже есть столько активных броней, сколько клуб ему позволяет.</summary>
     public const string ActiveReservationLimitCode = PlayerBookingErrorCodeNames.ActiveReservationLimit;
 
+    /// <summary>Время брони выходит за часы работы, которые клуб сам заполнил.</summary>
+    public const string OutsideWorkingHoursCode = PlayerBookingErrorCodeNames.OutsideWorkingHours;
+
     /// <summary>
     /// Отказ по решению клуба, а не по кривому запросу: такие приложение показывает словами
     /// «так решил клуб» и отвечает на них 409, а не 400.
     /// </summary>
     public static bool IsClubRuleRefusal(string? error) =>
-        error is BookingDisabledCode or PrepaymentRequiredCode or ActiveReservationLimitCode;
+        error is BookingDisabledCode or PrepaymentRequiredCode or ActiveReservationLimitCode or OutsideWorkingHoursCode;
 
     private static readonly string[] ActiveStates =
     [
@@ -42,8 +46,16 @@ internal static class PlayerBookingRules
         BranchBookingSettingsDto Settings,
         bool PrepaymentRequired,
         int ActiveBookings,
-        int? MaxActiveBookings)
+        int? MaxActiveBookings,
+        IReadOnlyList<BranchWorkingHoursDayDto> WorkingHours,
+        TimeZoneInfo Zone)
     {
+        public bool IsOpenFor(DateTimeOffset startsAtUtc, DateTimeOffset endsAtUtc) =>
+            BranchWorkingHours.Covers(
+                WorkingHours,
+                BranchLocalTime.At(startsAtUtc, Zone).DateTime,
+                BranchLocalTime.At(endsAtUtc, Zone).DateTime);
+
         public bool AcceptsBookings =>
             !string.Equals(Settings.AcceptanceMode, BranchBookingAcceptanceModes.Off, StringComparison.Ordinal);
 
@@ -60,7 +72,8 @@ internal static class PlayerBookingRules
             PrepaymentRequired,
             ActiveBookings,
             MaxActiveBookings,
-            Settings.HoldSeatAfterStartMinutes);
+            Settings.HoldSeatAfterStartMinutes,
+            WorkingHours);
     }
 
     /// <summary>
@@ -83,6 +96,11 @@ internal static class PlayerBookingRules
             ? await CountVisitsAsync(dbContext, branchId, account, cancellationToken)
             : 0;
         var isNewGuest = settings.RegularAfterVisits > 0 && visits < settings.RegularAfterVisits;
+        var branch = await dbContext.Branches
+            .AsNoTracking()
+            .Where(candidate => candidate.OrganizationId == organizationId && candidate.BranchId == branchId)
+            .Select(candidate => new { candidate.WorkingHoursJson, candidate.PreferredTimeZone })
+            .SingleOrDefaultAsync(cancellationToken);
 
         return new Evaluation(
             settings,
@@ -90,7 +108,9 @@ internal static class PlayerBookingRules
             ActiveBookings: playerAccountId is { } booked
                 ? await CountActiveBookingsAsync(dbContext, booked, now, cancellationToken)
                 : 0,
-            MaxActiveBookings: isNewGuest ? settings.MaxActiveReservationsForNewGuests : null);
+            MaxActiveBookings: isNewGuest ? settings.MaxActiveReservationsForNewGuests : null,
+            WorkingHours: BranchWorkingHours.Filled(branch?.WorkingHoursJson),
+            Zone: BranchLocalTime.ResolveZone(branch?.PreferredTimeZone));
     }
 
     /// <summary>

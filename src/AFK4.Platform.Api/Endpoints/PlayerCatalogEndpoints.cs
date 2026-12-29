@@ -104,10 +104,14 @@ internal static class PlayerCatalogEndpoints
                 packages.Select(package => package.PlayerPackageId).ToList(),
                 ct);
 
+            var hours = await PackageHours.ByDefinitionAsync(
+                dbContext, packages.Select(package => package.PackageDefinitionId).ToList(), ct);
+
             var response = new List<PlayerPackageDto>(packages.Count);
             foreach (var package in packages)
             {
-                response.Add(package.ToDto(remainingByPackage[package.PlayerPackageId]));
+                response.Add(package.ToDto(
+                    remainingByPackage[package.PlayerPackageId], hours.GetValueOrDefault(package.PackageDefinitionId)));
             }
 
             return Results.Ok(response);

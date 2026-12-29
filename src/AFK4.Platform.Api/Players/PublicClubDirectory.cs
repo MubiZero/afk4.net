@@ -238,7 +238,8 @@ public static class PublicClubDirectory
             .Select(package => new
             {
                 package.BranchId, package.Name, package.CurrencyCode, package.PriceMinorUnits,
-                package.IncludedSeconds, package.BonusSeconds, package.ExpiresAfterDays
+                package.IncludedSeconds, package.BonusSeconds, package.ExpiresAfterDays,
+                package.AppliesFromMinuteOfDay, package.AppliesToMinuteOfDay
             })
             .ToListAsync(cancellationToken);
         var packagesByBranch = packageRows
@@ -251,7 +252,8 @@ public static class PublicClubDirectory
                     .Take(MaxOffersPerPlace)
                     .Select(row => new ClubPackageDto(
                         row.Name, row.CurrencyCode, row.PriceMinorUnits,
-                        row.IncludedSeconds, row.BonusSeconds, row.ExpiresAfterDays))
+                        row.IncludedSeconds, row.BonusSeconds, row.ExpiresAfterDays,
+                        row.AppliesFromMinuteOfDay, row.AppliesToMinuteOfDay))
                     .ToList());
 
         var places = branches.Select(b =>
@@ -271,7 +273,7 @@ public static class PublicClubDirectory
                 Place = new ClubPlaceDto(
                     b.BranchId, b.Name, b.City, b.Address, b.Description,
                     b.CoverImageUrl, b.Latitude, b.Longitude,
-                    BranchWorkingHours.Deserialize(b.WorkingHoursJson),
+                    BranchWorkingHours.Filled(b.WorkingHoursJson),
                     hallZones,
                     // Обложка идёт первой: она выбрана владельцем как лицо зала, остальные —
                     // за ней, в заданном им порядке.

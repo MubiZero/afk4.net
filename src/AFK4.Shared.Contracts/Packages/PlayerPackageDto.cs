@@ -12,4 +12,7 @@ public sealed record PlayerPackageDto(
     int RemainingIncludedSeconds,
     int RemainingBonusSeconds,
     DateTimeOffset PurchasedAtUtc,
-    DateTimeOffset? ExpiresAtUtc);
+    DateTimeOffset? ExpiresAtUtc,
+    // Часы действия из прайса клуба, по ним же сервер и отказывает. Оба пусты — круглые сутки.
+    int? AppliesFromMinuteOfDay = null,
+    int? AppliesToMinuteOfDay = null);

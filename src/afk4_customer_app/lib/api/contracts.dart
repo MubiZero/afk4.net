@@ -1566,6 +1566,8 @@ abstract final class PlayerBookingErrorCodeNames {
   static const String invalidSeatCount = 'invalid_seat_count';
   /// Свободных ПК на это время не осталось.
   static const String noSeatsAvailable = 'no_seats_available';
+  /// Клуб в это время закрыт.
+  static const String outsideWorkingHours = 'outside_working_hours';
 }
 
 /// Отказы правки карточки гостя на стойке.
@@ -5252,6 +5254,8 @@ class ClubPackageDto {
     required this.includedSeconds,
     this.bonusSeconds,
     this.expiresAfterDays,
+    this.appliesFromMinuteOfDay,
+    this.appliesToMinuteOfDay,
   });
 
   final String name;
@@ -5261,6 +5265,11 @@ class ClubPackageDto {
   final int? bonusSeconds;
   final int? expiresAfterDays;
 
+  /// Часы действия по времени клуба, минуты от полуночи. Оба пусты — круглые сутки, начало
+  /// больше конца — переход через полночь.
+  final int? appliesFromMinuteOfDay;
+  final int? appliesToMinuteOfDay;
+
   factory ClubPackageDto.fromJson(Map<String, dynamic> json) => ClubPackageDto(
         name: json['name'] as String,
         currencyCode: json['currencyCode'] as String,
@@ -5268,6 +5277,8 @@ class ClubPackageDto {
         includedSeconds: (json['includedSeconds'] as num).toInt(),
         bonusSeconds: json['bonusSeconds'] == null ? null : (json['bonusSeconds'] as num).toInt(),
         expiresAfterDays: json['expiresAfterDays'] == null ? null : (json['expiresAfterDays'] as num).toInt(),
+        appliesFromMinuteOfDay: json['appliesFromMinuteOfDay'] == null ? null : (json['appliesFromMinuteOfDay'] as num).toInt(),
+        appliesToMinuteOfDay: json['appliesToMinuteOfDay'] == null ? null : (json['appliesToMinuteOfDay'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -5277,6 +5288,8 @@ class ClubPackageDto {
         'includedSeconds': includedSeconds,
         'bonusSeconds': bonusSeconds,
         'expiresAfterDays': expiresAfterDays,
+        'appliesFromMinuteOfDay': appliesFromMinuteOfDay,
+        'appliesToMinuteOfDay': appliesToMinuteOfDay,
       };
 }
 
@@ -15546,6 +15559,7 @@ class PlayerBookingRulesDto {
     required this.activeReservations,
     this.maxActiveReservations,
     required this.holdSeatAfterStartMinutes,
+    this.workingHours,
   });
 
   final String branchId;
@@ -15559,6 +15573,10 @@ class PlayerBookingRulesDto {
   final int? maxActiveReservations;
   final int holdSeatAfterStartMinutes;
 
+  /// Часы работы, по местному времени клуба: вне их бронь из приложения не принимается. Пусто — клуб их
+  /// не заполнял.
+  final List<BranchWorkingHoursDayDto>? workingHours;
+
   factory PlayerBookingRulesDto.fromJson(Map<String, dynamic> json) => PlayerBookingRulesDto(
         branchId: json['branchId'] as String,
         acceptanceMode: json['acceptanceMode'] as String,
@@ -15567,6 +15585,7 @@ class PlayerBookingRulesDto {
         activeReservations: (json['activeReservations'] as num).toInt(),
         maxActiveReservations: json['maxActiveReservations'] == null ? null : (json['maxActiveReservations'] as num).toInt(),
         holdSeatAfterStartMinutes: (json['holdSeatAfterStartMinutes'] as num).toInt(),
+        workingHours: json['workingHours'] == null ? null : (json['workingHours'] as List<dynamic>).map((item) => BranchWorkingHoursDayDto.fromJson(item as Map<String, dynamic>)).toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -15577,6 +15596,7 @@ class PlayerBookingRulesDto {
         'activeReservations': activeReservations,
         'maxActiveReservations': maxActiveReservations,
         'holdSeatAfterStartMinutes': holdSeatAfterStartMinutes,
+        'workingHours': workingHours?.map((item) => item.toJson()).toList(),
       };
 }
 
@@ -16011,6 +16031,8 @@ class PlayerPackageDto {
     required this.remainingBonusSeconds,
     required this.purchasedAtUtc,
     this.expiresAtUtc,
+    this.appliesFromMinuteOfDay,
+    this.appliesToMinuteOfDay,
   });
 
   final String playerPackageId;
@@ -16025,6 +16047,10 @@ class PlayerPackageDto {
   final DateTime purchasedAtUtc;
   final DateTime? expiresAtUtc;
 
+  /// Часы действия из прайса клуба, по ним же сервер и отказывает. Оба пусты — круглые сутки.
+  final int? appliesFromMinuteOfDay;
+  final int? appliesToMinuteOfDay;
+
   factory PlayerPackageDto.fromJson(Map<String, dynamic> json) => PlayerPackageDto(
         playerPackageId: json['playerPackageId'] as String,
         packageDefinitionId: json['packageDefinitionId'] as String,
@@ -16037,6 +16063,8 @@ class PlayerPackageDto {
         remainingBonusSeconds: (json['remainingBonusSeconds'] as num).toInt(),
         purchasedAtUtc: DateTime.parse(json['purchasedAtUtc'] as String),
         expiresAtUtc: json['expiresAtUtc'] == null ? null : DateTime.parse(json['expiresAtUtc'] as String),
+        appliesFromMinuteOfDay: json['appliesFromMinuteOfDay'] == null ? null : (json['appliesFromMinuteOfDay'] as num).toInt(),
+        appliesToMinuteOfDay: json['appliesToMinuteOfDay'] == null ? null : (json['appliesToMinuteOfDay'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -16051,6 +16079,8 @@ class PlayerPackageDto {
         'remainingBonusSeconds': remainingBonusSeconds,
         'purchasedAtUtc': purchasedAtUtc.toIso8601String(),
         'expiresAtUtc': expiresAtUtc?.toIso8601String(),
+        'appliesFromMinuteOfDay': appliesFromMinuteOfDay,
+        'appliesToMinuteOfDay': appliesToMinuteOfDay,
       };
 }
 

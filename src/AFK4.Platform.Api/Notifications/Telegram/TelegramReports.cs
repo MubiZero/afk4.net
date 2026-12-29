@@ -112,8 +112,6 @@ public sealed class TelegramReports(
                     ["difference"] = ReportMoney.Format(shift.DifferenceMinorUnits, shift.CurrencyCode, locale, signed: true),
                     ["countedCash"] = ReportMoney.Format(shift.CountedCashMinorUnits, shift.CurrencyCode, locale),
                     ["expectedCash"] = ReportMoney.Format(shift.ExpectedCashMinorUnits, shift.CurrencyCode, locale),
-                    // Суммы уже со знаком валюты: в шаблоне письма валюта стоит отдельным токеном.
-                    ["currency"] = string.Empty,
                     ["closedDate"] = LocalTime(shift.ClosedAtUtc ?? shift.OpenedAtUtc, zone),
                 },
                 IdempotencyKey: $"shift-discrepancy:{shift.ShiftId:N}:{recipient.StaffUserId:N}",

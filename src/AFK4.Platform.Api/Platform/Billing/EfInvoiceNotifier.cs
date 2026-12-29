@@ -1,14 +1,19 @@
 using System.Globalization;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Notifications;
+using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Shared.Contracts.Notifications;
+using Microsoft.Extensions.Options;
 
 namespace AFK4.Platform.Api.Platform.Billing;
 
 public sealed class EfInvoiceNotifier(
     IOrganizationOwnerResolver ownerResolver,
-    INotificationService notifications) : IInvoiceNotifier
+    INotificationService notifications,
+    IOptions<NotificationOptions>? options = null) : IInvoiceNotifier
 {
+    private readonly string locale = (options?.Value ?? new NotificationOptions()).DefaultLocale;
+
     public Task NotifyIssuedAsync(InvoiceEntity invoice, CancellationToken cancellationToken) =>
         SendAsync(invoice, NotificationTemplateKeys.InvoiceIssued, $"invoice-issued:{invoice.InvoiceId:N}", invoice.IssuedAtUtc, cancellationToken);
 
@@ -48,20 +53,23 @@ public sealed class EfInvoiceNotifier(
         await notifications.SendAsync(request, cancellationToken);
     }
 
-    private static IReadOnlyDictionary<string, string> BuildTokens(InvoiceEntity invoice, OwnerRecipient recipient, DateTimeOffset now) =>
+    private IReadOnlyDictionary<string, string> BuildTokens(InvoiceEntity invoice, OwnerRecipient recipient, DateTimeOffset now) =>
         new Dictionary<string, string>
         {
             ["displayName"] = recipient.DisplayName,
             ["organizationName"] = recipient.OrganizationName,
             ["invoiceNumber"] = invoice.Number.ToString(CultureInfo.InvariantCulture),
-            ["amount"] = MoneyFormatting.ToMajorString(invoice.AmountMinorUnits, invoice.CurrencyCode),
-            ["currency"] = invoice.CurrencyCode,
-            ["dueDate"] = invoice.DueAtUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["paidDate"] = (invoice.PaidAtUtc ?? invoice.UpdatedAtUtc).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["amount"] = ReportMoney.Format(invoice.AmountMinorUnits, invoice.CurrencyCode, locale),
+            ["dueDate"] = Date(invoice.DueAtUtc),
+            ["paidDate"] = Date(invoice.PaidAtUtc ?? invoice.UpdatedAtUtc),
             // The overdue notice by definition never fires before the due date, so the token floors
             // at 1 day rather than 0 — a stage-1 notice on the due date itself is "1 day overdue",
             // not "0 days overdue" (which reads as a bug, not a reminder).
             ["daysOverdue"] = Math.Max(1, BillingBalance.DaysOverdue(invoice, now))
                 .ToString(CultureInfo.InvariantCulture),
         };
+
+    /// <summary>Календарный день счёта — по часам страны клуба, а не по UTC.</summary>
+    private static string Date(DateTimeOffset instant) => ReportMoney.Date(
+        BranchLocalTime.LocalDate(instant, BranchLocalTime.ResolveZone(BranchLocalTime.DefaultTimeZoneId)));
 }

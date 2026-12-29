@@ -112,13 +112,12 @@ public sealed class EfDailySummaryRunnerTests
         Assert.Equal("owner@club.example", request.Recipient.EmailAddress);
         Assert.Equal($"daily-summary:{OrgId:N}:2026-06-01", request.IdempotencyKey);
         Assert.Equal("Demo Club", request.Tokens["organizationName"]);
-        Assert.Equal("2026-06-01", request.Tokens["date"]);
-        Assert.Equal("75.00", request.Tokens["revenue"]);
+        Assert.Equal("01.06.2026", request.Tokens["date"]);
+        Assert.Equal(ReportMoney.Format(7500, "TJS", "ru"), request.Tokens["revenue"]);
         Assert.Equal("2", request.Tokens["salesCount"]);
-        Assert.Equal("TJS", request.Tokens["currency"]);
         Assert.Equal("1", request.Tokens["shiftsClosed"]);
         Assert.Equal("1", request.Tokens["discrepancyCount"]);
-        Assert.Equal("-25.00", request.Tokens["discrepancyTotal"]);
+        Assert.Equal(ReportMoney.Format(-2500, "TJS", "ru", signed: true), request.Tokens["discrepancyTotal"]);
     }
 
     [Fact]
@@ -138,7 +137,7 @@ public sealed class EfDailySummaryRunnerTests
         await NewRunner(db, recorder).RunAsync(Now, CancellationToken.None);
 
         var request = Assert.Single(recorder.Requests);
-        Assert.Equal("50.00", request.Tokens["revenue"]);
+        Assert.Equal(ReportMoney.Format(5000, "TJS", "ru"), request.Tokens["revenue"]);
         Assert.Equal("1", request.Tokens["salesCount"]);
     }
 
@@ -157,8 +156,8 @@ public sealed class EfDailySummaryRunnerTests
         await NewRunner(db, recorder).RunAsync(DateTimeOffset.Parse("2026-12-08T05:00:00Z"), CancellationToken.None);
 
         var request = Assert.Single(recorder.Requests);
-        Assert.Equal("2026-12-07", request.Tokens["date"]);
-        Assert.Equal("50.00", request.Tokens["revenue"]);
+        Assert.Equal("07.12.2026", request.Tokens["date"]);
+        Assert.Equal(ReportMoney.Format(5000, "TJS", "ru"), request.Tokens["revenue"]);
     }
 
     [Fact]
@@ -177,11 +176,11 @@ public sealed class EfDailySummaryRunnerTests
         await NewRunner(db, recorder).RunAsync(Now, CancellationToken.None);
 
         var request = Assert.Single(recorder.Requests);
-        Assert.Equal("42.00", request.Tokens["refundTotal"]);
+        Assert.Equal(ReportMoney.Format(4200, "TJS", "ru"), request.Tokens["refundTotal"]);
         Assert.Equal("2", request.Tokens["compCount"]);
-        Assert.Equal("45.00", request.Tokens["compValueTotal"]);
-        Assert.Equal("50.00", request.Tokens["writeOffTotal"]);
-        Assert.Equal("0.00", request.Tokens["manualCorrectionTotal"]);
+        Assert.Equal(ReportMoney.Format(4500, "TJS", "ru"), request.Tokens["compValueTotal"]);
+        Assert.Equal(ReportMoney.Format(5000, "TJS", "ru"), request.Tokens["writeOffTotal"]);
+        Assert.Equal(ReportMoney.Format(0, "TJS", "ru"), request.Tokens["manualCorrectionTotal"]);
     }
 
     [Fact]
@@ -197,7 +196,7 @@ public sealed class EfDailySummaryRunnerTests
 
         Assert.Equal(1, count);
         var request = Assert.Single(recorder.Requests);
-        Assert.Equal("42.00", request.Tokens["refundTotal"]);
+        Assert.Equal(ReportMoney.Format(4200, "TJS", "ru"), request.Tokens["refundTotal"]);
     }
 
     [Fact]

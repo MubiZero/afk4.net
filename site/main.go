@@ -117,6 +117,7 @@ type ClubText struct {
 	Packages        string            `json:"packages"`
 	PerHour         string            `json:"perHour"`
 	Bonus           string            `json:"bonus"`
+	PackageHours    string            `json:"packageHours"`
 	ExpiresIn       map[string]string `json:"expiresIn"`
 	HoursShort      string            `json:"hoursShort"`
 	MinutesShort    string            `json:"minutesShort"`

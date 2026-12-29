@@ -1,10 +1,12 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using AFK4.Platform.Api.Branches;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Tests.Identity;
 using AFK4.Shared.Contracts.Branches;
+using AFK4.Shared.Contracts.Identity;
 using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Reservations;
 using AFK4.Shared.Contracts.Sessions;
@@ -252,5 +254,114 @@ public sealed class PlayerBookingRulesEndpointTests
         var response = await client.GetAsync($"/api/me/branches/{stranger.BranchId:D}/booking-rules");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    private static async Task ForgetNameAsync(PlatformApiFactory factory, Guid playerId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        (await db.PlayerAccounts.SingleAsync(account => account.PlayerAccountId == playerId)).DisplayName = "";
+        await db.SaveChangesAsync();
+    }
+
+    // Приложение когда-то не спрашивало имя: такие карточки живые, и бронь им не отказывают.
+    [Fact]
+    public async Task NamelessPlayer_BooksUnderThePhoneNumber_AndTheNameReachesTheCard()
+    {
+        await using var factory = new PlatformApiFactory();
+        var seeded = await SeedAsync(factory, endedVisits: 3);
+        await ForgetNameAsync(factory, seeded.PlayerId);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, seeded.OrgId, seeded.Phone);
+
+        var start = DateTimeOffset.UtcNow.AddDays(1);
+        var response = await client.PostAsJsonAsync(
+            "/api/me/reservations", new CreatePlayerReservationRequest(null, start, start.AddHours(1), null));
+        response.EnsureSuccessStatusCode();
+        var booked = await response.Content.ReadFromJsonAsync<PlayerReservationDto>();
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var reservation = await db.Reservations.SingleAsync(row => row.ReservationId == booked!.ReservationId);
+            Assert.Equal(seeded.Phone, reservation.CustomerName);
+        }
+
+        var renamed = await client.PatchAsJsonAsync("/api/me", new UpdateMyProfileRequest("Фарход", null));
+        renamed.EnsureSuccessStatusCode();
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var card = await db.PlayerAccounts.SingleAsync(row => row.PlayerAccountId == seeded.PlayerId);
+            Assert.Equal("Фарход", card.DisplayName);
+        }
+    }
+
+    private static async Task SetHoursAsync(PlatformApiFactory factory, Guid branchId, string open, string close)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var branch = await db.Branches.SingleAsync(row => row.BranchId == branchId);
+        branch.PreferredTimeZone = "Asia/Dushanbe";
+        branch.WorkingHoursJson = BranchWorkingHours.Serialize(
+            Enumerable.Range(1, 7).Select(day => new BranchWorkingHoursDayDto(day, false, open, close)).ToList());
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>Завтра в этот час по Душанбе (UTC+5).</summary>
+    private static DateTimeOffset TomorrowAt(int hour) =>
+        new DateTimeOffset(DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5)).AddDays(1).ToDateTime(new TimeOnly(hour, 0)), TimeSpan.FromHours(5))
+            .ToUniversalTime();
+
+    private static Task<HttpResponseMessage> BookAsync(HttpClient client, DateTimeOffset start, int minutes = 60) =>
+        client.PostAsJsonAsync(
+            "/api/me/reservations", new CreatePlayerReservationRequest(null, start, start.AddMinutes(minutes), null));
+
+    [Fact]
+    public async Task FilledHours_RefuseABookingWhileTheClubIsClosed_AndAMoveThere()
+    {
+        await using var factory = new PlatformApiFactory();
+        var seeded = await SeedAsync(factory, endedVisits: 3);
+        await SetHoursAsync(factory, seeded.BranchId, "10:00", "22:00");
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, seeded.OrgId, seeded.Phone);
+
+        var rules = await client.GetFromJsonAsync<PlayerBookingRulesDto>(
+            $"/api/me/branches/{seeded.BranchId:D}/booking-rules");
+        Assert.Equal(7, rules!.WorkingHours!.Count);
+
+        var night = await BookAsync(client, TomorrowAt(23));
+        Assert.Equal(HttpStatusCode.Conflict, night.StatusCode);
+        Assert.Contains("outside_working_hours", await night.Content.ReadAsStringAsync());
+        // Конец за закрытием — тоже вне часов.
+        Assert.Equal(HttpStatusCode.Conflict, (await BookAsync(client, TomorrowAt(21), 120)).StatusCode);
+
+        var day = await BookAsync(client, TomorrowAt(21));
+        day.EnsureSuccessStatusCode();
+        var booked = await day.Content.ReadFromJsonAsync<PlayerReservationDto>();
+
+        var moved = await client.PatchAsJsonAsync(
+            $"/api/me/reservations/{booked!.ReservationId:D}", new MovePlayerReservationRequest(TomorrowAt(23)));
+        Assert.Contains("outside_working_hours", await moved.Content.ReadAsStringAsync());
+    }
+
+    [Theory]
+    // Ночная смена: бронь через полночь внутри неё.
+    [InlineData("18:00", "06:00", 23, 120, true)]
+    [InlineData("18:00", "06:00", 12, 60, false)]
+    // Круглые сутки: соседние дни склеиваются.
+    [InlineData("00:00", "23:59", 23, 120, true)]
+    public async Task FilledHours_ReadPastMidnight(string open, string close, int hour, int minutes, bool accepted)
+    {
+        await using var factory = new PlatformApiFactory();
+        var seeded = await SeedAsync(factory, endedVisits: 3);
+        await SetHoursAsync(factory, seeded.BranchId, open, close);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, seeded.OrgId, seeded.Phone);
+
+        var response = await BookAsync(client, TomorrowAt(hour), minutes);
+
+        Assert.Equal(accepted, response.IsSuccessStatusCode);
     }
 }

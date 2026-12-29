@@ -61,7 +61,11 @@ class _SignInScreenState extends State<SignInScreen> {
   final _name = TextEditingController();
 
   _Step _step = _Step.phone;
-  String _locale = SupportedLocales.russian;
+
+  /// Язык, названный на этом экране или в сессии. Пока не назван — тот, на котором приложение уже
+  /// говорит: после перезапуска на шаге имени это сохранённый выбор, а не язык телефона.
+  String? _picked;
+  String get _locale => _picked ?? Localizations.localeOf(context).languageCode;
   bool _busy = false;
   String? _error;
   String? _notice;
@@ -74,14 +78,10 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   void initState() {
     super.initState();
-    _locale = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
-    if (!const [
-      SupportedLocales.russian,
-      SupportedLocales.tajik,
-      SupportedLocales.english,
-    ].contains(_locale)) {
-      _locale = SupportedLocales.russian;
-    }
+    // Код уже введён (вход прерван перезапуском или имя не спрашивали раньше) — остаётся назваться.
+    final session = widget.api.session;
+    if (session != null && !session.profileCompleted) _step = _Step.profile;
+    _picked = session?.preferredLocale;
   }
 
   @override
@@ -106,6 +106,8 @@ class _SignInScreenState extends State<SignInScreen> {
       setState(() {
         _error = _message(L.of(context), error);
         _busy = false;
+        // Сессия умерла на шаге имени: спрашивать имя не у кого, вход начинается заново.
+        if (_step == _Step.profile && widget.api.session == null) _step = _Step.phone;
       });
       return;
     }
@@ -161,7 +163,7 @@ class _SignInScreenState extends State<SignInScreen> {
     setState(() {
       _step = _Step.profile;
       _notice = null;
-      _locale = session.preferredLocale ?? _locale;
+      _picked = session.preferredLocale ?? _picked;
     });
   });
 
@@ -264,7 +266,7 @@ class _SignInScreenState extends State<SignInScreen> {
           onSelectionChanged: _busy
               ? null
               : (selection) {
-                  setState(() => _locale = selection.first);
+                  setState(() => _picked = selection.first);
                   widget.onLocaleChanged?.call(Locale(_locale));
                 },
         ),
@@ -312,6 +314,8 @@ class _SignInScreenState extends State<SignInScreen> {
     ],
     _Step.profile => [
       TextField(
+        // Свой ключ: без него поле имени достаётся от поля телефона, и в вебе курсор в него не встаёт.
+        key: const ValueKey('signin-name'),
         controller: _name,
         enabled: !_busy,
         autofocus: true,

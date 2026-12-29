@@ -316,6 +316,17 @@ internal static class MeEndpoints
             person.DisplayName = displayName;
             person.PreferredLocale = preferredLocale;
             person.UpdatedAtUtc = timeProvider.GetUtcNow();
+
+            // Карточка, заведённая до того, как человек назвался, осталась безымянной: стойка видела бы
+            // «Игрок». Имя, которое клуб записал сам, не трогаем.
+            var namelessCards = await dbContext.PlayerAccounts
+                .Where(account => account.PlatformPersonId == context.PlatformPersonId && account.DisplayName == "")
+                .ToListAsync(cancellationToken);
+            foreach (var card in namelessCards)
+            {
+                card.DisplayName = displayName;
+            }
+
             await dbContext.SaveChangesAsync(cancellationToken);
 
             return Results.Ok(PersonDto(person));

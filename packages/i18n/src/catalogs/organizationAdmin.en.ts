@@ -822,7 +822,7 @@ export const organizationAdminEn: Readonly<Record<string, string>> = {
   "op.booking.strip.free": "Free seats",
   "op.booking.strip.requests": "Requests",
   "op.booking.timeline.aria": "Reservation timeline by seat",
-  "op.booking.title": "Reservations",
+  "op.booking.title": "Bookings",
   "op.booking.tone.online": "Online, confirmed",
   "op.booking.truncated": "Showing the first {count} bookings for the day, the rest did not fit. Pick another day or open a booking through search.",
   "op.booking.unassignedHint": "This booking has no seat yet. Pick one under “Move to seat”.",

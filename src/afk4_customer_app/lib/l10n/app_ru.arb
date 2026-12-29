@@ -361,9 +361,11 @@
       }
     }
   },
+  "customerErrorClubClosed": "Клуб в это время закрыт. Выберите время в часы работы.",
   "customerErrorConcurrentChange": "Не получилось. Попробуйте ещё раз.",
   "customerErrorFeatureOff": "Клуб отключил эту возможность",
   "customerErrorOffline": "Нет связи с сервером. Проверьте интернет.",
+  "customerErrorPackageHours": "Пакет не действует в это время. Выберите тариф или меньше времени.",
   "customerEventsCancel": "Не пойду",
   "customerEventsCancelConfirmFree": "Место освободится для другого игрока.",
   "customerEventsCancelConfirmPaid": "Взнос {price} вернётся на баланс.",
@@ -574,6 +576,17 @@
       }
     }
   },
+  "customerPackagesHours": "Действует с {from} до {to}",
+  "@customerPackagesHours": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "customerPackagesLoadError": "Не удалось загрузить пакеты",
   "customerPackagesMine": "Мои пакеты",
   "customerPackagesNone": "Клуб не продаёт пакеты часов",
@@ -766,6 +779,7 @@
   "customerProfileDeleteError": "Не удалось удалить учётную запись. Попробуйте ещё раз.",
   "customerProfileDeleteTitle": "Удалить учётную запись?",
   "customerProfileDeleteAccount": "Удалить учётную запись",
+  "customerProfileEditName": "Изменить имя",
   "customerProfileErrLocale": "Этот язык пока не поддерживается",
   "customerProfileErrName": "Проверьте имя: пустое или слишком длинное не сохранится",
   "customerProfileLangEn": "English",
@@ -889,6 +903,15 @@
   "customerReservationsCancelError": "Не удалось отменить",
   "customerReservationsCancelKeep": "Оставить",
   "customerReservationsCancelled": "Бронь отменена",
+  "customerReservationsClubClosedDay": "В этот день клуб закрыт",
+  "customerReservationsClubHours": "Часы клуба в этот день: {hours}",
+  "@customerReservationsClubHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
   "customerReservationsCompanySeats": "{count, plural, one {{count} место} few {{count} места} many {{count} мест} other {{count} места}}",
   "@customerReservationsCompanySeats": {
     "placeholders": {

@@ -8,6 +8,7 @@ import '../api/player_api_client.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
 import '../organization/branch_choice.dart';
+import '../organization/opening_hours.dart';
 import '../api/idempotency.dart';
 import 'date_time_field.dart';
 import 'reservations_screen.dart';
@@ -318,6 +319,21 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
     ];
   }
 
+  /// Часы работы в выбранный день (пока не выбран — сегодня): вне их клуб бронь не примет.
+  List<Widget> _clubHours(L l, ThemeData theme) {
+    final schedule = _rules?.workingHours ?? const [];
+    if (schedule.isEmpty) return const [];
+
+    final hours = hoursOn(schedule, _startsAt ?? widget.clock());
+    return [
+      const SizedBox(height: Space.s2),
+      Text(
+        hours == null ? l.customerReservationsClubClosedDay : l.customerReservationsClubHours(hours),
+        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
@@ -336,6 +352,7 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
           label: l.customerReservationsStart,
           value: _startsAt,
           firstAllowed: widget.clock(),
+          suggest: (next) => firstOpenHour(_rules?.workingHours ?? const [], next),
           onChanged: (value) {
             setState(() {
               _startsAt = value;
@@ -344,6 +361,7 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
             _refreshQuote();
           },
         ),
+        ..._clubHours(l, theme),
         const SizedBox(height: Space.s4),
         GroupHeader(l.customerPlayDuration),
         Wrap(
@@ -382,7 +400,9 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
         const SizedBox(height: Space.s4),
         // Тариф идёт после времени и мест: цена зависит от обоих, и до их выбора показывать
         // её нечем.
-        TariffPicker(
+        // Без счёта в клубе прайс не спрашивается (он идёт по профилю), и пустой список не значит,
+        // что клуб его не выложил.
+        if (widget.accountOpen) TariffPicker(
           tariffs: _tariffs,
           selectedId: _tariffId,
           quote: _quote,

@@ -293,6 +293,9 @@ internal static class PackageEndpoints
                 .OrderByDescending(package => package.PurchasedAtUtc)
                 .ToListAsync(cancellationToken);
 
+            var hours = await PackageHours.ByDefinitionAsync(
+                dbContext, packages.Select(package => package.PackageDefinitionId).ToList(), cancellationToken);
+
             var response = new List<PlayerPackageDto>();
             foreach (var package in packages)
             {
@@ -300,7 +303,7 @@ internal static class PackageEndpoints
                     dbContext,
                     package.PlayerPackageId,
                     cancellationToken);
-                response.Add(package.ToDto(remaining));
+                response.Add(package.ToDto(remaining, hours.GetValueOrDefault(package.PackageDefinitionId)));
             }
 
             return Results.Ok(response);

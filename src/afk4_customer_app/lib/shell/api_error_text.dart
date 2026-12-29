@@ -30,6 +30,8 @@ extension ApiErrorText on PlayerApiException {
     PlatformFeatureNames.disabledError => l.customerErrorFeatureOff,
     // Два действия встретились на сервере: «место занято» и прочие слова про 409 тут соврали бы.
     CommonErrorCodeNames.concurrentChange => l.customerErrorConcurrentChange,
+    PackageErrorCodeNames.outsideItsHours => l.customerErrorPackageHours,
+    PlayerBookingErrorCodeNames.outsideWorkingHours => l.customerErrorClubClosed,
     _ => null,
   };
 }

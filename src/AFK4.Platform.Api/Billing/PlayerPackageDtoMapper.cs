@@ -6,7 +6,8 @@ namespace AFK4.Platform.Api.Billing;
 
 public static class PlayerPackageDtoMapper
 {
-    public static PlayerPackageDto ToDto(this PlayerPackageEntity package, PackageRemainingSeconds remaining) => new(
+    public static PlayerPackageDto ToDto(
+        this PlayerPackageEntity package, PackageRemainingSeconds remaining, PackageHoursDto? hours) => new(
         package.PlayerPackageId,
         package.PackageDefinitionId,
         package.PlayerAccountId,
@@ -17,5 +18,7 @@ public static class PlayerPackageDtoMapper
         remaining.IncludedSeconds,
         remaining.BonusSeconds,
         package.PurchasedAtUtc,
-        package.ExpiresAtUtc);
+        package.ExpiresAtUtc,
+        hours?.AppliesFromMinuteOfDay,
+        hours?.AppliesToMinuteOfDay);
 }

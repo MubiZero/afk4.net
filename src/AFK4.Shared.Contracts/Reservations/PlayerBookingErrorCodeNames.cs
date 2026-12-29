@@ -18,4 +18,7 @@ public static class PlayerBookingErrorCodeNames
 
     /// <summary>Свободных ПК на это время не осталось.</summary>
     public const string NoSeatsAvailable = "no_seats_available";
+
+    /// <summary>Клуб в это время закрыт.</summary>
+    public const string OutsideWorkingHours = "outside_working_hours";
 }

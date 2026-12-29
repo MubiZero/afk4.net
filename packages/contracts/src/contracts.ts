@@ -1892,6 +1892,8 @@ export const PlayerBookingErrorCodeNames = {
   InvalidSeatCount: 'invalid_seat_count',
   /** Свободных ПК на это время не осталось. */
   NoSeatsAvailable: 'no_seats_available',
+  /** Клуб в это время закрыт. */
+  OutsideWorkingHours: 'outside_working_hours',
 } as const;
 export type PlayerBookingErrorCodeName = (typeof PlayerBookingErrorCodeNames)[keyof typeof PlayerBookingErrorCodeNames];
 
@@ -4248,6 +4250,12 @@ export interface ClubPackageDto {
   includedSeconds: number;
   bonusSeconds?: number;
   expiresAfterDays?: number;
+  /**
+   * Часы действия по времени клуба, минуты от полуночи. Оба пусты — круглые сутки, начало
+   * больше конца — переход через полночь.
+   */
+  appliesFromMinuteOfDay?: number | null;
+  appliesToMinuteOfDay?: number | null;
 }
 
 /**
@@ -7706,6 +7714,11 @@ export interface PlayerBookingRulesDto {
   activeReservations: number;
   maxActiveReservations: number | null;
   holdSeatAfterStartMinutes: number;
+  /**
+   * Часы работы, по местному времени клуба: вне их бронь из приложения не принимается. Пусто — клуб их
+   * не заполнял.
+   */
+  workingHours?: BranchWorkingHoursDayDto[] | null;
 }
 
 /**
@@ -7903,6 +7916,9 @@ export interface PlayerPackageDto {
   remainingBonusSeconds: number;
   purchasedAtUtc: IsoDateTime;
   expiresAtUtc: IsoDateTime | null;
+  /** Часы действия из прайса клуба, по ним же сервер и отказывает. Оба пусты — круглые сутки. */
+  appliesFromMinuteOfDay?: number | null;
+  appliesToMinuteOfDay?: number | null;
 }
 
 /** Контракт: Players/PlayerOfferContracts.cs */

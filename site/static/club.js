@@ -285,6 +285,9 @@
         var note = [duration(pack.includedSeconds)];
         if (pack.bonusSeconds > 0) note.push(fill(T.bonus, { bonus: duration(pack.bonusSeconds) }));
         if (pack.expiresAfterDays > 0) note.push(plural(T.expiresIn, pack.expiresAfterDays));
+        // Пакет с часами вне них не тратится: об этом говорим до покупки.
+        var from = pack.appliesFromMinuteOfDay, to = pack.appliesToMinuteOfDay;
+        if (from != null && to != null && from !== to) note.push(fill(T.packageHours, { from: hhmm(from), to: hhmm(to) }));
         add(packageList, priceRow(text(pack.name), note.join(' · '), money(pack.priceMinorUnits, pack.currencyCode)));
       });
       add(body, packageList);

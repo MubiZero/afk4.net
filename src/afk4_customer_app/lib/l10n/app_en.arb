@@ -361,9 +361,11 @@
       }
     }
   },
+  "customerErrorClubClosed": "The club is closed at this time. Choose a time within opening hours.",
   "customerErrorConcurrentChange": "That did not work. Try again.",
   "customerErrorFeatureOff": "The club turned this off",
   "customerErrorOffline": "No connection to the server. Check the internet.",
+  "customerErrorPackageHours": "This package does not apply at this time. Choose a tariff or less time.",
   "customerEventsCancel": "Not going",
   "customerEventsCancelConfirmFree": "Your spot goes back to the others.",
   "customerEventsCancelConfirmPaid": "The {price} entry fee returns to your balance.",
@@ -574,6 +576,17 @@
       }
     }
   },
+  "customerPackagesHours": "Valid from {from} to {to}",
+  "@customerPackagesHours": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "customerPackagesLoadError": "Could not load the packages",
   "customerPackagesMine": "My packages",
   "customerPackagesNone": "This club does not sell hour packages",
@@ -766,6 +779,7 @@
   "customerProfileDeleteError": "The account could not be deleted. Try again.",
   "customerProfileDeleteTitle": "Delete your account?",
   "customerProfileDeleteAccount": "Delete my account",
+  "customerProfileEditName": "Change name",
   "customerProfileErrLocale": "That language is not supported yet",
   "customerProfileErrName": "Check the name: empty or too long will not save",
   "customerProfileLangEn": "English",
@@ -889,6 +903,15 @@
   "customerReservationsCancelError": "Couldn't cancel",
   "customerReservationsCancelKeep": "Keep booking",
   "customerReservationsCancelled": "Booking cancelled",
+  "customerReservationsClubClosedDay": "The club is closed that day",
+  "customerReservationsClubHours": "Club hours that day: {hours}",
+  "@customerReservationsClubHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
   "customerReservationsCompanySeats": "{count, plural, one {{count} seat} other {{count} seats}}",
   "@customerReservationsCompanySeats": {
     "placeholders": {

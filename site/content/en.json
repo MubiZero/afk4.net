@@ -523,6 +523,7 @@
     "packages": "Hour packages",
     "perHour": "{price} per hour",
     "bonus": "+{bonus} free",
+    "packageHours": "{from} to {to} only",
     "expiresIn": {
       "one": "{count} day to use it",
       "other": "{count} days to use it"

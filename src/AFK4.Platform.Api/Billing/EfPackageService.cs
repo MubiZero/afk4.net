@@ -589,7 +589,10 @@ public sealed class EfPackageService(
             playerPackage.PlayerPackageId,
             cancellationToken);
 
-        return playerPackage.ToDto(remaining);
+        var hours = await PackageHours.ByDefinitionAsync(
+            dbContext, [playerPackage.PackageDefinitionId], cancellationToken);
+
+        return playerPackage.ToDto(remaining, hours.GetValueOrDefault(playerPackage.PackageDefinitionId));
     }
 
     private async Task<BillingCommandServiceResult<TResponse>?> GetExistingIdempotencyAsync<TResponse, TRequest>(

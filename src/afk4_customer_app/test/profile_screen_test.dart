@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:afk4_customer_app/api/contracts.dart';
 import 'package:afk4_customer_app/api/player_api_client.dart';
 import 'package:afk4_customer_app/l10n/localization_setup.dart';
 import 'package:afk4_customer_app/profile/profile_screen.dart';
@@ -51,6 +52,43 @@ void main() {
 
     expect(find.text('Иван'), findsOneWidget);
     expect(find.text('+992 90 000 00 00'), findsOneWidget);
+  });
+
+  testWidgets('имя меняется из профиля', (tester) async {
+    final http = FakeHttpClient((_) => (_profileJson(), 200));
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: ProfileScreen(
+          api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+          person: const MePersonDto(
+            platformPersonId: 'pp1',
+            phoneNumber: '+992900000000',
+            displayName: 'Иван',
+            preferredLocale: 'ru',
+            phoneVerified: true,
+            pinSet: false,
+            networkBanned: false,
+          ),
+          onSignOut: () {},
+          onChangeClub: () {},
+          onLocaleChanged: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Изменить имя'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Фарход');
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+
+    final patch = http.paths.indexOf('/api/me');
+    expect(patch, isNonNegative);
+    expect(http.bodies.last['displayName'], 'Фарход');
   });
 
   // Веб оставлял вечный скелет: непонятно, грузится или сломалось.

@@ -1,11 +1,13 @@
 using System.Globalization;
 using System.Text;
+using AFK4.Localization;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Platform.Api.Reports;
 using AFK4.Shared.Contracts.Notifications;
 using AFK4.Shared.Contracts.Reports;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace AFK4.Platform.Api.Notifications;
 
@@ -13,8 +15,14 @@ public sealed class EfScheduledReportRunner(
     PlatformDbContext dbContext,
     IReportService reportService,
     IOrganizationOwnerResolver ownerResolver,
-    INotificationService notifications) : IScheduledReportRunner
+    INotificationService notifications,
+    IOptions<NotificationOptions>? options = null) : IScheduledReportRunner
 {
+    private readonly string locale = (options?.Value ?? new NotificationOptions()).DefaultLocale;
+
+    private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Catalogs =
+        LocalizationService.ReadEmbeddedCatalogs();
+
     public async Task<int> RunAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
         var due = await dbContext.ReportSchedules
@@ -75,9 +83,9 @@ public sealed class EfScheduledReportRunner(
             {
                 ["displayName"] = recipient.DisplayName,
                 ["organizationName"] = recipient.OrganizationName,
-                ["reportType"] = schedule.ReportType,
-                ["periodStart"] = windowDate,
-                ["periodEnd"] = period.ToDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                ["reportType"] = ReportName(schedule.ReportType),
+                ["periodStart"] = ReportMoney.Date(period.FromDate),
+                ["periodEnd"] = ReportMoney.Date(period.ToDate),
             },
             IdempotencyKey: $"report-scheduled:{schedule.ReportScheduleId:N}:{windowDate}",
             OrganizationId: schedule.OrganizationId,
@@ -101,7 +109,7 @@ public sealed class EfScheduledReportRunner(
     {
         var (organizationId, branchId) = (schedule.OrganizationId, schedule.BranchId);
         var query = new ReportSearchQuery(period.FromUtc, period.ToUtc.AddTicks(-1), null, All: true);
-        var text = await ReportCsvContext.LoadAsync(dbContext, organizationId, branchId, locale: null, cancellationToken);
+        var text = await ReportCsvContext.LoadAsync(dbContext, organizationId, branchId, locale, cancellationToken);
         return schedule.ReportType switch
         {
             ScheduledReportTypeNames.Shifts =>
@@ -118,6 +126,16 @@ public sealed class EfScheduledReportRunner(
         };
     }
 
+    /// <summary>Название отчёта тем же словом, что в Панели, а не внутренним кодом.</summary>
+    private string ReportName(string reportType)
+    {
+        var parts = reportType.Split('_');
+        var key = "op.reports.schedule.type." + parts[0]
+            + string.Concat(parts.Skip(1).Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
+        var catalog = Catalogs.GetValueOrDefault(locale) ?? Catalogs["ru"];
+        return catalog.GetValueOrDefault(key) ?? reportType;
+    }
+
     private static OrganizationAdminReportPeriod Window(DateTimeOffset now, string frequency, string timeZoneId)
     {
         var today = BranchLocalTime.LocalDate(now, BranchLocalTime.ResolveZone(timeZoneId));
@@ -130,12 +148,10 @@ public sealed class EfScheduledReportRunner(
         return OrganizationAdminReportPeriod.Resolve(from, today.AddDays(-1), timeZoneId);
     }
 
-    private static DateTimeOffset DayStart(DateTimeOffset now) =>
-        new(DateOnly.FromDateTime(now.UtcDateTime).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-
     private static DateTimeOffset AdvanceFrom(DateTimeOffset now, string frequency)
     {
-        var end = DayStart(now);
+        // Запуск — в полночь UTC, то есть в 05:00 по Душанбе: день клуба к этому часу уже закончен.
+        var end = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
         return frequency switch
         {
             ReportScheduleFrequencyNames.Weekly => end.AddDays(7),

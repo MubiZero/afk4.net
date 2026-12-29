@@ -361,9 +361,11 @@
       }
     }
   },
+  "customerErrorClubClosed": "Клуб дар ин вақт пӯшида аст. Вақти кориро интихоб кунед.",
   "customerErrorConcurrentChange": "Нашуд. Боз кӯшиш кунед.",
   "customerErrorFeatureOff": "Клуб ин имкониятро хомӯш кардааст",
   "customerErrorOffline": "Бо сервер алоқа нест. Интернетро санҷед.",
+  "customerErrorPackageHours": "Баста дар ин вақт амал намекунад. Тариф ё вақти камтарро интихоб кунед.",
   "customerEventsCancel": "Намеравам",
   "customerEventsCancelConfirmFree": "Ҷой ба бозигари дигар мемонад.",
   "customerEventsCancelConfirmPaid": "Пардохти {price} ба тавозун бармегардад.",
@@ -574,6 +576,17 @@
       }
     }
   },
+  "customerPackagesHours": "Аз {from} то {to} амал мекунад",
+  "@customerPackagesHours": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "customerPackagesLoadError": "Бастаҳо бор нашуданд",
   "customerPackagesMine": "Бастаҳои ман",
   "customerPackagesNone": "Клуб бастаҳои соатӣ намефурӯшад",
@@ -766,6 +779,7 @@
   "customerProfileDeleteError": "Ҳисоби корбариро нест кардан нашуд. Бори дигар кӯшиш кунед.",
   "customerProfileDeleteTitle": "Ҳисоби корбариро нест мекунед?",
   "customerProfileDeleteAccount": "Ҳисоби корбариро нест кардан",
+  "customerProfileEditName": "Иваз кардани ном",
   "customerProfileErrLocale": "Ин забон ҳанӯз дастгирӣ намешавад",
   "customerProfileErrName": "Номро санҷед: номи холӣ ё хеле дароз нигоҳ дошта намешавад",
   "customerProfileLangEn": "English",
@@ -889,6 +903,15 @@
   "customerReservationsCancelError": "Бекор кардан муяссар нашуд",
   "customerReservationsCancelKeep": "Нигоҳ доштан",
   "customerReservationsCancelled": "Брон бекор карда шуд",
+  "customerReservationsClubClosedDay": "Дар ин рӯз клуб пӯшида аст",
+  "customerReservationsClubHours": "Соатҳои кории клуб дар ин рӯз: {hours}",
+  "@customerReservationsClubHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
   "customerReservationsCompanySeats": "{count, plural, one {{count} ҷой} other {{count} ҷой}}",
   "@customerReservationsCompanySeats": {
     "placeholders": {
@@ -926,7 +949,7 @@
     }
   },
   "customerReservationsHoldNote": "Маблағи брон дар тавозун нигоҳ дошта мешавад ва ҳангоми бекоркунӣ бармегардад",
-  "customerReservationsLoadError": "Брониҳоро бор кардан нашуд.",
+  "customerReservationsLoadError": "Бронҳоро бор кардан нашуд.",
   "customerReservationsMove": "Кӯчонидан",
   "customerReservationsMoveConfirm": "Кӯчонидан",
   "customerReservationsMoveErrGone": "Ин фармоишро дигар кӯчонидан мумкин нест: он бекор шудааст ё вақташ сар шуд",
